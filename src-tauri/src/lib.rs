@@ -27,6 +27,7 @@ pub fn run() {
             modules::timelog::setup(app)?;
             modules::meetings::runtime::setup(app)?;
             adapters::claude::setup(app)?;
+            commands::interpret::setup(app);
             adapters::session::setup(app);
             modules::connect(app);
             Ok(())
@@ -38,6 +39,7 @@ pub fn run() {
             commands::meetings::meeting_prompts,
             commands::meetings::answer_meeting_prompt,
             commands::interpret::interpret,
+            commands::interpret::next_queued,
             commands::session::send_login_code,
             commands::session::login,
             commands::session::logout,

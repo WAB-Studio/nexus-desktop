@@ -2,9 +2,9 @@
   "capabilities": [
     {
       "identifier": "outbox-bar",
-      "description": "Bar: confirm a card and hear when a module does not respond",
+      "description": "Bar: confirm a card",
       "windows": ["bar"],
-      "permissions": ["allow-confirm", "core:event:allow-listen", "core:event:allow-unlisten"]
+      "permissions": ["allow-confirm"]
     },
     {
       "identifier": "outbox-main",

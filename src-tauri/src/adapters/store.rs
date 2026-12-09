@@ -5,7 +5,7 @@ use std::path::Path;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use async_trait::async_trait;
-use rusqlite::{Connection, Row, params};
+use rusqlite::{Connection, OptionalExtension, Row, params};
 use rusqlite_migration::{M, Migrations};
 use uuid::Uuid;
 
@@ -120,13 +120,15 @@ impl Store for SqlCipherStore {
         Ok(queued(&self.conn())?)
     }
 
-    async fn take_queue(&self) -> Result<Vec<String>, PortError> {
-        let mut conn = self.conn();
-        let tx = conn.transaction()?;
-        let texts = queued(&tx)?;
-        tx.execute("DELETE FROM queue", [])?;
-        tx.commit()?;
-        Ok(texts)
+    async fn pop_queue(&self) -> Result<Option<String>, PortError> {
+        let conn = self.conn();
+        Ok(conn
+            .query_row(
+                "DELETE FROM queue WHERE id = (SELECT MIN(id) FROM queue) RETURNING text",
+                [],
+                |row| row.get(0),
+            )
+            .optional()?)
     }
 }
 

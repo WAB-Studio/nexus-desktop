@@ -2,4 +2,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Command } from "./interpret";
 
-export const confirm = (command: Command) => invoke<void>("confirm", { command });
+/** `queued`: the module didn't respond; the command is saved and retried (RF-39). */
+export type Delivery = "sent" | "queued";
+
+export const confirm = (command: Command) => invoke<Delivery>("confirm", { command });

@@ -3,7 +3,7 @@ use std::fs;
 use std::sync::Arc;
 
 use serde::Serialize;
-use tauri::{App, AppHandle, Emitter, Manager, State};
+use tauri::{App, Manager, State};
 
 use super::error::ErrorDto;
 use super::modules::Registry;
@@ -12,34 +12,28 @@ use crate::core::command::Command;
 use crate::core::outbox::{HistoryEntry, Outbox};
 use crate::ports::{PortError, SecretStore, Store};
 
-/// Light one-line notice: a module did not respond and its command will be retried (RF-39).
-pub const MODULE_UNAVAILABLE: &str = "module-unavailable";
-
-#[derive(Clone, Serialize)]
-struct ModuleNotice {
-    module: String,
+/// What happened on Enter (RF-39): `Queued` means the module didn't respond; the command stays saved
+/// and is retried, and the bar shows a one-line notice.
+#[derive(Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Delivery {
+    Sent,
+    Queued,
 }
 
-/// Enter on a card. A module that does not respond is not an error: the command stays saved and is retried.
+/// Enter on a card. A module that does not respond is not an error.
 #[tauri::command]
 pub async fn confirm(
-    app: AppHandle,
     registry: State<'_, Registry>,
     outbox: State<'_, Arc<Outbox>>,
     command: Command,
-) -> Result<(), ErrorDto> {
+) -> Result<Delivery, ErrorDto> {
     // The card may have been edited by hand after it was validated.
     registry.read().unwrap().card(command.clone())?;
     match outbox.confirm(&command).await {
-        Err(PortError::Unavailable(_)) => {
-            let notice = ModuleNotice {
-                module: command.module,
-            };
-            app.emit(MODULE_UNAVAILABLE, notice)
-                .expect("the notice always serializes");
-            Ok(())
-        }
-        result => Ok(result?),
+        Ok(()) => Ok(Delivery::Sent),
+        Err(PortError::Unavailable(_)) => Ok(Delivery::Queued),
+        Err(e) => Err(e.into()),
     }
 }
 

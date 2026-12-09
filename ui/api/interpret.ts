@@ -21,8 +21,17 @@ export interface Card {
 export type BarReply =
   | { kind: "card"; card: Card }
   | { kind: "choices"; modules: string[] }
-  | { kind: "answer"; text: string };
+  | { kind: "answer"; text: string }
+  | { kind: "queued" };
+
+/** A phrase typed while Claude was away (RF-38); `reply` is null when Claude couldn't make a card. */
+export interface QueuedPhrase {
+  text: string;
+  reply: BarReply | null;
+}
 
 /** `current`: the card being corrected by text; `module`: the one picked from the choices. */
 export const interpret = (text: string, current: Command | null, module: string | null) =>
   invoke<BarReply>("interpret", { text, current, module });
+
+export const nextQueued = () => invoke<QueuedPhrase | null>("next_queued");

@@ -9,7 +9,10 @@ import { Bar } from "./Bar";
 
 vi.mock("../api/bar", () => ({ hideBar: vi.fn(), fitBarTo: () => () => {} }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.mocked(hideBar).mockClear();
+});
 
 const command: Command = {
   id: "5f0c7e2e-1c1e-4a1a-9a51-6a3c4b8f0d11",
@@ -78,4 +81,24 @@ test("choices: picking a module interprets the phrase again for that module", as
     { text: "panels", current: null, module: null },
     { text: "panels", current: null, module: "wordbook" },
   ]);
+});
+
+test("queue: a card from the queue waits for Enter; a module that doesn't answer leaves a notice", async () => {
+  const calls: string[] = [];
+  mockIPC((cmd) => {
+    calls.push(cmd);
+    if (cmd === "next_queued")
+      return { text: "41000 lunch", reply: { kind: "card", card: { command, fields: [] } } };
+    if (cmd === "confirm") return "queued";
+  });
+  render(<Bar />);
+
+  fireEvent.focus(window);
+  await screen.findByText(i18n.t("bar.queue.from", { text: "41000 lunch" }));
+  expect(calls).toEqual(["next_queued"]);
+  fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
+
+  const module = i18n.t("homefund.name");
+  await screen.findByText(i18n.t("bar.queue.command", { module }));
+  await waitFor(() => expect(hideBar).toHaveBeenCalled(), { timeout: 4000 });
 });
