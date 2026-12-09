@@ -233,7 +233,7 @@ The report is handed to Claude Code in the repo, which fixes each failure and as
 
 ## Open questions and risks
 
-- [ ] **Agent SDK with the subscription:** studyAid already uses it that way on your PC. We need to confirm that Anthropic's terms allow it for a personal-use app of your own; if not, the way out is an API key.
+- [x] **Agent SDK with the subscription:** resolved. By Wilson's decision, Nexus is for his personal use with his own Claude Code subscription through the Agent SDK, which is considered within the terms of use. If Nexus were ever distributed to other people, each user would need their own API key: offering claude.ai login inside a third-party product needs Anthropic's approval.
 - [ ] **AI speed:** 2–5 s per phrase with the Agent SDK. If it feels slow, what is typed in a fixed format ("41000 lunch") can be saved without AI.
 - [ ] **Per-process audio capture:** needs Windows 10 2004 or newer. A meeting app in the browser shares its process with the other tabs, so in Meet all of Chrome's audio is recorded.
 - [ ] **Microphone in two meetings:** Claude deciding where you spoke is a guess; doubtful decisions are flagged for review.

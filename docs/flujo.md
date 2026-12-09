@@ -26,7 +26,15 @@ is complete and green.
 - They take a task from the queue, start from the latest `integracion` and do it completely, at whatever size it
   takes.
 - They read `SPEC.md`, `CLAUDE.md` and `docs/decisions.md`, and work on what is already there.
-- When done: tests green, commit, push `task/<id>-<name>`. They don't merge anything or wait for anyone.
+- While developing they run `cargo clippy` (type errors without codegen).
+- At the end they run only their own test (`cargo test --test <their_file>`), `npm test` if they touched the UI,
+  and `cargo fmt --check`.
+- They open the app only when the task needs a check on real hardware (audio, shortcuts, UI Automation).
+- They don't run `cargo build`, `npm run build`, `tauri build` or the full test suite: the integrator runs those
+  once per merge.
+- The coordinator seeds each new worktree's `src-tauri/target` from the integrator's, so dependencies come
+  precompiled.
+- When done: their checks green, commit, push `task/<id>-<name>`. They don't merge anything or wait for anyone.
 
 ## Integrator
 
