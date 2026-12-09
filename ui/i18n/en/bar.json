@@ -6,6 +6,7 @@
   "choices": "Which app is it for?",
   "errors": {
     "unavailable": "Claude isn't available right now. Try again later.",
+    "interpreter_failed": "Claude couldn't make sense of that. Try saying it another way.",
     "failed": "Something went wrong. Try again."
   }
 }

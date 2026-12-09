@@ -6,8 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:sidecar": "npm run build --prefix sidecar/claude",
     "test": "vitest run",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "tauri:dev": "npm run build:sidecar && tauri dev --config src-tauri/tauri.sidecar.json",
+    "tauri:build": "tauri build --config src-tauri/tauri.sidecar.json"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

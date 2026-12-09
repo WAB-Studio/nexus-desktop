@@ -20,6 +20,11 @@ jobs:
       - name: Install dependencies
         if: hashFiles('package.json') != ''
         run: npm ci
+      - name: Claude sidecar build
+        if: hashFiles('sidecar/claude/package.json') != ''
+        run: |
+          npm ci --prefix sidecar/claude
+          npm run build:sidecar
       - name: UI tests
         if: hashFiles('package.json') != ''
         run: npm test

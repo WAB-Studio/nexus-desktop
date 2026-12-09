@@ -2,5 +2,6 @@
 
 pub mod activity_memory;
 pub mod browser_history;
+pub mod claude;
 #[cfg(windows)]
 pub mod windows;

@@ -9,6 +9,7 @@ const COMMANDS: &[&str] = &[
     "set_bar_shortcut",
     "meeting_prompts",
     "answer_meeting_prompt",
+    "interpret",
 ];
 
 fn main() {

@@ -134,7 +134,7 @@ export function Bar() {
       {!thinking && reply?.kind === "answer" && <p className="bar-answer">{reply.text}</p>}
       {notice && (
         <p className="bar-line bar-notice" role="alert">
-          {t(notice === "unavailable" ? "bar.errors.unavailable" : "bar.errors.failed")}
+          {t(`bar.errors.${notice}`, { defaultValue: t("bar.errors.failed") })}
         </p>
       )}
     </div>
