@@ -67,8 +67,8 @@ Each requirement has a code (RF-xx) so the code, the tests and Claude Desktop's 
 
 ### WordBook
 
-- **RF-25** Look up a word and save it with definition, translation and example.
-- **RF-26** Save the word selected in any app with a shortcut, together with the sentence where it appeared.
+- **RF-25** Look up a word and save it with its translation(s) and definition.
+- **RF-26** Save the word selected in any app with a shortcut, together with the real sentence where it appeared. WordBook keeps only sentences the reader actually read: never a generated example.
 
 WordBook has no remote MCP today: shelf adds a remote WordBook MCP with write tools for RF-25 and RF-26.
 

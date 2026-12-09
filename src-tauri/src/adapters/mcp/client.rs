@@ -63,7 +63,14 @@ pub async fn call_tool(
         .collect::<Vec<_>>()
         .join("\n");
     if result.is_error == Some(true) {
-        return Err(PortError::Failed(text));
+        // Shelf S03: a refusal's first block is `{"error", "code"}`. `failed` is the app's own fault, so the
+        // same command id is retried; `otherTool` and `badCommandId` never succeed. `error` is never parsed.
+        let first = result.content.first().and_then(|c| c.as_text());
+        let code = first.and_then(|t| serde_json::from_str::<Value>(&t.text).ok());
+        return Err(match code.as_ref().and_then(|v| v["code"].as_str()) {
+            Some("failed") => PortError::Unavailable(text),
+            _ => PortError::Failed(text),
+        });
     }
     Ok(result
         .structured_content
