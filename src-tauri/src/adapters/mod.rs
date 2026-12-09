@@ -3,6 +3,8 @@
 pub mod activity_memory;
 pub mod browser_history;
 pub mod claude;
+pub mod google;
+pub mod homefund_email;
 pub mod keyring;
 pub mod mcp;
 pub mod session;

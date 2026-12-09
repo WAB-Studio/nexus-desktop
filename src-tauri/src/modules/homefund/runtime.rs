@@ -1,22 +1,26 @@
 //! Wires HomeFund's live side into the app: the Realtime subscription to the Inbox, the budget and due-payment
-//! checks, and the notification buttons (RF-12, RF-15, RF-36).
+//! checks, the notification buttons and the Gmail reader (RF-12, RF-14, RF-15, RF-36).
 
+use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use tauri::{App, AppHandle, Emitter, Listener, Manager};
 use uuid::Uuid;
 
 use super::alerts::Alerts;
+use super::gmail::{self, Progress};
 use super::inbox::{self, Choice, Delivery};
 use super::{HomeFundConnector, ID};
+use crate::adapters::google::Gmail;
+use crate::adapters::homefund_email::EmailWebhook;
 use crate::adapters::session::Session;
 use crate::adapters::supabase::realtime::{self, Frame};
 use crate::adapters::windows::toast::NOTIFICATION_ACTION;
 use crate::commands::modules::Registry;
 use crate::core::outbox::Outbox;
 use crate::i18n::text;
-use crate::ports::{ModuleConnector, Notification, Notifier, PortError};
+use crate::ports::{ModuleConnector, Notification, Notifier, PortError, SecretStore};
 
 /// The Inbox may have changed: a new delivery (its `Delivery`) or a reconnect (`null`, something may be missed).
 pub const INBOX_CHANGED: &str = "inbox-changed";
@@ -28,6 +32,10 @@ const ALERTS_EVERY: Duration = Duration::from_secs(15 * 60);
 
 /// Runs after `modules::connect` and the notifier.
 pub fn setup(app: &App) {
+    let secrets = app.state::<Arc<dyn SecretStore>>().inner().clone();
+    app.manage(Gmail::new(secrets));
+    let handle = app.handle().clone();
+    tauri::async_runtime::spawn(async move { watch_gmail(&handle).await });
     let handle = app.handle().clone();
     tauri::async_runtime::spawn(async move {
         let session = handle.state::<Session>();
@@ -122,6 +130,49 @@ async fn check_alerts(app: &AppHandle, alerts: &mut Alerts) -> Result<(), PortEr
         .chain(alerts.payments(&payments, &today));
     notifications.for_each(|n| notify(app, n));
     Ok(())
+}
+
+async fn watch_gmail(app: &AppHandle) {
+    loop {
+        if enabled(app) {
+            match read_gmail(app).await {
+                Ok(0) => {}
+                Ok(sent) => log::info!("gmail: {sent} messages sent to the Inbox"),
+                Err(PortError::Unavailable(e)) => log::debug!("gmail: {e}"),
+                Err(e) => log::warn!("gmail: {e}"),
+            }
+        }
+        tokio::time::sleep(gmail::EVERY).await;
+    }
+}
+
+async fn read_gmail(app: &AppHandle) -> Result<usize, PortError> {
+    let mailbox = app.state::<Gmail>();
+    if mailbox.address()?.is_none() {
+        return Ok(0);
+    }
+    let session = app.state::<Session>();
+    let inbox = EmailWebhook::new(session.mcp.app_url(ID)?, session.supabase.clone());
+    let path = gmail_progress(app)?;
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let mut progress = Progress::load(&path).unwrap_or_else(|| Progress::new(now));
+    let result = gmail::forward_new(mailbox.inner(), &inbox, &mut progress, now).await;
+    progress
+        .save(&path)
+        .map_err(|e| PortError::Failed(e.to_string()))?;
+    result
+}
+
+/// What the reader already sent; forgotten with the account, so a new one never backfills.
+pub fn gmail_progress(app: &AppHandle) -> Result<PathBuf, PortError> {
+    let dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| PortError::Failed(e.to_string()))?;
+    std::fs::create_dir_all(&dir).map_err(|e| PortError::Failed(e.to_string()))?;
+    Ok(dir.join("gmail.json"))
 }
 
 /// Through the `Notifier`, so T18 can hold them during a meeting (RF-37); nothing while HomeFund is off.

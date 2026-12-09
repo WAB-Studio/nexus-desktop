@@ -24,6 +24,9 @@ const COMMANDS: &[&str] = &[
     "inbox_reject",
     "inbox_card",
     "save_recipient",
+    "gmail_status",
+    "gmail_connect",
+    "gmail_disconnect",
 ];
 
 fn main() {

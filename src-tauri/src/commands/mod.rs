@@ -4,6 +4,7 @@
 
 pub mod bar;
 pub mod error;
+pub mod gmail;
 pub mod inbox;
 pub mod interpret;
 pub mod meetings;
