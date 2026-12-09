@@ -32,3 +32,8 @@ Scheduled payments and reminders:
 - A reminder ("remind me to pay the internet on the 15th") is `reminder`: a planned payment with its due date and,
   if given, the day to be reminded.
 - How a budget is going is a question: answer it from `list_budgets`.
+
+Inbox:
+
+- `accept_delivery` only corrects an Inbox card that is already open (its `id` is the delivery's); never propose it
+  from a new phrase. Change only the fields the correction names.

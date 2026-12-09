@@ -20,7 +20,7 @@ serde_json = { version = "1", features = ["preserve_order"] }
 async-trait = "0.1"
 jsonschema = { version = "0.65", default-features = false }
 thiserror = "2"
-uuid = { version = "1", features = ["v4", "serde"] }
+uuid = { version = "1", features = ["v4", "v5", "serde"] }
 sys-locale = "0.3"
 tauri-plugin-global-shortcut = "2"
 log = "0.4"
@@ -35,6 +35,9 @@ hound = "3.5"
 tokio = { version = "1", features = ["io-util", "macros", "net", "process", "sync", "time"] }
 rmcp = { version = "3.13", default-features = false, features = ["reqwest", "transport-streamable-http-client-reqwest"] }
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
+tokio-tungstenite = { version = "0.28", features = ["rustls-tls-native-roots"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 
 [dev-dependencies]
 rmcp = { version = "3.13", features = ["transport-streamable-http-server"] }
@@ -43,6 +46,7 @@ axum = "0.8"
 [target.'cfg(windows)'.dependencies]
 uiautomation = { version = "0.25", default-features = false, features = ["input", "pattern"] }
 wasapi = "0.28"
+tauri-winrt-notification = "0.8"
 # One feature per line, so tasks adding Windows APIs don't collide on the same line.
 windows = { version = "0.62", features = [
     "Win32_Foundation",

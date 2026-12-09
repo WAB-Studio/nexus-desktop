@@ -1,0 +1,53 @@
+//! Windows toasts with action buttons (RF-36), through `tauri-winrt-notification`.
+
+use std::sync::Arc;
+
+use tauri::{App, AppHandle, Emitter, Manager};
+use tauri_winrt_notification::Toast;
+
+use crate::ports::{Notification, Notifier, PortError};
+
+/// Rust-side event carrying the pressed button's `NotificationAction::id`; each feature listens for its own.
+pub const NOTIFICATION_ACTION: &str = "notification-action";
+
+pub struct ToastNotifier {
+    app: AppHandle,
+    app_id: String,
+}
+
+impl Notifier for ToastNotifier {
+    fn notify(&self, notification: Notification) -> Result<(), PortError> {
+        let mut toast = Toast::new(&self.app_id)
+            .title(&notification.title)
+            .text1(&notification.body);
+        for action in &notification.actions {
+            toast = toast.add_button(&action.label, &action.id);
+        }
+        let app = self.app.clone();
+        toast
+            .on_activated(move |action| {
+                // A click on the body, not a button, carries no action.
+                if let Some(action) = action {
+                    let _ = app.emit(NOTIFICATION_ACTION, action);
+                }
+                Ok(())
+            })
+            .show()
+            .map_err(|e| PortError::Failed(e.to_string()))
+    }
+}
+
+/// Registers `Arc<dyn Notifier>`. Windows only shows toasts for a registered AppUserModelID: the installer's
+/// Start menu shortcut registers the bundle identifier; `tauri dev` borrows PowerShell's.
+pub fn setup(app: &App) {
+    let app_id = if cfg!(debug_assertions) {
+        Toast::POWERSHELL_APP_ID.to_string()
+    } else {
+        app.config().identifier.clone()
+    };
+    let notifier: Arc<dyn Notifier> = Arc::new(ToastNotifier {
+        app: app.handle().clone(),
+        app_id,
+    });
+    app.manage(notifier);
+}

@@ -35,7 +35,12 @@ fn arguments(command: &Command) -> Value {
             fields.entry(side).or_insert(Value::Null);
         }
     }
-    payload
+    // The Inbox tools take batches; Nexus resolves one delivery per command.
+    match command.action.as_str() {
+        "accept_delivery" => json!({ "deliveries": [payload] }),
+        "reject_delivery" => json!({ "ids": [payload["id"]] }),
+        _ => payload,
+    }
 }
 
 #[async_trait]

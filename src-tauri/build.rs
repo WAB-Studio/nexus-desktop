@@ -18,6 +18,12 @@ const COMMANDS: &[&str] = &[
     "confirm",
     "history",
     "queue",
+    "inbox_list",
+    "inbox_accounts",
+    "inbox_accept",
+    "inbox_reject",
+    "inbox_card",
+    "save_recipient",
 ];
 
 fn main() {

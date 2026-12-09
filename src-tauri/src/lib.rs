@@ -29,6 +29,8 @@ pub fn run() {
             adapters::claude::setup(app)?;
             adapters::session::setup(app);
             modules::connect(app);
+            adapters::windows::toast::setup(app);
+            modules::homefund::runtime::setup(app);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -46,6 +48,12 @@ pub fn run() {
             commands::outbox::confirm,
             commands::outbox::history,
             commands::outbox::queue,
+            commands::inbox::inbox_list,
+            commands::inbox::inbox_accounts,
+            commands::inbox::inbox_accept,
+            commands::inbox::inbox_reject,
+            commands::inbox::inbox_card,
+            commands::inbox::save_recipient,
         ])
         .run(tauri::generate_context!())
         .expect("Nexus failed to start");

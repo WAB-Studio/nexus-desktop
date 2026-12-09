@@ -174,6 +174,10 @@ impl SupabaseAuth {
         Ok(())
     }
 
+    pub fn config(&self) -> &SupabaseConfig {
+        &self.config
+    }
+
     fn post(&self, path: &str) -> RequestBuilder {
         self.http
             .post(format!("{}/auth/v1/{path}", self.config.url))
