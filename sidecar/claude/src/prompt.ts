@@ -57,6 +57,7 @@ Turn the user's phrase into exactly one reply through the structured output:
   briefly in the language of the phrase. Never claim to have changed anything.
 A correction of the current card, or a phrase for a single module, always ends in a command.
 Never invent values the phrase does not give or imply; leave optional fields out instead.
+Ids a payload needs (accounts, categories…) come from the read-only tools, which you may call before a command too.
 
 ${modules}`;
 }

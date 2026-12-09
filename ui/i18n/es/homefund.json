@@ -1,0 +1,33 @@
+{
+  "name": "HomeFund",
+  "actions": {
+    "expense": "Gasto",
+    "income": "Ingreso",
+    "transfer": "Transferencia",
+    "debt_payment": "Abono a deuda",
+    "settle_payment": "Pago programado hecho",
+    "reminder": "Recordatorio"
+  },
+  "fields": {
+    "description": "Descripción",
+    "amountCents": "Monto",
+    "currency": "Moneda",
+    "fromAccountId": "Desde",
+    "toAccountId": "Hacia",
+    "categoryId": "Categoría",
+    "splits": "Productos",
+    "forPerson": "Para",
+    "fromPerson": "Te lo devolvió",
+    "contributedByMemberId": "De quién",
+    "labels": "Etiquetas",
+    "occurredAt": "Fecha",
+    "occurredOn": "Fecha",
+    "forHousehold": "Para el hogar",
+    "awaitingCounterparty": "Sin la otra cuenta",
+    "counterAmountCents": "Monto recibido",
+    "extra": "Abono extra",
+    "plannedPaymentId": "Pago programado",
+    "dueDate": "Vence",
+    "remindOn": "Recordar el"
+  }
+}

@@ -1,6 +1,11 @@
 use serde::Serialize;
 use serde_json::Value;
 
+use super::command::Command;
+use super::registry::CommandError;
+
+pub type Check = fn(&Command) -> Result<(), CommandError>;
+
 /// What each app declares to enter the registry.
 #[derive(Debug, Clone)]
 pub struct ModuleSpec {
@@ -11,6 +16,8 @@ pub struct ModuleSpec {
     pub view: ModuleView,
     /// Meetings and studyAid start off until turned on in Settings.
     pub enabled_by_default: bool,
+    /// RNF-09: the module's own rules, run after the schema every time a card is built, so `confirm` runs it again.
+    pub check: Option<Check>,
 }
 
 #[derive(Debug, Clone)]
