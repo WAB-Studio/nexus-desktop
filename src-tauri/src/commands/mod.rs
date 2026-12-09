@@ -1,5 +1,5 @@
-//! Comandos de Tauri, un archivo por área: solo traducen entre la interfaz y el núcleo.
-//! Un comando nuevo va en `build.rs` (COMMANDS), en `lib.rs` (generate_handler) y en
-//! `capabilities/<área>.json` de las ventanas que lo usan (RNF-08).
+//! Tauri commands, one file per area: they only translate between the UI and the core.
+//! A new command also goes in `build.rs` (COMMANDS), in `lib.rs` (generate_handler) and in
+//! `capabilities/<area>.json` for the windows that use it (RNF-08).
 
 pub mod modules;

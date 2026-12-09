@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "modules",
-  "description": "Ventana principal: lista de módulos, encenderlos y apagarlos",
+  "description": "Main window: list modules and turn them on or off",
   "windows": ["main"],
   "permissions": [
     "allow-list-modules",

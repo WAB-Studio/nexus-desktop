@@ -4,21 +4,21 @@ use serde::Serialize;
 use super::command::{Card, CardField, Command};
 use super::module::{ModuleSpec, ModuleView};
 
-/// Errores que llegan a la interfaz como `{ code, detail }`; la interfaz traduce el `code`.
+/// Errors reach the UI as `{ code, detail }`; the UI translates the `code`.
 #[derive(Debug, PartialEq, Serialize, thiserror::Error)]
 #[serde(tag = "code", content = "detail", rename_all = "snake_case")]
 pub enum CommandError {
-    #[error("módulo desconocido: {0}")]
+    #[error("unknown module: {0}")]
     UnknownModule(String),
-    #[error("módulo apagado: {0}")]
+    #[error("module is off: {0}")]
     ModuleOff(String),
-    #[error("acción desconocida: {0}")]
+    #[error("unknown action: {0}")]
     UnknownAction(String),
-    #[error("datos inválidos: {0}")]
+    #[error("invalid payload: {0}")]
     InvalidPayload(String),
 }
 
-/// Lo que la interfaz ve de cada módulo.
+/// What the UI sees of each module.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ModuleInfo {
     pub id: &'static str,
@@ -38,16 +38,16 @@ pub struct ModuleRegistry {
 }
 
 impl ModuleRegistry {
-    /// Entra con `enabled_by_default`. Un esquema inválido o un id repetido es un error de programación:
-    /// falla al arrancar, no con el usuario escribiendo.
+    /// Starts as `enabled_by_default`. An invalid schema or a repeated id is a programming error:
+    /// it fails at startup, not while the user is typing.
     pub fn register(&mut self, spec: ModuleSpec) {
-        assert!(self.find(spec.id).is_err(), "módulo repetido: {}", spec.id);
+        assert!(self.find(spec.id).is_err(), "duplicate module: {}", spec.id);
         let validators = spec
             .actions
             .iter()
             .map(|action| {
                 jsonschema::validator_for(&action.schema).unwrap_or_else(|e| {
-                    panic!("esquema inválido en {}.{}: {e}", spec.id, action.name)
+                    panic!("invalid schema in {}.{}: {e}", spec.id, action.name)
                 })
             })
             .collect();
@@ -75,7 +75,7 @@ impl ModuleRegistry {
             .collect()
     }
 
-    /// Los módulos encendidos: lo único que Claude puede elegir.
+    /// The enabled modules: the only ones Claude can choose.
     pub fn enabled(&self) -> Vec<&ModuleSpec> {
         self.entries
             .iter()
@@ -84,7 +84,7 @@ impl ModuleRegistry {
             .collect()
     }
 
-    /// Valida el comando contra el esquema de su acción y arma la tarjeta.
+    /// Validates the command against its action's schema and builds the card.
     pub fn card(&self, command: Command) -> Result<Card, CommandError> {
         let entry = &self.entries[self.find(&command.module)?];
         if !entry.enabled {

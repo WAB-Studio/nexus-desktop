@@ -10,7 +10,7 @@ pub enum ProposeError {
     Invalid(#[from] CommandError),
 }
 
-/// RF-02: frase → comando tipado (Claude) → validación con el esquema → tarjeta.
+/// RF-02: phrase → typed command (Claude) → schema validation → card.
 pub async fn propose_card(
     text: &str,
     interpreter: &dyn Interpreter,

@@ -1,9 +1,9 @@
-//! Una carpeta por app (homefund/, nodex/…) con su `spec()`; aquí se registran todas.
-//! Su nombre visible va en `ui/i18n/{es,en}/<id>.json` como `name`.
+//! One folder per app (homefund/, nodex/…) with its `spec()`; all of them are registered here.
+//! Its display name goes in `ui/i18n/{es,en}/<id>.json` as `name`.
 
 use crate::core::registry::ModuleRegistry;
 
 pub fn registry() -> ModuleRegistry {
-    // Cada tarea de módulo agrega su línea: `registry.register(homefund::spec());`
+    // Each module task adds its line: `registry.register(homefund::spec());`
     ModuleRegistry::default()
 }

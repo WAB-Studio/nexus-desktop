@@ -6,7 +6,7 @@ const keys = (tree: object, prefix = ""): string[] =>
     typeof value === "object" ? keys(value, `${prefix}${key}.`) : [`${prefix}${key}`],
   );
 
-test("español e inglés tienen las mismas claves", () => {
+test("Spanish and English have the same keys", () => {
   expect(keys(es)).toContain("app.name");
   expect(keys(en).sort()).toEqual(keys(es).sort());
 });

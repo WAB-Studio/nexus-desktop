@@ -6,7 +6,7 @@ use crate::core::registry::{CommandError, ModuleInfo, ModuleRegistry};
 
 pub type Registry = RwLock<ModuleRegistry>;
 
-/// Evento con la lista nueva de módulos cada vez que uno se enciende o se apaga.
+/// Event carrying the new module list whenever one is turned on or off.
 pub const MODULES_CHANGED: &str = "modules-changed";
 
 #[tauri::command]
@@ -27,6 +27,6 @@ pub fn set_module_enabled(
         registry.list()
     };
     app.emit(MODULES_CHANGED, modules)
-        .expect("la lista de módulos siempre se serializa");
+        .expect("the module list always serializes");
     Ok(())
 }

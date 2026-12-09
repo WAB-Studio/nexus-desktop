@@ -1,7 +1,7 @@
 use std::{env, fs, path::Path};
 
-// Cada comando de Tauri se declara aquí y se permite por ventana en capabilities/ (RNF-08).
-// Uno por línea, para que dos ramas que agregan comandos no choquen en la misma línea.
+// Every Tauri command is declared here and allowed per window in capabilities/ (RNF-08).
+// One per line, so two branches adding commands don't conflict on the same line.
 #[rustfmt::skip]
 const COMMANDS: &[&str] = &[
     "list_modules",
@@ -16,16 +16,16 @@ fn main() {
         tauri_build::Attributes::new()
             .app_manifest(tauri_build::AppManifest::new().commands(COMMANDS)),
     )
-    .expect("falló tauri-build");
+    .expect("tauri-build failed");
 }
 
-/// Junta `ui/i18n/<lang>/<área>.json` en `{ "<área>": {...} }` para que Rust use los mismos
-/// textos que la interfaz sin una lista de archivos que cada tarea tenga que tocar.
+/// Merges `ui/i18n/<lang>/<area>.json` into `{ "<area>": {...} }` so Rust uses the same texts
+/// as the UI, without a file list every task has to edit.
 fn merge_texts(lang: &str) {
     let dir = Path::new("../ui/i18n").join(lang);
     println!("cargo:rerun-if-changed={}", dir.display());
     let areas: Vec<String> = fs::read_dir(&dir)
-        .expect("falta ui/i18n")
+        .expect("missing ui/i18n")
         .map(|entry| entry.unwrap().path())
         .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
         .map(|path| {

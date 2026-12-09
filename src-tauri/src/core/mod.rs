@@ -1,4 +1,4 @@
-//! Dominio y casos de uso. Sin dependencias de Tauri, de Windows, de las apps ni de Claude.
+//! Domain and use cases. No dependencies on Tauri, Windows, the apps or Claude.
 
 pub mod command;
 pub mod module;

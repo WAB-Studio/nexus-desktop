@@ -1,5 +1,5 @@
-// Un archivo por área (`es/app.json` → claves `app.*`), así cada tarea agrega el suyo sin
-// tocar los de otras. build.rs junta los mismos archivos para Rust.
+// One file per area (`es/app.json` → keys `app.*`), so each task adds its own without
+// touching the others. build.rs merges the same files for Rust.
 const byArea = (files: Record<string, object>) =>
   Object.fromEntries(
     Object.entries(files).map(([path, texts]) => [path.split("/").pop()!.replace(".json", ""), texts]),

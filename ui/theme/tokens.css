@@ -1,4 +1,4 @@
-/* Único lugar con valores de diseño (RNF-13). Los componentes solo usan var(--…). */
+/* The only place with design values (RNF-13). Components only use var(--…). */
 :root {
   color-scheme: light dark;
 

@@ -9,7 +9,7 @@ const QUIT: &str = "quit";
 pub fn create(app: &App) -> tauri::Result<()> {
     let quit = MenuItem::with_id(app, QUIT, text("app.quit"), true, None::<&str>)?;
     TrayIconBuilder::new()
-        .icon(app.default_window_icon().expect("falta el ícono").clone())
+        .icon(app.default_window_icon().expect("missing icon").clone())
         .tooltip(text("app.name"))
         .menu(&Menu::with_items(app, &[&quit])?)
         .on_menu_event(|app, event| {

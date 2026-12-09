@@ -1,4 +1,4 @@
-// Comandos y eventos de Tauri del área de módulos: la interfaz llega al núcleo solo por `ui/api/`. Los tipos copian los de Rust.
+// Tauri commands and events for the modules area; the UI reaches the core only through `ui/api/`. Types mirror Rust.
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 

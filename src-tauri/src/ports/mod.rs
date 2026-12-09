@@ -1,5 +1,5 @@
-//! Traits que cruzan varias tareas: cada uno tiene un adaptador real y, en los tests, uno falso.
-//! Los traits propios del sistema (ventana activa, audio, voz…) los agrega la tarea que los usa.
+//! Traits shared across tasks: each has a real adapter and, in tests, a fake one.
+//! OS-specific traits (foreground window, audio, speech…) are added by the task that uses them.
 
 use std::time::SystemTime;
 
@@ -12,32 +12,32 @@ use crate::core::module::ModuleSpec;
 
 #[derive(Debug, thiserror::Error)]
 pub enum PortError {
-    /// Sin internet, sin sesión o la app no responde: lo pendiente va a la cola (RF-38, RF-39).
-    #[error("no disponible: {0}")]
+    /// No internet, no session or the app does not respond: pending work goes to the queue (RF-38, RF-39).
+    #[error("unavailable: {0}")]
     Unavailable(String),
     #[error("{0}")]
     Failed(String),
 }
 
-/// Claude: convierte una frase en un comando de alguno de los módulos encendidos.
+/// Claude: turns a phrase into a command for one of the enabled modules.
 #[async_trait]
 pub trait Interpreter: Send + Sync {
     async fn interpret(&self, text: &str, modules: &[&ModuleSpec]) -> Result<Command, PortError>;
 }
 
-/// Una app (HomeFund, Nodex…). Debe usar `command.id` para no aplicar dos veces el mismo comando.
+/// An app (HomeFund, Nodex…). Must use `command.id` to never apply the same command twice.
 #[async_trait]
 pub trait ModuleConnector: Send + Sync {
     fn module(&self) -> &'static str;
     async fn execute(&self, command: &Command) -> Result<Value, PortError>;
 }
 
-/// Almacenamiento local: outbox (comandos confirmados), historial y cola de texto sin interpretar.
+/// Local storage: outbox (confirmed commands), history and queue of uninterpreted text.
 #[async_trait]
 pub trait Store: Send + Sync {
     async fn push_outbox(&self, command: &Command) -> Result<(), PortError>;
     async fn pending_outbox(&self) -> Result<Vec<Command>, PortError>;
-    /// Sale del outbox y queda en el historial.
+    /// Leaves the outbox and stays in the history.
     async fn mark_sent(&self, id: Uuid) -> Result<(), PortError>;
     async fn push_queue(&self, text: &str) -> Result<(), PortError>;
     async fn take_queue(&self) -> Result<Vec<String>, PortError>;

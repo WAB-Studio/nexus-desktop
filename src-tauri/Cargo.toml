@@ -7,7 +7,7 @@ license = "MIT"
 edition = "2024"
 
 [lib]
-# Distinto del binario: en Windows ambos generarían el mismo .pdb.
+# Different from the binary: on Windows both would produce the same .pdb.
 name = "nexus_lib"
 
 [build-dependencies]

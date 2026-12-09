@@ -17,18 +17,18 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-      - name: Instalar dependencias
+      - name: Install dependencies
         if: hashFiles('package.json') != ''
         run: npm ci
-      - name: Tests de la interfaz
+      - name: UI tests
         if: hashFiles('package.json') != ''
         run: npm test
-      - name: Formato del núcleo
+      - name: Core format
         if: hashFiles('src-tauri/Cargo.toml') != ''
         run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
-      - name: Clippy del núcleo
+      - name: Core clippy
         if: hashFiles('src-tauri/Cargo.toml') != ''
         run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
-      - name: Tests del núcleo
+      - name: Core tests
         if: hashFiles('src-tauri/Cargo.toml') != ''
         run: cargo test --manifest-path src-tauri/Cargo.toml

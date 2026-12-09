@@ -17,5 +17,5 @@ pub fn run() {
             commands::modules::set_module_enabled,
         ])
         .run(tauri::generate_context!())
-        .expect("Nexus no pudo arrancar");
+        .expect("Nexus failed to start");
 }
