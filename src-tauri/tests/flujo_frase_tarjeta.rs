@@ -37,6 +37,7 @@ fn registry() -> ModuleRegistry {
         }],
         rules: "",
         view: ModuleView::Native,
+        enabled_by_default: true,
     });
     registry
 }

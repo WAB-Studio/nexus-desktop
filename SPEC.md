@@ -15,7 +15,7 @@ Nexus Desktop es una sola app de escritorio que reúne HomeFund, Nodex, TimeLog,
 | Confirmación | Tarjeta con lo que se va a guardar; Enter guarda, Esc cancela; se corrige escribiendo o con Tab |
 | IA | Claude Agent SDK con la sesión de Claude Code del PC (suscripción), como studyAid; modelo elegido por eval |
 | Conexión con las apps | Sus servidores MCP, un módulo de código por app |
-| Módulos | HomeFund, Nodex, TimeLog, WordBook, Reuniones, studyAid; todos incluidos, se activan en Configuración |
+| Módulos | HomeFund, Nodex, TimeLog, WordBook, Reuniones, studyAid; todos incluidos. HomeFund, Nodex, TimeLog y WordBook arrancan encendidos; Reuniones y studyAid, apagados hasta activarlos en Configuración |
 | Ventana | Barra rápida (clic en el ícono o Ctrl+Alt+Espacio) + ventana completa con barra lateral por módulo |
 | Pantallas de cada app | Sus webs embebidas con la sesión iniciada; lo nativo es la barra, tarjetas, avisos, Bandeja, Historial, Cola y Configuración |
 | Sesión | Un solo inicio de sesión (proyecto Supabase compartido) |

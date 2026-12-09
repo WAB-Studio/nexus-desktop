@@ -9,6 +9,8 @@ pub struct ModuleSpec {
     /// Reglas por defecto que se le pasan a Claude (RF-41).
     pub rules: &'static str,
     pub view: ModuleView,
+    /// Reuniones y studyAid arrancan apagados hasta activarlos en Configuración.
+    pub enabled_by_default: bool,
 }
 
 #[derive(Debug, Clone)]

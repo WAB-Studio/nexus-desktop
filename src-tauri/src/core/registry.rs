@@ -38,7 +38,7 @@ pub struct ModuleRegistry {
 }
 
 impl ModuleRegistry {
-    /// Entra encendido. Un esquema inválido o un id repetido es un error de programación:
+    /// Entra con `enabled_by_default`. Un esquema inválido o un id repetido es un error de programación:
     /// falla al arrancar, no con el usuario escribiendo.
     pub fn register(&mut self, spec: ModuleSpec) {
         assert!(self.find(spec.id).is_err(), "módulo repetido: {}", spec.id);
@@ -52,8 +52,8 @@ impl ModuleRegistry {
             })
             .collect();
         self.entries.push(Entry {
+            enabled: spec.enabled_by_default,
             spec,
-            enabled: true,
             validators,
         });
     }
