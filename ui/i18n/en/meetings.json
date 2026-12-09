@@ -1,0 +1,20 @@
+{
+  "name": "Meetings",
+  "question": {
+    "record": "Record this meeting?",
+    "recover": "A recording was cut short. Keep it?"
+  },
+  "answer": {
+    "record": "Record",
+    "not_now": "Not now",
+    "keep": "Keep",
+    "discard": "Discard"
+  },
+  "apps": {
+    "meet": "Google Meet",
+    "teams": "Microsoft Teams",
+    "zoom": "Zoom",
+    "slack": "Slack",
+    "discord": "Discord"
+  }
+}

@@ -1,0 +1,50 @@
+.meeting-prompts {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  height: 100vh;
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+.meeting-prompt {
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.meeting-prompt-question {
+  margin: 0;
+  font-weight: var(--font-weight-strong);
+}
+
+.meeting-prompt-detail {
+  margin: var(--space-1) 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meeting-prompt-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.meeting-prompt-actions button {
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.meeting-prompt-actions button.primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}

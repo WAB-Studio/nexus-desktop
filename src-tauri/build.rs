@@ -7,6 +7,8 @@ const COMMANDS: &[&str] = &[
     "list_modules",
     "set_module_enabled",
     "set_bar_shortcut",
+    "meeting_prompts",
+    "answer_meeting_prompt",
 ];
 
 fn main() {

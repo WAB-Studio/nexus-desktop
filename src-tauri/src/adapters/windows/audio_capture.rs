@@ -1,0 +1,98 @@
+//! `AudioCapture` with WASAPI: an app's process tree through process loopback (Windows 10
+//! 2004+) and the default communications microphone. Windows converts both to 16 kHz mono.
+
+use std::collections::VecDeque;
+use std::time::{Duration, Instant};
+
+use wasapi::{
+    AudioCaptureClient, AudioClient, DeviceEnumerator, Direction, Handle, Role, SampleType,
+    StreamMode, WaveFormat,
+};
+
+use crate::ports::PortError;
+use crate::ports::audio::{AudioCapture, AudioSource, AudioStream};
+
+const SAMPLE_RATE: u32 = 16_000;
+const READ: Duration = Duration::from_millis(100);
+/// Events, not polling: the process loopback ignores the requested buffer and keeps only
+/// ~30 ms, so a 100 ms poll lost two thirds of the audio.
+const EVENT_TIMEOUT_MS: u32 = 500;
+
+pub struct WasapiCapture;
+
+impl AudioCapture for WasapiCapture {
+    fn open(&self, source: AudioSource) -> Result<Box<dyn AudioStream>, PortError> {
+        // COM stays initialized for the life of the recording thread.
+        let _ = wasapi::initialize_mta();
+        let mut client = match source {
+            // The tree: the audio usually comes out of a child of the window's process.
+            AudioSource::Process(pid) => AudioClient::new_application_loopback_client(pid, true),
+            AudioSource::Microphone => DeviceEnumerator::new()
+                .and_then(|e| {
+                    e.get_default_device_for_role(Direction::Capture, Role::Communications)
+                })
+                .and_then(|device| device.get_iaudioclient()),
+        }
+        .map_err(failed)?;
+        let format = WaveFormat::new(16, 16, SampleType::Int, SAMPLE_RATE as usize, 1, None);
+        let mode = StreamMode::EventsShared {
+            autoconvert: true,
+            buffer_duration_hns: 0,
+        };
+        client
+            .initialize_client(&format, Direction::Capture, mode, None)
+            .map_err(failed)?;
+        let event = client.set_get_eventhandle().map_err(failed)?;
+        let capture = client.get_audiocaptureclient().map_err(failed)?;
+        client.start_stream().map_err(failed)?;
+        Ok(Box::new(WasapiStream {
+            client,
+            event,
+            capture,
+            bytes: VecDeque::new(),
+        }))
+    }
+}
+
+struct WasapiStream {
+    client: AudioClient,
+    event: Handle,
+    capture: AudioCaptureClient,
+    bytes: VecDeque<u8>,
+}
+
+impl AudioStream for WasapiStream {
+    fn sample_rate(&self) -> u32 {
+        SAMPLE_RATE
+    }
+
+    fn read(&mut self) -> Result<Vec<i16>, PortError> {
+        let start = Instant::now();
+        while start.elapsed() < READ {
+            // A timeout (nothing playing on some devices) just ends this read.
+            if self.event.wait_for_event(EVENT_TIMEOUT_MS).is_err() {
+                break;
+            }
+            while self.capture.get_next_packet_size().map_err(failed)? > Some(0) {
+                self.capture
+                    .read_from_device_to_deque(&mut self.bytes)
+                    .map_err(failed)?;
+            }
+        }
+        let (front, back) = self.bytes.as_slices();
+        let bytes = [front, back].concat();
+        self.bytes.clear();
+        let (pairs, _) = bytes.as_chunks::<2>();
+        Ok(pairs.iter().map(|&pair| i16::from_le_bytes(pair)).collect())
+    }
+}
+
+impl Drop for WasapiStream {
+    fn drop(&mut self) {
+        let _ = self.client.stop_stream();
+    }
+}
+
+fn failed(e: wasapi::WasapiError) -> PortError {
+    PortError::Failed(e.to_string())
+}

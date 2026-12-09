@@ -18,12 +18,15 @@ pub fn run() {
             tray::create(app)?;
             bar::setup(app)?;
             modules::timelog::setup(app)?;
+            modules::meetings::runtime::setup(app)?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             commands::modules::list_modules,
             commands::modules::set_module_enabled,
             commands::bar::set_bar_shortcut,
+            commands::meetings::meeting_prompts,
+            commands::meetings::answer_meeting_prompt,
         ])
         .run(tauri::generate_context!())
         .expect("Nexus failed to start");

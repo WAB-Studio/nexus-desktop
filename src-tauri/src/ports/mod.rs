@@ -2,6 +2,8 @@
 //! OS-specific traits (foreground window, audio, speech…) are added by the task that uses them.
 
 pub mod activity;
+pub mod app_probe;
+pub mod audio;
 
 use std::time::SystemTime;
 

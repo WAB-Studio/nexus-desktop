@@ -26,7 +26,7 @@ Statuses: `free` · `in progress` · `to integrate` · `integrated` · `returned
 | T11 | Full window: sidebar per module, embedded websites with session, History and Queue views, minimal Tauri capabilities | RF-07, RF-08, RF-09, RNF-08 | T01, T04 | free |
 | T12 | Settings: modules, shortcut, language, accent, models, start with Windows, database (size, export, delete), logs; signed updater | RF-40, RF-42, RF-43, RNF-03, RNF-11, RNF-14 | T11 | free |
 | T13 | Dictation with whisper.cpp (`whisper-rs`): Ctrl+Space, downloadable and configurable model, on-demand load and release | RF-06, RNF-02 | T02 | free |
-| T14 | Meetings: app detection, ask before recording, state machine, chunked recording with per-process WASAPI and microphone, recovery after a crash, several at once | RF-27, RF-28, RF-29 | F0 | in progress |
+| T14 | Meetings: app detection, ask before recording, state machine, chunked recording with per-process WASAPI and microphone, recovery after a crash, several at once | RF-27, RF-28, RF-29 | F0 | integrated |
 | T15 | Meetings: live Deepgram, final transcription, Discord by title, note in Nodex, #tags, read-only MCP | RF-30, RF-31, RF-32, RF-33 | T14, T07 | free |
 | T16 | Gmail reader that sends receipts to the Inbox | RF-14 | T06 | free |
 | T17 | Embedded studyAid with on-demand start and local voice offered to the page (plus the PR in `WAB-Studio/studyAid`) | RF-34, RF-35 | T11, T13 | free |

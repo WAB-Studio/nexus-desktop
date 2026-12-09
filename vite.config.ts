@@ -11,11 +11,12 @@ export default defineConfig({
   build: {
     outDir: "../dist",
     emptyOutDir: true,
-    // One page per window: the bar loads only its own code.
+    // One page per window: each loads only its own code.
     rolldownOptions: {
       input: {
         main: fileURLToPath(new URL("ui/index.html", import.meta.url)),
         bar: fileURLToPath(new URL("ui/bar.html", import.meta.url)),
+        "meeting-prompt": fileURLToPath(new URL("ui/meeting-prompt.html", import.meta.url)),
       },
     },
   },
