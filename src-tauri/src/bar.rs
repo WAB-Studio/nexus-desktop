@@ -43,7 +43,7 @@ pub fn setup(app: &App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(Registered(Mutex::new(None)));
     if let Err(e) = set_shortcut(app.handle(), DEFAULT_SHORTCUT) {
         // Not fatal: the tray icon still opens the bar.
-        eprintln!("{e}");
+        log::warn!("{e}");
     }
     Ok(())
 }
@@ -75,7 +75,7 @@ pub fn show(app: &AppHandle) {
         .get_webview_window(LABEL)
         .expect("the bar window lives as long as the app");
     if let Err(e) = bar.center().and(bar.show()).and(bar.set_focus()) {
-        eprintln!("bar not shown: {e}");
+        log::warn!("bar not shown: {e}");
     }
 }
 

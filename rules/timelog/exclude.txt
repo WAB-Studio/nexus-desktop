@@ -1,0 +1,28 @@
+# TimeLog exclusion list (RF-22): never recorded, not as time, a site, a page or a title.
+# One entry per line. A host also covers its subdomains (bancolombia.com covers www.bancolombia.com);
+# an app matches by process name, with or without ".exe". Lines starting with # are ignored.
+
+# Colombian banks
+bancolombia.com
+davivienda.com
+bbva.com.co
+nequi.com.co
+daviplata.com
+
+# Password managers: websites
+1password.com
+bitwarden.com
+lastpass.com
+dashlane.com
+keepersecurity.com
+nordpass.com
+pass.proton.me
+
+# Password managers: apps
+keepass
+keepassxc
+1password
+bitwarden
+lastpass
+dashlane
+nordpass

@@ -1,0 +1,4 @@
+//! Windows adapters, one file per concern (RNF-15): Mac or Linux add their own folder beside this one.
+
+pub mod address_bar;
+pub mod foreground;

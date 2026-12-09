@@ -1,3 +1,4 @@
+pub mod adapters;
 pub mod core;
 pub mod modules;
 pub mod ports;
@@ -16,6 +17,7 @@ pub fn run() {
         .setup(|app| {
             tray::create(app)?;
             bar::setup(app)?;
+            modules::timelog::setup(app)?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
