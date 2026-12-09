@@ -6,6 +6,12 @@ use std::{env, fs, path::Path};
 const COMMANDS: &[&str] = &[
     "list_modules",
     "set_module_enabled",
+    "send_login_code",
+    "login",
+    "logout",
+    "session_status",
+    "connect_module",
+    "set_module_key",
 ];
 
 fn main() {

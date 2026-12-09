@@ -22,6 +22,14 @@ jsonschema = { version = "0.65", default-features = false }
 thiserror = "2"
 uuid = { version = "1", features = ["v4", "serde"] }
 sys-locale = "0.3"
+rmcp = { version = "3.13", default-features = false, features = ["auth", "reqwest", "transport-streamable-http-client-reqwest"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
+tokio = { version = "1", features = ["io-util", "net", "sync", "time"] }
+tauri-plugin-opener = "2"
+
+[dev-dependencies]
+rmcp = { version = "3.13", features = ["transport-streamable-http-server"] }
+axum = "0.8"
 
 [profile.release]
 codegen-units = 1
