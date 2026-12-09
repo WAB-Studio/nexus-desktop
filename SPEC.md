@@ -18,7 +18,7 @@ Nexus Desktop is a single desktop app that brings together HomeFund, Nodex, Time
 | Modules | HomeFund, Nodex, TimeLog, WordBook, Meetings, studyAid; all included. HomeFund, Nodex, TimeLog and WordBook start on; Meetings and studyAid start off until turned on in Settings |
 | Window | Quick bar (click the icon or Ctrl+Alt+Space) + full window with a sidebar per module |
 | Each app's screens | Their websites embedded with the session already signed in; native are the bar, cards, notifications, Inbox, History, Queue and Settings |
-| Session | A single sign-in (shared Supabase project) |
+| Session | A single sign-in: the shared Supabase project (`FinancesApp`). Every app MCP, and TimeLog's upload, accepts the Supabase user JWT (shelf changes for it; today HomeFund and Nodex use their own OAuth and TimeLog a `tl_` key) |
 | Style | Windows 11 (Fluent, Mica) with all colors, radii and shadows as editable tokens; Windows accent or a custom one |
 | Languages | Spanish and English; light or dark theme following Windows |
 | Speech to text | Built-in whisper.cpp, configurable model; Deepgram only in meetings |
@@ -69,6 +69,8 @@ Each requirement has a code (RF-xx) so the code, the tests and Claude Desktop's 
 
 - **RF-25** Look up a word and save it with definition, translation and example.
 - **RF-26** Save the word selected in any app with a shortcut, together with the sentence where it appeared.
+
+WordBook has no remote MCP today: shelf adds a remote WordBook MCP with write tools for RF-25 and RF-26.
 
 ### Meetings
 
@@ -148,7 +150,7 @@ To add Mac or Linux only the Windows box changes; for a new app, a module and it
 | Traits where the implementation changes | System, apps, Claude, speech, storage | Change the system, an app or a provider without touching the logic, without extra layers |
 | Command + card | Bar | Claude returns a typed command (for example `homefund.expense`) that is validated against its schema before showing the card. Nothing reaches an app without going through a schema and through Enter |
 | Module registry | Core | Each module declares its actions, its schemas, its rules and its view; turning one on or off is a switch |
-| Outbox | Queue | Each confirmed command is first saved in SQLite and then sent, with retries and idempotency (one id per command), so nothing is duplicated |
+| Outbox | Queue | Each confirmed command is first saved in SQLite and then sent, with retries and idempotency (one id per command), so nothing is duplicated. The apps honor it too: the write tools of HomeFund, Nodex and WordBook accept the command id and apply it once (contract from shelf task S03) |
 | Event bus | Core → UI | Inbox, meetings and module status reach the UI as Tauri events |
 | State machine | Meetings | detected → asking → recording → processing → ready, with no impossible states |
 | Design tokens | UI | A single CSS variables file for the theme |
@@ -180,7 +182,7 @@ There are two kinds of tests with different purposes: a few code tests that guar
 They run on GitHub Actions on Windows with every change. They only cover what, if broken, breaks the whole app:
 
 1. Phrase → typed command → schema validation → card (with a fake interpreter, without Claude).
-2. Enter → outbox → send to the module → history; a retry doesn't duplicate (idempotency).
+2. Enter → outbox → send to the module → history; a retry doesn't duplicate (idempotency in the outbox and, through the command id, in the app).
 3. Offline → queue → when back, it is interpreted and waits for Enter.
 4. TimeLog: events → daily summary, with incognito and the exclusion list left out (the `timelog-sync` cases are ported).
 5. Meetings: recording in chunks → cut → recover.
@@ -237,6 +239,6 @@ The report is handed to Claude Code in the repo, which fixes each failure and as
 - [ ] **Microphone in two meetings:** Claude deciding where you spoke is a guess; doubtful decisions are flagged for review.
 - [ ] **Direct replacement:** once ActivityWatch is off there is nothing to compare against if TimeLog counts differently. The history already uploaded to TimeLog is not lost.
 - [ ] **Change in studyAid:** needs a small PR in `WAB-Studio/studyAid` to use Nexus's voice.
-- [ ] **A single session for everything:** we need to confirm that HomeFund, Nodex, TimeLog and WordBook share the same Supabase project and accept the same token in their MCPs.
+- [x] **A single session for everything:** resolved. HomeFund, Nodex, TimeLog and WordBook share the Supabase project `FinancesApp`. Their MCPs didn't accept its JWT (HomeFund and Nodex have their own OAuth, TimeLog a `tl_` key); by Wilson's decision shelf changes so every MCP, and TimeLog's upload, accepts the Supabase user JWT: one real sign-in.
 - [ ] **Installer signing:** without a code-signing certificate, Windows shows SmartScreen on install. We can live with it or buy one.
 - [ ] **Whisper model size:** ships with `small` (~470 MB, downloaded the first time); `medium` and `large-v3-turbo` are chosen in Settings.

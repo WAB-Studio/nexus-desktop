@@ -17,10 +17,11 @@ Statuses: `free` · `in progress` · `to integrate` · `integrated` · `returned
 | T02 | Quick bar: floating window, configurable global shortcut, tray click, card with Enter/Esc/Tab and options when in doubt | RF-01, RF-03, RF-04, RNF-01 | F0 | integrated |
 | T03 | Claude sidecar (Agent SDK, Node) + interpreter: phrase → typed command validated against its schema, correction by text, read-only questions, "thinking" state | RF-02, RF-03, RF-05, RNF-04 | F0 | in progress |
 | T04 | Generic MCP connector (`rmcp`) + single Supabase session with tokens in `keyring` | RNF-05 | F0 | in progress |
-| T05 | HomeFund module: expenses/income with splits, transfers and debt payments, scheduled payments, reminders, budgets; rules in `rules/homefund` | RF-10, RF-11, RF-13, RF-41 | T04 | free |
+| T04b | Switch the MCP connector to the Supabase JWT and remove per-app OAuth/keys | RNF-05 | T04, S01 | free |
+| T05 | HomeFund module: expenses/income with splits, transfers and debt payments, scheduled payments, reminders, budgets; rules in `rules/homefund` | RF-10, RF-11, RF-13, RF-41 | T04, S03 | free |
 | T06 | HomeFund Inbox: Realtime, accept/edit/reject, recipients; desktop notifications with actions | RF-12, RF-15, RF-36 | T05 | free |
-| T07 | Nodex module: new note, journal, edit note, search and answer; rules in `rules/nodex` | RF-16, RF-17, RF-18, RF-19, RF-41 | T04 | free |
-| T08 | WordBook module + shortcut to save the selected word with its sentence | RF-25, RF-26 | T04 | free |
+| T07 | Nodex module: new note, journal, edit note, search and answer; rules in `rules/nodex` | RF-16, RF-17, RF-18, RF-19, RF-41 | T04, S03 | free |
+| T08 | WordBook module + shortcut to save the selected word with its sentence | RF-25, RF-26 | T04, S02 | free |
 | T09 | TimeLog: active window and AFK tracker, URL via UI Automation with browser history fallback, privacy rules | RF-20, RF-21, RF-22, RNF-09 | F0 | integrated |
 | T10 | TimeLog: daily summary and upload with the uploader's contract, questions about time, status in the tray | RF-23, RF-24 | T09, T04 | free |
 | T11 | Full window: sidebar per module, embedded websites with session, History and Queue views, minimal Tauri capabilities | RF-07, RF-08, RF-09, RNF-08 | T01, T04 | free |
@@ -36,3 +37,11 @@ Statuses: `free` · `in progress` · `to integrate` · `integrated` · `returned
 | T21 | Tests of the fundamental flows and performance measurement (bar < 100 ms, RAM < 100 MB) | RNF-01, RNF-02 | T01, T02, T03 | free |
 | T22 | Windows 11 style (Mica, Fluent, accent), light/dark theme, keyboard pass and AA contrast | RNF-13, RNF-16 | T11 | free |
 | T23 | Installer and migration: turn off ActivityWatch, the TimeLog uploader and Meeting Transcriber on install | — | T10, T15 | free |
+
+## Shelf (repo WAB-Studio/shelf)
+
+| Id | Task | Requirements | Depends on | Status |
+| --- | --- | --- | --- | --- |
+| S01 | The app MCPs and TimeLog's upload accept the Supabase user JWT | RNF-05 | — | in progress |
+| S02 | Remote WordBook MCP with write tools | RF-25, RF-26 | S01 | free |
+| S03 | Idempotency by command id in the write tools of HomeFund, Nodex and WordBook | RF-09 | — | in progress |
