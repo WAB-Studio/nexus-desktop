@@ -14,7 +14,7 @@ use uuid::Uuid;
 use crate::core::command::Command;
 use crate::core::module::ModuleSpec;
 
-/// Reaches the UI as `{ code, detail }` (`unavailable` / `failed`).
+/// Reaches the UI as `{ code, detail }` (`unavailable` / `failed` / `sign_in_required`).
 #[derive(Debug, serde::Serialize, thiserror::Error)]
 #[serde(tag = "code", content = "detail", rename_all = "snake_case")]
 pub enum PortError {
@@ -23,6 +23,9 @@ pub enum PortError {
     Unavailable(String),
     #[error("{0}")]
     Failed(String),
+    /// A failure too, not retried: the apps refused the session even after refreshing it.
+    #[error("sign in again: {0}")]
+    SignInRequired(String),
 }
 
 /// What Claude made of a phrase (RF-02, RF-04, RF-05).

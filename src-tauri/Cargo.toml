@@ -28,10 +28,9 @@ regex = "1"
 url = "2"
 rusqlite = { version = "0.43", default-features = false, features = ["bundled"] }
 hound = "3.5"
-tokio = { version = "1", features = ["io-util", "net", "process", "sync", "time"] }
-rmcp = { version = "3.13", default-features = false, features = ["auth", "reqwest", "transport-streamable-http-client-reqwest"] }
+tokio = { version = "1", features = ["io-util", "macros", "net", "process", "sync", "time"] }
+rmcp = { version = "3.13", default-features = false, features = ["reqwest", "transport-streamable-http-client-reqwest"] }
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
-tauri-plugin-opener = "2"
 
 [dev-dependencies]
 rmcp = { version = "3.13", features = ["transport-streamable-http-server"] }
