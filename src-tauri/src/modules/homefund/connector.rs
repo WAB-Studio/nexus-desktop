@@ -15,6 +15,11 @@ impl HomeFundConnector {
     pub fn new(servers: Arc<McpServers>) -> Self {
         Self(McpConnector::new(ID, TOOLS, servers))
     }
+
+    /// One of HomeFund's read-only tools (the Inbox list, budgets, scheduled payments).
+    pub async fn query(&self, tool: &str, arguments: Value) -> Result<Value, PortError> {
+        self.0.query(tool, arguments).await
+    }
 }
 
 /// `requestRef` is the command id, so an outbox retry never duplicates the movement; the tools also take the
@@ -35,7 +40,12 @@ fn arguments(command: &Command) -> Value {
             fields.entry(side).or_insert(Value::Null);
         }
     }
-    payload
+    // The Inbox tools take batches; Nexus resolves one delivery per command.
+    match command.action.as_str() {
+        "accept_delivery" => json!({ "deliveries": [payload] }),
+        "reject_delivery" => json!({ "ids": [payload["id"]] }),
+        _ => payload,
+    }
 }
 
 #[async_trait]

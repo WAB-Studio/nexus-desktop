@@ -1,0 +1,145 @@
+//! Wires HomeFund's live side into the app: the Realtime subscription to the Inbox, the budget and due-payment
+//! checks, and the notification buttons (RF-12, RF-15, RF-36).
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use tauri::{App, AppHandle, Emitter, Listener, Manager};
+use uuid::Uuid;
+
+use super::alerts::Alerts;
+use super::inbox::{self, Choice, Delivery};
+use super::{HomeFundConnector, ID};
+use crate::adapters::session::Session;
+use crate::adapters::supabase::realtime::{self, Frame};
+use crate::adapters::windows::toast::NOTIFICATION_ACTION;
+use crate::commands::modules::Registry;
+use crate::core::outbox::Outbox;
+use crate::i18n::text;
+use crate::ports::{Notification, Notifier, PortError};
+
+/// The Inbox may have changed: a new delivery (its `Delivery`) or a reconnect (`null`, something may be missed).
+pub const INBOX_CHANGED: &str = "inbox-changed";
+/// Edit pressed on a notification: the main window opens that delivery's card (`{ id }`).
+pub const INBOX_EDIT: &str = "inbox-edit";
+
+/// HomeFund derives budgets and due dates on every read; a quarter of an hour is soon enough for either.
+const ALERTS_EVERY: Duration = Duration::from_secs(15 * 60);
+
+/// Runs after `modules::connect` and the notifier.
+pub fn setup(app: &App) {
+    let handle = app.handle().clone();
+    tauri::async_runtime::spawn(async move {
+        let session = handle.state::<Session>();
+        realtime::listen(&session.supabase, &inbox::SUBSCRIPTION, |frame| {
+            arrived(&handle, frame)
+        })
+        .await
+    });
+    let handle = app.handle().clone();
+    tauri::async_runtime::spawn(async move { watch_alerts(&handle).await });
+    let handle = app.handle().clone();
+    app.listen(NOTIFICATION_ACTION, move |event| {
+        let Some(choice) = serde_json::from_str::<String>(event.payload())
+            .ok()
+            .and_then(|action| Choice::parse(&action))
+        else {
+            return;
+        };
+        let handle = handle.clone();
+        tauri::async_runtime::spawn(async move { chosen(&handle, choice).await });
+    });
+}
+
+fn arrived(app: &AppHandle, frame: Frame) {
+    let delivery = match frame {
+        Frame::Inserted(record) => Delivery::from_record(&record),
+        _ => None,
+    };
+    let _ = app.emit(INBOX_CHANGED, &delivery);
+    if let Some(delivery) = delivery {
+        notify(app, delivery.notification());
+    }
+}
+
+async fn chosen(app: &AppHandle, choice: Choice) {
+    let command = match choice {
+        Choice::Accept(id) => inbox::accept(id),
+        Choice::Reject(id) => inbox::reject(id),
+        Choice::Edit(id) => return edit(app, id),
+    };
+    let result = app.state::<Arc<Outbox>>().confirm(&command).await;
+    let _ = app.emit(INBOX_CHANGED, ());
+    // Usually a field the message didn't give: the person edits it in the Inbox. `Unavailable` stays queued.
+    if let Err(PortError::Failed(e)) = result {
+        log::warn!("inbox {}: {e}", command.action);
+        notify(
+            app,
+            Notification {
+                title: text("inbox.toast.failedTitle"),
+                body: text("inbox.toast.failed"),
+                actions: Vec::new(),
+            },
+        );
+    }
+}
+
+fn edit(app: &AppHandle, id: Uuid) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+    let _ = app.emit(INBOX_EDIT, serde_json::json!({ "id": id }));
+}
+
+async fn watch_alerts(app: &AppHandle) {
+    let mut alerts = Alerts::default();
+    loop {
+        if enabled(app)
+            && let Err(e) = check_alerts(app, &mut alerts).await
+        {
+            log::debug!("homefund alerts: {e}");
+        }
+        tokio::time::sleep(ALERTS_EVERY).await;
+    }
+}
+
+async fn check_alerts(app: &AppHandle, alerts: &mut Alerts) -> Result<(), PortError> {
+    let homefund = app.state::<Arc<HomeFundConnector>>();
+    let budgets = homefund
+        .query("list_budgets", serde_json::json!({}))
+        .await?;
+    let payments = homefund
+        .query(
+            "list_planned_payments",
+            serde_json::json!({ "status": "pending" }),
+        )
+        .await?;
+    let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let notifications = alerts
+        .budgets(&budgets)
+        .into_iter()
+        .chain(alerts.payments(&payments, &today));
+    notifications.for_each(|n| notify(app, n));
+    Ok(())
+}
+
+/// Through the `Notifier`, so T18 can hold them during a meeting (RF-37); nothing while HomeFund is off.
+fn notify(app: &AppHandle, notification: Notification) {
+    let Some(notifier) = app.try_state::<Arc<dyn Notifier>>() else {
+        return;
+    };
+    if enabled(app)
+        && let Err(e) = notifier.notify(notification)
+    {
+        log::warn!("notification: {e}");
+    }
+}
+
+fn enabled(app: &AppHandle) -> bool {
+    app.state::<Registry>()
+        .read()
+        .unwrap()
+        .enabled_module(ID)
+        .is_ok()
+}

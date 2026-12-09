@@ -36,6 +36,9 @@ pub fn registry(config_dir: &Path) -> ModuleRegistry {
 pub fn connect(app: &App) {
     let outbox = app.state::<Arc<Outbox>>();
     let mcp = app.state::<Session>().mcp.clone();
-    outbox.connect(Arc::new(homefund::HomeFundConnector::new(mcp.clone())));
+    // Also managed: the Inbox and the alerts read HomeFund through it.
+    let homefund = Arc::new(homefund::HomeFundConnector::new(mcp.clone()));
+    outbox.connect(homefund.clone());
+    app.manage(homefund);
     outbox.connect(Arc::new(McpConnector::new(nodex::ID, nodex::TOOLS, mcp)));
 }
