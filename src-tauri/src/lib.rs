@@ -6,6 +6,7 @@ pub mod ports;
 mod bar;
 mod commands;
 mod i18n;
+mod main_window;
 mod tray;
 
 use std::sync::RwLock;
@@ -28,6 +29,7 @@ pub fn run() {
             modules::meetings::runtime::setup(app)?;
             adapters::claude::setup(app)?;
             adapters::session::setup(app);
+            main_window::setup(app);
             modules::connect(app);
             adapters::windows::toast::setup(app);
             modules::homefund::runtime::setup(app);
@@ -57,6 +59,8 @@ pub fn run() {
             commands::gmail::gmail_status,
             commands::gmail::gmail_connect,
             commands::gmail::gmail_disconnect,
+            commands::window::show_web_view,
+            commands::window::hide_web_views,
         ])
         .run(tauri::generate_context!())
         .expect("Nexus failed to start");

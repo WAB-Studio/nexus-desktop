@@ -2,7 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "gmail",
   "description": "Main window (Settings): connect or disconnect the Gmail account whose receipts go to HomeFund's Inbox",
-  "windows": ["main"],
+  "webviews": ["main"],
   "permissions": [
     "allow-gmail-status",
     "allow-gmail-connect",

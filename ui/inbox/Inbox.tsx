@@ -6,7 +6,6 @@ import {
   deliveryCard,
   listInbox,
   onInboxChanged,
-  onInboxEdit,
   rejectDelivery,
   type InboxItem,
 } from "../api/inbox";
@@ -15,13 +14,26 @@ import { DeliveryEditor } from "./DeliveryEditor";
 import { RecipientForm } from "./RecipientForm";
 import "./inbox.css";
 
+// Edit pressed on a notification: the window switches to the Inbox, which opens that delivery when it mounts.
+let requested: string | null = null;
+
+export function requestEdit(id: string) {
+  requested = id;
+}
+
+function takeRequestedEdit() {
+  const id = requested;
+  requested = null;
+  return id;
+}
+
 // RF-12: the pending deliveries, each accepted as proposed, edited as a card or rejected.
 export function Inbox() {
   const { t } = useTranslation();
   const [items, setItems] = useState<InboxItem[]>([]);
   const [card, setCard] = useState<Card | null>(null);
   // Edit pressed on a notification: opened once the list has that delivery.
-  const [wanted, setWanted] = useState<string | null>(null);
+  const [wanted, setWanted] = useState(takeRequestedEdit);
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(
@@ -46,14 +58,10 @@ export function Inbox() {
 
   useEffect(() => {
     load();
-    const stops = [
-      onInboxChanged(load),
-      onInboxEdit((id) => {
-        setWanted(id);
-        load();
-      }),
-    ];
-    return () => stops.forEach((stop) => stop.then((unlisten) => unlisten()));
+    const stop = onInboxChanged(load);
+    return () => {
+      stop.then((unlisten) => unlisten());
+    };
   }, [load]);
 
   useEffect(() => {

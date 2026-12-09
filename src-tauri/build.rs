@@ -27,6 +27,8 @@ const COMMANDS: &[&str] = &[
     "gmail_status",
     "gmail_connect",
     "gmail_disconnect",
+    "show_web_view",
+    "hide_web_views",
 ];
 
 fn main() {

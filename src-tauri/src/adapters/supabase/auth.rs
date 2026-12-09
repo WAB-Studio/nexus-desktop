@@ -9,8 +9,9 @@ use tokio::sync::{Mutex, watch};
 use crate::ports::{PortError, SecretStore};
 
 const SESSION_KEY: &str = "supabase.session";
-/// Refresh this long before the access token expires, so a request never carries a dying token.
-const REFRESH_MARGIN: u64 = 60;
+/// Refresh this long before the access token expires, so a request never carries a dying token. Above the
+/// 90 s at which an embedded website would try to refresh it itself (see `cookies.rs`).
+const REFRESH_MARGIN: u64 = 300;
 const TIMEOUT: Duration = Duration::from_secs(15);
 /// Wait before trying again a refresh that found no network.
 const RETRY: Duration = Duration::from_secs(30);
@@ -28,6 +29,19 @@ pub struct SupabaseConfig {
 pub struct SessionStatus {
     pub signed_in: bool,
     pub email: Option<String>,
+}
+
+pub struct FreshToken {
+    pub access_token: String,
+    /// Unix seconds.
+    pub expires_at: u64,
+}
+
+impl FreshToken {
+    /// Until `fresh_token` would hand out a new token.
+    pub fn renew_in(&self) -> Duration {
+        Duration::from_secs(self.expires_at.saturating_sub(now() + REFRESH_MARGIN))
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -110,12 +124,12 @@ impl SupabaseAuth {
     /// The access token every app accepts (MCP, TimeLog's upload, Realtime, embedded websites), refreshed
     /// first when it is about to expire.
     pub async fn access_token(&self) -> Result<String, PortError> {
-        self.token_unless(None).await
+        Ok(self.token_unless(None).await?.access_token)
     }
 
     /// After an app answered 401 to `rejected`: a new token, unless another call already refreshed it.
     pub async fn refresh(&self, rejected: &str) -> Result<String, PortError> {
-        self.token_unless(Some(rejected)).await
+        Ok(self.token_unless(Some(rejected)).await?.access_token)
     }
 
     /// Changes on sign-in, every refresh and sign-out.
@@ -145,13 +159,21 @@ impl SupabaseAuth {
         }
     }
 
-    async fn token_unless(&self, rejected: Option<&str>) -> Result<String, PortError> {
+    /// `access_token` with its expiry, for the websites' session cookie.
+    pub async fn fresh_token(&self) -> Result<FreshToken, PortError> {
+        self.token_unless(None).await
+    }
+
+    async fn token_unless(&self, rejected: Option<&str>) -> Result<FreshToken, PortError> {
         let _guard = self.refreshing.lock().await;
         let session = self
             .load()?
             .ok_or_else(|| PortError::Unavailable("not signed in".into()))?;
         if session.expires_at > now() + REFRESH_MARGIN && rejected != Some(&session.access_token) {
-            return Ok(session.access_token);
+            return Ok(FreshToken {
+                access_token: session.access_token,
+                expires_at: session.expires_at,
+            });
         }
         let body = json!({ "refresh_token": session.refresh_token });
         let tokens = match send(self.post("token?grant_type=refresh_token").json(&body)).await {
@@ -163,9 +185,12 @@ impl SupabaseAuth {
             result => result?,
         };
         let tokens: TokenResponse = serde_json::from_value(tokens).map_err(failed)?;
-        let access_token = tokens.access_token.clone();
+        let fresh = FreshToken {
+            access_token: tokens.access_token.clone(),
+            expires_at: tokens.expires_at,
+        };
         self.save(tokens, session.email)?;
-        Ok(access_token)
+        Ok(fresh)
     }
 
     fn sign_out_locally(&self) -> Result<(), PortError> {
@@ -226,7 +251,7 @@ async fn send(request: RequestBuilder) -> Result<Value, PortError> {
     Ok(body)
 }
 
-fn now() -> u64 {
+pub(super) fn now() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_secs())

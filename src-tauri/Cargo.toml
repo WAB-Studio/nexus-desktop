@@ -14,7 +14,8 @@ name = "nexus_lib"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["tray-icon"] }
+# `unstable`: child webviews, so each embedded website runs in its own webview inside the main window (RNF-08).
+tauri = { version = "2", features = ["tray-icon", "unstable"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 async-trait = "0.1"
@@ -32,7 +33,6 @@ rusqlite = { version = "0.43", default-features = false, features = ["bundled-sq
 rusqlite_migration = "2.9"
 keyring = "4"
 getrandom = "0.4"
-base64 = "0.23"
 hound = "3.5"
 tokio = { version = "1", features = ["io-util", "macros", "net", "process", "sync", "time"] }
 rmcp = { version = "3.13", default-features = false, features = ["reqwest", "transport-streamable-http-client-reqwest"] }
@@ -40,6 +40,7 @@ reqwest = { version = "0.13", default-features = false, features = ["json", "rus
 tokio-tungstenite = { version = "0.28", features = ["rustls-tls-native-roots"] }
 futures-util = { version = "0.3", default-features = false, features = ["sink"] }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
+base64 = "0.23"
 
 [dev-dependencies]
 rmcp = { version = "3.13", features = ["transport-streamable-http-server"] }
