@@ -1,6 +1,5 @@
 import { expect, test } from "vitest";
-import en from "./en.json";
-import es from "./es.json";
+import { en, es } from "./texts";
 
 const keys = (tree: object, prefix = ""): string[] =>
   Object.entries(tree).flatMap(([key, value]) =>
@@ -8,5 +7,6 @@ const keys = (tree: object, prefix = ""): string[] =>
   );
 
 test("español e inglés tienen las mismas claves", () => {
+  expect(keys(es)).toContain("app.name");
   expect(keys(en).sort()).toEqual(keys(es).sort());
 });

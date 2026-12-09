@@ -13,8 +13,8 @@ pub fn run() {
         .manage(RwLock::new(modules::registry()))
         .setup(|app| Ok(tray::create(app)?))
         .invoke_handler(tauri::generate_handler![
-            commands::list_modules,
-            commands::set_module_enabled
+            commands::modules::list_modules,
+            commands::modules::set_module_enabled,
         ])
         .run(tauri::generate_context!())
         .expect("Nexus no pudo arrancar");

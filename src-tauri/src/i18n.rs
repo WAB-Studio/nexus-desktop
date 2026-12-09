@@ -2,10 +2,10 @@
 
 use serde_json::Value;
 
-const ES: &str = include_str!("../../ui/i18n/es.json");
-const EN: &str = include_str!("../../ui/i18n/en.json");
+const ES: &str = include_str!(concat!(env!("OUT_DIR"), "/es.json"));
+const EN: &str = include_str!(concat!(env!("OUT_DIR"), "/en.json"));
 
-/// `key` con puntos, como en la interfaz: `tray.quit`. Idioma del sistema; si no es español, inglés.
+/// `key` con puntos, como en la interfaz: `app.quit`. Idioma del sistema; si no es español, inglés.
 pub fn text(key: &str) -> String {
     let spanish = sys_locale::get_locale().is_some_and(|l| l.starts_with("es"));
     let all: Value = serde_json::from_str(if spanish { ES } else { EN })

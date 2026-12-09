@@ -1,4 +1,4 @@
-// Única puerta al núcleo: comandos (`invoke`) y eventos de Tauri. Los tipos copian los de Rust.
+// Comandos y eventos de Tauri del área de módulos: la interfaz llega al núcleo solo por `ui/api/`. Los tipos copian los de Rust.
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 

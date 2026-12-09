@@ -1,6 +1,3 @@
-//! Comandos de Tauri: solo traducen entre la interfaz y el núcleo. Cada uno se declara
-//! también en build.rs y se permite por ventana en capabilities/.
-
 use std::sync::RwLock;
 
 use tauri::{AppHandle, Emitter, State};

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { listModules, onModulesChanged, setModuleEnabled, type ModuleInfo } from "../api";
+import { listModules, onModulesChanged, setModuleEnabled, type ModuleInfo } from "../api/modules";
 import "./App.css";
 
 export function App() {
@@ -30,7 +30,7 @@ export function App() {
                   checked={module.enabled}
                   onChange={(event) => setModuleEnabled(module.id, event.target.checked)}
                 />
-                {t(`modules.${module.id}.name`)}
+                {t(`${module.id}.name`)}
               </label>
             </li>
           ))}

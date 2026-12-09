@@ -7,7 +7,7 @@ Estados: `libre` · `en curso` · `por integrar` · `integrada` · `devuelta`.
 
 | Id | Tarea | Requisitos | Depende | Estado |
 | --- | --- | --- | --- | --- |
-| F0 | Esqueleto: Tauri 2 + React/TS (Vite), estructura del repo de `SPEC.md`, tipos del dominio (comando, tarjeta, módulo), traits base, registro de módulos vacío, `ui/theme/tokens.css`, i18n es/en, `cargo test` y Vitest corriendo, icono en la bandeja | RNF-12, RNF-13, RNF-15 | — | en curso |
+| F0 | Esqueleto: Tauri 2 + React/TS (Vite), estructura del repo de `SPEC.md`, tipos del dominio (comando, tarjeta, módulo), traits base, registro de módulos vacío, `ui/theme/tokens.css`, i18n es/en, `cargo test` y Vitest corriendo, icono en la bandeja | RNF-12, RNF-13, RNF-15 | — | integrada |
 
 ## Paralelo
 
