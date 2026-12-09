@@ -2,7 +2,14 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { fitBarTo, hideBar } from "../api/bar";
 import { errorCode } from "../api/errors";
-import { interpret, type BarReply, type Command, type Draft } from "../api/interpret";
+import {
+  interpret,
+  nextQueued,
+  type BarReply,
+  type Command,
+  type Draft,
+  type QueuedPhrase,
+} from "../api/interpret";
 import { confirm } from "../api/outbox";
 import { CardView } from "../cards/CardView";
 import { Choices } from "../cards/Choices";
@@ -10,7 +17,11 @@ import type { Edit } from "../cards/Field";
 import { editCard } from "../cards/edit";
 import "./Bar.css";
 
+// How long a "saved for later" line stays before the bar hides itself (RF-38, RF-39).
+const NOTICE_MS = 2500;
+
 // RF-01, RF-03, RF-04: phrase → interpret → card, choices or answer; Enter saves, Esc cancels.
+// RF-38: when the bar opens empty it shows the next card interpreted from the queue.
 export function Bar() {
   const { t } = useTranslation();
   const [text, setText] = useState("");
@@ -20,17 +31,24 @@ export function Bar() {
   const [replyCount, setReplyCount] = useState(0);
   const [thinking, setThinking] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // A translated status line: queued phrase or command, or where a queued card came from.
+  const [info, setInfo] = useState<string | null>(null);
+  const hideTimer = useRef<number | undefined>(undefined);
   // Esc or a newer phrase discards the reply still on its way.
   const request = useRef(0);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
 
+  const idle = !text && !reply && !thinking && !notice && !info;
   useEffect(() => fitBarTo(root.current!), []);
   useEffect(() => {
-    const focus = () => input.current?.focus();
+    const focus = () => {
+      input.current?.focus();
+      if (idle) nextQueued().then(showQueued, (error) => setNotice(errorCode(error)));
+    };
     window.addEventListener("focus", focus);
     return () => window.removeEventListener("focus", focus);
-  }, []);
+  });
 
   const card = reply?.kind === "card" ? reply.card : null;
 
@@ -38,6 +56,7 @@ export function Bar() {
     const id = ++request.current;
     setThinking(true);
     setNotice(null);
+    setInfo(null);
     let next: BarReply;
     try {
       next = await interpret(phrase, current, module);
@@ -50,6 +69,11 @@ export function Bar() {
     }
     if (id !== request.current) return;
     setThinking(false);
+    if (next.kind === "queued") {
+      setText("");
+      closeSoon(t("bar.queue.phrase"));
+      return;
+    }
     setReply(next);
     setReplyCount((count) => count + 1);
     setText("");
@@ -57,9 +81,11 @@ export function Bar() {
 
   const cancel = () => {
     request.current++;
+    window.clearTimeout(hideTimer.current);
     setReply(null);
     setThinking(false);
     setNotice(null);
+    setInfo(null);
   };
 
   const close = () => {
@@ -68,13 +94,37 @@ export function Bar() {
     hideBar();
   };
 
+  const closeSoon = (line: string) => {
+    setReply(null);
+    setInfo(line);
+    hideTimer.current = window.setTimeout(close, NOTICE_MS);
+  };
+
   const save = async (command: Command) => {
     try {
-      await confirm(command);
-      close();
+      if ((await confirm(command)) === "queued") {
+        const module = t(`${command.module}.name`, { defaultValue: command.module });
+        closeSoon(t("bar.queue.command", { module }));
+      } else {
+        close();
+      }
     } catch (error) {
       setNotice(errorCode(error));
     }
+  };
+
+  // Its text already left the queue: from here it is like a phrase just typed.
+  const showQueued = (phrase: QueuedPhrase | null) => {
+    if (!phrase) return;
+    setAsked(phrase.text);
+    if (!phrase.reply) {
+      setText(phrase.text);
+      setNotice("interpreter_failed");
+      return;
+    }
+    setInfo(t("bar.queue.from", { text: phrase.text }));
+    setReply(phrase.reply);
+    setReplyCount((count) => count + 1);
   };
 
   const submit = () => {
@@ -94,7 +144,7 @@ export function Bar() {
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== "Escape") return;
     event.preventDefault();
-    if (reply || thinking || notice) {
+    if (reply || thinking || notice || info) {
       cancel();
       input.current?.focus();
     } else {
@@ -111,7 +161,10 @@ export function Bar() {
         aria-label={t("bar.input")}
         placeholder={t(card ? "bar.correction" : "bar.input")}
         value={text}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => {
+          window.clearTimeout(hideTimer.current);
+          setText(event.target.value);
+        }}
         onKeyDown={(event) => {
           if (event.key === "Enter") {
             event.preventDefault();
@@ -119,6 +172,11 @@ export function Bar() {
           }
         }}
       />
+      {info && (
+        <p className="bar-line" role="status">
+          {info}
+        </p>
+      )}
       {thinking && (
         <p className="bar-line" role="status">
           {t("bar.thinking")}

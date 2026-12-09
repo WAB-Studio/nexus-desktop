@@ -10,10 +10,13 @@ use tauri::{App, AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 use super::ID;
 use super::detect::detect;
 use super::service::{Meetings, Prompt};
+use super::state::MeetingState;
 use crate::adapters::windows::app_probe::WindowsAppProbe;
 use crate::adapters::windows::audio_capture::WasapiCapture;
 use crate::commands::modules::Registry;
+use crate::core::held_notifier::HeldNotifier;
 use crate::i18n::text;
+use crate::ports::Notifier;
 use crate::ports::app_probe::AppProbe;
 
 pub type MeetingsState = Mutex<Meetings>;
@@ -54,7 +57,33 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
         };
         if changed {
             let _ = refresh(app);
+        } else {
+            hold_notifications(app);
         }
+    }
+}
+
+/// RF-37: the notifier everyone uses (`Arc<dyn Notifier>`) is `inner` behind a `HeldNotifier`,
+/// which holds while a meeting records. The OS notification adapter registers through here.
+pub fn manage_notifier(app: &App, inner: Arc<dyn Notifier>) {
+    let held = Arc::new(HeldNotifier::new(inner));
+    app.manage(held.clone());
+    app.manage::<Arc<dyn Notifier>>(held);
+}
+
+fn hold_notifications(app: &AppHandle) {
+    let Some(held) = app.try_state::<Arc<HeldNotifier>>() else {
+        return;
+    };
+    let recording = app
+        .state::<MeetingsState>()
+        .lock()
+        .unwrap()
+        .sessions()
+        .iter()
+        .any(|s| matches!(s.state, MeetingState::Recording(_)));
+    if let Err(e) = held.set_recording(recording) {
+        log::warn!("held notifications not delivered: {e}");
     }
 }
 
@@ -66,6 +95,7 @@ fn enabled(app: &AppHandle) -> bool {
 
 /// Sends the prompts to the window, opening it while there is something to ask.
 pub fn refresh(app: &AppHandle) -> tauri::Result<()> {
+    hold_notifications(app);
     let prompts: Vec<Prompt> = app.state::<MeetingsState>().lock().unwrap().prompts();
     match app.get_webview_window(PROMPT_WINDOW) {
         Some(window) if prompts.is_empty() => window.destroy()?,

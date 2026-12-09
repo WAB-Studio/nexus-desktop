@@ -21,6 +21,8 @@ pub enum BarReply {
     Answer {
         text: String,
     },
+    /// RF-38: Claude isn't reachable; the phrase was saved as typed and its card comes later.
+    Queued,
 }
 
 /// Reaches the UI as `{ code, detail }`; the UI translates the `code`.

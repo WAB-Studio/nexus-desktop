@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use tauri::{App, AppHandle, Emitter, Manager};
+use tauri::{App, AppHandle, Emitter};
 use tauri_winrt_notification::Toast;
 
 use crate::ports::{Notification, Notifier, PortError};
@@ -49,5 +49,5 @@ pub fn setup(app: &App) {
         app: app.handle().clone(),
         app_id,
     });
-    app.manage(notifier);
+    crate::modules::meetings::runtime::manage_notifier(app, notifier);
 }

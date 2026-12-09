@@ -1,15 +1,15 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use tauri::{AppHandle, Emitter, State};
+use tauri::State;
 use uuid::Uuid;
 
 use super::error::ErrorDto;
 use super::modules::Registry;
-use super::outbox::MODULE_UNAVAILABLE;
-use crate::core::command::{Card, Command};
+use super::outbox::{Delivery, deliver};
+use crate::core::command::Card;
 use crate::core::outbox::Outbox;
-use crate::modules::homefund::{HomeFundConnector, ID, inbox};
+use crate::modules::homefund::{HomeFundConnector, inbox};
 use crate::ports::{ModuleConnector, PortError};
 
 /// RF-12: the pending deliveries as HomeFund's `list_inbox` answers them.
@@ -27,21 +27,13 @@ pub async fn inbox_accounts(
 }
 
 #[tauri::command]
-pub async fn inbox_accept(
-    app: AppHandle,
-    outbox: State<'_, Arc<Outbox>>,
-    id: Uuid,
-) -> Result<(), PortError> {
-    send(&app, &outbox, inbox::accept(id)).await
+pub async fn inbox_accept(outbox: State<'_, Arc<Outbox>>, id: Uuid) -> Result<Delivery, PortError> {
+    deliver(&outbox, &inbox::accept(id)).await
 }
 
 #[tauri::command]
-pub async fn inbox_reject(
-    app: AppHandle,
-    outbox: State<'_, Arc<Outbox>>,
-    id: Uuid,
-) -> Result<(), PortError> {
-    send(&app, &outbox, inbox::reject(id)).await
+pub async fn inbox_reject(outbox: State<'_, Arc<Outbox>>, id: Uuid) -> Result<Delivery, PortError> {
+    deliver(&outbox, &inbox::reject(id)).await
 }
 
 /// Edit: the delivery (a `list_inbox` item) as a card, saved with `confirm` like any other.
@@ -52,20 +44,8 @@ pub fn inbox_card(registry: State<Registry>, item: Value) -> Result<Card, ErrorD
 
 #[tauri::command]
 pub async fn save_recipient(
-    app: AppHandle,
     outbox: State<'_, Arc<Outbox>>,
     recipient: Value,
-) -> Result<(), PortError> {
-    send(&app, &outbox, inbox::save_recipient(recipient)).await
-}
-
-/// As `confirm`: a HomeFund that doesn't answer keeps the command queued and only shows the one-line notice.
-async fn send(app: &AppHandle, outbox: &Outbox, command: Command) -> Result<(), PortError> {
-    match outbox.confirm(&command).await {
-        Err(PortError::Unavailable(_)) => {
-            let _ = app.emit(MODULE_UNAVAILABLE, json!({ "module": ID }));
-            Ok(())
-        }
-        result => result,
-    }
+) -> Result<Delivery, PortError> {
+    deliver(&outbox, &inbox::save_recipient(recipient)).await
 }

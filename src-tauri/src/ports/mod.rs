@@ -82,7 +82,8 @@ pub trait Store: Send + Sync {
     async fn push_queue(&self, text: &str) -> Result<(), PortError>;
     /// The queued texts, oldest first, without taking them.
     async fn queue(&self) -> Result<Vec<String>, PortError>;
-    async fn take_queue(&self) -> Result<Vec<String>, PortError>;
+    /// Removes the oldest queued text.
+    async fn pop_queue(&self) -> Result<Option<String>, PortError>;
 }
 
 pub trait SecretStore: Send + Sync {

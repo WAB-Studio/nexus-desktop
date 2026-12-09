@@ -11,6 +11,7 @@ const COMMANDS: &[&str] = &[
     "answer_meeting_prompt",
     "interpret",
     "card_options",
+    "next_queued",
     "send_login_code",
     "login",
     "logout",

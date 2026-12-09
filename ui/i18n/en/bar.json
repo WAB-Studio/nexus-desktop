@@ -9,5 +9,12 @@
     "interpreter_failed": "Claude couldn't make sense of that. Try saying it another way.",
     "sign_in_required": "Your session ended. Sign in again.",
     "failed": "Something went wrong. Try again."
+  },
+  "queue": {
+    "phrase": "Claude isn't available: your phrase is saved and its card will show here when Claude is back.",
+    "command": "Saved. {{module}} didn't answer; it will be sent when it's back.",
+    "from": "From the queue: {{text}}",
+    "ready_title": "Claude is back",
+    "ready": "Your queued phrases are ready. Open the bar to review them."
   }
 }
