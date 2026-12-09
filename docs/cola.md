@@ -13,20 +13,20 @@ Statuses: `free` · `in progress` · `to integrate` · `integrated` · `returned
 
 | Id | Task | Requirements | Depends on | Status |
 | --- | --- | --- | --- | --- |
-| T01 | SQLCipher local store with the key in `keyring`; outbox with idempotency, queue with retries, history | RF-09, RF-38, RF-39, RNF-05, RNF-06, RNF-10 | F0 | free |
-| T02 | Quick bar: floating window, configurable global shortcut, tray click, card with Enter/Esc/Tab and options when in doubt | RF-01, RF-03, RF-04, RNF-01 | F0 | free |
-| T03 | Claude sidecar (Agent SDK, Node) + interpreter: phrase → typed command validated against its schema, correction by text, read-only questions, "thinking" state | RF-02, RF-03, RF-05, RNF-04 | F0 | free |
-| T04 | Generic MCP connector (`rmcp`) + single Supabase session with tokens in `keyring` | RNF-05 | F0 | free |
+| T01 | SQLCipher local store with the key in `keyring`; outbox with idempotency, queue with retries, history | RF-09, RF-38, RF-39, RNF-05, RNF-06, RNF-10 | F0 | in progress |
+| T02 | Quick bar: floating window, configurable global shortcut, tray click, card with Enter/Esc/Tab and options when in doubt | RF-01, RF-03, RF-04, RNF-01 | F0 | in progress |
+| T03 | Claude sidecar (Agent SDK, Node) + interpreter: phrase → typed command validated against its schema, correction by text, read-only questions, "thinking" state | RF-02, RF-03, RF-05, RNF-04 | F0 | in progress |
+| T04 | Generic MCP connector (`rmcp`) + single Supabase session with tokens in `keyring` | RNF-05 | F0 | in progress |
 | T05 | HomeFund module: expenses/income with splits, transfers and debt payments, scheduled payments, reminders, budgets; rules in `rules/homefund` | RF-10, RF-11, RF-13, RF-41 | T04 | free |
 | T06 | HomeFund Inbox: Realtime, accept/edit/reject, recipients; desktop notifications with actions | RF-12, RF-15, RF-36 | T05 | free |
 | T07 | Nodex module: new note, journal, edit note, search and answer; rules in `rules/nodex` | RF-16, RF-17, RF-18, RF-19, RF-41 | T04 | free |
 | T08 | WordBook module + shortcut to save the selected word with its sentence | RF-25, RF-26 | T04 | free |
-| T09 | TimeLog: active window and AFK tracker, URL via UI Automation with browser history fallback, privacy rules | RF-20, RF-21, RF-22, RNF-09 | F0 | free |
+| T09 | TimeLog: active window and AFK tracker, URL via UI Automation with browser history fallback, privacy rules | RF-20, RF-21, RF-22, RNF-09 | F0 | in progress |
 | T10 | TimeLog: daily summary and upload with the uploader's contract, questions about time, status in the tray | RF-23, RF-24 | T09, T04 | free |
 | T11 | Full window: sidebar per module, embedded websites with session, History and Queue views, minimal Tauri capabilities | RF-07, RF-08, RF-09, RNF-08 | T01, T04 | free |
 | T12 | Settings: modules, shortcut, language, accent, models, start with Windows, database (size, export, delete), logs; signed updater | RF-40, RF-42, RF-43, RNF-03, RNF-11, RNF-14 | T11 | free |
 | T13 | Dictation with whisper.cpp (`whisper-rs`): Ctrl+Space, downloadable and configurable model, on-demand load and release | RF-06, RNF-02 | T02 | free |
-| T14 | Meetings: app detection, ask before recording, state machine, chunked recording with per-process WASAPI and microphone, recovery after a crash, several at once | RF-27, RF-28, RF-29 | F0 | free |
+| T14 | Meetings: app detection, ask before recording, state machine, chunked recording with per-process WASAPI and microphone, recovery after a crash, several at once | RF-27, RF-28, RF-29 | F0 | in progress |
 | T15 | Meetings: live Deepgram, final transcription, Discord by title, note in Nodex, #tags, read-only MCP | RF-30, RF-31, RF-32, RF-33 | T14, T07 | free |
 | T16 | Gmail reader that sends receipts to the Inbox | RF-14 | T06 | free |
 | T17 | Embedded studyAid with on-demand start and local voice offered to the page (plus the PR in `WAB-Studio/studyAid`) | RF-34, RF-35 | T11, T13 | free |
