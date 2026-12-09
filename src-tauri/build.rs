@@ -10,6 +10,7 @@ const COMMANDS: &[&str] = &[
     "meeting_prompts",
     "answer_meeting_prompt",
     "interpret",
+    "card_options",
     "send_login_code",
     "login",
     "logout",

@@ -40,10 +40,12 @@ test("phrase → thinking → card → Enter confirms the command and closes the
     kind: "card",
     card: {
       command,
+      labels: {},
       fields: [
         { name: "amount", value: 41000 },
         { name: "description", value: "lunch" },
       ],
+      formats: {},
     },
   });
   await screen.findByDisplayValue("lunch");
@@ -78,4 +80,59 @@ test("choices: picking a module interprets the phrase again for that module", as
     { text: "panels", current: null, module: null },
     { text: "panels", current: null, module: "wordbook" },
   ]);
+});
+
+test("card: ids show their names and are picked from a list, amounts show as money and stay integer cents", async () => {
+  const payment: Command = {
+    ...command,
+    action: "debt_payment",
+    payload: { amountCents: 50_000_000, fromAccountId: "acc-bank", toAccountId: "acc-amex" },
+  };
+  const calls: { cmd: string; args: unknown }[] = [];
+  mockIPC((cmd, args) => {
+    calls.push({ cmd, args });
+    if (cmd === "interpret")
+      return {
+        kind: "card",
+        card: {
+          command: payment,
+          labels: { "/fromAccountId": "Bancolombia", "/toAccountId": "AMEX", "/amountCents": "COP" },
+          fields: Object.entries(payment.payload).map(([name, value]) => ({ name, value })),
+          formats: {
+            amountCents: { kind: "money" },
+            fromAccountId: { kind: "options", tool: "list_accounts", label: "name" },
+            toAccountId: { kind: "options", tool: "list_accounts", label: "name" },
+          },
+        },
+      } satisfies BarReply;
+    if (cmd === "card_options")
+      return [
+        { id: "acc-bank", label: "Bancolombia" },
+        { id: "acc-nu", label: "Nu" },
+      ];
+  });
+  render(<Bar />);
+
+  const input = typeAndEnter("pagué 500 mil a la AMEX desde Bancolombia");
+  const from = await screen.findByRole("combobox", { name: i18n.t("homefund.fields.fromAccountId") });
+  expect(screen.getByRole("option", { name: "Bancolombia" })).toHaveProperty("selected", true);
+  const amount = screen.getByRole("textbox", { name: i18n.t("homefund.fields.amountCents") });
+  expect((amount as HTMLInputElement).value).toBe(
+    new Intl.NumberFormat(i18n.language, { style: "currency", currency: "COP", minimumFractionDigits: 0 }).format(500_000),
+  );
+
+  fireEvent.focus(from);
+  fireEvent.change(from, { target: { value: (await screen.findByRole("option", { name: "Nu" })).getAttribute("value") } });
+  fireEvent.change(amount, { target: { value: "450.000,5" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+
+  await waitFor(() => expect(calls.at(-1)?.cmd).toBe("confirm"));
+  expect(calls).toContainEqual({
+    cmd: "card_options",
+    args: { module: "homefund", action: "debt_payment", field: "fromAccountId" },
+  });
+  // The labels never travel: only the command, with the picked id and the amount in integer cents.
+  expect(calls.at(-1)?.args).toEqual({
+    command: { ...payment, payload: { ...payment.payload, amountCents: 45_000_050, fromAccountId: "acc-nu" } },
+  });
 });

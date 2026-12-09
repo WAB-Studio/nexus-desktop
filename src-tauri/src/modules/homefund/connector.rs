@@ -51,4 +51,8 @@ impl ModuleConnector for HomeFundConnector {
         };
         self.0.execute(&command).await
     }
+
+    async fn query(&self, tool: &str, arguments: Value) -> Result<Value, PortError> {
+        self.0.query(tool, arguments).await
+    }
 }

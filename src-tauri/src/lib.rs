@@ -38,6 +38,7 @@ pub fn run() {
             commands::meetings::meeting_prompts,
             commands::meetings::answer_meeting_prompt,
             commands::interpret::interpret,
+            commands::interpret::card_options,
             commands::session::send_login_code,
             commands::session::login,
             commands::session::logout,

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "interpret",
-  "description": "Bar: turn a phrase into a card, options or an answer",
+  "description": "Bar: turn a phrase into a card, options or an answer, and list what a card field can be changed to",
   "windows": ["bar"],
-  "permissions": ["allow-interpret"]
+  "permissions": ["allow-interpret", "allow-card-options"]
 }

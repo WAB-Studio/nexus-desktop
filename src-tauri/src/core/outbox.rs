@@ -55,6 +55,11 @@ impl Outbox {
         self.connectors.write().unwrap().insert(module, connector);
     }
 
+    /// The module's connector, which also answers the card's option lists (RF-03).
+    pub fn connector(&self, module: &str) -> Option<Arc<dyn ModuleConnector>> {
+        self.connectors.read().unwrap().get(module).cloned()
+    }
+
     /// Enter: saves the command and tries to send it. `Unavailable` means it is saved and will be retried.
     pub async fn confirm(&self, command: &Command) -> Result<(), PortError> {
         self.store.push_outbox(command).await?;
@@ -98,13 +103,7 @@ impl Outbox {
     }
 
     async fn deliver(&self, command: &Command) -> Result<(), PortError> {
-        let connector = self
-            .connectors
-            .read()
-            .unwrap()
-            .get(&command.module)
-            .cloned();
-        let connector = connector.ok_or_else(|| {
+        let connector = self.connector(&command.module).ok_or_else(|| {
             PortError::Unavailable(format!("no connector for {}", command.module))
         })?;
         match connector.execute(command).await {

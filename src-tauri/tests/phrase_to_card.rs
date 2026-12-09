@@ -4,7 +4,7 @@
 use std::sync::RwLock;
 
 use async_trait::async_trait;
-use nexus_lib::core::command::Command;
+use nexus_lib::core::command::{Command, Draft};
 use nexus_lib::core::module::{ActionSpec, ModuleSpec, ModuleView};
 use nexus_lib::core::propose::{BarReply, ProposeError, propose};
 use nexus_lib::core::registry::{CommandError, ModuleRegistry};
@@ -20,7 +20,7 @@ impl Interpreter for FakeInterpreter {
     async fn interpret(
         &self,
         _: &str,
-        _: Option<&Command>,
+        _: Option<&Draft>,
         _: &[ModuleSpec],
     ) -> Result<Interpretation, PortError> {
         Ok(self.0.clone())
@@ -52,12 +52,12 @@ fn registry() -> RwLock<ModuleRegistry> {
 }
 
 fn expense(payload: Value) -> Interpretation {
-    Interpretation::Command(Command::new("test", "expense", payload))
+    Interpretation::Command(Command::new("test", "expense", payload).into())
 }
 
 fn ask(
     registry: &RwLock<ModuleRegistry>,
-    current: Option<Command>,
+    current: Option<Draft>,
     interpretation: Interpretation,
 ) -> Result<BarReply, ProposeError> {
     block_on(propose(
@@ -101,7 +101,7 @@ fn correction_keeps_the_command_id() {
     );
     let reply = ask(
         &registry(),
-        Some(current.clone()),
+        Some(current.clone().into()),
         expense(json!({ "amount": 41000, "description": "lunch" })),
     );
     let Ok(BarReply::Card { card }) = reply else {

@@ -1,6 +1,15 @@
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use uuid::Uuid;
+
+use super::module::FieldFormat;
+
+/// What the card shows instead of a raw value (RF-03), keyed by JSON Pointer into the payload: an id's name
+/// (`/fromAccountId` → `Bancolombia`) or an amount's ISO currency (`/amountCents` → `COP`). Display only: it is
+/// never validated, saved or sent, and a wrong label can't change what reaches the app.
+pub type Labels = BTreeMap<String, String>;
 
 /// What Claude proposes to do in a module: `module` + `action` form the typed name,
 /// e.g. `homefund.expense`. The `id` travels to the app so an outbox retry never
@@ -24,12 +33,33 @@ impl Command {
     }
 }
 
+/// A command with its labels: what the interpreter proposes and what a correction starts from.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Draft {
+    pub command: Command,
+    #[serde(default)]
+    pub labels: Labels,
+}
+
+impl From<Command> for Draft {
+    fn from(command: Command) -> Self {
+        Self {
+            command,
+            labels: Labels::new(),
+        }
+    }
+}
+
 /// What is shown to confirm an already validated command: Enter saves it, Esc discards it.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Card {
     pub command: Command,
+    /// Only for paths that exist in the payload.
+    pub labels: Labels,
     /// In the order of the action's schema; the UI translates each `name`.
     pub fields: Vec<CardField>,
+    /// How a field shows and is edited, by property name at any depth (`amountCents` also inside `splits`).
+    pub formats: BTreeMap<String, FieldFormat>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
