@@ -6,8 +6,8 @@ use serde_json::Value;
 pub struct ModuleSpec {
     pub id: &'static str,
     pub actions: Vec<ActionSpec>,
-    /// Default rules passed to Claude (RF-41).
-    pub rules: &'static str,
+    /// Rules passed to Claude (RF-41): the person's editable copy of `rules/<module>/`.
+    pub rules: String,
     pub view: ModuleView,
     /// Meetings and studyAid start off until turned on in Settings.
     pub enabled_by_default: bool,

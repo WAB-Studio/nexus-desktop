@@ -16,7 +16,7 @@ pub fn spec() -> ModuleSpec {
     ModuleSpec {
         id: ID,
         actions: Vec::new(),
-        rules: "",
+        rules: String::new(),
         view: ModuleView::Native,
         enabled_by_default: false,
     }

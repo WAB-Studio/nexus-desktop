@@ -2,12 +2,34 @@
 //! Its display name goes in `ui/i18n/{es,en}/<id>.json` as `name`.
 
 pub mod meetings;
+pub mod nodex;
+pub mod rules_file;
 pub mod timelog;
 
+use std::path::Path;
+use std::sync::Arc;
+
+use tauri::{App, Manager};
+
+use crate::adapters::mcp::McpConnector;
+use crate::adapters::session::Session;
+use crate::core::outbox::Outbox;
 use crate::core::registry::ModuleRegistry;
 
-pub fn registry() -> ModuleRegistry {
+/// `config_dir` holds the person's editable rules files, `rules/<module>/`.
+pub fn registry(config_dir: &Path) -> ModuleRegistry {
     let mut registry = ModuleRegistry::default();
     registry.register(meetings::spec());
+    registry.register(nodex::spec(rules_file::load(
+        &config_dir.join("rules/nodex/rules.md"),
+        nodex::DEFAULT_RULES,
+    )));
     registry
+}
+
+/// Each app module's confirmed commands leave through its MCP server. Runs after the outbox and the session.
+pub fn connect(app: &App) {
+    let outbox = app.state::<Arc<Outbox>>();
+    let mcp = app.state::<Session>().mcp.clone();
+    outbox.connect(Arc::new(McpConnector::new(nodex::ID, nodex::TOOLS, mcp)));
 }

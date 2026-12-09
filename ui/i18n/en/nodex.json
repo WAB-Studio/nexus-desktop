@@ -1,0 +1,17 @@
+{
+  "name": "Nodex",
+  "actions": {
+    "note": "New note",
+    "journal": "Journal",
+    "edit": "Edit note"
+  },
+  "fields": {
+    "title": "Title",
+    "folder": "Folder",
+    "body": "Text",
+    "text": "Line",
+    "note": "Note",
+    "passage": "Passage",
+    "replacement": "Replace with"
+  }
+}

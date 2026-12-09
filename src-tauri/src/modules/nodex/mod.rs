@@ -1,0 +1,95 @@
+//! Nodex (RF-16, RF-17, RF-18, RF-19, RF-41): new notes, the journal and edits go to Nodex's MCP write tools;
+//! questions are answered by Claude with its read-only tools. Each action's schema mirrors its tool's input in
+//! `WAB-Studio/shelf` (`apps/nodex/lib/mcp/tools.ts`), so the validated payload is the tool's arguments.
+
+use serde_json::json;
+
+use crate::adapters::mcp::McpTools;
+use crate::core::module::{ActionSpec, ModuleSpec, ModuleView};
+
+pub const ID: &str = "nodex";
+
+/// What may and may not be written to Nodex, seeded from Nodex's own MCP instructions.
+pub const DEFAULT_RULES: &str = include_str!("../../../../rules/nodex/rules.md");
+
+pub const TOOLS: McpTools = McpTools {
+    actions: &[
+        ("note", "write_note"),
+        ("journal", "append_diary"),
+        ("edit", "edit_note"),
+    ],
+    // `read_secret` is read-only too, but every read mails the person: the bar never calls it.
+    queries: &["read_index", "search_notes", "read_note", "list_backlinks"],
+};
+
+/// `rules`: the person's copy of `DEFAULT_RULES`.
+pub fn spec(rules: String) -> ModuleSpec {
+    ModuleSpec {
+        id: ID,
+        actions: actions(),
+        rules,
+        view: ModuleView::Web {
+            url: "https://nodexshelf.vercel.app",
+        },
+        enabled_by_default: true,
+    }
+}
+
+fn actions() -> Vec<ActionSpec> {
+    vec![
+        // RF-16: `write_note` without `baseVersion` only creates.
+        ActionSpec {
+            name: "note",
+            schema: json!({
+                "type": "object",
+                "properties": {
+                    "title": { "type": "string", "minLength": 1, "description": "Title of the new note." },
+                    "folder": {
+                        "type": "string",
+                        "description": "Folder Claude proposes: up to three names joined by '/'; empty is the root."
+                    },
+                    "body": {
+                        "type": "string",
+                        "description": "Full Markdown text, not starting with the title."
+                    }
+                },
+                "required": ["title", "folder", "body"],
+                "additionalProperties": false
+            }),
+        },
+        // RF-17: Nodex picks today's journal note (Bogotá) and adds the time.
+        ActionSpec {
+            name: "journal",
+            schema: json!({
+                "type": "object",
+                "properties": {
+                    "text": {
+                        "type": "string",
+                        "pattern": "^[^\\r\\n]+$",
+                        "description": "One line for today's journal, without line breaks."
+                    }
+                },
+                "required": ["text"],
+                "additionalProperties": false
+            }),
+        },
+        // RF-18: adding is replacing a passage with itself plus the new text.
+        ActionSpec {
+            name: "edit",
+            schema: json!({
+                "type": "object",
+                "properties": {
+                    "note": { "type": "string", "minLength": 1, "description": "Title or id of the note." },
+                    "passage": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Exact passage that changes; it must appear once in the note."
+                    },
+                    "replacement": { "type": "string", "description": "Text that replaces it; empty deletes it." }
+                },
+                "required": ["note", "passage", "replacement"],
+                "additionalProperties": false
+            }),
+        },
+    ]
+}

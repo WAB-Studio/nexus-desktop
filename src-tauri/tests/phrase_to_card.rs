@@ -43,7 +43,7 @@ fn registry() -> RwLock<ModuleRegistry> {
                 "additionalProperties": false
             }),
         }],
-        rules: "",
+        rules: String::new(),
         view: ModuleView::Native,
         enabled_by_default: true,
     });
