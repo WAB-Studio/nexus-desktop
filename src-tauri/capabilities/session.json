@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "session",
+  "description": "Main window: sign in to Supabase and connect each app's MCP",
+  "windows": ["main"],
+  "permissions": [
+    "allow-send-login-code",
+    "allow-login",
+    "allow-logout",
+    "allow-session-status",
+    "allow-connect-module",
+    "allow-set-module-key"
+  ]
+}

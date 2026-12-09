@@ -10,6 +10,12 @@ const COMMANDS: &[&str] = &[
     "meeting_prompts",
     "answer_meeting_prompt",
     "interpret",
+    "send_login_code",
+    "login",
+    "logout",
+    "session_status",
+    "connect_module",
+    "set_module_key",
 ];
 
 fn main() {

@@ -13,6 +13,7 @@ use std::sync::RwLock;
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_opener::init())
         .manage(RwLock::new(modules::registry()))
         .setup(|app| {
             tray::create(app)?;
@@ -20,6 +21,7 @@ pub fn run() {
             modules::timelog::setup(app)?;
             modules::meetings::runtime::setup(app)?;
             adapters::claude::setup(app)?;
+            adapters::session::setup(app);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -29,6 +31,12 @@ pub fn run() {
             commands::meetings::meeting_prompts,
             commands::meetings::answer_meeting_prompt,
             commands::interpret::interpret,
+            commands::session::send_login_code,
+            commands::session::login,
+            commands::session::logout,
+            commands::session::session_status,
+            commands::session::connect_module,
+            commands::session::set_module_key,
         ])
         .run(tauri::generate_context!())
         .expect("Nexus failed to start");

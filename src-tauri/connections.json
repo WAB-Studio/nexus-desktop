@@ -1,0 +1,11 @@
+{
+  "supabase": {
+    "url": "https://mrxttyiyignnehcclsyx.supabase.co",
+    "publishableKey": "sb_publishable_QpO8eOwUpUtfclvMDKOvcw_VcMHJfn_"
+  },
+  "servers": {
+    "homefund": { "url": "https://homefundapp.vercel.app/mcp", "auth": "oauth" },
+    "nodex": { "url": "https://nodexshelf.vercel.app/mcp", "auth": "oauth" },
+    "timelog": { "url": "https://timelog-delta.vercel.app/mcp", "auth": "key" }
+  }
+}

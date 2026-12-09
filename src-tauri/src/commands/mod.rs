@@ -6,3 +6,4 @@ pub mod bar;
 pub mod interpret;
 pub mod meetings;
 pub mod modules;
+pub mod session;

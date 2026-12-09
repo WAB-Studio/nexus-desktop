@@ -16,7 +16,7 @@ Statuses: `free` · `in progress` · `to integrate` · `integrated` · `returned
 | T01 | SQLCipher local store with the key in `keyring`; outbox with idempotency, queue with retries, history | RF-09, RF-38, RF-39, RNF-05, RNF-06, RNF-10 | F0 | in progress |
 | T02 | Quick bar: floating window, configurable global shortcut, tray click, card with Enter/Esc/Tab and options when in doubt | RF-01, RF-03, RF-04, RNF-01 | F0 | integrated |
 | T03 | Claude sidecar (Agent SDK, Node) + interpreter: phrase → typed command validated against its schema, correction by text, read-only questions, "thinking" state | RF-02, RF-03, RF-05, RNF-04 | F0 | integrated |
-| T04 | Generic MCP connector (`rmcp`) + single Supabase session with tokens in `keyring` | RNF-05 | F0 | in progress |
+| T04 | Generic MCP connector (`rmcp`) + single Supabase session with tokens in `keyring` | RNF-05 | F0 | integrated |
 | T04b | Switch the MCP connector to the Supabase JWT and remove per-app OAuth/keys | RNF-05 | T04, S01 | free |
 | T05 | HomeFund module: expenses/income with splits, transfers and debt payments, scheduled payments, reminders, budgets; rules in `rules/homefund` | RF-10, RF-11, RF-13, RF-41 | T04, S03 | free |
 | T06 | HomeFund Inbox: Realtime, accept/edit/reject, recipients; desktop notifications with actions | RF-12, RF-15, RF-36 | T05 | free |

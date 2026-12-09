@@ -14,7 +14,9 @@ use uuid::Uuid;
 use crate::core::command::Command;
 use crate::core::module::ModuleSpec;
 
-#[derive(Debug, thiserror::Error)]
+/// Reaches the UI as `{ code, detail }` (`unavailable` / `failed`).
+#[derive(Debug, serde::Serialize, thiserror::Error)]
+#[serde(tag = "code", content = "detail", rename_all = "snake_case")]
 pub enum PortError {
     /// No internet, no session or the app does not respond: pending work goes to the queue (RF-38, RF-39).
     #[error("unavailable: {0}")]
