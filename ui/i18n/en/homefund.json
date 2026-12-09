@@ -1,0 +1,33 @@
+{
+  "name": "HomeFund",
+  "actions": {
+    "expense": "Expense",
+    "income": "Income",
+    "transfer": "Transfer",
+    "debt_payment": "Debt payment",
+    "settle_payment": "Scheduled payment done",
+    "reminder": "Reminder"
+  },
+  "fields": {
+    "description": "Description",
+    "amountCents": "Amount",
+    "currency": "Currency",
+    "fromAccountId": "From",
+    "toAccountId": "To",
+    "categoryId": "Category",
+    "splits": "Products",
+    "forPerson": "For",
+    "fromPerson": "Paid back by",
+    "contributedByMemberId": "From whom",
+    "labels": "Labels",
+    "occurredAt": "Date",
+    "occurredOn": "Date",
+    "forHousehold": "For the household",
+    "awaitingCounterparty": "Other account unknown",
+    "counterAmountCents": "Amount received",
+    "extra": "Extra payment",
+    "plannedPaymentId": "Scheduled payment",
+    "dueDate": "Due",
+    "remindOn": "Remind on"
+  }
+}
