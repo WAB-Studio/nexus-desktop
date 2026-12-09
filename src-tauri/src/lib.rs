@@ -15,7 +15,6 @@ use tauri::Manager;
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             // First: the modules' rules live in the config folder, and the other setups read the registry.
             app.manage(RwLock::new(modules::registry(
@@ -43,8 +42,6 @@ pub fn run() {
             commands::session::login,
             commands::session::logout,
             commands::session::session_status,
-            commands::session::connect_module,
-            commands::session::set_module_key,
             commands::outbox::confirm,
             commands::outbox::history,
             commands::outbox::queue,

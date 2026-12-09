@@ -1,114 +1,93 @@
-//! The apps' MCP servers (streamable HTTP, `rmcp`). Each app hands out its own long-lived bearer
-//! (HomeFund `whk_`, Nodex key, TimeLog `tl_`), never a Supabase JWT: it is obtained once, by MCP OAuth
-//! or pasted, and kept only in the `SecretStore` (RNF-05).
+//! The apps' MCP servers (streamable HTTP, `rmcp`). Every app accepts the Supabase access token of the
+//! single session as `Authorization: Bearer` (shelf S01, RNF-05).
 
 mod client;
 mod connector;
-mod oauth;
 
 use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::sync::{Arc, RwLock};
 
-use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use tokio::sync::Notify;
+use uuid::Uuid;
 
-pub use client::call_tool;
+use client::call_tool;
 pub use connector::{McpConnector, McpTools};
 
-use crate::ports::{PortError, SecretStore};
+use super::claude::McpServer;
+use super::supabase::SupabaseAuth;
+use crate::ports::PortError;
 
-/// How the app's server hands out its bearer.
-#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Auth {
-    /// MCP OAuth: discovery, dynamic client registration and PKCE in the browser.
-    Oauth,
-    /// A key the person creates in the app and pastes into Nexus.
-    Key,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct ServerConfig {
-    pub url: String,
-    pub auth: Auth,
-}
-
-/// What the Claude sidecar (T03) needs to talk to an app's MCP directly.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Endpoint {
-    pub url: String,
-    pub bearer: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ServerStatus {
-    pub module: String,
-    pub auth: Auth,
-    pub connected: bool,
-}
-
-/// The configured servers and their bearers.
+/// Each app's address and the session that signs its calls.
 pub struct McpServers {
-    servers: BTreeMap<String, ServerConfig>,
-    secrets: Arc<dyn SecretStore>,
+    /// Module → the app's base URL; its MCP is at `<base>/mcp`.
+    apps: BTreeMap<String, String>,
+    auth: Arc<SupabaseAuth>,
+    /// Read-only tools each connector declared, which Claude may call to answer questions (RF-05).
+    queries: RwLock<BTreeMap<&'static str, &'static [&'static str]>>,
+    /// Woken when a connector declares its queries, so Claude gets them without waiting for a new token.
+    pub(crate) declared: Notify,
 }
 
 impl McpServers {
-    pub fn new(servers: BTreeMap<String, ServerConfig>, secrets: Arc<dyn SecretStore>) -> Self {
-        Self { servers, secrets }
-    }
-
-    /// Without a bearer the call can't go out yet: it waits in the queue until the app is connected.
-    pub fn endpoint(&self, module: &str) -> Result<Endpoint, PortError> {
-        let url = self.server(module)?.url.clone();
-        let bearer = self
-            .secrets
-            .get(&secret_key(module))?
-            .ok_or_else(|| PortError::Unavailable(format!("{module} is not connected")))?;
-        Ok(Endpoint { url, bearer })
-    }
-
-    /// Runs MCP OAuth for a server that offers it; `open` shows the sign-in page in the browser.
-    pub async fn connect(&self, module: &str, open: impl FnOnce(&str)) -> Result<(), PortError> {
-        let server = self.server(module)?;
-        if server.auth != Auth::Oauth {
-            return Err(PortError::Failed(format!("{module} has no OAuth")));
+    pub fn new(apps: BTreeMap<String, String>, auth: Arc<SupabaseAuth>) -> Self {
+        Self {
+            apps,
+            auth,
+            queries: RwLock::default(),
+            declared: Notify::new(),
         }
-        let bearer = oauth::authorize(&server.url, open).await?;
-        self.secrets.set(&secret_key(module), &bearer)
     }
 
-    pub fn set_key(&self, module: &str, key: &str) -> Result<(), PortError> {
-        self.server(module)?;
-        self.secrets.set(&secret_key(module), key)
+    pub fn app_url(&self, module: &str) -> Result<&str, PortError> {
+        self.apps
+            .get(module)
+            .map(String::as_str)
+            .ok_or_else(|| PortError::Failed(format!("no app configured for {module}")))
     }
 
-    pub fn forget_all(&self) -> Result<(), PortError> {
-        self.servers
-            .keys()
-            .try_for_each(|module| self.secrets.delete(&secret_key(module)))
+    /// A 401 refreshes the session once and retries; a second 401 is `SignInRequired`.
+    pub async fn call(
+        &self,
+        module: &str,
+        tool: &str,
+        arguments: Value,
+        command_id: Option<Uuid>,
+    ) -> Result<Value, PortError> {
+        let url = format!("{}/mcp", self.app_url(module)?);
+        let token = self.auth.access_token().await?;
+        match call_tool(&url, &token, tool, arguments.clone(), command_id).await {
+            Err(PortError::SignInRequired(_)) => {
+                let token = self.auth.refresh(&token).await?;
+                call_tool(&url, &token, tool, arguments, command_id).await
+            }
+            result => result,
+        }
     }
 
-    pub fn status(&self) -> Result<Vec<ServerStatus>, PortError> {
-        self.servers
+    /// What Claude needs to read from the apps that `enabled` lets through, signed with `token`.
+    pub fn for_claude(&self, token: &str, enabled: impl Fn(&str) -> bool) -> Vec<McpServer> {
+        let queries = self.queries.read().unwrap();
+        self.apps
             .iter()
-            .map(|(module, server)| {
-                Ok(ServerStatus {
-                    module: module.clone(),
-                    auth: server.auth,
-                    connected: self.secrets.get(&secret_key(module))?.is_some(),
+            .filter(|(module, _)| enabled(module))
+            .filter_map(|(module, base)| {
+                Some(McpServer {
+                    name: module.clone(),
+                    url: format!("{base}/mcp"),
+                    token: token.to_string(),
+                    read_tools: queries
+                        .get(module.as_str())?
+                        .iter()
+                        .map(|t| t.to_string())
+                        .collect(),
                 })
             })
             .collect()
     }
 
-    fn server(&self, module: &str) -> Result<&ServerConfig, PortError> {
-        self.servers
-            .get(module)
-            .ok_or_else(|| PortError::Failed(format!("no MCP server configured for {module}")))
+    fn declare(&self, module: &'static str, queries: &'static [&'static str]) {
+        self.queries.write().unwrap().insert(module, queries);
+        self.declared.notify_one();
     }
-}
-
-fn secret_key(module: &str) -> String {
-    format!("mcp.{module}")
 }
