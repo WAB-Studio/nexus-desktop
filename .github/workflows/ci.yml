@@ -8,6 +8,9 @@ on:
 jobs:
   windows:
     runs-on: windows-latest
+    env:
+      # SQLCipher's vendored OpenSSL needs a Windows Perl; Git's MSYS Perl can't configure it.
+      OPENSSL_SRC_PERL: C:\Strawberry\perl\bin\perl.exe
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

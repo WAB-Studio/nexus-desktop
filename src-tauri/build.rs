@@ -6,6 +6,9 @@ use std::{env, fs, path::Path};
 const COMMANDS: &[&str] = &[
     "list_modules",
     "set_module_enabled",
+    "confirm",
+    "history",
+    "queue",
 ];
 
 fn main() {

@@ -1,0 +1,70 @@
+use std::error::Error;
+use std::fs;
+use std::sync::Arc;
+
+use serde::Serialize;
+use tauri::{App, AppHandle, Emitter, Manager, State};
+
+use super::error::ErrorDto;
+use super::modules::Registry;
+use crate::adapters::keyring::KeyringSecretStore;
+use crate::adapters::store::SqlCipherStore;
+use crate::core::command::Command;
+use crate::core::outbox::{HistoryEntry, Outbox};
+use crate::ports::{PortError, Store};
+
+/// Light one-line notice: a module did not respond and its command will be retried (RF-39).
+pub const MODULE_UNAVAILABLE: &str = "module-unavailable";
+
+#[derive(Clone, Serialize)]
+struct ModuleNotice {
+    module: String,
+}
+
+/// Enter on a card. A module that does not respond is not an error: the command stays saved and is retried.
+#[tauri::command]
+pub async fn confirm(
+    app: AppHandle,
+    registry: State<'_, Registry>,
+    outbox: State<'_, Arc<Outbox>>,
+    command: Command,
+) -> Result<(), ErrorDto> {
+    // The card may have been edited by hand after it was validated.
+    registry.read().unwrap().card(command.clone())?;
+    match outbox.confirm(&command).await {
+        Err(PortError::Unavailable(_)) => {
+            let notice = ModuleNotice {
+                module: command.module,
+            };
+            app.emit(MODULE_UNAVAILABLE, notice)
+                .expect("the notice always serializes");
+            Ok(())
+        }
+        result => Ok(result?),
+    }
+}
+
+#[tauri::command]
+pub async fn history(store: State<'_, Arc<dyn Store>>) -> Result<Vec<HistoryEntry>, ErrorDto> {
+    Ok(store.history().await?)
+}
+
+#[tauri::command]
+pub async fn queue(store: State<'_, Arc<dyn Store>>) -> Result<Vec<String>, ErrorDto> {
+    Ok(store.queue().await?)
+}
+
+/// Opens the encrypted store and starts the outbox retries. Without the store Nexus does not start:
+/// it never falls back to an unencrypted database.
+pub fn setup(app: &App) -> Result<(), Box<dyn Error>> {
+    let secrets = KeyringSecretStore::new(&app.config().identifier);
+    let dir = app.path().app_data_dir()?;
+    fs::create_dir_all(&dir)?;
+    let store: Arc<dyn Store> = Arc::new(SqlCipherStore::open(&dir.join("nexus.db"), &secrets)?);
+    let outbox = Arc::new(Outbox::new(store.clone()));
+    let retries = outbox.clone();
+    tauri::async_runtime::spawn(async move { retries.run_retries().await });
+    app.manage(store);
+    app.manage(outbox);
+    Ok(())
+}
