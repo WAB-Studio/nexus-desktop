@@ -1,0 +1,83 @@
+//! Updates (RNF-14): signed releases from GitHub, checked shortly after startup and once a day. A new version
+//! shows up in the tray menu and in Settings; one click downloads, verifies and installs it.
+
+use std::time::Duration;
+
+use serde::Serialize;
+use tauri::{App, AppHandle, Manager};
+use tauri_plugin_updater::{Update, UpdaterExt};
+use tokio::sync::Mutex;
+
+use crate::tray;
+
+/// Late enough not to slow the start (RNF-03).
+const FIRST_CHECK: Duration = Duration::from_secs(30);
+const EVERY: Duration = Duration::from_secs(24 * 60 * 60);
+
+/// The update found by the last check, waiting for the click.
+struct Pending(Mutex<Option<Update>>);
+
+/// Reaches the UI as `{ code, detail }`.
+#[derive(Debug, Serialize, thiserror::Error)]
+#[serde(tag = "code", content = "detail", rename_all = "snake_case")]
+pub enum UpdateError {
+    #[error("no update to install")]
+    NoUpdate,
+    #[error("update: {0}")]
+    Failed(String),
+}
+
+impl From<tauri_plugin_updater::Error> for UpdateError {
+    fn from(e: tauri_plugin_updater::Error) -> Self {
+        Self::Failed(e.to_string())
+    }
+}
+
+pub fn setup(app: &App) {
+    app.manage(Pending(Mutex::new(None)));
+    let app = app.handle().clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(FIRST_CHECK).await;
+        loop {
+            if let Err(e) = check(&app).await {
+                log::warn!("{e}");
+            }
+            tokio::time::sleep(EVERY).await;
+        }
+    });
+}
+
+/// The newer version, if there is one.
+pub async fn check(app: &AppHandle) -> Result<Option<String>, UpdateError> {
+    let update = app.updater()?.check().await?;
+    let version = update.as_ref().map(|u| u.version.clone());
+    *app.state::<Pending>().0.lock().await = update;
+    tray::refresh(app);
+    Ok(version)
+}
+
+/// The version waiting to be installed, for the tray menu.
+pub fn pending_version(app: &AppHandle) -> Option<String> {
+    let pending = app.try_state::<Pending>()?;
+    let update = pending.0.try_lock().ok()?;
+    update.as_ref().map(|u| u.version.clone())
+}
+
+/// On Windows the installer closes Nexus and opens the new version.
+pub async fn install(app: &AppHandle) -> Result<(), UpdateError> {
+    let update = app.state::<Pending>().0.lock().await.take();
+    let update = update.ok_or(UpdateError::NoUpdate)?;
+    log::info!("installing an update");
+    update.download_and_install(|_, _| {}, || {}).await?;
+    app.restart()
+}
+
+/// For the tray menu's click.
+pub fn install_in_background(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Err(e) = install(&app).await {
+            log::warn!("{e}");
+        }
+    });
+}

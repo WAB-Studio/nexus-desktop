@@ -40,6 +40,11 @@ tokio-tungstenite = { version = "0.28", features = ["rustls-tls-native-roots"] }
 futures-util = { version = "0.3", default-features = false, features = ["sink"] }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 base64 = "0.23"
+tauri-plugin-opener = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-log = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-dialog = "2"
 
 [dev-dependencies]
 rmcp = { version = "3.13", features = ["transport-streamable-http-server"] }

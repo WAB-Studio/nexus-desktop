@@ -7,6 +7,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use async_trait::async_trait;
 use rusqlite::{Connection, Row, params};
 use rusqlite_migration::{M, Migrations};
+use serde::Serialize;
 use uuid::Uuid;
 
 use crate::core::command::Command;
@@ -32,6 +33,20 @@ const MIGRATIONS: &[&str] = &["CREATE TABLE commands (
 
 pub struct SqlCipherStore(Mutex<Connection>);
 
+/// What an export writes, as JSON.
+#[derive(Serialize)]
+pub struct Export {
+    commands: Vec<HistoryEntry>,
+    queue: Vec<QueuedText>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct QueuedText {
+    text: String,
+    saved_at: i64,
+}
+
 impl SqlCipherStore {
     /// Opens or creates the database. The key is generated on first run and never written to disk.
     pub fn open(path: &Path, secrets: &dyn SecretStore) -> Result<Self, PortError> {
@@ -55,6 +70,49 @@ impl SqlCipherStore {
 
     fn conn(&self) -> MutexGuard<'_, Connection> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Bytes the database takes (RF-42).
+    pub fn size(&self) -> Result<i64, PortError> {
+        let sql = "SELECT page_count * page_size FROM pragma_page_count(), pragma_page_size()";
+        Ok(self.conn().query_row(sql, [], |row| row.get(0))?)
+    }
+
+    /// Every command and queued text saved between `from` and `to` (Unix ms, inclusive), oldest first (RF-42).
+    pub fn export(&self, from: i64, to: i64) -> Result<Export, PortError> {
+        let conn = self.conn();
+        let mut stmt = conn.prepare(
+            "SELECT id, module, action, payload, status, saved_at FROM commands
+             WHERE saved_at BETWEEN ?1 AND ?2 ORDER BY rowid",
+        )?;
+        let commands = stmt
+            .query_map([from, to], history_entry)?
+            .collect::<Result<_, _>>()?;
+        let mut stmt = conn.prepare(
+            "SELECT text, saved_at FROM queue WHERE saved_at BETWEEN ?1 AND ?2 ORDER BY id",
+        )?;
+        let queue = stmt
+            .query_map([from, to], |row| {
+                Ok(QueuedText {
+                    text: row.get(0)?,
+                    saved_at: row.get(1)?,
+                })
+            })?
+            .collect::<Result<_, _>>()?;
+        Ok(Export { commands, queue })
+    }
+
+    /// Deletes the history between `from` and `to` (Unix ms, inclusive) and returns how many commands went.
+    /// Pending commands and the queue stay: they are work not yet done (RF-38, RF-39).
+    pub fn delete(&self, from: i64, to: i64) -> Result<usize, PortError> {
+        let conn = self.conn();
+        let deleted = conn.execute(
+            "DELETE FROM commands WHERE status != 'pending' AND saved_at BETWEEN ?1 AND ?2",
+            [from, to],
+        )?;
+        // Gives the freed pages back, so the size shown goes down.
+        conn.execute_batch("VACUUM")?;
+        Ok(deleted)
     }
 
     fn set_status(&self, id: Uuid, status: &str) -> Result<(), PortError> {
@@ -96,17 +154,7 @@ impl Store for SqlCipherStore {
         let mut stmt = conn.prepare(
             "SELECT id, module, action, payload, status, saved_at FROM commands ORDER BY rowid DESC",
         )?;
-        let rows = stmt.query_map([], |row| {
-            Ok(HistoryEntry {
-                command: command(row)?,
-                status: match row.get_ref(4)?.as_str()? {
-                    "sent" => CommandStatus::Sent,
-                    "failed" => CommandStatus::Failed,
-                    _ => CommandStatus::Pending,
-                },
-                saved_at: row.get(5)?,
-            })
-        })?;
+        let rows = stmt.query_map([], history_entry)?;
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
@@ -140,6 +188,18 @@ fn queued(conn: &Connection) -> rusqlite::Result<Vec<String>> {
     let mut stmt = conn.prepare("SELECT text FROM queue ORDER BY id")?;
     let rows = stmt.query_map([], |row| row.get(0))?;
     rows.collect()
+}
+
+fn history_entry(row: &Row) -> rusqlite::Result<HistoryEntry> {
+    Ok(HistoryEntry {
+        command: command(row)?,
+        status: match row.get_ref(4)?.as_str()? {
+            "sent" => CommandStatus::Sent,
+            "failed" => CommandStatus::Failed,
+            _ => CommandStatus::Pending,
+        },
+        saved_at: row.get(5)?,
+    })
 }
 
 fn command(row: &Row) -> rusqlite::Result<Command> {

@@ -26,6 +26,20 @@ const COMMANDS: &[&str] = &[
     "save_recipient",
     "show_web_view",
     "hide_web_views",
+    "settings",
+    "appearance",
+    "set_language",
+    "set_accent",
+    "set_claude_model",
+    "set_autostart",
+    "rules_files",
+    "open_rules_file",
+    "open_log",
+    "database_size",
+    "export_data",
+    "delete_data",
+    "check_update",
+    "install_update",
 ];
 
 fn main() {

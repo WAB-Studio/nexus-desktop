@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import { Inbox } from "../inbox/Inbox";
+import { Settings } from "../settings/Settings";
 import { History } from "./History";
 import { Queue } from "./Queue";
 
@@ -15,4 +16,5 @@ export const nativeEntries: NativeEntry[] = [
   { id: "inbox", label: "inbox.title", View: Inbox },
   { id: "history", label: "window.history", View: History },
   { id: "queue", label: "window.queue", View: Queue },
+  { id: "settings", label: "window.settings", View: Settings },
 ];

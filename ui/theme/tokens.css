@@ -10,6 +10,9 @@
   --color-accent: #005fb8;
   --color-on-accent: #ffffff;
   --color-danger: #c42b1c;
+  /* Text on a custom accent from Settings: whichever reads better on it. */
+  --color-on-light-accent: #000000;
+  --color-on-dark-accent: #ffffff;
 
   --radius-sm: 4px;
   --radius-md: 8px;

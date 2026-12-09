@@ -10,7 +10,7 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutEvent, S
 use crate::i18n::text;
 
 pub const LABEL: &str = "bar";
-/// Until Settings (T12) stores the user's choice.
+/// Until the person picks another in Settings (RF-40).
 pub const DEFAULT_SHORTCUT: &str = "Ctrl+Alt+Space";
 const WIDTH: f64 = 640.0;
 /// Only the input; the UI resizes the window to fit the card.
@@ -30,7 +30,8 @@ pub enum ShortcutError {
     ShortcutUnavailable(String),
 }
 
-pub fn setup(app: &App) -> Result<(), Box<dyn std::error::Error>> {
+/// `shortcut`: the one saved in Settings, if any.
+pub fn setup(app: &App, shortcut: Option<&str>) -> Result<(), Box<dyn std::error::Error>> {
     WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("bar.html".into()))
         .title(text("app.name"))
         .inner_size(WIDTH, HEIGHT)
@@ -41,7 +42,8 @@ pub fn setup(app: &App) -> Result<(), Box<dyn std::error::Error>> {
         .visible(false)
         .build()?;
     app.manage(Registered(Mutex::new(None)));
-    if let Err(e) = set_shortcut(app.handle(), DEFAULT_SHORTCUT) {
+    let shortcut = shortcut.unwrap_or(DEFAULT_SHORTCUT);
+    if let Err(e) = set_shortcut(app.handle(), shortcut) {
         // Not fatal: the tray icon still opens the bar.
         log::warn!("{e}");
     }
