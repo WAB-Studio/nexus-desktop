@@ -19,10 +19,26 @@ pub enum PortError {
     Failed(String),
 }
 
-/// Claude: turns a phrase into a command for one of the enabled modules.
+/// What Claude made of a phrase (RF-02, RF-04, RF-05).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Interpretation {
+    Command(Command),
+    /// Unsure which module: the 2 or 3 most likely, most likely first.
+    Choices(Vec<String>),
+    /// A question, answered by reading the apps' data.
+    Answer(String),
+}
+
+/// Claude: turns a phrase into a command for one of `modules`, or answers it.
 #[async_trait]
 pub trait Interpreter: Send + Sync {
-    async fn interpret(&self, text: &str, modules: &[&ModuleSpec]) -> Result<Command, PortError>;
+    /// `current`: the card being corrected by text (RF-03).
+    async fn interpret(
+        &self,
+        text: &str,
+        current: Option<&Command>,
+        modules: &[ModuleSpec],
+    ) -> Result<Interpretation, PortError>;
 }
 
 /// An app (HomeFund, Nodex…). Must use `command.id` to never apply the same command twice.

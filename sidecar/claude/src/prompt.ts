@@ -1,0 +1,72 @@
+import type { Request } from "./protocol.js";
+
+// The system prompt and the schema depend only on the modules, never on the phrase, so a Claude Code
+// process can be started with them before the phrase arrives (see session.ts).
+
+/**
+ * The structured output: one variant per action, with the action's own schema as the payload, so
+ * Claude can only answer with a typed command. Rust validates it again before showing the card.
+ */
+export function replySchema(request: Request): Record<string, unknown> {
+  const variants: object[] = request.modules.flatMap((module) =>
+    module.actions.map((action) =>
+      variant({
+        kind: { const: "command" },
+        module: { const: module.id },
+        action: { const: action.name },
+        payload: action.schema,
+      }),
+    ),
+  );
+  if (request.modules.length > 1) {
+    const ids = request.modules.map((m) => m.id);
+    variants.push(
+      variant({
+        kind: { const: "choices" },
+        modules: { type: "array", items: { enum: ids }, minItems: 2, maxItems: 3 },
+      }),
+    );
+  }
+  variants.push(variant({ kind: { const: "answer" }, text: { type: "string" } }));
+  return {
+    type: "object",
+    properties: { reply: { anyOf: variants } },
+    required: ["reply"],
+    additionalProperties: false,
+  };
+}
+
+function variant(properties: Record<string, object>): object {
+  return {
+    type: "object",
+    properties,
+    required: Object.keys(properties),
+    additionalProperties: false,
+  };
+}
+
+export function systemPrompt(request: Request): string {
+  const modules = request.modules
+    .map((m) => `## Module ${m.id}\nActions: ${m.actions.map((a) => a.name).join(", ")}\n${m.rules}`)
+    .join("\n\n");
+  return `You are the command bar of Nexus, a desktop app that writes to the user's apps.
+Turn the user's phrase into exactly one reply through the structured output:
+- "command": the module and action it asks for, with the payload filled from the phrase.
+- "choices": only when you cannot tell which module it is for; the 2 or 3 most likely, most likely first.
+- "answer": when it is a question. Look the data up with the available tools, which only read, and answer
+  briefly in the language of the phrase. Never claim to have changed anything.
+A correction of the current card, or a phrase for a single module, always ends in a command.
+Never invent values the phrase does not give or imply; leave optional fields out instead.
+
+${modules}`;
+}
+
+export function userPrompt(request: Request): string {
+  const now = `Now is ${new Date().toString()}.`;
+  if (!request.current) return `${now}
+${request.text}`;
+  return `${now}
+The card currently shows this command:
+${JSON.stringify(request.current)}
+Apply the user's correction to it and reply with the corrected command: ${request.text}`;
+}

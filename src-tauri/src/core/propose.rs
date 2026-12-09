@@ -1,21 +1,82 @@
-use super::command::Card;
-use super::registry::{CommandError, ModuleRegistry};
-use crate::ports::{Interpreter, PortError};
+use std::sync::RwLock;
 
-#[derive(Debug, thiserror::Error)]
+use serde::Serialize;
+
+use super::command::{Card, Command};
+use super::registry::{CommandError, ModuleRegistry};
+use crate::ports::{Interpretation, Interpreter, PortError};
+
+/// What the bar shows after a phrase.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum BarReply {
+    Card {
+        card: Card,
+    },
+    /// RF-04: Claude doesn't know the module; the user picks one and the phrase goes again.
+    Choices {
+        modules: Vec<String>,
+    },
+    /// RF-05: a read-only answer.
+    Answer {
+        text: String,
+    },
+}
+
+/// Reaches the UI as `{ code, detail }`; the UI translates the `code`.
+#[derive(Debug, Serialize, thiserror::Error)]
+#[serde(tag = "code", content = "detail", rename_all = "snake_case")]
 pub enum ProposeError {
-    #[error(transparent)]
-    Interpreter(#[from] PortError),
+    /// No Claude session or no internet: the phrase goes to the queue (RF-38).
+    #[error("unavailable: {0}")]
+    Unavailable(String),
+    #[error("interpreter failed: {0}")]
+    InterpreterFailed(String),
+    #[serde(untagged)]
     #[error(transparent)]
     Invalid(#[from] CommandError),
 }
 
-/// RF-02: phrase → typed command (Claude) → schema validation → card.
-pub async fn propose_card(
+impl From<PortError> for ProposeError {
+    fn from(error: PortError) -> Self {
+        match error {
+            PortError::Unavailable(detail) => Self::Unavailable(detail),
+            PortError::Failed(detail) => Self::InterpreterFailed(detail),
+        }
+    }
+}
+
+/// RF-02, RF-03: phrase → typed command (Claude) → schema validation → card. `current` is the
+/// card being corrected by text; `module` is the one the user picked from the choices.
+pub async fn propose(
     text: &str,
+    current: Option<Command>,
+    module: Option<&str>,
     interpreter: &dyn Interpreter,
-    registry: &ModuleRegistry,
-) -> Result<Card, ProposeError> {
-    let command = interpreter.interpret(text, &registry.enabled()).await?;
-    Ok(registry.card(command)?)
+    registry: &RwLock<ModuleRegistry>,
+) -> Result<BarReply, ProposeError> {
+    // Cloned so the registry is never locked while Claude thinks.
+    let modules = {
+        let registry = registry.read().unwrap();
+        match module {
+            Some(id) => vec![registry.enabled_module(id)?.clone()],
+            None => registry.enabled().into_iter().cloned().collect(),
+        }
+    };
+    let interpretation = interpreter
+        .interpret(text, current.as_ref(), &modules)
+        .await?;
+    Ok(match interpretation {
+        Interpretation::Command(mut command) => {
+            // A corrected card is still the same command for the outbox.
+            if let Some(current) = current {
+                command.id = current.id;
+            }
+            BarReply::Card {
+                card: registry.read().unwrap().card(command)?,
+            }
+        }
+        Interpretation::Choices(modules) => BarReply::Choices { modules },
+        Interpretation::Answer(text) => BarReply::Answer { text },
+    })
 }

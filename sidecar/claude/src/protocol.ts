@@ -1,0 +1,40 @@
+// JSON lines between the Rust core and this process: one `Request` per stdin line, one `Response`
+// per stdout line, matched by `id`. Mirrors `src-tauri/src/adapters/claude/protocol.rs`.
+
+export type Request = {
+  id: number;
+  text: string;
+  model: string;
+  /** Enabled modules; when the user picked one from the choices, only that one. */
+  modules: ModuleSpec[];
+  /** The card being corrected by text, if any. */
+  current: CurrentCommand | null;
+  /** Read-only data sources for questions (RF-05). */
+  mcpServers: McpServer[];
+};
+
+export type ModuleSpec = {
+  id: string;
+  rules: string;
+  actions: { name: string; schema: object }[];
+};
+
+export type CurrentCommand = { module: string; action: string; payload: unknown };
+
+export type McpServer = {
+  name: string;
+  url: string;
+  token: string;
+  /** Only these tools may be called: the server's read-only ones. */
+  readTools: string[];
+};
+
+export type Reply =
+  | { kind: "command"; module: string; action: string; payload: unknown }
+  | { kind: "choices"; modules: string[] }
+  | { kind: "answer"; text: string };
+
+/** `unavailable`: no session, no internet or no Claude Code; the phrase goes to the queue. */
+export type Failure = { kind: "unavailable" | "failed"; message: string };
+
+export type Response = { id: number; reply: Reply } | { id: number; error: Failure };

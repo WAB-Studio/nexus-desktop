@@ -84,12 +84,19 @@ impl ModuleRegistry {
             .collect()
     }
 
+    /// One module, if it exists and is on.
+    pub fn enabled_module(&self, id: &str) -> Result<&ModuleSpec, CommandError> {
+        let entry = &self.entries[self.find(id)?];
+        if !entry.enabled {
+            return Err(CommandError::ModuleOff(id.to_string()));
+        }
+        Ok(&entry.spec)
+    }
+
     /// Validates the command against its action's schema and builds the card.
     pub fn card(&self, command: Command) -> Result<Card, CommandError> {
+        self.enabled_module(&command.module)?;
         let entry = &self.entries[self.find(&command.module)?];
-        if !entry.enabled {
-            return Err(CommandError::ModuleOff(command.module));
-        }
         let index = entry
             .spec
             .actions
