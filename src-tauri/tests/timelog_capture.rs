@@ -1,20 +1,53 @@
-//! Test plan, flow 4 (capture side): samples → events, with private windows and the exclusion list left
-//! out and URL queries stripped. The cases are ported from `timelog-sync`'s tests.
+//! Test plan, flow 4: samples → events → daily summary, with private windows and the exclusion list left out
+//! and URL queries stripped, and the upload body in the uploader's contract. The cases are ported from
+//! `timelog-sync`'s tests (`test_address_bar.py`, `test_browser_history.py`, `test_timelog.py`).
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::Rc;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use nexus_lib::adapters::activity_memory::MemoryActivityStore;
+use chrono::NaiveDate;
+use nexus_lib::adapters::store::SqlCipherStore;
 use nexus_lib::modules::timelog::event::{Activity, ActivityEvent};
 use nexus_lib::modules::timelog::rules::{DEFAULT_EXCLUSIONS, Exclusions};
+use nexus_lib::modules::timelog::summary::{self, period_of};
 use nexus_lib::modules::timelog::tracker::{Sources, Tracker};
-use nexus_lib::ports::PortError;
+use nexus_lib::modules::timelog::upload;
 use nexus_lib::ports::activity::{
     ActivityStore, AddressBar, AddressBarReader, BrowserHistory, ForegroundWatcher,
     ForegroundWindow,
 };
+use nexus_lib::ports::{PortError, SecretStore};
+use serde_json::{Value, json};
+use tauri::async_runtime::block_on;
+use uuid::Uuid;
+
+#[derive(Default)]
+struct FakeSecrets(Mutex<HashMap<String, String>>);
+
+impl SecretStore for FakeSecrets {
+    fn get(&self, key: &str) -> Result<Option<String>, PortError> {
+        Ok(self.0.lock().unwrap().get(key).cloned())
+    }
+    fn set(&self, key: &str, value: &str) -> Result<(), PortError> {
+        self.0.lock().unwrap().insert(key.into(), value.into());
+        Ok(())
+    }
+    fn delete(&self, key: &str) -> Result<(), PortError> {
+        self.0.lock().unwrap().remove(key);
+        Ok(())
+    }
+}
+
+/// A fresh encrypted store in a temp folder.
+fn store() -> Arc<SqlCipherStore> {
+    let dir = std::env::temp_dir().join(format!("nexus-timelog-{}", Uuid::new_v4()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let store = SqlCipherStore::open(&dir.join("nexus.db"), &FakeSecrets::default());
+    Arc::new(store.unwrap())
+}
 
 /// What the fake OS shows: the window in front, its address bar and the idle time.
 #[derive(Default)]
@@ -65,20 +98,21 @@ impl BrowserHistory for History {
     }
 }
 
+/// 2026-10-30 10:00 in Bogotá.
 const T0: Duration = Duration::from_secs(1_793_372_400);
 const STEP: Duration = Duration::from_secs(5);
 
 struct Run {
     screen: Rc<RefCell<Screen>>,
     tracker: Tracker,
-    store: Arc<MemoryActivityStore>,
+    store: Arc<SqlCipherStore>,
     now: SystemTime,
 }
 
 impl Run {
     fn new(history: &[(&'static str, &'static str)]) -> Self {
         let screen = Rc::new(RefCell::new(Screen::default()));
-        let store = Arc::new(MemoryActivityStore::default());
+        let store = store();
         let sources = Sources {
             watcher: Box::new(Watcher(screen.clone())),
             bar: Box::new(Bar(screen.clone())),
@@ -355,4 +389,201 @@ fn claude_code_terminal_titles_are_never_kept() {
         run.activities(),
         [window("WindowsTerminal.exe", "Claude Code", None)]
     );
+}
+
+const ON: &str = "2026-10-29";
+
+/// An event of `seconds` starting `offset` seconds after Bogotá's midnight of `ON`.
+fn at(offset: f64, seconds: f64, activity: Activity) -> ActivityEvent {
+    let start = period_of(day(ON)).0 + Duration::from_secs_f64(offset);
+    let end = start + Duration::from_secs_f64(seconds);
+    let id = Uuid::new_v4();
+    ActivityEvent {
+        id,
+        start,
+        end,
+        activity,
+    }
+}
+
+fn app(name: &str) -> Activity {
+    window(name, "", None)
+}
+
+fn tab(title: &str, url: &str) -> Activity {
+    window("chrome.exe", title, Some(url))
+}
+
+fn day(text: &str) -> NaiveDate {
+    text.parse().unwrap()
+}
+
+/// `on`'s summary in the upload body.
+fn summary_of(on: &str, events: Vec<ActivityEvent>, skip: &str) -> Value {
+    let body = summary::payload("PC", &[(day(on), events)], &Exclusions::parse(skip));
+    body["days"][0].clone()
+}
+
+#[test]
+fn the_summary_has_the_uploaders_shape_and_never_an_event_or_a_query() {
+    let events = vec![
+        at(0.0, 3000.0, window("Code.exe", "main.rs - nexus", None)),
+        at(3000.0, 60.9, tab("Repo", "https://github.com/a")),
+        at(
+            3061.0,
+            100.0,
+            tab("Repo", "https://www.github.com/a?token=SECRET#x"),
+        ),
+        // A page nothing placed: the browser's time only.
+        at(3161.0, 40.0, app("chrome.exe")),
+        at(3201.0, 900.0, Activity::Afk),
+        at(4101.0, 20.0, window("Slack.exe", "general | Slack", None)),
+        at(4121.0, 0.4, window("idle.exe", "x", None)),
+    ];
+    let body = summary::payload("PC", &[(day(ON), events)], &Exclusions::parse(""));
+    assert_eq!(
+        body,
+        json!({ "device": "PC", "days": [{
+            "day": "2026-10-29",
+            "apps": [
+                { "app": "Code.exe", "seconds": 3000 },
+                { "app": "chrome.exe", "seconds": 200 },
+                { "app": "Slack.exe", "seconds": 20 },
+            ],
+            "windows": [
+                { "app": "Code.exe", "title": "main.rs - nexus", "seconds": 3000 },
+                { "app": "Slack.exe", "title": "general | Slack", "seconds": 20 },
+            ],
+            "sites": [{ "host": "github.com", "seconds": 160 }],
+            "pages": [{ "host": "github.com", "url": "https://github.com/a", "title": "Repo", "seconds": 160 }],
+        }]})
+    );
+    let keys: Vec<_> = body["days"][0].as_object().unwrap().keys().collect();
+    assert_eq!(keys, ["day", "apps", "windows", "sites", "pages"]);
+    assert!(!body.to_string().contains("SECRET"));
+}
+
+#[test]
+fn excluded_and_private_time_never_reaches_the_summary() {
+    let events = vec![
+        at(0.0, 300.0, window("KeePassXC.exe", "Vault", None)),
+        at(300.0, 50.0, window("1Password.exe", "Vault", None)),
+        at(350.0, 100.0, window("Bitwarden.exe", "Vault", None)),
+        at(450.0, 60.0, window("Code.exe", "a.py", None)),
+        at(
+            510.0,
+            600.0,
+            tab("Mis cuentas", "https://www.bancolombia.com/personas"),
+        ),
+        at(1110.0, 60.0, tab("a", "https://github.com/a")),
+        at(
+            1170.0,
+            10.0,
+            tab("a - Navegación privada", "https://a.com/"),
+        ),
+        at(
+            1180.0,
+            70.0,
+            window("WindowsTerminal.exe", "Incognito sketch", None),
+        ),
+    ];
+    let summary = summary_of(ON, events, DEFAULT_EXCLUSIONS);
+    assert_eq!(
+        summary,
+        json!({
+            "day": "2026-10-29",
+            "apps": [
+                { "app": "chrome.exe", "seconds": 670 },
+                { "app": "WindowsTerminal.exe", "seconds": 70 },
+                { "app": "Code.exe", "seconds": 60 },
+            ],
+            "windows": [{ "app": "Code.exe", "title": "a.py", "seconds": 60 }],
+            "sites": [{ "host": "github.com", "seconds": 60 }, { "host": "a.com", "seconds": 10 }],
+            "pages": [{ "host": "github.com", "url": "https://github.com/a", "title": "a", "seconds": 60 }],
+        })
+    );
+}
+
+#[test]
+fn days_are_bogotas_and_seconds_add_before_they_are_cut() {
+    let (start, end) = period_of(day(ON));
+    assert_eq!(start, UNIX_EPOCH + Duration::from_secs(1_793_250_000)); // 2026-10-29T05:00:00Z
+    assert_eq!(end.duration_since(start).unwrap().as_secs(), 86_400);
+    for on in [ON, "2026-10-30"] {
+        let across = vec![at(86_340.0, 120.0, app("Code.exe"))];
+        let apps = &summary_of(on, across, "")["apps"];
+        assert_eq!(*apps, json!([{ "app": "Code.exe", "seconds": 60 }]));
+    }
+
+    let pieces = (0..3).map(|i| at(i as f64, 0.6, tab("", "https://a.com/")));
+    let sites = &summary_of(ON, pieces.collect(), "")["sites"];
+    assert_eq!(*sites, json!([{ "host": "a.com", "seconds": 1 }]));
+    // Overlapping events: the day is scaled down to 24 h.
+    let events = vec![
+        at(0.0, 60_000.0, app("a.exe")),
+        at(0.0, 40_000.0, app("b.exe")),
+    ];
+    let apps = &summary_of(ON, events, "")["apps"];
+    assert_eq!(
+        *apps,
+        json!([{ "app": "a.exe", "seconds": 51_840 }, { "app": "b.exe", "seconds": 34_560 }])
+    );
+}
+
+fn upload_at<F>(
+    store: &SqlCipherStore,
+    now: SystemTime,
+    send: impl FnOnce(Value) -> F,
+) -> Result<usize, PortError>
+where
+    F: Future<Output = Result<(), PortError>>,
+{
+    let skip = Exclusions::parse(DEFAULT_EXCLUSIONS);
+    block_on(upload::upload(store, &skip, "PC", now, send))
+}
+
+#[test]
+fn captured_days_go_up_until_one_is_sent_after_it_ended() {
+    let mut run = Run::new(&[]);
+    run.show("Code.exe", "a.py", None).ticks(3);
+    run.show(
+        "chrome.exe",
+        "Repo - Google Chrome",
+        Some("github.com/a?q=SECRET"),
+    )
+    .ticks(2);
+    run.show("chrome.exe", "x - Google Chrome (Incognito)", Some("a.com"))
+        .ticks(2);
+    let store = run.store.clone();
+    let sent = RefCell::new(Vec::<Value>::new());
+    let send = |body| {
+        sent.borrow_mut().push(body);
+        std::future::ready(Ok(()))
+    };
+    // During the day: today goes up, built from the events.
+    assert_eq!(upload_at(&store, run.now, send).unwrap(), 1);
+    let today = sent.borrow()[0]["days"][0].clone();
+    assert_eq!(today["day"], "2026-10-30");
+    assert_eq!(
+        today["apps"],
+        json!([{ "app": "Code.exe", "seconds": 15 }, { "app": "chrome.exe", "seconds": 10 }])
+    );
+    assert_eq!(today["pages"][0]["url"], "https://github.com/a");
+    assert!(!sent.borrow()[0].to_string().contains("SECRET"));
+
+    // Offline the next day: nothing is marked, so the day is tried again.
+    let next_day = run.now + Duration::from_secs(86_400);
+    let offline = |_| std::future::ready(Err(PortError::Unavailable("offline".into())));
+    assert!(upload_at(&store, next_day, offline).is_err());
+    assert_eq!(store.last_upload().unwrap(), Some(run.now));
+
+    // Back online: the 30th goes up once more, whole; the 31st recorded nothing and is never sent.
+    assert_eq!(upload_at(&store, next_day, send).unwrap(), 1);
+    assert_eq!(sent.borrow()[1]["days"].as_array().unwrap().len(), 1);
+    assert_eq!(sent.borrow()[1]["days"][0]["day"], "2026-10-30");
+    assert_eq!(
+        upload_at(&store, next_day + Duration::from_secs(3600), send).unwrap(),
+        0
+    );
+    assert_eq!(sent.borrow().len(), 2);
 }

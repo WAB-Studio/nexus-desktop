@@ -29,6 +29,10 @@ pub fn registry(config_dir: &Path) -> ModuleRegistry {
         &config_dir.join("rules/nodex/rules.md"),
         nodex::DEFAULT_RULES,
     )));
+    registry.register(timelog::spec(rules_file::load(
+        &config_dir.join("rules/timelog/rules.md"),
+        timelog::DEFAULT_RULES,
+    )));
     registry
 }
 
@@ -37,5 +41,15 @@ pub fn connect(app: &App) {
     let outbox = app.state::<Arc<Outbox>>();
     let mcp = app.state::<Session>().mcp.clone();
     outbox.connect(Arc::new(homefund::HomeFundConnector::new(mcp.clone())));
-    outbox.connect(Arc::new(McpConnector::new(nodex::ID, nodex::TOOLS, mcp)));
+    outbox.connect(Arc::new(McpConnector::new(
+        nodex::ID,
+        nodex::TOOLS,
+        mcp.clone(),
+    )));
+    // Read-only: registering it declares TimeLog's tools for questions (RF-24).
+    outbox.connect(Arc::new(McpConnector::new(
+        timelog::ID,
+        timelog::TOOLS,
+        mcp,
+    )));
 }

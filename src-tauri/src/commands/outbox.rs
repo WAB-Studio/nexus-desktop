@@ -59,14 +59,17 @@ pub fn setup(app: &App) -> Result<(), Box<dyn Error>> {
     let secrets = app.state::<Arc<dyn SecretStore>>();
     let dir = app.path().app_data_dir()?;
     fs::create_dir_all(&dir)?;
-    let store: Arc<dyn Store> = Arc::new(SqlCipherStore::open(
+    let sqlcipher = Arc::new(SqlCipherStore::open(
         &dir.join("nexus.db"),
         secrets.as_ref(),
     )?);
+    let store: Arc<dyn Store> = sqlcipher.clone();
     let outbox = Arc::new(Outbox::new(store.clone()));
     let retries = outbox.clone();
     tauri::async_runtime::spawn(async move { retries.run_retries().await });
     app.manage(store);
+    // TimeLog keeps its events in the same database (`ActivityStore`).
+    app.manage(sqlcipher);
     app.manage(outbox);
     Ok(())
 }

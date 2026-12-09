@@ -11,7 +11,7 @@ use crate::ports::activity::ActivityStore;
 type MakeSources = dyn Fn() -> Result<Sources, PortError> + Send + Sync;
 type LoadExclusions = dyn Fn() -> Exclusions + Send + Sync;
 
-/// Runs the tracker on its own thread while the TimeLog module is on (T10 calls `start`/`stop` from the switch).
+/// Runs the tracker on its own thread while the TimeLog module is on (`runtime` follows the switch).
 pub struct TrackerService {
     make_sources: Arc<MakeSources>,
     exclusions: Arc<LoadExclusions>,
@@ -57,6 +57,14 @@ impl TrackerService {
             }
         });
         *running = Some((stop, thread));
+    }
+
+    /// Started, and its thread still alive (it ends at once if the OS sources can't be made).
+    pub fn running(&self) -> bool {
+        let running = self.running.lock().unwrap();
+        running
+            .as_ref()
+            .is_some_and(|(_, thread)| !thread.is_finished())
     }
 
     pub fn stop(&self) {
