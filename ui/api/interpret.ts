@@ -1,4 +1,4 @@
-// Interpreter commands (T03 implements them in Rust). Types mirror `core::command` and `BarReply`.
+// Interpreter commands (T03 implements them in Rust). Types mirror `core::command`, `BarReply` and `core::options`.
 import { invoke } from "@tauri-apps/api/core";
 
 export interface Command {
@@ -8,14 +8,30 @@ export interface Command {
   payload: Record<string, unknown>;
 }
 
+/** JSON Pointer into the payload → an id's name or an amount's ISO currency. Only shown, never sent. */
+export type Labels = Record<string, string>;
+
+export interface Draft {
+  command: Command;
+  labels: Labels;
+}
+
 export interface CardField {
   name: string;
   value: unknown;
 }
 
-export interface Card {
-  command: Command;
+export type FieldFormat = { kind: "money" } | { kind: "options"; tool: string; label: string };
+
+export interface Card extends Draft {
   fields: CardField[];
+  /** By property name, at any depth. */
+  formats: Record<string, FieldFormat>;
+}
+
+export interface FieldOption {
+  id: string;
+  label: string;
 }
 
 export type BarReply =
@@ -24,5 +40,9 @@ export type BarReply =
   | { kind: "answer"; text: string };
 
 /** `current`: the card being corrected by text; `module`: the one picked from the choices. */
-export const interpret = (text: string, current: Command | null, module: string | null) =>
+export const interpret = (text: string, current: Draft | null, module: string | null) =>
   invoke<BarReply>("interpret", { text, current, module });
+
+/** RF-03: what an id field of the card can be changed to. */
+export const cardOptions = (module: string, action: string, field: string) =>
+  invoke<FieldOption[]>("card_options", { module, action, field });

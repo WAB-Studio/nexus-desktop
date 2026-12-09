@@ -8,7 +8,7 @@ export type Request = {
   /** Enabled modules; when the user picked one from the choices, only that one. */
   modules: ModuleSpec[];
   /** The card being corrected by text, if any. */
-  current: CurrentCommand | null;
+  current: Draft | null;
   /** Read-only data sources for questions (RF-05). */
   mcpServers: McpServer[];
 };
@@ -19,7 +19,12 @@ export type ModuleSpec = {
   actions: { name: string; schema: object }[];
 };
 
-export type CurrentCommand = { module: string; action: string; payload: unknown };
+/**
+ * Display only, never sent to the app: JSON Pointer into the payload → an id's name or an amount's ISO currency.
+ */
+export type Labels = Record<string, string>;
+
+export type Draft = { command: { module: string; action: string; payload: unknown }; labels: Labels };
 
 export type McpServer = {
   name: string;
@@ -30,7 +35,7 @@ export type McpServer = {
 };
 
 export type Reply =
-  | { kind: "command"; module: string; action: string; payload: unknown }
+  | { kind: "command"; module: string; action: string; payload: unknown; labels: Labels }
   | { kind: "choices"; modules: string[] }
   | { kind: "answer"; text: string };
 

@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 /// What each app declares to enter the registry.
@@ -18,6 +18,17 @@ pub struct ActionSpec {
     pub name: &'static str,
     /// JSON Schema of the payload; every command of this action is validated against it.
     pub schema: Value,
+}
+
+/// Declared in an action's schema as `"x-card"` on a property (RF-03); validation ignores it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum FieldFormat {
+    /// Integer cents: the card shows the amount in its currency and takes it back as a plain number.
+    Money,
+    /// An id picked from a list: `tool`, one of the module's read-only tools, returns an array of objects with
+    /// `id` and the `label` property.
+    Options { tool: String, label: String },
 }
 
 /// What the full window shows when the module is selected (RF-08).

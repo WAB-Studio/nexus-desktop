@@ -29,7 +29,7 @@ pub async fn confirm(
     command: Command,
 ) -> Result<(), ErrorDto> {
     // The card may have been edited by hand after it was validated.
-    registry.read().unwrap().card(command.clone())?;
+    registry.read().unwrap().card(command.clone().into())?;
     match outbox.confirm(&command).await {
         Err(PortError::Unavailable(_)) => {
             let notice = ModuleNotice {

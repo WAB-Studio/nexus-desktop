@@ -11,7 +11,7 @@ use async_trait::async_trait;
 use serde_json::Value;
 use uuid::Uuid;
 
-use crate::core::command::Command;
+use crate::core::command::{Command, Draft};
 use crate::core::module::ModuleSpec;
 use crate::core::outbox::HistoryEntry;
 
@@ -29,7 +29,8 @@ pub enum PortError {
 /// What Claude made of a phrase (RF-02, RF-04, RF-05).
 #[derive(Debug, Clone, PartialEq)]
 pub enum Interpretation {
-    Command(Command),
+    /// With the labels Claude read while looking the ids up.
+    Command(Draft),
     /// Unsure which module: the 2 or 3 most likely, most likely first.
     Choices(Vec<String>),
     /// A question, answered by reading the apps' data.
@@ -43,7 +44,7 @@ pub trait Interpreter: Send + Sync {
     async fn interpret(
         &self,
         text: &str,
-        current: Option<&Command>,
+        current: Option<&Draft>,
         modules: &[ModuleSpec],
     ) -> Result<Interpretation, PortError>;
 }
@@ -53,6 +54,14 @@ pub trait Interpreter: Send + Sync {
 pub trait ModuleConnector: Send + Sync {
     fn module(&self) -> &'static str;
     async fn execute(&self, command: &Command) -> Result<Value, PortError>;
+
+    /// Calls one of the app's read-only tools (the card's option lists, RF-03).
+    async fn query(&self, tool: &str, _arguments: Value) -> Result<Value, PortError> {
+        Err(PortError::Failed(format!(
+            "{} has no read-only tool {tool}",
+            self.module()
+        )))
+    }
 }
 
 /// Local storage: outbox (confirmed commands), history and queue of uninterpreted text.

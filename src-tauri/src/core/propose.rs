@@ -2,7 +2,7 @@ use std::sync::RwLock;
 
 use serde::Serialize;
 
-use super::command::{Card, Command};
+use super::command::{Card, Draft};
 use super::registry::{CommandError, ModuleRegistry};
 use crate::ports::{Interpretation, Interpreter, PortError};
 
@@ -50,7 +50,7 @@ impl From<PortError> for ProposeError {
 /// card being corrected by text; `module` is the one the user picked from the choices.
 pub async fn propose(
     text: &str,
-    current: Option<Command>,
+    current: Option<Draft>,
     module: Option<&str>,
     interpreter: &dyn Interpreter,
     registry: &RwLock<ModuleRegistry>,
@@ -67,13 +67,13 @@ pub async fn propose(
         .interpret(text, current.as_ref(), &modules)
         .await?;
     Ok(match interpretation {
-        Interpretation::Command(mut command) => {
+        Interpretation::Command(mut draft) => {
             // A corrected card is still the same command for the outbox.
             if let Some(current) = current {
-                command.id = current.id;
+                draft.command.id = current.command.id;
             }
             BarReply::Card {
-                card: registry.read().unwrap().card(command)?,
+                card: registry.read().unwrap().card(draft)?,
             }
         }
         Interpretation::Choices(modules) => BarReply::Choices { modules },

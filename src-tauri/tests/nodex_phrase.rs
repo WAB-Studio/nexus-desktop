@@ -4,7 +4,7 @@
 use std::sync::RwLock;
 
 use async_trait::async_trait;
-use nexus_lib::core::command::Command;
+use nexus_lib::core::command::{Command, Draft};
 use nexus_lib::core::module::ModuleSpec;
 use nexus_lib::core::propose::{BarReply, propose};
 use nexus_lib::core::registry::ModuleRegistry;
@@ -20,11 +20,11 @@ impl Interpreter for FakeInterpreter {
     async fn interpret(
         &self,
         _: &str,
-        _: Option<&Command>,
+        _: Option<&Draft>,
         modules: &[ModuleSpec],
     ) -> Result<Interpretation, PortError> {
         assert!(modules[0].rules.contains("Card numbers"));
-        Ok(Interpretation::Command(self.0.clone()))
+        Ok(Interpretation::Command(self.0.clone().into()))
     }
 }
 
