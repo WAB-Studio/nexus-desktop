@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main, integracion]
+  pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Instalar dependencias
+        if: hashFiles('package.json') != ''
+        run: npm ci
+      - name: Tests de la interfaz
+        if: hashFiles('package.json') != ''
+        run: npm test
+      - name: Tests del núcleo
+        if: hashFiles('src-tauri/Cargo.toml') != ''
+        run: cargo test --manifest-path src-tauri/Cargo.toml
