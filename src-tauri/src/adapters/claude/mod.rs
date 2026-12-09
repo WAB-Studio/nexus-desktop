@@ -19,12 +19,14 @@ use crate::core::module::ModuleSpec;
 use crate::ports::{Interpretation, Interpreter, PortError};
 
 /// The fastest current model; the eval (T20) picks the final one and Settings (RF-40) changes it.
-const DEFAULT_MODEL: &str = "claude-haiku-5-5";
+pub const DEFAULT_MODEL: &str = "claude-haiku-5-5";
+/// The models Settings offers, fastest first.
+pub const MODELS: &[&str] = &["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"];
 
 pub struct ClaudeInterpreter {
     node: PathBuf,
     script: PathBuf,
-    model: String,
+    model: RwLock<String>,
     mcp_servers: RwLock<Vec<McpServer>>,
     sidecar: process::Slot,
     next_id: AtomicU64,
@@ -34,6 +36,11 @@ impl ClaudeInterpreter {
     /// The apps' MCP servers Claude reads from to answer questions (RF-05), set by the connectors.
     pub fn set_mcp_servers(&self, servers: Vec<McpServer>) {
         *self.mcp_servers.write().unwrap() = servers;
+    }
+
+    /// Takes effect with the next phrase.
+    pub fn set_model(&self, model: &str) {
+        *self.model.write().unwrap() = model.into();
     }
 }
 
@@ -46,10 +53,11 @@ impl Interpreter for ClaudeInterpreter {
         modules: &[ModuleSpec],
     ) -> Result<Interpretation, PortError> {
         let mcp_servers = self.mcp_servers.read().unwrap().clone();
+        let model = self.model.read().unwrap().clone();
         let request = protocol::Request {
             id: self.next_id.fetch_add(1, Ordering::Relaxed),
             text,
-            model: &self.model,
+            model: &model,
             modules: modules.iter().map(Into::into).collect(),
             current,
             mcp_servers: &mcp_servers,
@@ -58,8 +66,8 @@ impl Interpreter for ClaudeInterpreter {
     }
 }
 
-/// Registers the interpreter; the sidecar itself starts with the first phrase.
-pub fn setup(app: &App) -> tauri::Result<()> {
+/// Registers the interpreter with the model from Settings; the sidecar itself starts with the first phrase.
+pub fn setup(app: &App, model: Option<String>) -> tauri::Result<()> {
     // Tauri puts `externalBin` binaries next to the app's executable, without the target triple.
     let exe = std::env::current_exe()?;
     let node = exe.with_file_name("nexus-node.exe");
@@ -67,7 +75,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     app.manage(ClaudeInterpreter {
         node,
         script,
-        model: DEFAULT_MODEL.into(),
+        model: RwLock::new(model.unwrap_or_else(|| DEFAULT_MODEL.into())),
         mcp_servers: RwLock::default(),
         sidecar: process::Slot::default(),
         next_id: AtomicU64::default(),

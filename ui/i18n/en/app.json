@@ -1,5 +1,6 @@
 {
   "name": "Nexus",
   "open": "Open Nexus",
-  "quit": "Quit"
+  "quit": "Quit",
+  "update": "Update to {{version}}"
 }

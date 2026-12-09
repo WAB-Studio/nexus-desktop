@@ -5,3 +5,4 @@ pub mod module;
 pub mod outbox;
 pub mod propose;
 pub mod registry;
+pub mod settings;
