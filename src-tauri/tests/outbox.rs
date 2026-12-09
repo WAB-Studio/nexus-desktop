@@ -1,6 +1,8 @@
 //! Test plan, flow 2: Enter → outbox → send to the module → history; a retry does not duplicate.
 
-use std::collections::HashMap;
+use common::FakeSecrets;
+mod common;
+
 use std::fs;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -9,7 +11,7 @@ use async_trait::async_trait;
 use nexus_lib::adapters::store::SqlCipherStore;
 use nexus_lib::core::command::Command;
 use nexus_lib::core::outbox::{CommandStatus, Outbox};
-use nexus_lib::ports::{ModuleConnector, PortError, SecretStore, Store};
+use nexus_lib::ports::{ModuleConnector, PortError, Store};
 use serde_json::{Value, json};
 use tauri::async_runtime::block_on;
 use uuid::Uuid;
@@ -33,23 +35,6 @@ impl ModuleConnector for FlakyConnector {
         }
         self.delivered.lock().unwrap().push(command.id);
         Ok(Value::Null)
-    }
-}
-
-#[derive(Default)]
-struct FakeSecrets(Mutex<HashMap<String, String>>);
-
-impl SecretStore for FakeSecrets {
-    fn get(&self, key: &str) -> Result<Option<String>, PortError> {
-        Ok(self.0.lock().unwrap().get(key).cloned())
-    }
-    fn set(&self, key: &str, value: &str) -> Result<(), PortError> {
-        self.0.lock().unwrap().insert(key.into(), value.into());
-        Ok(())
-    }
-    fn delete(&self, key: &str) -> Result<(), PortError> {
-        self.0.lock().unwrap().remove(key);
-        Ok(())
     }
 }
 

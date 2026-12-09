@@ -17,7 +17,8 @@ use crate::ports::{PortError, SecretStore, Store};
 const KEY_NAME: &str = "store-key";
 
 // Append-only: a released migration is never edited.
-const MIGRATIONS: &[&str] = &["CREATE TABLE commands (
+const MIGRATIONS: &[&str] = &[
+    "CREATE TABLE commands (
         id BLOB PRIMARY KEY,
         module TEXT NOT NULL,
         action TEXT NOT NULL,
@@ -29,7 +30,22 @@ const MIGRATIONS: &[&str] = &["CREATE TABLE commands (
         id INTEGER PRIMARY KEY,
         text TEXT NOT NULL,
         saved_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000 AS INTEGER))
-    );"];
+    );",
+    // TimeLog (T10): the tracker's events (`app` NULL is away time) and the days already uploaded.
+    "CREATE TABLE activity (
+        id BLOB PRIMARY KEY,
+        start_ms INTEGER NOT NULL,
+        end_ms INTEGER NOT NULL,
+        app TEXT,
+        title TEXT NOT NULL,
+        url TEXT
+    );
+    CREATE INDEX activity_end ON activity (end_ms);
+    CREATE TABLE timelog_uploads (
+        day TEXT PRIMARY KEY,
+        uploaded_ms INTEGER NOT NULL
+    );",
+];
 
 pub struct SqlCipherStore(Mutex<Connection>);
 
@@ -68,7 +84,7 @@ impl SqlCipherStore {
         Ok(Self(Mutex::new(conn)))
     }
 
-    fn conn(&self) -> MutexGuard<'_, Connection> {
+    pub(super) fn conn(&self) -> MutexGuard<'_, Connection> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
@@ -217,6 +233,6 @@ fn new_key() -> Result<String, PortError> {
     Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
 }
 
-fn failed(e: impl Display) -> PortError {
+pub(super) fn failed(e: impl Display) -> PortError {
     PortError::Failed(e.to_string())
 }

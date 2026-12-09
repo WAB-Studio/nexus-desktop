@@ -1,6 +1,9 @@
+use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{App, AppHandle, Wry};
+
+use tauri::menu::PredefinedMenuItem;
+use tauri::{App, AppHandle, Manager, Wry};
 
 use crate::i18n::text;
 use crate::{bar, main_window, updater};
@@ -12,6 +15,7 @@ const QUIT: &str = "quit";
 
 /// Left click opens the bar (RF-01); the menu is on the right click.
 pub fn create(app: &App) -> tauri::Result<()> {
+    app.manage(StatusLines::default());
     TrayIconBuilder::with_id(ID)
         .icon(app.default_window_icon().expect("missing icon").clone())
         .tooltip(text("app.name"))
@@ -37,6 +41,21 @@ pub fn create(app: &App) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Status lines modules put on top of the menu (TimeLog, RF-24), kept so a rebuilt menu shows them again.
+#[derive(Default)]
+struct StatusLines(Mutex<Vec<MenuItem<Wry>>>);
+
+/// The module keeps `lines` and updates them with `set_text`.
+pub fn add_status_lines(app: &AppHandle, lines: &[&MenuItem<Wry>]) {
+    let state = app.state::<StatusLines>();
+    state
+        .0
+        .lock()
+        .unwrap()
+        .extend(lines.iter().map(|&line| line.clone()));
+    refresh(app);
+}
+
 /// After the language changes or an update turns up (RNF-14).
 pub fn refresh(app: &AppHandle) {
     let Some(tray) = app.tray_by_id(ID) else {
@@ -52,6 +71,13 @@ pub fn refresh(app: &AppHandle) {
 
 fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let menu = Menu::new(app)?;
+    let lines = app.state::<StatusLines>().0.lock().unwrap().clone();
+    if !lines.is_empty() {
+        for line in &lines {
+            menu.append(line)?;
+        }
+        menu.append(&PredefinedMenuItem::separator(app)?)?;
+    }
     menu.append(&MenuItem::with_id(
         app,
         OPEN,

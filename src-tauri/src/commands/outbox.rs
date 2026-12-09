@@ -63,7 +63,8 @@ pub fn setup(app: &App) -> Result<(), Box<dyn Error>> {
         &dir.join("nexus.db"),
         secrets.as_ref(),
     )?);
-    // Settings' database section (RF-42) needs the concrete store; the rest of Nexus sees the port.
+    // Settings' database section (RF-42) and TimeLog's `ActivityStore` need the concrete store; the rest of
+    // Nexus sees the port.
     app.manage(db.clone());
     let store: Arc<dyn Store> = db;
     let outbox = Arc::new(Outbox::new(store.clone()));

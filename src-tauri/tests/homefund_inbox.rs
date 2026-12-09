@@ -1,7 +1,9 @@
 //! RF-12, RF-15, RF-36: a Realtime insert becomes an Inbox delivery with Accept, Edit and Reject; accepting it from
 //! the notification and again from the view reaches HomeFund once.
 
-use std::collections::HashMap;
+use common::FakeSecrets;
+mod common;
+
 use std::fs;
 use std::sync::{Arc, Mutex};
 
@@ -11,7 +13,7 @@ use nexus_lib::adapters::supabase::realtime::{Frame, parse};
 use nexus_lib::core::command::Command;
 use nexus_lib::core::outbox::Outbox;
 use nexus_lib::modules::homefund::inbox::{self, Choice, Delivery};
-use nexus_lib::ports::{ModuleConnector, PortError, SecretStore};
+use nexus_lib::ports::{ModuleConnector, PortError};
 use serde_json::{Value, json};
 use tauri::async_runtime::block_on;
 use uuid::Uuid;
@@ -28,23 +30,6 @@ impl ModuleConnector for FakeHomeFund {
     async fn execute(&self, command: &Command) -> Result<Value, PortError> {
         self.0.lock().unwrap().push(command.clone());
         Ok(Value::Null)
-    }
-}
-
-#[derive(Default)]
-struct FakeSecrets(Mutex<HashMap<String, String>>);
-
-impl SecretStore for FakeSecrets {
-    fn get(&self, key: &str) -> Result<Option<String>, PortError> {
-        Ok(self.0.lock().unwrap().get(key).cloned())
-    }
-    fn set(&self, key: &str, value: &str) -> Result<(), PortError> {
-        self.0.lock().unwrap().insert(key.into(), value.into());
-        Ok(())
-    }
-    fn delete(&self, key: &str) -> Result<(), PortError> {
-        self.0.lock().unwrap().remove(key);
-        Ok(())
     }
 }
 
