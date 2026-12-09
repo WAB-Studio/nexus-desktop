@@ -1,0 +1,11 @@
+{
+  "input": "What do you want to do?",
+  "correction": "Type a correction, or press Enter to save",
+  "thinking": "Thinking…",
+  "hint": "Enter saves · Esc cancels · Tab edits the fields",
+  "choices": "Which app is it for?",
+  "errors": {
+    "unavailable": "Claude isn't available right now. Try again later.",
+    "failed": "Something went wrong. Try again."
+  }
+}
