@@ -17,6 +17,8 @@ pub fn run() {
         .manage(RwLock::new(modules::registry()))
         .setup(|app| {
             tray::create(app)?;
+            adapters::keyring::setup(app);
+            commands::outbox::setup(app)?;
             bar::setup(app)?;
             modules::timelog::setup(app)?;
             modules::meetings::runtime::setup(app)?;
@@ -37,6 +39,9 @@ pub fn run() {
             commands::session::session_status,
             commands::session::connect_module,
             commands::session::set_module_key,
+            commands::outbox::confirm,
+            commands::outbox::history,
+            commands::outbox::queue,
         ])
         .run(tauri::generate_context!())
         .expect("Nexus failed to start");

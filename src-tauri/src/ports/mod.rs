@@ -13,6 +13,7 @@ use uuid::Uuid;
 
 use crate::core::command::Command;
 use crate::core::module::ModuleSpec;
+use crate::core::outbox::HistoryEntry;
 
 /// Reaches the UI as `{ code, detail }` (`unavailable` / `failed`).
 #[derive(Debug, serde::Serialize, thiserror::Error)]
@@ -57,11 +58,18 @@ pub trait ModuleConnector: Send + Sync {
 /// Local storage: outbox (confirmed commands), history and queue of uninterpreted text.
 #[async_trait]
 pub trait Store: Send + Sync {
+    /// Saves a confirmed command as pending; saving the same `id` again changes nothing.
     async fn push_outbox(&self, command: &Command) -> Result<(), PortError>;
     async fn pending_outbox(&self) -> Result<Vec<Command>, PortError>;
     /// Leaves the outbox and stays in the history.
     async fn mark_sent(&self, id: Uuid) -> Result<(), PortError>;
+    /// The module rejected it: leaves the outbox and stays in the history as failed.
+    async fn mark_failed(&self, id: Uuid) -> Result<(), PortError>;
+    /// Every saved command with its status, newest first; kept forever (RF-09, RNF-10).
+    async fn history(&self) -> Result<Vec<HistoryEntry>, PortError>;
     async fn push_queue(&self, text: &str) -> Result<(), PortError>;
+    /// The queued texts, oldest first, without taking them.
+    async fn queue(&self) -> Result<Vec<String>, PortError>;
     async fn take_queue(&self) -> Result<Vec<String>, PortError>;
 }
 

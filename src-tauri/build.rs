@@ -16,6 +16,9 @@ const COMMANDS: &[&str] = &[
     "session_status",
     "connect_module",
     "set_module_key",
+    "confirm",
+    "history",
+    "queue",
 ];
 
 fn main() {

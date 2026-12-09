@@ -43,14 +43,9 @@ impl Session {
     }
 }
 
-/// Needs the `SecretStore` managed as `Arc<dyn SecretStore>`. Until T01 registers its keyring store
-/// there is none: no session is managed and the session commands answer `unavailable`.
+/// Needs the `SecretStore` already managed (`adapters::keyring::setup`).
 pub fn setup(app: &App) {
-    let Some(secrets) = app.try_state::<Arc<dyn SecretStore>>() else {
-        log::warn!("no secret store: sign-in disabled");
-        return;
-    };
-    let secrets = secrets.inner().clone();
+    let secrets = app.state::<Arc<dyn SecretStore>>().inner().clone();
     let connections: Connections = serde_json::from_str(include_str!("../../connections.json"))
         .expect("invalid connections.json");
     app.manage(Session {

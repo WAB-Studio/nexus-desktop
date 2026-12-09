@@ -3,7 +3,9 @@
 //! `capabilities/<area>.json` for the windows that use it (RNF-08).
 
 pub mod bar;
+pub mod error;
 pub mod interpret;
 pub mod meetings;
 pub mod modules;
+pub mod outbox;
 pub mod session;

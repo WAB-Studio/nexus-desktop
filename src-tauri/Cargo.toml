@@ -26,7 +26,10 @@ tauri-plugin-global-shortcut = "2"
 log = "0.4"
 regex = "1"
 url = "2"
-rusqlite = { version = "0.43", default-features = false, features = ["bundled"] }
+rusqlite = { version = "0.43", default-features = false, features = ["bundled-sqlcipher-vendored-openssl", "serde_json", "uuid"] }
+rusqlite_migration = "2.9"
+keyring = "4"
+getrandom = "0.4"
 hound = "3.5"
 tokio = { version = "1", features = ["io-util", "net", "process", "sync", "time"] }
 rmcp = { version = "3.13", default-features = false, features = ["auth", "reqwest", "transport-streamable-http-client-reqwest"] }
