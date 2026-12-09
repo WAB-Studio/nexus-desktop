@@ -1,37 +1,22 @@
 //! RF-14: the receipts Gmail finds reach HomeFund's email webhook as the uploader sends them, signed with the
 //! session, and a message is sent once. Against a fake Gmail and a fake HomeFund and Supabase Auth.
 
-use std::collections::HashMap;
+mod common;
+
 use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
 use axum::http::HeaderMap;
 use axum::routing::post;
 use axum::{Json, Router};
+use common::FakeSecrets;
 use nexus_lib::adapters::homefund_email::EmailWebhook;
 use nexus_lib::adapters::supabase::{SupabaseAuth, SupabaseConfig};
 use nexus_lib::modules::homefund::gmail::{self, Progress};
+use nexus_lib::ports::PortError;
 use nexus_lib::ports::mail::{Email, Mailbox};
-use nexus_lib::ports::{PortError, SecretStore};
 use serde_json::{Value, json};
 use tauri::async_runtime::block_on;
-
-#[derive(Default)]
-struct FakeSecrets(Mutex<HashMap<String, String>>);
-
-impl SecretStore for FakeSecrets {
-    fn get(&self, key: &str) -> Result<Option<String>, PortError> {
-        Ok(self.0.lock().unwrap().get(key).cloned())
-    }
-    fn set(&self, key: &str, value: &str) -> Result<(), PortError> {
-        self.0.lock().unwrap().insert(key.into(), value.into());
-        Ok(())
-    }
-    fn delete(&self, key: &str) -> Result<(), PortError> {
-        self.0.lock().unwrap().remove(key);
-        Ok(())
-    }
-}
 
 fn bold_receipt() -> Email {
     Email {
