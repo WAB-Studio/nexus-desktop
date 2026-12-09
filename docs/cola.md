@@ -13,14 +13,14 @@ Statuses: `free` · `in progress` · `to integrate` · `integrated` · `returned
 
 | Id | Task | Requirements | Depends on | Status |
 | --- | --- | --- | --- | --- |
-| T01 | SQLCipher local store with the key in `keyring`; outbox with idempotency, queue with retries, history | RF-09, RF-38, RF-39, RNF-05, RNF-06, RNF-10 | F0 | in progress |
+| T01 | SQLCipher local store with the key in `keyring`; outbox with idempotency, queue with retries, history | RF-09, RF-38, RF-39, RNF-05, RNF-06, RNF-10 | F0 | integrated |
 | T02 | Quick bar: floating window, configurable global shortcut, tray click, card with Enter/Esc/Tab and options when in doubt | RF-01, RF-03, RF-04, RNF-01 | F0 | integrated |
 | T03 | Claude sidecar (Agent SDK, Node) + interpreter: phrase → typed command validated against its schema, correction by text, read-only questions, "thinking" state | RF-02, RF-03, RF-05, RNF-04 | F0 | integrated |
 | T04 | Generic MCP connector (`rmcp`) + single Supabase session with tokens in `keyring` | RNF-05 | F0 | integrated |
 | T04b | Switch the MCP connector to the Supabase JWT and remove per-app OAuth/keys | RNF-05 | T04, S01 | free |
 | T05 | HomeFund module: expenses/income with splits, transfers and debt payments, scheduled payments, reminders, budgets; rules in `rules/homefund` | RF-10, RF-11, RF-13, RF-41 | T04, S03 | free |
 | T06 | HomeFund Inbox: Realtime, accept/edit/reject, recipients; desktop notifications with actions | RF-12, RF-15, RF-36 | T05 | free |
-| T07 | Nodex module: new note, journal, edit note, search and answer; rules in `rules/nodex` | RF-16, RF-17, RF-18, RF-19, RF-41 | T04, S03 | free |
+| T07 | Nodex module: new note, journal, edit note, search and answer; rules in `rules/nodex` | RF-16, RF-17, RF-18, RF-19, RF-41 | T04, S03 | integrated |
 | T08 | WordBook module + shortcut to save the selected word with its sentence | RF-25, RF-26 | T04, S02 | free |
 | T09 | TimeLog: active window and AFK tracker, URL via UI Automation with browser history fallback, privacy rules | RF-20, RF-21, RF-22, RNF-09 | F0 | integrated |
 | T10 | TimeLog: daily summary and upload with the uploader's contract, questions about time, status in the tray | RF-23, RF-24 | T09, T04 | free |
@@ -31,7 +31,7 @@ Statuses: `free` · `in progress` · `to integrate` · `integrated` · `returned
 | T15 | Meetings: live Deepgram, final transcription, Discord by title, note in Nodex, #tags, read-only MCP | RF-30, RF-31, RF-32, RF-33 | T14, T07 | free |
 | T16 | Gmail reader that sends receipts to the Inbox | RF-14 | T06 | free |
 | T17 | Embedded studyAid with on-demand start and local voice offered to the page (plus the PR in `WAB-Studio/studyAid`) | RF-34, RF-35 | T11, T13 | free |
-| T18 | Notifications held during a meeting; end-to-end flow with no internet or no Claude session | RF-37, RF-38, RF-39 | T01, T03, T14 | free |
+| T18 | Notifications held during a meeting; end-to-end flow with no internet or no Claude session; `confirm` returns `sent` or `queued` and when queued the bar shows the one-line notice briefly before hiding | RF-37, RF-38, RF-39 | T01, T03, T14 | free |
 | T19 | Test MCP (127.0.0.1, key per activation, turns off after 60 min, indicator) + fake servers + `set_scenario` | RNF-07 | T11 | free |
 | T20 | Eval: ~150 phrases with expected command, runner per model, `eval/results.md` | — | T03 | free |
 | T21 | Tests of the fundamental flows and performance measurement (bar < 100 ms, RAM < 100 MB) | RNF-01, RNF-02 | T01, T02, T03 | free |

@@ -22,11 +22,14 @@ pub fn run() {
                 &app.path().app_config_dir()?,
             )));
             tray::create(app)?;
+            adapters::keyring::setup(app);
+            commands::outbox::setup(app)?;
             bar::setup(app)?;
             modules::timelog::setup(app)?;
             modules::meetings::runtime::setup(app)?;
             adapters::claude::setup(app)?;
             adapters::session::setup(app);
+            modules::connect(app);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -42,6 +45,9 @@ pub fn run() {
             commands::session::session_status,
             commands::session::connect_module,
             commands::session::set_module_key,
+            commands::outbox::confirm,
+            commands::outbox::history,
+            commands::outbox::queue,
         ])
         .run(tauri::generate_context!())
         .expect("Nexus failed to start");

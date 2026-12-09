@@ -8,7 +8,13 @@ pub mod rules_file;
 pub mod timelog;
 
 use std::path::Path;
+use std::sync::Arc;
 
+use tauri::{App, Manager};
+
+use crate::adapters::mcp::McpConnector;
+use crate::adapters::session::Session;
+use crate::core::outbox::Outbox;
 use crate::core::registry::ModuleRegistry;
 
 /// `config_dir` holds the person's editable rules files, `rules/<module>/`.
@@ -24,4 +30,12 @@ pub fn registry(config_dir: &Path) -> ModuleRegistry {
         nodex::DEFAULT_RULES,
     )));
     registry
+}
+
+/// Each app module's confirmed commands leave through its MCP server. Runs after the outbox and the session.
+pub fn connect(app: &App) {
+    let outbox = app.state::<Arc<Outbox>>();
+    let mcp = app.state::<Session>().mcp.clone();
+    outbox.connect(Arc::new(homefund::HomeFundConnector::new(mcp.clone())));
+    outbox.connect(Arc::new(McpConnector::new(nodex::ID, nodex::TOOLS, mcp)));
 }
