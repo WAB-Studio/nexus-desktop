@@ -24,6 +24,8 @@ const COMMANDS: &[&str] = &[
     "inbox_reject",
     "inbox_card",
     "save_recipient",
+    "show_web_view",
+    "hide_web_views",
 ];
 
 fn main() {

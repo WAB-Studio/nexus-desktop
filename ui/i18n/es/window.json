@@ -1,0 +1,14 @@
+{
+  "sidebar": "Secciones",
+  "history": "Historial",
+  "queue": "Cola",
+  "historyEmpty": "Todavía no se ha guardado nada desde Nexus.",
+  "queueEmpty": "No hay nada esperando en la cola.",
+  "loadFailed": "No se pudo leer la base de datos local.",
+  "noView": "Este módulo no tiene vista.",
+  "status": {
+    "pending": "Pendiente",
+    "sent": "Enviado",
+    "failed": "Falló"
+  }
+}

@@ -26,7 +26,7 @@ Statuses: `free` · `in progress` · `to integrate` · `integrated` · `returned
 | T08 | WordBook module + shortcut to save the selected word with its sentence | RF-25, RF-26 | T04, S02 | in progress |
 | T09 | TimeLog: active window and AFK tracker, URL via UI Automation with browser history fallback, privacy rules | RF-20, RF-21, RF-22, RNF-09 | F0 | integrated |
 | T10 | TimeLog: daily summary and upload with the uploader's contract, questions about time, status in the tray | RF-23, RF-24 | T09, T04 | free |
-| T11 | Full window: sidebar per module, embedded websites with session, History and Queue views, minimal Tauri capabilities | RF-07, RF-08, RF-09, RNF-08 | T01, T04 | free |
+| T11 | Full window: sidebar per module, embedded websites with session, History and Queue views, minimal Tauri capabilities | RF-07, RF-08, RF-09, RNF-08 | T01, T04 | integrated |
 | T12 | Settings: modules, shortcut, language, accent, models, start with Windows, database (size, export, delete), logs; signed updater | RF-40, RF-42, RF-43, RNF-03, RNF-11, RNF-14 | T11 | free |
 | T13 | Dictation with whisper.cpp (`whisper-rs`): Ctrl+Space, downloadable and configurable model, on-demand load and release | RF-06, RNF-02 | T02 | free |
 | T14 | Meetings: app detection, ask before recording, state machine, chunked recording with per-process WASAPI and microphone, recovery after a crash, several at once | RF-27, RF-28, RF-29 | F0 | integrated |

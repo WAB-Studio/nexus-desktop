@@ -12,8 +12,5 @@ export interface ModuleInfo {
 
 export const listModules = () => invoke<ModuleInfo[]>("list_modules");
 
-export const setModuleEnabled = (id: string, enabled: boolean) =>
-  invoke<void>("set_module_enabled", { id, enabled });
-
 export const onModulesChanged = (handler: (modules: ModuleInfo[]) => void) =>
   listen<ModuleInfo[]>("modules-changed", (event) => handler(event.payload));

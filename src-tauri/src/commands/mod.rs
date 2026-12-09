@@ -10,3 +10,4 @@ pub mod meetings;
 pub mod modules;
 pub mod outbox;
 pub mod session;
+pub mod window;

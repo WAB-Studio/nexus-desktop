@@ -1,0 +1,14 @@
+{
+  "sidebar": "Sections",
+  "history": "History",
+  "queue": "Queue",
+  "historyEmpty": "Nothing saved from Nexus yet.",
+  "queueEmpty": "Nothing waiting in the queue.",
+  "loadFailed": "Couldn't read the local database.",
+  "noView": "This module has no view.",
+  "status": {
+    "pending": "Pending",
+    "sent": "Sent",
+    "failed": "Failed"
+  }
+}
