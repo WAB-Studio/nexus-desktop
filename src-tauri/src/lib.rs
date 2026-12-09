@@ -1,0 +1,21 @@
+pub mod core;
+pub mod modules;
+pub mod ports;
+
+mod commands;
+mod i18n;
+mod tray;
+
+use std::sync::RwLock;
+
+pub fn run() {
+    tauri::Builder::default()
+        .manage(RwLock::new(modules::registry()))
+        .setup(|app| Ok(tray::create(app)?))
+        .invoke_handler(tauri::generate_handler![
+            commands::list_modules,
+            commands::set_module_enabled
+        ])
+        .run(tauri::generate_context!())
+        .expect("Nexus no pudo arrancar");
+}

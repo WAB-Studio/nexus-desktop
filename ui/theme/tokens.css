@@ -1,0 +1,50 @@
+/* Único lugar con valores de diseño (RNF-13). Los componentes solo usan var(--…). */
+:root {
+  color-scheme: light dark;
+
+  --color-bg: #f3f3f3;
+  --color-surface: #ffffff;
+  --color-text: #1a1a1a;
+  --color-text-muted: #5c5c5c;
+  --color-border: #e5e5e5;
+  --color-accent: #005fb8;
+  --color-on-accent: #ffffff;
+  --color-danger: #c42b1c;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.14);
+  --shadow-lg: 0 8px 16px rgb(0 0 0 / 0.14);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+
+  --font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-size-sm: 12px;
+  --font-size-md: 14px;
+  --font-size-lg: 20px;
+  --font-weight-normal: 400;
+  --font-weight-strong: 600;
+  --line-height: 1.43;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #202020;
+    --color-surface: #2b2b2b;
+    --color-text: #ffffff;
+    --color-text-muted: #c5c5c5;
+    --color-border: #3a3a3a;
+    --color-accent: #60cdff;
+    --color-on-accent: #000000;
+    --color-danger: #ff99a4;
+
+    --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.26);
+    --shadow-lg: 0 8px 16px rgb(0 0 0 / 0.26);
+  }
+}
