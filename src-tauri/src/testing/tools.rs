@@ -115,6 +115,9 @@ impl<R: Runtime> Tester<R> {
                     Some(label) => vec![self.window(Some(label))?],
                     None => self.visible().into_iter().map(|(_, hwnd)| hwnd).collect(),
                 };
+                if windows.is_empty() {
+                    return Err(failed("no Nexus window is open"));
+                }
                 let nodes = blocking(move || desktop::tree(&windows)).await?;
                 *test.targets.lock().unwrap() = nodes.iter().map(desktop::Node::center).collect();
                 ok(&render(&nodes))
