@@ -39,7 +39,7 @@ Statuses: `free` · `in progress` · `to integrate` · `integrated` · `returned
 | T21 | Tests of the fundamental flows and performance measurement (bar < 100 ms, RAM < 100 MB) | RNF-01, RNF-02 | T01, T02, T03 | free |
 | T22 | Windows 11 style (Mica, Fluent, accent), light/dark theme, keyboard pass and AA contrast | RNF-13, RNF-16 | T11 | free |
 | T23 | Installer and migration: turn off ActivityWatch, the TimeLog uploader and Meeting Transcriber on install | — | T10, T15 | free |
-| T24 | Release workflow: tauri-action builds with `createUpdaterArtifacts`, signs with secrets `TAURI_SIGNING_PRIVATE_KEY` / `_PASSWORD`, uploads installer + .sig + latest.json to a GitHub Release | RNF-14 | T12 | free |
+| T24 | Release workflow: tauri-action builds with `createUpdaterArtifacts`, signs with secrets `TAURI_SIGNING_PRIVATE_KEY` / `_PASSWORD`, uploads installer + .sig + latest.json to a GitHub Release | RNF-14 | T12 | integrated |
 
 ## Shelf (repo WAB-Studio/shelf)
 
