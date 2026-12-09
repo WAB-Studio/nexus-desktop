@@ -1,55 +1,95 @@
-//! The single session: the Supabase sign-in plus each app's MCP bearer, built from `connections.json`.
+//! The single session: one Supabase sign-in whose access token every app accepts (RNF-05), built from
+//! `connections.json`.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use serde::{Deserialize, Serialize};
-use tauri::{App, Manager};
+use serde::Deserialize;
+use tauri::{App, AppHandle, Listener, Manager};
 
-use super::mcp::{McpServers, ServerConfig, ServerStatus};
-use super::supabase::{SessionStatus, SupabaseAuth, SupabaseConfig};
+use super::claude::ClaudeInterpreter;
+use super::mcp::McpServers;
+use super::supabase::{SupabaseAuth, SupabaseConfig};
+use crate::commands::modules::{MODULES_CHANGED, Registry};
 use crate::ports::{PortError, SecretStore};
 
-/// Non-secret addresses: the Supabase project and each module's MCP server.
+/// Non-secret addresses: the Supabase project and each module's app.
 #[derive(Deserialize)]
 struct Connections {
     supabase: SupabaseConfig,
-    servers: BTreeMap<String, ServerConfig>,
+    /// Module → the app's base URL.
+    apps: BTreeMap<String, String>,
 }
 
-#[derive(Serialize)]
-pub struct Status {
-    pub supabase: SessionStatus,
-    pub servers: Vec<ServerStatus>,
+/// Where TimeLog's upload goes and the bearer it takes.
+pub struct Ingest {
+    pub url: String,
+    pub token: String,
 }
 
 pub struct Session {
-    pub supabase: SupabaseAuth,
+    pub supabase: Arc<SupabaseAuth>,
     pub mcp: Arc<McpServers>,
 }
 
 impl Session {
-    /// Signing out of Nexus disconnects every app too.
-    pub async fn logout(&self) -> Result<(), PortError> {
-        self.supabase.logout().await?;
-        self.mcp.forget_all()
-    }
-
-    pub fn status(&self) -> Result<Status, PortError> {
-        Ok(Status {
-            supabase: self.supabase.status()?,
-            servers: self.mcp.status()?,
+    /// TimeLog's upload (T10): `POST` the uploader's JSON body, answered with `{ written, days }`. Same
+    /// errors as the MCPs: on 401, `supabase.refresh(&token)` and retry once; 503 is `Unavailable`.
+    pub async fn timelog_ingest(&self) -> Result<Ingest, PortError> {
+        Ok(Ingest {
+            url: format!("{}/api/ingest", self.mcp.app_url("timelog")?),
+            token: self.supabase.access_token().await?,
         })
     }
 }
 
 /// Needs the `SecretStore` already managed (`adapters::keyring::setup`).
 pub fn setup(app: &App) {
-    let secrets = app.state::<Arc<dyn SecretStore>>().inner().clone();
+    let secrets = app.state::<Arc<dyn SecretStore>>();
     let connections: Connections = serde_json::from_str(include_str!("../../connections.json"))
         .expect("invalid connections.json");
+    let supabase = Arc::new(SupabaseAuth::new(
+        connections.supabase,
+        secrets.inner().clone(),
+    ));
+    let mcp = Arc::new(McpServers::new(connections.apps, supabase.clone()));
     app.manage(Session {
-        supabase: SupabaseAuth::new(connections.supabase, secrets.clone()),
-        mcp: Arc::new(McpServers::new(connections.servers, secrets)),
+        supabase: supabase.clone(),
+        mcp: mcp.clone(),
     });
+
+    let mut tokens = supabase.tokens();
+    tauri::async_runtime::spawn(async move { supabase.keep_fresh().await });
+    let handle = app.handle().clone();
+    tauri::async_runtime::spawn(async move {
+        loop {
+            feed_claude(&handle);
+            tokio::select! {
+                changed = tokens.changed() => if changed.is_err() { return },
+                () = mcp.declared.notified() => {}
+            }
+        }
+    });
+    let handle = app.handle().clone();
+    app.listen(MODULES_CHANGED, move |_| feed_claude(&handle));
+}
+
+/// Claude answers questions (RF-05) by reading the enabled apps with the current token; signed out, it
+/// reads nothing.
+fn feed_claude(app: &AppHandle) {
+    let (Some(session), Some(claude)) = (
+        app.try_state::<Session>(),
+        app.try_state::<ClaudeInterpreter>(),
+    ) else {
+        return;
+    };
+    let token = session.supabase.tokens().borrow().clone();
+    let servers = token.map_or_else(Vec::new, |token| {
+        let registry = app.state::<Registry>();
+        let registry = registry.read().unwrap();
+        session
+            .mcp
+            .for_claude(&token, |module| registry.enabled_module(module).is_ok())
+    });
+    claude.set_mcp_servers(servers);
 }

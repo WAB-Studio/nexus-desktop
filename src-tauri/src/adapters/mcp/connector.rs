@@ -3,7 +3,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use serde_json::Value;
 
-use super::{McpServers, call_tool};
+use super::McpServers;
 use crate::core::command::Command;
 use crate::ports::{ModuleConnector, PortError};
 
@@ -24,6 +24,7 @@ pub struct McpConnector {
 
 impl McpConnector {
     pub fn new(module: &'static str, tools: McpTools, servers: Arc<McpServers>) -> Self {
+        servers.declare(module, tools.queries);
         Self {
             module,
             tools,
@@ -38,7 +39,7 @@ impl McpConnector {
                 self.module
             )));
         }
-        call_tool(&self.servers.endpoint(self.module)?, tool, arguments, None).await
+        self.servers.call(self.module, tool, arguments, None).await
     }
 }
 
@@ -57,7 +58,8 @@ impl ModuleConnector for McpConnector {
             .ok_or_else(|| {
                 PortError::Failed(format!("no tool for {}.{}", self.module, command.action))
             })?;
-        let endpoint = self.servers.endpoint(self.module)?;
-        call_tool(&endpoint, tool, command.payload.clone(), Some(command.id)).await
+        self.servers
+            .call(self.module, tool, command.payload.clone(), Some(command.id))
+            .await
     }
 }

@@ -4,7 +4,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use reqwest::{Client, RequestBuilder};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, watch};
 
 use crate::ports::{PortError, SecretStore};
 
@@ -12,6 +12,8 @@ const SESSION_KEY: &str = "supabase.session";
 /// Refresh this long before the access token expires, so a request never carries a dying token.
 const REFRESH_MARGIN: u64 = 60;
 const TIMEOUT: Duration = Duration::from_secs(15);
+/// Wait before trying again a refresh that found no network.
+const RETRY: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -58,16 +60,22 @@ pub struct SupabaseAuth {
     secrets: Arc<dyn SecretStore>,
     /// Supabase rotates the refresh token on each use: two refreshes at once would sign the person out.
     refreshing: Mutex<()>,
+    /// The current access token, `None` while signed out.
+    token: watch::Sender<Option<String>>,
 }
 
 impl SupabaseAuth {
     pub fn new(config: SupabaseConfig, secrets: Arc<dyn SecretStore>) -> Self {
-        Self {
+        let auth = Self {
             config,
             http: Client::new(),
             secrets,
             refreshing: Mutex::new(()),
-        }
+            token: watch::Sender::new(None),
+        };
+        auth.token
+            .send_replace(auth.load().ok().flatten().map(|s| s.access_token));
+        auth
     }
 
     /// Only people the apps already allow get a code: no account is created.
@@ -88,7 +96,7 @@ impl SupabaseAuth {
         if let Some(session) = self.load()? {
             let _ = send(self.post("logout").bearer_auth(session.access_token)).await;
         }
-        self.secrets.delete(SESSION_KEY)
+        self.sign_out_locally()
     }
 
     pub fn status(&self) -> Result<SessionStatus, PortError> {
@@ -99,21 +107,71 @@ impl SupabaseAuth {
         })
     }
 
-    /// The person's JWT, refreshed first when it is about to expire (Realtime, embedded websites).
+    /// The access token every app accepts (MCP, TimeLog's upload, Realtime, embedded websites), refreshed
+    /// first when it is about to expire.
     pub async fn access_token(&self) -> Result<String, PortError> {
+        self.token_unless(None).await
+    }
+
+    /// After an app answered 401 to `rejected`: a new token, unless another call already refreshed it.
+    pub async fn refresh(&self, rejected: &str) -> Result<String, PortError> {
+        self.token_unless(Some(rejected)).await
+    }
+
+    /// Changes on sign-in, every refresh and sign-out.
+    pub fn tokens(&self) -> watch::Receiver<Option<String>> {
+        self.token.subscribe()
+    }
+
+    /// Refreshes ahead of expiry for as long as the app runs, so a token already handed out (to Claude)
+    /// never dies.
+    pub async fn keep_fresh(&self) {
+        let mut changes = self.tokens();
+        loop {
+            let Ok(Some(session)) = self.load() else {
+                // Signed out: nothing to refresh until the next sign-in.
+                let _ = changes.changed().await;
+                continue;
+            };
+            let wait =
+                Duration::from_secs(session.expires_at.saturating_sub(now() + REFRESH_MARGIN));
+            if tokio::time::timeout(wait, changes.changed()).await.is_ok() {
+                continue;
+            }
+            if let Err(e) = self.access_token().await {
+                log::warn!("session refresh: {e}");
+                tokio::time::sleep(RETRY).await;
+            }
+        }
+    }
+
+    async fn token_unless(&self, rejected: Option<&str>) -> Result<String, PortError> {
         let _guard = self.refreshing.lock().await;
         let session = self
             .load()?
             .ok_or_else(|| PortError::Unavailable("not signed in".into()))?;
-        if session.expires_at > now() + REFRESH_MARGIN {
+        if session.expires_at > now() + REFRESH_MARGIN && rejected != Some(&session.access_token) {
             return Ok(session.access_token);
         }
         let body = json!({ "refresh_token": session.refresh_token });
-        let tokens = send(self.post("token?grant_type=refresh_token").json(&body)).await?;
+        let tokens = match send(self.post("token?grant_type=refresh_token").json(&body)).await {
+            // The refresh token was revoked or already used: only a new sign-in helps.
+            Err(PortError::Failed(reason)) => {
+                self.sign_out_locally()?;
+                return Err(PortError::SignInRequired(reason));
+            }
+            result => result?,
+        };
         let tokens: TokenResponse = serde_json::from_value(tokens).map_err(failed)?;
         let access_token = tokens.access_token.clone();
         self.save(tokens, session.email)?;
         Ok(access_token)
+    }
+
+    fn sign_out_locally(&self) -> Result<(), PortError> {
+        self.secrets.delete(SESSION_KEY)?;
+        self.token.send_replace(None);
+        Ok(())
     }
 
     fn post(&self, path: &str) -> RequestBuilder {
@@ -138,7 +196,9 @@ impl SupabaseAuth {
             email: tokens.user.and_then(|u| u.email).or(email),
         };
         let json = serde_json::to_string(&session).map_err(failed)?;
-        self.secrets.set(SESSION_KEY, &json)
+        self.secrets.set(SESSION_KEY, &json)?;
+        self.token.send_replace(Some(session.access_token));
+        Ok(())
     }
 }
 
