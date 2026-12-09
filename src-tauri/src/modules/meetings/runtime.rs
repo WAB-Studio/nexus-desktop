@@ -15,6 +15,7 @@ use crate::adapters::windows::audio_capture::WasapiCapture;
 use crate::commands::modules::Registry;
 use crate::i18n::text;
 use crate::ports::app_probe::AppProbe;
+use crate::testing::TestMcp;
 
 pub type MeetingsState = Mutex<Meetings>;
 
@@ -40,11 +41,12 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
     let _ = refresh(app);
     loop {
         thread::sleep(TICK);
-        let seen = if enabled(app) {
+        let mut seen = if enabled(app) {
             probe.snapshot().map(|s| detect(&s)).unwrap_or_default()
         } else {
             Vec::new() // turning the module off ends what it was following
         };
+        seen.extend(app.state::<TestMcp>().meetings());
         let changed = {
             let state = app.state::<MeetingsState>();
             let mut meetings = state.lock().unwrap();

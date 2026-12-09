@@ -83,6 +83,8 @@ pub trait Store: Send + Sync {
     /// The queued texts, oldest first, without taking them.
     async fn queue(&self) -> Result<Vec<String>, PortError>;
     async fn take_queue(&self) -> Result<Vec<String>, PortError>;
+    /// Deletes the commands and queued texts saved since `saved_at` (Unix ms): what a test run left (RNF-07).
+    async fn forget_since(&self, saved_at: i64) -> Result<(), PortError>;
 }
 
 pub trait SecretStore: Send + Sync {

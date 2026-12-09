@@ -38,7 +38,7 @@ impl Session {
     pub async fn timelog_ingest(&self) -> Result<Ingest, PortError> {
         Ok(Ingest {
             url: format!("{}/api/ingest", self.mcp.app_url("timelog")?),
-            token: self.supabase.access_token().await?,
+            token: self.mcp.token().await?,
         })
     }
 }
@@ -84,12 +84,10 @@ fn feed_claude(app: &AppHandle) {
         return;
     };
     let token = session.supabase.tokens().borrow().clone();
-    let servers = token.map_or_else(Vec::new, |token| {
-        let registry = app.state::<Registry>();
-        let registry = registry.read().unwrap();
-        session
-            .mcp
-            .for_claude(&token, |module| registry.enabled_module(module).is_ok())
-    });
+    let registry = app.state::<Registry>();
+    let registry = registry.read().unwrap();
+    let servers = session
+        .mcp
+        .for_claude(token, |module| registry.enabled_module(module).is_ok());
     claude.set_mcp_servers(servers);
 }

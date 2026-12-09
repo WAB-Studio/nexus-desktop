@@ -34,16 +34,20 @@ keyring = "4"
 getrandom = "0.4"
 hound = "3.5"
 tokio = { version = "1", features = ["io-util", "macros", "net", "process", "sync", "time"] }
-rmcp = { version = "3.13", default-features = false, features = ["reqwest", "transport-streamable-http-client-reqwest"] }
+rmcp = { version = "3.13", default-features = false, features = ["reqwest", "transport-streamable-http-client-reqwest", "transport-streamable-http-server"] }
+# The test MCP and its fake servers (RNF-07).
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
 base64 = "0.23"
 
 [dev-dependencies]
-rmcp = { version = "3.13", features = ["transport-streamable-http-server"] }
+# `tauri::test`: a mock app for the test MCP flow.
+tauri = { version = "2", features = ["test"] }
 axum = "0.8"
 
 [target.'cfg(windows)'.dependencies]
-uiautomation = { version = "0.25", default-features = false, features = ["input", "pattern"] }
+uiautomation = { version = "0.25", default-features = false, features = ["input", "pattern", "screenshot"] }
+png = "0.18"
 wasapi = "0.28"
 # One feature per line, so tasks adding Windows APIs don't collide on the same line.
 windows = { version = "0.62", features = [

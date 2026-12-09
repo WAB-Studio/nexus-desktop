@@ -1,0 +1,85 @@
+{
+  "homefund": {
+    "writes": [
+      "record_movement",
+      "record_debt_payment",
+      "settle_planned_payment",
+      "create_planned_payment",
+      "accept_deliveries",
+      "reject_deliveries",
+      "save_recipient"
+    ],
+    "reads": {
+      "list_accounts": [
+        { "id": "acc-bank", "name": "Test bank", "kind": "bank", "currency": "COP" },
+        { "id": "acc-cash", "name": "Test cash", "kind": "cash", "currency": "COP" },
+        { "id": "acc-card", "name": "Test card", "kind": "card", "currency": "COP" },
+        { "id": "acc-fund", "name": "Test fund", "kind": "fund", "currency": "COP" }
+      ],
+      "list_categories": [
+        { "id": "cat-food", "name": "Food", "kind": "expense" },
+        { "id": "cat-transport", "name": "Transport", "kind": "expense" },
+        { "id": "cat-salary", "name": "Salary", "kind": "income" }
+      ],
+      "list_debts": [{ "id": "acc-card", "name": "Test card", "balanceCents": 120000000, "currency": "COP" }],
+      "list_persons": [{ "id": "per-1", "name": "Test person", "chargeDefault": false }],
+      "list_labels": [{ "id": "lab-1", "name": "Trip" }],
+      "list_members": [{ "id": "mem-1", "name": "Test member" }],
+      "list_planned_payments": [
+        { "id": "pp-1", "description": "Test rent", "amountCents": 150000000, "currency": "COP", "dueOn": "2026-12-15" }
+      ],
+      "list_budgets": [{ "id": "bud-1", "categoryId": "cat-food", "limitCents": 80000000, "spentCents": 52000000 }],
+      "list_movements": [],
+      "get_movement": null,
+      "movement_totals": { "incomeCents": 0, "expenseCents": 0, "currency": "COP" },
+      "get_report": {},
+      "get_dashboard": {},
+      "spending_patterns": [],
+      "list_merchants": [],
+      "get_debt": null,
+      "list_inbox": []
+    },
+    "inbox": [
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "rawText": "Compra por $45.900 en TEST MARKET con tarjeta *1234",
+        "proposal": { "kind": "expense", "amountCents": 4590000, "accountId": "acc-card", "categoryId": "cat-food", "description": "Test market", "date": "2026-12-09" }
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "rawText": "Recibiste $2.500.000 de TEST EMPLOYER en tu cuenta",
+        "proposal": { "kind": "income", "amountCents": 250000000, "accountId": "acc-bank", "categoryId": "cat-salary", "description": "Test employer salary", "date": "2026-12-09" }
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "rawText": "Transferencia por $300.000 a cuenta de ahorros",
+        "proposal": { "kind": "transfer", "amountCents": 30000000, "accountId": "acc-bank", "toAccountId": "acc-fund", "description": "Savings", "date": "2026-12-09" }
+      }
+    ]
+  },
+  "nodex": {
+    "writes": ["write_note", "append_diary", "edit_note"],
+    "reads": {
+      "read_index": "# Index\n\n- Test/\n  - Test note.md\n- Diary/\n",
+      "search_notes": [{ "path": "Test/Test note.md", "snippet": "A note in the fake Nodex." }],
+      "read_note": { "path": "Test/Test note.md", "content": "A note in the fake Nodex.", "version": 1 },
+      "list_backlinks": []
+    }
+  },
+  "wordbook": {
+    "writes": ["save_word"],
+    "reads": {
+      "search_words": [],
+      "get_word": null
+    }
+  },
+  "timelog": {
+    "writes": [],
+    "reads": {
+      "get_day": { "date": "2026-12-09", "totalSeconds": 0, "apps": [] },
+      "get_week": { "days": [] },
+      "get_range": { "days": [] },
+      "get_daily": { "days": [] }
+    }
+  }
+}

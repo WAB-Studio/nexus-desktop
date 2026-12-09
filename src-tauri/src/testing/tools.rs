@@ -1,0 +1,328 @@
+//! The test MCP's tools, as `SPEC.md` lists them. Input only ever reaches Nexus's own windows.
+
+use std::fs;
+use std::sync::Arc;
+
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
+use rmcp::model::{
+    CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, ListToolsResult,
+    PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool,
+};
+use rmcp::service::{RequestContext, RoleServer};
+use rmcp::{ErrorData, ServerHandler};
+use serde_json::{Map, Value, json};
+use tauri::{AppHandle, Manager, Runtime};
+use tauri_plugin_global_shortcut::GlobalShortcutExt;
+
+use super::{Scenario, TestMcp, reset};
+use crate::adapters::session::Session;
+use crate::adapters::windows::desktop;
+use crate::commands::modules::Registry;
+use crate::modules::meetings::runtime::MeetingsState;
+use crate::ports::{PortError, Store};
+
+const HISTORY_ROWS: usize = 50;
+const LOG_LINES: usize = 200;
+
+fn tools() -> Vec<Tool> {
+    let window = json!({ "type": "string", "enum": ["main", "bar", "meeting-prompt"], "description": "Nexus window; the one in front if left out" });
+    let text = |description: &str| json!({ "type": "string", "description": description });
+    let tool = |name: &'static str, description: &'static str, properties: Value| {
+        let required: Vec<&String> = properties
+            .as_object()
+            .unwrap()
+            .keys()
+            .filter(|k| *k != "window")
+            .collect();
+        let schema = json!({ "type": "object", "properties": properties, "required": required });
+        Tool::new(
+            name,
+            description,
+            serde_json::from_value::<Map<String, Value>>(schema).unwrap(),
+        )
+    };
+    vec![
+        tool(
+            "screenshot",
+            "PNG of a Nexus window",
+            json!({ "window": window }),
+        ),
+        tool(
+            "ui_tree",
+            "UI Automation tree of the visible Nexus windows (or one): role, name, automation id, rectangle, focus. Each line starts with the [ref] that `click` takes",
+            json!({ "window": window }),
+        ),
+        tool(
+            "click",
+            "Clicks the center of an element from the last ui_tree",
+            json!({ "ref": { "type": "integer", "minimum": 0 } }),
+        ),
+        tool(
+            "type",
+            "Types literal text into the Nexus window in front",
+            json!({ "text": text("Text to type") }),
+        ),
+        tool(
+            "press",
+            "Presses one key in the Nexus window in front",
+            json!({ "key": text("enter, esc, tab, up, down, backspace, f5…") }),
+        ),
+        tool(
+            "hotkey",
+            "Presses a key combination in the Nexus window in front, or one of Nexus's global shortcuts anywhere",
+            json!({ "keys": text("Like ctrl+shift+k or alt+space") }),
+        ),
+        tool(
+            "read_state",
+            "Queue, history, modules, notifications, meetings, the server each module points to and what the fakes received",
+            json!({}),
+        ),
+        tool("read_logs", "Last lines of Nexus's log file", json!({})),
+        tool(
+            "set_scenario",
+            "Puts the fakes, Claude and the meetings in a state",
+            json!({ "name": { "type": "string", "enum": ["fake", "inbox_3", "homefund_down", "offline", "no_claude_session", "two_meetings"] } }),
+        ),
+        tool(
+            "reset",
+            "Clears what the fakes received and the queue and history saved in this test run; back to the fake scenario",
+            json!({}),
+        ),
+    ]
+}
+
+#[derive(Clone)]
+pub struct Tester<R: Runtime>(AppHandle<R>);
+
+impl<R: Runtime> Tester<R> {
+    pub fn new(app: AppHandle<R>) -> Self {
+        Self(app)
+    }
+
+    async fn call(&self, tool: &str, args: &Value) -> Result<Vec<ContentBlock>, PortError> {
+        let app = &self.0;
+        let test = app.state::<TestMcp>();
+        let ok = |text: &str| Ok(vec![ContentBlock::text(text)]);
+        match tool {
+            "screenshot" => {
+                let window = self.window(args["window"].as_str())?;
+                let png = blocking(move || desktop::screenshot(window)).await?;
+                Ok(vec![ContentBlock::image(STANDARD.encode(png), "image/png")])
+            }
+            "ui_tree" => {
+                let windows = match args["window"].as_str() {
+                    Some(label) => vec![self.window(Some(label))?],
+                    None => self.visible().into_iter().map(|(_, hwnd)| hwnd).collect(),
+                };
+                let nodes = blocking(move || desktop::tree(&windows)).await?;
+                *test.targets.lock().unwrap() = nodes.iter().map(desktop::Node::center).collect();
+                ok(&render(&nodes))
+            }
+            "click" => {
+                let target = args["ref"]
+                    .as_u64()
+                    .and_then(|r| test.targets.lock().unwrap().get(r as usize).copied());
+                let (x, y) = target.ok_or_else(|| failed("unknown ref: call ui_tree first"))?;
+                blocking(move || desktop::click(x, y)).await?;
+                ok("clicked")
+            }
+            "type" => {
+                self.nexus_in_front()?;
+                let text = args["text"].as_str().unwrap_or_default().to_string();
+                blocking(move || desktop::type_text(&text)).await?;
+                ok("typed")
+            }
+            "press" => {
+                self.nexus_in_front()?;
+                let key = name(args["key"].as_str())?;
+                blocking(move || desktop::send_keys(&format!("{{{key}}}"))).await?;
+                ok("pressed")
+            }
+            "hotkey" => {
+                let keys = args["keys"].as_str().unwrap_or_default();
+                if !app.global_shortcut().is_registered(keys) {
+                    self.nexus_in_front()?;
+                }
+                let expression = hotkey(keys)?;
+                blocking(move || desktop::send_keys(&expression)).await?;
+                ok("pressed")
+            }
+            "read_state" => ok(&serde_json::to_string_pretty(&self.state().await?).unwrap()),
+            "read_logs" => ok(&self.logs()?),
+            "set_scenario" => {
+                let scenario: Scenario =
+                    serde_json::from_value(args["name"].clone()).map_err(failed)?;
+                test.set_scenario(app, scenario)?;
+                ok("scenario set")
+            }
+            "reset" => {
+                let since = test.started_at_ms().ok_or_else(super::off)?;
+                reset(app, since).await?;
+                test.set_scenario(app, Scenario::Fake)?;
+                ok("reset")
+            }
+            _ => Err(failed(format!("no tool {tool}"))),
+        }
+    }
+
+    /// Nexus's visible windows, as (label, handle).
+    fn visible(&self) -> Vec<(String, isize)> {
+        let windows = self.0.webview_windows();
+        windows
+            .into_iter()
+            .filter(|(_, w)| w.is_visible().unwrap_or(false))
+            .filter_map(|(label, w)| Some((label, w.hwnd().ok()?.0 as isize)))
+            .collect()
+    }
+
+    fn window(&self, label: Option<&str>) -> Result<isize, PortError> {
+        let visible = self.visible();
+        let front = desktop::foreground_window();
+        let found = match label {
+            Some(label) => visible.iter().find(|(l, _)| l == label),
+            None => visible
+                .iter()
+                .find(|(_, hwnd)| *hwnd == front)
+                .or(visible.first()),
+        };
+        found
+            .map(|(_, hwnd)| *hwnd)
+            .ok_or_else(|| failed("that Nexus window is not open"))
+    }
+
+    fn nexus_in_front(&self) -> Result<(), PortError> {
+        if desktop::foreground_process() != std::process::id() {
+            return Err(failed("no Nexus window is in front: click one first"));
+        }
+        Ok(())
+    }
+
+    async fn state(&self) -> Result<Value, PortError> {
+        let app = &self.0;
+        let test = app.state::<TestMcp>();
+        let (fakes, scenario) = test.fakes().ok_or_else(super::off)?;
+        let store = app.state::<Arc<dyn Store>>();
+        let mut history = store.history().await?;
+        history.truncate(HISTORY_ROWS);
+        let modules = app.state::<Registry>().read().unwrap().list();
+        let meetings = app.state::<MeetingsState>().lock().unwrap().prompts();
+        Ok(json!({
+            "scenario": scenario,
+            "servers": app.state::<Session>().mcp.targets(),
+            "fakesReceived": fakes.received(),
+            "modules": modules,
+            "queue": store.queue().await?,
+            "history": history,
+            "notifications": *test.notices.lock().unwrap(),
+            "meetings": meetings,
+        }))
+    }
+
+    fn logs(&self) -> Result<String, PortError> {
+        let dir = self.0.path().app_log_dir().map_err(failed)?;
+        let newest = fs::read_dir(&dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter(|e| e.path().extension().is_some_and(|x| x == "log"))
+            .max_by_key(|e| e.metadata().and_then(|m| m.modified()).ok());
+        let Some(file) = newest else {
+            return Ok(format!("No log file in {}", dir.display()));
+        };
+        let text = fs::read_to_string(file.path()).map_err(failed)?;
+        let lines: Vec<&str> = text.lines().collect();
+        Ok(lines[lines.len().saturating_sub(LOG_LINES)..].join("\n"))
+    }
+}
+
+impl<R: Runtime> ServerHandler for Tester<R> {
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+    }
+
+    async fn list_tools(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<ListToolsResult, ErrorData> {
+        Ok(ListToolsResult::with_all_items(tools()))
+    }
+
+    async fn call_tool(
+        &self,
+        request: CallToolRequestParams,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<CallToolResponse, ErrorData> {
+        let args = Value::Object(request.arguments.unwrap_or_default());
+        Ok(match self.call(&request.name, &args).await {
+            Ok(content) => CallToolResult::success(content),
+            Err(e) => CallToolResult::error(vec![ContentBlock::text(e.to_string())]),
+        }
+        .into())
+    }
+}
+
+/// One line per element, indented by depth: `[ref] role "name" #automationId (x,y wxh) focused disabled`.
+fn render(nodes: &[desktop::Node]) -> String {
+    let line = |(i, n): (usize, &desktop::Node)| {
+        let [x, y, w, h] = n.rect;
+        let id = if n.automation_id.is_empty() {
+            String::new()
+        } else {
+            format!(" #{}", n.automation_id)
+        };
+        let focused = if n.focused { " focused" } else { "" };
+        let disabled = if n.enabled { "" } else { " disabled" };
+        format!(
+            "{}[{i}] {} {:?}{id} ({x},{y} {w}x{h}){focused}{disabled}",
+            "  ".repeat(n.depth),
+            n.role,
+            n.name
+        )
+    };
+    nodes
+        .iter()
+        .enumerate()
+        .map(line)
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// A key name for `uiautomation`'s syntax; letters and digits only, so nothing else can be injected.
+fn name(key: Option<&str>) -> Result<String, PortError> {
+    let key = key.unwrap_or_default();
+    if key.is_empty() || !key.chars().all(|c| c.is_ascii_alphanumeric()) {
+        return Err(failed(format!("not a key: {key:?}")));
+    }
+    Ok(key.to_ascii_uppercase())
+}
+
+/// `ctrl+shift+k` → `{CTRL}{SHIFT}(K)`; a named last key stays in braces (`alt+space` → `{ALT}{SPACE}`).
+fn hotkey(keys: &str) -> Result<String, PortError> {
+    let parts: Vec<&str> = keys.split('+').map(str::trim).collect();
+    let (key, modifiers) = parts.split_last().ok_or_else(|| failed("no keys"))?;
+    let mut expression = String::new();
+    for modifier in modifiers {
+        expression += &format!("{{{}}}", name(Some(modifier))?);
+    }
+    let key = name(Some(key))?;
+    expression += &if key.len() == 1 {
+        format!("({key})")
+    } else {
+        format!("{{{key}}}")
+    };
+    Ok(expression)
+}
+
+async fn blocking<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, PortError> + Send + 'static,
+) -> Result<T, PortError> {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .map_err(failed)?
+}
+
+fn failed(e: impl std::fmt::Display) -> PortError {
+    PortError::Failed(e.to_string())
+}

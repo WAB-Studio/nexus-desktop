@@ -1,0 +1,212 @@
+//! Fake HomeFund, Nodex, WordBook, TimeLog and Deepgram (RNF-07): in test mode every app points here, so nothing
+//! reaches Wilson's data. They answer with the real tool names (`fixtures.json`) and keep what they received,
+//! which `read_state` shows.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Arc, LazyLock, Mutex};
+
+use axum::Router;
+use axum::body::Bytes;
+use axum::extract::{Request, State};
+use axum::http::StatusCode;
+use axum::middleware::{self, Next};
+use axum::response::{IntoResponse, Response};
+use axum::routing::post;
+use rmcp::model::{
+    CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, ListToolsResult,
+    PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool,
+};
+use rmcp::service::{RequestContext, RoleServer};
+use rmcp::transport::streamable_http_server::{
+    StreamableHttpService, session::local::LocalSessionManager,
+};
+use rmcp::{ErrorData, ServerHandler};
+use serde_json::{Map, Value, json};
+use tokio::net::TcpListener;
+use uuid::Uuid;
+
+static FIXTURES: LazyLock<Value> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("fixtures.json")).expect("invalid testing/fixtures.json")
+});
+
+/// Every fake, MCP apps and plain HTTP services alike.
+pub fn names() -> impl Iterator<Item = &'static str> {
+    let apps = FIXTURES.as_object().expect("fixtures are an object").keys();
+    apps.map(String::as_str).chain(["deepgram"])
+}
+
+/// What the fakes received and how the scenario wants them to behave.
+#[derive(Default)]
+pub struct Fakes(Mutex<FakeState>);
+
+#[derive(Default)]
+struct FakeState {
+    received: BTreeMap<String, Vec<Value>>,
+    down: BTreeSet<String>,
+    inbox: bool,
+}
+
+impl Fakes {
+    /// `down` answer 503 like an app that doesn't respond; `inbox` fills HomeFund's Inbox.
+    pub fn set(&self, down: &[&str], inbox: bool) {
+        let mut state = self.0.lock().unwrap();
+        state.down = down.iter().map(|s| s.to_string()).collect();
+        state.inbox = inbox;
+    }
+
+    pub fn received(&self) -> BTreeMap<String, Vec<Value>> {
+        self.0.lock().unwrap().received.clone()
+    }
+
+    pub fn clear(&self) {
+        self.0.lock().unwrap().received.clear();
+    }
+
+    fn record(&self, fake: &str, call: Value) {
+        let mut state = self.0.lock().unwrap();
+        state.received.entry(fake.into()).or_default().push(call);
+    }
+}
+
+/// Serves every fake on a random local port and returns its base URL; each app lives at `<base>/<app>`.
+pub async fn serve(
+    fakes: Arc<Fakes>,
+) -> std::io::Result<(String, tauri::async_runtime::JoinHandle<()>)> {
+    let mut router = Router::new();
+    for app in FIXTURES.as_object().unwrap().keys() {
+        let fakes = fakes.clone();
+        let app: &'static str = app;
+        let service = StreamableHttpService::new(
+            move || {
+                Ok(FakeApp {
+                    app,
+                    fakes: fakes.clone(),
+                })
+            },
+            LocalSessionManager::default().into(),
+            Default::default(),
+        );
+        router = router.route_service(&format!("/{app}/mcp"), service);
+    }
+    let router = router
+        .route("/timelog/api/ingest", post(ingest))
+        .route("/deepgram/v1/listen", post(listen))
+        .with_state(fakes.clone())
+        .layer(middleware::from_fn_with_state(fakes, down));
+    let listener = TcpListener::bind("127.0.0.1:0").await?;
+    let base = format!("http://{}", listener.local_addr()?);
+    let task = tauri::async_runtime::spawn(async move {
+        if let Err(e) = axum::serve(listener, router).await {
+            log::warn!("test fakes stopped: {e}");
+        }
+    });
+    Ok((base, task))
+}
+
+/// A fake the scenario took down answers like a server that is there but failing.
+async fn down(State(fakes): State<Arc<Fakes>>, request: Request, next: Next) -> Response {
+    let fake = request.uri().path().split('/').nth(1).unwrap_or_default();
+    if fakes.0.lock().unwrap().down.contains(fake) {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    }
+    next.run(request).await
+}
+
+/// TimeLog's upload: TimeLog replaces each day it gets and answers `{ written, days }`.
+async fn ingest(State(fakes): State<Arc<Fakes>>, body: axum::Json<Value>) -> axum::Json<Value> {
+    let days = body.0["days"].clone();
+    let count = days.as_array().map_or(0, Vec::len);
+    fakes.record("timelog", json!({ "upload": body.0, "atMs": now_ms() }));
+    axum::Json(json!({ "written": count, "days": days }))
+}
+
+/// Deepgram's pre-recorded transcription: one channel, one fixed sentence.
+async fn listen(State(fakes): State<Arc<Fakes>>, body: Bytes) -> axum::Json<Value> {
+    fakes.record(
+        "deepgram",
+        json!({ "audioBytes": body.len(), "atMs": now_ms() }),
+    );
+    let transcript = "This is the fake Deepgram transcript.";
+    axum::Json(json!({
+        "results": { "channels": [{ "alternatives": [{ "transcript": transcript, "confidence": 0.99, "words": [] }] }] }
+    }))
+}
+
+#[derive(Clone)]
+struct FakeApp {
+    app: &'static str,
+    fakes: Arc<Fakes>,
+}
+
+impl FakeApp {
+    fn fixture(&self) -> &'static Value {
+        &FIXTURES[self.app]
+    }
+
+    fn is_write(&self, tool: &str) -> bool {
+        let writes = self.fixture()["writes"].as_array();
+        writes.is_some_and(|w| w.iter().any(|t| t == tool))
+    }
+
+    fn answer(&self, tool: &str) -> Option<Value> {
+        if self.is_write(tool) {
+            return Some(json!({ "ok": true, "id": Uuid::new_v4() }));
+        }
+        if tool == "list_inbox" && self.fakes.0.lock().unwrap().inbox {
+            return Some(self.fixture()["inbox"].clone());
+        }
+        self.fixture()["reads"].get(tool).cloned()
+    }
+}
+
+impl ServerHandler for FakeApp {
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+    }
+
+    async fn list_tools(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<ListToolsResult, ErrorData> {
+        let fixture = self.fixture();
+        let writes = fixture["writes"].as_array().into_iter().flatten();
+        let writes = writes.filter_map(Value::as_str);
+        let reads = fixture["reads"].as_object().into_iter().flatten();
+        let schema = Map::from_iter([("type".into(), json!("object"))]);
+        let tools = writes
+            .chain(reads.map(|(name, _)| name.as_str()))
+            .map(|name| Tool::new(name, format!("Fake {} {name}", self.app), schema.clone()))
+            .collect();
+        Ok(ListToolsResult::with_all_items(tools))
+    }
+
+    async fn call_tool(
+        &self,
+        request: CallToolRequestParams,
+        context: RequestContext<RoleServer>,
+    ) -> Result<CallToolResponse, ErrorData> {
+        self.fakes.record(
+            self.app,
+            json!({
+                "tool": request.name,
+                "arguments": request.arguments,
+                "commandId": context.meta.get("nexus/commandId"),
+                "atMs": now_ms(),
+            }),
+        );
+        Ok(match self.answer(&request.name) {
+            Some(value) => CallToolResult::success(vec![ContentBlock::text(value.to_string())]),
+            None => {
+                let refusal = json!({ "error": "No such tool in the fake", "code": "otherTool" });
+                CallToolResult::error(vec![ContentBlock::text(refusal.to_string())])
+            }
+        }
+        .into())
+    }
+}
+
+pub fn now_ms() -> u64 {
+    let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    since.map_or(0, |d| d.as_millis() as u64)
+}

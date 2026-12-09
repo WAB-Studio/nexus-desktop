@@ -128,6 +128,15 @@ impl Store for SqlCipherStore {
         tx.commit()?;
         Ok(texts)
     }
+
+    async fn forget_since(&self, saved_at: i64) -> Result<(), PortError> {
+        let mut conn = self.conn();
+        let tx = conn.transaction()?;
+        tx.execute("DELETE FROM commands WHERE saved_at >= ?1", [saved_at])?;
+        tx.execute("DELETE FROM queue WHERE saved_at >= ?1", [saved_at])?;
+        tx.commit()?;
+        Ok(())
+    }
 }
 
 impl From<rusqlite::Error> for PortError {

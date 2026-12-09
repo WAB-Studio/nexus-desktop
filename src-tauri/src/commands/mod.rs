@@ -9,4 +9,5 @@ pub mod meetings;
 pub mod modules;
 pub mod outbox;
 pub mod session;
+pub mod test_mcp;
 pub mod window;

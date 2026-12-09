@@ -6,6 +6,7 @@
   "apps": {
     "homefund": "https://homefundapp.vercel.app",
     "nodex": "https://nodexshelf.vercel.app",
-    "timelog": "https://timelog-delta.vercel.app"
+    "timelog": "https://timelog-delta.vercel.app",
+    "deepgram": "https://api.deepgram.com"
   }
 }

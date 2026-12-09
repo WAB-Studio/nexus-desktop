@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "testing",
+  "description": "Main window: Settings' test MCP switch and its indicator (RF-43, RNF-07)",
+  "webviews": ["main"],
+  "permissions": ["allow-test-mcp-start", "allow-test-mcp-stop", "allow-test-mcp-status"]
+}

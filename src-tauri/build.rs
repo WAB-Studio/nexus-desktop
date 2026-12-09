@@ -20,6 +20,9 @@ const COMMANDS: &[&str] = &[
     "queue",
     "show_web_view",
     "hide_web_views",
+    "test_mcp_start",
+    "test_mcp_stop",
+    "test_mcp_status",
 ];
 
 fn main() {
