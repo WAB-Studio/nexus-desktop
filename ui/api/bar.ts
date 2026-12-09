@@ -1,0 +1,14 @@
+// The bar's own window: it fits its content and hides instead of closing (RNF-01).
+import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
+
+export const hideBar = () => getCurrentWindow().hide();
+
+/** Keeps the window as tall as `element`; returns the cleanup. */
+export function fitBarTo(element: HTMLElement) {
+  const window = getCurrentWindow();
+  const observer = new ResizeObserver(() =>
+    window.setSize(new LogicalSize(element.offsetWidth, element.offsetHeight)),
+  );
+  observer.observe(element);
+  return () => observer.disconnect();
+}

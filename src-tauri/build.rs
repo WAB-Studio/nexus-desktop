@@ -6,6 +6,7 @@ use std::{env, fs, path::Path};
 const COMMANDS: &[&str] = &[
     "list_modules",
     "set_module_enabled",
+    "set_bar_shortcut",
 ];
 
 fn main() {

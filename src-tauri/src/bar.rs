@@ -1,0 +1,86 @@
+//! Quick bar (RF-01). The window is created hidden at startup and afterwards only shown or hidden,
+//! so the shortcut doesn't wait for a webview to load (RNF-01).
+
+use std::sync::Mutex;
+
+use serde::Serialize;
+use tauri::{App, AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutEvent, ShortcutState};
+
+use crate::i18n::text;
+
+pub const LABEL: &str = "bar";
+/// Until Settings (T12) stores the user's choice.
+pub const DEFAULT_SHORTCUT: &str = "Ctrl+Alt+Space";
+const WIDTH: f64 = 640.0;
+/// Only the input; the UI resizes the window to fit the card.
+const HEIGHT: f64 = 56.0;
+
+/// The shortcut that opens the bar, if the OS accepted it.
+struct Registered(Mutex<Option<Shortcut>>);
+
+/// Reaches the UI as `{ code, detail }`.
+#[derive(Debug, Serialize, thiserror::Error)]
+#[serde(tag = "code", content = "detail", rename_all = "snake_case")]
+pub enum ShortcutError {
+    #[error("invalid shortcut: {0}")]
+    InvalidShortcut(String),
+    /// Usually another app already owns the combination.
+    #[error("shortcut not registered: {0}")]
+    ShortcutUnavailable(String),
+}
+
+pub fn setup(app: &App) -> Result<(), Box<dyn std::error::Error>> {
+    WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("bar.html".into()))
+        .title(text("app.name"))
+        .inner_size(WIDTH, HEIGHT)
+        .decorations(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .resizable(false)
+        .visible(false)
+        .build()?;
+    app.manage(Registered(Mutex::new(None)));
+    if let Err(e) = set_shortcut(app.handle(), DEFAULT_SHORTCUT) {
+        // Not fatal: the tray icon still opens the bar.
+        eprintln!("{e}");
+    }
+    Ok(())
+}
+
+/// Replaces the bar's shortcut; the old one stays if the new one can't be registered.
+pub fn set_shortcut(app: &AppHandle, accelerator: &str) -> Result<(), ShortcutError> {
+    let shortcut: Shortcut = accelerator
+        .parse()
+        .map_err(|_| ShortcutError::InvalidShortcut(accelerator.to_string()))?;
+    let registered = app.state::<Registered>();
+    let mut current = registered.0.lock().unwrap();
+    if *current == Some(shortcut) {
+        return Ok(());
+    }
+    let shortcuts = app.global_shortcut();
+    shortcuts
+        .on_shortcut(shortcut, on_shortcut)
+        .map_err(|e| ShortcutError::ShortcutUnavailable(format!("{accelerator}: {e}")))?;
+    if let Some(old) = current.replace(shortcut) {
+        shortcuts
+            .unregister(old)
+            .map_err(|e| ShortcutError::ShortcutUnavailable(e.to_string()))?;
+    }
+    Ok(())
+}
+
+pub fn show(app: &AppHandle) {
+    let bar = app
+        .get_webview_window(LABEL)
+        .expect("the bar window lives as long as the app");
+    if let Err(e) = bar.center().and(bar.show()).and(bar.set_focus()) {
+        eprintln!("bar not shown: {e}");
+    }
+}
+
+fn on_shortcut(app: &AppHandle, _: &Shortcut, event: ShortcutEvent) {
+    if event.state == ShortcutState::Pressed {
+        show(app);
+    }
+}

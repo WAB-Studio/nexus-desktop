@@ -2,4 +2,5 @@
 //! A new command also goes in `build.rs` (COMMANDS), in `lib.rs` (generate_handler) and in
 //! `capabilities/<area>.json` for the windows that use it (RNF-08).
 
+pub mod bar;
 pub mod modules;

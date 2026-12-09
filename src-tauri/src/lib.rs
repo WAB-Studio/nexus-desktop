@@ -2,6 +2,7 @@ pub mod core;
 pub mod modules;
 pub mod ports;
 
+mod bar;
 mod commands;
 mod i18n;
 mod tray;
@@ -10,11 +11,17 @@ use std::sync::RwLock;
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(RwLock::new(modules::registry()))
-        .setup(|app| Ok(tray::create(app)?))
+        .setup(|app| {
+            tray::create(app)?;
+            bar::setup(app)?;
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             commands::modules::list_modules,
             commands::modules::set_module_enabled,
+            commands::bar::set_bar_shortcut,
         ])
         .run(tauri::generate_context!())
         .expect("Nexus failed to start");
