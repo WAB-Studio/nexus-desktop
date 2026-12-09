@@ -34,11 +34,22 @@ is complete and green.
   once per merge.
 - The coordinator seeds each new worktree's `src-tauri/target` from the integrator's, so dependencies come
   precompiled.
-- When done: their checks green, commit, push `task/<id>-<name>`. They don't merge anything or wait for anyone.
+- When done: their checks green, commit, push `task/<id>-<name>`. They don't merge anything or wait for anyone,
+  and never wait for CI.
+- No sleep or poll loops, and no polling of global processes (`tasklist | grep cargo` never ends while other lanes
+  build): long commands run with `run_in_background` and the notification says when they end, or a Monitor
+  watches that task's own output.
 
 ## Integrator
 
-See `docs/integrador.md`.
+See `docs/integrador.md`. In short:
+
+- Merges in batches of 2–3 branches and runs the checks once per batch; if one fails, bisects within the batch.
+- Skips `npm ci`/`npm test`/`npm run build` when the batch doesn't touch `ui/`, `package*.json`,
+  `vite.config.ts` or `sidecar/`.
+- Doesn't wait for GitHub CI: pushes and moves on, looks once per batch with `gh run list`, and fixes only a red run.
+- The same rule on waiting: `run_in_background` plus the notification, never sleep or poll loops.
+- Opens the app only when a merge needs a check on real hardware.
 
 ## Coordinator
 
