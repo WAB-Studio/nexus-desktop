@@ -16,6 +16,10 @@ pub enum CommandError {
     UnknownAction(String),
     #[error("invalid payload: {0}")]
     InvalidPayload(String),
+    /// A module's `check` refused it; `code` is the i18n key of the text, e.g. `nodex.errors.secret`.
+    #[serde(untagged)]
+    #[error("refused: {code}: {detail}")]
+    Refused { code: &'static str, detail: String },
 }
 
 /// What the UI sees of each module.
@@ -108,6 +112,9 @@ impl ModuleRegistry {
         entry.validators[index]
             .validate(&command.payload)
             .map_err(|e| CommandError::InvalidPayload(format!("{}: {e}", e.instance_path())))?;
+        if let Some(check) = entry.spec.check {
+            check(&command)?;
+        }
 
         let properties = entry.spec.actions[index].schema["properties"].as_object();
         let fields = properties

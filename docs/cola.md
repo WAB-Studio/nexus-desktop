@@ -21,6 +21,7 @@ Statuses: `free` · `in progress` · `to integrate` · `integrated` · `returned
 | T05 | HomeFund module: expenses/income with splits, transfers and debt payments, scheduled payments, reminders, budgets; rules in `rules/homefund` | RF-10, RF-11, RF-13, RF-41 | T04, S03 | free |
 | T06 | HomeFund Inbox: Realtime, accept/edit/reject, recipients; desktop notifications with actions | RF-12, RF-15, RF-36 | T05 | free |
 | T07 | Nodex module: new note, journal, edit note, search and answer; rules in `rules/nodex` | RF-16, RF-17, RF-18, RF-19, RF-41 | T04, S03 | integrated |
+| T07b | Nodex: refuse secrets, card and account numbers on the PC before a command goes out | RNF-09, RF-41 | T07 | integrated |
 | T08 | WordBook module + shortcut to save the selected word with its sentence | RF-25, RF-26 | T04, S02 | free |
 | T09 | TimeLog: active window and AFK tracker, URL via UI Automation with browser history fallback, privacy rules | RF-20, RF-21, RF-22, RNF-09 | F0 | integrated |
 | T10 | TimeLog: daily summary and upload with the uploader's contract, questions about time, status in the tray | RF-23, RF-24 | T09, T04 | free |

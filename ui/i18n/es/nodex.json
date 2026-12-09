@@ -13,5 +13,8 @@
     "note": "Nota",
     "passage": "Pasaje",
     "replacement": "Reemplazar por"
+  },
+  "errors": {
+    "secret": "Eso parece una contraseña, un número de tarjeta o de cuenta. Guárdalo en la web de Nodex; Nexus no lo envía."
   }
 }

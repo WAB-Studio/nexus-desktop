@@ -19,5 +19,6 @@ pub fn spec() -> ModuleSpec {
         rules: String::new(),
         view: ModuleView::Native,
         enabled_by_default: false,
+        check: None,
     }
 }

@@ -2,10 +2,14 @@
 //! questions are answered by Claude with its read-only tools. Each action's schema mirrors its tool's input in
 //! `WAB-Studio/shelf` (`apps/nodex/lib/mcp/tools.ts`), so the validated payload is the tool's arguments.
 
+pub mod privacy;
+
 use serde_json::json;
 
 use crate::adapters::mcp::McpTools;
+use crate::core::command::Command;
 use crate::core::module::{ActionSpec, ModuleSpec, ModuleView};
+use crate::core::registry::CommandError;
 
 pub const ID: &str = "nodex";
 
@@ -32,7 +36,25 @@ pub fn spec(rules: String) -> ModuleSpec {
             url: "https://nodexshelf.vercel.app",
         },
         enabled_by_default: true,
+        check: Some(check),
     }
+}
+
+/// RNF-09: a secret, a card or an account number never leaves the PC for Nodex; the person keeps it in Nodex's web.
+/// The detail names the field, the line and the kind, never the value.
+fn check(command: &Command) -> Result<(), CommandError> {
+    let Some(fields) = command.payload.as_object() else {
+        return Ok(());
+    };
+    for (field, value) in fields {
+        if let Some(hit) = value.as_str().and_then(privacy::find_secret) {
+            return Err(CommandError::Refused {
+                code: "nodex.errors.secret",
+                detail: format!("{field}: line {}: {:?}", hit.line, hit.kind),
+            });
+        }
+    }
+    Ok(())
 }
 
 fn actions() -> Vec<ActionSpec> {
