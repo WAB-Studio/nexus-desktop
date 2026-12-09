@@ -134,7 +134,8 @@ export function Bar() {
       {!thinking && reply?.kind === "answer" && <p className="bar-answer">{reply.text}</p>}
       {notice && (
         <p className="bar-line bar-notice" role="alert">
-          {t(`bar.errors.${notice}`, { defaultValue: t("bar.errors.failed") })}
+          {/* A module's refusal comes with its own i18n key as the code (e.g. `nodex.errors.secret`). */}
+          {t([`bar.errors.${notice}`, notice, "bar.errors.failed"])}
         </p>
       )}
     </div>

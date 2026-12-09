@@ -46,6 +46,7 @@ fn registry() -> RwLock<ModuleRegistry> {
         rules: String::new(),
         view: ModuleView::Native,
         enabled_by_default: true,
+        check: None,
     });
     RwLock::new(registry)
 }
