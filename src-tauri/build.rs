@@ -10,6 +10,7 @@ const COMMANDS: &[&str] = &[
     "meeting_prompts",
     "answer_meeting_prompt",
     "interpret",
+    "set_whisper_model",
 ];
 
 fn main() {

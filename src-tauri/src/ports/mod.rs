@@ -4,6 +4,7 @@
 pub mod activity;
 pub mod app_probe;
 pub mod audio;
+pub mod speech;
 
 use std::time::SystemTime;
 

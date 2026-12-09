@@ -36,3 +36,8 @@
 .bar-answer {
   white-space: pre-wrap;
 }
+
+.bar-recording {
+  color: var(--color-accent);
+  font-weight: var(--font-weight-strong);
+}

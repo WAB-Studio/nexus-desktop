@@ -5,6 +5,7 @@ pub mod ports;
 
 mod bar;
 mod commands;
+mod dictation;
 mod i18n;
 mod tray;
 
@@ -17,6 +18,7 @@ pub fn run() {
         .setup(|app| {
             tray::create(app)?;
             bar::setup(app)?;
+            dictation::setup(app)?;
             modules::timelog::setup(app)?;
             modules::meetings::runtime::setup(app)?;
             adapters::claude::setup(app)?;
@@ -29,6 +31,7 @@ pub fn run() {
             commands::meetings::meeting_prompts,
             commands::meetings::answer_meeting_prompt,
             commands::interpret::interpret,
+            commands::dictation::set_whisper_model,
         ])
         .run(tauri::generate_context!())
         .expect("Nexus failed to start");

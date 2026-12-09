@@ -3,5 +3,6 @@
 pub mod activity_memory;
 pub mod browser_history;
 pub mod claude;
+pub mod whisper;
 #[cfg(windows)]
 pub mod windows;

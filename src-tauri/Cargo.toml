@@ -29,6 +29,9 @@ url = "2"
 rusqlite = { version = "0.43", default-features = false, features = ["bundled"] }
 hound = "3.5"
 tokio = { version = "1", features = ["process", "io-util", "sync", "time"] }
+whisper-rs = { version = "0.16", features = ["log_backend"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
+sha2 = "0.11"
 
 [target.'cfg(windows)'.dependencies]
 uiautomation = { version = "0.25", default-features = false, features = ["input", "pattern"] }

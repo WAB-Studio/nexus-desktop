@@ -6,9 +6,11 @@ import { interpret, type BarReply, type Command } from "../api/interpret";
 import { confirm } from "../api/outbox";
 import { CardView } from "../cards/CardView";
 import { Choices } from "../cards/Choices";
+import { useDictation } from "./useDictation";
 import "./Bar.css";
 
 // RF-01, RF-03, RF-04: phrase → interpret → card, choices or answer; Enter saves, Esc cancels.
+// RF-06: a dictated phrase takes the same path as a typed one.
 export function Bar() {
   const { t } = useTranslation();
   const [text, setText] = useState("");
@@ -75,15 +77,24 @@ export function Bar() {
     }
   };
 
+  const send = (phrase: string) => {
+    setAsked(phrase);
+    ask(phrase, card?.command ?? null, null);
+  };
+
   const submit = () => {
     const phrase = text.trim();
     if (phrase) {
-      setAsked(phrase);
-      ask(phrase, card?.command ?? null, null);
+      send(phrase);
     } else if (card) {
       save(card.command);
     }
   };
+
+  const dictation = useDictation((spoken) => {
+    setText(spoken);
+    send(spoken);
+  });
 
   const edit = (name: string, value: unknown) => {
     if (!card) return;
@@ -120,6 +131,20 @@ export function Bar() {
           }
         }}
       />
+      {dictation.state === "failed" ? (
+        <p className="bar-line bar-notice" role="alert">
+          {t(`dictation.errors.${dictation.error.code}`, { defaultValue: t("bar.errors.failed") })}
+        </p>
+      ) : (
+        dictation.state !== "idle" &&
+        dictation.state !== "text" && (
+          <p className={`bar-line bar-${dictation.state}`} role="status">
+            {t(`dictation.${dictation.state}`, {
+              percent: dictation.state === "downloading" ? dictation.percent : 0,
+            })}
+          </p>
+        )
+      )}
       {thinking && (
         <p className="bar-line" role="status">
           {t("bar.thinking")}
