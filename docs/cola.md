@@ -1,38 +1,38 @@
-# Cola de tareas
+# Task queue
 
-La escribe el coordinador. Una tarea se despacha cuando sus dependencias están en `integracion`.
-Estados: `libre` · `en curso` · `por integrar` · `integrada` · `devuelta`.
+Written by the coordinator. A task is dispatched when its dependencies are in `integracion`.
+Statuses: `free` · `in progress` · `to integrate` · `integrated` · `returned`.
 
-## Fase 0 (sola, antes del paralelo)
+## Phase 0 (alone, before the parallel work)
 
-| Id | Tarea | Requisitos | Depende | Estado |
+| Id | Task | Requirements | Depends on | Status |
 | --- | --- | --- | --- | --- |
-| F0 | Esqueleto: Tauri 2 + React/TS (Vite), estructura del repo de `SPEC.md`, tipos del dominio (comando, tarjeta, módulo), traits base, registro de módulos vacío, `ui/theme/tokens.css`, i18n es/en, `cargo test` y Vitest corriendo, icono en la bandeja | RNF-12, RNF-13, RNF-15 | — | integrada |
+| F0 | Skeleton: Tauri 2 + React/TS (Vite), repo structure from `SPEC.md`, domain types (command, card, module), base traits, empty module registry, `ui/theme/tokens.css`, i18n es/en, `cargo test` and Vitest running, tray icon | RNF-12, RNF-13, RNF-15 | — | integrated |
 
-## Paralelo
+## Parallel
 
-| Id | Tarea | Requisitos | Depende | Estado |
+| Id | Task | Requirements | Depends on | Status |
 | --- | --- | --- | --- | --- |
-| T01 | Almacén local SQLCipher con llave en `keyring`; outbox con idempotencia, cola con reintentos, historial | RF-09, RF-38, RF-39, RNF-05, RNF-06, RNF-10 | F0 | libre |
-| T02 | Barra rápida: ventana flotante, atajo global configurable, clic en la bandeja, tarjeta con Enter/Esc/Tab y opciones cuando hay duda | RF-01, RF-03, RF-04, RNF-01 | F0 | libre |
-| T03 | Sidecar de Claude (Agent SDK, Node) + intérprete: frase → comando tipado validado con su esquema, corrección por texto, preguntas de solo lectura, estado «pensando» | RF-02, RF-03, RF-05, RNF-04 | F0 | libre |
-| T04 | Conector MCP genérico (`rmcp`) + sesión única de Supabase con tokens en `keyring` | RNF-05 | F0 | libre |
-| T05 | Módulo HomeFund: gastos/ingresos con splits, transferencias y pagos de deuda, pagos programados, recordatorios, presupuestos; reglas en `rules/homefund` | RF-10, RF-11, RF-13, RF-41 | T04 | libre |
-| T06 | Bandeja de HomeFund: Realtime, aceptar/editar/rechazar, destinatarios; avisos de escritorio con acciones | RF-12, RF-15, RF-36 | T05 | libre |
-| T07 | Módulo Nodex: nota nueva, diario, editar nota, buscar y responder; reglas en `rules/nodex` | RF-16, RF-17, RF-18, RF-19, RF-41 | T04 | libre |
-| T08 | Módulo WordBook + atajo para guardar la palabra seleccionada con su frase | RF-25, RF-26 | T04 | libre |
-| T09 | TimeLog: rastreador de ventana activa y AFK, URL por UI Automation con respaldo del historial del navegador, reglas de privacidad | RF-20, RF-21, RF-22, RNF-09 | F0 | libre |
-| T10 | TimeLog: resumen diario y subida con el contrato del uploader, preguntas sobre el tiempo, estado en la bandeja | RF-23, RF-24 | T09, T04 | libre |
-| T11 | Ventana completa: barra lateral por módulo, webs embebidas con sesión, vistas de Historial y Cola, capacidades mínimas de Tauri | RF-07, RF-08, RF-09, RNF-08 | T01, T04 | libre |
-| T12 | Configuración: módulos, atajo, idioma, acento, modelos, arranque con Windows, base (tamaño, exportar, borrar), logs; actualizador firmado | RF-40, RF-42, RF-43, RNF-03, RNF-11, RNF-14 | T11 | libre |
-| T13 | Dictado con whisper.cpp (`whisper-rs`): Ctrl+Espacio, modelo descargable y configurable, carga y liberación bajo demanda | RF-06, RNF-02 | T02 | libre |
-| T14 | Reuniones: detección de apps, pregunta antes de grabar, máquina de estados, grabación por bloques con WASAPI por proceso y micrófono, recuperación tras corte, varias a la vez | RF-27, RF-28, RF-29 | F0 | libre |
-| T15 | Reuniones: Deepgram en vivo, transcripción final, Discord por título, nota en Nodex, #tags, MCP de solo lectura | RF-30, RF-31, RF-32, RF-33 | T14, T07 | libre |
-| T16 | Lector de Gmail que manda comprobantes a la Bandeja | RF-14 | T06 | libre |
-| T17 | studyAid embebido con arranque bajo demanda y voz local ofrecida a la página (más el PR en `WAB-Studio/studyAid`) | RF-34, RF-35 | T11, T13 | libre |
-| T18 | Avisos retenidos durante una reunión; flujo sin internet o sin sesión de Claude de punta a punta | RF-37, RF-38, RF-39 | T01, T03, T14 | libre |
-| T19 | MCP de prueba (127.0.0.1, llave por encendido, apagado a los 60 min, indicador) + servidores falsos + `set_scenario` | RNF-07 | T11 | libre |
-| T20 | Eval: ~150 frases con comando esperado, runner por modelo, `eval/results.md` | — | T03 | libre |
-| T21 | Tests de los flujos fundamentales y medición de rendimiento (barra < 100 ms, RAM < 100 MB) | RNF-01, RNF-02 | T01, T02, T03 | libre |
-| T22 | Estilo Windows 11 (Mica, Fluent, acento), tema claro/oscuro, pase de teclado y contraste AA | RNF-13, RNF-16 | T11 | libre |
-| T23 | Instalador y migración: apagar ActivityWatch, el uploader de TimeLog y Meeting Transcriber al instalar | — | T10, T15 | libre |
+| T01 | SQLCipher local store with the key in `keyring`; outbox with idempotency, queue with retries, history | RF-09, RF-38, RF-39, RNF-05, RNF-06, RNF-10 | F0 | free |
+| T02 | Quick bar: floating window, configurable global shortcut, tray click, card with Enter/Esc/Tab and options when in doubt | RF-01, RF-03, RF-04, RNF-01 | F0 | free |
+| T03 | Claude sidecar (Agent SDK, Node) + interpreter: phrase → typed command validated against its schema, correction by text, read-only questions, "thinking" state | RF-02, RF-03, RF-05, RNF-04 | F0 | free |
+| T04 | Generic MCP connector (`rmcp`) + single Supabase session with tokens in `keyring` | RNF-05 | F0 | free |
+| T05 | HomeFund module: expenses/income with splits, transfers and debt payments, scheduled payments, reminders, budgets; rules in `rules/homefund` | RF-10, RF-11, RF-13, RF-41 | T04 | free |
+| T06 | HomeFund Inbox: Realtime, accept/edit/reject, recipients; desktop notifications with actions | RF-12, RF-15, RF-36 | T05 | free |
+| T07 | Nodex module: new note, journal, edit note, search and answer; rules in `rules/nodex` | RF-16, RF-17, RF-18, RF-19, RF-41 | T04 | free |
+| T08 | WordBook module + shortcut to save the selected word with its sentence | RF-25, RF-26 | T04 | free |
+| T09 | TimeLog: active window and AFK tracker, URL via UI Automation with browser history fallback, privacy rules | RF-20, RF-21, RF-22, RNF-09 | F0 | free |
+| T10 | TimeLog: daily summary and upload with the uploader's contract, questions about time, status in the tray | RF-23, RF-24 | T09, T04 | free |
+| T11 | Full window: sidebar per module, embedded websites with session, History and Queue views, minimal Tauri capabilities | RF-07, RF-08, RF-09, RNF-08 | T01, T04 | free |
+| T12 | Settings: modules, shortcut, language, accent, models, start with Windows, database (size, export, delete), logs; signed updater | RF-40, RF-42, RF-43, RNF-03, RNF-11, RNF-14 | T11 | free |
+| T13 | Dictation with whisper.cpp (`whisper-rs`): Ctrl+Space, downloadable and configurable model, on-demand load and release | RF-06, RNF-02 | T02 | free |
+| T14 | Meetings: app detection, ask before recording, state machine, chunked recording with per-process WASAPI and microphone, recovery after a crash, several at once | RF-27, RF-28, RF-29 | F0 | free |
+| T15 | Meetings: live Deepgram, final transcription, Discord by title, note in Nodex, #tags, read-only MCP | RF-30, RF-31, RF-32, RF-33 | T14, T07 | free |
+| T16 | Gmail reader that sends receipts to the Inbox | RF-14 | T06 | free |
+| T17 | Embedded studyAid with on-demand start and local voice offered to the page (plus the PR in `WAB-Studio/studyAid`) | RF-34, RF-35 | T11, T13 | free |
+| T18 | Notifications held during a meeting; end-to-end flow with no internet or no Claude session | RF-37, RF-38, RF-39 | T01, T03, T14 | free |
+| T19 | Test MCP (127.0.0.1, key per activation, turns off after 60 min, indicator) + fake servers + `set_scenario` | RNF-07 | T11 | free |
+| T20 | Eval: ~150 phrases with expected command, runner per model, `eval/results.md` | — | T03 | free |
+| T21 | Tests of the fundamental flows and performance measurement (bar < 100 ms, RAM < 100 MB) | RNF-01, RNF-02 | T01, T02, T03 | free |
+| T22 | Windows 11 style (Mica, Fluent, accent), light/dark theme, keyboard pass and AA contrast | RNF-13, RNF-16 | T11 | free |
+| T23 | Installer and migration: turn off ActivityWatch, the TimeLog uploader and Meeting Transcriber on install | — | T10, T15 | free |

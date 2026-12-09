@@ -1,242 +1,242 @@
-# Nexus Desktop — requisitos
+# Nexus Desktop — requirements
 
 Dec 9, 2026 · @ActuallyPanda56
 
-## Qué es y decisiones clave
+## What it is and key decisions
 
-Nexus Desktop es una sola app de escritorio que reúne HomeFund, Nodex, TimeLog, WordBook, Meeting Transcriber y studyAid, y reemplaza a ActivityWatch, al uploader de TimeLog y a Meeting Transcriber. Se planea completa desde el inicio, sin versiones parciales, y Claude escribe todo el código; Wilson solo la usa y la prueba al final.
+Nexus Desktop is a single desktop app that brings together HomeFund, Nodex, TimeLog, WordBook, Meeting Transcriber and studyAid, and replaces ActivityWatch, the TimeLog uploader and Meeting Transcriber. It is planned complete from the start, with no partial versions, and Claude writes all the code; Wilson only uses it and tests it at the end.
 
-| Tema | Decisión |
+| Topic | Decision |
 | --- | --- |
-| Stack | Tauri 2: núcleo en Rust, interfaz en React + TypeScript |
-| Sistemas | Solo Windows ahora; lo nativo detrás de interfaces por sistema para sumar Mac y Linux después |
-| Repo | `WAB-Studio/nexus-desktop`, público, aparte de Shelf |
-| Entrada | Lenguaje natural en la barra, o voz manteniendo Ctrl+Espacio |
-| Confirmación | Tarjeta con lo que se va a guardar; Enter guarda, Esc cancela; se corrige escribiendo o con Tab |
-| IA | Claude Agent SDK con la sesión de Claude Code del PC (suscripción), como studyAid; modelo elegido por eval |
-| Conexión con las apps | Sus servidores MCP, un módulo de código por app |
-| Módulos | HomeFund, Nodex, TimeLog, WordBook, Reuniones, studyAid; todos incluidos. HomeFund, Nodex, TimeLog y WordBook arrancan encendidos; Reuniones y studyAid, apagados hasta activarlos en Configuración |
-| Ventana | Barra rápida (clic en el ícono o Ctrl+Alt+Espacio) + ventana completa con barra lateral por módulo |
-| Pantallas de cada app | Sus webs embebidas con la sesión iniciada; lo nativo es la barra, tarjetas, avisos, Bandeja, Historial, Cola y Configuración |
-| Sesión | Un solo inicio de sesión (proyecto Supabase compartido) |
-| Estilo | Windows 11 (Fluent, Mica) con todos los colores, radios y sombras en tokens editables; acento de Windows o propio |
-| Idiomas | Español e inglés; tema claro u oscuro según Windows |
-| Voz a texto | whisper.cpp integrado, modelo configurable; Deepgram solo en reuniones |
-| Iridian | Fuera: no hay Workflow Tracker ni propuestas de horas |
-| Migración | Reemplazo directo: al instalar se apagan ActivityWatch, el uploader y Meeting Transcriber; las reuniones viejas no se importan |
+| Stack | Tauri 2: Rust core, React + TypeScript UI |
+| Systems | Windows only for now; native code behind per-system interfaces so Mac and Linux can be added later |
+| Repo | `WAB-Studio/nexus-desktop`, public, separate from Shelf |
+| Input | Natural language in the bar, or voice by holding Ctrl+Space |
+| Confirmation | Card with what will be saved; Enter saves, Esc cancels; corrected by typing or with Tab |
+| AI | Claude Agent SDK with the PC's Claude Code session (subscription), like studyAid; model chosen by eval |
+| Connection to the apps | Their MCP servers, one code module per app |
+| Modules | HomeFund, Nodex, TimeLog, WordBook, Meetings, studyAid; all included. HomeFund, Nodex, TimeLog and WordBook start on; Meetings and studyAid start off until turned on in Settings |
+| Window | Quick bar (click the icon or Ctrl+Alt+Space) + full window with a sidebar per module |
+| Each app's screens | Their websites embedded with the session already signed in; native are the bar, cards, notifications, Inbox, History, Queue and Settings |
+| Session | A single sign-in (shared Supabase project) |
+| Style | Windows 11 (Fluent, Mica) with all colors, radii and shadows as editable tokens; Windows accent or a custom one |
+| Languages | Spanish and English; light or dark theme following Windows |
+| Speech to text | Built-in whisper.cpp, configurable model; Deepgram only in meetings |
+| Iridian | Out: no Workflow Tracker and no hour proposals |
+| Migration | Direct replacement: on install, ActivityWatch, the uploader and Meeting Transcriber are turned off; old meetings are not imported |
 
-## Requisitos funcionales
+## Functional requirements
 
-Cada requisito lleva un código (RF-xx) para que el código, las pruebas y los informes de Claude Desktop lo citen.
+Each requirement has a code (RF-xx) so the code, the tests and Claude Desktop's reports can cite it.
 
-### Barra rápida y ventana
+### Quick bar and window
 
-- **RF-01** Ctrl+Alt+Espacio (configurable) o un clic en el ícono de la bandeja abre la barra flotante sobre cualquier ventana; Esc la cierra.
-- **RF-02** Lo que se escribe en lenguaje natural lo interpreta Claude, que elige el módulo y la acción, y muestra una tarjeta con los campos.
-- **RF-03** Enter guarda la tarjeta y Esc la cancela. Para corregir, se escribe («no, con la AMEX») y la tarjeta se actualiza, o se salta entre campos con Tab y se elige de una lista.
-- **RF-04** Si Claude no sabe qué módulo es, la tarjeta ofrece las 2 o 3 opciones más probables.
-- **RF-05** Las preguntas («¿cuánto llevo en Rappi?», «¿qué anoté de los paneles?») se responden en la barra, solo leyendo.
-- **RF-06** Dictado: con la barra abierta, mantener Ctrl+Espacio graba; al soltar, Whisper lo pasa a texto y sigue el flujo de RF-02.
-- **RF-07** La ventana completa tiene una barra lateral con un ícono por módulo encendido. Abajo van Bandeja, Historial, Cola y Configuración.
-- **RF-08** La vista de cada módulo muestra su web embebida (HomeFund, Nodex, TimeLog, WordBook) o la app local (studyAid), con la sesión ya iniciada.
-- **RF-09** Historial: todo lo que se guardó desde Nexus, con su estado, para siempre.
+- **RF-01** Ctrl+Alt+Space (configurable) or a click on the tray icon opens the floating bar over any window; Esc closes it.
+- **RF-02** What is typed in natural language is interpreted by Claude, which picks the module and the action, and shows a card with the fields.
+- **RF-03** Enter saves the card and Esc cancels it. To correct it, you type ("no, with the AMEX") and the card updates, or you jump between fields with Tab and pick from a list.
+- **RF-04** If Claude doesn't know which module it is, the card offers the 2 or 3 most likely options.
+- **RF-05** Questions ("how much have I spent at Rappi?", "what did I note about the panels?") are answered in the bar, read-only.
+- **RF-06** Dictation: with the bar open, holding Ctrl+Space records; on release, Whisper turns it into text and it follows the RF-02 flow.
+- **RF-07** The full window has a sidebar with one icon per enabled module. Below go Inbox, History, Queue and Settings.
+- **RF-08** Each module's view shows its embedded website (HomeFund, Nodex, TimeLog, WordBook) or the local app (studyAid), with the session already signed in.
+- **RF-09** History: everything saved from Nexus, with its status, forever.
 
 ### HomeFund
 
-- **RF-10** Registrar gastos e ingresos, con productos (splits), «para quién» y etiquetas.
-- **RF-11** Transferencias entre cuentas y pagos de tarjetas y créditos, siguiendo el modelo del dinero de HomeFund: nunca como gasto ni como ingreso.
-- **RF-12** Bandeja completa: aceptar, editar o rechazar entregas, y guardar destinatarios nuevos.
-- **RF-13** Marcar como hecho un pago programado, crear recordatorios y ver cómo va cada presupuesto.
-- **RF-14** Lector de Gmail: el mismo que hoy está en el uploader (búsquedas de comprobantes, incluido Bold), y manda lo que encuentra a la Bandeja.
-- **RF-15** Las entregas nuevas de la Bandeja llegan en tiempo real por Supabase Realtime.
+- **RF-10** Record expenses and income, with products (splits), "for whom" and labels.
+- **RF-11** Transfers between accounts and card and loan payments, following HomeFund's money model: never as an expense or as income.
+- **RF-12** Full Inbox: accept, edit or reject deliveries, and save new recipients.
+- **RF-13** Mark a scheduled payment as done, create reminders and see how each budget is going.
+- **RF-14** Gmail reader: the same one that is in the uploader today (receipt searches, including Bold), and it sends what it finds to the Inbox.
+- **RF-15** New Inbox deliveries arrive in real time through Supabase Realtime.
 
 ### Nodex
 
-- **RF-16** Crear una nota nueva en la carpeta que proponga Claude.
-- **RF-17** Agregar una línea al diario de hoy.
-- **RF-18** Agregar o cambiar algo en una nota que ya existe.
-- **RF-19** Buscar y responder con las notas.
+- **RF-16** Create a new note in the folder Claude proposes.
+- **RF-17** Add a line to today's journal.
+- **RF-18** Add or change something in an existing note.
+- **RF-19** Search and answer with the notes.
 
 ### TimeLog
 
-- **RF-20** Rastreador propio en Rust: registra la app y la ventana al frente y el tiempo ausente (AFK), cada pocos segundos.
-- **RF-21** La página web se saca leyendo la barra de direcciones con UI Automation (Chrome, Edge, Firefox) y, si no se puede leer, del historial del navegador, como hace hoy `timelog-sync`. Sin extensión.
-- **RF-22** Las mismas reglas de privacidad de hoy: las ventanas de incógnito no cuentan, hay una lista de exclusión (bancos y gestores de contraseñas) y nunca se envían un evento suelto, el query de una URL ni un mensaje de Claude Code.
-- **RF-23** Sube el resumen diario (app-día, sitio-día, página-día, ventana-día) a TimeLog con el mismo contrato que el uploader actual.
-- **RF-24** Responde preguntas sobre tu tiempo y muestra en la bandeja el estado del registro y la hora de la última subida.
+- **RF-20** Own tracker in Rust: records the foreground app and window and the away time (AFK), every few seconds.
+- **RF-21** The web page is taken by reading the address bar with UI Automation (Chrome, Edge, Firefox) and, if it can't be read, from the browser history, as `timelog-sync` does today. No extension.
+- **RF-22** The same privacy rules as today: incognito windows don't count, there is an exclusion list (banks and password managers) and a single event, a URL's query or a Claude Code message is never sent.
+- **RF-23** Uploads the daily summary (app-day, site-day, page-day, window-day) to TimeLog with the same contract as the current uploader.
+- **RF-24** Answers questions about your time and shows in the tray the tracking status and the time of the last upload.
 
 ### WordBook
 
-- **RF-25** Buscar una palabra y guardarla con definición, traducción y ejemplo.
-- **RF-26** Guardar la palabra seleccionada en cualquier app con un atajo, junto con la frase donde apareció.
+- **RF-25** Look up a word and save it with definition, translation and example.
+- **RF-26** Save the word selected in any app with a shortcut, together with the sentence where it appeared.
 
-### Reuniones
+### Meetings
 
-- **RF-27** Detecta Meet, Teams, Zoom, Slack y Discord y pregunta «¿Grabo esta reunión?». Nunca graba sin un clic.
-- **RF-28** Graba dos canales (el audio de la app de la reunión y el micrófono) a disco por bloques. Si el PC se apaga, al reabrir ofrece conservar o descartar.
-- **RF-29** Varias reuniones a la vez: el audio de cada app por separado (captura por proceso) y el micrófono en todas. Al terminar, Claude decide en cuál hablaste de verdad y marca las dudosas para revisar, sobre todo en las decisiones.
-- **RF-30** Transcripción en vivo con Deepgram streaming, solo para ver. La transcripción definitiva es la del archivo completo.
-- **RF-31** Discord: el servidor se adivina por el título de la ventana, queda marcado como suposición y se corrige al terminar.
-- **RF-32** Al terminar, crea una nota en Nodex con un resumen corto, las decisiones (con quién las dijo), las tareas (quién, qué, cuándo) y cómo abrir la transcripción. La transcripción completa queda solo en el PC.
-- **RF-33** Etiquetas anidadas (#tags), como hoy, y un MCP de solo lectura de las reuniones.
+- **RF-27** Detects Meet, Teams, Zoom, Slack and Discord and asks "Record this meeting?". Never records without a click.
+- **RF-28** Records two channels (the meeting app's audio and the microphone) to disk in chunks. If the PC shuts down, on reopening it offers to keep or discard.
+- **RF-29** Several meetings at once: each app's audio separately (per-process capture) and the microphone in all of them. When done, Claude decides in which one you actually spoke and flags the doubtful ones for review, especially in the decisions.
+- **RF-30** Live transcription with Deepgram streaming, for viewing only. The final transcription is the one from the complete file.
+- **RF-31** Discord: the server is guessed from the window title, marked as a guess and corrected at the end.
+- **RF-32** When done, creates a note in Nodex with a short summary, the decisions (and who said them), the tasks (who, what, when) and how to open the transcription. The full transcription stays only on the PC.
+- **RF-33** Nested tags (#tags), as today, and a read-only MCP for the meetings.
 
 ### studyAid
 
-- **RF-34** studyAid va embebido en la ventana. Nexus lo arranca cuando se abre su vista, y no tiene acciones en la barra.
-- **RF-35** Nexus ofrece voz a texto local a la página embebida. studyAid detecta que corre dentro de Nexus y lo usa en vez del de Google; en el navegador sigue igual (cambio pequeño en el repo de studyAid).
+- **RF-34** studyAid is embedded in the window. Nexus starts it when its view opens, and it has no actions in the bar.
+- **RF-35** Nexus offers local speech to text to the embedded page. studyAid detects it is running inside Nexus and uses it instead of Google's; in the browser it stays the same (small change in the studyAid repo).
 
-### Avisos, cola y fallas
+### Notifications, queue and failures
 
-- **RF-36** Avisos de escritorio para la Bandeja (con Aceptar, Editar y Rechazar), presupuestos que pasan su umbral, pagos programados que vencen y reuniones detectadas.
-- **RF-37** Mientras se graba una reunión, los avisos se guardan y salen juntos al terminar.
-- **RF-38** Sin internet o sin sesión de Claude, lo escrito o dictado se guarda tal cual en la cola. Al volver, Claude lo interpreta y muestra la tarjeta; nada se guarda sin Enter.
-- **RF-39** Si un módulo no responde, aparece un aviso ligero de una línea y lo pendiente va a la cola, que se reintenta sola.
+- **RF-36** Desktop notifications for the Inbox (with Accept, Edit and Reject), budgets that pass their threshold, scheduled payments coming due and detected meetings.
+- **RF-37** While a meeting is being recorded, notifications are held and come out together at the end.
+- **RF-38** With no internet or no Claude session, what was typed or dictated is saved as-is in the queue. When back, Claude interprets it and shows the card; nothing is saved without Enter.
+- **RF-39** If a module doesn't respond, a light one-line notice appears and pending work goes to the queue, which retries by itself.
 
-### Configuración
+### Settings
 
-- **RF-40** Activar y desactivar módulos, cambiar el atajo, el idioma, el acento, el modelo de Claude y el modelo de Whisper, y arrancar con Windows (encendido por defecto, en la bandeja).
-- **RF-41** Reglas por módulo en archivos de texto editables, que Nexus le pasa a Claude. Vienen con las de hoy: qué no se anota en Nodex, transferencias nunca como gasto y descripción sin medio de pago.
-- **RF-42** Ver cuánto ocupa la base, exportar y borrar a mano por rango de fechas.
-- **RF-43** Abrir el archivo de logs y encender el MCP de prueba (ver Plan de pruebas).
+- **RF-40** Turn modules on and off, change the shortcut, the language, the accent, the Claude model and the Whisper model, and start with Windows (on by default, in the tray).
+- **RF-41** Per-module rules in editable text files, which Nexus passes to Claude. They come with today's rules: what is not noted in Nodex, transfers never as an expense and descriptions without the payment method.
+- **RF-42** See how much space the database takes, export and delete by hand by date range.
+- **RF-43** Open the log file and turn on the test MCP (see Test plan).
 
-## Requisitos no funcionales
+## Non-functional requirements
 
-Las metas de rendimiento se miden en las pruebas automáticas; si una no se cumple, la versión no sale.
+Performance targets are measured in the automated tests; if one is not met, the version doesn't ship.
 
-| Código | Tema | Requisito |
+| Code | Topic | Requirement |
 | --- | --- | --- |
-| RNF-01 | Rendimiento | La barra aparece en menos de 100 ms desde el atajo, con Nexus ya corriendo |
-| RNF-02 | Rendimiento | Menos de 100 MB de RAM en reposo, con todos los módulos encendidos y la ventana cerrada. Whisper y studyAid se cargan solo al usarlos y se liberan después |
-| RNF-03 | Rendimiento | Arranca con Windows en menos de 2 s hasta el ícono en la bandeja |
-| RNF-04 | Rendimiento | Interpretar una frase con Claude tarda unos 2–5 s (Agent SDK); mientras tanto la tarjeta muestra que está pensando |
-| RNF-05 | Seguridad | Llaves y tokens en el almacén de credenciales de Windows (crate `keyring`, que en Mac y Linux usa Keychain y Secret Service). Nunca en archivos de texto |
-| RNF-06 | Seguridad | Base local SQLite cifrada (SQLCipher), con la llave en el almacén de credenciales |
-| RNF-07 | Seguridad | El MCP de prueba viene en la app real pero apagado: solo escucha en 127.0.0.1, pide una llave nueva cada vez que se enciende, se apaga solo a los 60 minutos y muestra un indicador visible mientras está encendido |
-| RNF-08 | Seguridad | Capacidades de Tauri 2 mínimas: cada vista web embebida solo ve los comandos que necesita, y las webs de terceros ninguno |
-| RNF-09 | Privacidad | Las reglas de TimeLog (RF-22) y las reglas de Nodex (RF-41) se cumplen antes de que algo salga del PC |
-| RNF-10 | Datos | Historial, cola y transcripciones se guardan para siempre; el borrado y la exportación son manuales (RF-42) |
-| RNF-11 | Logs | Archivo local rotativo, sin montos, notas, transcripciones ni llaves |
-| RNF-12 | Idiomas | Toda la interfaz en español e inglés desde el inicio (archivos de traducción); ningún texto escrito directo en un componente |
-| RNF-13 | Tema | Claro u oscuro según Windows. Todos los colores, radios, sombras, espaciados y tipografía son tokens en `theme/tokens.css`; los componentes no llevan valores escritos a mano |
-| RNF-14 | Actualizaciones | Automáticas desde GitHub Releases, firmadas con la llave del actualizador de Tauri; Nexus avisa y se actualiza con un clic |
-| RNF-15 | Plataformas | Solo Windows 10/11 x64 en esta versión. Todo lo nativo (ventana activa, barra de direcciones, audio por proceso, Mica, credenciales) va detrás de una interfaz por sistema |
-| RNF-16 | Accesibilidad | Todo se puede hacer con teclado; foco visible; contraste AA en los dos temas |
-| RNF-17 | Calidad de código | Archivos de menos de ~400 líneas, una responsabilidad por módulo, sin dependencias que no se usen; el código muerto se borra |
-| RNF-18 | Costo | Sin servidores propios. Claude va con la suscripción; Deepgram cuesta ~$0,52 por hora de reunión grabada y ~$0,82 en vivo con diarización |
+| RNF-01 | Performance | The bar appears in under 100 ms from the shortcut, with Nexus already running |
+| RNF-02 | Performance | Under 100 MB of RAM at idle, with all modules on and the window closed. Whisper and studyAid load only when used and are released afterwards |
+| RNF-03 | Performance | Starts with Windows in under 2 s to the tray icon |
+| RNF-04 | Performance | Interpreting a phrase with Claude takes about 2–5 s (Agent SDK); meanwhile the card shows it is thinking |
+| RNF-05 | Security | Keys and tokens in the Windows credential store (`keyring` crate, which uses Keychain and Secret Service on Mac and Linux). Never in text files |
+| RNF-06 | Security | Encrypted local SQLite database (SQLCipher), with the key in the credential store |
+| RNF-07 | Security | The test MCP ships in the real app but off: it only listens on 127.0.0.1, asks for a new key each time it is turned on, turns itself off after 60 minutes and shows a visible indicator while on |
+| RNF-08 | Security | Minimal Tauri 2 capabilities: each embedded web view only sees the commands it needs, and third-party websites see none |
+| RNF-09 | Privacy | The TimeLog rules (RF-22) and the Nodex rules (RF-41) are enforced before anything leaves the PC |
+| RNF-10 | Data | History, queue and transcriptions are kept forever; deletion and export are manual (RF-42) |
+| RNF-11 | Logs | Local rotating file, with no amounts, notes, transcriptions or keys |
+| RNF-12 | Languages | The whole UI in Spanish and English from the start (translation files); no text written directly in a component |
+| RNF-13 | Theme | Light or dark following Windows. All colors, radii, shadows, spacing and typography are tokens in `theme/tokens.css`; components carry no hand-written values |
+| RNF-14 | Updates | Automatic from GitHub Releases, signed with the Tauri updater key; Nexus notifies and updates with one click |
+| RNF-15 | Platforms | Only Windows 10/11 x64 in this version. Everything native (active window, address bar, per-process audio, Mica, credentials) goes behind a per-system interface |
+| RNF-16 | Accessibility | Everything can be done with the keyboard; visible focus; AA contrast in both themes |
+| RNF-17 | Code quality | Files under ~400 lines, one responsibility per module, no unused dependencies; dead code is deleted |
+| RNF-18 | Cost | No servers of our own. Claude runs on the subscription; Deepgram costs ~$0.52 per hour of recorded meeting and ~$0.82 live with diarization |
 
-**Límites de Supabase Realtime (plan gratis):** 200 conexiones al mismo tiempo, 2 millones de mensajes al mes y 100 mensajes por segundo. Si se pasa, el plan gratis avisa y da un periodo de gracia; no cobra. Nexus usa 1 conexión y unos pocos mensajes por cada entrega de la Bandeja, así que queda muy por debajo. Fuentes: [Realtime limits](https://supabase.com/docs/guides/realtime/limits), [Pricing](https://supabase.com/pricing.md), [Realtime messages](https://supabase.com/docs/guides/platform/manage-your-usage/realtime-messages).
+**Supabase Realtime limits (free plan):** 200 concurrent connections, 2 million messages per month and 100 messages per second. If exceeded, the free plan warns and gives a grace period; it doesn't charge. Nexus uses 1 connection and a few messages per Inbox delivery, so it stays far below. Sources: [Realtime limits](https://supabase.com/docs/guides/realtime/limits), [Pricing](https://supabase.com/pricing.md), [Realtime messages](https://supabase.com/docs/guides/platform/manage-your-usage/realtime-messages).
 
-## Arquitectura y patrones
+## Architecture and patterns
 
-Mezcla pragmática de hexagonal, DDD y clean, no hexagonal purista: el dominio y los casos de uso en Rust no dependen de Windows, de las apps ni de Claude. Hay interfaces (*traits*) solo donde hace falta cambiar la implementación (sistema operativo, apps, Claude, voz, almacenamiento); el resto se escribe directo, sin una capa por cada cosa. Si una librería madura resuelve algo, se usa en vez de escribirlo. Así se suma Mac o Linux, o una app nueva, sin reescribir el núcleo.
+A pragmatic mix of hexagonal, DDD and clean, not purist hexagonal: the domain and the use cases in Rust don't depend on Windows, the apps or Claude. There are interfaces (*traits*) only where the implementation needs to change (operating system, apps, Claude, speech, storage); the rest is written directly, without a layer for everything. If a mature library solves something, it is used instead of writing it. This way Mac or Linux, or a new app, can be added without rewriting the core.
 
-> [Diagrama embebido en el documento original: capas de Nexus Desktop · interfaz, núcleo y 4 grupos de adaptadores]
+> [Diagram embedded in the original document: Nexus Desktop layers · UI, core and 4 groups of adapters]
 
-Para sumar Mac o Linux se cambia solo la caja Windows; para una app nueva, se agrega un módulo y su adaptador MCP.
+To add Mac or Linux only the Windows box changes; for a new app, a module and its MCP adapter are added.
 
-### Capas
+### Layers
 
-1. **Interfaz (React + TypeScript):** la barra, las tarjetas, la ventana, la Bandeja, el Historial, la Cola y la Configuración. Solo muestra y envía comandos; no tiene lógica de negocio.
-2. **Núcleo (Rust):** el bus de comandos, el registro de módulos, la cola, el historial, los avisos y el planificador. Aquí vive cada caso de uso.
-3. **Interfaces (traits de Rust), solo donde cambia la implementación:** `ModuleConnector` (cada app), `Interpreter` (Claude), `SpeechToText`, `Store`, `SecretStore`, `ForegroundWatcher`, `AddressBarReader`, `AudioCapture`, `Notifier`, `Clock`.
-4. **Adaptadores:** MCP por app (`rmcp`), Supabase Realtime, Agent SDK (proceso de Node al lado), whisper.cpp (`whisper-rs`), Deepgram, SQLCipher, `keyring`, Win32 y UI Automation, WASAPI con captura por proceso, y los toasts de Windows.
+1. **UI (React + TypeScript):** the bar, the cards, the window, the Inbox, the History, the Queue and the Settings. It only displays and sends commands; it has no business logic.
+2. **Core (Rust):** the command bus, the module registry, the queue, the history, the notifications and the scheduler. Each use case lives here.
+3. **Interfaces (Rust traits), only where the implementation changes:** `ModuleConnector` (each app), `Interpreter` (Claude), `SpeechToText`, `Store`, `SecretStore`, `ForegroundWatcher`, `AddressBarReader`, `AudioCapture`, `Notifier`, `Clock`.
+4. **Adapters:** MCP per app (`rmcp`), Supabase Realtime, Agent SDK (Node process alongside), whisper.cpp (`whisper-rs`), Deepgram, SQLCipher, `keyring`, Win32 and UI Automation, WASAPI with per-process capture, and Windows toasts.
 
-### Patrones
+### Patterns
 
-| Patrón | Dónde | Para qué |
+| Pattern | Where | What for |
 | --- | --- | --- |
-| Traits donde cambia la implementación | Sistema, apps, Claude, voz, almacenamiento | Cambiar el sistema, una app o un proveedor sin tocar la lógica, sin capas de más |
-| Comando + tarjeta | Barra | Claude devuelve un comando tipado (por ejemplo `homefund.expense`) que se valida con su esquema antes de mostrar la tarjeta. Nada llega a una app sin pasar por un esquema y por Enter |
-| Registro de módulos | Núcleo | Cada módulo declara sus acciones, sus esquemas, sus reglas y su vista; encender o apagar uno es un interruptor |
-| Bandeja de salida (outbox) | Cola | Cada comando confirmado se guarda primero en SQLite y luego se envía, con reintentos e idempotencia (un id por comando), para que nada se duplique |
-| Bus de eventos | Núcleo → interfaz | Bandeja, reuniones y estado de módulos llegan a la interfaz como eventos de Tauri |
-| Máquina de estados | Reuniones | detectada → preguntando → grabando → procesando → lista, sin estados imposibles |
-| Tokens de diseño | Interfaz | Un solo archivo de variables CSS para el tema |
+| Traits where the implementation changes | System, apps, Claude, speech, storage | Change the system, an app or a provider without touching the logic, without extra layers |
+| Command + card | Bar | Claude returns a typed command (for example `homefund.expense`) that is validated against its schema before showing the card. Nothing reaches an app without going through a schema and through Enter |
+| Module registry | Core | Each module declares its actions, its schemas, its rules and its view; turning one on or off is a switch |
+| Outbox | Queue | Each confirmed command is first saved in SQLite and then sent, with retries and idempotency (one id per command), so nothing is duplicated |
+| Event bus | Core → UI | Inbox, meetings and module status reach the UI as Tauri events |
+| State machine | Meetings | detected → asking → recording → processing → ready, with no impossible states |
+| Design tokens | UI | A single CSS variables file for the theme |
 
 ### Repo
 
 ```
 nexus-desktop/
-  src-tauri/            núcleo en Rust
-    core/               casos de uso, cola, historial, avisos (sin dependencias de sistema)
+  src-tauri/            Rust core
+    core/               use cases, queue, history, notifications (no system dependencies)
     ports/              traits
     adapters/           windows/, mcp/, supabase/, claude/, whisper/, deepgram/, store/
     modules/            homefund/, nodex/, timelog/, wordbook/, meetings/, studyaid/
-    testing/            MCP de prueba y servidores falsos
-  sidecar/claude/       proceso de Node con el Agent SDK
+    testing/            test MCP and fake servers
+  sidecar/claude/       Node process with the Agent SDK
   ui/                   React: bar/, window/, cards/, theme/tokens.css, i18n/
-  rules/                reglas por módulo (texto que se le pasa a Claude)
-  eval/                 frases de prueba y resultados por modelo
+  rules/                per-module rules (text passed to Claude)
+  eval/                 test phrases and results per model
   docs/                 DESIGN.md, decisions.md
-  SPEC.md               este documento
+  SPEC.md               this document
 ```
 
-## Plan de pruebas
+## Test plan
 
-Hay dos tipos de prueba con fines distintos: pocos tests de código que cuidan los flujos fundamentales en cada cambio, y una prueba extensa con Claude manejando la app real a través del MCP de prueba antes de cada versión.
+There are two kinds of tests with different purposes: a few code tests that guard the fundamental flows on every change, and an extensive test with Claude driving the real app through the test MCP before each version.
 
-### 1. Tests de código (mínimos)
+### 1. Code tests (minimal)
 
-Corren en GitHub Actions en Windows con cada cambio. Solo cubren lo que, si se rompe, rompe la app entera:
+They run on GitHub Actions on Windows with every change. They only cover what, if broken, breaks the whole app:
 
-1. Frase → comando tipado → validación de esquema → tarjeta (con un intérprete falso, sin Claude).
-2. Enter → outbox → envío al módulo → historial; un reintento no duplica (idempotencia).
-3. Sin conexión → cola → al volver se interpreta y espera Enter.
-4. TimeLog: eventos → resumen diario, con incógnito y lista de exclusión fuera (se portan los casos de `timelog-sync`).
-5. Reuniones: grabación por bloques → corte → recuperar.
-6. Rendimiento: tiempo hasta mostrar la barra (< 100 ms) y RAM en reposo (< 100 MB).
+1. Phrase → typed command → schema validation → card (with a fake interpreter, without Claude).
+2. Enter → outbox → send to the module → history; a retry doesn't duplicate (idempotency).
+3. Offline → queue → when back, it is interpreted and waits for Enter.
+4. TimeLog: events → daily summary, with incognito and the exclusion list left out (the `timelog-sync` cases are ported).
+5. Meetings: recording in chunks → cut → recover.
+6. Performance: time to show the bar (< 100 ms) and idle RAM (< 100 MB).
 
-Herramientas: `cargo test` para el núcleo y Vitest para la interfaz. No hay tests de cada componente ni de cada función.
+Tools: `cargo test` for the core and Vitest for the UI. There are no tests per component or per function.
 
-### 2. Prueba con Claude y el MCP de prueba (extensa)
+### 2. Test with Claude and the test MCP (extensive)
 
-- El MCP de prueba viene dentro de la app y se enciende en Configuración, con las protecciones de RNF-07.
-- Herramientas que expone: `screenshot`, `ui_tree` (el árbol de la interfaz con roles y textos), `click`, `type`, `press`, `hotkey`, `read_state` (cola, historial, módulos, avisos), `read_logs`, `set_scenario` y `reset`.
-- **Servidores falsos:** en modo prueba, HomeFund, Nodex, TimeLog, WordBook y Deepgram apuntan a versiones falsas que responden igual que las reales. El intérprete es Claude real, porque lo que más se prueba es que entienda bien las frases; el intérprete falso queda solo para los tests de código y el escenario sin sesión de Claude. `set_scenario` las pone en un estado (Bandeja con 3 entregas, HomeFund caído, sin internet, sin sesión de Claude, dos reuniones a la vez). Nunca se tocan tus datos.
-- Claude Desktop recorre todos los RF y RNF, prueba los dos temas y los dos idiomas, mide tiempos y entrega un informe con cada falla citando su código.
+- The test MCP ships inside the app and is turned on in Settings, with the RNF-07 protections.
+- Tools it exposes: `screenshot`, `ui_tree` (the UI tree with roles and texts), `click`, `type`, `press`, `hotkey`, `read_state` (queue, history, modules, notifications), `read_logs`, `set_scenario` and `reset`.
+- **Fake servers:** in test mode, HomeFund, Nodex, TimeLog, WordBook and Deepgram point to fake versions that respond like the real ones. The interpreter is real Claude, because what is tested most is that it understands the phrases well; the fake interpreter is only for the code tests and the no-Claude-session scenario. `set_scenario` puts them in a state (Inbox with 3 deliveries, HomeFund down, no internet, no Claude session, two meetings at once). Your data is never touched.
+- Claude Desktop goes through all the RF and RNF, tests both themes and both languages, measures times and delivers a report with each failure citing its code.
 
-### 3. Eval del modelo de Claude
+### 3. Claude model eval
 
-- Unas 150 frases en `eval/`, de todos los módulos: reales (sacadas de tus movimientos, notas y palabras, anonimizadas) e inventadas (ambiguas, con errores, mezcladas).
-- Cada frase tiene su comando esperado. Se corre con Haiku, Sonnet y Opus.
-- **Regla:** gana el modelo más rápido que acierte al menos el 95 %. El resultado queda en `eval/results.md` y se vuelve a correr cuando cambian las reglas o sale un modelo nuevo.
+- About 150 phrases in `eval/`, from all modules: real ones (taken from your movements, notes and words, anonymized) and invented ones (ambiguous, with errors, mixed).
+- Each phrase has its expected command. It runs with Haiku, Sonnet and Opus.
+- **Rule:** the fastest model that gets at least 95 % right wins. The result is kept in `eval/results.md` and is rerun when the rules change or a new model comes out.
 
-## Prompt para Claude Desktop
+## Prompt for Claude Desktop
 
-Antes de pegarlo: instala la versión nueva, enciende el MCP de prueba en Configuración, copia la llave que muestra y agrégala a Claude Desktop como servidor MCP `nexus-test` (`http://127.0.0.1:<puerto>/mcp`).
+Before pasting it: install the new version, turn on the test MCP in Settings, copy the key it shows and add it to Claude Desktop as the MCP server `nexus-test` (`http://127.0.0.1:<port>/mcp`).
 
 ```markdown
-Eres el probador de Nexus Desktop. Tienes el MCP `nexus-test` conectado a la app instalada en este PC.
+You are the tester of Nexus Desktop. You have the `nexus-test` MCP connected to the app installed on this PC.
 
-Reglas:
-- Antes de empezar llama `set_scenario("fake")` y confirma con `read_state` que todos los módulos apuntan a servidores falsos. Si alguno apunta a uno real, para y avísame.
-- No toques nada fuera de Nexus.
-- Usa `ui_tree` para encontrar elementos y `screenshot` para juzgar el diseño; no adivines coordenadas.
+Rules:
+- Before starting, call `set_scenario("fake")` and confirm with `read_state` that all modules point to fake servers. If any points to a real one, stop and tell me.
+- Don't touch anything outside Nexus.
+- Use `ui_tree` to find elements and `screenshot` to judge the design; don't guess coordinates.
 
-Qué probar, en este orden:
-1. Cada requisito RF-01 a RF-43 del documento «Nexus Desktop — requisitos»: haz el flujo, revisa la tarjeta, guarda y verifica con `read_state` que llegó al servidor falso con los datos correctos.
-2. Los escenarios de falla: `offline`, `homefund_down`, `no_claude_session`, `two_meetings`. Verifica la cola, los avisos ligeros y que nada se duplica al volver.
-3. Rendimiento: mide 20 veces la barra (RNF-01) y lee la RAM en reposo (RNF-02).
-4. Diseño: tema claro y oscuro, español e inglés, ventana a 100 % y 150 % de escala. Busca textos cortados, contraste bajo, foco invisible, colores fuera de los tokens y textos sin traducir.
-5. Teclado: recorre todo sin mouse (RNF-16).
+What to test, in this order:
+1. Each requirement RF-01 to RF-43 of the "Nexus Desktop — requirements" document: do the flow, check the card, save and verify with `read_state` that it reached the fake server with the right data.
+2. The failure scenarios: `offline`, `homefund_down`, `no_claude_session`, `two_meetings`. Check the queue, the light notices and that nothing is duplicated when back.
+3. Performance: measure the bar 20 times (RNF-01) and read the idle RAM (RNF-02).
+4. Design: light and dark theme, Spanish and English, window at 100 % and 150 % scale. Look for cut-off texts, low contrast, invisible focus, colors outside the tokens and untranslated texts.
+5. Keyboard: go through everything without a mouse (RNF-16).
 
-Entrega un informe en Markdown:
-- Una tabla: código (RF/RNF), resultado (pasa / falla / no probado), qué pasó, cómo reproducirlo.
-- Una sección de diseño con capturas de cada problema.
-- Al final, las 5 fallas más graves en orden.
-No arregles nada: solo prueba y reporta.
+Deliver a report in Markdown:
+- A table: code (RF/RNF), result (pass / fail / not tested), what happened, how to reproduce it.
+- A design section with screenshots of each problem.
+- At the end, the 5 most serious failures in order.
+Don't fix anything: only test and report.
 ```
 
-El informe se le pasa a Claude Code en el repo, que corrige cada falla y vuelve a pedir la prueba.
+The report is handed to Claude Code in the repo, which fixes each failure and asks for the test again.
 
-## Preguntas abiertas y riesgos
+## Open questions and risks
 
-- [ ] **Agent SDK con la suscripción:** studyAid ya lo usa así en tu PC. Hay que confirmar que los términos de Anthropic lo permiten para una app propia de uso personal; si no, la salida es una llave de la API.
-- [ ] **Velocidad de la IA:** 2–5 s por frase con el Agent SDK. Si se siente lento, se puede guardar sin IA lo que se escribe con un formato fijo («41000 almuerzo»).
-- [ ] **Captura de audio por proceso:** necesita Windows 10 2004 o más nuevo. Una app de reunión en el navegador comparte proceso con las demás pestañas, así que en Meet se graba todo el audio de Chrome.
-- [ ] **Micrófono en dos reuniones:** que Claude decida dónde hablaste es una suposición; las decisiones dudosas quedan marcadas para revisar.
-- [ ] **Reemplazo directo:** al apagar ActivityWatch no queda con qué comparar si TimeLog cuenta distinto. El historial ya subido a TimeLog no se pierde.
-- [ ] **Cambio en studyAid:** necesita un PR pequeño en `WAB-Studio/studyAid` para usar la voz de Nexus.
-- [ ] **Una sola sesión para todo:** hay que confirmar que HomeFund, Nodex, TimeLog y WordBook comparten el mismo proyecto de Supabase y aceptan el mismo token en sus MCP.
-- [ ] **Firma del instalador:** sin certificado de firma de código, Windows muestra SmartScreen al instalar. Se puede vivir con eso o comprar uno.
-- [ ] **Tamaño del modelo de Whisper:** viene con `small` (~470 MB, se descarga la primera vez); `medium` y `large-v3-turbo` se eligen en Configuración.
+- [ ] **Agent SDK with the subscription:** studyAid already uses it that way on your PC. We need to confirm that Anthropic's terms allow it for a personal-use app of your own; if not, the way out is an API key.
+- [ ] **AI speed:** 2–5 s per phrase with the Agent SDK. If it feels slow, what is typed in a fixed format ("41000 lunch") can be saved without AI.
+- [ ] **Per-process audio capture:** needs Windows 10 2004 or newer. A meeting app in the browser shares its process with the other tabs, so in Meet all of Chrome's audio is recorded.
+- [ ] **Microphone in two meetings:** Claude deciding where you spoke is a guess; doubtful decisions are flagged for review.
+- [ ] **Direct replacement:** once ActivityWatch is off there is nothing to compare against if TimeLog counts differently. The history already uploaded to TimeLog is not lost.
+- [ ] **Change in studyAid:** needs a small PR in `WAB-Studio/studyAid` to use Nexus's voice.
+- [ ] **A single session for everything:** we need to confirm that HomeFund, Nodex, TimeLog and WordBook share the same Supabase project and accept the same token in their MCPs.
+- [ ] **Installer signing:** without a code-signing certificate, Windows shows SmartScreen on install. We can live with it or buy one.
+- [ ] **Whisper model size:** ships with `small` (~470 MB, downloaded the first time); `medium` and `large-v3-turbo` are chosen in Settings.

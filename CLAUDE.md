@@ -1,39 +1,45 @@
 # Nexus Desktop
 
-App de escritorio (Tauri 2: núcleo en Rust, interfaz en React + TypeScript) que reúne HomeFund, Nodex, TimeLog,
-WordBook, Reuniones y studyAid.
+Desktop app (Tauri 2: Rust core, React + TypeScript UI) that brings together HomeFund, Nodex, TimeLog, WordBook,
+Meetings and studyAid.
 
-## El documento manda
+## The document rules
 
-- `SPEC.md` es la fuente de verdad. Si lo que se pide choca con él, pregunta.
-- `docs/decisions.md` tiene los patrones ya elegidos: úsalos.
-- Cita el código del requisito (RF-xx, RNF-xx) en commits y PR.
+- `SPEC.md` is the source of truth. If a request clashes with it, ask.
+- `docs/decisions.md` has the patterns already chosen: use them.
+- Cite the requirement code (RF-xx, RNF-xx) in commits and PRs.
 
-## Código corto
+## Language
 
-- Archivos de menos de ~400 líneas, una responsabilidad por módulo.
-- Lo mínimo que cumple el requisito: sin abstracciones, opciones ni features que nadie pidió.
-- Si hay una librería madura que lo resuelve, úsala en vez de escribirlo nosotros.
-- Sin dependencias que no se usen. El código muerto se borra.
-- Comentarios solo en las partes importantes (una decisión no obvia, un caso raro). No comentes lo que el código ya
-  dice.
+- Everything in English: code (identifiers, file names, comments, test names, error and log messages), configs,
+  commit messages, branch names and documents (`SPEC.md`, `CLAUDE.md`, `docs/*.md`).
+- The only Spanish is the UI's Spanish translation in `ui/i18n/es/`.
 
-## Tests: pocos
+## Short code
 
-- Solo los flujos fundamentales del plan de pruebas de `SPEC.md`. Nada de tests por componente ni por función.
-- `cargo test` para el núcleo, Vitest para la interfaz; con el intérprete falso, nunca Claude real.
+- Files under ~400 lines, one responsibility per module.
+- The minimum that meets the requirement: no abstractions, options or features nobody asked for.
+- If a mature library solves it, use it instead of writing it ourselves.
+- No unused dependencies. Dead code is deleted.
+- Comments only on the important parts (a non-obvious decision, an odd case). Don't comment what the code already
+  says.
 
-## Arquitectura
+## Tests: few
 
-Mezcla pragmática de hexagonal, DDD y clean, no hexagonal purista:
+- Only the fundamental flows from the `SPEC.md` test plan. No tests per component or per function.
+- `cargo test` for the core, Vitest for the UI; with the fake interpreter, never real Claude.
 
-- El dominio y los casos de uso no dependen de Windows, de las apps ni de Claude.
-- Traits solo donde hace falta cambiar la implementación (sistema operativo, apps, Claude, voz, almacenamiento),
-  no una capa por cada cosa.
-- Cada app es un módulo que declara sus acciones, esquemas, reglas y vista.
-- La interfaz solo muestra y envía comandos; sin lógica de negocio.
+## Architecture
 
-## Interfaz
+A pragmatic mix of hexagonal, DDD and clean, not purist hexagonal:
 
-- Ningún texto escrito directo en un componente: todo va a `ui/i18n` (español e inglés).
-- Ningún color, radio, sombra ni espaciado escritos a mano: todo es token de `ui/theme/tokens.css`.
+- The domain and the use cases don't depend on Windows, the apps or Claude.
+- Traits only where the implementation needs to change (operating system, apps, Claude, speech, storage),
+  not a layer for everything.
+- Each app is a module that declares its actions, schemas, rules and view.
+- The UI only displays and sends commands; no business logic.
+
+## UI
+
+- No text written directly in a component: everything goes to `ui/i18n` (Spanish and English).
+- No hand-written color, radius, shadow or spacing: everything is a token from `ui/theme/tokens.css`.

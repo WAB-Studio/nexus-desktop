@@ -1,29 +1,31 @@
-# Decisiones
+# Decisions
 
-Decisiones de diseño y patrones elegidos. Lo que está aquí se usa en todo el código. El integrador agrega los
-patrones que elige al mezclar.
+Design decisions and chosen patterns. What is here is used across all the code. The integrator adds the patterns it
+chooses when merging.
 
-| Fecha | Decisión | Por qué |
+| Date | Decision | Why |
 | --- | --- | --- |
-| 2026-12-09 | Arquitectura: mezcla pragmática de hexagonal, DDD y clean; traits solo donde cambia la implementación | Hexagonal purista agrega capas que no pagan |
-| 2026-12-09 | Si una librería madura resuelve algo, se usa en vez de escribirlo | Menos código propio que mantener |
-| 2026-12-09 | Ramas del tamaño que pide la tarea; el integrador estandariza | Partir a la fuerza deja código a medias |
-| 2026-12-09 | Un solo crate en `src-tauri/`; `core/`, `ports/`, `modules/` (y luego `adapters/`, `testing/`) son módulos Rust en `src-tauri/src/`, creados por la tarea que los usa | Un workspace de varios crates no paga a este tamaño |
-| 2026-12-09 | Interfaz en `ui/` (raíz de Vite, salida en `dist/`); subcarpetas `bar/`, `cards/`… las crea la tarea que las llena | Sigue el árbol de `SPEC.md` |
-| 2026-12-09 | Versiones fijadas: `rust-toolchain.toml` (1.100.1 con clippy y rustfmt), `.nvmrc` (22, como el CI) y `package-lock.json` | Mismo compilador en todos los worktrees y en el CI; rustup instala solo la versión del archivo |
-| 2026-12-09 | `.gitattributes` con `* text=auto eol=lf` y binarios marcados | Sin ruido de CRLF entre trabajadores |
-| 2026-12-09 | `Command { id: Uuid, module, action, payload: Value }`; el nombre tipado es `module.action` (`homefund.expense`); el `id` es la llave de idempotencia del outbox | Un id por comando para que un reintento no duplique |
-| 2026-12-09 | Cada módulo declara un `ModuleSpec` (id, acciones con su JSON Schema, reglas, vista) en `modules/<app>/` y se registra en `modules::registry()`; entra según `enabled_by_default` y `set_enabled` lo cambia | Encender/apagar es un interruptor del registro |
-| 2026-12-09 | Validación con `jsonschema`; los esquemas se compilan al registrar (uno inválido falla al arrancar). La tarjeta lista los campos en el orden del esquema (`serde_json` con `preserve_order`) | Nada llega a una app sin pasar por su esquema |
-| 2026-12-09 | Traits en `ports/` con `async-trait` (para usarlos como `dyn`): `Interpreter`, `ModuleConnector`, `Store`, `SecretStore`, `Notifier`, `Clock`; un solo `PortError` (`Unavailable` → cola, `Failed`) | Los paralelos implementan contra las mismas firmas |
-| 2026-12-09 | Núcleo↔interfaz por área: comandos de Tauri en `src-tauri/src/commands/<área>.rs` (finos, sin lógica) y eventos con nombre en una constante (`modules-changed`); en la interfaz, todo pasa por `ui/api/<área>.ts` con los tipos copiados a mano de Rust. Un comando nuevo toca solo una línea en `commands/mod.rs` (si el área es nueva), `build.rs` (`COMMANDS`) y `lib.rs` (`generate_handler!`), una por línea con coma final | Cada tarea escribe en sus propios archivos; los compartidos solo reciben una línea |
-| 2026-12-09 | Errores hacia la interfaz como `{ code, detail }` (`serde(tag, content)`); la interfaz traduce el `code` | Ningún texto de error fijo en Rust llega a la pantalla |
-| 2026-12-09 | Capacidades mínimas (RNF-08): cada comando nuevo se agrega a `COMMANDS` en `build.rs` y su `allow-<comando>` a `capabilities/<área>.json`, que nombra las ventanas que lo usan (Tauri junta todas las capabilities) | Ninguna vista ve un comando que no necesita, y dos tareas no editan el mismo JSON |
-| 2026-12-09 | i18n: `i18next` + `react-i18next` con un archivo por área, `ui/i18n/{es,en}/<área>.json` (claves `<área>.*`, cargados con `import.meta.glob`); idioma del sistema, lo que no sea español va en inglés. Rust (bandeja, avisos) lee los mismos archivos: `build.rs` los junta y `i18n.rs` los incluye, con `sys-locale`. Nombre visible de cada módulo: `<id>.name` en `<id>.json` | Una sola fuente de textos sin un JSON que todas las tareas editen; Vitest compara las claves |
-| 2026-12-09 | Tema: `ui/theme/tokens.css` (colores claro/oscuro por `prefers-color-scheme`, radios, sombras, espaciados, tipografía) y `ui/theme/base.css` para el `body` | RNF-13 |
-| 2026-12-09 | La app arranca en la bandeja (menú: Salir); la ventana `main` existe oculta hasta que T02/T11 decidan qué mostrar | Tauri necesita una ventana para cargar la interfaz |
-| 2026-12-09 | Tests de Rust de flujos en `src-tauri/tests/` con `tauri::async_runtime::block_on` y fakes en el mismo archivo hasta que exista `testing/` | Sin dependencias de test extra |
-| 2026-12-09 | Paquete solo NSIS (`bundle.targets`); T23 lo revisa | MSI necesita WiX y no aporta para uso personal |
-| 2026-12-09 | El CI corre `cargo fmt --check` y `cargo clippy --all-targets -- -D warnings` en `src-tauri`, con la configuración por defecto de rustfmt y clippy; Node sale de `.nvmrc` | Las ramas paralelas llegan con el mismo formato y sin avisos, y el integrador no estandariza a mano |
-| 2026-12-09 | Tokens también para anchos de línea de foco y bordes (`--focus-width`); ningún `px` fuera de `tokens.css` | RNF-13 |
-| 2026-12-09 | Por decisión de Wilson: HomeFund, Nodex, TimeLog y WordBook arrancan encendidos; Reuniones (`meetings`) y studyAid apagados hasta activarlos en Configuración (`ModuleSpec.enabled_by_default`) | Lo pesado (grabar, arrancar studyAid) no corre sin pedirlo |
+| 2026-12-09 | Architecture: pragmatic mix of hexagonal, DDD and clean; traits only where the implementation changes | Purist hexagonal adds layers that don't pay off |
+| 2026-12-09 | If a mature library solves something, it is used instead of writing it | Less of our own code to maintain |
+| 2026-12-09 | Branches as large as the task needs; the integrator standardizes | Forcing splits leaves half-done code |
+| 2026-12-09 | A single crate in `src-tauri/`; `core/`, `ports/`, `modules/` (and later `adapters/`, `testing/`) are Rust modules in `src-tauri/src/`, created by the task that uses them | A multi-crate workspace doesn't pay off at this size |
+| 2026-12-09 | UI in `ui/` (Vite root, output in `dist/`); subfolders `bar/`, `cards/`… are created by the task that fills them | Follows the `SPEC.md` tree |
+| 2026-12-09 | Pinned versions: `rust-toolchain.toml` (1.100.1 with clippy and rustfmt), `.nvmrc` (22, like CI) and `package-lock.json` | Same compiler in every worktree and in CI; rustup installs only the version in the file |
+| 2026-12-09 | `.gitattributes` with `* text=auto eol=lf` and binaries marked | No CRLF noise between workers |
+| 2026-12-09 | `Command { id: Uuid, module, action, payload: Value }`; the typed name is `module.action` (`homefund.expense`); the `id` is the outbox idempotency key | One id per command so a retry doesn't duplicate |
+| 2026-12-09 | Each module declares a `ModuleSpec` (id, actions with their JSON Schema, rules, view, `enabled_by_default`) in `modules/<app>/` and is registered in `modules::registry()`; it starts as `enabled_by_default` and `set_enabled` changes it | Turning on/off is a registry switch |
+| 2026-12-09 | Validation with `jsonschema`; schemas are compiled on registration (an invalid one fails at startup). The card lists the fields in schema order (`serde_json` with `preserve_order`) | Nothing reaches an app without going through its schema |
+| 2026-12-09 | Traits in `ports/` with `async-trait` (to use them as `dyn`): `Interpreter`, `ModuleConnector`, `Store`, `SecretStore`, `Notifier`, `Clock`; a single `PortError` (`Unavailable` → queue, `Failed`) | Parallel tasks implement against the same signatures |
+| 2026-12-09 | Core↔UI by area: Tauri commands in `src-tauri/src/commands/<area>.rs` (thin, no logic) and events named by a constant (`modules-changed`); in the UI, everything goes through `ui/api/<area>.ts` with types copied by hand from Rust. A new command touches only one line in `commands/mod.rs` (if the area is new), `build.rs` (`COMMANDS`) and `lib.rs` (`generate_handler!`), one per line with a trailing comma | Each task writes in its own files; shared files only get one line |
+| 2026-12-09 | Errors to the UI as `{ code, detail }` (`serde(tag, content)`); the UI translates the `code` | No fixed Rust error text reaches the screen |
+| 2026-12-09 | Minimal capabilities (RNF-08): each new command is added to `COMMANDS` in `build.rs` and its `allow-<command>` to `capabilities/<area>.json`, which names the windows that use it (Tauri merges all capabilities) | No view sees a command it doesn't need, and two tasks don't edit the same JSON |
+| 2026-12-09 | i18n: `i18next` + `react-i18next` with one file per area, `ui/i18n/{es,en}/<area>.json` (keys `<area>.*`, loaded with `import.meta.glob`); system language, anything but Spanish is English. Rust (tray, notifications) reads the same files: `build.rs` merges them and `i18n.rs` includes them, with `sys-locale`. Each module's display name: `<id>.name` in `<id>.json` | A single source of texts without a JSON every task edits; Vitest compares the keys |
+| 2026-12-09 | Theme: `ui/theme/tokens.css` (light/dark colors by `prefers-color-scheme`, radii, shadows, spacing, typography) and `ui/theme/base.css` for the `body` | RNF-13 |
+| 2026-12-09 | The app starts in the tray (menu: Quit); the `main` window exists hidden until T02/T11 decide what to show | Tauri needs a window to load the UI |
+| 2026-12-09 | Rust flow tests in `src-tauri/tests/` with `tauri::async_runtime::block_on` and fakes in the same file until `testing/` exists | No extra test dependencies |
+| 2026-12-09 | NSIS-only package (`bundle.targets`); T23 reviews it | MSI needs WiX and adds nothing for personal use |
+| 2026-12-09 | CI runs `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` on `src-tauri`, with the default rustfmt and clippy settings; Node comes from `.nvmrc` | Parallel branches arrive with the same format and no warnings, and the integrator doesn't standardize by hand |
+| 2026-12-09 | Tokens also for focus outline and border widths (`--focus-width`); no `px` outside `tokens.css` | RNF-13 |
+| 2026-12-09 | By Wilson's decision: HomeFund, Nodex, TimeLog and WordBook start on; Meetings (`meetings`) and studyAid start off until turned on in Settings (`ModuleSpec.enabled_by_default`) | Heavy work (recording, starting studyAid) doesn't run unless asked for |
+| 2026-12-09 | By Wilson's decision: everything in English — code, configs, commits, branch names (`task/<id>-<name>`) and documents (`SPEC.md`, `CLAUDE.md`, `docs/*.md`). Only the UI's Spanish translation (`ui/i18n/es/`) stays in Spanish | A single language for code and docs |
+| 2026-12-09 | Known exceptions to the language rule: the `integracion` branch and the file names `docs/cola.md`, `docs/flujo.md` and `docs/integrador.md` keep their names | Renaming them would break CI, the remote and the references the coordinator and agents already use |

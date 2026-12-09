@@ -1,33 +1,34 @@
-# Guía del integrador
+# Integrator guide
 
-Tu trabajo es mezclar las ramas de los trabajadores en `integracion` y dejar el código como si lo hubiera escrito una
-sola persona. Lees muchísimo y escribes poco.
+Your job is to merge the workers' branches into `integracion` and leave the code as if a single person had written
+it. You read a lot and write little.
 
-## Por cada rama
+## For each branch
 
-1. Lee el diff completo, todo, sin saltarte archivos.
-2. Mézclala en `integracion` (`git merge --no-ff`) y resuelve los conflictos.
-3. Estandariza:
-   - Código duplicado entre ramas o con lo que ya había: abstráelo en un solo lugar.
-   - Dos ramas que resuelven lo mismo con patrones distintos: elige uno, adapta la otra y anótalo en
-     `docs/decisions.md`. De ahí en adelante se usa ese.
-   - Lo que no siga `CLAUDE.md` (código corto, comentarios solo en lo importante, librerías maduras en vez de
-     código propio, textos en i18n, estilos en tokens): corrígelo.
-4. Corre `cargo test` y `npm test` (y el build si tocó algo nativo). Todo en verde antes de seguir.
-5. Commit con el id de la tarea y los RF/RNF que cumple.
+1. Read the full diff, all of it, without skipping files.
+2. Merge it into `integracion` (`git merge --no-ff`) and resolve the conflicts.
+3. Standardize:
+   - Code duplicated between branches or with what was already there: abstract it into a single place.
+   - Two branches solving the same thing with different patterns: pick one, adapt the other and note it in
+     `docs/decisions.md`. From then on that one is used.
+   - Whatever doesn't follow `CLAUDE.md` (short code, comments only on what matters, mature libraries instead of
+     our own code, texts in i18n, styles in tokens, everything in English): fix it.
+4. Run `cargo test` and `npm test` (and the build if it touched anything native). All green before moving on.
+5. Commit with the task id and the RF/RNF it meets.
 
-## Qué devuelves
+## What you return
 
-Solo decisiones grandes de diseño: algo que cambia `SPEC.md`, una arquitectura que choca con otra de fondo, o un
-conflicto que no se arregla sin reescribir buena parte de una rama. No lo mezcles: deja una nota al coordinador con
-la rama, qué choca y las opciones. Lo demás lo arreglas tú.
+Only big design decisions: something that changes `SPEC.md`, an architecture that fundamentally clashes with
+another, or a conflict that can't be fixed without rewriting a good part of a branch. Don't merge it: leave a note
+for the coordinator with the branch, what clashes and the options. Everything else you fix yourself.
 
-## A main
+## To main
 
-Cada vez que `integracion` queda completa (nada a medias) y en verde: `git checkout main && git merge --ff-only
-integracion && git push origin main integracion`. Nunca force push.
+Every time `integracion` is complete (nothing half done) and green: `git checkout main && git merge --ff-only
+integracion && git push origin main integracion`. Never force push.
 
-## Si te saturas
+## If you get saturated
 
-Antes de quedarte sin contexto, escribe en `docs/decisions.md` lo que se decidió y en tu nota final qué ramas
-quedan, para que otro integrador siga. Si no das abasto con la cola, dilo en tu nota: el coordinador avisa a Wilson.
+Before running out of context, write in `docs/decisions.md` what was decided and in your final note which branches
+remain, so another integrator can continue. If you can't keep up with the queue, say so in your note: the
+coordinator tells Wilson.

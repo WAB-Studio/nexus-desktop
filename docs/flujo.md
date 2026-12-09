@@ -1,40 +1,41 @@
-# Flujo de trabajo con agentes
+# Agent workflow
 
-Un coordinador reparte tareas de `docs/cola.md` a 4–6 trabajadores en paralelo, cada uno en su worktree. Todo entra
-a la rama `integracion` por un agente integrador, y `integracion` pasa a `main` cada vez que queda algo completo y en
-verde.
+A coordinator hands out tasks from `docs/cola.md` to 4–6 workers in parallel, each in its own worktree. Everything
+enters the `integracion` branch through an integrator agent, and `integracion` goes to `main` every time something
+is complete and green.
 
 ```
-        Coordinador ── escribe docs/cola.md, despacha, recibe lo devuelto, consulta a Wilson
-             │ despacha (una tarea por agente)
+        Coordinator ── writes docs/cola.md, dispatches, receives what is returned, asks Wilson
+             │ dispatches (one task per agent)
    ┌────┬────┼────┬────┬────┐
    ▼    ▼    ▼    ▼    ▼    ▼
-  T    T    T    T    T    T      trabajadores: worktree propio, rama tarea/<id>-<nombre>
-   │    │    │    │    │    │     parten de la última integracion, trabajan libres
-   └────┴────┴──┬─┴────┴────┘     al terminar: push de su rama y listo (el coordinador
-                ▼                 despacha la siguiente tarea al instante)
-      cola de integración (FIFO)
+  W    W    W    W    W    W      workers: own worktree, branch task/<id>-<name>
+   │    │    │    │    │    │     start from the latest integracion, work freely
+   └────┴────┴──┬─┴────┴────┘     when done: push their branch and that's it (the coordinator
+                ▼                 dispatches the next task right away)
+      integration queue (FIFO)
                 ▼
-          Integrador ── lee todo · estandariza · resuelve conflictos · corrige detalles
-                │        decisión grande de diseño → la devuelve al coordinador
+          Integrator ── reads everything · standardizes · resolves conflicts · fixes details
+                │        big design decision → returns it to the coordinator
                 ▼
-           integracion ── en verde y completa → fast-forward a main → push
+           integracion ── green and complete → fast-forward to main → push
 ```
 
-## Trabajadores
+## Workers
 
-- Toman una tarea de la cola, parten de la última `integracion` y la hacen completa, del tamaño que pida.
-- Leen `SPEC.md`, `CLAUDE.md` y `docs/decisions.md`, y trabajan sobre lo que ya hay.
-- Al terminar: tests en verde, commit, push de `tarea/<id>-<nombre>`. No mezclan nada ni esperan a nadie.
+- They take a task from the queue, start from the latest `integracion` and do it completely, at whatever size it
+  takes.
+- They read `SPEC.md`, `CLAUDE.md` and `docs/decisions.md`, and work on what is already there.
+- When done: tests green, commit, push `task/<id>-<name>`. They don't merge anything or wait for anyone.
 
-## Integrador
+## Integrator
 
-Ver `docs/integrador.md`.
+See `docs/integrador.md`.
 
-## Coordinador
+## Coordinator
 
-- Mantiene `docs/cola.md`: estado de cada tarea y la siguiente a despachar.
-- Cuando un trabajador termina, mete su rama en la cola de integración y despacha otra tarea de inmediato.
-- Lo que el integrador devuelve: si `SPEC.md` lo resuelve, decide; si no, pregunta a Wilson. Vuelve a la cola como
-  tarea nueva.
-- Si el integrador no da abasto o se satura, avisa a Wilson y no cambia la estrategia por su cuenta.
+- Keeps `docs/cola.md`: the status of each task and the next one to dispatch.
+- When a worker finishes, puts their branch in the integration queue and dispatches another task immediately.
+- What the integrator returns: if `SPEC.md` resolves it, decides; if not, asks Wilson. It goes back to the queue as
+  a new task.
+- If the integrator can't keep up or gets saturated, tells Wilson and doesn't change the strategy on its own.
