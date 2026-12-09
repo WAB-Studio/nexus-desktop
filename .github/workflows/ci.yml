@@ -5,6 +5,11 @@ on:
     branches: [main, integracion]
   pull_request:
 
+# A newer push to the same branch replaces a run still going (merges land minutes apart).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   windows:
     runs-on: windows-latest
