@@ -4,4 +4,5 @@ pub mod address_bar;
 pub mod app_probe;
 pub mod audio_capture;
 pub mod foreground;
+pub mod selection;
 pub mod toast;

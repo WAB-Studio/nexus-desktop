@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { fitBarTo, hideBar } from "../api/bar";
+import { fitBarTo, hideBar, onPhrase } from "../api/bar";
 import { errorCode } from "../api/errors";
 import {
   interpret,
@@ -78,6 +78,18 @@ export function Bar() {
     setReplyCount((count) => count + 1);
     setText("");
   };
+
+  // RF-26: the word selected in another app arrives as a phrase for its module.
+  useEffect(() => {
+    const stop = onPhrase((phrase, module) => {
+      setText("");
+      setAsked(phrase);
+      ask(phrase, null, module);
+    });
+    return () => {
+      stop.then((unlisten) => unlisten());
+    };
+  }, []);
 
   const cancel = () => {
     request.current++;

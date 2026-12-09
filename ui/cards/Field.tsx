@@ -79,7 +79,7 @@ export function Field({ card, path, name, value, onEdit, onSave }: Props) {
   } else {
     control = (
       <output id={id} className="card-value">
-        {label ?? (typeof value === "object" ? JSON.stringify(value) : String(value))}
+        {label ?? display(value)}
       </output>
     );
   }
@@ -135,6 +135,12 @@ function Options({ card, id, path, name, value, label, onEdit, onKeyDown }: Opti
       ))}
     </select>
   );
+}
+
+// A list of texts (WordBook's translations) reads as one line.
+function display(value: unknown) {
+  if (Array.isArray(value) && value.every((item) => typeof item === "string")) return value.join(", ");
+  return typeof value === "object" ? JSON.stringify(value) : String(value);
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>

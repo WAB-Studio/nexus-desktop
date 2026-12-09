@@ -1,0 +1,13 @@
+{
+  "name": "WordBook",
+  "actions": {
+    "save": "Save word"
+  },
+  "fields": {
+    "word": "Word",
+    "translations": "Translations",
+    "definition": "Definition",
+    "sentence": "Sentence",
+    "sentenceTranslation": "Sentence translation"
+  }
+}

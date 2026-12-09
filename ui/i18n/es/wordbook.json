@@ -1,0 +1,13 @@
+{
+  "name": "WordBook",
+  "actions": {
+    "save": "Guardar palabra"
+  },
+  "fields": {
+    "word": "Palabra",
+    "translations": "Traducciones",
+    "definition": "Definición",
+    "sentence": "Frase",
+    "sentenceTranslation": "Traducción de la frase"
+  }
+}

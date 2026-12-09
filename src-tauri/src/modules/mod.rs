@@ -6,6 +6,7 @@ pub mod meetings;
 pub mod nodex;
 pub mod rules_file;
 pub mod timelog;
+pub mod wordbook;
 
 use std::path::Path;
 use std::sync::Arc;
@@ -33,6 +34,10 @@ pub fn registry(config_dir: &Path) -> ModuleRegistry {
         &config_dir.join("rules/timelog/rules.md"),
         timelog::DEFAULT_RULES,
     )));
+    registry.register(wordbook::spec(rules_file::load(
+        &config_dir.join("rules/wordbook/rules.md"),
+        wordbook::DEFAULT_RULES,
+    )));
     registry
 }
 
@@ -53,6 +58,11 @@ pub fn connect(app: &App) {
     outbox.connect(Arc::new(McpConnector::new(
         timelog::ID,
         timelog::TOOLS,
+        mcp.clone(),
+    )));
+    outbox.connect(Arc::new(McpConnector::new(
+        wordbook::ID,
+        wordbook::TOOLS,
         mcp,
     )));
 }

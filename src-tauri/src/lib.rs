@@ -36,6 +36,7 @@ pub fn run() {
             adapters::keyring::setup(app);
             commands::outbox::setup(app)?;
             bar::setup(app, saved.shortcut.as_deref())?;
+            modules::wordbook::shortcut::setup(app);
             modules::timelog::setup(app)?;
             modules::meetings::runtime::setup(app)?;
             adapters::claude::setup(app, saved.claude_model)?;
