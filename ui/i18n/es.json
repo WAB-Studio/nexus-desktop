@@ -1,0 +1,11 @@
+{
+  "app": {
+    "name": "Nexus"
+  },
+  "tray": {
+    "quit": "Salir"
+  },
+  "modules": {
+    "empty": "No hay módulos instalados."
+  }
+}

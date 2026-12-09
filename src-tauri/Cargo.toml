@@ -1,0 +1,31 @@
+[package]
+name = "nexus"
+version = "0.1.0"
+description = "Nexus Desktop"
+authors = ["WAB Studio"]
+license = "MIT"
+edition = "2024"
+
+[lib]
+# Distinto del binario: en Windows ambos generarían el mismo .pdb.
+name = "nexus_lib"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+async-trait = "0.1"
+jsonschema = { version = "0.65", default-features = false }
+thiserror = "2"
+uuid = { version = "1", features = ["v4", "serde"] }
+sys-locale = "0.3"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true
