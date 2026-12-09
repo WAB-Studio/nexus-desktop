@@ -1,0 +1,52 @@
+//! TimeLog capture (RF-20, RF-21). Synchronous: the tracker runs on its own thread, which also creates the
+//! OS adapters, because UI Automation objects belong to the thread that made them. Mac or Linux only swap
+//! the adapters of these traits (RNF-15).
+
+use std::time::{Duration, SystemTime};
+
+use super::PortError;
+use crate::modules::timelog::event::ActivityEvent;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ForegroundWindow {
+    /// The system's window handle, passed back to `AddressBarReader`.
+    pub handle: isize,
+    /// Process name, e.g. `chrome.exe`.
+    pub app: String,
+    pub title: String,
+}
+
+pub trait ForegroundWatcher {
+    fn foreground(&self) -> Result<Option<ForegroundWindow>, PortError>;
+    /// Time since the last keyboard or mouse input.
+    fn idle(&self) -> Result<Duration, PortError>;
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct AddressBar {
+    /// What the bar shows, as is (it may lack the scheme).
+    pub text: String,
+    /// The bar has the keyboard focus: the text may be something being typed, not the page.
+    pub editing: bool,
+    /// The window is private (incognito, InPrivate…), even when its title doesn't say so.
+    pub private: bool,
+}
+
+pub trait AddressBarReader {
+    /// None when the window has no readable address bar.
+    fn read(&self, window: &ForegroundWindow) -> Result<Option<AddressBar>, PortError>;
+}
+
+/// The browsers' own history, used when the address bar can't be read (RF-21).
+pub trait BrowserHistory {
+    /// The address of the page titled `page_title` visited closest to `at`, if any was visited shortly before.
+    fn find(&self, page_title: &str, at: SystemTime) -> Option<String>;
+}
+
+/// Where TimeLog events are kept (encrypted store at integration; T10 reads it for the daily summary).
+pub trait ActivityStore: Send + Sync {
+    /// Inserts the event or replaces the one with the same `id` (the open event grows on every sample).
+    fn save(&self, event: &ActivityEvent) -> Result<(), PortError>;
+    /// Events overlapping `[from, to)`, oldest first.
+    fn between(&self, from: SystemTime, to: SystemTime) -> Result<Vec<ActivityEvent>, PortError>;
+}

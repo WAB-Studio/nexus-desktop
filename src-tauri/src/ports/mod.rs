@@ -1,6 +1,8 @@
 //! Traits shared across tasks: each has a real adapter and, in tests, a fake one.
 //! OS-specific traits (foreground window, audio, speech…) are added by the task that uses them.
 
+pub mod activity;
+
 use std::time::SystemTime;
 
 use async_trait::async_trait;

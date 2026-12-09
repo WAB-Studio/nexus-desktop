@@ -1,3 +1,4 @@
+pub mod adapters;
 pub mod core;
 pub mod modules;
 pub mod ports;
@@ -11,7 +12,11 @@ use std::sync::RwLock;
 pub fn run() {
     tauri::Builder::default()
         .manage(RwLock::new(modules::registry()))
-        .setup(|app| Ok(tray::create(app)?))
+        .setup(|app| {
+            tray::create(app)?;
+            modules::timelog::setup(app)?;
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             commands::modules::list_modules,
             commands::modules::set_module_enabled,
