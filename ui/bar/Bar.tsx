@@ -2,10 +2,12 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { fitBarTo, hideBar } from "../api/bar";
 import { errorCode } from "../api/errors";
-import { interpret, type BarReply, type Command } from "../api/interpret";
+import { interpret, type BarReply, type Command, type Draft } from "../api/interpret";
 import { confirm } from "../api/outbox";
 import { CardView } from "../cards/CardView";
 import { Choices } from "../cards/Choices";
+import type { Edit } from "../cards/Field";
+import { setAt } from "../cards/pointer";
 import "./Bar.css";
 
 // RF-01, RF-03, RF-04: phrase → interpret → card, choices or answer; Enter saves, Esc cancels.
@@ -32,7 +34,7 @@ export function Bar() {
 
   const card = reply?.kind === "card" ? reply.card : null;
 
-  const ask = async (phrase: string, current: Command | null, module: string | null) => {
+  const ask = async (phrase: string, current: Draft | null, module: string | null) => {
     const id = ++request.current;
     setThinking(true);
     setNotice(null);
@@ -79,17 +81,18 @@ export function Bar() {
     const phrase = text.trim();
     if (phrase) {
       setAsked(phrase);
-      ask(phrase, card?.command ?? null, null);
+      ask(phrase, card && { command: card.command, labels: card.labels }, null);
     } else if (card) {
       save(card.command);
     }
   };
 
-  const edit = (name: string, value: unknown) => {
+  const edit: Edit = (path, value, label) => {
     if (!card) return;
-    const command = { ...card.command, payload: { ...card.command.payload, [name]: value } };
-    const fields = card.fields.map((field) => (field.name === name ? { name, value } : field));
-    setReply({ kind: "card", card: { command, fields } });
+    const payload = setAt(card.command.payload, path, value);
+    const labels = label === undefined ? card.labels : { ...card.labels, [path]: label };
+    const fields = card.fields.map(({ name }) => ({ name, value: payload[name] }));
+    setReply({ kind: "card", card: { ...card, command: { ...card.command, payload }, labels, fields } });
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -134,7 +137,8 @@ export function Bar() {
       {!thinking && reply?.kind === "answer" && <p className="bar-answer">{reply.text}</p>}
       {notice && (
         <p className="bar-line bar-notice" role="alert">
-          {t(`bar.errors.${notice}`, { defaultValue: t("bar.errors.failed") })}
+          {/* A module's refusal comes with its own i18n key as the code (e.g. `nodex.errors.secret`). */}
+          {t([`bar.errors.${notice}`, notice, "bar.errors.failed"])}
         </p>
       )}
     </div>

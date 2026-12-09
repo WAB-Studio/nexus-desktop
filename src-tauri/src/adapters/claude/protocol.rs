@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::core::command::Command;
+use crate::core::command::{Command, Draft, Labels};
 use crate::core::module::ModuleSpec;
 use crate::ports::{Interpretation, PortError};
 
@@ -15,7 +15,7 @@ pub struct Request<'a> {
     pub text: &'a str,
     pub model: &'a str,
     pub modules: Vec<Module<'a>>,
-    pub current: Option<&'a Command>,
+    pub current: Option<&'a Draft>,
     pub mcp_servers: &'a [McpServer],
 }
 
@@ -81,6 +81,8 @@ pub enum Reply {
         module: String,
         action: String,
         payload: Value,
+        #[serde(default)]
+        labels: Labels,
     },
     Choices {
         modules: Vec<String>,
@@ -110,9 +112,11 @@ impl Outcome {
                 module,
                 action,
                 payload,
-            }) => Ok(Interpretation::Command(Command::new(
-                module, action, payload,
-            ))),
+                labels,
+            }) => Ok(Interpretation::Command(Draft {
+                command: Command::new(module, action, payload),
+                labels,
+            })),
             Outcome::Reply(Reply::Choices { modules }) => Ok(Interpretation::Choices(modules)),
             Outcome::Reply(Reply::Answer { text }) => Ok(Interpretation::Answer(text)),
             Outcome::Error(Failure {

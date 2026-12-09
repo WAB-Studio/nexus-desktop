@@ -1,8 +1,11 @@
+use std::collections::BTreeMap;
+
 use jsonschema::Validator;
 use serde::Serialize;
+use serde_json::Value;
 
-use super::command::{Card, CardField, Command};
-use super::module::{ModuleSpec, ModuleView};
+use super::command::{Card, CardField, Draft};
+use super::module::{FieldFormat, ModuleSpec, ModuleView};
 
 /// Errors reach the UI as `{ code, detail }`; the UI translates the `code`.
 #[derive(Debug, PartialEq, Serialize, thiserror::Error)]
@@ -16,6 +19,10 @@ pub enum CommandError {
     UnknownAction(String),
     #[error("invalid payload: {0}")]
     InvalidPayload(String),
+    /// A module's `check` refused it; `code` is the i18n key of the text, e.g. `nodex.errors.secret`.
+    #[serde(untagged)]
+    #[error("refused: {code}: {detail}")]
+    Refused { code: &'static str, detail: String },
 }
 
 /// What the UI sees of each module.
@@ -30,6 +37,7 @@ struct Entry {
     spec: ModuleSpec,
     enabled: bool,
     validators: Vec<Validator>,
+    formats: Vec<BTreeMap<String, FieldFormat>>,
 }
 
 #[derive(Default)]
@@ -51,10 +59,20 @@ impl ModuleRegistry {
                 })
             })
             .collect();
+        let formats = spec
+            .actions
+            .iter()
+            .map(|action| {
+                let mut formats = BTreeMap::new();
+                collect_formats(&action.schema, &mut formats);
+                formats
+            })
+            .collect();
         self.entries.push(Entry {
             enabled: spec.enabled_by_default,
             spec,
             validators,
+            formats,
         });
     }
 
@@ -93,21 +111,20 @@ impl ModuleRegistry {
         Ok(&entry.spec)
     }
 
-    /// Validates the command against its action's schema and builds the card.
-    pub fn card(&self, command: Command) -> Result<Card, CommandError> {
-        self.enabled_module(&command.module)?;
-        let entry = &self.entries[self.find(&command.module)?];
-        let index = entry
-            .spec
-            .actions
-            .iter()
-            .position(|a| a.name == command.action)
-            .ok_or_else(|| {
-                CommandError::UnknownAction(format!("{}.{}", command.module, command.action))
-            })?;
+    /// Validates the command against its action's schema and builds the card. Labels for paths the payload
+    /// doesn't have are dropped.
+    pub fn card(&self, draft: Draft) -> Result<Card, CommandError> {
+        let Draft {
+            command,
+            mut labels,
+        } = draft;
+        let (entry, index) = self.action(&command.module, &command.action)?;
         entry.validators[index]
             .validate(&command.payload)
             .map_err(|e| CommandError::InvalidPayload(format!("{}: {e}", e.instance_path())))?;
+        if let Some(check) = entry.spec.check {
+            check(&command)?;
+        }
 
         let properties = entry.spec.actions[index].schema["properties"].as_object();
         let fields = properties
@@ -121,7 +138,36 @@ impl ModuleRegistry {
                 })
             })
             .collect();
-        Ok(Card { command, fields })
+        labels.retain(|path, _| command.payload.pointer(path).is_some());
+        Ok(Card {
+            command,
+            labels,
+            fields,
+            formats: entry.formats[index].clone(),
+        })
+    }
+
+    /// How a field of an action shows on the card, if its schema declares it.
+    pub fn format(
+        &self,
+        module: &str,
+        action: &str,
+        field: &str,
+    ) -> Result<Option<&FieldFormat>, CommandError> {
+        let (entry, index) = self.action(module, action)?;
+        Ok(entry.formats[index].get(field))
+    }
+
+    fn action(&self, module: &str, action: &str) -> Result<(&Entry, usize), CommandError> {
+        self.enabled_module(module)?;
+        let entry = &self.entries[self.find(module)?];
+        let index = entry
+            .spec
+            .actions
+            .iter()
+            .position(|a| a.name == action)
+            .ok_or_else(|| CommandError::UnknownAction(format!("{module}.{action}")))?;
+        Ok((entry, index))
     }
 
     fn find(&self, id: &str) -> Result<usize, CommandError> {
@@ -129,5 +175,18 @@ impl ModuleRegistry {
             .iter()
             .position(|e| e.spec.id == id)
             .ok_or_else(|| CommandError::UnknownModule(id.to_string()))
+    }
+}
+
+/// Every `"x-card"` under `properties`, also inside array items. A malformed one fails at startup.
+fn collect_formats(schema: &Value, formats: &mut BTreeMap<String, FieldFormat>) {
+    for (name, property) in schema["properties"].as_object().into_iter().flatten() {
+        if let Some(format) = property.get("x-card") {
+            let format = serde_json::from_value(format.clone())
+                .unwrap_or_else(|e| panic!("invalid x-card on {name}: {e}"));
+            formats.insert(name.clone(), format);
+        }
+        collect_formats(property, formats);
+        collect_formats(&property["items"], formats);
     }
 }

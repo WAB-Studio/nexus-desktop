@@ -1,24 +1,27 @@
+use std::error::Error;
 use std::time::Duration;
 
 use rmcp::model::{CallToolRequestParams, ClientConfig, RequestMetaObject};
-use rmcp::service::{ServiceError, ServiceExt};
+use rmcp::service::{ClientInitializeError, ServiceError, ServiceExt};
 use rmcp::transport::StreamableHttpClientTransport;
-use rmcp::transport::streamable_http_client::StreamableHttpClientTransportConfig;
+use rmcp::transport::streamable_http_client::{
+    StreamableHttpClientTransportConfig, StreamableHttpError,
+};
 use serde_json::{Map, Value, json};
 use uuid::Uuid;
 
-use super::Endpoint;
 use crate::ports::PortError;
 
 const TIMEOUT: Duration = Duration::from_secs(20);
 
-/// Where the command id travels: no app deduplicates by it yet, but it is in every call's `_meta`.
+/// Where the command id travels: the apps' write tools deduplicate by it (shelf S03).
 const COMMAND_ID_META: &str = "nexus/commandId";
 
-/// One MCP session per call: connect, call the tool, close. Network, HTTP errors (5xx, 401) and timeouts are
-/// `Unavailable` (the queue retries); a tool or JSON-RPC error is `Failed`.
+/// One MCP session per call: connect, call the tool, close. A 401 is `SignInRequired`; network, other HTTP
+/// errors (503 included) and timeouts are `Unavailable` (the queue retries); a tool or JSON-RPC error is `Failed`.
 pub async fn call_tool(
-    endpoint: &Endpoint,
+    url: &str,
+    token: &str,
     tool: &str,
     arguments: Value,
     command_id: Option<Uuid>,
@@ -31,20 +34,22 @@ pub async fn call_tool(
     let mut params = CallToolRequestParams::new(tool.to_string()).with_arguments(arguments);
     params.meta = command_id
         .map(|id| RequestMetaObject::from(Map::from_iter([(COMMAND_ID_META.into(), json!(id))])));
-    let config = StreamableHttpClientTransportConfig::with_uri(endpoint.url.as_str())
-        .auth_header(&endpoint.bearer);
+    let config = StreamableHttpClientTransportConfig::with_uri(url).auth_header(token);
 
     let call = async {
         let client = ClientConfig::default()
             .serve(StreamableHttpClientTransport::from_config(config))
             .await
-            .map_err(|e| PortError::Unavailable(e.to_string()))?;
+            .map_err(|e| match &e {
+                ClientInitializeError::TransportError { error, .. } => transport_error(error),
+                e => PortError::Unavailable(e.to_string()),
+            })?;
         let result = client.call_tool(params).await;
         // Closing is best effort: the result is already in hand.
         let _ = client.cancel().await;
         result.map_err(|e| match e {
             ServiceError::McpError(e) => PortError::Failed(e.message.to_string()),
-            e => PortError::Unavailable(e.to_string()),
+            e => transport_error(&e),
         })
     };
     let result = tokio::time::timeout(TIMEOUT, call)
@@ -58,9 +63,40 @@ pub async fn call_tool(
         .collect::<Vec<_>>()
         .join("\n");
     if result.is_error == Some(true) {
-        return Err(PortError::Failed(text));
+        // Shelf S03: a refusal's first block is `{"error", "code"}`. `failed` is the app's own fault, so the
+        // same command id is retried; `otherTool` and `badCommandId` never succeed. `error` is never parsed.
+        let first = result.content.first().and_then(|c| c.as_text());
+        let code = first.and_then(|t| serde_json::from_str::<Value>(&t.text).ok());
+        return Err(match code.as_ref().and_then(|v| v["code"].as_str()) {
+            Some("failed") => PortError::Unavailable(text),
+            _ => PortError::Failed(text),
+        });
     }
     Ok(result
         .structured_content
         .unwrap_or_else(|| serde_json::from_str(&text).unwrap_or(Value::String(text))))
+}
+
+/// rmcp hides the HTTP status inside its error chain: a 401 with a challenge is `AuthRequired`, one
+/// without is an unexpected response that starts with the status. (`ClientInitializeError` doesn't link
+/// its transport error as `source`, so the caller passes it in.)
+fn transport_error(error: &(dyn Error + 'static)) -> PortError {
+    let mut source = Some(error);
+    while let Some(e) = source {
+        if let Some(http) = e.downcast_ref::<StreamableHttpError<reqwest::Error>>()
+            && is_unauthorized(http)
+        {
+            return PortError::SignInRequired(error.to_string());
+        }
+        source = e.source();
+    }
+    PortError::Unavailable(error.to_string())
+}
+
+fn is_unauthorized(error: &StreamableHttpError<reqwest::Error>) -> bool {
+    match error {
+        StreamableHttpError::AuthRequired(_) => true,
+        StreamableHttpError::UnexpectedServerResponse(message) => message.starts_with("HTTP 401"),
+        _ => false,
+    }
 }

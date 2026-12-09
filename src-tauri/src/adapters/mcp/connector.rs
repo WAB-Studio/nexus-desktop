@@ -3,7 +3,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use serde_json::Value;
 
-use super::{McpServers, call_tool};
+use super::McpServers;
 use crate::core::command::Command;
 use crate::ports::{ModuleConnector, PortError};
 
@@ -12,7 +12,8 @@ pub struct McpTools {
     /// Action → the tool that applies it. The payload, already validated by the action's schema, goes as
     /// the tool's arguments, so the schema mirrors the tool's input.
     pub actions: &'static [(&'static str, &'static str)],
-    /// Read-only tools Claude may call to answer questions (RF-05); nothing else is reachable by `query`.
+    /// Read-only tools Claude may call to answer questions (RF-05) and the card's option lists (RF-03);
+    /// nothing else is reachable by `query`.
     pub queries: &'static [&'static str],
 }
 
@@ -24,21 +25,12 @@ pub struct McpConnector {
 
 impl McpConnector {
     pub fn new(module: &'static str, tools: McpTools, servers: Arc<McpServers>) -> Self {
+        servers.declare(module, tools.queries);
         Self {
             module,
             tools,
             servers,
         }
-    }
-
-    pub async fn query(&self, tool: &str, arguments: Value) -> Result<Value, PortError> {
-        if !self.tools.queries.contains(&tool) {
-            return Err(PortError::Failed(format!(
-                "{}.{tool} is not read-only",
-                self.module
-            )));
-        }
-        call_tool(&self.servers.endpoint(self.module)?, tool, arguments, None).await
     }
 }
 
@@ -57,7 +49,18 @@ impl ModuleConnector for McpConnector {
             .ok_or_else(|| {
                 PortError::Failed(format!("no tool for {}.{}", self.module, command.action))
             })?;
-        let endpoint = self.servers.endpoint(self.module)?;
-        call_tool(&endpoint, tool, command.payload.clone(), Some(command.id)).await
+        self.servers
+            .call(self.module, tool, command.payload.clone(), Some(command.id))
+            .await
+    }
+
+    async fn query(&self, tool: &str, arguments: Value) -> Result<Value, PortError> {
+        if !self.tools.queries.contains(&tool) {
+            return Err(PortError::Failed(format!(
+                "{}.{tool} is not read-only",
+                self.module
+            )));
+        }
+        self.servers.call(self.module, tool, arguments, None).await
     }
 }

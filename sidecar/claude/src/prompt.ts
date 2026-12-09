@@ -15,6 +15,7 @@ export function replySchema(request: Request): Record<string, unknown> {
         module: { const: module.id },
         action: { const: action.name },
         payload: action.schema,
+        labels: { type: "object", additionalProperties: { type: "string" } },
       }),
     ),
   );
@@ -51,12 +52,16 @@ export function systemPrompt(request: Request): string {
     .join("\n\n");
   return `You are the command bar of Nexus, a desktop app that writes to the user's apps.
 Turn the user's phrase into exactly one reply through the structured output:
-- "command": the module and action it asks for, with the payload filled from the phrase.
+- "command": the module and action it asks for, with the payload filled from the phrase, and its labels.
 - "choices": only when you cannot tell which module it is for; the 2 or 3 most likely, most likely first.
 - "answer": when it is a question. Look the data up with the available tools, which only read, and answer
   briefly in the language of the phrase. Never claim to have changed anything.
 A correction of the current card, or a phrase for a single module, always ends in a command.
 Never invent values the phrase does not give or imply; leave optional fields out instead.
+Ids a payload needs (accounts, categories…) come from the read-only tools, which you may call before a command too.
+The labels are what the card shows the user instead of raw values, keyed by JSON Pointer into the payload
+("/fromAccountId", "/splits/0/categoryId"): for every id, the name you read for it; for every amount in integer
+cents, its ISO 4217 currency ("COP"). They are only shown, never saved.
 
 ${modules}`;
 }
@@ -66,7 +71,7 @@ export function userPrompt(request: Request): string {
   if (!request.current) return `${now}
 ${request.text}`;
   return `${now}
-The card currently shows this command:
+The card currently shows this command and its labels:
 ${JSON.stringify(request.current)}
 Apply the user's correction to it and reply with the corrected command: ${request.text}`;
 }

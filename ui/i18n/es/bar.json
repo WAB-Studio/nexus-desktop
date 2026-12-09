@@ -7,6 +7,7 @@
   "errors": {
     "unavailable": "Claude no está disponible ahora. Inténtalo más tarde.",
     "interpreter_failed": "Claude no entendió la frase. Dila de otra forma.",
+    "sign_in_required": "Tu sesión terminó. Vuelve a iniciar sesión.",
     "failed": "Algo salió mal. Inténtalo de nuevo."
   }
 }

@@ -14,7 +14,7 @@ use tauri::{App, Manager};
 
 pub use protocol::McpServer;
 
-use crate::core::command::Command;
+use crate::core::command::Draft;
 use crate::core::module::ModuleSpec;
 use crate::ports::{Interpretation, Interpreter, PortError};
 
@@ -42,7 +42,7 @@ impl Interpreter for ClaudeInterpreter {
     async fn interpret(
         &self,
         text: &str,
-        current: Option<&Command>,
+        current: Option<&Draft>,
         modules: &[ModuleSpec],
     ) -> Result<Interpretation, PortError> {
         let mcp_servers = self.mcp_servers.read().unwrap().clone();
