@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "window",
+  "description": "Main window: lay each app's website over the content area",
+  "webviews": ["main"],
+  "permissions": ["allow-show-web-view", "allow-hide-web-views"]
+}

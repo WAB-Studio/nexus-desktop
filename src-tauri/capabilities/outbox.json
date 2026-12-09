@@ -9,7 +9,7 @@
     {
       "identifier": "outbox-main",
       "description": "Main window: read the history and the queue",
-      "windows": ["main"],
+      "webviews": ["main"],
       "permissions": ["allow-history", "allow-queue"]
     }
   ]

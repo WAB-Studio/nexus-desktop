@@ -19,6 +19,8 @@ const COMMANDS: &[&str] = &[
     "confirm",
     "history",
     "queue",
+    "show_web_view",
+    "hide_web_views",
 ];
 
 fn main() {

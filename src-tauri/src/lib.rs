@@ -6,6 +6,7 @@ pub mod ports;
 mod bar;
 mod commands;
 mod i18n;
+mod main_window;
 mod tray;
 
 use std::sync::RwLock;
@@ -29,6 +30,7 @@ pub fn run() {
             modules::meetings::runtime::setup(app)?;
             adapters::claude::setup(app)?;
             adapters::session::setup(app);
+            main_window::setup(app);
             modules::connect(app);
             Ok(())
         })
@@ -48,6 +50,8 @@ pub fn run() {
             commands::outbox::confirm,
             commands::outbox::history,
             commands::outbox::queue,
+            commands::window::show_web_view,
+            commands::window::hide_web_views,
         ])
         .run(tauri::generate_context!())
         .expect("Nexus failed to start");

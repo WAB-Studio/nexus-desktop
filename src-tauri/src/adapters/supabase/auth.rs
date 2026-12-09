@@ -9,8 +9,9 @@ use tokio::sync::Mutex;
 use crate::ports::{PortError, SecretStore};
 
 const SESSION_KEY: &str = "supabase.session";
-/// Refresh this long before the access token expires, so a request never carries a dying token.
-const REFRESH_MARGIN: u64 = 60;
+/// Refresh this long before the access token expires, so a request never carries a dying token. Above the
+/// 90 s at which an embedded website would try to refresh it itself (see `cookies.rs`).
+const REFRESH_MARGIN: u64 = 300;
 const TIMEOUT: Duration = Duration::from_secs(15);
 
 #[derive(Debug, Clone, Deserialize)]
@@ -26,6 +27,19 @@ pub struct SupabaseConfig {
 pub struct SessionStatus {
     pub signed_in: bool,
     pub email: Option<String>,
+}
+
+pub struct FreshToken {
+    pub access_token: String,
+    /// Unix seconds.
+    pub expires_at: u64,
+}
+
+impl FreshToken {
+    /// Until `fresh_token` would hand out a new token.
+    pub fn renew_in(&self) -> Duration {
+        Duration::from_secs(self.expires_at.saturating_sub(now() + REFRESH_MARGIN))
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -101,19 +115,34 @@ impl SupabaseAuth {
 
     /// The person's JWT, refreshed first when it is about to expire (Realtime, embedded websites).
     pub async fn access_token(&self) -> Result<String, PortError> {
+        Ok(self.fresh_token().await?.access_token)
+    }
+
+    /// `access_token` with its expiry, for the websites' session cookie.
+    pub async fn fresh_token(&self) -> Result<FreshToken, PortError> {
         let _guard = self.refreshing.lock().await;
         let session = self
             .load()?
             .ok_or_else(|| PortError::Unavailable("not signed in".into()))?;
         if session.expires_at > now() + REFRESH_MARGIN {
-            return Ok(session.access_token);
+            return Ok(FreshToken {
+                access_token: session.access_token,
+                expires_at: session.expires_at,
+            });
         }
         let body = json!({ "refresh_token": session.refresh_token });
         let tokens = send(self.post("token?grant_type=refresh_token").json(&body)).await?;
         let tokens: TokenResponse = serde_json::from_value(tokens).map_err(failed)?;
-        let access_token = tokens.access_token.clone();
+        let fresh = FreshToken {
+            access_token: tokens.access_token.clone(),
+            expires_at: tokens.expires_at,
+        };
         self.save(tokens, session.email)?;
-        Ok(access_token)
+        Ok(fresh)
+    }
+
+    pub fn project_url(&self) -> &str {
+        &self.config.url
     }
 
     fn post(&self, path: &str) -> RequestBuilder {
@@ -162,7 +191,7 @@ async fn send(request: RequestBuilder) -> Result<Value, PortError> {
     Ok(body)
 }
 
-fn now() -> u64 {
+pub(super) fn now() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_secs())
