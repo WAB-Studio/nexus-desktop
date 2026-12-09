@@ -22,6 +22,11 @@ jsonschema = { version = "0.65", default-features = false }
 thiserror = "2"
 uuid = { version = "1", features = ["v4", "serde"] }
 sys-locale = "0.3"
+hound = "3.5"
+
+[target.'cfg(windows)'.dependencies]
+wasapi = "0.28"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_System_Diagnostics_ToolHelp", "Win32_UI_WindowsAndMessaging"] }
 
 [profile.release]
 codegen-units = 1

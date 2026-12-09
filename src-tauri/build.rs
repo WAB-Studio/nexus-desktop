@@ -6,6 +6,8 @@ use std::{env, fs, path::Path};
 const COMMANDS: &[&str] = &[
     "list_modules",
     "set_module_enabled",
+    "meeting_prompts",
+    "answer_meeting_prompt",
 ];
 
 fn main() {

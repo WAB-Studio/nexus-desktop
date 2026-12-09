@@ -7,5 +7,10 @@ export default defineConfig({
   // Tauri expects a fixed port and its errors kept on the console.
   clearScreen: false,
   server: { port: 1420, strictPort: true, watch: { ignored: ["**/src-tauri/**"] } },
-  build: { outDir: "../dist", emptyOutDir: true },
+  build: {
+    outDir: "../dist",
+    emptyOutDir: true,
+    // One page per window kind: the meeting prompt doesn't load the main window.
+    rollupOptions: { input: ["ui/index.html", "ui/meeting-prompt.html"] },
+  },
 });

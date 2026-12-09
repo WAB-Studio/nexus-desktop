@@ -1,0 +1,56 @@
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  answerMeetingPrompt,
+  meetingPrompts,
+  onMeetingsChanged,
+  type MeetingAnswer,
+  type MeetingPrompt,
+} from "../api/meetings";
+import "./Prompt.css";
+
+const answers: Record<MeetingPrompt["kind"], [MeetingAnswer, MeetingAnswer]> = {
+  record: ["record", "not_now"],
+  recover: ["keep", "discard"],
+};
+
+/** The meeting prompt window: nothing is recorded until "Record" is clicked (RF-27). */
+export function Prompt() {
+  const { t, i18n } = useTranslation();
+  const [prompts, setPrompts] = useState<MeetingPrompt[]>([]);
+
+  useEffect(() => {
+    meetingPrompts().then(setPrompts);
+    const unlisten = onMeetingsChanged(setPrompts);
+    return () => {
+      unlisten.then((stop) => stop());
+    };
+  }, []);
+
+  return (
+    <main className="meeting-prompts">
+      {prompts.map((prompt) => {
+        const [main, other] = answers[prompt.kind];
+        return (
+          <section key={prompt.id} className="meeting-prompt">
+            <p className="meeting-prompt-question">{t(`meetings.question.${prompt.kind}`)}</p>
+            <p className="meeting-prompt-detail">
+              {t(`meetings.apps.${prompt.app}`)}
+              {prompt.kind === "recover" &&
+                ` · ${new Date(prompt.started_at_ms).toLocaleString(i18n.language)}`}
+              {prompt.title && ` · ${prompt.title}`}
+            </p>
+            <div className="meeting-prompt-actions">
+              <button className="primary" onClick={() => answerMeetingPrompt(prompt.id, main)}>
+                {t(`meetings.answer.${main}`)}
+              </button>
+              <button onClick={() => answerMeetingPrompt(prompt.id, other)}>
+                {t(`meetings.answer.${other}`)}
+              </button>
+            </div>
+          </section>
+        );
+      })}
+    </main>
+  );
+}

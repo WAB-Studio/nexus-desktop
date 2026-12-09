@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "meetings",
+  "description": "Meeting prompt window: ask before recording and recover cut recordings",
+  "windows": ["meeting-prompt"],
+  "permissions": [
+    "allow-meeting-prompts",
+    "allow-answer-meeting-prompt",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
+  ]
+}

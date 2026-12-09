@@ -1,0 +1,20 @@
+{
+  "name": "Reuniones",
+  "question": {
+    "record": "¿Grabar esta reunión?",
+    "recover": "Una grabación quedó cortada. ¿Conservarla?"
+  },
+  "answer": {
+    "record": "Grabar",
+    "not_now": "Ahora no",
+    "keep": "Conservar",
+    "discard": "Descartar"
+  },
+  "apps": {
+    "meet": "Google Meet",
+    "teams": "Microsoft Teams",
+    "zoom": "Zoom",
+    "slack": "Slack",
+    "discord": "Discord"
+  }
+}

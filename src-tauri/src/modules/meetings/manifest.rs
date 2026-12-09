@@ -1,0 +1,71 @@
+//! `manifest.json`, written beside a recording's chunks when it starts and again when it ends.
+//! A manifest without an end is a recording cut short (the PC shut down): recovery finds it.
+
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use super::detect::MeetingApp;
+
+const FILE: &str = "manifest.json";
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Manifest {
+    pub id: Uuid,
+    pub app: MeetingApp,
+    pub title: String,
+    pub process_id: u32,
+    pub started_at_ms: u64,
+    pub ended_at_ms: Option<u64>,
+}
+
+pub fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as u64)
+}
+
+/// Through a temporary file, so a cut never leaves half a manifest.
+pub fn write(dir: &Path, manifest: &Manifest) -> io::Result<()> {
+    let temporary = dir.join(format!("{FILE}.tmp"));
+    fs::write(&temporary, serde_json::to_vec_pretty(manifest)?)?;
+    fs::rename(temporary, dir.join(FILE))
+}
+
+pub fn read(dir: &Path) -> io::Result<Manifest> {
+    Ok(serde_json::from_slice(&fs::read(dir.join(FILE))?)?)
+}
+
+/// Recordings under `root` that never ended.
+pub fn unfinished(root: &Path) -> Vec<(PathBuf, Manifest)> {
+    let Ok(entries) = fs::read_dir(root) else {
+        return Vec::new();
+    };
+    entries
+        .filter_map(|entry| {
+            let dir = entry.ok()?.path();
+            let manifest = read(&dir).ok()?;
+            manifest.ended_at_ms.is_none().then_some((dir, manifest))
+        })
+        .collect()
+}
+
+pub fn end(dir: &Path, at_ms: u64) -> io::Result<()> {
+    let mut manifest = read(dir)?;
+    manifest.ended_at_ms = Some(at_ms);
+    write(dir, &manifest)
+}
+
+/// Keeps a cut recording: it ended when its last chunk was last written.
+pub fn keep(dir: &Path) -> io::Result<()> {
+    let last_write = fs::read_dir(dir)?
+        .filter_map(|e| e.ok()?.metadata().ok()?.modified().ok())
+        .max()
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map(|d| d.as_millis() as u64);
+    end(dir, last_write.unwrap_or_else(now_ms))
+}

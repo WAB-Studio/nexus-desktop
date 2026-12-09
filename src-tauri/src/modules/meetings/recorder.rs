@@ -1,0 +1,138 @@
+//! RF-28: two channels, `app` (the meeting app's process tree) and `mic`, each written as
+//! mono 16-bit WAV chunks of `CHUNK_SECONDS`. Every write updates the WAV header, so after a
+//! cut each chunk on disk is a valid file holding everything captured up to ~100 ms before.
+
+use std::fs::File;
+use std::io::BufWriter;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::thread::{self, JoinHandle};
+
+use hound::{SampleFormat, WavSpec, WavWriter};
+
+use crate::ports::audio::{AudioCapture, AudioSource};
+
+pub const CHUNK_SECONDS: u32 = 60;
+
+/// A recording in progress. Only exists while recording: stopping consumes it.
+pub struct Recording {
+    dir: PathBuf,
+    stop: Arc<AtomicBool>,
+    channels: Vec<JoinHandle<()>>,
+}
+
+impl Recording {
+    /// `dir` must exist and already hold the manifest.
+    pub fn start(dir: PathBuf, capture: &Arc<dyn AudioCapture>, process_id: u32) -> Self {
+        let stop = Arc::new(AtomicBool::new(false));
+        let channels = [
+            (AudioSource::Process(process_id), "app"),
+            (AudioSource::Microphone, "mic"),
+        ]
+        .into_iter()
+        .map(|(source, name)| {
+            let (capture, stop, dir) = (capture.clone(), stop.clone(), dir.clone());
+            thread::spawn(move || record_channel(&*capture, source, &dir, name, &stop))
+        })
+        .collect();
+        Self {
+            dir,
+            stop,
+            channels,
+        }
+    }
+
+    pub fn dir(&self) -> &Path {
+        &self.dir
+    }
+
+    pub fn stop(self) -> PathBuf {
+        self.stop.store(true, Ordering::Relaxed);
+        for channel in self.channels {
+            let _ = channel.join();
+        }
+        self.dir
+    }
+}
+
+/// A channel that can't open, or fails midway, just ends: the other one keeps recording.
+fn record_channel(
+    capture: &dyn AudioCapture,
+    source: AudioSource,
+    dir: &Path,
+    name: &str,
+    stop: &AtomicBool,
+) {
+    let Ok(mut stream) = capture.open(source) else {
+        return;
+    };
+    let mut chunks = Chunks::new(dir, name, stream.sample_rate());
+    while !stop.load(Ordering::Relaxed) {
+        let written = stream
+            .read()
+            .ok()
+            .and_then(|samples| chunks.write(&samples).ok());
+        if written.is_none() {
+            return;
+        }
+    }
+}
+
+struct Chunks {
+    prefix: PathBuf,
+    spec: WavSpec,
+    per_chunk: usize,
+    next_index: u32,
+    in_chunk: usize,
+    writer: Option<WavWriter<BufWriter<File>>>,
+}
+
+impl Chunks {
+    fn new(dir: &Path, name: &str, sample_rate: u32) -> Self {
+        Self {
+            prefix: dir.join(name),
+            spec: WavSpec {
+                channels: 1,
+                sample_rate,
+                bits_per_sample: 16,
+                sample_format: SampleFormat::Int,
+            },
+            per_chunk: (sample_rate * CHUNK_SECONDS) as usize,
+            next_index: 0,
+            in_chunk: 0,
+            writer: None,
+        }
+    }
+
+    fn write(&mut self, mut samples: &[i16]) -> hound::Result<()> {
+        while !samples.is_empty() {
+            if self.writer.is_none() || self.in_chunk == self.per_chunk {
+                self.next_chunk()?;
+            }
+            let room = self.per_chunk - self.in_chunk;
+            let (now, rest) = samples.split_at(room.min(samples.len()));
+            let writer = self.writer.as_mut().expect("a chunk is open");
+            for &sample in now {
+                writer.write_sample(sample)?;
+            }
+            self.in_chunk += now.len();
+            samples = rest;
+        }
+        match &mut self.writer {
+            Some(writer) => writer.flush(),
+            None => Ok(()),
+        }
+    }
+
+    fn next_chunk(&mut self) -> hound::Result<()> {
+        if let Some(full) = self.writer.take() {
+            full.finalize()?;
+        }
+        let path = format!("{}-{:04}.wav", self.prefix.display(), self.next_index);
+        self.writer = Some(WavWriter::create(path, self.spec)?);
+        self.next_index += 1;
+        self.in_chunk = 0;
+        Ok(())
+    }
+}
