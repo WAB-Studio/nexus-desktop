@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { checkUpdate, installUpdate, settings, type Settings as Saved } from "../api/settings";
 import { Data } from "./Data";
+import { GmailAccount } from "./GmailAccount";
 import { Preferences } from "./Preferences";
 import "./settings.css";
 
@@ -39,6 +40,7 @@ export function Settings() {
         </p>
       )}
       {current && <Preferences settings={current} save={save} />}
+      <GmailAccount />
       <Data onError={setError} />
       {current && <Update version={current.version} onError={setError} />}
     </section>
