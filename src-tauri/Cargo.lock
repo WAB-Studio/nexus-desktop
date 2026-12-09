@@ -2682,6 +2682,7 @@ dependencies = [
  "tokio",
  "uiautomation",
  "unicode-normalization",
+ "unicode-segmentation",
  "url",
  "uuid",
  "wasapi",

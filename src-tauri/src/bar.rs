@@ -4,7 +4,7 @@
 use std::sync::Mutex;
 
 use serde::Serialize;
-use tauri::{App, AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{App, AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutEvent, ShortcutState};
 
 use crate::i18n::text;
@@ -15,6 +15,8 @@ pub const DEFAULT_SHORTCUT: &str = "Ctrl+Alt+Space";
 const WIDTH: f64 = 640.0;
 /// Only the input; the UI resizes the window to fit the card.
 const HEIGHT: f64 = 56.0;
+/// Hands the bar a phrase to interpret as if typed, for one module: `{ text, module }`.
+pub const PHRASE: &str = "bar-phrase";
 
 /// The shortcut that opens the bar, if the OS accepted it.
 struct Registered(Mutex<Option<Shortcut>>);
@@ -82,5 +84,19 @@ pub fn show(app: &AppHandle) {
 fn on_shortcut(app: &AppHandle, _: &Shortcut, event: ShortcutEvent) {
     if event.state == ShortcutState::Pressed {
         show(app);
+    }
+}
+
+#[derive(Clone, Serialize)]
+struct Phrase<'a> {
+    text: &'a str,
+    module: &'a str,
+}
+
+/// Shows the bar and has it interpret `text` for `module` (RF-26: the word selected in another app).
+pub fn ask(app: &AppHandle, text: &str, module: &str) {
+    show(app);
+    if let Err(e) = app.emit_to(LABEL, PHRASE, Phrase { text, module }) {
+        log::warn!("phrase not sent to the bar: {e}");
     }
 }

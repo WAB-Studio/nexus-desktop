@@ -26,6 +26,7 @@ tauri-plugin-global-shortcut = "2"
 log = "0.4"
 regex = "1"
 unicode-normalization = "0.1"
+unicode-segmentation = "1.14"
 url = "2"
 rusqlite = { version = "0.43", default-features = false, features = ["bundled-sqlcipher-vendored-openssl", "serde_json", "uuid"] }
 rusqlite_migration = "2.9"
@@ -41,7 +42,7 @@ rmcp = { version = "3.13", features = ["transport-streamable-http-server"] }
 axum = "0.8"
 
 [target.'cfg(windows)'.dependencies]
-uiautomation = { version = "0.25", default-features = false, features = ["input", "pattern"] }
+uiautomation = { version = "0.25", default-features = false, features = ["clipboard", "input", "pattern"] }
 wasapi = "0.28"
 # One feature per line, so tasks adding Windows APIs don't collide on the same line.
 windows = { version = "0.62", features = [
@@ -50,6 +51,7 @@ windows = { version = "0.62", features = [
     "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_SystemInformation",
     "Win32_System_Threading",
+    "Win32_UI_Accessibility",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",
 ] }

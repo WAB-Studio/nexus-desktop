@@ -24,6 +24,7 @@ pub fn run() {
             adapters::keyring::setup(app);
             commands::outbox::setup(app)?;
             bar::setup(app)?;
+            modules::wordbook::shortcut::setup(app);
             modules::timelog::setup(app)?;
             modules::meetings::runtime::setup(app)?;
             adapters::claude::setup(app)?;

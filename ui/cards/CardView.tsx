@@ -62,11 +62,17 @@ function Field({ module, field, onEdit, onSave }: FieldProps) {
         />
       ) : (
         <output id={id} className="card-value">
-          {typeof value === "object" ? JSON.stringify(value) : String(value)}
+          {display(value)}
         </output>
       )}
     </>
   );
+}
+
+// A list of texts (WordBook's translations) reads as one line.
+function display(value: unknown) {
+  if (Array.isArray(value) && value.every((item) => typeof item === "string")) return value.join(", ");
+  return typeof value === "object" ? JSON.stringify(value) : String(value);
 }
 
 // A number field stays a number unless the text isn't one; the core validates it again.

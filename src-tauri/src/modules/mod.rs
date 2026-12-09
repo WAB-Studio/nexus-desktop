@@ -6,6 +6,7 @@ pub mod meetings;
 pub mod nodex;
 pub mod rules_file;
 pub mod timelog;
+pub mod wordbook;
 
 use std::path::Path;
 use std::sync::Arc;
@@ -29,6 +30,10 @@ pub fn registry(config_dir: &Path) -> ModuleRegistry {
         &config_dir.join("rules/nodex/rules.md"),
         nodex::DEFAULT_RULES,
     )));
+    registry.register(wordbook::spec(rules_file::load(
+        &config_dir.join("rules/wordbook/rules.md"),
+        wordbook::DEFAULT_RULES,
+    )));
     registry
 }
 
@@ -37,5 +42,14 @@ pub fn connect(app: &App) {
     let outbox = app.state::<Arc<Outbox>>();
     let mcp = app.state::<Session>().mcp.clone();
     outbox.connect(Arc::new(homefund::HomeFundConnector::new(mcp.clone())));
-    outbox.connect(Arc::new(McpConnector::new(nodex::ID, nodex::TOOLS, mcp)));
+    outbox.connect(Arc::new(McpConnector::new(
+        nodex::ID,
+        nodex::TOOLS,
+        mcp.clone(),
+    )));
+    outbox.connect(Arc::new(McpConnector::new(
+        wordbook::ID,
+        wordbook::TOOLS,
+        mcp,
+    )));
 }

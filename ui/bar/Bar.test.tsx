@@ -7,7 +7,11 @@ import type { BarReply, Command } from "../api/interpret";
 import i18n from "../i18n";
 import { Bar } from "./Bar";
 
-vi.mock("../api/bar", () => ({ hideBar: vi.fn(), fitBarTo: () => () => {} }));
+vi.mock("../api/bar", () => ({
+  hideBar: vi.fn(),
+  fitBarTo: () => () => {},
+  onPhrase: () => Promise.resolve(() => {}),
+}));
 
 afterEach(cleanup);
 
@@ -71,7 +75,7 @@ test("choices: picking a module interprets the phrase again for that module", as
   render(<Bar />);
 
   typeAndEnter("panels");
-  fireEvent.click(await screen.findByRole("button", { name: "wordbook" }));
+  fireEvent.click(await screen.findByRole("button", { name: i18n.t("wordbook.name") }));
 
   await screen.findByText("Saved notes: 3");
   expect(interpreted).toEqual([
