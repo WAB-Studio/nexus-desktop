@@ -36,7 +36,7 @@ impl<'a> From<&'a ModuleSpec> for Module<'a> {
     fn from(spec: &'a ModuleSpec) -> Self {
         Self {
             id: spec.id,
-            rules: spec.rules,
+            rules: &spec.rules,
             actions: spec
                 .actions
                 .iter()

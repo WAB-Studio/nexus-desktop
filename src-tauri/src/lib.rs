@@ -10,12 +10,17 @@ mod tray;
 
 use std::sync::RwLock;
 
+use tauri::Manager;
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
-        .manage(RwLock::new(modules::registry()))
         .setup(|app| {
+            // First: the modules' rules live in the config folder, and the other setups read the registry.
+            app.manage(RwLock::new(modules::registry(
+                &app.path().app_config_dir()?,
+            )));
             tray::create(app)?;
             bar::setup(app)?;
             modules::timelog::setup(app)?;

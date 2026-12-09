@@ -7,6 +7,8 @@ use std::sync::LazyLock;
 use regex::Regex;
 use url::Url;
 
+use crate::modules::rules_file;
+
 /// The shipped exclusion list; the person's editable copy lives in the app's config folder.
 pub const DEFAULT_EXCLUSIONS: &str = include_str!("../../../../rules/timelog/exclude.txt");
 pub const MAX_TITLE: usize = 300;
@@ -87,14 +89,7 @@ impl Exclusions {
 
     /// The person's copy at `path`, created from the default the first time. Unreadable → the default.
     pub fn load(path: &Path) -> Self {
-        if !path.exists() {
-            // Best effort: without the copy the default still applies.
-            if let Some(dir) = path.parent() {
-                let _ = std::fs::create_dir_all(dir);
-            }
-            let _ = std::fs::write(path, DEFAULT_EXCLUSIONS);
-        }
-        Self::parse(&std::fs::read_to_string(path).unwrap_or_else(|_| DEFAULT_EXCLUSIONS.into()))
+        Self::parse(&rules_file::load(path, DEFAULT_EXCLUSIONS))
     }
 
     /// A hostname matches an entry as itself or a subdomain; an app by process name, `.exe` or not.
