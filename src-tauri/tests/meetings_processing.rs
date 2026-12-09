@@ -1,0 +1,258 @@
+//! Meetings after the call (RF-30 to RF-33): a recorded Discord call → `Processing` → its server
+//! confirmed → final transcription (fake Deepgram) → summary (fake Claude) → a Nodex note command
+//! that passed Nodex's checks waiting in the outbox → `Ready`. A retry transcribes nothing again.
+
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, RwLock};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use async_trait::async_trait;
+use nexus_lib::adapters::store::SqlCipherStore;
+use nexus_lib::core::outbox::Outbox;
+use nexus_lib::modules;
+use nexus_lib::modules::meetings::detect::detect;
+use nexus_lib::modules::meetings::processing::{Ports, process};
+use nexus_lib::modules::meetings::service::{Answer, Meetings, Prompt};
+use nexus_lib::modules::meetings::state::MeetingState;
+use nexus_lib::ports::app_probe::{AppSnapshot, ProcessInfo, WindowInfo};
+use nexus_lib::ports::audio::{AudioCapture, AudioSource, AudioStream};
+use nexus_lib::ports::extractor::Extractor;
+use nexus_lib::ports::transcription::{Transcriber, Utterance};
+use nexus_lib::ports::{PortError, SecretStore, Store};
+use serde_json::{Value, json};
+use tauri::async_runtime::block_on;
+use uuid::Uuid;
+
+/// A few blocks per channel, then silence until the recording stops.
+struct FakeCapture(Arc<AtomicUsize>);
+
+struct FakeStream {
+    left: usize,
+    done: Arc<AtomicUsize>,
+}
+
+impl AudioCapture for FakeCapture {
+    fn open(&self, _source: AudioSource) -> Result<Box<dyn AudioStream>, PortError> {
+        Ok(Box::new(FakeStream {
+            left: 3,
+            done: self.0.clone(),
+        }))
+    }
+}
+
+impl AudioStream for FakeStream {
+    fn sample_rate(&self) -> u32 {
+        100
+    }
+
+    fn read(&mut self) -> Result<Vec<i16>, PortError> {
+        if self.left > 0 {
+            self.left -= 1;
+            if self.left == 0 {
+                self.done.fetch_add(1, Ordering::SeqCst);
+            }
+            return Ok(vec![7; 100]);
+        }
+        thread::sleep(Duration::from_millis(10));
+        Ok(Vec::new())
+    }
+}
+
+/// The other side diarized on the app channel, the user on the mic.
+#[derive(Default)]
+struct FakeDeepgram(AtomicUsize);
+
+#[async_trait]
+impl Transcriber for FakeDeepgram {
+    async fn transcribe(&self, wav: Vec<u8>, diarize: bool) -> Result<Vec<Utterance>, PortError> {
+        assert!(hound::WavReader::new(wav.as_slice()).unwrap().duration() == 300);
+        self.0.fetch_add(1, Ordering::SeqCst);
+        let (start_ms, speaker, text) = if diarize {
+            (1_000, Some(0), "We launch the campaign on Friday.")
+        } else {
+            (3_000, None, "I'll send the first email on Thursday.")
+        };
+        Ok(vec![Utterance {
+            start_ms,
+            end_ms: start_ms + 2_000,
+            speaker,
+            text: text.into(),
+        }])
+    }
+}
+
+/// Answers the summary and keeps the transcript it was given.
+#[derive(Default)]
+struct FakeClaude(Mutex<Vec<String>>);
+
+#[async_trait]
+impl Extractor for FakeClaude {
+    async fn extract(&self, _: &str, text: &str, _: &Value) -> Result<Value, PortError> {
+        self.0.lock().unwrap().push(text.into());
+        Ok(json!({
+            "language": "en",
+            "title": "Campaign launch",
+            "summary": "The launch of the autumn campaign was reviewed.",
+            "decisions": [{ "what": "Launch on Friday", "who": "speaker 1", "review": false }],
+            "tasks": [{ "who": "me", "what": "Send the first email", "when": "Thursday" }],
+            "tags": ["Acme/Campaign"]
+        }))
+    }
+}
+
+#[derive(Default)]
+struct FakeSecrets(Mutex<HashMap<String, String>>);
+
+impl SecretStore for FakeSecrets {
+    fn get(&self, key: &str) -> Result<Option<String>, PortError> {
+        Ok(self.0.lock().unwrap().get(key).cloned())
+    }
+    fn set(&self, key: &str, value: &str) -> Result<(), PortError> {
+        self.0.lock().unwrap().insert(key.into(), value.into());
+        Ok(())
+    }
+    fn delete(&self, key: &str) -> Result<(), PortError> {
+        self.0.lock().unwrap().remove(key);
+        Ok(())
+    }
+}
+
+fn discord_call() -> AppSnapshot {
+    AppSnapshot {
+        processes: vec![
+            ProcessInfo {
+                pid: 300,
+                parent: 1,
+                name: "Discord.exe".into(),
+            },
+            ProcessInfo {
+                pid: 301,
+                parent: 300,
+                name: "Discord.exe".into(),
+            },
+        ],
+        windows: vec![WindowInfo {
+            pid: 300,
+            title: "#general | Acme Team - Discord".into(),
+        }],
+        mic_users: vec![301],
+    }
+}
+
+#[test]
+fn a_recorded_meeting_ends_as_a_nodex_note() {
+    let root = std::env::temp_dir().join(format!("nexus-processing-{}", Uuid::new_v4()));
+    let meetings_root = root.join("meetings");
+    let done = Arc::new(AtomicUsize::new(0));
+    let mut meetings = Meetings::new(meetings_root.clone(), Arc::new(FakeCapture(done.clone())));
+
+    meetings.observe(&detect(&discord_call()));
+    let [Prompt::Record { id, .. }] = meetings.prompts()[..] else {
+        panic!("one call to ask about");
+    };
+    meetings.answer(id, Answer::Record).unwrap();
+    let started = Instant::now();
+    while done.load(Ordering::SeqCst) < 2 {
+        assert!(
+            started.elapsed() < Duration::from_secs(10),
+            "chunks never written"
+        );
+        thread::sleep(Duration::from_millis(10));
+    }
+
+    // The call ends: processing waits for the server guessed from the title (RF-31).
+    for _ in 0..5 {
+        meetings.observe(&[]);
+    }
+    assert!(matches!(
+        meetings.sessions()[0].state,
+        MeetingState::Processing { .. }
+    ));
+    let [Prompt::Server { guess, .. }] = &meetings.prompts()[..] else {
+        panic!("the server is asked");
+    };
+    assert_eq!(guess, "Acme Team");
+    assert!(meetings.take_jobs().is_empty());
+    meetings.answer_server(id, "Acme").unwrap();
+    let [group] = &meetings.take_jobs()[..] else {
+        panic!("one meeting to process");
+    };
+    assert!(meetings.take_jobs().is_empty(), "handed out once");
+
+    let secrets = FakeSecrets::default();
+    let store = Arc::new(SqlCipherStore::open(&root.join("nexus.db"), &secrets).unwrap());
+    let outbox = Outbox::new(store.clone());
+    let registry = RwLock::new(modules::registry(&root.join("config")));
+    let (deepgram, claude) = (FakeDeepgram::default(), FakeClaude::default());
+    let ports = Ports {
+        transcriber: &deepgram,
+        extractor: &claude,
+        registry: &registry,
+        outbox: &outbox,
+        root: &meetings_root,
+    };
+    block_on(process(group, &ports)).unwrap();
+
+    // Claude read the final transcript, both channels in time order.
+    let read = claude.0.lock().unwrap().join("\n");
+    assert!(read.contains(
+        "[00:00:01] speaker 1: We launch the campaign on Friday.\n\
+         [00:00:03] me: I'll send the first email on Thursday."
+    ));
+    let dir = meetings_root.join(id.to_string());
+    assert!(
+        dir.join("transcript.md").exists(),
+        "the transcript stays on the PC"
+    );
+
+    // Nodex is unreachable in the test: the note waits in the outbox, with the meeting's id.
+    let pending = block_on(store.pending_outbox()).unwrap();
+    let [note] = &pending[..] else {
+        panic!("one note in the outbox");
+    };
+    assert_eq!(
+        (note.id, note.module.as_str(), note.action.as_str()),
+        (id, "nodex", "note")
+    );
+    assert!(
+        note.payload["title"]
+            .as_str()
+            .unwrap()
+            .ends_with(" Campaign launch")
+    );
+    assert_eq!(note.payload["folder"], "acme/campaign");
+    let body = note.payload["body"].as_str().unwrap();
+    for expected in [
+        "- Server: Acme",
+        "- Tags: #acme/campaign #discord/acme",
+        "transcript.md`",
+        "The launch of the autumn campaign was reviewed.",
+        "## Decisions\n\n- Launch on Friday — speaker 1",
+        "## Tasks\n\n- me: Send the first email (Thursday)",
+    ] {
+        assert!(
+            body.contains(expected),
+            "{expected:?} missing from:\n{body}"
+        );
+    }
+    assert!(
+        !body.contains("We launch the campaign"),
+        "no transcript in Nodex"
+    );
+
+    meetings.processed(id).unwrap();
+    assert!(matches!(
+        meetings.sessions()[0].state,
+        MeetingState::Ready { .. }
+    ));
+
+    // RNF-18: each channel was transcribed once; processing again pays nothing more.
+    block_on(process(group, &ports)).unwrap();
+    assert_eq!(deepgram.0.load(Ordering::SeqCst), 2);
+    assert_eq!(block_on(store.pending_outbox()).unwrap().len(), 1);
+
+    drop((outbox, store)); // closes the database before its folder goes
+    std::fs::remove_dir_all(root).unwrap();
+}

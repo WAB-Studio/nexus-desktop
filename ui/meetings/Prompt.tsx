@@ -7,14 +7,19 @@ import {
   type MeetingAnswer,
   type MeetingPrompt,
 } from "../api/meetings";
+import { Captions } from "./Captions";
 import "./Prompt.css";
+import { ServerPrompt } from "./ServerPrompt";
 
-const answers: Record<MeetingPrompt["kind"], [MeetingAnswer, MeetingAnswer]> = {
+const answers: Record<"record" | "recover", [MeetingAnswer, MeetingAnswer]> = {
   record: ["record", "not_now"],
   recover: ["keep", "discard"],
 };
 
-/** The meeting prompt window: nothing is recorded until "Record" is clicked (RF-27). */
+/**
+ * The meeting prompt window: nothing is recorded until "Record" is clicked (RF-27). It also asks
+ * for the Discord server when a call ends (RF-31) and shows the live captions (RF-30).
+ */
 export function Prompt() {
   const { t, i18n } = useTranslation();
   const [prompts, setPrompts] = useState<MeetingPrompt[]>([]);
@@ -30,6 +35,7 @@ export function Prompt() {
   return (
     <main className="meeting-prompts">
       {prompts.map((prompt) => {
+        if (prompt.kind === "server") return <ServerPrompt key={prompt.id} prompt={prompt} />;
         const [main, other] = answers[prompt.kind];
         return (
           <section key={prompt.id} className="meeting-prompt">
@@ -51,6 +57,7 @@ export function Prompt() {
           </section>
         );
       })}
+      <Captions />
     </main>
   );
 }

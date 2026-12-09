@@ -1,3 +1,5 @@
+import type { SDKResultMessage } from "@anthropic-ai/claude-agent-sdk";
+
 import { findClaude } from "./claude-path.js";
 import { userPrompt } from "./prompt.js";
 import type { Failure, Reply, Request } from "./protocol.js";
@@ -9,7 +11,8 @@ export class InterpretError extends Error {
   }
 }
 
-const unavailable = (message: string) => new InterpretError({ kind: "unavailable", message });
+export const unavailable = (message: string) =>
+  new InterpretError({ kind: "unavailable", message });
 const failed = (message: string) => new InterpretError({ kind: "failed", message });
 
 export async function interpret(request: Request): Promise<Reply> {
@@ -28,10 +31,13 @@ export async function interpret(request: Request): Promise<Reply> {
     prepare(settings);
   }
 
+  return (structuredOutput(result) as { reply: Reply }).reply;
+}
+
+/** The structured output of a finished run, or why there is none. */
+export function structuredOutput(result: SDKResultMessage | undefined): unknown {
   if (!result) throw unavailable("Claude Code ended without a result");
-  if (result.subtype === "success" && result.structured_output) {
-    return (result.structured_output as { reply: Reply }).reply;
-  }
+  if (result.subtype === "success" && result.structured_output) return result.structured_output;
   if (result.subtype === "success" || result.subtype === "error_max_structured_output_retries") {
     throw failed(`no structured reply (${result.subtype})`);
   }

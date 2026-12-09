@@ -1,5 +1,6 @@
 //! Meetings use cases: follow detected calls, ask before recording, record several at once
-//! (RF-29: each app's audio on its own, the mic in every session) and recover cut recordings.
+//! (RF-29: each app's audio on its own, the mic in every session), recover cut recordings, ask
+//! for the Discord server (RF-31) and hand out what is ready to process.
 
 use std::fs;
 use std::mem;
@@ -10,9 +11,12 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::detect::{DetectedMeeting, MeetingApp};
+use super::discord::guess_server;
 use super::manifest::{self, Manifest};
-use super::recorder::Recording;
+use super::processing::Job;
+use super::recorder::{Recording, Tap};
 use super::state::{MeetingState, Session, WrongState};
+use super::summary;
 use crate::ports::audio::AudioCapture;
 
 /// Detection ticks a call may go unseen before it counts as ended (a reconnect, a brief mic
@@ -33,6 +37,12 @@ pub enum Prompt {
         app: MeetingApp,
         title: String,
         started_at_ms: u64,
+    },
+    /// RF-31: the call ended; confirm or correct the guessed server.
+    Server {
+        id: Uuid,
+        app: MeetingApp,
+        guess: String,
     },
 }
 
@@ -69,6 +79,9 @@ impl From<std::io::Error> for MeetingError {
     }
 }
 
+/// Starts the live captions of a recording, if they can run (RF-30).
+pub type LiveCaptions = Box<dyn Fn(Uuid, MeetingApp) -> Option<Tap> + Send>;
+
 /// A declined call: not asked again until it ends.
 struct Declined {
     app: MeetingApp,
@@ -82,42 +95,73 @@ pub struct Meetings {
     sessions: Vec<Session>,
     declined: Vec<Declined>,
     unfinished: Vec<(PathBuf, Manifest)>,
+    /// Discord meetings whose server hasn't been confirmed, with the guess.
+    servers: Vec<(Uuid, String)>,
+    /// Handed out to process: not handed out again.
+    taken: Vec<Uuid>,
+    live: Option<LiveCaptions>,
 }
 
 impl Meetings {
-    /// `root` holds one folder per recording; the ones cut short are offered for recovery.
+    /// `root` holds one folder per recording; the ones cut short are offered for recovery and
+    /// the ones ended but not processed (Nexus closed meanwhile) go back to processing.
     pub fn new(root: PathBuf, capture: Arc<dyn AudioCapture>) -> Self {
-        let unfinished = manifest::unfinished(&root);
-        Self {
+        let mut meetings = Self {
+            unfinished: manifest::unfinished(&root),
             root,
             capture,
             sessions: Vec::new(),
             declined: Vec::new(),
-            unfinished,
+            servers: Vec::new(),
+            taken: Vec::new(),
+            live: None,
+        };
+        for (dir, m) in manifest::all(&meetings.root) {
+            if m.ended_at_ms.is_some() && summary::read(&dir).is_none() {
+                meetings.processing(Session::recovered(m.id, m.app, m.title.clone(), dir), &m);
+            }
         }
+        meetings
+    }
+
+    pub fn set_live_captions(&mut self, live: LiveCaptions) {
+        self.live = Some(live);
+    }
+
+    /// A session now in `Processing`; Discord asks for its server first (RF-31).
+    fn processing(&mut self, session: Session, manifest: &Manifest) {
+        if session.app == MeetingApp::Discord && manifest.server.is_none() {
+            let guess = guess_server(&manifest.title).unwrap_or_default();
+            self.servers.push((session.id, guess));
+        }
+        self.sessions.push(session);
     }
 
     /// One detection tick with the calls seen now.
     pub fn observe(&mut self, seen: &[DetectedMeeting]) {
         let is_seen = |app, pid| seen.iter().any(|m| m.app == app && m.process_id == pid);
-        let mut sessions = Vec::with_capacity(self.sessions.len());
+        let mut ended = Vec::new();
         for mut session in mem::take(&mut self.sessions) {
             if session.is_live() {
                 let seen_now = is_seen(session.app, session.process_id);
                 session.missing = if seen_now { 0 } else { session.missing + 1 };
             }
             if !session.is_live() || session.missing < GRACE_TICKS {
-                sessions.push(session);
+                self.sessions.push(session);
                 continue;
             }
             // The call ended: a recording moves on to processing, an unanswered question goes.
             if let Ok(dir) = session.stop() {
-                // If this fails the recording is offered for recovery on the next start.
-                let _ = manifest::end(&dir, manifest::now_ms());
-                sessions.push(session);
+                ended.push((session, dir));
             }
         }
-        self.sessions = sessions;
+        for (session, dir) in ended {
+            // If this fails the recording is offered for recovery on the next start.
+            match manifest::end(&dir, manifest::now_ms()).and_then(|()| manifest::read(&dir)) {
+                Ok(manifest) => self.processing(session, &manifest),
+                Err(_) => self.sessions.push(session),
+            }
+        }
 
         for declined in &mut self.declined {
             declined.missing = if is_seen(declined.app, declined.process_id) {
@@ -163,7 +207,89 @@ impl Meetings {
             title: m.title.clone(),
             started_at_ms: m.started_at_ms,
         });
-        asking.chain(unfinished).collect()
+        let servers = self.servers.iter().filter_map(|(id, guess)| {
+            let session = self.sessions.iter().find(|s| s.id == *id)?;
+            Some(Prompt::Server {
+                id: *id,
+                app: session.app,
+                guess: guess.clone(),
+            })
+        });
+        asking.chain(unfinished).chain(servers).collect()
+    }
+
+    /// RF-31: the server as the user confirmed or corrected it; empty clears it.
+    pub fn answer_server(&mut self, id: Uuid, server: &str) -> Result<(), MeetingError> {
+        let index = self
+            .servers
+            .iter()
+            .position(|(s, _)| *s == id)
+            .ok_or(MeetingError::UnknownPrompt(id))?;
+        let dir = self.root.join(id.to_string());
+        let mut manifest = manifest::read(&dir)?;
+        manifest.server = Some(server.trim().to_string());
+        manifest::write(&dir, &manifest)?;
+        self.servers.remove(index);
+        Ok(())
+    }
+
+    /// Groups of meetings ready to process together: ended, overlapping in time (RF-29), none of
+    /// them still recording or waiting for its server. Each is handed out once.
+    pub fn take_jobs(&mut self) -> Vec<Vec<Job>> {
+        // Recordings still running count with an open end: who overlaps them must wait.
+        let open: Vec<(bool, Job)> = self
+            .sessions
+            .iter()
+            .filter_map(|s| match &s.state {
+                MeetingState::Recording(r) => Some((false, r.dir().to_path_buf())),
+                MeetingState::Processing { dir } if !self.taken.contains(&s.id) => {
+                    Some((!self.servers.iter().any(|(id, _)| *id == s.id), dir.clone()))
+                }
+                _ => None,
+            })
+            .filter_map(|(ready, dir)| {
+                Some((
+                    ready,
+                    Job {
+                        manifest: manifest::read(&dir).ok()?,
+                        dir,
+                    },
+                ))
+            })
+            .collect();
+        let overlap = |a: &Manifest, b: &Manifest| {
+            let end = |m: &Manifest| m.ended_at_ms.unwrap_or(u64::MAX);
+            a.started_at_ms < end(b) && b.started_at_ms < end(a)
+        };
+        let mut groups: Vec<Vec<usize>> = Vec::new();
+        for i in 0..open.len() {
+            let (touching, mut rest): (Vec<_>, Vec<_>) = groups.into_iter().partition(|g| {
+                g.iter()
+                    .any(|&j| overlap(&open[i].1.manifest, &open[j].1.manifest))
+            });
+            let mut group: Vec<usize> = touching.into_iter().flatten().collect();
+            group.push(i);
+            rest.push(group);
+            groups = rest;
+        }
+        let mut jobs = Vec::new();
+        for group in groups.into_iter().filter(|g| g.iter().all(|&i| open[i].0)) {
+            let group: Vec<Job> = group.into_iter().map(|i| open[i].1.clone()).collect();
+            self.taken.extend(group.iter().map(|job| job.manifest.id));
+            jobs.push(group);
+        }
+        jobs
+    }
+
+    /// Transcribed, summarized and its note sent: `Ready`.
+    pub fn processed(&mut self, id: Uuid) -> Result<(), MeetingError> {
+        self.taken.retain(|t| *t != id);
+        let session = self
+            .sessions
+            .iter_mut()
+            .find(|s| s.id == id)
+            .ok_or(MeetingError::UnknownPrompt(id))?;
+        Ok(session.processed()?)
     }
 
     pub fn answer(&mut self, id: Uuid, answer: Answer) -> Result<(), MeetingError> {
@@ -203,9 +329,14 @@ impl Meetings {
                 process_id: session.process_id,
                 started_at_ms: manifest::now_ms(),
                 ended_at_ms: None,
+                server: None,
             },
         )?;
-        let recording = Recording::start(dir, &self.capture, session.process_id);
+        let tap = self
+            .live
+            .as_ref()
+            .and_then(|live| live(session.id, session.app));
+        let recording = Recording::start(dir, &self.capture, session.process_id, tap);
         Ok(session.record(recording)?)
     }
 
@@ -220,7 +351,8 @@ impl Meetings {
                     manifest.title.clone(),
                     dir.clone(),
                 );
-                self.sessions.push(session);
+                let manifest = manifest.clone();
+                self.processing(session, &manifest);
             }
             Answer::Discard => fs::remove_dir_all(dir)?,
             Answer::Record | Answer::NotNow => return Err(WrongState(manifest.id).into()),

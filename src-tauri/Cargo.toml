@@ -33,12 +33,15 @@ keyring = "4"
 getrandom = "0.4"
 hound = "3.5"
 tokio = { version = "1", features = ["io-util", "macros", "net", "process", "sync", "time"] }
-rmcp = { version = "3.13", default-features = false, features = ["reqwest", "transport-streamable-http-client-reqwest"] }
+rmcp = { version = "3.13", default-features = false, features = ["reqwest", "transport-streamable-http-client-reqwest", "server", "transport-streamable-http-server"] }
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
+axum = "0.8"
+tokio-tungstenite = { version = "0.28", features = ["rustls-tls-native-roots"] }
+futures-util = "0.3"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 
 [dev-dependencies]
 rmcp = { version = "3.13", features = ["transport-streamable-http-server"] }
-axum = "0.8"
 
 [target.'cfg(windows)'.dependencies]
 uiautomation = { version = "0.25", default-features = false, features = ["input", "pattern"] }

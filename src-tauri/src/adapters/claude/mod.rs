@@ -7,8 +7,10 @@ mod protocol;
 use std::path::PathBuf;
 use std::sync::RwLock;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
 
 use async_trait::async_trait;
+use serde_json::Value;
 use tauri::path::BaseDirectory;
 use tauri::{App, Manager};
 
@@ -16,10 +18,17 @@ pub use protocol::McpServer;
 
 use crate::core::command::Command;
 use crate::core::module::ModuleSpec;
+use crate::ports::extractor::Extractor;
 use crate::ports::{Interpretation, Interpreter, PortError};
 
 /// The fastest current model; the eval (T20) picks the final one and Settings (RF-40) changes it.
 const DEFAULT_MODEL: &str = "claude-haiku-5-5";
+/// Meetings are summarized in the background, so quality beats speed (RF-29, RF-32).
+const EXTRACT_MODEL: &str = "claude-opus-5-5";
+/// A question can take several lookups in the apps; past this, Claude is treated as unavailable.
+const REPLY_TIMEOUT: Duration = Duration::from_secs(90);
+/// A long meeting's transcript takes a while to read.
+const EXTRACT_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 
 pub struct ClaudeInterpreter {
     node: PathBuf,
@@ -27,6 +36,8 @@ pub struct ClaudeInterpreter {
     model: String,
     mcp_servers: RwLock<Vec<McpServer>>,
     sidecar: process::Slot,
+    /// A second process for background work, so the bar never waits behind a meeting summary.
+    extractor: process::Slot,
     next_id: AtomicU64,
 }
 
@@ -46,15 +57,51 @@ impl Interpreter for ClaudeInterpreter {
         modules: &[ModuleSpec],
     ) -> Result<Interpretation, PortError> {
         let mcp_servers = self.mcp_servers.read().unwrap().clone();
+        let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let request = protocol::Request {
-            id: self.next_id.fetch_add(1, Ordering::Relaxed),
+            id,
             text,
             model: &self.model,
             modules: modules.iter().map(Into::into).collect(),
             current,
             mcp_servers: &mcp_servers,
         };
-        process::ask(&self.sidecar, &self.node, &self.script, &request).await
+        let slot = &self.sidecar;
+        process::ask(slot, &self.node, &self.script, id, &request, REPLY_TIMEOUT)
+            .await?
+            .into_result()
+    }
+}
+
+#[async_trait]
+impl Extractor for ClaudeInterpreter {
+    async fn extract(
+        &self,
+        instructions: &str,
+        text: &str,
+        schema: &Value,
+    ) -> Result<Value, PortError> {
+        let id = self.next_id.fetch_add(1, Ordering::Relaxed);
+        let request = protocol::ExtractRequest {
+            id,
+            model: EXTRACT_MODEL,
+            extract: protocol::Extract {
+                instructions,
+                text,
+                schema,
+            },
+        };
+        let slot = &self.extractor;
+        process::ask(
+            slot,
+            &self.node,
+            &self.script,
+            id,
+            &request,
+            EXTRACT_TIMEOUT,
+        )
+        .await?
+        .into_output()
     }
 }
 
@@ -70,6 +117,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
         model: DEFAULT_MODEL.into(),
         mcp_servers: RwLock::default(),
         sidecar: process::Slot::default(),
+        extractor: process::Slot::default(),
         next_id: AtomicU64::default(),
     });
     Ok(())

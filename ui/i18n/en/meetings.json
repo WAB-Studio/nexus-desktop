@@ -2,13 +2,15 @@
   "name": "Meetings",
   "question": {
     "record": "Record this meeting?",
-    "recover": "A recording was cut short. Keep it?"
+    "recover": "A recording was cut short. Keep it?",
+    "server": "Which Discord server was this call in?"
   },
   "answer": {
     "record": "Record",
     "not_now": "Not now",
     "keep": "Keep",
-    "discard": "Discard"
+    "discard": "Discard",
+    "save": "Save"
   },
   "apps": {
     "meet": "Google Meet",
@@ -16,5 +18,23 @@
     "zoom": "Zoom",
     "slack": "Slack",
     "discord": "Discord"
+  },
+  "server": {
+    "label": "Server",
+    "guess": "Guessed from the window title"
+  },
+  "captions": {
+    "title": "Live captions"
+  },
+  "note": {
+    "date": "Date",
+    "duration": "Duration",
+    "app": "App",
+    "server": "Server",
+    "tags": "Tags",
+    "transcript": "Transcript (on this PC)",
+    "decisions": "Decisions",
+    "tasks": "Tasks",
+    "review": "to review"
   }
 }

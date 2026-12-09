@@ -3,6 +3,7 @@
 pub mod activity_memory;
 pub mod browser_history;
 pub mod claude;
+pub mod deepgram;
 pub mod keyring;
 pub mod mcp;
 pub mod session;
