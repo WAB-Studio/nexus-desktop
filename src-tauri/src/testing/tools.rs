@@ -16,9 +16,11 @@ use tauri::{AppHandle, Manager, Runtime};
 use tauri_plugin_global_shortcut::GlobalShortcutExt;
 
 use super::{Scenario, TestMcp, reset};
+use crate::adapters::deepgram::Deepgram;
 use crate::adapters::session::Session;
 use crate::adapters::windows::desktop;
 use crate::commands::modules::Registry;
+use crate::modules::meetings::overview;
 use crate::modules::meetings::runtime::MeetingsState;
 use crate::ports::{PortError, Store};
 
@@ -209,7 +211,13 @@ impl<R: Runtime> Tester<R> {
         let mut history = store.history().await?;
         history.truncate(HISTORY_ROWS);
         let modules = app.state::<Registry>().read().unwrap().list();
-        let meetings = app.state::<MeetingsState>().lock().unwrap().prompts();
+        // Every meeting followed now (asking, recording, processing), and what the prompt window asks.
+        let has_key = app.state::<Deepgram>().key().is_ok();
+        let (meetings, prompts) = {
+            let state = app.state::<MeetingsState>();
+            let meetings = state.lock().unwrap();
+            (overview::now(&meetings, has_key), meetings.prompts())
+        };
         Ok(json!({
             "scenario": scenario,
             "servers": app.state::<Session>().mcp.targets(),
@@ -218,6 +226,7 @@ impl<R: Runtime> Tester<R> {
             "queue": store.queue().await?,
             "history": history,
             "meetings": meetings,
+            "meetingPrompts": prompts,
             "notifications": test.notices.list(),
         }))
     }
