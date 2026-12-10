@@ -48,5 +48,38 @@
       "label": "Etiqueta",
       "person": "Persona"
     }
+  },
+  "general": {
+    "title": "General",
+    "app": "Reuniones sigue el idioma y el tema de Nexus (Ajustes › General). Activa o desactiva Reuniones en Ajustes › Módulos.",
+    "mcp": "MCP de Reuniones (solo lectura)",
+    "mcpHelp": "Claude y otras apps de este PC leen tus reuniones desde esta dirección mientras Reuniones está activo. No se puede acceder desde fuera del PC.",
+    "copy": "Copiar",
+    "copied": "Copiado"
+  },
+  "deepgram": {
+    "keyKept": "Hay una clave de Deepgram guardada en el almacén de credenciales de Windows.",
+    "noKey": "No hay clave de Deepgram guardada: las reuniones grabadas esperan a tener una.",
+    "removeKey": "Quitar la clave",
+    "language": "Idioma de las reuniones detectadas",
+    "languageHelp": "Las reuniones que empiezas desde la vista Reuniones usan el idioma elegido allí.",
+    "languages": {
+      "multi": "Español e inglés mezclados",
+      "es": "Español",
+      "en": "Inglés"
+    },
+    "model": "Modelo: Deepgram {{model}}, la grabación completa cuando termina.",
+    "cost": "Una hora de reunión cuesta unos {{one}} en un idioma, {{mixed}} mezclados (los dos canales, precio de lista de Deepgram)."
+  },
+  "summaries": {
+    "title": "Resúmenes",
+    "model": "Resumir con",
+    "modelHelp": "Claude, con tu sesión de Claude Code.",
+    "effort": "Esfuerzo",
+    "efforts": {
+      "high": "Alto (más completo)",
+      "medium": "Medio",
+      "low": "Bajo (más rápido)"
+    }
   }
 }

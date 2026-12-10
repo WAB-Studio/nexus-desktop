@@ -48,5 +48,38 @@
       "label": "Label",
       "person": "Person"
     }
+  },
+  "general": {
+    "title": "General",
+    "app": "Meetings follow Nexus's language and theme (Settings › General). Turn Meetings on or off in Settings › Modules.",
+    "mcp": "Meetings MCP (read-only)",
+    "mcpHelp": "Claude and other apps on this PC read your meetings from this address while Meetings is on. Nothing is reachable from outside the PC.",
+    "copy": "Copy",
+    "copied": "Copied"
+  },
+  "deepgram": {
+    "keyKept": "A Deepgram key is saved in Windows' credential store.",
+    "noKey": "No Deepgram key is saved: recorded meetings wait for one.",
+    "removeKey": "Remove the key",
+    "language": "Language of detected meetings",
+    "languageHelp": "Meetings started from the Meetings view use the language chosen there.",
+    "languages": {
+      "multi": "Spanish and English mixed",
+      "es": "Spanish",
+      "en": "English"
+    },
+    "model": "Model: Deepgram {{model}}, the whole recording once it ends.",
+    "cost": "An hour of meeting costs about {{one}} in one language, {{mixed}} mixed (both channels, Deepgram's list price)."
+  },
+  "summaries": {
+    "title": "Summaries",
+    "model": "Summarise with",
+    "modelHelp": "Claude, through your Claude Code session.",
+    "effort": "Effort",
+    "efforts": {
+      "high": "High (most thorough)",
+      "medium": "Medium",
+      "low": "Low (fastest)"
+    }
   }
 }

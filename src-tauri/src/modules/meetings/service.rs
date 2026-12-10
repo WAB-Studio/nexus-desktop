@@ -115,6 +115,8 @@ pub struct Meetings {
     /// Handed out, and processing stopped on an error that waits for a retry from the view.
     failed: Vec<Uuid>,
     live: Option<LiveCaptions>,
+    /// Deepgram's language for a detected meeting (Settings › Meetings › Deepgram); `None` mixes.
+    pub language: Option<String>,
 }
 
 impl Meetings {
@@ -136,6 +138,7 @@ impl Meetings {
             taken: Vec::new(),
             failed: Vec::new(),
             live: None,
+            language: None,
         };
         for (dir, m) in manifest::all(&meetings.root) {
             let pending = meetings.store.pending(m.id).unwrap_or_else(|e| {
@@ -384,7 +387,7 @@ impl Meetings {
             .position(|s| s.id == id && matches!(s.state, MeetingState::Asking))
             .ok_or(MeetingError::UnknownPrompt(id))?;
         match answer {
-            Answer::Record => self.record(index, None, None),
+            Answer::Record => self.record(index, None, self.language.clone()),
             Answer::NotNow => {
                 let session = self.sessions.remove(index);
                 self.declined.push(Declined {

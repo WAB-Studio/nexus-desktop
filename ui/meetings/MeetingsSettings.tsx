@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { meetingsHistory, type PastMeeting } from "../api/meetings";
-import { DeepgramKey } from "../settings/DeepgramKey";
 import { labelTree } from "./labels";
 import "./MeetingsDialogs.css";
 import { Corrections } from "./settings/Corrections";
+import { Deepgram } from "./settings/Deepgram";
+import { General } from "./settings/General";
 import "./settings/pages.css";
+import { Summaries } from "./settings/Summaries";
 
-const PAGES = ["deepgram", "corrections", "labels"] as const;
+const PAGES = ["general", "deepgram", "summaries", "corrections", "labels"] as const;
 type Page = (typeof PAGES)[number];
 
 /** Settings › Meetings, as Meeting Transcriber's settings: one page at a time. */
@@ -21,8 +23,12 @@ export function MeetingsSettings() {
 
   const body = () => {
     switch (page) {
+      case "general":
+        return <General />;
       case "deepgram":
-        return <DeepgramKey />;
+        return <Deepgram />;
+      case "summaries":
+        return <Summaries />;
       case "corrections":
         return <Corrections past={past} />;
       case "labels":

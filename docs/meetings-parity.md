@@ -62,7 +62,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | Action item state (open/done/dropped) and owner (`action_item_progress`) | missing | `store/edit.rs`, `cmd`, `ui/DetailSide.tsx`, i18n | M | D7, People |
 | Refusal reasons when a summary is rejected (no evidence, no such turn, quote not in turn…) | missing | `core/summary.rs` (checks), `ui/DetailSide.tsx`, i18n | M | D5 |
 | Label suggestions after a summary | done | The extraction proposes project labels, reusing existing ones | | |
-| Summary model / effort setting | partial | Nexus rule: Nexus's own Claude model setting | – | |
+| Summary model / effort setting | done | Settings › Meetings › Summaries (`MeetingsSettings.summary_model`, `summary_effort` → `ClaudeInterpreter::set_extract`, the sidecar's `effort`); default Opus, high | – | |
 
 ## Meeting detail
 
@@ -101,8 +101,8 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 
 | Page | Status | Files | Size | Needs |
 | --- | --- | --- | --- | --- |
-| Deepgram key | done | Nexus rule: credential store (RNF-05) | | |
-| General (theme, language) | done | Nexus's own General | | |
+| Deepgram (key, language, model, cost) | done | Settings › Meetings › Deepgram: the key (credential store only, RNF-05; kept or not, remove), the language of detected meetings (`Meetings::language`), the model (Nova-3, shown) and an hour's estimated cost (`core/cost.rs`) | | |
+| General (theme, language) | done | Nexus rule: language and theme are Nexus's own General; Settings › Meetings › General points there and shows the read-only MCP address (RF-33). "You" (your name) is People's | | |
 | Nodex (server, key, sync state, sync past meetings) | partial | Nexus rule: one sign-in for every app. Missing: per-meeting sync state list and "sync past meetings" (`nodex_notes`) | M | D6 |
 | Summaries (model, effort, after recording) | missing | Unblocked (RF-30 setting); with cost approval | M | D4 |
 | Storage (move the meetings folder, export audio/transcripts/summaries) | missing | Nexus keeps meetings in app data; export would be `core/export.rs`, `cmd`, `ui/MeetingsSettings.tsx` | M | D7 |

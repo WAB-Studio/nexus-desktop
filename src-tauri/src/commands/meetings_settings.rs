@@ -1,15 +1,97 @@
-//! Meetings' settings pages and search, as Meeting Transcriber has them: terminology corrections and
-//! full-text search.
+//! Meetings' settings pages and search, as Meeting Transcriber has them: General, Deepgram and Summaries,
+//! terminology corrections and full-text search.
 
 use std::sync::Arc;
 
-use tauri::State;
+use serde::Serialize;
+use tauri::{AppHandle, Manager, State};
 use uuid::Uuid;
 
+use crate::adapters::claude::{self, ClaudeInterpreter};
+use crate::adapters::deepgram;
+use crate::core::settings::MeetingsSettings;
 use crate::modules::meetings::corrections::Correction;
+use crate::modules::meetings::cost;
+use crate::modules::meetings::mcp;
+use crate::modules::meetings::runtime::MeetingsState;
 use crate::modules::meetings::search::{self, Match};
+use crate::modules::meetings::service::start::LANGUAGES;
 use crate::ports::PortError;
+use crate::ports::SecretStore;
 use crate::ports::meeting_library::MeetingLibrary;
+use crate::settings::{SettingsError, SettingsState};
+
+/// What the General, Deepgram and Summaries pages show.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MeetingsSettingsView {
+    settings: MeetingsSettings,
+    summary_models: &'static [&'static str],
+    default_summary_model: &'static str,
+    deepgram_model: &'static str,
+    has_deepgram_key: bool,
+    /// An hour of meeting, both channels, in millionths of a dollar: one language, and mixed.
+    hour_micros: u64,
+    hour_mixed_micros: u64,
+    /// RF-33: where the read-only meetings MCP listens.
+    mcp_url: String,
+}
+
+#[tauri::command]
+pub fn meetings_settings(
+    state: State<'_, SettingsState>,
+    secrets: State<'_, Arc<dyn SecretStore>>,
+) -> MeetingsSettingsView {
+    const HOUR_MS: u64 = 3_600_000;
+    MeetingsSettingsView {
+        settings: state.get().meetings,
+        summary_models: claude::MODELS,
+        default_summary_model: claude::EXTRACT_MODEL,
+        deepgram_model: deepgram::MODEL,
+        has_deepgram_key: secrets.get(deepgram::KEY).is_ok_and(|key| key.is_some()),
+        hour_micros: cost::estimate_micros(HOUR_MS, Some("es")),
+        hour_mixed_micros: cost::estimate_micros(HOUR_MS, None),
+        mcp_url: format!("http://127.0.0.1:{}/mcp", mcp::PORT),
+    }
+}
+
+/// Saves the pages' settings and applies them to the next summary and the next detected meeting.
+#[tauri::command]
+pub fn set_meetings_settings(
+    app: AppHandle,
+    state: State<'_, SettingsState>,
+    settings: MeetingsSettings,
+) -> Result<(), SettingsError> {
+    if let Some(language) = settings
+        .language
+        .as_deref()
+        .filter(|l| !LANGUAGES.contains(l))
+    {
+        return Err(SettingsError::InvalidValue(language.into()));
+    }
+    if let Some(model) = settings
+        .summary_model
+        .as_deref()
+        .filter(|m| !claude::MODELS.contains(m))
+    {
+        return Err(SettingsError::InvalidValue(model.into()));
+    }
+    apply(&app, &settings);
+    state.update(|s| s.meetings = settings)
+}
+
+/// At start and on every change.
+pub fn apply(app: &AppHandle, settings: &MeetingsSettings) {
+    if let Some(claude) = app.try_state::<ClaudeInterpreter>() {
+        claude.set_extract(
+            settings.summary_model.as_deref(),
+            settings.summary_effort.as_str(),
+        );
+    }
+    if let Some(meetings) = app.try_state::<MeetingsState>() {
+        meetings.lock().unwrap().language = settings.language.clone();
+    }
+}
 
 #[tauri::command]
 pub async fn meeting_corrections(

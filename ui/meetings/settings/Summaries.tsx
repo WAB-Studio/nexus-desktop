@@ -1,0 +1,51 @@
+import { useTranslation } from "react-i18next";
+import type { Effort } from "../../api/meetingsSettings";
+import { PageError } from "./Error";
+import { usePrefs } from "./usePrefs";
+
+const EFFORTS: Effort[] = ["high", "medium", "low"];
+
+/** Settings › Meetings › Summaries, as Meeting Transcriber's: which Claude model summarises and how hard it thinks. */
+export function Summaries() {
+  const { t } = useTranslation();
+  const { view, error, change } = usePrefs();
+  if (!view) return <PageError code={error} />;
+  const model = (id: string) => t(`settings.models.${id}`, { defaultValue: id });
+  return (
+    <section className="settings-group" aria-label={t("meetingsSettings.pages.summaries")}>
+      <h3>{t("meetingsSettings.summaries.title")}</h3>
+      <PageError code={error} />
+      <label className="settings-field">
+        {t("meetingsSettings.summaries.model")}
+        <select
+          className="settings-input"
+          value={view.settings.summaryModel ?? view.defaultSummaryModel}
+          onChange={(e) =>
+            change({ summaryModel: e.target.value === view.defaultSummaryModel ? null : e.target.value })
+          }
+        >
+          {view.summaryModels.map((id) => (
+            <option key={id} value={id}>
+              {model(id)}
+            </option>
+          ))}
+        </select>
+        <span className="settings-hint">{t("meetingsSettings.summaries.modelHelp")}</span>
+      </label>
+      <label className="settings-field">
+        {t("meetingsSettings.summaries.effort")}
+        <select
+          className="settings-input"
+          value={view.settings.summaryEffort}
+          onChange={(e) => change({ summaryEffort: e.target.value as Effort })}
+        >
+          {EFFORTS.map((effort) => (
+            <option key={effort} value={effort}>
+              {t(`meetingsSettings.summaries.efforts.${effort}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+    </section>
+  );
+}

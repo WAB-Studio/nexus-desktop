@@ -4,7 +4,7 @@ import { errorCode } from "../api/errors";
 import { setDeepgramKey } from "../api/meetings";
 
 // RF-30: the Deepgram key for meeting transcription, kept only in the credential store (RNF-05).
-export function DeepgramKey() {
+export function DeepgramKey({ onSaved }: { onSaved?: () => void }) {
   const { t } = useTranslation();
   const [key, setKey] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
@@ -14,6 +14,7 @@ export function DeepgramKey() {
       await setDeepgramKey(key);
       setKey("");
       setNotice("saved");
+      onSaved?.();
     } catch (error) {
       setNotice(errorCode(error));
     }

@@ -32,6 +32,38 @@ pub struct Settings {
     pub claude_model: Option<String>,
     /// `None`: dictation's default Whisper model.
     pub whisper_model: Option<String>,
+    pub meetings: MeetingsSettings,
+}
+
+/// Settings › Meetings, as Meeting Transcriber's settings pages.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct MeetingsSettings {
+    /// Deepgram's language for a meeting recorded without one chosen (`es`, `en`); `None` mixes them.
+    pub language: Option<String>,
+    /// `None`: the summaries' default model.
+    pub summary_model: Option<String>,
+    pub summary_effort: Effort,
+}
+
+/// How hard Claude thinks over a meeting's summary.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Effort {
+    #[default]
+    High,
+    Medium,
+    Low,
+}
+
+impl Effort {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Effort::High => "high",
+            Effort::Medium => "medium",
+            Effort::Low => "low",
+        }
+    }
 }
 
 impl Settings {

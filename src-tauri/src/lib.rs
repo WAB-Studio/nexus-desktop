@@ -87,6 +87,8 @@ pub fn run() {
             commands::meetings_settings::save_meeting_correction,
             commands::meetings_settings::delete_meeting_correction,
             commands::meetings_settings::find_meetings,
+            commands::meetings_settings::meetings_settings,
+            commands::meetings_settings::set_meetings_settings,
             commands::interpret::interpret,
             commands::interpret::card_options,
             commands::session::send_login_code,
@@ -174,6 +176,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     modules::timelog::setup(app)?;
     modules::meetings::runtime::setup(app)?;
     adapters::claude::setup(app, saved.claude_model)?;
+    commands::meetings_settings::apply(app.handle(), &saved.meetings);
     adapters::session::setup(app);
     modules::studyaid::server::setup(app);
     main_window::setup(app);

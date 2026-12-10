@@ -33,3 +33,31 @@ export const MARK_END = "\u0003";
 
 /** Every meeting whose texts hold all the typed words, newest first. */
 export const findMeetings = (query: string) => invoke<SearchMatch[]>("find_meetings", { query });
+
+export type Effort = "high" | "medium" | "low";
+
+/** Settings › Meetings as saved (`core::settings::MeetingsSettings`). */
+export type MeetingsPrefs = {
+  /** Deepgram's language for a detected meeting (`es`, `en`); `null` mixes them. */
+  language: string | null;
+  /** `null`: `defaultSummaryModel`. */
+  summaryModel: string | null;
+  summaryEffort: Effort;
+};
+
+/** What the General, Deepgram and Summaries pages show (`MeetingsSettingsView`). */
+export type MeetingsSettingsView = {
+  settings: MeetingsPrefs;
+  summaryModels: string[];
+  defaultSummaryModel: string;
+  deepgramModel: string;
+  hasDeepgramKey: boolean;
+  /** An hour of meeting, both channels, in millionths of a dollar: one language, and mixed. */
+  hourMicros: number;
+  hourMixedMicros: number;
+  mcpUrl: string;
+};
+
+export const meetingsSettings = () => invoke<MeetingsSettingsView>("meetings_settings");
+
+export const setMeetingsSettings = (settings: MeetingsPrefs) => invoke<void>("set_meetings_settings", { settings });
