@@ -46,8 +46,11 @@ pub fn apply<R: Runtime>(
     fakes.set(down, scenario == Scenario::Inbox3);
     // The Inbox view reads its list again.
     let _ = app.emit(INBOX_CHANGED, ());
-    let reachable = !matches!(scenario, Scenario::Offline | Scenario::NoClaudeSession);
-    app.state::<ClaudeInterpreter>().set_reachable(reachable);
+    let claude = app.state::<ClaudeInterpreter>();
+    match scenario {
+        Scenario::Offline => claude.set_offline(),
+        _ => claude.set_reachable(scenario != Scenario::NoClaudeSession),
+    }
     if scenario != Scenario::TwoMeetings {
         return Vec::new();
     }

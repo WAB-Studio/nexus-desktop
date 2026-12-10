@@ -41,8 +41,13 @@ pub async fn interpret(
         &registry,
     )
     .await;
-    if let Err(ProposeError::Unavailable(_)) = reply {
-        app.state::<TestMcp>().notices.bar("claude_unavailable");
+    if let Err(ProposeError::Unavailable(_)) = &reply {
+        let test = app.state::<TestMcp>();
+        if interpreter.offline() {
+            test.notices.bar("offline");
+            return Err(ProposeError::Offline);
+        }
+        test.notices.bar("claude_unavailable");
     }
     reply
 }

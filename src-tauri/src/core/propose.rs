@@ -49,6 +49,9 @@ pub enum ProposeError {
     /// No Claude session or no internet: the bar says so and keeps the phrase; nothing is saved (RF-38).
     #[error("unavailable: {0}")]
     Unavailable(String),
+    /// No internet at all (the bar also tells it from `navigator.onLine`).
+    #[error("offline")]
+    Offline,
     #[error("interpreter failed: {0}")]
     InterpreterFailed(String),
     /// Signed out of Nexus (RNF-05): the bar sends the person to the sign-in instead.

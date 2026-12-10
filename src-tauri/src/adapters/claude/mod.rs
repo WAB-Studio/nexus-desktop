@@ -43,6 +43,8 @@ pub struct ClaudeInterpreter {
     next_id: AtomicU64,
     /// Off only in the test MCP's `offline` and `no_claude_session` scenarios (RNF-07).
     reachable: AtomicBool,
+    /// The `offline` scenario: the PC itself is online, so the bar can't tell from `navigator.onLine`.
+    offline: AtomicBool,
 }
 
 impl ClaudeInterpreter {
@@ -58,6 +60,17 @@ impl ClaudeInterpreter {
 
     pub fn set_reachable(&self, reachable: bool) {
         self.reachable.store(reachable, Ordering::Relaxed);
+        self.offline.store(false, Ordering::Relaxed);
+    }
+
+    /// The test MCP's `offline` scenario: unreachable, as if there were no internet.
+    pub fn set_offline(&self) {
+        self.reachable.store(false, Ordering::Relaxed);
+        self.offline.store(true, Ordering::Relaxed);
+    }
+
+    pub fn offline(&self) -> bool {
+        self.offline.load(Ordering::Relaxed)
     }
 }
 
@@ -141,6 +154,7 @@ pub fn setup<R: Runtime>(app: &App<R>, model: Option<String>) -> tauri::Result<(
         extractor: process::Slot::default(),
         next_id: AtomicU64::default(),
         reachable: AtomicBool::new(true),
+        offline: AtomicBool::default(),
     });
     Ok(())
 }

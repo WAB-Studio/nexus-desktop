@@ -143,6 +143,7 @@ export function Bar() {
   const failed = (error: unknown) => {
     const code = errorCode(error);
     if (code === "unavailable") return setNotice(navigator.onLine ? "unavailable" : "offline");
+    if (code === "offline") return setNotice("offline");
     if (code !== "sign_in_required") return setNotice(code);
     setText("");
     setReply(null);
