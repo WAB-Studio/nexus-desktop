@@ -5,7 +5,8 @@ import { listModules, onModulesChanged, type ModuleInfo } from "../api/modules";
 import { sessionStatus } from "../api/session";
 import { requestEdit } from "../inbox/Inbox";
 import { hideWebViews, onFocusSidebar } from "../api/window";
-import { nativeEntries } from "./entries";
+import { moduleViews, nativeEntries } from "./entries";
+import { onNavigate } from "./navigate";
 import { Sidebar } from "./Sidebar";
 import { WebView } from "./WebView";
 import "./App.css";
@@ -52,6 +53,9 @@ export function App() {
   // Nothing chosen yet, or the chosen module was turned off: the first entry.
   const current = module ?? native ?? enabled[0] ?? nativeEntries[0];
   const web = "view" in current && current.view.kind !== "native";
+  const ModuleView = module && moduleViews[module.id];
+
+  useEffect(() => onNavigate(setSelected), []);
 
   useEffect(() => {
     if (!web) hideWebViews().catch(() => {});
@@ -88,6 +92,8 @@ export function App() {
       <main ref={content} className="content" tabIndex={-1}>
         {"View" in current ? (
           <current.View key={opened} />
+        ) : ModuleView ? (
+          <ModuleView />
         ) : web ? (
           <WebView
             key={current.id}

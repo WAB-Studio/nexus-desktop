@@ -12,10 +12,12 @@ const ID: &str = "nexus";
 const OPEN: &str = "open";
 const UPDATE: &str = "update";
 const QUIT: &str = "quit";
+const STOP_RECORDING: &str = "stop-recording";
 
 /// Left click opens the bar (RF-01); the menu is on the right click.
 pub fn create(app: &App) -> tauri::Result<()> {
     app.manage(StatusLines::default());
+    app.manage(Badges::default());
     TrayIconBuilder::with_id(ID)
         .icon(app.default_window_icon().expect("missing icon").clone())
         .tooltip(text("app.name"))
@@ -24,6 +26,11 @@ pub fn create(app: &App) -> tauri::Result<()> {
         .on_menu_event(|app, event| match event.id().as_ref() {
             OPEN => main_window::open(app),
             UPDATE => updater::install_in_background(app),
+            STOP_RECORDING => {
+                // Off the main thread: stopping waits for the recorder and closes the prompt window.
+                let app = app.clone();
+                std::thread::spawn(move || modules::meetings::runtime::stop_recordings(&app));
+            }
             QUIT => {
                 modules::studyaid::server::stop_on_exit(app);
                 app.exit(0)
@@ -64,16 +71,24 @@ pub fn refresh(app: &AppHandle) {
     let Some(tray) = app.tray_by_id(ID) else {
         return;
     };
-    let refreshed = menu(app)
-        .and_then(|menu| tray.set_menu(Some(menu)))
-        .and_then(|()| tray.set_tooltip(Some(text("app.name"))));
-    if let Err(e) = refreshed {
+    if let Err(e) = menu(app).and_then(|menu| tray.set_menu(Some(menu))) {
         log::warn!("tray menu not refreshed: {e}");
     }
+    show_badges(app);
 }
 
 fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let menu = Menu::new(app)?;
+    if app.state::<Badges>().0.lock().unwrap().recording.is_some() {
+        menu.append(&MenuItem::with_id(
+            app,
+            STOP_RECORDING,
+            text("meetings.tray.stop"),
+            true,
+            None::<&str>,
+        )?)?;
+        menu.append(&PredefinedMenuItem::separator(app)?)?;
+    }
     let lines = app.state::<StatusLines>().0.lock().unwrap().clone();
     if !lines.is_empty() {
         for line in &lines {
@@ -102,18 +117,71 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     Ok(menu)
 }
 
+/// What the icon and tooltip add to Nexus's name: the test MCP (RNF-07) and the recordings (RF-28).
+#[derive(Default)]
+struct Badges(Mutex<Badge>);
+
+#[derive(Default)]
+struct Badge {
+    testing: bool,
+    /// `Zoom — 12:31`, while something records.
+    recording: Option<String>,
+}
+
 /// RNF-07: while the test MCP is on, the icon carries a red dot and the tooltip says so.
 pub fn set_testing<R: Runtime>(app: &AppHandle<R>, on: bool) {
-    let (Some(tray), Some(icon)) = (app.tray_by_id(ID), app.default_window_icon()) else {
+    let Some(badges) = app.try_state::<Badges>() else {
         return;
     };
-    let (icon, tooltip) = if on {
-        (with_dot(icon), text("testing.tray"))
+    badges.0.lock().unwrap().testing = on;
+    show_badges(app);
+}
+
+/// RF-28: while meetings record, a red dot, the tooltip names them and the menu can stop them.
+pub fn set_recording(app: &AppHandle, recording: Option<String>) {
+    let Some(badges) = app.try_state::<Badges>() else {
+        return;
+    };
+    let started_or_ended = {
+        let mut badge = badges.0.lock().unwrap();
+        if badge.recording == recording {
+            return;
+        }
+        let started_or_ended = badge.recording.is_some() != recording.is_some();
+        badge.recording = recording;
+        started_or_ended
+    };
+    if started_or_ended {
+        refresh(app); // the menu's "Stop recording" and the icon
+    } else if let Some(tray) = app.tray_by_id(ID) {
+        let _ = tray.set_tooltip(Some(tooltip(&badges.0.lock().unwrap())));
+    }
+}
+
+fn tooltip(badge: &Badge) -> String {
+    match (&badge.recording, badge.testing) {
+        (Some(meetings), _) => text("meetings.tray.recording").replace("{{meetings}}", meetings),
+        (None, true) => text("testing.tray"),
+        (None, false) => text("app.name"),
+    }
+}
+
+fn show_badges<R: Runtime>(app: &AppHandle<R>) {
+    let (Some(tray), Some(icon), Some(badges)) = (
+        app.tray_by_id(ID),
+        app.default_window_icon(),
+        app.try_state::<Badges>(),
+    ) else {
+        return;
+    };
+    let badge = badges.0.lock().unwrap();
+    let icon = if badge.testing || badge.recording.is_some() {
+        with_dot(icon)
     } else {
-        (icon.clone(), text("app.name"))
+        icon.clone()
     };
     let _ = tray.set_icon(Some(icon));
-    let _ = tray.set_tooltip(Some(tooltip));
+    let _ = tray.set_tooltip(Some(tooltip(&badge)));
 }
 
 fn with_dot(icon: &Image) -> Image<'static> {

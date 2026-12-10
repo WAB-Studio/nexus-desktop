@@ -63,6 +63,11 @@
   display: flex;
 }
 
+/* A meeting records: the dot sits at the end of the Meetings entry. */
+.sidebar-dot {
+  margin-inline-start: auto;
+}
+
 .sidebar-icon svg {
   width: var(--icon-size);
   height: var(--icon-size);

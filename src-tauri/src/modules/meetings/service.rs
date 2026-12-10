@@ -63,6 +63,8 @@ pub enum MeetingError {
     UnknownPrompt(Uuid),
     #[error("that answer doesn't fit meeting {0}")]
     WrongAnswer(Uuid),
+    #[error("meeting {0} isn't recording")]
+    NotRecording(Uuid),
     #[error("disk: {0}")]
     Disk(String),
 }
@@ -94,9 +96,9 @@ pub struct Meetings {
     capture: Arc<dyn AudioCapture>,
     sessions: Vec<Session>,
     declined: Vec<Declined>,
-    unfinished: Vec<(PathBuf, Manifest)>,
+    pub(super) unfinished: Vec<(PathBuf, Manifest)>,
     /// Discord meetings whose server hasn't been confirmed, with the guess.
-    servers: Vec<(Uuid, String)>,
+    pub(super) servers: Vec<(Uuid, String)>,
     /// Handed out to process: not handed out again.
     taken: Vec<Uuid>,
     live: Option<LiveCaptions>,
@@ -156,11 +158,7 @@ impl Meetings {
             }
         }
         for (session, dir) in ended {
-            // If this fails the recording is offered for recovery on the next start.
-            match manifest::end(&dir, manifest::now_ms()).and_then(|()| manifest::read(&dir)) {
-                Ok(manifest) => self.processing(session, &manifest),
-                Err(_) => self.sessions.push(session),
-            }
+            self.ended(session, dir);
         }
 
         for declined in &mut self.declined {
@@ -185,6 +183,43 @@ impl Meetings {
                 self.sessions.push(session);
             }
         }
+    }
+
+    /// A recording stopped: on to processing. If the manifest can't be ended, the recording is
+    /// offered for recovery on the next start.
+    fn ended(&mut self, session: Session, dir: PathBuf) {
+        match manifest::end(&dir, manifest::now_ms()).and_then(|()| manifest::read(&dir)) {
+            Ok(manifest) => self.processing(session, &manifest),
+            Err(_) => self.sessions.push(session),
+        }
+    }
+
+    /// The user's Stop: the recording goes on to processing, and the call, still going on, isn't
+    /// asked about again until it ends.
+    pub fn stop(&mut self, id: Uuid) -> Result<(), MeetingError> {
+        let index = self
+            .sessions
+            .iter()
+            .position(|s| s.id == id && matches!(s.state, MeetingState::Recording(_)))
+            .ok_or(MeetingError::NotRecording(id))?;
+        let mut session = self.sessions.remove(index);
+        let dir = session.stop()?;
+        self.declined.push(Declined {
+            app: session.app,
+            process_id: session.process_id,
+            missing: 0,
+        });
+        self.ended(session, dir);
+        Ok(())
+    }
+
+    /// Every recording running now.
+    pub fn recording(&self) -> Vec<Uuid> {
+        self.sessions
+            .iter()
+            .filter(|s| matches!(s.state, MeetingState::Recording(_)))
+            .map(|s| s.id)
+            .collect()
     }
 
     pub fn sessions(&self) -> &[Session] {

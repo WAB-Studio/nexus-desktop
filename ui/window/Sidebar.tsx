@@ -1,5 +1,7 @@
 import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
+import "../meetings/dot.css";
+import { isRecording, useNow } from "../meetings/live";
 import { TestMcpBadge } from "../testing/TestMcpBadge";
 import { iconFor } from "./icons";
 import { moveFocus } from "./keys";
@@ -19,6 +21,7 @@ interface Props {
 
 export function Sidebar({ modules, native, selected, onSelect, ref }: Props) {
   const { t } = useTranslation();
+  const recording = useNow().some(isRecording);
   const item = ({ id, label }: SidebarItem) => (
     <li key={id}>
       <button
@@ -31,6 +34,9 @@ export function Sidebar({ modules, native, selected, onSelect, ref }: Props) {
         {/* Bundled Fluent SVGs, never outside markup. */}
         <span className="sidebar-icon" aria-hidden dangerouslySetInnerHTML={{ __html: iconFor(id) }} />
         {label}
+        {id === "meetings" && recording && (
+          <span className="meeting-dot sidebar-dot" role="img" aria-label={t("meetings.status.recording")} />
+        )}
       </button>
     </li>
   );

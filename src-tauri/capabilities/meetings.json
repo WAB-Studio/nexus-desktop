@@ -2,22 +2,32 @@
   "capabilities": [
     {
       "identifier": "meetings",
-      "description": "Meeting prompt window: ask before recording, recover cut recordings, confirm the Discord server and show live captions",
+      "description": "Meeting prompt window: ask before recording, show and stop the recordings, recover cut recordings, confirm the Discord server and show live captions",
       "windows": ["meeting-prompt"],
       "permissions": [
         "allow-meeting-prompts",
         "allow-answer-meeting-prompt",
         "allow-answer-meeting-server",
         "allow-meeting-captions",
+        "allow-meetings-now",
+        "allow-stop-meeting",
         "core:event:allow-listen",
         "core:event:allow-unlisten"
       ]
     },
     {
       "identifier": "meetings-main",
-      "description": "Main window: set the Deepgram key (Settings)",
+      "description": "Main window: the Meetings view and the Deepgram key (Settings)",
       "webviews": ["main"],
-      "permissions": ["allow-set-deepgram-key"]
+      "permissions": [
+        "allow-set-deepgram-key",
+        "allow-meetings-now",
+        "allow-meetings-history",
+        "allow-meeting-transcript",
+        "allow-stop-meeting",
+        "allow-answer-meeting-prompt",
+        "allow-meeting-captions"
+      ]
     }
   ]
 }

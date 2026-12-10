@@ -12,6 +12,8 @@ use uuid::Uuid;
 
 use super::detect::{MeetingApp, detect};
 use super::live::{self, Caption};
+use super::manifest;
+use super::overview::{self, Current, Stage};
 use super::processing::{self, Job, Ports};
 use super::recorder::Tap;
 use super::service::{Meetings, Prompt};
@@ -29,6 +31,7 @@ use crate::ports::Notifier;
 use crate::ports::PortError;
 use crate::ports::app_probe::AppProbe;
 use crate::testing::TestMcp;
+use crate::tray;
 
 pub type MeetingsState = Mutex<Meetings>;
 pub type CaptionsState = Mutex<Vec<Caption>>;
@@ -41,6 +44,10 @@ pub const PROMPT_WINDOW: &str = "meeting-prompt";
 pub const MEETINGS_CHANGED: &str = "meetings-changed";
 /// Event with the live captions of the recordings (RF-30).
 pub const CAPTIONS_CHANGED: &str = "meeting-captions-changed";
+/// Event with the meetings followed now (`overview::now`), for the Meetings view and the prompt window.
+pub const NOW_CHANGED: &str = "meetings-now-changed";
+/// How long the prompt window shows "Saved, processing" after a recording ends.
+const SAVED_SHOWN_MS: u64 = 5_000;
 
 const TICK: Duration = Duration::from_secs(3);
 const PROMPT_WIDTH: f64 = 360.0;
@@ -69,6 +76,7 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
     // Recordings cut short last time are asked about right away.
     let _ = refresh(app);
     let mut serving = false;
+    let mut last = Vec::new();
     loop {
         thread::sleep(TICK);
         let on = enabled(app);
@@ -94,11 +102,15 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
             meetings.observe(&seen);
             (meetings.prompts() != before, meetings.take_jobs())
         };
-        if changed {
+        let now = current(app);
+        let shown = app.get_webview_window(PROMPT_WINDOW).is_some();
+        if changed || now != last || window_wanted(app, &now) != shown {
             let _ = refresh(app);
         } else {
             hold_notifications(app);
         }
+        show_in_tray(app, &now); // every tick: the tooltip's elapsed time
+        last = now;
         for group in jobs {
             tauri::async_runtime::spawn(process(app.clone(), group));
         }
@@ -201,17 +213,90 @@ fn enabled(app: &AppHandle) -> bool {
     modules.iter().any(|m| m.id == ID && m.enabled)
 }
 
-/// Sends the prompts and captions to the window, open while there is something to ask or show.
+/// The meetings followed now, as the view and the tray show them.
+pub fn current(app: &AppHandle) -> Vec<Current> {
+    let has_key = app.state::<Deepgram>().key().is_ok();
+    overview::now(&app.state::<MeetingsState>().lock().unwrap(), has_key)
+}
+
+/// The tray's "Stop recording" (RF-28): stops every recording.
+pub fn stop_recordings(app: &AppHandle) {
+    {
+        let state = app.state::<MeetingsState>();
+        let mut meetings = state.lock().unwrap();
+        for id in meetings.recording() {
+            if let Err(e) = meetings.stop(id) {
+                log::warn!("recording not stopped: {e}");
+            }
+        }
+    }
+    let _ = refresh(app);
+}
+
+/// The prompt window stays open while there is something to ask, a recording (to stop it) or
+/// captions, and for a moment after a recording ends ("Saved, processing").
+fn window_wanted(app: &AppHandle, now: &[Current]) -> bool {
+    let saved_since = manifest::now_ms().saturating_sub(SAVED_SHOWN_MS);
+    !app.state::<MeetingsState>()
+        .lock()
+        .unwrap()
+        .prompts()
+        .is_empty()
+        || !app.state::<CaptionsState>().lock().unwrap().is_empty()
+        || now.iter().any(|m| match m.stage {
+            Stage::Recording { .. } => true,
+            Stage::Processing { ended_at_ms, .. } => ended_at_ms.is_some_and(|e| e >= saved_since),
+            _ => false,
+        })
+}
+
+/// "Recording: Zoom — 12:31" in the tray's tooltip, with "Stop recording" in its menu.
+fn show_in_tray(app: &AppHandle, now: &[Current]) {
+    let now_ms = manifest::now_ms();
+    let recording: Vec<String> = now
+        .iter()
+        .filter_map(|m| match m.stage {
+            Stage::Recording { started_at_ms } => {
+                let app_name = serde_json::to_value(m.app).expect("apps serialize as strings");
+                let app_name = text(&format!(
+                    "meetings.apps.{}",
+                    app_name.as_str().unwrap_or_default()
+                ));
+                Some(format!(
+                    "{app_name} — {}",
+                    clock(now_ms.saturating_sub(started_at_ms))
+                ))
+            }
+            _ => None,
+        })
+        .collect();
+    tray::set_recording(app, (!recording.is_empty()).then(|| recording.join(", ")));
+}
+
+/// `m:ss`, or `h:mm:ss` from an hour on.
+fn clock(ms: u64) -> String {
+    let s = ms / 1000;
+    match s / 3600 {
+        0 => format!("{}:{:02}", s / 60, s % 60),
+        h => format!("{h}:{:02}:{:02}", s / 60 % 60, s % 60),
+    }
+}
+
+/// Sends the prompts, captions and current meetings to the windows; the prompt window is open
+/// while it has something to show.
 pub fn refresh(app: &AppHandle) -> tauri::Result<()> {
     hold_notifications(app);
-    let prompts: Vec<Prompt> = app.state::<MeetingsState>().lock().unwrap().prompts();
-    let captions = app.state::<CaptionsState>().lock().unwrap().clone();
-    let empty = prompts.is_empty() && captions.is_empty();
+    let now = current(app);
+    let wanted = window_wanted(app, &now);
     match app.get_webview_window(PROMPT_WINDOW) {
-        Some(window) if empty => window.destroy()?,
-        None if !empty => open_prompt(app)?,
+        Some(window) if !wanted => window.destroy()?,
+        None if wanted => open_prompt(app)?,
         _ => {}
     }
+    show_in_tray(app, &now);
+    let prompts: Vec<Prompt> = app.state::<MeetingsState>().lock().unwrap().prompts();
+    let captions = app.state::<CaptionsState>().lock().unwrap().clone();
+    app.emit(NOW_CHANGED, now)?;
     app.emit(MEETINGS_CHANGED, prompts)?;
     app.emit(CAPTIONS_CHANGED, captions)
 }

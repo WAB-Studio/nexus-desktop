@@ -43,5 +43,40 @@
     "save": "Guardar llave",
     "saved": "Guardada.",
     "failed": "No se pudo guardar la llave."
+  },
+  "stop": "Detener",
+  "channels": "Audio de la app + micrófono",
+  "status": {
+    "recording": "Grabando…",
+    "saved": "Guardada, procesando"
+  },
+  "tray": {
+    "recording": "Grabando: {{meetings}}",
+    "stop": "Detener grabación"
+  },
+  "view": {
+    "now": "Ahora",
+    "nowEmpty": "No hay ninguna llamada ahora.",
+    "asking": "Preguntando si grabar",
+    "recording": "Grabando",
+    "processing": "Procesando",
+    "history": "Historial",
+    "historyEmpty": "Aún no hay reuniones procesadas.",
+    "loadFailed": "No se pudieron leer las reuniones.",
+    "interrupted": "Cortada",
+    "duration": "{{minutes}} min",
+    "note": "Nota en Nodex",
+    "noNote": "Sin nota en Nodex: Nodex estaba apagado o su revisión de privacidad la rechazó.",
+    "openNodex": "Abrir Nodex",
+    "showTranscript": "Ver transcripción",
+    "hideTranscript": "Ocultar transcripción",
+    "noTranscript": "No hay transcripción en este PC.",
+    "openConnections": "Abrir Configuración › Conexiones"
+  },
+  "step": {
+    "server": "Esperando el servidor de Discord: respóndelo en la ventana de la reunión",
+    "deepgram_key": "Esperando una clave de Deepgram",
+    "transcribing": "Transcribiendo…",
+    "summarizing": "Resumiendo…"
   }
 }
