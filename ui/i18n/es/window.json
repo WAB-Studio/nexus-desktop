@@ -33,7 +33,8 @@
   },
   "settings": "Configuración",
   "webLoading": "Abriendo {{name}}…",
-  "webNotLoaded": "{{name}} no cargó. Revisa la conexión y ábrelo de nuevo.",
+  "webNotLoaded": "{{name}} no cargó. Revisa la conexión e inténtalo de nuevo.",
+  "webRetry": "Reintentar",
   "sidebarToggle": {
     "expanded": "Mostrar solo íconos (Ctrl+B)",
     "icons": "Ocultar la barra lateral (Ctrl+B)",

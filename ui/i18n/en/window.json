@@ -33,7 +33,8 @@
   },
   "settings": "Settings",
   "webLoading": "Opening {{name}}…",
-  "webNotLoaded": "{{name}} couldn't load. Check the connection and open it again.",
+  "webNotLoaded": "{{name}} couldn't load. Check the connection and try again.",
+  "webRetry": "Try again",
   "sidebarToggle": {
     "expanded": "Show icons only (Ctrl+B)",
     "icons": "Hide the sidebar (Ctrl+B)",

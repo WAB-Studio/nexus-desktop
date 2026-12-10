@@ -225,6 +225,7 @@ body,
 /* RF-08: until the website's first page loaded, or why it couldn't: in the middle of the area the site will cover. */
 .web-state {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
   align-items: center;
   justify-content: center;
