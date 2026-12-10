@@ -124,7 +124,11 @@ pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), SettingsError>
 pub fn rules_files(app: AppHandle) -> Result<Vec<RulesFile>, SettingsError> {
     let mut files = Vec::new();
     for module in read_dir(&rules_dir(&app)?) {
-        for file in read_dir(&module) {
+        // Its `.default` markers aren't for editing.
+        for file in read_dir(&module)
+            .into_iter()
+            .filter(|file| !modules::rules_file::is_marker(file))
+        {
             files.push(RulesFile {
                 module: name(&module),
                 file: name(&file),
