@@ -139,8 +139,11 @@ impl SqlCipherStore {
             "DELETE FROM commands WHERE status != 'pending' AND saved_at BETWEEN ?1 AND ?2",
             [from, to],
         )?;
-        // Gives the freed pages back, so the size shown goes down.
-        conn.execute_batch("VACUUM")?;
+        // Gives the freed pages back, so the size shown goes down. It needs as much free disk as the database: when
+        // it can't, the rows are still deleted, so that is what the person is told.
+        if let Err(e) = conn.execute_batch("VACUUM") {
+            log::warn!("database not compacted after a delete: {e}");
+        }
         Ok(deleted)
     }
 
