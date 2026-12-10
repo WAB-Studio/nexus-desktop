@@ -137,7 +137,7 @@ function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => void }) 
   // Cut short: answered here, nothing to open yet.
   if (entry.kind === "current" && entry.meeting.stage.kind === "interrupted")
     return (
-      <article className="meetings-card meetings-row">
+      <article className="meetings-card meetings-row attention">
         <span className="meetings-row-text">
           <span className="meetings-title">{title}</span>
           <span className="meetings-row-data">
@@ -159,7 +159,8 @@ function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => void }) 
   const [text, tone] = status(entry);
   const tags = entry.kind === "past" ? tagsOf(entry.meeting) : "";
   return (
-    <button className="meetings-card meetings-row" onClick={() => onOpen(entry.id)}>
+    // A meeting that needs the person is tinted, as Meeting Transcriber's cards waiting on a decision.
+    <button className={`meetings-card meetings-row${tone === "attention" ? " attention" : ""}`} onClick={() => onOpen(entry.id)}>
       <span className="meetings-row-text">
         <span className="meetings-title">{title}</span>
         <span className="meetings-row-data">
