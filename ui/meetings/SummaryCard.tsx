@@ -37,6 +37,10 @@ export function SummaryCard({ meeting, transcribed, run, onChanged, onTranscribe
   // Why the last "Transcribe again" failed; it goes with the next action, another meeting or the audio (R4-03).
   const [trouble, setTrouble] = useState<DeepgramTrouble | null>(null);
   useEffect(() => setTrouble(null), [meeting.id, meeting.audio_removed]);
+  // The note that waited for Nodex reached it: the line saying it waits goes (R5-25).
+  useEffect(() => {
+    if (!meeting.note_waiting) setRenoted((now) => (now === "waiting" ? null : now));
+  }, [meeting.note_waiting]);
   const stale = isStale(meeting);
   const shown = meeting.summaries.find((summary) => summary.shown)?.run ?? "";
   const after = (call: () => Promise<Renoted>) =>
