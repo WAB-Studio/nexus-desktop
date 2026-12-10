@@ -18,7 +18,7 @@ const TIMEOUT: Duration = Duration::from_secs(20);
 const COMMAND_ID_META: &str = "nexus/commandId";
 
 /// One MCP session per call: connect, call the tool, close. A 401 is `SignInRequired`; network, other HTTP
-/// errors (503 included) and timeouts are `Unavailable` (the queue retries); a tool or JSON-RPC error is `Failed`.
+/// errors (503 included) and timeouts are `Unavailable` (the person or a background job retries); a tool or JSON-RPC error is `Failed`.
 pub async fn call_tool(
     url: &str,
     token: &str,

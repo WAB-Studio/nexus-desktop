@@ -1,0 +1,60 @@
+//! The Sync view (RF-39): one row per background job of a module that is on, from what each runtime reports.
+
+use tauri::{AppHandle, Manager, Runtime, State};
+
+use super::modules::Registry;
+use crate::adapters::google::Gmail;
+use crate::core::background::{BackgroundJobs, JOBS, Job, JobStatus};
+use crate::modules::meetings::runtime::MeetingsState;
+use crate::modules::meetings::state::MeetingState;
+use crate::modules::{homefund, meetings, timelog};
+
+#[tauri::command]
+pub fn sync_jobs(app: AppHandle) -> Vec<JobStatus> {
+    list(&app)
+}
+
+/// "Retry now": the job stops waiting and tries again.
+#[tauri::command]
+pub fn retry_sync(jobs: State<BackgroundJobs>, job: Job) {
+    jobs.retry_now(job);
+}
+
+/// Also `read_state`'s `sync` in the test MCP.
+pub fn list<R: Runtime>(app: &AppHandle<R>) -> Vec<JobStatus> {
+    let (Some(jobs), Some(registry)) = (
+        app.try_state::<BackgroundJobs>(),
+        app.try_state::<Registry>(),
+    ) else {
+        return Vec::new();
+    };
+    let on = |module: &str| registry.read().unwrap().enabled_module(module).is_ok();
+    JOBS.into_iter()
+        .filter_map(|job| {
+            let pending = match job {
+                Job::Timelog if on(timelog::ID) => 0,
+                Job::Meetings if on(meetings::ID) => processing(app),
+                Job::Gmail if on(homefund::ID) && gmail_connected(app) => 0,
+                _ => return None,
+            };
+            Some(jobs.status(job, pending))
+        })
+        .collect()
+}
+
+fn processing<R: Runtime>(app: &AppHandle<R>) -> usize {
+    let Some(state) = app.try_state::<MeetingsState>() else {
+        return 0;
+    };
+    let sessions = state.lock().unwrap_or_else(|e| e.into_inner());
+    sessions
+        .sessions()
+        .iter()
+        .filter(|s| matches!(s.state, MeetingState::Processing { .. }))
+        .count()
+}
+
+fn gmail_connected<R: Runtime>(app: &AppHandle<R>) -> bool {
+    app.try_state::<Gmail>()
+        .is_some_and(|gmail| gmail.address().is_ok_and(|address| address.is_some()))
+}

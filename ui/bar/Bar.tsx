@@ -1,16 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { fitBarTo, hideBar, onBarBlur, onPhrase, openMainWindow } from "../api/bar";
-import { errorCode } from "../api/errors";
-import {
-  interpret,
-  nextQueued,
-  type BarReply,
-  type Command,
-  type Draft,
-  type Exchange,
-  type QueuedPhrase,
-} from "../api/interpret";
+import { errorCode, errorDetail } from "../api/errors";
+import { interpret, type BarReply, type Command, type Draft, type Exchange } from "../api/interpret";
 import { confirm } from "../api/outbox";
 import { CardView } from "../cards/CardView";
 import { Choices } from "../cards/Choices";
@@ -19,11 +11,15 @@ import { editCard } from "../cards/edit";
 import { useDictation } from "./useDictation";
 import "./Bar.css";
 
-// How long a "saved for later" line stays before the bar hides itself (RF-38, RF-39).
+// How long the sign-in line stays before the main window opens (RNF-05).
 const NOTICE_MS = 2500;
 
+// Why the card's app didn't take it (RF-39); the card stays open.
+type SendError = { code: "unavailable" } | { code: "failed"; detail: string };
+
 // RF-01, RF-03, RF-04: phrase → interpret → card, choices or answer; Enter saves, Esc cancels.
-// RF-38: when the bar opens empty it shows the next card interpreted from the queue.
+// RF-38: without internet or Claude the bar says which, keeps the phrase and saves nothing.
+// RF-39: Enter waits for the app; if it doesn't answer, the card stays with Retry and Cancel.
 // RF-06: a dictated phrase takes the same path as a typed one.
 export function Bar() {
   const { t } = useTranslation();
@@ -34,7 +30,8 @@ export function Bar() {
   const [replyCount, setReplyCount] = useState(0);
   const [thinking, setThinking] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  // A translated status line: queued phrase or command, or where a queued card came from.
+  const [sendError, setSendError] = useState<SendError | null>(null);
+  // A translated status line: signed out.
   const [info, setInfo] = useState<string | null>(null);
   const hideTimer = useRef<number | undefined>(undefined);
   // Esc or a newer phrase discards the reply still on its way.
@@ -42,23 +39,21 @@ export function Bar() {
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
 
-  const idle = !text && !reply && !thinking && !notice && !info;
   useEffect(() => fitBarTo(root.current!), []);
   useEffect(() => {
-    const focus = () => {
-      input.current?.focus();
-      if (idle) nextQueued().then(showQueued, failed);
-    };
+    const focus = () => input.current?.focus();
     window.addEventListener("focus", focus);
     return () => window.removeEventListener("focus", focus);
-  });
+  }, []);
 
   const card = reply?.kind === "card" ? reply.card : null;
+  const moduleName = (module: string) => t(`${module}.name`, { defaultValue: module });
 
   const ask = async (phrase: string, current: Draft | null, module: string | null, previous: Exchange | null = null) => {
     const id = ++request.current;
     setThinking(true);
     setNotice(null);
+    setSendError(null);
     setInfo(null);
     let next: BarReply;
     try {
@@ -66,17 +61,14 @@ export function Bar() {
     } catch (error) {
       if (id === request.current) {
         setThinking(false);
+        // The phrase stays in the input to try again (a selected word or a dictation too).
+        setText((typed) => typed || phrase);
         failed(error);
       }
       return;
     }
     if (id !== request.current) return;
     setThinking(false);
-    if (next.kind === "queued") {
-      setText("");
-      closeSoon(t("bar.queue.phrase"));
-      return;
-    }
     setReply(next);
     setReplyCount((count) => count + 1);
     setText("");
@@ -90,7 +82,7 @@ export function Bar() {
     };
   }, []);
 
-  // RF-26: the word selected in another app arrives as a phrase for its module; RF-38: a retried queued text.
+  // RF-26: the word selected in another app arrives as a phrase for its module.
   useEffect(() => {
     const stop = onPhrase((phrase, module) => {
       setText("");
@@ -108,6 +100,7 @@ export function Bar() {
     setReply(null);
     setThinking(false);
     setNotice(null);
+    setSendError(null);
     setInfo(null);
   };
 
@@ -118,8 +111,10 @@ export function Bar() {
   };
 
   // RNF-05: signed out, the bar says so and then opens the main window, which shows only the sign-in.
+  // RF-38: no connection at all, or Claude itself isn't available.
   const failed = (error: unknown) => {
     const code = errorCode(error);
+    if (code === "unavailable") return setNotice(navigator.onLine ? "unavailable" : "offline");
     if (code !== "sign_in_required") return setNotice(code);
     setText("");
     setReply(null);
@@ -130,37 +125,20 @@ export function Bar() {
     }, NOTICE_MS);
   };
 
-  const closeSoon = (line: string) => {
-    setReply(null);
-    setInfo(line);
-    hideTimer.current = window.setTimeout(close, NOTICE_MS);
-  };
-
+  // Enter and Retry send the same command (same id), so the app never applies it twice.
   const save = async (command: Command) => {
+    setNotice(null);
+    setSendError(null);
     try {
-      if ((await confirm(command)) === "queued") {
-        const module = t(`${command.module}.name`, { defaultValue: command.module });
-        closeSoon(t("bar.queue.command", { module }));
-      } else {
-        close();
-      }
+      await confirm(command);
+      close();
     } catch (error) {
-      setNotice(errorCode(error));
+      const code = errorCode(error);
+      const detail = errorDetail(error);
+      if (code === "unavailable") setSendError({ code });
+      else if (code === "failed" && detail) setSendError({ code, detail });
+      else setNotice(code);
     }
-  };
-
-  // Its text already left the queue: from here it is like a phrase just typed.
-  const showQueued = (phrase: QueuedPhrase | null) => {
-    if (!phrase) return;
-    setAsked(phrase.text);
-    if (!phrase.reply) {
-      setText(phrase.text);
-      setNotice("interpreter_failed");
-      return;
-    }
-    setInfo(t("bar.queue.from", { text: phrase.text }));
-    setReply(phrase.reply);
-    setReplyCount((count) => count + 1);
   };
 
   const send = (phrase: string) => {
@@ -185,13 +163,14 @@ export function Bar() {
   });
 
   const edit: Edit = (path, value, label) => {
+    setSendError(null);
     if (card) setReply({ kind: "card", card: editCard(card, path, value, label) });
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== "Escape") return;
     event.preventDefault();
-    if (reply || thinking || notice || info) {
+    if (reply || thinking || notice || sendError || info) {
       cancel();
       input.current?.focus();
     } else {
@@ -245,6 +224,25 @@ export function Bar() {
       )}
       {!thinking && card && (
         <CardView key={replyCount} card={card} onEdit={edit} onSave={() => save(card.command)} />
+      )}
+      {!thinking && card && sendError && (
+        <div className="bar-line bar-notice bar-send" role="alert">
+          <span>
+            {sendError.code === "unavailable"
+              ? t("bar.send.unavailable", { module: moduleName(card.command.module) })
+              : t("bar.send.failed", { module: moduleName(card.command.module), detail: sendError.detail })}
+          </span>
+          {sendError.code === "unavailable" && (
+            <>
+              <button type="button" className="bar-button" onClick={() => save(card.command)}>
+                {t("bar.send.retry")}
+              </button>
+              <button type="button" className="bar-button" onClick={cancel}>
+                {t("bar.send.cancel")}
+              </button>
+            </>
+          )}
+        </div>
       )}
       {!thinking && reply?.kind === "choices" && (
         <Choices modules={reply.modules} onPick={(module) => ask(asked, null, module)} />

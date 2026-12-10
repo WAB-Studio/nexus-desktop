@@ -77,7 +77,7 @@ fn tools() -> Vec<Tool> {
         ),
         tool(
             "read_state",
-            "Queue, history, modules, notifications, meetings, the server each module points to and what the fakes received",
+            "Background sync jobs, history, modules, notifications, meetings, the server each module points to and what the fakes received",
             json!({}),
         ),
         tool("read_logs", "Last lines of Nexus's log file", json!({})),
@@ -88,7 +88,7 @@ fn tools() -> Vec<Tool> {
         ),
         tool(
             "reset",
-            "Clears what the fakes received and the queue and history saved in this test run; back to the fake scenario",
+            "Clears what the fakes received and the history saved in this test run; back to the fake scenario",
             json!({}),
         ),
     ]
@@ -224,7 +224,7 @@ impl<R: Runtime> Tester<R> {
             "servers": app.state::<Session>().mcp.targets(),
             "fakesReceived": fakes.received(),
             "modules": modules,
-            "queue": store.queue().await?,
+            "sync": crate::commands::sync::list(app),
             "history": history,
             "meetings": meetings,
             "meetingPrompts": prompts,

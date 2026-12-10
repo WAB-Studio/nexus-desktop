@@ -88,7 +88,6 @@ fn realtime_delivery_is_accepted_once() {
         // Accept on the notification, then again in the Inbox view before it refreshed.
         outbox.confirm(&inbox::accept(id)).await.unwrap();
         outbox.confirm(&inbox::accept(id)).await.unwrap();
-        assert_eq!(outbox.retry().await.unwrap(), 0);
     });
 
     let sent = homefund.0.lock().unwrap().clone();

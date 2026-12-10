@@ -1,7 +1,8 @@
 //! What happens in `Processing`, once per group of meetings held at the same time: each channel is
 //! transcribed once (RF-30), the user's lines are placed in the right meeting (RF-29), Claude
 //! summarizes, and the note goes to Nodex through the outbox (RF-32), so it passes Nodex's
-//! privacy check and is retried like any command. Every step is saved, so a retry resumes.
+//! privacy check and its id makes a resend harmless. Every step is saved, so a retry resumes; a Nodex
+//! that doesn't answer is retried with the rest of the group (a background job, RF-39).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -37,7 +38,7 @@ pub struct Ports<'a> {
     pub root: &'a Path,
 }
 
-/// `Unavailable` (no key, no internet, no Claude) means try the whole group again later.
+/// `Unavailable` (no key, no internet, no Claude, Nodex not answering) means try the whole group again later.
 pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
     let mut heard = Vec::with_capacity(jobs.len());
     for job in jobs {
@@ -56,26 +57,31 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
         .collect();
     let tags = archive::tags(ports.root);
     for (i, job) in jobs.iter().enumerate() {
-        if summary::read(&job.dir).is_some() {
-            continue; // done in an earlier try
-        }
-        let others: Vec<Meeting> = (0..meetings.len())
-            .filter(|&j| j != i)
-            .map(|j| meetings[j].clone())
-            .collect();
-        let lines = attribution::lines(&meetings[i], &others, ports.extractor).await?;
-        let text = transcript::render(&lines);
-        fs::write(job.dir.join(transcript::FILE), text).map_err(disk)?;
-        let summary = summary::summarize(&lines, &tags, ports.extractor).await?;
-        send(note::command(&job.manifest, &job.dir, &summary), ports).await;
-        summary::save(&job.dir, &summary)?;
+        // Saved in an earlier try: only its note may still be waiting for Nodex.
+        let summary = match summary::read(&job.dir) {
+            Some(summary) => summary,
+            None => {
+                let others: Vec<Meeting> = (0..meetings.len())
+                    .filter(|&j| j != i)
+                    .map(|j| meetings[j].clone())
+                    .collect();
+                let lines = attribution::lines(&meetings[i], &others, ports.extractor).await?;
+                let text = transcript::render(&lines);
+                fs::write(job.dir.join(transcript::FILE), text).map_err(disk)?;
+                let summary = summary::summarize(&lines, &tags, ports.extractor).await?;
+                summary::save(&job.dir, &summary)?;
+                summary
+            }
+        };
+        send(note::command(&job.manifest, &job.dir, &summary), ports).await?;
     }
     Ok(())
 }
 
 /// A note Nodex's checks refuse, or with Nodex off, isn't written: the meeting is still ready and
-/// its transcript stays on the PC. Logs never carry the note's text (RNF-11).
-async fn send(command: Command, ports: &Ports<'_>) {
+/// its transcript stays on the PC. Only a Nodex that doesn't answer is an error, to try again later.
+/// Logs never carry the note's text (RNF-11).
+async fn send(command: Command, ports: &Ports<'_>) -> Result<(), PortError> {
     let checked = ports
         .registry
         .read()
@@ -84,12 +90,14 @@ async fn send(command: Command, ports: &Ports<'_>) {
         .is_ok();
     if !checked {
         log::warn!("meeting {}: Nodex refused its note", command.id);
-        return;
+        return Ok(());
     }
-    // `Unavailable` stays in the outbox, which retries it.
-    if let Err(PortError::Failed(_) | PortError::SignInRequired(_)) =
-        ports.outbox.confirm(&command).await
-    {
-        log::warn!("meeting {}: Nodex rejected its note", command.id);
+    match ports.outbox.confirm(&command).await {
+        Err(unavailable @ PortError::Unavailable(_)) => Err(unavailable),
+        Err(_) => {
+            log::warn!("meeting {}: Nodex rejected its note", command.id);
+            Ok(())
+        }
+        Ok(()) => Ok(()),
     }
 }

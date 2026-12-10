@@ -2,7 +2,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Card } from "./interpret";
-import type { Delivery } from "./outbox";
 
 export type Kind = "expense" | "income" | "transfer";
 export type RecipientKind = "own_account" | "person" | "payee";
@@ -47,11 +46,12 @@ export interface Recipient {
 
 export const listInbox = () => invoke<InboxItem[]>("inbox_list");
 export const listAccounts = () => invoke<Account[]>("inbox_accounts");
-export const acceptDelivery = (id: string) => invoke<Delivery>("inbox_accept", { id });
-export const rejectDelivery = (id: string) => invoke<Delivery>("inbox_reject", { id });
+/** Sent now, like Enter on a card: an error comes back for Retry (RF-39). */
+export const acceptDelivery = (id: string) => invoke<void>("inbox_accept", { id });
+export const rejectDelivery = (id: string) => invoke<void>("inbox_reject", { id });
 /** Edit: the delivery as an `accept_delivery` card, saved with `confirm`. */
 export const deliveryCard = (item: InboxItem) => invoke<Card>("inbox_card", { item });
-export const saveRecipient = (recipient: Recipient) => invoke<Delivery>("save_recipient", { recipient });
+export const saveRecipient = (recipient: Recipient) => invoke<void>("save_recipient", { recipient });
 
 /** A new delivery arrived over Realtime, or it reconnected and something may have been missed. */
 export const onInboxChanged = (handler: () => void) => listen("inbox-changed", () => handler());

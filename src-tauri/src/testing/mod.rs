@@ -20,9 +20,10 @@ use tauri::{App, AppHandle, Emitter, Manager, Runtime};
 use crate::adapters::claude::ClaudeInterpreter;
 use crate::adapters::session::Session;
 use crate::adapters::store::SqlCipherStore;
+use crate::core::background::Job;
 use crate::core::held_notifier::HeldNotifier;
 use crate::modules::meetings::detect::DetectedMeeting;
-use crate::ports::{Notifier, PortError, Store};
+use crate::ports::{Notifier, PortError};
 use crate::tray;
 use fakes::{Fakes, now_ms};
 pub use notices::Notices;
@@ -55,8 +56,8 @@ pub struct TestMcpStarted {
 #[derive(Debug, Serialize, thiserror::Error)]
 #[serde(tag = "code", content = "detail", rename_all = "snake_case")]
 pub enum TestMcpError {
-    /// Real commands or texts are waiting: in test mode they would go to the fakes and be lost.
-    #[error("the queue or the outbox has pending work")]
+    /// A meeting is still being processed: in test mode its note would go to the fakes and be lost.
+    #[error("a meeting is still being processed")]
     PendingWork,
     #[error(transparent)]
     #[serde(untagged)]
@@ -165,17 +166,13 @@ fn marker<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<PathBuf> {
 }
 
 /// Turns it on with a new key and the `fake` scenario; on already, it starts over with a new key.
-/// With `discard_pending`, pending work is dropped first instead of blocking the start.
-pub async fn start<R: Runtime>(
-    app: &AppHandle<R>,
-    discard_pending: bool,
-) -> Result<TestMcpStarted, TestMcpError> {
+/// Only background work can be lost to the fakes (RF-39: nothing else waits to be sent): a meeting still processing.
+pub async fn start<R: Runtime>(app: &AppHandle<R>) -> Result<TestMcpStarted, TestMcpError> {
     stop(app).await?;
-    if discard_pending && let Some(db) = app.try_state::<Arc<SqlCipherStore>>() {
-        db.discard_pending()?;
-    }
-    let store = app.state::<Arc<dyn Store>>();
-    if !store.pending_outbox().await?.is_empty() || !store.queue().await?.is_empty() {
+    let processing = crate::commands::sync::list(app)
+        .iter()
+        .any(|job| job.job == Job::Meetings && job.pending > 0);
+    if processing {
         return Err(TestMcpError::PendingWork);
     }
     let key = new_key()?;

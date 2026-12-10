@@ -1,6 +1,7 @@
 //! Meetings after the call (RF-30 to RF-33): a recorded Discord call → `Processing` → its server
 //! confirmed → final transcription (fake Deepgram) → summary (fake Claude) → a Nodex note command
-//! that passed Nodex's checks waiting in the outbox → `Ready`. A retry transcribes nothing again.
+//! that passed Nodex's checks; Nodex down → the group waits and its retry sends the note once,
+//! transcribing and summarizing nothing again → `Ready`.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -10,7 +11,8 @@ use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use nexus_lib::adapters::store::SqlCipherStore;
-use nexus_lib::core::outbox::Outbox;
+use nexus_lib::core::command::Command;
+use nexus_lib::core::outbox::{CommandStatus, Outbox};
 use nexus_lib::modules;
 use nexus_lib::modules::meetings::detect::detect;
 use nexus_lib::modules::meetings::processing::{Ports, process};
@@ -20,7 +22,7 @@ use nexus_lib::ports::app_probe::{AppSnapshot, ProcessInfo, WindowInfo};
 use nexus_lib::ports::audio::{AudioCapture, AudioSource, AudioStream};
 use nexus_lib::ports::extractor::Extractor;
 use nexus_lib::ports::transcription::{Transcriber, Utterance};
-use nexus_lib::ports::{PortError, SecretStore, Store};
+use nexus_lib::ports::{ModuleConnector, PortError, SecretStore, Store};
 use serde_json::{Value, json};
 use tauri::async_runtime::block_on;
 use uuid::Uuid;
@@ -99,6 +101,22 @@ impl Extractor for FakeClaude {
             "tasks": [{ "who": "me", "what": "Send the first email", "when": "Thursday" }],
             "tags": ["Acme/Campaign"]
         }))
+    }
+}
+
+/// Nodex once it is back: keeps what it received.
+#[derive(Default)]
+struct FakeNodex(Mutex<Vec<Command>>);
+
+#[async_trait]
+impl ModuleConnector for FakeNodex {
+    fn module(&self) -> &'static str {
+        "nodex"
+    }
+
+    async fn execute(&self, command: &Command) -> Result<Value, PortError> {
+        self.0.lock().unwrap().push(command.clone());
+        Ok(Value::Null)
     }
 }
 
@@ -193,9 +211,12 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
         outbox: &outbox,
         root: &meetings_root,
     };
-    block_on(process(group, &ports)).unwrap();
+    // Nodex is down (no connector yet): the whole group waits for a retry.
+    let down = block_on(process(group, &ports));
+    assert!(matches!(down, Err(PortError::Unavailable(_))), "{down:?}");
 
     // Claude read the final transcript, both channels in time order.
+    let read_before = claude.0.lock().unwrap().len();
     let read = claude.0.lock().unwrap().join("\n");
     assert!(read.contains(
         "[00:00:01] speaker 1: We launch the campaign on Friday.\n\
@@ -207,11 +228,13 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
         "the transcript stays on the PC"
     );
 
-    // Nodex is unreachable in the test: the note waits in the outbox, with the meeting's id.
-    let pending = block_on(store.pending_outbox()).unwrap();
-    let [note] = &pending[..] else {
-        panic!("one note in the outbox");
+    // The note failed in the history, with the meeting's id; nothing retries it but the meeting's job.
+    let history = block_on(store.history()).unwrap();
+    let [entry] = &history[..] else {
+        panic!("one note in the history");
     };
+    assert_eq!(entry.status, CommandStatus::Failed);
+    let note = &entry.command;
     assert_eq!(
         (note.id, note.module.as_str(), note.action.as_str()),
         (id, "nodex", "note")
@@ -242,16 +265,27 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
         "no transcript in Nodex"
     );
 
+    // Nodex is back: the retry sends the same note once. RNF-18: each channel was transcribed
+    // once and Claude summarized once; processing again pays nothing more.
+    let nodex = Arc::new(FakeNodex::default());
+    outbox.connect(nodex.clone());
+    block_on(process(group, &ports)).unwrap();
+    block_on(process(group, &ports)).unwrap();
+    assert_eq!(deepgram.0.load(Ordering::SeqCst), 2);
+    assert_eq!(claude.0.lock().unwrap().len(), read_before);
+    let sent = nodex.0.lock().unwrap().clone();
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0].id, id);
+    assert_eq!(
+        block_on(store.history()).unwrap()[0].status,
+        CommandStatus::Sent
+    );
+
     meetings.processed(id).unwrap();
     assert!(matches!(
         meetings.sessions()[0].state,
         MeetingState::Ready { .. }
     ));
-
-    // RNF-18: each channel was transcribed once; processing again pays nothing more.
-    block_on(process(group, &ports)).unwrap();
-    assert_eq!(deepgram.0.load(Ordering::SeqCst), 2);
-    assert_eq!(block_on(store.pending_outbox()).unwrap().len(), 1);
 
     drop((outbox, store)); // closes the database before its folder goes
     std::fs::remove_dir_all(root).unwrap();
