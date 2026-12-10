@@ -221,7 +221,8 @@
     "failed": "Algo salió mal.",
     "gone": "Esta reunión ya no existe: se eliminó.",
     "not_removable": "Ahora no: una reunión conserva su audio o su transcripción, y la otra parte ya no está.",
-    "unavailable": "Claude o Nodex no responden, o hay una prueba en curso. Inténtalo más tarde."
+    "unavailable": "No se pudo hacer ahora. Inténtalo más tarde.",
+    "reason": "Motivo: {{detail}}"
   },
   "live": {
     "title": "Grabando ahora",

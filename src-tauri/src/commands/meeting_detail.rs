@@ -13,14 +13,15 @@ use crate::commands::meetings::known;
 use crate::commands::modules::Registry;
 use crate::core::background::BackgroundJobs;
 use crate::core::outbox::Outbox;
-use crate::modules::meetings::again;
 use crate::modules::meetings::live::Trouble;
 use crate::modules::meetings::model::ActionChange;
 use crate::modules::meetings::renote::{self, NotePorts, Renoted};
 use crate::modules::meetings::runtime::{self, Root};
 use crate::modules::meetings::service::MeetingError;
+use crate::modules::meetings::{again, manifest};
 use crate::ports::meeting_store::MeetingStore;
 use crate::ports::{PortError, Store};
+use crate::testing;
 
 /// MT's Archive / Unarchive: an archived meeting leaves the list until the list shows the archived ones.
 #[tauri::command]
@@ -52,9 +53,14 @@ pub async fn show_meeting_summary(
     id: Uuid,
     run: Uuid,
 ) -> Result<Renoted, PortError> {
-    let _gate = gate(&app).await?;
-    app.state::<Arc<dyn MeetingStore>>().show_summary(id, run)?;
-    replace_note(&app, id).await
+    let shown = async {
+        let _gate = gate(&app, id).await?;
+        app.state::<Arc<dyn MeetingStore>>().show_summary(id, run)?;
+        replace_note(&app, id).await
+    };
+    shown
+        .await
+        .inspect_err(|e| log::warn!("meeting {id}: summary {run} not shown: {e}"))
 }
 
 /// MT's "Summarise again": a new summary from the transcript, shown over the earlier ones, while the person
@@ -65,35 +71,43 @@ pub async fn summarise_meeting_again(
     app: AppHandle,
     id: Uuid,
 ) -> Result<Option<Renoted>, PortError> {
-    if runtime::current(&app).iter().any(|m| m.id == id) {
-        return Err(PortError::Failed(format!(
-            "meeting {id} is being processed"
-        )));
-    }
-    let _gate = gate(&app).await?;
-    let store = app.state::<Arc<dyn MeetingStore>>();
-    let claude = app.state::<ClaudeInterpreter>();
-    if !again::summarise(id, store.inner().as_ref(), claude.inner()).await? {
-        return Ok(None);
-    }
-    replace_note(&app, id).await.map(Some)
+    let summarised = async {
+        if runtime::current(&app).iter().any(|m| m.id == id) {
+            return Err(PortError::Failed(format!(
+                "meeting {id} is being processed"
+            )));
+        }
+        let _gate = gate(&app, id).await?;
+        let store = app.state::<Arc<dyn MeetingStore>>();
+        let claude = app.state::<ClaudeInterpreter>();
+        if !again::summarise(id, store.inner().as_ref(), claude.inner()).await? {
+            return Ok(None);
+        }
+        replace_note(&app, id).await.map(Some)
+    };
+    summarised
+        .await
+        .inspect_err(|e| log::warn!("meeting {id}: not summarised again: {e}"))
 }
 
 /// "Transcribe again": pays Deepgram again for the kept audio, after the person confirmed its estimate
-/// (`meeting_cost`); refused while the meeting is recorded or processed, or during a test run. The new
-/// transcript replaces the old one; the summary shown stays until "Summarise again". `Some`: why Deepgram
-/// didn't transcribe it, as the meetings list says it; nothing changed.
+/// (`meeting_cost`); refused while the meeting is recorded or processed, or during a test run that didn't record
+/// it. The new transcript replaces the old one; the summary shown stays until "Summarise again". `Some`: why
+/// Deepgram didn't transcribe it, as the meetings list says it; nothing changed.
 #[tauri::command]
 pub async fn transcribe_meeting_again(
     app: AppHandle,
     id: Uuid,
 ) -> Result<Option<Trouble>, PortError> {
     if runtime::current(&app).iter().any(|m| m.id == id) {
+        log::warn!("meeting {id}: not transcribed again: it is being processed");
         return Err(PortError::Failed(format!(
             "meeting {id} is being processed"
         )));
     }
-    let _gate = gate(&app).await?;
+    let _gate = gate(&app, id)
+        .await
+        .inspect_err(|e| log::warn!("meeting {id}: not transcribed again: {e}"))?;
     let dir = app.state::<Root>().0.join(id.to_string());
     let store = app.state::<Arc<dyn MeetingStore>>();
     let deepgram = app.state::<Deepgram>();
@@ -104,18 +118,22 @@ pub async fn transcribe_meeting_again(
                 log::warn!("meeting {id}: not transcribed again: {e}");
                 Ok(Some(trouble))
             }
-            None => Err(e),
+            None => {
+                log::warn!("meeting {id}: not transcribed again: {e}");
+                Err(e)
+            }
         },
     }
 }
 
-/// Held while Claude and Nodex work, as processing does; refused during a test run, when Nodex points to
-/// its fake.
-async fn gate(app: &AppHandle) -> Result<RwLockReadGuard<'_, bool>, PortError> {
+/// Held while Claude and Nodex work, as processing does. During a test run, when Deepgram and Nodex point to their
+/// fakes, only the run's own meetings go on (against the fakes, R3-05): a real one would send its note to the fake.
+async fn gate(app: &AppHandle, id: Uuid) -> Result<RwLockReadGuard<'_, bool>, PortError> {
     let gate = app.state::<BackgroundJobs>().inner().gate().await;
-    if *gate {
+    let dir = app.state::<Root>().0.join(id.to_string());
+    if *gate && !manifest::read(&dir).is_ok_and(|m| testing::recorded(&m)) {
         return Err(PortError::Unavailable(
-            "sync is paused for a test run".into(),
+            "a test run is on: only its own meetings are worked on until it ends".into(),
         ));
     }
     Ok(gate)
