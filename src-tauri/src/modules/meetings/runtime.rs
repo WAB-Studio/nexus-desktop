@@ -3,6 +3,7 @@
 //! that asks before recording and shows the live captions.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
@@ -118,18 +119,20 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
     // event loop runs: the window is never created while the app is still starting.
     thread::sleep(TICK);
     log_refresh(app);
-    let mut serving = false;
+    // Cleared when serving fails (its port taken), so a later tick tries again.
+    let serving = Arc::new(AtomicBool::new(false));
     let mut last = Vec::new();
     let mut discord = DiscordGate::default();
     loop {
         thread::sleep(TICK);
         let on = enabled(app);
-        if on && !serving {
-            serving = true;
+        if on && !serving.swap(true, Ordering::SeqCst) {
             let store = app.state::<Arc<dyn MeetingStore>>().inner().clone();
+            let serving = serving.clone();
             tauri::async_runtime::spawn(async move {
                 if let Err(e) = mcp::serve(store).await {
                     log::warn!("meetings MCP not served on port {}: {e}", mcp::PORT);
+                    serving.store(false, Ordering::SeqCst);
                 }
             });
         }

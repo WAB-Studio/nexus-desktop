@@ -37,7 +37,11 @@ impl TrackerService {
 
     pub fn start(&self) {
         let mut running = self.running.lock().unwrap();
-        if running.is_some() {
+        // A thread that ended (its OS sources failed) is started again, not taken for a running tracker.
+        if running
+            .as_ref()
+            .is_some_and(|(_, thread)| !thread.is_finished())
+        {
             return;
         }
         let (stop, stopped) = mpsc::channel();
