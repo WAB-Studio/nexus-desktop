@@ -37,7 +37,9 @@ body,
   white-space: nowrap;
 }
 
-@media (max-width: 720px) {
+/* Below 900 px the full sidebar left Settings' own section list and its section too little room side by side;
+   icons give the content back ~170 px. */
+@media (max-width: 900px) {
   .window[data-sidebar="expanded"] {
     grid-template-columns: var(--sidebar-icons-width) minmax(0, 1fr);
   }
