@@ -55,7 +55,7 @@ pub fn setup(app: &App) {
         app: app.handle().clone(),
         app_id,
     });
-    // RF-44: the one place every notification passes before Windows shows it.
+    // RF-47: the one place every notification passes before Windows shows it.
     if let Some(gate) = crate::notifications::gate(app.handle()) {
         notifier = Arc::new(GatedNotifier::new(notifier, gate));
     }

@@ -56,7 +56,7 @@ export function options(request: Request, claude: string): Options {
 }
 
 /**
- * RF-45: the SDK takes an image only inside a user message's content, so a phrase with one is sent as a stream of
+ * RF-49: the SDK takes an image only inside a user message's content, so a phrase with one is sent as a stream of
  * that single message. The image stays in memory: never a file, never logged (RNF-11).
  */
 export function withImage(text: string, image: Image | null | undefined): string | AsyncIterable<SDKUserMessage> {

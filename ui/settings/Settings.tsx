@@ -40,7 +40,7 @@ const lastSection = (): Section => {
   return SECTIONS.find((section) => section === stored) ?? SECTIONS[0];
 };
 
-/** Settings (RF-40 to RF-44, RNF-05, RNF-14), one section at a time. */
+/** Settings (RF-40 to RF-43, RF-47, RNF-05, RNF-14), one section at a time. */
 export function Settings() {
   const { t } = useTranslation();
   const [current, setCurrent] = useState<Saved | null>(null);

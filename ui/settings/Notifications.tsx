@@ -8,7 +8,7 @@ import {
 } from "../api/notifications";
 import type { Save } from "./Settings";
 
-/** RF-44: one switch per kind of notification or prompt, and the tray's mute while it lasts. */
+/** RF-47: one switch per kind of notification or prompt, and the tray's mute while it lasts. */
 export function Notifications({ save }: { save: Save }) {
   const { t, i18n } = useTranslation();
   const [view, setView] = useState<NotificationsView | null>(null);

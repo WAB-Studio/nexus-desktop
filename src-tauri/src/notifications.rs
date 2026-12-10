@@ -1,4 +1,4 @@
-//! RF-44 at runtime: the gate built from `settings.json`, Settings' switches and the tray's mute with its timer.
+//! RF-47 at runtime: the gate built from `settings.json`, Settings' switches and the tray's mute with its timer.
 
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};

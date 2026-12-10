@@ -18,7 +18,7 @@ use nexus_lib::core::module::ModuleSpec;
 use nexus_lib::core::propose::{BarReply, propose};
 use nexus_lib::core::registry::ModuleRegistry;
 use nexus_lib::modules::{homefund, meetings};
-use nexus_lib::ports::{Answer, Interpretation, Interpreter, PortError, Source};
+use nexus_lib::ports::{Answer, Image, Interpretation, Interpreter, PortError, Source};
 use nexus_lib::testing::fakes::{self, Fakes};
 use rmcp::RoleClient;
 use rmcp::model::{CallToolRequestParams, CallToolResult, ClientConfig};
@@ -52,6 +52,7 @@ impl Interpreter for Asker {
     async fn interpret(
         &self,
         _: &str,
+        _: Option<&Image>,
         _: Option<&Draft>,
         _: &[ModuleSpec],
         _: bool,
@@ -106,7 +107,7 @@ fn a_question_is_answered_by_reading_only() {
         let pieces = Mutex::new(String::new());
         let piece = |text: &str| pieces.lock().unwrap().push_str(text);
         let question = "¿cuánto gasté en el mercado?";
-        let reply = propose(question, None, None, &asker, &registry, &piece).await;
+        let reply = propose(question, None, None, None, &asker, &registry, &piece).await;
 
         // An answer with its source, streamed, and no card.
         let Ok(BarReply::Answer(answer)) = reply else {

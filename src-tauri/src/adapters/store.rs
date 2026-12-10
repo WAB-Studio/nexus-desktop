@@ -64,7 +64,7 @@ const MIGRATIONS: &[&str] = &[
     );",
     // RF-11: the app's warnings on what it wrote, as a JSON list of messages.
     "ALTER TABLE commands ADD COLUMN warnings TEXT NOT NULL DEFAULT '[]';",
-    // RF-44: Nexus' own Inbox items (a subscription renewing or getting dearer), kept until dismissed.
+    // RF-46: Nexus' own Inbox items (a subscription renewing or getting dearer), kept until dismissed.
     "CREATE TABLE inbox_notes (
         kind TEXT PRIMARY KEY,
         title TEXT NOT NULL,

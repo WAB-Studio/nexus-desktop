@@ -205,7 +205,7 @@ pub fn record_a_meeting(clock: &SimClock, dir: PathBuf, held: &HeldNotifier) -> 
     let captions = spawn({
         let heard = heard.clone();
         async move {
-            let ended = stream(&url, "soak-key", &mut audio, |_, _| {
+            let ended = stream(&url, "soak-key", &mut audio, |_| {
                 heard.fetch_add(1, Ordering::SeqCst);
             })
             .await;

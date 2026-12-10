@@ -2,7 +2,7 @@ import dismissIcon from "@fluentui/svg-icons/icons/dismiss_16_regular.svg?raw";
 import { useTranslation } from "react-i18next";
 import type { Attachment } from "../api/interpret";
 
-/** RF-45: the image going with the next phrase: a thumbnail, or a chip for a PDF, and its remove button. */
+/** RF-49: the image going with the next phrase: a thumbnail, or a chip for a PDF, and its remove button. */
 export function AttachmentThumb({ attachment, onRemove }: { attachment: Attachment; onRemove: () => void }) {
   const { t } = useTranslation();
   return (

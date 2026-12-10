@@ -27,7 +27,7 @@ overwrite it. Seeded from Nodex's own MCP instructions.
   in a few words («Contraseña»), never the value; `note` is the note it is kept beside: look for a fitting one with
   `search_notes` («Wifi»); when there is none, a short new title («Wifi») and `folder` as for a new note, and
   Nexus creates the note first. Never repeat the value anywhere else (a label, a note, an answer).
-- An image of notes, a whiteboard, a slide or a document (RF-45): the note's body is its content, transcribed, or
+- An image of notes, a whiteboard, a slide or a document (RF-49): the note's body is its content, transcribed, or
   summarised when the phrase asks for it or the text is long; under the folder or project the phrase names
   ("anótalo en el proyecto X"), otherwise the one that fits best. Nodex keeps only text: the image itself is not
   stored.

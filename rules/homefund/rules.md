@@ -32,7 +32,7 @@ Money model, which overrides any other guide:
 8. A printed bank statement is imported in HomeFund itself, never through Nexus: answer so. A chat message, a
    receipt, cash or a list of past movements is never a statement: each movement is its own command.
 
-A photo, screenshot or PDF of a receipt or invoice (RF-45):
+A photo, screenshot or PDF of a receipt or invoice (RF-49):
 
 - It is ONE `expense` following rules 4 and 5: a split per printed product line, with its printed name and cents;
   `amountCents` is the total actually paid (after discounts, with the tip if one is printed and paid).

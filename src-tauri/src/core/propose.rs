@@ -90,7 +90,7 @@ fn context(text: &str, off: &[&str]) -> String {
 
 /// RF-02, RF-03, RF-05: phrase → typed command (Claude) → schema validation → card, or a question's answer, whose
 /// text `piece` gets as it is written. `current` is the card being corrected by text; `module` is the one the user
-/// picked from the choices. RF-45: `image`, a receipt's
+/// picked from the choices. RF-49: `image`, a receipt's
 /// photo, is read with the phrase.
 pub async fn propose(
     text: &str,

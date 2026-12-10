@@ -36,7 +36,7 @@ pub struct Settings {
     /// `None`: dictation's default Whisper model.
     pub whisper_model: Option<String>,
     pub meetings: MeetingsSettings,
-    /// RF-44: the notification kinds switched off and the tray's mute.
+    /// RF-47: the notification kinds switched off and the tray's mute.
     pub notifications: NotificationSettings,
     pub study: StudySettings,
 }

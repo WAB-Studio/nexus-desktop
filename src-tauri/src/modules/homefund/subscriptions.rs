@@ -1,4 +1,4 @@
-//! RF-44: a subscription about to renew, or whose price went up, read from HomeFund's `list_subscriptions` (it
+//! RF-46: a subscription about to renew, or whose price went up, read from HomeFund's `list_subscriptions` (it
 //! detects them; Nexus only compares dates and prices). Each renewal (id, next date) and each new price (id, last
 //! amount) is told once, as a notification and an item in Nexus' Inbox, never again after a restart.
 
@@ -6,6 +6,7 @@ use chrono::{Datelike, NaiveDate};
 use serde_json::Value;
 
 use crate::core::notices::Notices;
+use crate::core::notifications;
 use crate::i18n::text_in;
 use crate::ports::{InboxNotes, ModuleConnector, Notification, PortError};
 
@@ -38,6 +39,7 @@ pub async fn check(
     }
     let count = new.len();
     notices.show_all("homefund.subscription", new, |count| Notification {
+        kind: notifications::SUBSCRIPTION.into(),
         title: text_in(spanish, "inbox.subscriptions.title"),
         body: text_in(spanish, "inbox.subscriptions.many").replace("{{count}}", &count.to_string()),
         actions: Vec::new(),
@@ -84,6 +86,7 @@ fn notice(
         (raise, "inbox.subscriptions.raisedTitle")
     };
     let notification = Notification {
+        kind: notifications::SUBSCRIPTION.into(),
         title: text_in(spanish, title),
         body,
         actions: Vec::new(),

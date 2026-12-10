@@ -14,6 +14,8 @@ pub mod selection;
 pub mod speech;
 pub mod transcription;
 
+use std::time::SystemTime;
+
 use async_trait::async_trait;
 use serde_json::Value;
 use uuid::Uuid;
@@ -69,7 +71,7 @@ pub struct Source {
     pub label: String,
 }
 
-/// A photo, screenshot or PDF page pasted or dropped into the bar with the phrase (a receipt, RF-45). Only ever kept
+/// A photo, screenshot or PDF page pasted or dropped into the bar with the phrase (a receipt, RF-49). Only ever kept
 /// in memory and sent to Claude: never written to disk or logged (RNF-11), so `Debug` shows only its type and size.
 #[derive(Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -93,7 +95,7 @@ pub trait Interpreter: Send + Sync {
     /// choices (RF-04): the app is decided, so only its schemas and read tools are offered and no "choices" can
     /// come back; an answer may still ask for missing data. `piece` gets an answer's text as it is written (RF-05),
     /// never a command's. `image`: read together
-    /// with the phrase (RF-45).
+    /// with the phrase (RF-49).
     async fn interpret(
         &self,
         text: &str,
@@ -178,7 +180,7 @@ pub trait NoticeMemory: Send + Sync {
     fn forget_notice(&self, kind: &str) -> Result<(), PortError>;
 }
 
-/// An item of Nexus' own in the Inbox: something a background check told (RF-44), kept until dismissed.
+/// An item of Nexus' own in the Inbox: something a background check told (RF-46), kept until dismissed.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub struct InboxNote {
     pub kind: String,

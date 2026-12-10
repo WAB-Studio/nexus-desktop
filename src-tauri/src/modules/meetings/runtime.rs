@@ -446,7 +446,7 @@ fn clock(ms: u64) -> String {
     }
 }
 
-/// The prompts the person lets Nexus show (RF-44): a detected call or a cut recording is asked about only while
+/// The prompts the person lets Nexus show (RF-47): a detected call or a cut recording is asked about only while
 /// its kind is on and nothing is muted; the Discord server's name follows the person's own "Record".
 pub fn shown_prompts(app: &AppHandle) -> Vec<Prompt> {
     let mut prompts = lock(&app.state::<MeetingsState>()).prompts();

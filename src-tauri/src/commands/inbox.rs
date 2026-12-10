@@ -121,7 +121,7 @@ pub async fn save_recipient(
     outbox.confirm(&inbox::save_recipient(recipient)).await
 }
 
-/// RF-44: Nexus' own Inbox items, newest first.
+/// RF-46: Nexus' own Inbox items, newest first.
 #[tauri::command]
 pub fn inbox_notes(db: State<Arc<SqlCipherStore>>) -> Result<Vec<InboxNote>, PortError> {
     db.notes()

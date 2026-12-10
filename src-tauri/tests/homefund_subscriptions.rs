@@ -1,4 +1,4 @@
-//! RF-44: with the fake HomeFund's `list_subscriptions`, a renewal two days ahead and a price rise are told once,
+//! RF-46: with the fake HomeFund's `list_subscriptions`, a renewal two days ahead and a price rise are told once,
 //! as a notification and an Inbox item, and never again on the next check or after a restart.
 
 mod common;

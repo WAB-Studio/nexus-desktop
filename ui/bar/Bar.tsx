@@ -46,6 +46,7 @@ const COUNT_FROM = 3500;
 // RF-06: a dictated phrase takes the same path as a typed one.
 export function Bar() {
   const { t } = useTranslation();
+  const moduleName = (module: string) => t(`${module}.name`, { defaultValue: module });
   const [text, setText] = useState("");
   // A paste or a dictation was cut to `MAX_PHRASE`.
   const [cut, setCut] = useState(false);
@@ -66,7 +67,7 @@ export function Bar() {
   const [sending, setSending] = useState(false);
   // What the app flagged in what was just saved (RF-11): the bar stays open so it can be read.
   const [warnings, setWarnings] = useState<string[]>([]);
-  // RF-45: an image pasted or dropped, sent with the next new phrase.
+  // RF-49: an image pasted or dropped, sent with the next new phrase.
   const { attachment, clear: clearAttachment, onPaste, onDragOver, onDrop } = useAttachment(setNotice);
   const hideTimer = useRef<number | undefined>(undefined);
   const forgetTimer = useRef<number | undefined>(undefined);

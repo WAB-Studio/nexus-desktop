@@ -18,7 +18,7 @@ use crate::testing::TestMcp;
 
 /// Mirrors the bar's `MAX_PHRASE`.
 const MAX_PHRASE: usize = 4000;
-/// RF-45: what the bar sends; it scales a bigger image down first. Base64 of about 5 MB.
+/// RF-49: what the bar sends; it scales a bigger image down first. Base64 of about 5 MB.
 const IMAGE_TYPES: &[&str] = &["image/png", "image/jpeg", "image/webp", "application/pdf"];
 const MAX_IMAGE_BASE64: usize = 5 * 1024 * 1024 * 4 / 3 + 4;
 
@@ -26,7 +26,7 @@ const MAX_IMAGE_BASE64: usize = 5 * 1024 * 1024 * 4 / 3 + 4;
 /// internet or Claude it answers `unavailable` and nothing is saved: the bar keeps the phrase to try again.
 /// `previous`: the phrase and text answer just before, while the bar stayed open (RF-03). `as_secret`: the person
 /// pressed "Save as a secret" on Nodex's refusal (RNF-09). `on_text` gets a question's answer as Claude writes it
-/// (RF-05); it never goes to the log (RNF-11). `image`: a receipt's photo pasted or dropped with the phrase (RF-45),
+/// (RF-05); it never goes to the log (RNF-11). `image`: a receipt's photo pasted or dropped with the phrase (RF-49),
 /// never written to disk or logged (RNF-11).
 #[tauri::command]
 // The bar's arguments are the IPC contract; grouping them in a struct would only rename them.

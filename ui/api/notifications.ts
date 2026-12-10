@@ -1,4 +1,4 @@
-// Settings › Notifications (RF-44). Types mirror `notifications::NotificationsView` in Rust.
+// Settings › Notifications (RF-47). Types mirror `notifications::NotificationsView` in Rust.
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 

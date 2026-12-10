@@ -11,7 +11,11 @@
       "inbox": "New Inbox deliveries",
       "inbox_failed": "An Inbox action that didn't go through",
       "budget": "Budgets past their threshold",
-      "due": "Scheduled payments coming due"
+      "due": "Scheduled payments coming due",
+      "subscription": "Subscriptions about to renew or getting dearer"
+    },
+    "studyaid": {
+      "reminder": "A reminder after days without studying"
     }
   },
   "mutedUntil": "Everything is muted until {{time}}.",

@@ -77,8 +77,7 @@ impl Sidecar {
 
     async fn write(&mut self, message: &impl Serialize) -> Result<(), PortError> {
         let mut line = serde_json::to_string(message).expect("requests always serialize");
-        line.push('
-');
+        line.push('\n');
         let written = self.stdin.write_all(line.as_bytes()).await;
         written.map_err(|_| PortError::Unavailable("sidecar_io".into()))
     }
@@ -201,6 +200,7 @@ pub async fn ask(
             | PortError::Failed(code)
             | PortError::SignInRequired(code),
         ) => Some(code.clone()),
+        Err(PortError::Refused { code, .. }) => Some(code.to_string()),
     };
     if let Some(cause) = failure {
         let exit = match sidecar.child.try_wait() {

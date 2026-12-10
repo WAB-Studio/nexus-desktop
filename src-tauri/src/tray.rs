@@ -16,7 +16,7 @@ const UPDATE: &str = "update";
 const QUIT: &str = "quit";
 const STOP_RECORDING: &str = "stop-recording";
 const UNMUTE: &str = "unmute";
-/// RF-44: "Mute notifications" for each length.
+/// RF-47: "Mute notifications" for each length.
 const MUTE_LENGTHS: [(&str, MuteFor, &str); 3] = [
     ("mute-hour", MuteFor::Hour, "notifications.mute.hour"),
     (
@@ -189,7 +189,7 @@ struct Badge {
     testing: bool,
     /// `Zoom — 12:31`, while something records.
     recording: Option<String>,
-    /// RF-44: `Some` while notifications are muted.
+    /// RF-47: `Some` while notifications are muted.
     muted: Option<Mute>,
 }
 
@@ -202,7 +202,7 @@ pub fn set_testing<R: Runtime>(app: &AppHandle<R>, on: bool) {
     show_badges(app);
 }
 
-/// RF-44: while muted, the icon carries an amber dot, the tooltip says until when and the menu ends it.
+/// RF-47: while muted, the icon carries an amber dot, the tooltip says until when and the menu ends it.
 pub fn set_muted(app: &AppHandle, muted: Option<Mute>) {
     let Some(badges) = app.try_state::<Badges>() else {
         return;

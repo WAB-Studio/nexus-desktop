@@ -56,6 +56,7 @@ fn meeting(root: &Path, store: &SqlCipherStore, started_at_ms: u64, ended: bool)
         server: None,
         language: None,
         paused_ms: 0,
+        pauses: Vec::new(),
         test: false,
     };
     manifest::write(&dir, &manifest).unwrap();

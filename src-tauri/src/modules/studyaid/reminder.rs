@@ -12,6 +12,7 @@ use crate::adapters::windows::toast::NOTIFICATION_ACTION;
 use crate::commands::modules::Registry;
 use crate::core::held_notifier::HeldNotifier;
 use crate::core::notices::Notices;
+use crate::core::notifications;
 use crate::core::settings::StudySettings;
 use crate::i18n::text;
 use crate::main_window;
@@ -52,6 +53,7 @@ pub fn check(
     notices.once(
         &kind,
         Notification {
+            kind: notifications::STUDY_REMINDER.into(),
             title: text("studyaid.reminder.title"),
             body: text("studyaid.reminder.body").replace("{{days}}", &days.to_string()),
             actions: vec![NotificationAction {

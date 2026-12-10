@@ -1,4 +1,4 @@
-//! RF-44: which notifications and prompts Nexus may show. Each kind has a switch in Settings › Notifications, and
+//! RF-47: which notifications and prompts Nexus may show. Each kind has a switch in Settings › Notifications, and
 //! the tray mutes them all for a while. Checked only where they are shown (`GatedNotifier` in front of the OS
 //! notifier, and the meeting prompt window), never by whoever raises them.
 
@@ -20,7 +20,13 @@ pub const KINDS: &[&str] = &[
     "homefund.inbox_failed",
     "homefund.budget",
     "homefund.due",
+    SUBSCRIPTION,
+    STUDY_REMINDER,
 ];
+/// A subscription about to renew or getting dearer (RF-46).
+pub const SUBSCRIPTION: &str = "homefund.subscription";
+/// Days without a studyAid session (RF-45).
+pub const STUDY_REMINDER: &str = "studyaid.reminder";
 /// "Record this meeting?": off, detection shows nothing.
 pub const MEETING_PROMPT: &str = "meetings.prompt";
 /// "A recording was cut short: keep it?" after a crash.

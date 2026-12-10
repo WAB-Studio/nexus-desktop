@@ -29,7 +29,7 @@ const receipt = () => new File(["fake"], "receipt.png", { type: "image/png" });
 const input = () => screen.getByRole("textbox", { name: i18n.t("bar.input") });
 const thumb = () => screen.findByRole("img", { name: i18n.t("bar.image.alt") });
 
-test("RF-45: a pasted or dropped receipt shows as a thumbnail; ✕ removes it", async () => {
+test("RF-49: a pasted or dropped receipt shows as a thumbnail; ✕ removes it", async () => {
   mockIPC(() => {}, { shouldMockEvents: true });
   render(<Bar />);
 
@@ -42,13 +42,14 @@ test("RF-45: a pasted or dropped receipt shows as a thumbnail; ✕ removes it", 
   await thumb();
 });
 
-test("RF-45: Enter sends the receipt even without text; it stays after a failure and goes when a card arrives", async () => {
+test("RF-49: Enter sends the receipt even without text; it stays after a failure and goes when a card arrives", async () => {
   const interpreted: unknown[] = [];
   mockIPC((cmd, args) => {
     if (cmd !== "interpret") return;
-    interpreted.push(args);
+    const { onText: _, ...phrase } = args as Record<string, unknown>;
+    interpreted.push(phrase);
     if (interpreted.length === 1) return Promise.reject({ code: "unavailable", detail: "down" });
-    return { kind: "answer", text: "ok" } satisfies BarReply;
+    return { kind: "answer", text: "ok", sources: [] } satisfies BarReply;
   }, { shouldMockEvents: true });
   vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
   render(<Bar />);
@@ -70,12 +71,12 @@ test("RF-45: Enter sends the receipt even without text; it stays after a failure
   await waitFor(() => expect(screen.queryByRole("img", { name: i18n.t("bar.image.alt") })).toBeNull());
 });
 
-test("RF-45: a format Claude doesn't read is redrawn as a PNG before it is sent", async () => {
+test("RF-49: a format Claude doesn't read is redrawn as a PNG before it is sent", async () => {
   const interpreted: { image: unknown }[] = [];
   mockIPC((cmd, args) => {
     if (cmd !== "interpret") return;
     interpreted.push(args as { image: unknown });
-    return { kind: "answer", text: "ok" } satisfies BarReply;
+    return { kind: "answer", text: "ok", sources: [] } satisfies BarReply;
   }, { shouldMockEvents: true });
   vi.stubGlobal(
     "OffscreenCanvas",

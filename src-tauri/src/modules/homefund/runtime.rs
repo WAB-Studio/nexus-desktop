@@ -1,6 +1,6 @@
 //! Wires HomeFund's live side into the app: the Realtime subscription to the Inbox, the budget and due-payment
 //! checks, the subscriptions about to renew, the notification buttons and the Gmail reader (RF-12, RF-14, RF-15,
-//! RF-36, RF-44).
+//! RF-36, RF-46).
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};

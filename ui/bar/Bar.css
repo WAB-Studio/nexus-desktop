@@ -240,7 +240,7 @@ html.bar-clamped {
   text-decoration: underline;
 }
 
-/* RF-45: the receipt attached to the next phrase, with its remove button. */
+/* RF-49: the receipt attached to the next phrase, with its remove button. */
 .bar-attachment {
   display: flex;
   gap: var(--space-2);

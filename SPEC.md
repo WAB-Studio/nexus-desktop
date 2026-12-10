@@ -36,9 +36,9 @@ Each requirement has a code (RF-xx) so the code, the tests and Claude Desktop's 
 - **RF-03** Enter saves the card and Esc cancels it. To correct it, you type ("no, with the AMEX") and the card updates, or you jump between fields with Tab and pick from a list.
 - **RF-04** If Claude doesn't know which module it is, the card offers the 2 or 3 most likely options.
 - **RF-05** Questions ("how much have I spent at Rappi?", "what did I note about the panels?") are answered in the bar, read-only.
-- **RF-45** Ask Nexus about everything: a question in the bar ("¿cuánto gasté en Rappi en noviembre?", "¿qué dijo Marta del lanzamiento?", "¿cuántas horas le metí a Avícola esta semana?", "¿qué palabras tengo para repasar?", "¿qué tengo pendiente de la reunión con el proveedor?") is answered from the enabled apps (HomeFund, Nodex, TimeLog, WordBook and the local meetings) and never becomes a card; an order still does, and a phrase that could be either is answered with a short question asking which. While answering, Claude can only call tools the app marks read-only, enforced by Nexus's own read server, not by the prompt. The answer streams into the bar (first words in about 2 s), short, with amounts formatted (COP with thousands separators), and cites its sources as small links (app and item) that open that app's view in Nexus. The bar stays open while it shows; Esc stops an answer being written. Answers never reach the logs (RNF-11).
+- **RF-48** Ask Nexus about everything: a question in the bar ("¿cuánto gasté en Rappi en noviembre?", "¿qué dijo Marta del lanzamiento?", "¿cuántas horas le metí a Avícola esta semana?", "¿qué palabras tengo para repasar?", "¿qué tengo pendiente de la reunión con el proveedor?") is answered from the enabled apps (HomeFund, Nodex, TimeLog, WordBook and the local meetings) and never becomes a card; an order still does, and a phrase that could be either is answered with a short question asking which. While answering, Claude can only call tools the app marks read-only, enforced by Nexus's own read server, not by the prompt. The answer streams into the bar (first words in about 2 s), short, with amounts formatted (COP with thousands separators), and cites its sources as small links (app and item) that open that app's view in Nexus. The bar stays open while it shows; Esc stops an answer being written. Answers never reach the logs (RNF-11).
 - **RF-06** Dictation: with the bar open, holding Ctrl+Space records; on release, Whisper turns it into text and it follows the RF-02 flow.
-- **RF-45** Images in the bar: a photo, screenshot or PDF page pasted (Ctrl+V) or dropped into the bar is input like the phrase, with or without one, and Claude decides what it becomes across all modules: a receipt or invoice is one HomeFund expense with a split per product, the receipt's total, date and merchant (the card asks for the account when it can't be told); notes or a whiteboard become a Nodex note with their text, in the folder or project the phrase names (Nodex keeps the text, not the image); English text gives WordBook words when asked; with no phrase and no clear action, Claude asks what to do. Any image format is taken (the bar converts what Claude doesn't read to PNG and scales big images down, with a size cap of about 5 MB after that); the image only goes to Claude, never to disk or the log.
+- **RF-49** Images in the bar: a photo, screenshot or PDF page pasted (Ctrl+V) or dropped into the bar is input like the phrase, with or without one, and Claude decides what it becomes across all modules: a receipt or invoice is one HomeFund expense with a split per product, the receipt's total, date and merchant (the card asks for the account when it can't be told); notes or a whiteboard become a Nodex note with their text, in the folder or project the phrase names (Nodex keeps the text, not the image); English text gives WordBook words when asked; with no phrase and no clear action, Claude asks what to do. Any image format is taken (the bar converts what Claude doesn't read to PNG and scales big images down, with a size cap of about 5 MB after that); the image only goes to Claude, never to disk or the log.
 - **RF-07** The full window has a sidebar with one icon per enabled module. Below go Inbox, History, Sync and Settings.
 - **RF-08** Each module's view shows its embedded website (HomeFund, Nodex, TimeLog, WordBook) or the local app (studyAid), with the session already signed in.
 - **RF-09** History: everything saved from Nexus, with its status, forever.
@@ -51,7 +51,7 @@ Each requirement has a code (RF-xx) so the code, the tests and Claude Desktop's 
 - **RF-13** Mark a scheduled payment as done, create reminders and see how each budget is going.
 - **RF-14** Gmail reader: the same one that is in the uploader today (receipt searches, including Bold), and it sends what it finds to the Inbox.
 - **RF-15** New Inbox deliveries arrive in real time through Supabase Realtime.
-- **RF-44** Subscriptions: from HomeFund's read-only `list_subscriptions`, about 2 days before a subscription renews, and once for each new higher price, Nexus shows a desktop notification and an Inbox item ("Netflix se renueva el jueves: $44.900 (antes $38.900)", the "antes" part only when the price went up). Each renewal and each new price is told once, never again after a restart; the Inbox item stays until dismissed.
+- **RF-46** Subscriptions: from HomeFund's read-only `list_subscriptions`, about 2 days before a subscription renews, and once for each new higher price, Nexus shows a desktop notification and an Inbox item ("Netflix se renueva el jueves: $44.900 (antes $38.900)", the "antes" part only when the price went up). Each renewal and each new price is told once, never again after a restart; the Inbox item stays until dismissed.
 
 ### Nodex
 
@@ -160,7 +160,7 @@ Transcriber's id of it then point to nothing: move into an empty Nexus, or renam
 - **RF-41** Per-module rules in editable text files, which Nexus passes to Claude. They come with today's rules: what is not noted in Nodex (a password goes to `save_secret`, never into a note's text or the journal), transfers never as an expense and descriptions without the payment method.
 - **RF-42** See how much space the database takes, export and delete by hand by date range.
 - **RF-43** Open the log file and turn on the test MCP (see Test plan).
-- **RF-44** Notification control: Settings › Notifications has one switch per kind of Nexus notification or prompt ("Record this meeting?", a cut recording, meetings waiting for a Deepgram key, Inbox deliveries and failed actions, budgets, payments due). A kind switched off is never shown; with the meeting prompt off, meeting detection shows nothing. The tray's "Mute notifications" silences every notification and prompt for 1 hour, until tomorrow or until turned back on, with a dot on the tray icon while it lasts.
+- **RF-47** Notification control: Settings › Notifications has one switch per kind of Nexus notification or prompt ("Record this meeting?", a cut recording, meetings waiting for a Deepgram key, Inbox deliveries and failed actions, budgets, payments due). A kind switched off is never shown; with the meeting prompt off, meeting detection shows nothing. The tray's "Mute notifications" silences every notification and prompt for 1 hour, until tomorrow or until turned back on, with a dot on the tray icon while it lasts.
 
 ## Non-functional requirements
 
@@ -249,7 +249,7 @@ They run on GitHub Actions on Windows with every change. They only cover what, i
    A studyAid session becomes one TimeLog study block and a retry doesn't duplicate it; the study reminder comes after N days, once a day.
 5. Meetings: recording in chunks → cut → recover.
 6. Performance: time to show the bar (< 100 ms) and idle RAM (< 100 MB).
-7. Questions (RF-45): a question → a streamed answer with its sources and no card; a write tool is refused while answering (fake interpreter, fake apps).
+7. Questions (RF-48): a question → a streamed answer with its sources and no card; a write tool is refused while answering (fake interpreter, fake apps).
 
 Tools: `cargo test` for the core and Vitest for the UI. There are no tests per component or per function.
 
@@ -279,7 +279,7 @@ Rules:
 - Use `ui_tree` to find elements and `screenshot` to judge the design; don't guess coordinates.
 
 What to test, in this order:
-1. Each requirement RF-01 to RF-44 of the "Nexus Desktop — requirements" document: do the flow, check the card, save and verify with `read_state` that it reached the fake server with the right data.
+1. Each requirement RF-01 to RF-49 of the "Nexus Desktop — requirements" document: do the flow, check the card, save and verify with `read_state` that it reached the fake server with the right data.
 2. The failure scenarios: `offline`, `homefund_down`, `no_claude_session`, `two_meetings`. Check the one-line messages, that nothing is stored offline, that the card's Retry works and that nothing is duplicated.
 3. Performance: measure the bar 20 times (RNF-01) and read the idle RAM (RNF-02).
 4. Design: light and dark theme, Spanish and English, window at 100 % and 150 % scale. Look for cut-off texts, low contrast, invisible focus, colors outside the tokens and untranslated texts.

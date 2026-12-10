@@ -44,7 +44,7 @@ export interface Recipient {
   accountId?: string;
 }
 
-/** RF-44: an item of Nexus' own (a subscription renewing or getting dearer), kept until dismissed. */
+/** RF-46: an item of Nexus' own (a subscription renewing or getting dearer), kept until dismissed. */
 export interface InboxNote {
   kind: string;
   title: string;

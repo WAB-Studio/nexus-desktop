@@ -7,7 +7,7 @@ import { Notifications } from "./Notifications";
 
 afterEach(cleanup);
 
-test("switching off the meeting prompt saves it, and a mute says until when (RF-44)", async () => {
+test("switching off the meeting prompt saves it, and a mute says until when (RF-47)", async () => {
   const calls: [string, unknown][] = [];
   mockIPC(
     (cmd, args) => {

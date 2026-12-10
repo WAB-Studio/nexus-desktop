@@ -145,6 +145,7 @@ impl Interpreter for ClaudeInterpreter {
         let slot = &self.sidecar;
         // Made before the phrase goes, so an Esc right away isn't missed.
         let cancelled = self.cancel.notified();
+        let mut forward = |text: &str| piece(text);
         let ask = process::ask(
             slot,
             &self.node,
@@ -152,7 +153,7 @@ impl Interpreter for ClaudeInterpreter {
             id,
             &request,
             REPLY_TIMEOUT,
-            &mut |text| piece(text),
+            &mut forward,
         );
         let outcome = tokio::select! {
             outcome = ask => Some(outcome),

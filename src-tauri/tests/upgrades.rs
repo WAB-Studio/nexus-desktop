@@ -176,6 +176,7 @@ fn settings_of_every_released_version_still_load() {
         claude_model: Some("claude-sonnet-5-5".into()),
         whisper_model: Some("base".into()),
         meetings,
+        ..Settings::default()
     };
     let base = r##""modules": { "meetings": true, "nodex": false },
   "shortcut": "Ctrl+Shift+K",

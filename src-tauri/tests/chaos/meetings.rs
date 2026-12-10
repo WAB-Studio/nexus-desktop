@@ -104,6 +104,7 @@ fn record(root: &Path, app: MeetingApp, title: &str, start_ago_ms: u64) -> Uuid 
         server: None,
         language: None,
         paused_ms: 0,
+        pauses: Vec::new(),
         test: true,
     };
     manifest::write(&dir, &manifest).unwrap();

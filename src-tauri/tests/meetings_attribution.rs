@@ -95,6 +95,7 @@ fn recording(root: &Path, app: MeetingApp, loudness: i16) -> Job {
         server: None,
         language: Some("en".into()),
         paused_ms: 0,
+        pauses: Vec::new(),
         test: false,
     };
     manifest::write(&dir, &manifest).unwrap();

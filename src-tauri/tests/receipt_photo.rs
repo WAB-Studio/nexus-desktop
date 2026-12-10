@@ -1,4 +1,4 @@
-//! RF-45, test plan flow 1 for a receipt's photo: the image pasted into the bar reaches the interpreter with the
+//! RF-49, test plan flow 1 for a receipt's photo: the image pasted into the bar reaches the interpreter with the
 //! phrase, and the fake interpreter's reading comes back as one HomeFund expense card with a split per product.
 
 use std::sync::{Mutex, RwLock};
@@ -28,6 +28,7 @@ impl Interpreter for FakeInterpreter {
         _: Option<&Draft>,
         _: &[ModuleSpec],
         _: bool,
+        _: &(dyn for<'a> Fn(&'a str) + Send + Sync),
     ) -> Result<Interpretation, PortError> {
         *self.seen.lock().unwrap() = Some((text.into(), image.cloned()));
         let payload = json!({
@@ -66,6 +67,7 @@ fn a_receipt_photo_becomes_a_split_expense_card() {
         None,
         &claude,
         &registry,
+        &|_| {},
     ));
 
     let (text, seen) = claude.seen.lock().unwrap().take().unwrap();

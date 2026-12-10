@@ -13,7 +13,7 @@ use crate::ports::{Answer, Image, Interpretation, PortError};
 pub struct Request<'a> {
     pub id: u64,
     pub text: &'a str,
-    /// A receipt's photo read with the phrase (RF-45).
+    /// A receipt's photo read with the phrase (RF-49).
     pub image: Option<&'a Image>,
     pub model: &'a str,
     pub modules: Vec<Module<'a>>,

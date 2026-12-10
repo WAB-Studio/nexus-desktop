@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { dismissInboxNote, listInboxNotes, onInboxChanged, type InboxNote } from "../api/inbox";
 
-// RF-44: Nexus' own Inbox items (a subscription renewing or getting dearer), above HomeFund's deliveries.
+// RF-46: Nexus' own Inbox items (a subscription renewing or getting dearer), above HomeFund's deliveries.
 export function InboxNotes() {
   const { t } = useTranslation();
   const [notes, setNotes] = useState<InboxNote[]>([]);

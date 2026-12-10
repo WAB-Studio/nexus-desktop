@@ -9,7 +9,7 @@ use nexus_lib::core::module::ModuleSpec;
 use nexus_lib::core::propose::{BarReply, ProposeError, propose};
 use nexus_lib::core::registry::{CommandError, ModuleRegistry};
 use nexus_lib::modules::homefund;
-use nexus_lib::ports::{Interpretation, Interpreter, PortError};
+use nexus_lib::ports::{Image, Interpretation, Interpreter, PortError};
 use serde_json::{Value, json};
 use tauri::async_runtime::block_on;
 
@@ -20,9 +20,11 @@ impl Interpreter for FakeInterpreter {
     async fn interpret(
         &self,
         _: &str,
+        _: Option<&Image>,
         _: Option<&Draft>,
         _: &[ModuleSpec],
         _: bool,
+        _: &(dyn for<'a> Fn(&'a str) + Send + Sync),
     ) -> Result<Interpretation, PortError> {
         Ok(Interpretation::Command(self.0.clone().into()))
     }
@@ -36,8 +38,10 @@ fn ask(action: &str, payload: Value) -> Result<BarReply, ProposeError> {
         "x",
         None,
         None,
+        None,
         &FakeInterpreter(command),
         &RwLock::new(registry),
+        &|_| {},
     ))
 }
 

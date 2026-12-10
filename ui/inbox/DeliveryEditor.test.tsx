@@ -28,6 +28,7 @@ test("one correction at a time, and Accept sends the delivery once (RF-12)", asy
     calls.push(cmd);
     if (cmd === "interpret") return new Promise((resolve) => (answer = resolve));
     if (cmd === "confirm") return new Promise<void>((resolve) => (delivered = resolve));
+    if (cmd === "card_problems") return { canSave: true, missing: [], amounts: {}, splitsGap: null, currency: null };
   });
   const onAccepted = vi.fn();
   render(<DeliveryEditor card={card("lunch")} onAccepted={onAccepted} onClose={() => {}} />);

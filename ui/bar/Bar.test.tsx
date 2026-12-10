@@ -361,6 +361,7 @@ test("saved with HomeFund's warnings: the bar says so and stays open until Esc (
   mockIPC((cmd) => {
     if (cmd === "interpret") return { kind: "card", card } satisfies BarReply;
     if (cmd === "confirm") return [warning];
+    if (cmd === "card_problems") return clear;
   }, { shouldMockEvents: true });
   render(<Bar />);
 
@@ -383,6 +384,7 @@ test("a person already in HomeFund: the refusal reads in the person's language a
   mockIPC((cmd) => {
     if (cmd === "interpret") return { kind: "card", card } satisfies BarReply;
     if (cmd === "confirm") return Promise.reject({ code: "homefund.errors.personExists", detail: "Ana" });
+    if (cmd === "card_problems") return clear;
   }, { shouldMockEvents: true });
   render(<Bar />);
 
@@ -428,6 +430,7 @@ test("Esc while a card is being saved doesn't hide it: the bar says it is saving
       confirmed.push(args);
       return new Promise<void>((resolve) => (delivered = resolve));
     }
+    if (cmd === "card_problems") return clear;
   }, { shouldMockEvents: true });
   render(<Bar />);
 

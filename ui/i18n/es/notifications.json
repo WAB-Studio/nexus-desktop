@@ -11,7 +11,11 @@
       "inbox": "Entregas nuevas en la Bandeja",
       "inbox_failed": "Una acción de la Bandeja que no se completó",
       "budget": "Presupuestos que pasan su límite",
-      "due": "Pagos programados por vencer"
+      "due": "Pagos programados por vencer",
+      "subscription": "Suscripciones por renovarse o que subieron de precio"
+    },
+    "studyaid": {
+      "reminder": "Un recordatorio tras días sin estudiar"
     }
   },
   "mutedUntil": "Todo está silenciado hasta las {{time}}.",

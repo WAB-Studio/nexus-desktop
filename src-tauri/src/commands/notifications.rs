@@ -1,4 +1,4 @@
-//! RF-44: Settings › Notifications.
+//! RF-47: Settings › Notifications.
 
 use tauri::AppHandle;
 

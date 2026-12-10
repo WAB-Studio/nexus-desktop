@@ -4,7 +4,7 @@
 export type Request = {
   id: number;
   text: string;
-  /** A receipt's photo pasted or dropped with the phrase (RF-45). Never written to disk or logged (RNF-11). */
+  /** A receipt's photo pasted or dropped with the phrase (RF-49). Never written to disk or logged (RNF-11). */
   image?: Image | null;
   model: string;
   /** Enabled modules; when the user picked one from the choices, only that one. */
