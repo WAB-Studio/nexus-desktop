@@ -11,7 +11,7 @@ use tokio_tungstenite::tungstenite::{Error, Message};
 use crate::ports::PortError;
 
 /// No diarization: captions don't need to tell voices apart, and it would cost more (RNF-18).
-const URL: &str = "wss://api.deepgram.com/v1/listen?model=nova-3&language=multi&smart_format=true\
+const OPTIONS: &str = "model=nova-3&language=multi&smart_format=true\
 &interim_results=true&encoding=linear16&sample_rate=16000&channels=1";
 
 #[derive(Deserialize)]
@@ -33,12 +33,14 @@ struct Alternative {
 
 /// Streams `audio` until its senders are gone, calling `heard(text, is_final)` for each result.
 /// An interim result is replaced by the next one; a final one stays.
+/// `listen`: `Deepgram::listen_url(true)`.
 pub async fn stream(
+    listen: &str,
     key: &str,
     mut audio: UnboundedReceiver<Vec<i16>>,
     mut heard: impl FnMut(&str, bool) + Send,
 ) -> Result<(), PortError> {
-    let mut request = URL
+    let mut request = format!("{listen}?{OPTIONS}")
         .into_client_request()
         .map_err(|e| PortError::Failed(e.to_string()))?;
     let token = HeaderValue::from_str(&format!("Token {key}"))

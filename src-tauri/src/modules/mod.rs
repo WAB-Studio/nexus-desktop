@@ -13,10 +13,12 @@ use std::sync::Arc;
 
 use tauri::{App, Manager};
 
+use crate::adapters::deepgram::Deepgram;
 use crate::adapters::mcp::McpConnector;
 use crate::adapters::session::Session;
 use crate::core::outbox::Outbox;
 use crate::core::registry::ModuleRegistry;
+use crate::ports::SecretStore;
 
 /// `config_dir` holds the person's editable rules files, `rules/<module>/`.
 pub fn registry(config_dir: &Path) -> ModuleRegistry {
@@ -45,6 +47,9 @@ pub fn registry(config_dir: &Path) -> ModuleRegistry {
 pub fn connect(app: &App) {
     let outbox = app.state::<Arc<Outbox>>();
     let mcp = app.state::<Session>().mcp.clone();
+    // Meetings transcribe through Deepgram, whose address follows the test MCP's fakes like the apps'.
+    let secrets = app.state::<Arc<dyn SecretStore>>().inner().clone();
+    app.manage(Deepgram::new(secrets, mcp.clone()));
     // Also managed: the Inbox and the alerts read HomeFund through it.
     let homefund = Arc::new(homefund::HomeFundConnector::new(mcp.clone()));
     outbox.connect(homefund.clone());

@@ -7,6 +7,7 @@
     "homefund": "https://homefundapp.vercel.app",
     "nodex": "https://nodexshelf.vercel.app",
     "timelog": "https://timelog-delta.vercel.app",
-    "wordbook": "https://wordbookapp.vercel.app"
+    "wordbook": "https://wordbookapp.vercel.app",
+    "deepgram": "https://api.deepgram.com"
   }
 }

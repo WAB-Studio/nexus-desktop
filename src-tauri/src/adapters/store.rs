@@ -131,6 +131,17 @@ impl SqlCipherStore {
         Ok(deleted)
     }
 
+    /// Deletes every command, pending ones included, and queued text saved since `saved_at` (Unix ms): what a
+    /// test run left (RNF-07).
+    pub fn forget_since(&self, saved_at: i64) -> Result<(), PortError> {
+        let mut conn = self.conn();
+        let tx = conn.transaction()?;
+        tx.execute("DELETE FROM commands WHERE saved_at >= ?1", [saved_at])?;
+        tx.execute("DELETE FROM queue WHERE saved_at >= ?1", [saved_at])?;
+        tx.commit()?;
+        Ok(())
+    }
+
     fn set_status(&self, id: Uuid, status: &str) -> Result<(), PortError> {
         let sql = "UPDATE commands SET status = ?1 WHERE id = ?2";
         self.conn().execute(sql, params![status, id])?;

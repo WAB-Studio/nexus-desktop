@@ -152,7 +152,7 @@ async fn read_gmail(app: &AppHandle) -> Result<usize, PortError> {
         return Ok(0);
     }
     let session = app.state::<Session>();
-    let inbox = EmailWebhook::new(session.mcp.app_url(ID)?, session.supabase.clone());
+    let inbox = EmailWebhook::new(&session.mcp.app_url(ID)?, session.supabase.clone());
     let path = gmail_progress(app)?;
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)

@@ -11,6 +11,7 @@ use async_trait::async_trait;
 use reqwest::StatusCode;
 use serde::Deserialize;
 
+use super::mcp::McpServers;
 use crate::ports::transcription::{Transcriber, Utterance};
 use crate::ports::{PortError, SecretStore};
 
@@ -18,24 +19,37 @@ use crate::ports::{PortError, SecretStore};
 pub const KEY: &str = "deepgram.key";
 /// Nova-3 with Spanish and English mixed; punctuation and numbers formatted.
 const OPTIONS: &str = "model=nova-3&language=multi&smart_format=true";
-const LISTEN: &str = "https://api.deepgram.com/v1/listen";
 /// Uploading and transcribing a long meeting takes minutes.
 const TIMEOUT: Duration = Duration::from_secs(30 * 60);
 
 pub struct Deepgram {
     secrets: Arc<dyn SecretStore>,
+    /// Deepgram's base URL is `apps.deepgram` in `connections.json`, so the test MCP's fakes cover it (RNF-07).
+    servers: Arc<McpServers>,
     http: reqwest::Client,
 }
 
 impl Deepgram {
-    pub fn new(secrets: Arc<dyn SecretStore>) -> Self {
+    pub fn new(secrets: Arc<dyn SecretStore>, servers: Arc<McpServers>) -> Self {
         Self {
             secrets,
+            servers,
             http: reqwest::Client::builder()
                 .timeout(TIMEOUT)
                 .build()
                 .expect("a plain HTTP client always builds"),
         }
+    }
+
+    /// `<base>/v1/listen`; `wss` for the live captions.
+    pub fn listen_url(&self, live: bool) -> Result<String, PortError> {
+        let base = self.servers.app_url("deepgram")?;
+        let base = if live {
+            base.replacen("http", "ws", 1)
+        } else {
+            base
+        };
+        Ok(format!("{base}/v1/listen"))
     }
 
     /// Without a key nothing is transcribed yet: the meeting waits (`Unavailable`).
@@ -72,9 +86,10 @@ impl Transcriber for Deepgram {
         let key = self.key()?;
         // `diarize_model`, as the app this replaces: the `diarize` boolean is deprecated.
         let diarize = if diarize { "&diarize_model=v2" } else { "" };
+        let listen = self.listen_url(false)?;
         let response = self
             .http
-            .post(format!("{LISTEN}?{OPTIONS}&utterances=true{diarize}"))
+            .post(format!("{listen}?{OPTIONS}&utterances=true{diarize}"))
             .header("Authorization", format!("Token {key}"))
             .header("Content-Type", "audio/wav")
             .body(wav)

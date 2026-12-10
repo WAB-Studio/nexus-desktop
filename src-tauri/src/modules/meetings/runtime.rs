@@ -26,8 +26,9 @@ use crate::core::held_notifier::HeldNotifier;
 use crate::core::outbox::Outbox;
 use crate::i18n::text;
 use crate::ports::Notifier;
+use crate::ports::PortError;
 use crate::ports::app_probe::AppProbe;
-use crate::ports::{PortError, SecretStore};
+use crate::testing::TestMcp;
 
 pub type MeetingsState = Mutex<Meetings>;
 pub type CaptionsState = Mutex<Vec<Caption>>;
@@ -49,7 +50,6 @@ const PROMPT_MARGIN: f64 = 16.0;
 const FIRST_RETRY: Duration = Duration::from_secs(30);
 const MAX_RETRY: Duration = Duration::from_secs(30 * 60);
 
-/// Needs the `SecretStore` already managed (the Deepgram key).
 pub fn setup(app: &App) -> tauri::Result<()> {
     let root = app.path().app_data_dir()?.join(ID);
     let mut meetings = Meetings::new(root.clone(), Arc::new(WasapiCapture));
@@ -59,8 +59,6 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     }));
     app.manage(Mutex::new(meetings));
     app.manage(CaptionsState::default());
-    let secrets = app.state::<Arc<dyn SecretStore>>().inner().clone();
-    app.manage(Deepgram::new(secrets));
     app.manage(Root(root));
     let handle = app.handle().clone();
     thread::spawn(move || watch(&handle, &WindowsAppProbe));
@@ -83,11 +81,12 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
                 }
             });
         }
-        let seen = if on {
+        let mut seen = if on {
             probe.snapshot().map(|s| detect(&s)).unwrap_or_default()
         } else {
             Vec::new() // turning the module off ends what it was following
         };
+        seen.extend(app.state::<TestMcp>().meetings());
         let (changed, jobs) = {
             let state = app.state::<MeetingsState>();
             let mut meetings = state.lock().unwrap();
@@ -165,7 +164,8 @@ async fn process(app: AppHandle, jobs: Vec<Job>) {
 
 /// RF-30: live captions only with a Deepgram key; they end with the recording.
 fn start_captions(app: &AppHandle, id: Uuid, meeting: MeetingApp) -> Option<Tap> {
-    let key = app.state::<Deepgram>().key().ok()?;
+    let deepgram = app.state::<Deepgram>();
+    let (key, listen) = (deepgram.key().ok()?, deepgram.listen_url(true).ok()?);
     let (tap, audio) = live::tap();
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -182,7 +182,7 @@ fn start_captions(app: &AppHandle, id: Uuid, meeting: MeetingApp) -> Option<Tap>
             }
             let _ = app.emit(CAPTIONS_CHANGED, captions.clone());
         };
-        if let Err(e) = deepgram::live::stream(&key, audio, heard).await {
+        if let Err(e) = deepgram::live::stream(&listen, &key, audio, heard).await {
             log::warn!("live captions stopped: {e}");
         }
         app.state::<CaptionsState>()

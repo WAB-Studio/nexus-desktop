@@ -2,6 +2,7 @@ pub mod adapters;
 pub mod core;
 pub mod modules;
 pub mod ports;
+pub mod testing;
 
 mod bar;
 mod commands;
@@ -35,6 +36,7 @@ pub fn run() {
             tray::create(app)?;
             adapters::keyring::setup(app);
             commands::outbox::setup(app)?;
+            testing::setup(app)?;
             bar::setup(app, saved.shortcut.as_deref())?;
             modules::wordbook::shortcut::setup(app);
             modules::timelog::setup(app)?;
@@ -95,6 +97,9 @@ pub fn run() {
             commands::data::delete_data,
             commands::updater::check_update,
             commands::updater::install_update,
+            commands::test_mcp::test_mcp_start,
+            commands::test_mcp::test_mcp_stop,
+            commands::test_mcp::test_mcp_status,
         ])
         .run(tauri::generate_context!())
         .expect("Nexus failed to start");

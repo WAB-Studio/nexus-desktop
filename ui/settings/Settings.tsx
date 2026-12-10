@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { checkUpdate, installUpdate, settings, type Settings as Saved } from "../api/settings";
+import { TestMcpSwitch } from "../testing/TestMcpSwitch";
 import { Data } from "./Data";
 import { DeepgramKey } from "./DeepgramKey";
 import { GmailAccount } from "./GmailAccount";
@@ -44,6 +45,7 @@ export function Settings() {
       <GmailAccount />
       <DeepgramKey />
       <Data onError={setError} />
+      <TestMcpSwitch />
       {current && <Update version={current.version} onError={setError} />}
     </section>
   );

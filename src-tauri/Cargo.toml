@@ -50,10 +50,12 @@ gethostname = "1"
 axum = "0.8"
 
 [dev-dependencies]
-rmcp = { version = "3.13", features = ["transport-streamable-http-server"] }
+# `tauri::test`: a mock app for the test MCP flow.
+tauri = { version = "2", features = ["test"] }
 
 [target.'cfg(windows)'.dependencies]
-uiautomation = { version = "0.25", default-features = false, features = ["clipboard", "input", "pattern"] }
+uiautomation = { version = "0.25", default-features = false, features = ["clipboard", "input", "pattern", "screenshot"] }
+png = "0.18"
 wasapi = "0.28"
 tauri-winrt-notification = "0.8"
 # One feature per line, so tasks adding Windows APIs don't collide on the same line.

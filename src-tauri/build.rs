@@ -47,6 +47,9 @@ const COMMANDS: &[&str] = &[
     "delete_data",
     "check_update",
     "install_update",
+    "test_mcp_start",
+    "test_mcp_stop",
+    "test_mcp_status",
 ];
 
 fn main() {

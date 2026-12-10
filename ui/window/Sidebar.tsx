@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { TestMcpBadge } from "../testing/TestMcpBadge";
 import { moveFocus } from "./keys";
 
 export interface SidebarItem {
@@ -34,7 +35,10 @@ export function Sidebar({ modules, native, selected, onSelect }: Props) {
   return (
     <nav className="sidebar" aria-label={t("window.sidebar")} onKeyDown={moveFocus}>
       <ul className="sidebar-list">{modules.map(item)}</ul>
-      <ul className="sidebar-list">{native.map(item)}</ul>
+      <div>
+        <TestMcpBadge />
+        <ul className="sidebar-list">{native.map(item)}</ul>
+      </div>
     </nav>
   );
 }

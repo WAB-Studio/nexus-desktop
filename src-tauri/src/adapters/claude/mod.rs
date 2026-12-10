@@ -6,13 +6,13 @@ mod protocol;
 
 use std::path::PathBuf;
 use std::sync::RwLock;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
 
 use async_trait::async_trait;
 use serde_json::Value;
 use tauri::path::BaseDirectory;
-use tauri::{App, Manager};
+use tauri::{App, Manager, Runtime};
 
 pub use protocol::McpServer;
 
@@ -41,6 +41,8 @@ pub struct ClaudeInterpreter {
     /// A second process for background work, so the bar never waits behind a meeting summary.
     extractor: process::Slot,
     next_id: AtomicU64,
+    /// Off only in the test MCP's `offline` and `no_claude_session` scenarios (RNF-07).
+    reachable: AtomicBool,
 }
 
 impl ClaudeInterpreter {
@@ -53,6 +55,10 @@ impl ClaudeInterpreter {
     pub fn set_model(&self, model: &str) {
         *self.model.write().unwrap() = model.into();
     }
+
+    pub fn set_reachable(&self, reachable: bool) {
+        self.reachable.store(reachable, Ordering::Relaxed);
+    }
 }
 
 #[async_trait]
@@ -63,6 +69,11 @@ impl Interpreter for ClaudeInterpreter {
         current: Option<&Draft>,
         modules: &[ModuleSpec],
     ) -> Result<Interpretation, PortError> {
+        if !self.reachable.load(Ordering::Relaxed) {
+            return Err(PortError::Unavailable(
+                "Claude is unreachable (test scenario)".into(),
+            ));
+        }
         let mcp_servers = self.mcp_servers.read().unwrap().clone();
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let model = self.model.read().unwrap().clone();
@@ -114,7 +125,7 @@ impl Extractor for ClaudeInterpreter {
 }
 
 /// Registers the interpreter with the model from Settings; the sidecar itself starts with the first phrase.
-pub fn setup(app: &App, model: Option<String>) -> tauri::Result<()> {
+pub fn setup<R: Runtime>(app: &App<R>, model: Option<String>) -> tauri::Result<()> {
     // Tauri puts `externalBin` binaries next to the app's executable, without the target triple.
     let exe = std::env::current_exe()?;
     let node = exe.with_file_name("nexus-node.exe");
@@ -127,6 +138,7 @@ pub fn setup(app: &App, model: Option<String>) -> tauri::Result<()> {
         sidecar: process::Slot::default(),
         extractor: process::Slot::default(),
         next_id: AtomicU64::default(),
+        reachable: AtomicBool::new(true),
     });
     Ok(())
 }
