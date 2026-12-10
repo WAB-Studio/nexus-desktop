@@ -65,7 +65,7 @@ export function Bar() {
   const [info, setInfo] = useState<string | null>(null);
   // The module a card was just saved to, while the bar says so.
   const [saved, setSaved] = useState<string | null>(null);
-  // RF-45: a receipt pasted or dropped, sent with the next new phrase.
+  // RF-45: an image pasted or dropped, sent with the next new phrase.
   const { attachment, clear: clearAttachment, onPaste, onDragOver, onDrop } = useAttachment(setNotice);
   const hideTimer = useRef<number | undefined>(undefined);
   const forgetTimer = useRef<number | undefined>(undefined);
@@ -128,7 +128,7 @@ export function Bar() {
     setThinking(false);
     if (next.kind === "card" && !shown.current) return;
     if (next.kind === "card") arrived.current = next.card;
-    // Picking one of the choices reads the receipt again.
+    // Picking one of the choices reads the image again.
     if (next.kind !== "choices") clearAttachment();
     setReply(next);
     setReplyCount((count) => count + 1);
@@ -243,7 +243,7 @@ export function Bar() {
     // RF-03: a phrase after a text answer follows up on it ("yes, with Test card").
     const previous = reply?.kind === "answer" ? { phrase: asked, answer: reply.text } : null;
     setAsked(phrase);
-    // A receipt starts a new card: it never goes as a correction of the one shown.
+    // An image starts a new card: it never goes as a correction of the one shown.
     const current = attachment ? null : card && { command: card.command, labels: card.labels };
     ask(phrase, current, null, previous, false, attachment);
   };

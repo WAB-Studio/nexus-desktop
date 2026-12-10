@@ -59,7 +59,7 @@ export interface Exchange {
   answer: string;
 }
 
-/** RF-02: a receipt's photo, screenshot or PDF sent with a new phrase. */
+/** RF-45: an image (any photo or screenshot, redrawn as PNG or JPEG when needed) or a PDF sent with a new phrase. */
 export interface Attachment {
   mediaType: "image/png" | "image/jpeg" | "image/webp" | "application/pdf";
   /** Base64, without the `data:` prefix. */
@@ -68,7 +68,7 @@ export interface Attachment {
 
 /**
  * `current`: the card being corrected by text; `module`: the one picked from the choices; `asSecret`: "Save as a
- * secret" on Nodex's refusal (RNF-09); `image`: a receipt read with the phrase (RF-45). Without internet or Claude it fails with `unavailable` and nothing is saved
+ * secret" on Nodex's refusal (RNF-09); `image`: read with the phrase (RF-45). Without internet or Claude it fails with `unavailable` and nothing is saved
  * (RF-38).
  */
 export const interpret = (

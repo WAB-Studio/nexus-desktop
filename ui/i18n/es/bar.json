@@ -17,8 +17,8 @@
     "amountTooLarge": "Ese monto es demasiado grande: el máximo es {{max}}.",
     "dateShape": "Escribe la fecha como {{format}}.",
     "currency": "Esta cuenta es en {{account}}; el monto está en {{amount}}. Escribe el monto en {{sent}} o elige otra cuenta.",
-    "image_too_big": "La imagen pesa más de 5 MB",
-    "image_type": "Ese tipo de archivo no se puede leer: usa PNG, JPEG, WebP o PDF."
+    "image_too_big": "El archivo pesa más de 5 MB, aun reducido",
+    "image_type": "Ese archivo no se puede leer como imagen ni como PDF."
   },
   "send": {
     "unavailable": "{{module}} no responde.",
@@ -66,6 +66,6 @@
   "image": {
     "remove": "Quitar el adjunto",
     "pdf": "PDF",
-    "alt": "Comprobante adjunto"
+    "alt": "Imagen adjunta"
   }
 }

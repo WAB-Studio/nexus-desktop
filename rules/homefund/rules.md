@@ -39,7 +39,6 @@ A photo, screenshot or PDF of a receipt or invoice (RF-45):
 - `fromAccountId` comes from the phrase ("I paid it with the Visa") or the payment method printed on the receipt
   ("VISA ****1234" is the Visa card in `list_accounts`). If neither tells which account, leave `fromAccountId` out:
   the card asks the person to pick it from the list. Never guess it.
-- An image that is not a receipt or an invoice (a photo, a chart, a document) is an answer saying so, briefly.
 
 Scheduled payments and reminders:
 

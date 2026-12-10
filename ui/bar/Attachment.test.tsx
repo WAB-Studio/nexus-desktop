@@ -69,3 +69,28 @@ test("RF-45: Enter sends the receipt even without text; it stays after a failure
   ]);
   await waitFor(() => expect(screen.queryByRole("img", { name: i18n.t("bar.image.alt") })).toBeNull());
 });
+
+test("RF-45: a format Claude doesn't read is redrawn as a PNG before it is sent", async () => {
+  const interpreted: { image: unknown }[] = [];
+  mockIPC((cmd, args) => {
+    if (cmd !== "interpret") return;
+    interpreted.push(args as { image: unknown });
+    return { kind: "answer", text: "ok" } satisfies BarReply;
+  }, { shouldMockEvents: true });
+  vi.stubGlobal(
+    "OffscreenCanvas",
+    class {
+      constructor(readonly width: number, readonly height: number) {}
+      getContext = () => ({ drawImage: () => {} });
+      convertToBlob = async ({ type }: { type: string }) => new Blob(["png"], { type });
+    },
+  );
+  render(<Bar />);
+
+  fireEvent.paste(input(), { clipboardData: { files: [new File(["gif"], "notes.gif", { type: "image/gif" })] } });
+  await thumb();
+  fireEvent.keyDown(input(), { key: "Enter" });
+  await screen.findByText("ok");
+  // "png" in base64.
+  expect(interpreted[0].image).toEqual({ mediaType: "image/png", data: "cG5n" });
+});

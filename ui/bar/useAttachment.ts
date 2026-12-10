@@ -1,7 +1,8 @@
 import { useState, type ClipboardEvent, type DragEvent } from "react";
 import type { Attachment } from "../api/interpret";
 
-const TYPES: string[] = ["image/png", "image/jpeg", "image/webp", "application/pdf"];
+// What Claude reads as it is; any other image is redrawn as a PNG.
+const READ: string[] = ["image/png", "image/jpeg", "image/webp"];
 const MAX_BYTES = 5 * 1024 * 1024;
 // Claude's vision works at this long edge at most; larger pictures only cost time and tokens.
 const LONG_EDGE = 1568;
@@ -14,33 +15,37 @@ const base64 = (blob: Blob) =>
     reader.readAsDataURL(blob);
   });
 
-// Over the size or the long edge, the picture is redrawn as a JPEG with the long edge at `LONG_EDGE`.
+// A format Claude doesn't read (bmp, gif, heic, tiff…) is redrawn as a PNG; over the size or the long edge, as a
+// JPEG with the long edge at `LONG_EDGE`. Only the size cap is left after that.
 async function read(file: File): Promise<Attachment> {
   const mediaType = file.type as Attachment["mediaType"];
   if (mediaType === "application/pdf") return { mediaType, data: await base64(file) };
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, LONG_EDGE / Math.max(bitmap.width, bitmap.height));
-  if (scale === 1 && file.size <= MAX_BYTES) {
+  const big = scale < 1 || file.size > MAX_BYTES;
+  if (!big && READ.includes(file.type)) {
     bitmap.close();
     return { mediaType, data: await base64(file) };
   }
   const canvas = new OffscreenCanvas(Math.round(bitmap.width * scale), Math.round(bitmap.height * scale));
   canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
-  const jpeg = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.85 });
-  return { mediaType: "image/jpeg", data: await base64(jpeg) };
+  const type = big ? "image/jpeg" : "image/png";
+  const blob = await canvas.convertToBlob({ type, quality: 0.85 });
+  if (blob.size > MAX_BYTES) throw new Error("too big");
+  return { mediaType: type, data: await base64(blob) };
 }
 
-/** RF-45: a receipt pasted or dropped on the bar, kept only in memory. `onRefused` gets an i18n code under
+/** RF-45: an image (a receipt, notes…) or a PDF pasted or dropped on the bar, kept only in memory. `onRefused` gets an i18n code under
  * `bar.errors`. Other files are ignored, so a pasted text works as always. */
 export function useAttachment(onRefused: (code: string) => void) {
   const [attachment, setAttachment] = useState<Attachment | null>(null);
 
   const take = (files: FileList | undefined) => {
-    const file = Array.from(files ?? []).find((file) => TYPES.includes(file.type));
+    const file = Array.from(files ?? []).find((file) => file.type.startsWith("image/") || file.type === "application/pdf");
     if (!file) return false;
     if (file.type === "application/pdf" && file.size > MAX_BYTES) onRefused("image_too_big");
-    else read(file).then(setAttachment, () => onRefused("image_type"));
+    else read(file).then(setAttachment, (error) => onRefused(error?.message === "too big" ? "image_too_big" : "image_type"));
     return true;
   };
 

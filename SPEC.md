@@ -37,6 +37,7 @@ Each requirement has a code (RF-xx) so the code, the tests and Claude Desktop's 
 - **RF-04** If Claude doesn't know which module it is, the card offers the 2 or 3 most likely options.
 - **RF-05** Questions ("how much have I spent at Rappi?", "what did I note about the panels?") are answered in the bar, read-only.
 - **RF-06** Dictation: with the bar open, holding Ctrl+Space records; on release, Whisper turns it into text and it follows the RF-02 flow.
+- **RF-45** Images in the bar: a photo, screenshot or PDF page pasted (Ctrl+V) or dropped into the bar is input like the phrase, with or without one, and Claude decides what it becomes across all modules: a receipt or invoice is one HomeFund expense with a split per product, the receipt's total, date and merchant (the card asks for the account when it can't be told); notes or a whiteboard become a Nodex note with their text, in the folder or project the phrase names (Nodex keeps the text, not the image); English text gives WordBook words when asked; with no phrase and no clear action, Claude asks what to do. Any image format is taken (the bar converts what Claude doesn't read to PNG and scales big images down, with a size cap of about 5 MB after that); the image only goes to Claude, never to disk or the log.
 - **RF-07** The full window has a sidebar with one icon per enabled module. Below go Inbox, History, Sync and Settings.
 - **RF-08** Each module's view shows its embedded website (HomeFund, Nodex, TimeLog, WordBook) or the local app (studyAid), with the session already signed in.
 - **RF-09** History: everything saved from Nexus, with its status, forever.
@@ -49,7 +50,6 @@ Each requirement has a code (RF-xx) so the code, the tests and Claude Desktop's 
 - **RF-13** Mark a scheduled payment as done, create reminders and see how each budget is going.
 - **RF-14** Gmail reader: the same one that is in the uploader today (receipt searches, including Bold), and it sends what it finds to the Inbox.
 - **RF-15** New Inbox deliveries arrive in real time through Supabase Realtime.
-- **RF-45** Expenses from a photo: a photo, screenshot or PDF page of a receipt or invoice pasted (Ctrl+V) or dropped into the bar, with or without a phrase ("I paid it with the Visa"), becomes one HomeFund expense card with one split per product, the receipt's total, date and merchant; when the account can't be told the card asks for it, and an image that isn't a receipt is answered as such. Images over about 5 MB are scaled down first; the image only goes to Claude, never to disk or the log.
 
 ### Nodex
 
