@@ -1,9 +1,11 @@
 //! `AudioCapture` with WASAPI: an app's process tree through process loopback (Windows 10
-//! 2004+) and the default communications microphone. Windows converts both to 16 kHz mono.
+//! 2004+) and a microphone (the default communications one unless one is chosen). Windows converts
+//! both to 16 kHz mono.
 
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
+use serde::Serialize;
 use wasapi::{
     AudioCaptureClient, AudioClient, DeviceEnumerator, Direction, Handle, Role, SampleType,
     StreamMode, WaveFormat,
@@ -20,6 +22,41 @@ const EVENT_TIMEOUT_MS: u32 = 500;
 
 pub struct WasapiCapture;
 
+/// An active capture device, for the Meetings view's microphone choice.
+#[derive(Debug, Clone, Serialize)]
+pub struct Microphone {
+    pub id: String,
+    pub name: String,
+    /// The default communications microphone, what `AudioSource::Microphone(None)` records.
+    pub default: bool,
+}
+
+impl WasapiCapture {
+    pub fn microphones() -> Result<Vec<Microphone>, PortError> {
+        let _ = wasapi::initialize_mta();
+        let enumerator = DeviceEnumerator::new().map_err(failed)?;
+        let default = enumerator
+            .get_default_device_for_role(Direction::Capture, Role::Communications)
+            .and_then(|device| device.get_id())
+            .ok();
+        let devices = enumerator
+            .get_device_collection(Direction::Capture)
+            .map_err(failed)?;
+        Ok((&devices)
+            .into_iter()
+            .filter_map(Result::ok)
+            .filter_map(|device| {
+                let id = device.get_id().ok()?;
+                Some(Microphone {
+                    name: device.get_friendlyname().unwrap_or_default(),
+                    default: default.as_deref() == Some(id.as_str()),
+                    id,
+                })
+            })
+            .collect())
+    }
+}
+
 impl AudioCapture for WasapiCapture {
     fn open(&self, source: AudioSource) -> Result<Box<dyn AudioStream>, PortError> {
         // COM stays initialized for the life of the recording thread.
@@ -27,9 +64,10 @@ impl AudioCapture for WasapiCapture {
         let mut client = match source {
             // The tree: the audio usually comes out of a child of the window's process.
             AudioSource::Process(pid) => AudioClient::new_application_loopback_client(pid, true),
-            AudioSource::Microphone => DeviceEnumerator::new()
-                .and_then(|e| {
-                    e.get_default_device_for_role(Direction::Capture, Role::Communications)
+            AudioSource::Microphone(id) => DeviceEnumerator::new()
+                .and_then(|e| match id {
+                    Some(id) => e.get_device(&id),
+                    None => e.get_default_device_for_role(Direction::Capture, Role::Communications),
                 })
                 .and_then(|device| device.get_iaudioclient()),
         }

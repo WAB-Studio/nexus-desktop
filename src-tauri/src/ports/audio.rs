@@ -1,10 +1,11 @@
 use super::PortError;
 
-/// What to record: one app's audio (its whole process tree) or the default microphone.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// What to record: one app's audio (its whole process tree) or a microphone (its device id; `None`
+/// is the default communications microphone).
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AudioSource {
     Process(u32),
-    Microphone,
+    Microphone(Option<String>),
 }
 
 /// An open capture. Not `Send`: OS audio objects stay on the thread that opened them.

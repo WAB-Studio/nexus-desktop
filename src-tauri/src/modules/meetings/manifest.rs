@@ -25,6 +25,9 @@ pub struct Manifest {
     /// `None` until answered. The guess itself comes from `title`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub server: Option<String>,
+    /// Deepgram's language for the final transcription (`es`, `en`…); `None` is `multi`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
 }
 
 pub fn now_ms() -> u64 {

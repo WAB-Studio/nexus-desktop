@@ -15,6 +15,8 @@ pub enum MeetingApp {
     Zoom,
     Slack,
     Discord,
+    /// Any other app, recorded from the Meetings view by hand; never detected.
+    Other,
 }
 
 const APPS: [MeetingApp; 5] = [
@@ -33,10 +35,11 @@ impl MeetingApp {
             Self::Zoom => &["zoom"],
             Self::Slack => &["slack"],
             Self::Discord => &["discord", "discordptb", "discordcanary"],
+            Self::Other => &[],
         }
     }
 
-    fn of(process: &str) -> Option<Self> {
+    pub fn of(process: &str) -> Option<Self> {
         let name = process.to_lowercase();
         let name = name.trim_end_matches(".exe");
         APPS.into_iter().find(|app| app.processes().contains(&name))

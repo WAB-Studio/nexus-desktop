@@ -35,6 +35,8 @@ pub struct Session {
     pub state: MeetingState,
     /// Detection ticks in a row the call was not seen.
     pub(super) missing: u32,
+    /// Started from the Meetings view: only the user's Stop ends it, not detection.
+    pub manual: bool,
 }
 
 impl Session {
@@ -46,6 +48,7 @@ impl Session {
             title: meeting.title.clone(),
             state: MeetingState::Detected,
             missing: 0,
+            manual: false,
         }
     }
 
@@ -58,6 +61,7 @@ impl Session {
             title,
             state: MeetingState::Processing { dir },
             missing: 0,
+            manual: false,
         }
     }
 
