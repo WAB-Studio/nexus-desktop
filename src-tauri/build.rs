@@ -105,6 +105,7 @@ const COMMANDS: &[&str] = &[
     "set_accent",
     "set_claude_model",
     "set_autostart",
+    "set_wake_word",
     "rules_files",
     "read_rules_file",
     "write_rules_file",

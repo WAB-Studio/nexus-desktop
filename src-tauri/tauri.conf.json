@@ -17,6 +17,7 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "resources": ["resources/wake/*.onnx"],
     "windows": {
       "nsis": {
         "installerHooks": "./installer/migration.nsh"
