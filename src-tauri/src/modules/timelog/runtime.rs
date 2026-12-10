@@ -91,7 +91,9 @@ async fn uploads(app: AppHandle, store: Arc<dyn ActivityStore>, rules: PathBuf) 
     let device = gethostname::gethostname().to_string_lossy().into_owned();
     let jobs = app.state::<BackgroundJobs>();
     loop {
-        let wait = if enabled(&app) {
+        // Held for the whole try; paused during a test run, whose TimeLog is a fake one.
+        let gate = jobs.gate().await;
+        let wait = if enabled(&app) && !*gate {
             let (wait, error) = match upload_now(&app, &http, store.as_ref(), &rules, &device).await
             {
                 Ok(days) => {
@@ -108,6 +110,7 @@ async fn uploads(app: AppHandle, store: Arc<dyn ActivityStore>, rules: PathBuf) 
         } else {
             RETRY
         };
+        drop(gate);
         show_status(&app);
         jobs.wait(Job::Timelog, wait).await;
     }

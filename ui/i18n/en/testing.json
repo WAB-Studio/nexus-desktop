@@ -9,7 +9,6 @@
   "key": "Key (shown only now)",
   "copy": "Copy",
   "errors": {
-    "pending_work": "A meeting is still being processed: wait until Sync shows it done, since in test mode its note would go to the fake servers.",
     "failed": "Couldn't turn on the test MCP."
   }
 }

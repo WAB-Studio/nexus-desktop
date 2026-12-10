@@ -1,12 +1,13 @@
 //! Background sync (RF-39): the jobs no one waits on, each retrying by itself. Each runtime reports its tries
-//! here and waits here, so the Sync view can show how each job is doing and "Retry now" can wake it.
+//! here and waits here, so the Sync view can show how each job is doing and "Retry now" can wake it. A test run
+//! pauses them all (`pause_lock`): what is pending stays as it is and is never sent to the fake servers.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
-use tokio::sync::Notify;
+use tokio::sync::{Notify, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -29,6 +30,8 @@ pub enum JobState {
     Waiting,
     /// The last try failed; it retries by itself.
     Failing,
+    /// The test MCP is on; it goes on when it turns off.
+    Paused,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -55,6 +58,9 @@ struct Attempt {
 pub struct BackgroundJobs {
     attempts: Mutex<HashMap<Job, Attempt>>,
     wake: [Notify; 3],
+    /// Whether sync is paused. Each try holds a read guard (`gate`), so pausing waits for the tries
+    /// running: none can be halfway when the apps switch to the fakes.
+    paused: RwLock<bool>,
 }
 
 impl BackgroundJobs {
@@ -77,13 +83,25 @@ impl BackgroundJobs {
         }
     }
 
+    /// Taken before each try and held until it ends: `true` means sync is paused.
+    pub async fn gate(&self) -> RwLockReadGuard<'_, bool> {
+        self.paused.read().await
+    }
+
+    /// To pause or resume: given once the tries running have ended, and no try starts while it is held.
+    pub async fn pause_lock(&self) -> RwLockWriteGuard<'_, bool> {
+        self.paused.write().await
+    }
+
     pub fn retry_now(&self, job: Job) {
         self.wake[job as usize].notify_waiters();
     }
 
     pub fn status(&self, job: Job, pending: usize) -> JobStatus {
         let attempt = self.attempts.lock().unwrap().get(&job).cloned();
+        let paused = !matches!(self.paused.try_read().as_deref(), Ok(&false));
         let state = match &attempt {
+            _ if paused => JobState::Paused,
             Some(Attempt { error: Some(_), .. }) => JobState::Failing,
             Some(_) if pending == 0 => JobState::Ok,
             _ => JobState::Waiting,

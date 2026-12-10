@@ -5,7 +5,8 @@ export type SyncJob = "timelog" | "meetings" | "gmail";
 
 export interface SyncStatus {
   job: SyncJob;
-  state: "ok" | "waiting" | "failing";
+  /** `paused` while the test MCP is on. */
+  state: "ok" | "waiting" | "failing" | "paused";
   /** Items still waiting, such as meetings in processing. */
   pending: number;
   /** Unix milliseconds. */

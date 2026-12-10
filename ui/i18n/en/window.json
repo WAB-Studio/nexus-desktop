@@ -12,7 +12,8 @@
     "state": {
       "ok": "Up to date",
       "waiting": "Waiting",
-      "failing": "Failing, retries by itself"
+      "failing": "Failing, retries by itself",
+      "paused": "Paused while the test MCP is on"
     },
     "pending": "{{count}} waiting",
     "lastAttempt": "Last try: {{time}}",

@@ -35,7 +35,7 @@ use crate::i18n::text;
 use crate::ports::Notifier;
 use crate::ports::PortError;
 use crate::ports::app_probe::AppProbe;
-use crate::testing::TestMcp;
+use crate::testing::{self, TestMcp};
 use crate::tray;
 
 pub type MeetingsState = Mutex<Meetings>;
@@ -182,15 +182,21 @@ async fn process(app: AppHandle, jobs: Vec<Job>) {
     let mut delay = FIRST_RETRY;
     let (mut told, mut last_wait) = (false, String::new());
     loop {
-        // A test run points Deepgram and Nodex to the fakes: a real recording waits for it to end.
-        let started = jobs.iter().map(|j| j.manifest.started_at_ms).min();
-        if let (Some(test), Some(started)) = (app.try_state::<TestMcp>(), started)
-            && test.holds(started)
-        {
-            tokio::time::sleep(FIRST_RETRY).await;
+        // Held for the whole try. Paused during a test run, which points Deepgram and Nodex to the fakes: only the
+        // run's own recordings go on, and those are never processed outside it (they are deleted when it ends).
+        let gate = background.gate().await;
+        let test = jobs.iter().any(|job| testing::recorded(&job.manifest));
+        if *gate != test {
+            drop(gate);
+            if test {
+                return;
+            }
+            background.wait(BackgroundJob::Meetings, FIRST_RETRY).await;
             continue;
         }
-        match processing::process(&jobs, &ports).await {
+        let result = processing::process(&jobs, &ports).await;
+        drop(gate);
+        match result {
             Ok(()) => {
                 background.attempted(BackgroundJob::Meetings, None, None);
                 break;

@@ -1,11 +1,11 @@
 use tauri::{AppHandle, State};
 
 use crate::ports::PortError;
-use crate::testing::{self, TestMcp, TestMcpError, TestMcpStarted, TestMcpStatus};
+use crate::testing::{self, TestMcp, TestMcpStarted, TestMcpStatus};
 
 /// RF-43: Settings' switch. The key comes only in this answer.
 #[tauri::command]
-pub async fn test_mcp_start(app: AppHandle) -> Result<TestMcpStarted, TestMcpError> {
+pub async fn test_mcp_start(app: AppHandle) -> Result<TestMcpStarted, PortError> {
     testing::start(&app).await
 }
 

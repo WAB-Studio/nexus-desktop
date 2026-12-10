@@ -1,6 +1,7 @@
 //! The test MCP (RNF-07, RF-43): Claude Desktop drives the real app through it before each version. Off by default.
 //! While on it listens only on 127.0.0.1, takes only the key made when it was turned on, points every app to the
-//! fake servers, shows an indicator in the tray and the window, and turns itself off after 6 hours.
+//! fake servers, shows an indicator in the tray and the window, and turns itself off after 6 hours. Background
+//! sync is paused while it is on, so nothing pending is ever sent to the fakes.
 
 mod bar_state;
 mod fakes;
@@ -11,7 +12,7 @@ mod server;
 mod tools;
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
@@ -22,18 +23,18 @@ use tauri::{App, AppHandle, Emitter, Manager, Runtime};
 use crate::adapters::claude::ClaudeInterpreter;
 use crate::adapters::session::Session;
 use crate::adapters::store::SqlCipherStore;
-use crate::core::background::Job;
+use crate::core::background::{BackgroundJobs, JOBS};
 use crate::core::held_notifier::HeldNotifier;
 use crate::modules::meetings::detect::DetectedMeeting;
 use crate::modules::meetings::runtime::MeetingsState;
-use crate::modules::meetings::{self, forget};
+use crate::modules::meetings::{self, forget, manifest};
 use crate::ports::{Notifier, PortError};
 use crate::tray;
 use bar_state::BarState;
 use fakes::{Fakes, now_ms};
 pub use notices::Notices;
 use notices::RecordingNotifier;
-pub use scenario::Scenario;
+pub use scenario::{Scenario, recorded};
 
 /// `TestMcpStatus`, whenever it turns on or off.
 pub const TEST_MCP_CHANGED: &str = "test-mcp-changed";
@@ -56,17 +57,6 @@ pub struct TestMcpStarted {
     pub url: String,
     pub key: String,
     pub expires_at_ms: u64,
-}
-
-#[derive(Debug, Serialize, thiserror::Error)]
-#[serde(tag = "code", content = "detail", rename_all = "snake_case")]
-pub enum TestMcpError {
-    /// A meeting is still being processed: in test mode its note would go to the fakes and be lost.
-    #[error("a meeting is still being processed")]
-    PendingWork,
-    #[error(transparent)]
-    #[serde(untagged)]
-    Port(#[from] PortError),
 }
 
 struct Running {
@@ -137,23 +127,17 @@ impl TestMcp {
         Ok(())
     }
 
+    /// When this activation started, to tell what it saved.
+    fn started_at_ms(&self) -> Option<u64> {
+        let running = self.running.lock().unwrap();
+        running.as_ref().map(|r| r.started_at_ms)
+    }
+
     /// The bar reports what it shows; kept only during a test run.
     pub fn report_bar(&self, state: serde_json::Value) {
         if self.testing() {
             self.bar.set(state);
         }
-    }
-
-    /// Whether a meeting recorded at `started_at_ms` must wait: it is real, from before this test run, and the
-    /// fakes stand in for Deepgram and Nodex now.
-    pub fn holds(&self, started_at_ms: u64) -> bool {
-        self.started_at_ms().is_some_and(|run| started_at_ms < run)
-    }
-
-    /// When this activation started, to tell what it saved.
-    fn started_at_ms(&self) -> Option<u64> {
-        let running = self.running.lock().unwrap();
-        running.as_ref().map(|r| r.started_at_ms)
     }
 }
 
@@ -162,13 +146,15 @@ impl TestMcp {
 /// reach the real servers.
 pub fn setup<R: Runtime>(app: &App<R>) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(TestMcp::default());
+    let recordings = app.path().app_data_dir()?.join(meetings::ID);
+    remove_recordings(&recordings);
     let marker = marker(app.handle())?;
     if let Ok(text) = fs::read_to_string(&marker) {
         if let Ok(since) = text.trim().parse::<u64>() {
             app.state::<Arc<SqlCipherStore>>()
                 .forget_since(since as i64)?;
             // Before the meetings load their folders.
-            forget::remove_since(&app.path().app_data_dir()?.join(meetings::ID), since);
+            forget::remove_since(&recordings, since);
         }
         fs::remove_file(&marker)?;
     }
@@ -190,15 +176,9 @@ fn marker<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<PathBuf> {
 }
 
 /// Turns it on with a new key and the `fake` scenario; on already, it starts over with a new key.
-/// Only background work can be lost to the fakes (RF-39: nothing else waits to be sent): a meeting still processing.
-pub async fn start<R: Runtime>(app: &AppHandle<R>) -> Result<TestMcpStarted, TestMcpError> {
+/// Only background sync can send what is pending (RF-39: nothing else waits to be sent), and it pauses first.
+pub async fn start<R: Runtime>(app: &AppHandle<R>) -> Result<TestMcpStarted, PortError> {
     stop(app).await?;
-    let processing = crate::commands::sync::list(app)
-        .iter()
-        .any(|job| job.job == Job::Meetings && job.pending > 0);
-    if processing {
-        return Err(TestMcpError::PendingWork);
-    }
     let key = new_key()?;
     let fakes = Arc::new(Fakes::default());
     let (fakes_url, fakes_task) = fakes::serve(fakes.clone()).await.map_err(failed)?;
@@ -206,7 +186,7 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>) -> Result<TestMcpStarted, Tes
         Ok(served) => served,
         Err(e) => {
             fakes_task.abort();
-            return Err(failed(e).into());
+            return Err(failed(e));
         }
     };
     let handle = app.clone();
@@ -216,15 +196,25 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>) -> Result<TestMcpStarted, Tes
             log::warn!("test MCP timeout: {e}");
         }
     });
+    // Once the background tries running have ended, so none is halfway when the apps switch to the fakes.
+    let jobs = app.try_state::<BackgroundJobs>();
+    let mut sync = match &jobs {
+        Some(jobs) => Some(jobs.inner().pause_lock().await),
+        None => None,
+    };
     let started_at_ms = now_ms();
     let expires_at_ms = started_at_ms + LIFETIME.as_millis() as u64;
     if let Err(e) = write_marker(app, started_at_ms) {
         [server_task, fakes_task, timer]
             .iter()
             .for_each(JoinHandle::abort);
-        return Err(failed(e).into());
+        return Err(failed(e));
+    }
+    if let Some(paused) = sync.as_mut() {
+        **paused = true;
     }
     app.state::<Session>().mcp.use_fakes(Some(fakes_url));
+    drop(sync);
     *app.state::<TestMcp>().running.lock().unwrap() = Some(Running {
         key: key.clone(),
         url: url.clone(),
@@ -247,8 +237,8 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>) -> Result<TestMcpStarted, Tes
 }
 
 /// Turns it off: the key stops working, what the test saved is forgotten and only then the apps point back to the
-/// real servers, so a test command left pending never reaches Wilson's data. If forgetting fails they stay on the
-/// (now stopped) fakes and the next start of the app forgets it.
+/// real servers and background sync goes on, so a test command left pending never reaches Wilson's data. If
+/// forgetting fails they stay on the (now stopped) fakes, sync stays paused, and the next start of the app forgets it.
 pub async fn stop<R: Runtime>(app: &AppHandle<R>) -> Result<(), PortError> {
     let test = app.state::<TestMcp>();
     let Some(running) = test.running.lock().unwrap().take() else {
@@ -259,13 +249,24 @@ pub async fn stop<R: Runtime>(app: &AppHandle<R>) -> Result<(), PortError> {
     test.bar.clear();
     app.state::<ClaudeInterpreter>().set_reachable(true);
     changed(app);
+    // The run's own meetings may still be processing against the fakes: their tries end first.
+    let jobs = app.try_state::<BackgroundJobs>();
+    let mut sync = match &jobs {
+        Some(jobs) => Some(jobs.inner().pause_lock().await),
+        None => None,
+    };
     let forgotten = forget_since(app, running.started_at_ms);
     if forgotten.is_ok() {
         if let Ok(marker) = marker(app) {
             let _ = fs::remove_file(marker);
         }
         app.state::<Session>().mcp.use_fakes(None);
+        if let (Some(paused), Some(jobs)) = (sync.as_mut(), &jobs) {
+            **paused = false;
+            JOBS.into_iter().for_each(|job| jobs.retry_now(job));
+        }
     }
+    drop(sync);
     // Last, with no await after it: the timer may be the task running this.
     running.tasks.iter().for_each(JoinHandle::abort);
     forgotten
@@ -289,8 +290,23 @@ fn forget_since<R: Runtime>(app: &AppHandle<R>, since: u64) -> Result<(), PortEr
             .unwrap_or_else(PoisonError::into_inner)
             .forget_since(since);
     }
+    if let Ok(data) = app.path().app_data_dir() {
+        remove_recordings(&data.join(meetings::ID));
+    }
     app.state::<Arc<SqlCipherStore>>()
         .forget_since(since as i64)
+}
+
+/// Every test recording under `root`, also one whose files were busy when its run ended or that an older version
+/// left behind: on each start too, until it is gone.
+fn remove_recordings(root: &Path) {
+    for (dir, m) in manifest::all(root) {
+        if recorded(&m)
+            && let Err(e) = fs::remove_dir_all(&dir)
+        {
+            log::warn!("test meeting {} not deleted: {:?}", m.id, e.kind());
+        }
+    }
 }
 
 fn write_marker<R: Runtime>(app: &AppHandle<R>, started_at_ms: u64) -> tauri::Result<()> {

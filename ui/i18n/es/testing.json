@@ -9,7 +9,6 @@
   "key": "Clave (solo se muestra ahora)",
   "copy": "Copiar",
   "errors": {
-    "pending_work": "Todavía se está procesando una reunión: espera a que Sincronización la muestre terminada, porque en modo de prueba su nota iría a los servidores falsos.",
     "failed": "No se pudo encender el MCP de prueba."
   }
 }

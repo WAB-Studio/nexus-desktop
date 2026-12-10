@@ -8,6 +8,13 @@ use super::fakes::{self, Fakes};
 use crate::adapters::claude::ClaudeInterpreter;
 use crate::modules::homefund::runtime::INBOX_CHANGED;
 use crate::modules::meetings::detect::{DetectedMeeting, MeetingApp};
+use crate::modules::meetings::manifest::Manifest;
+
+/// The calls `two_meetings` reports. Real calls aren't detected during a run, so these are its only recordings.
+const MEETINGS: [(MeetingApp, &str); 2] = [
+    (MeetingApp::Zoom, "Test meeting A"),
+    (MeetingApp::Teams, "Test meeting B"),
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -45,14 +52,20 @@ pub fn apply<R: Runtime>(
         return Vec::new();
     }
     // Nexus's own process: its loopback records silence, and nothing outside Nexus is captured but the mic.
-    let meeting = |app, title: &str| DetectedMeeting {
-        app,
-        process_id: std::process::id(),
-        title: title.into(),
-        recognized: true,
-    };
-    vec![
-        meeting(MeetingApp::Zoom, "Test meeting A"),
-        meeting(MeetingApp::Teams, "Test meeting B"),
-    ]
+    MEETINGS
+        .iter()
+        .map(|&(app, title)| DetectedMeeting {
+            app,
+            process_id: std::process::id(),
+            title: title.into(),
+            recognized: true,
+        })
+        .collect()
+}
+
+/// Whether a test run recorded it, whenever that was: it is never processed outside a run and never kept.
+pub fn recorded(manifest: &Manifest) -> bool {
+    MEETINGS
+        .iter()
+        .any(|&(app, title)| manifest.app == app && manifest.title == title)
 }

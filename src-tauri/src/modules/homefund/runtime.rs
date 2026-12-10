@@ -144,7 +144,9 @@ async fn check_alerts(app: &AppHandle, alerts: &mut Alerts) -> Result<(), PortEr
 async fn watch_gmail(app: &AppHandle) {
     let jobs = app.state::<BackgroundJobs>();
     loop {
-        if enabled(app) {
+        // Held for the whole try; paused during a test run, whose Inbox is a fake one.
+        let gate = jobs.gate().await;
+        if enabled(app) && !*gate {
             let result = read_gmail(app).await;
             match &result {
                 Ok(0) => {}
@@ -155,6 +157,7 @@ async fn watch_gmail(app: &AppHandle) {
             let error = result.err().map(|e| e.to_string());
             jobs.attempted(Job::Gmail, error, Some(gmail::EVERY));
         }
+        drop(gate);
         jobs.wait(Job::Gmail, gmail::EVERY).await;
     }
 }
