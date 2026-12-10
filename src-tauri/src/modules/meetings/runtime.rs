@@ -98,7 +98,11 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
                 }
             });
         }
-        let mut seen = if on {
+        // Test mode: only the scenario's meetings, never the calls really running on this PC.
+        let testing = app
+            .try_state::<TestMcp>()
+            .is_some_and(|test| test.testing());
+        let mut seen = if on && !testing {
             probe.snapshot().map(|s| detect(&s)).unwrap_or_default()
         } else {
             Vec::new() // turning the module off ends what it was following
