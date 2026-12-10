@@ -74,7 +74,7 @@ test("phrase → thinking → card → Enter confirms the command and closes the
 
   await waitFor(() => expect(hideBar).toHaveBeenCalled());
   expect(calls).toEqual([
-    { cmd: "interpret", args: { text: "41000 lunch", previous: null, current: null, module: null, asSecret: false } },
+    { cmd: "interpret", args: { text: "41000 lunch", previous: null, current: null, module: null, asSecret: false, image: null } },
     { cmd: "confirm", args: { command, labels: {} } },
   ]);
 });
@@ -100,7 +100,7 @@ test("R7-15: hidden with a card, the bar reopens without it and the next phrase 
 
   typeAndEnter("25000 taxi");
   await waitFor(() => expect(interpreted).toHaveLength(2));
-  expect(interpreted[1]).toEqual({ text: "25000 taxi", previous: null, current: null, module: null, asSecret: false });
+  expect(interpreted[1]).toEqual({ text: "25000 taxi", previous: null, current: null, module: null, asSecret: false, image: null });
 });
 
 test("choices: picking a module interprets the phrase again for that module; a follow-up keeps the answer", async () => {
@@ -126,9 +126,9 @@ test("choices: picking a module interprets the phrase again for that module; a f
   typeAndEnter("the last one?");
   await waitFor(() => expect(interpreted).toHaveLength(3));
   expect(interpreted).toEqual([
-    { text: "panels", previous: null, current: null, module: null, asSecret: false },
-    { text: "panels", previous: null, current: null, module: "wordbook", asSecret: false },
-    { text: "the last one?", previous: { phrase: "panels", answer: "Saved notes: 3" }, current: null, module: null, asSecret: false },
+    { text: "panels", previous: null, current: null, module: null, asSecret: false, image: null },
+    { text: "panels", previous: null, current: null, module: "wordbook", asSecret: false, image: null },
+    { text: "the last one?", previous: { phrase: "panels", answer: "Saved notes: 3" }, current: null, module: null, asSecret: false, image: null },
   ]);
 });
 
@@ -348,5 +348,5 @@ test("dictation: the transcribed text takes the same path as a typed phrase", as
   await emit("dictation-changed", { state: "text", text: "41000 almuerzo" });
 
   await screen.findByText("ok");
-  expect(interpreted).toEqual([{ text: "41000 almuerzo", previous: null, current: null, module: null, asSecret: false }]);
+  expect(interpreted).toEqual([{ text: "41000 almuerzo", previous: null, current: null, module: null, asSecret: false, image: null }]);
 });

@@ -11,7 +11,7 @@ import {
   reportBarState,
 } from "../api/bar";
 import { errorCode, errorDetail } from "../api/errors";
-import { interpret, type BarReply, type Card, type Draft, type Exchange } from "../api/interpret";
+import { interpret, type Attachment, type BarReply, type Card, type Draft, type Exchange } from "../api/interpret";
 import { confirm } from "../api/outbox";
 import { CardView } from "../cards/CardView";
 import { brandLogo } from "../window/icons";
@@ -21,8 +21,10 @@ import { editCard, withGuesses } from "../cards/edit";
 import { canSave } from "../cards/canSave";
 import { maskSecrets } from "../cards/SecretField";
 import { Markdown } from "../markdown/Markdown";
+import { AttachmentThumb } from "./AttachmentThumb";
 import { MicBadge, Saved, Thinking, Unavailable } from "./BarStates";
 import { DictationLine } from "./DictationLine";
+import { useAttachment } from "./useAttachment";
 import { useDictation } from "./useDictation";
 import "./Bar.css";
 
@@ -63,6 +65,8 @@ export function Bar() {
   const [info, setInfo] = useState<string | null>(null);
   // The module a card was just saved to, while the bar says so.
   const [saved, setSaved] = useState<string | null>(null);
+  // RF-45: a receipt pasted or dropped, sent with the next new phrase.
+  const { attachment, clear: clearAttachment, onPaste, onDragOver, onDrop } = useAttachment(setNotice);
   const hideTimer = useRef<number | undefined>(undefined);
   const forgetTimer = useRef<number | undefined>(undefined);
   // Esc or a newer phrase discards the reply still on its way.
@@ -100,6 +104,7 @@ export function Bar() {
     module: string | null,
     previous: Exchange | null = null,
     asSecret = false,
+    image: Attachment | null = null,
   ) => {
     const id = ++request.current;
     setThinking(true);
@@ -109,7 +114,7 @@ export function Bar() {
     setSaved(null);
     let next: BarReply;
     try {
-      next = await interpret(phrase, current, module, previous, asSecret);
+      next = await interpret(phrase, current, module, previous, asSecret, image);
     } catch (error) {
       if (id === request.current) {
         setThinking(false);
@@ -123,6 +128,8 @@ export function Bar() {
     setThinking(false);
     if (next.kind === "card" && !shown.current) return;
     if (next.kind === "card") arrived.current = next.card;
+    // Picking one of the choices reads the receipt again.
+    if (next.kind !== "choices") clearAttachment();
     setReply(next);
     setReplyCount((count) => count + 1);
     // An answer or the choices keep the phrase on view, selected: typing replaces it, a small edit fixes a typo.
@@ -144,6 +151,7 @@ export function Bar() {
         forgetTimer.current = window.setTimeout(() => {
           cancel();
           setText("");
+          clearAttachment();
         }, KEEP_MS);
         hideBar();
       }, () => {}),
@@ -185,6 +193,7 @@ export function Bar() {
   const close = () => {
     cancel();
     setText("");
+    clearAttachment();
     hideBar();
   };
 
@@ -234,14 +243,16 @@ export function Bar() {
     // RF-03: a phrase after a text answer follows up on it ("yes, with Test card").
     const previous = reply?.kind === "answer" ? { phrase: asked, answer: reply.text } : null;
     setAsked(phrase);
-    ask(phrase, card && { command: card.command, labels: card.labels }, null, previous);
+    // A receipt starts a new card: it never goes as a correction of the one shown.
+    const current = attachment ? null : card && { command: card.command, labels: card.labels };
+    ask(phrase, current, null, previous, false, attachment);
   };
 
   const submit = () => {
     // One interpretation at a time: Enter again while thinking would only queue the same phrase behind it.
     if (thinking) return;
     const phrase = text.trim();
-    if (phrase) {
+    if (phrase || attachment) {
       sendPhrase(phrase);
     } else if (card) {
       save(card);
@@ -251,7 +262,7 @@ export function Bar() {
   const pick = (module: string) => {
     // The picked button goes away with the choices: the keyboard stays in the bar (RNF-16).
     input.current?.focus();
-    ask(asked, null, module);
+    ask(asked, null, module, null, false, attachment);
   };
 
   const [dictation, dismissDictation] = useDictation((spoken) => {
@@ -311,7 +322,7 @@ export function Bar() {
   };
 
   return (
-    <div className="bar" ref={root}>
+    <div className="bar" ref={root} onDragOver={onDragOver} onDrop={onDrop}>
       <div className="bar-ask">
         {dictation.state === "recording" ? <MicBadge /> : <img className="bar-brand" src={brandLogo} alt="" />}
         {/* One line that grows with a long phrase instead of scrolling it out of sight; Enter still sends it. */}
@@ -325,6 +336,7 @@ export function Bar() {
           // Phrases mix Spanish and English: the dictionary's red marks only distract.
           spellCheck={false}
           value={text}
+          onPaste={onPaste}
           onChange={(event) => {
             window.clearTimeout(hideTimer.current);
             // A pasted line break would only split the phrase.
@@ -341,6 +353,7 @@ export function Bar() {
         />
         <kbd className="bar-esc">{t("bar.esc")}</kbd>
       </div>
+      {attachment && <AttachmentThumb attachment={attachment} onRemove={clearAttachment} />}
       {saved && <Saved module={saved} />}
       {text.length >= COUNT_FROM && (
         <p className="bar-line" aria-live="polite">

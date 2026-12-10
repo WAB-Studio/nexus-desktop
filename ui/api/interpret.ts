@@ -59,9 +59,16 @@ export interface Exchange {
   answer: string;
 }
 
+/** RF-02: a receipt's photo, screenshot or PDF sent with a new phrase. */
+export interface Attachment {
+  mediaType: "image/png" | "image/jpeg" | "image/webp" | "application/pdf";
+  /** Base64, without the `data:` prefix. */
+  data: string;
+}
+
 /**
  * `current`: the card being corrected by text; `module`: the one picked from the choices; `asSecret`: "Save as a
- * secret" on Nodex's refusal (RNF-09). Without internet or Claude it fails with `unavailable` and nothing is saved
+ * secret" on Nodex's refusal (RNF-09); `image`: a receipt read with the phrase (RF-45). Without internet or Claude it fails with `unavailable` and nothing is saved
  * (RF-38).
  */
 export const interpret = (
@@ -70,7 +77,8 @@ export const interpret = (
   module: string | null,
   previous: Exchange | null = null,
   asSecret = false,
-) => invoke<BarReply>("interpret", { text, previous, current, module, asSecret });
+  image: Attachment | null = null,
+) => invoke<BarReply>("interpret", { text, previous, current, module, asSecret, image });
 
 /** RF-03: what an id field of the card can be changed to. */
 export const cardOptions = (module: string, action: string, field: string) =>

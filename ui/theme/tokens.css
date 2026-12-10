@@ -182,6 +182,8 @@
   --icon-size-sm: 14px;
   /* The signed-in person's initial in Settings › Account. */
   --avatar-size: 48px;
+  /* The bar's attached receipt: its thumbnail's height (RF-45). */
+  --attachment-thumb-size: 48px;
   /* The sign-in's code box, and its digits spaced like the design's six tiles. */
   --code-height: 56px;
   --letter-spacing-code: 0.6em;

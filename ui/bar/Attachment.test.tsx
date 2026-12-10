@@ -1,0 +1,71 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { mockIPC } from "@tauri-apps/api/mocks";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { BarReply } from "../api/interpret";
+import i18n from "../i18n";
+import { Bar } from "./Bar";
+
+vi.mock("../api/bar", () => ({
+  hideBar: vi.fn(),
+  fitBarTo: () => () => {},
+  onPhrase: () => Promise.resolve(() => {}),
+  onBarBlur: () => Promise.resolve(() => {}),
+  onBarShown: () => Promise.resolve(() => {}),
+  openMainWindow: () => Promise.resolve(),
+  barFocusLeftNexus: () => Promise.resolve(true),
+  reportBarState: () => {},
+}));
+
+// jsdom has no createImageBitmap: a small picture, under the limits, is sent as it is.
+beforeEach(() => vi.stubGlobal("createImageBitmap", async () => ({ width: 40, height: 30, close: () => {} })));
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+// "fake" in base64 is "ZmFrZQ==".
+const receipt = () => new File(["fake"], "receipt.png", { type: "image/png" });
+const input = () => screen.getByRole("textbox", { name: i18n.t("bar.input") });
+const thumb = () => screen.findByRole("img", { name: i18n.t("bar.image.alt") });
+
+test("RF-45: a pasted or dropped receipt shows as a thumbnail; ✕ removes it", async () => {
+  mockIPC(() => {}, { shouldMockEvents: true });
+  render(<Bar />);
+
+  fireEvent.paste(input(), { clipboardData: { files: [receipt()] } });
+  await thumb();
+  fireEvent.click(screen.getByRole("button", { name: i18n.t("bar.image.remove") }));
+  expect(screen.queryByRole("img", { name: i18n.t("bar.image.alt") })).toBeNull();
+
+  fireEvent.drop(input(), { dataTransfer: { files: [receipt()] } });
+  await thumb();
+});
+
+test("RF-45: Enter sends the receipt even without text; it stays after a failure and goes when a card arrives", async () => {
+  const interpreted: unknown[] = [];
+  mockIPC((cmd, args) => {
+    if (cmd !== "interpret") return;
+    interpreted.push(args);
+    if (interpreted.length === 1) return Promise.reject({ code: "unavailable", detail: "down" });
+    return { kind: "answer", text: "ok" } satisfies BarReply;
+  }, { shouldMockEvents: true });
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+  render(<Bar />);
+
+  fireEvent.paste(input(), { clipboardData: { files: [receipt()] } });
+  await thumb();
+  fireEvent.keyDown(input(), { key: "Enter" });
+  await screen.findByText(i18n.t("bar.down.unavailable"));
+  await thumb();
+
+  fireEvent.change(input(), { target: { value: "paid with the Visa" } });
+  fireEvent.keyDown(input(), { key: "Enter" });
+  await screen.findByText("ok");
+  const image = { mediaType: "image/png", data: "ZmFrZQ==" };
+  expect(interpreted).toEqual([
+    { text: "", previous: null, current: null, module: null, asSecret: false, image },
+    { text: "paid with the Visa", previous: null, current: null, module: null, asSecret: false, image },
+  ]);
+  await waitFor(() => expect(screen.queryByRole("img", { name: i18n.t("bar.image.alt") })).toBeNull());
+});
