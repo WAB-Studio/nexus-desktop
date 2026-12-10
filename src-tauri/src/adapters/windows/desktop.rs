@@ -8,6 +8,10 @@ use uiautomation::inputs::{Keyboard, Mouse};
 use uiautomation::screenshots::Screenshot;
 use uiautomation::types::{Handle, Point};
 use uiautomation::{UIAutomation, UIElement, UITreeWalker};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, SendInput,
+    VIRTUAL_KEY,
+};
 use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
 
 use crate::ports::PortError;
@@ -136,9 +140,34 @@ pub fn click(x: i32, y: i32) -> Result<(), PortError> {
     Mouse::new().click(&Point::new(x, y)).map_err(failed)
 }
 
-/// Literal text, no special keys.
+/// Literal text, no special keys. Every character goes as a Unicode key event, whatever the keyboard layout: the
+/// layout's own keys left accented letters ("gasté") out.
 pub fn type_text(text: &str) -> Result<(), PortError> {
-    Keyboard::new().interval(10).send_text(text).map_err(failed)
+    let key = |unit: u16, flags| INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: VIRTUAL_KEY(0),
+                wScan: unit,
+                dwFlags: flags,
+                time: 0,
+                dwExtraInfo: 0,
+            },
+        },
+    };
+    for unit in text.encode_utf16() {
+        let inputs = [
+            key(unit, KEYEVENTF_UNICODE),
+            key(unit, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP),
+        ];
+        // SAFETY: plain Win32 call with a local array of the declared size.
+        let sent = unsafe { SendInput(&inputs, size_of::<INPUT>() as i32) };
+        if sent as usize != inputs.len() {
+            return Err(failed("input blocked"));
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    Ok(())
 }
 
 /// `uiautomation`'s key syntax: `{enter}`, `{ctrl}{shift}(k)`.
