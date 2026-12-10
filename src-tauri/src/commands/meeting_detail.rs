@@ -1,10 +1,11 @@
 //! The meeting detail's commands beyond renaming, labels and deleting (`meetings.rs`): archive, the
 //! summaries, transcribing again and the action items.
 
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 
 use tauri::{AppHandle, Manager, State};
-use tokio::sync::RwLockReadGuard;
+use tokio::sync::{Notify, RwLockReadGuard};
 use uuid::Uuid;
 
 use crate::adapters::claude::ClaudeInterpreter;
@@ -79,7 +80,15 @@ pub async fn summarise_meeting_again(
         let _gate = gate(&app, id).await?;
         let store = app.state::<Arc<dyn MeetingStore>>();
         let claude = app.state::<ClaudeInterpreter>();
-        if !again::summarise(id, store.inner().as_ref(), claude.inner()).await? {
+        let stop = Arc::new(Notify::new());
+        stops().insert(id, stop.clone());
+        // R5-26: Stop drops Claude's run before anything is saved; the summary shown stays.
+        let summarised = tokio::select! {
+            done = again::summarise(id, store.inner().as_ref(), claude.inner()) => done,
+            () = stop.notified() => Err(PortError::Failed(STOPPED.into())),
+        };
+        stops().remove(&id);
+        if !summarised? {
             return Ok(None);
         }
         note_wait::follow(&app, id).await.map(Some)
@@ -87,6 +96,23 @@ pub async fn summarise_meeting_again(
     summarised
         .await
         .inspect_err(|e| log::warn!("meeting {id}: not summarised again: {e}"))
+}
+
+/// What a stopped "Summarise again" answers; the UI that stopped it says nothing.
+const STOPPED: &str = "stopped";
+
+/// The "Summarise again" runs under way, each with what stops it.
+fn stops() -> MutexGuard<'static, HashMap<Uuid, Arc<Notify>>> {
+    static STOPS: LazyLock<Mutex<HashMap<Uuid, Arc<Notify>>>> = LazyLock::new(Default::default);
+    STOPS.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// MT's Stop beside a summary being made: the run is dropped and the summary shown stays.
+#[tauri::command]
+pub fn stop_meeting_summary(id: Uuid) {
+    if let Some(stop) = stops().get(&id) {
+        stop.notify_one();
+    }
 }
 
 /// "Transcribe again": pays Deepgram again for the kept audio, after the person confirmed its estimate

@@ -55,6 +55,7 @@ const COMMANDS: &[&str] = &[
     "archive_meeting",
     "show_meeting_summary",
     "summarise_meeting_again",
+    "stop_meeting_summary",
     "transcribe_meeting_again",
     "set_meeting_action",
     "meeting_corrections",

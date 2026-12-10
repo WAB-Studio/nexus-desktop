@@ -279,6 +279,9 @@ export const showMeetingSummary = (id: string, run: string) =>
  * refused (the meeting's `refusal` says why). */
 export const summariseMeetingAgain = (id: string) => invoke<Renoted | null>("summarise_meeting_again", { id });
 
+/** MT's Stop while a summary is made: the run is dropped, the summary shown stays. */
+export const stopMeetingSummary = (id: string) => invoke<void>("stop_meeting_summary", { id });
+
 /** "Transcribe again": pays Deepgram again (after the person confirmed `meetingCost`); the new transcript replaces
  * the old one and the summary shown stays until summarised again. A trouble: why Deepgram didn't, nothing changed. */
 export const transcribeMeetingAgain = (id: string) =>

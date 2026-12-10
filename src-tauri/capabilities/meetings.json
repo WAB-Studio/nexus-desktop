@@ -49,6 +49,7 @@
         "allow-archive-meeting",
         "allow-show-meeting-summary",
         "allow-summarise-meeting-again",
+        "allow-stop-meeting-summary",
         "allow-transcribe-meeting-again",
         "allow-set-meeting-action"
       ]

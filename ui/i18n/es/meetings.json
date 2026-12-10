@@ -218,7 +218,8 @@
     "transcribeAgainLater": "No cambió nada: prueba Transcribir otra vez más tarde.",
     "transcribeAgainCost": "Transcribir otra vez (≈ {{cost}})",
     "transcribing": "Transcribiendo…",
-    "mended": "Meeting Transcriber habría rechazado este resumen; Nexus lo arregló:"
+    "mended": "Meeting Transcriber habría rechazado este resumen; Nexus lo arregló:",
+    "stopSummary": "Detener"
   },
   "errors": {
     "wrong_answer": "Ahora no: la reunión se está grabando o procesando.",

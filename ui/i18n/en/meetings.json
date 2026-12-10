@@ -218,7 +218,8 @@
     "transcribeAgainLater": "Nothing changed: try Transcribe again later.",
     "transcribeAgainCost": "Transcribe again (≈ {{cost}})",
     "transcribing": "Transcribing…",
-    "mended": "Meeting Transcriber would have refused this summary; Nexus mended it instead:"
+    "mended": "Meeting Transcriber would have refused this summary; Nexus mended it instead:",
+    "stopSummary": "Stop"
   },
   "errors": {
     "wrong_answer": "Not now: the meeting is recording or being processed.",

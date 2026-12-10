@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   showMeetingSummary,
+  stopMeetingSummary,
   summariseMeetingAgain,
   type DeepgramTrouble,
   type PastMeeting,
@@ -49,13 +50,25 @@ export function SummaryCard({ meeting, transcribed, run, onChanged, onTranscribe
       setTrouble(null);
       setRenoted(await call());
     }, onChanged);
+  // Stopped by the person: the run's "stopped" answer is no error to show (R5-26).
+  const stopped = useRef(false);
   const again = () => {
     setSummarising(true);
     setTrouble(null);
+    stopped.current = false;
     run(
-      () => summariseMeetingAgain(meeting.id).then(setRenoted).finally(() => setSummarising(false)),
+      () =>
+        summariseMeetingAgain(meeting.id)
+          .then(setRenoted, (e) => {
+            if (!stopped.current) throw e;
+          })
+          .finally(() => setSummarising(false)),
       onChanged,
     );
+  };
+  const stop = () => {
+    stopped.current = true;
+    stopMeetingSummary(meeting.id).catch(() => {});
   };
 
   return (
@@ -113,14 +126,20 @@ export function SummaryCard({ meeting, transcribed, run, onChanged, onTranscribe
           {t(`meetings.deepgram.${trouble}.said`)} {t("meetings.detail.transcribeAgainLater")}
         </p>
       )}
-      {transcribed && (
-        <button
-          className={`meetings-button meetings-end${stale ? " primary" : ""}`}
-          disabled={summarising}
-          onClick={again}
-        >
-          {t(summarising ? "meetings.detail.summarising" : "meetings.detail.summariseAgain")}
-        </button>
+      {summarising ? (
+        // As Meeting Transcriber's card while Claude works: what runs, and Stop.
+        <div className="meetings-working meetings-end" role="status">
+          <span className="meetings-data">{t("meetings.detail.summarising")}</span>
+          <button className="meetings-button" onClick={stop}>
+            {t("meetings.detail.stopSummary")}
+          </button>
+        </div>
+      ) : (
+        transcribed && (
+          <button className={`meetings-button meetings-end${stale ? " primary" : ""}`} onClick={again}>
+            {t("meetings.detail.summariseAgain")}
+          </button>
+        )
       )}
       {!meeting.audio_removed && (
         <TranscribeAgain
