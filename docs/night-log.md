@@ -25,3 +25,4 @@ after it.
 | f799290 | F22 | 'Next try' shown in the past while paused; error 'unavailable: no session yet' | Next try only when it is ahead and sync isn't paused; 'The app or the connection isn't available yet.' | Paused jobs have no next try; internal detail is for the log |
 | fbff101 | F06 | Name stayed 'What do you want to do?' with a card open; Spanish words got red squiggles | Name and placeholder match; no spellcheck | Screen readers read the wrong prompt; phrases mix languages |
 | 6a01ee1 | F14 | The input emptied when an answer or choices appeared | The phrase stays, selected: typing replaces it | The person couldn't see what was asked or fix a typo |
+| d4a878c | F05 | The bar closed at once on Enter; a save looked like a dismissal | 'Saved to HomeFund.' for 0.7 s, then it closes (read_state reports 'saved') | The person couldn't tell saved from dismissed |
