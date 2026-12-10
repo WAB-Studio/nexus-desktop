@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { meetingRecordingDefaults, setMeetingRecordingDefaults, type RecordingDefaults } from "../api/meetings";
 import { DEFAULT_MIC, NO_MIC, rememberedMic, toDefaults } from "./choice";
 import { useDevices } from "./meter";
+import { Picker } from "./Picker";
 
 const ALL = "";
 
@@ -33,44 +34,35 @@ export function RecordingSettings() {
   };
 
   return (
-    <fieldset className="settings-group">
-      <legend>{t("meetings.settings.recording")}</legend>
+    <fieldset className="settings-group" aria-label={t("meetings.settings.recording")}>
       <p className="settings-hint">{t("meetings.settings.recordingHelp")}</p>
       <label className="settings-field">
         {t("meetings.recorder.others")}
-        <select
-          className="settings-input"
+        <Picker
+          label={t("meetings.recorder.others")}
           value={defaults.program ?? ALL}
-          onChange={(event) => save({ ...defaults, program: event.target.value || null })}
-        >
-          <option value={ALL}>{t("meetings.recorder.allAudio")}</option>
-          {programs.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </select>
+          onChange={(value) => save({ ...defaults, program: value || null })}
+          choices={[
+            { value: ALL, label: t("meetings.recorder.allAudio") },
+            ...programs.map((name) => ({ value: name, label: name })),
+          ]}
+        />
       </label>
       <label className="settings-field">
         {t("meetings.recorder.me")}
-        <select
-          className="settings-input"
+        <Picker
+          label={t("meetings.recorder.me")}
           value={mic}
-          onChange={(event) => save(toDefaults(defaults.program, event.target.value, mics))}
-        >
-          <option value={NO_MIC}>{t("meetings.recorder.noMic")}</option>
-          <option value={DEFAULT_MIC}>{t("meetings.recorder.defaultOnly")}</option>
-          {defaults.mic.kind === "device" && !mics.some((m) => m.id === mic) && (
-            <option value={mic}>{defaults.mic.name}</option>
-          )}
-          {mics
-            .filter((m) => !m.default)
-            .map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-        </select>
+          onChange={(value) => save(toDefaults(defaults.program, value, mics))}
+          choices={[
+            { value: NO_MIC, label: t("meetings.recorder.noMic") },
+            { value: DEFAULT_MIC, label: t("meetings.recorder.defaultOnly") },
+            ...(defaults.mic.kind === "device" && !mics.some((m) => m.id === mic)
+              ? [{ value: mic, label: defaults.mic.name }]
+              : []),
+            ...mics.filter((m) => !m.default).map((m) => ({ value: m.id, label: m.name })),
+          ]}
+        />
       </label>
       {/* The same lines as the rest of Settings: a failure in the error color, else "Saved." after a change. */}
       {failed ? (

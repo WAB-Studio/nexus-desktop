@@ -3,6 +3,7 @@ import { DeepgramKey } from "../../settings/DeepgramKey";
 import { useTestMcp } from "../../testing/useTestMcp";
 import { PageError } from "./Error";
 import { useDollars, usePrefs } from "./usePrefs";
+import { Picker } from "../Picker";
 
 /** Settings › Meetings › Deepgram, as Meeting Transcriber's: the key (credential store only), the language of
  * detected meetings, the model and what an hour costs. */
@@ -21,16 +22,17 @@ export function Deepgram() {
           <PageError code={error} saved={saved} />
           <label className="settings-field">
             {t("meetingsSettings.deepgram.language")}
-            <select
-              className="settings-input"
-              aria-describedby="deepgram-language-help"
+            <Picker
+              label={t("meetingsSettings.deepgram.language")}
+              describedBy="deepgram-language-help"
               value={view.settings.language ?? ""}
-              onChange={(e) => change({ language: e.target.value || null })}
-            >
-              <option value="">{t("meetingsSettings.deepgram.languages.multi")}</option>
-              <option value="es">{t("meetingsSettings.deepgram.languages.es")}</option>
-              <option value="en">{t("meetingsSettings.deepgram.languages.en")}</option>
-            </select>
+              onChange={(value) => change({ language: value || null })}
+              choices={[
+                { value: "", label: t("meetingsSettings.deepgram.languages.multi") },
+                { value: "es", label: t("meetingsSettings.deepgram.languages.es") },
+                { value: "en", label: t("meetingsSettings.deepgram.languages.en") },
+              ]}
+            />
           </label>
           {/* Outside the label, so the list's name stays short; read as its description. */}
           <p id="deepgram-language-help" className="settings-hint">

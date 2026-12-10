@@ -13,6 +13,7 @@ import { isStale } from "./Insights";
 import { isoStamp } from "./live";
 import { TranscribeAgain } from "./TranscribeAgain";
 import "./Detail.css";
+import { Picker } from "./Picker";
 
 interface Props {
   meeting: PastMeeting;
@@ -88,18 +89,15 @@ export function SummaryCard({ meeting, transcribed, run, onChanged, onTranscribe
       {meeting.summaries.length > 1 && (
         <label className="meetings-field">
           <span className="meetings-label">{t("meetings.detail.summaries")}</span>
-          <select
-            className="meetings-select"
+          <Picker
+            label={t("meetings.detail.summaries")}
             value={shown}
-            onChange={(event) => after(() => showMeetingSummary(meeting.id, event.target.value))}
-          >
-            {meeting.summaries.map((summary, index) => (
-              <option key={summary.run} value={summary.run}>
-                {`${isoStamp(summary.accepted_at_ms)} · ${summary.written_by}`}
-                {index === 0 ? ` ${t("meetings.detail.latest")}` : ""}
-              </option>
-            ))}
-          </select>
+            onChange={(value) => after(() => showMeetingSummary(meeting.id, value))}
+            choices={meeting.summaries.map((summary, index) => ({
+              value: summary.run,
+              label: `${isoStamp(summary.accepted_at_ms)} · ${summary.written_by}${index === 0 ? ` ${t("meetings.detail.latest")}` : ""}`,
+            }))}
+          />
         </label>
       )}
       {meeting.refusal && (

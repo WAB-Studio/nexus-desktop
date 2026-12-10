@@ -159,3 +159,9 @@ body {
 .meeting-caption.trouble {
   color: var(--color-danger);
 }
+
+/* Selected caption text in the theme's sage, as in the Meetings view (R7-02). */
+.theme-meetings ::selection {
+  background: var(--color-selection);
+  color: var(--color-text);
+}

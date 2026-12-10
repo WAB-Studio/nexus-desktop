@@ -561,3 +561,20 @@ runs under load and passes alone: a timing flake in that test, not in these chan
 
 R7-16's other remark, Inbox amounts without currency ("45,900"), is left open: the fake delivery carries no currency, and
 `amountOf` already shows one when the proposal has it.
+
+## Tester round 7: Meetings
+
+Branch `fix/r7-meetings`, from `main` v0.1.15. Findings in `E:/nexus-build/findings-r7.md` (`r7-nexus-*.png` against
+`r6-mt-*.png`). Nothing was compiled: `cargo fmt`, `tsc --noEmit` and `npm test` only; R7-12 changes Rust that still
+needs the integrator's build.
+
+| Commit | Finding | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| 0fbebb4 | R7-04 | "-12.4 dBFS"; paused, the peak line went away | "-12.4", no unit; paused, "peak -0.4" stays (the bar's marker still clears) | MT's readings have no unit and keep the peak while paused |
+| e6789c5 | R7-13 | A processing row said "Processing" | "Transcribing…" / "Summarising…" (es "Transcribiendo…" / "Resumiendo…") | MT's words. The core has no queued step, so no "Queued…" or "Ignore" |
+| 4e5f22c | R7-01 | Each caption line pushed Pause, Stop and the stopwatch ~22 px down, so clicks landed on the caption | Captions sit under the stopwatch in a box three lines tall (`--captions-lines`), newest at the bottom | Nothing under the pointer may move. MT has no caption block |
+| aa6ced8 | R7-02, R7-03 | Windows blue selection; classic light scrollbar | Sage selection (`--color-selection`), thin scrollbar in `--color-scrollbar`, both scoped to `.theme-meetings` (prompt too) | Unthemed Windows parts in MT's look |
+| a024cf6 | R7-10 | Focus and PageDown could stop under the sticky player; Who is who's Cancel/Save were below the fold at 1217x840 | `scroll-padding-bottom: --player-bar-height` while a player shows; Who is who's footer is sticky at the bottom, on the card colour | MT's page never hides anything under its bar; Save must be reachable |
+| 54e54c6 | R7-09 | Native selects: summary versions, who-is-who names, corrections "Where"/"Match", action state/owner, every settings combo | All are the themed `Picker` (new `describedBy` for the hints) | MT's combos are all themed |
+| 7881219 | R7-11 | "General" (and Summaries, People, Labels, Types, Recording) twice: page title and card title; text-only rail; no "Your name" | One heading per page; Fluent icons in the rail (pencil, mic, chat, note…); General › You › Your name renames the "me" person (or makes one) | MT's General has "Your name": the mic voice's name in transcripts and Who is who |
+| d3af2cb | R7-12 | "2 meetings, 8.4 MB" with 6 in the list | The count is every meeting in the store; sizes stay the folder's | It counted only folders on disk (recordings made here) |

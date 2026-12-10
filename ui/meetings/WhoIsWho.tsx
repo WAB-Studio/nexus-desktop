@@ -9,6 +9,7 @@ import type { Line } from "./entries";
 import { clock, isoStamp } from "./live";
 import type { useAudio } from "./Player";
 import { clipsOf, SAMPLE_MS, type Clip } from "./stretches";
+import { Picker } from "./Picker";
 import { ME, voiceNumber } from "./Transcript";
 
 /** The dropdown's "New…": no name can be this. */
@@ -122,28 +123,29 @@ export function WhoIsWho({ meeting, lines, audio, onDone }: Props) {
                   onChange={(event) => setNames({ ...names, [voice]: event.target.value })}
                 />
               ) : (
-                <select
-                  className="meetings-select"
-                  aria-label={t("meetings.who.name", { voice: label(voice) })}
-                  value={names[voice] ?? ""}
-                  onChange={(event) => choose(voice, event.target.value)}
-                >
-                  {/* Unnamed, the microphone is "You", as the transcript calls it (R3-06). */}
-                  <option value="">{t(voice === ME ? "meetings.detail.me" : "meetingsDirectory.who.nobody")}</option>
-                  {people.map((person) => (
-                    <option key={person.id} value={person.name}>
-                      {!person.me
-                        ? person.name
-                        : t(voice === ME ? "meetingsDirectory.who.isMe" : "meetingsDirectory.who.thisIsMe", {
-                            name: person.name,
-                          })}
-                    </option>
-                  ))}
-                  {names[voice] && !people.some((person) => person.name === names[voice]) && (
-                    <option value={names[voice]}>{names[voice]}</option>
-                  )}
-                  <option value={NEW}>{t("meetingsDirectory.who.new")}</option>
-                </select>
+                <span className="meetings-who-name">
+                  <Picker
+                    label={t("meetings.who.name", { voice: label(voice) })}
+                    value={names[voice] ?? ""}
+                    onChange={(value) => choose(voice, value)}
+                    choices={[
+                      // Unnamed, the microphone is "You", as the transcript calls it (R3-06).
+                      { value: "", label: t(voice === ME ? "meetings.detail.me" : "meetingsDirectory.who.nobody") },
+                      ...people.map((person) => ({
+                        value: person.name,
+                        label: !person.me
+                          ? person.name
+                          : t(voice === ME ? "meetingsDirectory.who.isMe" : "meetingsDirectory.who.thisIsMe", {
+                              name: person.name,
+                            }),
+                      })),
+                      ...(names[voice] && !people.some((person) => person.name === names[voice])
+                        ? [{ value: names[voice], label: names[voice] }]
+                        : []),
+                      { value: NEW, label: t("meetingsDirectory.who.new") },
+                    ]}
+                  />
+                </span>
               )}
             </div>
           );

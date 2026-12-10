@@ -111,6 +111,8 @@
   --main-column-min-width: 420px;
   /* The narrowest a recorder channel (picker and meter) gets before the two stack. */
   --recorder-channel-min-width: 280px;
+  /* Live captions the recorder card shows at once: a fixed box, so new lines never move its buttons. */
+  --captions-lines: 3;
   /* A meetings row's start and length (`2026-12-10 01:13 · 0:01:11`), so the statuses after it line up. */
   --meetings-when-width: 26ch;
   /* Meeting Transcriber's list rows: 64 px tall, 6 px apart. */
@@ -132,6 +134,8 @@
   --player-thumb-size: 10px;
   --player-mark-height: 8px;
   --player-mark-lift: 10px;
+  /* The bar's height over the view's bottom: what scrolling keeps clear above it (R7-10). */
+  --player-bar-height: calc(2 * var(--space-3) + var(--control-height) + var(--space-6));
 
   --font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-family-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
@@ -236,6 +240,9 @@
   --color-meter-idle: #e1ded7;
   --color-meter-active: #4f7561;
   --color-meter-hot-idle: #edd5c7;
+  /* Selected text and scrollbars in the theme, not Windows' blue and grey (R7-02, R7-03). */
+  --color-selection: color-mix(in srgb, var(--color-accent) 40%, transparent);
+  --color-scrollbar: var(--color-voice-border);
 }
 
 @media (prefers-color-scheme: dark) {

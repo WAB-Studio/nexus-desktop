@@ -17,6 +17,18 @@
   font-weight: var(--font-weight-normal);
 }
 
+/* Meeting Transcriber's thin scrollbars and sage selection, not Windows' (R7-02, R7-03). */
+.theme-meetings,
+.theme-meetings * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-scrollbar) transparent;
+}
+
+.theme-meetings ::selection {
+  background: var(--color-selection);
+  color: var(--color-text);
+}
+
 /* The whole width, as Meeting Transcriber fills its window (R5-06): the record card and the list grow with it. */
 .meetings > * {
   margin-inline: auto;

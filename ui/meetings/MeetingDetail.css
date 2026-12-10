@@ -18,6 +18,12 @@
   padding-bottom: calc(var(--space-3) + var(--space-6));
 }
 
+/* Focus, PageDown and End scroll what they reach above the player, never under it, as MT's page stops above its
+   bar (R7-10). */
+.view.meetings:has(.meetings-player) {
+  scroll-padding-bottom: var(--player-bar-height);
+}
+
 /* The error line with its dismiss button. */
 .meetings-detail > .meetings-status {
   display: flex;
