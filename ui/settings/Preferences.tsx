@@ -27,9 +27,10 @@ interface Props {
 export function Modules({ save }: { save: Save }) {
   const { t } = useTranslation();
   const [modules, setModules] = useState<ModuleInfo[]>([]);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    listModules().then(setModules);
+    listModules().then(setModules, () => setFailed(true));
     const unlisten = onModulesChanged(setModules);
     return () => {
       unlisten.then((stop) => stop());
@@ -40,6 +41,11 @@ export function Modules({ save }: { save: Save }) {
     <fieldset className="settings-group">
       <legend>{t("settings.modules")}</legend>
       <p className="settings-hint">{t("settings.modulesHint")}</p>
+      {failed && (
+        <p className="settings-error" role="alert">
+          {t("window.loadFailed")}
+        </p>
+      )}
       {modules.map(({ id, enabled }) => (
         <label key={id} className="settings-check">
           <input

@@ -60,6 +60,8 @@ export function Bar() {
   const [info, setInfo] = useState<string | null>(null);
   // The module a card was just saved to, while the bar says so.
   const [saved, setSaved] = useState<string | null>(null);
+  // A card on its way to its app: the outbox delivers it anyway, so Esc can't take it back.
+  const [sending, setSending] = useState(false);
   const hideTimer = useRef<number | undefined>(undefined);
   const forgetTimer = useRef<number | undefined>(undefined);
   // Esc or a newer phrase discards the reply still on its way.
@@ -190,21 +192,24 @@ export function Bar() {
 
   // Enter and Retry send the same command (same id), so the app never applies it twice.
   const save = (card: Card) => {
-    if (canSave(card)) deliver(card);
+    if (!sending && canSave(card)) deliver(card);
   };
   const deliver = async (card: Card) => {
     // Esc or a new phrase while the app answers: its late answer must not close the bar or show over the new one.
     const id = ++request.current;
     setNotice(null);
     setSendError(null);
+    setSending(true);
     try {
       await confirm(card.command, card.labels);
+      setSending(false);
       if (id !== request.current) return;
       setReply(null);
       setText("");
       setSaved(card.command.module);
       hideTimer.current = window.setTimeout(close, SAVED_MS);
     } catch (error) {
+      setSending(false);
       if (id !== request.current) return;
       const code = errorCode(error);
       const detail = errorDetail(error);
@@ -223,7 +228,7 @@ export function Bar() {
 
   const submit = () => {
     // One interpretation at a time: Enter again while thinking would only queue the same phrase behind it.
-    if (thinking) return;
+    if (thinking || sending) return;
     const phrase = text.trim();
     if (phrase) {
       sendPhrase(phrase);
@@ -277,6 +282,7 @@ export function Bar() {
     if (event.altKey && event.key === " ") return event.preventDefault();
     if (event.key !== "Escape") return;
     event.preventDefault();
+    if (sending) return;
     if (reply || thinking || notice || sendError || info) {
       cancel();
       input.current?.focus();
@@ -335,6 +341,11 @@ export function Bar() {
       )}
       {!thinking && card && (
         <CardView key={replyCount} card={card} onEdit={edit} onSave={() => save(card)} onRecovered={recover} />
+      )}
+      {sending && card && (
+        <p className="bar-line" role="status">
+          {t("bar.sending", { module: moduleName(card.command.module) })}
+        </p>
       )}
       {!thinking && card && sendError && (
         <div className="bar-line bar-notice bar-send" role="alert">

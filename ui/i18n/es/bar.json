@@ -29,6 +29,7 @@
   "signInFirst": "Primero inicia sesión en Nexus.",
   "splitsGap": "Los productos suman {{sum}}; el total es {{total}}.",
   "textHint": "Enter agrega una línea · Ctrl+Enter guarda",
+  "sending": "Guardando en {{module}}…",
   "saved": "Guardado en {{module}}.",
   "missing": "Completa {{fields}} para guardar.",
   "calendar": "Calendario",
