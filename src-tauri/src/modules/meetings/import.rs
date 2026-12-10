@@ -81,8 +81,8 @@ fn import(
     store: &dyn MeetingStore,
 ) -> Result<(), PortError> {
     store.begin(&manifest::new_meeting(m))?;
-    if let Some(end) = m.ended_at_ms {
-        store.end(m.id, end.saturating_sub(m.started_at_ms))?;
+    if m.ended_at_ms.is_some() {
+        store.end(m.id, manifest::length(m))?;
     }
     let heard = |channel: Channel| -> Vec<Utterance> {
         read(dir, &format!("{}.json", channel.name())).unwrap_or_default()

@@ -49,8 +49,9 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
         // A recording made before the store, or kept after a cut, gets its row here.
         let m = &job.manifest;
         store.begin(&manifest::new_meeting(m))?;
-        if let Some(end) = m.ended_at_ms {
-            store.end(m.id, end.saturating_sub(m.started_at_ms))?;
+        // Pauses left out, as the recording said when it stopped (R3-02).
+        if m.ended_at_ms.is_some() {
+            store.end(m.id, manifest::length(m))?;
         }
     }
     let mut heard = Vec::with_capacity(jobs.len());
