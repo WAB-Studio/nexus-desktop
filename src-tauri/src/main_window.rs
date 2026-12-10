@@ -307,8 +307,10 @@ async fn place(
         None => {
             let builder = WebviewBuilder::new(&label, WebviewUrl::External(site.clone()));
             // Its own address (studyAid: the voice is granted to that origin; a website: https, and the Supabase
-            // project its sign-in may go through) stays inside; any other link, and `window.open`, opens in the
-            // default browser, never in Nexus.
+            // project its sign-in may go through) stays inside; any other link opens in the default browser.
+            // `window.open` never makes a popup, whose later navigation nothing would filter: an address it keeps
+            // loads in place (studyAid's manual needs its key cookie, which the browser lacks), any other goes to
+            // the browser. The sites sign in by email code or Nexus's cookie, never through a popup.
             let inside = site.origin();
             let supabase = Url::parse(&app.state::<Session>().supabase.config().url)
                 .map(|url| url.origin())
@@ -318,13 +320,23 @@ async fn place(
                     || (!local && Some(url.origin()) == supabase)
             };
             let keep_new = keep.clone();
+            let (handle, opener) = (app.clone(), label.clone());
             let builder = builder
                 .on_navigation(move |url| keep(url) || open_outside(url))
                 .on_new_window(move |url, _| {
-                    if keep_new(&url) {
-                        return NewWindowResponse::Allow;
+                    if !keep_new(&url) {
+                        open_outside(&url);
+                        return NewWindowResponse::Deny;
                     }
-                    open_outside(&url);
+                    // Off WebView2's new-window callback, like the focus change in `focus_sidebar`.
+                    let (handle, opener) = (handle.clone(), opener.clone());
+                    tauri::async_runtime::spawn(async move {
+                        if let Some(webview) = handle.get_webview(&opener)
+                            && let Err(e) = webview.navigate(url)
+                        {
+                            log::warn!("link not opened in its website: {e}");
+                        }
+                    });
                     NewWindowResponse::Deny
                 });
             let builder = match local {
