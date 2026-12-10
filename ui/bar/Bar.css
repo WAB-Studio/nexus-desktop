@@ -91,11 +91,6 @@ html.bar-clamped {
   overflow-wrap: anywhere;
 }
 
-/* Dictating: the line under the input says how to finish, in the recording colour. */
-.bar-recording {
-  color: var(--color-danger);
-}
-
 /* The bar's states (thinking, saved, no connection): an icon or dots, what happens, and an action at the end. */
 .bar-state {
   display: flex;
