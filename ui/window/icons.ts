@@ -11,9 +11,11 @@ import meetings from "@fluentui/svg-icons/icons/video_20_regular.svg?raw";
 import homefund from "@fluentui/svg-icons/icons/wallet_20_regular.svg?raw";
 import panel from "@fluentui/svg-icons/icons/panel_left_20_regular.svg?raw";
 import homefundLogo from "../assets/logos/homefund.svg";
+import meetingsLogo from "../assets/logos/meetings.svg";
 import nodexLogo from "../assets/logos/nodex.svg";
 import studyaidLogo from "../assets/logos/studyaid.svg";
 import timelogLogo from "../assets/logos/timelog.svg";
+import wordbookLogo from "../assets/logos/wordbook.svg";
 
 const icons: Record<string, string> = { homefund, nodex, timelog, wordbook, meetings, inbox, history, sync, settings };
 
@@ -23,6 +25,8 @@ const logos: Record<string, string> = {
   nodex: nodexLogo,
   timelog: timelogLogo,
   studyaid: studyaidLogo,
+  wordbook: wordbookLogo,
+  meetings: meetingsLogo,
 };
 
 /** The URL of the app's logo, if it has one. */
