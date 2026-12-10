@@ -17,7 +17,10 @@ export function WebView({ module, local, focus }: { module: string; local: boole
 
   useEffect(() => {
     const element = area.current!;
-    const place = (focus: boolean) => {
+    // A load event or resize arriving after another app was chosen must not bring this website back over it.
+    let current = true;
+    const place = async (focus: boolean) => {
+      if (!current) return;
       const { x, y, width, height } = element.getBoundingClientRect();
       return showWebView(module, { x, y, width, height }, focus).then(setLoaded);
     };
@@ -31,11 +34,13 @@ export function WebView({ module, local, focus }: { module: string; local: boole
     window.addEventListener("resize", replace);
     const stop = onWebLoaded((loadedModule, ok) => {
       if (loadedModule !== module) return;
+      if (!current) return;
       setLoaded(ok);
       // Shown now that it has a page.
       if (ok) place(true).catch((e) => setError(errorCode(e)));
     });
     return () => {
+      current = false;
       observer.disconnect();
       window.removeEventListener("resize", replace);
       stop.then((unlisten) => unlisten());

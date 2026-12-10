@@ -250,9 +250,7 @@ pub async fn show_web(
 pub async fn hide_webs(app: &AppHandle) -> Result<(), ViewError> {
     let placing = app.state::<Placing>();
     let _placing = placing.0.lock().await;
-    for webview in webs(app) {
-        webview.hide()?;
-    }
+    hide_others(app, None);
     studyaid::server::left(app);
     Ok(())
 }
@@ -263,16 +261,15 @@ async fn place(
     bounds: Bounds,
     focus: bool,
 ) -> Result<Option<bool>, ViewError> {
+    let label = format!("{WEB}{module}");
+    // First, so the last site never stays over this one while it starts, loads or fails (RF-07).
+    hide_others(app, Some(&label));
     let local = matches!(view(app, module), Some(ModuleView::Local));
     let site = match local {
         // Waits for the app to start (minutes the first time), holding the lock so calls stay in order.
         true => studyaid::server::start(app).await?,
         false => website(app, module)?,
     };
-    let label = format!("{WEB}{module}");
-    for other in webs(app).iter().filter(|w| w.label() != label) {
-        other.hide()?;
-    }
     if !local {
         studyaid::server::left(app);
     }
@@ -392,6 +389,15 @@ fn toggle_sidebar(app: &AppHandle) {
     // The keyboard stays in the website.
     if let Err(e) = app.emit_to(LABEL, TOGGLE_SIDEBAR, ()) {
         log::warn!("sidebar toggle not sent to the window: {e}");
+    }
+}
+
+/// Every site but `keep`; one that fails to hide is logged and the rest still are.
+fn hide_others(app: &AppHandle, keep: Option<&str>) {
+    for webview in webs(app).iter().filter(|w| Some(w.label()) != keep) {
+        if let Err(e) = webview.hide() {
+            log::warn!("website {} not hidden: {e}", webview.label());
+        }
     }
 }
 
