@@ -39,20 +39,23 @@ export function useCaptions(): Caption[] {
   return captions;
 }
 
-/** The processed meetings, read again whenever `reload` changes; `null` while the first read runs. */
-export function useHistory(reload: string): { past: PastMeeting[] | null; failed: boolean } {
+/** The processed meetings, read again whenever `reload` changes; `null` while the first read runs. `readFor` is
+ * the `reload` the list was read for: equal to it, the list is up to date. */
+export function useHistory(reload: string): { past: PastMeeting[] | null; failed: boolean; readFor: string | null } {
   const [past, setPast] = useState<PastMeeting[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [readFor, setReadFor] = useState<string | null>(null);
   useEffect(() => {
     meetingsHistory().then(
       (list) => {
         setPast(list ?? []);
         setFailed(false);
+        setReadFor(reload);
       },
       () => setFailed(true),
     );
   }, [reload]);
-  return { past, failed };
+  return { past, failed, readFor };
 }
 
 /** The time now, once a second while `running`, for elapsed times. */
@@ -67,11 +70,10 @@ export function useClock(running: boolean): number {
   return time;
 }
 
-/** "Zoom · window title". */
+/** The call app's name ("Zoom"): never its window's or tab's title. */
 export function useMeetingName() {
   const { t } = useTranslation();
-  return (meeting: { app: string; title: string }) =>
-    `${t(`meetings.apps.${meeting.app}`)}${meeting.title && ` · ${meeting.title}`}`;
+  return (meeting: { app: string }) => t(`meetings.apps.${meeting.app}`);
 }
 
 export const isRecording = (meeting: CurrentMeeting) => meeting.stage.kind === "recording";

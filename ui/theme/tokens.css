@@ -59,8 +59,12 @@
   --meter-height: 24px;
   --meter-gap: 2px;
   --meter-peak-width: 2px;
+  /* Behind a modal dialog: the page dims. */
+  --color-backdrop: rgb(0 0 0 / 0.4);
   /* Buttons that can't be used now. */
   --opacity-disabled: 0.5;
+  /* The recorder's stopwatch and its Start button share this width, so nothing beside them moves as it counts. */
+  --recorder-timer-width: 22ch;
   --radius-round: 50%;
 
   --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.14);
@@ -124,6 +128,7 @@
     --color-warning: #f0875a;
 
     --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.26);
+    --color-backdrop: rgb(0 0 0 / 0.6);
   }
 }
 

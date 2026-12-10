@@ -50,7 +50,7 @@
   },
   "types": {
     "title": "Tipos",
-    "help": "Qué clase de reunión fue (#Demo, #1:1), aparte de los proyectos. Renombrar un tipo con el nombre de otro los une.",
+    "help": "Qué clase de reunión fue (#Demo, #1:1), aparte de las etiquetas. Renombrar un tipo con el nombre de otro los une.",
     "name": "Nombre de un tipo nuevo",
     "add": "Agregar",
     "empty": "Todavía no hay tipos.",

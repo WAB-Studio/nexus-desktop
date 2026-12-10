@@ -19,6 +19,7 @@ use super::live::Caption;
 use super::manifest;
 use super::overview::{self, Current, Stage};
 use super::processing::{self, Job, Ports};
+use super::service::manage::Wait;
 use super::service::{Meetings, Prompt};
 use super::state::MeetingState;
 use super::{ID, approval, captions, import, mcp, notice};
@@ -27,6 +28,7 @@ use crate::adapters::deepgram::Deepgram;
 use crate::adapters::store::SqlCipherStore;
 use crate::adapters::windows::app_probe::WindowsAppProbe;
 use crate::adapters::windows::audio_capture::WasapiCapture;
+use crate::adapters::windows::tool_window;
 use crate::commands::modules::Registry;
 use crate::core::background::{BackgroundJobs, Job as BackgroundJob};
 use crate::core::held_notifier::HeldNotifier;
@@ -184,7 +186,7 @@ fn hold_notifications(app: &AppHandle) {
 /// Processes a group until it is done; without Deepgram, Claude, internet or Nodex it waits and retries
 /// (a background job, RF-39: "Retry now" in the Sync view wakes it). Another failure leaves it in
 /// processing until Nexus starts again.
-async fn process(app: AppHandle, jobs: Vec<Job>) {
+async fn process(app: AppHandle, mut jobs: Vec<Job>) {
     if !approval::may_pay(&app, &jobs) {
         log_refresh(&app);
         return;
@@ -212,15 +214,27 @@ async fn process(app: AppHandle, jobs: Vec<Job>) {
         // Held for the whole try. Paused during a test run, which points Deepgram and Nodex to the fakes: only the
         // run's own recordings go on, and those are never processed outside it (they are deleted when it ends).
         let gate = background.gate().await;
+        // A meeting deleted while it waited leaves the group; the rest are worked on now.
+        {
+            let mut meetings = lock(&app.state::<MeetingsState>());
+            jobs.retain(|job| meetings.has(job.manifest.id));
+            meetings.wait(&ids(&jobs), None);
+        }
+        if jobs.is_empty() {
+            log_refresh(&app);
+            return;
+        }
         let test = jobs.iter().any(|job| testing::recorded(&job.manifest));
         if *gate != test {
             drop(gate);
             if test {
                 return;
             }
+            waiting(&app, &jobs, Wait::Paused);
             background.wait(BackgroundJob::Meetings, FIRST_RETRY).await;
             continue;
         }
+        log_refresh(&app);
         let result = processing::process(&jobs, &ports).await;
         drop(gate);
         match result {
@@ -240,14 +254,14 @@ async fn process(app: AppHandle, jobs: Vec<Job>) {
                     notice::no_key(&app);
                 }
                 background.attempted_with(BackgroundJob::Meetings, Some(&e), Some(delay));
+                waiting(&app, &jobs, Wait::Unreachable);
                 background.wait(BackgroundJob::Meetings, delay).await;
                 delay = (delay * 2).min(MAX_RETRY);
             }
             Err(e) => {
                 log::warn!("meeting processing failed: {e}");
                 background.attempted_with(BackgroundJob::Meetings, Some(&e), None);
-                let ids: Vec<Uuid> = jobs.iter().map(|job| job.manifest.id).collect();
-                lock(&app.state::<MeetingsState>()).failed(&ids);
+                lock(&app.state::<MeetingsState>()).failed(&ids(&jobs));
                 log_refresh(&app);
                 return;
             }
@@ -258,6 +272,16 @@ async fn process(app: AppHandle, jobs: Vec<Job>) {
     for job in &jobs {
         let _ = meetings.processed(job.manifest.id);
     }
+}
+
+fn ids(jobs: &[Job]) -> Vec<Uuid> {
+    jobs.iter().map(|job| job.manifest.id).collect()
+}
+
+/// The view says why the group waits, and offers Retry and Delete meanwhile.
+fn waiting(app: &AppHandle, jobs: &[Job], why: Wait) {
+    lock(&app.state::<MeetingsState>()).wait(&ids(jobs), Some(why));
+    log_refresh(app);
 }
 
 fn enabled(app: &AppHandle) -> bool {
@@ -410,7 +434,7 @@ fn open_prompt(app: &AppHandle) -> tauri::Result<()> {
     .visible(false)
     .on_page_load(|window, payload| {
         if payload.event() == PageLoadEvent::Finished
-            && let Err(e) = window.show()
+            && let Err(e) = tool_window::show_inactive(&window)
         {
             log::warn!("meeting prompt not shown: {e}");
         }

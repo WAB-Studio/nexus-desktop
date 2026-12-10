@@ -23,12 +23,14 @@ use crate::ports::meeting_store::MeetingStore;
 
 mod approval;
 pub mod change;
-mod manage;
+pub mod manage;
 pub mod start;
 
 /// Detection ticks a call may go unseen before it counts as ended (a reconnect, a brief mic
 /// release). With the 3 s tick, 15 s.
 const GRACE_TICKS: u32 = 5;
+/// Shorter than this it was a Start then Stop, not a meeting: nothing is kept.
+const MIN_LENGTH_MS: u64 = 5_000;
 
 /// What the prompt window asks. Never anything recorded without the user's answer.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -77,6 +79,9 @@ pub enum MeetingError {
     /// MT's rule: a meeting keeps its audio or its transcript; this half can't go now.
     #[error("meeting {0} must keep this half")]
     NotRemovable(Uuid),
+    /// Deleted meanwhile (another window, the test MCP's reset): nothing was done.
+    #[error("meeting {0} no longer exists")]
+    Gone(Uuid),
     /// A channel couldn't hear what it was asked to mid-recording; it goes on with what it had.
     #[error("source: {0}")]
     Source(String),
@@ -123,6 +128,8 @@ pub struct Meetings {
     pub(super) taken: Vec<Uuid>,
     /// Handed out, and processing stopped on an error that waits for a retry from the view.
     failed: Vec<Uuid>,
+    /// Handed out, and waiting to try again by itself, with why.
+    waiting: Vec<(Uuid, manage::Wait)>,
     live: Option<LiveCaptions>,
     /// Deepgram's language for every recording (Settings › Meetings › Deepgram); `None` mixes.
     pub language: Option<String>,
@@ -131,6 +138,8 @@ pub struct Meetings {
     approved: Vec<Uuid>,
     /// Gets the levels of every recording's channels.
     levels: Option<OnLevel>,
+    /// While the test MCP is on: what recordings and meters hear instead of the PC (RNF-07).
+    test_capture: Option<Arc<dyn AudioCapture>>,
 }
 
 impl Meetings {
@@ -151,11 +160,13 @@ impl Meetings {
             servers: Vec::new(),
             taken: Vec::new(),
             failed: Vec::new(),
+            waiting: Vec::new(),
             live: None,
             language: None,
             awaiting: Vec::new(),
             approved: Vec::new(),
             levels: None,
+            test_capture: None,
         };
         for (dir, m) in manifest::all(&meetings.root) {
             let pending = meetings.store.pending(m.id).unwrap_or_else(|e| {
@@ -205,7 +216,7 @@ impl Meetings {
             }
         }
         for (session, dir) in ended {
-            self.ended(session, dir);
+            let _ = self.ended(session, dir);
         }
 
         for declined in &mut self.declined {
@@ -233,6 +244,12 @@ impl Meetings {
         }
     }
 
+    /// Calls declined so far are asked about again: a new test scenario's calls are new calls, though the
+    /// scenario reports them on Nexus's own process.
+    pub fn ask_again(&mut self) {
+        self.declined.clear();
+    }
+
     /// Quitting: every recording stops and its manifest gets its end, so the next start processes
     /// it instead of asking to recover it.
     pub fn end_recordings(&mut self) {
@@ -250,23 +267,43 @@ impl Meetings {
         }
     }
 
-    /// A recording stopped: on to processing. If the manifest can't be ended, the recording is
-    /// offered for recovery on the next start.
-    fn ended(&mut self, session: Session, dir: PathBuf) {
+    /// A recording stopped: on to processing, or (`false`) discarded as too short. If the manifest can't be
+    /// ended, the recording is offered for recovery on the next start.
+    fn ended(&mut self, session: Session, dir: PathBuf) -> bool {
         match manifest::end(&dir, manifest::now_ms()).and_then(|()| manifest::read(&dir)) {
+            Ok(manifest) if manifest::length(&manifest) < MIN_LENGTH_MS => {
+                if let Err(e) = self.store.delete(manifest.id) {
+                    log::warn!(
+                        "meeting {}: too short, its row not deleted: {e}",
+                        manifest.id
+                    );
+                }
+                if let Err(e) = fs::remove_dir_all(&dir) {
+                    log::warn!(
+                        "meeting {}: too short, its folder not deleted: {:?}",
+                        manifest.id,
+                        e.kind()
+                    );
+                }
+                false
+            }
             Ok(manifest) => {
                 if let Err(e) = self.store.end(manifest.id, manifest::length(&manifest)) {
                     log::warn!("meeting {}: its end not stored: {e}", manifest.id);
                 }
                 self.processing(session, &manifest);
+                true
             }
-            Err(_) => self.sessions.push(session),
+            Err(_) => {
+                self.sessions.push(session);
+                true
+            }
         }
     }
 
-    /// The user's Stop: the recording goes on to processing, and the call, still going on, isn't
-    /// asked about again until it ends.
-    pub fn stop(&mut self, id: Uuid) -> Result<(), MeetingError> {
+    /// The user's Stop: the recording goes on to processing (`true`) or, under 5 s, is discarded, and the call,
+    /// still going on, isn't asked about again until it ends.
+    pub fn stop(&mut self, id: Uuid) -> Result<bool, MeetingError> {
         let index = self
             .sessions
             .iter()
@@ -279,8 +316,7 @@ impl Meetings {
             process_id: session.process_id,
             missing: 0,
         });
-        self.ended(session, dir);
-        Ok(())
+        Ok(self.ended(session, dir))
     }
 
     /// Every recording running now.

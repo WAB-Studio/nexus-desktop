@@ -5,7 +5,7 @@ import searchIcon from "@fluentui/svg-icons/icons/search_20_regular.svg?raw";
 import { useMemo, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { answerMeetingPrompt, type MeetingApp, type PastMeeting } from "../api/meetings";
-import { allTags, matches, toggleTag, type Entry } from "./entries";
+import { allTags, matches, startOf, titleOf, toggleTag, type Entry } from "./entries";
 import { Found, useFound } from "./Found";
 import { longClock, stamp } from "./live";
 import { VirtualRows } from "./VirtualRows";
@@ -122,7 +122,7 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen }: P
 function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => void }) {
   const { t } = useTranslation();
   const { meeting } = entry;
-  const title = meeting.title || t(`meetings.apps.${meeting.app}`);
+  const title = titleOf(entry, t, startOf(entry));
   const status = useStatus();
 
   // Cut short: answered here, nothing to open yet.
@@ -170,22 +170,22 @@ const tagsOf = (meeting: PastMeeting) =>
 
 /** How a processing step reads: working (accent), waiting on the person, or failed. */
 export const tone = (step: string) =>
-  step === "failed" || step === "deepgram_key" || step === "approval" ? "attention" : step === "server" ? "waiting" : "working";
+  step === "failed" || step === "deepgram_key" || step === "approval"
+    ? "attention"
+    : step === "server" || step === "paused" || step === "unreachable"
+      ? "waiting"
+      : "working";
 
 /** `2026-12-03 14:01 · 0:22:55`: when it started and how long it was, as far as known. */
 export function when(entry: Entry): string {
-  if (entry.kind === "past") {
-    const { started_at_ms: start, duration_ms: length } = entry.meeting;
-    return [stamp(start), length ? longClock(length) : null].filter(Boolean).join(" · ");
-  }
-  const { stage } = entry.meeting;
-  const at =
-    stage.kind === "interrupted" || stage.kind === "recording"
-      ? stage.started_at_ms
-      : stage.kind === "processing"
-        ? stage.ended_at_ms
+  const start = startOf(entry);
+  const length =
+    entry.kind === "past"
+      ? entry.meeting.duration_ms
+      : entry.meeting.stage.kind === "processing"
+        ? entry.meeting.stage.duration_ms
         : null;
-  return at ? stamp(at) : "";
+  return [start ? stamp(start) : null, length ? longClock(length) : null].filter(Boolean).join(" · ");
 }
 
 /** The short status of a list row: "Summarised", "Processing", "Missing Deepgram key"… and its tone. */

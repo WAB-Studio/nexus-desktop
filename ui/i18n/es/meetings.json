@@ -11,7 +11,7 @@
     "keep": "Conservar",
     "discard": "Descartar",
     "save": "Guardar",
-    "close": "Cerrar sin grabar"
+    "close": "Cerrar: esta llamada no se graba ni se vuelve a preguntar"
   },
   "apps": {
     "meet": "Google Meet",
@@ -90,19 +90,23 @@
     "empty": "Aún no hay reuniones. Una reunión grabada aparece aquí mientras se procesa y después.",
     "noMatch": "Ninguna reunión coincide con la búsqueda."
   },
+  "untitled": "Reunión {{when}}",
   "step": {
     "server": "Esperando el servidor de Discord: respóndelo en la ventana de la reunión",
     "deepgram_key": "En espera: agrega una clave de Deepgram para transcribir",
     "approval": "Esperándote: aprueba el coste de Deepgram para transcribir",
     "transcribing": "Transcribiendo…",
     "summarizing": "Resumiendo…",
-    "failed": "El procesamiento falló"
+    "failed": "El procesamiento falló",
+    "paused": "En espera: el MCP de pruebas está activo",
+    "unreachable": "En espera: Deepgram, Claude o Nodex no respondieron"
   },
   "noKey": {
     "body": "Una grabación está esperando: agrega una clave de Deepgram para transcribirla.",
     "open": "Abrir Ajustes"
   },
   "detail": {
+    "gone": "La reunión que tenías abierta se eliminó.",
     "back": "Volver a las reuniones",
     "summary": "Resumen",
     "transcript": "Transcripción",
@@ -122,6 +126,8 @@
     "failedHelp": "El procesamiento se detuvo por un error. Inténtalo de nuevo; si sigue fallando, el registro de Nexus dice por qué.",
     "retry": "Intentar de nuevo",
     "serverHelp": "Respóndelo en la ventana de la reunión, abajo a la derecha.",
+    "pausedHelp": "Con el MCP de pruebas activo solo se procesan sus propias grabaciones. Esta sigue sola cuando se apague.",
+    "unreachableHelp": "Lo vuelve a intentar sola, esperando más cada vez. Inténtalo ahora o elimínala.",
     "workingHelp": "No tienes que hacer nada: el resumen, las tareas y la nota de Nodex aparecen aquí al terminar.",
     "delete": "Borrar reunión",
     "deleteAsk": "¿Borrar su grabación, transcripción y resumen de este PC? La nota de Nodex se queda.",
@@ -174,6 +180,7 @@
     "source": "No se pudo abrir esa fuente; la grabación sigue como estaba.",
     "disk": "No se pudo cambiar su carpeta en el disco.",
     "failed": "Algo salió mal.",
+    "gone": "Esta reunión ya no existe: se eliminó.",
     "not_removable": "Ahora no: una reunión conserva su audio o su transcripción, y la otra parte ya no está.",
     "unavailable": "Claude o Nodex no responden, o hay una prueba en curso. Inténtalo más tarde."
   },
@@ -194,11 +201,11 @@
     "languages": {
       "multi": "Español + inglés",
       "es": "Español",
-      "en": "English"
+      "en": "Inglés"
     },
     "model": "Deepgram nova-3",
     "modelLabel": "Modelo de transcripción",
-    "nothing": "nada",
+    "nothing": "Sin sonido",
     "noSources": "No hay ventanas abiertas",
     "defaultMic": "{{name}} (predeterminado)",
     "dbfs": "{{value}} dBFS",
@@ -209,10 +216,11 @@
     "pause": "Pausar",
     "resume": "Seguir",
     "stop": "Detener",
+    "tooShort": "Menos de 5 segundos: no se guardó.",
     "startFailed": "No se pudo empezar a grabar.",
     "meterOthers": "Nivel de los demás",
     "meterMe": "Nivel de tu micrófono",
-    "allAudio": "Todo el audio",
+    "allAudio": "Todo el audio del sistema",
     "noMic": "Sin micrófono",
     "programFailed": "No se pudo seguir a {{name}}; no cambió nada.",
     "allFailed": "No se pudo empezar a grabar todo el audio; no cambió nada.",
@@ -240,6 +248,8 @@
     "transcribing": "Procesando",
     "summarizing": "Procesando",
     "failed": "Falló",
+    "paused": "En pausa por pruebas",
+    "unreachable": "Esperando para reintentar",
     "interrupted": "Cortada",
     "archived": "Mostrar reuniones archivadas",
     "isArchived": "Archivada"
@@ -247,7 +257,6 @@
   "labels": {
     "title": "Etiquetas",
     "search": "Busca una etiqueta o escribe una nueva",
-    "projects": "Proyectos",
     "count_one": "{{count}} reunión",
     "count_other": "{{count}} reuniones",
     "create": "Añadir «{{name}}»",

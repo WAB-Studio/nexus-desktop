@@ -10,36 +10,63 @@ use crate::ports::audio::AudioSource;
 /// Meeting Transcriber's name for the whole machine's loopback (`capture_source_changes.heard`).
 pub const WHOLE_MACHINE: &str = "everything this machine plays";
 
-/// A window whose app's audio can be recorded.
+/// A program whose audio can be recorded.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Source {
     pub process_id: u32,
     /// The executable without `.exe` (`brave`).
     pub name: String,
+    /// What the picker shows: the program's own name for itself (`Google Chrome`), else `name`. Never a window
+    /// or tab title.
     pub title: String,
 }
 
-/// Every titled window but Nexus's own, by app name.
-pub fn sources(snapshot: &AppSnapshot, own_pid: u32) -> Vec<Source> {
-    let mut sources: Vec<Source> = snapshot
-        .windows
-        .iter()
-        .filter(|w| w.pid != own_pid && !w.title.trim().is_empty())
-        .filter_map(|w| {
-            let process = snapshot.processes.iter().find(|p| p.pid == w.pid)?;
-            let name = process
-                .name
-                .trim_end_matches(".exe")
-                .trim_end_matches(".EXE");
-            Some(Source {
-                process_id: w.pid,
-                name: name.to_string(),
-                title: w.title.clone(),
-            })
-        })
-        .collect();
-    sources.sort_by_key(|s| (s.name.to_lowercase(), s.title.to_lowercase()));
-    sources.dedup();
+/// Every program playing audio now (`playing`: the processes with an active output session) but Nexus, once, by
+/// the name `describe` finds for it. A helper process counts as its program (Chrome plays from a child of the
+/// browser's own process): the program's first process is followed, and its loopback records the whole tree.
+pub fn sources(
+    snapshot: &AppSnapshot,
+    own_pid: u32,
+    playing: &[u32],
+    describe: impl Fn(u32) -> Option<String>,
+) -> Vec<Source> {
+    let find = |pid: u32| snapshot.processes.iter().find(|p| p.pid == pid);
+    let mut sources: Vec<Source> = Vec::new();
+    for &pid in playing {
+        let Some(mut process) = find(pid) else {
+            continue;
+        };
+        let mut ours = process.pid == own_pid;
+        // Bounded: a reused process id can make the parents loop.
+        for _ in 0..32 {
+            let Some(parent) = find(process.parent).filter(|p| p.pid != process.pid) else {
+                break;
+            };
+            ours |= parent.pid == own_pid;
+            if !parent.name.eq_ignore_ascii_case(&process.name) {
+                break;
+            }
+            process = parent;
+        }
+        if ours || sources.iter().any(|s| s.process_id == process.pid) {
+            continue;
+        }
+        let name = process
+            .name
+            .trim_end_matches(".exe")
+            .trim_end_matches(".EXE")
+            .to_string();
+        let title = describe(process.pid).unwrap_or_else(|| name.clone());
+        if sources.iter().any(|s| s.title.eq_ignore_ascii_case(&title)) {
+            continue;
+        }
+        sources.push(Source {
+            process_id: process.pid,
+            name,
+            title,
+        });
+    }
+    sources.sort_by_key(|s| s.title.to_lowercase());
     sources
 }
 

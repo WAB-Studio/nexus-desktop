@@ -11,6 +11,7 @@ use super::manifest;
 use super::model::Detail;
 use super::recorder::{Channel, ChannelNow};
 use super::service::Meetings;
+use super::service::manage::Wait;
 use super::sources::{Mic, Others};
 use super::state::MeetingState;
 use super::transcript;
@@ -52,7 +53,10 @@ pub enum Stage {
     },
     Processing {
         step: Step,
+        started_at_ms: u64,
         ended_at_ms: Option<u64>,
+        /// How long it recorded, pauses left out.
+        duration_ms: u64,
     },
     /// Cut short (RF-28): waits for Keep or Discard.
     Interrupted {
@@ -71,6 +75,10 @@ pub enum Step {
     Summarizing,
     /// RF-30: waits for the person to approve Deepgram's estimated cost.
     Approval,
+    /// The test MCP is on: a real recording waits until it is turned off (RNF-07).
+    Paused,
+    /// Deepgram, Claude or Nodex didn't answer: it tries again by itself.
+    Unreachable,
     /// Stopped on an error that isn't retried by itself: the view offers a retry.
     Failed,
 }
@@ -119,10 +127,15 @@ pub fn now(meetings: &Meetings, has_key: bool) -> Vec<Current> {
                     mic_now: r.now(Channel::Mic),
                     program_gone: r.program_gone,
                 },
-                MeetingState::Processing { dir } => Stage::Processing {
-                    step: step(meetings, s.id, dir, has_key),
-                    ended_at_ms: manifest::read(dir).ok().and_then(|m| m.ended_at_ms),
-                },
+                MeetingState::Processing { dir } => {
+                    let read = manifest::read(dir).ok();
+                    Stage::Processing {
+                        step: step(meetings, s.id, dir, has_key),
+                        started_at_ms: read.as_ref().map_or(0, |m| m.started_at_ms),
+                        ended_at_ms: read.as_ref().and_then(|m| m.ended_at_ms),
+                        duration_ms: read.as_ref().map_or(0, manifest::length),
+                    }
+                }
             };
             Some(Current {
                 id: s.id,
@@ -154,12 +167,17 @@ fn step(meetings: &Meetings, id: Uuid, dir: &Path, has_key: bool) -> Step {
         Step::Server
     } else if meetings.is_awaiting(id) {
         Step::Approval
+    } else if !transcribed && !has_key {
+        Step::DeepgramKey
+    } else if let Some(why) = meetings.waits(id) {
+        match why {
+            Wait::Paused => Step::Paused,
+            Wait::Unreachable => Step::Unreachable,
+        }
     } else if transcribed {
         Step::Summarizing
-    } else if has_key {
-        Step::Transcribing
     } else {
-        Step::DeepgramKey
+        Step::Transcribing
     }
 }
 

@@ -186,3 +186,21 @@ after it.
 | aa9cd17 | F37 (layout) | 'Products' label vertically centered beside three product boxes | Fields align on the baseline | A centered label reads as belonging to the middle item |
 | 82d8b27 | R2-10, R2-11 | After a correction the card showed the delivery UUID and Kind as editable boxes; 'invented-delivery-1' was sent and marked sent | Schema marks id/kind x-hidden; propose keeps the current id; the id is a list_inbox pick checked on confirm (wrapped MCP lists unwrapped) | The 0.1.9 fix only filtered the first card; nothing checked the delivery id |
 | d798686 | R2-12 | History open during a save stayed empty; '5000' with no currency | Re-read every 5 s while visible; amounts fall back to /amountCents' currency (notes, 'true' and grouping were fixed in F02, F21, F33) | Saves send no event to the window |
+
+## Tester round 2: Meetings
+
+Branch `fix/r2-meetings`. R2-06 needed no commit: rc/0.1.10 already shows why live captions don't run and the fakes
+answer the live websocket (bf2d8e2); in test mode the tones of 357d09b move both meters.
+
+| Commit | Finding | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| 357d09b | R2-04 | With the test MCP on, Start recorded the real mic and a real program; such recordings waited forever | A run records tones (`testing/audio.rs`, mic in bursts, others steady) for both channels and meters; its recordings are marked `test` in the manifest, processed against the fakes and deleted when the run ends. `renote`/`sync` manifests take `paused_ms` (merge left them out) | RNF-07: nothing real is captured in test mode, and a tester sees a finished meeting |
+| 7730348 | R2-01 | A meeting waiting (test MCP on, or Deepgram/Claude/Nodex not answering) read "Transcribing… Nothing to do", with no Retry or Delete | Steps `paused` and `unreachable` say why; Try again wakes it, Delete removes it and its group goes on without it | Owner's rule: never a silent wait |
+| 147d573 | R2-02 | A meeting deleted while open stayed as a ghost; rename, labels and delete on it succeeded silently | Changes to a missing meeting fail with `gone`; any failed action shows its error and rereads the list; an open meeting no longer listed goes back to the list with a notice | Errors never silent |
+| 4fdf2c1 | R2-03 | "The others" listed every window by raw process name, defaulting to a Chrome tab; the meeting took the tab's title | All system audio first; then only programs playing audio (active output sessions), each once (helpers count as their program), by their file description; titles are the call app's name or "Meeting <when>" | No tab titles leak; only sources that can be heard |
+| d1474b8 | R2-05 | Recordings and processing ones listed oldest first, rows without length, time switching to the end; a 1 s Start/Stop was kept | Newest first by start; processing rows show start and length; under 5 s is discarded with "Under 5 seconds: not kept." | MT's list; a mis-click isn't a meeting |
+| 6a93aff | R2-07 | Buttons moved with the timer; meters of different widths with a stray divider; bold mono "nothing"; disabled buttons looked enabled; a delete's question pushed the player down | Start and stopwatch share `--recorder-timer-width` with tabular figures; channels in an equal-column grid; "No sound" in the UI font; disabled controls dimmed and outlined; the question covers its card | Stable layout (RNF-13), tokens only |
+| 1ad98a8 | R2-09 | Detail mixed sans and mono; Rename far from the title; label dialog without a backdrop | One font, mono only for times; side headings like the Transcript's; Rename beside the title; `--color-backdrop` behind the dialog | Consistent detail (RNF-13) |
+| eb224d3 | R2-08 | Picker and Settings › Labels said "Projects" | "Labels" / "Etiquetas" everywhere (create, rename, delete were already in rc/0.1.10) | One word for one thing |
+| e1aa92c | R2-14 | The prompt took the focus from the call; prompts didn't come back after a new scenario or a reset | Shown with `SW_SHOWNOACTIVATE`; a scenario or reset clears declined calls; X says it dismisses this call | RF-27: never interrupt the call; testers can repeat scenarios |
+| 693ea62 | R2-15 | English UI offered "Español"; Spanish UI "English" | Each option in the UI's language (the picker was already disabled while recording) | One language per screen |

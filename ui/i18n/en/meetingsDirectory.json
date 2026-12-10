@@ -50,7 +50,7 @@
   },
   "types": {
     "title": "Types",
-    "help": "What kind of meeting it was (#Demo, #1:1), beside the projects. Renaming one to another type's name merges the two.",
+    "help": "What kind of meeting it was (#Demo, #1:1), beside the labels. Renaming one to another type's name merges the two.",
     "name": "Name of a new type",
     "add": "Add",
     "empty": "No types yet.",

@@ -2,6 +2,7 @@
 //! app lists them: unowned, not tool windows, not cloaked, with a title) and the processes
 //! with an active session on any microphone (WASAPI session manager).
 
+use std::ffi::c_void;
 use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows::Win32::System::Diagnostics::ToolHelp::{
@@ -11,7 +12,14 @@ use windows::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GW_OWNER, GWL_EXSTYLE, GetWindow, GetWindowLongPtrW, GetWindowTextW,
     GetWindowThreadProcessId, IsWindowVisible, WS_EX_TOOLWINDOW,
 };
-use windows::core::BOOL;
+
+use windows::Win32::Storage::FileSystem::{
+    GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
+};
+use windows::Win32::System::Threading::{
+    OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
+};
+use windows::core::{BOOL, PCWSTR, PWSTR, w};
 
 use crate::ports::PortError;
 use crate::ports::app_probe::{AppProbe, AppSnapshot, ProcessInfo, WindowInfo};
@@ -100,13 +108,21 @@ unsafe fn window_info(window: HWND) -> Option<WindowInfo> {
 }
 
 fn mic_users() -> Result<Vec<u32>, wasapi::WasapiError> {
-    // COM stays initialized for the life of the detection thread.
+    active_sessions(wasapi::Direction::Capture)
+}
+
+/// The processes playing audio now: an active session on any output device.
+pub fn players() -> Result<Vec<u32>, PortError> {
+    active_sessions(wasapi::Direction::Render).map_err(|e| PortError::Failed(e.to_string()))
+}
+
+fn active_sessions(direction: wasapi::Direction) -> Result<Vec<u32>, wasapi::WasapiError> {
+    // COM stays initialized for the life of the calling thread.
     let _ = wasapi::initialize_mta();
     let mut pids = Vec::new();
-    let microphones =
-        wasapi::DeviceEnumerator::new()?.get_device_collection(wasapi::Direction::Capture)?;
-    for microphone in &microphones {
-        let sessions = microphone?
+    let devices = wasapi::DeviceEnumerator::new()?.get_device_collection(direction)?;
+    for device in &devices {
+        let sessions = device?
             .get_iaudiosessionmanager()?
             .get_audiosessionenumerator()?;
         for session in &sessions {
@@ -123,4 +139,64 @@ fn mic_users() -> Result<Vec<u32>, wasapi::WasapiError> {
         }
     }
     Ok(pids)
+}
+
+/// The program's own name for itself, its file description (`Google Chrome`), if it has one.
+pub fn description(pid: u32) -> Option<String> {
+    // SAFETY: plain Win32 calls; the process handle is closed before using the path, and every buffer read
+    // outlives the calls and is read only within the length Windows returned.
+    unsafe {
+        let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+        let mut path = [0u16; 1024];
+        let mut size = path.len() as u32;
+        let read = QueryFullProcessImageNameW(
+            process,
+            PROCESS_NAME_WIN32,
+            PWSTR(path.as_mut_ptr()),
+            &mut size,
+        );
+        let _ = CloseHandle(process);
+        read.ok()?;
+        let mut file = path[..size as usize].to_vec();
+        file.push(0);
+        let file = PCWSTR(file.as_ptr());
+        let length = GetFileVersionInfoSizeW(file, None);
+        if length == 0 {
+            return None;
+        }
+        let mut data = vec![0u8; length as usize];
+        GetFileVersionInfoW(file, None, length, data.as_mut_ptr().cast()).ok()?;
+        let mut found: *mut c_void = std::ptr::null_mut();
+        let mut bytes = 0u32;
+        let translated = VerQueryValueW(
+            data.as_ptr().cast(),
+            w!("\\VarFileInfo\\Translation"),
+            &mut found,
+            &mut bytes,
+        );
+        if !translated.as_bool() || bytes < 4 {
+            return None;
+        }
+        let (language, codepage) = (*found.cast::<u16>(), *found.cast::<u16>().add(1));
+        let key: Vec<u16> =
+            format!("\\StringFileInfo\\{language:04x}{codepage:04x}\\FileDescription\0")
+                .encode_utf16()
+                .collect();
+        let mut chars = 0u32;
+        if !VerQueryValueW(
+            data.as_ptr().cast(),
+            PCWSTR(key.as_ptr()),
+            &mut found,
+            &mut chars,
+        )
+        .as_bool()
+            || chars == 0
+        {
+            return None;
+        }
+        let text = std::slice::from_raw_parts(found.cast::<u16>(), chars as usize);
+        let text = String::from_utf16_lossy(text);
+        let text = text.trim_end_matches('\0').trim();
+        (!text.is_empty()).then(|| text.to_string())
+    }
 }

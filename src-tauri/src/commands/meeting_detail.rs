@@ -8,6 +8,7 @@ use tokio::sync::RwLockReadGuard;
 use uuid::Uuid;
 
 use crate::adapters::claude::ClaudeInterpreter;
+use crate::commands::meetings::known;
 use crate::commands::modules::Registry;
 use crate::core::background::BackgroundJobs;
 use crate::core::outbox::Outbox;
@@ -15,6 +16,7 @@ use crate::modules::meetings::again;
 use crate::modules::meetings::model::ActionChange;
 use crate::modules::meetings::renote::{self, NotePorts, Renoted};
 use crate::modules::meetings::runtime::{self, Root};
+use crate::modules::meetings::service::MeetingError;
 use crate::ports::meeting_store::MeetingStore;
 use crate::ports::{PortError, Store};
 
@@ -24,8 +26,9 @@ pub async fn archive_meeting(
     meetings: State<'_, Arc<dyn MeetingStore>>,
     id: Uuid,
     archived: bool,
-) -> Result<(), PortError> {
-    meetings.archive(id, archived)
+) -> Result<(), MeetingError> {
+    known(meetings.inner().as_ref(), id)?;
+    Ok(meetings.archive(id, archived)?)
 }
 
 /// An action item of the summary shown: open, done or dropped, whose it is and by when.
@@ -35,8 +38,9 @@ pub async fn set_meeting_action(
     id: Uuid,
     ordinal: u32,
     change: ActionChange,
-) -> Result<(), PortError> {
-    meetings.set_action(id, ordinal, &change)
+) -> Result<(), MeetingError> {
+    known(meetings.inner().as_ref(), id)?;
+    Ok(meetings.set_action(id, ordinal, &change)?)
 }
 
 /// MT's "Summaries": shows an earlier summary; its Nodex note follows.

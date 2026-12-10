@@ -1,4 +1,5 @@
-import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { entries, type Entry } from "./entries";
 import { useHistory, useNow } from "./live";
 import { MeetingList } from "./MeetingList";
@@ -10,6 +11,7 @@ const MeetingDetail = lazy(() => import("./MeetingDetail"));
 
 /** The Meetings view (RF-27 to RF-33): what records now, every meeting, and one meeting opened. */
 export function MeetingsView() {
+  const { t } = useTranslation();
   const now = useNow();
   const scroller = useRef<HTMLElement>(null);
   const [opened, setOpened] = useState<string | null>(null);
@@ -18,7 +20,8 @@ export function MeetingsView() {
   const [changed, setChanged] = useState(0);
   // History is read again when a meeting leaves processing, or one is changed or deleted.
   const processing = now.filter((m) => m.stage.kind === "processing").map((m) => m.id);
-  const history = useHistory(`${processing.join()}|${changed}`);
+  const reload = `${processing.join()}|${changed}`;
+  const history = useHistory(reload);
   const list = useMemo(() => entries(now, history.past ?? []), [now, history.past]);
 
   // Between leaving processing and the history's reread, the opened meeting is briefly in neither: keep showing it.
@@ -29,6 +32,15 @@ export function MeetingsView() {
     last.current = null;
     setOpened(null);
   };
+  // The opened meeting was deleted elsewhere (another window, a test reset): back to the list, saying so.
+  const [notice, setNotice] = useState<string | null>(null);
+  const missing =
+    opened !== null && history.readFor === reload && !list.some((e) => e.id === opened);
+  useEffect(() => {
+    if (!missing) return;
+    close();
+    setNotice("meetings.detail.gone");
+  }, [missing]);
 
   return (
     <section ref={scroller} className="view meetings">
@@ -44,10 +56,19 @@ export function MeetingsView() {
               close();
               setChanged((n) => n + 1);
             }}
+            onDiscarded={() => {
+              close();
+              setNotice("meetings.recorder.tooShort");
+            }}
           />
         </Suspense>
       ) : (
         <>
+          {notice && (
+            <p className="meetings-status attention" role="alert">
+              {t(notice)}
+            </p>
+          )}
           <Recorder now={now} />
           <MeetingList
             list={list}
@@ -56,6 +77,7 @@ export function MeetingsView() {
             failed={history.failed}
             scroller={scroller}
             onOpen={(id, atMs) => {
+              setNotice(null);
               setOpened(id);
               setOpenedAt(atMs ?? null);
               scroller.current?.scrollTo?.({ top: 0 });

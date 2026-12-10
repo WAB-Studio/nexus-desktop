@@ -79,6 +79,7 @@ function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record"
           <button
             className="meeting-prompt-close"
             aria-label={t("meetings.answer.close")}
+            title={t("meetings.answer.close")}
             onClick={() => answerMeetingPrompt(prompt.id, "not_now")}
           >
             <span aria-hidden dangerouslySetInnerHTML={{ __html: dismissIcon }} />
@@ -88,7 +89,6 @@ function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record"
       <p className="meeting-prompt-detail">
         {t(`meetings.apps.${prompt.app}`)}
         {prompt.kind === "recover" && ` · ${new Date(prompt.started_at_ms).toLocaleString(i18n.language)}`}
-        {prompt.title && ` · ${prompt.title}`}
       </p>
       <div className="meeting-prompt-actions">
         <button className="primary" onClick={() => answerMeetingPrompt(prompt.id, main)}>

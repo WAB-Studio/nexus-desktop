@@ -11,7 +11,7 @@
     "keep": "Keep",
     "discard": "Discard",
     "save": "Save",
-    "close": "Close, don't record"
+    "close": "Dismiss: this call isn't recorded or asked about again"
   },
   "apps": {
     "meet": "Google Meet",
@@ -90,19 +90,23 @@
     "empty": "No meetings yet. A recorded meeting shows here while it's processed and after.",
     "noMatch": "No meeting matches the search."
   },
+  "untitled": "Meeting {{when}}",
   "step": {
     "server": "Waiting for the Discord server: answer it in the meeting window",
     "deepgram_key": "Waiting: add a Deepgram key to transcribe",
     "approval": "Waiting for you: approve Deepgram's cost to transcribe",
     "transcribing": "Transcribing…",
     "summarizing": "Summarizing…",
-    "failed": "Processing failed"
+    "failed": "Processing failed",
+    "paused": "Waiting: the test MCP is on",
+    "unreachable": "Waiting: Deepgram, Claude or Nodex didn't answer"
   },
   "noKey": {
     "body": "A recording is waiting: add a Deepgram key to transcribe it.",
     "open": "Open Settings"
   },
   "detail": {
+    "gone": "The meeting you had open was deleted.",
     "back": "Back to meetings",
     "summary": "Summary",
     "transcript": "Transcript",
@@ -122,6 +126,8 @@
     "failedHelp": "Processing stopped on an error. Try again; if it keeps failing, Nexus's log says why.",
     "retry": "Try again",
     "serverHelp": "Answer it in the meeting window at the bottom right.",
+    "pausedHelp": "While the test MCP is on, only its own recordings are processed. This one goes on by itself when it is turned off.",
+    "unreachableHelp": "It tries again by itself, waiting longer each time. Try again now, or delete it.",
     "workingHelp": "Nothing to do: the summary, the tasks and the Nodex note show here when it's done.",
     "delete": "Delete meeting",
     "deleteAsk": "Delete its recording, transcript and summary from this PC? The Nodex note stays.",
@@ -174,6 +180,7 @@
     "source": "That source couldn't be opened; the recording goes on as it was.",
     "disk": "Couldn't change its folder on disk.",
     "failed": "Something went wrong.",
+    "gone": "This meeting no longer exists: it was deleted.",
     "not_removable": "Not now: a meeting keeps its audio or its transcript, and the other one is already gone.",
     "unavailable": "Claude or Nodex isn’t answering, or a test run is on. Try again later."
   },
@@ -193,12 +200,12 @@
     "language": "Transcription language",
     "languages": {
       "multi": "Spanish + English",
-      "es": "Español",
+      "es": "Spanish",
       "en": "English"
     },
     "model": "Deepgram nova-3",
     "modelLabel": "Transcription model",
-    "nothing": "nothing",
+    "nothing": "No sound",
     "noSources": "No windows open",
     "defaultMic": "{{name}} (default)",
     "dbfs": "{{value}} dBFS",
@@ -209,10 +216,11 @@
     "pause": "Pause",
     "resume": "Resume",
     "stop": "Stop",
+    "tooShort": "Under 5 seconds: not kept.",
     "startFailed": "Couldn't start recording.",
     "meterOthers": "Level of the others",
     "meterMe": "Level of your microphone",
-    "allAudio": "All audio",
+    "allAudio": "All system audio",
     "noMic": "No microphone",
     "programFailed": "{{name}} could not be followed; nothing changed.",
     "allFailed": "Recording all audio could not start; nothing changed.",
@@ -240,6 +248,8 @@
     "transcribing": "Processing",
     "summarizing": "Processing",
     "failed": "Failed",
+    "paused": "Paused while testing",
+    "unreachable": "Waiting to retry",
     "interrupted": "Cut short",
     "archived": "Show archived meetings",
     "isArchived": "Archived"
@@ -247,7 +257,6 @@
   "labels": {
     "title": "Labels",
     "search": "Find a label, or name a new one",
-    "projects": "Projects",
     "count_one": "{{count}} meeting",
     "count_other": "{{count}} meetings",
     "create": "Add “{{name}}”",

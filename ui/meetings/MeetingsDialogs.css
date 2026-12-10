@@ -11,6 +11,10 @@
   box-shadow: var(--shadow-sm);
 }
 
+.meetings-dialog::backdrop {
+  background: var(--color-backdrop);
+}
+
 .meetings-dialog h2 {
   margin-bottom: var(--space-4);
   font-size: var(--font-size-lg);

@@ -6,6 +6,7 @@ use tauri::{AppHandle, Manager, State};
 use uuid::Uuid;
 
 use crate::adapters::deepgram;
+use crate::core::background::{BackgroundJobs, Job as BackgroundJob};
 use crate::modules::meetings::live::Caption;
 use crate::modules::meetings::model::Turn;
 use crate::modules::meetings::overview::{self, Current, Past};
@@ -101,18 +102,23 @@ pub async fn meeting_transcript(
     Ok(turns)
 }
 
-/// Async for the same reason as answering: it may close the prompt window.
+/// Async for the same reason as answering: it may close the prompt window. `false`: under 5 s, discarded instead
+/// of kept.
 #[tauri::command]
-pub async fn stop_meeting(app: AppHandle, id: Uuid) -> Result<(), MeetingError> {
-    app.state::<MeetingsState>().lock().unwrap().stop(id)?;
+pub async fn stop_meeting(app: AppHandle, id: Uuid) -> Result<bool, MeetingError> {
+    let kept = app.state::<MeetingsState>().lock().unwrap().stop(id)?;
     let _ = runtime::refresh(&app);
-    Ok(())
+    Ok(kept)
 }
 
 /// A meeting whose processing failed goes back to processing (with the others that failed).
 #[tauri::command]
 pub async fn retry_meeting(app: AppHandle, id: Uuid) -> Result<(), MeetingError> {
     app.state::<MeetingsState>().lock().unwrap().retry(id)?;
+    // A meeting that waits tries again now.
+    if let Some(jobs) = app.try_state::<BackgroundJobs>() {
+        jobs.retry_now(BackgroundJob::Meetings);
+    }
     let _ = runtime::refresh(&app);
     Ok(())
 }
@@ -142,8 +148,18 @@ pub async fn rename_meeting(
     meetings: State<'_, Arc<dyn MeetingStore>>,
     id: Uuid,
     title: String,
-) -> Result<(), PortError> {
-    meetings.rename(id, &title)
+) -> Result<(), MeetingError> {
+    known(meetings.inner().as_ref(), id)?;
+    Ok(meetings.rename(id, &title)?)
+}
+
+/// A meeting deleted meanwhile (another window, the test MCP's reset) refuses the change instead of taking it
+/// quietly into nowhere.
+pub fn known(meetings: &dyn MeetingStore, id: Uuid) -> Result<(), MeetingError> {
+    match meetings.exists(id)? {
+        true => Ok(()),
+        false => Err(MeetingError::Gone(id)),
+    }
 }
 
 /// The meeting's labels, as paths of the labels tree (`project/subproject`).
@@ -152,8 +168,9 @@ pub async fn set_meeting_labels(
     meetings: State<'_, Arc<dyn MeetingStore>>,
     id: Uuid,
     labels: Vec<String>,
-) -> Result<(), PortError> {
-    meetings.set_labels(id, &labels)
+) -> Result<(), MeetingError> {
+    known(meetings.inner().as_ref(), id)?;
+    Ok(meetings.set_labels(id, &labels)?)
 }
 
 /// "Who is who": a person's name per voice label (`ch0:speaker_1`).
@@ -162,8 +179,9 @@ pub async fn set_meeting_voices(
     meetings: State<'_, Arc<dyn MeetingStore>>,
     id: Uuid,
     voices: BTreeMap<String, String>,
-) -> Result<(), PortError> {
-    meetings.set_voices(id, &voices)
+) -> Result<(), MeetingError> {
+    known(meetings.inner().as_ref(), id)?;
+    Ok(meetings.set_voices(id, &voices)?)
 }
 
 #[tauri::command]

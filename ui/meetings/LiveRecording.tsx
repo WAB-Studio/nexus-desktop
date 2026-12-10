@@ -10,19 +10,23 @@ import { RecorderNotices } from "./RecorderNotices";
 
 type Stage = CurrentMeeting["stage"];
 type Recording = Extract<Stage, { kind: "recording" }>;
+/** Runs a command; a failure shows in the detail. */
+type Run = (call: () => Promise<unknown>) => void;
 
 /**
  * A meeting's page while it records (RF-28, RF-30): how long it has recorded, both channels' meters, its
  * microphone, its live captions and what went wrong with a channel; or, cut short, keep or discard it.
  */
-export function LiveRecording({ meeting }: { meeting: CurrentMeeting }) {
+export function LiveRecording(props: { meeting: CurrentMeeting; run: Run; onDiscarded: () => void }) {
+  const { meeting, run } = props;
   const { stage } = meeting;
-  if (stage.kind === "recording") return <Live id={meeting.id} stage={stage} />;
-  if (stage.kind === "interrupted") return <Interrupted id={meeting.id} startedAt={stage.started_at_ms} />;
+  if (stage.kind === "recording")
+    return <Live id={meeting.id} stage={stage} run={run} onDiscarded={props.onDiscarded} />;
+  if (stage.kind === "interrupted") return <Interrupted id={meeting.id} startedAt={stage.started_at_ms} run={run} />;
   return null;
 }
 
-function Live({ id, stage }: { id: string; stage: Recording }) {
+function Live({ id, stage, run, onDiscarded }: { id: string; stage: Recording; run: Run; onDiscarded: () => void }) {
   const { t } = useTranslation();
   const time = useClock(true);
   const readings = useLevels(id, stage.others, stage.mic);
@@ -40,17 +44,16 @@ function Live({ id, stage }: { id: string; stage: Recording }) {
             })}
           </p>
           <div className="recorder-tools">
-            <button className="meetings-button" onClick={() => pauseMeeting(id, !stage.paused).catch(() => {})}>
+            <button className="meetings-button" onClick={() => run(() => pauseMeeting(id, !stage.paused))}>
               {t(stage.paused ? "meetings.recorder.resume" : "meetings.recorder.pause")}
             </button>
-            <button className="meetings-button primary" onClick={() => stopMeeting(id).catch(() => {})}>
+            <button className="meetings-button primary" onClick={() => run(() => stopMeeting(id).then((kept) => kept || onDiscarded()))}>
               {t("meetings.recorder.stop")}
             </button>
           </div>
         </header>
         <div className="recorder-channels">
           <Channel name={`${t("meetings.recorder.others")} · ${others}`} reading={readings.app} meter={t("meetings.recorder.meterOthers")} />
-          <span className="recorder-divider" aria-hidden />
           <Channel name={t("meetings.recorder.me")} reading={readings.mic} meter={t("meetings.recorder.meterMe")} />
         </div>
         <MicIndicator stage={stage} />
@@ -80,17 +83,17 @@ function MicIndicator({ stage }: { stage: Recording }) {
 }
 
 /** Cut short (the PC shut down mid-recording): nothing recorded is lost until it is kept or discarded. */
-function Interrupted({ id, startedAt }: { id: string; startedAt: number }) {
+function Interrupted({ id, startedAt, run }: { id: string; startedAt: number; run: Run }) {
   const { t } = useTranslation();
   return (
     <section className="meetings-card attention" role="status">
       <h2 className="meetings-status attention">{t("meetings.live.cut")}</h2>
       <p className="meetings-said">{t("meetings.live.cutHelp", { when: stamp(startedAt) })}</p>
       <div className="recorder-ways">
-        <button className="meetings-button" onClick={() => answerMeetingPrompt(id, "discard").catch(() => {})}>
+        <button className="meetings-button" onClick={() => run(() => answerMeetingPrompt(id, "discard"))}>
           {t("meetings.answer.discard")}
         </button>
-        <button className="meetings-button primary" onClick={() => answerMeetingPrompt(id, "keep").catch(() => {})}>
+        <button className="meetings-button primary" onClick={() => run(() => answerMeetingPrompt(id, "keep"))}>
           {t("meetings.answer.keep")}
         </button>
       </div>

@@ -125,5 +125,6 @@ fn from_store(meeting: &Detail) -> Manifest {
         server: None,
         language: Some(listed.language.clone()),
         paused_ms: 0,
+        test: false,
     }
 }

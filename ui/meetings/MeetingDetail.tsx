@@ -9,7 +9,7 @@ import { Approval } from "./Approval";
 import { DetailSide } from "./DetailSide";
 import { FoundAt } from "./Found";
 import { Insights, marks } from "./Insights";
-import type { Entry } from "./entries";
+import { startOf, titleOf, type Entry } from "./entries";
 import { LabelsPicker } from "./LabelsPicker";
 import { LiveRecording } from "./LiveRecording";
 import { tone, useStatus, when } from "./MeetingList";
@@ -24,13 +24,15 @@ interface Props {
   scroller: RefObject<HTMLElement | null>;
   onBack: () => void;
   onDeleted: () => void;
+  /** Stopped under 5 s: discarded, not kept. */
+  onDiscarded: () => void;
   /** Something of it changed on disk: read the history again. */
   onChanged: () => void;
 }
 
 /** One meeting, as Meeting Transcriber lays it out: the summary and what came of it on the left, its facts,
  * labels, participants and actions on the right, and its audio along the bottom. */
-export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted, onChanged }: Props) {
+export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted, onDiscarded, onChanged }: Props) {
   const { t } = useTranslation();
   const status = useStatus();
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +48,11 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
         setError(null);
         then?.();
       },
-      (e) => setError(errorCode(e)),
+      (e) => {
+        setError(errorCode(e));
+        // Read the list again: a meeting deleted meanwhile closes the detail with a notice.
+        onChanged();
+      },
     );
   const { meeting } = entry;
   const done = entry.kind === "past" ? entry.meeting : null;
@@ -64,7 +70,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
       />
     );
 
-  const title = meeting.title || t(`meetings.apps.${meeting.app}`);
+  const title = titleOf(entry, t, startOf(entry));
   return (
     <article className="meetings-detail">
       <header className="meetings-detail-head">
@@ -127,7 +133,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
             />
           ) : (
             <>
-              <LiveRecording meeting={entry.meeting as CurrentMeeting} />
+              <LiveRecording meeting={entry.meeting as CurrentMeeting} run={(call) => run(call)} onDiscarded={onDiscarded} />
               <State meeting={entry.meeting as CurrentMeeting} onRetry={() => run(() => retryMeeting(meeting.id))} />
             </>
           )}
@@ -191,6 +197,8 @@ function State({ meeting, onRetry }: { meeting: CurrentMeeting; onRetry: () => v
   const help = {
     deepgram_key: "meetings.detail.keyHelp",
     approval: null,
+    paused: "meetings.detail.pausedHelp",
+    unreachable: "meetings.detail.unreachableHelp",
     failed: "meetings.detail.failedHelp",
     server: "meetings.detail.serverHelp",
     transcribing: "meetings.detail.workingHelp",
@@ -205,7 +213,7 @@ function State({ meeting, onRetry }: { meeting: CurrentMeeting; onRetry: () => v
           {t("meetings.detail.openConnections")}
         </button>
       )}
-      {step === "failed" && (
+      {(step === "failed" || step === "paused" || step === "unreachable") && (
         <button className="meetings-button primary" onClick={onRetry}>
           {t("meetings.detail.retry")}
         </button>

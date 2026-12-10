@@ -54,7 +54,7 @@ pub fn apply<R: Runtime>(
     if scenario != Scenario::TwoMeetings {
         return Vec::new();
     }
-    // Nexus's own process: its loopback records silence, and nothing outside Nexus is captured but the mic.
+    // Nexus's own process; a run records only the fake audio (`audio::ToneCapture`), never the PC's.
     MEETINGS
         .iter()
         .map(|&(app, title)| DetectedMeeting {
@@ -68,7 +68,8 @@ pub fn apply<R: Runtime>(
 
 /// Whether a test run recorded it, whenever that was: it is never processed outside a run and never kept.
 pub fn recorded(manifest: &Manifest) -> bool {
-    MEETINGS
-        .iter()
-        .any(|&(app, title)| manifest.app == app && manifest.title == title)
+    manifest.test
+        || MEETINGS
+            .iter()
+            .any(|&(app, title)| manifest.app == app && manifest.title == title)
 }

@@ -28,7 +28,15 @@ export type Caption = {
 };
 
 /** What processing does now, or what it waits for; `failed` waits for `retryMeeting`, `approval` for `approveMeeting`. */
-export type ProcessingStep = "server" | "deepgram_key" | "approval" | "transcribing" | "summarizing" | "failed";
+export type ProcessingStep =
+  | "server"
+  | "deepgram_key"
+  | "approval"
+  | "paused"
+  | "unreachable"
+  | "transcribing"
+  | "summarizing"
+  | "failed";
 
 /** What one channel of a recording does now (`recorder::ChannelNow`). */
 export type ChannelNow = {
@@ -60,7 +68,14 @@ export type MeetingStage =
       /** The program the others follow is no longer running. */
       program_gone: boolean;
     }
-  | { kind: "processing"; step: ProcessingStep; ended_at_ms: number | null }
+  | {
+      kind: "processing";
+      step: ProcessingStep;
+      started_at_ms: number;
+      ended_at_ms: number | null;
+      /** How long it recorded, pauses left out. */
+      duration_ms: number;
+    }
   | { kind: "interrupted"; started_at_ms: number };
 
 /** A meeting followed now (`overview::Current`). */
@@ -181,7 +196,8 @@ export const meetingsHistory = () => invoke<PastMeeting[]>("meetings_history");
 
 export const meetingTranscript = (id: string) => invoke<Turn[]>("meeting_transcript", { id });
 
-export const stopMeeting = (id: string) => invoke<void>("stop_meeting", { id });
+/** `false`: under 5 s, discarded instead of kept. */
+export const stopMeeting = (id: string) => invoke<boolean>("stop_meeting", { id });
 
 /** Back to processing after `failed`. */
 export const retryMeeting = (id: string) => invoke<void>("retry_meeting", { id });

@@ -17,7 +17,7 @@ test("the list shows a meeting being processed, and opening it shows it waits fo
     id: "7d6c8a52-1f3e-4b7a-9a51-0c2d4e5f6a7b",
     app: "zoom",
     title: "Weekly sync",
-    stage: { kind: "processing", step: "deepgram_key", ended_at_ms: Date.now() },
+    stage: { kind: "processing", step: "deepgram_key", started_at_ms: Date.now() - 60_000, ended_at_ms: Date.now(), duration_ms: 60_000 },
   };
   mockIPC(
     (cmd) => {
@@ -30,7 +30,7 @@ test("the list shows a meeting being processed, and opening it shows it waits fo
   );
   render(<MeetingsView />);
 
-  fireEvent.click(await screen.findByRole("button", { name: /Weekly sync/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /Zoom/ }));
   // The detail's code loads lazily: slow while the other test files run beside this one.
   const state = await screen.findByRole("status", {}, { timeout: 5000 });
   expect(state.textContent).toContain(i18n.t("meetings.step.deepgram_key"));

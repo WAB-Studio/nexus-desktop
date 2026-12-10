@@ -39,7 +39,8 @@ fn refuse(
 ) -> Result<(), MeetingError> {
     match store.detail(id)? {
         Some(detail) if half(&detail.removable) => Ok(()),
-        _ => Err(MeetingError::NotRemovable(id)),
+        Some(_) => Err(MeetingError::NotRemovable(id)),
+        None => Err(MeetingError::Gone(id)),
     }
 }
 
