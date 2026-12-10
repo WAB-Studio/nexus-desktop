@@ -50,6 +50,8 @@ const COMMANDS: &[&str] = &[
     "test_mcp_start",
     "test_mcp_stop",
     "test_mcp_status",
+    "studyaid_start_dictation",
+    "studyaid_stop_dictation",
 ];
 
 fn main() {

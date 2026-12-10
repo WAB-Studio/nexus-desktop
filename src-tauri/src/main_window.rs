@@ -1,6 +1,7 @@
 //! The full window (RF-07): hidden at startup, opened from the tray, and hidden, not closed, by its close button.
 //! Each app's website runs in its own child webview `web-<module>` laid over the window's content area (RF-08).
-//! No capability names those webviews, so no website reaches a Tauri command (RNF-08).
+//! No capability names those webviews, so no website reaches a Tauri command (RNF-08); only studyAid,
+//! the local app, gets its voice (capabilities/studyaid.json).
 
 use std::time::Duration;
 
@@ -17,6 +18,7 @@ use crate::adapters::session::Session;
 use crate::adapters::supabase::session_cookies;
 use crate::commands::modules::Registry;
 use crate::core::module::ModuleView;
+use crate::modules::studyaid::{self, server::StudyAidError, voice};
 
 pub const LABEL: &str = "main";
 const WEB: &str = "web-";
@@ -46,6 +48,9 @@ pub enum ViewError {
     NoWebsite(String),
     #[error("webview: {0}")]
     Webview(String),
+    #[serde(untagged)]
+    #[error(transparent)]
+    StudyAid(#[from] StudyAidError),
 }
 
 impl From<tauri::Error> for ViewError {
@@ -114,6 +119,7 @@ pub async fn hide_webs(app: &AppHandle) -> Result<(), ViewError> {
     for webview in webs(app) {
         webview.hide()?;
     }
+    studyaid::server::left(app);
     Ok(())
 }
 
@@ -124,10 +130,18 @@ async fn place(
     bounds: Bounds,
     focus: bool,
 ) -> Result<(), ViewError> {
-    let site = website(app, module)?;
+    let local = matches!(view(app, module), Some(ModuleView::Local));
+    let site = match local {
+        // Waits for the app to start (minutes the first time), holding `shown` so calls stay in order.
+        true => studyaid::server::start(app).await?,
+        false => website(app, module)?,
+    };
     let label = format!("{WEB}{module}");
     for other in webs(app).iter().filter(|w| w.label() != label) {
         other.hide()?;
+    }
+    if !local {
+        studyaid::server::left(app);
     }
     let rect = Rect {
         position: LogicalPosition::new(bounds.x, bounds.y).into(),
@@ -136,10 +150,21 @@ async fn place(
     let webview = match app.get_webview(&label) {
         Some(webview) => webview,
         None => {
-            sign_in(app, std::slice::from_ref(&site)).await;
-            let builder = WebviewBuilder::new(&label, WebviewUrl::External(site))
-                // Websites only: Nexus's own pages carry the main window's commands.
-                .on_navigation(|url| url.scheme() == "https");
+            let builder = WebviewBuilder::new(&label, WebviewUrl::External(site.clone()));
+            let builder = match local {
+                // Its own address only: the voice is granted to that origin.
+                true => {
+                    let origin = site.origin();
+                    builder
+                        .on_navigation(move |url| url.origin() == origin)
+                        .initialization_script(voice::BRIDGE)
+                }
+                false => {
+                    sign_in(app, std::slice::from_ref(&site)).await;
+                    // Websites only: Nexus's own pages carry the main window's commands.
+                    builder.on_navigation(|url| url.scheme() == "https")
+                }
+            };
             let window = app
                 .get_window(LABEL)
                 .expect("the main window lives as long as the app");
@@ -165,6 +190,8 @@ fn hide(app: &AppHandle) {
     for webview in webs(app) {
         let _ = webview.close();
     }
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move { studyaid::server::stop(&app).await });
 }
 
 fn webs(app: &AppHandle) -> Vec<Webview> {
@@ -174,16 +201,21 @@ fn webs(app: &AppHandle) -> Vec<Webview> {
         .collect()
 }
 
-fn website(app: &AppHandle, module: &str) -> Result<Url, ViewError> {
+/// An enabled module's view.
+fn view(app: &AppHandle, module: &str) -> Option<ModuleView> {
     let modules = app.state::<Registry>().read().unwrap().list();
     modules
         .into_iter()
         .find(|info| info.id == module && info.enabled)
-        .and_then(|info| match info.view {
-            ModuleView::Web { url } => Url::parse(url).ok(),
-            ModuleView::Native => None,
-        })
-        .ok_or_else(|| ViewError::NoWebsite(module.to_string()))
+        .map(|info| info.view)
+}
+
+fn website(app: &AppHandle, module: &str) -> Result<Url, ViewError> {
+    match view(app, module) {
+        Some(ModuleView::Web { url }) => Url::parse(url).ok(),
+        _ => None,
+    }
+    .ok_or_else(|| ViewError::NoWebsite(module.to_string()))
 }
 
 /// While a website is open, writes a new session cookie before the last one expires.

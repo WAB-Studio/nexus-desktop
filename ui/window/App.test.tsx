@@ -46,3 +46,13 @@ test("the sidebar shows the enabled modules, then the native views, and follows 
   await act(() => emit("modules-changed", [meetings(true), nodex(false)]));
   expect(entries()).toEqual([i18n.t("meetings.name"), ...natives()]);
 });
+
+test("studyAid's view says when it can't start (RF-34)", async () => {
+  mockIPC((cmd) => {
+    if (cmd === "list_modules") return [{ id: "studyaid", enabled: true, view: { kind: "local" } }];
+    if (cmd === "show_web_view") throw { code: "not_installed", detail: "no shortcut script" };
+    if (cmd === "history" || cmd === "queue") return [];
+  });
+  render(<App />);
+  expect(await screen.findByText(i18n.t("studyaid.errors.not_installed"))).toBeTruthy();
+});

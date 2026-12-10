@@ -6,6 +6,7 @@
   "queueEmpty": "No hay nada esperando en la cola.",
   "loadFailed": "No se pudo leer la base de datos local.",
   "noView": "Este módulo no tiene vista.",
+  "webFailed": "No se pudo abrir esta vista.",
   "status": {
     "pending": "Pendiente",
     "sent": "Enviado",

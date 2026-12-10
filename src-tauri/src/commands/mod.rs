@@ -13,6 +13,7 @@ pub mod modules;
 pub mod outbox;
 pub mod session;
 pub mod settings;
+pub mod studyaid;
 pub mod test_mcp;
 pub mod updater;
 pub mod window;

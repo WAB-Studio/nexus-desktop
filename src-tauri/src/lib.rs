@@ -44,6 +44,7 @@ pub fn run() {
             adapters::claude::setup(app, saved.claude_model)?;
             commands::interpret::setup(app);
             adapters::session::setup(app);
+            modules::studyaid::server::setup(app);
             main_window::setup(app);
             modules::connect(app);
             adapters::windows::toast::setup(app);
@@ -100,6 +101,8 @@ pub fn run() {
             commands::test_mcp::test_mcp_start,
             commands::test_mcp::test_mcp_stop,
             commands::test_mcp::test_mcp_status,
+            commands::studyaid::studyaid_start_dictation,
+            commands::studyaid::studyaid_stop_dictation,
         ])
         .run(tauri::generate_context!())
         .expect("Nexus failed to start");

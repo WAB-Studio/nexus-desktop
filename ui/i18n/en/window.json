@@ -6,6 +6,7 @@
   "queueEmpty": "Nothing waiting in the queue.",
   "loadFailed": "Couldn't read the local database.",
   "noView": "This module has no view.",
+  "webFailed": "This view couldn't open.",
   "status": {
     "pending": "Pending",
     "sent": "Sent",
