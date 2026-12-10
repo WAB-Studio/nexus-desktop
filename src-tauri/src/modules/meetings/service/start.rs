@@ -102,8 +102,15 @@ impl Meetings {
             language,
             paused_ms: 0,
         };
-        manifest::write(&dir, &manifest)?;
-        self.store.begin(&manifest::new_meeting(&manifest))?;
+        // A full disk or a store error here leaves nothing behind: a manifest without an end would be offered for
+        // recovery on the next start, though nothing was recorded.
+        let begun = manifest::write(&dir, &manifest)
+            .map_err(MeetingError::from)
+            .and_then(|()| Ok(self.store.begin(&manifest::new_meeting(&manifest))?));
+        if let Err(e) = begun {
+            let _ = fs::remove_dir_all(&dir);
+            return Err(e);
+        }
         let tap = self
             .live
             .as_ref()
