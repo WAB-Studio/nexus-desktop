@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { downloadWhisperModel, onDictation } from "../api/dictation";
-import { setWakeWord, setWhisperModel, type Settings } from "../api/settings";
+import { setWhisperModel, type Settings } from "../api/settings";
 import type { Save } from "./Settings";
 
 interface Props {
@@ -11,7 +11,7 @@ interface Props {
   reload: () => void;
 }
 
-/** RF-06, RF-40, RF-44: "Hey Nexus", then the dictation model, each with its size and whether it is on this PC; the chosen one downloads here. */
+/** RF-06, RF-40: the dictation model, each with its size and whether it is on this PC; the chosen one downloads here. */
 export function Voice({ settings, save, reload }: Props) {
   const { t } = useTranslation();
   // The download's progress, while one runs.
@@ -47,19 +47,6 @@ export function Voice({ settings, save, reload }: Props) {
   return (
     <fieldset className="settings-group">
       <legend>{t("settings.sections.voice")}</legend>
-      <label className="settings-module">
-        <span className="settings-module-text">
-          <span className="settings-module-name">{t("settings.wakeWord")}</span>
-          <span className="settings-hint">{t("settings.wakeWordHint")}</span>
-        </span>
-        <input
-          type="checkbox"
-          role="switch"
-          className="switch"
-          checked={settings.wakeWord}
-          onChange={(e) => save({ wakeWord: e.target.checked }, () => setWakeWord(e.target.checked))}
-        />
-      </label>
       <fieldset className="settings-field">
         <legend>{t("settings.whisperModel")}</legend>
         {/* A model saved by another version that this one doesn't offer: said so, so the person picks one. */}

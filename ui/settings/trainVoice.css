@@ -1,0 +1,46 @@
+/* RF-55: Settings › Hey Nexus › Train my voice. */
+.train-voice {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.train-voice-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.train-voice-progress,
+.train-voice-style {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* The phrase to say: big, so it reads at a glance from a step back. */
+.train-voice-phrase {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-strong);
+  text-align: center;
+  padding-block: var(--space-4);
+}
+
+.train-voice-meter {
+  block-size: var(--meter-height);
+  border-radius: var(--radius-sm);
+  background: var(--color-control);
+  overflow: hidden;
+}
+
+.train-voice-meter-level {
+  block-size: 100%;
+  background: var(--color-accent);
+  transform: scaleX(var(--level));
+  transform-origin: left;
+  transition: transform var(--duration-fast) linear;
+}
+
+.train-voice-actions {
+  display: flex;
+  gap: var(--space-2);
+}
