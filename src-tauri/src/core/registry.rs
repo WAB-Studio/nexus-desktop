@@ -54,9 +54,13 @@ impl ModuleRegistry {
             .actions
             .iter()
             .map(|action| {
-                jsonschema::validator_for(&action.schema).unwrap_or_else(|e| {
-                    panic!("invalid schema in {}.{}: {e}", spec.id, action.name)
-                })
+                // `format` is checked too: "2026-02-31" matches a date's pattern but isn't a day.
+                jsonschema::options()
+                    .should_validate_formats(true)
+                    .build(&action.schema)
+                    .unwrap_or_else(|e| {
+                        panic!("invalid schema in {}.{}: {e}", spec.id, action.name)
+                    })
             })
             .collect();
         let formats = spec

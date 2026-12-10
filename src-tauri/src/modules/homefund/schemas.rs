@@ -45,7 +45,13 @@ const MAX_CENTS: i64 = 1_000_000_000_000;
 const ON_CARD: &str = "YYYY-MM-DD, never in the future; today unless the phrase says otherwise";
 
 fn date(description: &str) -> Value {
-    json!({ "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": description })
+    json!({
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+        "format": "date",
+        "description": description,
+        "x-card": { "kind": "date" }
+    })
 }
 
 fn flag(description: &str) -> Value {

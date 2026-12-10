@@ -83,7 +83,8 @@
   border-radius: var(--radius-sm);
 }
 
-.card-money {
+.card-money,
+.card-date {
   display: grid;
   gap: var(--space-1);
 }
