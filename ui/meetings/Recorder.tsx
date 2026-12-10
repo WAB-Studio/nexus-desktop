@@ -209,7 +209,10 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
           className="meetings-square"
           aria-label={t("meetings.recorder.stop")}
           disabled={!recording}
-          onClick={() => recording && stopMeeting(recording.id).catch(failedAction)}
+          onClick={() =>
+            recording &&
+            stopMeeting(recording.id).then((kept) => kept || setNotice({ key: "meetings.recorder.tooShort" }), failedAction)
+          }
         >
           <span aria-hidden dangerouslySetInnerHTML={{ __html: stopIcon }} />
         </button>

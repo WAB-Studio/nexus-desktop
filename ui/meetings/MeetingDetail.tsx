@@ -9,10 +9,10 @@ import { Approval } from "./Approval";
 import { DetailSide } from "./DetailSide";
 import { FoundAt } from "./Found";
 import { Insights, marks } from "./Insights";
-import { titleOf, type Entry } from "./entries";
+import { startOf, titleOf, type Entry } from "./entries";
 import { LabelsPicker } from "./LabelsPicker";
 import { LiveRecording } from "./LiveRecording";
-import { startOf, tone, useStatus, when } from "./MeetingList";
+import { tone, useStatus, when } from "./MeetingList";
 import { Player, useAudio } from "./Player";
 import { Transcript, useTranscript } from "./Transcript";
 import { WhoIsWho } from "./WhoIsWho";
@@ -24,13 +24,15 @@ interface Props {
   scroller: RefObject<HTMLElement | null>;
   onBack: () => void;
   onDeleted: () => void;
+  /** Stopped under 5 s: discarded, not kept. */
+  onDiscarded: () => void;
   /** Something of it changed on disk: read the history again. */
   onChanged: () => void;
 }
 
 /** One meeting, as Meeting Transcriber lays it out: the summary and what came of it on the left, its facts,
  * labels, participants and actions on the right, and its audio along the bottom. */
-export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted, onChanged }: Props) {
+export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted, onDiscarded, onChanged }: Props) {
   const { t } = useTranslation();
   const status = useStatus();
   const [error, setError] = useState<string | null>(null);
@@ -131,7 +133,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
             />
           ) : (
             <>
-              <LiveRecording meeting={entry.meeting as CurrentMeeting} run={(call) => run(call)} />
+              <LiveRecording meeting={entry.meeting as CurrentMeeting} run={(call) => run(call)} onDiscarded={onDiscarded} />
               <State meeting={entry.meeting as CurrentMeeting} onRetry={() => run(() => retryMeeting(meeting.id))} />
             </>
           )}

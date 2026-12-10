@@ -102,12 +102,13 @@ pub async fn meeting_transcript(
     Ok(turns)
 }
 
-/// Async for the same reason as answering: it may close the prompt window.
+/// Async for the same reason as answering: it may close the prompt window. `false`: under 5 s, discarded instead
+/// of kept.
 #[tauri::command]
-pub async fn stop_meeting(app: AppHandle, id: Uuid) -> Result<(), MeetingError> {
-    app.state::<MeetingsState>().lock().unwrap().stop(id)?;
+pub async fn stop_meeting(app: AppHandle, id: Uuid) -> Result<bool, MeetingError> {
+    let kept = app.state::<MeetingsState>().lock().unwrap().stop(id)?;
     let _ = runtime::refresh(&app);
-    Ok(())
+    Ok(kept)
 }
 
 /// A meeting whose processing failed goes back to processing (with the others that failed).

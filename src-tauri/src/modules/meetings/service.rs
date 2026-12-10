@@ -29,6 +29,8 @@ pub mod start;
 /// Detection ticks a call may go unseen before it counts as ended (a reconnect, a brief mic
 /// release). With the 3 s tick, 15 s.
 const GRACE_TICKS: u32 = 5;
+/// Shorter than this it was a Start then Stop, not a meeting: nothing is kept.
+const MIN_LENGTH_MS: u64 = 5_000;
 
 /// What the prompt window asks. Never anything recorded without the user's answer.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -214,7 +216,7 @@ impl Meetings {
             }
         }
         for (session, dir) in ended {
-            self.ended(session, dir);
+            let _ = self.ended(session, dir);
         }
 
         for declined in &mut self.declined {
@@ -259,23 +261,43 @@ impl Meetings {
         }
     }
 
-    /// A recording stopped: on to processing. If the manifest can't be ended, the recording is
-    /// offered for recovery on the next start.
-    fn ended(&mut self, session: Session, dir: PathBuf) {
+    /// A recording stopped: on to processing, or (`false`) discarded as too short. If the manifest can't be
+    /// ended, the recording is offered for recovery on the next start.
+    fn ended(&mut self, session: Session, dir: PathBuf) -> bool {
         match manifest::end(&dir, manifest::now_ms()).and_then(|()| manifest::read(&dir)) {
+            Ok(manifest) if manifest::length(&manifest) < MIN_LENGTH_MS => {
+                if let Err(e) = self.store.delete(manifest.id) {
+                    log::warn!(
+                        "meeting {}: too short, its row not deleted: {e}",
+                        manifest.id
+                    );
+                }
+                if let Err(e) = fs::remove_dir_all(&dir) {
+                    log::warn!(
+                        "meeting {}: too short, its folder not deleted: {:?}",
+                        manifest.id,
+                        e.kind()
+                    );
+                }
+                false
+            }
             Ok(manifest) => {
                 if let Err(e) = self.store.end(manifest.id, manifest::length(&manifest)) {
                     log::warn!("meeting {}: its end not stored: {e}", manifest.id);
                 }
                 self.processing(session, &manifest);
+                true
             }
-            Err(_) => self.sessions.push(session),
+            Err(_) => {
+                self.sessions.push(session);
+                true
+            }
         }
     }
 
-    /// The user's Stop: the recording goes on to processing, and the call, still going on, isn't
-    /// asked about again until it ends.
-    pub fn stop(&mut self, id: Uuid) -> Result<(), MeetingError> {
+    /// The user's Stop: the recording goes on to processing (`true`) or, under 5 s, is discarded, and the call,
+    /// still going on, isn't asked about again until it ends.
+    pub fn stop(&mut self, id: Uuid) -> Result<bool, MeetingError> {
         let index = self
             .sessions
             .iter()
@@ -288,8 +310,7 @@ impl Meetings {
             process_id: session.process_id,
             missing: 0,
         });
-        self.ended(session, dir);
-        Ok(())
+        Ok(self.ended(session, dir))
     }
 
     /// Every recording running now.

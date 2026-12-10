@@ -33,13 +33,13 @@ export function MeetingsView() {
     setOpened(null);
   };
   // The opened meeting was deleted elsewhere (another window, a test reset): back to the list, saying so.
-  const [gone, setGone] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const missing =
     opened !== null && history.readFor === reload && !list.some((e) => e.id === opened);
   useEffect(() => {
     if (!missing) return;
     close();
-    setGone(true);
+    setNotice("meetings.detail.gone");
   }, [missing]);
 
   return (
@@ -56,13 +56,17 @@ export function MeetingsView() {
               close();
               setChanged((n) => n + 1);
             }}
+            onDiscarded={() => {
+              close();
+              setNotice("meetings.recorder.tooShort");
+            }}
           />
         </Suspense>
       ) : (
         <>
-          {gone && (
+          {notice && (
             <p className="meetings-status attention" role="alert">
-              {t("meetings.detail.gone")}
+              {t(notice)}
             </p>
           )}
           <Recorder now={now} />
@@ -73,7 +77,7 @@ export function MeetingsView() {
             failed={history.failed}
             scroller={scroller}
             onOpen={(id, atMs) => {
-              setGone(false);
+              setNotice(null);
               setOpened(id);
               setOpenedAt(atMs ?? null);
               scroller.current?.scrollTo?.({ top: 0 });

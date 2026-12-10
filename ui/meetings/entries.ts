@@ -7,15 +7,23 @@ export type Entry =
   | { kind: "past"; id: string; meeting: PastMeeting }
   | { kind: "current"; id: string; meeting: CurrentMeeting };
 
-/** Processing and cut-short meetings first, then the processed ones, newest first. */
+/** Every meeting, recording, processing, cut short or processed, newest first. */
 export function entries(now: CurrentMeeting[], past: PastMeeting[]): Entry[] {
   // A recording shows in the list too, as Meeting Transcriber's does.
   const current = now.filter((m) => m.stage.kind !== "asking");
   const ids = new Set(current.map((m) => m.id));
-  return [
+  const all = [
     ...current.map((meeting): Entry => ({ kind: "current", id: meeting.id, meeting })),
     ...past.filter((m) => !ids.has(m.id)).map((meeting): Entry => ({ kind: "past", id: meeting.id, meeting })),
   ];
+  return all.sort((a, b) => (startOf(b) ?? 0) - (startOf(a) ?? 0));
+}
+
+/** When it started, as far as known. */
+export function startOf(entry: Entry): number | null {
+  if (entry.kind === "past") return entry.meeting.started_at_ms;
+  const { stage } = entry.meeting;
+  return stage.kind === "asking" ? null : stage.started_at_ms;
 }
 
 /**

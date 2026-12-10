@@ -51,7 +51,10 @@ pub enum Stage {
     },
     Processing {
         step: Step,
+        started_at_ms: u64,
         ended_at_ms: Option<u64>,
+        /// How long it recorded, pauses left out.
+        duration_ms: u64,
     },
     /// Cut short (RF-28): waits for Keep or Discard.
     Interrupted {
@@ -122,10 +125,15 @@ pub fn now(meetings: &Meetings, has_key: bool) -> Vec<Current> {
                     mic_now: r.now(Channel::Mic),
                     program_gone: r.program_gone,
                 },
-                MeetingState::Processing { dir } => Stage::Processing {
-                    step: step(meetings, s.id, dir, has_key),
-                    ended_at_ms: manifest::read(dir).ok().and_then(|m| m.ended_at_ms),
-                },
+                MeetingState::Processing { dir } => {
+                    let read = manifest::read(dir).ok();
+                    Stage::Processing {
+                        step: step(meetings, s.id, dir, has_key),
+                        started_at_ms: read.as_ref().map_or(0, |m| m.started_at_ms),
+                        ended_at_ms: read.as_ref().and_then(|m| m.ended_at_ms),
+                        duration_ms: read.as_ref().map_or(0, manifest::length),
+                    }
+                }
             };
             Some(Current {
                 id: s.id,

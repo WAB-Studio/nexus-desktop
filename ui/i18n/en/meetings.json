@@ -216,6 +216,7 @@
     "pause": "Pause",
     "resume": "Resume",
     "stop": "Stop",
+    "tooShort": "Under 5 seconds: not kept.",
     "startFailed": "Couldn't start recording.",
     "meterOthers": "Level of the others",
     "meterMe": "Level of your microphone",

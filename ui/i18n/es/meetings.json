@@ -216,6 +216,7 @@
     "pause": "Pausar",
     "resume": "Seguir",
     "stop": "Detener",
+    "tooShort": "Menos de 5 segundos: no se guardó.",
     "startFailed": "No se pudo empezar a grabar.",
     "meterOthers": "Nivel de los demás",
     "meterMe": "Nivel de tu micrófono",
