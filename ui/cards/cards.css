@@ -268,6 +268,16 @@
   margin: 0;
 }
 
+/* RF-44: a warning, never a block: amber near the budget, coral past it. */
+.card-budget {
+  color: var(--color-warning);
+  font-size: var(--font-size-sm);
+}
+
+.card-budget-over {
+  color: var(--color-danger);
+}
+
 .card-gap {
   display: flex;
   flex-wrap: wrap;

@@ -49,6 +49,7 @@ Each requirement has a code (RF-xx) so the code, the tests and Claude Desktop's 
 - **RF-13** Mark a scheduled payment as done, create reminders and see how each budget is going.
 - **RF-14** Gmail reader: the same one that is in the uploader today (receipt searches, including Bold), and it sends what it finds to the Inbox.
 - **RF-15** New Inbox deliveries arrive in real time through Supabase Realtime.
+- **RF-44** An expense card warns, before it is saved, when it would take its category to 90 % of its HomeFund budget for the period or past it ("Con esto pasas el presupuesto de Restaurantes: $412.000 de $400.000"). Only a warning: Save still works.
 
 ### Nodex
 

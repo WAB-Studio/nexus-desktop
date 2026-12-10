@@ -37,6 +37,8 @@
   },
   "splitsSum": "The products add up to {{sum}}.",
   "useSum": "Use {{sum}} as total",
+  "budgetOver": "This takes {{name}} past its budget: {{spent}} of {{limit}}",
+  "budgetNear": "This takes {{name}} to {{pct}}% of its budget: {{spent}} of {{limit}}",
   "options": {
     "pick": "Pick one…",
     "failed": "Couldn't load the {{list}} from {{module}}.",

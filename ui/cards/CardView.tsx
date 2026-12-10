@@ -5,6 +5,7 @@ import { Field, type Edit } from "./Field";
 import { formatMoney } from "./money";
 import { stillMissing } from "./missing";
 import { splitsGap } from "./splits";
+import { useBudgetWarning } from "./useBudgetWarning";
 import { logoFor } from "../window/icons";
 import "./cards.css";
 
@@ -29,6 +30,7 @@ export function CardView({ card, onEdit, onSave, onRecovered, onCancel }: Props)
   const logo = logoFor(module);
   const money = (cents: number) => formatMoney(cents, card.labels["/amountCents"], i18n.language);
   const root = useRef<HTMLElement>(null);
+  const budget = useBudgetWarning(card);
   // RF-10: the products' sum becomes the total; the keyboard goes on to the amount, where Enter saves.
   const takeSum = (sum: number) => {
     onEdit("/amountCents", sum);
@@ -66,6 +68,16 @@ export function CardView({ card, onEdit, onSave, onRecovered, onCancel }: Props)
             <button type="button" className="card-button" onClick={() => takeSum(gap.sum)}>
               {t("bar.useSum", { sum: money(gap.sum) })}
             </button>
+          </p>
+        )}
+        {budget && (
+          <p className={budget.over ? "card-budget card-budget-over" : "card-budget"} role="status">
+            {t(budget.over ? "bar.budgetOver" : "bar.budgetNear", {
+              name: budget.name,
+              pct: Math.floor((budget.spentCents * 100) / budget.limitCents),
+              spent: formatMoney(budget.spentCents, budget.currency ?? undefined, i18n.language),
+              limit: formatMoney(budget.limitCents, budget.currency ?? undefined, i18n.language),
+            })}
           </p>
         )}
         <div className="card-actions">

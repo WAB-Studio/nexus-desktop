@@ -5,6 +5,7 @@ import { mockIPC } from "@tauri-apps/api/mocks";
 import { afterEach, expect, test, vi } from "vitest";
 import { hideBar } from "../api/bar";
 import type { BarReply, Command } from "../api/interpret";
+import { formatMoney } from "../cards/money";
 import i18n from "../i18n";
 import { Bar } from "./Bar";
 
@@ -349,4 +350,31 @@ test("dictation: the transcribed text takes the same path as a typed phrase", as
 
   await screen.findByText("ok");
   expect(interpreted).toEqual([{ text: "41000 almuerzo", previous: null, current: null, module: null, asSecret: false }]);
+});
+
+test("RF-44: an expense past its budget says so on the card, and Save still sends it", async () => {
+  const lunch: Command = { ...command, payload: { amountCents: 4_200_000, categoryId: "cat-food", description: "Lunch" } };
+  const calls: string[] = [];
+  mockIPC((cmd) => {
+    calls.push(cmd);
+    if (cmd === "interpret")
+      return {
+        kind: "card",
+        card: {
+          command: lunch,
+          labels: { "/amountCents": "COP" },
+          fields: Object.entries(lunch.payload).map(([name, value]) => ({ name, value })),
+          formats: {},
+        },
+      } satisfies BarReply;
+    if (cmd === "budget_warning")
+      return { name: "Restaurantes", spentCents: 41_200_000, limitCents: 40_000_000, currency: "COP", over: true };
+  });
+  render(<Bar />);
+
+  const input = typeAndEnter("almuerzo 42 mil");
+  const money = (cents: number) => formatMoney(cents, "COP", i18n.language);
+  await screen.findByText(i18n.t("bar.budgetOver", { name: "Restaurantes", spent: money(41_200_000), limit: money(40_000_000) }));
+  fireEvent.keyDown(input, { key: "Enter" });
+  await waitFor(() => expect(calls).toContain("confirm"));
 });

@@ -104,6 +104,8 @@ pub fn show(app: &AppHandle) {
         .get_webview_window(LABEL)
         .expect("the bar window lives as long as the app");
     on_cursor_monitor(app, &bar);
+    // A new bar session reads the budgets again (RF-44).
+    crate::modules::homefund::budget::forget();
     if let Err(e) = bar.center().and(bar.show()).and(bar.set_focus()) {
         log::warn!("bar not shown: {e}");
     }

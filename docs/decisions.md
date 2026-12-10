@@ -5,6 +5,7 @@ chooses when merging.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-10 | Budget warning on expense cards (RF-44): `modules/homefund/budget.rs` reads `list_budgets` (with `anchorDate` = the card's date), adds the card's amount per category (splits too) to each budget's `spentCents` and warns from 90 % (over first, then the highest share); budgets of another member, another account, label or currency are skipped. `movement_totals` is not needed: HomeFund already derives spent per period. The read is cached per bar session and date (forgotten in `bar::show`); the UI only asks `budget_warning` and shows it (warning token at 90 %, the coral danger token past it), never blocking Save. Subcategories are not matched to a parent's budget (the card only knows the category id) | The card must stay fast while the amount is edited; domain rules stay in the core |
 | 2026-12-09 | Architecture: pragmatic mix of hexagonal, DDD and clean; traits only where the implementation changes | Purist hexagonal adds layers that don't pay off |
 | 2026-12-09 | If a mature library solves something, it is used instead of writing it | Less of our own code to maintain |
 | 2026-12-09 | Branches as large as the task needs; the integrator standardizes | Forcing splits leaves half-done code |

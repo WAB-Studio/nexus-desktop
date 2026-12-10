@@ -75,3 +75,14 @@ export const interpret = (
 /** RF-03: what an id field of the card can be changed to. */
 export const cardOptions = (module: string, action: string, field: string) =>
   invoke<FieldOption[]>("card_options", { module, action, field });
+
+/** RF-44: the budget an expense card would pass or near; `null` when none or HomeFund can't say. */
+export interface BudgetWarning {
+  name: string;
+  spentCents: number;
+  limitCents: number;
+  currency: string | null;
+  over: boolean;
+}
+
+export const budgetWarning = (draft: Draft) => invoke<BudgetWarning | null>("budget_warning", { draft });

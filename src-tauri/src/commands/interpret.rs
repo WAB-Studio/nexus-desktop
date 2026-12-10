@@ -10,6 +10,7 @@ use crate::core::options::{FieldOption, field_options};
 use crate::core::outbox::Outbox;
 use crate::core::propose::{BarReply, Exchange, ProposeError, propose};
 use crate::core::registry::CommandError;
+use crate::modules::homefund::{self, budget::BudgetWarning};
 use crate::modules::nodex;
 use crate::ports::PortError;
 use crate::testing::TestMcp;
@@ -96,4 +97,24 @@ pub async fn card_options(
         .connector(&module)
         .ok_or_else(|| PortError::Unavailable(format!("no connector for {module}")))?;
     field_options(&registry, connector.as_ref(), &action, &field).await
+}
+
+/// RF-44: an expense card's budget warning, read-only; nothing when HomeFund can't say (a warning never blocks).
+#[tauri::command]
+pub async fn budget_warning(
+    outbox: State<'_, Arc<Outbox>>,
+    draft: Draft,
+) -> Result<Option<BudgetWarning>, ()> {
+    if draft.command.module != homefund::ID {
+        return Ok(None);
+    }
+    let Some(connector) = outbox.connector(homefund::ID) else {
+        return Ok(None);
+    };
+    Ok(homefund::budget::check(connector.as_ref(), &draft)
+        .await
+        .unwrap_or_else(|e| {
+            log::debug!("budget warning: {e}");
+            None
+        }))
 }

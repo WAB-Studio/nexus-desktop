@@ -139,6 +139,7 @@ pub fn run() {
             commands::meetings_storage::free_meetings_audio,
             commands::interpret::interpret,
             commands::interpret::card_options,
+            commands::interpret::budget_warning,
             commands::session::send_login_code,
             commands::session::login,
             commands::session::logout,

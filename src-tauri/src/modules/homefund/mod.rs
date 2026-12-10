@@ -4,6 +4,7 @@
 //! `runtime`.
 
 mod alerts;
+pub mod budget;
 mod connector;
 pub mod gmail;
 pub mod inbox;
