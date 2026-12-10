@@ -18,7 +18,8 @@ export type ProcessingStep = "server" | "deepgram_key" | "transcribing" | "summa
 
 export type MeetingStage =
   | { kind: "asking" }
-  | { kind: "recording"; started_at_ms: number }
+  /** `shares_mic`: another meeting records at the same time, on the same mic (RF-29). */
+  | { kind: "recording"; started_at_ms: number; shares_mic?: boolean }
   | { kind: "processing"; step: ProcessingStep; ended_at_ms: number | null }
   | { kind: "interrupted"; started_at_ms: number };
 

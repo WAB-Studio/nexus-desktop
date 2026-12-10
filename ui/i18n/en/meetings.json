@@ -75,8 +75,12 @@
   },
   "step": {
     "server": "Waiting for the Discord server: answer it in the meeting window",
-    "deepgram_key": "Waiting for a Deepgram key",
+    "deepgram_key": "Waiting: add a Deepgram key to transcribe",
     "transcribing": "Transcribing…",
     "summarizing": "Summarizing…"
+  },
+  "noKey": {
+    "body": "A recording is waiting: add a Deepgram key to transcribe it.",
+    "open": "Open Settings"
   }
 }

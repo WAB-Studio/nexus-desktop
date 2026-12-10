@@ -92,15 +92,15 @@ struct Declined {
 }
 
 pub struct Meetings {
-    root: PathBuf,
+    pub(super) root: PathBuf,
     capture: Arc<dyn AudioCapture>,
-    sessions: Vec<Session>,
+    pub(super) sessions: Vec<Session>,
     declined: Vec<Declined>,
     pub(super) unfinished: Vec<(PathBuf, Manifest)>,
     /// Discord meetings whose server hasn't been confirmed, with the guess.
     pub(super) servers: Vec<(Uuid, String)>,
     /// Handed out to process: not handed out again.
-    taken: Vec<Uuid>,
+    pub(super) taken: Vec<Uuid>,
     live: Option<LiveCaptions>,
 }
 

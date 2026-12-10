@@ -31,6 +31,8 @@ pub enum Stage {
     /// Both channels, the app's audio and the mic (RF-28).
     Recording {
         started_at_ms: u64,
+        /// Another meeting records at the same time: both get the same mic (RF-29, by design).
+        shares_mic: bool,
     },
     Processing {
         step: Step,
@@ -72,6 +74,11 @@ pub struct Note {
 /// `has_key`: a Deepgram key is set, so transcription can run.
 pub fn now(meetings: &Meetings, has_key: bool) -> Vec<Current> {
     let started = |dir: &Path| manifest::read(dir).map_or(0, |m| m.started_at_ms);
+    let recording = meetings
+        .sessions()
+        .iter()
+        .filter(|s| matches!(s.state, MeetingState::Recording(_)))
+        .count();
     let mut now: Vec<Current> = meetings
         .sessions()
         .iter()
@@ -81,6 +88,7 @@ pub fn now(meetings: &Meetings, has_key: bool) -> Vec<Current> {
                 MeetingState::Asking => Stage::Asking,
                 MeetingState::Recording(r) => Stage::Recording {
                     started_at_ms: started(r.dir()),
+                    shares_mic: recording > 1,
                 },
                 MeetingState::Processing { dir } => Stage::Processing {
                     step: step(meetings, s.id, dir, has_key),

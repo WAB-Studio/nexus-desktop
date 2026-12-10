@@ -12,6 +12,7 @@
         "allow-meeting-captions",
         "allow-meetings-now",
         "allow-stop-meeting",
+        "allow-open-main-window",
         "core:event:allow-listen",
         "core:event:allow-unlisten"
       ]

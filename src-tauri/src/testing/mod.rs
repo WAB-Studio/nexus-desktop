@@ -10,7 +10,7 @@ mod tools;
 
 use std::fs;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use serde::Serialize;
@@ -22,6 +22,8 @@ use crate::adapters::session::Session;
 use crate::adapters::store::SqlCipherStore;
 use crate::core::held_notifier::HeldNotifier;
 use crate::modules::meetings::detect::DetectedMeeting;
+use crate::modules::meetings::runtime::MeetingsState;
+use crate::modules::meetings::{self, forget};
 use crate::ports::{Notifier, PortError, Store};
 use crate::tray;
 use fakes::{Fakes, now_ms};
@@ -128,6 +130,12 @@ impl TestMcp {
         Ok(())
     }
 
+    /// Whether a meeting recorded at `started_at_ms` must wait: it is real, from before this test run, and the
+    /// fakes stand in for Deepgram and Nodex now.
+    pub fn holds(&self, started_at_ms: u64) -> bool {
+        self.started_at_ms().is_some_and(|run| started_at_ms < run)
+    }
+
     /// When this activation started, to tell what it saved.
     fn started_at_ms(&self) -> Option<u64> {
         let running = self.running.lock().unwrap();
@@ -142,8 +150,11 @@ pub fn setup<R: Runtime>(app: &App<R>) -> Result<(), Box<dyn std::error::Error>>
     app.manage(TestMcp::default());
     let marker = marker(app.handle())?;
     if let Ok(text) = fs::read_to_string(&marker) {
-        if let Ok(since) = text.trim().parse() {
-            app.state::<Arc<SqlCipherStore>>().forget_since(since)?;
+        if let Ok(since) = text.trim().parse::<u64>() {
+            app.state::<Arc<SqlCipherStore>>()
+                .forget_since(since as i64)?;
+            // Before the meetings load their folders.
+            forget::remove_since(&app.path().app_data_dir()?.join(meetings::ID), since);
         }
         fs::remove_file(&marker)?;
     }
@@ -259,7 +270,14 @@ fn reset<R: Runtime>(app: &AppHandle<R>, since: u64) -> Result<(), PortError> {
     forget_since(app, since)
 }
 
+/// The commands, texts and meeting recordings the run saved since `since`.
 fn forget_since<R: Runtime>(app: &AppHandle<R>, since: u64) -> Result<(), PortError> {
+    if let Some(state) = app.try_state::<MeetingsState>() {
+        state
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .forget_since(since);
+    }
     app.state::<Arc<SqlCipherStore>>()
         .forget_since(since as i64)
 }

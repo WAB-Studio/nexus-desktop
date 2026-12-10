@@ -85,7 +85,14 @@ pub async fn start(app: &AppHandle) -> Result<Url, StudyAidError> {
     let owned = !answers(&web).await;
     if owned {
         start_docker();
-        let start = install.wsl(&["bash", "scripts/start.sh", "--background"]);
+        // Shown in Nexus's window: studyAid's start must not also open it in the browser (RF-34).
+        let start = install.wsl(&[
+            "env",
+            "STUDYAID_NO_BROWSER=1",
+            "bash",
+            "scripts/start.sh",
+            "--background",
+        ]);
         let child = tokio::process::Command::from(start)
             .spawn()
             .map_err(|e| StudyAidError::NotInstalled(format!("wsl.exe: {e}")))?;

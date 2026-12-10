@@ -31,6 +31,8 @@ const FOCUS_SIDEBAR: &str = "focus-sidebar";
 const TOGGLE_SIDEBAR: &str = "toggle-sidebar";
 /// `Loaded`: the window shows the website once it loaded, or says it couldn't.
 const WEB_LOADED: &str = "web-loaded";
+/// To the window, with the view (a sidebar entry's id) to show.
+const NAVIGATE: &str = "navigate";
 /// To the window, with `true` when signed in (RNF-05): signed out it shows only the sign-in.
 const SESSION_CHANGED: &str = "session-changed";
 const WEB: &str = "web-";
@@ -144,6 +146,19 @@ pub fn open_inbox_edit(app: &AppHandle, id: &str, event: impl FnOnce()) {
         event();
     } else {
         open_page(app, &format!("index.html?edit={id}"));
+    }
+}
+
+/// Opens the window on a view: a native entry (`settings`, `inbox`…) or a module's id. An open window gets
+/// `navigate`; a new one reads it from its address.
+pub fn open_view(app: &AppHandle, view: &str) {
+    if app.get_window(LABEL).is_some() {
+        open(app);
+        if let Err(e) = app.emit_to(LABEL, NAVIGATE, view) {
+            log::warn!("main window not moved to its view: {e}");
+        }
+    } else {
+        open_page(app, &format!("index.html?view={view}"));
     }
 }
 

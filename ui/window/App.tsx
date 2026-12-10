@@ -6,7 +6,7 @@ import { onSessionChanged, sessionStatus } from "../api/session";
 import { Account } from "../settings/Account";
 import "../settings/settings.css";
 import { requestEdit } from "../inbox/Inbox";
-import { hideWebViews, onFocusSidebar, onToggleSidebar } from "../api/window";
+import { hideWebViews, onFocusSidebar, onNavigateTo, onToggleSidebar } from "../api/window";
 import { moduleViews, nativeEntries } from "./entries";
 import { onNavigate } from "./navigate";
 import { Sidebar } from "./Sidebar";
@@ -49,11 +49,13 @@ export function App() {
 function Shell() {
   const { t } = useTranslation();
   const [modules, setModules] = useState<ModuleInfo[]>([]);
-  // Opened by a notification's Edit: the window starts on the Inbox with that delivery (RF-12).
+  // Opened by a notification's Edit: the window starts on the Inbox with that delivery (RF-12); opened on a view
+  // (`?view=settings`), on that view.
   const [selected, setSelected] = useState<string | null>(() => {
-    const edit = new URLSearchParams(window.location.search).get("edit");
+    const params = new URLSearchParams(window.location.search);
+    const edit = params.get("edit");
     if (edit) requestEdit(edit);
-    return edit ? "inbox" : null;
+    return edit ? "inbox" : params.get("view");
   });
   // Remounts the native view, so an Inbox already on screen also opens the delivery Edit asked for.
   const [opened, setOpened] = useState(0);
@@ -73,6 +75,7 @@ function Shell() {
         setSelected("inbox");
         setOpened((count) => count + 1);
       }),
+      onNavigateTo(setSelected),
     ];
     return () => stops.forEach((stop) => stop.then((unlisten) => unlisten()));
   }, []);
