@@ -11,6 +11,7 @@ use uuid::Uuid;
 
 use super::detect::MeetingApp;
 use super::model::NewMeeting;
+use super::tombstone;
 
 const FILE: &str = "manifest.json";
 
@@ -69,7 +70,7 @@ pub fn read(dir: &Path) -> io::Result<Manifest> {
     Ok(serde_json::from_slice(&fs::read(dir.join(FILE))?)?)
 }
 
-/// Every recording under `root`, with its folder.
+/// Every recording under `root`, with its folder; a deleted one's folder not yet removed isn't.
 pub fn all(root: &Path) -> Vec<(PathBuf, Manifest)> {
     let Ok(entries) = fs::read_dir(root) else {
         return Vec::new();
@@ -77,6 +78,9 @@ pub fn all(root: &Path) -> Vec<(PathBuf, Manifest)> {
     entries
         .filter_map(|entry| {
             let dir = entry.ok()?.path();
+            if tombstone::is_marked(&dir) {
+                return None;
+            }
             match read(&dir) {
                 Ok(manifest) => Some((dir, manifest)),
                 Err(e) => {

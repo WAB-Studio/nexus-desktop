@@ -39,6 +39,7 @@ pub mod state;
 pub mod storage;
 pub mod summary;
 pub mod sync;
+pub mod tombstone;
 pub mod transcript;
 
 use crate::core::module::{ModuleSpec, ModuleView};

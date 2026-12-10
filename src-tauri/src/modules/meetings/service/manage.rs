@@ -1,15 +1,14 @@
 //! What the Meetings view does to a meeting: retry one whose processing failed or waits, and delete a past
 //! meeting or one stuck or waiting in processing, with its rows and its folder.
 
-use std::fs;
-use std::io::{self, ErrorKind};
-use std::path::Path;
+use std::io;
 
 use uuid::Uuid;
 
 use super::{MeetingError, Meetings};
 use crate::modules::meetings::live::Trouble;
 use crate::modules::meetings::state::MeetingState;
+use crate::modules::meetings::tombstone;
 
 /// Why a handed-out meeting isn't being processed now; it tries again by itself.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -87,9 +86,14 @@ impl Meetings {
         if self.busy().contains(&id) {
             return Err(MeetingError::WrongAnswer(id));
         }
+        self.mark_deleted(&[id])?;
         self.release(id);
-        self.store.delete(id)?;
-        Ok(remove_folder(&self.root, id)?)
+        if let Err(e) = self.store.delete(id) {
+            tombstone::unmark(&self.root.join(id.to_string()));
+            return Err(e.into());
+        }
+        self.remove_folder(id);
+        Ok(())
     }
 
     /// The meetings no delete may take (RF-42): recording, being processed, or waiting for Keep or Discard.
@@ -108,13 +112,35 @@ impl Meetings {
         unfinished.chain(sessions.map(|s| s.id)).collect()
     }
 
+    /// Marks the folders of meetings about to be deleted, before their rows go (RF-42); all or none.
+    pub fn mark_deleted(&self, ids: &[Uuid]) -> io::Result<()> {
+        let dirs: Vec<_> = ids
+            .iter()
+            .map(|id| self.root.join(id.to_string()))
+            .collect();
+        for (marked, dir) in dirs.iter().enumerate() {
+            if let Err(e) = tombstone::mark(dir) {
+                for done in &dirs[..marked] {
+                    tombstone::unmark(done);
+                }
+                return Err(e);
+            }
+        }
+        Ok(())
+    }
+
     /// Lets go of meetings whose rows a range delete already took, and deletes their folders (RF-42).
     pub fn forget_deleted(&mut self, ids: &[Uuid]) {
         for &id in ids {
             self.release(id);
-            if let Err(e) = remove_folder(&self.root, id) {
-                log::warn!("meeting {id} folder not deleted: {:?}", e.kind());
-            }
+            self.remove_folder(id);
+        }
+    }
+
+    /// A folder that can't go now (a file open) stays marked, and goes on the next start.
+    fn remove_folder(&self, id: Uuid) {
+        if let Err(e) = tombstone::remove(&self.root.join(id.to_string())) {
+            log::warn!("meeting {id} folder not deleted yet: {:?}", e.kind());
         }
     }
 
@@ -126,12 +152,5 @@ impl Meetings {
         self.troubles.retain(|(t, _)| *t != id);
         self.forget_approval(id);
         self.servers.retain(|(s, _)| *s != id);
-    }
-}
-
-fn remove_folder(root: &Path, id: Uuid) -> io::Result<()> {
-    match fs::remove_dir_all(root.join(id.to_string())) {
-        Err(e) if e.kind() != ErrorKind::NotFound => Err(e),
-        _ => Ok(()),
     }
 }

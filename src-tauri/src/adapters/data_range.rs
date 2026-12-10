@@ -47,8 +47,15 @@ impl SqlCipherStore {
     }
 
     /// Deletes everything saved in the range in one transaction, but a command being sent and the meetings in
-    /// `keep` (the ones recording or being processed).
-    pub fn delete(&self, from: i64, to: i64, keep: &[Uuid]) -> Result<Deleted, PortError> {
+    /// `keep` (the ones recording or being processed). `mark` gets the meetings to delete before the commit, and
+    /// an error from it deletes nothing.
+    pub fn delete(
+        &self,
+        from: i64,
+        to: i64,
+        keep: &[Uuid],
+        mark: impl FnOnce(&[Uuid]) -> std::io::Result<()>,
+    ) -> Result<Deleted, PortError> {
         let mut conn = self.conn();
         let tx = conn.transaction()?;
         let commands = tx.execute(
@@ -60,6 +67,7 @@ impl SqlCipherStore {
             [from, to],
         )?;
         let meetings = range::delete(&tx, from, to, keep)?;
+        mark(&meetings).map_err(|e| PortError::Failed(e.to_string()))?;
         tx.commit()?;
         Ok(Deleted { commands, meetings })
     }
