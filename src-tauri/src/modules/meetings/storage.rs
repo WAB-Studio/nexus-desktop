@@ -39,7 +39,8 @@ pub fn usage(root: &Path) -> io::Result<Usage> {
     };
     for folder in folders.flatten().filter(|e| e.path().is_dir()) {
         usage.meetings += 1;
-        let (all, audio) = sizes(&folder.path())?;
+        // A meeting deleted meanwhile is just not counted.
+        let (all, audio) = sizes(&folder.path()).unwrap_or_default();
         usage.bytes += all;
         usage.audio_bytes += audio;
     }
@@ -50,7 +51,10 @@ pub fn usage(root: &Path) -> io::Result<Usage> {
 fn sizes(dir: &Path) -> io::Result<(u64, u64)> {
     let (mut all, mut audio) = (0, 0);
     for file in fs::read_dir(dir)?.flatten() {
-        let len = file.metadata()?.len();
+        let Ok(metadata) = file.metadata() else {
+            continue; // gone since the folder was read
+        };
+        let len = metadata.len();
         all += len;
         if file.path().extension().is_some_and(|ext| ext == "wav") {
             audio += len;
