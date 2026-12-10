@@ -114,7 +114,8 @@ fn join_chunks(dir: &Path, channel: Channel) -> io::Result<Option<Vec<u8>>> {
         .transpose()
 }
 
-/// The channel's samples, chunk after chunk; `None` if the channel recorded nothing.
+/// The channel's samples, chunk after chunk; `None` if the channel recorded nothing. A chunk cut short (Nexus
+/// killed, disk full) gives what it holds; one that can't be read at all is skipped instead of failing the meeting.
 pub fn samples(dir: &Path, channel: Channel) -> io::Result<Option<(WavSpec, Vec<i16>)>> {
     let prefix = format!("{}-", channel.name());
     let mut chunks: Vec<_> = fs::read_dir(dir)?
@@ -128,11 +129,16 @@ pub fn samples(dir: &Path, channel: Channel) -> io::Result<Option<(WavSpec, Vec<
     let mut spec = None;
     let mut samples: Vec<i16> = Vec::new();
     for chunk in chunks {
-        let mut reader = WavReader::open(chunk).map_err(io::Error::other)?;
+        let mut reader = match WavReader::open(&chunk) {
+            Ok(reader) => reader,
+            Err(e) => {
+                let name = chunk.file_name().unwrap_or_default().to_string_lossy();
+                log::warn!("meeting chunk {name} skipped, unreadable: {e}");
+                continue;
+            }
+        };
         spec.get_or_insert(reader.spec());
-        for sample in reader.samples::<i16>() {
-            samples.push(sample.map_err(io::Error::other)?);
-        }
+        samples.extend(reader.samples::<i16>().map_while(Result::ok));
     }
     Ok(spec
         .filter(|_| !samples.is_empty())
