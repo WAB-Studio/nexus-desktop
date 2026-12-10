@@ -2,6 +2,7 @@
 //! mouse and keyboard input. Blocking COM calls: run them off the UI thread.
 
 use std::io::Cursor;
+use std::time::{Duration, Instant};
 
 use uiautomation::inputs::{Keyboard, Mouse};
 use uiautomation::screenshots::Screenshot;
@@ -11,9 +12,11 @@ use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThre
 
 use crate::ports::PortError;
 
-/// Enough for every Nexus view; a deeper or larger tree is cut, not an error.
-const MAX_DEPTH: usize = 30;
+/// Enough for every Nexus view; a deeper, larger or slower tree is cut, not an error. A window busy in a modal
+/// loop (Windows' system menu open) answers each UI Automation call slowly: the time limit bounds that.
+const MAX_DEPTH: usize = 25;
 const MAX_NODES: usize = 800;
+const MAX_TIME: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Clone)]
 pub struct Node {
@@ -34,26 +37,63 @@ impl Node {
     }
 }
 
-/// The control view of each window, depth first; offscreen elements are left out.
-pub fn tree(windows: &[isize]) -> Result<Vec<Node>, PortError> {
+/// The control view of each window, depth first; offscreen elements are left out. `true`: the tree was cut.
+pub fn tree(windows: &[isize]) -> Result<(Vec<Node>, bool), PortError> {
     let automation = UIAutomation::new().map_err(failed)?;
     let walker = automation.get_control_view_walker().map_err(failed)?;
-    let mut nodes = Vec::new();
+    let mut walk = Walk {
+        walker,
+        nodes: Vec::new(),
+        until: Instant::now() + MAX_TIME,
+        cut: false,
+    };
     for &window in windows {
         let root = automation
             .element_from_handle(Handle::from(window))
             .map_err(failed)?;
-        walk(&walker, &root, 0, &mut nodes);
+        if !walk.visit(&root, 0) {
+            break;
+        }
     }
-    Ok(nodes)
+    Ok((walk.nodes, walk.cut))
 }
 
-fn walk(walker: &UITreeWalker, element: &UIElement, depth: usize, nodes: &mut Vec<Node>) {
-    if nodes.len() >= MAX_NODES || element.is_offscreen().unwrap_or(false) {
-        return;
+struct Walk {
+    walker: UITreeWalker,
+    nodes: Vec<Node>,
+    until: Instant,
+    cut: bool,
+}
+
+impl Walk {
+    /// `false` once the walk must stop altogether (too many nodes, out of time).
+    fn visit(&mut self, element: &UIElement, depth: usize) -> bool {
+        if self.nodes.len() >= MAX_NODES || Instant::now() > self.until {
+            self.cut = true;
+            return false;
+        }
+        if element.is_offscreen().unwrap_or(false) {
+            return true;
+        }
+        self.nodes.push(node(element, depth));
+        if depth >= MAX_DEPTH {
+            self.cut = true;
+            return true;
+        }
+        let mut child = self.walker.get_first_child(element).ok();
+        while let Some(current) = child {
+            if !self.visit(&current, depth + 1) {
+                return false;
+            }
+            child = self.walker.get_next_sibling(&current).ok();
+        }
+        true
     }
+}
+
+fn node(element: &UIElement, depth: usize) -> Node {
     let rect = element.get_bounding_rectangle().ok();
-    nodes.push(Node {
+    Node {
         depth,
         role: element.get_localized_control_type().unwrap_or_default(),
         name: element.get_name().unwrap_or_default(),
@@ -63,14 +103,6 @@ fn walk(walker: &UITreeWalker, element: &UIElement, depth: usize, nodes: &mut Ve
         }),
         focused: element.has_keyboard_focus().unwrap_or(false),
         enabled: element.is_enabled().unwrap_or(true),
-    });
-    if depth >= MAX_DEPTH {
-        return;
-    }
-    let mut child = walker.get_first_child(element).ok();
-    while let Some(current) = child {
-        walk(walker, &current, depth + 1, nodes);
-        child = walker.get_next_sibling(&current).ok();
     }
 }
 

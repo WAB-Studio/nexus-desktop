@@ -61,13 +61,7 @@ export function Field({ card, path, name, value, onEdit, onSave }: Props) {
     );
   } else if (format?.kind === "money" && typeof value === "number") {
     control = (
-      <input
-        id={id}
-        className="card-input"
-        defaultValue={formatMoney(value, label, i18n.language)}
-        onChange={(event) => onEdit(path, parseMoney(event.target.value) ?? event.target.value)}
-        onKeyDown={saveOnEnter}
-      />
+      <Money id={id} path={path} cents={value} currency={label} locale={i18n.language} onEdit={onEdit} onSave={onSave} />
     );
   } else if (label === undefined && long) {
     control = (
@@ -106,6 +100,49 @@ export function Field({ card, path, name, value, onEdit, onSave }: Props) {
       </label>
       {control}
     </>
+  );
+}
+
+interface MoneyProps {
+  id: string;
+  path: string;
+  cents: number;
+  currency: string | undefined;
+  locale: string;
+  onEdit: Edit;
+  onSave: () => void;
+}
+
+// Only an amount reaches the card: while the text isn't one, the field says so and Enter doesn't save.
+function Money({ id, path, cents, currency, locale, onEdit, onSave }: MoneyProps) {
+  const { t } = useTranslation();
+  const [invalid, setInvalid] = useState(false);
+  const errorId = `${id}-error`;
+  return (
+    <span className="card-money">
+      <input
+        id={id}
+        className="card-input"
+        defaultValue={formatMoney(cents, currency, locale)}
+        aria-invalid={invalid}
+        aria-describedby={invalid ? errorId : undefined}
+        onChange={(event) => {
+          const parsed = parseMoney(event.target.value);
+          setInvalid(parsed === null);
+          if (parsed !== null) onEdit(path, parsed);
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter") return;
+          event.preventDefault();
+          if (!invalid) onSave();
+        }}
+      />
+      {invalid && (
+        <span id={errorId} className="card-error" role="alert">
+          {t("bar.errors.amount")}
+        </span>
+      )}
+    </span>
   );
 }
 

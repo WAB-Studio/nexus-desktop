@@ -22,7 +22,7 @@ use super::processing::{self, Job, Ports};
 use super::recorder::Tap;
 use super::service::{Meetings, Prompt};
 use super::state::MeetingState;
-use super::{ID, mcp};
+use super::{ID, mcp, notice};
 use crate::adapters::claude::ClaudeInterpreter;
 use crate::adapters::deepgram::{self, Deepgram};
 use crate::adapters::windows::app_probe::WindowsAppProbe;
@@ -74,6 +74,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     app.manage(Mutex::new(meetings));
     app.manage(CaptionsState::default());
     app.manage(Root(root));
+    notice::setup(app);
     let handle = app.handle().clone();
     thread::spawn(move || watch(&handle, &WindowsAppProbe));
     Ok(())
@@ -179,14 +180,32 @@ async fn process(app: AppHandle, jobs: Vec<Job>) {
         root: &app.state::<Root>().inner().0,
     };
     let mut delay = FIRST_RETRY;
+    let (mut told, mut last_wait) = (false, String::new());
     loop {
+        // A test run points Deepgram and Nodex to the fakes: a real recording waits for it to end.
+        let started = jobs.iter().map(|j| j.manifest.started_at_ms).min();
+        if let (Some(test), Some(started)) = (app.try_state::<TestMcp>(), started)
+            && test.holds(started)
+        {
+            tokio::time::sleep(FIRST_RETRY).await;
+            continue;
+        }
         match processing::process(&jobs, &ports).await {
             Ok(()) => {
                 background.attempted(BackgroundJob::Meetings, None, None);
                 break;
             }
             Err(PortError::Unavailable(e)) => {
-                log::info!("meeting processing waits: {e}");
+                // Once per reason, not on every retry.
+                let wait = e.to_string();
+                if wait != last_wait {
+                    log::info!("meeting processing waits: {wait}");
+                    last_wait = wait;
+                }
+                if !told && transcriber.key().is_err() {
+                    told = true;
+                    notice::no_key(&app);
+                }
                 background.attempted(BackgroundJob::Meetings, Some(e), Some(delay));
                 background.wait(BackgroundJob::Meetings, delay).await;
                 delay = (delay * 2).min(MAX_RETRY);
@@ -301,7 +320,7 @@ fn show_in_tray(app: &AppHandle, now: &[Current]) {
     let recording: Vec<String> = now
         .iter()
         .filter_map(|m| match m.stage {
-            Stage::Recording { started_at_ms } => {
+            Stage::Recording { started_at_ms, .. } => {
                 let app_name = serde_json::to_value(m.app).expect("apps serialize as strings");
                 let app_name = text(&format!(
                     "meetings.apps.{}",

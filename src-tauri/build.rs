@@ -8,6 +8,7 @@ const COMMANDS: &[&str] = &[
     "set_module_enabled",
     "set_bar_shortcut",
     "open_main_window",
+    "bar_focus_left_nexus",
     "meeting_prompts",
     "answer_meeting_prompt",
     "answer_meeting_server",
@@ -58,7 +59,9 @@ const COMMANDS: &[&str] = &[
     "test_mcp_start",
     "test_mcp_stop",
     "test_mcp_status",
+    "report_bar_state",
     "set_whisper_model",
+    "download_whisper_model",
     "studyaid_start_dictation",
     "studyaid_stop_dictation",
 ];

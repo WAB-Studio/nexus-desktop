@@ -14,3 +14,9 @@ pub fn set_whisper_model(
     dictation::set_model(&app, model);
     state.update(|s| s.whisper_model = Some(model.name().into()))
 }
+
+/// The bar's "Yes" to downloading the dictation model; its progress comes as `dictation-changed`.
+#[tauri::command]
+pub fn download_whisper_model(app: AppHandle) {
+    dictation::download_model(&app);
+}

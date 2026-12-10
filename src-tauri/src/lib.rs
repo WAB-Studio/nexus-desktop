@@ -58,6 +58,7 @@ pub fn run() {
             commands::modules::set_module_enabled,
             commands::bar::set_bar_shortcut,
             commands::bar::open_main_window,
+            commands::bar::bar_focus_left_nexus,
             commands::meetings::meeting_prompts,
             commands::meetings::answer_meeting_prompt,
             commands::meetings::answer_meeting_server,
@@ -108,7 +109,9 @@ pub fn run() {
             commands::test_mcp::test_mcp_start,
             commands::test_mcp::test_mcp_stop,
             commands::test_mcp::test_mcp_status,
+            commands::test_mcp::report_bar_state,
             commands::dictation::set_whisper_model,
+            commands::dictation::download_whisper_model,
             commands::studyaid::studyaid_start_dictation,
             commands::studyaid::studyaid_stop_dictation,
         ])
@@ -131,6 +134,8 @@ pub fn run() {
 
 /// Every part's setup, in order.
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    // First, so every line of this start follows it in the log.
+    log::info!("started");
     // First: the modules' rules live in the config folder, and the other setups read the registry.
     app.manage(RwLock::new(modules::registry(
         &app.path().app_config_dir()?,
@@ -163,6 +168,6 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         main_window::open(app.handle());
     }
     // Its time stamp measures the start (RNF-03): the tray icon shows once setup returns.
-    log::info!("started");
+    log::info!("ready");
     Ok(())
 }

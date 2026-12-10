@@ -212,9 +212,12 @@ export function Models({ settings, save }: Props) {
             save({ whisperModel }, () => setWhisperModel(whisperModel));
           }}
         >
-          {settings.whisperModels.map((model) => (
-            <option key={model} value={model}>
-              {t(`settings.models.${model}`, { defaultValue: model })}
+          {settings.whisperModels.map(({ name, sizeMb, downloaded }) => (
+            <option key={name} value={name}>
+              {t(downloaded ? "settings.whisperDownloaded" : "settings.whisperToDownload", {
+                model: t(`settings.models.${name}`, { defaultValue: name }),
+                size: sizeMb,
+              })}
             </option>
           ))}
         </select>

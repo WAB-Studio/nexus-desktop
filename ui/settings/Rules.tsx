@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { defaultRulesFile, readRulesFile, rulesFiles, writeRulesFile, type RulesFile } from "../api/settings";
+import { Markdown } from "../markdown/Markdown";
 
 const key = (file: RulesFile) => `${file.module}/${file.file}`;
 
@@ -14,6 +15,7 @@ export function Rules({ onError }: { onError: (code: string) => void }) {
   const [loaded, setLoaded] = useState("");
   const [text, setText] = useState("");
   const [saved, setSaved] = useState(false);
+  const [preview, setPreview] = useState(false);
   const unsaved = text !== loaded;
   const fail = (e: unknown) => onError(errorCode(e));
 
@@ -75,17 +77,24 @@ export function Rules({ onError }: { onError: (code: string) => void }) {
               ))}
             </select>
           </label>
-          <textarea
-            className="settings-input settings-editor"
-            aria-label={label(chosen)}
-            spellCheck={false}
-            value={text}
-            onChange={(e) => {
-              setSaved(false);
-              setText(e.target.value);
-            }}
-          />
+          {preview ? (
+            <Markdown text={text} className="settings-input settings-editor" />
+          ) : (
+            <textarea
+              className="settings-input settings-editor"
+              aria-label={label(chosen)}
+              spellCheck={false}
+              value={text}
+              onChange={(e) => {
+                setSaved(false);
+                setText(e.target.value);
+              }}
+            />
+          )}
           <div className="settings-row">
+            <button type="button" className="settings-button" aria-pressed={preview} onClick={() => setPreview(!preview)}>
+              {t("settings.rulesPreview")}
+            </button>
             <span role="status" className="settings-hint">
               {unsaved ? t("settings.rulesUnsaved") : saved ? t("settings.rulesSaved") : ""}
             </span>

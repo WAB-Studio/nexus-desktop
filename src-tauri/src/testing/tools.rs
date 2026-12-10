@@ -2,6 +2,7 @@
 
 use std::fs;
 use std::sync::Arc;
+use std::time::Duration;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -12,20 +13,27 @@ use rmcp::model::{
 use rmcp::service::{RequestContext, RoleServer};
 use rmcp::{ErrorData, ServerHandler};
 use serde_json::{Map, Value, json};
-use tauri::{AppHandle, Manager, Runtime};
+use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tauri_plugin_global_shortcut::GlobalShortcutExt;
 
+use super::keys::{self, Keys};
 use super::{Scenario, TestMcp, reset};
 use crate::adapters::deepgram::Deepgram;
 use crate::adapters::session::Session;
 use crate::adapters::windows::desktop;
+use crate::bar;
 use crate::commands::modules::Registry;
+use crate::main_window;
 use crate::modules::meetings::overview;
 use crate::modules::meetings::runtime::MeetingsState;
 use crate::ports::{PortError, Store};
 
 const HISTORY_ROWS: usize = 50;
 const LOG_LINES: usize = 200;
+/// A tool call that takes longer answers with an error instead of hanging the session.
+const CALL_LIMIT: Duration = Duration::from_secs(20);
+/// `wait_bar`'s longest wait, inside `CALL_LIMIT`.
+const MAX_WAIT: Duration = Duration::from_secs(15);
 
 fn tools() -> Vec<Tool> {
     let window = json!({ "type": "string", "enum": ["main", "bar", "meeting-prompt"], "description": "Nexus window; the one in front if left out" });
@@ -35,7 +43,7 @@ fn tools() -> Vec<Tool> {
             .as_object()
             .unwrap()
             .keys()
-            .filter(|k| *k != "window")
+            .filter(|k| *k != "window" && *k != "view")
             .collect();
         let schema = json!({ "type": "object", "properties": properties, "required": required });
         Tool::new(
@@ -68,7 +76,7 @@ fn tools() -> Vec<Tool> {
         tool(
             "press",
             "Presses one key in the Nexus window in front",
-            json!({ "key": text("enter, esc, tab, up, down, backspace, f5…") }),
+            json!({ "key": text("Any single character, or a name: enter, esc, tab, space, up, down, left, right, backspace, delete, home, end, pageup, pagedown, f1…f12") }),
         ),
         tool(
             "hotkey",
@@ -77,8 +85,18 @@ fn tools() -> Vec<Tool> {
         ),
         tool(
             "read_state",
-            "Background sync jobs, history, modules, notifications, meetings, the server each module points to and what the fakes received",
+            "The bar (closed, idle, thinking, card with its action and fields, answer, choices, error with its code), background sync jobs, history, modules, notifications, meetings, the server each module points to and what the fakes received",
             json!({}),
+        ),
+        tool(
+            "wait_bar",
+            "Waits until the bar isn't thinking (at most timeout_ms, up to 15000) and returns what it shows, as read_state's bar",
+            json!({ "timeout_ms": { "type": "integer", "minimum": 0, "maximum": 15000 } }),
+        ),
+        tool(
+            "open_main_window",
+            "Opens the main window or brings it to the front, on a view if given",
+            json!({ "view": text("Optional: settings, inbox, history, sync, or a module's id (homefund, nodex, meetings…)") }),
         ),
         tool("read_logs", "Last lines of Nexus's log file", json!({})),
         tool(
@@ -120,9 +138,13 @@ impl<R: Runtime> Tester<R> {
                 if windows.is_empty() {
                     return Err(failed("no Nexus window is open"));
                 }
-                let nodes = blocking(move || desktop::tree(&windows)).await?;
+                let (nodes, cut) = blocking(move || desktop::tree(&windows)).await?;
                 *test.targets.lock().unwrap() = nodes.iter().map(desktop::Node::center).collect();
-                ok(&render(&nodes))
+                let mut text = render(&nodes);
+                if cut {
+                    text += "\n… cut: the tree was too deep, too large or too slow to read";
+                }
+                ok(&text)
             }
             "click" => {
                 let target = args["ref"]
@@ -140,8 +162,12 @@ impl<R: Runtime> Tester<R> {
             }
             "press" => {
                 self.nexus_in_front()?;
-                let key = name(args["key"].as_str())?;
-                blocking(move || desktop::send_keys(&format!("{{{key}}}"))).await?;
+                let key = keys::key(args["key"].as_str().unwrap_or_default())?;
+                blocking(move || match key {
+                    Keys::Text(text) => desktop::type_text(&text),
+                    Keys::Named(expression) => desktop::send_keys(&expression),
+                })
+                .await?;
                 ok("pressed")
             }
             "hotkey" => {
@@ -149,11 +175,24 @@ impl<R: Runtime> Tester<R> {
                 if !app.global_shortcut().is_registered(keys) {
                     self.nexus_in_front()?;
                 }
-                let expression = hotkey(keys)?;
+                let expression = keys::hotkey(keys)?;
                 blocking(move || desktop::send_keys(&expression)).await?;
                 ok("pressed")
             }
             "read_state" => ok(&serde_json::to_string_pretty(&self.state().await?).unwrap()),
+            "wait_bar" => {
+                let wait = Duration::from_millis(args["timeout_ms"].as_u64().unwrap_or(10_000));
+                let state = match self.bar_open() {
+                    true => test.bar.settled(wait.min(MAX_WAIT)).await,
+                    false => closed(),
+                };
+                ok(&serde_json::to_string_pretty(&state).unwrap())
+            }
+            "open_main_window" => {
+                app.emit(main_window::OPEN_REQUESTED, args["view"].as_str())
+                    .map_err(failed)?;
+                ok("opened")
+            }
             "read_logs" => ok(&self.logs()?),
             "set_scenario" => {
                 let scenario: Scenario =
@@ -197,6 +236,12 @@ impl<R: Runtime> Tester<R> {
             .ok_or_else(|| failed("that Nexus window is not open"))
     }
 
+    fn bar_open(&self) -> bool {
+        self.0
+            .get_webview_window(bar::LABEL)
+            .is_some_and(|w| w.is_visible().unwrap_or(false))
+    }
+
     fn nexus_in_front(&self) -> Result<(), PortError> {
         if desktop::foreground_process() != std::process::id() {
             return Err(failed("no Nexus window is in front: click one first"));
@@ -219,7 +264,12 @@ impl<R: Runtime> Tester<R> {
             let meetings = state.lock().unwrap();
             (overview::now(&meetings, has_key), meetings.prompts())
         };
+        let bar = match self.bar_open() {
+            true => test.bar.get(),
+            false => closed(),
+        };
         Ok(json!({
+            "bar": bar,
             "scenario": scenario,
             "servers": app.state::<Session>().mcp.targets(),
             "fakesReceived": fakes.received(),
@@ -268,7 +318,15 @@ impl<R: Runtime> ServerHandler for Tester<R> {
         _context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
         let args = Value::Object(request.arguments.unwrap_or_default());
-        Ok(match self.call(&request.name, &args).await {
+        let test = self.0.state::<TestMcp>();
+        let call = async {
+            let _turn = test.calls.lock().await;
+            self.call(&request.name, &args).await
+        };
+        let result = tokio::time::timeout(CALL_LIMIT, call)
+            .await
+            .unwrap_or_else(|_| Err(failed(format!("{} took over 20 s", request.name))));
+        Ok(match result {
             Ok(content) => CallToolResult::success(content),
             Err(e) => CallToolResult::error(vec![ContentBlock::text(e.to_string())]),
         }
@@ -302,38 +360,16 @@ fn render(nodes: &[desktop::Node]) -> String {
         .join("\n")
 }
 
-/// A key name for `uiautomation`'s syntax; letters and digits only, so nothing else can be injected.
-fn name(key: Option<&str>) -> Result<String, PortError> {
-    let key = key.unwrap_or_default();
-    if key.is_empty() || !key.chars().all(|c| c.is_ascii_alphanumeric()) {
-        return Err(failed(format!("not a key: {key:?}")));
-    }
-    Ok(key.to_ascii_uppercase())
-}
-
-/// `ctrl+shift+k` → `{CTRL}{SHIFT}(K)`; a named last key stays in braces (`alt+space` → `{ALT}{SPACE}`).
-fn hotkey(keys: &str) -> Result<String, PortError> {
-    let parts: Vec<&str> = keys.split('+').map(str::trim).collect();
-    let (key, modifiers) = parts.split_last().ok_or_else(|| failed("no keys"))?;
-    let mut expression = String::new();
-    for modifier in modifiers {
-        expression += &format!("{{{}}}", name(Some(modifier))?);
-    }
-    let key = name(Some(key))?;
-    expression += &if key.len() == 1 {
-        format!("({key})")
-    } else {
-        format!("{{{key}}}")
-    };
-    Ok(expression)
-}
-
 async fn blocking<T: Send + 'static>(
     work: impl FnOnce() -> Result<T, PortError> + Send + 'static,
 ) -> Result<T, PortError> {
     tauri::async_runtime::spawn_blocking(work)
         .await
         .map_err(failed)?
+}
+
+fn closed() -> Value {
+    json!({ "state": "closed" })
 }
 
 fn failed(e: impl std::fmt::Display) -> PortError {

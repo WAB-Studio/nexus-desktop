@@ -114,18 +114,27 @@ impl Sidecar {
             .write_all(line.as_bytes())
             .await
             .map_err(|e| broken(e.to_string()))?;
-        let reply = self
-            .stdout
-            .next_line()
-            .await
-            .map_err(|e| broken(e.to_string()))?
-            .ok_or_else(|| broken("exited".into()))?;
-        let response: Response =
-            serde_json::from_str(&reply).map_err(|e| PortError::Failed(e.to_string()))?;
-        if response.id != id {
-            return Err(PortError::Failed("reply to another request".into()));
+        // A reply to an earlier request (one whose caller stopped waiting) is skipped, never taken for this one.
+        loop {
+            let reply = self
+                .stdout
+                .next_line()
+                .await
+                .map_err(|e| broken(e.to_string()))?
+                .ok_or_else(|| broken("exited".into()))?;
+            let response: Response =
+                serde_json::from_str(&reply).map_err(|e| PortError::Failed(e.to_string()))?;
+            if response.id == id {
+                return Ok(response.outcome);
+            }
+            if response.id > id {
+                return Err(PortError::Failed("reply to another request".into()));
+            }
+            log::info!(
+                "Claude: skipped the reply to earlier request {}",
+                response.id
+            );
         }
-        Ok(response.outcome)
     }
 
     /// Closing stdin lets the sidecar close its waiting Claude Code process and exit; killing it

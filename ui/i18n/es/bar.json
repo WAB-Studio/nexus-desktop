@@ -9,6 +9,7 @@
     "unavailable": "Claude no está disponible. Tu frase sigue aquí para intentarlo de nuevo.",
     "interpreter_failed": "Claude no entendió la frase. Dila de otra forma.",
     "sign_in_required": "No has iniciado sesión. Abre Nexus › Configuración para iniciarla.",
+    "amount": "Escribe un monto, como 41000 o 12,50.",
     "failed": "Algo salió mal. Inténtalo de nuevo."
   },
   "send": {

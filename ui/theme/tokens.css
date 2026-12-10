@@ -60,6 +60,7 @@
 
   --font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-family-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-family-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
   --font-size-sm: 12px;
   --font-size-md: 14px;
   --font-size-lg: 20px;

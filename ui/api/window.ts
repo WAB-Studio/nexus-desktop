@@ -25,3 +25,7 @@ export const onFocusSidebar = (handler: () => void) => listen("focus-sidebar", h
 
 /** Ctrl+B inside a website (`main_window::TOGGLE_SIDEBAR`). */
 export const onToggleSidebar = (handler: () => void) => listen("toggle-sidebar", handler);
+
+/** The core asks the window to show a view: a sidebar entry's id (`main_window::NAVIGATE`). */
+export const onNavigateTo = (handler: (view: string) => void) =>
+  listen<string>("navigate", (event) => handler(event.payload));
