@@ -7,6 +7,7 @@ mod changes;
 mod corrections;
 mod directory;
 mod edit;
+mod follow_ups;
 mod labels;
 mod library;
 mod notes;
@@ -24,6 +25,7 @@ use chrono::DateTime;
 use uuid::Uuid;
 
 use super::store::SqlCipherStore;
+use crate::modules::meetings::follow_ups::{FollowUp, State};
 use crate::modules::meetings::model::{
     ActionChange, Artifact, Detail, Extraction, ExtractionRun, Hit, Listed, NewMeeting,
     Transcription, Turn,
@@ -36,6 +38,7 @@ use crate::ports::meeting_store::MeetingStore;
 /// The migration that creates the tables (`store::MIGRATIONS`).
 pub const SCHEMA: &str = include_str!("schema.sql");
 pub use changes::SCHEMA as SOURCE_CHANGES;
+pub use follow_ups::SCHEMA as FOLLOW_UPS;
 pub use notes::SCHEMA as NOTE_BODIES;
 
 /// An id as MT stores it.
@@ -203,5 +206,30 @@ impl MeetingStore for SqlCipherStore {
 
     fn source_changed(&self, id: Uuid, change: &SourceChange) -> Result<(), PortError> {
         Ok(changes::add(&self.conn(), id, change)?)
+    }
+
+    fn propose_follow_ups(&self, id: Uuid, items: &[FollowUp]) -> Result<(), PortError> {
+        Ok(follow_ups::propose(&mut self.conn(), id, items)?)
+    }
+
+    fn pending_follow_ups(&self) -> Result<Vec<FollowUp>, PortError> {
+        Ok(follow_ups::pending(&self.conn())?)
+    }
+
+    fn follow_up(&self, id: Uuid) -> Result<Option<FollowUp>, PortError> {
+        Ok(follow_ups::one(&self.conn(), id)?)
+    }
+
+    fn settle_follow_up(
+        &self,
+        id: Uuid,
+        state: State,
+        due_date: Option<&str>,
+    ) -> Result<(), PortError> {
+        Ok(follow_ups::settle(&self.conn(), id, state, due_date)?)
+    }
+
+    fn due_reminders(&self, today: &str) -> Result<Vec<FollowUp>, PortError> {
+        Ok(follow_ups::due(&self.conn(), today)?)
     }
 }

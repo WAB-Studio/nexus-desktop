@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 use super::{actions, key, labels, ms, runs, types, uuid};
 use crate::modules::meetings::model::{
-    Action, Decision, Detail, Evidence, Hit, Listed, Question, Removable, Run, Turn,
+    Action, ActionKind, Decision, Detail, Evidence, Hit, Listed, Question, Removable, Run, Turn,
 };
 
 /// Lines a search returns per meeting.
@@ -126,6 +126,9 @@ pub fn detail(conn: &Connection, id: Uuid) -> rusqlite::Result<Option<Detail>> {
             statement: r.get(0)?,
             due_date: r.get(1)?,
             evidence: evidence(r)?,
+            mine: false,
+            kind: ActionKind::default(),
+            amount_cents: 0,
         })
     })?;
     let open_questions = items(conn, "open_questions", "question, NULL", &run, |r| {

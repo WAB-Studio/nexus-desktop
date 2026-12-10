@@ -1,7 +1,8 @@
 //! Meetings after the call (RF-30 to RF-33): a recorded Discord call → `Processing` → its server
 //! confirmed → final transcription (fake Deepgram) as numbered turns in the meetings store → a cited
 //! extraction (fake Claude) → a Nodex note command that passed Nodex's checks; Nodex down → the group
-//! waits and its retry sends the note once, transcribing and summarizing nothing again → `Ready`.
+//! waits and its retry sends the note once, transcribing and summarizing nothing again → `Ready`. The user's own
+//! action items wait in the Inbox once each (RF-45).
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -16,6 +17,7 @@ use nexus_lib::core::command::Command;
 use nexus_lib::core::outbox::{CommandStatus, Outbox};
 use nexus_lib::modules;
 use nexus_lib::modules::meetings::detect::detect;
+use nexus_lib::modules::meetings::{again, follow_ups};
 use nexus_lib::modules::meetings::manifest;
 use nexus_lib::modules::meetings::processing::{Ports, process};
 use nexus_lib::modules::meetings::service::{Answer, Meetings, Prompt};
@@ -118,10 +120,22 @@ impl Extractor for FakeClaude {
                 "statement": "Launch on Friday",
                 "evidence": evidence(0, 1_000, "ch0:speaker_0", "launch the campaign on Friday")
             }],
+            // RF-45: the user's own items become Inbox cards; someone else's stays in the summary.
             "actions": [{
                 "statement": "Send the first email",
                 "due_date": "",
-                "evidence": evidence(1, 3_000, "ch1:speaker_0", "send the first email")
+                "evidence": evidence(1, 3_000, "ch1:speaker_0", "send the first email"),
+                "mine": true, "kind": "note", "amount_cents": 0
+            }, {
+                "statement": "Ana reviews the copy",
+                "due_date": "",
+                "evidence": evidence(0, 1_000, "ch0:speaker_0", "launch the campaign"),
+                "mine": false, "kind": "note", "amount_cents": 0
+            }, {
+                "statement": "Pay the printer",
+                "due_date": "2026-12-11",
+                "evidence": evidence(1, 3_000, "ch1:speaker_0", "Thursday"),
+                "mine": true, "kind": "payment", "amount_cents": 5_000_000
             }],
             // Cites a turn the meeting doesn't have: dropped.
             "open_questions": [{ "question": "Which list?", "evidence": evidence(9, 0, "ch0:speaker_0", "") }],
@@ -348,6 +362,31 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
         MeetingState::Ready { .. }
     ));
 
-    drop((meetings, outbox, store)); // closes the database before its folder goes
+    // RF-45: one card per item of the user's, never again: not on the retries above, not after a restart and a
+    // "Summarise again".
+    let reopened = SqlCipherStore::open(&root.join("nexus.db"), &secrets).unwrap();
+    block_on(again::summarise(id, &reopened, &claude, true)).unwrap();
+    let cards = store.pending_follow_ups().unwrap();
+    let statements: Vec<_> = cards.iter().map(|c| c.statement.as_str()).collect();
+    assert_eq!(statements, ["Send the first email", "Pay the printer"]);
+    let registry = registry.read().unwrap();
+    // The note goes to Nodex as is; the payment's card asks for what the meeting didn't say.
+    let note = registry
+        .card(follow_ups::command(&cards[0]).unwrap().into())
+        .unwrap();
+    assert_eq!((note.command.id, note.command.action.as_str()), (cards[0].id, "note"));
+    assert!(note.missing.is_empty());
+    let payment = registry
+        .card(follow_ups::command(&cards[1]).unwrap().into())
+        .unwrap();
+    assert_eq!(payment.command.payload["amountCents"], 5_000_000);
+    assert_eq!(payment.command.payload["dueDate"], "2026-12-11");
+    assert_eq!(payment.missing, ["fromAccountId"]);
+    follow_ups::settle(store.as_ref(), cards[0].id, true, None).unwrap();
+    follow_ups::settle(store.as_ref(), cards[1].id, false, None).unwrap();
+    assert!(store.pending_follow_ups().unwrap().is_empty());
+    drop(registry);
+
+    drop((meetings, outbox, store, reopened)); // closes the database before its folder goes
     std::fs::remove_dir_all(root).unwrap();
 }

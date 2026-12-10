@@ -64,5 +64,16 @@
     "category": "Categoría",
     "date": "Fecha",
     "description": "Descripción"
+  },
+  "followUps": {
+    "title": "De tus reuniones",
+    "from": "de {{meeting}}",
+    "date": "Fecha del recordatorio",
+    "reminderTitle": "Recordatorio de una reunión",
+    "kinds": {
+      "note": "Nota en Nodex",
+      "payment": "Pago programado",
+      "reminder": "Recordatorio"
+    }
   }
 }

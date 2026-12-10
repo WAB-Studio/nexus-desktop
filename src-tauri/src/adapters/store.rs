@@ -62,6 +62,8 @@ const MIGRATIONS: &[&str] = &[
         kind TEXT PRIMARY KEY,
         at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000 AS INTEGER))
     );",
+    // RF-45: the Inbox cards made from each meeting's action items.
+    super::meeting_store::FOLLOW_UPS,
 ];
 
 pub struct SqlCipherStore(Mutex<Connection>);

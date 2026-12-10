@@ -81,6 +81,7 @@ WordBook has no remote MCP today: shelf adds a remote WordBook MCP with write to
 - **RF-31** Discord: the server is guessed from the window title, marked as a guess and corrected at the end.
 - **RF-32** When done, creates a note in Nodex with a short summary, the decisions (and who said them), the tasks (who, what, when) and how to open the transcription. The full transcription stays only on the PC.
 - **RF-33** Nested tags (#tags), as today, and a read-only MCP for the meetings.
+- **RF-45** From the meeting to action: once a meeting's summary exists, each action item the user committed to or was assigned ("I'll take the notes", "pay the supplier on Friday") waits in the Inbox as a card to accept, edit or reject: a Nodex note, a HomeFund planned payment, or a reminder with a date that Nexus notifies on its day. Others' items stay only in the summary. One card per item per meeting, never again after a new summary or a restart.
 
 #### Meetings data: Meeting Transcriber's tables
 
@@ -239,7 +240,7 @@ They run on GitHub Actions on Windows with every change. They only cover what, i
 2. Enter → outbox → send to the module → history; a retry doesn't duplicate (idempotency in the outbox and, through the command id, in the app).
 3. Offline → a clear message, nothing stored; app down → the card stays with Retry, and the retry doesn't duplicate.
 4. TimeLog: events → daily summary, with incognito and the exclusion list left out (the `timelog-sync` cases are ported).
-5. Meetings: recording in chunks → cut → recover.
+5. Meetings: recording in chunks → cut → recover.; a processed meeting's own action items become Inbox cards once (RF-45).
 6. Performance: time to show the bar (< 100 ms) and idle RAM (< 100 MB).
 
 Tools: `cargo test` for the core and Vitest for the UI. There are no tests per component or per function.

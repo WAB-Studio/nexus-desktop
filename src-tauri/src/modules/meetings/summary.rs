@@ -12,7 +12,7 @@ use crate::ports::PortError;
 use crate::ports::extractor::Extractor;
 
 /// `extraction_runs.prompt_version`: changes when the instructions or the shape change.
-pub const PROMPT_VERSION: &str = "nexus-1";
+pub const PROMPT_VERSION: &str = "nexus-2";
 
 const INSTRUCTIONS: &str = "You are given one meeting's transcript as numbered turns: `#ordinal \
 [hh:mm:ss] speaker_label (start_ms-end_ms): text`. `ch1:speaker_0` is the user (the microphone); \
@@ -25,7 +25,10 @@ the same time.
 It never repeats a decision or an action.
 - decisions: what was decided, as a statement, with the reason when one was given.
 - actions: what someone committed to do, as a statement naming who when the meeting makes it clear; \
-due_date as YYYY-MM-DD when a date was said, else empty.
+due_date as YYYY-MM-DD when a date was said, else empty. mine: true only when the user committed to it \
+(\"I'll take the notes\") or it was assigned to the user; false for anyone else's. kind: payment when it is \
+paying or charging money (amount_cents: the amount in integer cents, 0 when none was said), reminder when it \
+is something to remember or do on a date with nothing to write down, note otherwise.
 - open_questions: what was asked or left open and not answered.
 - Every decision, action and question carries evidence: the turn where it was said (utterance_ordinal, \
 its start_ms, end_ms and speaker_label exactly as given) and quoted_text, words copied exactly from that turn.
@@ -186,7 +189,14 @@ fn schema() -> Value {
         "title": text,
         "summary": text,
         "decisions": list(object(json!({ "statement": text, "evidence": evidence }))),
-        "actions": list(object(json!({ "statement": text, "due_date": text, "evidence": evidence }))),
+        "actions": list(object(json!({
+            "statement": text,
+            "due_date": text,
+            "evidence": evidence,
+            "mine": { "type": "boolean" },
+            "kind": { "enum": ["note", "payment", "reminder"] },
+            "amount_cents": { "type": "integer", "minimum": 0 }
+        }))),
         "open_questions": list(object(json!({ "question": text, "evidence": evidence }))),
         "labels": list(text)
     }))

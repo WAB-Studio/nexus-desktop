@@ -43,7 +43,7 @@ export function App() {
 /** The full window (RF-07): the native views, one entry per enabled module, and Settings at the foot. */
 function Shell() {
   const { t } = useTranslation();
-  const inbox = useInbox().items;
+  const { items: inbox, followUps } = useInbox();
   const [modules, setModules] = useState<ModuleInfo[]>([]);
   // Opened by a notification's Edit: the window starts on the Inbox with that delivery (RF-12); opened on a view
   // (`?view=settings`), on that view.
@@ -135,7 +135,7 @@ function Shell() {
         top={nativeEntries.filter(({ foot }) => !foot).map(({ id, label }) => ({ id, label: t(label) }))}
         modules={enabled.map(({ id }) => ({ id, label: t(`${id}.name`) }))}
         foot={nativeEntries.filter(({ foot }) => foot).map(({ id, label }) => ({ id, label: t(label) }))}
-        counts={{ inbox: inbox?.length ?? 0 }}
+        counts={{ inbox: (inbox?.length ?? 0) + followUps.length }}
         selected={current.id}
         onSelect={setSelected}
         mode={sidebarMode}

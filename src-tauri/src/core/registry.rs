@@ -147,6 +147,14 @@ impl ModuleRegistry {
                 {
                     missing.extend(property.as_str().map(str::to_string));
                 }
+                // An `anyOf` of `required`s (a reminder's source or destination account) is a field to fill in too:
+                // its first one, as a meeting's payment (RF-45) comes without an account.
+                ValidationErrorKind::AnyOf { .. }
+                    if e.schema_path().to_string() == "/anyOf"
+                        && first_required(&entry.spec.actions[index].schema).is_some() =>
+                {
+                    missing.extend(first_required(&entry.spec.actions[index].schema));
+                }
                 ValidationErrorKind::Minimum { .. } | ValidationErrorKind::Maximum { .. }
                     if is_money(formats, &e.instance_path().to_string()) =>
                 {
@@ -242,6 +250,12 @@ fn split_notes(labels: &mut Labels, notes: &mut Labels) {
         label.truncate(open);
         notes.insert(path.clone(), note);
     }
+}
+
+fn first_required(schema: &Value) -> Option<String> {
+    schema["anyOf"][0]["required"][0]
+        .as_str()
+        .map(str::to_string)
 }
 
 /// Whether the value at `path` (a JSON Pointer) is an amount: its property is declared as money.

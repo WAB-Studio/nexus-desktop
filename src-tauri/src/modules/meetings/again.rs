@@ -7,6 +7,7 @@ use std::path::Path;
 
 use uuid::Uuid;
 
+use super::follow_ups;
 use super::manifest;
 use super::processing::{self, Job};
 use super::recorder::Channel;
@@ -59,7 +60,11 @@ pub async fn summarise(
     let labels = store.label_paths()?;
     let labels = suggest_labels.then_some(labels.as_slice());
     match summary::extract_checked(&turns, labels, extractor).await? {
-        (run, Ok(extraction)) => store.save_extraction(id, &run, &extraction).map(|()| true),
+        (run, Ok(extraction)) => {
+            // RF-45: only a meeting that never proposed (it was transcribed only) gets cards now.
+            store.propose_follow_ups(id, &follow_ups::of(id, &extraction))?;
+            store.save_extraction(id, &run, &extraction).map(|()| true)
+        }
         (run, Err(e)) => {
             log::warn!("meeting {id}: its new summary was refused: {e}");
             store.refuse_extraction(id, &run, summary::NOT_THE_SCHEMA)?;

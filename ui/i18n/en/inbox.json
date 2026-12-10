@@ -64,5 +64,16 @@
     "category": "Category",
     "date": "Date",
     "description": "Description"
+  },
+  "followUps": {
+    "title": "From your meetings",
+    "from": "from {{meeting}}",
+    "date": "Reminder date",
+    "reminderTitle": "Reminder from a meeting",
+    "kinds": {
+      "note": "Nodex note",
+      "payment": "Planned payment",
+      "reminder": "Reminder"
+    }
   }
 }

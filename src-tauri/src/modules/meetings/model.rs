@@ -86,6 +86,27 @@ pub struct Action {
     /// `YYYY-MM-DD`, or none said.
     pub due_date: Option<String>,
     pub evidence: Evidence,
+    /// RF-45: the user's own commitment or one assigned to them. Only in Claude's answer, never stored in MT's tables.
+    #[serde(default)]
+    pub mine: bool,
+    #[serde(default)]
+    pub kind: ActionKind,
+    /// A payment's amount in integer cents, 0 when none was said.
+    #[serde(default)]
+    pub amount_cents: u64,
+}
+
+/// RF-45: where an action item of the user's goes once accepted.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ActionKind {
+    /// A Nodex note (a task to keep or something to write down).
+    #[default]
+    Note,
+    /// A HomeFund planned payment.
+    Payment,
+    /// A reminder on a date, notified by Nexus.
+    Reminder,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

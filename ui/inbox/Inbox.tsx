@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
+import { settleFollowUp } from "../api/followUps";
 import { acceptDelivery, deliveryCard, rejectDelivery, type InboxItem } from "../api/inbox";
 import type { Card } from "../api/interpret";
 import { moveFocus } from "../window/keys";
@@ -8,6 +9,7 @@ import { logoFor } from "../window/icons";
 import { amountOf, deliveryMeta, deliveryName, deliveryTitle, hourMinute } from "./delivery";
 import { DeliveryDetail, type Verb } from "./DeliveryDetail";
 import { DeliveryEditor } from "./DeliveryEditor";
+import { FollowUps } from "./FollowUps";
 import { reloadInbox, useInbox } from "./store";
 import "./inbox.css";
 
@@ -39,8 +41,10 @@ function takeRequestedEdit() {
 // rejected.
 export function Inbox() {
   const { t, i18n } = useTranslation();
-  const { items, error: listError } = useInbox();
+  const { items, error: listError, followUps } = useInbox();
   const [card, setCard] = useState<Card | null>(null);
+  // The meeting follow-up (RF-45) the open card is for, if any.
+  const [followUp, setFollowUp] = useState<string | null>(null);
   // Edit pressed on a notification: opened once the list has that delivery.
   const [wanted, setWanted] = useState(takeRequestedEdit);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -114,9 +118,12 @@ export function Inbox() {
     return (
       <DeliveryEditor
         card={card}
-        onAccepted={() => decide(String(card.command.payload.id))}
+        onAccepted={() =>
+          followUp ? settleFollowUp(followUp, true).then(reloadInbox) : decide(String(card.command.payload.id))
+        }
         onClose={() => {
           setCard(null);
+          setFollowUp(null);
           reloadInbox();
         }}
       />
@@ -144,6 +151,14 @@ export function Inbox() {
           )}
         </p>
       )}
+      <FollowUps
+        items={followUps}
+        run={run}
+        onEdit={(card, id) => {
+          setFollowUp(id);
+          setCard(card);
+        }}
+      />
       {items === null ? (
         // HomeFund is across the network: say it's being read rather than show nothing.
         !listError && (
@@ -153,7 +168,7 @@ export function Inbox() {
         )
       ) : rows.length === 0 ? (
         // A list that couldn't be read isn't an empty one.
-        !listError && <p className="view-message">{t("inbox.empty")}</p>
+        !listError && followUps.length === 0 && <p className="view-message">{t("inbox.empty")}</p>
       ) : (
         <div className="inbox-layout">
           <ul className="panel inbox-list" aria-label={t("inbox.title")} onKeyDown={moveFocus}>

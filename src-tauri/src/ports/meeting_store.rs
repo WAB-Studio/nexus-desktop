@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use uuid::Uuid;
 
 use super::PortError;
+use crate::modules::meetings::follow_ups::{FollowUp, State};
 use crate::modules::meetings::model::{
     ActionChange, Artifact, Detail, Extraction, ExtractionRun, Hit, Listed, NewMeeting,
     Transcription, Turn,
@@ -83,4 +84,19 @@ pub trait MeetingStore: Send + Sync {
     // Recording.
     /// A channel moved to another source mid-recording (`capture_source_changes`).
     fn source_changed(&self, id: Uuid, change: &SourceChange) -> Result<(), PortError>;
+
+    // RF-45: the Inbox cards made from the user's action items.
+    /// Kept only the first time a meeting proposes: never again for it, whatever a later summary says.
+    fn propose_follow_ups(&self, id: Uuid, items: &[FollowUp]) -> Result<(), PortError>;
+    fn pending_follow_ups(&self) -> Result<Vec<FollowUp>, PortError>;
+    fn follow_up(&self, id: Uuid) -> Result<Option<FollowUp>, PortError>;
+    /// `due_date`: a reminder's date as the person set it; `None` keeps it.
+    fn settle_follow_up(
+        &self,
+        id: Uuid,
+        state: State,
+        due_date: Option<&str>,
+    ) -> Result<(), PortError>;
+    /// Accepted reminders due on or before `today` (`YYYY-MM-DD`).
+    fn due_reminders(&self, today: &str) -> Result<Vec<FollowUp>, PortError>;
 }

@@ -24,7 +24,7 @@ use super::service::manage::Wait;
 use super::service::{Meetings, Prompt};
 use super::sources::{Mic, Moved};
 use super::state::MeetingState;
-use super::{ID, approval, captions, import, mcp, note_wait, notice};
+use super::{ID, approval, captions, import, mcp, note_wait, notice, reminders};
 use crate::adapters::claude::ClaudeInterpreter;
 use crate::adapters::deepgram::Deepgram;
 use crate::adapters::store::SqlCipherStore;
@@ -38,6 +38,7 @@ use crate::core::held_notifier::HeldNotifier;
 use crate::core::notices::Notices;
 use crate::core::outbox::Outbox;
 use crate::core::settings::AfterMeeting;
+use crate::modules::homefund::runtime::INBOX_CHANGED;
 use crate::i18n::text;
 use crate::ports::PortError;
 use crate::ports::app_probe::AppProbe;
@@ -109,6 +110,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     let handle = app.handle().clone();
     thread::spawn(move || watch(&handle, &WindowsAppProbe));
     tauri::async_runtime::spawn(note_wait::run(app.handle().clone()));
+    tauri::async_runtime::spawn(reminders::watch(app.handle().clone()));
     Ok(())
 }
 
@@ -283,6 +285,8 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
         match result {
             Ok(()) => {
                 background.attempted_with(BackgroundJob::Meetings, None, None);
+                // RF-45: its action items may be waiting in the Inbox now.
+                let _ = app.emit(INBOX_CHANGED, ());
                 break;
             }
             Err(e @ PortError::Unavailable(_)) => {

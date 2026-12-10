@@ -13,6 +13,7 @@ use uuid::Uuid;
 use super::artifacts;
 use super::attribution::{self, Meeting};
 use super::corrections;
+use super::follow_ups;
 use super::manifest::{self, Manifest};
 use super::model::{Transcription, Turn};
 use super::note;
@@ -104,7 +105,11 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
             }
             let labels = ports.suggest_labels.then_some(labels.as_slice());
             match summary::extract_checked(&turns, labels, ports.extractor).await? {
-                (run, Ok(extraction)) => store.save_extraction(id, &run, &extraction)?,
+                // RF-45: the cards first, so a failure in between never loses them; a retry adds none.
+                (run, Ok(extraction)) => {
+                    store.propose_follow_ups(id, &follow_ups::of(id, &extraction))?;
+                    store.save_extraction(id, &run, &extraction)?;
+                }
                 // Kept refused, so the failed meeting says why; Retry asks Claude again.
                 (run, Err(e)) => {
                     store.refuse_extraction(id, &run, summary::NOT_THE_SCHEMA)?;
