@@ -81,6 +81,19 @@ impl SpeechToText for WhisperStt {
     }
 
     fn transcribe(&self, samples: &[f32], languages: &[&str]) -> Result<String, PortError> {
+        // A tag Whisper doesn't know (studyAid's page sends its own) would decode as nonsense: it detects instead.
+        // One with a NUL would panic inside whisper-rs, which aborts the app.
+        let known: Vec<&str> = languages
+            .iter()
+            .copied()
+            .filter(|language| {
+                !language.contains('\0') && whisper_rs::get_lang_id(language).is_some()
+            })
+            .collect();
+        let languages = match known.is_empty() {
+            true => &["auto"][..],
+            false => &known[..],
+        };
         let [first, others @ ..] = languages else {
             return Err(PortError::Failed("no language to transcribe in".into()));
         };
