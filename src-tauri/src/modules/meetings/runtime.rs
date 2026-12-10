@@ -24,7 +24,7 @@ use super::service::manage::Wait;
 use super::service::{Meetings, Prompt};
 use super::sources::{Mic, Moved};
 use super::state::MeetingState;
-use super::{ID, approval, captions, import, mcp, notice};
+use super::{ID, approval, captions, import, mcp, note_wait, notice};
 use crate::adapters::claude::ClaudeInterpreter;
 use crate::adapters::deepgram::Deepgram;
 use crate::adapters::store::SqlCipherStore;
@@ -105,6 +105,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     notice::setup(app);
     let handle = app.handle().clone();
     thread::spawn(move || watch(&handle, &WindowsAppProbe));
+    tauri::async_runtime::spawn(note_wait::run(app.handle().clone()));
     Ok(())
 }
 

@@ -296,7 +296,7 @@ pub fn note(
         "INSERT INTO nodex_notes (meeting_id, title, note_id, pending_since, tries, synced_at, last_error)
          VALUES (?1, ?2, ?3, ?4, 1, ?5, ?6)
          ON CONFLICT (meeting_id) DO UPDATE SET title = excluded.title, tries = nodex_notes.tries + 1,
-            note_id = COALESCE(excluded.note_id, nodex_notes.note_id),
+            note_id = COALESCE(excluded.note_id, nodex_notes.note_id), next_try_at = NULL,
             synced_at = COALESCE(excluded.synced_at, nodex_notes.synced_at), last_error = excluded.last_error",
         params![key(id), title, note_id, now, synced, error],
     )?;

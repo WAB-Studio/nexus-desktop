@@ -10,17 +10,16 @@ use uuid::Uuid;
 use crate::adapters::claude::ClaudeInterpreter;
 use crate::adapters::deepgram::Deepgram;
 use crate::commands::meetings::known;
-use crate::commands::modules::Registry;
 use crate::core::background::BackgroundJobs;
-use crate::core::outbox::Outbox;
 use crate::modules::meetings::live::Trouble;
 use crate::modules::meetings::model::ActionChange;
-use crate::modules::meetings::renote::{self, NotePorts, Renoted};
+use crate::modules::meetings::note_wait;
+use crate::modules::meetings::renote::Renoted;
 use crate::modules::meetings::runtime::{self, Root};
 use crate::modules::meetings::service::MeetingError;
 use crate::modules::meetings::{again, manifest};
+use crate::ports::PortError;
 use crate::ports::meeting_store::MeetingStore;
-use crate::ports::{PortError, Store};
 use crate::testing;
 
 /// MT's Archive / Unarchive: an archived meeting leaves the list until the list shows the archived ones.
@@ -56,7 +55,7 @@ pub async fn show_meeting_summary(
     let shown = async {
         let _gate = gate(&app, id).await?;
         app.state::<Arc<dyn MeetingStore>>().show_summary(id, run)?;
-        replace_note(&app, id).await
+        note_wait::follow(&app, id).await
     };
     shown
         .await
@@ -83,7 +82,7 @@ pub async fn summarise_meeting_again(
         if !again::summarise(id, store.inner().as_ref(), claude.inner()).await? {
             return Ok(None);
         }
-        replace_note(&app, id).await.map(Some)
+        note_wait::follow(&app, id).await.map(Some)
     };
     summarised
         .await
@@ -137,18 +136,4 @@ async fn gate(app: &AppHandle, id: Uuid) -> Result<RwLockReadGuard<'_, bool>, Po
         ));
     }
     Ok(gate)
-}
-
-/// The note as the meeting shows it now.
-async fn replace_note(app: &AppHandle, id: Uuid) -> Result<Renoted, PortError> {
-    let sent = app.state::<Arc<dyn Store>>().history().await?;
-    let store = app.state::<Arc<dyn MeetingStore>>();
-    let outbox = app.state::<Arc<Outbox>>();
-    let ports = NotePorts {
-        store: store.inner().as_ref(),
-        registry: app.state::<Registry>().inner(),
-        outbox: outbox.as_ref(),
-        sent: &sent,
-    };
-    renote::replace(&app.state::<Root>().0, id, &ports).await
 }

@@ -202,8 +202,10 @@
     "latest": "(el último)",
     "renoted": {
       "kept": "La nota de Nodex conserva el resumen anterior: Nodex rechazó el cambio (¿se editó o se movió la nota allí?).",
-      "refused": "Sin nota en Nodex: su revisión de privacidad la rechazó."
+      "refused": "Sin nota en Nodex: su revisión de privacidad la rechazó.",
+      "waiting": "Resumen actualizado. Nodex no respondió: la nota se actualiza sola cuando responda (mira Sincronización)."
     },
+    "noteWaiting": "Esperando para enviarse a Nodex",
     "summariseAgain": "Resumir otra vez",
     "summarising": "Resumiendo…",
     "refused": "Resumen rechazado. {{why}}",

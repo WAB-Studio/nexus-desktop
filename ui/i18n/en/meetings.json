@@ -202,8 +202,10 @@
     "latest": "(latest)",
     "renoted": {
       "kept": "The Nodex note keeps the earlier summary: Nodex refused the change (was the note edited or moved there?).",
-      "refused": "No Nodex note: its privacy check refused it."
+      "refused": "No Nodex note: its privacy check refused it.",
+      "waiting": "Summary updated. Nodex didn't answer: the note is updated by itself when it does (see Sync)."
     },
+    "noteWaiting": "Waiting to send to Nodex",
     "summariseAgain": "Summarise again",
     "summarising": "Summarising…",
     "refused": "Summary refused. {{why}}",

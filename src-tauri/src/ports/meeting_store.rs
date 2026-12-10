@@ -58,6 +58,10 @@ pub trait MeetingStore: Send + Sync {
     fn note_sent(&self, id: Uuid, sent: &NoteSent<'_>) -> Result<(), PortError>;
     /// The note Nodex has: its title, its Nodex id and, when kept, its body.
     fn sent_note(&self, id: Uuid) -> Result<Option<SentNote>, PortError>;
+    /// R4-02: the note's edit waits for Nodex to answer, or no longer does.
+    fn note_waits(&self, id: Uuid, waiting: bool) -> Result<(), PortError>;
+    /// The meetings whose note waits for Nodex.
+    fn notes_waiting(&self) -> Result<Vec<Uuid>, PortError>;
     /// Another meeting's note has this title (R4-10).
     fn note_title_taken(&self, id: Uuid, title: &str) -> Result<bool, PortError>;
 

@@ -39,6 +39,8 @@ pub enum Renoted {
     Kept,
     /// No note: Nexus's privacy check for Nodex refused it.
     Refused,
+    /// Nodex didn't answer: the note waits for it in the background (`note_wait`, R4-02).
+    Waiting,
 }
 
 /// `root` is the meetings folder. `Unavailable` when Nodex doesn't answer: the summary stays chosen.

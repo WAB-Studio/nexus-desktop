@@ -1,5 +1,7 @@
 //! The Sync view (RF-39): one row per background job of a module that is on, from what each runtime reports.
 
+use std::sync::Arc;
+
 use tauri::{AppHandle, Manager, Runtime, State};
 
 use super::modules::Registry;
@@ -8,6 +10,7 @@ use crate::core::background::{BackgroundJobs, JOBS, Job, JobStatus};
 use crate::modules::meetings::runtime::MeetingsState;
 use crate::modules::meetings::state::MeetingState;
 use crate::modules::{homefund, meetings, timelog};
+use crate::ports::meeting_store::MeetingStore;
 
 #[tauri::command]
 pub fn sync_jobs(app: AppHandle) -> Vec<JobStatus> {
@@ -33,7 +36,7 @@ pub fn list<R: Runtime>(app: &AppHandle<R>) -> Vec<JobStatus> {
         .filter_map(|job| {
             let pending = match job {
                 Job::Timelog if on(timelog::ID) => 0,
-                Job::Meetings if on(meetings::ID) => processing(app),
+                Job::Meetings if on(meetings::ID) => processing(app) + notes_waiting(app),
                 Job::Gmail if on(homefund::ID) && gmail_connected(app) => 0,
                 _ => return None,
             };
@@ -52,6 +55,13 @@ fn processing<R: Runtime>(app: &AppHandle<R>) -> usize {
         .iter()
         .filter(|s| matches!(s.state, MeetingState::Processing { .. }))
         .count()
+}
+
+/// R4-02: note edits Nodex didn't answer, waiting to be sent.
+fn notes_waiting<R: Runtime>(app: &AppHandle<R>) -> usize {
+    app.try_state::<Arc<dyn MeetingStore>>()
+        .and_then(|store| store.notes_waiting().ok())
+        .map_or(0, |waiting| waiting.len())
 }
 
 fn gmail_connected<R: Runtime>(app: &AppHandle<R>) -> bool {

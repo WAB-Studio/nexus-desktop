@@ -168,6 +168,14 @@ impl MeetingStore for SqlCipherStore {
         Ok(notes::sent(&self.conn(), id)?)
     }
 
+    fn note_waits(&self, id: Uuid, waiting: bool) -> Result<(), PortError> {
+        Ok(notes::wait(&self.conn(), id, waiting)?)
+    }
+
+    fn notes_waiting(&self) -> Result<Vec<Uuid>, PortError> {
+        Ok(notes::waiting(&self.conn())?)
+    }
+
     fn note_title_taken(&self, id: Uuid, title: &str) -> Result<bool, PortError> {
         Ok(notes::title_taken(&self.conn(), id, title)?)
     }

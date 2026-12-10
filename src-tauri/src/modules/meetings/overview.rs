@@ -98,6 +98,8 @@ pub struct Past {
     pub app: MeetingApp,
     /// `None`: no note was sent (Nodex off, or its privacy check refused it).
     pub note: Option<Note>,
+    /// Its note, or the edit for its new summary, waits for Nodex to answer (R4-02): never shown as sent.
+    pub note_waiting: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -204,6 +206,7 @@ fn step(meetings: &Meetings, id: Uuid, dir: &Path, has_key: bool) -> Step {
 /// the meeting's id.
 pub fn history(store: &dyn MeetingStore, sent: &[HistoryEntry]) -> Result<Vec<Past>, PortError> {
     let mut past = Vec::new();
+    let waiting = store.notes_waiting()?;
     for listed in store.list()? {
         let Some(meeting) = store.detail(listed.id)? else {
             continue; // deleted meanwhile
@@ -226,6 +229,7 @@ pub fn history(store: &dyn MeetingStore, sent: &[HistoryEntry]) -> Result<Vec<Pa
             });
         past.push(Past {
             app: manifest::app_of(&listed.context),
+            note_waiting: waiting.contains(&listed.id),
             meeting,
             note,
         });

@@ -110,7 +110,7 @@ export type ActionProgress = { ordinal: number; state: ActionState; owner: strin
 export type SummaryVersion = { run: string; written_by: string; accepted_at_ms: number; shown: boolean };
 
 /** How the Nodex note went after the summary changed (`renote::Renoted`). */
-export type Renoted = "replaced" | "kept" | "refused";
+export type Renoted = "replaced" | "kept" | "refused" | "waiting";
 
 /** A meeting in the store (`overview::Past`), in Meeting Transcriber's terms, with its Nodex note. */
 export type PastMeeting = {
@@ -148,6 +148,8 @@ export type PastMeeting = {
   /** MT's rule: a half may be deleted only while the other one stays. */
   removable: { audio: boolean; transcript: boolean };
   note: { title: string; folder: string; status: CommandStatus } | null;
+  /** Its note, or the edit for its new summary, waits for Nodex to answer (R4-02). */
+  note_waiting: boolean;
 };
 
 /** One turn of the transcript (`model::Turn`); `confidence` 0 marks a line maybe said in another meeting (RF-29). */

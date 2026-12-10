@@ -57,6 +57,26 @@ pub fn sent(conn: &Connection, id: Uuid) -> rusqlite::Result<Option<SentNote>> {
     .optional()
 }
 
+/// R4-02: an edit of the note waits for Nodex (`next_try_at`, MT's column for it), or no longer does. A note never
+/// written gets its row here, with no title yet.
+pub fn wait(conn: &Connection, id: Uuid, waiting: bool) -> rusqlite::Result<()> {
+    let since = waiting.then(super::now);
+    conn.execute(
+        "INSERT INTO nodex_notes (meeting_id, tries, next_try_at) VALUES (?1, 0, ?2)
+         ON CONFLICT (meeting_id) DO UPDATE SET next_try_at = excluded.next_try_at",
+        params![key(id), since],
+    )?;
+    Ok(())
+}
+
+/// The meetings whose note waits for Nodex.
+pub fn waiting(conn: &Connection) -> rusqlite::Result<Vec<Uuid>> {
+    let mut stmt =
+        conn.prepare("SELECT meeting_id FROM nodex_notes WHERE next_try_at IS NOT NULL")?;
+    stmt.query_map([], |r| Ok(uuid(&r.get::<_, String>(0)?)))?
+        .collect()
+}
+
 /// Another meeting's note has this title already (R4-10): Nodex keeps one note per title.
 pub fn title_taken(conn: &Connection, id: Uuid, title: &str) -> rusqlite::Result<bool> {
     conn.query_row(
