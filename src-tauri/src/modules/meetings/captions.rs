@@ -28,7 +28,12 @@ pub fn start(app: &AppHandle, id: Uuid, meeting: MeetingApp) -> Option<Tap> {
             Some((key, listen)) => deepgram::live::stream(listen, key, &mut audio, heard).await,
             None => Err((Trouble::NoKey, "no Deepgram key".into())),
         };
-        if let Err((trouble, e)) = ended {
+        // The recording ended first: Deepgram dropping the socket after it is no failure (R4-18).
+        if let Err((_, e)) = &ended
+            && audio.is_closed()
+        {
+            log::debug!("live captions ended: {e}");
+        } else if let Err((trouble, e)) = ended {
             log::warn!("live captions stopped: {e}");
             change(&app, id, |caption| caption.trouble = Some(trouble));
             until_the_end(&mut audio).await;

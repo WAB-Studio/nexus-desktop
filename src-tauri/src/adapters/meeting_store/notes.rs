@@ -4,7 +4,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use uuid::Uuid;
 
 use super::{key, ms, uuid};
-use crate::modules::meetings::sync::NoteState;
+use crate::modules::meetings::sync::{NoteState, SentNote};
 
 pub fn all(conn: &Connection) -> rusqlite::Result<Vec<NoteState>> {
     let mut stmt =
@@ -38,20 +38,52 @@ pub fn written(conn: &Connection, id: Uuid, title: &str, body: &str) -> rusqlite
     Ok(())
 }
 
-/// The note Nodex has for the meeting: its title, and its body when Nexus kept it (notes sent before it did have
-/// none). `None` when no note was written.
-pub fn sent(conn: &Connection, id: Uuid) -> rusqlite::Result<Option<(String, Option<String>)>> {
+/// The note Nodex has for the meeting: its title, the id Nodex gave it, and its body when Nexus kept it (notes sent
+/// before it did have none). `None` when no note was written.
+pub fn sent(conn: &Connection, id: Uuid) -> rusqlite::Result<Option<SentNote>> {
     conn.query_row(
-        "SELECT COALESCE(b.title, n.title), b.body FROM nodex_notes n
+        "SELECT COALESCE(b.title, n.title), n.note_id, b.body FROM nodex_notes n
          LEFT JOIN nexus_note_bodies b ON upper(b.meeting_id) = upper(n.meeting_id)
          WHERE upper(n.meeting_id) = ?1 AND n.synced_at IS NOT NULL",
         params![key(id)],
         |r| {
-            Ok((
-                r.get::<_, Option<String>>(0)?.unwrap_or_default(),
-                r.get(1)?,
-            ))
+            Ok(SentNote {
+                title: r.get::<_, Option<String>>(0)?.unwrap_or_default(),
+                note_id: r.get(1)?,
+                body: r.get(2)?,
+            })
         },
     )
     .optional()
+}
+
+/// R4-02: an edit of the note waits for Nodex (`next_try_at`, MT's column for it), or no longer does. A note never
+/// written gets its row here, with no title yet.
+pub fn wait(conn: &Connection, id: Uuid, waiting: bool) -> rusqlite::Result<()> {
+    let since = waiting.then(super::now);
+    conn.execute(
+        "INSERT INTO nodex_notes (meeting_id, tries, next_try_at) VALUES (?1, 0, ?2)
+         ON CONFLICT (meeting_id) DO UPDATE SET next_try_at = excluded.next_try_at",
+        params![key(id), since],
+    )?;
+    Ok(())
+}
+
+/// The meetings whose note waits for Nodex.
+pub fn waiting(conn: &Connection) -> rusqlite::Result<Vec<Uuid>> {
+    let mut stmt =
+        conn.prepare("SELECT meeting_id FROM nodex_notes WHERE next_try_at IS NOT NULL")?;
+    stmt.query_map([], |r| Ok(uuid(&r.get::<_, String>(0)?)))?
+        .collect()
+}
+
+/// Another meeting's note has this title already (R4-10): Nodex keeps one note per title.
+pub fn title_taken(conn: &Connection, id: Uuid, title: &str) -> rusqlite::Result<bool> {
+    conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM nodex_notes n
+            LEFT JOIN nexus_note_bodies b ON upper(b.meeting_id) = upper(n.meeting_id)
+            WHERE upper(n.meeting_id) != ?1 AND lower(COALESCE(b.title, n.title)) = lower(?2))",
+        params![key(id), title],
+        |r| r.get(0),
+    )
 }

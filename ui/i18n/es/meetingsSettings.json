@@ -92,6 +92,9 @@
     }
   },
   "approval": {
+    "short": "Esta grabación dura solo {{seconds}} s. ¿Procesarla de todos modos?",
+    "process": "Procesar",
+    "discard": "Descartar",
     "help": "Transcribirla y resumirla cuesta unos {{cost}} con Deepgram. No se paga nada hasta que lo apruebes.",
     "helpUnknown": "No se paga nada con Deepgram hasta que lo apruebes.",
     "approve": "Transcribir y resumir"

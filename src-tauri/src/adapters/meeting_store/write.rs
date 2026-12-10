@@ -282,15 +282,23 @@ fn source_sha(tx: &Transaction, meeting: &str) -> rusqlite::Result<String> {
     Ok(sha.unwrap_or_else(|| "0".repeat(64)))
 }
 
-pub fn note(conn: &Connection, id: Uuid, title: &str, error: Option<&str>) -> rusqlite::Result<()> {
+/// `note_id`: the id Nodex answered with when it wrote the note; an edit keeps the one it had.
+pub fn note(
+    conn: &Connection,
+    id: Uuid,
+    title: &str,
+    note_id: Option<&str>,
+    error: Option<&str>,
+) -> rusqlite::Result<()> {
     let now = now();
     let synced = error.is_none().then_some(now.as_str());
     conn.execute(
-        "INSERT INTO nodex_notes (meeting_id, title, pending_since, tries, synced_at, last_error)
-         VALUES (?1, ?2, ?3, 1, ?4, ?5)
+        "INSERT INTO nodex_notes (meeting_id, title, note_id, pending_since, tries, synced_at, last_error)
+         VALUES (?1, ?2, ?3, ?4, 1, ?5, ?6)
          ON CONFLICT (meeting_id) DO UPDATE SET title = excluded.title, tries = nodex_notes.tries + 1,
+            note_id = COALESCE(excluded.note_id, nodex_notes.note_id), next_try_at = NULL,
             synced_at = COALESCE(excluded.synced_at, nodex_notes.synced_at), last_error = excluded.last_error",
-        params![key(id), title, now, synced, error],
+        params![key(id), title, note_id, now, synced, error],
     )?;
     Ok(())
 }

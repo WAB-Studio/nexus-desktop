@@ -197,13 +197,16 @@
     "unmute": "Unmute",
     "archive": "Archive",
     "unarchive": "Unarchive",
+    "deletedWithTranscript": "Deleted with the transcript",
     "notYet": "Not yet",
     "summaries": "Summaries",
     "latest": "(latest)",
     "renoted": {
       "kept": "The Nodex note keeps the earlier summary: Nodex refused the change (was the note edited or moved there?).",
-      "refused": "No Nodex note: its privacy check refused it."
+      "refused": "No Nodex note: its privacy check refused it.",
+      "waiting": "Summary updated. Nodex didn't answer: the note is updated by itself when it does (see Sync)."
     },
+    "noteWaiting": "Waiting to send to Nodex",
     "summariseAgain": "Summarise again",
     "summarising": "Summarising…",
     "refused": "Summary refused. {{why}}",
@@ -211,6 +214,7 @@
     "stale": "This summary is older than the transcript: it was transcribed again since. Summarise again to bring it up to date.",
     "transcribeAgain": "Transcribe again",
     "transcribeAgainAsk": "Deepgram is paid again for the whole recording. The new transcript replaces this one; the summary stays until you summarise again.",
+    "transcribeAgainLater": "Nothing changed: try Transcribe again later.",
     "transcribeAgainCost": "Transcribe again (≈ {{cost}})",
     "transcribing": "Transcribing…",
     "mended": "Meeting Transcriber would have refused this summary; Nexus mended it instead:"
@@ -220,12 +224,14 @@
     "unknown_prompt": "That meeting is no longer here.",
     "source": "That source couldn't be opened; the recording goes on as it was.",
     "disk": "Couldn't change its folder on disk.",
-    "failed": "Something went wrong.",
+    "failed": "Something went wrong. If it keeps happening, Nexus’s log says why.",
     "gone": "This meeting no longer exists: it was deleted.",
+    "blank_title": "A meeting needs a title: it keeps the one it had.",
+    "reserved_name": "“You” is your microphone’s name: give this voice another name, or choose “This is me” in its list.",
     "not_removable": "Not now: a meeting keeps its audio or its transcript, and the other one is already gone.",
-    "unavailable": "Couldn’t do it now. Try again later.",
-    "dismiss": "Dismiss",
-    "reason": "Why: {{detail}}"
+    "unavailable": "Couldn’t reach Deepgram, Claude or Nodex (no internet, or it didn’t answer). Try again later.",
+    "sign_in_required": "Sign in again in Settings › Connections, then try again.",
+    "dismiss": "Dismiss"
   },
   "live": {
     "title": "Recording now",
@@ -286,6 +292,8 @@
     "collapse": "Hide the meetings",
     "expand": "Show the meetings",
     "summarised": "Summarised",
+    "notSummarised": "Not summarised",
+    "transcriptDeleted": "Transcript deleted",
     "server": "Waiting for the server",
     "deepgram_key": "Missing Deepgram key",
     "approval": "Waiting for your approval",
@@ -314,7 +322,7 @@
     "title": "Who is who",
     "mic": "Your microphone",
     "oneVoice": "only one voice",
-    "voice": "Voice {{n}}",
+    "voice": "Speaker {{n}}",
     "turns_one": "{{count}} turn",
     "turns_other": "{{count}} turns",
     "name": "Name of {{voice}}",

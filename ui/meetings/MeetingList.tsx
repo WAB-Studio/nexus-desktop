@@ -213,7 +213,18 @@ export function useStatus() {
   const { t } = useTranslation();
   return (entry: Entry): [string, string] => {
     if (isArchived(entry)) return [t("meetings.list.isArchived"), "waiting"];
-    if (entry.kind === "past") return [t("meetings.list.summarised"), "waiting"];
+    // A transcript deleted takes its summary with it: say so, not "Summarised" (R4-19).
+    if (entry.kind === "past")
+      return [
+        t(
+          entry.meeting.summarised
+            ? "meetings.list.summarised"
+            : entry.meeting.transcribed
+              ? "meetings.list.notSummarised"
+              : "meetings.list.transcriptDeleted",
+        ),
+        "waiting",
+      ];
     const { stage } = entry.meeting;
     if (stage.kind === "processing") {
       const trouble = troubleOf(stage);

@@ -12,11 +12,13 @@ use uuid::Uuid;
 
 use super::artifacts;
 use super::attribution::{self, Meeting};
+use super::corrections;
 use super::manifest::{self, Manifest};
 use super::model::{Transcription, Turn};
 use super::note;
 use super::recorder::Channel;
 use super::summary;
+use super::sync::NoteSent;
 use super::transcript::{self, Line, disk};
 use crate::adapters::deepgram;
 use crate::core::command::Command;
@@ -24,6 +26,7 @@ use crate::core::outbox::Outbox;
 use crate::core::registry::ModuleRegistry;
 use crate::ports::PortError;
 use crate::ports::extractor::Extractor;
+use crate::ports::meeting_library::MeetingLibrary;
 use crate::ports::meeting_store::MeetingStore;
 use crate::ports::transcription::Transcriber;
 
@@ -40,6 +43,8 @@ pub struct Ports<'a> {
     pub registry: &'a RwLock<ModuleRegistry>,
     pub outbox: &'a Outbox,
     pub store: &'a dyn MeetingStore,
+    /// The corrections, applied to the note as the meeting shows them (R4-11).
+    pub library: &'a dyn MeetingLibrary,
 }
 
 /// `Unavailable` (no key, no internet, no Claude, Nodex not answering) means try the whole group again later.
@@ -100,9 +105,10 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
                 }
             }
         }
-        let meeting = store
+        let mut meeting = store
             .detail(id)?
             .ok_or_else(|| PortError::Failed(format!("meeting {id} is not in the store")))?;
+        corrections::correct_detail(&mut meeting, &ports.library.corrections()?);
         send(id, note::command(&job.manifest, &meeting), ports).await?;
     }
     Ok(())
@@ -140,7 +146,17 @@ pub(super) fn transcription(job: &Job, lines: &[Line]) -> Result<Transcription, 
 /// A note Nodex's checks refuse, or with Nodex off, isn't written: the meeting is still ready and
 /// its transcript stays on the PC. Only a Nodex that doesn't answer is an error, to try again later.
 /// Logs never carry the note's text (RNF-11).
-pub(super) async fn send(id: Uuid, command: Command, ports: &Ports<'_>) -> Result<(), PortError> {
+pub(super) async fn send(
+    id: Uuid,
+    mut command: Command,
+    ports: &Ports<'_>,
+) -> Result<(), PortError> {
+    if let Some(meeting) = ports.store.detail(id)? {
+        let started = meeting.listed.started_at_ms;
+        note::unique(&mut command, started, |title| {
+            ports.store.note_title_taken(id, title)
+        })?;
+    }
     let checked = ports
         .registry
         .read()
@@ -155,17 +171,23 @@ pub(super) async fn send(id: Uuid, command: Command, ports: &Ports<'_>) -> Resul
         .as_str()
         .unwrap_or_default()
         .to_string();
-    let error = match ports.outbox.confirm(&command).await {
+    let (answer, error) = match ports.outbox.confirm_answer(&command).await {
         Err(unavailable @ PortError::Unavailable(_)) => return Err(unavailable),
         Err(e) => {
             log::warn!("meeting {id}: Nodex rejected its note");
-            Some(e.to_string())
+            (None, Some(e.to_string()))
         }
-        Ok(()) => None,
+        Ok(answer) => (answer, None),
     };
-    // The note's state is bookkeeping: failing to write it never undoes a sent note.
-    let body = command.payload["body"].as_str();
-    if let Err(e) = ports.store.note_sent(id, &title, body, error.as_deref()) {
+    // The note's state is bookkeeping: failing to write it never undoes a sent note. Edits go to the id Nodex
+    // answered with (R4-10).
+    let sent = NoteSent {
+        title: &title,
+        note_id: answer.as_ref().and_then(|a| a["id"].as_str()),
+        body: command.payload["body"].as_str(),
+        error: error.as_deref(),
+    };
+    if let Err(e) = ports.store.note_sent(id, &sent) {
         log::warn!("meeting {id}: its note's state not saved: {e}");
     }
     Ok(())

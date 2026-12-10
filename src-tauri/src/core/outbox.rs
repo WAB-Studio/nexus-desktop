@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 
 use serde::Serialize;
+use serde_json::Value;
 use tokio::sync::Mutex;
 
 use super::command::{Command, Labels};
@@ -62,15 +63,20 @@ impl Outbox {
     /// Enter, or Retry: saves the command and sends it now. A command already sent is not sent again. On any error
     /// it stays in the history as failed: `Unavailable` (the app didn't answer) or `Failed` (the app refused it).
     pub async fn confirm(&self, command: &Command) -> Result<(), PortError> {
+        self.confirm_answer(command).await.map(drop)
+    }
+
+    /// `confirm`, with the app's answer; `None` when the command had already been sent.
+    pub async fn confirm_answer(&self, command: &Command) -> Result<Option<Value>, PortError> {
         let _sending = self.sending.lock().await;
         if !self.store.push_outbox(command).await? {
-            return Ok(());
+            return Ok(None);
         }
         let result = self.deliver(command).await;
         if result.is_err() {
             self.store.mark_failed(command.id).await?;
         }
-        result
+        result.map(Some)
     }
 
     /// A command is being sent right now.
@@ -83,11 +89,12 @@ impl Outbox {
         drop(self.sending.lock().await);
     }
 
-    async fn deliver(&self, command: &Command) -> Result<(), PortError> {
+    async fn deliver(&self, command: &Command) -> Result<Value, PortError> {
         let connector = self.connector(&command.module).ok_or_else(|| {
             PortError::Unavailable(format!("no connector for {}", command.module))
         })?;
-        connector.execute(command).await?;
-        self.store.mark_sent(command.id).await
+        let answer = connector.execute(command).await?;
+        self.store.mark_sent(command.id).await?;
+        Ok(answer)
     }
 }

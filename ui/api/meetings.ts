@@ -78,6 +78,8 @@ export type MeetingStage =
       ended_at_ms: number | null;
       /** How long it recorded, pauses left out. */
       duration_ms: number;
+      /** Too short to process without asking: its approval asks whether to process it at all (R4-18). */
+      short: boolean;
       /** Why Deepgram failed on the last try, while it waits or failed. */
       trouble?: DeepgramTrouble | null;
       /** Failed because Claude's summary was refused: MT's condition (`not_the_schema`). */
@@ -110,7 +112,7 @@ export type ActionProgress = { ordinal: number; state: ActionState; owner: strin
 export type SummaryVersion = { run: string; written_by: string; accepted_at_ms: number; shown: boolean };
 
 /** How the Nodex note went after the summary changed (`renote::Renoted`). */
-export type Renoted = "replaced" | "kept" | "refused";
+export type Renoted = "replaced" | "kept" | "refused" | "waiting";
 
 /** A meeting in the store (`overview::Past`), in Meeting Transcriber's terms, with its Nodex note. */
 export type PastMeeting = {
@@ -148,6 +150,8 @@ export type PastMeeting = {
   /** MT's rule: a half may be deleted only while the other one stays. */
   removable: { audio: boolean; transcript: boolean };
   note: { title: string; folder: string; status: CommandStatus } | null;
+  /** Its note, or the edit for its new summary, waits for Nodex to answer (R4-02). */
+  note_waiting: boolean;
 };
 
 /** One turn of the transcript (`model::Turn`); `confidence` 0 marks a line maybe said in another meeting (RF-29). */

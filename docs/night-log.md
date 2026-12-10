@@ -373,3 +373,20 @@ Branch `polish/ui-r4`, from 0.1.12. Read against the tester's `r3-*.png` (2560 p
 | --- | --- | --- | --- | --- |
 | b060414 | Merge of `harden/r7` | – | Merged clean; `nexus_note_bodies` is migration 7, after `capture_source_changes` (6), unique | – |
 | e4df67c | Merge of `polish/ui-r4` | Only the night log overlapped | Its section after Hardening round 7 | – |
+
+## Tester round 4: Meetings
+
+Branch `fix/r4-meetings`, from `rc/0.1.13`. Nothing was compiled: `cargo fmt`, `tsc --noEmit` and `npm test` only.
+
+| Commit | Finding | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| 5da1eee, d0a92bc | R4-10 | Same-day meetings with the same summary title wrote three `write_note` with one title; Summarise again edited by title alone | The outbox hands back the app's answer (`confirm_answer`); the id Nodex answers on `write_note` is kept in `nodex_notes.note_id` and every edit targets it (the title only for notes from before). A title another meeting's note already has gets ` · HHhMM`, then ` (2)`… (`:` is refused in Nodex titles) | Nodex keeps one note per title; an edit must never reach another meeting's note |
+| bd44abf, ec3bdda | R4-02 | An offline Summarise again's note edit was lost; Sync pending 0; the card kept "Sent" | Nodex not answering marks the note waiting (`nodex_notes.next_try_at`) and returns `waiting`; a background loop (`note_wait`) re-sends the current note with backoff, honours the test-run gate and "Retry now"; Sync counts it under Meetings; the detail and Settings › Nodex say "Waiting to send to Nodex"/pending | RF-39: background work no one waits on retries by itself |
+| 6b13410 | R4-01 | Red banner "Couldn't do it now… Why: Transport [rmcp::…] HTTP 503" while the summary was updated | With R4-02 the summary path no longer fails; any error shows only the sentence for its code (`unavailable`, `failed`, `sign_in_required`, en+es), the core's text as a tooltip and in the log | People read sentences, not transport types |
+| f4f83cf | R4-11 | Corrections showed in the app but not in Nodex notes | Processing and every note edit apply the corrections to the detail before building the note (title on first write, body always) | The note says what the app says |
+| 2b234de | R4-03 | The Transcribe again failure stayed for the whole visit, promised a retry, and "No audio" sat in the sticky footer | Cleared on Summarise again, choosing a summary, another meeting or deleting the audio; it says "Nothing changed: try Transcribe again later"; "No audio on this PC." is a plain line | Nothing retries a manual re-transcription |
+| dd6bdd3 | R4-04 | Search listed a hit per summary version, three copies of one action, archived meetings unmarked | Summary, decision, action and question hits come only from the run shown (MT's `TheRunThatCounts`); archived meetings say "Archived" | Old versions are history, not results |
+| 9f48b32 | R4-13 | A blank rename dropped the title to "Meeting <date>" silently | Refused with `blank_title` ("A meeting needs a title: it keeps the one it had.") | Never lose a title by accident |
+| ab1d9b1 | R4-19 | After Delete transcript the header and list said "Summarised", the card "Not yet" | List and header say "Transcript deleted" (or "Not summarised" when transcribed but not summarised); the card says "Deleted with the transcript" | One state, everywhere |
+| 2c1414f | R4-12 | Naming Voice 1 "You" merged it with the microphone silently; "Voice n" vs "Speaker n" | The core refuses "you/tú/tu/yo" for any voice but the mic (`reserved_name`); typing your own name for another voice is blocked; the list offers "This is me (name)" instead; the page says "Speaker n" | Putting a voice on you must be deliberate |
+| e6ce818 | R4-18 | A 6 s slip was transcribed, summarised and filed; every Stop logged a captions WARN | Under 30 s (pauses left out) the meeting waits in the approval step: "This recording is only 6 s. Process it anyway?" with Process / Discard; nothing is paid until Process; under 5 s it is still discarded on stop. A captions socket error after the recording ended is logged at debug | Nothing billed for an accident; logs keep real warnings |

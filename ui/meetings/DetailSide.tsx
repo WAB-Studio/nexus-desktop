@@ -97,10 +97,16 @@ export function DetailSide({ entry, lines, run, onLabels, onWho, onChanged, onDe
           )}
           <section className="meetings-card">
             <h2 className="meetings-label">{t("meetings.detail.note")}</h2>
-            {meeting.note ? (
+            {meeting.note || meeting.note_waiting ? (
               <>
-                <p className="meetings-said">{[meeting.note.folder, meeting.note.title].filter(Boolean).join("/")}</p>
-                <p className="meetings-data">{t(`window.status.${meeting.note.status}`)}</p>
+                {meeting.note && (
+                  <p className="meetings-said">{[meeting.note.folder, meeting.note.title].filter(Boolean).join("/")}</p>
+                )}
+                <p className="meetings-data">
+                  {meeting.note_waiting
+                    ? t("meetings.detail.noteWaiting")
+                    : meeting.note && t(`window.status.${meeting.note.status}`)}
+                </p>
                 <button className="meetings-button" onClick={() => navigate("nodex")}>
                   {t("meetings.detail.openNodex")}
                 </button>

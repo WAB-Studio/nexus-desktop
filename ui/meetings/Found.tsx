@@ -61,7 +61,10 @@ export function Found({ found, onOpen }: { found: SearchMatch[]; onOpen: (id: st
           <button className="meetings-text-button" onClick={() => onOpen(match.id)}>
             <span className="meetings-title">{match.title || t("meetingsSettings.untitled")}</span>
           </button>
-          <span className="meetings-data"> {stamp(match.started_at_ms)}</span>
+          <span className="meetings-data">
+            {" "}
+            {[stamp(match.started_at_ms), match.archived && t("meetings.list.isArchived")].filter(Boolean).join(" · ")}
+          </span>
           <ul className="meetings-settings-list">
             {match.hits.map((hit, i) => (
               <li key={i}>

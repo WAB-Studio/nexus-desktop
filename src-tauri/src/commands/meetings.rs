@@ -7,7 +7,7 @@ use uuid::Uuid;
 use crate::adapters::deepgram;
 use crate::core::background::{BackgroundJobs, Job as BackgroundJob};
 use crate::modules::meetings::live::Caption;
-use crate::modules::meetings::model::Turn;
+use crate::modules::meetings::model::{self, Turn};
 use crate::modules::meetings::overview::{self, Current, Past};
 use crate::modules::meetings::runtime::{self, CaptionsState, MeetingsState, Root};
 use crate::modules::meetings::service::{Answer, MeetingError, Prompt};
@@ -149,6 +149,9 @@ pub async fn rename_meeting(
     title: String,
 ) -> Result<(), MeetingError> {
     known(meetings.inner().as_ref(), id)?;
+    if title.trim().is_empty() {
+        return Err(MeetingError::BlankTitle(id));
+    }
     Ok(meetings.rename(id, &title)?)
 }
 
@@ -180,6 +183,16 @@ pub async fn set_meeting_voices(
     voices: BTreeMap<String, String>,
 ) -> Result<(), MeetingError> {
     known(meetings.inner().as_ref(), id)?;
+    // What the transcript calls the unnamed microphone, in both languages (R4-12); the person's own name is chosen
+    // with "This is me" instead.
+    let reserved =
+        |name: &str| ["you", "tú", "tu", "yo"].contains(&name.trim().to_lowercase().as_str());
+    if voices
+        .iter()
+        .any(|(voice, name)| voice != model::ME && reserved(name))
+    {
+        return Err(MeetingError::ReservedName(id));
+    }
     Ok(meetings.set_voices(id, &voices)?)
 }
 

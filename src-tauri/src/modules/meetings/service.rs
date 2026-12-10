@@ -86,6 +86,12 @@ pub enum MeetingError {
     /// A channel couldn't hear what it was asked to mid-recording; it goes on with what it had.
     #[error("source: {0}")]
     Source(String),
+    /// A rename to nothing: the title it had stays (R4-13).
+    #[error("meeting {0} can't be renamed to a blank title")]
+    BlankTitle(Uuid),
+    /// "You" names the microphone: another voice can't take it (R4-12).
+    #[error("meeting {0}: \"you\" is the microphone's name")]
+    ReservedName(Uuid),
 }
 
 impl From<WrongState> for MeetingError {

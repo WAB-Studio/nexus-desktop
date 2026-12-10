@@ -10,18 +10,23 @@ use serde::Serialize;
 use serde_json::json;
 use uuid::Uuid;
 
+use super::corrections;
 use super::manifest::{self, Manifest};
 use super::model::Detail;
 use super::note;
+use super::sync::{NoteSent, SentNote};
 use crate::core::command::Command;
 use crate::core::outbox::{CommandStatus, HistoryEntry, Outbox};
 use crate::core::registry::ModuleRegistry;
 use crate::modules::nodex;
 use crate::ports::PortError;
+use crate::ports::meeting_library::MeetingLibrary;
 use crate::ports::meeting_store::MeetingStore;
 
 pub struct NotePorts<'a> {
     pub store: &'a dyn MeetingStore,
+    /// The corrections, applied to the note as the meeting shows them (R4-11).
+    pub library: &'a dyn MeetingLibrary,
     pub registry: &'a RwLock<ModuleRegistry>,
     pub outbox: &'a Outbox,
     /// The outbox history: where the note's last body is.
@@ -38,14 +43,17 @@ pub enum Renoted {
     Kept,
     /// No note: Nexus's privacy check for Nodex refused it.
     Refused,
+    /// Nodex didn't answer: the note waits for it in the background (`note_wait`, R4-02).
+    Waiting,
 }
 
 /// `root` is the meetings folder. `Unavailable` when Nodex doesn't answer: the summary stays chosen.
 pub async fn replace(root: &Path, id: Uuid, ports: &NotePorts<'_>) -> Result<Renoted, PortError> {
-    let meeting = ports
+    let mut meeting = ports
         .store
         .detail(id)?
         .ok_or_else(|| PortError::Failed(format!("meeting {id} is not in the store")))?;
+    corrections::correct_detail(&mut meeting, &ports.library.corrections()?);
     let manifest =
         manifest::read(&root.join(id.to_string())).unwrap_or_else(|_| from_store(&meeting));
     let fresh = note::command(&manifest, &meeting);
@@ -55,9 +63,13 @@ pub async fn replace(root: &Path, id: Uuid, ports: &NotePorts<'_>) -> Result<Ren
         .to_owned();
     // What Nodex has: kept in the meetings store, else (a note sent before it was kept there) in the history.
     let previous = match ports.store.sent_note(id)? {
-        Some((title, Some(body))) => Some((title, body)),
+        Some(SentNote {
+            title,
+            note_id,
+            body: Some(body),
+        }) => Some((title, note_id, body)),
         known => match (last_note(id, ports.sent), known) {
-            (Some(note), _) => Some(note),
+            (Some((title, body)), known) => Some((title, known.and_then(|k| k.note_id), body)),
             (None, None) => None,
             // Nodex has a note whose body is nowhere (its history was deleted): a fresh note would be dropped as a
             // repeat while this said "replaced", so Nodex keeps the earlier summary and the detail says so.
@@ -67,26 +79,33 @@ pub async fn replace(root: &Path, id: Uuid, ports: &NotePorts<'_>) -> Result<Ren
             }
         },
     };
+    let command = match &previous {
+        Some((_, _, body)) if *body == fresh_body => return Ok(Renoted::Replaced),
+        // R4-10: to the note Nodex gave this meeting, never one found by a title another meeting may share.
+        Some((title, note_id, body)) => Command::new(
+            nodex::ID,
+            "edit",
+            json!({
+                "note": note_id.as_deref().unwrap_or(title),
+                "passage": body,
+                "replacement": fresh_body.as_str(),
+            }),
+        ),
+        None => {
+            let mut fresh = fresh;
+            note::unique(&mut fresh, meeting.listed.started_at_ms, |title| {
+                ports.store.note_title_taken(id, title)
+            })?;
+            fresh
+        }
+    };
     // The title the note has in Nodex: an edit keeps the old one.
-    let title = match &previous {
-        Some((title, _)) => title.clone(),
-        None => fresh.payload["title"]
+    let title = match previous {
+        Some((title, _, _)) => title,
+        None => command.payload["title"]
             .as_str()
             .unwrap_or_default()
             .to_owned(),
-    };
-    let command = match previous {
-        Some((title, body)) => {
-            if body == fresh.payload["body"].as_str().unwrap_or_default() {
-                return Ok(Renoted::Replaced);
-            }
-            Command::new(
-                nodex::ID,
-                "edit",
-                json!({ "note": title, "passage": body, "replacement": fresh.payload["body"] }),
-            )
-        }
-        None => fresh,
     };
     let checked = ports
         .registry
@@ -98,15 +117,18 @@ pub async fn replace(root: &Path, id: Uuid, ports: &NotePorts<'_>) -> Result<Ren
         log::warn!("meeting {id}: Nodex refused its new note");
         return Ok(Renoted::Refused);
     }
-    let error = match ports.outbox.confirm(&command).await {
+    let (answer, error) = match ports.outbox.confirm_answer(&command).await {
         Err(unavailable @ PortError::Unavailable(_)) => return Err(unavailable),
-        Err(e) => Some(e.to_string()),
-        Ok(()) => None,
+        Err(e) => (None, Some(e.to_string())),
+        Ok(answer) => (answer, None),
     };
-    if let Err(e) = ports
-        .store
-        .note_sent(id, &title, Some(&fresh_body), error.as_deref())
-    {
+    let sent = NoteSent {
+        title: &title,
+        note_id: answer.as_ref().and_then(|a| a["id"].as_str()),
+        body: Some(&fresh_body),
+        error: error.as_deref(),
+    };
+    if let Err(e) = ports.store.note_sent(id, &sent) {
         log::warn!("meeting {id}: its note's state not saved: {e}");
     }
     Ok(if error.is_some() {

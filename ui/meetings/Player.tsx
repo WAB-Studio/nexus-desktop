@@ -81,7 +81,8 @@ export function Player(props: { audio: ReturnType<typeof useAudio>; length: numb
     audio.setVolume(value);
   };
 
-  if (audio.available === false) return <p className="meetings-player meetings-data">{t("meetings.detail.noAudio")}</p>;
+  // Not sticky: with nothing to play it is a plain line, not a bar over the transcript (R4-03).
+  if (audio.available === false) return <p className="meetings-data">{t("meetings.detail.noAudio")}</p>;
   return (
     <div className="meetings-player">
       <button

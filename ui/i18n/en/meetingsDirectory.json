@@ -41,6 +41,8 @@
   "who": {
     "nobody": "Nobody yet",
     "isMe": "{{name}} (me)",
+    "thisIsMe": "This is me ({{name}})",
+    "typedMe": "{{name}} is you: to put this voice on you, choose “This is me” in its list.",
     "new": "New…",
     "newName": "Name of somebody new"
   },
