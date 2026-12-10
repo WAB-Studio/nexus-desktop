@@ -3,6 +3,9 @@ import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { onWebLoaded, showWebView } from "../api/window";
 
+// After this long without a first page, the loading state says why it may be slow.
+const SLOW_MS = 20_000;
+
 /**
  * The area the module's website covers; the website itself is a separate webview drawn on top of it once its first
  * page loaded (RF-08). Until then this area shows the loading state, and an error line if the page couldn't load.
@@ -14,6 +17,7 @@ export function WebView({ module, local, focus }: { module: string; local: boole
   const [error, setError] = useState<string | null>(null);
   // `null` while the first page loads.
   const [loaded, setLoaded] = useState<boolean | null>(null);
+  const [slow, setSlow] = useState(false);
 
   useEffect(() => {
     const element = area.current!;
@@ -26,6 +30,8 @@ export function WebView({ module, local, focus }: { module: string; local: boole
     };
     setError(null);
     setLoaded(null);
+    setSlow(false);
+    const slowTimer = window.setTimeout(() => setSlow(true), SLOW_MS);
     place(true).catch((e) => setError(errorCode(e)));
     const replace = () => place(false).catch(() => {});
     // The window's size and its display's scale both change the bounds.
@@ -41,6 +47,7 @@ export function WebView({ module, local, focus }: { module: string; local: boole
     });
     return () => {
       current = false;
+      window.clearTimeout(slowTimer);
       observer.disconnect();
       window.removeEventListener("resize", replace);
       stop.then((unlisten) => unlisten());
@@ -63,6 +70,7 @@ export function WebView({ module, local, focus }: { module: string; local: boole
           <div className="web-loading" role="status">
             <span className="spinner" aria-hidden />
             {local ? t(`${module}.starting`) : t("window.webLoading", { name })}
+            {slow && !local && <p>{t("window.webSlow")}</p>}
           </div>
         )
       )}

@@ -38,6 +38,7 @@
   },
   "settings": "Configuración",
   "webLoading": "Abriendo {{name}}…",
+  "webSlow": "Está tardando más de lo normal: puede que la conexión esté lenta. Sigue intentándolo; abre la app otra vez para empezar de nuevo.",
   "webNotLoaded": "{{name}} no cargó. Revisa la conexión y ábrelo de nuevo.",
   "sidebarToggle": {
     "expanded": "Mostrar solo íconos (Ctrl+B)",

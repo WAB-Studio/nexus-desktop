@@ -38,6 +38,7 @@
   },
   "settings": "Settings",
   "webLoading": "Opening {{name}}…",
+  "webSlow": "It's taking longer than usual: the connection may be slow. It keeps trying; open the app again to start over.",
   "webNotLoaded": "{{name}} couldn't load. Check the connection and open it again.",
   "sidebarToggle": {
     "expanded": "Show icons only (Ctrl+B)",
