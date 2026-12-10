@@ -111,12 +111,6 @@
   margin-inline-end: auto;
 }
 
-.recorder-actions .meetings-button.primary {
-  justify-content: center;
-  min-height: var(--button-principal-height);
-  padding: 0 var(--space-6);
-}
-
 /* Meeting Transcriber's stopwatch: big, monospace, tight. */
 .recorder-stopwatch {
   margin: 0;

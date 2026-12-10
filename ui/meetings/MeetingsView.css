@@ -178,6 +178,9 @@
 
 /* MT's principal act: its ink as the fill, the page as the text (R6-03). */
 .meetings-button.primary {
+  justify-content: center;
+  min-height: var(--button-principal-height);
+  padding: 0 var(--space-6);
   border-color: var(--color-text);
   background: var(--color-text);
   color: var(--color-layer);
