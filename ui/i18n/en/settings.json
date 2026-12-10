@@ -40,6 +40,7 @@
   "rulesFile": "{{module}} — rules",
   "rulesExclude": "{{module}} — excluded apps/sites",
   "rulesUnsaved": "Unsaved changes.",
+  "rulesPreview": "Preview",
   "rulesSaved": "Saved.",
   "rulesRestore": "Restore default",
   "save": "Save",

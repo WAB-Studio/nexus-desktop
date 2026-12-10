@@ -17,11 +17,21 @@
   gap: var(--space-4);
 }
 
+/* Most of the window's height, never under 20 lines. */
 .settings-editor {
-  min-height: calc(var(--control-height) * 10);
+  box-sizing: border-box;
+  width: 100%;
+  height: 70vh;
+  min-height: 20lh;
   resize: vertical;
-  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  overflow: auto;
+  font-family: var(--font-family-mono);
   font-size: var(--font-size-sm);
+}
+
+div.settings-editor {
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
 }
 
 .settings h1 {

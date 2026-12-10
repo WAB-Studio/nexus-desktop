@@ -133,6 +133,8 @@ pub fn run() {
 
 /// Every part's setup, in order.
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    // First, so every line of this start follows it in the log.
+    log::info!("started");
     // First: the modules' rules live in the config folder, and the other setups read the registry.
     app.manage(RwLock::new(modules::registry(
         &app.path().app_config_dir()?,
@@ -164,6 +166,6 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         main_window::open(app.handle());
     }
     // Its time stamp measures the start (RNF-03): the tray icon shows once setup returns.
-    log::info!("started");
+    log::info!("ready");
     Ok(())
 }

@@ -49,8 +49,9 @@ static RULES: LazyLock<[(Regex, &str); 4]> = LazyLock::new(|| {
         rule(r"(?i)bearer\s+\S+", "[key]"),
         rule(r"eyJ[\w-]+\.[\w-]+\.?[\w-]*", "[key]"),
         rule(r"[A-Za-z0-9+/_=-]{32,}", "[key]"),
-        // Amounts: 4 or more characters of digits and separators (`41000`, `41.000`, `12,50`); `503` stays.
-        rule(r"\d[\d.,]{3,}", "[n]"),
+        // Amounts: 4 or more characters of digits and separators, from a digit to a digit (`41000`, `41.000`,
+        // `12,50`). An HTTP status stays, also before a comma or a period (`status: 503,`).
+        rule(r"\d[\d.,]{2,}\d", "[n]"),
     ]
 });
 static QUOTED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#""[^"]{16,}""#).unwrap());

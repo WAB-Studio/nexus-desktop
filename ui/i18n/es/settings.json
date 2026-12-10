@@ -40,6 +40,7 @@
   "rulesFile": "{{module}} — reglas",
   "rulesExclude": "{{module}} — apps y sitios excluidos",
   "rulesUnsaved": "Cambios sin guardar.",
+  "rulesPreview": "Vista previa",
   "rulesSaved": "Guardado.",
   "rulesRestore": "Restaurar el original",
   "save": "Guardar",
