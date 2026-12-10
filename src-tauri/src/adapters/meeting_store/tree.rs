@@ -213,7 +213,7 @@ fn place(tx: &Transaction, id: &str, parent: Option<&str>) -> rusqlite::Result<(
         .map(|(child, _)| child.clone())
         .collect();
     for child in children {
-        place(tx, &child, Some(&same))?;
+        place(tx, &child, Some(same.as_str()))?;
     }
     for (table, owner) in CARRIERS {
         tx.execute(
