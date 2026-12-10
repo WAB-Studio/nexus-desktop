@@ -13,6 +13,7 @@
     "testing": "Pruebas"
   },
   "modules": "Módulos",
+  "modulesHint": "Un módulo apagado sale de la barra lateral y la barra rápida ya no le envía frases.",
   "general": "General",
   "shortcut": "Atajo que abre la barra",
   "shortcutHint": "Selecciona el campo (con un clic o con Tab) y pulsa la nueva combinación, con Ctrl, Alt, Mayús o Windows.",

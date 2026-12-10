@@ -39,6 +39,7 @@ export function Modules({ save }: { save: Save }) {
   return (
     <fieldset className="settings-group">
       <legend>{t("settings.modules")}</legend>
+      <p className="settings-hint">{t("settings.modulesHint")}</p>
       {modules.map(({ id, enabled }) => (
         <label key={id} className="settings-check">
           <input

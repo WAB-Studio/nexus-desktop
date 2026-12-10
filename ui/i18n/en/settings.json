@@ -13,6 +13,7 @@
     "testing": "Testing"
   },
   "modules": "Modules",
+  "modulesHint": "A module turned off leaves the sidebar, and the bar no longer sends phrases to it.",
   "general": "General",
   "shortcut": "Shortcut that opens the bar",
   "shortcutHint": "Select the box (click it or reach it with Tab) and press the new combination, with Ctrl, Alt, Shift or Windows.",
