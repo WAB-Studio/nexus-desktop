@@ -18,6 +18,7 @@ import { Choices } from "../cards/Choices";
 import type { Edit } from "../cards/Field";
 import { editCard, withGuesses } from "../cards/edit";
 import { canSave } from "../cards/canSave";
+import { maskSecrets } from "../cards/SecretField";
 import { Markdown } from "../markdown/Markdown";
 import { DictationLine } from "./DictationLine";
 import { useDictation } from "./useDictation";
@@ -250,7 +251,7 @@ export function Bar() {
     else if (saved) reportBarState({ state: "saved", module: saved });
     else if (sendError) reportBarState({ state: "error", ...sendError });
     else if (notice) reportBarState({ state: "error", code: notice });
-    else if (card) reportBarState({ state: "card", ...card.command });
+    else if (card) reportBarState({ state: "card", ...maskSecrets(card) });
     else if (reply?.kind === "answer") reportBarState({ state: "answer", text: reply.text });
     else if (reply?.kind === "choices") reportBarState({ state: "choices", modules: reply.modules });
     else reportBarState({ state: "idle" });

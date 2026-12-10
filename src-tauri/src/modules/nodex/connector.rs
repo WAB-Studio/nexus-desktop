@@ -67,4 +67,11 @@ impl ModuleConnector for NodexConnector {
     async fn query(&self, tool: &str, arguments: Value) -> Result<Value, PortError> {
         self.0.query(tool, arguments).await
     }
+
+    fn secret_fields(&self, action: &str) -> &'static [&'static str] {
+        match action {
+            "save_secret" => &[super::SECRET_FIELD],
+            _ => &[],
+        }
+    }
 }

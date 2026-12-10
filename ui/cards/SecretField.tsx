@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import eyeIcon from "@fluentui/svg-icons/icons/eye_20_regular.svg?raw";
 import eyeOffIcon from "@fluentui/svg-icons/icons/eye_off_20_regular.svg?raw";
+import type { Card, Command } from "../api/interpret";
 import type { Edit } from "./Field";
 
 interface Props {
@@ -45,4 +46,12 @@ export function SecretField({ id, path, value, onEdit, onSave }: Props) {
       </button>
     </span>
   );
+}
+
+/** RNF-09: the card's command for the test MCP's `read_state`, each secret's value masked. */
+export function maskSecrets(card: Card): Command {
+  const payload = Object.fromEntries(
+    Object.entries(card.command.payload).map(([key, value]) => [key, card.formats[key]?.kind === "secret" ? "••••••" : value]),
+  );
+  return { ...card.command, payload };
 }

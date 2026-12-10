@@ -69,7 +69,11 @@ impl Outbox {
     /// `confirm`, with the app's answer; `None` when the command had already been sent.
     pub async fn confirm_answer(&self, command: &Command) -> Result<Option<Value>, PortError> {
         let _sending = self.sending.lock().await;
-        if !self.store.push_outbox(command).await? {
+        if !self
+            .store
+            .push_outbox(&self.without_secrets(command))
+            .await?
+        {
             return Ok(None);
         }
         let result = self.deliver(command).await;
@@ -87,6 +91,23 @@ impl Outbox {
     /// Returns once no command is being sent.
     pub async fn idle(&self) {
         drop(self.sending.lock().await);
+    }
+
+    /// RNF-09: what the history keeps of `command`: everything but its secrets, which only travel to the app. Nothing
+    /// is ever resent from the history (a retry comes from the card), so the value is never needed there.
+    fn without_secrets(&self, command: &Command) -> Command {
+        let mut kept = command.clone();
+        let secrets = self
+            .connector(&command.module)
+            .map_or(&[][..], |connector| {
+                connector.secret_fields(&command.action)
+            });
+        if let Some(fields) = kept.payload.as_object_mut() {
+            for field in secrets {
+                fields.remove(*field);
+            }
+        }
+        kept
     }
 
     async fn deliver(&self, command: &Command) -> Result<Value, PortError> {
