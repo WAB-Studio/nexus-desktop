@@ -23,6 +23,8 @@ pub enum Language {
 pub struct Settings {
     /// Only the modules the person switched; the rest keep `enabled_by_default`.
     pub modules: BTreeMap<String, bool>,
+    /// The apps' order in the sidebar and every app list; empty: the default order.
+    pub module_order: Vec<String>,
     /// `None`: the bar's default shortcut.
     pub shortcut: Option<String>,
     pub language: Language,
@@ -145,10 +147,11 @@ impl Settings {
         std::fs::rename(temp, path)
     }
 
-    /// A module that no longer exists is skipped.
+    /// A module that no longer exists is skipped; a new one goes after the saved order.
     pub fn apply_modules(&self, registry: &mut ModuleRegistry) {
         for (id, enabled) in &self.modules {
             let _ = registry.set_enabled(id, *enabled);
         }
+        registry.set_order(self.module_order.clone());
     }
 }

@@ -6,6 +6,8 @@ use std::{env, fs, path::Path};
 const COMMANDS: &[&str] = &[
     "list_modules",
     "set_module_enabled",
+    "set_module_order",
+    "reset_module_order",
     "set_bar_shortcut",
     "open_main_window",
     "ask_bar",

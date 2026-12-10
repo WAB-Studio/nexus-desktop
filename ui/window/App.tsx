@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { onInboxEdit } from "../api/inbox";
-import { listModules, onModulesChanged, type ModuleInfo } from "../api/modules";
+import { listModules, onModulesChanged, setModuleOrder, type ModuleInfo } from "../api/modules";
 import { onSessionChanged, sessionStatus } from "../api/session";
 import { requestEdit } from "../inbox/Inbox";
 import { useInbox } from "../inbox/store";
@@ -138,6 +138,8 @@ function Shell() {
         counts={{ inbox: inbox?.length ?? 0 }}
         selected={current.id}
         onSelect={setSelected}
+        // The new order comes back through `modules-changed`.
+        onReorder={(order) => setModuleOrder(order).catch(() => {})}
         mode={sidebarMode}
         onToggle={toggleSidebar}
         ref={sidebar}

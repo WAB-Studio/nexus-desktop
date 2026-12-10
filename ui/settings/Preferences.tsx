@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { listModules, onModulesChanged, type ModuleInfo } from "../api/modules";
+import { listModules, onModulesChanged, resetModuleOrder, type ModuleInfo } from "../api/modules";
 import {
   setAccent,
   setAutostart,
@@ -189,6 +189,13 @@ export function General({ settings, save }: Props) {
         />
         {t("settings.autostart")}
       </label>
+
+      <div className="settings-field">
+        <button type="button" className="settings-button" onClick={() => save({}, resetModuleOrder)}>
+          {t("settings.resetOrder")}
+        </button>
+        <p className="settings-hint">{t("settings.resetOrderHint")}</p>
+      </div>
     </fieldset>
   );
 }

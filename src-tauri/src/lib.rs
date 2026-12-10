@@ -65,6 +65,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::modules::list_modules,
             commands::modules::set_module_enabled,
+            commands::modules::set_module_order,
+            commands::modules::reset_module_order,
             commands::bar::set_bar_shortcut,
             commands::bar::open_main_window,
             commands::bar::ask_bar,

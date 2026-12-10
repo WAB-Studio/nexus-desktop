@@ -143,3 +143,47 @@ test("the sidebar toggles full and rail with its button and Ctrl+B, and keeps th
   await screen.findByRole("navigation", { name: i18n.t("window.sidebar") });
   expect(again.container.querySelector(".window")?.getAttribute("data-sidebar")).toBe("rail");
 });
+
+test("the apps move by dragging and with Alt+Up/Down, and the move is announced (RF-07)", async () => {
+  const sent: string[][] = [];
+  const app = (id: string): ModuleInfo => ({ id, enabled: true, view: { kind: "native" } });
+  mockIPC(
+    (cmd, args) => {
+      if (cmd === "list_modules") return [app("homefund"), app("meetings"), app("nodex")];
+      if (cmd === "set_module_order") sent.push((args as { order: string[] }).order);
+      if (cmd === "session_status") return { signedIn: true, email: "a@b.co" };
+      if (cmd === "settings") return { shortcut: "Ctrl+Alt+Space" };
+      if (cmd === "history") return [];
+    },
+    { shouldMockEvents: true },
+  );
+  render(<App />);
+  const sidebar = await screen.findByRole("navigation", { name: i18n.t("window.sidebar") });
+  const nodexButton = await within(sidebar).findByRole("button", { name: i18n.t("nodex.name") });
+  const apps = [...sidebar.querySelectorAll<HTMLElement>("[data-reorder]")];
+  // Each app 40 px tall, from the top.
+  apps.forEach((button, index) => {
+    button.getBoundingClientRect = () => ({ top: index * 40, height: 40 }) as DOMRect;
+  });
+
+  // Drag Nodex above HomeFund: the line shows where it lands, and the click that ends the drag doesn't open it.
+  const list = apps[0].closest("ul")!;
+  fireEvent.pointerDown(nodexButton, { button: 0, clientY: 100 });
+  fireEvent.pointerMove(list, { clientY: 10 });
+  expect(apps[0].closest("li")!.dataset.drop).toBe("before");
+  fireEvent.pointerUp(list);
+  fireEvent.click(nodexButton);
+  expect(sent).toEqual([["nodex", "homefund", "meetings"]]);
+  expect(nodexButton.getAttribute("aria-current")).toBeNull();
+
+  // The core answers with the new order; Alt+Down then moves the focused app one down.
+  await act(() => emit("modules-changed", [app("nodex"), app("homefund"), app("meetings")]));
+  const homefund = within(sidebar).getByRole("button", { name: i18n.t("homefund.name") });
+  homefund.focus();
+  fireEvent.keyDown(homefund, { key: "ArrowDown", altKey: true });
+  expect(sent[1]).toEqual(["nodex", "meetings", "homefund"]);
+  await act(() => emit("modules-changed", [app("nodex"), app("meetings"), app("homefund")]));
+  const moved = i18n.t("window.moved", { name: i18n.t("homefund.name"), position: 3, count: 3 });
+  expect(screen.getByText(moved)).toBeTruthy();
+  expect(document.activeElement?.getAttribute("data-id")).toBe("homefund");
+});
