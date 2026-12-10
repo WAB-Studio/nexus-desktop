@@ -29,7 +29,8 @@ const NOTICE_MS = 2500;
 // RF-03: how long "Saved to <app>" shows before the bar closes, so a save is told apart from Esc.
 const SAVED_MS = 700;
 // RF-01, RF-03: hidden by a click outside, the bar comes back as it was for this long (a follow-up question keeps
-// its context); later it starts empty.
+// its context); later it starts empty. An unconfirmed card never comes back (R7-15): a phrase typed after reopening
+// would silently rewrite it as a correction.
 const KEEP_MS = 2 * 60_000;
 // The longest phrase the bar takes; the core refuses longer ones too. The counter shows from `COUNT_FROM`.
 const MAX_PHRASE = 4000;
@@ -68,12 +69,15 @@ export function Bar() {
   const input = useRef<HTMLTextAreaElement>(null);
   // The card as Claude gave it, before a list that couldn't load emptied its guesses (R4-08).
   const arrived = useRef<Card | null>(null);
+  // False while hidden by a click outside: a card arriving then is dropped, its phrase stays in the input.
+  const shown = useRef(true);
 
   useEffect(() => fitBarTo(root.current!), []);
   // Shown again (the shortcut, even on a bar already open): the keyboard goes to the input, whatever had it, and what
   // was typed stays.
   useEffect(() => {
     const focus = () => {
+      shown.current = true;
       window.clearTimeout(forgetTimer.current);
       input.current?.focus();
     };
@@ -115,6 +119,7 @@ export function Bar() {
     }
     if (id !== request.current) return;
     setThinking(false);
+    if (next.kind === "card" && !shown.current) return;
     if (next.kind === "card") arrived.current = next.card;
     setReply(next);
     setReplyCount((count) => count + 1);
@@ -130,6 +135,9 @@ export function Bar() {
     const stop = onBarBlur(() =>
       barFocusLeftNexus().then((left) => {
         if (!left) return;
+        shown.current = false;
+        setReply((reply) => (reply?.kind === "card" ? null : reply));
+        setSendError(null);
         window.clearTimeout(forgetTimer.current);
         forgetTimer.current = window.setTimeout(() => {
           cancel();

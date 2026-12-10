@@ -98,15 +98,13 @@ export function clock(ms: number): string {
   return `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
 }
 
-/**
- * A moment in local time as the UI language writes it ("10 dic 2026, 2:57" / "Dec 10, 2026, 2:57 AM"): the one date
- * format of the window, Meetings, Sync and the History alike (R4-17).
- */
+/** A moment in local time as the UI language writes it ("10 dic 2026, 2:57" / "Dec 10, 2026, 2:57 AM"), inside
+ * sentences only; a moment on its own is `isoStamp`. */
 export const stamp = (ms: number) =>
   new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium", timeStyle: "short" }).format(ms);
 
-/** `2026-12-10 09:02`: Meetings' data lines write a moment as Meeting Transcriber does, ISO and 24 h, in local time,
- * in both languages (R6-13); sentences keep `stamp`. */
+/** `2026-12-10 09:02`: a moment on its own, as Meeting Transcriber writes it, ISO and 24 h, in local time, in both
+ * languages; the one date format of Meetings and the History, in mono (R6-13, R7-16). Sentences keep `stamp`. */
 export function isoStamp(ms: number): string {
   const d = new Date(ms);
   const pad = (n: number) => String(n).padStart(2, "0");

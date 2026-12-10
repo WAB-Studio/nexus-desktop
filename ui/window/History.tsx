@@ -4,7 +4,7 @@ import type { TFunction } from "i18next";
 import type { Labels } from "../api/interpret";
 import { history, type HistoryEntry } from "../api/outbox";
 import { formatMoney } from "../cards/money";
-import { stamp } from "../meetings/live";
+import { isoStamp } from "../meetings/live";
 import { List } from "./List";
 
 /** Everything saved from Nexus, with its status (RF-09). */
@@ -44,8 +44,8 @@ export function History() {
           </span>
           <span className={`row-status row-status-${status}`}>{t(`window.status.${status}`)}</span>
           <span className="row-detail">{summary(command.module, command.payload, labels ?? {}, i18n.language, t)}</span>
-          <time className="row-detail" dateTime={new Date(savedAt).toISOString()}>
-            {stamp(savedAt)}
+          <time className="row-detail row-time" dateTime={new Date(savedAt).toISOString()}>
+            {isoStamp(savedAt)}
           </time>
         </>
       )}
