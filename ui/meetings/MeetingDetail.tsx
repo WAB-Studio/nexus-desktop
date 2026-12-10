@@ -10,7 +10,7 @@ import { Approval } from "./Approval";
 import { DetailSide } from "./DetailSide";
 import { FoundAt } from "./Found";
 import { Insights, marks } from "./Insights";
-import { startOf, titleOf, type Entry } from "./entries";
+import { titleOf, type Entry } from "./entries";
 import { LabelsPicker } from "./LabelsPicker";
 import { LiveRecording } from "./LiveRecording";
 import { tone, troubleOf, useStatus, when } from "./MeetingList";
@@ -77,7 +77,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
       />
     );
 
-  const title = titleOf(entry, t, startOf(entry));
+  const title = titleOf(entry, t);
   return (
     <article
       className="meetings-detail"

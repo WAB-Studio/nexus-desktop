@@ -1,7 +1,7 @@
 // The meeting list's model: what the core still follows (processing, cut short) and what is processed.
 import type { TFunction } from "i18next";
 import type { CurrentMeeting, MeetingApp, PastMeeting, Turn } from "../api/meetings";
-import { clock, stamp } from "./live";
+import { clock } from "./live";
 
 export type Entry =
   | { kind: "past"; id: string; meeting: PastMeeting }
@@ -28,14 +28,17 @@ export function startOf(entry: Entry): number | null {
 
 /**
  * What a meeting is called: its own title once it has one (the summary's or a rename); before that its call app's
- * name, or "Meeting <when>" for one recorded by hand from all audio. Never a window's or a tab's title.
+ * name, or "Untitled meeting" for one recorded by hand, as Meeting Transcriber's "Unnamed" (R5-09: the date is on
+ * the line under it already). Never a window's or a tab's title.
  */
-export function titleOf(entry: Entry, t: TFunction, startedMs: number | null): string {
+export function titleOf(entry: Entry, t: TFunction): string {
   if (entry.kind === "past" && entry.meeting.title) return entry.meeting.title;
   const { app } = entry.meeting;
-  if (app !== "other") return t(`meetings.apps.${app}`);
-  return startedMs ? t("meetings.untitled", { when: stamp(startedMs) }) : t("meetings.apps.other");
+  return app !== "other" ? t(`meetings.apps.${app}`) : t("meetings.untitled");
 }
+
+/** It has a title of its own; unnamed ones are drawn muted, as Meeting Transcriber's. */
+export const isNamed = (entry: Entry) => entry.kind === "past" && !!entry.meeting.title;
 
 /** Every label and type used, labels first, each sorted. */
 export const allTags = (past: PastMeeting[]) => [

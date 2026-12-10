@@ -94,7 +94,7 @@
     "allArchived": "Archived meetings are hidden: the archive button shows them.",
     "noMatch": "No meeting matches the search."
   },
-  "untitled": "Meeting {{when}}",
+  "untitled": "Untitled meeting",
   "deepgram": {
     "no_key": {
       "short": "Missing Deepgram key",

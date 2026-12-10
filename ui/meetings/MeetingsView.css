@@ -58,6 +58,12 @@
   white-space: nowrap;
 }
 
+/* A meeting nobody named yet. */
+.meetings-title.unnamed {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-normal);
+}
+
 /* Meeting Transcriber's data lines: dates, lengths, counts, who spoke, small and monospace. */
 .meetings-data,
 .meetings-count,

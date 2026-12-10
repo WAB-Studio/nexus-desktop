@@ -5,7 +5,7 @@ import searchIcon from "@fluentui/svg-icons/icons/search_20_regular.svg?raw";
 import { useMemo, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { answerMeetingPrompt, type DeepgramTrouble, type MeetingApp, type PastMeeting } from "../api/meetings";
-import { allTags, matches, startOf, titleOf, toggleTag, type Entry } from "./entries";
+import { allTags, isNamed, matches, startOf, titleOf, toggleTag, type Entry } from "./entries";
 import { Found, useFound } from "./Found";
 import { clock, stamp } from "./live";
 import { VirtualRows } from "./VirtualRows";
@@ -137,7 +137,8 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen }: P
 export function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => void }) {
   const { t } = useTranslation();
   const { meeting } = entry;
-  const title = titleOf(entry, t, startOf(entry));
+  const title = titleOf(entry, t);
+  const titleClass = isNamed(entry) ? "meetings-title" : "meetings-title unnamed";
   const status = useStatus();
 
   // Cut short: answered here, nothing to open yet.
@@ -145,7 +146,7 @@ export function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => v
     return (
       <article className="meetings-card meetings-row attention">
         <span className="meetings-row-text">
-          <span className="meetings-title">{title}</span>
+          <span className={titleClass}>{title}</span>
           <span className="meetings-row-data">
             <span className="meetings-data">{when(entry)}</span>
             <span className="meetings-status attention">{t("meetings.question.recover")}</span>
@@ -168,7 +169,7 @@ export function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => v
     // A meeting that needs the person is tinted, as Meeting Transcriber's cards waiting on a decision.
     <button className={`meetings-card meetings-row${tone === "attention" ? " attention" : ""}`} onClick={() => onOpen(entry.id)}>
       <span className="meetings-row-text">
-        <span className="meetings-title">{title}</span>
+        <span className={titleClass}>{title}</span>
         <span className="meetings-row-data">
           <span className="meetings-data">{when(entry)}</span>
           <span className={`meetings-status ${tone}`}>{text}</span>
