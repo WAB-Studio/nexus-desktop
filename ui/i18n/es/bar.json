@@ -7,9 +7,7 @@
   "hint": "Enter guarda · Esc cancela · Tab edita los campos",
   "choices": "¿Para qué app es?",
   "errors": {
-    "offline": "Sin conexión. Tu frase sigue aquí para intentarlo de nuevo.",
     "too_long": "Esa frase es demasiado larga. Déjala por debajo de 4.000 caracteres.",
-    "unavailable": "Claude no está disponible. Tu frase sigue aquí para intentarlo de nuevo.",
     "interpreter_failed": "Claude no entendió la frase. Dila de otra forma.",
     "sign_in_required": "No has iniciado sesión. Abre Nexus para iniciarla.",
     "amount": "Escribe un monto mayor que 0, como 41000 o 12,50.",
@@ -55,5 +53,12 @@
   "showSecret": "Mostrar la clave",
   "review": "Revisa y confirma",
   "save": "Guardar",
-  "esc": "Esc"
+  "esc": "Esc",
+  "escCancels": "Esc cancela",
+  "down": {
+    "offline": "No hay conexión a internet",
+    "unavailable": "Claude no está disponible",
+    "kept": "Tu frase sigue aquí. Inténtalo cuando vuelva."
+  },
+  "choicesHint": "Pulsa un número o di la frase de otra forma"
 }

@@ -14,10 +14,16 @@ export function Choices({ modules, onPick }: Props) {
     <section className="card" aria-label={t("bar.choices")}>
       <h2 className="card-title">{t("bar.choices")}</h2>
       <div className="choices">
-        {modules.map((module) => {
+        {modules.map((module, index) => {
           const logo = logoFor(module);
           return (
             <button key={module} type="button" className="choice" onClick={() => onPick(module)}>
+              {/* Its key: the bar picks it with this number (RF-04). */}
+              {index < 9 && (
+                <span className="choice-key mono" aria-hidden>
+                  {index + 1}
+                </span>
+              )}
               {/* The app's logo, as in the sidebar; its name beside it names the button. */}
               {logo && <img className="card-logo" src={logo} alt="" />}
               {t(`${module}.name`, { defaultValue: module })}
@@ -25,6 +31,7 @@ export function Choices({ modules, onPick }: Props) {
           );
         })}
       </div>
+      <p className="choices-hint">{t("bar.choicesHint")}</p>
     </section>
   );
 }

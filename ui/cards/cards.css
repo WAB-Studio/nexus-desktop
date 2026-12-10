@@ -142,6 +142,28 @@
   background: var(--color-control-hover);
 }
 
+/* Each choice leads with its number key; under the pointer or the keyboard, outlined in the accent. */
+.choice:hover,
+.choice:focus-visible {
+  border-color: var(--color-accent);
+}
+
+.choice-key {
+  color: var(--color-text-faint);
+  font-size: var(--font-size-label);
+}
+
+.choice:hover .choice-key,
+.choice:focus-visible .choice-key {
+  color: var(--color-link);
+}
+
+.choices-hint {
+  margin: 0;
+  color: var(--color-text-faint);
+  font-size: var(--font-size-sm);
+}
+
 .card-logo {
   width: var(--icon-size);
   height: var(--icon-size);

@@ -21,6 +21,7 @@ import { editCard, withGuesses } from "../cards/edit";
 import { canSave } from "../cards/canSave";
 import { maskSecrets } from "../cards/SecretField";
 import { Markdown } from "../markdown/Markdown";
+import { MicBadge, Saved, Thinking, Unavailable } from "./BarStates";
 import { DictationLine } from "./DictationLine";
 import { useDictation } from "./useDictation";
 import "./Bar.css";
@@ -247,6 +248,12 @@ export function Bar() {
     }
   };
 
+  const pick = (module: string) => {
+    // The picked button goes away with the choices: the keyboard stays in the bar (RNF-16).
+    input.current?.focus();
+    ask(asked, null, module);
+  };
+
   const [dictation, dismissDictation] = useDictation((spoken) => {
     const phrase = spoken.slice(0, MAX_PHRASE);
     setCut(spoken.length > MAX_PHRASE);
@@ -290,6 +297,13 @@ export function Bar() {
   keys.current = (event: KeyboardEvent) => {
     // Alt+Space is Windows' window menu: never over the bar.
     if (event.altKey && event.key === " ") return event.preventDefault();
+    // RF-04: a choice's number picks it while the phrase is untouched (all selected) or empty; typing goes on as usual.
+    const choice = reply?.kind === "choices" && !thinking ? reply.modules[Number(event.key) - 1] : undefined;
+    const box = input.current;
+    if (choice && !event.ctrlKey && !event.altKey && box && box.selectionStart === 0 && box.selectionEnd === text.length) {
+      event.preventDefault();
+      return pick(choice);
+    }
     if (event.key !== "Escape") return;
     event.preventDefault();
     if (reply || thinking || notice || sendError || info) back();
@@ -299,7 +313,7 @@ export function Bar() {
   return (
     <div className="bar" ref={root}>
       <div className="bar-ask">
-        <img className="bar-brand" src={brandLogo} alt="" />
+        {dictation.state === "recording" ? <MicBadge /> : <img className="bar-brand" src={brandLogo} alt="" />}
         {/* One line that grows with a long phrase instead of scrolling it out of sight; Enter still sends it. */}
         <textarea
           ref={input}
@@ -327,11 +341,7 @@ export function Bar() {
         />
         <kbd className="bar-esc">{t("bar.esc")}</kbd>
       </div>
-      {saved && (
-        <p className="bar-line" role="status">
-          {t("bar.saved", { module: moduleName(saved) })}
-        </p>
-      )}
+      {saved && <Saved module={saved} />}
       {text.length >= COUNT_FROM && (
         <p className="bar-line" aria-live="polite">
           {t(cut ? "bar.tooLong" : "bar.count", { count: text.length, max: MAX_PHRASE })}
@@ -343,11 +353,7 @@ export function Bar() {
         </p>
       )}
       <DictationLine dictation={dictation} onDismiss={dismissDictation} />
-      {thinking && (
-        <p className="bar-line" role="status">
-          {t("bar.thinking")}
-        </p>
-      )}
+      {thinking && <Thinking />}
       {!thinking && card && (
         <CardView key={replyCount} card={card} onEdit={edit} onSave={() => save(card)} onRecovered={recover} onCancel={back} />
       )}
@@ -371,17 +377,11 @@ export function Bar() {
         </div>
       )}
       {!thinking && reply?.kind === "choices" && (
-        <Choices
-          modules={reply.modules}
-          onPick={(module) => {
-            // The picked button goes away with the choices: the keyboard stays in the bar (RNF-16).
-            input.current?.focus();
-            ask(asked, null, module);
-          }}
-        />
+        <Choices modules={reply.modules} onPick={pick} />
       )}
       {!thinking && reply?.kind === "answer" && <Markdown text={reply.text} className="bar-answer" />}
-      {notice && (
+      {(notice === "offline" || notice === "unavailable") && <Unavailable code={notice} onRetry={submit} />}
+      {notice && notice !== "offline" && notice !== "unavailable" && (
         <p className="bar-line bar-notice bar-send" role="alert">
           {/* A module's refusal comes with its own i18n key as the code (e.g. `nodex.errors.secret`). */}
           <span>{t([`bar.errors.${notice}`, notice, "bar.errors.failed"])}</span>

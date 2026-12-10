@@ -295,7 +295,7 @@ test("offline: a clear line, the phrase stays to try again and nothing else is c
   render(<Bar />);
 
   const input = typeAndEnter("41000 lunch");
-  await screen.findByText(i18n.t("bar.errors.offline"));
+  await screen.findByText(i18n.t("bar.down.offline"));
   expect((input as HTMLInputElement).value).toBe("41000 lunch");
   expect(calls).toEqual(["interpret"]);
   expect(hideBar).not.toHaveBeenCalled();

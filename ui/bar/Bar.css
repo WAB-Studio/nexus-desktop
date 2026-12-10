@@ -86,12 +86,103 @@ html.bar-clamped {
 }
 
 .bar-answer {
+  font-size: var(--font-size-input);
+  line-height: var(--line-height-loose);
   overflow-wrap: anywhere;
 }
 
+/* Dictating: the line under the input says how to finish, in the recording colour. */
 .bar-recording {
-  color: var(--color-accent);
-  font-weight: var(--font-weight-strong);
+  color: var(--color-danger);
+}
+
+/* The bar's states (thinking, saved, no connection): an icon or dots, what happens, and an action at the end. */
+.bar-state {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  color: var(--color-text-muted);
+}
+
+.bar-state-text {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  color: var(--color-text);
+}
+
+.bar-state-hint,
+.bar-state-end,
+.bar-state-muted {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.bar-state-icon {
+  display: flex;
+  color: var(--color-warning);
+}
+
+.bar-state-icon svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: currentColor;
+}
+
+.bar-dots {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.bar-dots span {
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: var(--radius-round);
+  background: var(--color-accent);
+  animation: bar-pulse var(--duration-spin) ease-in-out infinite alternate;
+}
+
+.bar-dots span:nth-child(2) {
+  animation-delay: calc(var(--duration-spin) / 3);
+}
+
+.bar-dots span:nth-child(3) {
+  animation-delay: calc(var(--duration-spin) * 2 / 3);
+}
+
+@keyframes bar-pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: var(--opacity-disabled);
+  }
+}
+
+/* A round badge: the saved check in the success tint, the mic in the recording tint at the input's start. */
+.bar-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--logo-size-md);
+  height: var(--logo-size-md);
+  border-radius: var(--radius-round);
+}
+
+.bar-badge svg {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  fill: currentColor;
+}
+
+.bar-badge-ok {
+  background: var(--color-success-tint);
+  color: var(--color-success);
+}
+
+.bar-badge-mic {
+  background: var(--color-danger-tint);
+  color: var(--color-danger);
 }
 
 .bar-send {
