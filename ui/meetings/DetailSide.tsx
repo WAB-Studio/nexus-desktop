@@ -169,7 +169,7 @@ function WhoCard(props: { lines: Line[]; speaker: (voice: string) => string; onW
           <li key={name} title={t("meetings.who.turns", { count: turns })}>
             <span className={`meetings-voice-dot voice-${(index % 4) + 1}`} aria-hidden />
             <span className="meetings-who-name">{name}</span>
-            <span className="meetings-data">{`${Math.round((turns / total) * 100)} %`}</span>
+            <span className="meetings-data">{t("meetings.detail.share", { value: Math.round((turns / total) * 100) })}</span>
           </li>
         ))}
       </ul>

@@ -143,7 +143,7 @@ export function Player(props: { audio: ReturnType<typeof useAudio>; length: numb
         aria-label={t("meetings.detail.speed", { rate })}
         onClick={nextRate}
       >
-        {`${rate}×`}
+        {t("meetings.detail.rate", { rate })}
       </button>
       <button
         className="meetings-player-button"

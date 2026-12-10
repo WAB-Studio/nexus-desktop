@@ -239,7 +239,9 @@
     "forward10": "Adelantar 10 segundos",
     "speed": "Velocidad de reproducción: {{rate}}×",
     "mute": "Silenciar",
-    "unmute": "Activar el sonido"
+    "unmute": "Activar el sonido",
+    "share": "{{value}} %",
+    "rate": "{{rate}}×"
   },
   "errors": {
     "wrong_answer": "Ahora no: la reunión se está grabando o procesando.",

@@ -239,7 +239,9 @@
     "forward10": "Forward 10 seconds",
     "speed": "Playback speed: {{rate}}×",
     "mute": "Mute",
-    "unmute": "Unmute"
+    "unmute": "Unmute",
+    "share": "{{value}} %",
+    "rate": "{{rate}}×"
   },
   "errors": {
     "wrong_answer": "Not now: the meeting is recording or being processed.",
