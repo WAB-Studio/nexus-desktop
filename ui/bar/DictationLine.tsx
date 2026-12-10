@@ -17,7 +17,7 @@ export function DictationLine({ dictation, onDismiss }: { dictation: Dictation; 
     return (
       <div className="bar-line bar-send" role="alert">
         <span>{t("dictation.missing", { size: dictation.size_mb })}</span>
-        <button type="button" className="bar-button" onClick={() => downloadWhisperModel().catch(onDismiss)}>
+        <button type="button" className="bar-button button-primary" onClick={() => downloadWhisperModel().catch(onDismiss)}>
           {t("dictation.download")}
         </button>
         <button type="button" className="bar-button" onClick={onDismiss}>

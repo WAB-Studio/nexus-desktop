@@ -304,7 +304,7 @@ export function Bar() {
           </span>
           {sendError.code === "unavailable" && (
             <>
-              <button type="button" className="bar-button" onClick={() => save(card)}>
+              <button type="button" className="bar-button button-primary" onClick={() => save(card)}>
                 {t("bar.send.retry")}
               </button>
               <button type="button" className="bar-button" onClick={cancel}>
