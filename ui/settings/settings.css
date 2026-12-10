@@ -95,6 +95,8 @@ div.settings-editor {
 
 .settings-input,
 .settings-button {
+  /* Inputs default to content-box: without this a box stood ~10 px taller than the button beside it. */
+  box-sizing: border-box;
   min-height: var(--control-height);
   padding: var(--space-1) var(--space-2);
   border: var(--border-width) solid var(--color-control-border);
