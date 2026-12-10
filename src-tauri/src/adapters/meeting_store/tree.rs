@@ -147,10 +147,10 @@ pub fn rename(conn: &Connection, id: Uuid, name: &str) -> Result<(), DirectoryEr
     let nodes = nodes(conn)?;
     let id = key(id);
     let (parent, _) = nodes.get(&id).ok_or_else(gone)?;
-    if let Some((other, taken)) = named(&nodes, parent.as_deref(), &name) {
-        if other != id {
-            return Err(DirectoryError::NameTaken(taken));
-        }
+    if let Some((other, taken)) = named(&nodes, parent.as_deref(), &name)
+        && other != id
+    {
+        return Err(DirectoryError::NameTaken(taken));
     }
     conn.execute(
         "UPDATE labels SET name = ?2, updated_at = ?3 WHERE upper(id) = ?1",

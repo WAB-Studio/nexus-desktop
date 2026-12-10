@@ -114,7 +114,7 @@ pub fn search(conn: &Connection, query: &str) -> rusqlite::Result<Vec<Match>> {
             }
         }
     }
-    found.sort_by(|a, b| b.started_at_ms.cmp(&a.started_at_ms));
+    found.sort_by_key(|m| std::cmp::Reverse(m.started_at_ms));
     found.truncate(MEETINGS);
     Ok(found)
 }

@@ -28,6 +28,8 @@ pub struct Current {
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
+// A handful per refresh, serialized for the view: boxing the recording's sources would save nothing.
+#[allow(clippy::large_enum_variant)]
 pub enum Stage {
     Asking,
     /// Both channels, the others' audio and the mic (RF-28).

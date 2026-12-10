@@ -9,6 +9,8 @@ use crate::ports::{Interpretation, Interpreter, PortError};
 /// What the bar shows after a phrase.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
+// Made once per phrase and serialized straight away: boxing the card would save nothing.
+#[allow(clippy::large_enum_variant)]
 pub enum BarReply {
     Card {
         card: Card,
