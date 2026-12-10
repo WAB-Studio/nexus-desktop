@@ -48,6 +48,15 @@ div.settings-editor {
   background: var(--color-surface);
 }
 
+/* A button alone in a group keeps its own width instead of stretching across it. */
+.settings-group > .settings-button {
+  justify-self: start;
+}
+
+.settings-group p {
+  margin: 0;
+}
+
 .settings-group h3 {
   margin: 0;
   font-size: var(--font-size-md);
