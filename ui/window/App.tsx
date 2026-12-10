@@ -51,7 +51,7 @@ export function App() {
   const native = nativeEntries.find((entry) => entry.id === selected);
   // Nothing chosen yet, or the chosen module was turned off: the first entry.
   const current = module ?? native ?? enabled[0] ?? nativeEntries[0];
-  const web = "view" in current && current.view.kind === "web";
+  const web = "view" in current && current.view.kind !== "native";
 
   useEffect(() => {
     if (!web) hideWebViews().catch(() => {});
@@ -89,7 +89,12 @@ export function App() {
         {"View" in current ? (
           <current.View key={opened} />
         ) : web ? (
-          <WebView key={current.id} module={current.id} focus={webFocus} />
+          <WebView
+            key={current.id}
+            module={current.id}
+            local={current.view.kind === "local"}
+            focus={webFocus}
+          />
         ) : (
           <p className="view view-message">{t("window.noView")}</p>
         )}

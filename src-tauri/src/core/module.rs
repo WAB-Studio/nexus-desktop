@@ -42,6 +42,10 @@ pub enum FieldFormat {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ModuleView {
-    Web { url: &'static str },
+    Web {
+        url: &'static str,
+    },
+    /// An app that runs on this PC (studyAid): started when its view opens, at an address known only then.
+    Local,
     Native,
 }

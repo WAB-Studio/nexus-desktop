@@ -2,7 +2,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
-export type ModuleView = { kind: "web"; url: string } | { kind: "native" };
+// `local`: an app on this PC (studyAid), shown like a website once Nexus has started it.
+export type ModuleView = { kind: "web"; url: string } | { kind: "local" } | { kind: "native" };
 
 export interface ModuleInfo {
   id: string;

@@ -1,7 +1,7 @@
 //! Dictation (RF-06): with the bar open, holding Ctrl+Space records the microphone; on release
 //! Whisper transcribes it on this PC and the bar takes the text as if it had been typed (RF-02).
 
-mod recorder;
+pub mod recorder;
 
 use std::mem;
 use std::path::PathBuf;
@@ -78,12 +78,16 @@ pub struct Dictation {
 
 pub fn setup(app: &App) -> tauri::Result<()> {
     let models_dir = app.path().app_data_dir()?.join("whisper");
+    let stt = Arc::new(WhisperStt::new(DEFAULT_MODEL.path(&models_dir)));
+    let capture: Arc<dyn AudioCapture> = Arc::new(WasapiCapture);
+    // studyAid's page dictates with the same engine and model (RF-35).
+    crate::modules::studyaid::voice::setup(app, stt.clone(), capture.clone());
     app.manage(Dictation {
         phase: Mutex::new(Phase::Idle),
         model: Mutex::new(DEFAULT_MODEL),
-        stt: Arc::new(WhisperStt::new(DEFAULT_MODEL.path(&models_dir))),
+        stt,
         models_dir,
-        capture: Arc::new(WasapiCapture),
+        capture,
     });
     let saved = app.state::<SettingsState>().get().whisper_model;
     if let Some(model) = saved.as_deref().and_then(WhisperModel::from_name) {

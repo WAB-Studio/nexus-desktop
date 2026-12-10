@@ -32,7 +32,7 @@ Statuses: `free` · `in progress` · `to integrate` · `integrated` · `returned
 | T14 | Meetings: app detection, ask before recording, state machine, chunked recording with per-process WASAPI and microphone, recovery after a crash, several at once | RF-27, RF-28, RF-29 | F0 | integrated |
 | T15 | Meetings: live Deepgram, final transcription, Discord by title, note in Nodex, #tags, read-only MCP | RF-30, RF-31, RF-32, RF-33 | T14, T07 | integrated |
 | T16 | Gmail reader that sends receipts to the Inbox | RF-14 | T06 | integrated |
-| T17 | Embedded studyAid with on-demand start and local voice offered to the page (plus the PR in `WAB-Studio/studyAid`) | RF-34, RF-35 | T11, T13 | free |
+| T17 | Embedded studyAid with on-demand start and local voice offered to the page (plus the PR in `WAB-Studio/studyAid`) | RF-34, RF-35 | T11, T13 | integrated |
 | T18 | Notifications held during a meeting; end-to-end flow with no internet or no Claude session; `confirm` returns `sent` or `queued` and when queued the bar shows the one-line notice briefly before hiding | RF-37, RF-38, RF-39 | T01, T03, T14 | integrated |
 | T19 | Test MCP (127.0.0.1, key per activation, turns off after 60 min, indicator) + fake servers + `set_scenario` | RNF-07 | T11 | integrated |
 | T20 | Eval: ~150 phrases with expected command, runner per model, `eval/results.md` | — | T03 | free |

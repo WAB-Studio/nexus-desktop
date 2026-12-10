@@ -5,6 +5,7 @@ pub mod homefund;
 pub mod meetings;
 pub mod nodex;
 pub mod rules_file;
+pub mod studyaid;
 pub mod timelog;
 pub mod wordbook;
 
@@ -28,6 +29,7 @@ pub fn registry(config_dir: &Path) -> ModuleRegistry {
         homefund::DEFAULT_RULES,
     )));
     registry.register(meetings::spec());
+    registry.register(studyaid::spec());
     registry.register(nodex::spec(rules_file::load(
         &config_dir.join("rules/nodex/rules.md"),
         nodex::DEFAULT_RULES,

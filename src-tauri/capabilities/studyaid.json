@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "studyaid",
+  "description": "studyAid's web view, the local app only: dictate with Nexus's local voice (RF-35). No other website gets a command (RNF-08)",
+  "webviews": ["web-studyaid"],
+  "remote": { "urls": ["http://127.0.0.1:*/*"] },
+  "permissions": ["allow-studyaid-start-dictation", "allow-studyaid-stop-dictation"]
+}

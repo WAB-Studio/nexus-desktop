@@ -6,7 +6,7 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{App, AppHandle, Manager, Runtime, Wry};
 
 use crate::i18n::text;
-use crate::{bar, main_window, updater};
+use crate::{bar, main_window, modules, updater};
 
 const ID: &str = "nexus";
 const OPEN: &str = "open";
@@ -24,7 +24,10 @@ pub fn create(app: &App) -> tauri::Result<()> {
         .on_menu_event(|app, event| match event.id().as_ref() {
             OPEN => main_window::open(app),
             UPDATE => updater::install_in_background(app),
-            QUIT => app.exit(0),
+            QUIT => {
+                modules::studyaid::server::stop_on_exit(app);
+                app.exit(0)
+            }
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {

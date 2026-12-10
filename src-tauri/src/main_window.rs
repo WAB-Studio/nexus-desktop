@@ -1,7 +1,8 @@
 //! The full window (RF-07): created when it is opened (tray, a notification's Edit) and destroyed when it is
 //! closed, so nothing of it stays in memory at rest (RNF-02).
 //! Each app's website runs in its own child webview `web-<module>` laid over the window's content area (RF-08).
-//! No capability names those webviews, so no website reaches a Tauri command (RNF-08).
+//! No capability names those webviews, so no website reaches a Tauri command (RNF-08); only studyAid,
+//! the local app, gets its voice (capabilities/studyaid.json).
 
 use std::time::Duration;
 
@@ -10,7 +11,7 @@ use tauri::webview::cookie::{SameSite, time};
 use tauri::webview::{Cookie, WebviewBuilder};
 use tauri::{
     App, AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Rect, Url, Webview, WebviewUrl,
-    WebviewWindowBuilder,
+    WebviewWindowBuilder, WindowEvent,
 };
 use tokio::sync::Mutex;
 
@@ -19,6 +20,7 @@ use crate::adapters::supabase::session_cookies;
 use crate::adapters::windows::webview_keys;
 use crate::commands::modules::Registry;
 use crate::core::module::ModuleView;
+use crate::modules::studyaid::{self, server::StudyAidError, voice};
 
 pub const LABEL: &str = "main";
 /// F6 inside a website: the shell puts the keyboard on the sidebar (RNF-16).
@@ -51,6 +53,9 @@ pub enum ViewError {
     NoWebsite(String),
     #[error("webview: {0}")]
     Webview(String),
+    #[serde(untagged)]
+    #[error(transparent)]
+    StudyAid(#[from] StudyAidError),
 }
 
 impl From<tauri::Error> for ViewError {
@@ -99,6 +104,14 @@ fn create(app: &AppHandle, page: &str) -> tauri::Result<()> {
         .transparent(true)
         .build()?;
     crate::look::dress_main(app, &window);
+    let handle = app.clone();
+    window.on_window_event(move |event| {
+        if let WindowEvent::Destroyed = event {
+            // studyAid's server goes with its view (RNF-02).
+            let handle = handle.clone();
+            tauri::async_runtime::spawn(async move { studyaid::server::stop(&handle).await });
+        }
+    });
     window.set_focus()
 }
 
@@ -121,6 +134,7 @@ pub async fn hide_webs(app: &AppHandle) -> Result<(), ViewError> {
     for webview in webs(app) {
         webview.hide()?;
     }
+    studyaid::server::left(app);
     Ok(())
 }
 
@@ -130,10 +144,18 @@ async fn place(
     bounds: Bounds,
     focus: bool,
 ) -> Result<(), ViewError> {
-    let site = website(app, module)?;
+    let local = matches!(view(app, module), Some(ModuleView::Local));
+    let site = match local {
+        // Waits for the app to start (minutes the first time), holding the lock so calls stay in order.
+        true => studyaid::server::start(app).await?,
+        false => website(app, module)?,
+    };
     let label = format!("{WEB}{module}");
     for other in webs(app).iter().filter(|w| w.label() != label) {
         other.hide()?;
+    }
+    if !local {
+        studyaid::server::left(app);
     }
     let rect = Rect {
         position: LogicalPosition::new(bounds.x, bounds.y).into(),
@@ -142,10 +164,21 @@ async fn place(
     let webview = match app.get_webview(&label) {
         Some(webview) => webview,
         None => {
-            sign_in(app, std::slice::from_ref(&site)).await;
-            let builder = WebviewBuilder::new(&label, WebviewUrl::External(site))
-                // Websites only: Nexus's own pages carry the main window's commands.
-                .on_navigation(|url| url.scheme() == "https");
+            let builder = WebviewBuilder::new(&label, WebviewUrl::External(site.clone()));
+            let builder = match local {
+                // Its own address only: the voice is granted to that origin.
+                true => {
+                    let origin = site.origin();
+                    builder
+                        .on_navigation(move |url| url.origin() == origin)
+                        .initialization_script(voice::BRIDGE)
+                }
+                false => {
+                    sign_in(app, std::slice::from_ref(&site)).await;
+                    // Websites only: Nexus's own pages carry the main window's commands.
+                    builder.on_navigation(|url| url.scheme() == "https")
+                }
+            };
             // Only the window's own UI asks for a website, so the window exists.
             let window = app
                 .get_window(LABEL)
@@ -183,16 +216,21 @@ fn webs(app: &AppHandle) -> Vec<Webview> {
         .collect()
 }
 
-fn website(app: &AppHandle, module: &str) -> Result<Url, ViewError> {
+/// An enabled module's view.
+fn view(app: &AppHandle, module: &str) -> Option<ModuleView> {
     let modules = app.state::<Registry>().read().unwrap().list();
     modules
         .into_iter()
         .find(|info| info.id == module && info.enabled)
-        .and_then(|info| match info.view {
-            ModuleView::Web { url } => Url::parse(url).ok(),
-            ModuleView::Native => None,
-        })
-        .ok_or_else(|| ViewError::NoWebsite(module.to_string()))
+        .map(|info| info.view)
+}
+
+fn website(app: &AppHandle, module: &str) -> Result<Url, ViewError> {
+    match view(app, module) {
+        Some(ModuleView::Web { url }) => Url::parse(url).ok(),
+        _ => None,
+    }
+    .ok_or_else(|| ViewError::NoWebsite(module.to_string()))
 }
 
 /// While a website is open, writes a new session cookie before the last one expires.
