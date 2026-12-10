@@ -31,6 +31,9 @@ struct Pending {
     failed: AtomicBool,
     /// One install at a time: the tray, Settings and the loop could otherwise run two installers.
     installing: AtomicBool,
+    /// A version whose download didn't verify against the signing key: it never will, so the loop doesn't
+    /// download it again every 15 minutes; only another version (or a click in Settings) is tried.
+    unsigned: Mutex<Option<String>>,
 }
 
 /// Reaches the UI as `{ code, detail }`.
@@ -60,7 +63,10 @@ pub fn setup(app: &App) {
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(FIRST_CHECK).await;
         loop {
-            let wait = match check(&app).await {
+            let found = check(&app).await;
+            let unsigned = app.state::<Pending>().unsigned.lock().await.clone();
+            let wait = match found {
+                Ok(Some(version)) if unsigned.as_ref() == Some(&version) => EVERY,
                 Ok(Some(_)) if recording(&app) => BUSY_RETRY,
                 Ok(Some(_)) => match install(&app).await {
                     Ok(()) => EVERY,
@@ -130,6 +136,12 @@ pub async fn install(app: &AppHandle) -> Result<(), UpdateError> {
     log::info!("installing an update");
     let installed = update.download_and_install(|_, _| {}, || {}).await;
     pending.failed.store(installed.is_err(), Ordering::Relaxed);
+    if let Err(
+        tauri_plugin_updater::Error::Minisign(_) | tauri_plugin_updater::Error::SignatureUtf8(_),
+    ) = &installed
+    {
+        *pending.unsigned.lock().await = Some(update.version.clone());
+    }
     pending.installing.store(false, Ordering::SeqCst);
     installed?;
     app.restart()
