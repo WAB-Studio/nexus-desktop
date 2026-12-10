@@ -100,7 +100,7 @@ export function Inbox() {
   return (
     <section className="view view-wide inbox" aria-labelledby="inbox-title">
       <header className="view-header">
-        <h1 id="inbox-title" className="inbox-title">
+        <h1 id="inbox-title">
           {t("inbox.title")}
         </h1>
         <button type="button" className="inbox-button" onClick={() => run(async () => {})}>

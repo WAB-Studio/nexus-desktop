@@ -34,8 +34,9 @@ div.settings-editor {
   font-size: var(--font-size-md);
 }
 
-.settings h1 {
-  margin: 0;
+/* The grid's gap already spaces the title, as in every other view. */
+.settings > .view-header {
+  margin-block-end: 0;
 }
 
 .settings-group {
