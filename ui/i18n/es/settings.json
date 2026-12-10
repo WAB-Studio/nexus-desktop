@@ -2,18 +2,18 @@
   "sectionsLabel": "Secciones de la configuración",
   "sections": {
     "account": "Cuenta",
-    "modules": "Módulos",
+    "modules": "Apps",
     "general": "General",
     "claude": "Claude y dictado",
     "connections": "Conexiones",
     "rules": "Reglas para Claude",
     "data": "Datos",
     "updates": "Actualizaciones",
-    "keyboard": "Teclado",
+    "keyboard": "Atajos",
     "testing": "Pruebas"
   },
-  "modules": "Módulos",
-  "modulesHint": "Un módulo apagado sale de la barra lateral y la barra rápida ya no le envía frases.",
+  "modules": "Apps",
+  "modulesHint": "Apaga las que no uses: salen de la barra lateral y la barra rápida ya no les envía frases.",
   "general": "General",
   "shortcut": "Atajo que abre la barra",
   "shortcutHint": "Selecciona el campo (con un clic o con Tab) y pulsa la nueva combinación, con Ctrl, Alt, Mayús o Windows.",
@@ -135,5 +135,14 @@
     }
   },
   "checkAgain": "Buscar de nuevo",
-  "meetingsMoved": "La configuración de Reuniones está en Reuniones ⚙"
+  "meetingsMoved": "La configuración de Reuniones está en Reuniones ⚙",
+  "shortcuts": "Atajos",
+  "moduleHints": {
+    "homefund": "Gastos, ingresos y recibos de Gmail",
+    "nodex": "Notas y claves cifradas",
+    "timelog": "Tiempo frente al PC, con subida diaria",
+    "wordbook": "Palabras nuevas para repasar",
+    "meetings": "Graba y resume tus reuniones · su configuración está en Reuniones ⚙",
+    "studyaid": "Corre localmente en WSL"
+  }
 }

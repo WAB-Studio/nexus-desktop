@@ -2,18 +2,18 @@
   "sectionsLabel": "Settings sections",
   "sections": {
     "account": "Account",
-    "modules": "Modules",
+    "modules": "Apps",
     "general": "General",
     "claude": "Claude & dictation",
     "connections": "Connections",
     "rules": "Rules for Claude",
     "data": "Data",
     "updates": "Updates",
-    "keyboard": "Keyboard",
+    "keyboard": "Shortcuts",
     "testing": "Testing"
   },
-  "modules": "Modules",
-  "modulesHint": "A module turned off leaves the sidebar, and the bar no longer sends phrases to it.",
+  "modules": "Apps",
+  "modulesHint": "Turn off the ones you don't use: they leave the sidebar and the quick bar stops sending them phrases.",
   "general": "General",
   "shortcut": "Shortcut that opens the bar",
   "shortcutHint": "Select the box (click it or reach it with Tab) and press the new combination, with Ctrl, Alt, Shift or Windows.",
@@ -135,5 +135,14 @@
     }
   },
   "checkAgain": "Check again",
-  "meetingsMoved": "Meetings settings are in Meetings ⚙"
+  "meetingsMoved": "Meetings settings are in Meetings ⚙",
+  "shortcuts": "Shortcuts",
+  "moduleHints": {
+    "homefund": "Expenses, income and Gmail receipts",
+    "nodex": "Notes and encrypted secrets",
+    "timelog": "Time in front of the PC, uploaded daily",
+    "wordbook": "New words to review",
+    "meetings": "Records and summarises your meetings · its settings are in Meetings ⚙",
+    "studyaid": "Runs locally in WSL"
+  }
 }

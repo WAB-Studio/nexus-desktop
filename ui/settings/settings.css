@@ -1,20 +1,131 @@
-.view.settings {
-  display: grid;
-  gap: var(--space-4);
-  max-width: calc(var(--sidebar-width) + var(--content-max-width));
+/* The category list on the left, the chosen category's sections on the right; stacked in a narrow window. */
+.settings-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-7);
+  align-items: flex-start;
 }
 
-/* The section list on the left (the window sidebar's items), the chosen section on the right. */
-.settings-layout {
+.settings-nav {
+  flex: 0 0 var(--settings-nav-width);
+}
+
+.settings-nav-list {
   display: grid;
-  grid-template-columns: max-content minmax(0, var(--content-max-width));
-  gap: var(--space-4);
-  align-items: start;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-nav-item {
+  width: 100%;
+  min-height: var(--nav-item-height);
+  padding: 0 var(--space-3);
+  border: none;
+  border-radius: var(--radius-item);
+  background: transparent;
+  color: var(--color-text-soft);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.settings-nav-item:hover {
+  background: var(--color-subtle-hover);
+}
+
+.settings-nav-item[aria-current="page"] {
+  background: var(--color-selected);
+  color: var(--color-text);
 }
 
 .settings-section {
   display: grid;
+  flex: 1 1 var(--inbox-detail-min-width);
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+/* Settings' own sections are the design's cards; Meetings' pages keep MT's look below. */
+.settings .settings-group {
   gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius-card);
+}
+
+.settings .settings-group legend {
+  margin-block-end: var(--space-1);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-medium);
+}
+
+.settings .settings-input,
+.settings .settings-button {
+  min-height: var(--button-height);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-item);
+}
+
+/* Settings → Apps: each app's logo, name and what it does, and its switch. */
+.settings-module {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  padding-block-start: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border);
+  cursor: pointer;
+}
+
+.settings-module-logo {
+  width: var(--logo-size-lg);
+  height: var(--logo-size-lg);
+}
+
+.settings-module-text {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.settings-module-name {
+  font-weight: var(--font-weight-medium);
+}
+
+/* A checkbox drawn as a switch: a pill track, sage when on, with its knob. */
+.switch {
+  flex: none;
+  position: relative;
+  width: var(--switch-width);
+  height: var(--switch-height);
+  margin: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-control-border);
+  appearance: none;
+  cursor: pointer;
+  transition: background var(--duration-fast);
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  inset-block-start: calc((var(--switch-height) - var(--switch-knob)) / 2);
+  inset-inline-start: calc((var(--switch-height) - var(--switch-knob)) / 2);
+  width: var(--switch-knob);
+  height: var(--switch-knob);
+  border-radius: var(--radius-round);
+  background: var(--color-knob);
+  transition: inset-inline-start var(--duration-fast);
+}
+
+.switch:checked {
+  background: var(--color-accent);
+}
+
+.switch:checked::after {
+  inset-inline-start: calc(var(--switch-width) - var(--switch-knob) - (var(--switch-height) - var(--switch-knob)) / 2);
 }
 
 /* Half the window's height, so its buttons stay in view in a small window without a second scrollbar; never
@@ -35,11 +146,6 @@ div.settings-editor {
   white-space: normal;
   font-family: var(--font-family);
   font-size: var(--font-size-md);
-}
-
-/* The grid's gap already spaces the title, as in every other view. */
-.settings > .view-header {
-  margin-block-end: 0;
 }
 
 .settings-group {
@@ -172,9 +278,10 @@ select.settings-input {
 }
 
 kbd {
-  padding: 0 var(--space-1);
+  padding: var(--space-1) var(--space-2);
   border: var(--border-width) solid var(--color-control-border);
   border-radius: var(--radius-sm);
-  background: var(--color-control);
-  font: inherit;
+  background: transparent;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
 }

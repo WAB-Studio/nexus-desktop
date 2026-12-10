@@ -12,6 +12,7 @@ import {
   type Language,
   type Settings,
 } from "../api/settings";
+import { logoFor } from "../window/icons";
 import type { Save } from "./Settings";
 
 const LANGUAGES: Language[] = ["system", "es", "en"];
@@ -41,21 +42,64 @@ export function Modules({ save }: { save: Save }) {
       <legend>{t("settings.modules")}</legend>
       <p className="settings-hint">{t("settings.modulesHint")}</p>
       {modules.map(({ id, enabled }) => (
-        <label key={id} className="settings-check">
+        <label key={id} className="settings-module">
+          <img className="logo settings-module-logo" src={logoFor(id)} alt="" />
+          <span className="settings-module-text">
+            <span className="settings-module-name">{t(`${id}.name`, { defaultValue: id })}</span>
+            <span className="settings-hint">{t(`settings.moduleHints.${id}`, { defaultValue: "" })}</span>
+          </span>
           <input
             type="checkbox"
+            role="switch"
+            className="switch"
             checked={enabled}
             // The list follows `modules-changed`; only an error needs showing.
             onChange={(e) => save({}, () => setModuleEnabled(id, e.target.checked))}
           />
-          {t(`${id}.name`, { defaultValue: id })}
         </label>
       ))}
     </fieldset>
   );
 }
 
-/** RF-40: shortcut, language, accent and start with Windows. */
+/** RF-40: the shortcut that opens the bar. */
+export function Shortcut({ settings, save }: Props) {
+  const { t } = useTranslation();
+  // The person presses the new combination; Tab and keys without a modifier keep working as usual.
+  const recordShortcut = (event: KeyboardEvent<HTMLInputElement>) => {
+    const modifiers = [
+      event.ctrlKey && "Ctrl",
+      event.altKey && "Alt",
+      event.shiftKey && "Shift",
+      event.metaKey && "Super",
+    ].filter(Boolean);
+    // Shift+Tab too must still leave the box.
+    if (modifiers.length === 0 || MODIFIERS.includes(event.key) || event.key === "Tab") return;
+    event.preventDefault();
+    const shortcut = [...modifiers, event.code.replace(/^(Key|Digit)/, "")].join("+");
+    save({ shortcut }, () => setBarShortcut(shortcut));
+  };
+  return (
+    <fieldset className="settings-group">
+      <legend>{t("settings.shortcuts")}</legend>
+      <label className="settings-field">
+        {t("settings.shortcut")}
+        <input
+          className="settings-input"
+          value={settings.shortcut}
+          readOnly
+          aria-describedby="shortcut-hint"
+          onKeyDown={recordShortcut}
+        />
+      </label>
+      <p id="shortcut-hint" className="settings-hint">
+        {t("settings.shortcutHint")}
+      </p>
+    </fieldset>
+  );
+}
+
+/** RF-40: language, accent and start with Windows. */
 export function General({ settings, save }: Props) {
   const { t } = useTranslation();
   // While the picker is dragged the color only previews here; it is saved (and sent to every window) once it rests.
@@ -81,38 +125,9 @@ export function General({ settings, save }: Props) {
     accentTimer.current = window.setTimeout(() => commitAccent.current(), ACCENT_DELAY_MS);
   };
 
-  // The person presses the new combination; Tab and keys without a modifier keep working as usual.
-  const recordShortcut = (event: KeyboardEvent<HTMLInputElement>) => {
-    const modifiers = [
-      event.ctrlKey && "Ctrl",
-      event.altKey && "Alt",
-      event.shiftKey && "Shift",
-      event.metaKey && "Super",
-    ].filter(Boolean);
-    // Shift+Tab too must still leave the box.
-    if (modifiers.length === 0 || MODIFIERS.includes(event.key) || event.key === "Tab") return;
-    event.preventDefault();
-    const shortcut = [...modifiers, event.code.replace(/^(Key|Digit)/, "")].join("+");
-    save({ shortcut }, () => setBarShortcut(shortcut));
-  };
-
   return (
     <fieldset className="settings-group">
       <legend>{t("settings.general")}</legend>
-      <label className="settings-field">
-        {t("settings.shortcut")}
-        <input
-          className="settings-input"
-          value={settings.shortcut}
-          readOnly
-          aria-describedby="shortcut-hint"
-          onKeyDown={recordShortcut}
-        />
-      </label>
-      <p id="shortcut-hint" className="settings-hint">
-        {t("settings.shortcutHint")}
-      </p>
-
       <label className="settings-field">
         {t("settings.language")}
         <select

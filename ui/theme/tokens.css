@@ -76,6 +76,8 @@
   --color-warning-tint: #f3e6c8;
   /* The dot of a meeting that records (not text). */
   --color-recording: #c4543f;
+  /* A switch's knob, on its track. */
+  --color-knob: #fffdf8;
   /* Fluent's focus ring is the text color, so it shows on any accent. */
   --color-focus: var(--color-text);
   /* Text on a custom accent from Settings: whichever reads better on it. */
@@ -285,6 +287,7 @@
     --color-warning: #f0cf8a;
     --color-warning-tint: #3d3320;
     --color-recording: #e0735f;
+    --color-knob: #f4f2ee;
     --color-card-border: var(--color-border);
     --color-meter-active: #6fc49a;
 
