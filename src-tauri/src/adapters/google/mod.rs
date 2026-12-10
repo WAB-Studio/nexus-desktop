@@ -112,6 +112,27 @@ impl Gmail {
 #[async_trait]
 impl Mailbox for Gmail {
     async fn search(&self, query: &str) -> Result<Vec<String>, PortError> {
+        let found = self.search_pages(query).await;
+        self.forget_refused(&found).await;
+        found
+    }
+
+    async fn read(&self, id: &str) -> Result<Email, PortError> {
+        let token = self.token().await?;
+        let message = get(
+            &self.http,
+            &token,
+            &format!("messages/{id}"),
+            &[("format", "full")],
+        )
+        .await;
+        self.forget_refused(&message).await;
+        Ok(email(&message?["payload"]))
+    }
+}
+
+impl Gmail {
+    async fn search_pages(&self, query: &str) -> Result<Vec<String>, PortError> {
         let token = self.token().await?;
         let mut ids = Vec::new();
         let mut page = String::new();
@@ -130,16 +151,11 @@ impl Mailbox for Gmail {
         }
     }
 
-    async fn read(&self, id: &str) -> Result<Email, PortError> {
-        let token = self.token().await?;
-        let message = get(
-            &self.http,
-            &token,
-            &format!("messages/{id}"),
-            &[("format", "full")],
-        )
-        .await?;
-        Ok(email(&message["payload"]))
+    /// An access token Google refused is dropped, so the next round asks for a new one instead of reusing it.
+    async fn forget_refused<T>(&self, result: &Result<T, PortError>) {
+        if let Err(PortError::SignInRequired(_)) = result {
+            *self.access.lock().await = None;
+        }
     }
 }
 
@@ -233,6 +249,11 @@ async fn send(request: RequestBuilder) -> Result<Value, PortError> {
         status.as_u16() == 403 && (reason.contains("ateLimitExceeded") || reason.contains("uota"));
     if status.is_server_error() || status.as_u16() == 429 || quota {
         return Err(PortError::Unavailable(format!("google: {status}")));
+    }
+    // Access revoked (Google account settings, a password change) or expired: only connecting again fixes it, and
+    // the Sync view says so instead of "the app refused it".
+    if status.as_u16() == 401 || body["error"].as_str() == Some("invalid_grant") {
+        return Err(PortError::SignInRequired(format!("google: {status}")));
     }
     if !status.is_success() {
         return Err(PortError::Failed(format!("google: {status}")));

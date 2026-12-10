@@ -25,6 +25,7 @@
       "unavailable": "No se pudo llegar a la app o no hay conexión.",
       "failed": "La app lo rechazó.",
       "sign_in_required": "Vuelve a iniciar sesión en Nexus.",
+      "sign_in_required_gmail": "El acceso a Gmail se revocó o venció. Vuelve a conectar Gmail en Configuración.",
       "unknown": "Esta vez no funcionó."
     }
   },
