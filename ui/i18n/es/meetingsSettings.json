@@ -15,7 +15,7 @@
   "save": "Guardar",
   "cancel": "Cancelar",
   "edit": "Editar",
-  "delete": "Eliminar",
+  "delete": "Borrar",
   "untitled": "Reunión sin título",
   "errors": {
     "failed": "No se pudo hacer.",
@@ -129,12 +129,12 @@
     "exportTo": "Exportar a una carpeta…",
     "exported": "Exportado en {{folder}}",
     "free": "Liberar espacio",
-    "freeHelp": "Elimina las grabaciones de las reuniones transcritas; su transcripción, su resumen y su nota de Nodex se quedan.",
+    "freeHelp": "Borra las grabaciones de las reuniones transcritas; su transcripción, su resumen y su nota de Nodex se quedan.",
     "olderThan": "Grabaciones de hace más de",
     "days_one": "{{count}} día",
     "days_other": "{{count}} días",
     "wouldFree_one": "{{count}} reunión, {{size}}",
     "wouldFree_other": "{{count}} reuniones, {{size}}",
-    "deleteAudio": "Eliminar esas grabaciones"
+    "deleteAudio": "Borrar esas grabaciones"
   }
 }

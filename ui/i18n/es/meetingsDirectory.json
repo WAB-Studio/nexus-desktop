@@ -3,7 +3,7 @@
   "meetings_other": "{{count}} reuniones",
   "rename": "Renombrar",
   "merge": "Unir",
-  "delete": "Eliminar",
+  "delete": "Borrar",
   "save": "Guardar",
   "cancel": "Cancelar",
   "people": {
@@ -18,7 +18,7 @@
     "newName": "Nuevo nombre para {{name}}",
     "mergeInto": "Unir a {{name}} con…",
     "mergeHelp": "Las voces y etiquetas de {{name}} pasan a la persona elegida, y {{name}} desaparece.",
-    "deleteAsk": "¿Eliminar a {{name}}? Sus voces en {{meetings}} vuelven a quedar sin nombre.",
+    "deleteAsk": "¿Borrar a {{name}}? Sus voces en {{meetings}} vuelven a quedar sin nombre.",
     "editLabels": "Etiquetas",
     "labelsOf": "Etiquetas de {{name}}"
   },
@@ -34,9 +34,9 @@
     "newName": "Nuevo nombre para {{name}}",
     "moveTo": "Mover {{name}} a…",
     "mergeAsk": "{{name}} ya existe en {{where}}: las dos se unen y se mueven {{meetings}}.",
-    "deleteAsk": "¿Eliminar {{name}}? Se quita de {{meetings}}.",
-    "deleteWithInside_one": "¿Eliminar {{name}} y la etiqueta que tiene dentro? Se quitan de {{meetings}}.",
-    "deleteWithInside_other": "¿Eliminar {{name}} y las {{count}} etiquetas que tiene dentro? Se quitan de {{meetings}}."
+    "deleteAsk": "¿Borrar {{name}}? Se quita de {{meetings}}.",
+    "deleteWithInside_one": "¿Borrar {{name}} y la etiqueta que tiene dentro? Se quitan de {{meetings}}.",
+    "deleteWithInside_other": "¿Borrar {{name}} y las {{count}} etiquetas que tiene dentro? Se quitan de {{meetings}}."
   },
   "who": {
     "nobody": "Nadie todavía",
@@ -53,13 +53,13 @@
     "newName": "Nuevo nombre para {{name}}",
     "create": "Crear «#{{name}}» como tipo",
     "mergeAsk": "#{{name}} ya existe: los dos se unen y {{meetings}} pasan a él.",
-    "deleteAsk": "¿Eliminar #{{name}}? Se quita de {{meetings}}."
+    "deleteAsk": "¿Borrar #{{name}}? Se quita de {{meetings}}."
   },
   "refused": {
     "name_taken": "Ya hay uno llamado {{name}}.",
     "too_deep": "Las etiquetas llegan a tres niveles como máximo.",
     "inside_itself": "Una etiqueta no puede ir dentro de sí misma.",
-    "is_me": "La voz del micrófono lleva tu nombre: cámbiate el nombre en vez de eliminarte.",
+    "is_me": "La voz del micrófono lleva tu nombre: cámbiate el nombre en vez de borrarte.",
     "failed": "No se pudo hacer. Inténtalo de nuevo."
   }
 }

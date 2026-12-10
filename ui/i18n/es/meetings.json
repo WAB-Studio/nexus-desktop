@@ -140,7 +140,7 @@
     "open": "Abrir Configuración"
   },
   "detail": {
-    "gone": "La reunión que tenías abierta se eliminó.",
+    "gone": "La reunión que tenías abierta se borró.",
     "back": "Volver a las reuniones",
     "summary": "Resumen",
     "transcript": "Transcripción",
@@ -191,7 +191,7 @@
     "noAudio": "No hay audio en este PC.",
     "questions": "Preguntas abiertas",
     "whereSaid": "Dónde se dijo ({{at}})",
-    "halfStays": "Lo que queda de esta reunión se conserva: guarda su audio o su transcripción. Elimina la reunión para quitarlo todo.",
+    "halfStays": "Lo que queda de esta reunión se conserva: guarda su audio o su transcripción. Borra la reunión para quitarlo todo.",
     "goTo": "Reproducir desde {{at}}",
     "mute": "Silenciar",
     "unmute": "Activar sonido",
@@ -221,7 +221,7 @@
     "source": "No se pudo abrir esa fuente; la grabación sigue como estaba.",
     "disk": "No se pudo cambiar su carpeta en el disco.",
     "failed": "Algo salió mal.",
-    "gone": "Esta reunión ya no existe: se eliminó.",
+    "gone": "Esta reunión ya no existe: se borró.",
     "not_removable": "Ahora no: una reunión conserva su audio o su transcripción, y la otra parte ya no está.",
     "unavailable": "No se pudo hacer ahora. Inténtalo más tarde.",
     "dismiss": "Descartar",
