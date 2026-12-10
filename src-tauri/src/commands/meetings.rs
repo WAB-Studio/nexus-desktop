@@ -149,6 +149,9 @@ pub async fn rename_meeting(
     title: String,
 ) -> Result<(), MeetingError> {
     known(meetings.inner().as_ref(), id)?;
+    if title.trim().is_empty() {
+        return Err(MeetingError::BlankTitle(id));
+    }
     Ok(meetings.rename(id, &title)?)
 }
 

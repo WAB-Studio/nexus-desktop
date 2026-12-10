@@ -225,6 +225,7 @@
     "disk": "No se pudo cambiar su carpeta en el disco.",
     "failed": "Algo salió mal. Si se repite, el registro de Nexus dice por qué.",
     "gone": "Esta reunión ya no existe: se borró.",
+    "blank_title": "Una reunión necesita un título: conserva el que tenía.",
     "not_removable": "Ahora no: una reunión conserva su audio o su transcripción, y la otra parte ya no está.",
     "unavailable": "No se pudo contactar a Deepgram, Claude o Nodex (sin internet, o no respondió). Inténtalo más tarde.",
     "sign_in_required": "Vuelve a iniciar sesión en Configuración › Conexiones e inténtalo otra vez.",

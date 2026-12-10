@@ -225,6 +225,7 @@
     "disk": "Couldn't change its folder on disk.",
     "failed": "Something went wrong. If it keeps happening, Nexus’s log says why.",
     "gone": "This meeting no longer exists: it was deleted.",
+    "blank_title": "A meeting needs a title: it keeps the one it had.",
     "not_removable": "Not now: a meeting keeps its audio or its transcript, and the other one is already gone.",
     "unavailable": "Couldn’t reach Deepgram, Claude or Nodex (no internet, or it didn’t answer). Try again later.",
     "sign_in_required": "Sign in again in Settings › Connections, then try again.",
