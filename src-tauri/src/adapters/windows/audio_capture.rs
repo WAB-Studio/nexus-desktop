@@ -1,6 +1,6 @@
 //! `AudioCapture` with WASAPI: an app's process tree through process loopback (Windows 10
 //! 2004+), everything the machine plays through the default output's loopback, and a microphone (the
-//! default communications one unless one is chosen). Windows converts all of them to 16 kHz mono.
+//! default one, as Sound settings names it, unless one is chosen). Windows converts all of them to 16 kHz mono.
 
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
@@ -26,7 +26,8 @@ pub struct WasapiCapture;
 pub struct Microphone {
     pub id: String,
     pub name: String,
-    /// The default communications microphone, what `AudioSource::Microphone(None)` records.
+    /// Windows' default microphone (Sound settings' "Default device", the one Meeting Transcriber picks), what
+    /// `AudioSource::Microphone(None)` records.
     pub default: bool,
 }
 
@@ -35,7 +36,7 @@ impl WasapiCapture {
         let _ = wasapi::initialize_mta();
         let enumerator = DeviceEnumerator::new().map_err(failed)?;
         let default = enumerator
-            .get_default_device_for_role(Direction::Capture, Role::Communications)
+            .get_default_device_for_role(Direction::Capture, Role::Console)
             .and_then(|device| device.get_id())
             .ok();
         let devices = enumerator
@@ -68,7 +69,7 @@ impl AudioCapture for WasapiCapture {
             AudioSource::Microphone(id) => DeviceEnumerator::new()
                 .and_then(|e| match id {
                     Some(id) => e.get_device(&id),
-                    None => e.get_default_device_for_role(Direction::Capture, Role::Communications),
+                    None => e.get_default_device_for_role(Direction::Capture, Role::Console),
                 })
                 .and_then(|device| device.get_iaudioclient()),
         }
@@ -94,13 +95,13 @@ impl AudioCapture for WasapiCapture {
 
     fn default_device(&self, microphone: bool) -> Option<Device> {
         let _ = wasapi::initialize_mta();
-        let (direction, role) = if microphone {
-            (Direction::Capture, Role::Communications)
+        let direction = if microphone {
+            Direction::Capture
         } else {
-            (Direction::Render, Role::Console)
+            Direction::Render
         };
         let device = DeviceEnumerator::new()
-            .and_then(|e| e.get_default_device_for_role(direction, role))
+            .and_then(|e| e.get_default_device_for_role(direction, Role::Console))
             .ok()?;
         Some(Device {
             id: device.get_id().ok()?,

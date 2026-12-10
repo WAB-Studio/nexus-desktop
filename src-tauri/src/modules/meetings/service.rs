@@ -139,7 +139,7 @@ pub struct Meetings {
     waiting: Vec<(Uuid, manage::Wait)>,
     /// Why Deepgram failed on the last try of a waiting or failed meeting.
     troubles: Vec<(Uuid, Trouble)>,
-    /// Windows' default output and communications microphone at the last detection tick.
+    /// Windows' default output and microphone at the last detection tick.
     defaults: [Option<Device>; 2],
     live: Option<LiveCaptions>,
     /// Deepgram's language for every recording (Settings › Meetings › Deepgram); `None` mixes.

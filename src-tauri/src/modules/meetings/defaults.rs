@@ -26,7 +26,7 @@ pub struct Defaults {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum MicChoice {
-    /// The default communications microphone, whichever it is at the time.
+    /// The default microphone (Sound settings' "Default device"), whichever it is at the time.
     #[default]
     Default,
     Device {

@@ -113,7 +113,7 @@ impl Others {
     }
 }
 
-/// "Me": channel 1. `id` `None` is the default communications microphone.
+/// "Me": channel 1. `id` `None` is the default microphone (Sound settings' "Default device").
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Mic {
     pub id: Option<String>,
