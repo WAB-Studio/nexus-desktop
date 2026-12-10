@@ -27,7 +27,6 @@ export function Summaries() {
   };
   return (
     <section className="settings-group" aria-label={t("meetingsSettings.pages.summaries")}>
-      <h2>{t("meetingsSettings.summaries.title")}</h2>
       <PageError code={error} saved={saved} />
       <fieldset className="settings-field">
         <legend>{t("meetingsSettings.summaries.after")}</legend>

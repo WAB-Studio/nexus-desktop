@@ -53,7 +53,9 @@
     }
   },
   "general": {
-    "title": "General",
+    "you": "You",
+    "yourName": "Your name",
+    "yourNameHelp": "The name your microphone’s voice takes in every transcript and in Who is who.",
     "app": "Meetings follow Nexus's language and theme (Settings › General). Turn Meetings on or off in Settings › Modules.",
     "mcp": "Meetings MCP (read-only)",
     "mcpHelp": "Claude and other apps on this PC read your meetings from this address while Meetings is on. Nothing is reachable from outside the PC.",
@@ -73,7 +75,6 @@
     "cost": "An hour of meeting costs about {{one}} in one language, {{mixed}} mixed (both channels, Deepgram's list price)."
   },
   "summaries": {
-    "title": "Summaries",
     "model": "Summarise with",
     "modelHelp": "Claude, through your Claude Code session.",
     "effort": "Effort",

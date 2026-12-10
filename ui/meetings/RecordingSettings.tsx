@@ -34,8 +34,7 @@ export function RecordingSettings() {
   };
 
   return (
-    <fieldset className="settings-group">
-      <legend>{t("meetings.settings.recording")}</legend>
+    <fieldset className="settings-group" aria-label={t("meetings.settings.recording")}>
       <p className="settings-hint">{t("meetings.settings.recordingHelp")}</p>
       <label className="settings-field">
         {t("meetings.recorder.others")}
