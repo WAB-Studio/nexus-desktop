@@ -106,7 +106,7 @@
     "now": "Ahora",
     "nowEmpty": "No hay ninguna llamada ahora. Cuando empiece una, Nexus pregunta antes de grabar.",
     "asking": "Preguntando si grabar",
-    "recording": "Grabando",
+    "recording": "Grabando…",
     "processing": "Procesando",
     "history": "Historial",
     "historyEmpty": "Aún no hay reuniones procesadas.",

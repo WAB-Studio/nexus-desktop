@@ -238,7 +238,7 @@ export function useStatus() {
       const trouble = troubleOf(stage);
       return [t(trouble ? `meetings.deepgram.${trouble}.short` : `meetings.list.${stage.step}`), tone(stage.step)];
     }
-    if (stage.kind === "recording") return [t("meetings.view.recording"), "working"];
+    if (stage.kind === "recording") return [t("meetings.view.recording"), "waiting"];
     return [t("meetings.list.interrupted"), "attention"];
   };
 }
