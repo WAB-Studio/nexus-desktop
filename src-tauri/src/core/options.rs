@@ -12,6 +12,9 @@ use crate::ports::{ModuleConnector, PortError};
 pub struct FieldOption {
     pub id: String,
     pub label: String,
+    /// An account's currency, when its row has one: the card refuses an amount in another (R4-14).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub currency: Option<String>,
 }
 
 /// RF-03: the list an id field offers, read with the read-only tool its schema declares (`"x-card"`), through
@@ -47,6 +50,7 @@ pub async fn field_options(
             Some(FieldOption {
                 id: row["id"].as_str()?.to_owned(),
                 label: row[label.as_str()].as_str()?.to_owned(),
+                currency: row["currency"].as_str().map(str::to_owned),
             })
         })
         .collect())
@@ -77,6 +81,7 @@ fn folders(index: &Value) -> Vec<FieldOption> {
     let root = FieldOption {
         id: String::new(),
         label: "/".into(),
+        currency: None,
     };
     let found = paths
         .into_iter()
@@ -84,6 +89,7 @@ fn folders(index: &Value) -> Vec<FieldOption> {
         .map(|path| FieldOption {
             id: path.clone(),
             label: path,
+            currency: None,
         });
     std::iter::once(root).chain(found).collect()
 }

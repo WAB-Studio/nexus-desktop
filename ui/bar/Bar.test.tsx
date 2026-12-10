@@ -13,6 +13,7 @@ vi.mock("../api/bar", () => ({
   fitBarTo: () => () => {},
   onPhrase: () => Promise.resolve(() => {}),
   onBarBlur: () => Promise.resolve(() => {}),
+  onBarShown: () => Promise.resolve(() => {}),
   openMainWindow: () => Promise.resolve(),
   barFocusLeftNexus: () => Promise.resolve(true),
   reportBarState: () => {},
@@ -158,6 +159,49 @@ test("card: ids show their names and are picked from a list, amounts show as mon
   });
 });
 
+test("an amount in another currency than its account's blocks Save until it is typed again", async () => {
+  const coffee: Command = {
+    ...command,
+    // Its own id: the card's lists are read once per command.
+    id: "7a1d2c3b-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+    payload: { amountCents: 123_456, fromAccountId: "acc-card", description: "Café" },
+  };
+  const calls: { cmd: string; args: unknown }[] = [];
+  mockIPC((cmd, args) => {
+    calls.push({ cmd, args });
+    if (cmd === "interpret")
+      return {
+        kind: "card",
+        card: {
+          command: coffee,
+          labels: { "/amountCents": "EUR", "/fromAccountId": "Test card" },
+          fields: Object.entries(coffee.payload).map(([name, value]) => ({ name, value })),
+          formats: {
+            amountCents: { kind: "money" },
+            fromAccountId: { kind: "options", tool: "list_accounts", label: "name" },
+          },
+        },
+      } satisfies BarReply;
+    if (cmd === "card_options") return [{ id: "acc-card", label: "Test card", currency: "COP" }];
+  });
+  render(<Bar />);
+
+  const input = typeAndEnter("gasté 1.234,56 € en café con la tarjeta");
+  await screen.findByText(i18n.t("bar.errors.currency", { account: "COP", amount: "EUR", sent: "COP" }));
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(calls.map(({ cmd }) => cmd)).not.toContain("confirm");
+
+  fireEvent.change(screen.getByRole("textbox", { name: i18n.t("homefund.fields.amountCents") }), {
+    target: { value: "5.400.000" },
+  });
+  fireEvent.keyDown(input, { key: "Enter" });
+  await waitFor(() => expect(calls.at(-1)?.cmd).toBe("confirm"));
+  expect(calls.at(-1)?.args).toEqual({
+    command: { ...coffee, payload: { ...coffee.payload, amountCents: 540_000_000 } },
+    labels: { "/amountCents": "COP", "/fromAccountId": "Test card" },
+  });
+});
+
 test("app down: a picker says its list couldn't load, Claude's guess is never sent and Save waits", async () => {
   const taxi: Command = {
     ...command,
@@ -165,8 +209,11 @@ test("app down: a picker says its list couldn't load, Claude's guess is never se
     payload: { amountCents: 1_200_000, fromAccountId: "efectivo", categoryId: "Transporte", description: "Taxi" },
   };
   const calls: string[] = [];
-  mockIPC((cmd) => {
+  const interpreted: unknown[] = [];
+  let down = true;
+  mockIPC((cmd, args) => {
     calls.push(cmd);
+    if (cmd === "interpret") interpreted.push(args);
     if (cmd === "interpret")
       return {
         kind: "card",
@@ -181,7 +228,7 @@ test("app down: a picker says its list couldn't load, Claude's guess is never se
           },
         },
       } satisfies BarReply;
-    if (cmd === "card_options") return Promise.reject({ code: "unavailable", detail: "503" });
+    if (cmd === "card_options") return down ? Promise.reject({ code: "unavailable", detail: "503" }) : [];
   });
   render(<Bar />);
 
@@ -191,6 +238,21 @@ test("app down: a picker says its list couldn't load, Claude's guess is never se
   expect((category as HTMLSelectElement).value).toBe("");
   fireEvent.keyDown(input, { key: "Enter" });
   expect(calls).not.toContain("confirm");
+
+  // HomeFund is back: Retry reads the card again, with what the phrase gave, against its lists (R4-08).
+  down = false;
+  fireEvent.click(screen.getAllByRole("button", { name: i18n.t("bar.send.retry") })[0]);
+  await waitFor(() => expect(interpreted).toHaveLength(2));
+  expect(interpreted[1]).toMatchObject({
+    text: "gasté 12000 en taxi en efectivo",
+    module: "homefund",
+    current: { command: { payload: { fromAccountId: "efectivo", categoryId: "Transporte" } } },
+  });
+
+  // Retry went away as it was pressed; Esc still cancels the card from wherever the focus went (R4-09).
+  await screen.findByRole("combobox", { name: i18n.t("homefund.fields.categoryId") });
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("combobox")).toBeNull());
 });
 
 test("offline: a clear line, the phrase stays to try again and nothing else is called", async () => {

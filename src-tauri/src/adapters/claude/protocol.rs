@@ -19,6 +19,8 @@ pub struct Request<'a> {
     pub mcp_servers: &'a [McpServer],
     /// The module was picked from the choices (RF-04): it is the only one offered.
     pub picked: bool,
+    /// The UI language (`es`, `en`): the card's notes are written in it.
+    pub language: &'a str,
 }
 
 #[derive(Serialize)]

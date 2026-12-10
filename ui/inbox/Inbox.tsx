@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { errorCode } from "../api/errors";
 import {
   acceptDelivery,
@@ -18,6 +19,19 @@ import "./inbox.css";
 // Edit pressed on a notification: the window switches to the Inbox, which opens that delivery when it mounts.
 let requested: string | null = null;
 
+// R4-16: how long a decided delivery stays in its place, so a second click of a double click lands on it, not on
+// the next one moving up.
+const SETTLE_MS = 1500;
+
+type Verb = "accepted" | "rejected";
+
+/** A delivery just accepted or rejected, kept where it was in the list for `SETTLE_MS`. */
+interface Settled {
+  item: InboxItem;
+  verb: Verb;
+  index: number;
+}
+
 export function requestEdit(id: string) {
   requested = id;
 }
@@ -30,7 +44,7 @@ function takeRequestedEdit() {
 
 // RF-12: the pending deliveries, each accepted as proposed, edited as a card or rejected.
 export function Inbox() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // `null` until the first read answers.
   const [items, setItems] = useState<InboxItem[] | null>(null);
   const [card, setCard] = useState<Card | null>(null);
@@ -44,6 +58,10 @@ export function Inbox() {
   // Accepted or rejected here: gone from the list at once, even while HomeFund's list still has them.
   const [decided, setDecided] = useState<ReadonlySet<string>>(new Set());
   const decide = (id: string) => setDecided((ids) => new Set(ids).add(id));
+  // R4-16: a decision is bound to its delivery's id; while it is on its way that row's buttons are off.
+  const inFlight = useRef(new Set<string>());
+  const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
+  const [settled, setSettled] = useState<Settled[]>([]);
 
   const load = useCallback(
     () =>
@@ -72,6 +90,35 @@ export function Inbox() {
 
   const edit = (item: InboxItem) => run(async () => setCard(await deliveryCard(item)));
   const pending = (items ?? []).filter((item) => !decided.has(item.id));
+
+  const settle = (item: InboxItem, verb: Verb) => {
+    if (inFlight.current.has(item.id)) return;
+    const index = pending.indexOf(item);
+    const mark = (on: boolean) => {
+      if (on) inFlight.current.add(item.id);
+      else inFlight.current.delete(item.id);
+      setBusy(new Set(inFlight.current));
+    };
+    mark(true);
+    run(async () => {
+      try {
+        // R4-17: the History names what was decided.
+        const name = deliveryName(item, i18n.language);
+        await (verb === "accepted" ? acceptDelivery(item.id, name) : rejectDelivery(item.id, name));
+        decide(item.id);
+        setSettled((rows) => [...rows, { item, verb, index }]);
+        window.setTimeout(() => setSettled((rows) => rows.filter((row) => row.item.id !== item.id)), SETTLE_MS);
+      } finally {
+        mark(false);
+      }
+    });
+  };
+
+  // The decided deliveries stay in their places for a moment: nothing moves under the pointer.
+  const rows: { item: InboxItem; verb?: Verb }[] = pending.map((item) => ({ item }));
+  for (const row of [...settled].sort((a, b) => a.index - b.index)) {
+    rows.splice(Math.min(row.index, rows.length), 0, row);
+  }
 
   useEffect(() => {
     load();
@@ -129,33 +176,37 @@ export function Inbox() {
             {t("inbox.loading")}
           </p>
         )
-      ) : pending.length === 0 ? (
+      ) : rows.length === 0 ? (
         // A list that couldn't be read isn't an empty one.
         !listError && <p className="view-message">{t("inbox.empty")}</p>
       ) : (
         <ul className="inbox-list">
-          {pending.map((item) => (
+          {rows.map(({ item, verb }) => (
             <li key={item.id} className="delivery">
-              <Summary item={item} />
-              {item.extractedNumber && !item.recipientName && (
-                <RecipientForm number={item.extractedNumber} onSave={run} />
-              )}
-              {/* Every delivery has the same three buttons: the group names which one they act on. */}
-              <div className="inbox-actions" role="group" aria-labelledby={`delivery-${item.id}`}>
-                <button
-                  type="button"
-                  className="inbox-button button-primary"
-                  onClick={() => run(() => acceptDelivery(item.id).then(() => decide(item.id)))}
-                >
-                  {t("inbox.accept")}
-                </button>
-                <button type="button" className="inbox-button" onClick={() => edit(item)}>
-                  {t("inbox.edit")}
-                </button>
-                <button type="button" className="inbox-button" onClick={() => run(() => rejectDelivery(item.id).then(() => decide(item.id)))}>
-                  {t("inbox.reject")}
-                </button>
-              </div>
+              {/* Off while its decision is on its way or made: the row keeps its size and place. */}
+              <fieldset className="delivery-fields" disabled={verb !== undefined || busy.has(item.id)}>
+                <Summary item={item} />
+                {item.extractedNumber && !item.recipientName && (
+                  <RecipientForm number={item.extractedNumber} onSave={run} />
+                )}
+                {/* Every delivery has the same three buttons: the group names which one they act on. */}
+                <div className="inbox-actions" role="group" aria-labelledby={`delivery-${item.id}`}>
+                  <button type="button" className="inbox-button button-primary" onClick={() => settle(item, "accepted")}>
+                    {t("inbox.accept")}
+                  </button>
+                  <button type="button" className="inbox-button" onClick={() => edit(item)}>
+                    {t("inbox.edit")}
+                  </button>
+                  <button type="button" className="inbox-button" onClick={() => settle(item, "rejected")}>
+                    {t("inbox.reject")}
+                  </button>
+                  {verb && (
+                    <span className="delivery-line inbox-decided" role="status">
+                      {t(`inbox.${verb}`)}
+                    </span>
+                  )}
+                </div>
+              </fieldset>
             </li>
           ))}
         </ul>
@@ -164,25 +215,39 @@ export function Inbox() {
   );
 }
 
-function Summary({ item }: { item: InboxItem }) {
-  const { t, i18n } = useTranslation();
-  // A field HomeFund leaves out reads as empty.
-  const proposal: Partial<InboxItem["proposal"]> = item.proposal ?? {};
-  const notDetected = item.notDetected ?? [];
-  // An unknown currency code shows the amount alone instead of throwing.
-  const amount =
-    typeof proposal.amountCents === "number"
-      ? formatMoney(proposal.amountCents, proposal.currency ?? undefined, i18n.language)
-      : null;
+// A field HomeFund leaves out reads as empty.
+const proposalOf = (item: InboxItem): Partial<InboxItem["proposal"]> => item.proposal ?? {};
+
+// An unknown currency code shows the amount alone instead of throwing.
+function amountOf(item: InboxItem, locale: string) {
+  const { amountCents, currency } = proposalOf(item);
+  return typeof amountCents === "number" ? formatMoney(amountCents, currency ?? undefined, locale) : null;
+}
+
+/** "45.900 COP · Market": the amount and what it was, else its account or the bank's message. */
+function deliveryName(item: InboxItem, locale: string) {
+  const { description, accountName } = proposalOf(item);
+  return [amountOf(item, locale), description || accountName || item.rawText.slice(0, 80)].filter(Boolean).join(" · ");
+}
+
+/** What a delivery proposes, in order: date, amount, kind, account, category, description. */
+function proposalParts(item: InboxItem, t: TFunction, locale: string): string[] {
+  const proposal = proposalOf(item);
   const account = [proposal.accountName, proposal.toAccountName].filter(Boolean).join(" → ");
-  const parts = [
+  return [
     proposal.date,
-    amount,
+    amountOf(item, locale),
     proposal.kind && t(`inbox.kinds.${proposal.kind}`),
     account,
     proposal.categoryPath,
     proposal.description,
-  ].filter(Boolean);
+  ].filter((part): part is string => Boolean(part));
+}
+
+function Summary({ item }: { item: InboxItem }) {
+  const { t, i18n } = useTranslation();
+  const notDetected = item.notDetected ?? [];
+  const parts = proposalParts(item, t, i18n.language);
   return (
     <>
       <p id={`delivery-${item.id}`} className="delivery-summary">

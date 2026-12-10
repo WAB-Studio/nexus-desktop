@@ -1,6 +1,7 @@
 // What the core says about the meetings followed now, kept up to date from its events.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import i18n from "../i18n";
 import {
   meetingCaptions,
   meetingsHistory,
@@ -99,9 +100,9 @@ export function longClock(ms: number): string {
   return `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
 }
 
-/** `YYYY-MM-DD HH:MM` in local time, whatever the UI language. */
-export function stamp(ms: number): string {
-  const d = new Date(ms);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
+/**
+ * A moment in local time as the UI language writes it ("10 dic 2026, 2:57" / "Dec 10, 2026, 2:57 AM"): the one date
+ * format of the window, Meetings, Sync and the History alike (R4-17).
+ */
+export const stamp = (ms: number) =>
+  new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium", timeStyle: "short" }).format(ms);

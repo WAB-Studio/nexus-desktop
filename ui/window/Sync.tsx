@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { retrySync, syncJobs, type SyncStatus } from "../api/sync";
-// One date format across the window, the meetings' `2026-12-10 02:01` (R3-14).
+// One date format across the window, the UI language's (R3-14, R4-17).
 import { stamp } from "../meetings/live";
 import { List } from "./List";
 

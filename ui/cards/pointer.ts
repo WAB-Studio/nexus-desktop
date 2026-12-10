@@ -3,14 +3,23 @@
 export const child = (path: string, key: string | number) =>
   `${path}/${String(key).replace(/~/g, "~0").replace(/\//g, "~1")}`;
 
-/** A copy of `root` with `value` at `path`. */
-export function setAt<T>(root: T, path: string, value: unknown): T {
-  const keys = path
+const keysOf = (path: string) =>
+  path
     .split("/")
     .slice(1)
     .map((key) => key.replace(/~1/g, "/").replace(/~0/g, "~"));
-  return set(root, keys, value) as T;
+
+/** A copy of `root` with `value` at `path`. */
+export function setAt<T>(root: T, path: string, value: unknown): T {
+  return set(root, keysOf(path), value) as T;
 }
+
+/** The value at `path`, or undefined. */
+export const getAt = (root: unknown, path: string) =>
+  keysOf(path).reduce<unknown>(
+    (node, key) => (typeof node === "object" && node !== null ? (node as Record<string, unknown>)[key] : undefined),
+    root,
+  );
 
 function set(node: unknown, [key, ...rest]: string[], value: unknown): unknown {
   if (key === undefined) return value;

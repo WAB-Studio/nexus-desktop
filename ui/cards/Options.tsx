@@ -15,13 +15,15 @@ interface Props {
   label: string | undefined;
   onEdit: Edit;
   onKeyDown: (event: KeyboardEvent) => void;
+  /** R4-08: the list loads on Retry after failing; the card is read again with the app's lists. */
+  onRecovered?: () => void;
 }
 
 // RF-03, RF-10: an id is picked from the app's own list. An id list is read as the card opens, and the value must be
 // one of its rows: a name becomes its id, anything else (Claude's guess) is cleared, so it is never shown as if it
 // were real nor sent. While the list can't be read the field is empty and says so, with Retry. A folder list is read
 // the first time the field gets focus; its root is the empty value.
-export function Options({ card, id, path, name, value, label, onEdit, onKeyDown }: Props) {
+export function Options({ card, id, path, name, value, label, onEdit, onKeyDown, onRecovered }: Props) {
   const { t } = useTranslation();
   const { module, action } = card.command;
   const format = card.formats[name];
@@ -31,16 +33,21 @@ export function Options({ card, id, path, name, value, label, onEdit, onKeyDown 
   // What the card arrived with, to resolve again after a Retry.
   const guess = useRef({ value, label });
   const [unknown, setUnknown] = useState<string | null>(null);
+  const select = useRef<HTMLSelectElement>(null);
 
   const load = (fresh = false) => {
     const key = `${card.command.id}:${name}`;
     if (fresh) lists.delete(key);
     if (!lists.has(key)) lists.set(key, cardOptions(module, action, name));
     setFailed(false);
+    // Retry goes away as it is pressed: the keyboard moves to the list rather than to the page, where Esc and typing
+    // would reach nothing (R4-09).
+    if (fresh) select.current?.focus();
     lists.get(key)!.then(
       (rows) => {
         setOptions(rows);
-        if (!folders) resolve(rows);
+        if (fresh && onRecovered) onRecovered();
+        else if (!folders) resolve(rows);
       },
       () => {
         lists.delete(key);
@@ -52,10 +59,16 @@ export function Options({ card, id, path, name, value, label, onEdit, onKeyDown 
 
   const resolve = (rows: FieldOption[]) => {
     const wanted = value || guess.current.value;
-    if (!wanted || rows.some((row) => row.id === wanted)) return;
+    if (!wanted) return;
+    // The id is already right: only its account's currency is new to the card (R4-14).
+    const exact = rows.find((row) => row.id === wanted);
+    if (exact) {
+      if (value !== exact.id || exact.currency) onEdit(path, exact.id, label ?? exact.label, exact.currency);
+      return;
+    }
     const named = (guess.current.label ?? wanted).toLowerCase();
     const match = rows.find((row) => row.label.toLowerCase() === named || row.label.toLowerCase() === wanted.toLowerCase());
-    if (match) return onEdit(path, match.id, match.label);
+    if (match) return onEdit(path, match.id, match.label, match.currency);
     setUnknown(guess.current.label ?? wanted);
     if (value) onEdit(path, undefined);
   };
@@ -79,6 +92,7 @@ export function Options({ card, id, path, name, value, label, onEdit, onKeyDown 
   return (
     <span className="card-stack">
       <select
+        ref={select}
         id={id}
         className="card-input"
         value={value}
@@ -90,7 +104,7 @@ export function Options({ card, id, path, name, value, label, onEdit, onKeyDown 
         onChange={(event) => {
           const picked = shown.find((option) => option.id === event.target.value)!;
           setUnknown(null);
-          onEdit(path, picked.id, picked.label);
+          onEdit(path, picked.id, picked.label, picked.currency);
         }}
       >
         {shown.map((option) => (

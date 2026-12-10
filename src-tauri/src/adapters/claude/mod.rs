@@ -115,6 +115,7 @@ impl Interpreter for ClaudeInterpreter {
             current,
             mcp_servers: &mcp_servers,
             picked,
+            language: crate::i18n::language(),
         };
         let slot = &self.sidecar;
         process::ask(slot, &self.node, &self.script, id, &request, REPLY_TIMEOUT)

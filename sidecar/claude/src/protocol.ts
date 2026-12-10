@@ -13,6 +13,8 @@ export type Request = {
   mcpServers: McpServer[];
   /** The module was picked from the choices (RF-04): it is the only one offered, so no "choices" can come back. */
   picked: boolean;
+  /** The UI language: the card's notes are written in it. */
+  language: "es" | "en";
 };
 
 /** Read `text` following `instructions` and answer with JSON matching `schema` (meetings). */

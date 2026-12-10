@@ -47,7 +47,7 @@ impl ModuleConnector for FakeHomeFund {
     async fn query(&self, tool: &str, _: Value) -> Result<Value, PortError> {
         assert_eq!(tool, "list_accounts");
         Ok(json!([
-            { "id": "acc-bank", "name": "Bancolombia", "kind": "bank" },
+            { "id": "acc-bank", "name": "Bancolombia", "kind": "bank", "currency": "COP" },
             { "id": "acc-amex", "name": "AMEX", "kind": "card" },
             { "id": "acc-broken" }
         ]))
@@ -172,11 +172,13 @@ fn id_fields_offer_the_apps_own_list() {
         [
             FieldOption {
                 id: "acc-bank".into(),
-                label: "Bancolombia".into()
+                label: "Bancolombia".into(),
+                currency: Some("COP".into())
             },
             FieldOption {
                 id: "acc-amex".into(),
-                label: "AMEX".into()
+                label: "AMEX".into(),
+                currency: None
             },
         ]
     );
