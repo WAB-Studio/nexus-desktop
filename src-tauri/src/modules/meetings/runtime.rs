@@ -241,7 +241,7 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
         library: app.state::<Arc<dyn MeetingLibrary>>().inner().as_ref(),
     };
     let mut delay = FIRST_RETRY;
-    let (mut told, mut last_wait) = (false, String::new());
+    let mut last_wait = String::new();
     loop {
         // Held for the whole try. Paused during a test run, which points Deepgram and Nodex to the fakes: only the
         // run's own recordings go on, and those are never processed outside it (they are deleted when it ends).
@@ -284,9 +284,10 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
                     log::info!("meeting processing waits: {wait}");
                     last_wait = wait;
                 }
-                if !told && transcriber.key().is_err() {
-                    told = true;
-                    notice::no_key(&app);
+                // Only a recording that just ended may notify, once; the rest wait in the Meetings view (RF-30).
+                if let Some(notices) = app.try_state::<Notices>() {
+                    let ended: Vec<_> = jobs.iter().map(|job| job.manifest.ended_at_ms).collect();
+                    notice::after_wait(&notices, transcriber.key().is_ok(), &ended);
                 }
                 background.attempted_with(BackgroundJob::Meetings, Some(&e), Some(delay));
                 waiting(&app, &jobs, Wait::Unreachable);
