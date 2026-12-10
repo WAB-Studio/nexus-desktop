@@ -139,6 +139,10 @@ export function DetailSide({ entry, lines, run, onLabels, onWho, onChanged, onDe
                   onYes={() => run(() => deleteMeetingTranscript(meeting.id), onTranscriptDeleted)}
                 />
               )}
+              {/* MT's rule (docs/decisions.md): one half stays. Say so, instead of a button that just vanished (R3-08). */}
+              {lines !== undefined && meeting.audio_removed !== !lines && (
+                <p className="meetings-data">{t("meetings.detail.halfStays")}</p>
+              )}
             </>
           )}
           <Discard

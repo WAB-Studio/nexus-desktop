@@ -52,13 +52,13 @@ export function useAudio(id: string, removed = false) {
     const element = load();
     if (fromMs !== undefined) element.currentTime = fromMs / 1000;
     until.current = toMs ?? null;
-    element.play().catch(() => {});
+    // A play the webview refuses must not leave the button on Pause with the time standing still (R3-03).
+    element.play().catch(() => setPlaying(!element.paused));
   };
   const pause = () => audio.current?.pause();
   const seek = (ms: number) => {
     setAt(ms);
-    if (audio.current) audio.current.currentTime = ms / 1000;
-    else play(ms).then(pause);
+    load().currentTime = ms / 1000;
   };
   const setVolume = (volume: number) => {
     if (audio.current) audio.current.volume = volume;

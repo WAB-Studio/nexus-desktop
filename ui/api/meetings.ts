@@ -193,6 +193,9 @@ export const meetingCaptions = () => invoke<Caption[]>("meeting_captions");
 export const onCaptionsChanged = (handler: (captions: Caption[]) => void) =>
   listen<Caption[]>("meeting-captions-changed", (event) => handler(event.payload));
 
+/** Meetings were removed behind the view's back (a test run's reset): read them again (`runtime::HISTORY_CHANGED`). */
+export const onMeetingsHistoryChanged = (handler: () => void) => listen("meetings-history-changed", handler);
+
 export const onMeetingsChanged = (handler: (prompts: MeetingPrompt[]) => void) =>
   listen<MeetingPrompt[]>("meetings-changed", (event) => handler(event.payload));
 

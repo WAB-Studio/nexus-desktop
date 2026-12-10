@@ -22,7 +22,8 @@ export const marks = (meeting: PastMeeting) =>
 interface Props {
   meeting: PastMeeting;
   lines: Line[] | null | undefined;
-  onSeek: (ms: number) => void;
+  /** Absent without audio: the chip only unfolds what was said around it. */
+  onSeek?: (ms: number) => void;
   /** Extra controls under an action item (its state, owner and date). */
   action?: (index: number) => ReactNode;
 }
@@ -80,7 +81,7 @@ export function Insights({ meeting, lines, onSeek, action }: Props) {
 function Item(props: {
   evidence: Evidence;
   lines: Line[] | null | undefined;
-  onSeek: (ms: number) => void;
+  onSeek?: (ms: number) => void;
   speaker: (voice: string) => string;
   /** A done or dropped action item. */
   settled?: boolean;
@@ -102,7 +103,7 @@ function Item(props: {
             aria-label={t("meetings.detail.whereSaid", { at: longClock(evidence.start_ms) })}
             aria-expanded={open}
             onClick={() => {
-              props.onSeek(evidence.start_ms);
+              props.onSeek?.(evidence.start_ms);
               setOpen(!open);
             }}
           >

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { setDeepgramKey } from "../../api/meetings";
 import { DeepgramKey } from "../../settings/DeepgramKey";
+import { useTestMcp } from "../../testing/useTestMcp";
 import { PageError } from "./Error";
 import { useDollars, usePrefs } from "./usePrefs";
 
@@ -10,6 +11,8 @@ export function Deepgram() {
   const { t } = useTranslation();
   const { view, error, change, reload } = usePrefs();
   const dollars = useDollars();
+  // A test run's meetings go to the fake Deepgram, key or not (R3-11).
+  const testing = useTestMcp()?.on ?? false;
   return (
     <>
       <DeepgramKey onSaved={reload} />
@@ -17,9 +20,15 @@ export function Deepgram() {
         <section className="settings-group" aria-label={t("meetingsSettings.pages.deepgram")}>
           <div className="settings-row">
             <span className="settings-hint">
-              {t(view.hasDeepgramKey ? "meetingsSettings.deepgram.keyKept" : "meetingsSettings.deepgram.noKey")}
+              {t(
+                testing
+                  ? "meetingsSettings.deepgram.testing"
+                  : view.hasDeepgramKey
+                    ? "meetingsSettings.deepgram.keyKept"
+                    : "meetingsSettings.deepgram.noKey",
+              )}
             </span>
-            {view.hasDeepgramKey && (
+            {view.hasDeepgramKey && !testing && (
               <button type="button" className="settings-button" onClick={() => setDeepgramKey("").then(reload)}>
                 {t("meetingsSettings.deepgram.removeKey")}
               </button>

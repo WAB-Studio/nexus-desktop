@@ -303,9 +303,24 @@ button.meetings-row:hover {
 
 /* Detail */
 
-.meetings-detail {
-  display: grid;
+/* As tall as the view at least, so the player sits at its bottom even under a short meeting (R3-09). */
+.meetings > .meetings-detail {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-4);
+  min-height: 100%;
+  max-width: var(--content-detail-max-width);
+}
+
+.meetings-detail > .meetings-player {
+  margin-top: auto;
+}
+
+/* The error line with its dismiss button. */
+.meetings-detail > .meetings-status {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
 }
 
 .meetings-detail-head {

@@ -5,10 +5,10 @@
   background: var(--color-danger);
   color: var(--color-on-danger);
   font-size: var(--font-size-sm);
-  /* One line: a sidebar too narrow for it cuts it with an ellipsis, and the tooltip has the full text. */
+  /* One line in both languages (R3-15); the tooltip has the whole text if a narrow sidebar cuts it. */
   overflow: hidden;
-  white-space: nowrap;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .test-mcp-short {

@@ -89,6 +89,7 @@
     "search": "Search meetings or #tags",
     "tags": "Filter by tag",
     "empty": "No meetings yet. Press Start recording above, or Record when Nexus asks during a call: the meeting shows here while it's processed and after.",
+    "allArchived": "Archived meetings are hidden: the archive button shows them.",
     "noMatch": "No meeting matches the search."
   },
   "untitled": "Meeting {{when}}",
@@ -190,6 +191,7 @@
     "noAudio": "No audio on this PC.",
     "questions": "Open questions",
     "whereSaid": "Where this was said ({{at}})",
+    "halfStays": "What is left of this meeting stays: it keeps its audio or its transcript. Delete the meeting to remove everything.",
     "goTo": "Play from {{at}}",
     "mute": "Mute",
     "unmute": "Unmute",
@@ -221,7 +223,9 @@
     "failed": "Something went wrong.",
     "gone": "This meeting no longer exists: it was deleted.",
     "not_removable": "Not now: a meeting keeps its audio or its transcript, and the other one is already gone.",
-    "unavailable": "Claude or Nodex isn’t answering, or a test run is on. Try again later."
+    "unavailable": "Couldn’t do it now. Try again later.",
+    "dismiss": "Dismiss",
+    "reason": "Why: {{detail}}"
   },
   "live": {
     "title": "Recording now",
@@ -295,11 +299,12 @@
     "isArchived": "Archived"
   },
   "labels": {
+    "titleWithTypes": "Labels and types",
     "title": "Labels",
     "search": "Find a label, or name a new one",
     "count_one": "{{count}} meeting",
     "count_other": "{{count}} meetings",
-    "create": "Add “{{name}}”",
+    "create": "Add label “{{name}}”",
     "close": "Close",
     "empty": "No labels yet.",
     "add": "Add a label",

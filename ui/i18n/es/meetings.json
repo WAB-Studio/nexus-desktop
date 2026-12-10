@@ -89,6 +89,7 @@
     "search": "Buscar reuniones o #etiquetas",
     "tags": "Filtrar por etiqueta",
     "empty": "Aún no hay reuniones. Pulsa «Empezar a grabar» arriba, o «Grabar» cuando Nexus pregunte en una llamada: la reunión aparece aquí mientras se procesa y después.",
+    "allArchived": "Las reuniones archivadas están ocultas: el botón de archivo las muestra.",
     "noMatch": "Ninguna reunión coincide con la búsqueda."
   },
   "untitled": "Reunión {{when}}",
@@ -190,6 +191,7 @@
     "noAudio": "No hay audio en este PC.",
     "questions": "Preguntas abiertas",
     "whereSaid": "Dónde se dijo ({{at}})",
+    "halfStays": "Lo que queda de esta reunión se conserva: guarda su audio o su transcripción. Elimina la reunión para quitarlo todo.",
     "goTo": "Reproducir desde {{at}}",
     "mute": "Silenciar",
     "unmute": "Activar sonido",
@@ -221,7 +223,9 @@
     "failed": "Algo salió mal.",
     "gone": "Esta reunión ya no existe: se eliminó.",
     "not_removable": "Ahora no: una reunión conserva su audio o su transcripción, y la otra parte ya no está.",
-    "unavailable": "Claude o Nodex no responden, o hay una prueba en curso. Inténtalo más tarde."
+    "unavailable": "No se pudo hacer ahora. Inténtalo más tarde.",
+    "dismiss": "Descartar",
+    "reason": "Motivo: {{detail}}"
   },
   "live": {
     "title": "Grabando ahora",
@@ -295,11 +299,12 @@
     "isArchived": "Archivada"
   },
   "labels": {
+    "titleWithTypes": "Etiquetas y tipos",
     "title": "Etiquetas",
     "search": "Busca una etiqueta o escribe una nueva",
     "count_one": "{{count}} reunión",
     "count_other": "{{count}} reuniones",
-    "create": "Añadir «{{name}}»",
+    "create": "Añadir la etiqueta «{{name}}»",
     "close": "Cerrar",
     "empty": "Aún no hay etiquetas.",
     "add": "Añadir una etiqueta",

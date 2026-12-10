@@ -12,7 +12,11 @@ export function Captions() {
       <p className="meeting-prompt-detail">
         {t("meetings.captions.title")} · {t(`meetings.apps.${caption.app}`)}
       </p>
-      <CaptionText caption={caption} className="meeting-caption" />
+      <div className="meeting-captions">
+        <div>
+          <CaptionText caption={caption} className="meeting-caption" />
+        </div>
+      </div>
     </section>
   ));
 }

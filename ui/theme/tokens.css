@@ -82,10 +82,15 @@
   --content-max-width: 640px;
   /* Views with a list and a detail side by side (Meetings). */
   --content-wide-max-width: 1120px;
+  /* A meeting's detail: two columns that use a wide window, without lines too long to read. */
+  --content-detail-max-width: 1680px;
   --side-column-width: 300px;
   --main-column-min-width: 420px;
   /* A meetings row's start and length (`2026-12-10 01:13 · 0:01:11`), so the statuses after it line up. */
   --meetings-when-width: 26ch;
+  /* The prompt window's live captions: about four lines, scrolled inside, so the window never changes height and its
+     Stop button never moves as they come (R3-12). */
+  --meeting-captions-height: 88px;
   --icon-size: 20px;
   --control-height: 32px;
 

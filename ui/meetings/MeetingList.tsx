@@ -36,6 +36,9 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen }: P
   );
   const tags = useMemo(() => allTags(past), [past]);
   const chosen = query.toLowerCase().split(/\s+/);
+  // The word being typed narrows the tag chips; chosen tags always stay (R3-10).
+  const typing = (chosen.at(-1) ?? "").replace(/^#/, "");
+  const offered = tags.filter((tag) => chosen.includes(`#${tag.toLowerCase()}`) || tag.toLowerCase().includes(typing));
 
   return (
     <section className="meetings-list" aria-label={t("meetings.view.list")}>
@@ -82,9 +85,9 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen }: P
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
-          {tags.length > 0 && (
+          {offered.length > 0 && (
             <div className="meetings-tags" role="group" aria-label={t("meetings.view.tags")}>
-              {tags.map((tag) => (
+              {offered.map((tag) => (
                 <button
                   key={tag}
                   className="meetings-tag"
@@ -112,7 +115,10 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen }: P
           )}
           {!loading && !failed && list.length === 0 && <p className="view-message">{t("meetings.view.empty")}</p>}
           {shown.length === 0 && (found ? found.length === 0 : list.length > 0) && (
-            <p className="view-message">{t("meetings.view.noMatch")}</p>
+            <p className="view-message">
+              {/* Nothing typed: every meeting is archived, not unmatched (R3-10). */}
+              {t(found === null && !query.trim() ? "meetings.view.allArchived" : "meetings.view.noMatch")}
+            </p>
           )}
           <VirtualRows
             count={shown.length}

@@ -61,6 +61,8 @@ pub const MEETINGS_CHANGED: &str = "meetings-changed";
 pub const CAPTIONS_CHANGED: &str = "meeting-captions-changed";
 /// Event with the meetings followed now (`overview::now`), for the Meetings view and the prompt window.
 pub const NOW_CHANGED: &str = "meetings-now-changed";
+/// Event: meetings were removed behind the view's back (a test run's reset or end), so it reads them again.
+pub const HISTORY_CHANGED: &str = "meetings-history-changed";
 /// Event with one level of the view's meters (`meter::Level`).
 pub const LEVEL_CHANGED: &str = "meeting-level";
 /// How long the prompt window shows "Saved, processing" after a recording ends.
@@ -423,20 +425,23 @@ pub fn refresh(app: &AppHandle) -> tauri::Result<()> {
     hold_notifications(app);
     let now = current(app);
     let wanted = window_wanted(app, &now);
+    let prompts: Vec<Prompt> = lock(&app.state::<MeetingsState>()).prompts();
+    // Only the Discord server's name is typed: otherwise the window never takes the focus (R3-12).
+    let typing = prompts.iter().any(|p| matches!(p, Prompt::Server { .. }));
     // Windows are created and destroyed on the main thread: this runs on the watch thread too.
     let handle = app.clone();
     app.run_on_main_thread(move || {
         let changed = match handle.get_webview_window(PROMPT_WINDOW) {
             Some(window) if !wanted => window.destroy(),
-            None if wanted => open_prompt(&handle),
-            _ => Ok(()),
+            Some(window) => window.set_focusable(typing),
+            None if wanted => open_prompt(&handle, typing),
+            None => Ok(()),
         };
         if let Err(e) = changed {
             log::warn!("meeting prompt window not updated: {e}");
         }
     })?;
     show_in_tray(app, &now);
-    let prompts: Vec<Prompt> = lock(&app.state::<MeetingsState>()).prompts();
     let captions = lock(&app.state::<CaptionsState>()).clone();
     app.emit(NOW_CHANGED, now)?;
     app.emit(MEETINGS_CHANGED, prompts)?;
@@ -444,8 +449,10 @@ pub fn refresh(app: &AppHandle) -> tauri::Result<()> {
 }
 
 /// Bottom right, like a notification, and without taking the focus from the call. Opaque, and
-/// hidden until its page has loaded, so it never shows as a blank window.
-fn open_prompt(app: &AppHandle) -> tauri::Result<()> {
+/// hidden until its page has loaded, so it never shows as a blank window. Not `focusable` unless something is typed
+/// in it (`WS_EX_NOACTIVATE`): a click on an inactive window that may be activated only activated it, so "Record" and
+/// "Stop" took two clicks (R3-12).
+fn open_prompt(app: &AppHandle, focusable: bool) -> tauri::Result<()> {
     let mut builder = WebviewWindowBuilder::new(
         app,
         PROMPT_WINDOW,
@@ -458,6 +465,7 @@ fn open_prompt(app: &AppHandle) -> tauri::Result<()> {
     .always_on_top(true)
     .skip_taskbar(true)
     .focused(false)
+    .focusable(focusable)
     .visible(false)
     .on_page_load(|window, payload| {
         if payload.event() == PageLoadEvent::Finished

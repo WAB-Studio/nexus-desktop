@@ -17,7 +17,7 @@ export function LabelsPicker({ meeting, onChanged, onClose }: Props) {
   const { t } = useTranslation();
   return (
     <LabelsDialog
-      title={t("meetings.labels.title")}
+      title={t("meetings.labels.titleWithTypes")}
       chosen={meeting.labels}
       save={(labels) => setMeetingLabels(meeting.id, labels)}
       types={{ chosen: meeting.types, save: (types) => setMeetingTypes(meeting.id, types) }}
@@ -124,7 +124,8 @@ export function LabelsDialog({ title, chosen, save, types, onChanged, onClose }:
       />
       {typed && !tree.some((label) => label.path.toLowerCase() === typed) && (
         <button className="meetings-text-button" onClick={add}>
-          {t("meetings.labels.create", { name: `#${typed}` })}
+          {/* As the chip will show it: labels are lowercase paths without "#"; types keep "#" and their case (R3-07). */}
+          {t("meetings.labels.create", { name: typed })}
         </button>
       )}
       {types && asType && !allKinds.some((kind) => kind.name.toLowerCase() === asType.toLowerCase()) && (
@@ -138,7 +139,7 @@ export function LabelsDialog({ title, chosen, save, types, onChanged, onClose }:
           {t("meetingsDirectory.types.create", { name: asType })}
         </button>
       )}
-      <h3 className="meetings-label">{t("meetings.labels.title")}</h3>
+      {types && <h3 className="meetings-label">{t("meetings.labels.title")}</h3>}
       {tree.length === 0 && <p className="meetings-data">{t("meetings.labels.empty")}</p>}
       <ul className="meetings-tree">
         {shown.map((label) => {

@@ -65,9 +65,9 @@ impl AudioStream for FakeStream {
     }
 }
 
-/// The other side diarized on the app channel, the user on the mic.
+/// The other side diarized on the app channel, the user on the mic. Keeps which channel each request sent.
 #[derive(Default)]
-struct FakeDeepgram(AtomicUsize);
+struct FakeDeepgram(Mutex<Vec<bool>>);
 
 #[async_trait]
 impl Transcriber for FakeDeepgram {
@@ -78,7 +78,7 @@ impl Transcriber for FakeDeepgram {
         _language: Option<&str>,
     ) -> Result<Vec<Utterance>, PortError> {
         assert!(hound::WavReader::open(wav).unwrap().duration() == 300);
-        self.0.fetch_add(1, Ordering::SeqCst);
+        self.0.lock().unwrap().push(diarize);
         let (start_ms, speaker, text) = if diarize {
             (1_000, Some(0), "We launch the campaign on Friday.")
         } else {
@@ -212,6 +212,10 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
         );
         thread::sleep(Duration::from_millis(10));
     }
+    // R3-01: a pause and its resume, once every sample is written, make neither a second job nor a second upload.
+    thread::sleep(Duration::from_millis(100));
+    meetings.pause(id, true).unwrap();
+    meetings.pause(id, false).unwrap();
 
     // A minute-long call: under 5 s a recording is discarded as a Start then Stop (R2-05).
     let dir = meetings_root.join(id.to_string());
@@ -237,6 +241,10 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
         panic!("one meeting to process");
     };
     assert!(meetings.take_jobs().is_empty(), "handed out once");
+    for _ in 0..3 {
+        meetings.observe(&[]);
+        assert!(meetings.take_jobs().is_empty(), "handed out once");
+    }
 
     let outbox = Outbox::new(store.clone());
     let registry = RwLock::new(modules::registry(&root.join("config")));
@@ -320,7 +328,8 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
     outbox.connect(nodex.clone());
     block_on(process(group, &ports)).unwrap();
     block_on(process(group, &ports)).unwrap();
-    assert_eq!(deepgram.0.load(Ordering::SeqCst), 2);
+    // One upload per channel, the app's (diarized) and the microphone's: never one twice.
+    assert_eq!(*deepgram.0.lock().unwrap(), [true, false]);
     assert_eq!(claude.0.lock().unwrap().len(), read_before);
     let sent = nodex.0.lock().unwrap().clone();
     assert_eq!(sent.len(), 1);

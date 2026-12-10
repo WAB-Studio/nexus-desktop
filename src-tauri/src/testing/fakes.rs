@@ -7,7 +7,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 
 use axum::Router;
 use axum::body::Bytes;
-use axum::extract::{Request, State};
+use axum::extract::{RawQuery, Request, State};
 use axum::http::StatusCode;
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
@@ -124,17 +124,76 @@ async fn ingest(State(fakes): State<Arc<Fakes>>, body: axum::Json<Value>) -> axu
     axum::Json(json!({ "written": count, "days": days }))
 }
 
-/// Deepgram's pre-recorded transcription: one channel, one fixed sentence.
-async fn listen(State(fakes): State<Arc<Fakes>>, body: Bytes) -> axum::Json<Value> {
+/// Deepgram's pre-recorded transcription. A meeting sends two requests, one per channel (the app's, diarized, and
+/// the microphone's), so each is recorded with its channel. Together they are a short planning call with a decision,
+/// action items and an open question at different moments (R3-04), so the summary's sections, who is who and the
+/// time chips can be tested; all inside the first 35 s, as long as a test recording.
+async fn listen(
+    State(fakes): State<Arc<Fakes>>,
+    RawQuery(query): RawQuery,
+    body: Bytes,
+) -> axum::Json<Value> {
+    let diarized = query.is_some_and(|q| q.contains("diarize_model="));
+    let channel = if diarized { "app" } else { "mic" };
     fakes.record(
         "deepgram",
-        json!({ "audioBytes": body.len(), "atMs": now_ms() }),
+        json!({ "channel": channel, "audioBytes": body.len(), "atMs": now_ms() }),
     );
-    let transcript = "This is the fake Deepgram transcript.";
+    let said: &[(f64, f64, u32, &str)] = if diarized {
+        &[
+            (0.5, 4.0, 0, "Good morning. Let's go over the Acme launch."),
+            (
+                8.0,
+                12.0,
+                1,
+                "The landing page is ready, so I think we can launch on Friday.",
+            ),
+            (
+                16.0,
+                19.5,
+                0,
+                "Agreed: we launch on Friday. Maria sends the press release by Thursday.",
+            ),
+            (
+                26.0,
+                30.0,
+                1,
+                "One open question: do we have budget for paid ads this month?",
+            ),
+        ]
+    } else {
+        &[
+            (
+                4.5,
+                7.5,
+                0,
+                "Thanks. I reviewed the copy yesterday and it reads well.",
+            ),
+            (
+                20.0,
+                24.0,
+                0,
+                "I'll update the pricing page before Wednesday.",
+            ),
+            (
+                31.0,
+                34.0,
+                0,
+                "I'll ask finance about the ad budget and tell you tomorrow.",
+            ),
+        ]
+    };
+    let transcript = said.iter().map(|s| s.3).collect::<Vec<_>>().join(" ");
+    let utterances: Vec<Value> = said
+        .iter()
+        .map(|&(start, end, speaker, text)| {
+            json!({ "start": start, "end": end, "speaker": speaker, "transcript": text })
+        })
+        .collect();
     axum::Json(json!({
         "results": {
             "channels": [{ "alternatives": [{ "transcript": transcript, "confidence": 0.99, "words": [] }] }],
-            "utterances": [{ "start": 0.0, "end": 2.0, "speaker": 0, "transcript": transcript }]
+            "utterances": utterances
         }
     }))
 }

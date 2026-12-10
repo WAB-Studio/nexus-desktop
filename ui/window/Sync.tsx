@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { retrySync, syncJobs, type SyncStatus } from "../api/sync";
+// One date format across the window, the meetings' `2026-12-10 02:01` (R3-14).
+import { stamp } from "../meetings/live";
 import { List } from "./List";
 
 const REFRESH_MS = 10_000;
@@ -10,7 +12,7 @@ const REFRESH_MS = 10_000;
  * itself; "Retry now" wakes it.
  */
 export function Sync() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [jobs, setJobs] = useState<SyncStatus[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -31,7 +33,6 @@ export function Sync() {
     return () => window.clearInterval(timer);
   }, []);
 
-  const time = new Intl.DateTimeFormat(i18n.language, { dateStyle: "short", timeStyle: "short" });
   return (
     <List
       title={t("window.sync.title")}
@@ -43,7 +44,10 @@ export function Sync() {
         <>
           <span className="row-title">{t(`window.sync.jobs.${job.job}`)}</span>
           <span className="row-actions">
-            <span className={`row-status row-status-${job.state}`}>{t(`window.sync.state.${job.state}`)}</span>
+            {/* A test run's own meetings still go to the fake Nodex while sync is paused: the meetings row says so. */}
+            <span className={`row-status row-status-${job.state}`}>
+              {t([`window.sync.state.${job.state}_${job.job}`, `window.sync.state.${job.state}`])}
+            </span>
             {/* Paused by the test MCP, a retry would only wait again. */}
             {job.state !== "paused" && (
               <button
@@ -64,10 +68,10 @@ export function Sync() {
             </span>
           )}
           {job.lastAttemptMs !== null && (
-            <span className="row-detail row-full">{t("window.sync.lastAttempt", { time: time.format(job.lastAttemptMs) })}</span>
+            <span className="row-detail row-full">{t("window.sync.lastAttempt", { time: stamp(job.lastAttemptMs) })}</span>
           )}
           {job.nextRetryMs !== null && (
-            <span className="row-detail row-full">{t("window.sync.nextRetry", { time: time.format(job.nextRetryMs) })}</span>
+            <span className="row-detail row-full">{t("window.sync.nextRetry", { time: stamp(job.nextRetryMs) })}</span>
           )}
         </>
       )}

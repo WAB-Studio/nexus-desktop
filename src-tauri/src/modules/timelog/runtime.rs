@@ -97,7 +97,8 @@ async fn uploads(app: AppHandle, store: Arc<dyn ActivityStore>, rules: PathBuf) 
             let (wait, error) = match upload_now(&app, &http, store.as_ref(), &rules, &device).await
             {
                 Ok(days) => {
-                    log::info!("TimeLog: uploaded {days} days");
+                    let s = if days == 1 { "" } else { "s" };
+                    log::info!("TimeLog: uploaded {days} day{s}");
                     (INTERVAL, None)
                 }
                 Err(error) => {

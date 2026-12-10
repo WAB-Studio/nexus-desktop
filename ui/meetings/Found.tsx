@@ -50,7 +50,14 @@ export function Found({ found, onOpen }: { found: SearchMatch[]; onOpen: (id: st
   return (
     <ul className="meetings-settings-list meetings-found" aria-label={t("meetingsSettings.search.results")}>
       {found.map((match) => (
-        <li key={match.id} className="meetings-card">
+        // The whole card opens the meeting, as a list row does; its title and hits stay the keyboard's way in (R3-10).
+        <li
+          key={match.id}
+          className="meetings-card meetings-found-card"
+          onClick={(event) => {
+            if (!(event.target as HTMLElement).closest("button")) onOpen(match.id);
+          }}
+        >
           <button className="meetings-text-button" onClick={() => onOpen(match.id)}>
             <span className="meetings-title">{match.title || t("meetingsSettings.untitled")}</span>
           </button>
@@ -78,14 +85,16 @@ export function Found({ found, onOpen }: { found: SearchMatch[]; onOpen: (id: st
 }
 
 /** Opened from a search hit said at `atMs`: play from there. */
-export function FoundAt({ atMs, onPlay }: { atMs: number; onPlay: () => void }) {
+export function FoundAt({ atMs, onPlay }: { atMs: number; onPlay?: () => void }) {
   const { t } = useTranslation();
   return (
     <p className="meetings-card calm settings-row" role="status">
       <span>{t("meetingsSettings.search.openedAt", { at: clock(atMs) })}</span>
-      <button className="meetings-button primary" onClick={onPlay}>
-        {t("meetingsSettings.search.playFrom")}
-      </button>
+      {onPlay && (
+        <button className="meetings-button primary" onClick={onPlay}>
+          {t("meetingsSettings.search.playFrom")}
+        </button>
+      )}
     </p>
   );
 }

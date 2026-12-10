@@ -1,7 +1,8 @@
 import back from "@fluentui/svg-icons/icons/arrow_left_20_regular.svg?raw";
-import { useState, type RefObject } from "react";
+import dismissIcon from "@fluentui/svg-icons/icons/dismiss_16_regular.svg?raw";
+import { useEffect, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { errorCode } from "../api/errors";
+import { errorCode, errorDetail } from "../api/errors";
 import { renameMeeting, retryMeeting, type CurrentMeeting, type PastMeeting } from "../api/meetings";
 import { openSettingsAt } from "../settings/Settings";
 import { ActionControls } from "./ActionControls";
@@ -35,13 +36,15 @@ interface Props {
 export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted, onDiscarded, onChanged }: Props) {
   const { t } = useTranslation();
   const status = useStatus();
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ code: string; detail: string | null } | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [labels, setLabels] = useState(false);
   const [who, setWho] = useState(false);
   const [reread, setReread] = useState(0);
   const lines = useTranscript(entry.id, reread);
   const audio = useAudio(entry.id, entry.kind === "past" && entry.meeting.audio_removed);
+  // An error belongs to the meeting it happened on.
+  useEffect(() => setError(null), [entry.id]);
   const run = (call: () => Promise<unknown>, then?: () => void) =>
     call().then(
       () => {
@@ -49,13 +52,15 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
         then?.();
       },
       (e) => {
-        setError(errorCode(e));
+        setError({ code: errorCode(e), detail: errorDetail(e) });
         // Read the list again: a meeting deleted meanwhile closes the detail with a notice.
         onChanged();
       },
     );
   const { meeting } = entry;
   const done = entry.kind === "past" ? entry.meeting : null;
+  // No audio on this PC: times are shown, not offered to play (R3-08).
+  const seek = audio.available === false ? undefined : audio.seek;
 
   if (who && done && lines)
     return (
@@ -116,10 +121,19 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
       </header>
       {error && (
         <p className="meetings-status attention" role="alert">
-          {t(`meetings.errors.${error}`, { defaultValue: t("meetings.errors.failed") })}
+          <span>
+            {t(`meetings.errors.${error.code}`, { defaultValue: t("meetings.errors.failed") })}
+            {/* The core's own reason, for the failures whose code doesn't say it (R3-05). */}
+            {(error.code === "unavailable" || error.code === "failed") && error.detail && (
+              <> {t("meetings.errors.reason", { detail: error.detail })}</>
+            )}
+          </span>
+          <button className="meetings-chip-remove" aria-label={t("meetings.errors.dismiss")} onClick={() => setError(null)}>
+            <span aria-hidden dangerouslySetInnerHTML={{ __html: dismissIcon }} />
+          </button>
         </p>
       )}
-      {done && atMs != null && <FoundAt atMs={atMs} onPlay={() => audio.play(atMs)} />}
+      {done && atMs != null && <FoundAt atMs={atMs} onPlay={seek && (() => audio.play(atMs))} />}
       <div className="meetings-columns">
         <div className="meetings-main">
           {done ? (
@@ -127,7 +141,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
               meeting={done}
               lines={lines}
               scroller={scroller}
-              onSeek={audio.seek}
+              onSeek={seek}
               run={run}
               onChanged={onChanged}
               onCorrected={() => {
@@ -168,7 +182,7 @@ function Processed(props: {
   meeting: PastMeeting;
   lines: ReturnType<typeof useTranscript>;
   scroller: RefObject<HTMLElement | null>;
-  onSeek: (ms: number) => void;
+  onSeek?: (ms: number) => void;
   run: (call: () => Promise<unknown>, then?: () => void) => void;
   onChanged: () => void;
   onCorrected: () => void;

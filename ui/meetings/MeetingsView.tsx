@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { onMeetingsHistoryChanged } from "../api/meetings";
+import { onNavigateTo } from "../api/window";
 import { entries, type Entry } from "./entries";
 import { useHistory, useNow } from "./live";
 import { MeetingList } from "./MeetingList";
@@ -32,6 +34,15 @@ export function MeetingsView() {
     last.current = null;
     setOpened(null);
   };
+  // R3-13: meetings removed elsewhere (a test reset) are read again, so an open one that went closes below; and
+  // being sent to Meetings (`open_main_window`) shows its list.
+  useEffect(() => {
+    const stops = [
+      onMeetingsHistoryChanged(() => setChanged((n) => n + 1)),
+      onNavigateTo((view) => view === "meetings" && close()),
+    ];
+    return () => stops.forEach((stop) => stop.then((unlisten) => unlisten()));
+  }, []);
   // The opened meeting was deleted elsewhere (another window, a test reset): back to the list, saying so.
   const [notice, setNotice] = useState<string | null>(null);
   const missing =
