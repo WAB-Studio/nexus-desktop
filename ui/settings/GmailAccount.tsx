@@ -29,7 +29,7 @@ export function GmailAccount() {
 
   return (
     <section className="settings-group" aria-label={t("gmail.title")}>
-      <h3>{t("gmail.title")}</h3>
+      <h2>{t("gmail.title")}</h2>
       <p>{address ? t("gmail.connected", { address }) : t("gmail.notConnected")}</p>
       {address ? (
         <button type="button" className="settings-button" disabled={busy} onClick={() => run(() => gmailDisconnect().then(() => null))}>

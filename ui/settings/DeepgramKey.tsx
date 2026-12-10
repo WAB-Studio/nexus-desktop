@@ -22,7 +22,7 @@ export function DeepgramKey() {
 
   return (
     <section className="settings-group" aria-label={t("meetings.deepgram.title")}>
-      <h3>{t("meetings.deepgram.title")}</h3>
+      <h2>{t("meetings.deepgram.title")}</h2>
       <p className="settings-hint">{t("meetings.deepgram.help")}</p>
       {/* A form, so Enter in the box saves too. */}
       <form className="settings-row" onSubmit={save}>

@@ -58,9 +58,11 @@ div.settings-editor {
   margin: 0;
 }
 
-.settings-group h3 {
+/* A group's title, as a heading or a legend, reads the same. */
+.settings-group h2 {
   margin: 0;
   font-size: var(--font-size-md);
+  font-weight: var(--font-weight-strong);
 }
 
 .settings-group legend {
