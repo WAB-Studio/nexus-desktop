@@ -17,7 +17,7 @@ use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tauri_plugin_global_shortcut::GlobalShortcutExt;
 use tauri_plugin_updater::UpdaterExt;
 
-use super::keys::{self, Keys};
+use super::keys::{self, Keys, type_in_nexus};
 use super::{Scenario, TestMcp, reset};
 use crate::adapters::deepgram::Deepgram;
 use crate::adapters::session::Session;
@@ -163,18 +163,17 @@ impl<R: Runtime> Tester<R> {
             }
             "type" => {
                 self.nexus_in_front()?;
-                let text = args["text"].as_str().unwrap_or_default().to_string();
-                blocking(move || desktop::type_text(&text)).await?;
+                type_in_nexus(args["text"].as_str().unwrap_or_default().to_string()).await?;
                 ok("typed")
             }
             "press" => {
                 self.nexus_in_front()?;
-                let key = keys::key(args["key"].as_str().unwrap_or_default())?;
-                blocking(move || match key {
-                    Keys::Text(text) => desktop::type_text(&text),
-                    Keys::Named(expression) => desktop::send_keys(&expression),
-                })
-                .await?;
+                match keys::key(args["key"].as_str().unwrap_or_default())? {
+                    Keys::Text(text) => type_in_nexus(text).await?,
+                    Keys::Named(expression) => {
+                        blocking(move || desktop::send_keys(&expression)).await?
+                    }
+                }
                 ok("pressed")
             }
             "hotkey" => {
@@ -391,7 +390,7 @@ fn render(nodes: &[desktop::Node]) -> String {
         .join("\n")
 }
 
-async fn blocking<T: Send + 'static>(
+pub(super) async fn blocking<T: Send + 'static>(
     work: impl FnOnce() -> Result<T, PortError> + Send + 'static,
 ) -> Result<T, PortError> {
     tauri::async_runtime::spawn_blocking(work)

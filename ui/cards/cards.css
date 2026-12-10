@@ -13,10 +13,11 @@
   font-weight: var(--font-weight-strong);
 }
 
+/* Baseline: a label lines up with its value's first line, also beside a list of products. */
 .card-fields {
   display: grid;
   grid-template-columns: max-content 1fr;
-  align-items: center;
+  align-items: baseline;
   gap: var(--space-2) var(--space-3);
 }
 
@@ -39,6 +40,12 @@
   min-height: calc(3 * var(--line-height) * 1em);
   max-height: calc(10 * var(--line-height) * 1em);
   resize: none;
+}
+
+.card-check {
+  justify-self: start;
+  margin: 0;
+  accent-color: var(--color-accent);
 }
 
 .card-value {
@@ -84,7 +91,8 @@
   border-radius: var(--radius-sm);
 }
 
-.card-money {
+.card-money,
+.card-stack {
   display: grid;
   gap: var(--space-1);
 }

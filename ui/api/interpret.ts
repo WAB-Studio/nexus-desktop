@@ -14,6 +14,8 @@ export type Labels = Record<string, string>;
 export interface Draft {
   command: Command;
   labels: Labels;
+  /** Claude's doubts about a field, by the same JSON Pointer; shown under it, never sent. */
+  notes?: Labels;
 }
 
 export interface CardField {
@@ -25,7 +27,8 @@ export type FieldFormat =
   | { kind: "money" }
   | { kind: "options"; tool: string; label: string }
   | { kind: "folders"; tool: string }
-  | { kind: "longText" };
+  | { kind: "longText" }
+  | { kind: "date" };
 
 export interface Card extends Draft {
   fields: CardField[];

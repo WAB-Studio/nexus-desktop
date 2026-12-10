@@ -131,5 +131,6 @@
       "unavailable": "No se puede llegar al servicio de inicio de sesión ahora. Revisa la conexión e inténtalo de nuevo.",
       "failed": "Algo salió mal. Inténtalo de nuevo."
     }
-  }
+  },
+  "checkAgain": "Buscar de nuevo"
 }

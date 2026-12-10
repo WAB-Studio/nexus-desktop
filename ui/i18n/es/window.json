@@ -48,5 +48,6 @@
     "hidden": "Mostrar la barra lateral (Ctrl+B)"
   },
   "discardYes": "Sí, descartar",
-  "cancel": "Cancelar"
+  "cancel": "Cancelar",
+  "webHiddenTesting": "Oculto mientras el MCP de prueba está encendido: estos sitios usan tus datos reales."
 }

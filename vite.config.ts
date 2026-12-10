@@ -11,6 +11,9 @@ export default defineConfig({
   build: {
     outDir: "../dist",
     emptyOutDir: true,
+    // Never inline an asset as a data: URL: the CSP (`default-src 'self'`) blocks them, which broke studyAid's small
+    // logo while the bigger ones, emitted as files, showed.
+    assetsInlineLimit: 0,
     // One page per window: each loads only its own code.
     rolldownOptions: {
       input: {

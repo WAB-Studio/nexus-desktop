@@ -23,6 +23,7 @@ use crate::adapters::windows::webview_load;
 use crate::commands::modules::Registry;
 use crate::core::module::ModuleView;
 use crate::modules::studyaid::{self, server::StudyAidError, voice};
+use crate::testing::TestMcp;
 
 pub const LABEL: &str = "main";
 /// F6 inside a website: the shell puts the keyboard on the sidebar (RNF-16).
@@ -76,6 +77,9 @@ pub enum ViewError {
     NoWebsite(String),
     #[error("webview: {0}")]
     Webview(String),
+    /// The websites hold the person's real data, so none shows while the test MCP drives the app (RNF-07).
+    #[error("hidden while the test MCP is on")]
+    TestMode,
     #[serde(untagged)]
     #[error(transparent)]
     StudyAid(#[from] StudyAidError),
@@ -243,6 +247,10 @@ pub async fn show_web(
 ) -> Result<Option<bool>, ViewError> {
     let placing = app.state::<Placing>();
     let _placing = placing.0.lock().await;
+    if app.state::<TestMcp>().testing() {
+        hide_others(app, None);
+        return Err(ViewError::TestMode);
+    }
     place(app, module, bounds, focus).await
 }
 

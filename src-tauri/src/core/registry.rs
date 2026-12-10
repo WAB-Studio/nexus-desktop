@@ -4,7 +4,7 @@ use jsonschema::Validator;
 use serde::Serialize;
 use serde_json::Value;
 
-use super::command::{Card, CardField, Draft};
+use super::command::{Card, CardField, Draft, Labels};
 use super::module::{FieldFormat, ModuleSpec, ModuleView};
 
 /// Errors reach the UI as `{ code, detail }`; the UI translates the `code`.
@@ -54,9 +54,13 @@ impl ModuleRegistry {
             .actions
             .iter()
             .map(|action| {
-                jsonschema::validator_for(&action.schema).unwrap_or_else(|e| {
-                    panic!("invalid schema in {}.{}: {e}", spec.id, action.name)
-                })
+                // `format` is checked too: "2026-02-31" matches a date's pattern but isn't a day.
+                jsonschema::options()
+                    .should_validate_formats(true)
+                    .build(&action.schema)
+                    .unwrap_or_else(|e| {
+                        panic!("invalid schema in {}.{}: {e}", spec.id, action.name)
+                    })
             })
             .collect();
         let formats = spec
@@ -124,6 +128,7 @@ impl ModuleRegistry {
         let Draft {
             command,
             mut labels,
+            mut notes,
         } = draft;
         let (entry, index) = self.action(&command.module, &command.action)?;
         entry.validators[index]
@@ -136,7 +141,9 @@ impl ModuleRegistry {
         let properties = entry.spec.actions[index].schema["properties"].as_object();
         let fields = properties
             .into_iter()
-            .flat_map(|p| p.keys())
+            .flatten()
+            .filter(|(_, schema)| schema["x-hidden"] != true)
+            .map(|(name, _)| name)
             .filter_map(|name| {
                 let value = command.payload.get(name)?.clone();
                 Some(CardField {
@@ -146,9 +153,13 @@ impl ModuleRegistry {
             })
             .collect();
         labels.retain(|path, _| command.payload.pointer(path).is_some());
+        notes.retain(|path, _| command.payload.pointer(path).is_some());
+        split_notes(&mut labels, &mut notes);
+        currencies_only(&mut labels, &entry.formats[index]);
         Ok(Card {
             command,
             labels,
+            notes,
             fields,
             formats: entry.formats[index].clone(),
         })
@@ -183,6 +194,44 @@ impl ModuleRegistry {
             .position(|e| e.spec.id == id)
             .ok_or_else(|| CommandError::UnknownModule(id.to_string()))
     }
+}
+
+/// A rules file written before notes existed has Claude put its doubt in the label ("Test card (no AMEX found)"):
+/// the trailing parenthesis moves to the field's note, so lists and the history show only the name.
+fn split_notes(labels: &mut Labels, notes: &mut Labels) {
+    for (path, label) in labels.iter_mut() {
+        let Some(open) = label.rfind(" (") else {
+            continue;
+        };
+        if !label.ends_with(')') || notes.contains_key(path) {
+            continue;
+        }
+        let note = label[open + 2..label.len() - 1].to_string();
+        label.truncate(open);
+        notes.insert(path.clone(), note);
+    }
+}
+
+/// An amount's label is its ISO currency and nothing else: one written as "200000 COP" would show a stale amount
+/// in the History once the person edits the field, so only the code is kept (or nothing, if there is none).
+fn currencies_only(labels: &mut Labels, formats: &BTreeMap<String, FieldFormat>) {
+    labels.retain(|path, label| {
+        let name = path.rsplit('/').next().unwrap_or_default();
+        if formats.get(name) != Some(&FieldFormat::Money) {
+            return true;
+        }
+        let code = label
+            .split(|c: char| !c.is_ascii_alphabetic())
+            .find(|word| word.len() == 3 && word.chars().all(|c| c.is_ascii_uppercase()))
+            .map(str::to_string);
+        match code {
+            Some(code) => {
+                *label = code;
+                true
+            }
+            None => false,
+        }
+    });
 }
 
 /// Every `"x-card"` under `properties`, also inside array items. A malformed one fails at startup.

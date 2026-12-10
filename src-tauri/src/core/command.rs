@@ -40,6 +40,10 @@ pub struct Draft {
     pub command: Command,
     #[serde(default)]
     pub labels: Labels,
+    /// Claude's doubts about a field ("no AMEX found"), by the same JSON Pointer: shown under the field, apart from
+    /// its label, and never kept in the history.
+    #[serde(default)]
+    pub notes: Labels,
 }
 
 impl From<Command> for Draft {
@@ -47,6 +51,7 @@ impl From<Command> for Draft {
         Self {
             command,
             labels: Labels::new(),
+            notes: Labels::new(),
         }
     }
 }
@@ -57,6 +62,8 @@ pub struct Card {
     pub command: Command,
     /// Only for paths that exist in the payload.
     pub labels: Labels,
+    /// Claude's doubts, by path, for the paths that exist in the payload.
+    pub notes: Labels,
     /// In the order of the action's schema; the UI translates each `name`.
     pub fields: Vec<CardField>,
     /// How a field shows and is edited, by property name at any depth (`amountCents` also inside `splits`).

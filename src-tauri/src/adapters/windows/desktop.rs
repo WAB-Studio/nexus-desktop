@@ -141,8 +141,9 @@ pub fn click(x: i32, y: i32) -> Result<(), PortError> {
 }
 
 /// Literal text, no special keys. Every character goes as a Unicode key event, whatever the keyboard layout: the
-/// layout's own keys left accented letters ("gasté") out.
-pub fn type_text(text: &str) -> Result<(), PortError> {
+/// layout's own keys left accented letters ("gasté") out. Before each one `go` is asked; once it says no, the rest
+/// is dropped and it fails.
+pub fn type_text(text: &str, go: impl Fn() -> bool) -> Result<(), PortError> {
     let key = |unit: u16, flags| INPUT {
         r#type: INPUT_KEYBOARD,
         Anonymous: INPUT_0 {
@@ -156,6 +157,11 @@ pub fn type_text(text: &str) -> Result<(), PortError> {
         },
     };
     for unit in text.encode_utf16() {
+        if !go() {
+            return Err(failed(
+                "stopped typing: Nexus is no longer in front, or the call ran out of time",
+            ));
+        }
         let inputs = [
             key(unit, KEYEVENTF_UNICODE),
             key(unit, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP),

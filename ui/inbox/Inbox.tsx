@@ -41,6 +41,9 @@ export function Inbox() {
   const [listError, setListError] = useState<string | null>(null);
   // RF-39: an action HomeFund didn't answer, for Retry; nothing retries it in the background.
   const [retry, setRetry] = useState<(() => Promise<unknown>) | null>(null);
+  // Accepted or rejected here: gone from the list at once, even while HomeFund's list still has them.
+  const [decided, setDecided] = useState<ReadonlySet<string>>(new Set());
+  const decide = (id: string) => setDecided((ids) => new Set(ids).add(id));
 
   const load = useCallback(
     () =>
@@ -68,6 +71,7 @@ export function Inbox() {
   };
 
   const edit = (item: InboxItem) => run(async () => setCard(await deliveryCard(item)));
+  const pending = (items ?? []).filter((item) => !decided.has(item.id));
 
   useEffect(() => {
     load();
@@ -89,6 +93,7 @@ export function Inbox() {
     return (
       <DeliveryEditor
         card={card}
+        onAccepted={() => decide(String(card.command.payload.id))}
         onClose={() => {
           setCard(null);
           load();
@@ -124,12 +129,12 @@ export function Inbox() {
             {t("inbox.loading")}
           </p>
         )
-      ) : items.length === 0 ? (
+      ) : pending.length === 0 ? (
         // A list that couldn't be read isn't an empty one.
         !listError && <p className="view-message">{t("inbox.empty")}</p>
       ) : (
         <ul className="inbox-list">
-          {items.map((item) => (
+          {pending.map((item) => (
             <li key={item.id} className="delivery">
               <Summary item={item} />
               {item.extractedNumber && !item.recipientName && (
@@ -140,14 +145,14 @@ export function Inbox() {
                 <button
                   type="button"
                   className="inbox-button button-primary"
-                  onClick={() => run(() => acceptDelivery(item.id))}
+                  onClick={() => run(() => acceptDelivery(item.id).then(() => decide(item.id)))}
                 >
                   {t("inbox.accept")}
                 </button>
                 <button type="button" className="inbox-button" onClick={() => edit(item)}>
                   {t("inbox.edit")}
                 </button>
-                <button type="button" className="inbox-button" onClick={() => run(() => rejectDelivery(item.id))}>
+                <button type="button" className="inbox-button" onClick={() => run(() => rejectDelivery(item.id).then(() => decide(item.id)))}>
                   {t("inbox.reject")}
                 </button>
               </div>

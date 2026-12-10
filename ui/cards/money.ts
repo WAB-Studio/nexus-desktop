@@ -2,7 +2,12 @@
 
 export function formatMoney(cents: number, currency: string | undefined, locale: string) {
   const digits = cents % 100 === 0 ? 0 : 2;
-  const options = { minimumFractionDigits: digits, maximumFractionDigits: 2 };
+  // "always": Spanish groups 4-digit amounts too ("3.300", not "3300"), as Colombian amounts are read.
+  const options: Intl.NumberFormatOptions = {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: 2,
+    useGrouping: "always",
+  };
   try {
     if (currency) return new Intl.NumberFormat(locale, { ...options, style: "currency", currency }).format(cents / 100);
   } catch {
@@ -11,17 +16,23 @@ export function formatMoney(cents: number, currency: string | undefined, locale:
   return new Intl.NumberFormat(locale, options).format(cents / 100);
 }
 
+/** The schemas' cap (`MAX_CENTS` in `modules/homefund/schemas.rs`): 10^12 cents. */
+const MAX_CENTS = 1_000_000_000_000;
+
 /**
  * Cents from what the person typed, in any locale: the last `.` or `,` is the decimal point only when one or two
  * digits follow it ("12,5", "1.234,56"); otherwise separators group thousands ("8.500", "1,234"). Null if it isn't
- * an amount.
+ * an amount above zero and under the cap; a minus sign is refused rather than dropped.
  */
 export function parseMoney(text: string): number | null {
+  if (text.includes("-")) return null;
   const clean = text.replace(/[^\d.,]/g, "");
   const point = Math.max(clean.lastIndexOf("."), clean.lastIndexOf(","));
   const decimals = point >= 0 && /^\d{1,2}$/.test(clean.slice(point + 1));
   const number = decimals
     ? `${clean.slice(0, point).replace(/[.,]/g, "")}.${clean.slice(point + 1)}`
     : clean.replace(/[.,]/g, "");
-  return /^\d+(\.\d+)?$/.test(number) ? Math.round(Number(number) * 100) : null;
+  if (!/^\d+(\.\d+)?$/.test(number)) return null;
+  const cents = Math.round(Number(number) * 100);
+  return cents > 0 && cents <= MAX_CENTS ? cents : null;
 }

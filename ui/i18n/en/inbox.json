@@ -46,7 +46,8 @@
   "errors": {
     "unavailable": "HomeFund isn't answering.",
     "sign_in_required": "Sign in again to see the Inbox.",
-    "failed": "HomeFund refused it. Edit it and try again."
+    "failed": "HomeFund refused it. Edit it and try again.",
+    "invalid_payload": "“{{field}}” isn't valid, so nothing was sent to HomeFund. Fix it and try again."
   },
   "retry": "Retry"
 }

@@ -1,19 +1,21 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { errorCode } from "../api/errors";
+import { errorCode, errorDetail } from "../api/errors";
 import { interpret, type Card } from "../api/interpret";
 import { confirm } from "../api/outbox";
 import { CardView } from "../cards/CardView";
 import { editCard } from "../cards/edit";
+import { useSplitsGuard } from "../cards/splits";
 import type { Edit } from "../cards/Field";
 
 interface Props {
   card: Card;
+  onAccepted: () => void;
   onClose: () => void;
 }
 
 // Edit (RF-12): the delivery's card, corrected by text or by hand like the bar's; Enter saves, Esc closes.
-export function DeliveryEditor({ card: first, onClose }: Props) {
+export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
   const { t } = useTranslation();
   const [card, setCard] = useState(first);
   // Remounts the card on every correction, so its fields start from the new values.
@@ -21,14 +23,27 @@ export function DeliveryEditor({ card: first, onClose }: Props) {
   const [text, setText] = useState("");
   const [thinking, setThinking] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // The field Nexus's own check refused, named in the notice (nothing reached HomeFund).
+  const [invalid, setInvalid] = useState<string | null>(null);
+  const fail = (error: unknown) => {
+    setNotice(errorCode(error));
+    // `invalid_payload` comes as "/field: reason".
+    setInvalid(errorDetail(error)?.match(/^\/(\w+)/)?.[1] ?? null);
+  };
 
-  const save = async () => {
+  const guardSplits = useSplitsGuard();
+  // While a correction is being read there is no card to accept yet.
+  const save = () => {
+    if (!thinking) guardSplits(card, deliver);
+  };
+  const deliver = async () => {
     setNotice(null);
     try {
       await confirm(card.command, card.labels);
+      onAccepted();
       onClose();
     } catch (error) {
-      setNotice(errorCode(error));
+      fail(error);
     }
   };
 
@@ -43,7 +58,7 @@ export function DeliveryEditor({ card: first, onClose }: Props) {
         setText("");
       }
     } catch (error) {
-      setNotice(errorCode(error));
+      fail(error);
     }
     setThinking(false);
   };
@@ -81,7 +96,11 @@ export function DeliveryEditor({ card: first, onClose }: Props) {
       )}
       {notice && (
         <p className="inbox-notice" role="alert">
-          {t(`inbox.errors.${notice}`, { defaultValue: t("inbox.errors.failed") })}{" "}
+          {notice === "invalid_payload"
+            ? t("inbox.errors.invalid_payload", {
+                field: invalid ? t(`homefund.fields.${invalid}`, { defaultValue: invalid }) : "—",
+              })
+            : t(`inbox.errors.${notice}`, { defaultValue: t("inbox.errors.failed") })}{" "}
           {/* RF-39: HomeFund didn't answer; Retry sends the same command. */}
           {notice === "unavailable" && (
             <button type="button" className="inbox-button" onClick={save}>
@@ -91,7 +110,7 @@ export function DeliveryEditor({ card: first, onClose }: Props) {
         </p>
       )}
       <div className="inbox-actions">
-        <button type="button" className="inbox-button button-primary" onClick={save}>
+        <button type="button" className="inbox-button button-primary" disabled={thinking} onClick={save}>
           {t("inbox.accept")}
         </button>
         <button type="button" className="inbox-button" onClick={onClose}>

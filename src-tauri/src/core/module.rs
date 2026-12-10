@@ -40,6 +40,8 @@ pub enum FieldFormat {
     Folders { tool: String },
     /// Long text (a note's Markdown): several lines on the card.
     LongText,
+    /// A `YYYY-MM-DD` day: a date picker on the card, so an impossible date can't be typed.
+    Date,
 }
 
 /// What the full window shows when the module is selected (RF-08).

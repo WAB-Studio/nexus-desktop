@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
-import { onWebLoaded, showWebView } from "../api/window";
+import { hideWebViews, onWebLoaded, showWebView } from "../api/window";
+import { useTestMcp } from "../testing/useTestMcp";
 
 // After this long without a first page, the loading state says why it may be slow.
 const SLOW_MS = 20_000;
@@ -10,6 +11,7 @@ const SLOW_MS = 20_000;
  * The area the module's website covers; the website itself is a separate webview drawn on top of it once its first
  * page loaded (RF-08). Until then this area shows the loading state, and an error line if the page couldn't load.
  * A `local` app (studyAid) is started first. A new `focus` value gives the website the keyboard again.
+ * While the test MCP is on no website shows: they hold the person's real data (RNF-07).
  */
 export function WebView({ module, local, focus }: { module: string; local: boolean; focus: number }) {
   const { t } = useTranslation();
@@ -20,8 +22,13 @@ export function WebView({ module, local, focus }: { module: string; local: boole
   // "Try again" asks for the website once more; the core loads a failed one again.
   const [attempt, setAttempt] = useState(0);
   const [slow, setSlow] = useState(false);
+  const testing = useTestMcp()?.on ?? false;
 
   useEffect(() => {
+    if (testing) {
+      hideWebViews().catch(() => {});
+      return;
+    }
     const element = area.current!;
     // A load event or resize arriving after another app was chosen must not bring this website back over it.
     let current = true;
@@ -54,12 +61,16 @@ export function WebView({ module, local, focus }: { module: string; local: boole
       window.removeEventListener("resize", replace);
       stop.then((unlisten) => unlisten());
     };
-  }, [module, focus, attempt]);
+  }, [module, focus, attempt, testing]);
 
   const name = t(`${module}.name`, { defaultValue: module });
   return (
     <div ref={area} className="web-view">
-      {error || loaded === false ? (
+      {testing ? (
+        <div className="web-state" role="status">
+          {t("window.webHiddenTesting")}
+        </div>
+      ) : error || loaded === false ? (
         <div className="web-state" role="alert">
           <span>
             {error ? t([`${module}.errors.${error}`, "window.webFailed"]) : t("window.webNotLoaded", { name })}

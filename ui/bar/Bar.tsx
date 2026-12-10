@@ -16,6 +16,7 @@ import { CardView } from "../cards/CardView";
 import { Choices } from "../cards/Choices";
 import type { Edit } from "../cards/Field";
 import { editCard } from "../cards/edit";
+import { useSplitsGuard } from "../cards/splits";
 import { Markdown } from "../markdown/Markdown";
 import { DictationLine } from "./DictationLine";
 import { useDictation } from "./useDictation";
@@ -23,6 +24,8 @@ import "./Bar.css";
 
 // How long the sign-in line stays before the main window opens (RNF-05).
 const NOTICE_MS = 2500;
+// RF-03: how long "Saved to <app>" shows before the bar closes, so a save is told apart from Esc.
+const SAVED_MS = 700;
 // RF-01, RF-03: hidden by a click outside, the bar comes back as it was for this long (a follow-up question keeps
 // its context); later it starts empty.
 const KEEP_MS = 2 * 60_000;
@@ -51,6 +54,8 @@ export function Bar() {
   const [sendError, setSendError] = useState<SendError | null>(null);
   // A translated status line: signed out.
   const [info, setInfo] = useState<string | null>(null);
+  // The module a card was just saved to, while the bar says so.
+  const [saved, setSaved] = useState<string | null>(null);
   const hideTimer = useRef<number | undefined>(undefined);
   const forgetTimer = useRef<number | undefined>(undefined);
   // Esc or a newer phrase discards the reply still on its way.
@@ -77,6 +82,7 @@ export function Bar() {
     setNotice(null);
     setSendError(null);
     setInfo(null);
+    setSaved(null);
     let next: BarReply;
     try {
       next = await interpret(phrase, current, module, previous);
@@ -93,8 +99,10 @@ export function Bar() {
     setThinking(false);
     setReply(next);
     setReplyCount((count) => count + 1);
-    // Only the phrase just answered goes: what the person typed meanwhile stays.
-    setText((typed) => (typed.trim() === phrase ? "" : typed));
+    // An answer or the choices keep the phrase on view, selected: typing replaces it, a small edit fixes a typo.
+    // A card takes only the phrase just answered: what the person typed meanwhile stays.
+    if (next.kind === "card") setText((typed) => (typed.trim() === phrase ? "" : typed));
+    else window.requestAnimationFrame(() => input.current?.select());
   };
 
   // RF-01: like a launcher, a click outside (the main window too) or Alt+Tab hides it, keeping what it shows for
@@ -136,6 +144,7 @@ export function Bar() {
     setNotice(null);
     setSendError(null);
     setInfo(null);
+    setSaved(null);
   };
 
   const close = () => {
@@ -160,15 +169,21 @@ export function Bar() {
     }, NOTICE_MS);
   };
 
+  const guardSplits = useSplitsGuard();
   // Enter and Retry send the same command (same id), so the app never applies it twice.
-  const save = async (card: Card) => {
+  const save = (card: Card) => guardSplits(card, () => deliver(card));
+  const deliver = async (card: Card) => {
     // Esc or a new phrase while the app answers: its late answer must not close the bar or show over the new one.
     const id = ++request.current;
     setNotice(null);
     setSendError(null);
     try {
       await confirm(card.command, card.labels);
-      if (id === request.current) close();
+      if (id !== request.current) return;
+      setReply(null);
+      setText("");
+      setSaved(card.command.module);
+      hideTimer.current = window.setTimeout(close, SAVED_MS);
     } catch (error) {
       if (id !== request.current) return;
       const code = errorCode(error);
@@ -179,7 +194,7 @@ export function Bar() {
     }
   };
 
-  const send = (phrase: string) => {
+  const sendPhrase = (phrase: string) => {
     // RF-03: a phrase after a text answer follows up on it ("yes, with Test card").
     const previous = reply?.kind === "answer" ? { phrase: asked, answer: reply.text } : null;
     setAsked(phrase);
@@ -189,7 +204,7 @@ export function Bar() {
   const submit = () => {
     const phrase = text.trim();
     if (phrase) {
-      send(phrase);
+      sendPhrase(phrase);
     } else if (card) {
       save(card);
     }
@@ -199,7 +214,7 @@ export function Bar() {
     const phrase = spoken.slice(0, MAX_PHRASE);
     setCut(spoken.length > MAX_PHRASE);
     setText(phrase);
-    send(phrase);
+    sendPhrase(phrase);
   });
 
   const edit: Edit = (path, value, label) => {
@@ -210,13 +225,14 @@ export function Bar() {
   // RNF-07: what the bar shows, for the test MCP.
   useEffect(() => {
     if (thinking) reportBarState({ state: "thinking" });
+    else if (saved) reportBarState({ state: "saved", module: saved });
     else if (sendError) reportBarState({ state: "error", ...sendError });
     else if (notice) reportBarState({ state: "error", code: notice });
     else if (card) reportBarState({ state: "card", ...card.command });
     else if (reply?.kind === "answer") reportBarState({ state: "answer", text: reply.text });
     else if (reply?.kind === "choices") reportBarState({ state: "choices", modules: reply.modules });
     else reportBarState({ state: "idle" });
-  }, [thinking, reply, notice, sendError]);
+  }, [thinking, reply, notice, sendError, saved]);
 
   const onKeyDown = (event: KeyboardEvent) => {
     // Alt+Space is Windows' window menu: never over the bar.
@@ -237,8 +253,10 @@ export function Bar() {
         ref={input}
         className="bar-input"
         autoFocus
-        aria-label={t("bar.input")}
+        aria-label={t(card ? "bar.correction" : "bar.input")}
         placeholder={t(card ? "bar.correction" : "bar.input")}
+        // Phrases mix Spanish and English: the dictionary's red marks only distract.
+        spellCheck={false}
         value={text}
         onChange={(event) => {
           window.clearTimeout(hideTimer.current);
@@ -253,6 +271,11 @@ export function Bar() {
           }
         }}
       />
+      {saved && (
+        <p className="bar-line" role="status">
+          {t("bar.saved", { module: moduleName(saved) })}
+        </p>
+      )}
       {text.length >= COUNT_FROM && (
         <p className="bar-line" aria-live="polite">
           {t(cut ? "bar.tooLong" : "bar.count", { count: text.length, max: MAX_PHRASE })}

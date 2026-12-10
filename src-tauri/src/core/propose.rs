@@ -73,6 +73,26 @@ impl From<PortError> for ProposeError {
     }
 }
 
+/// What Claude reads besides the phrase. RF-04: a module picked from the choices means the phrase is for it, so it
+/// ends in its command, not in "I'm not sure". RF-40: a phrase clearly for a module that is off is answered as such,
+/// never saved to another app.
+fn context(text: &str, picked: Option<&str>, off: &[&str]) -> String {
+    let mut text = text.to_string();
+    if let Some(module) = picked {
+        text += &format!(
+            "\n(The user picked the {module} module for this phrase: reply with its command.)"
+        );
+    }
+    if !off.is_empty() {
+        text += &format!(
+            "\n(Turned off in Nexus: {}. If the phrase is clearly for one of them, answer that it is turned off \
+             in Settings › Modules, instead of using another module.)",
+            off.join(", ")
+        );
+    }
+    text
+}
+
 /// RF-02, RF-03: phrase → typed command (Claude) → schema validation → card. `current` is the
 /// card being corrected by text; `module` is the one the user picked from the choices.
 pub async fn propose(
@@ -83,21 +103,35 @@ pub async fn propose(
     registry: &RwLock<ModuleRegistry>,
 ) -> Result<BarReply, ProposeError> {
     // Cloned so the registry is never locked while Claude thinks.
-    let modules = {
+    let (modules, off) = {
         let registry = registry.read().unwrap();
+        let off: Vec<&str> = registry
+            .list()
+            .into_iter()
+            .filter(|m| !m.enabled)
+            .map(|m| m.id)
+            .collect();
         match module {
-            Some(id) => vec![registry.enabled_module(id)?.clone()],
-            None => registry.enabled().into_iter().cloned().collect(),
+            Some(id) => (vec![registry.enabled_module(id)?.clone()], Vec::new()),
+            None => (registry.enabled().into_iter().cloned().collect(), off),
         }
     };
+    let text = context(text, current.is_none().then_some(module).flatten(), &off);
     let interpretation = interpreter
-        .interpret(text, current.as_ref(), &modules)
+        .interpret(&text, current.as_ref(), &modules)
         .await?;
     Ok(match interpretation {
         Interpretation::Command(mut draft) => {
-            // A corrected card is still the same command for the outbox.
+            // A corrected card is still the same command for the outbox, about the same thing: a payload's `id`
+            // (an Inbox delivery) never changes with a correction.
             if let Some(current) = current {
                 draft.command.id = current.command.id;
+                if let (Some(old), Some(new)) = (
+                    current.command.payload.get("id"),
+                    draft.command.payload.get_mut("id"),
+                ) {
+                    *new = old.clone();
+                }
             }
             BarReply::Card {
                 card: registry.read().unwrap().card(draft)?,

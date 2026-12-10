@@ -16,6 +16,7 @@ export function replySchema(request: Request): Record<string, unknown> {
         action: { const: action.name },
         payload: withoutExtensions(action.schema) as object,
         labels: { type: "object", additionalProperties: { type: "string" } },
+        notes: { type: "object", additionalProperties: { type: "string" } },
       }),
     ),
   );
@@ -39,9 +40,10 @@ export function replySchema(request: Request): Record<string, unknown> {
 
 /**
  * Claude Code's strict structured output rejects keywords it doesn't know: the card's `x-card` (display only)
- * and `dependentRequired` (WordBook's sentence + translation). Nexus still checks the full schema on confirm.
+ * `dependentRequired` (WordBook's sentence + translation) and `format` (a date's pattern says enough). Nexus still
+ * checks the full schema on confirm.
  */
-const UNSUPPORTED = new Set(["dependentRequired"]);
+const UNSUPPORTED = new Set(["dependentRequired", "format"]);
 
 function withoutExtensions(schema: unknown): unknown {
   if (Array.isArray(schema)) return schema.map(withoutExtensions);
@@ -74,15 +76,21 @@ Turn the user's phrase into exactly one reply through the structured output:
   briefly in the language of the phrase. Never claim to have changed anything.
 A correction of the current card, or a phrase for a single module, always ends in a command.
 A phrase that could be for more than one module is "choices", never an answer asking which.
-Never invent values the phrase does not give or imply; leave optional fields out instead.
+Never invent values the phrase does not give or imply; leave optional fields out instead. An amount is never
+made up: when a write needs one and the phrase gives none, or gives zero or a negative one, reply with an "answer"
+asking for it, never with a placeholder such as 1 cent. Text the user gives for a field (a note's body, a
+description) is never shortened silently: if you leave part of it out, say so in that field's note.
 Ids a payload needs (accounts, categories…) come from the read-only tools, which you may call before a command too.
 A phrase that asks to write something never ends in an "answer". When a name in it (an account, a category…)
-matches nothing you read, use the closest one and say so in its label, e.g. "Test card (no AMEX found)": the user
-picks the right one on the card. This holds even where a module's rules below say to answer instead.
+matches nothing you read, use the closest one and say so in its note, e.g. "no AMEX found": the user picks the right
+one on the card. This holds even where a module's rules below say to answer instead.
 The labels are what the card shows the user instead of raw values, keyed by JSON Pointer into the payload
 ("/fromAccountId", "/splits/0/categoryId"): for every id, the name you read for it; for every amount in integer
-cents, always its ISO 4217 currency ("COP"), the account's when the phrase doesn't say it. They are only shown,
-never saved.
+cents, always its ISO 4217 currency ("COP") and nothing else, the account's when the phrase doesn't say it. A label
+is only the name or the currency: never a comment. They are only shown, never saved.
+The notes are short doubts for the user, keyed by the JSON Pointer of the field they are about, in the language of
+the phrase: a name that matched nothing, a date that doesn't exist and was replaced. Leave them empty when there is
+no doubt.
 
 ${modules}`;
 }

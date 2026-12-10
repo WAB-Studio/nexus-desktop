@@ -99,8 +99,9 @@ fn decision(delivery: Uuid, action: &str) -> Command {
     }
 }
 
-/// Edit: a `list_inbox` item as an `accept_delivery` card. Its own id, so a quick Accept that failed for a missing
-/// field doesn't block the corrected one.
+/// Edit: a `list_inbox` item as an `accept_delivery` card, with the same id as a quick Accept of that delivery: an
+/// accepted delivery is never sent twice, and a quick Accept that failed for a missing field is replaced by the
+/// corrected one (the outbox only keeps an unsent command's new payload).
 pub fn edit(item: &Value) -> Command {
     let proposal = &item["proposal"];
     let transfer = proposal["kind"] == "transfer";
@@ -124,7 +125,11 @@ pub fn edit(item: &Value) -> Command {
         .filter(|(_, value)| !value.is_null())
         .map(|(name, value)| (name.to_string(), value.clone()))
         .collect();
-    Command::new(ID, "accept_delivery", Value::Object(payload))
+    let mut command = Command::new(ID, "accept_delivery", Value::Object(payload));
+    if let Some(delivery) = item["id"].as_str().and_then(|id| id.parse().ok()) {
+        command.id = accept(delivery).id;
+    }
+    command
 }
 
 /// RF-12: a number a message names, saved with what it is (`save_recipient`'s input, checked by HomeFund).

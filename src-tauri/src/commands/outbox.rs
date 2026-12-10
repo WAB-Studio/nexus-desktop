@@ -63,24 +63,19 @@ async fn unknown_id(registry: &Registry, outbox: &Outbox, card: &Card) -> Result
     let Some(connector) = outbox.connector(&card.command.module) else {
         return Ok(());
     };
-    for field in &card.fields {
+    // Every top-level field, the hidden ones (an Inbox delivery's id) too.
+    for (name, value) in card.command.payload.as_object().into_iter().flatten() {
         let (Some(FieldFormat::Options { .. }), Some(id)) =
-            (card.formats.get(&field.name), field.value.as_str())
+            (card.formats.get(name), value.as_str())
         else {
             continue;
         };
-        let options = field_options(
-            registry,
-            connector.as_ref(),
-            &card.command.action,
-            &field.name,
-        )
-        .await?;
+        let options =
+            field_options(registry, connector.as_ref(), &card.command.action, name).await?;
         // An empty list is one this side couldn't read as a list: the app checks the id itself.
         if !options.is_empty() && !options.iter().any(|option| option.id == id) {
             return Err(PortError::Failed(format!(
-                "\"{id}\" isn't one of its {}; pick one from the list",
-                field.name
+                "\"{id}\" isn't one of its {name}; pick one from the list"
             )));
         }
     }

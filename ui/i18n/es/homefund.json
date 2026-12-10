@@ -7,7 +7,7 @@
     "debt_payment": "Abono a deuda",
     "settle_payment": "Pago programado hecho",
     "reminder": "Recordatorio",
-    "accept_delivery": "Movimiento de la Bandeja",
+    "accept_delivery": "Aceptar movimiento de la Bandeja",
     "reject_delivery": "Rechazar movimiento de la Bandeja",
     "save_recipient": "Guardar destinatario"
   },

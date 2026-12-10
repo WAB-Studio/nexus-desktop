@@ -32,7 +32,7 @@ export function Field({ card, path, name, value, onEdit, onSave }: Props) {
   };
 
   let control;
-  // A note's text, or any text too long for one line: several lines, Shift+Enter for a new one.
+  // A note's text, or any text too long for one line: several lines.
   const long =
     typeof value === "string" && (format?.kind === "longText" || value.includes("\n") || value.length > LONG);
   if (Array.isArray(value) && value.every(isObject)) {
@@ -63,17 +63,38 @@ export function Field({ card, path, name, value, onEdit, onSave }: Props) {
     control = (
       <Money id={id} path={path} cents={value} currency={label} locale={i18n.language} onEdit={onEdit} onSave={onSave} />
     );
-  } else if (label === undefined && long) {
+  } else if (typeof value === "boolean") {
+    // A yes/no flag is a checkbox, never the word "true".
     control = (
-      <textarea
+      <input
         id={id}
-        className="card-input card-textarea"
-        defaultValue={value}
-        onChange={(event) => onEdit(path, event.target.value)}
-        onKeyDown={(event) => {
-          if (!event.shiftKey) saveOnEnter(event);
-        }}
+        type="checkbox"
+        className="card-check"
+        defaultChecked={value}
+        onChange={(event) => onEdit(path, event.target.checked)}
+        onKeyDown={saveOnEnter}
       />
+    );
+  } else if (format?.kind === "date" && typeof value === "string") {
+    control = <DateInput id={id} path={path} value={value} onEdit={onEdit} onSave={onSave} />;
+  } else if (label === undefined && long) {
+    // Enter is a new line here; Ctrl+Enter saves.
+    control = (
+      <span className="card-stack">
+        <textarea
+          id={id}
+          className="card-input card-textarea"
+          defaultValue={value}
+          aria-describedby={`${id}-hint`}
+          onChange={(event) => onEdit(path, event.target.value)}
+          onKeyDown={(event) => {
+            if (event.ctrlKey) saveOnEnter(event);
+          }}
+        />
+        <span id={`${id}-hint`} className="card-hint">
+          {t("bar.textHint")}
+        </span>
+      </span>
     );
   } else if (label === undefined && (typeof value === "string" || typeof value === "number")) {
     control = (
@@ -93,12 +114,20 @@ export function Field({ card, path, name, value, onEdit, onSave }: Props) {
     );
   }
 
+  const note = card.notes?.[path];
   return (
     <>
       <label className="card-label" htmlFor={id}>
         {t(`${card.command.module}.fields.${name}`, { defaultValue: name })}
       </label>
-      {control}
+      {note ? (
+        <span className="card-stack">
+          {control}
+          <span className="card-hint">{note}</span>
+        </span>
+      ) : (
+        control
+      )}
     </>
   );
 }
@@ -140,6 +169,49 @@ function Money({ id, path, cents, currency, locale, onEdit, onSave }: MoneyProps
       {invalid && (
         <span id={errorId} className="card-error" role="alert">
           {t("bar.errors.amount")}
+        </span>
+      )}
+    </span>
+  );
+}
+
+interface DateProps {
+  id: string;
+  path: string;
+  value: string;
+  onEdit: Edit;
+  onSave: () => void;
+}
+
+// RF-03: a date picker gives only real days; while it is incomplete the field says so and Enter doesn't save.
+function DateInput({ id, path, value, onEdit, onSave }: DateProps) {
+  const { t } = useTranslation();
+  const [invalid, setInvalid] = useState(false);
+  const errorId = `${id}-error`;
+  return (
+    <span className="card-stack">
+      <input
+        id={id}
+        type="date"
+        className="card-input"
+        defaultValue={value}
+        aria-invalid={invalid}
+        aria-describedby={invalid ? errorId : undefined}
+        onChange={(event) => {
+          // Empty while the picker holds an incomplete or impossible day.
+          const day = event.target.value;
+          setInvalid(day === "");
+          if (day) onEdit(path, day);
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter") return;
+          event.preventDefault();
+          if (!invalid) onSave();
+        }}
+      />
+      {invalid && (
+        <span id={errorId} className="card-error" role="alert">
+          {t("bar.errors.date")}
         </span>
       )}
     </span>

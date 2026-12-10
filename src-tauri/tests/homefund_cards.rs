@@ -68,7 +68,11 @@ fn homefund_phrases_become_cards() {
             text,
             None,
             None,
-            &FakeInterpreter(Draft { command, labels }),
+            &FakeInterpreter(Draft {
+                command,
+                labels,
+                notes: Labels::new(),
+            }),
             &registry,
         ))
     };
@@ -92,6 +96,7 @@ fn homefund_phrases_become_cards() {
             "description": "Ara",
             "amountCents": 1_270_000,
             "fromAccountId": "acc-debit",
+            "occurredAt": "2026-12-09",
             "splits": [
                 { "description": "Champiñón 250 g", "amountCents": 850_000, "categoryId": "cat-vegetables" },
                 { "description": "Leche", "amountCents": 420_000, "categoryId": "cat-dairy" }
@@ -107,7 +112,13 @@ fn homefund_phrases_become_cards() {
     ));
     assert_eq!(
         names(&receipt),
-        ["description", "amountCents", "fromAccountId", "splits"]
+        [
+            "description",
+            "amountCents",
+            "fromAccountId",
+            "splits",
+            "occurredAt"
+        ]
     );
     assert_eq!(
         receipt.labels.keys().collect::<Vec<_>>(),

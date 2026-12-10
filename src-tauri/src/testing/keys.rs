@@ -1,6 +1,11 @@
 //! The test MCP's `press` and `hotkey` in `uiautomation`'s key syntax. Only letters, digits and `_` go inside its
-//! braces, so nothing else can be injected; a single character is typed as literal text.
+//! braces, so nothing else can be injected; a single character is typed as literal text, like `type`'s.
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use super::tools::blocking;
+use crate::adapters::windows::desktop;
 use crate::ports::PortError;
 
 pub enum Keys {
@@ -46,6 +51,29 @@ fn name(key: &str) -> Result<String, PortError> {
         Some(arrow) if !arrow.is_empty() => Ok(arrow.to_string()),
         _ => Ok(key),
     }
+}
+
+/// Types `text` only while a Nexus window is in front and the call is still waited on: the typing thread can't be
+/// killed, so when the call's time runs out (the future is dropped) it stops at the next character instead of
+/// typing on into whatever window comes to the front.
+pub(super) async fn type_in_nexus(text: String) -> Result<(), PortError> {
+    struct StopOnDrop(Arc<AtomicBool>);
+    impl Drop for StopOnDrop {
+        fn drop(&mut self) {
+            self.0.store(true, Ordering::Relaxed);
+        }
+    }
+    let stop = StopOnDrop(Arc::default());
+    let stopped = stop.0.clone();
+    let nexus = std::process::id();
+    let result = blocking(move || {
+        desktop::type_text(&text, || {
+            !stopped.load(Ordering::Relaxed) && desktop::foreground_process() == nexus
+        })
+    })
+    .await;
+    drop(stop);
+    result
 }
 
 fn failed(e: impl std::fmt::Display) -> PortError {

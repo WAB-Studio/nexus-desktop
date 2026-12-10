@@ -14,6 +14,12 @@ fn pick(description: &str, tool: &str, label: &str) -> Value {
     schema
 }
 
+/// A field the card never shows (`"x-hidden"`); it is still validated and sent.
+fn hidden(mut schema: Value) -> Value {
+    schema["x-hidden"] = json!(true);
+    schema
+}
+
 fn account(description: &str) -> Value {
     pick(description, "list_accounts", "name")
 }
@@ -26,16 +32,32 @@ fn person(description: &str) -> Value {
     pick(description, "list_persons", "name")
 }
 
-/// Integer cents, never floats.
+/// Integer cents, never floats: above zero and below a cap no household amount reaches, so a typo or a number past
+/// what JavaScript holds exactly never reaches HomeFund.
 fn cents(description: &str) -> Value {
-    json!({ "type": "integer", "minimum": 1, "description": description, "x-card": { "kind": "money" } })
+    json!({
+        "type": "integer",
+        "minimum": 1,
+        "maximum": MAX_CENTS,
+        "description": description,
+        "x-card": { "kind": "money" }
+    })
 }
+
+/// 10^12 cents: ten thousand million in the account's currency. The card has the same cap (`ui/cards/money.ts`).
+const MAX_CENTS: i64 = 1_000_000_000_000;
 
 /// A date the card always shows, so the person sees it before Enter.
 const ON_CARD: &str = "YYYY-MM-DD, never in the future; today unless the phrase says otherwise";
 
 fn date(description: &str) -> Value {
-    json!({ "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": description })
+    json!({
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+        "format": "date",
+        "description": description,
+        "x-card": { "kind": "date" }
+    })
 }
 
 fn flag(description: &str) -> Value {
@@ -107,11 +129,12 @@ pub fn expense() -> Value {
             "splits": splits(),
             "forPerson": person("Who it was for: id or name from list_persons; still the payer's expense"),
             "labels": labels(),
-            "occurredAt": date("YYYY-MM-DD, never in the future; today if left out"),
+            "occurredAt": date(ON_CARD),
             "forHousehold": flag("A household expense paid from a personal account"),
             "awaitingCounterparty": flag("The account it was paid from is unknown")
         }),
-        &["description", "amountCents", "fromAccountId"],
+        // The date is required so the card always shows it ("yesterday" can be fixed there).
+        &["description", "amountCents", "fromAccountId", "occurredAt"],
     ))
 }
 
@@ -132,10 +155,10 @@ pub fn income() -> Value {
                 "name"
             ),
             "labels": labels(),
-            "occurredAt": date("YYYY-MM-DD, never in the future; today if left out"),
+            "occurredAt": date(ON_CARD),
             "awaitingCounterparty": flag("The account it came from is unknown")
         }),
-        &["description", "amountCents", "toAccountId"],
+        &["description", "amountCents", "toAccountId", "occurredAt"],
     ))
 }
 
@@ -215,8 +238,9 @@ pub fn reminder() -> Value {
 pub fn accept_delivery() -> Value {
     object(
         json!({
-            "id": id("The Inbox delivery (list_inbox)"),
-            "kind": { "enum": ["expense", "income", "transfer"], "description": "What the movement is" },
+            // Never on the card: the delivery is checked against list_inbox on confirm, and a correction keeps it.
+            "id": hidden(pick("The Inbox delivery (list_inbox)", "list_inbox", "rawText")),
+            "kind": hidden(json!({ "enum": ["expense", "income", "transfer"], "description": "What the movement is" })),
             "amountCents": cents("Amount, in integer cents"),
             "accountId": account("Account of an expense or income (list_accounts)"),
             "fromAccountId": account("Transfer: account the money left (list_accounts)"),

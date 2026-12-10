@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import type { Labels } from "../api/interpret";
 import { history, type HistoryEntry } from "../api/outbox";
 import { formatMoney } from "../cards/money";
@@ -11,8 +12,21 @@ export function History() {
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null);
   const [failed, setFailed] = useState(false);
 
+  // A save sends no event: while the view is on screen it reads the history again every few seconds.
   useEffect(() => {
-    history().then(setEntries, () => setFailed(true));
+    const load = () =>
+      history().then(
+        (entries) => {
+          setEntries(entries);
+          setFailed(false);
+        },
+        () => setFailed(true),
+      );
+    load();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") load();
+    }, REFRESH_MS);
+    return () => window.clearInterval(timer);
   }, []);
 
   const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium", timeStyle: "short" });
@@ -29,7 +43,7 @@ export function History() {
             {t(`${command.module}.actions.${command.action}`, { defaultValue: command.action })}
           </span>
           <span className={`row-status row-status-${status}`}>{t(`window.status.${status}`)}</span>
-          <span className="row-detail">{summary(command.payload, labels ?? {}, i18n.language)}</span>
+          <span className="row-detail">{summary(command.module, command.payload, labels ?? {}, i18n.language, t)}</span>
           <time className="row-detail" dateTime={new Date(savedAt).toISOString()}>
             {date.format(savedAt)}
           </time>
@@ -39,16 +53,31 @@ export function History() {
   );
 }
 
-/** The payload's plain values as its card showed them (names, amounts with currency), in schema order, on one line. */
-const summary = (payload: Record<string, unknown>, labels: Labels, locale: string) =>
+const REFRESH_MS = 5_000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * The payload's plain values as its card showed them, in schema order, on one line: names, amounts with currency,
+ * days in the person's format, a yes/no flag by its field's name; an id with no name to show (an Inbox delivery's)
+ * is left out.
+ */
+const summary = (module: string, payload: Record<string, unknown>, labels: Labels, locale: string, t: TFunction) =>
   Object.entries(payload)
-    .filter(([, value]) => ["string", "number", "boolean"].includes(typeof value) && value !== "")
     .map(([key, value]) => {
       const label = labels[`/${key}`];
-      // Amounts travel as cents; their label is the currency.
+      // Amounts travel as cents; their label is the currency, else the total's.
       if (typeof value === "number" && (key.endsWith("Cents") || /^[A-Z]{3}$/.test(label ?? ""))) {
-        return formatMoney(value, label, locale);
+        return formatMoney(value, label ?? labels["/amountCents"], locale);
       }
-      return label ?? String(value);
+      if (label) return label;
+      if (value === true) return t(`${module}.fields.${key}`, { defaultValue: key });
+      if (typeof value === "string" && DAY.test(value)) {
+        const [year, month, day] = value.split("-").map(Number);
+        return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(year, month - 1, day));
+      }
+      if (typeof value === "number" || (typeof value === "string" && !UUID.test(value))) return String(value);
+      return "";
     })
+    .filter(Boolean)
     .join(" · ");
