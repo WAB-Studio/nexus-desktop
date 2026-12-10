@@ -69,7 +69,7 @@ export function Bar() {
   const forgetTimer = useRef<number | undefined>(undefined);
   // Esc or a newer phrase discards the reply still on its way.
   const request = useRef(0);
-  const root = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   // The card as Claude gave it, before a list that couldn't load emptied its guesses (R4-08).
   const arrived = useRef<Card | null>(null);
@@ -322,7 +322,7 @@ export function Bar() {
   };
 
   return (
-    <div className="bar" ref={root}>
+    <main className="bar" ref={root}>
       <div className="bar-ask">
         {dictation.state === "recording" ? <MicBadge /> : <img className="bar-brand" src={brandLogo} alt="" />}
         {/* One line that grows with a long phrase instead of scrolling it out of sight; Enter still sends it. */}
@@ -396,7 +396,10 @@ export function Bar() {
       {!thinking && reply?.kind === "choices" && (
         <Choices modules={reply.modules} onPick={pick} />
       )}
-      {!thinking && reply?.kind === "answer" && <Markdown text={reply.text} className="bar-answer" />}
+      {/* RNF-16: a region that is always there, so a screen reader reads the answer as it arrives. */}
+      <div className="bar-live" aria-live="polite">
+        {!thinking && reply?.kind === "answer" && <Markdown text={reply.text} className="bar-answer" />}
+      </div>
       {(notice === "offline" || notice === "unavailable") && <Unavailable code={notice} onRetry={submit} />}
       {notice && notice !== "offline" && notice !== "unavailable" && (
         <p className="bar-line bar-notice bar-send" role="alert">
@@ -414,6 +417,6 @@ export function Bar() {
           )}
         </p>
       )}
-    </div>
+    </main>
   );
 }

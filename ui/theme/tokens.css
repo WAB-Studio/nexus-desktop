@@ -45,6 +45,8 @@
   --color-text-muted: #625d54;
   /* A third, fainter tier for small data lines (times, dates, group titles). */
   --color-text-faint: #7a7469;
+  /* The ink of a control that can't be used now: WCAG exempts it from contrast, so it may be fainter than any text. */
+  --color-text-disabled: var(--color-text-faint);
   --color-border: #e2dccf;
   --color-control-border: #d3ccbd;
   /* A drop-down's fill and edge; Meetings gives them MT's combo colours. */

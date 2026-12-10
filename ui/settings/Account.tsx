@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { login, logout, sendLoginCode, sessionStatus } from "../api/session";
@@ -16,6 +16,7 @@ export function Account() {
   const [busy, setBusy] = useState(false);
   // An i18n key under `settings.account.errors`.
   const [error, setError] = useState<string | null>(null);
+  const hintId = useId();
 
   useEffect(() => {
     sessionStatus().then(
@@ -86,13 +87,14 @@ export function Account() {
         <form className="account-step" onSubmit={signIn}>
           <p className="account-step-count mono">{t("settings.account.step", { step: 2 })}</p>
           <h2 className="account-step-title">{t("settings.account.checkEmail")}</h2>
-          <p className="settings-hint">{t("settings.account.codeHint", { email: email.trim() })}</p>
+          <p id={hintId} className="settings-hint">{t("settings.account.codeHint", { email: email.trim() })}</p>
           <label className="settings-field">
             {t("settings.account.code")}
             <input
               className="settings-input account-code mono"
               inputMode="numeric"
               autoComplete="one-time-code"
+              aria-describedby={hintId}
               pattern="[0-9]{6}"
               maxLength={6}
               required

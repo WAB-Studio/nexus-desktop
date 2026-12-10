@@ -1,0 +1,71 @@
+// @vitest-environment jsdom
+// RNF-16: the main screens have no ARIA, name or role errors (axe). Contrast is tokens.test.ts's: jsdom lays nothing out.
+import { cleanup, render, screen } from "@testing-library/react";
+import { mockIPC } from "@tauri-apps/api/mocks";
+import axe from "axe-core";
+import type { ReactElement } from "react";
+import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import { Bar } from "./bar/Bar";
+import i18n from "./i18n";
+import { MeetingsView } from "./meetings/MeetingsView";
+import { App } from "./window/App";
+
+vi.mock("./api/bar", () => ({
+  hideBar: vi.fn(),
+  fitBarTo: () => () => {},
+  onPhrase: () => Promise.resolve(() => {}),
+  onBarBlur: () => Promise.resolve(() => {}),
+  onBarShown: () => Promise.resolve(() => {}),
+  openMainWindow: () => Promise.resolve(),
+  barFocusLeftNexus: () => Promise.resolve(true),
+  reportBarState: () => {},
+}));
+
+beforeAll(() => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  for (const size of ["clientHeight", "clientWidth"])
+    Object.defineProperty(HTMLElement.prototype, size, { configurable: true, value: 800 });
+});
+afterEach(cleanup);
+
+const fake = (signedIn: boolean) =>
+  mockIPC(
+    (cmd) => {
+      if (cmd === "session_status") return { signedIn, email: "a@b.co" };
+      if (cmd === "list_modules") return [{ id: "meetings", enabled: true, view: { kind: "native" } }];
+      if (cmd === "meetings_settings")
+        return { settings: { language: null, summaryModel: null, summaryEffort: "high", afterMeeting: "automatic", suggestLabels: true } };
+      if (cmd === "meeting_sources" || cmd === "meeting_microphones") return [];
+      if (cmd === "meeting_recording_defaults") return { program: null, mic: { kind: "default" } };
+      if (cmd === "inbox_list" || cmd === "inbox_accounts" || cmd.startsWith("meeting")) return [];
+    },
+    { shouldMockEvents: true },
+  );
+
+async function violations(ui: ReactElement, ready: () => Promise<unknown>) {
+  const { container } = render(ui);
+  await ready();
+  const { violations } = await axe.run(container, { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } });
+  return violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target.join(" ")).join(", ")}`);
+}
+
+test("the sign-in, the Inbox, the bar and Meetings pass axe (RNF-16)", async () => {
+  fake(false);
+  expect(await violations(<App />, () => screen.findByRole("textbox"))).toEqual([]);
+  cleanup();
+  fake(true);
+  expect(await violations(<App />, () => screen.findByRole("heading", { name: i18n.t("inbox.title") }))).toEqual([]);
+  cleanup();
+  expect(await violations(<Bar />, () => screen.findByRole("textbox", { name: i18n.t("bar.input") }))).toEqual([]);
+  cleanup();
+  expect(
+    await violations(<MeetingsView />, () => screen.findByRole("button", { name: i18n.t("meetings.recorder.start") })),
+  ).toEqual([]);
+});

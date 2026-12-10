@@ -65,8 +65,13 @@ html.bar-clamped {
 }
 
 /* Everything under the input row keeps the frame's margins. */
-.bar > :not(.bar-ask) {
+.bar > :not(.bar-ask, .bar-live),
+.bar-live > * {
   margin-inline: var(--space-4);
+}
+
+.bar-live {
+  display: contents;
 }
 
 .bar-line,

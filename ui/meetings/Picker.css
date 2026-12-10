@@ -28,7 +28,7 @@
 
 /* As MT's locked language combo: the fill stays, the words go faint. */
 .picker-button:disabled {
-  color: var(--color-text-faint);
+  color: var(--color-text-disabled);
   cursor: default;
 }
 
