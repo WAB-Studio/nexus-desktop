@@ -15,6 +15,7 @@ use nexus_lib::core::command::Command;
 use nexus_lib::core::outbox::{CommandStatus, Outbox};
 use nexus_lib::modules;
 use nexus_lib::modules::meetings::detect::detect;
+use nexus_lib::modules::meetings::manifest;
 use nexus_lib::modules::meetings::processing::{Ports, process};
 use nexus_lib::modules::meetings::service::{Answer, Meetings, Prompt};
 use nexus_lib::modules::meetings::state::MeetingState;
@@ -210,6 +211,12 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
         );
         thread::sleep(Duration::from_millis(10));
     }
+
+    // A minute-long call: under 5 s a recording is discarded as a Start then Stop (R2-05).
+    let dir = meetings_root.join(id.to_string());
+    let mut recorded = manifest::read(&dir).unwrap();
+    recorded.started_at_ms -= 60_000;
+    manifest::write(&dir, &recorded).unwrap();
 
     // The call ends: processing waits for the server guessed from the title (RF-31).
     for _ in 0..5 {
