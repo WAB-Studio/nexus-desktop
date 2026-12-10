@@ -1,8 +1,8 @@
 name: Release
 
+# Run by hand on main (Actions › Release › Run workflow) after bumping `version` in src-tauri/Cargo.toml. Running on
+# main, not on a tag, keeps the release build's caches on main, so the next release only recompiles Nexus itself.
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -10,39 +10,54 @@ permissions:
 
 jobs:
   windows:
+    if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
     env:
       # whisper-rs's bindgen needs libclang; the runner ships LLVM here.
       LIBCLANG_PATH: C:\Program Files\LLVM\bin
+      GH_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/openssl
-      - name: Tag matches the version in Cargo.toml
-        if: github.ref_type == 'tag'
+      - name: Version from Cargo.toml, not released yet
+        id: version
         shell: bash
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml | head -1)
-          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME but Cargo.toml says $version"; exit 1; }
+          if gh release view "v$version" >/dev/null 2>&1; then echo "v$version is already released: bump the version"; exit 1; fi
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/openssl
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            sidecar/claude/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          shared-key: release
       - name: Install dependencies
         run: |
           npm ci
           npm ci --prefix sidecar/claude
+      - name: Create the release
+        id: release
+        shell: bash
+        run: |
+          gh release create "${{ steps.version.outputs.tag }}" --target "$GITHUB_SHA" \
+            --title "Nexus ${{ steps.version.outputs.tag }}" \
+            --notes "Download \`Nexus_*_x64-setup.exe\` below and run it (see the README)."
+          echo "id=$(gh release view '${{ steps.version.outputs.tag }}' --json databaseId --jq .databaseId)" >> "$GITHUB_OUTPUT"
       # tauri.sidecar.json's beforeBuildCommand builds the UI and the sidecar.
       - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # action-v1.0.0
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ env.GH_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           NEXUS_GOOGLE_CLIENT_ID: ${{ secrets.NEXUS_GOOGLE_CLIENT_ID }}
           NEXUS_GOOGLE_CLIENT_SECRET: ${{ secrets.NEXUS_GOOGLE_CLIENT_SECRET }}
         with:
-          tagName: v__VERSION__
-          releaseName: Nexus v__VERSION__
+          releaseId: ${{ steps.release.outputs.id }}
           args: --config src-tauri/tauri.sidecar.json --config src-tauri/tauri.release.json

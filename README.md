@@ -107,10 +107,11 @@ Secrets never go in files: tokens and keys live in Windows Credential Manager (`
 
 ### Release
 
-Bump `version` in `src-tauri/Cargo.toml`, run `cargo check` so `Cargo.lock` follows, commit, then push a tag
-`v<version>`. `.github/workflows/release.yml` builds the signed installer and publishes it with `latest.json` for the
-updater. It needs the repository secrets `TAURI_SIGNING_PRIVATE_KEY` and, for Gmail, `NEXUS_GOOGLE_CLIENT_ID` /
-`NEXUS_GOOGLE_CLIENT_SECRET`.
+Bump `version` in `src-tauri/Cargo.toml`, run `cargo check` so `Cargo.lock` follows, and push to `main`. Then run
+**Actions › Release › Run workflow** on `main` (or `gh workflow run release.yml --ref main`): it creates the tag
+`v<version>` and the GitHub Release, builds the signed installer and uploads it with `latest.json` for the updater.
+Running on `main` keeps the build caches there, so later releases only recompile Nexus itself. It needs the
+repository secrets `TAURI_SIGNING_PRIVATE_KEY` and, for Gmail, `NEXUS_GOOGLE_CLIENT_ID` / `NEXUS_GOOGLE_CLIENT_SECRET`.
 
 ### How the project works
 
