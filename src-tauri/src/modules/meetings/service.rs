@@ -244,6 +244,12 @@ impl Meetings {
         }
     }
 
+    /// Calls declined so far are asked about again: a new test scenario's calls are new calls, though the
+    /// scenario reports them on Nexus's own process.
+    pub fn ask_again(&mut self) {
+        self.declined.clear();
+    }
+
     /// Quitting: every recording stops and its manifest gets its end, so the next start processes
     /// it instead of asking to recover it.
     pub fn end_recordings(&mut self) {

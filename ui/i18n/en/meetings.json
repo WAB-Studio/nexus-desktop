@@ -11,7 +11,7 @@
     "keep": "Keep",
     "discard": "Discard",
     "save": "Save",
-    "close": "Close, don't record"
+    "close": "Dismiss: this call isn't recorded or asked about again"
   },
   "apps": {
     "meet": "Google Meet",

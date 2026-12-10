@@ -127,6 +127,13 @@ impl TestMcp {
         let mut running = self.running.lock().unwrap();
         let running = running.as_mut().ok_or_else(off)?;
         *self.meetings.lock().unwrap() = scenario::apply(app, &running.fakes, scenario);
+        // A scenario's calls are new calls: asked about again even if the last ones were declined.
+        if let Some(meetings) = app.try_state::<MeetingsState>() {
+            meetings
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .ask_again();
+        }
         running.scenario = scenario;
         // A restart brings back this scenario too.
         saved::save(

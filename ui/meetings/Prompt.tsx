@@ -79,6 +79,7 @@ function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record"
           <button
             className="meeting-prompt-close"
             aria-label={t("meetings.answer.close")}
+            title={t("meetings.answer.close")}
             onClick={() => answerMeetingPrompt(prompt.id, "not_now")}
           >
             <span aria-hidden dangerouslySetInnerHTML={{ __html: dismissIcon }} />

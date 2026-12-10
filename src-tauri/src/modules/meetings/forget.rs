@@ -27,6 +27,7 @@ impl Meetings {
         self.servers.retain(|(id, _)| !ids.contains(id));
         self.taken.retain(|id| !ids.contains(id));
         self.unfinished.retain(|(_, m)| m.started_at_ms < since);
+        self.ask_again();
         remove_since(&self.root, self.store.as_ref(), since);
     }
 }

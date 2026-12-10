@@ -5,8 +5,8 @@
 use tauri::WebviewWindow;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{
-    GWL_EXSTYLE, GWL_STYLE, GetWindowLongPtrW, SetWindowLongPtrW, WS_EX_TOOLWINDOW, WS_MAXIMIZEBOX,
-    WS_MINIMIZEBOX, WS_SYSMENU,
+    GWL_EXSTYLE, GWL_STYLE, GetWindowLongPtrW, SW_SHOWNOACTIVATE, SetWindowLongPtrW, ShowWindow,
+    WS_EX_TOOLWINDOW, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_SYSMENU,
 };
 
 pub fn without_system_menu(window: &WebviewWindow) {
@@ -25,4 +25,15 @@ pub fn without_system_menu(window: &WebviewWindow) {
         let extended = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
         SetWindowLongPtrW(hwnd, GWL_EXSTYLE, extended | WS_EX_TOOLWINDOW.0 as isize);
     }
+}
+
+/// Shows the window without taking the focus from the one in front (the meeting prompt over a call, RF-27):
+/// `WebviewWindow::show` activates it.
+pub fn show_inactive(window: &WebviewWindow) -> tauri::Result<()> {
+    let hwnd = HWND(window.hwnd()?.0);
+    // SAFETY: a plain Win32 call on a window this process owns; its result is the previous visibility.
+    unsafe {
+        let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+    }
+    Ok(())
 }

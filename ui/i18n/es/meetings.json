@@ -11,7 +11,7 @@
     "keep": "Conservar",
     "discard": "Descartar",
     "save": "Guardar",
-    "close": "Cerrar sin grabar"
+    "close": "Cerrar: esta llamada no se graba ni se vuelve a preguntar"
   },
   "apps": {
     "meet": "Google Meet",

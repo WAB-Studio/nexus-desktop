@@ -28,6 +28,7 @@ use crate::adapters::deepgram::Deepgram;
 use crate::adapters::store::SqlCipherStore;
 use crate::adapters::windows::app_probe::WindowsAppProbe;
 use crate::adapters::windows::audio_capture::WasapiCapture;
+use crate::adapters::windows::tool_window;
 use crate::commands::modules::Registry;
 use crate::core::background::{BackgroundJobs, Job as BackgroundJob};
 use crate::core::held_notifier::HeldNotifier;
@@ -433,7 +434,7 @@ fn open_prompt(app: &AppHandle) -> tauri::Result<()> {
     .visible(false)
     .on_page_load(|window, payload| {
         if payload.event() == PageLoadEvent::Finished
-            && let Err(e) = window.show()
+            && let Err(e) = tool_window::show_inactive(&window)
         {
             log::warn!("meeting prompt not shown: {e}");
         }
