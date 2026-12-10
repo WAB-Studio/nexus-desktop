@@ -1,7 +1,7 @@
 //! HomeFund (RF-10, RF-11, RF-13): expenses and income with splits, transfers, debt payments, scheduled payments
 //! and reminders through HomeFund's MCP; budgets and everything else are read-only questions. The Inbox (RF-12,
-//! RF-15), the desktop notifications (RF-36) and the Gmail reader (RF-14) live in `inbox`, `gmail` and
-//! `runtime`.
+//! RF-15), the desktop notifications (RF-36, RF-44) and the Gmail reader (RF-14) live in `inbox`, `alerts`,
+//! `subscriptions`, `gmail` and `runtime`.
 
 mod alerts;
 mod connector;
@@ -9,6 +9,7 @@ pub mod gmail;
 pub mod inbox;
 pub mod runtime;
 mod schemas;
+pub mod subscriptions;
 
 pub use connector::HomeFundConnector;
 
@@ -53,6 +54,7 @@ pub const TOOLS: McpTools = McpTools {
         "list_merchants",
         "get_debt",
         "list_inbox",
+        "list_subscriptions",
     ],
 };
 

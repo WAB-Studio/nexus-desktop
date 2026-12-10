@@ -8,6 +8,7 @@ import { logoFor } from "../window/icons";
 import { amountOf, deliveryMeta, deliveryName, deliveryTitle, hourMinute } from "./delivery";
 import { DeliveryDetail, type Verb } from "./DeliveryDetail";
 import { DeliveryEditor } from "./DeliveryEditor";
+import { InboxNotes } from "./InboxNotes";
 import { reloadInbox, useInbox } from "./store";
 import "./inbox.css";
 
@@ -144,6 +145,7 @@ export function Inbox() {
           )}
         </p>
       )}
+      <InboxNotes />
       {items === null ? (
         // HomeFund is across the network: say it's being read rather than show nothing.
         !listError && (

@@ -37,7 +37,15 @@
       "spending_patterns": [],
       "list_merchants": [],
       "get_debt": null,
-      "list_inbox": []
+      "list_inbox": [],
+      "list_subscriptions": {
+        "today": "2026-12-10",
+        "subscriptions": [
+          { "id": "acc-card:COP:test stream", "name": "Test stream", "accountName": "Test card", "currency": "COP", "cadence": "monthly", "lastDate": "2026-11-12", "lastCents": 4490000, "previousCents": 3890000, "priceChange": "up", "nextExpected": "2026-12-12", "occurrences": 6, "status": "detected" },
+          { "id": "acc-card:COP:test music", "name": "Test music", "accountName": "Test card", "currency": "COP", "cadence": "monthly", "lastDate": "2026-11-28", "lastCents": 1690000, "previousCents": 1490000, "priceChange": "up", "nextExpected": "2026-12-28", "occurrences": 4, "status": "confirmed" },
+          { "id": "acc-bank:COP:test cloud", "name": "Test cloud", "accountName": "Test bank", "currency": "COP", "cadence": "yearly", "lastDate": "2025-12-20", "lastCents": 9900000, "previousCents": null, "priceChange": null, "nextExpected": "2026-12-20", "occurrences": 2, "status": "detected" }
+        ]
+      }
     },
     "inbox": [
       {

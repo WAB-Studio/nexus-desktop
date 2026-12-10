@@ -49,6 +49,7 @@ Each requirement has a code (RF-xx) so the code, the tests and Claude Desktop's 
 - **RF-13** Mark a scheduled payment as done, create reminders and see how each budget is going.
 - **RF-14** Gmail reader: the same one that is in the uploader today (receipt searches, including Bold), and it sends what it finds to the Inbox.
 - **RF-15** New Inbox deliveries arrive in real time through Supabase Realtime.
+- **RF-44** Subscriptions: from HomeFund's read-only `list_subscriptions`, about 2 days before a subscription renews, and once for each new higher price, Nexus shows a desktop notification and an Inbox item ("Netflix se renueva el jueves: $44.900 (antes $38.900)", the "antes" part only when the price went up). Each renewal and each new price is told once, never again after a restart; the Inbox item stays until dismissed.
 
 ### Nodex
 
@@ -270,7 +271,7 @@ Rules:
 - Use `ui_tree` to find elements and `screenshot` to judge the design; don't guess coordinates.
 
 What to test, in this order:
-1. Each requirement RF-01 to RF-43 of the "Nexus Desktop — requirements" document: do the flow, check the card, save and verify with `read_state` that it reached the fake server with the right data.
+1. Each requirement RF-01 to RF-44 of the "Nexus Desktop — requirements" document: do the flow, check the card, save and verify with `read_state` that it reached the fake server with the right data.
 2. The failure scenarios: `offline`, `homefund_down`, `no_claude_session`, `two_meetings`. Check the one-line messages, that nothing is stored offline, that the card's Retry works and that nothing is duplicated.
 3. Performance: measure the bar 20 times (RNF-01) and read the idle RAM (RNF-02).
 4. Design: light and dark theme, Spanish and English, window at 100 % and 150 % scale. Look for cut-off texts, low contrast, invisible focus, colors outside the tokens and untranslated texts.

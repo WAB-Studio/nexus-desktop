@@ -12,7 +12,7 @@ use uuid::Uuid;
 
 use crate::core::command::{Command, Labels};
 use crate::core::outbox::{CommandStatus, HistoryEntry};
-use crate::ports::{NoticeMemory, PortError, SecretStore, Store};
+use crate::ports::{InboxNote, InboxNotes, NoticeMemory, PortError, SecretStore, Store};
 
 const KEY_NAME: &str = "store-key";
 
@@ -60,6 +60,13 @@ const MIGRATIONS: &[&str] = &[
     // RF-36: the conditions a background loop already notified, so a restart or an update doesn't repeat them.
     "CREATE TABLE notified (
         kind TEXT PRIMARY KEY,
+        at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000 AS INTEGER))
+    );",
+    // RF-44: Nexus' own Inbox items (a subscription renewing or getting dearer), kept until dismissed.
+    "CREATE TABLE inbox_notes (
+        kind TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
         at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000 AS INTEGER))
     );",
 ];
@@ -154,10 +161,11 @@ impl SqlCipherStore {
         Ok(deleted)
     }
 
-    /// Deletes every command saved since `saved_at` (Unix ms): what a test run left (RNF-07).
+    /// Deletes every command and Inbox note saved since `saved_at` (Unix ms): what a test run left (RNF-07).
     pub fn forget_since(&self, saved_at: i64) -> Result<(), PortError> {
-        self.conn()
-            .execute("DELETE FROM commands WHERE saved_at >= ?1", [saved_at])?;
+        let conn = self.conn();
+        conn.execute("DELETE FROM commands WHERE saved_at >= ?1", [saved_at])?;
+        conn.execute("DELETE FROM inbox_notes WHERE at >= ?1", [saved_at])?;
         Ok(())
     }
 
@@ -214,6 +222,34 @@ impl NoticeMemory for SqlCipherStore {
     fn forget_notice(&self, kind: &str) -> Result<(), PortError> {
         self.conn()
             .execute("DELETE FROM notified WHERE kind = ?1", [kind])?;
+        Ok(())
+    }
+}
+
+impl InboxNotes for SqlCipherStore {
+    fn add_note(&self, kind: &str, title: &str, body: &str) -> Result<(), PortError> {
+        let sql = "INSERT INTO inbox_notes (kind, title, body) VALUES (?1, ?2, ?3) ON CONFLICT (kind) DO NOTHING";
+        self.conn().execute(sql, [kind, title, body])?;
+        Ok(())
+    }
+
+    fn notes(&self) -> Result<Vec<InboxNote>, PortError> {
+        let conn = self.conn();
+        let mut stmt =
+            conn.prepare("SELECT kind, title, body FROM inbox_notes ORDER BY at DESC")?;
+        let rows = stmt.query_map([], |row| {
+            Ok(InboxNote {
+                kind: row.get(0)?,
+                title: row.get(1)?,
+                body: row.get(2)?,
+            })
+        })?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    fn dismiss_note(&self, kind: &str) -> Result<(), PortError> {
+        self.conn()
+            .execute("DELETE FROM inbox_notes WHERE kind = ?1", [kind])?;
         Ok(())
     }
 }

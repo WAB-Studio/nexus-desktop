@@ -134,6 +134,22 @@ pub trait NoticeMemory: Send + Sync {
     fn forget_notice(&self, kind: &str) -> Result<(), PortError>;
 }
 
+/// An item of Nexus' own in the Inbox: something a background check told (RF-44), kept until dismissed.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct InboxNote {
+    pub kind: String,
+    pub title: String,
+    pub body: String,
+}
+
+pub trait InboxNotes: Send + Sync {
+    /// Saves it, or leaves the one already saved for `kind`.
+    fn add_note(&self, kind: &str, title: &str, body: &str) -> Result<(), PortError>;
+    /// Newest first.
+    fn notes(&self) -> Result<Vec<InboxNote>, PortError>;
+    fn dismiss_note(&self, kind: &str) -> Result<(), PortError>;
+}
+
 pub trait Clock: Send + Sync {
     fn now(&self) -> SystemTime;
 }

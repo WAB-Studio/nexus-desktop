@@ -31,11 +31,21 @@ impl Notices {
         found: Vec<(String, Notification)>,
         many: impl FnOnce(usize) -> Notification,
     ) {
-        let mut new: Vec<Notification> = found
+        let new = found
             .into_iter()
             .filter(|(kind, _)| self.first(kind))
             .map(|(_, notification)| notification)
             .collect();
+        self.show_all(group, new, many);
+    }
+
+    /// Conditions of one `group` already checked with `first`: one notification, `many` when there are several.
+    pub fn show_all(
+        &self,
+        group: &str,
+        mut new: Vec<Notification>,
+        many: impl FnOnce(usize) -> Notification,
+    ) {
         match new.len() {
             0 => {}
             1 => self.show(group, 1, new.remove(0)),
@@ -50,7 +60,8 @@ impl Notices {
         }
     }
 
-    fn first(&self, kind: &str) -> bool {
+    /// Marks `kind` as told: `true` only the first time since it was last `resolved`.
+    pub fn first(&self, kind: &str) -> bool {
         // Unsure whether it was told: silence, never a repeat.
         self.memory.first_notice(kind).unwrap_or_else(|e| {
             log::warn!("notice {kind} not remembered: {e}");
