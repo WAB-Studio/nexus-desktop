@@ -41,7 +41,7 @@ tray menu and Settings offer **Update** with one click.
 | Shortcut | What it does |
 | --- | --- |
 | `Ctrl+Alt+Space` | Open the quick bar (only this shortcut opens it). Type a phrase, Enter saves the card, Esc cancels, Tab moves between fields. |
-| Hold `Ctrl+Space` with the bar open | Dictate instead of typing (the voice model downloads the first time, ~470 MB). |
+| Hold `Ctrl+Space` with the bar open | Dictate instead of typing (the voice model downloads the first time, ~250 MB). |
 | Click the tray icon | Open the main window; right-click for the menu. |
 | `Ctrl+Alt+W` | Save the selected word, with its sentence, to WordBook. |
 | `F6` in the main window | Move between the sidebar and the content, including out of an embedded website. |
