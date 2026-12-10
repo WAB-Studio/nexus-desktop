@@ -3,8 +3,6 @@ import { useTranslation } from "react-i18next";
 import { onInboxEdit } from "../api/inbox";
 import { listModules, onModulesChanged, type ModuleInfo } from "../api/modules";
 import { onSessionChanged, sessionStatus } from "../api/session";
-import { Account } from "../settings/Account";
-import "../settings/settings.css";
 import { requestEdit } from "../inbox/Inbox";
 import { useInbox } from "../inbox/store";
 import { hideWebViews, onFocusSidebar, onNavigateTo, onToggleSidebar } from "../api/window";
@@ -12,6 +10,7 @@ import { moduleViews, nativeEntries } from "./entries";
 import { routed } from "../meetings/settingsLink";
 import { onNavigate } from "./navigate";
 import { Sidebar } from "./Sidebar";
+import { SignIn } from "./SignIn";
 import { nextMode, saveMode, savedMode, type SidebarMode } from "./sidebarMode";
 import { ViewBoundary } from "./ViewBoundary";
 import { WebView } from "./WebView";
@@ -19,7 +18,6 @@ import "./App.css";
 
 /** RNF-05: signed out, the window is only the sign-in; it becomes the app as soon as the session exists. */
 export function App() {
-  const { t } = useTranslation();
   // `undefined` while the first status is read.
   const [signedIn, setSignedIn] = useState<boolean | undefined>(undefined);
 
@@ -39,14 +37,7 @@ export function App() {
   }, [signedIn]);
 
   if (signedIn === undefined) return null;
-  return signedIn ? (
-    <Shell />
-  ) : (
-    <main className="sign-in">
-      <h1>{t("app.name")}</h1>
-      <Account />
-    </main>
-  );
+  return signedIn ? <Shell /> : <SignIn />;
 }
 
 /** The full window (RF-07): the native views, one entry per enabled module, and Settings at the foot. */

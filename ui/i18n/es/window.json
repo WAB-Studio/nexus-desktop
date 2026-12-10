@@ -49,7 +49,7 @@
   "settings": "Configuración",
   "webLoading": "Abriendo {{name}}…",
   "webSlow": "Está tardando más de lo normal: puede que la conexión esté lenta. Sigue intentándolo; abre la app otra vez para empezar de nuevo.",
-  "webNotLoaded": "{{name}} no cargó. Revisa la conexión e inténtalo de nuevo.",
+  "webNotLoaded": "Revisa la conexión. La barra sigue funcionando para guardar cosas.",
   "webRetry": "Reintentar",
   "sidebarToggle": {
     "expanded": "Mostrar solo íconos (Ctrl+B)",
@@ -101,5 +101,11 @@
   "historyAllStatuses": "Todos los estados",
   "historyNoMatch": "Nada coincide con la búsqueda.",
   "historyToday": "Hoy · {{date}}",
-  "historyYesterday": "Ayer · {{date}}"
+  "historyYesterday": "Ayer · {{date}}",
+  "signIn": {
+    "headline": "Tus apps, en una sola frase.",
+    "lead": "Escribe o di lo que pasó y Nexus lo guarda donde va: gastos, notas, palabras, reuniones y tu tiempo.",
+    "note": "Una sola sesión abre HomeFund, Nodex, TimeLog y WordBook. Tus claves se guardan en el almacén seguro de Windows."
+  },
+  "webNotLoadedTitle": "{{name}} no cargó"
 }
