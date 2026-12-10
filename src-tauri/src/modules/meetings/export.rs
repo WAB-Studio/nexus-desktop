@@ -153,7 +153,10 @@ fn folder_name(detail: &Detail) -> String {
         .take(80)
         .collect();
     let stamp = local(l.started_at_ms).format("%Y-%m-%d %H%M");
-    format!("{stamp} {}", title.trim()).trim().to_string()
+    // Windows drops a name's trailing dots and spaces: two titles differing only there would share a folder.
+    format!("{stamp} {}", title.trim())
+        .trim_end_matches(['.', ' '])
+        .to_string()
 }
 
 fn unused(used: &mut HashSet<String>, name: String) -> String {
