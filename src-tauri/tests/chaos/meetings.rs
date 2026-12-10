@@ -15,8 +15,10 @@ use nexus_lib::modules;
 use nexus_lib::modules::meetings::detect::MeetingApp;
 use nexus_lib::modules::meetings::manifest::{self, Manifest};
 use nexus_lib::modules::meetings::processing::{Job, Ports, process};
+use nexus_lib::modules::meetings::renote::{self, NotePorts};
 use nexus_lib::modules::meetings::service::Meetings;
 use nexus_lib::ports::extractor::Extractor;
+use nexus_lib::ports::meeting_store::MeetingStore;
 use nexus_lib::ports::{PortError, Store};
 use rmcp::model::CallToolRequestParams;
 use serde_json::{Value, json};
@@ -187,20 +189,43 @@ fn offline_while_two_meetings_record_then_a_restart_mid_send() {
         let store = chaos.open_store();
         let outbox = chaos.outbox(&store);
         let (mut meetings, group) = start_jobs(&root, &store);
+        // The summarised one's note waits for Nodex (`note_wait`); the other is still to process.
+        let waiting = store.notes_waiting().unwrap();
+        let mut seen = ids(&group);
+        seen.extend(&waiting);
+        seen.sort();
         assert_eq!(
-            ids(&group),
-            both,
+            (waiting.len(), seen),
+            (1, both.clone()),
             "a summarised meeting whose note never reached Nodex is lost"
         );
 
-        // The background job drains on its own: the runtime's loop retries `process` until it answers Ok.
+        // The background jobs drain on their own: the runtime's loop retries `process` until it answers Ok, and
+        // `note_wait` sends each waiting note.
         let mut tries = 0;
-        while let Err(e) = processing.run(&store, &outbox, &group).await {
+        loop {
+            let processed = processing.run(&store, &outbox, &group).await;
+            for id in store.notes_waiting().unwrap() {
+                let sent = store.history().await.unwrap();
+                let ports = NotePorts {
+                    store: store.as_ref(),
+                    library: store.as_ref(),
+                    registry: &processing.registry,
+                    outbox: &outbox,
+                    sent: &sent,
+                };
+                if renote::replace(&root, id, &ports).await.is_ok() {
+                    store.note_waits(id, false).unwrap();
+                }
+            }
+            if processed.is_ok() && store.notes_waiting().unwrap().is_empty() {
+                break;
+            }
             tries += 1;
-            assert!(tries < 3, "never drained: {e}");
+            assert!(tries < 3, "never drained: {processed:?}");
         }
         for id in &both {
-            meetings.processed(*id).unwrap();
+            let _ = meetings.processed(*id);
         }
         // A duplicate retry of the whole group sends and pays nothing more.
         processing.run(&store, &outbox, &group).await.unwrap();

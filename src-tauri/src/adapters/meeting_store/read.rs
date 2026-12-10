@@ -23,18 +23,13 @@ pub fn count(conn: &Connection, table: &str, column: &str, id: Uuid) -> rusqlite
 }
 
 /// A transcription leaves a `manifest` artifact that deleting the transcript keeps: without turns but with
-/// it, the transcript went on purpose and nothing is paid for again. A summarised meeting whose note Nodex never
-/// answered (its outbox row, under the meeting's id, not sent and no answer kept) is still pending, so a restart
-/// sends the note instead of losing it.
+/// it, the transcript went on purpose and nothing is paid for again.
 pub fn pending(conn: &Connection, id: Uuid) -> rusqlite::Result<bool> {
     conn.query_row(
-        "SELECT (NOT EXISTS (SELECT 1 FROM summaries WHERE upper(meeting_id) = ?1)
+        "SELECT NOT EXISTS (SELECT 1 FROM summaries WHERE upper(meeting_id) = ?1)
             AND (EXISTS (SELECT 1 FROM utterances WHERE upper(meeting_id) = ?1)
-                OR NOT EXISTS (SELECT 1 FROM artifacts WHERE upper(meeting_id) = ?1 AND kind = 'manifest')))
-            OR (EXISTS (SELECT 1 FROM commands WHERE id = ?2 AND status != 'sent')
-                AND NOT EXISTS (SELECT 1 FROM nodex_notes WHERE upper(meeting_id) = ?1
-                    AND (synced_at IS NOT NULL OR last_error IS NOT NULL)))",
-        params![key(id), id],
+                OR NOT EXISTS (SELECT 1 FROM artifacts WHERE upper(meeting_id) = ?1 AND kind = 'manifest'))",
+        params![key(id)],
         |r| r.get(0),
     )
 }
