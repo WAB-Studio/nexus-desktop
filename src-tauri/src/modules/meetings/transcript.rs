@@ -4,7 +4,7 @@
 
 use std::fs;
 use std::io::{self, Cursor};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use hound::{WavReader, WavWriter};
 
@@ -32,7 +32,7 @@ pub async fn heard(
     channel: Channel,
     transcriber: &dyn Transcriber,
 ) -> Result<Vec<Utterance>, PortError> {
-    let cache = dir.join(format!("{}.json", channel.name()));
+    let cache = cache(dir, channel);
     if let Ok(bytes) = fs::read(&cache)
         && let Ok(utterances) = serde_json::from_slice(&bytes)
     {
@@ -52,6 +52,11 @@ pub async fn heard(
     let json = serde_json::to_vec(&utterances).expect("utterances always serialize");
     fs::write(cache, json).map_err(disk)?;
     Ok(utterances)
+}
+
+/// Where a channel's Deepgram result is kept; both there means the meeting is transcribed.
+pub fn cache(dir: &Path, channel: Channel) -> PathBuf {
+    dir.join(format!("{}.json", channel.name()))
 }
 
 /// Both channels as one conversation, in time order. The app's voices are `speaker N`.

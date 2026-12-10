@@ -10,6 +10,7 @@ import {
 import { Captions } from "./Captions";
 import "./Prompt.css";
 import { ServerPrompt } from "./ServerPrompt";
+import { Status } from "./Status";
 
 const answers: Record<"record" | "recover", [MeetingAnswer, MeetingAnswer]> = {
   record: ["record", "not_now"],
@@ -18,7 +19,8 @@ const answers: Record<"record" | "recover", [MeetingAnswer, MeetingAnswer]> = {
 
 /**
  * The meeting prompt window: nothing is recorded until "Record" is clicked (RF-27). It also asks
- * for the Discord server when a call ends (RF-31) and shows the live captions (RF-30).
+ * for the Discord server when a call ends (RF-31), shows what records and lets it stop (RF-28),
+ * and shows the live captions (RF-30).
  */
 export function Prompt() {
   const { t, i18n } = useTranslation();
@@ -57,6 +59,7 @@ export function Prompt() {
           </section>
         );
       })}
+      <Status />
       <Captions />
     </main>
   );

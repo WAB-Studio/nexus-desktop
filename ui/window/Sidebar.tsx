@@ -1,5 +1,7 @@
 import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
+import "../meetings/dot.css";
+import { isRecording, useNow } from "../meetings/live";
 import { TestMcpBadge } from "../testing/TestMcpBadge";
 import { iconFor, toggleIcon } from "./icons";
 import { moveFocus } from "./keys";
@@ -22,6 +24,7 @@ interface Props {
 
 export function Sidebar({ modules, native, selected, onSelect, mode, onToggle, ref }: Props) {
   const { t } = useTranslation();
+  const recording = useNow().some(isRecording);
   const toggle = t(`window.sidebarToggle.${mode}`);
   // Hidden, only a slim edge handle is left to bring it back.
   if (mode === "hidden")
@@ -50,6 +53,9 @@ export function Sidebar({ modules, native, selected, onSelect, mode, onToggle, r
         {/* Bundled Fluent SVGs, never outside markup. */}
         <span className="sidebar-icon" aria-hidden dangerouslySetInnerHTML={{ __html: iconFor(id) }} />
         <span className="sidebar-label">{label}</span>
+        {id === "meetings" && recording && (
+          <span className="meeting-dot sidebar-dot" role="img" aria-label={t("meetings.status.recording")} />
+        )}
       </button>
     </li>
   );

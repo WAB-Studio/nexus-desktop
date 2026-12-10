@@ -4,10 +4,12 @@ use tauri::{AppHandle, Manager, State};
 use uuid::Uuid;
 
 use crate::adapters::deepgram;
+use crate::modules::meetings::archive;
 use crate::modules::meetings::live::Caption;
-use crate::modules::meetings::runtime::{self, CaptionsState, MeetingsState};
+use crate::modules::meetings::overview::{self, Current, Past};
+use crate::modules::meetings::runtime::{self, CaptionsState, MeetingsState, Root};
 use crate::modules::meetings::service::{Answer, MeetingError, Prompt};
-use crate::ports::{PortError, SecretStore};
+use crate::ports::{PortError, SecretStore, Store};
 
 #[tauri::command]
 pub fn meeting_prompts(app: AppHandle) -> Vec<Prompt> {
@@ -48,6 +50,36 @@ pub async fn answer_meeting_server(
 #[tauri::command]
 pub fn meeting_captions(captions: State<'_, CaptionsState>) -> Vec<Caption> {
     captions.lock().unwrap().clone()
+}
+
+/// The meetings followed now (asking, recording, processing, cut short); then `meetings-now-changed`.
+#[tauri::command]
+pub fn meetings_now(app: AppHandle) -> Vec<Current> {
+    runtime::current(&app)
+}
+
+/// The processed meetings, newest first, with their Nodex note.
+#[tauri::command]
+pub async fn meetings_history(
+    root: State<'_, Root>,
+    store: State<'_, Arc<dyn Store>>,
+) -> Result<Vec<Past>, PortError> {
+    let sent = store.history().await?;
+    Ok(overview::history(&root.0, &sent))
+}
+
+/// The local `transcript.md`; `None` until the meeting is processed.
+#[tauri::command]
+pub fn meeting_transcript(root: State<'_, Root>, id: Uuid) -> Option<String> {
+    archive::transcript(&root.0, id)
+}
+
+/// Async for the same reason as answering: it may close the prompt window.
+#[tauri::command]
+pub async fn stop_meeting(app: AppHandle, id: Uuid) -> Result<(), MeetingError> {
+    app.state::<MeetingsState>().lock().unwrap().stop(id)?;
+    let _ = runtime::refresh(&app);
+    Ok(())
 }
 
 /// The Deepgram key, kept only in the credential store (RNF-05); empty removes it.

@@ -38,6 +38,9 @@
   /* The accent pill beside the selected sidebar entry. */
   --indicator-width: 3px;
   --indicator-height: 16px;
+  /* The red dot of a meeting that records. */
+  --dot-size: 8px;
+  --radius-round: 50%;
 
   --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.14);
 

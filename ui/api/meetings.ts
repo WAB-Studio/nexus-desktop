@@ -1,6 +1,7 @@
 // Tauri commands and events for the meetings area. Types mirror Rust.
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import type { CommandStatus } from "./outbox";
 
 export type MeetingApp = "meet" | "teams" | "zoom" | "slack" | "discord";
 
@@ -11,6 +12,34 @@ export type MeetingPrompt =
 
 /** Live captions of one recording (RF-30): the last final lines and the one being heard. */
 export type Caption = { id: string; app: MeetingApp; lines: string[]; partial: string };
+
+/** What processing does now, or what it waits for. */
+export type ProcessingStep = "server" | "deepgram_key" | "transcribing" | "summarizing";
+
+export type MeetingStage =
+  | { kind: "asking" }
+  | { kind: "recording"; started_at_ms: number }
+  | { kind: "processing"; step: ProcessingStep; ended_at_ms: number | null }
+  | { kind: "interrupted"; started_at_ms: number };
+
+/** A meeting followed now (`overview::Current`). */
+export type CurrentMeeting = { id: string; app: MeetingApp; title: string; stage: MeetingStage };
+
+/** A processed meeting (`overview::Past`): its manifest, Claude's summary and its Nodex note. */
+export type PastMeeting = {
+  id: string;
+  app: MeetingApp;
+  started_at_ms: number;
+  ended_at_ms: number | null;
+  server: string | null;
+  language: string;
+  title: string;
+  summary: string;
+  decisions: { what: string; who: string; review: boolean }[];
+  tasks: { who: string; what: string; when: string }[];
+  tags: string[];
+  note: { title: string; folder: string; status: CommandStatus } | null;
+};
 
 export type MeetingAnswer = "record" | "not_now" | "keep" | "discard";
 
@@ -29,6 +58,17 @@ export const onCaptionsChanged = (handler: (captions: Caption[]) => void) =>
 
 export const onMeetingsChanged = (handler: (prompts: MeetingPrompt[]) => void) =>
   listen<MeetingPrompt[]>("meetings-changed", (event) => handler(event.payload));
+
+export const meetingsNow = () => invoke<CurrentMeeting[]>("meetings_now");
+
+export const onMeetingsNowChanged = (handler: (now: CurrentMeeting[]) => void) =>
+  listen<CurrentMeeting[]>("meetings-now-changed", (event) => handler(event.payload));
+
+export const meetingsHistory = () => invoke<PastMeeting[]>("meetings_history");
+
+export const meetingTranscript = (id: string) => invoke<string | null>("meeting_transcript", { id });
+
+export const stopMeeting = (id: string) => invoke<void>("stop_meeting", { id });
 
 /** RF-30: the Deepgram key; empty removes it. */
 export const setDeepgramKey = (key: string) => invoke<void>("set_deepgram_key", { key });

@@ -1,0 +1,10 @@
+/* The red dot of a meeting that records: prompt window, Meetings view and sidebar. */
+.meeting-dot {
+  display: inline-block;
+  flex: none;
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: var(--radius-round);
+  background: var(--color-danger);
+  vertical-align: middle;
+}

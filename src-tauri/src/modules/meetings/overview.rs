@@ -1,0 +1,144 @@
+//! What the Meetings view, the prompt window and the tray show (RF-27 to RF-32): the meetings
+//! followed now, with what each one does or waits for, and the processed ones with their note.
+
+use std::path::Path;
+
+use serde::Serialize;
+use uuid::Uuid;
+
+use super::archive::{self, Meeting};
+use super::detect::MeetingApp;
+use super::manifest;
+use super::note;
+use super::recorder::Channel;
+use super::service::Meetings;
+use super::state::MeetingState;
+use super::transcript;
+use crate::core::outbox::{CommandStatus, HistoryEntry};
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Current {
+    pub id: Uuid,
+    pub app: MeetingApp,
+    pub title: String,
+    pub stage: Stage,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Stage {
+    Asking,
+    /// Both channels, the app's audio and the mic (RF-28).
+    Recording {
+        started_at_ms: u64,
+    },
+    Processing {
+        step: Step,
+        ended_at_ms: Option<u64>,
+    },
+    /// Cut short (RF-28): waits for Keep or Discard.
+    Interrupted {
+        started_at_ms: u64,
+    },
+}
+
+/// What processing does now, or what it waits for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Step {
+    /// RF-31: the Discord server's answer.
+    Server,
+    DeepgramKey,
+    Transcribing,
+    Summarizing,
+}
+
+/// A processed meeting, with where its note is in Nodex.
+#[derive(Debug, Serialize)]
+pub struct Past {
+    #[serde(flatten)]
+    pub meeting: Meeting,
+    /// `None`: no note was sent (Nodex off, or its privacy check refused it).
+    pub note: Option<Note>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Note {
+    pub title: String,
+    pub folder: String,
+    pub status: CommandStatus,
+}
+
+/// `has_key`: a Deepgram key is set, so transcription can run.
+pub fn now(meetings: &Meetings, has_key: bool) -> Vec<Current> {
+    let started = |dir: &Path| manifest::read(dir).map_or(0, |m| m.started_at_ms);
+    let mut now: Vec<Current> = meetings
+        .sessions()
+        .iter()
+        .filter_map(|s| {
+            let stage = match &s.state {
+                MeetingState::Detected | MeetingState::Ready { .. } => return None,
+                MeetingState::Asking => Stage::Asking,
+                MeetingState::Recording(r) => Stage::Recording {
+                    started_at_ms: started(r.dir()),
+                },
+                MeetingState::Processing { dir } => Stage::Processing {
+                    step: step(meetings, s.id, dir, has_key),
+                    ended_at_ms: manifest::read(dir).ok().and_then(|m| m.ended_at_ms),
+                },
+            };
+            Some(Current {
+                id: s.id,
+                app: s.app,
+                title: s.title.clone(),
+                stage,
+            })
+        })
+        .collect();
+    now.extend(meetings.unfinished.iter().map(|(_, m)| Current {
+        id: m.id,
+        app: m.app,
+        title: m.title.clone(),
+        stage: Stage::Interrupted {
+            started_at_ms: m.started_at_ms,
+        },
+    }));
+    now
+}
+
+/// From what is already on disk: both channels' results mean transcription is done.
+fn step(meetings: &Meetings, id: Uuid, dir: &Path, has_key: bool) -> Step {
+    let transcribed = [Channel::App, Channel::Mic]
+        .into_iter()
+        .all(|channel| transcript::cache(dir, channel).exists());
+    if meetings.servers.iter().any(|(s, _)| *s == id) {
+        Step::Server
+    } else if transcribed {
+        Step::Summarizing
+    } else if has_key {
+        Step::Transcribing
+    } else {
+        Step::DeepgramKey
+    }
+}
+
+/// Newest first; `sent` is the outbox history, where each note's command has the meeting's id.
+pub fn history(root: &Path, sent: &[HistoryEntry]) -> Vec<Past> {
+    archive::list(root)
+        .into_iter()
+        .map(|meeting| {
+            let dir = root.join(meeting.id.to_string());
+            let entry = sent.iter().find(|e| e.command.id == meeting.id);
+            let note = entry.zip(manifest::read(&dir).ok()).map(|(entry, m)| {
+                let payload = note::command(&m, &dir, &meeting.summary).payload;
+                let field = |name: &str| payload[name].as_str().unwrap_or_default().to_string();
+                Note {
+                    title: field("title"),
+                    folder: field("folder"),
+                    status: entry.status,
+                }
+            });
+            Past { meeting, note }
+        })
+        .collect()
+}

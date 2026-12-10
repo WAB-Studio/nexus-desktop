@@ -1,0 +1,42 @@
+import { useTranslation } from "react-i18next";
+import { stopMeeting } from "../api/meetings";
+import "./dot.css";
+import { clock, SAVED_SHOWN_MS, useClock, useMeetingName, useNow } from "./live";
+
+/**
+ * After "Record" the prompt turns into "Recording… Stop" with the elapsed time, and when the
+ * recording ends it says "Saved, processing" for a moment, so it's always clear what happened.
+ */
+export function Status() {
+  const { t } = useTranslation();
+  const name = useMeetingName();
+  const now = useNow();
+  const time = useClock(now.some((m) => m.stage.kind === "recording" || m.stage.kind === "processing"));
+
+  return now.map((meeting) => {
+    const { stage } = meeting;
+    const detail = name(meeting);
+    if (stage.kind === "recording")
+      return (
+        <section key={meeting.id} className="meeting-prompt" aria-live="polite">
+          <p className="meeting-prompt-question">
+            <span className="meeting-dot" aria-hidden /> {t("meetings.status.recording")}{" "}
+            {stage.started_at_ms > 0 && clock(time - stage.started_at_ms)}
+          </p>
+          <p className="meeting-prompt-detail">{detail}</p>
+          <div className="meeting-prompt-actions">
+            <button onClick={() => stopMeeting(meeting.id).catch(() => {})}>{t("meetings.stop")}</button>
+          </div>
+        </section>
+      );
+    const saved = stage.kind === "processing" && stage.ended_at_ms && time - stage.ended_at_ms < SAVED_SHOWN_MS;
+    if (saved)
+      return (
+        <section key={meeting.id} className="meeting-prompt" role="status">
+          <p className="meeting-prompt-question">{t("meetings.status.saved")}</p>
+          <p className="meeting-prompt-detail">{detail}</p>
+        </section>
+      );
+    return null;
+  });
+}

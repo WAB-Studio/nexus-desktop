@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import { Inbox } from "../inbox/Inbox";
+import { MeetingsView } from "../meetings/MeetingsView";
 import { Settings } from "../settings/Settings";
 import { History } from "./History";
 import { Queue } from "./Queue";
@@ -18,3 +19,8 @@ export const nativeEntries: NativeEntry[] = [
   { id: "queue", label: "window.queue", View: Queue },
   { id: "settings", label: "window.settings", View: Settings },
 ];
+
+// The views of modules whose view is `native`, by module id.
+export const moduleViews: Record<string, ComponentType> = {
+  meetings: MeetingsView,
+};

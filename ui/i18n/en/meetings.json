@@ -43,5 +43,40 @@
     "save": "Save key",
     "saved": "Saved.",
     "failed": "The key couldn't be saved."
+  },
+  "stop": "Stop",
+  "channels": "App audio + microphone",
+  "status": {
+    "recording": "Recording…",
+    "saved": "Saved, processing"
+  },
+  "tray": {
+    "recording": "Recording: {{meetings}}",
+    "stop": "Stop recording"
+  },
+  "view": {
+    "now": "Now",
+    "nowEmpty": "No call right now.",
+    "asking": "Asking whether to record",
+    "recording": "Recording",
+    "processing": "Processing",
+    "history": "History",
+    "historyEmpty": "No processed meetings yet.",
+    "loadFailed": "Couldn't read the meetings.",
+    "interrupted": "Cut short",
+    "duration": "{{minutes}} min",
+    "note": "Nodex note",
+    "noNote": "No note in Nodex: Nodex was off or its privacy check refused it.",
+    "openNodex": "Open Nodex",
+    "showTranscript": "Show transcript",
+    "hideTranscript": "Hide transcript",
+    "noTranscript": "No transcript on this PC.",
+    "openConnections": "Open Settings › Connections"
+  },
+  "step": {
+    "server": "Waiting for the Discord server: answer it in the meeting window",
+    "deepgram_key": "Waiting for a Deepgram key",
+    "transcribing": "Transcribing…",
+    "summarizing": "Summarizing…"
   }
 }

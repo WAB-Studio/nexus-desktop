@@ -1,19 +1,10 @@
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { meetingCaptions, onCaptionsChanged, type Caption } from "../api/meetings";
+import { useCaptions } from "./live";
 
 /** RF-30: what Deepgram hears while recording, only to look at. */
 export function Captions() {
   const { t } = useTranslation();
-  const [captions, setCaptions] = useState<Caption[]>([]);
-
-  useEffect(() => {
-    meetingCaptions().then(setCaptions);
-    const unlisten = onCaptionsChanged(setCaptions);
-    return () => {
-      unlisten.then((stop) => stop());
-    };
-  }, []);
+  const captions = useCaptions();
 
   return captions.map((caption) => (
     <section key={caption.id} className="meeting-prompt" aria-live="polite">

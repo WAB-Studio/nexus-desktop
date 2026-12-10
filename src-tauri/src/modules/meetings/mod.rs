@@ -10,6 +10,7 @@ pub mod live;
 pub mod manifest;
 pub mod mcp;
 pub mod note;
+pub mod overview;
 pub mod processing;
 pub mod recorder;
 pub mod runtime;

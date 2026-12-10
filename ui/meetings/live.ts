@@ -1,0 +1,67 @@
+// What the core says about the meetings followed now, kept up to date from its events.
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  meetingCaptions,
+  meetingsNow,
+  onCaptionsChanged,
+  onMeetingsNowChanged,
+  type Caption,
+  type CurrentMeeting,
+} from "../api/meetings";
+
+/** As long as the prompt window says "Saved, processing" after a recording ends (`SAVED_SHOWN_MS`). */
+export const SAVED_SHOWN_MS = 5_000;
+
+export function useNow(): CurrentMeeting[] {
+  const [now, setNow] = useState<CurrentMeeting[]>([]);
+  useEffect(() => {
+    meetingsNow().then((list) => setNow(list ?? []), () => {});
+    const stop = onMeetingsNowChanged(setNow);
+    return () => {
+      stop.then((unlisten) => unlisten());
+    };
+  }, []);
+  return now;
+}
+
+export function useCaptions(): Caption[] {
+  const [captions, setCaptions] = useState<Caption[]>([]);
+  useEffect(() => {
+    meetingCaptions().then((list) => setCaptions(list ?? []), () => {});
+    const stop = onCaptionsChanged(setCaptions);
+    return () => {
+      stop.then((unlisten) => unlisten());
+    };
+  }, []);
+  return captions;
+}
+
+/** The time now, once a second while `running`, for elapsed times. */
+export function useClock(running: boolean): number {
+  const [time, setTime] = useState(Date.now);
+  useEffect(() => {
+    if (!running) return;
+    setTime(Date.now());
+    const timer = setInterval(() => setTime(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [running]);
+  return time;
+}
+
+/** "Zoom · window title". */
+export function useMeetingName() {
+  const { t } = useTranslation();
+  return (meeting: { app: string; title: string }) =>
+    `${t(`meetings.apps.${meeting.app}`)}${meeting.title && ` · ${meeting.title}`}`;
+}
+
+export const isRecording = (meeting: CurrentMeeting) => meeting.stage.kind === "recording";
+
+/** `m:ss`, or `h:mm:ss` from an hour on, as the tray shows it. */
+export function clock(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const [h, m] = [Math.floor(s / 3600), Math.floor(s / 60) % 60];
+  return h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${Math.floor(s / 60)}:${pad(s % 60)}`;
+}
