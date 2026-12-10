@@ -9,6 +9,7 @@ use tokio::sync::oneshot;
 
 use super::error::ErrorDto;
 use crate::adapters::store::SqlCipherStore;
+use crate::modules::meetings::manifest::write_whole;
 use crate::ports::PortError;
 
 #[tauri::command]
@@ -40,7 +41,8 @@ pub async fn export_data(
         .into_path()
         .map_err(|e| PortError::Failed(e.to_string()))?;
     let json = serde_json::to_vec_pretty(&export).expect("the export always serializes");
-    std::fs::write(path, json).map_err(|e| PortError::Failed(e.to_string()))?;
+    // All or nothing: a full disk never leaves an earlier export there cut short.
+    write_whole(&path, &json).map_err(|e| PortError::Failed(e.to_string()))?;
     Ok(true)
 }
 
