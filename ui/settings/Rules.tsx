@@ -95,9 +95,6 @@ export function Rules({ onError }: { onError: (code: string) => void }) {
             <button type="button" className="settings-button" aria-pressed={preview} onClick={() => setPreview(!preview)}>
               {t("settings.rulesPreview")}
             </button>
-            <span role="status" className="settings-hint">
-              {unsaved ? t("settings.rulesUnsaved") : saved ? t("settings.rulesSaved") : ""}
-            </span>
             <button type="button" className="settings-button" onClick={restore}>
               {t("settings.rulesRestore")}
             </button>
@@ -107,6 +104,10 @@ export function Rules({ onError }: { onError: (code: string) => void }) {
             <button type="button" className="settings-button" disabled={!unsaved} onClick={write}>
               {t("settings.save")}
             </button>
+            {/* Last, so the buttons don't move when it appears. */}
+            <span role="status" className="settings-hint">
+              {unsaved ? t("settings.rulesUnsaved") : saved ? t("settings.rulesSaved") : ""}
+            </span>
           </div>
         </>
       )}
