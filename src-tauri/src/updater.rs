@@ -27,6 +27,9 @@ struct Pending(Mutex<Option<Update>>);
 pub enum UpdateError {
     #[error("no update to install")]
     NoUpdate,
+    /// A meeting is recording: the install would cut it short (RF-28).
+    #[error("a meeting is recording")]
+    Recording,
     #[error("update: {0}")]
     Failed(String),
 }
@@ -95,6 +98,9 @@ pub fn pending_version(app: &AppHandle) -> Option<String> {
 
 /// On Windows the installer closes Nexus and opens the new version.
 pub async fn install(app: &AppHandle) -> Result<(), UpdateError> {
+    if recording(app) {
+        return Err(UpdateError::Recording);
+    }
     let update = app.state::<Pending>().0.lock().await.take();
     let update = update.ok_or(UpdateError::NoUpdate)?;
     log::info!("installing an update");

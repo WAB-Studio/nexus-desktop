@@ -81,14 +81,14 @@ pub fn refresh(app: &AppHandle) {
 
 fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let menu = Menu::new(app)?;
-    if app
+    let recording = app
         .state::<Badges>()
         .0
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .recording
-        .is_some()
-    {
+        .is_some();
+    if recording {
         menu.append(&MenuItem::with_id(
             app,
             STOP_RECORDING,
@@ -118,8 +118,19 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         None::<&str>,
     )?)?;
     if let Some(version) = updater::pending_version(app) {
-        let label = text("app.update").replace("{{version}}", &version);
-        menu.append(&MenuItem::with_id(app, UPDATE, label, true, None::<&str>)?)?;
+        // RF-28: while a meeting records, the update says it waits and can't be clicked.
+        let (key, enabled) = match recording {
+            true => ("app.updateAfterMeeting", false),
+            false => ("app.update", true),
+        };
+        let label = text(key).replace("{{version}}", &version);
+        menu.append(&MenuItem::with_id(
+            app,
+            UPDATE,
+            label,
+            enabled,
+            None::<&str>,
+        )?)?;
     }
     menu.append(&MenuItem::with_id(
         app,

@@ -79,6 +79,7 @@
     "shortcut_unavailable": "Another app is already using that combination.",
     "unavailable": "The database isn't available right now.",
     "no_update": "There is no update to install.",
+    "recording": "A meeting is recording: update when it ends.",
     "unknown_module": "That module doesn't exist."
   },
   "keyboard": "Keyboard",
