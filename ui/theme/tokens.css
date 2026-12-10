@@ -38,6 +38,8 @@
   /* A drop-down's fill and edge; Meetings gives them MT's combo colours. */
   --color-select: var(--color-control);
   --color-select-border: var(--color-control-border);
+  /* The level meter's lit hot zone and its peak marker (not text). */
+  --color-meter-hot: var(--color-warning);
   /* The Windows accent (set by appearance.ts) in the shade Fluent uses for this theme; a custom one overrides it. */
   --color-accent: var(--windows-accent-light, #005fb8);
   --color-on-accent: var(--windows-on-accent-light, #ffffff);

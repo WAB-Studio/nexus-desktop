@@ -71,12 +71,14 @@
   white-space: nowrap;
 }
 
+/* MT's readings: mono 11, the level in ink, the peak in the hot tone (R6-06). */
 .recorder-reading {
   display: flex;
   justify-content: space-between;
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  margin: var(--space-2) 0 0;
+  color: var(--color-text);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -183,7 +185,7 @@
   background: linear-gradient(
     to right,
     var(--color-meter-active) 0 var(--meter-hot-at),
-    var(--color-warning) var(--meter-hot-at) 100%
+    var(--color-meter-hot) var(--meter-hot-at) 100%
   );
   clip-path: inset(0 calc(100% - var(--meter-at, 0%)) 0 0);
 }
@@ -193,14 +195,14 @@
   top: calc(-1 * var(--space-1));
   bottom: calc(-1 * var(--space-1));
   width: var(--meter-peak-width);
-  background: var(--color-warning);
+  background: var(--color-meter-hot);
   transform: translateX(-50%);
 }
 
 .meter-scale {
   position: relative;
   height: var(--font-size-md);
-  color: var(--color-text-muted);
+  color: var(--color-text-faint);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
 }
@@ -220,6 +222,11 @@
 
 .meter-scale .hot {
   color: var(--color-warning);
+}
+
+/* MT's "0" is in ink: only -12 marks the hot zone. */
+.meter-scale span:last-child {
+  color: var(--color-text);
 }
 
 /* What the recorder tells while recording, and the ways out under it. */
