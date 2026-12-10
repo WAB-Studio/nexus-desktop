@@ -48,7 +48,9 @@ for (const [app, fixture] of Object.entries(fixtures)) {
     maxBuffer: 64 * 1024 * 1024,
     stdio: ["ignore", "pipe", "inherit"],
   });
-  const real = new Map(JSON.parse(listed).map((tool) => [tool.name, tool]));
+  const line = listed.split(/\r?\n/).find((l) => l.startsWith("tools/list:"));
+  if (!line) throw new Error(`${app}: no tools/list in the export's output: ${listed.slice(0, 2000)}`);
+  const real = new Map(JSON.parse(line.slice("tools/list:".length)).map((tool) => [tool.name, tool]));
   contracts[app] = {};
   for (const name of Object.keys(fixture.answers).sort()) {
     const tool = real.get(name);

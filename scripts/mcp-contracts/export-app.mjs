@@ -14,6 +14,7 @@ registerHooks({
 const { buildHandler } = await import(pathToFileURL(`${process.cwd()}/lib/mcp/server.ts`).href);
 const handler = buildHandler();
 
+const MARK = "tools/list:";
 let id = 0;
 async function rpc(method, params, session) {
   const headers = { "content-type": "application/json", accept: "application/json, text/event-stream" };
@@ -34,5 +35,6 @@ const init = await rpc("initialize", {
   clientInfo: { name: "nexus-contracts", version: "1" },
 });
 const { result } = await rpc("tools/list", {}, init.session);
-process.stdout.write(JSON.stringify(result.tools));
+// On a line of its own, apart from anything an app module logs while loading.
+process.stdout.write(`\n${MARK}${JSON.stringify(result.tools)}\n`);
 process.exit(0);
