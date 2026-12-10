@@ -4,12 +4,12 @@ import volumeIcon from "@fluentui/svg-icons/icons/speaker_2_20_regular.svg?raw";
 import mutedIcon from "@fluentui/svg-icons/icons/speaker_mute_20_regular.svg?raw";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { meetingAudio } from "../api/meetings";
+import { convertFileSrc } from "@tauri-apps/api/core";
 import { longClock } from "./live";
 
 /**
- * A meeting's audio (both channels mixed by the core), loaded the first time it plays: a long meeting is
- * tens of megabytes. `null` once it turned out there is no audio on this PC.
+ * A meeting's audio (both channels mixed by the core), streamed from `meeting-audio://` a range at a time when it
+ * first plays, so a long meeting is never loaded whole. `null` once it turned out there is no audio on this PC.
  */
 export function useAudio(id: string, removed = false) {
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -18,39 +18,38 @@ export function useAudio(id: string, removed = false) {
   const [at, setAt] = useState(0);
   const until = useRef<number | null>(null);
 
-  // Another meeting, or this one's audio deleted: what was loaded goes.
+  // Another meeting, or this one's audio deleted: the stream goes.
   useEffect(
     () => () => {
       audio.current?.pause();
-      if (audio.current) URL.revokeObjectURL(audio.current.src);
+      audio.current?.removeAttribute("src");
       audio.current = null;
     },
     [id, removed],
   );
 
-  const load = async () => {
+  const load = () => {
     if (audio.current) return audio.current;
-    const bytes = await meetingAudio(id).catch(() => new ArrayBuffer(0));
-    if (bytes.byteLength === 0) {
-      setAvailable(false);
-      return null;
-    }
-    const element = new Audio(URL.createObjectURL(new Blob([bytes], { type: "audio/wav" })));
+    const element = new Audio(convertFileSrc(id, "meeting-audio"));
     element.ontimeupdate = () => {
       setAt(element.currentTime * 1000);
       if (until.current !== null && element.currentTime * 1000 >= until.current) element.pause();
     };
     element.onplay = () => setPlaying(true);
     element.onpause = () => setPlaying(false);
+    element.oncanplay = () => setAvailable(true);
+    // The core answers "not found" without audio.
+    element.onerror = () => {
+      setAvailable(false);
+      setPlaying(false);
+    };
     audio.current = element;
-    setAvailable(true);
     return element;
   };
 
   /** Plays from `fromMs`, up to `toMs` if given. */
   const play = async (fromMs?: number, toMs?: number) => {
-    const element = await load();
-    if (!element) return;
+    const element = load();
     if (fromMs !== undefined) element.currentTime = fromMs / 1000;
     until.current = toMs ?? null;
     element.play().catch(() => {});

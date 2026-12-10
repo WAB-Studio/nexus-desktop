@@ -51,6 +51,10 @@ pub fn run() {
         )
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .register_asynchronous_uri_scheme_protocol(
+            commands::meeting_player::SCHEME,
+            commands::meeting_player::serve,
+        )
         .setup(|app| {
             // A failed start says why in the log before Nexus exits (RNF-11).
             setup(app).inspect_err(|e| {
@@ -107,7 +111,6 @@ pub fn run() {
             commands::meeting_directory::set_meeting_person_labels,
             commands::meetings::delete_meeting_audio,
             commands::meetings::delete_meeting_transcript,
-            commands::meetings::meeting_audio,
             commands::meeting_detail::archive_meeting,
             commands::meeting_detail::show_meeting_summary,
             commands::meeting_detail::summarise_meeting_again,

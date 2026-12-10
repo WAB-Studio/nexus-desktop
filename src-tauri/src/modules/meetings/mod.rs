@@ -25,6 +25,7 @@ pub mod model;
 pub mod note;
 pub mod notice;
 pub mod overview;
+pub mod player;
 pub mod processing;
 pub mod recorder;
 pub mod renote;

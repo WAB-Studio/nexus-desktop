@@ -133,7 +133,7 @@ fn join_chunks(dir: &Path, channel: Channel) -> io::Result<Option<Vec<u8>>> {
 }
 
 /// The channel's samples, chunk after chunk; `None` if the channel recorded nothing.
-pub fn samples(dir: &Path, channel: Channel) -> io::Result<Option<(WavSpec, Vec<i16>)>> {
+fn samples(dir: &Path, channel: Channel) -> io::Result<Option<(WavSpec, Vec<i16>)>> {
     let prefix = format!("{}-", channel.name());
     let mut chunks: Vec<_> = fs::read_dir(dir)?
         .filter_map(|e| Some(e.ok()?.path()))
@@ -158,7 +158,7 @@ pub fn samples(dir: &Path, channel: Channel) -> io::Result<Option<(WavSpec, Vec<
 }
 
 /// One WAV file in memory.
-pub fn wav(spec: WavSpec, samples: &[i16]) -> io::Result<Vec<u8>> {
+fn wav(spec: WavSpec, samples: &[i16]) -> io::Result<Vec<u8>> {
     let mut out = Cursor::new(Vec::new());
     let mut writer = WavWriter::new(&mut out, spec).map_err(io::Error::other)?;
     for &sample in samples {

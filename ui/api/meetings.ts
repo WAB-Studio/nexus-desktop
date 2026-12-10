@@ -285,6 +285,3 @@ export const setMeetingAction = (
 export const deleteMeetingAudio = (id: string) => invoke<void>("delete_meeting_audio", { id });
 
 export const deleteMeetingTranscript = (id: string) => invoke<void>("delete_meeting_transcript", { id });
-
-/** Both channels as one WAV; empty when there is no audio. */
-export const meetingAudio = (id: string) => invoke<ArrayBuffer>("meeting_audio", { id });

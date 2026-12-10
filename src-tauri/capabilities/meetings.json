@@ -46,7 +46,6 @@
         "allow-set-meeting-voices",
         "allow-delete-meeting-audio",
         "allow-delete-meeting-transcript",
-        "allow-meeting-audio",
         "allow-archive-meeting",
         "allow-show-meeting-summary",
         "allow-summarise-meeting-again",

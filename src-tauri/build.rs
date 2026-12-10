@@ -52,7 +52,6 @@ const COMMANDS: &[&str] = &[
     "set_meeting_person_labels",
     "delete_meeting_audio",
     "delete_meeting_transcript",
-    "meeting_audio",
     "archive_meeting",
     "show_meeting_summary",
     "summarise_meeting_again",
