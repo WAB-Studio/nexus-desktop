@@ -7,6 +7,7 @@ pub mod audio;
 pub mod extractor;
 pub mod mail;
 pub mod selection;
+pub mod speech;
 pub mod transcription;
 
 use std::time::SystemTime;

@@ -4,6 +4,7 @@
 
 pub mod bar;
 pub mod data;
+pub mod dictation;
 pub mod error;
 pub mod gmail;
 pub mod inbox;

@@ -15,6 +15,7 @@ import { CardView } from "../cards/CardView";
 import { Choices } from "../cards/Choices";
 import type { Edit } from "../cards/Field";
 import { editCard } from "../cards/edit";
+import { useDictation } from "./useDictation";
 import "./Bar.css";
 
 // How long a "saved for later" line stays before the bar hides itself (RF-38, RF-39).
@@ -22,6 +23,7 @@ const NOTICE_MS = 2500;
 
 // RF-01, RF-03, RF-04: phrase → interpret → card, choices or answer; Enter saves, Esc cancels.
 // RF-38: when the bar opens empty it shows the next card interpreted from the queue.
+// RF-06: a dictated phrase takes the same path as a typed one.
 export function Bar() {
   const { t } = useTranslation();
   const [text, setText] = useState("");
@@ -139,15 +141,24 @@ export function Bar() {
     setReplyCount((count) => count + 1);
   };
 
+  const send = (phrase: string) => {
+    setAsked(phrase);
+    ask(phrase, card && { command: card.command, labels: card.labels }, null);
+  };
+
   const submit = () => {
     const phrase = text.trim();
     if (phrase) {
-      setAsked(phrase);
-      ask(phrase, card && { command: card.command, labels: card.labels }, null);
+      send(phrase);
     } else if (card) {
       save(card.command);
     }
   };
+
+  const dictation = useDictation((spoken) => {
+    setText(spoken);
+    send(spoken);
+  });
 
   const edit: Edit = (path, value, label) => {
     if (card) setReply({ kind: "card", card: editCard(card, path, value, label) });
@@ -188,6 +199,20 @@ export function Bar() {
         <p className="bar-line" role="status">
           {info}
         </p>
+      )}
+      {dictation.state === "failed" ? (
+        <p className="bar-line bar-notice" role="alert">
+          {t(`dictation.errors.${dictation.error.code}`, { defaultValue: t("bar.errors.failed") })}
+        </p>
+      ) : (
+        dictation.state !== "idle" &&
+        dictation.state !== "text" && (
+          <p className={`bar-line bar-${dictation.state}`} role="status">
+            {t(`dictation.${dictation.state}`, {
+              percent: dictation.state === "downloading" ? dictation.percent : 0,
+            })}
+          </p>
+        )
       )}
       {thinking && (
         <p className="bar-line" role="status">

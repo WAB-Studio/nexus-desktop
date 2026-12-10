@@ -12,5 +12,6 @@ pub mod session;
 pub mod store;
 pub mod supabase;
 pub mod timelog_ingest;
+pub mod whisper;
 #[cfg(windows)]
 pub mod windows;

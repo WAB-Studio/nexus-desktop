@@ -1,0 +1,234 @@
+//! Dictation (RF-06): with the bar open, holding Ctrl+Space records the microphone; on release
+//! Whisper transcribes it on this PC and the bar takes the text as if it had been typed (RF-02).
+
+mod recorder;
+
+use std::mem;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use std::thread;
+
+use serde::Serialize;
+use tauri::{App, AppHandle, Emitter, Manager, WindowEvent};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutEvent, ShortcutState};
+
+use self::recorder::Recorder;
+use crate::adapters::whisper::WhisperStt;
+use crate::adapters::whisper::model::{self, DEFAULT_MODEL, WhisperModel};
+use crate::adapters::windows::audio_capture::WasapiCapture;
+use crate::bar;
+use crate::ports::audio::AudioCapture;
+use crate::ports::speech::SpeechToText;
+
+pub const SHORTCUT: &str = "Ctrl+Space";
+/// Event with each `Update`, for the bar.
+pub const DICTATION_CHANGED: &str = "dictation-changed";
+/// Dictation is in Spanish or English whatever the UI language (SPEC).
+const LANGUAGES: &[&str] = &["es", "en"];
+/// Less than 0.3 s at 16 kHz is a tap, not speech.
+const MIN_SAMPLES: usize = 4_800;
+
+/// What the bar shows, as `{ state, ... }`.
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "state", rename_all = "snake_case")]
+enum Update {
+    Idle,
+    Downloading {
+        percent: u8,
+    },
+    /// The model just arrived: Ctrl+Space works from now on.
+    Ready,
+    Recording,
+    Transcribing,
+    Text {
+        text: String,
+    },
+    Failed {
+        error: DictationError,
+    },
+}
+
+/// Reaches the UI as `{ code, detail }`.
+#[derive(Debug, Clone, Serialize, thiserror::Error)]
+#[serde(tag = "code", content = "detail", rename_all = "snake_case")]
+enum DictationError {
+    #[error("microphone: {0}")]
+    Microphone(String),
+    #[error("model download: {0}")]
+    Download(String),
+    #[error("transcription: {0}")]
+    Transcription(String),
+}
+
+enum Phase {
+    Idle,
+    Downloading,
+    Recording(Recorder),
+    Transcribing,
+}
+
+pub struct Dictation {
+    phase: Mutex<Phase>,
+    model: Mutex<WhisperModel>,
+    models_dir: PathBuf,
+    capture: Arc<dyn AudioCapture>,
+    stt: Arc<WhisperStt>,
+}
+
+pub fn setup(app: &App) -> tauri::Result<()> {
+    let models_dir = app.path().app_data_dir()?.join("whisper");
+    app.manage(Dictation {
+        phase: Mutex::new(Phase::Idle),
+        model: Mutex::new(DEFAULT_MODEL),
+        stt: Arc::new(WhisperStt::new(DEFAULT_MODEL.path(&models_dir))),
+        models_dir,
+        capture: Arc::new(WasapiCapture),
+    });
+    let handle = app.handle().clone();
+    let bar = app
+        .get_webview_window(bar::LABEL)
+        .expect("bar::setup runs first");
+    bar.on_window_event(move |event| {
+        if let WindowEvent::Focused(focused) = event {
+            listen(&handle, *focused);
+        }
+    });
+    Ok(())
+}
+
+/// Settings (T12, RF-40): the next dictation uses `model`, downloading it if needed.
+pub fn set_model(app: &AppHandle, model: WhisperModel) {
+    let dictation = app.state::<Dictation>();
+    *dictation.model.lock().unwrap() = model;
+    dictation.stt.set_model(model.path(&dictation.models_dir));
+}
+
+/// Ctrl+Space belongs to other apps too (editors, input methods): it is taken only while the
+/// bar has the focus, which is also while it is visible.
+fn listen(app: &AppHandle, focused: bool) {
+    let shortcut: Shortcut = SHORTCUT.parse().expect("valid accelerator");
+    let shortcuts = app.global_shortcut();
+    let result = if focused && !shortcuts.is_registered(shortcut) {
+        shortcuts.on_shortcut(shortcut, on_shortcut)
+    } else if !focused && shortcuts.is_registered(shortcut) {
+        cancel(app);
+        shortcuts.unregister(shortcut)
+    } else {
+        Ok(())
+    };
+    if let Err(e) = result {
+        log::warn!("dictation shortcut: {e}");
+    }
+}
+
+fn on_shortcut(app: &AppHandle, _: &Shortcut, event: ShortcutEvent) {
+    match event.state {
+        ShortcutState::Pressed => press(app),
+        ShortcutState::Released => release(app),
+    }
+}
+
+fn press(app: &AppHandle) {
+    let dictation = app.state::<Dictation>();
+    let mut phase = dictation.phase.lock().unwrap();
+    if !matches!(*phase, Phase::Idle) {
+        return;
+    }
+    let model = *dictation.model.lock().unwrap();
+    if !model.path(&dictation.models_dir).exists() {
+        *phase = Phase::Downloading;
+        download(app, model, dictation.models_dir.clone());
+        return;
+    }
+    *phase = Phase::Recording(Recorder::start(dictation.capture.clone()));
+    let stt = dictation.stt.clone();
+    thread::spawn(move || {
+        if let Err(e) = stt.prepare() {
+            log::warn!("whisper model not loaded: {e}");
+        }
+    });
+    send(app, Update::Recording);
+}
+
+fn release(app: &AppHandle) {
+    let dictation = app.state::<Dictation>();
+    let Some(recorder) = take_recorder(&mut dictation.phase.lock().unwrap(), Phase::Transcribing)
+    else {
+        return;
+    };
+    send(app, Update::Transcribing);
+    let (app, stt) = (app.clone(), dictation.stt.clone());
+    thread::spawn(move || {
+        let update = match transcribe(recorder, &*stt) {
+            Ok(text) if text.is_empty() => Update::Idle,
+            Ok(text) => Update::Text { text },
+            Err(error) => Update::Failed { error },
+        };
+        *app.state::<Dictation>().phase.lock().unwrap() = Phase::Idle;
+        send(&app, update);
+    });
+}
+
+fn transcribe(recorder: Recorder, stt: &dyn SpeechToText) -> Result<String, DictationError> {
+    let samples = recorder
+        .stop()
+        .map_err(|e| DictationError::Microphone(e.to_string()))?;
+    if samples.len() < MIN_SAMPLES {
+        return Ok(String::new());
+    }
+    stt.transcribe(&samples, LANGUAGES)
+        .map_err(|e| DictationError::Transcription(e.to_string()))
+}
+
+/// The bar lost the focus: a recording is dropped and a finished notice cleared; a download or
+/// a transcription carries on.
+fn cancel(app: &AppHandle) {
+    let dictation = app.state::<Dictation>();
+    let recorder = {
+        let mut phase = dictation.phase.lock().unwrap();
+        let recorder = take_recorder(&mut phase, Phase::Idle);
+        if recorder.is_none() && !matches!(*phase, Phase::Idle) {
+            return;
+        }
+        recorder
+    };
+    if let Some(recorder) = recorder {
+        let _ = recorder.stop();
+    }
+    send(app, Update::Idle);
+}
+
+/// Leaves `next` in place of a recording and returns its recorder; any other phase stays.
+fn take_recorder(phase: &mut Phase, next: Phase) -> Option<Recorder> {
+    match mem::replace(phase, next) {
+        Phase::Recording(recorder) => Some(recorder),
+        other => {
+            *phase = other;
+            None
+        }
+    }
+}
+
+fn download(app: &AppHandle, model: WhisperModel, dir: PathBuf) {
+    let app = app.clone();
+    thread::spawn(move || {
+        let progress = |percent| send(&app, Update::Downloading { percent });
+        let result = tauri::async_runtime::block_on(model::download(model, &dir, progress));
+        *app.state::<Dictation>().phase.lock().unwrap() = Phase::Idle;
+        send(
+            &app,
+            match result {
+                Ok(_) => Update::Ready,
+                Err(e) => Update::Failed {
+                    error: DictationError::Download(e.to_string()),
+                },
+            },
+        );
+    });
+}
+
+fn send(app: &AppHandle, update: Update) {
+    if let Err(e) = app.emit(DICTATION_CHANGED, update) {
+        log::warn!("dictation update not sent: {e}");
+    }
+}

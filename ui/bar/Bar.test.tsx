@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { emit } from "@tauri-apps/api/event";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { afterEach, expect, test, vi } from "vitest";
 import { hideBar } from "../api/bar";
@@ -38,7 +39,7 @@ test("phrase → thinking → card → Enter confirms the command and closes the
   mockIPC((cmd, args) => {
     calls.push({ cmd, args });
     if (cmd === "interpret") return new Promise((resolve) => (answer = resolve));
-  });
+  }, { shouldMockEvents: true });
   render(<Bar />);
 
   const input = typeAndEnter("41000 lunch");
@@ -76,7 +77,7 @@ test("choices: picking a module interprets the phrase again for that module", as
       interpreted.push(args);
       return replies.shift();
     }
-  });
+  }, { shouldMockEvents: true });
   render(<Bar />);
 
   typeAndEnter("panels");
@@ -162,4 +163,28 @@ test("queue: a card from the queue waits for Enter; a module that doesn't answer
   const module = i18n.t("homefund.name");
   await screen.findByText(i18n.t("bar.queue.command", { module }));
   await waitFor(() => expect(hideBar).toHaveBeenCalled(), { timeout: 4000 });
+});
+
+test("dictation: the transcribed text takes the same path as a typed phrase", async () => {
+  const interpreted: unknown[] = [];
+  mockIPC(
+    (cmd, args) => {
+      if (cmd === "interpret") {
+        interpreted.push(args);
+        return { kind: "answer", text: "ok" } satisfies BarReply;
+      }
+    },
+    { shouldMockEvents: true },
+  );
+  render(<Bar />);
+
+  // What Whisper sends from Rust after Ctrl+Space is released.
+  await waitFor(async () => {
+    await emit("dictation-changed", { state: "recording" });
+    screen.getByText(i18n.t("dictation.recording"));
+  });
+  await emit("dictation-changed", { state: "text", text: "41000 almuerzo" });
+
+  await screen.findByText("ok");
+  expect(interpreted).toEqual([{ text: "41000 almuerzo", current: null, module: null }]);
 });

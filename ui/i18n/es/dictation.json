@@ -1,0 +1,11 @@
+{
+  "downloading": "Descargando el modelo de voz… {{percent}} %",
+  "ready": "Modelo de voz listo. Mantén Ctrl+Espacio para dictar.",
+  "recording": "Escuchando… suelta Ctrl+Espacio para terminar",
+  "transcribing": "Transcribiendo…",
+  "errors": {
+    "microphone": "No se pudo usar el micrófono. Revisa que haya uno conectado.",
+    "download": "No se pudo descargar el modelo de voz. Revisa la conexión e inténtalo de nuevo.",
+    "transcription": "No se pudo pasar el audio a texto. Inténtalo de nuevo."
+  }
+}

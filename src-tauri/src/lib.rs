@@ -6,6 +6,7 @@ pub mod testing;
 
 mod bar;
 mod commands;
+mod dictation;
 mod i18n;
 mod logging;
 mod look;
@@ -41,6 +42,7 @@ pub fn run() {
             bar::setup(app, saved.shortcut.as_deref())?;
             look::setup(app);
             modules::wordbook::shortcut::setup(app);
+            dictation::setup(app)?;
             modules::timelog::setup(app)?;
             modules::meetings::runtime::setup(app)?;
             adapters::claude::setup(app, saved.claude_model)?;
@@ -102,6 +104,7 @@ pub fn run() {
             commands::test_mcp::test_mcp_start,
             commands::test_mcp::test_mcp_stop,
             commands::test_mcp::test_mcp_status,
+            commands::dictation::set_whisper_model,
         ])
         .run(tauri::generate_context!())
         .expect("Nexus failed to start");

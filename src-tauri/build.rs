@@ -50,6 +50,7 @@ const COMMANDS: &[&str] = &[
     "test_mcp_start",
     "test_mcp_stop",
     "test_mcp_status",
+    "set_whisper_model",
 ];
 
 fn main() {
