@@ -2,7 +2,9 @@
 //! While on it listens only on 127.0.0.1, takes only the key made when it was turned on, points every app to the
 //! fake servers, shows an indicator in the tray and the window, and turns itself off after 60 minutes.
 
+mod bar_state;
 mod fakes;
+mod keys;
 mod notices;
 mod scenario;
 mod server;
@@ -26,6 +28,7 @@ use crate::modules::meetings::runtime::MeetingsState;
 use crate::modules::meetings::{self, forget};
 use crate::ports::{Notifier, PortError, Store};
 use crate::tray;
+use bar_state::BarState;
 use fakes::{Fakes, now_ms};
 pub use notices::Notices;
 use notices::RecordingNotifier;
@@ -83,6 +86,9 @@ pub struct TestMcp {
     /// Center of each element of the last `ui_tree`, by its ref.
     targets: Mutex<Vec<(i32, i32)>>,
     pub notices: Arc<Notices>,
+    bar: BarState,
+    /// One tool call at a time: two at once (UI Automation, input) left one hung and lost the session.
+    calls: tokio::sync::Mutex<()>,
 }
 
 impl TestMcp {
@@ -128,6 +134,13 @@ impl TestMcp {
         *self.meetings.lock().unwrap() = scenario::apply(app, &running.fakes, scenario);
         running.scenario = scenario;
         Ok(())
+    }
+
+    /// The bar reports what it shows; kept only during a test run.
+    pub fn report_bar(&self, state: serde_json::Value) {
+        if self.testing() {
+            self.bar.set(state);
+        }
     }
 
     /// Whether a meeting recorded at `started_at_ms` must wait: it is real, from before this test run, and the
@@ -246,6 +259,7 @@ pub async fn stop<R: Runtime>(app: &AppHandle<R>) -> Result<(), PortError> {
     };
     test.meetings.lock().unwrap().clear();
     test.notices.stop();
+    test.bar.clear();
     app.state::<ClaudeInterpreter>().set_reachable(true);
     changed(app);
     let forgotten = forget_since(app, running.started_at_ms);

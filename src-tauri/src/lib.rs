@@ -110,6 +110,7 @@ pub fn run() {
             commands::test_mcp::test_mcp_start,
             commands::test_mcp::test_mcp_stop,
             commands::test_mcp::test_mcp_status,
+            commands::test_mcp::report_bar_state,
             commands::dictation::set_whisper_model,
             commands::dictation::download_whisper_model,
             commands::studyaid::studyaid_start_dictation,

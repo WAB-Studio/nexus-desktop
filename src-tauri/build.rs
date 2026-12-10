@@ -60,6 +60,7 @@ const COMMANDS: &[&str] = &[
     "test_mcp_start",
     "test_mcp_stop",
     "test_mcp_status",
+    "report_bar_state",
     "set_whisper_model",
     "download_whisper_model",
     "studyaid_start_dictation",

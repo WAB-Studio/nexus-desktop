@@ -21,3 +21,9 @@ pub async fn test_mcp_stop(app: AppHandle) -> Result<(), PortError> {
 pub fn test_mcp_status(test: State<TestMcp>) -> TestMcpStatus {
     test.status()
 }
+
+/// The bar says what it shows (`idle`, `thinking`, `card`…), for the test MCP's `read_state` and `wait_bar`.
+#[tauri::command]
+pub fn report_bar_state(test: State<TestMcp>, state: serde_json::Value) {
+    test.report_bar(state);
+}

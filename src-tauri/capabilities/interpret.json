@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "interpret",
-  "description": "Bar: turn a phrase into a card, options or an answer, list what a card field can be changed to, take the cards from the queue, and open the main window to sign in",
+  "description": "Bar: turn a phrase into a card, options or an answer, list what a card field can be changed to, take the cards from the queue, open the main window to sign in, and say what it shows for the test MCP",
   "windows": ["bar"],
-  "permissions": ["allow-interpret", "allow-card-options", "allow-next-queued", "allow-open-main-window"]
+  "permissions": ["allow-interpret", "allow-card-options", "allow-next-queued", "allow-open-main-window", "allow-report-bar-state"]
 }

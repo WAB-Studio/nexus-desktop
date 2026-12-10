@@ -11,8 +11,8 @@ use serde::{Deserialize, Serialize};
 use tauri::webview::cookie::{SameSite, time};
 use tauri::webview::{Cookie, WebviewBuilder};
 use tauri::{
-    App, AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Rect, Url, Webview, WebviewUrl,
-    WebviewWindowBuilder, WindowEvent,
+    App, AppHandle, Emitter, Listener, LogicalPosition, LogicalSize, Manager, Rect, Url, Webview,
+    WebviewUrl, WebviewWindowBuilder, WindowEvent,
 };
 use tokio::sync::Mutex;
 
@@ -31,6 +31,8 @@ const FOCUS_SIDEBAR: &str = "focus-sidebar";
 const TOGGLE_SIDEBAR: &str = "toggle-sidebar";
 /// `Loaded`: the window shows the website once it loaded, or says it couldn't.
 const WEB_LOADED: &str = "web-loaded";
+/// Rust-side request to open the window, with an optional view.
+pub const OPEN_REQUESTED: &str = "main-window-open-requested";
 /// To the window, with the view (a sidebar entry's id) to show.
 const NAVIGATE: &str = "navigate";
 /// To the window, with `true` when signed in (RNF-05): signed out it shows only the sign-in.
@@ -86,6 +88,14 @@ impl From<tauri::Error> for ViewError {
 }
 
 pub fn setup(app: &App) {
+    let handle = app.handle().clone();
+    // The test MCP's `open_main_window`: it can't call `open_view` itself, being generic over the runtime.
+    app.listen(OPEN_REQUESTED, move |event| {
+        match serde_json::from_str::<Option<String>>(event.payload()) {
+            Ok(Some(view)) => open_view(&handle, &view),
+            _ => open(&handle),
+        }
+    });
     app.manage(Placing(Mutex::new(())));
     app.manage(Loads::default());
     tauri::async_runtime::spawn(keep_signed_in(app.handle().clone()));
@@ -150,9 +160,12 @@ pub fn open_inbox_edit(app: &AppHandle, id: &str, event: impl FnOnce()) {
 }
 
 /// Opens the window on a view: a native entry (`settings`, `inbox`…) or a module's id. An open window gets
-/// `navigate`; a new one reads it from its address.
+/// `navigate`; a new one reads it from its address, so only a plain id is taken.
 pub fn open_view(app: &AppHandle, view: &str) {
-    if app.get_window(LABEL).is_some() {
+    let id = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '-';
+    if view.is_empty() || !view.chars().all(id) {
+        open(app);
+    } else if app.get_window(LABEL).is_some() {
         open(app);
         if let Err(e) = app.emit_to(LABEL, NAVIGATE, view) {
             log::warn!("main window not moved to its view: {e}");

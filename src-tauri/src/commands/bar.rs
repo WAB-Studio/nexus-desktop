@@ -19,16 +19,8 @@ pub fn set_bar_shortcut(
 /// `view` (`settings`, a module's id) it opens on that view.
 #[tauri::command]
 pub fn open_main_window(app: AppHandle, view: Option<String>) {
-    match view.filter(|v| is_view_id(v)) {
+    match view {
         Some(view) => crate::main_window::open_view(&app, &view),
         None => crate::main_window::open(&app),
     }
-}
-
-/// A sidebar entry's id: it goes into the window's address, so nothing else gets in.
-pub fn is_view_id(view: &str) -> bool {
-    !view.is_empty()
-        && view
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
 }
