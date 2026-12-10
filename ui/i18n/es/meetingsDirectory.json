@@ -39,7 +39,7 @@
     "deleteWithInside_other": "¿Borrar {{name}} y las {{count}} etiquetas que tiene dentro? Se quitan de {{meetings}}."
   },
   "who": {
-    "nobody": "Nadie todavía",
+    "nobody": "Elige a alguien",
     "isMe": "{{name}} (yo)",
     "thisIsMe": "Soy yo ({{name}})",
     "typedMe": "{{name}} eres tú: para ponerte esta voz, elige “Soy yo” en su lista.",

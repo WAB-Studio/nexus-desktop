@@ -39,7 +39,7 @@
     "deleteWithInside_other": "Delete {{name}} and the {{count}} labels inside it? They are taken off {{meetings}}."
   },
   "who": {
-    "nobody": "Nobody yet",
+    "nobody": "Choose somebody",
     "isMe": "{{name}} (me)",
     "thisIsMe": "This is me ({{name}})",
     "typedMe": "{{name}} is you: to put this voice on you, choose “This is me” in its list.",

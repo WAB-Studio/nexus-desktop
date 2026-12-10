@@ -72,17 +72,21 @@
 
 /* Who is who */
 
+/* MT's Who is who: one panel holding an outlined card per voice, 12 px apart (R6-28). */
 .meetings-voices {
   display: grid;
-  gap: var(--space-8);
-  padding: var(--space-8);
+  gap: var(--space-3);
+  padding: var(--space-5);
 }
 
 .meetings-voice {
   display: flex;
-  gap: var(--space-6);
+  gap: var(--space-4);
   align-items: flex-start;
   justify-content: space-between;
+  padding: var(--space-4);
+  border: var(--focus-width) solid var(--color-voice-border);
+  border-radius: var(--radius-md);
 }
 
 .meetings-voice-text {
@@ -97,13 +101,18 @@
   align-items: center;
 }
 
+/* "only one voice": a faint mono note, not a coloured pill. */
 .meetings-badge {
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--color-meter-active);
-  color: var(--color-on-light-accent);
-  font-size: var(--font-size-sm);
+  color: var(--color-text-faint);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-normal);
+}
+
+/* Save is MT's 46 px principal act. */
+.meetings-dialog-actions .meetings-button.primary {
+  min-height: var(--button-principal-height);
+  padding: 0 var(--space-6);
 }
 
 .meetings-sample {
