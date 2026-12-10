@@ -20,7 +20,8 @@ pub const ID: &str = "nodex";
 pub const SECRET_FIELD: &str = "value";
 
 /// RNF-09: added to the phrase by the card's "Save as a secret", after Nodex's check refused it in a note.
-pub const AS_SECRET: &str = "(It holds a password, a PIN or a key: save it with Nodex's save_secret beside a      fitting note, never in a note's text, a title or the journal.)";
+pub const AS_SECRET: &str = "(It holds a password, a PIN or a key: save it with Nodex's save_secret beside a \
+                             fitting note, never in a note's text, a title or the journal.)";
 
 /// What may and may not be written to Nodex, seeded from Nodex's own MCP instructions.
 pub const DEFAULT_RULES: &str = include_str!("../../../../rules/nodex/rules.md");
