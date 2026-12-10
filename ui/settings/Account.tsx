@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { login, logout, sendLoginCode, sessionStatus } from "../api/session";
@@ -14,6 +14,7 @@ export function Account() {
   const [busy, setBusy] = useState(false);
   // An i18n key under `settings.account.errors`.
   const [error, setError] = useState<string | null>(null);
+  const hintId = useId();
 
   useEffect(() => {
     sessionStatus().then(
@@ -79,6 +80,7 @@ export function Account() {
               className="settings-input"
               inputMode="numeric"
               autoComplete="one-time-code"
+              aria-describedby={hintId}
               pattern="[0-9]{6}"
               maxLength={6}
               required
@@ -87,7 +89,7 @@ export function Account() {
               onChange={(event) => setCode(event.target.value)}
             />
           </label>
-          <p className="settings-hint">{t("settings.account.codeHint", { email: email.trim() })}</p>
+          <p id={hintId} className="settings-hint">{t("settings.account.codeHint", { email: email.trim() })}</p>
           <div className="settings-row">
             <button type="submit" className="settings-button button-primary" disabled={busy}>
               {t("settings.account.signIn")}

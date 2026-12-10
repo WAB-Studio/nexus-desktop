@@ -262,6 +262,11 @@ button.meetings-chip {
   background: var(--color-surface);
 }
 
+/* WCAG 2.4.11: a control reached with Tab scrolls clear of the sticky player instead of under it. */
+.meetings:has(> .meetings-detail > .meetings-player) {
+  scroll-padding-bottom: calc(var(--button-square-size) + 2 * var(--space-3) + var(--space-6));
+}
+
 /* The audio along the bottom of the view. It reaches down over the view's bottom padding, so nothing scrolled under
    it shows below it (R5-16); the padding is .view's. */
 .meetings-player {

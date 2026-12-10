@@ -30,6 +30,10 @@ html.bar-clamped {
   resize: none;
 }
 
+.bar-live {
+  display: contents;
+}
+
 .bar-line,
 .bar-answer {
   margin: 0;

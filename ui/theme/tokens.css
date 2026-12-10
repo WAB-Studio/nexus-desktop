@@ -33,6 +33,8 @@
   --color-text-muted: #5c5c5c;
   /* A third, fainter tier for small data lines; outside Meetings it is the muted one. */
   --color-text-faint: var(--color-text-muted);
+  /* The ink of a control that can't be used now: WCAG exempts it from contrast, so it may be fainter than any text. */
+  --color-text-disabled: var(--color-text-faint);
   --color-border: #e5e5e5;
   --color-control-border: #d1d1d1;
   /* A drop-down's fill and edge; Meetings gives them MT's combo colours. */
@@ -217,7 +219,9 @@
   --color-control-hover: #f4f3ef;
   --color-text: #1c1b19;
   --color-text-muted: #6e6c66;
-  --color-text-faint: #9b9891;
+  /* MT's third grey (#9b9891) is under AA as text (RNF-16): data lines take the muted grey; only disabled ink keeps it. */
+  --color-text-faint: var(--color-text-muted);
+  --color-text-disabled: #9b9891;
   --color-select: #f4f3ef;
   --color-select-border: #e1ded7;
   --color-meter-hot: #c2683c;
@@ -247,7 +251,7 @@
     --color-subtle-hover: rgb(236 234 229 / 0.06);
     --color-text: #eceae5;
     --color-text-muted: #8e8b85;
-    --color-text-faint: #64615c;
+    --color-text-disabled: #64615c;
     --color-select: #2f2e2c;
     --color-select-border: #373634;
     --color-meter-hot: #b86038;

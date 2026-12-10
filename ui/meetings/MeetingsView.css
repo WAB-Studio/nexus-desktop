@@ -164,7 +164,7 @@
 /* MT's buttons keep their inset fill when they can't be pressed; only the ink goes faint. */
 .meetings-square:disabled,
 .meetings-button:disabled {
-  color: var(--color-text-faint);
+  color: var(--color-text-disabled);
   cursor: default;
 }
 
@@ -195,7 +195,7 @@
 .meetings-button.primary:disabled {
   border-color: var(--color-border);
   background: var(--color-border);
-  color: var(--color-text-faint);
+  color: var(--color-text-disabled);
 }
 
 .meetings-button.danger {
