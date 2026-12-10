@@ -44,7 +44,8 @@
         "allow-delete-meeting-transcript",
         "allow-meeting-audio",
         "allow-archive-meeting",
-        "allow-show-meeting-summary"
+        "allow-show-meeting-summary",
+        "allow-summarise-meeting-again"
       ]
     }
   ]

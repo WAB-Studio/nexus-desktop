@@ -39,7 +39,7 @@ export function DetailSide({ entry, lines, run, onLabels, onWho, onChanged, onDe
     <aside className="meetings-side">
       {meeting && (
         <>
-          <SummaryCard meeting={meeting} run={run} onChanged={onChanged} />
+          <SummaryCard meeting={meeting} transcribed={!!lines} run={run} onChanged={onChanged} />
           <section className="meetings-card">
             <h2 className="meetings-label">{t("meetings.labels.title")}</h2>
             <div className="meetings-chips">

@@ -151,7 +151,9 @@
     "renoted": {
       "kept": "La nota de Nodex conserva el resumen anterior: Nodex rechazó el cambio (¿se editó o se movió la nota allí?).",
       "refused": "Sin nota en Nodex: su revisión de privacidad la rechazó."
-    }
+    },
+    "summariseAgain": "Resumir otra vez",
+    "summarising": "Resumiendo…"
   },
   "errors": {
     "wrong_answer": "Ahora no: la reunión se está grabando o procesando.",

@@ -151,7 +151,9 @@
     "renoted": {
       "kept": "The Nodex note keeps the earlier summary: Nodex refused the change (was the note edited or moved there?).",
       "refused": "No Nodex note: its privacy check refused it."
-    }
+    },
+    "summariseAgain": "Summarise again",
+    "summarising": "Summarising…"
   },
   "errors": {
     "wrong_answer": "Not now: the meeting is recording or being processed.",

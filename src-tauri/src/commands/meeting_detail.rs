@@ -6,11 +6,13 @@ use std::sync::Arc;
 use tauri::{AppHandle, Manager, State};
 use uuid::Uuid;
 
+use crate::adapters::claude::ClaudeInterpreter;
 use crate::commands::modules::Registry;
 use crate::core::background::BackgroundJobs;
 use crate::core::outbox::Outbox;
+use crate::modules::meetings::again;
 use crate::modules::meetings::renote::{self, NotePorts, Renoted};
-use crate::modules::meetings::runtime::Root;
+use crate::modules::meetings::runtime::{self, Root};
 use crate::ports::meeting_store::MeetingStore;
 use crate::ports::{PortError, Store};
 
@@ -35,11 +37,38 @@ pub async fn show_meeting_summary(
     replace_note(&app, id).await
 }
 
-/// The note as the meeting shows it now. Not during a test run: Nodex then points to its fake.
-pub(crate) async fn replace_note(app: &AppHandle, id: Uuid) -> Result<Renoted, PortError> {
+/// MT's "Summarise again": a new summary from the transcript, shown over the earlier ones, while the person
+/// waits; not while the meeting is still recorded or processed. The Nodex note follows.
+#[tauri::command]
+pub async fn summarise_meeting_again(app: AppHandle, id: Uuid) -> Result<Renoted, PortError> {
+    if runtime::current(&app).iter().any(|m| m.id == id) {
+        return Err(PortError::Failed(format!(
+            "meeting {id} is being processed"
+        )));
+    }
+    paused(&app).await?;
+    let store = app.state::<Arc<dyn MeetingStore>>();
+    let claude = app.state::<ClaudeInterpreter>();
+    again::summarise(id, store.inner().as_ref(), claude.inner()).await?;
+    replace_note(&app, id).await
+}
+
+/// Not during a test run: Nodex then points to its fake.
+async fn paused(app: &AppHandle) -> Result<(), PortError> {
+    if *app.state::<BackgroundJobs>().gate().await {
+        return Err(PortError::Unavailable(
+            "sync is paused for a test run".into(),
+        ));
+    }
+    Ok(())
+}
+
+/// The note as the meeting shows it now.
+async fn replace_note(app: &AppHandle, id: Uuid) -> Result<Renoted, PortError> {
+    // Held while the note goes, so a test run doesn't start meanwhile.
     let background = app.state::<BackgroundJobs>();
-    let paused = background.gate().await;
-    if *paused {
+    let gate = background.gate().await;
+    if *gate {
         return Err(PortError::Unavailable(
             "sync is paused for a test run".into(),
         ));

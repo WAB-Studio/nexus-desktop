@@ -1,25 +1,38 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { showMeetingSummary, type PastMeeting, type Renoted, type Run } from "../api/meetings";
+import { showMeetingSummary, summariseMeetingAgain, type PastMeeting, type Renoted, type Run } from "../api/meetings";
 import { stamp } from "./live";
 import "./Detail.css";
 
 interface Props {
   meeting: PastMeeting;
+  /** It has a transcript to summarise again. */
+  transcribed: boolean;
   run: (call: () => Promise<unknown>, then?: () => void) => void;
   onChanged: () => void;
 }
 
 /** How the meeting was processed, as Meeting Transcriber's card: who transcribed and summarised it, and which of
  * its summaries is shown. */
-export function SummaryCard({ meeting, run, onChanged }: Props) {
+export function SummaryCard({ meeting, transcribed, run, onChanged }: Props) {
   const { t } = useTranslation();
   const [renoted, setRenoted] = useState<Renoted | null>(null);
+  const [summarising, setSummarising] = useState(false);
   const by = (done: Run | null) =>
     done ? `${[done.provider, done.model].filter(Boolean).join(" ")} · ${stamp(done.at_ms)}` : t("meetings.detail.notYet");
   const shown = meeting.summaries.find((summary) => summary.shown)?.run ?? "";
   const after = (call: () => Promise<Renoted>) =>
-    run(async () => setRenoted(await call()), onChanged);
+    run(async () => {
+      setRenoted(null);
+      setRenoted(await call());
+    }, onChanged);
+  const again = () => {
+    setSummarising(true);
+    run(
+      () => summariseMeetingAgain(meeting.id).then(setRenoted).finally(() => setSummarising(false)),
+      onChanged,
+    );
+  };
 
   return (
     <section className="meetings-card">
@@ -45,6 +58,11 @@ export function SummaryCard({ meeting, run, onChanged }: Props) {
             ))}
           </select>
         </label>
+      )}
+      {transcribed && (
+        <button className="meetings-button meetings-end" disabled={summarising} onClick={again}>
+          {t(summarising ? "meetings.detail.summarising" : "meetings.detail.summariseAgain")}
+        </button>
       )}
       {renoted && renoted !== "replaced" && (
         <p className="meetings-data" role="status">

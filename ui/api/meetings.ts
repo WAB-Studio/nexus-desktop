@@ -170,6 +170,9 @@ export const archiveMeeting = (id: string, archived: boolean) => invoke<void>("a
 export const showMeetingSummary = (id: string, run: string) =>
   invoke<Renoted>("show_meeting_summary", { id, run });
 
+/** MT's "Summarise again": a new summary from the transcript, shown over the earlier ones. */
+export const summariseMeetingAgain = (id: string) => invoke<Renoted>("summarise_meeting_again", { id });
+
 export const deleteMeetingAudio = (id: string) => invoke<void>("delete_meeting_audio", { id });
 
 export const deleteMeetingTranscript = (id: string) => invoke<void>("delete_meeting_transcript", { id });

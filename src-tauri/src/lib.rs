@@ -84,6 +84,7 @@ pub fn run() {
             commands::meetings::meeting_audio,
             commands::meeting_detail::archive_meeting,
             commands::meeting_detail::show_meeting_summary,
+            commands::meeting_detail::summarise_meeting_again,
             commands::meetings::set_deepgram_key,
             commands::interpret::interpret,
             commands::interpret::card_options,
