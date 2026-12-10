@@ -14,10 +14,12 @@ interface Props {
   onSave: () => void;
   /** R4-08: a list that failed loads on Retry: the bar reads the card again with the app's lists. */
   onRecovered?: () => void;
+  /** The bar's own Cancel and Save buttons under the card; the Inbox's editor has its own. */
+  onCancel?: () => void;
 }
 
 // Each module names its texts in `<module>.json`: `name`, `actions.<action>`, `fields.<field>`.
-export function CardView({ card, onEdit, onSave, onRecovered }: Props) {
+export function CardView({ card, onEdit, onSave, onRecovered, onCancel }: Props) {
   const { t, i18n } = useTranslation();
   const { module, action } = card.command;
   const gap = splitsGap(card);
@@ -35,9 +37,12 @@ export function CardView({ card, onEdit, onSave, onRecovered }: Props) {
   return (
     <section ref={root} className="card" aria-label={t(`${module}.name`, { defaultValue: module })}>
       <h2 className="card-title">
-        {logo && <img className="card-logo" src={logo} alt="" />}
-        {t(`${module}.name`, { defaultValue: module })} ·{" "}
-        {t(`${module}.actions.${action}`, { defaultValue: action })}
+        {logo && <img className="logo" src={logo} alt="" />}
+        <span>
+          {t(`${module}.name`, { defaultValue: module })} ·{" "}
+          {t(`${module}.actions.${action}`, { defaultValue: action })}
+        </span>
+        <span className="card-review">{t("bar.review")}</span>
       </h2>
       <div className="card-fields">
         {card.fields.map(({ name, value }) => (
@@ -63,7 +68,19 @@ export function CardView({ card, onEdit, onSave, onRecovered }: Props) {
             </button>
           </p>
         )}
-        <p className="card-hint">{t("bar.hint")}</p>
+        <div className="card-actions">
+          <p className="card-hint">{t("bar.hint")}</p>
+          {onCancel && (
+            <>
+              <button type="button" className="card-button" onClick={onCancel}>
+                {t("bar.send.cancel")}
+              </button>
+              <button type="button" className="card-button button-primary" onClick={onSave}>
+                {t("bar.save")}
+              </button>
+            </>
+          )}
+        </div>
       </div>
     </section>
   );

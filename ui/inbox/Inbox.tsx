@@ -1,29 +1,22 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 import { errorCode } from "../api/errors";
-import {
-  acceptDelivery,
-  deliveryCard,
-  listInbox,
-  onInboxChanged,
-  rejectDelivery,
-  type InboxItem,
-} from "../api/inbox";
+import { acceptDelivery, deliveryCard, rejectDelivery, type InboxItem } from "../api/inbox";
 import type { Card } from "../api/interpret";
-import { formatMoney } from "../cards/money";
+import { moveFocus } from "../window/keys";
+import { logoFor } from "../window/icons";
+import { amountOf, deliveryMeta, deliveryName, deliveryTitle, hourMinute } from "./delivery";
+import { DeliveryDetail, type Verb } from "./DeliveryDetail";
 import { DeliveryEditor } from "./DeliveryEditor";
-import { RecipientForm } from "./RecipientForm";
+import { reloadInbox, useInbox } from "./store";
 import "./inbox.css";
 
-// Edit pressed on a notification: the window switches to the Inbox, which opens that delivery when it mounts.
+// Edit pressed on a notification or on the home: the window switches to the Inbox, which opens that delivery.
 let requested: string | null = null;
 
 // R4-16: how long a decided delivery stays in its place, so a second click of a double click lands on it, not on
 // the next one moving up.
 const SETTLE_MS = 1500;
-
-type Verb = "accepted" | "rejected";
 
 /** A delivery just accepted or rejected, kept where it was in the list for `SETTLE_MS`. */
 interface Settled {
@@ -42,38 +35,25 @@ function takeRequestedEdit() {
   return id;
 }
 
-// RF-12: the pending deliveries, each accepted as proposed, edited as a card or rejected.
+// RF-12: the pending deliveries on the left, the chosen one on the right: accepted as proposed, edited as a card or
+// rejected.
 export function Inbox() {
   const { t, i18n } = useTranslation();
-  // `null` until the first read answers.
-  const [items, setItems] = useState<InboxItem[] | null>(null);
+  const { items, error: listError } = useInbox();
   const [card, setCard] = useState<Card | null>(null);
   // Edit pressed on a notification: opened once the list has that delivery.
   const [wanted, setWanted] = useState(takeRequestedEdit);
+  const [chosen, setChosen] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  // Why the list couldn't be read; cleared by the next read that works, whatever started it.
-  const [listError, setListError] = useState<string | null>(null);
   // RF-39: an action HomeFund didn't answer, for Retry; nothing retries it in the background.
   const [retry, setRetry] = useState<(() => Promise<unknown>) | null>(null);
   // Accepted or rejected here: gone from the list at once, even while HomeFund's list still has them.
   const [decided, setDecided] = useState<ReadonlySet<string>>(new Set());
   const decide = (id: string) => setDecided((ids) => new Set(ids).add(id));
-  // R4-16: a decision is bound to its delivery's id; while it is on its way that row's buttons are off.
+  // R4-16: a decision is bound to its delivery's id; while it is on its way that delivery's buttons are off.
   const inFlight = useRef(new Set<string>());
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
   const [settled, setSettled] = useState<Settled[]>([]);
-
-  const load = useCallback(
-    () =>
-      listInbox().then(
-        (items) => {
-          setItems(items);
-          setListError(null);
-        },
-        (error) => setListError(errorCode(error)),
-      ),
-    [],
-  );
 
   const run = async (action: () => Promise<unknown>) => {
     setNotice(null);
@@ -85,7 +65,7 @@ export function Inbox() {
       setNotice(code);
       if (code === "unavailable") setRetry(() => action);
     }
-    await load();
+    await reloadInbox();
   };
 
   const edit = (item: InboxItem) => run(async () => setCard(await deliveryCard(item)));
@@ -119,19 +99,13 @@ export function Inbox() {
   for (const row of [...settled].sort((a, b) => a.index - b.index)) {
     rows.splice(Math.min(row.index, rows.length), 0, row);
   }
-
-  useEffect(() => {
-    load();
-    const stop = onInboxChanged(load);
-    return () => {
-      stop.then((unlisten) => unlisten());
-    };
-  }, [load]);
+  const current = rows.find(({ item }) => item.id === chosen) ?? rows[0];
 
   useEffect(() => {
     const item = wanted && items?.find((candidate) => candidate.id === wanted);
     if (item) {
       setWanted(null);
+      setChosen(item.id);
       edit(item);
     }
   }, [wanted, items]);
@@ -143,19 +117,20 @@ export function Inbox() {
         onAccepted={() => decide(String(card.command.payload.id))}
         onClose={() => {
           setCard(null);
-          load();
+          reloadInbox();
         }}
       />
     );
   }
 
   return (
-    <section className="view view-wide inbox" aria-labelledby="inbox-title">
+    <section className="view inbox" aria-labelledby="inbox-title">
       <header className="view-header">
-        <h1 id="inbox-title">
-          {t("inbox.title")}
-        </h1>
-        <button type="button" className="inbox-button" onClick={() => run(async () => {})}>
+        <div>
+          <h1 id="inbox-title">{t("inbox.title")}</h1>
+          <p className="view-lead">{t("inbox.lead")}</p>
+        </div>
+        <button type="button" className="button" onClick={() => run(async () => {})}>
           {t("inbox.refresh")}
         </button>
       </header>
@@ -163,7 +138,7 @@ export function Inbox() {
         <p className="inbox-notice" role="alert">
           {t(`inbox.errors.${notice ?? listError}`, { defaultValue: t("inbox.errors.failed") })}{" "}
           {retry && (
-            <button type="button" className="inbox-button" onClick={() => run(retry)}>
+            <button type="button" className="button button-small" onClick={() => run(retry)}>
               {t("inbox.retry")}
             </button>
           )}
@@ -180,99 +155,45 @@ export function Inbox() {
         // A list that couldn't be read isn't an empty one.
         !listError && <p className="view-message">{t("inbox.empty")}</p>
       ) : (
-        <ul className="inbox-list">
-          {rows.map(({ item, verb }) => (
-            <li key={item.id} className="delivery">
-              {/* Off while its decision is on its way or made: the row keeps its size and place. */}
-              <fieldset className="delivery-fields" disabled={verb !== undefined || busy.has(item.id)}>
-                <Summary item={item} />
-                {item.extractedNumber && !item.recipientName && (
-                  <RecipientForm number={item.extractedNumber} onSave={run} />
-                )}
-                {/* Every delivery has the same three buttons: the group names which one they act on. */}
-                <div className="inbox-actions" role="group" aria-labelledby={`delivery-${item.id}`}>
-                  <button type="button" className="inbox-button button-primary" onClick={() => settle(item, "accepted")}>
-                    {t("inbox.accept")}
-                  </button>
-                  <button type="button" className="inbox-button" onClick={() => edit(item)}>
-                    {t("inbox.edit")}
-                  </button>
-                  <button type="button" className="inbox-button" onClick={() => settle(item, "rejected")}>
-                    {t("inbox.reject")}
-                  </button>
-                  {verb && (
-                    <span className="delivery-line inbox-decided" role="status">
-                      {t(`inbox.${verb}`)}
-                    </span>
-                  )}
-                </div>
-              </fieldset>
-            </li>
-          ))}
-        </ul>
+        <div className="inbox-layout">
+          <ul className="panel inbox-list" aria-label={t("inbox.title")} onKeyDown={moveFocus}>
+            {rows.map(({ item, verb }) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  data-item
+                  className="inbox-row"
+                  aria-current={item === current.item ? "true" : undefined}
+                  onClick={() => setChosen(item.id)}
+                >
+                  <img className="logo inbox-row-logo" src={logoFor("homefund")} alt="" />
+                  <span className="item-text">
+                    <span className="item-title">{deliveryTitle(item)}</span>
+                    <span className="item-meta">{deliveryMeta(item, t)}</span>
+                  </span>
+                  <span className="inbox-row-end">
+                    <span className="mono">{amountOf(item, i18n.language)}</span>
+                    {verb ? (
+                      <span className="chip chip-ok">{t(`inbox.${verb}`)}</span>
+                    ) : (
+                      <span className="item-time mono">{hourMinute(new Date(item.receivedAt).getTime())}</span>
+                    )}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <DeliveryDetail
+            key={current.item.id}
+            item={current.item}
+            verb={current.verb}
+            busy={busy.has(current.item.id)}
+            onSettle={(verb) => settle(current.item, verb)}
+            onEdit={() => edit(current.item)}
+            onRecipient={run}
+          />
+        </div>
       )}
     </section>
-  );
-}
-
-// A field HomeFund leaves out reads as empty.
-const proposalOf = (item: InboxItem): Partial<InboxItem["proposal"]> => item.proposal ?? {};
-
-// An unknown currency code shows the amount alone instead of throwing.
-function amountOf(item: InboxItem, locale: string) {
-  const { amountCents, currency } = proposalOf(item);
-  return typeof amountCents === "number" ? formatMoney(amountCents, currency ?? undefined, locale) : null;
-}
-
-/** "45.900 COP · Market": the amount and what it was, else its account or the bank's message. */
-function deliveryName(item: InboxItem, locale: string) {
-  const { description, accountName } = proposalOf(item);
-  return [amountOf(item, locale), description || accountName || item.rawText.slice(0, 80)].filter(Boolean).join(" · ");
-}
-
-/** What a delivery proposes, in order: date, amount, kind, account, category, description. */
-function proposalParts(item: InboxItem, t: TFunction, locale: string): string[] {
-  const proposal = proposalOf(item);
-  const account = [proposal.accountName, proposal.toAccountName].filter(Boolean).join(" → ");
-  return [
-    proposal.date,
-    amountOf(item, locale),
-    proposal.kind && t(`inbox.kinds.${proposal.kind}`),
-    account,
-    proposal.categoryPath,
-    proposal.description,
-  ].filter((part): part is string => Boolean(part));
-}
-
-function Summary({ item }: { item: InboxItem }) {
-  const { t, i18n } = useTranslation();
-  const notDetected = item.notDetected ?? [];
-  const parts = proposalParts(item, t, i18n.language);
-  return (
-    <>
-      <p id={`delivery-${item.id}`} className="delivery-summary">
-        {parts.map((part) => (
-          <span key={part}>{part}</span>
-        ))}
-      </p>
-      <p className="delivery-line">
-        {t("inbox.message")}: {item.rawText}
-      </p>
-      {item.place && (
-        <p className="delivery-line">
-          {t("inbox.place")}: {item.place}
-        </p>
-      )}
-      {notDetected.length > 0 && (
-        <p className="delivery-line delivery-warning">
-          {t("inbox.notDetected", {
-            fields: notDetected
-              .map((field) => t(`homefund.fields.${field}`, { defaultValue: field }))
-              .join(", "),
-          })}
-        </p>
-      )}
-      {item.alreadyRecorded && <p className="delivery-line delivery-warning">{t("inbox.alreadyRecorded")}</p>}
-    </>
   );
 }

@@ -549,3 +549,39 @@ runs under load and passes alone: a timing flake in that test, not in these chan
 | Commit | Area | Before | After | Why |
 | --- | --- | --- | --- | --- |
 | 1013571 | Merge of `fix/r6-look` | Its `meetings.json` (en, es) brought back the second `deepgram` object that `feat/meetings-gear` had removed (the R5-20 regression), and both changed `untitled` | One `deepgram` object (the full one: key page and failure reasons); `untitled` is r6's "Unnamed" / "Sin nombre"; every i18n file checked for duplicate keys | A duplicate key silently drops the first object's strings |
+
+## Tester round 7: bar
+
+| Commit | Finding | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| 7c42f4a | R7-07 | The fake Deepgram answered 413 to any upload over axum's 2 MB default (a recording over ~1 min) | `/deepgram/v1/listen` takes a body of any size (`DefaultBodyLimit::disable()`) | Long recordings must be testable end to end; real Deepgram was never affected |
+| 5594bf1 | R7-17 | English amount hint "like 41000 or 12,50" | "like 41000 or 12.50" (Spanish keeps 12,50) | The example follows the UI language. The commit cites RNF-13 by mistake: the requirement is RNF-12 (languages) |
+| 151f666 | R7-15 | A bar hidden by focus loss kept its card for 2 min; the next phrase after reopening rewrote that old card as a correction (a café card became Taxi) | Hiding drops an unconfirmed card (and a card still on its way then; its phrase stays in the input); answers and choices still come back for follow-ups. Vitest: hide → reopen → the new phrase goes with `current: null` | Only typing while the card is on screen is a correction. Esc's handler already cancelled any `reply` (a card included): the tester's "Esc closed it" was the bar hiding by focus loss, which never ran `cancel()` |
+| 7875a8d | R7-16 (R4-17) | History "Dec 10, 2026, 9:54 AM" | "2026-12-10 09:54" in mono, Meetings' `isoStamp` | One date format for a moment on its own; `stamp` stays for sentences (Sync's "Last attempt …") |
+
+R7-16's other remark, Inbox amounts without currency ("45,900"), is left open: the fake delivery carries no currency, and
+`amountOf` already shows one when the proposal has it.
+
+## Tester round 7: Meetings
+
+Branch `fix/r7-meetings`, from `main` v0.1.15. Findings in `E:/nexus-build/findings-r7.md` (`r7-nexus-*.png` against
+`r6-mt-*.png`). Nothing was compiled: `cargo fmt`, `tsc --noEmit` and `npm test` only; R7-12 changes Rust that still
+needs the integrator's build.
+
+| Commit | Finding | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| 0fbebb4 | R7-04 | "-12.4 dBFS"; paused, the peak line went away | "-12.4", no unit; paused, "peak -0.4" stays (the bar's marker still clears) | MT's readings have no unit and keep the peak while paused |
+| e6789c5 | R7-13 | A processing row said "Processing" | "Transcribing…" / "Summarising…" (es "Transcribiendo…" / "Resumiendo…") | MT's words. The core has no queued step, so no "Queued…" or "Ignore" |
+| 4e5f22c | R7-01 | Each caption line pushed Pause, Stop and the stopwatch ~22 px down, so clicks landed on the caption | Captions sit under the stopwatch in a box three lines tall (`--captions-lines`), newest at the bottom | Nothing under the pointer may move. MT has no caption block |
+| aa6ced8 | R7-02, R7-03 | Windows blue selection; classic light scrollbar | Sage selection (`--color-selection`), thin scrollbar in `--color-scrollbar`, both scoped to `.theme-meetings` (prompt too) | Unthemed Windows parts in MT's look |
+| a024cf6 | R7-10 | Focus and PageDown could stop under the sticky player; Who is who's Cancel/Save were below the fold at 1217x840 | `scroll-padding-bottom: --player-bar-height` while a player shows; Who is who's footer is sticky at the bottom, on the card colour | MT's page never hides anything under its bar; Save must be reachable |
+| 54e54c6 | R7-09 | Native selects: summary versions, who-is-who names, corrections "Where"/"Match", action state/owner, every settings combo | All are the themed `Picker` (new `describedBy` for the hints) | MT's combos are all themed |
+| 7881219 | R7-11 | "General" (and Summaries, People, Labels, Types, Recording) twice: page title and card title; text-only rail; no "Your name" | One heading per page; Fluent icons in the rail (pencil, mic, chat, note…); General › You › Your name renames the "me" person (or makes one) | MT's General has "Your name": the mic voice's name in transcripts and Who is who |
+| d3af2cb | R7-12 | "2 meetings, 8.4 MB" with 6 in the list | The count is every meeting in the store; sizes stay the folder's | It counted only folders on disk (recordings made here) |
+
+## Integration (`rc/0.1.16`)
+
+| Commit | Area | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| b237142 | Merges | `fix/r7-bar` merged clean; `fix/r7-meetings` overlapped only in the night log | Both sections kept; no duplicate keys in any i18n file | – |
+| 50bb0cb | Recorder test | The idle-meter test failed once in a full run (`-60` instead of `-12.5`): the level was emitted before the card had subscribed | The test emits until the level lands | The known timing flake, fixed |

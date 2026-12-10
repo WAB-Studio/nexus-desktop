@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { hideWebViews, onWebLoaded, showWebView } from "../api/window";
 import { useTestMcp } from "../testing/useTestMcp";
+import { logoFor } from "./icons";
+import "./web.css";
 
 // After this long without a first page, the loading state says why it may be slow.
 const SLOW_MS = 20_000;
@@ -64,6 +66,7 @@ export function WebView({ module, local, focus }: { module: string; local: boole
   }, [module, focus, attempt, testing]);
 
   const name = t(`${module}.name`, { defaultValue: module });
+  const logo = logoFor(module);
   return (
     <div ref={area} className="web-view">
       {testing ? (
@@ -72,19 +75,22 @@ export function WebView({ module, local, focus }: { module: string; local: boole
         </div>
       ) : error || loaded === false ? (
         <div className="web-state" role="alert">
-          <span>
-            {error ? t([`${module}.errors.${error}`, "window.webFailed"]) : t("window.webNotLoaded", { name })}
-          </span>
-          <button type="button" className="row-button" onClick={() => setAttempt((count) => count + 1)}>
+          {logo && <img className="web-logo web-logo-failed" src={logo} alt="" />}
+          <h2 className="web-title">{t("window.webNotLoadedTitle", { name })}</h2>
+          <p className="web-hint">
+            {error ? t([`${module}.errors.${error}`, "window.webFailed"]) : t("window.webNotLoaded")}
+          </p>
+          <button type="button" className="button button-primary" onClick={() => setAttempt((count) => count + 1)}>
             {t("window.webRetry")}
           </button>
         </div>
       ) : (
         loaded === null && (
           <div className="web-state" role="status">
-            <span className="spinner" aria-hidden />
-            {local ? t(`${module}.starting`) : t("window.webLoading", { name })}
-            {slow && !local && <p>{t("window.webSlow")}</p>}
+            {logo && <img className="web-logo" src={logo} alt="" />}
+            <h2 className="web-title">{local ? t(`${module}.starting`) : t("window.webLoading", { name })}</h2>
+            <span className="web-progress" aria-hidden />
+            {slow && !local && <p className="web-hint">{t("window.webSlow")}</p>}
           </div>
         )
       )}

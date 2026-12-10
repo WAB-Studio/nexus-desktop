@@ -7,7 +7,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 
 use axum::Router;
 use axum::body::Bytes;
-use axum::extract::{RawQuery, Request, State};
+use axum::extract::{DefaultBodyLimit, RawQuery, Request, State};
 use axum::http::StatusCode;
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
@@ -92,7 +92,11 @@ pub async fn serve(
     }
     let router = router
         .route("/timelog/api/ingest", post(ingest))
-        .route("/deepgram/v1/listen", post(listen))
+        // Recordings over ~1 min pass axum's 2 MB default body limit.
+        .route(
+            "/deepgram/v1/listen",
+            post(listen).layer(DefaultBodyLimit::disable()),
+        )
         .with_state(fakes.clone())
         .layer(middleware::from_fn_with_state(fakes.clone(), down));
     let listener = TcpListener::bind("127.0.0.1:0").await?;

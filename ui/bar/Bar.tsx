@@ -14,12 +14,14 @@ import { errorCode, errorDetail } from "../api/errors";
 import { interpret, type BarReply, type Card, type Draft, type Exchange } from "../api/interpret";
 import { confirm } from "../api/outbox";
 import { CardView } from "../cards/CardView";
+import { brandLogo } from "../window/icons";
 import { Choices } from "../cards/Choices";
 import type { Edit } from "../cards/Field";
 import { editCard, withGuesses } from "../cards/edit";
 import { canSave } from "../cards/canSave";
 import { maskSecrets } from "../cards/SecretField";
 import { Markdown } from "../markdown/Markdown";
+import { MicBadge, Saved, Thinking, Unavailable } from "./BarStates";
 import { DictationLine } from "./DictationLine";
 import { useDictation } from "./useDictation";
 import "./Bar.css";
@@ -29,7 +31,8 @@ const NOTICE_MS = 2500;
 // RF-03: how long "Saved to <app>" shows before the bar closes, so a save is told apart from Esc.
 const SAVED_MS = 700;
 // RF-01, RF-03: hidden by a click outside, the bar comes back as it was for this long (a follow-up question keeps
-// its context); later it starts empty.
+// its context); later it starts empty. An unconfirmed card never comes back (R7-15): a phrase typed after reopening
+// would silently rewrite it as a correction.
 const KEEP_MS = 2 * 60_000;
 // The longest phrase the bar takes; the core refuses longer ones too. The counter shows from `COUNT_FROM`.
 const MAX_PHRASE = 4000;
@@ -68,12 +71,15 @@ export function Bar() {
   const input = useRef<HTMLTextAreaElement>(null);
   // The card as Claude gave it, before a list that couldn't load emptied its guesses (R4-08).
   const arrived = useRef<Card | null>(null);
+  // False while hidden by a click outside: a card arriving then is dropped, its phrase stays in the input.
+  const shown = useRef(true);
 
   useEffect(() => fitBarTo(root.current!), []);
   // Shown again (the shortcut, even on a bar already open): the keyboard goes to the input, whatever had it, and what
   // was typed stays.
   useEffect(() => {
     const focus = () => {
+      shown.current = true;
       window.clearTimeout(forgetTimer.current);
       input.current?.focus();
     };
@@ -115,6 +121,7 @@ export function Bar() {
     }
     if (id !== request.current) return;
     setThinking(false);
+    if (next.kind === "card" && !shown.current) return;
     if (next.kind === "card") arrived.current = next.card;
     setReply(next);
     setReplyCount((count) => count + 1);
@@ -130,6 +137,9 @@ export function Bar() {
     const stop = onBarBlur(() =>
       barFocusLeftNexus().then((left) => {
         if (!left) return;
+        shown.current = false;
+        setReply((reply) => (reply?.kind === "card" ? null : reply));
+        setSendError(null);
         window.clearTimeout(forgetTimer.current);
         forgetTimer.current = window.setTimeout(() => {
           cancel();
@@ -164,6 +174,12 @@ export function Bar() {
     setSendError(null);
     setInfo(null);
     setSaved(null);
+  };
+
+  // Esc or Cancel with something on screen: back to the phrase.
+  const back = () => {
+    cancel();
+    input.current?.focus();
   };
 
   const close = () => {
@@ -232,6 +248,12 @@ export function Bar() {
     }
   };
 
+  const pick = (module: string) => {
+    // The picked button goes away with the choices: the keyboard stays in the bar (RNF-16).
+    input.current?.focus();
+    ask(asked, null, module);
+  };
+
   const [dictation, dismissDictation] = useDictation((spoken) => {
     const phrase = spoken.slice(0, MAX_PHRASE);
     setCut(spoken.length > MAX_PHRASE);
@@ -275,48 +297,51 @@ export function Bar() {
   keys.current = (event: KeyboardEvent) => {
     // Alt+Space is Windows' window menu: never over the bar.
     if (event.altKey && event.key === " ") return event.preventDefault();
+    // RF-04: a choice's number picks it while the phrase is untouched (all selected) or empty; typing goes on as usual.
+    const choice = reply?.kind === "choices" && !thinking ? reply.modules[Number(event.key) - 1] : undefined;
+    const box = input.current;
+    if (choice && !event.ctrlKey && !event.altKey && box && box.selectionStart === 0 && box.selectionEnd === text.length) {
+      event.preventDefault();
+      return pick(choice);
+    }
     if (event.key !== "Escape") return;
     event.preventDefault();
-    if (reply || thinking || notice || sendError || info) {
-      cancel();
-      input.current?.focus();
-    } else {
-      close();
-    }
+    if (reply || thinking || notice || sendError || info) back();
+    else close();
   };
 
   return (
     <div className="bar" ref={root}>
-      {/* One line that grows with a long phrase instead of scrolling it out of sight; Enter still sends it. */}
-      <textarea
-        ref={input}
-        rows={1}
-        className="bar-input"
-        autoFocus
-        aria-label={t(card ? "bar.correction" : "bar.input")}
-        placeholder={t(card ? "bar.correction" : "bar.input")}
-        // Phrases mix Spanish and English: the dictionary's red marks only distract.
-        spellCheck={false}
-        value={text}
-        onChange={(event) => {
-          window.clearTimeout(hideTimer.current);
-          // A pasted line break would only split the phrase.
-          const value = event.target.value.replace(/\r?\n/g, " ");
-          setCut(value.length > MAX_PHRASE);
-          setText(value.slice(0, MAX_PHRASE));
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            submit();
-          }
-        }}
-      />
-      {saved && (
-        <p className="bar-line" role="status">
-          {t("bar.saved", { module: moduleName(saved) })}
-        </p>
-      )}
+      <div className="bar-ask">
+        {dictation.state === "recording" ? <MicBadge /> : <img className="bar-brand" src={brandLogo} alt="" />}
+        {/* One line that grows with a long phrase instead of scrolling it out of sight; Enter still sends it. */}
+        <textarea
+          ref={input}
+          rows={1}
+          className="bar-input"
+          autoFocus
+          aria-label={t(card ? "bar.correction" : "bar.input")}
+          placeholder={t(card ? "bar.correction" : "bar.input")}
+          // Phrases mix Spanish and English: the dictionary's red marks only distract.
+          spellCheck={false}
+          value={text}
+          onChange={(event) => {
+            window.clearTimeout(hideTimer.current);
+            // A pasted line break would only split the phrase.
+            const value = event.target.value.replace(/\r?\n/g, " ");
+            setCut(value.length > MAX_PHRASE);
+            setText(value.slice(0, MAX_PHRASE));
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              submit();
+            }
+          }}
+        />
+        <kbd className="bar-esc">{t("bar.esc")}</kbd>
+      </div>
+      {saved && <Saved module={saved} />}
       {text.length >= COUNT_FROM && (
         <p className="bar-line" aria-live="polite">
           {t(cut ? "bar.tooLong" : "bar.count", { count: text.length, max: MAX_PHRASE })}
@@ -328,13 +353,9 @@ export function Bar() {
         </p>
       )}
       <DictationLine dictation={dictation} onDismiss={dismissDictation} />
-      {thinking && (
-        <p className="bar-line" role="status">
-          {t("bar.thinking")}
-        </p>
-      )}
+      {thinking && <Thinking />}
       {!thinking && card && (
-        <CardView key={replyCount} card={card} onEdit={edit} onSave={() => save(card)} onRecovered={recover} />
+        <CardView key={replyCount} card={card} onEdit={edit} onSave={() => save(card)} onRecovered={recover} onCancel={back} />
       )}
       {!thinking && card && sendError && (
         <div className="bar-line bar-notice bar-send" role="alert">
@@ -356,17 +377,11 @@ export function Bar() {
         </div>
       )}
       {!thinking && reply?.kind === "choices" && (
-        <Choices
-          modules={reply.modules}
-          onPick={(module) => {
-            // The picked button goes away with the choices: the keyboard stays in the bar (RNF-16).
-            input.current?.focus();
-            ask(asked, null, module);
-          }}
-        />
+        <Choices modules={reply.modules} onPick={pick} />
       )}
       {!thinking && reply?.kind === "answer" && <Markdown text={reply.text} className="bar-answer" />}
-      {notice && (
+      {(notice === "offline" || notice === "unavailable") && <Unavailable code={notice} onRetry={submit} />}
+      {notice && notice !== "offline" && notice !== "unavailable" && (
         <p className="bar-line bar-notice bar-send" role="alert">
           {/* A module's refusal comes with its own i18n key as the code (e.g. `nodex.errors.secret`). */}
           <span>{t([`bar.errors.${notice}`, notice, "bar.errors.failed"])}</span>

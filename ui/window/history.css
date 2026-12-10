@@ -1,0 +1,84 @@
+.history-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.history-search {
+  display: flex;
+  flex: 1 1 var(--card-min-width);
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--button-height);
+  padding: 0 var(--space-4);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}
+
+.history-search:focus-within {
+  border-color: var(--color-accent);
+}
+
+.history-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+}
+
+.history-search-icon {
+  display: flex;
+}
+
+.history-search-icon svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: currentColor;
+}
+
+.history-select {
+  min-height: var(--button-height);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text-soft);
+  font: inherit;
+  font-size: var(--font-size-label);
+}
+
+.history-day {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.history-day-title {
+  margin: 0;
+  color: var(--color-text-faint);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-mono);
+  text-transform: uppercase;
+}
+
+.history-rows {
+  margin: 0;
+  padding-block: 0;
+  list-style: none;
+}
+
+/* The card's own edge stands for the first row's line. */
+.history-row:first-child {
+  border-top: none;
+}
+
+.history-logo {
+  width: var(--logo-size-md);
+  height: var(--logo-size-md);
+}

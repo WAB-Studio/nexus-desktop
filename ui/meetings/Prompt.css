@@ -159,3 +159,41 @@ body {
 .meeting-caption.trouble {
   color: var(--color-danger);
 }
+
+/* Selected caption text in the theme's sage, as in the Meetings view (R7-02). */
+.theme-meetings ::selection {
+  background: var(--color-selection);
+  color: var(--color-text);
+}
+
+/* The thin bar of the time left before "Record this meeting?" closes on its own, along the card's bottom edge. */
+.meeting-prompt {
+  position: relative;
+  overflow: hidden;
+}
+
+.meeting-prompt-timer {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--prompt-timer-height);
+  background: var(--color-rec-border);
+}
+
+.meeting-prompt-timer > span {
+  display: block;
+  height: 100%;
+  background: var(--color-owl-cta);
+  transform-origin: left;
+  animation: meeting-prompt-time-left var(--ask-for) linear forwards;
+}
+
+@keyframes meeting-prompt-time-left {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}

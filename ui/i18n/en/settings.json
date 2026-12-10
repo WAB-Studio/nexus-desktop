@@ -2,18 +2,18 @@
   "sectionsLabel": "Settings sections",
   "sections": {
     "account": "Account",
-    "modules": "Modules",
+    "modules": "Apps",
     "general": "General",
-    "claude": "Claude & dictation",
+    "claude": "Claude",
+    "voice": "Dictation and voice",
     "connections": "Connections",
-    "rules": "Rules for Claude",
     "data": "Data",
     "updates": "Updates",
-    "keyboard": "Keyboard",
+    "keyboard": "Shortcuts",
     "testing": "Testing"
   },
-  "modules": "Modules",
-  "modulesHint": "A module turned off leaves the sidebar, and the bar no longer sends phrases to it.",
+  "modules": "Apps",
+  "modulesHint": "Turn off the ones you don't use: they leave the sidebar and the quick bar stops sending them phrases.",
   "general": "General",
   "shortcut": "Shortcut that opens the bar",
   "shortcutHint": "Select the box (click it or reach it with Tab) and press the new combination, with Ctrl, Alt, Shift or Windows.",
@@ -24,12 +24,10 @@
     "en": "English"
   },
   "accent": "Accent color",
-  "accentWindows": "Windows accent",
+  "accentDefault": "Sage (default)",
   "accentCustom": "My own color",
   "claudeModel": "Claude model",
   "whisperModel": "Dictation model (Whisper)",
-  "whisperDownloaded": "{{model}} · {{size}} MB · downloaded",
-  "whisperToDownload": "{{model}} · {{size}} MB",
   "whisperUnknown": "{{model}} · not installed: pick a model",
   "models": {
     "claude-haiku-5-5": "Haiku 5.5 (fastest)",
@@ -97,7 +95,7 @@
     },
     "sidebar": {
       "key": "Ctrl+B",
-      "does": "Cycle the sidebar: full, icons only, hidden; also from inside a website"
+      "does": "Toggle the sidebar between full and icons only; also from inside a website"
     },
     "lists": {
       "key": "↑ ↓ Home End",
@@ -132,8 +130,25 @@
       "wrong_code": "The code is wrong or has expired. Check it, or send a new one.",
       "unavailable": "Can't reach the sign-in service right now. Check the connection and try again.",
       "failed": "Something went wrong. Try again."
-    }
+    },
+    "connected": "Connected",
+    "step": "Step {{step}} of 2",
+    "checkEmail": "Check your email",
+    "signInTitle": "Sign in to Nexus"
   },
   "checkAgain": "Check again",
-  "meetingsMoved": "Meetings settings are in Meetings ⚙"
+  "meetingsMoved": "Meetings settings are in Meetings ⚙",
+  "shortcuts": "Shortcuts",
+  "moduleHints": {
+    "homefund": "Expenses, income and Gmail receipts",
+    "nodex": "Notes and encrypted secrets",
+    "timelog": "Time in front of the PC, uploaded daily",
+    "wordbook": "New words to review",
+    "meetings": "Records and summarises your meetings · its settings are in Meetings ⚙",
+    "studyaid": "Runs locally in WSL"
+  },
+  "whisperSize": "Whisper {{model}} · {{size}} MB",
+  "whisperInstalled": "Installed",
+  "whisperDownload": "Download",
+  "whisperDownloading": "Downloading… {{percent}}%"
 }

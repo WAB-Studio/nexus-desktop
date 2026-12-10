@@ -4,6 +4,7 @@ import { errorCode } from "../../api/errors";
 import { testMeetingSummaries, type AfterMeeting, type Effort } from "../../api/meetingsSettings";
 import { PageError } from "./Error";
 import { usePrefs } from "./usePrefs";
+import { Picker } from "../Picker";
 
 const EFFORTS: Effort[] = ["high", "medium", "low"];
 const AFTER: AfterMeeting[] = ["automatic", "transcribe_only", "ask", "nothing"];
@@ -26,7 +27,6 @@ export function Summaries() {
   };
   return (
     <section className="settings-group" aria-label={t("meetingsSettings.pages.summaries")}>
-      <h2>{t("meetingsSettings.summaries.title")}</h2>
       <PageError code={error} saved={saved} />
       <fieldset className="settings-field">
         <legend>{t("meetingsSettings.summaries.after")}</legend>
@@ -44,20 +44,13 @@ export function Summaries() {
       </fieldset>
       <label className="settings-field">
         {t("meetingsSettings.summaries.model")}
-        <select
-          className="settings-input"
-          aria-describedby="summary-model-help"
+        <Picker
+          label={t("meetingsSettings.summaries.model")}
+          describedBy="summary-model-help"
           value={view.settings.summaryModel ?? view.defaultSummaryModel}
-          onChange={(e) =>
-            change({ summaryModel: e.target.value === view.defaultSummaryModel ? null : e.target.value })
-          }
-        >
-          {view.summaryModels.map((id) => (
-            <option key={id} value={id}>
-              {model(id)}
-            </option>
-          ))}
-        </select>
+          onChange={(value) => change({ summaryModel: value === view.defaultSummaryModel ? null : value })}
+          choices={view.summaryModels.map((id) => ({ value: id, label: model(id) }))}
+        />
       </label>
       {/* Outside the label, so the list's name stays short; read as its description. */}
       <p id="summary-model-help" className="settings-hint">
@@ -77,17 +70,12 @@ export function Summaries() {
       </div>
       <label className="settings-field">
         {t("meetingsSettings.summaries.effort")}
-        <select
-          className="settings-input"
+        <Picker
+          label={t("meetingsSettings.summaries.effort")}
           value={view.settings.summaryEffort}
-          onChange={(e) => change({ summaryEffort: e.target.value as Effort })}
-        >
-          {EFFORTS.map((effort) => (
-            <option key={effort} value={effort}>
-              {t(`meetingsSettings.summaries.efforts.${effort}`)}
-            </option>
-          ))}
-        </select>
+          onChange={(value) => change({ summaryEffort: value as Effort })}
+          choices={EFFORTS.map((effort) => ({ value: effort, label: t(`meetingsSettings.summaries.efforts.${effort}`) }))}
+        />
       </label>
       <label className="settings-check">
         <input

@@ -8,11 +8,17 @@ import type { BarReply, Command } from "../api/interpret";
 import i18n from "../i18n";
 import { Bar } from "./Bar";
 
+// The bar's blur handler, to hide it as a click outside does.
+const blur = vi.hoisted(() => ({ current: () => {} }));
+
 vi.mock("../api/bar", () => ({
   hideBar: vi.fn(),
   fitBarTo: () => () => {},
   onPhrase: () => Promise.resolve(() => {}),
-  onBarBlur: () => Promise.resolve(() => {}),
+  onBarBlur: (handler: () => void) => {
+    blur.current = handler;
+    return Promise.resolve(() => {});
+  },
   onBarShown: () => Promise.resolve(() => {}),
   openMainWindow: () => Promise.resolve(),
   barFocusLeftNexus: () => Promise.resolve(true),
@@ -71,6 +77,30 @@ test("phrase → thinking → card → Enter confirms the command and closes the
     { cmd: "interpret", args: { text: "41000 lunch", previous: null, current: null, module: null, asSecret: false } },
     { cmd: "confirm", args: { command, labels: {} } },
   ]);
+});
+
+test("R7-15: hidden with a card, the bar reopens without it and the next phrase is a new interpretation", async () => {
+  const interpreted: unknown[] = [];
+  mockIPC((cmd, args) => {
+    if (cmd !== "interpret") return;
+    interpreted.push(args);
+    return {
+      kind: "card",
+      card: { command, labels: {}, fields: [{ name: "description", value: "lunch" }], formats: {} },
+    };
+  }, { shouldMockEvents: true });
+  render(<Bar />);
+
+  typeAndEnter("41000 lunch");
+  await screen.findByDisplayValue("lunch");
+  blur.current();
+  await waitFor(() => expect(hideBar).toHaveBeenCalled());
+  fireEvent.focus(window);
+  await waitFor(() => expect(screen.queryByDisplayValue("lunch")).toBeNull());
+
+  typeAndEnter("25000 taxi");
+  await waitFor(() => expect(interpreted).toHaveLength(2));
+  expect(interpreted[1]).toEqual({ text: "25000 taxi", previous: null, current: null, module: null, asSecret: false });
 });
 
 test("choices: picking a module interprets the phrase again for that module; a follow-up keeps the answer", async () => {
@@ -265,7 +295,7 @@ test("offline: a clear line, the phrase stays to try again and nothing else is c
   render(<Bar />);
 
   const input = typeAndEnter("41000 lunch");
-  await screen.findByText(i18n.t("bar.errors.offline"));
+  await screen.findByText(i18n.t("bar.down.offline"));
   expect((input as HTMLInputElement).value).toBe("41000 lunch");
   expect(calls).toEqual(["interpret"]);
   expect(hideBar).not.toHaveBeenCalled();

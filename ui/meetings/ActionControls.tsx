@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { setMeetingAction, type ActionState, type PastMeeting } from "../api/meetings";
+import { Picker } from "./Picker";
 
 const STATES: ActionState[] = ["open", "done", "dropped"];
 
@@ -49,31 +50,18 @@ export function ActionControls({ meeting, index, run, onChanged }: Props) {
     );
   return (
     <span className="meetings-action-controls">
-      <select
-        className="meetings-select"
-        aria-label={t("meetings.action.state")}
+      <Picker
+        label={t("meetings.action.state")}
         value={progress.state}
-        onChange={(event) => save({ state: event.target.value as ActionState })}
-      >
-        {STATES.map((state) => (
-          <option key={state} value={state}>
-            {t(`meetings.action.${state}`)}
-          </option>
-        ))}
-      </select>
-      <select
-        className="meetings-select"
-        aria-label={t("meetings.action.owner")}
+        onChange={(value) => save({ state: value as ActionState })}
+        choices={STATES.map((state) => ({ value: state, label: t(`meetings.action.${state}`) }))}
+      />
+      <Picker
+        label={t("meetings.action.owner")}
         value={progress.owner ?? ""}
-        onChange={(event) => save({ owner: event.target.value || null })}
-      >
-        <option value="">{t("meetings.action.nobody")}</option>
-        {people.map((name) => (
-          <option key={name} value={name}>
-            {name}
-          </option>
-        ))}
-      </select>
+        onChange={(value) => save({ owner: value || null })}
+        choices={[{ value: "", label: t("meetings.action.nobody") }, ...people.map((name) => ({ value: name, label: name }))]}
+      />
       <input
         type="date"
         className="meetings-select"

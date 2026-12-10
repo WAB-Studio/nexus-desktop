@@ -1,0 +1,239 @@
+/* RF-07: collapsed, the sidebar is a slim rail of icons, never hidden, so it's always clear how to open it again.
+   Below 900 px the full sidebar left Settings' own category list and its section too little room side by side, so
+   it looks like the rail too (labels kept for screen readers). The website's bounds follow through WebView's
+   ResizeObserver. */
+.window[data-sidebar="rail"] {
+  grid-template-columns: var(--sidebar-rail-width) minmax(0, 1fr);
+}
+
+.window[data-sidebar="rail"] .sidebar {
+  padding-inline: var(--space-2);
+}
+
+@media (max-width: 900px) {
+  .window[data-sidebar="full"] {
+    grid-template-columns: var(--sidebar-rail-width) minmax(0, 1fr);
+  }
+
+  .window[data-sidebar="full"] .sidebar {
+    padding-inline: var(--space-2);
+  }
+
+  .window[data-sidebar="full"] .sidebar-label,
+  .window[data-sidebar="full"] .sidebar-brand-logo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .window[data-sidebar="full"] .sidebar-brand {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .window[data-sidebar="full"] .sidebar-toggle {
+    margin-inline: 0;
+  }
+
+  .window[data-sidebar="full"] .sidebar-item {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .window[data-sidebar="full"] .sidebar-count {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    padding: 0 var(--space-1);
+    font-size: var(--font-size-xs);
+  }
+
+  .window[data-sidebar="full"] .sidebar-dot {
+    position: absolute;
+    inset-block-start: var(--space-1);
+    inset-inline-end: var(--space-1);
+  }
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--space-4) var(--space-3);
+  overflow-y: auto;
+  border-right: var(--border-width) solid var(--color-border);
+  background: var(--color-sidebar);
+  color: var(--color-text-soft);
+}
+
+.sidebar-brand {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-1) var(--space-2) var(--space-4);
+}
+
+.sidebar-brand-logo {
+  width: var(--brand-size);
+  height: var(--brand-size);
+  border-radius: var(--radius-logo);
+}
+
+.sidebar-name {
+  flex: 1;
+  color: var(--color-text);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-strong);
+}
+
+.sidebar-toggle {
+  display: grid;
+  place-items: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  margin-inline-start: auto;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.sidebar-toggle:hover {
+  background: var(--color-subtle-hover);
+}
+
+/* The rail: the arrow that opens it again sits on top, over the entries. */
+.window[data-sidebar="rail"] .sidebar-brand {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.window[data-sidebar="rail"] .sidebar-toggle {
+  margin-inline: 0;
+}
+
+.sidebar-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sidebar-group {
+  margin: 0;
+  padding: var(--space-5) var(--space-3) var(--space-2);
+  color: var(--color-text-faint);
+  font-family: var(--font-family);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-caps);
+  text-transform: uppercase;
+}
+
+.sidebar-foot {
+  display: grid;
+  gap: var(--space-1);
+  margin-block-start: auto;
+  padding-block-start: var(--space-4);
+}
+
+.sidebar-item {
+  position: relative;
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  min-height: var(--nav-item-height);
+  padding: 0 var(--space-3);
+  border: none;
+  border-radius: var(--radius-item);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background var(--duration-fast);
+}
+
+.window[data-sidebar="rail"] .sidebar-item {
+  justify-content: center;
+  padding: 0;
+}
+
+.sidebar-item:hover {
+  background: var(--color-subtle-hover);
+}
+
+.sidebar-item[aria-current="page"] {
+  background: var(--color-selected);
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
+}
+
+.sidebar-item:active {
+  background: var(--color-subtle-pressed);
+}
+
+.sidebar-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Fluent icons, the logos' width so the labels line up. */
+.sidebar-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--logo-size);
+}
+
+.sidebar-icon svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: currentColor;
+}
+
+/* The Inbox's count: a sage pill at the entry's end; in the rail, a badge over the icon's corner. */
+.sidebar-count {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+}
+
+.window[data-sidebar="rail"] .sidebar-count {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  padding: 0 var(--space-1);
+  font-size: var(--font-size-xs);
+}
+
+/* A meeting records: the dot sits at the end of the Meetings entry; in the rail, over the icon's corner. */
+.sidebar-dot {
+  flex: none;
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: var(--radius-round);
+  background: var(--color-recording);
+}
+
+.window[data-sidebar="rail"] .sidebar-dot {
+  position: absolute;
+  inset-block-start: var(--space-1);
+  inset-inline-end: var(--space-1);
+}

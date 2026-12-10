@@ -1,0 +1,104 @@
+/* RNF-05: the sign-in window, after the Login board: a brand panel in the sidebar's colour, the form beside it;
+   stacked in a narrow window. */
+.sign-in {
+  display: flex;
+  flex-wrap: wrap;
+  height: 100%;
+  overflow: auto;
+  box-sizing: border-box;
+}
+
+.sign-in-brand {
+  display: flex;
+  flex: 1 1 var(--inbox-list-min-width);
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-10);
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--space-12);
+  border-right: var(--border-width) solid var(--color-border);
+  background: var(--color-sidebar);
+}
+
+.sign-in-name {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-figure);
+  font-weight: var(--font-weight-strong);
+}
+
+.sign-in-logo {
+  width: var(--brand-size-lg);
+  height: var(--brand-size-lg);
+  border-radius: var(--radius-logo);
+}
+
+.sign-in-headline {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-hero);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-tight);
+  line-height: var(--line-height-tight);
+}
+
+.sign-in-lead {
+  max-width: var(--sign-in-logos-width);
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-bar);
+  line-height: var(--line-height-loose);
+}
+
+.sign-in-apps {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-3);
+  max-width: var(--sign-in-logos-width);
+}
+
+.sign-in-apps img {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-logo);
+}
+
+.sign-in-form {
+  display: flex;
+  flex: 1 1 var(--inbox-detail-min-width);
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--space-12);
+}
+
+.sign-in-column {
+  display: grid;
+  gap: var(--space-5);
+  width: 100%;
+  max-width: var(--sign-in-form-width);
+}
+
+/* The Account card loses its frame and legend here: the page itself is the form. */
+.sign-in .settings-group {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.sign-in .settings-group > legend {
+  display: none;
+}
+
+.sign-in-note {
+  margin: 0;
+  padding-block-start: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border);
+  color: var(--color-text-faint);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height);
+}

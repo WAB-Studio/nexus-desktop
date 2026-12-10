@@ -1,0 +1,68 @@
+/* RF-08: until the website's first page loaded, or why it couldn't: the app's logo, what happens and, while it
+   opens, a moving track; centered in the area the site will cover. */
+.web-state {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 100%;
+  margin: 0;
+  padding: var(--space-6) var(--space-10);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.web-logo {
+  width: var(--logo-size-hero);
+  height: var(--logo-size-hero);
+  border-radius: var(--radius-logo);
+}
+
+.web-logo-failed {
+  opacity: var(--opacity-disabled);
+}
+
+.web-title {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-medium);
+}
+
+.web-hint {
+  max-width: var(--content-max-width);
+  margin: 0;
+  font-size: var(--font-size-label);
+}
+
+/* No real progress comes from the site: a sage stretch slides along the track. */
+.web-progress {
+  position: relative;
+  width: var(--progress-width);
+  height: var(--progress-height);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+}
+
+.web-progress::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 45%;
+  border-radius: inherit;
+  background: var(--color-accent);
+  animation: web-progress calc(var(--duration-spin) * 2) ease-in-out infinite;
+}
+
+@keyframes web-progress {
+  from {
+    left: -45%;
+  }
+  to {
+    left: 100%;
+  }
+}

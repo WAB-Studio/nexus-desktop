@@ -1,4 +1,14 @@
 import back from "@fluentui/svg-icons/icons/arrow_left_20_regular.svg?raw";
+import generalIcon from "@fluentui/svg-icons/icons/edit_20_regular.svg?raw";
+import recordingIcon from "@fluentui/svg-icons/icons/mic_20_regular.svg?raw";
+import deepgramIcon from "@fluentui/svg-icons/icons/chat_20_regular.svg?raw";
+import summariesIcon from "@fluentui/svg-icons/icons/note_20_regular.svg?raw";
+import nodexIcon from "@fluentui/svg-icons/icons/notebook_20_regular.svg?raw";
+import storageIcon from "@fluentui/svg-icons/icons/folder_20_regular.svg?raw";
+import correctionsIcon from "@fluentui/svg-icons/icons/text_proofing_tools_20_regular.svg?raw";
+import peopleIcon from "@fluentui/svg-icons/icons/people_20_regular.svg?raw";
+import labelsIcon from "@fluentui/svg-icons/icons/tag_20_regular.svg?raw";
+import typesIcon from "@fluentui/svg-icons/icons/tag_multiple_20_regular.svg?raw";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { meetingsHistory, type PastMeeting } from "../api/meetings";
@@ -19,6 +29,19 @@ import { TypesSettings } from "./TypesSettings";
 
 const PAGES = ["general", "recording", "deepgram", "summaries", "nodex", "storage", "corrections", "people", "labels", "types"] as const;
 export type Page = (typeof PAGES)[number];
+/** Each page's icon in the rail, as Meeting Transcriber's settings have (R7-11). */
+const ICONS: Record<Page, string> = {
+  general: generalIcon,
+  recording: recordingIcon,
+  deepgram: deepgramIcon,
+  summaries: summariesIcon,
+  nodex: nodexIcon,
+  storage: storageIcon,
+  corrections: correctionsIcon,
+  people: peopleIcon,
+  labels: labelsIcon,
+  types: typesIcon,
+};
 
 /** A page id from a link, or the first page. */
 export const pageOf = (asked: string | null | undefined): Page => PAGES.find((id) => id === asked) ?? PAGES[0];
@@ -90,6 +113,7 @@ export function MeetingsSettings({ page, onPage, onBack }: Props) {
                   aria-current={id === page ? "page" : undefined}
                   onClick={() => onPage(id)}
                 >
+                  <span className="sidebar-icon" aria-hidden dangerouslySetInnerHTML={{ __html: ICONS[id] }} />
                   {t(`meetingsSettings.pages.${id}`)}
                 </button>
               </li>

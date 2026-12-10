@@ -7,12 +7,10 @@
   "hint": "Enter saves · Esc cancels · Tab edits the fields",
   "choices": "Which app is it for?",
   "errors": {
-    "offline": "No connection. Your phrase is still here to try again.",
     "too_long": "That phrase is too long. Keep it under 4,000 characters.",
-    "unavailable": "Claude isn't available. Your phrase is still here to try again.",
     "interpreter_failed": "Claude couldn't make sense of that. Try saying it another way.",
     "sign_in_required": "You aren't signed in. Open Nexus to sign in.",
-    "amount": "Type an amount above 0, like 41000 or 12,50.",
+    "amount": "Type an amount above 0, like 41000 or 12.50.",
     "failed": "Something went wrong. Try again.",
     "invalid_payload": "Claude proposed something that can't be saved. Say it another way.",
     "date": "Pick a real date, as {{format}}.",
@@ -52,5 +50,15 @@
       "read_index": "folders"
     }
   },
-  "showSecret": "Show the secret"
+  "showSecret": "Show the secret",
+  "review": "Review and confirm",
+  "save": "Save",
+  "esc": "Esc",
+  "escCancels": "Esc cancels",
+  "down": {
+    "offline": "No internet connection",
+    "unavailable": "Claude isn't available",
+    "kept": "Your phrase is still here. Try again when it's back."
+  },
+  "choicesHint": "Press a number, or say the phrase another way"
 }

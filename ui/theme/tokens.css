@@ -1,7 +1,14 @@
 /* The only place with design values (RNF-13). Components only use var(--…).
-   Windows 11 Fluent: values follow WinUI's light and dark theme resources. tokens.test.ts checks AA contrast. */
-/* Meeting Transcriber's faces, bundled with their OFL licences (ui/assets/fonts): variable fonts, every weight in one
-   file. Only Meetings uses them (`.theme-meetings` below), so the browser loads them only there. */
+   Nexus's own look (the 2026-12 redesign): warm greys with a sage accent, dark as designed and a paper-toned light
+   theme in the same family, following Windows' light/dark through `prefers-color-scheme`. tokens.test.ts checks AA
+   contrast. Faces bundled with their OFL licences (ui/assets/fonts), variable: every weight in one file. Inter for
+   text, Space Grotesk for headings, JetBrains Mono for amounts and times. */
+@font-face {
+  font-family: "Inter";
+  font-weight: 100 900;
+  src: url("../assets/fonts/Inter.ttf") format("truetype");
+}
+
 @font-face {
   font-family: "Space Grotesk";
   font-weight: 300 700;
@@ -17,24 +24,29 @@
 :root {
   color-scheme: light dark;
 
-  /* The window: Mica (or Acrylic in the bar) shows through when the core applied one (`data-backdrop`). */
   --color-window: var(--color-bg);
-  --color-bg: #f3f3f3;
-  /* The content area laid over the window, and the cards on it. */
-  --color-layer: #f9f9f9;
-  --color-surface: #ffffff;
+  --color-bg: #f4f0e8;
+  /* The sidebar and the bar. */
+  --color-sidebar: #ece7dd;
+  /* The content area; the cards on it. */
+  --color-layer: #f4f0e8;
+  --color-surface: #fffdf8;
   /* Inputs and buttons. */
-  --color-control: #fdfdfd;
-  --color-control-hover: #f6f6f6;
+  --color-control: #fbf8f2;
+  --color-control-hover: #e9e3d8;
+  /* The chosen sidebar entry, filter or row. */
+  --color-selected: #e9e3d8;
   /* Transparent items (sidebar, list rows) on hover and pressed. */
-  --color-subtle-hover: rgb(0 0 0 / 0.04);
-  --color-subtle-pressed: rgb(0 0 0 / 0.02);
-  --color-text: #1a1a1a;
-  --color-text-muted: #5c5c5c;
-  /* A third, fainter tier for small data lines; outside Meetings it is the muted one. */
-  --color-text-faint: var(--color-text-muted);
-  --color-border: #e5e5e5;
-  --color-control-border: #d1d1d1;
+  --color-subtle-hover: rgb(35 33 29 / 0.05);
+  --color-subtle-pressed: rgb(35 33 29 / 0.03);
+  --color-text: #23211d;
+  /* Sidebar entries and secondary buttons: a step under the text. */
+  --color-text-soft: #3a3731;
+  --color-text-muted: #625d54;
+  /* A third, fainter tier for small data lines (times, dates, group titles). */
+  --color-text-faint: #7a7469;
+  --color-border: #e2dccf;
+  --color-control-border: #d3ccbd;
   /* A drop-down's fill and edge; Meetings gives them MT's combo colours. */
   --color-select: var(--color-control);
   --color-select-border: var(--color-control-border);
@@ -42,13 +54,30 @@
   --color-voice-border: var(--color-control-border);
   /* The level meter's lit hot zone and its peak marker (not text). */
   --color-meter-hot: var(--color-warning);
-  /* The Windows accent (set by appearance.ts) in the shade Fluent uses for this theme; a custom one overrides it. */
-  --color-accent: var(--windows-accent-light, #005fb8);
-  --color-on-accent: var(--windows-on-accent-light, #ffffff);
+  /* Sage by default; a custom accent from Settings overrides it (appearance.ts). */
+  --color-accent: #3d6b52;
+  --color-on-accent: #fffdf8;
   /* An accent button under the pointer: a step towards the text color, so its own text keeps its contrast. */
   --color-accent-hover: color-mix(in srgb, var(--color-accent) 90%, var(--color-text));
-  --color-danger: #c42b1c;
-  --color-on-danger: #ffffff;
+  /* Links ("See all", "Full history"). */
+  --color-link: #3d6b52;
+  --color-link-hover: #23211d;
+  /* The one main action of a view: the text color as a fill, as the design's light button. */
+  --color-primary: #23211d;
+  --color-on-primary: #fffdf8;
+  --color-primary-hover: color-mix(in srgb, var(--color-primary) 85%, var(--color-bg));
+  --color-danger: #a8402f;
+  --color-on-danger: #fffdf8;
+  --color-danger-tint: #f6e1db;
+  --color-danger-border: #e6bfb5;
+  --color-success: #2f6b4c;
+  --color-success-tint: #dcebe1;
+  --color-warning: #8a5a12;
+  --color-warning-tint: #f3e6c8;
+  /* The dot of a meeting that records (not text). */
+  --color-recording: #c4543f;
+  /* A switch's knob, on its track. */
+  --color-knob: #fffdf8;
   /* Fluent's focus ring is the text color, so it shows on any accent. */
   --color-focus: var(--color-text);
   /* Text on a custom accent from Settings: whichever reads better on it. */
@@ -58,22 +87,35 @@
      person (no Deepgram key, a failure) with the danger color; both follow the theme through their base colors. */
   --color-tint-calm: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface));
   --color-tint-attention: color-mix(in srgb, var(--color-danger) 10%, var(--color-surface));
-  /* Meetings cards sit on the background without an outline in the dark theme, as in Meeting Transcriber. */
   --color-card-border: var(--color-border);
   /* Level meters: idle bars, bars lit by sound, and the -12..0 dBFS zone (also its labels and the peak). */
   --color-meter-idle: color-mix(in srgb, var(--color-text) 16%, transparent);
   --color-meter-active: #2f8a57;
-  --color-warning: #b04a17;
   --color-meter-hot-idle: color-mix(in srgb, var(--color-warning) 40%, transparent);
+  /* Selected text and scrollbars in the theme, not Windows' blue and grey. */
+  --color-selection: color-mix(in srgb, var(--color-accent) 30%, transparent);
+  --color-scrollbar: var(--color-control-border);
 
   --radius-sm: 4px;
   --radius-md: 8px;
+  /* Sidebar entries, small buttons, inputs in a form. */
+  --radius-item: 10px;
+  /* Buttons and fields of a view. */
+  --radius-lg: 12px;
+  /* The ask field and the figure tiles. */
+  --radius-xl: 16px;
+  /* Cards. */
+  --radius-card: 18px;
+  /* The bar's own frame. */
+  --radius-bar: 20px;
+  /* An app's logo: its tile's own rounding, whatever its size. */
+  --radius-logo: 28%;
   /* Tag chips. */
   --radius-pill: 999px;
 
   --focus-width: 2px;
   --border-width: 1px;
-  /* The accent pill beside the selected sidebar entry. */
+  /* The accent pill beside the selected entry of Meetings' own lists. */
   --indicator-width: 3px;
   --indicator-height: 16px;
   /* The red dot of a meeting that records. */
@@ -89,7 +131,7 @@
   --opacity-disabled: 0.5;
   --radius-round: 50%;
 
-  --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.14);
+  --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.1);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -97,11 +139,18 @@
   --space-4: 16px;
   --space-5: 20px;
   --space-6: 24px;
+  --space-7: 28px;
   --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
 
-  --sidebar-width: 240px;
-  --sidebar-icons-width: calc(var(--icon-size) + 4 * var(--space-3));
-  --sidebar-handle-width: 6px;
+  --sidebar-width: 232px;
+  /* The collapsed sidebar: a logo with the rail's and the entry's room on each side, 56 px. */
+  --sidebar-rail-width: calc(var(--logo-size) + 4 * var(--space-2));
+  /* Every native view's column, centered in the content. */
+  --page-max-width: 1040px;
+  /* Settings' category list. */
+  --settings-nav-width: 200px;
   --content-max-width: 640px;
   /* Views with a list and a detail side by side (Meetings). */
   --content-wide-max-width: 1120px;
@@ -109,8 +158,17 @@
   --content-detail-max-width: 1680px;
   --side-column-width: 320px;
   --main-column-min-width: 420px;
+  /* Cards side by side in a grid wrap below this width. */
+  --card-min-width: 300px;
+  /* Inbox: the list and the detail, side by side down to these widths. */
+  --inbox-list-min-width: 360px;
+  --inbox-detail-min-width: 420px;
+  /* Times at the start of a row (`13:42`) and the timeline's, so the rows line up. */
+  --time-column-width: 6ch;
   /* The narrowest a recorder channel (picker and meter) gets before the two stack. */
   --recorder-channel-min-width: 280px;
+  /* Live captions the recorder card shows at once: a fixed box, so new lines never move its buttons. */
+  --captions-lines: 3;
   /* A meetings row's start and length (`2026-12-10 01:13 · 0:01:11`), so the statuses after it line up. */
   --meetings-when-width: 26ch;
   /* Meeting Transcriber's list rows: 64 px tall, 6 px apart. */
@@ -120,7 +178,36 @@
      Stop button never moves as they come (R3-12). */
   --meeting-captions-height: 88px;
   --icon-size: 20px;
+  /* An icon inside a logo-sized tile (Gmail in Settings › Account) or a small round badge (the bar's check, mic). */
+  --icon-size-sm: 14px;
+  /* The signed-in person's initial in Settings › Account. */
+  --avatar-size: 48px;
+  /* The sign-in's code box, and its digits spaced like the design's six tiles. */
+  --code-height: 56px;
+  --letter-spacing-code: 0.6em;
+  /* The sign-in's brand panel: its logo, and the apps' logos in a row of six. */
+  --brand-size-lg: 40px;
+  --sign-in-logos-width: 460px;
+  --sign-in-form-width: 380px;
+  /* A web app that is opening or didn't load: its logo, big, and the progress track under it. */
+  --logo-size-hero: 64px;
+  --progress-width: 200px;
+  --progress-height: 4px;
+  /* Apps' logos: in the sidebar and lists, in the timeline and history, in the inbox and settings, in a detail. */
+  --logo-size: 24px;
+  --logo-size-md: 28px;
+  --logo-size-lg: 34px;
+  --logo-size-xl: 40px;
+  /* Nexus's own logo beside its name. */
+  --brand-size: 30px;
   --control-height: 32px;
+  /* Sidebar entries and a view's buttons and fields. */
+  --nav-item-height: 40px;
+  --button-height: 40px;
+  /* A row's small buttons (Accept, Edit). */
+  --row-control-height: 34px;
+  /* The home's ask field and the bar's input row. */
+  --ask-height: 60px;
   /* Meetings, as Meeting Transcriber's buttons: a row button (time chip, Edit), the principal act, the squares. */
   --row-button-height: 30px;
   /* A recorder picker is as wide as its choice, never narrower than this. */
@@ -132,22 +219,49 @@
   --player-thumb-size: 10px;
   --player-mark-height: 8px;
   --player-mark-lift: 10px;
+  /* The bar's height over the view's bottom: what scrolling keeps clear above it (R7-10). */
+  --player-bar-height: calc(2 * var(--space-3) + var(--control-height) + var(--space-6));
+  /* A switch (Settings → Apps): its track and its knob. */
+  --switch-width: 44px;
+  --switch-height: 26px;
+  --switch-knob: 20px;
 
-  --font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --font-family-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
-  /* Times and durations: tabular figures, as Meeting Transcriber's stopwatch and timestamps. */
-  --font-family-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --font-family: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-family-display: "Space Grotesk", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  /* Amounts, times and durations: tabular figures. */
+  --font-family-mono: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
   --font-size-xs: 11px;
   --font-size-sm: 12px;
+  --font-size-label: 13px;
   --font-size-md: 14px;
+  /* What a person types in the ask field and the bar. */
+  --font-size-input: 15px;
+  --font-size-bar: 16px;
+  /* A card's heading. */
+  --font-size-h2: 18px;
+  /* A figure in a card (Today's recording time) and a detail's title. */
   --font-size-lg: 20px;
-  --font-size-xl: 28px;
+  --font-size-figure: 22px;
+  /* Sync's counts. */
+  --font-size-stat: 30px;
+  /* The sign-in step's heading. */
+  --font-size-h1-sm: 28px;
+  /* A view's title. */
+  --font-size-xl: 34px;
+  /* The sign-in's headline. */
+  --font-size-hero: 44px;
+  /* The amount of the delivery open in the Inbox. */
+  --font-size-amount: 36px;
   /* Meetings: a card's or the list's heading, and the transcript's lines, as Meeting Transcriber sizes them. */
   --font-size-section: 17px;
   --font-size-transcript: 15px;
   /* Meeting Transcriber's stopwatch: 62 px, Medium, letters drawn a little together. */
   --font-size-stopwatch: 62px;
   --letter-spacing-stopwatch: -0.03em;
+  /* Big type drawn a little together; small capitals and mono labels a little apart. */
+  --letter-spacing-tight: -0.02em;
+  --letter-spacing-mono: 0.06em;
+  --letter-spacing-caps: 0.08em;
   --font-weight-normal: 400;
   --font-weight-medium: 500;
   --font-weight-strong: 600;
@@ -162,32 +276,43 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-bg: #202020;
-    --color-layer: #282828;
-    --color-surface: #2d2d2d;
-    --color-control: #2d2d2d;
-    --color-control-hover: #323232;
-    --color-subtle-hover: rgb(255 255 255 / 0.06);
-    --color-subtle-pressed: rgb(255 255 255 / 0.04);
-    --color-text: #ffffff;
-    --color-text-muted: #c5c5c5;
-    --color-border: #3a3a3a;
-    --color-control-border: #454545;
-    --color-accent: var(--windows-accent-dark, #60cdff);
-    --color-on-accent: var(--windows-on-accent-dark, #000000);
-    --color-danger: #ff99a4;
-    --color-on-danger: #000000;
-    --color-card-border: transparent;
+    --color-bg: #161513;
+    --color-sidebar: #1c1b18;
+    --color-layer: #161513;
+    --color-surface: #1f1e1b;
+    --color-control: #191816;
+    --color-control-hover: #2a2a24;
+    --color-selected: #2a2a24;
+    --color-subtle-hover: rgb(236 234 229 / 0.06);
+    --color-subtle-pressed: rgb(236 234 229 / 0.04);
+    --color-text: #eceae5;
+    --color-text-soft: #cfccc5;
+    --color-text-muted: #a39f96;
+    --color-text-faint: #8e8a82;
+    --color-border: #2b2925;
+    --color-control-border: #3a3833;
+    --color-accent: #6a947f;
+    --color-on-accent: #10130f;
+    --color-link: #9cc2ae;
+    --color-link-hover: #c3dccf;
+    --color-primary: #eceae5;
+    --color-on-primary: #1b1a18;
+    --color-danger: #f0a596;
+    --color-on-danger: #1b1a18;
+    --color-danger-tint: #3a2420;
+    --color-danger-border: #4a2f2a;
+    --color-success: #a6d8bd;
+    --color-success-tint: #1f3a30;
+    --color-warning: #f0cf8a;
+    --color-warning-tint: #3d3320;
+    --color-recording: #e0735f;
+    --color-knob: #f4f2ee;
+    --color-card-border: var(--color-border);
     --color-meter-active: #6fc49a;
-    --color-warning: #f0875a;
 
     --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.26);
     --color-backdrop: rgb(0 0 0 / 0.6);
   }
-}
-
-:root[data-backdrop] {
-  --color-window: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -196,73 +321,114 @@
   }
 }
 
-/* Meetings wears Meeting Transcriber's look (R5-31): its faces, its warm greys, its sage accent instead of the Windows
-   one and its type sizes, from MT's Styles/Theme.xaml. Scoped to the Meetings view and the meeting prompt window: the
-   other views keep Windows 11's look. Derived tokens are declared again, as a var() resolves where it is declared.
-   MT's peak orange is under AA as text, so danger and warning text use a step lighter (darker in light). */
+/* Meetings wears the owl's identity (the 2026-12 redesign): Nexus's own greys, faces and type, with a navy and pink
+   accent. Scoped to the Meetings view and the meeting prompt window. Derived tokens are declared again, as a var()
+   resolves where it is declared. */
 .theme-meetings {
-  --font-family: "Space Grotesk", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --font-family-display: var(--font-family);
-  --font-family-mono: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
-  /* Regular, not Light: MT's rendered stems are 1-2 px at 15 px (R6 font check). */
-  --font-weight-normal: 400;
-  --font-weight-strong: 600;
-  --font-size-xl: 26px;
-  /* The page dims only a little behind a dialog. */
-  --color-backdrop: rgb(0 0 0 / 0.12);
-
-  --color-layer: #fcfcfb;
-  --color-surface: #f4f3ef;
-  --color-control: #fcfcfb;
-  --color-control-hover: #f4f3ef;
-  --color-text: #1c1b19;
-  --color-text-muted: #6e6c66;
-  --color-text-faint: #9b9891;
-  --color-select: #f4f3ef;
-  --color-select-border: #e1ded7;
-  --color-meter-hot: #c2683c;
-  --color-voice-border: #c3bfb6;
-  --color-border: #e6e4de;
-  --color-control-border: #e1ded7;
-  --color-accent: #4f7561;
-  --color-on-accent: #fcfcfb;
+  --color-accent: #2c3e66;
+  --color-on-accent: #ffffff;
   --color-accent-hover: color-mix(in srgb, var(--color-accent) 90%, var(--color-text));
-  --color-danger: #a85530;
-  --color-on-danger: #fcfcfb;
-  --color-warning: #a85530;
-  --color-focus: var(--color-text);
-  --color-tint-calm: #eef2ef;
-  --color-tint-attention: #f8ede6;
-  --color-meter-idle: #e1ded7;
-  --color-meter-active: #4f7561;
-  --color-meter-hot-idle: #edd5c7;
+  --color-link: #2c3e66;
+  --color-link-hover: #1d2438;
+  --color-focus: #2c3e66;
+  --color-recording: #c4452f;
+  --color-tint-calm: #eef1f7;
+  --color-tint-attention: #f6e1db;
+  --color-selection: color-mix(in srgb, var(--color-accent) 25%, transparent);
+  /* A recording's card and the player's bar: a navy tint, its edge, its chips, its soft text and its buttons' edge. */
+  --color-rec-surface: #eef1f7;
+  --color-rec-border: #c9d2e5;
+  --color-rec-chip: #dfe5f1;
+  --color-rec-chip-text: #2c3e66;
+  --color-rec-text-soft: #4a5577;
+  --color-rec-control-border: #9aa8c7;
+  /* The live captions' inset box and the line still being heard. */
+  --color-rec-inset: #f7f8fb;
+  --color-rec-partial: #5f6a88;
+  /* The owl's principal act: navy in light, pink in dark. */
+  --color-owl-cta: #2c3e66;
+  --color-on-owl-cta: #ffffff;
+  /* The speaker meter: its pink cone, navy dust cap, and the translucent halo behind it that grows with the level
+     (tinted amber near clipping). */
+  --color-meter-cone: #efc4c6;
+  --color-meter-core: #2c3e66;
+  --color-meter-halo: color-mix(in srgb, #efc4c6 45%, transparent);
+  --color-meter-halo-hot: color-mix(in srgb, #e3b46a 22%, transparent);
+  /* A list row's state chip while it works. */
+  --color-chip-work: #e3e8f3;
+  --color-chip-work-text: #4a5577;
+  /* The long summary card: paper, edge, ink, its section headings and its sub-points. */
+  --color-summary-bg: #fbf7f0;
+  --color-summary-border: #e8dfcf;
+  --color-summary-text: #2c3e66;
+  --color-summary-heading: #6a5560;
+  --color-summary-soft: #4a5370;
+  /* The player's track behind the played part. */
+  --color-player-track: #c9d2e5;
+  --color-player-thumb: #2c3e66;
+  /* Who is who: one colour per voice, the microphone first. */
+  --color-voice-1: #a3485a;
+  --color-voice-2: #2f6b4f;
+  --color-voice-3: #8a6414;
+  --color-voice-4: #3f6a75;
+
+  /* The speaker meter: a 76 px cone, a dust cap 28 % of it, and a halo up to 1.5 times its radius at 0 dB, whose
+     box is reserved so the layout never moves. */
+  --cone-size: 76px;
+  --cone-cap-size: calc(var(--cone-size) * 0.28);
+  --cone-halo-max: 1.5;
+  --cone-box: calc(var(--cone-size) * var(--cone-halo-max));
+  /* The prompt's time-left bar. */
+  --prompt-timer-height: 3px;
+  --volume-width: 96px;
+  --font-size-timer: 32px;
+  --font-size-summary: 15px;
+  --font-size-title: 24px;
+  --voice-dot: 10px;
+  --play-button-size: 44px;
+  --popover-max-width: 260px;
+  --date-column-width: 52px;
+  --toc-width: 220px;
+  --summary-max-width: 700px;
+  --summary-padding-block: 30px;
+  --summary-padding-inline: 40px;
+  --line-height-summary: 1.7;
 }
 
 @media (prefers-color-scheme: dark) {
   .theme-meetings {
-    --color-layer: #1b1a18;
-    --color-surface: #22211f;
-    --color-control: #1b1a18;
-    --color-control-hover: #262523;
-    --color-subtle-hover: rgb(236 234 229 / 0.06);
-    --color-text: #eceae5;
-    --color-text-muted: #8e8b85;
-    --color-text-faint: #64615c;
-    --color-select: #2f2e2c;
-    --color-select-border: #373634;
-    --color-meter-hot: #b86038;
-    --color-voice-border: #45423e;
-    --color-border: #2d2c29;
-    --color-control-border: #302f2c;
-    --color-accent: #6a947f;
-    --color-on-accent: #1b1a18;
-    --color-danger: #d9805a;
-    --color-on-danger: #1b1a18;
-    --color-warning: #d9805a;
-    --color-tint-calm: #1e2521;
-    --color-tint-attention: #2a211c;
-    --color-meter-idle: #302f2c;
-    --color-meter-active: #6a947f;
-    --color-meter-hot-idle: #402d24;
+    --color-accent: #efc4c6;
+    --color-on-accent: #1d2438;
+    --color-link: #efc4c6;
+    --color-link-hover: #f8dfe0;
+    --color-focus: #efc4c6;
+    --color-recording: #e0735f;
+    --color-tint-calm: #1d2438;
+    --color-tint-attention: #3a2420;
+    --color-rec-surface: #1d2438;
+    --color-rec-border: #2c3e66;
+    --color-rec-chip: #2c3e66;
+    --color-rec-chip-text: #dfe3ee;
+    --color-rec-text-soft: #c7cde0;
+    --color-rec-control-border: #45557d;
+    --color-rec-inset: #161c2c;
+    --color-rec-partial: #a9b1c9;
+    --color-owl-cta: #efc4c6;
+    --color-on-owl-cta: #1d2438;
+    --color-meter-core: #2c3e66;
+    --color-meter-halo: color-mix(in srgb, #f6efe4 20%, transparent);
+    --color-chip-work: #2a3250;
+    --color-chip-work-text: #c7cde0;
+    --color-summary-bg: #1f1e1b;
+    --color-summary-border: #2b2925;
+    --color-summary-text: #eceae5;
+    --color-summary-heading: #efc4c6;
+    --color-summary-soft: #cfccc5;
+    --color-player-track: #3a4a72;
+    --color-player-thumb: #eceae5;
+    --color-voice-1: #efc4c6;
+    --color-voice-2: #9cc2ae;
+    --color-voice-3: #e3c590;
+    --color-voice-4: #a9c0c6;
   }
 }

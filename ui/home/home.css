@@ -1,0 +1,206 @@
+.view.home {
+  gap: var(--space-7);
+}
+
+.home-date {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-faint);
+  font-size: var(--font-size-sm);
+  letter-spacing: var(--letter-spacing-mono);
+  text-transform: uppercase;
+}
+
+/* "All synced": a muted line with a status dot, that opens Sync. */
+.link.home-sync {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--color-text-muted);
+}
+
+.home-sync-dot {
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: var(--radius-round);
+}
+
+.home-sync-ok {
+  background: var(--color-accent);
+}
+
+.home-sync-wait {
+  background: var(--color-warning);
+}
+
+.home-sync-fail {
+  background: var(--color-danger);
+}
+
+.home-ask {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--ask-height);
+  padding: 0 var(--space-4);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  cursor: text;
+}
+
+.home-ask:focus-within {
+  border-color: var(--color-accent);
+}
+
+.home-ask-icon {
+  display: flex;
+  color: var(--color-link);
+}
+
+.home-ask-icon svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: currentColor;
+}
+
+.home-ask-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-input);
+}
+
+.home-keys {
+  display: flex;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.home-keys kbd {
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: inherit;
+}
+
+/* The Inbox beside Today, the timeline under both; one column in a narrow window. */
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--card-min-width), 1fr));
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.home-inbox {
+  grid-column: span 2;
+  padding-block-end: var(--space-2);
+}
+
+/* Nothing records: the Inbox takes the whole row. */
+.home-inbox:has(+ .home-timeline),
+.home-timeline {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 900px) {
+  .home-inbox {
+    grid-column: 1 / -1;
+  }
+}
+
+.home-today {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.home-logo {
+  width: var(--logo-size-md);
+  height: var(--logo-size-md);
+}
+
+.home-notice {
+  margin: 0 0 var(--space-2);
+  color: var(--color-danger);
+}
+
+.home-figure {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.home-figure-value {
+  color: var(--color-danger);
+  font-size: var(--font-size-lg);
+}
+
+.button.home-stop {
+  border-color: transparent;
+  background: var(--color-danger-tint);
+  color: var(--color-danger);
+}
+
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Time, the app's logo on a vertical line, what happened and its status. */
+.timeline-row {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.timeline-time {
+  padding-block-start: var(--space-4);
+  text-align: end;
+}
+
+.timeline-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.timeline-rail::before,
+.timeline-rail::after {
+  content: "";
+  width: var(--border-width);
+  background: var(--color-control-border);
+}
+
+.timeline-rail::before {
+  height: var(--space-3);
+}
+
+.timeline-rail::after {
+  flex: 1;
+}
+
+.timeline-text {
+  padding-block: var(--space-3);
+}
+
+.timeline-status {
+  align-self: center;
+  font-size: var(--font-size-sm);
+}
+
+.timeline-ok {
+  color: var(--color-link);
+}
+
+.timeline-wait {
+  color: var(--color-warning);
+}
+
+.timeline-fail {
+  color: var(--color-danger);
+}

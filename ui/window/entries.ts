@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import { Home } from "../home/Home";
 import { Inbox } from "../inbox/Inbox";
 import { MeetingsView } from "../meetings/MeetingsView";
 import { Settings } from "../settings/Settings";
@@ -10,14 +11,17 @@ export interface NativeEntry {
   /** i18n key of its name in the sidebar. */
   label: string;
   View: ComponentType;
+  /** At the sidebar's foot, under the apps. */
+  foot?: boolean;
 }
 
-// The native views under the modules, in order; each adds one line.
+// The native views, in order: the first is the window's default; each adds one line.
 export const nativeEntries: NativeEntry[] = [
+  { id: "home", label: "window.home.title", View: Home },
   { id: "inbox", label: "inbox.title", View: Inbox },
   { id: "history", label: "window.history", View: History },
   { id: "sync", label: "window.sync.title", View: Sync },
-  { id: "settings", label: "window.settings", View: Settings },
+  { id: "settings", label: "window.settings", View: Settings, foot: true },
 ];
 
 // The views of modules whose view is `native`, by module id.

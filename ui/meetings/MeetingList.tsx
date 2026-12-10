@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { answerMeetingPrompt, type DeepgramTrouble, type MeetingApp, type PastMeeting } from "../api/meetings";
 import { allTags, isNamed, matches, startOf, titleOf, toggleTag, type Entry } from "./entries";
 import { Found, useFound } from "./Found";
+import "./MeetingList.css";
 import { clock, isoStamp } from "./live";
 import { VirtualRows } from "./VirtualRows";
 
@@ -22,20 +23,22 @@ interface Props {
   onSearching: (on: boolean) => void;
 }
 
-/** Every meeting, processing ones first, as Meeting Transcriber lists them; search (with #tags) opens on demand. */
+/** Every meeting, processing ones first, in one card; the search (words and #tags) sits above it. */
 export function MeetingList({ list, past, loading, failed, scroller, onOpen, onSearching }: Props) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
-  const [searching, setSearching] = useState(false);
-  // MT's ⌃ "Show all": the list takes the window; ⌄ "Show less" gives the record card back.
+  const [showTags, setShowTags] = useState(false);
+  // "Show all": the list takes the window; "Show less" gives the record card back.
   const [whole, setWhole] = useState(false);
-  // MT hides archived meetings; here they can be shown, to open one and unarchive it.
+  // Archived meetings are hidden; here they can be shown, to open one and unarchive it.
   const [archived, setArchived] = useState(false);
-  // Its search closes with it (a meeting opened): the record card comes back.
+  const searching = query.trim() !== "";
+  // Searching or shown whole, the list gets the window (R5-19, R6-15); its search closes with it.
+  useEffect(() => onSearching(searching || whole), [searching, whole]);
   useEffect(() => () => onSearching(false), []);
   const appName = (app: MeetingApp) => t(`meetings.apps.${app}`);
   // With words typed, past meetings come from the full-text search; the ones still processing match by name.
-  const found = useFound(searching ? query : "");
+  const found = useFound(query);
   const shown = list.filter(
     (entry) => (found === null ? archived || !isArchived(entry) : entry.kind === "current") && matches(entry, query, appName),
   );
@@ -46,96 +49,99 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen, onS
   const offered = tags.filter((tag) => chosen.includes(`#${tag.toLowerCase()}`) || tag.toLowerCase().includes(typing));
 
   return (
-    <section className="meetings-list" aria-label={t("meetings.view.list")}>
-      <header className="meetings-list-head">
-        <h2>{t("meetings.view.list")}</h2>
-        <span className="meetings-list-tools">
-          <button
-            className="meetings-square"
-            aria-label={t("meetings.list.search")}
-            aria-pressed={searching}
-            onClick={() => {
-              setSearching(!searching);
-              onSearching(!searching || whole);
-              setQuery("");
-            }}
-          >
-            <span aria-hidden dangerouslySetInnerHTML={{ __html: searchIcon }} />
-          </button>
-          <button
-            className="meetings-square"
-            aria-label={t("meetings.list.archived")}
-            aria-pressed={archived}
-            onClick={() => setArchived(!archived)}
-          >
-            <span aria-hidden dangerouslySetInnerHTML={{ __html: archiveIcon }} />
-          </button>
-          <button
-            className="meetings-square"
-            aria-label={t(whole ? "meetings.list.showLess" : "meetings.list.showAll")}
-            aria-expanded={whole}
-            onClick={() => {
-              setWhole(!whole);
-              onSearching(!whole || searching);
-            }}
-          >
-            <span aria-hidden dangerouslySetInnerHTML={{ __html: whole ? expandIcon : collapseIcon }} />
-          </button>
-        </span>
-      </header>
-      {searching && (
-        <>
+    <>
+      <div className="meetings-toolbar">
+        <label className="meetings-find">
+          <span aria-hidden dangerouslySetInnerHTML={{ __html: searchIcon }} />
           <input
             type="search"
-            className="meetings-search"
             placeholder={t("meetings.view.search")}
             aria-label={t("meetings.view.search")}
-            autoFocus
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
-          {offered.length > 0 && (
-            <div className="meetings-tags" role="group" aria-label={t("meetings.view.tags")}>
-              {offered.map((tag) => (
-                <button
-                  key={tag}
-                  className="meetings-tag"
-                  aria-pressed={chosen.includes(`#${tag.toLowerCase()}`)}
-                  onClick={() => setQuery((q) => toggleTag(q, tag))}
-                >
-                  #{tag}
-                </button>
-              ))}
-            </div>
-          )}
-        </>
+        </label>
+        {tags.length > 0 && (
+          <button className="meetings-tool" aria-expanded={showTags} onClick={() => setShowTags(!showTags)}>
+            {t("meetings.list.tagsButton")}
+            <span aria-hidden dangerouslySetInnerHTML={{ __html: showTags ? collapseIcon : expandIcon }} />
+          </button>
+        )}
+        <button
+          className="meetings-tool square"
+          aria-label={t("meetings.list.archived")}
+          title={t("meetings.list.archived")}
+          aria-pressed={archived}
+          onClick={() => setArchived(!archived)}
+        >
+          <span aria-hidden dangerouslySetInnerHTML={{ __html: archiveIcon }} />
+        </button>
+        <button
+          className="meetings-tool square"
+          aria-label={t(whole ? "meetings.list.showLess" : "meetings.list.showAll")}
+          title={t(whole ? "meetings.list.showLess" : "meetings.list.showAll")}
+          aria-expanded={whole}
+          onClick={() => setWhole(!whole)}
+        >
+          <span aria-hidden dangerouslySetInnerHTML={{ __html: whole ? expandIcon : collapseIcon }} />
+        </button>
+      </div>
+      {(showTags || searching) && offered.length > 0 && (
+        <div className="meetings-tags" role="group" aria-label={t("meetings.view.tags")}>
+          {offered.map((tag) => (
+            <button
+              key={tag}
+              className="meetings-tag"
+              aria-pressed={chosen.includes(`#${tag.toLowerCase()}`)}
+              onClick={() => setQuery((q) => toggleTag(q, tag))}
+            >
+              #{tag}
+            </button>
+          ))}
+        </div>
       )}
-      {loading && !failed && list.length === 0 && (
-        <p className="view-message" role="status">
-          {t("meetings.view.loading")}
-        </p>
-      )}
-      {failed && (
-        <p className="view-message" role="alert">
-          {t("meetings.view.loadFailed")}
-        </p>
-      )}
-      {!loading && !failed && list.length === 0 && <p className="view-message">{t("meetings.view.empty")}</p>}
-      {shown.length === 0 && (found ? found.length === 0 : list.length > 0) && (
-        <p className="view-message">
-          {/* Nothing typed: every meeting is archived, not unmatched (R3-10). */}
-          {t(found === null && !query.trim() ? "meetings.view.allArchived" : "meetings.view.noMatch")}
-        </p>
-      )}
-      <VirtualRows
-        count={shown.length}
-        scroller={scroller}
-        estimate={70}
-        label={t("meetings.view.list")}
-        row={(index) => <Row entry={shown[index]} onOpen={onOpen} />}
-      />
-      {found && found.length > 0 && <Found found={found} onOpen={onOpen} />}
-    </section>
+      <section className="meetings-list" aria-label={t("meetings.view.list")}>
+        {loading && !failed && list.length === 0 && (
+          <p className="view-message" role="status">
+            {t("meetings.view.loading")}
+          </p>
+        )}
+        {failed && (
+          <p className="view-message" role="alert">
+            {t("meetings.view.loadFailed")}
+          </p>
+        )}
+        {!loading && !failed && list.length === 0 && <p className="view-message">{t("meetings.view.empty")}</p>}
+        {shown.length === 0 && (found ? found.length === 0 : list.length > 0) && (
+          <p className="view-message">
+            {/* Nothing typed: every meeting is archived, not unmatched (R3-10). */}
+            {t(found === null && !searching ? "meetings.view.allArchived" : "meetings.view.noMatch")}
+          </p>
+        )}
+        <VirtualRows
+          count={shown.length}
+          scroller={scroller}
+          estimate={72}
+          label={t("meetings.view.list")}
+          row={(index) => <Row entry={shown[index]} onOpen={onOpen} />}
+        />
+        {found && found.length > 0 && <Found found={found} onOpen={onOpen} />}
+      </section>
+    </>
+  );
+}
+
+/** The day and short month a meeting started, in the UI's language: `09` over `dic`. */
+function DateBlock({ entry }: { entry: Entry }) {
+  const { i18n } = useTranslation();
+  const start = startOf(entry);
+  if (!start) return <span className="meetings-date" aria-hidden />;
+  const month = new Intl.DateTimeFormat(i18n.language, { month: "short" }).format(start).replace(".", "");
+  return (
+    <span className="meetings-date">
+      <span className="meetings-day">{String(new Date(start).getDate()).padStart(2, "0")}</span>
+      <span className="meetings-month">{month}</span>
+    </span>
   );
 }
 
@@ -145,18 +151,18 @@ export function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => v
   const title = titleOf(entry, t);
   const titleClass = isNamed(entry) ? "meetings-title" : "meetings-title unnamed";
   const status = useStatus();
+  const meta = [t(`meetings.apps.${meeting.app}`), when(entry)].filter(Boolean).join(" · ");
 
   // Cut short: answered here, nothing to open yet.
   if (entry.kind === "current" && entry.meeting.stage.kind === "interrupted")
     return (
-      <article className="meetings-card meetings-row attention">
+      <article className="meetings-row">
+        <DateBlock entry={entry} />
         <span className="meetings-row-text">
           <span className={titleClass}>{title}</span>
-          <span className="meetings-row-data">
-            <span className="meetings-data">{when(entry)}</span>
-            <span className="meetings-status attention">{t("meetings.question.recover")}</span>
-          </span>
+          <span className="meetings-data">{meta}</span>
         </span>
+        <span className="meetings-chip-state attention">{t("meetings.question.recover")}</span>
         <span className="meetings-actions">
           <button className="meetings-button" onClick={() => answerMeetingPrompt(meeting.id, "discard")}>
             {t("meetings.answer.discard")}
@@ -170,20 +176,16 @@ export function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => v
 
   const [text, tone] = status(entry);
   const tags = entry.kind === "past" ? tagsOf(entry.meeting) : "";
+  const chip = entry.kind === "past" && entry.meeting.summarised && !isArchived(entry) ? "done" : tone;
   return (
-    // A meeting that needs the person is tinted, as Meeting Transcriber's cards waiting on a decision.
-    <button
-      className={`meetings-card meetings-row${tone === "attention" || tone === "decision" ? ` ${tone}` : ""}`}
-      onClick={() => onOpen(entry.id)}
-    >
+    <button className="meetings-row" onClick={() => onOpen(entry.id)}>
+      <DateBlock entry={entry} />
       <span className="meetings-row-text">
         <span className={titleClass}>{title}</span>
-        <span className="meetings-row-data">
-          <span className="meetings-data">{when(entry)}</span>
-          <span className={`meetings-status ${tone}`}>{text}</span>
-          {tags && <span className="meetings-data">{tags}</span>}
-        </span>
+        <span className="meetings-data">{meta}</span>
       </span>
+      {tags && <span className="meetings-row-tags">{tags}</span>}
+      <span className={`meetings-chip-state ${chip}`}>{text}</span>
     </button>
   );
 }

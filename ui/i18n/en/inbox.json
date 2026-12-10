@@ -54,5 +54,15 @@
   },
   "retry": "Retry",
   "accepted": "Accepted",
-  "rejected": "Rejected"
+  "rejected": "Rejected",
+  "lead": "What arrives by itself (the receipts HomeFund gets) waits for your OK before it is saved.",
+  "detailTitle": "{{kind}} in HomeFund",
+  "delivery": "Movement",
+  "received": "Arrived {{time}}",
+  "fields": {
+    "account": "Account",
+    "category": "Category",
+    "date": "Date",
+    "description": "Description"
+  }
 }

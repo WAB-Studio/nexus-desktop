@@ -10,6 +10,7 @@ import {
   type Correction,
   type CorrectionScope,
 } from "../../api/meetingsSettings";
+import { Picker } from "../Picker";
 
 const blank = (): Correction => ({
   id: crypto.randomUUID(),
@@ -141,34 +142,31 @@ function Editor(props: {
       </label>
       <label className="settings-field">
         {t("meetingsSettings.corrections.where")}
-        <select
-          className="settings-input"
+        <Picker
+          label={t("meetingsSettings.corrections.where")}
           value={scopeKey(c.scope)}
-          onChange={(e) => onChange({ ...c, scope: scopeOf(e.target.value) })}
-        >
-          <option value="everywhere">{t("meetingsSettings.corrections.everywhere")}</option>
-          {labels.map((label) => (
-            <option key={label.path} value={`label:${label.path}`}>
-              #{label.path}
-            </option>
-          ))}
-          {props.past.map((m) => (
-            <option key={m.id} value={`meeting:${m.id}`}>
-              {t("meetingsSettings.corrections.inMeeting", { title: m.title || t("meetingsSettings.untitled") })}
-            </option>
-          ))}
-        </select>
+          onChange={(value) => onChange({ ...c, scope: scopeOf(value) })}
+          choices={[
+            { value: "everywhere", label: t("meetingsSettings.corrections.everywhere") },
+            ...labels.map((label) => ({ value: `label:${label.path}`, label: `#${label.path}` })),
+            ...props.past.map((m) => ({
+              value: `meeting:${m.id}`,
+              label: t("meetingsSettings.corrections.inMeeting", { title: m.title || t("meetingsSettings.untitled") }),
+            })),
+          ]}
+        />
       </label>
       <label className="settings-field">
         {t("meetingsSettings.corrections.match")}
-        <select
-          className="settings-input"
+        <Picker
+          label={t("meetingsSettings.corrections.match")}
           value={c.match_mode}
-          onChange={(e) => onChange({ ...c, match_mode: e.target.value as Correction["match_mode"] })}
-        >
-          <option value="ignore_case">{t("meetingsSettings.corrections.modes.ignore_case")}</option>
-          <option value="exact">{t("meetingsSettings.corrections.modes.exact")}</option>
-        </select>
+          onChange={(value) => onChange({ ...c, match_mode: value as Correction["match_mode"] })}
+          choices={(["ignore_case", "exact"] as const).map((m) => ({
+            value: m,
+            label: t(`meetingsSettings.corrections.modes.${m}`),
+          }))}
+        />
       </label>
       <div className="settings-row">
         <button className="settings-button" disabled={!ready}>

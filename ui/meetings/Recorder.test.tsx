@@ -26,10 +26,12 @@ test("before recording, the meters measure the chosen sources and their levels r
 
   // Live before Start: the card opens the meters itself.
   await waitFor(() => expect(calls).toContain("meeting_meter"));
-  await emit("meeting-level", { meeting: null, channel: "mic", rms: -20, peak: -12.5 });
-
   const meter = await screen.findByRole("meter", { name: i18n.t("meetings.recorder.meterMe") });
-  await waitFor(() => expect(meter.getAttribute("aria-valuenow")).toBe("-12.5"));
+  // Sent until it lands: under a loaded run the card may still be subscribing when the first level comes.
+  await waitFor(async () => {
+    await emit("meeting-level", { meeting: null, channel: "mic", rms: -20, peak: -12.5 });
+    expect(meter.getAttribute("aria-valuenow")).toBe("-12.5");
+  });
   expect(screen.getByText(i18n.t("meetings.recorder.peak", { value: "-12.5" }))).toBeTruthy();
   // A level of a recording doesn't move the idle meters.
   await emit("meeting-level", { meeting: "another", channel: "mic", rms: -3, peak: -1 });

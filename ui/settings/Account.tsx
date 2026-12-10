@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { login, logout, sendLoginCode, sessionStatus } from "../api/session";
+import { ConnectedApps } from "./ConnectedApps";
+import "./account.css";
 
 /** RNF-05: the one sign-in for every app, with the Supabase emailed code. */
 export function Account() {
@@ -65,18 +67,30 @@ export function Account() {
     <fieldset className="settings-group">
       <legend>{t("settings.account.title")}</legend>
       {signedInAs !== null ? (
-        <div className="settings-row">
-          <span>{t("settings.account.signedIn", { email: signedInAs })}</span>
-          <button type="button" className="settings-button" disabled={busy} onClick={signOut}>
-            {t("settings.account.signOut")}
-          </button>
-        </div>
+        <>
+          <div className="account-profile">
+            <span className="account-avatar" aria-hidden>
+              {signedInAs.charAt(0).toUpperCase()}
+            </span>
+            <span className="account-who">
+              <span className="account-email">{signedInAs}</span>
+              <span className="settings-hint">{t("settings.account.signedIn", { email: signedInAs })}</span>
+            </span>
+            <button type="button" className="button button-small button-danger" disabled={busy} onClick={signOut}>
+              {t("settings.account.signOut")}
+            </button>
+          </div>
+          <ConnectedApps />
+        </>
       ) : codeSent ? (
-        <form className="settings-field" onSubmit={signIn}>
+        <form className="account-step" onSubmit={signIn}>
+          <p className="account-step-count mono">{t("settings.account.step", { step: 2 })}</p>
+          <h2 className="account-step-title">{t("settings.account.checkEmail")}</h2>
+          <p className="settings-hint">{t("settings.account.codeHint", { email: email.trim() })}</p>
           <label className="settings-field">
             {t("settings.account.code")}
             <input
-              className="settings-input"
+              className="settings-input account-code mono"
               inputMode="numeric"
               autoComplete="one-time-code"
               pattern="[0-9]{6}"
@@ -87,18 +101,17 @@ export function Account() {
               onChange={(event) => setCode(event.target.value)}
             />
           </label>
-          <p className="settings-hint">{t("settings.account.codeHint", { email: email.trim() })}</p>
-          <div className="settings-row">
-            <button type="submit" className="settings-button button-primary" disabled={busy}>
-              {t("settings.account.signIn")}
-            </button>
-            <button type="button" className="settings-button" disabled={busy} onClick={() => setCodeSent(false)}>
-              {t("settings.account.otherEmail")}
-            </button>
-          </div>
+          <button type="submit" className="settings-button button-primary account-submit" disabled={busy}>
+            {t("settings.account.signIn")}
+          </button>
+          <button type="button" className="link account-other" disabled={busy} onClick={() => setCodeSent(false)}>
+            {t("settings.account.otherEmail")}
+          </button>
         </form>
       ) : (
-        <form className="settings-field" onSubmit={sendCode}>
+        <form className="account-step" onSubmit={sendCode}>
+          <p className="account-step-count mono">{t("settings.account.step", { step: 1 })}</p>
+          <h2 className="account-step-title">{t("settings.account.signInTitle")}</h2>
           <p className="settings-hint">{t("settings.account.hint")}</p>
           <label className="settings-field">
             {t("settings.account.email")}
@@ -113,11 +126,9 @@ export function Account() {
               onChange={(event) => setEmail(event.target.value)}
             />
           </label>
-          <div className="settings-row">
-            <button type="submit" className="settings-button button-primary" disabled={busy}>
-              {t("settings.account.sendCode")}
-            </button>
-          </div>
+          <button type="submit" className="settings-button button-primary account-submit" disabled={busy}>
+            {t("settings.account.sendCode")}
+          </button>
         </form>
       )}
       {error && (

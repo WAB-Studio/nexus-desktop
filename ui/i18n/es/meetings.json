@@ -226,7 +226,22 @@
     "transcribeAgainCost": "Transcribir otra vez (≈ {{cost}})",
     "transcribing": "Transcribiendo…",
     "mended": "Meeting Transcriber habría rechazado este resumen; Nexus lo arregló:",
-    "stopSummary": "Detener"
+    "stopSummary": "Detener",
+    "index": "En este resumen",
+    "nameVoices": "Nombrar voces",
+    "lines_one": "{{count}} línea",
+    "lines_other": "{{count}} líneas",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "tapTime": "Toca una hora para escuchar desde ahí.",
+    "player": "Reproductor de la grabación",
+    "back10": "Retroceder 10 segundos",
+    "forward10": "Adelantar 10 segundos",
+    "speed": "Velocidad de reproducción: {{rate}}×",
+    "mute": "Silenciar",
+    "unmute": "Activar el sonido",
+    "share": "{{value}} %",
+    "rate": "{{rate}}×"
   },
   "errors": {
     "wrong_answer": "Ahora no: la reunión se está grabando o procesando.",
@@ -267,7 +282,6 @@
     "nothing": "nada",
     "noSources": "No hay ventanas abiertas",
     "defaultMic": "{{name}} (predeterminado)",
-    "dbfs": "{{value}} dBFS",
     "peak": "pico {{value}}",
     "start": "Empezar a grabar",
     "elapsed": "Tiempo grabado",
@@ -296,7 +310,21 @@
     "micBack": "Micrófono de vuelta",
     "micAgainFailed": "No se pudo volver a abrir el micrófono; el resto sigue grabando.",
     "defaultOnly": "Micrófono predeterminado",
-    "playing": "{{name}} · sonando"
+    "playing": "{{name}} · sonando",
+    "atOnce_one": "{{count}} a la vez",
+    "atOnce_other": "{{count}} a la vez",
+    "micLine": "Micrófono:",
+    "audioLine": "Audio:",
+    "db": "{{value}} dB",
+    "stopAndSummarise": "Detener y resumir",
+    "sharedAudio": "Puede grabar la otra reunión",
+    "sharedAudioHelp": "Esta también graba todo el sistema: puede incluir la otra reunión.",
+    "recordOnlyOne": "Grabar solo una…",
+    "live": "En vivo",
+    "othersShort": "Otros",
+    "pauseOne": "Pausar «{{title}}»",
+    "resumeOne": "Seguir «{{title}}»",
+    "stopOne": "Detener y resumir «{{title}}»"
   },
   "list": {
     "search": "Buscar",
@@ -308,14 +336,15 @@
     "server": "Esperando el servidor",
     "deepgram_key": "Falta la clave de Deepgram",
     "approval": "Espera tu aprobación",
-    "transcribing": "Procesando",
-    "summarizing": "Procesando",
+    "transcribing": "Transcribiendo…",
+    "summarizing": "Resumiendo…",
     "failed": "Falló",
     "paused": "En pausa por pruebas",
     "unreachable": "Esperando para reintentar",
     "interrupted": "Cortada",
     "archived": "Mostrar reuniones archivadas",
-    "isArchived": "Archivada"
+    "isArchived": "Archivada",
+    "tagsButton": "#etiquetas"
   },
   "labels": {
     "titleWithTypes": "Etiquetas y tipos",
@@ -327,7 +356,8 @@
     "close": "Cerrar",
     "empty": "Aún no hay etiquetas.",
     "add": "Agregar una etiqueta",
-    "remove": "Quitar {{label}}"
+    "remove": "Quitar {{label}}",
+    "addShort": "+ etiqueta"
   },
   "labelPage": {
     "back": "Volver",

@@ -6,16 +6,17 @@
   flex-direction: column;
   gap: var(--space-4);
   min-height: 100%;
-  max-width: var(--content-detail-max-width);
+  max-width: var(--page-max-width);
 }
 
-/* Sticky stops at the view's bottom padding, so the bar reaches down over it: no transcript line shows under the
-   player (R4-03, R5-16). */
 .meetings-detail > .meetings-player {
-  bottom: calc(-1 * var(--space-6));
   margin-top: auto;
-  margin-bottom: calc(-1 * var(--space-6));
-  padding-bottom: calc(var(--space-3) + var(--space-6));
+}
+
+/* Focus, PageDown and End scroll what they reach above the player, never under it, as MT's page stops above its
+   bar (R7-10). */
+.view.meetings:has(.meetings-player) {
+  scroll-padding-bottom: var(--player-bar-height);
 }
 
 /* The error line with its dismiss button. */
@@ -27,8 +28,14 @@
 
 .meetings-detail-head {
   display: flex;
-  gap: var(--space-3);
-  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: flex-end;
+}
+
+.meetings-detail-title {
+  flex: 1 1 var(--content-max-width);
+  min-width: 0;
 }
 
 /* Rename sits right beside the title. */
@@ -37,7 +44,7 @@
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-xl);
 }
 
 .meetings-detail-head h1 .meetings-text-button {
@@ -50,9 +57,6 @@ h2.meetings-label {
   font-weight: var(--font-weight-normal);
 }
 
-.meetings-detail-head .meetings-data {
-  margin-top: var(--space-2);
-}
 
 .meetings-rename {
   display: flex;
@@ -64,21 +68,22 @@ h2.meetings-label {
 .meetings-columns {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4);
+  gap: var(--space-8);
   align-items: flex-start;
 }
 
 .meetings-main {
   display: grid;
-  flex: 999 1 var(--main-column-min-width);
-  gap: var(--space-3);
+  flex: 0 1 var(--summary-max-width);
+  gap: var(--space-6);
   min-width: 0;
 }
 
 .meetings-side {
   display: grid;
-  flex: 1 1 var(--side-column-width);
-  gap: var(--space-3);
+  flex: 1 1 var(--toc-width);
+  gap: var(--space-5);
+  min-width: 0;
 }
 
 .meetings-main .meetings-card,
@@ -86,11 +91,6 @@ h2.meetings-label {
   display: grid;
   gap: var(--space-3);
   justify-items: start;
-}
-
-/* MT's abstract: 20 px in, other cards 16. */
-.meetings-summary {
-  padding: var(--space-5);
 }
 
 .meetings-items {
@@ -262,22 +262,76 @@ button.meetings-chip {
   background: var(--color-surface);
 }
 
-/* The audio along the bottom of the view. It reaches down over the view's bottom padding, so nothing scrolled under
-   it shows below it (R5-16); the padding is .view's. */
+/* The player: a navy bar along the bottom of the view. It reaches down over the view's bottom padding, so nothing
+   scrolled under it shows below it (R5-16). */
 .meetings-player {
   position: sticky;
-  bottom: calc(-1 * var(--space-6));
+  bottom: calc(-1 * var(--space-12));
   display: flex;
   gap: var(--space-3);
   align-items: center;
-  margin: 0 0 calc(-1 * var(--space-6));
-  padding: var(--space-3) 0 calc(var(--space-3) + var(--space-6));
-  background: var(--color-layer);
+  margin: 0 calc(-1 * var(--space-12)) calc(-1 * var(--space-12));
+  padding: var(--space-3) var(--space-12) calc(var(--space-3) + var(--space-12));
+  border-top: var(--border-width) solid var(--color-rec-border);
+  background: var(--color-rec-surface);
+  color: var(--color-rec-chip-text);
 }
 
-/* MT's track: 4 px, sage up to the playhead, a 10 px sage thumb ringed in the line colour (R6-27). */
+.meetings-player-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--button-height);
+  height: var(--button-height);
+  padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius-item);
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.meetings-player-button:hover,
+.meetings-player-button[aria-pressed="true"] {
+  background: var(--color-rec-chip);
+}
+
+.meetings-player-rate {
+  height: var(--control-height);
+  border: var(--border-width) solid var(--color-rec-control-border);
+}
+
+.meetings-player-play {
+  display: grid;
+  place-items: center;
+  width: var(--play-button-size);
+  height: var(--play-button-size);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-round);
+  background: var(--color-owl-cta);
+  color: var(--color-on-owl-cta);
+  cursor: pointer;
+}
+
+.meetings-player svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: currentColor;
+}
+
+.meetings-player-time {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The track: the owl's colour up to the playhead, a round thumb. */
 .meetings-seek {
   flex: 1;
+  min-width: 0;
   height: var(--player-thumb-size);
   margin: 0;
   background: transparent;
@@ -287,36 +341,24 @@ button.meetings-chip {
 
 .meetings-seek::-webkit-slider-runnable-track {
   height: var(--player-track-height);
-  border-radius: var(--player-track-height);
+  border-radius: var(--radius-pill);
   background: linear-gradient(
     to right,
-    var(--color-accent) 0 var(--played, 0%),
-    var(--color-text-muted) var(--played, 0%) 100%
+    var(--color-owl-cta) 0 var(--played, 0%),
+    var(--color-player-track) var(--played, 0%) 100%
   );
 }
 
 .meetings-seek::-webkit-slider-thumb {
-  box-sizing: border-box;
   width: var(--player-thumb-size);
   height: var(--player-thumb-size);
   margin-top: calc((var(--player-track-height) - var(--player-thumb-size)) / 2);
-  border: var(--border-width) solid var(--color-voice-border);
+  border: none;
   border-radius: var(--radius-round);
-  background: var(--color-accent);
+  background: var(--color-player-thumb);
   appearance: none;
 }
 
-.meetings-volume {
-  position: relative;
-}
-
 .meetings-volume-slider {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + var(--space-2));
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
-  accent-color: var(--color-meter-active);
+  flex: 0 0 var(--volume-width);
 }

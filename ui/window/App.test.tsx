@@ -27,27 +27,31 @@ const nodex = (enabled: boolean): ModuleInfo => ({
   view: { kind: "web", url: "https://nodexshelf.vercel.app" },
 });
 const meetings = (enabled: boolean): ModuleInfo => ({ id: "meetings", enabled, view: { kind: "native" } });
+// The sidebar's order: the native views, the apps, then Settings at the foot.
+const order = (...apps: string[]) => [
+  ...nativeEntries.filter(({ foot }) => !foot).map(({ label }) => i18n.t(label)),
+  ...apps.map((id) => i18n.t(`${id}.name`)),
+  ...nativeEntries.filter(({ foot }) => foot).map(({ label }) => i18n.t(label)),
+];
 
-test("the sidebar shows the enabled modules, then the native views, and follows modules-changed", async () => {
+test("the sidebar shows the native views, the enabled modules and Settings, and follows modules-changed", async () => {
   mockIPC(
     (cmd) => {
       if (cmd === "list_modules") return [meetings(false), nodex(true)];
       if (cmd === "session_status") return { signedIn: true, email: "a@b.co" };
+      if (cmd === "settings") return { shortcut: "Ctrl+Alt+Space" };
       if (cmd === "history") return [];
     },
     { shouldMockEvents: true },
   );
   render(<App />);
   const sidebar = await screen.findByRole("navigation", { name: i18n.t("window.sidebar") });
-  const natives = () => nativeEntries.map(({ label }) => i18n.t(label));
   const entries = () => [...sidebar.querySelectorAll("[data-item]")].map((button) => button.textContent);
 
-  await waitFor(() =>
-    expect(entries()).toEqual([i18n.t("nodex.name"), ...natives()]),
-  );
+  await waitFor(() => expect(entries()).toEqual(order("nodex")));
 
   await act(() => emit("modules-changed", [meetings(true), nodex(false)]));
-  expect(entries()).toEqual([i18n.t("meetings.name"), ...natives()]);
+  expect(entries()).toEqual(order("meetings"));
 });
 
 test("studyAid's view says when it can't start (RF-34)", async () => {
@@ -55,9 +59,12 @@ test("studyAid's view says when it can't start (RF-34)", async () => {
     if (cmd === "list_modules") return [{ id: "studyaid", enabled: true, view: { kind: "local" } }];
     if (cmd === "show_web_view") throw { code: "not_installed", detail: "no shortcut script" };
     if (cmd === "session_status") return { signedIn: true, email: "a@b.co" };
+    if (cmd === "settings") return { shortcut: "Ctrl+Alt+Space" };
     if (cmd === "history") return [];
   });
   render(<App />);
+  const sidebar = await screen.findByRole("navigation", { name: i18n.t("window.sidebar") });
+  fireEvent.click(await within(sidebar).findByRole("button", { name: i18n.t("studyaid.name") }));
   expect(await screen.findByText(i18n.t("studyaid.errors.not_installed"))).toBeTruthy();
 });
 
@@ -67,6 +74,7 @@ test("turning a module off and on keeps the native entries, and picking it shows
     (cmd, args) => {
       if (cmd === "list_modules") return [nodex(true)];
       if (cmd === "session_status") return { signedIn: true, email: "a@b.co" };
+      if (cmd === "settings") return { shortcut: "Ctrl+Alt+Space" };
       if (cmd === "show_web_view") {
         shown.push((args as { module: string }).module);
         return null;
@@ -77,16 +85,15 @@ test("turning a module off and on keeps the native entries, and picking it shows
   );
   render(<App />);
   const sidebar = await screen.findByRole("navigation", { name: i18n.t("window.sidebar") });
-  const natives = nativeEntries.map(({ label }) => i18n.t(label));
   const entries = () => [...sidebar.querySelectorAll("[data-item]")].map((button) => button.textContent);
-  await waitFor(() => expect(entries()).toEqual([i18n.t("nodex.name"), ...natives]));
+  await waitFor(() => expect(entries()).toEqual(order("nodex")));
 
   // Off while it is on screen: another entry takes over, never an empty content.
   await act(() => emit("modules-changed", [nodex(false)]));
-  expect(entries()).toEqual(natives);
+  expect(entries()).toEqual(order());
   shown.length = 0;
   await act(() => emit("modules-changed", [nodex(true)]));
-  expect(entries()).toEqual([i18n.t("nodex.name"), ...natives]);
+  expect(entries()).toEqual(order("nodex"));
 
   await act(async () => within(sidebar).getByRole("button", { name: i18n.t("nodex.name") }).click());
   await waitFor(() => expect(shown).toContain("nodex"));
@@ -103,11 +110,12 @@ test("signed out, the window is only the sign-in (RNF-05)", async () => {
   expect(screen.queryByRole("navigation", { name: i18n.t("window.sidebar") })).toBeNull();
 });
 
-test("the sidebar cycles expanded, icons only, hidden with its button and Ctrl+B, and keeps the choice (RF-07)", async () => {
+test("the sidebar toggles full and rail with its button and Ctrl+B, and keeps the choice (RF-07)", async () => {
   mockIPC(
     (cmd) => {
       if (cmd === "list_modules") return [nodex(true)];
       if (cmd === "session_status") return { signedIn: true, email: "a@b.co" };
+      if (cmd === "settings") return { shortcut: "Ctrl+Alt+Space" };
       if (cmd.startsWith("inbox_")) return [];
     },
     { shouldMockEvents: true },
@@ -115,21 +123,23 @@ test("the sidebar cycles expanded, icons only, hidden with its button and Ctrl+B
   const { container } = render(<App />);
   await screen.findByRole("navigation", { name: i18n.t("window.sidebar") });
   const mode = () => container.querySelector(".window")?.getAttribute("data-sidebar");
-  expect(mode()).toBe("expanded");
+  expect(mode()).toBe("full");
 
-  await act(async () => screen.getByRole("button", { name: i18n.t("window.sidebarToggle.expanded") }).click());
-  expect(mode()).toBe("icons");
+  await act(async () => screen.getByRole("button", { name: i18n.t("window.sidebarToggle.full") }).click());
+  expect(mode()).toBe("rail");
+  // The rail's arrow opens it again.
+  await act(async () => screen.getByRole("button", { name: i18n.t("window.sidebarToggle.rail") }).click());
+  expect(mode()).toBe("full");
   fireEvent.keyDown(window, { key: "b", ctrlKey: true });
-  expect(mode()).toBe("hidden");
-  // Hidden, the edge handle brings it back.
-  await act(async () => screen.getByRole("button", { name: i18n.t("window.sidebarToggle.hidden") }).click());
-  expect(mode()).toBe("expanded");
+  expect(mode()).toBe("rail");
   // From inside a website, the core sends the shortcut as an event.
   await act(() => emit("toggle-sidebar"));
-  expect(mode()).toBe("icons");
+  expect(mode()).toBe("full");
+  await act(() => emit("toggle-sidebar"));
+  expect(mode()).toBe("rail");
 
   cleanup();
   const again = render(<App />);
   await screen.findByRole("navigation", { name: i18n.t("window.sidebar") });
-  expect(again.container.querySelector(".window")?.getAttribute("data-sidebar")).toBe("icons");
+  expect(again.container.querySelector(".window")?.getAttribute("data-sidebar")).toBe("rail");
 });

@@ -12,5 +12,6 @@
   "errors": {
     "failed": "No se pudo encender el MCP de prueba."
   },
-  "short": "Prueba"
+  "short": "Prueba",
+  "off": "Apagado"
 }

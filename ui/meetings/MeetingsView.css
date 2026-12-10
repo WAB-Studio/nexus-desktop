@@ -1,46 +1,62 @@
-/* The Meetings view, after Meeting Transcriber's windows: calm dark cards a step lighter than the background, lots
-   of room, bold titles and small mono lines for times and numbers. The view scrolls by itself so long lists can be
-   virtual. The recorder card is in Recorder.css, the dialogs and "Who is who" in MeetingsDialogs.css. */
+/* The Meetings view in the owl's identity: Nexus's greys and cards with a navy and pink accent. The view scrolls by
+   itself so long lists can be virtual. The recording area is in Recorder.css, the dialogs and "Who is who" in
+   MeetingsDialogs.css. */
 .view.meetings {
   position: relative;
+  display: block;
   box-sizing: border-box;
   height: 100%;
   max-width: none;
-  /* MT's 40 px page margins at the sides. */
-  padding-inline: calc(var(--space-8) + var(--space-2));
+  padding: var(--space-10) var(--space-12) var(--space-12);
   overflow: auto;
-  /* Meeting Transcriber's paper, face and ink (R5-31): .theme-meetings sets them, the view paints them. */
-  border-top-left-radius: var(--radius-md);
   background: var(--color-layer);
   color: var(--color-text);
   font-family: var(--font-family);
   font-weight: var(--font-weight-normal);
 }
 
-/* The whole width, as Meeting Transcriber fills its window (R5-06): the record card and the list grow with it. */
+/* Meeting Transcriber's thin scrollbars and sage selection, not Windows' (R7-02, R7-03). */
+.theme-meetings,
+.theme-meetings * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-scrollbar) transparent;
+}
+
+.theme-meetings ::selection {
+  background: var(--color-selection);
+  color: var(--color-text);
+}
+
+/* One centred column, as every Nexus view; a meeting's detail is wider. */
 .meetings > * {
+  max-width: var(--page-max-width);
   margin-inline: auto;
+}
+
+.meetings > * + * {
+  margin-top: var(--space-6);
 }
 
 .meetings h1 {
   margin: 0;
   font-family: var(--font-family-display);
   font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-strong);
+  font-weight: var(--font-weight-normal);
 }
 
-/* Meeting Transcriber's section heading: a card's title, the list's. */
+/* A section's heading: a card's title. */
 .meetings h2 {
   margin: 0;
-  font-size: var(--font-size-section);
-  font-weight: var(--font-weight-strong);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-normal);
 }
 
 .meetings-card {
   box-sizing: border-box;
-  padding: var(--space-4);
-  border: var(--border-width) solid var(--color-card-border);
-  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
 }
 
@@ -66,14 +82,13 @@
   font-weight: var(--font-weight-normal);
 }
 
-/* Meeting Transcriber's data lines: dates, lengths, counts, who spoke, small, monospace and in its third grey. */
+/* Data lines: dates, lengths, counts, who spoke; small and muted. */
 .meetings-data,
 .meetings-count,
 .meetings-label {
   margin: 0;
-  color: var(--color-text-faint);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-normal);
   font-variant-numeric: tabular-nums;
 }
@@ -126,10 +141,10 @@
 .meetings-square,
 .meetings-search {
   box-sizing: border-box;
-  min-height: var(--control-height);
+  min-height: var(--row-control-height);
   border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-control);
+  border-radius: var(--radius-item);
+  background: transparent;
   color: var(--color-text);
   font: inherit;
 }
@@ -151,7 +166,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--control-height);
+  width: var(--row-control-height);
   padding: 0;
   cursor: pointer;
 }
@@ -176,26 +191,22 @@
   fill: currentColor;
 }
 
-/* MT's principal act: its ink as the fill, the page as the text (R6-03). */
+/* The principal act: the owl's fill, navy in light and pink in dark. */
 .meetings-button.primary {
   justify-content: center;
-  min-height: var(--button-principal-height);
-  padding: 0 var(--space-6);
-  border-color: var(--color-text);
-  background: var(--color-text);
-  color: var(--color-layer);
+  padding: 0 var(--space-4);
+  border-color: var(--color-owl-cta);
+  background: var(--color-owl-cta);
+  color: var(--color-on-owl-cta);
   font-weight: var(--font-weight-strong);
 }
 
 .meetings-button.primary:hover:not(:disabled) {
-  background: var(--color-text-muted);
+  background: color-mix(in srgb, var(--color-owl-cta) 88%, var(--color-text));
 }
 
-/* Meeting Transcriber's principal act until it can be pressed: a grey fill, not a faded ink one. */
 .meetings-button.primary:disabled {
-  border-color: var(--color-border);
-  background: var(--color-border);
-  color: var(--color-text-faint);
+  opacity: var(--opacity-disabled);
 }
 
 .meetings-button.danger {
@@ -235,137 +246,55 @@
   background: var(--color-subtle-hover);
 }
 
-/* List */
-
-.meetings-list {
-  margin-top: var(--space-8);
-}
-
-/* Searching, the list is the view's first thing. */
-.meetings > .meetings-list:first-child {
-  margin-top: 0;
-}
-
-.meetings-list-head {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--space-3);
-}
-
-.meetings-list-head h2 {
-  font-size: var(--font-size-section);
-}
-
-.meetings-list-tools {
-  display: flex;
-  gap: var(--space-2);
-}
-
-/* Focused, a search box's edge turns sage, 1 px, as MT's boxes (list search and the labels dialog; R6-16, R6-29). */
-.meetings-search:focus-visible {
-  border-color: var(--color-accent);
-  outline: none;
-}
-
-.meetings-search {
-  width: 100%;
-  margin-bottom: var(--space-3);
-  padding: var(--space-1) var(--space-3);
-}
-
-.meetings-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  margin-bottom: var(--space-3);
-}
-
-.meetings-tag {
-  padding: 0 var(--space-2);
-  border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-control);
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  cursor: pointer;
-}
-
-.meetings-tag[aria-pressed="true"] {
-  border-color: var(--color-accent);
-}
-
-.virtual-rows {
-  position: relative;
-}
-
-.virtual-row {
-  position: absolute;
-  top: 0;
-  left: 0;
-  box-sizing: border-box;
-  width: 100%;
-  padding-bottom: var(--meetings-row-gap);
-}
-
-.meetings-row {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  /* Meeting Transcriber's dense rows: 64 px, a short padding above and below, 12 at the sides (R6-13). */
-  min-height: var(--meetings-row-height);
-  padding: var(--space-2) var(--space-3);
-  color: inherit;
-  font: inherit;
-  text-align: start;
-}
-
-button.meetings-row {
-  cursor: pointer;
-  transition: background var(--duration-fast);
-}
-
-button.meetings-row:hover {
-  background: var(--color-control-hover);
-}
-
-.meetings-row-text {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.meetings-row-data {
+/* Header: the owl, the title and the gear. */
+.meetings-header {
   display: flex;
   gap: var(--space-4);
-  align-items: baseline;
+  align-items: center;
 }
 
-/* An empty, loading or failed line under a card's or the list's title: the card's gap spaces it, no paragraph
-   margins on top ("No transcript on this PC." sat a line too low). */
-.meetings-card .view-message,
-.meetings-list > .view-message {
+.meetings-header h1 {
+  flex: 1;
+}
+
+.meetings-logo {
+  width: var(--logo-size-xl);
+  height: var(--logo-size-xl);
+  border-radius: var(--radius-logo);
+}
+
+.meetings-gear {
+  display: grid;
+  place-items: center;
+  width: var(--button-height);
+  height: var(--button-height);
+  padding: 0;
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--color-text-soft);
+  cursor: pointer;
+}
+
+.meetings-gear:hover {
+  background: var(--color-subtle-hover);
+}
+
+.meetings-gear svg,
+.meetings-tool svg,
+.meetings-find svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: currentColor;
+}
+
+/* An empty, loading or failed line under a card's title: the card's gap spaces it. */
+.meetings-card .view-message {
   margin: 0;
 }
 
-/* A toggle that is on gets MT's 2 px ink ring, never a fill (R6-14). */
+/* A toggle that is on gets a 2 px ring, never a fill (R6-14). */
 .meetings-square[aria-pressed="true"] {
-  outline: var(--focus-width) solid var(--color-text);
+  outline: var(--focus-width) solid var(--color-accent);
   outline-offset: calc(-1 * var(--border-width));
-}
-
-/* Every row's start and length take the same width, so the statuses form a column as in a table. */
-.meetings-row-data > .meetings-data:first-child {
-  flex: none;
-  min-width: var(--meetings-when-width);
-}
-
-/* Meeting Transcriber's settings gear, alone at the top right of the home. */
-.meetings > .meetings-gear-row {
-  display: flex;
-  justify-content: flex-end;
 }

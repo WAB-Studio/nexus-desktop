@@ -11,6 +11,7 @@ import {
   type MeetingsUsage,
 } from "../../api/meetingsSettings";
 import { PageError } from "./Error";
+import { Picker } from "../Picker";
 
 const KINDS = ["audio", "transcripts", "summaries", "corrections"] as const;
 const AGES = [30, 90, 180, 365];
@@ -106,13 +107,12 @@ export function Storage() {
         <p className="settings-hint">{t("meetingsSettings.storage.freeHelp")}</p>
         <label className="settings-field">
           {t("meetingsSettings.storage.olderThan")}
-          <select className="settings-input" value={days} onChange={(e) => setDays(Number(e.target.value))}>
-            {AGES.map((age) => (
-              <option key={age} value={age}>
-                {t("meetingsSettings.storage.days", { count: age })}
-              </option>
-            ))}
-          </select>
+          <Picker
+            label={t("meetingsSettings.storage.olderThan")}
+            value={String(days)}
+            onChange={(value) => setDays(Number(value))}
+            choices={AGES.map((age) => ({ value: String(age), label: t("meetingsSettings.storage.days", { count: age }) }))}
+          />
         </label>
         <div className="settings-row">
           <span className="settings-hint">

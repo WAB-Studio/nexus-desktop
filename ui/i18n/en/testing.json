@@ -12,5 +12,6 @@
   "errors": {
     "failed": "Couldn't turn on the test MCP."
   },
-  "short": "Test"
+  "short": "Test",
+  "off": "Off"
 }

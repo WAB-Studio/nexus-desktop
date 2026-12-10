@@ -1,6 +1,7 @@
 import gear from "@fluentui/svg-icons/icons/settings_20_regular.svg?raw";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import logo from "../assets/logos/meetings.svg";
 import { onMeetingsHistoryChanged, type CurrentMeeting } from "../api/meetings";
 import { onNavigateTo } from "../api/window";
 import { entries, type Entry } from "./entries";
@@ -121,17 +122,19 @@ export function MeetingsView() {
         </Suspense>
       ) : (
         <>
-          {/* Meeting Transcriber's gear, top right: Meetings' own settings. */}
-          <div className="meetings-gear-row">
+          {/* The owl, the view's title and Meetings' own settings. */}
+          <header className="meetings-header">
+            <img className="meetings-logo" src={logo} alt="" />
+            <h1>{t("meetings.name")}</h1>
             <button
-              className="meetings-icon-button"
+              className="meetings-gear"
               aria-label={t("meetings.gear")}
               title={t("meetings.gear")}
               onClick={() => setSettingsPage(pageOf(null))}
             >
               <span aria-hidden dangerouslySetInnerHTML={{ __html: gear }} />
             </button>
-          </div>
+          </header>
           {notice && (
             <p className="meetings-status attention" role="alert">
               {t(notice)}

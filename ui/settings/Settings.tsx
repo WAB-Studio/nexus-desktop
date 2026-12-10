@@ -8,9 +8,9 @@ import { moveFocus } from "../window/keys";
 import { Account } from "./Account";
 import { Data } from "./Data";
 import { DeepgramKey } from "./DeepgramKey";
-import { GmailAccount } from "./GmailAccount";
-import { General, Models, Modules } from "./Preferences";
+import { General, Models, Modules, Shortcut } from "./Preferences";
 import { Rules } from "./Rules";
+import { Voice } from "./Voice";
 import "./settings.css";
 
 /** Sets one setting: shows it at once, and on failure shows why and reloads what is really saved. */
@@ -20,12 +20,12 @@ const SECTIONS = [
   "account",
   "modules",
   "general",
+  "keyboard",
   "claude",
+  "voice",
   "connections",
-  "rules",
   "data",
   "updates",
-  "keyboard",
   "testing",
 ] as const;
 type Section = (typeof SECTIONS)[number];
@@ -36,7 +36,6 @@ const lastSection = (): Section => {
   const stored = localStorage.getItem(STORAGE_KEY);
   return SECTIONS.find((section) => section === stored) ?? SECTIONS[0];
 };
-
 
 /** Settings (RF-40 to RF-43, RNF-05, RNF-14), one section at a time. */
 export function Settings() {
@@ -51,8 +50,9 @@ export function Settings() {
     localStorage.setItem(STORAGE_KEY, next);
   };
 
+  const reload = () => settings().then(setCurrent, (e) => setError(errorCode(e)));
   useEffect(() => {
-    settings().then(setCurrent, (e) => setError(errorCode(e)));
+    reload();
   }, []);
 
   const save: Save = (change, call) => {
@@ -74,29 +74,39 @@ export function Settings() {
         return <Modules save={save} />;
       case "general":
         return current && <General settings={current} save={save} />;
+      // The model and the rules Claude reads with every phrase.
       case "claude":
-        return current && <Models settings={current} save={save} />;
+        return (
+          <>
+            {current && <Models settings={current} save={save} />}
+            <Rules onError={setError} />
+          </>
+        );
+      case "voice":
+        return current && <Voice settings={current} save={save} reload={reload} />;
       case "connections":
         return (
           <>
-            <GmailAccount />
             <DeepgramKey />
             {/* Meetings' own settings moved to the Meetings view's gear, as Meeting Transcriber's. */}
             <p className="settings-hint">
-              <button type="button" className="row-button" onClick={() => openMeetingsSettings()}>
+              <button type="button" className="button" onClick={() => openMeetingsSettings()}>
                 {t("settings.meetingsMoved")}
               </button>
             </p>
           </>
         );
-      case "rules":
-        return <Rules onError={setError} />;
       case "data":
         return <Data onError={setError} />;
       case "updates":
         return current && <Update version={current.version} onError={setError} />;
       case "keyboard":
-        return <Keys />;
+        return (
+          <>
+            {current && <Shortcut settings={current} save={save} />}
+            <Keys />
+          </>
+        );
       case "testing":
         return <TestMcpSwitch />;
     }
@@ -113,14 +123,14 @@ export function Settings() {
         </p>
       )}
       <div className="settings-layout">
-        <nav aria-label={t("settings.sectionsLabel")} onKeyDown={moveFocus}>
-          <ul className="sidebar-list">
+        <nav className="settings-nav" aria-label={t("settings.sectionsLabel")} onKeyDown={moveFocus}>
+          <ul className="settings-nav-list">
             {SECTIONS.map((id) => (
               <li key={id}>
                 <button
                   type="button"
                   data-item
-                  className="sidebar-item"
+                  className="settings-nav-item"
                   aria-current={id === section ? "page" : undefined}
                   onClick={() => choose(id)}
                 >

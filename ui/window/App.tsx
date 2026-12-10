@@ -3,14 +3,14 @@ import { useTranslation } from "react-i18next";
 import { onInboxEdit } from "../api/inbox";
 import { listModules, onModulesChanged, type ModuleInfo } from "../api/modules";
 import { onSessionChanged, sessionStatus } from "../api/session";
-import { Account } from "../settings/Account";
-import "../settings/settings.css";
 import { requestEdit } from "../inbox/Inbox";
+import { useInbox } from "../inbox/store";
 import { hideWebViews, onFocusSidebar, onNavigateTo, onToggleSidebar } from "../api/window";
 import { moduleViews, nativeEntries } from "./entries";
 import { routed } from "../meetings/settingsLink";
 import { onNavigate } from "./navigate";
 import { Sidebar } from "./Sidebar";
+import { SignIn } from "./SignIn";
 import { nextMode, saveMode, savedMode, type SidebarMode } from "./sidebarMode";
 import { ViewBoundary } from "./ViewBoundary";
 import { WebView } from "./WebView";
@@ -18,7 +18,6 @@ import "./App.css";
 
 /** RNF-05: signed out, the window is only the sign-in; it becomes the app as soon as the session exists. */
 export function App() {
-  const { t } = useTranslation();
   // `undefined` while the first status is read.
   const [signedIn, setSignedIn] = useState<boolean | undefined>(undefined);
 
@@ -38,19 +37,13 @@ export function App() {
   }, [signedIn]);
 
   if (signedIn === undefined) return null;
-  return signedIn ? (
-    <Shell />
-  ) : (
-    <main className="sign-in">
-      <h1>{t("app.name")}</h1>
-      <Account />
-    </main>
-  );
+  return signedIn ? <Shell /> : <SignIn />;
 }
 
-/** The full window (RF-07): one entry per enabled module, then the native views. */
+/** The full window (RF-07): the native views, one entry per enabled module, and Settings at the foot. */
 function Shell() {
   const { t } = useTranslation();
+  const inbox = useInbox().items;
   const [modules, setModules] = useState<ModuleInfo[]>([]);
   // Opened by a notification's Edit: the window starts on the Inbox with that delivery (RF-12); opened on a view
   // (`?view=settings`), on that view.
@@ -102,8 +95,8 @@ function Shell() {
   const enabled = modules.filter((module) => module.enabled);
   const module = enabled.find((m) => m.id === selected);
   const native = nativeEntries.find((entry) => entry.id === selected);
-  // Nothing chosen yet, or the chosen module was turned off: the first entry.
-  const current = module ?? native ?? enabled[0] ?? nativeEntries[0];
+  // Nothing chosen yet, or the chosen module was turned off: Home.
+  const current = module ?? native ?? nativeEntries[0];
   const web = "view" in current && current.view.kind !== "native";
   const ModuleView = module && moduleViews[module.id];
 
@@ -116,7 +109,6 @@ function Shell() {
   // RNF-16: F6 moves between the sidebar and the content, like Windows' panes; inside a website the core
   // catches it and sends `focus-sidebar`.
   useEffect(() => {
-    // Hidden, the sidebar is only its handle.
     const toSidebar = () =>
       (
         sidebar.current?.querySelector<HTMLElement>("[aria-current=page]") ?? sidebar.current?.querySelector("button")
@@ -140,8 +132,10 @@ function Shell() {
     // The website's bounds follow the sidebar's width through WebView's ResizeObserver.
     <div className="window" data-sidebar={sidebarMode}>
       <Sidebar
+        top={nativeEntries.filter(({ foot }) => !foot).map(({ id, label }) => ({ id, label: t(label) }))}
         modules={enabled.map(({ id }) => ({ id, label: t(`${id}.name`) }))}
-        native={nativeEntries.map(({ id, label }) => ({ id, label: t(label) }))}
+        foot={nativeEntries.filter(({ foot }) => foot).map(({ id, label }) => ({ id, label: t(label) }))}
+        counts={{ inbox: inbox?.length ?? 0 }}
         selected={current.id}
         onSelect={setSelected}
         mode={sidebarMode}

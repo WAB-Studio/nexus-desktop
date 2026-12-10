@@ -1,27 +1,36 @@
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef } from "react";
+import "./LevelMeter.css";
 
-/** Meeting Transcriber's scale: linear in dBFS from -60 to 0, the last 12 dB in the warning tone. */
+/** The scale: linear in dBFS from -60 to 0. */
 const FLOOR = -60;
-const HOT = -12;
-const SCALE = [-60, -40, -20, -12, 0];
-/** MT's ballistics: the bar rises at once (easing it would hide a clip) and falls 20 dB per 1.5 s. */
-const FALL_DB_PER_MS = 20 / 1500;
+/** Above this the halo tints towards amber: near clipping. */
+const HOT = -3;
+/** At 0 dB the halo's radius is this many times the cone's; at silence it sits at the cone's edge. */
+const HALO_MAX = 1.5;
+/** A peak meter's release: the halo rises at once and falls 25 dB per second. */
+const FALL_DB_PER_MS = 25 / 1000;
 
-/** Where a level sits on the meter, 0 to 100. */
-const at = (db: number) => (Math.min(0, Math.max(FLOOR, db)) / -FLOOR + 1) * 100;
+/** The halo's scale for a level, against its box, which is reserved at the largest size. */
+const scale = (db: number) => (1 + (HALO_MAX - 1) * (Math.min(0, Math.max(FLOOR, db)) / -FLOOR + 1)) / HALO_MAX;
+const stillMotion = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * A segmented bar lit up to the last block's peak, falling back slowly between blocks, with the loudest peak as a
- * marker and the dBFS scale under it. The fall runs on animation frames and writes the bar's width directly, so
- * React renders only once per reading.
+ * A speaker seen from the front: a pink cone with a navy dust cap, and the sound as a translucent halo behind it that
+ * grows with the level. The release runs on animation frames and writes the halo's transform directly, so React
+ * renders only once per reading; with reduced motion it just shows the current level.
  */
-export function LevelMeter({ level, loudest, label }: { level: number | null; loudest: number | null; label: string }) {
-  const bar = useRef<HTMLDivElement>(null);
+export function LevelMeter({ level, label }: { level: number | null; label: string }) {
+  const halo = useRef<HTMLSpanElement>(null);
   const shown = useRef(FLOOR);
   useEffect(() => {
     const read = level ?? FLOOR;
-    const draw = () => bar.current?.style.setProperty("--meter-at", `${at(shown.current)}%`);
-    if (read >= shown.current || typeof requestAnimationFrame === "undefined") {
+    const draw = () => {
+      const element = halo.current;
+      if (!element) return;
+      element.style.setProperty("--halo-scale", String(scale(shown.current)));
+      element.toggleAttribute("data-hot", shown.current > HOT);
+    };
+    if (read >= shown.current || typeof requestAnimationFrame === "undefined" || stillMotion()) {
       shown.current = read;
       draw();
       return;
@@ -36,21 +45,12 @@ export function LevelMeter({ level, loudest, label }: { level: number | null; lo
     return () => cancelAnimationFrame(frame);
   }, [level]);
 
-  const hotAt = { "--meter-hot-at": `${at(HOT)}%` } as CSSProperties;
   return (
-    <div className="meter" style={hotAt}>
-      <div ref={bar} className="meter-bar" role="meter" aria-label={label} aria-valuemin={FLOOR} aria-valuemax={0} aria-valuenow={level ?? FLOOR}>
-        <span className="meter-track" />
-        <span className="meter-level" />
-        {loudest !== null && loudest > FLOOR && <span className="meter-peak" style={{ left: `${at(loudest)}%` }} />}
-      </div>
-      <div className="meter-scale" aria-hidden>
-        {SCALE.map((db) => (
-          <span key={db} className={db >= HOT ? "hot" : undefined} style={{ left: `${at(db)}%` }}>
-            {db}
-          </span>
-        ))}
-      </div>
+    <div className="cone" role="meter" aria-label={label} aria-valuemin={FLOOR} aria-valuemax={0} aria-valuenow={level ?? FLOOR}>
+      <span ref={halo} className="cone-halo" aria-hidden />
+      <span className="cone-body" aria-hidden>
+        <span className="cone-cap" />
+      </span>
     </div>
   );
 }

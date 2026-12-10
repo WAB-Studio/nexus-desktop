@@ -226,7 +226,22 @@
     "transcribeAgainCost": "Transcribe again (≈ {{cost}})",
     "transcribing": "Transcribing…",
     "mended": "Meeting Transcriber would have refused this summary; Nexus mended it instead:",
-    "stopSummary": "Stop"
+    "stopSummary": "Stop",
+    "index": "In this summary",
+    "nameVoices": "Name voices",
+    "lines_one": "{{count}} line",
+    "lines_other": "{{count}} lines",
+    "show": "Show",
+    "hide": "Hide",
+    "tapTime": "Press a time to listen from there.",
+    "player": "Recording player",
+    "back10": "Back 10 seconds",
+    "forward10": "Forward 10 seconds",
+    "speed": "Playback speed: {{rate}}×",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "share": "{{value}} %",
+    "rate": "{{rate}}×"
   },
   "errors": {
     "wrong_answer": "Not now: the meeting is recording or being processed.",
@@ -267,7 +282,6 @@
     "nothing": "nothing",
     "noSources": "No windows open",
     "defaultMic": "{{name}} (default)",
-    "dbfs": "{{value}} dBFS",
     "peak": "peak {{value}}",
     "start": "Start recording",
     "elapsed": "Time recorded",
@@ -296,7 +310,21 @@
     "micBack": "Microphone back",
     "micAgainFailed": "The microphone could not be opened again; the rest is still recording.",
     "defaultOnly": "Default microphone",
-    "playing": "{{name}} · playing"
+    "playing": "{{name}} · playing",
+    "atOnce_one": "{{count}} at once",
+    "atOnce_other": "{{count}} at once",
+    "micLine": "Microphone:",
+    "audioLine": "Audio:",
+    "db": "{{value}} dB",
+    "stopAndSummarise": "Stop and summarise",
+    "sharedAudio": "May record the other meeting",
+    "sharedAudioHelp": "This one also records all system audio: it may include the other meeting.",
+    "recordOnlyOne": "Record just one…",
+    "live": "Live",
+    "othersShort": "Others",
+    "pauseOne": "Pause “{{title}}”",
+    "resumeOne": "Resume “{{title}}”",
+    "stopOne": "Stop and summarise “{{title}}”"
   },
   "list": {
     "search": "Search",
@@ -308,14 +336,15 @@
     "server": "Waiting for the server",
     "deepgram_key": "Missing Deepgram key",
     "approval": "Waiting for your approval",
-    "transcribing": "Processing",
-    "summarizing": "Processing",
+    "transcribing": "Transcribing…",
+    "summarizing": "Summarising…",
     "failed": "Failed",
     "paused": "Paused while testing",
     "unreachable": "Waiting to retry",
     "interrupted": "Cut short",
     "archived": "Show archived meetings",
-    "isArchived": "Archived"
+    "isArchived": "Archived",
+    "tagsButton": "#tags"
   },
   "labels": {
     "titleWithTypes": "Labels and types",
@@ -327,7 +356,8 @@
     "close": "Close",
     "empty": "No labels yet.",
     "add": "Add a label",
-    "remove": "Remove {{label}}"
+    "remove": "Remove {{label}}",
+    "addShort": "+ label"
   },
   "labelPage": {
     "back": "Back",

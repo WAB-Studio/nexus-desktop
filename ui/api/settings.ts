@@ -7,7 +7,7 @@ export type Language = "system" | "es" | "en";
 export interface Settings {
   shortcut: string;
   language: Language;
-  /** `#rrggbb`; `null` follows the Windows accent. */
+  /** `#rrggbb`; `null` keeps the default sage. */
   accent: string | null;
   claudeModel: string;
   claudeModels: string[];
@@ -22,10 +22,6 @@ export interface Appearance {
   language: "es" | "en";
   /** The custom accent, or `null`. */
   accent: string | null;
-  /** `#rrggbb` per theme; `null` if Windows couldn't be read. */
-  windowsAccent: { light: string; dark: string } | null;
-  /** The main window and the bar have Mica and Acrylic (Windows 11). */
-  backdrop: boolean;
 }
 
 export interface RulesFile {
