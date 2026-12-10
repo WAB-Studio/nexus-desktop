@@ -86,6 +86,8 @@
   --content-detail-max-width: 1680px;
   --side-column-width: 300px;
   --main-column-min-width: 420px;
+  /* The narrowest a recorder channel (picker and meter) gets before the two stack. */
+  --recorder-channel-min-width: 280px;
   /* A meetings row's start and length (`2026-12-10 01:13 · 0:01:11`), so the statuses after it line up. */
   --meetings-when-width: 26ch;
   /* The prompt window's live captions: about four lines, scrolled inside, so the window never changes height and its
