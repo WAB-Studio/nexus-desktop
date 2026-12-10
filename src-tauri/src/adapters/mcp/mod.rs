@@ -64,6 +64,15 @@ impl McpServers {
         self.auth.access_token().await
     }
 
+    /// Test mode: the key the fakes take for any service, so it can be tested without a real one.
+    pub fn fake_key(&self) -> Option<String> {
+        self.fakes
+            .read()
+            .unwrap()
+            .as_ref()
+            .map(|_| FAKE_TOKEN.into())
+    }
+
     /// Test mode: `Some(base)` points every app to the fake servers there; `None` back to the real ones.
     pub fn use_fakes(&self, base: Option<String>) {
         *self.fakes.write().unwrap() = base;
