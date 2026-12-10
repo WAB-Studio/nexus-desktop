@@ -7,7 +7,9 @@
     "debt_payment": "Debt payment",
     "settle_payment": "Scheduled payment done",
     "reminder": "Reminder",
-    "accept_delivery": "Inbox delivery"
+    "accept_delivery": "Inbox delivery",
+    "reject_delivery": "Reject Inbox delivery",
+    "save_recipient": "Save recipient"
   },
   "fields": {
     "description": "Description",
