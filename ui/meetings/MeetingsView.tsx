@@ -8,6 +8,7 @@ import { LabelPage } from "./LabelPage";
 import { useHistory, useNow } from "./live";
 import { MeetingList } from "./MeetingList";
 import "./MeetingsView.css";
+import "./MeetingDetail.css";
 import { Recorder } from "./Recorder";
 
 // The detail's code loads the first time a meeting opens.
