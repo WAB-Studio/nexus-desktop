@@ -42,13 +42,24 @@ pub fn plugin() -> TauriPlugin<Wry> {
         .build()
 }
 
-static RULES: LazyLock<[(Regex, &str); 4]> = LazyLock::new(|| {
+static RULES: LazyLock<[(Regex, &str); 9]> = LazyLock::new(|| {
     let rule = |pattern: &str, with| (Regex::new(pattern).expect("valid pattern"), with);
     [
+        // A URL's query and a form's secret fields: OAuth codes, tokens, a Gmail search with addresses.
+        rule(r#"\?[^\s)\]"']+"#, "?[query]"),
+        rule(
+            r"(?i)\b(code|token|access_token|refresh_token|key|secret|client_secret|password)=[^&\s]+",
+            "${1}=[key]",
+        ),
         // Keys and tokens: bearer headers, JWTs, any long unbroken run of key characters.
         rule(r"(?i)bearer\s+\S+", "[key]"),
         rule(r"eyJ[\w-]+\.[\w-]+\.?[\w-]*", "[key]"),
         rule(r"[A-Za-z0-9+/_=-]{32,}", "[key]"),
+        // Emails, also URL-encoded.
+        rule(r"(?i)[\w.+-]+(@|%40)[\w-]+(\.[\w-]+)+", "[email]"),
+        // Amounts with their currency, however short (`$500`, `89 USD`).
+        rule(r"[$€£]\s?\d[\d.,]*", "[n]"),
+        rule(r"(?i)\d[\d.,]*\s?(usd|cop|eur)\b", "[n]"),
         // Amounts: 4 or more characters of digits and separators, from a digit to a digit (`41000`, `41.000`,
         // `12,50`). An HTTP status stays, also before a comma or a period (`status: 503,`).
         rule(r"\d[\d.,]{2,}\d", "[n]"),
@@ -56,7 +67,7 @@ static RULES: LazyLock<[(Regex, &str); 4]> = LazyLock::new(|| {
 });
 static QUOTED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#""[^"]{16,}""#).unwrap());
 
-/// Masks keys and amounts, drops long quoted text (notes, transcriptions, JSON values) and cuts the message.
+/// Masks keys, emails and amounts, drops long quoted text (notes, transcriptions, JSON values) and cuts the message.
 pub fn redact(message: &str) -> String {
     let mut text = QUOTED.replace_all(message, "\"[text]\"").into_owned();
     for (pattern, with) in RULES.iter() {

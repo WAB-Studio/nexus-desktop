@@ -1,5 +1,6 @@
 pub mod adapters;
 pub mod core;
+pub mod logging;
 pub mod modules;
 pub mod ports;
 pub mod testing;
@@ -8,7 +9,6 @@ mod bar;
 mod commands;
 mod dictation;
 mod i18n;
-mod logging;
 mod look;
 mod main_window;
 mod settings;

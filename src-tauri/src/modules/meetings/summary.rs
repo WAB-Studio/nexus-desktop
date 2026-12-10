@@ -63,6 +63,17 @@ const NO_SUCH_TURN: &str = "no_such_turn";
 const NOT_THE_TURN_CITED: &str = "not_the_turn_cited";
 const QUOTE_NOT_IN_THE_TURN: &str = "quote_not_in_the_turn";
 
+/// Why Claude's answer didn't parse, without serde's message: it quotes the answer (what was said, names, amounts),
+/// and it is logged (RNF-11).
+pub fn shape_error(e: &serde_json::Error) -> String {
+    let message = e.to_string();
+    // `invalid type: string "<what was said>", expected u32`: only what was expected stays.
+    match message.rsplit_once(", expected ") {
+        Some((_, expected)) => format!("{:?}: expected {expected}", e.classify()),
+        None => message,
+    }
+}
+
 /// An answer that can't be read comes back refused with its run, for the detail to say why. `labels`: the
 /// existing ones to reuse, or `None` when the person turned "Suggest labels" off: none are put on the meeting.
 pub async fn extract_checked(

@@ -152,10 +152,12 @@ impl ModuleRegistry {
                 {
                     out_of_range.push(e.instance_path().to_string());
                 }
+                // Masked: the message would quote the value (a note's text, an amount, a secret), and it is logged.
                 _ => {
                     return Err(CommandError::InvalidPayload(format!(
-                        "{}: {e}",
-                        e.instance_path()
+                        "{}: {}",
+                        e.instance_path(),
+                        e.masked()
                     )));
                 }
             }

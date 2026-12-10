@@ -109,7 +109,8 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
                 (run, Err(e)) => {
                     store.refuse_extraction(id, &run, summary::NOT_THE_SCHEMA)?;
                     return Err(PortError::Failed(format!(
-                        "meeting {id}: its summary was refused: {e}"
+                        "meeting {id}: its summary was refused: {}",
+                        summary::shape_error(&e)
                     )));
                 }
             }
