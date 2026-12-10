@@ -1,3 +1,4 @@
+import dismissIcon from "@fluentui/svg-icons/icons/dismiss_16_regular.svg?raw";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -13,6 +14,9 @@ import "./Prompt.css";
 import { ServerPrompt } from "./ServerPrompt";
 import { Status } from "./Status";
 
+/** RF-27: an unanswered "Record this meeting?" goes by itself, as "Not now". */
+const ASK_FOR_MS = 30_000;
+
 const answers: Record<"record" | "recover", [MeetingAnswer, MeetingAnswer]> = {
   record: ["record", "not_now"],
   recover: ["keep", "discard"],
@@ -24,7 +28,6 @@ const answers: Record<"record" | "recover", [MeetingAnswer, MeetingAnswer]> = {
  * and shows the live captions (RF-30).
  */
 export function Prompt() {
-  const { t, i18n } = useTranslation();
   const [prompts, setPrompts] = useState<MeetingPrompt[]>([]);
   const list = useRef<HTMLDivElement>(null);
 
@@ -48,27 +51,51 @@ export function Prompt() {
       <div ref={list} className="meeting-prompts-list">
         {prompts.map((prompt) => {
           if (prompt.kind === "server") return <ServerPrompt key={prompt.id} prompt={prompt} />;
-          const [main, other] = answers[prompt.kind];
-          return (
-            <section key={prompt.id} className="meeting-prompt">
-              <p className="meeting-prompt-question">{t(`meetings.question.${prompt.kind}`)}</p>
-              <p className="meeting-prompt-detail">
-                {t(`meetings.apps.${prompt.app}`)}
-                {prompt.kind === "recover" && ` · ${new Date(prompt.started_at_ms).toLocaleString(i18n.language)}`}
-                {prompt.title && ` · ${prompt.title}`}
-              </p>
-              <div className="meeting-prompt-actions">
-                <button className="primary" onClick={() => answerMeetingPrompt(prompt.id, main)}>
-                  {t(`meetings.answer.${main}`)}
-                </button>
-                <button onClick={() => answerMeetingPrompt(prompt.id, other)}>{t(`meetings.answer.${other}`)}</button>
-              </div>
-            </section>
-          );
+          return <AskPrompt key={prompt.id} prompt={prompt} />;
         })}
         <Status />
         <Captions />
       </div>
     </main>
+  );
+}
+
+/** One "Record this meeting?" or "Keep this recording?"; the first has a close button and a timeout, both "Not now". */
+function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record" | "recover" }> }) {
+  const { t, i18n } = useTranslation();
+  const [main, other] = answers[prompt.kind];
+  const asking = prompt.kind === "record";
+  useEffect(() => {
+    if (!asking) return;
+    const timer = setTimeout(() => answerMeetingPrompt(prompt.id, "not_now").catch(() => {}), ASK_FOR_MS);
+    return () => clearTimeout(timer);
+  }, [asking, prompt.id]);
+
+  return (
+    <section className="meeting-prompt">
+      <p className="meeting-prompt-question">
+        {t(`meetings.question.${prompt.kind}`)}
+        {asking && (
+          <button
+            className="meeting-prompt-close"
+            aria-label={t("meetings.answer.close")}
+            onClick={() => answerMeetingPrompt(prompt.id, "not_now")}
+          >
+            <span aria-hidden dangerouslySetInnerHTML={{ __html: dismissIcon }} />
+          </button>
+        )}
+      </p>
+      <p className="meeting-prompt-detail">
+        {t(`meetings.apps.${prompt.app}`)}
+        {prompt.kind === "recover" && ` · ${new Date(prompt.started_at_ms).toLocaleString(i18n.language)}`}
+        {prompt.title && ` · ${prompt.title}`}
+      </p>
+      <div className="meeting-prompt-actions">
+        <button className="primary" onClick={() => answerMeetingPrompt(prompt.id, main)}>
+          {t(`meetings.answer.${main}`)}
+        </button>
+        <button onClick={() => answerMeetingPrompt(prompt.id, other)}>{t(`meetings.answer.${other}`)}</button>
+      </div>
+    </section>
   );
 }

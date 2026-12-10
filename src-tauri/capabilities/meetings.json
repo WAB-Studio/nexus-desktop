@@ -30,7 +30,19 @@
         "allow-answer-meeting-prompt",
         "allow-meeting-captions",
         "allow-retry-meeting",
-        "allow-delete-meeting"
+        "allow-delete-meeting",
+        "allow-meeting-sources",
+        "allow-meeting-microphones",
+        "allow-start-meeting",
+        "allow-pause-meeting",
+        "allow-meeting-meter",
+        "allow-stop-meeting-meter",
+        "allow-rename-meeting",
+        "allow-set-meeting-labels",
+        "allow-set-meeting-voices",
+        "allow-delete-meeting-audio",
+        "allow-delete-meeting-transcript",
+        "allow-meeting-audio"
       ]
     }
   ]

@@ -17,7 +17,7 @@ impl Recorder {
         let stop = Arc::new(AtomicBool::new(false));
         let stopped = stop.clone();
         let thread = thread::spawn(move || {
-            let mut stream = capture.open(AudioSource::Microphone)?;
+            let mut stream = capture.open(AudioSource::Microphone(None))?;
             let mut samples = Vec::new();
             while !stopped.load(Ordering::Relaxed) {
                 samples.extend(stream.read()?);

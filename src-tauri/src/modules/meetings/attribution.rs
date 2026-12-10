@@ -6,7 +6,8 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::manifest::Manifest;
-use super::transcript::{self, Line, ME};
+use super::model::ME;
+use super::transcript::{self, Line};
 use crate::ports::PortError;
 use crate::ports::extractor::Extractor;
 use crate::ports::transcription::Utterance;
@@ -59,7 +60,7 @@ pub async fn lines(
         })
     };
     let contested: Vec<usize> = (0..lines.len())
-        .filter(|&i| lines[i].speaker == ME && elsewhere_too(lines[i].at_ms))
+        .filter(|&i| lines[i].speaker == ME && elsewhere_too(lines[i].start_ms))
         .collect();
     if contested.is_empty() {
         return Ok(lines);
@@ -75,7 +76,8 @@ pub async fn lines(
         let shifted: Vec<Line> = transcript::lines(other.app, &[])
             .into_iter()
             .filter_map(|mut line| {
-                line.at_ms = (other.manifest.started_at_ms + line.at_ms).checked_sub(start)?;
+                let shift = |ms: u64| (other.manifest.started_at_ms + ms).checked_sub(start);
+                (line.start_ms, line.end_ms) = (shift(line.start_ms)?, shift(line.end_ms)?);
                 Some(line)
             })
             .collect();

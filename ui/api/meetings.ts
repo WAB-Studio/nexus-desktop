@@ -3,7 +3,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { CommandStatus } from "./outbox";
 
-export type MeetingApp = "meet" | "teams" | "zoom" | "slack" | "discord";
+/** `other`: any app recorded by hand from the view. */
+export type MeetingApp = "meet" | "teams" | "zoom" | "slack" | "discord" | "other";
 
 export type MeetingPrompt =
   | { kind: "record"; id: string; app: MeetingApp; title: string }
@@ -19,28 +20,69 @@ export type ProcessingStep = "server" | "deepgram_key" | "transcribing" | "summa
 export type MeetingStage =
   | { kind: "asking" }
   /** `shares_mic`: another meeting records at the same time, on the same mic (RF-29). */
-  | { kind: "recording"; started_at_ms: number; shares_mic?: boolean }
+  | { kind: "recording"; started_at_ms: number; shares_mic?: boolean; paused?: boolean }
   | { kind: "processing"; step: ProcessingStep; ended_at_ms: number | null }
   | { kind: "interrupted"; started_at_ms: number };
 
 /** A meeting followed now (`overview::Current`). */
 export type CurrentMeeting = { id: string; app: MeetingApp; title: string; stage: MeetingStage };
 
-/** A processed meeting (`overview::Past`): its manifest, Claude's summary and its Nodex note. */
+/** Where an item was said: the turn it cites (`model::Evidence`). */
+export type Evidence = {
+  utterance_ordinal: number;
+  start_ms: number;
+  end_ms: number;
+  speaker_label: string;
+  quoted_text: string;
+};
+
+/** One run of Deepgram or Claude (`model::Run`). */
+export type Run = { provider: string; model: string | null; at_ms: number };
+
+/** A meeting in the store (`overview::Past`), in Meeting Transcriber's terms, with its Nodex note. */
 export type PastMeeting = {
   id: string;
   app: MeetingApp;
+  title: string | null;
+  /** What it was recorded from: `zoom · Weekly sync`. */
+  context: string;
   started_at_ms: number;
-  ended_at_ms: number | null;
-  server: string | null;
+  duration_ms: number | null;
   language: string;
-  title: string;
-  summary: string;
-  decisions: { what: string; who: string; review: boolean }[];
-  tasks: { who: string; what: string; when: string }[];
-  tags: string[];
+  archived: boolean;
+  audio_removed: boolean;
+  abstract: string | null;
+  /** Paths of the labels tree (`project/subproject`). */
+  labels: string[];
+  summary: string | null;
+  decisions: { statement: string; evidence: Evidence }[];
+  actions: { statement: string; due_date: string | null; evidence: Evidence }[];
+  open_questions: { question: string; evidence: Evidence }[];
+  /** Who each voice is (`ch0:speaker_1`, `ch1:speaker_0` the mic), as named in "Who is who". */
+  voices: Record<string, string>;
+  transcribed: Run | null;
+  summarised: Run | null;
   note: { title: string; folder: string; status: CommandStatus } | null;
 };
+
+/** One turn of the transcript (`model::Turn`); `confidence` 0 marks a line maybe said in another meeting (RF-29). */
+export type Turn = {
+  ordinal: number;
+  channel: number | null;
+  speaker_label: string;
+  start_ms: number;
+  end_ms: number;
+  text: string;
+  confidence: number | null;
+};
+
+/** A window whose app's audio can be recorded (`start::Source`). */
+export type Source = { process_id: number; name: string; title: string };
+
+export type Microphone = { id: string; name: string; default: boolean };
+
+/** One ~100 ms reading of a meter, in dBFS (`meter::Level`). */
+export type Level = { channel: "app" | "mic"; rms: number; peak: number };
 
 export type MeetingAnswer = "record" | "not_now" | "keep" | "discard";
 
@@ -70,7 +112,7 @@ export const onMeetingsNowChanged = (handler: (now: CurrentMeeting[]) => void) =
 
 export const meetingsHistory = () => invoke<PastMeeting[]>("meetings_history");
 
-export const meetingTranscript = (id: string) => invoke<string | null>("meeting_transcript", { id });
+export const meetingTranscript = (id: string) => invoke<Turn[]>("meeting_transcript", { id });
 
 export const stopMeeting = (id: string) => invoke<void>("stop_meeting", { id });
 
@@ -82,3 +124,38 @@ export const deleteMeeting = (id: string) => invoke<void>("delete_meeting", { id
 
 /** RF-30: the Deepgram key; empty removes it. */
 export const setDeepgramKey = (key: string) => invoke<void>("set_deepgram_key", { key });
+
+export const meetingSources = () => invoke<Source[]>("meeting_sources");
+
+export const meetingMicrophones = () => invoke<Microphone[]>("meeting_microphones");
+
+/** RF-27: recording from the view's Start; `mic` and `language` `null` are the defaults. */
+export const startMeeting = (source: Source, mic: string | null, language: string | null) =>
+  invoke<string>("start_meeting", { source, mic, language });
+
+export const pauseMeeting = (id: string, paused: boolean) => invoke<void>("pause_meeting", { id, paused });
+
+/** The meters measure this app and mic until `stopMeetingMeter` (nothing is recorded). */
+export const meetingMeter = (processId: number | null, mic: string | null) =>
+  invoke<void>("meeting_meter", { processId, mic });
+
+export const stopMeetingMeter = () => invoke<void>("stop_meeting_meter");
+
+export const onLevel = (handler: (level: Level) => void) =>
+  listen<Level>("meeting-level", (event) => handler(event.payload));
+
+export const renameMeeting = (id: string, title: string) => invoke<void>("rename_meeting", { id, title });
+
+/** Labels are paths of the labels tree (`project/subproject`). */
+export const setMeetingLabels = (id: string, labels: string[]) =>
+  invoke<void>("set_meeting_labels", { id, labels });
+
+export const setMeetingVoices = (id: string, voices: Record<string, string>) =>
+  invoke<void>("set_meeting_voices", { id, voices });
+
+export const deleteMeetingAudio = (id: string) => invoke<void>("delete_meeting_audio", { id });
+
+export const deleteMeetingTranscript = (id: string) => invoke<void>("delete_meeting_transcript", { id });
+
+/** Both channels as one WAV; empty when there is no audio. */
+export const meetingAudio = (id: string) => invoke<ArrayBuffer>("meeting_audio", { id });

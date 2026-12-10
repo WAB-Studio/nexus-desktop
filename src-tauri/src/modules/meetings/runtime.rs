@@ -22,9 +22,10 @@ use super::processing::{self, Job, Ports};
 use super::recorder::Tap;
 use super::service::{Meetings, Prompt};
 use super::state::MeetingState;
-use super::{ID, mcp, notice};
+use super::{ID, import, mcp, notice};
 use crate::adapters::claude::ClaudeInterpreter;
 use crate::adapters::deepgram::{self, Deepgram};
+use crate::adapters::store::SqlCipherStore;
 use crate::adapters::windows::app_probe::WindowsAppProbe;
 use crate::adapters::windows::audio_capture::WasapiCapture;
 use crate::commands::modules::Registry;
@@ -35,11 +36,14 @@ use crate::i18n::text;
 use crate::ports::Notifier;
 use crate::ports::PortError;
 use crate::ports::app_probe::AppProbe;
+use crate::ports::meeting_store::MeetingStore;
 use crate::testing::{self, TestMcp};
 use crate::tray;
 
 pub type MeetingsState = Mutex<Meetings>;
 pub type CaptionsState = Mutex<Vec<Caption>>;
+/// The Meetings view's level meters (`meter`).
+pub type MeterState = Mutex<super::meter::Meter>;
 
 /// Where every recording's folder is.
 pub struct Root(pub PathBuf);
@@ -51,6 +55,8 @@ pub const MEETINGS_CHANGED: &str = "meetings-changed";
 pub const CAPTIONS_CHANGED: &str = "meeting-captions-changed";
 /// Event with the meetings followed now (`overview::now`), for the Meetings view and the prompt window.
 pub const NOW_CHANGED: &str = "meetings-now-changed";
+/// Event with one level of the view's meters (`meter::Level`).
+pub const LEVEL_CHANGED: &str = "meeting-level";
 /// How long the prompt window shows "Saved, processing" after a recording ends.
 const SAVED_SHOWN_MS: u64 = 5_000;
 
@@ -66,14 +72,19 @@ const MAX_RETRY: Duration = Duration::from_secs(30 * 60);
 
 pub fn setup(app: &App) -> tauri::Result<()> {
     let root = app.path().app_data_dir()?.join(ID);
-    let mut meetings = Meetings::new(root.clone(), Arc::new(WasapiCapture));
+    let store: Arc<dyn MeetingStore> = app.state::<Arc<SqlCipherStore>>().inner().clone();
+    // Before the meetings look for what to process: a moved meeting is already processed.
+    import::folders(&root, store.as_ref());
+    let mut meetings = Meetings::new(root.clone(), Arc::new(WasapiCapture), store.clone());
     let handle = app.handle().clone();
     meetings.set_live_captions(Box::new(move |id, meeting| {
         start_captions(&handle, id, meeting)
     }));
     app.manage(Mutex::new(meetings));
     app.manage(CaptionsState::default());
+    app.manage(MeterState::default());
     app.manage(Root(root));
+    app.manage(store);
     notice::setup(app);
     let handle = app.handle().clone();
     thread::spawn(move || watch(&handle, &WindowsAppProbe));
@@ -94,9 +105,9 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
         let on = enabled(app);
         if on && !serving {
             serving = true;
-            let root = app.state::<Root>().0.clone();
+            let store = app.state::<Arc<dyn MeetingStore>>().inner().clone();
             tauri::async_runtime::spawn(async move {
-                if let Err(e) = mcp::serve(root).await {
+                if let Err(e) = mcp::serve(store).await {
                     log::warn!("meetings MCP not served on port {}: {e}", mcp::PORT);
                 }
             });
@@ -177,7 +188,7 @@ async fn process(app: AppHandle, jobs: Vec<Job>) {
         extractor: extractor.inner(),
         registry: registry.inner(),
         outbox: outbox.as_ref(),
-        root: &app.state::<Root>().inner().0,
+        store: app.state::<Arc<dyn MeetingStore>>().inner().as_ref(),
     };
     let mut delay = FIRST_RETRY;
     let (mut told, mut last_wait) = (false, String::new());

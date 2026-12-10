@@ -6,15 +6,16 @@ use std::path::Path;
 use serde::Serialize;
 use uuid::Uuid;
 
-use super::archive::{self, Meeting};
 use super::detect::MeetingApp;
 use super::manifest;
-use super::note;
+use super::model::Detail;
 use super::recorder::Channel;
 use super::service::Meetings;
 use super::state::MeetingState;
 use super::transcript;
 use crate::core::outbox::{CommandStatus, HistoryEntry};
+use crate::ports::PortError;
+use crate::ports::meeting_store::MeetingStore;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Current {
@@ -33,6 +34,7 @@ pub enum Stage {
         started_at_ms: u64,
         /// Another meeting records at the same time: both get the same mic (RF-29, by design).
         shares_mic: bool,
+        paused: bool,
     },
     Processing {
         step: Step,
@@ -57,11 +59,12 @@ pub enum Step {
     Failed,
 }
 
-/// A processed meeting, with where its note is in Nodex.
+/// A meeting in the store, with where its note is in Nodex.
 #[derive(Debug, Serialize)]
 pub struct Past {
     #[serde(flatten)]
-    pub meeting: Meeting,
+    pub meeting: Detail,
+    pub app: MeetingApp,
     /// `None`: no note was sent (Nodex off, or its privacy check refused it).
     pub note: Option<Note>,
 }
@@ -91,6 +94,7 @@ pub fn now(meetings: &Meetings, has_key: bool) -> Vec<Current> {
                 MeetingState::Recording(r) => Stage::Recording {
                     started_at_ms: started(r.dir()),
                     shares_mic: recording > 1,
+                    paused: r.is_paused(),
                 },
                 MeetingState::Processing { dir } => Stage::Processing {
                     step: step(meetings, s.id, dir, has_key),
@@ -134,23 +138,35 @@ fn step(meetings: &Meetings, id: Uuid, dir: &Path, has_key: bool) -> Step {
     }
 }
 
-/// Newest first; `sent` is the outbox history, where each note's command has the meeting's id.
-pub fn history(root: &Path, sent: &[HistoryEntry]) -> Vec<Past> {
-    archive::list(root)
-        .into_iter()
-        .map(|meeting| {
-            let dir = root.join(meeting.id.to_string());
-            let entry = sent.iter().find(|e| e.command.id == meeting.id);
-            let note = entry.zip(manifest::read(&dir).ok()).map(|(entry, m)| {
-                let payload = note::command(&m, &dir, &meeting.summary).payload;
-                let field = |name: &str| payload[name].as_str().unwrap_or_default().to_string();
+/// Every meeting in the store, newest first; `sent` is the outbox history, where each note's command has
+/// the meeting's id.
+pub fn history(store: &dyn MeetingStore, sent: &[HistoryEntry]) -> Result<Vec<Past>, PortError> {
+    let mut past = Vec::new();
+    for listed in store.list()? {
+        let Some(meeting) = store.detail(listed.id)? else {
+            continue; // deleted meanwhile
+        };
+        let note = sent
+            .iter()
+            .find(|e| e.command.id == listed.id)
+            .map(|entry| {
+                let field = |name: &str| {
+                    entry.command.payload[name]
+                        .as_str()
+                        .unwrap_or_default()
+                        .to_string()
+                };
                 Note {
                     title: field("title"),
                     folder: field("folder"),
                     status: entry.status,
                 }
             });
-            Past { meeting, note }
-        })
-        .collect()
+        past.push(Past {
+            app: manifest::app_of(&listed.context),
+            meeting,
+            note,
+        });
+    }
+    Ok(past)
 }

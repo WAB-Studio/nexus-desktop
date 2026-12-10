@@ -1,0 +1,117 @@
+/* The labels picker and "Who is who", as Meeting Transcriber draws them. */
+.meetings-dialog {
+  box-sizing: border-box;
+  width: min(100%, var(--side-column-width) + var(--main-column-min-width) / 4);
+  max-height: 80vh;
+  padding: var(--space-6);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-sm);
+}
+
+.meetings-dialog h2 {
+  margin-bottom: var(--space-4);
+  font-size: var(--font-size-lg);
+}
+
+.meetings-dialog h3 {
+  margin: var(--space-2) 0;
+}
+
+.meetings-tree {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-6);
+  padding: 0;
+  list-style: none;
+}
+
+.meetings-tree-row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--control-height);
+}
+
+.meetings-tree-row label {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  cursor: pointer;
+}
+
+.meetings-tree-row input {
+  accent-color: var(--color-meter-active);
+}
+
+.meetings-tree-row[data-depth="1"] {
+  padding-inline-start: var(--space-6);
+  border-inline-start: var(--border-width) solid var(--color-border);
+  margin-inline-start: var(--space-2);
+}
+
+.meetings-tree-row[data-depth="2"] {
+  padding-inline-start: var(--space-8);
+  border-inline-start: var(--border-width) solid var(--color-border);
+  margin-inline-start: var(--space-2);
+}
+
+.meetings-dialog-actions {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* Who is who */
+
+.meetings-voices {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-8);
+}
+
+.meetings-voice {
+  display: flex;
+  gap: var(--space-6);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.meetings-voice-text {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.meetings-voice h2 {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.meetings-badge {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-meter-active);
+  color: var(--color-on-light-accent);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+}
+
+.meetings-sample {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.meetings-voice-play {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  margin: 0;
+}

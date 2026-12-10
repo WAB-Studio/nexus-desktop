@@ -10,14 +10,16 @@
     "not_now": "Ahora no",
     "keep": "Conservar",
     "discard": "Descartar",
-    "save": "Guardar"
+    "save": "Guardar",
+    "close": "Cerrar sin grabar"
   },
   "apps": {
     "meet": "Google Meet",
     "teams": "Microsoft Teams",
     "zoom": "Zoom",
     "slack": "Slack",
-    "discord": "Discord"
+    "discord": "Discord",
+    "other": "Otra app"
   },
   "server": {
     "label": "Servidor",
@@ -32,10 +34,10 @@
     "app": "App",
     "server": "Servidor",
     "tags": "Etiquetas",
-    "transcript": "Transcripción (en este PC)",
     "decisions": "Decisiones",
     "tasks": "Tareas",
-    "review": "por revisar"
+    "review": "por revisar",
+    "questions": "Preguntas abiertas"
   },
   "deepgram": {
     "title": "Llave de Deepgram",
@@ -115,12 +117,102 @@
     "deleteYes": "Sí, borrar",
     "discard": "Descartar grabación",
     "discardAsk": "¿Descartar esta grabación sin transcribirla?",
-    "discardYes": "Sí, descartar"
+    "discardYes": "Sí, descartar",
+    "rename": "Renombrar",
+    "renameSave": "Guardar",
+    "renameCancel": "Cancelar",
+    "decided": "Lo que se decidió",
+    "pending": "Pendiente",
+    "transcribed": "Transcrita",
+    "summarised": "Resumida",
+    "transcribedBy": "Deepgram nova-3",
+    "summarisedBy": "Claude",
+    "participants": "Participantes",
+    "edit": "Editar",
+    "deleteAudio": "Borrar el audio",
+    "deleteAudioAsk": "¿Borrar la grabación de esta reunión? La transcripción y el resumen se quedan.",
+    "deleteAudioYes": "Sí, borrar el audio",
+    "deleteTranscript": "Borrar la transcripción",
+    "deleteTranscriptAsk": "¿Borrar la transcripción de esta reunión de este PC? El resumen se queda.",
+    "deleteTranscriptYes": "Sí, borrar la transcripción",
+    "play": "Reproducir",
+    "pause": "Pausar",
+    "volume": "Volumen",
+    "seek": "Posición",
+    "noAudio": "No hay audio en este PC.",
+    "questions": "Preguntas abiertas"
   },
   "errors": {
     "wrong_answer": "Ahora no: la reunión se está grabando o procesando.",
     "unknown_prompt": "Esa reunión ya no está.",
     "disk": "No se pudo cambiar su carpeta en el disco.",
     "failed": "Algo salió mal."
+  },
+  "recorder": {
+    "title": "Grabar una reunión",
+    "others": "Los demás",
+    "me": "Yo",
+    "language": "Idioma de la transcripción",
+    "languages": {
+      "multi": "Español + inglés",
+      "es": "Español",
+      "en": "English"
+    },
+    "model": "Deepgram nova-3",
+    "modelLabel": "Modelo de transcripción",
+    "nothing": "nada",
+    "noSources": "No hay ventanas abiertas",
+    "defaultMic": "{{name}} (predeterminado)",
+    "dbfs": "{{value}} dBFS",
+    "peak": "pico {{value}}",
+    "start": "Empezar a grabar",
+    "recording": "Grabando · {{time}}",
+    "paused": "En pausa · {{time}}",
+    "pause": "Pausar",
+    "resume": "Seguir",
+    "stop": "Detener",
+    "startFailed": "No se pudo empezar a grabar.",
+    "meterOthers": "Nivel de los demás",
+    "meterMe": "Nivel de tu micrófono",
+    "defaultOnly": "Micrófono predeterminado"
+  },
+  "list": {
+    "search": "Buscar",
+    "collapse": "Ocultar las reuniones",
+    "expand": "Mostrar las reuniones",
+    "summarised": "Resumida",
+    "server": "Esperando el servidor",
+    "deepgram_key": "Falta la clave de Deepgram",
+    "transcribing": "Procesando",
+    "summarizing": "Procesando",
+    "failed": "Falló",
+    "interrupted": "Cortada"
+  },
+  "labels": {
+    "title": "Etiquetas",
+    "search": "Busca una etiqueta o escribe una nueva",
+    "projects": "Proyectos",
+    "count_one": "{{count}} reunión",
+    "count_other": "{{count}} reuniones",
+    "create": "Añadir «{{name}}»",
+    "close": "Cerrar",
+    "empty": "Aún no hay etiquetas.",
+    "add": "Añadir una etiqueta",
+    "remove": "Quitar {{label}}"
+  },
+  "who": {
+    "title": "Quién es quién",
+    "mic": "Tu micrófono",
+    "oneVoice": "una sola voz",
+    "voice": "Voz {{n}}",
+    "turns_one": "{{count}} turno",
+    "turns_other": "{{count}} turnos",
+    "name": "Nombre de {{voice}}",
+    "play": "Escuchar",
+    "cancel": "Cancelar",
+    "save": "Guardar"
+  },
+  "settings": {
+    "labelsHelp": "Las etiquetas son los #tags anidados de las reuniones. Se añaden o quitan desde cada reunión."
   }
 }

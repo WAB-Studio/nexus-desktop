@@ -51,6 +51,8 @@ const MIGRATIONS: &[&str] = &[
     UPDATE commands SET status = 'failed' WHERE status IN ('pending', 'discarded');",
     // RF-09: the names and currencies the card showed, for the history.
     "ALTER TABLE commands ADD COLUMN labels TEXT NOT NULL DEFAULT '{}';",
+    // RF-28 to RF-33: the meetings, in Meeting Transcriber's tables.
+    super::meeting_store::SCHEMA,
 ];
 
 pub struct SqlCipherStore(Mutex<Connection>);

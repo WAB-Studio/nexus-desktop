@@ -2,14 +2,18 @@
 //! the mic in chunks, recovers recordings cut short, transcribes them, writes their note in Nodex
 //! and serves them read-only over a local MCP. Off by default.
 
-pub mod archive;
+pub mod artifacts;
 pub mod attribution;
 pub mod detect;
 pub mod discord;
+pub mod edit;
 pub mod forget;
+pub mod import;
 pub mod live;
 pub mod manifest;
 pub mod mcp;
+pub mod meter;
+pub mod model;
 pub mod note;
 pub mod notice;
 pub mod overview;

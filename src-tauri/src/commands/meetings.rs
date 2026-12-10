@@ -1,14 +1,27 @@
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use tauri::{AppHandle, Manager, State};
+use tauri::ipc::Response;
+use tauri::{AppHandle, Emitter, Manager, State};
 use uuid::Uuid;
 
 use crate::adapters::deepgram;
-use crate::modules::meetings::archive;
+use crate::adapters::windows::app_probe::WindowsAppProbe;
+use crate::adapters::windows::audio_capture::{Microphone, WasapiCapture};
+use crate::main_window;
+use crate::modules::meetings::edit;
 use crate::modules::meetings::live::Caption;
+use crate::modules::meetings::meter::{Level, OnLevel};
+use crate::modules::meetings::model::Turn;
 use crate::modules::meetings::overview::{self, Current, Past};
-use crate::modules::meetings::runtime::{self, CaptionsState, MeetingsState, Root};
+use crate::modules::meetings::runtime::{
+    self, CaptionsState, LEVEL_CHANGED, MeetingsState, MeterState, Root,
+};
+use crate::modules::meetings::service::start::{self, Source};
 use crate::modules::meetings::service::{Answer, MeetingError, Prompt};
+use crate::ports::app_probe::AppProbe;
+use crate::ports::audio::AudioCapture;
+use crate::ports::meeting_store::MeetingStore;
 use crate::ports::{PortError, SecretStore, Store};
 
 #[tauri::command]
@@ -66,20 +79,23 @@ pub fn meetings_now(app: AppHandle) -> Vec<Current> {
     runtime::current(&app)
 }
 
-/// The processed meetings, newest first, with their Nodex note.
+/// Every meeting in the store, newest first, with its summary and its Nodex note.
 #[tauri::command]
 pub async fn meetings_history(
-    root: State<'_, Root>,
+    meetings: State<'_, Arc<dyn MeetingStore>>,
     store: State<'_, Arc<dyn Store>>,
 ) -> Result<Vec<Past>, PortError> {
     let sent = store.history().await?;
-    Ok(overview::history(&root.0, &sent))
+    overview::history(meetings.inner().as_ref(), &sent)
 }
 
-/// The local `transcript.md`; `None` until the meeting is processed.
+/// The meeting's turns; empty until it is transcribed, or once its transcript is deleted.
 #[tauri::command]
-pub fn meeting_transcript(root: State<'_, Root>, id: Uuid) -> Option<String> {
-    archive::transcript(&root.0, id)
+pub async fn meeting_transcript(
+    meetings: State<'_, Arc<dyn MeetingStore>>,
+    id: Uuid,
+) -> Result<Vec<Turn>, PortError> {
+    meetings.turns(id)
 }
 
 /// Async for the same reason as answering: it may close the prompt window.
@@ -116,4 +132,120 @@ pub fn set_deepgram_key(
         "" => secrets.delete(deepgram::KEY),
         key => secrets.set(deepgram::KEY, key),
     }
+}
+
+/// Every window whose app's audio can be recorded, for "The others".
+#[tauri::command]
+pub async fn meeting_sources() -> Result<Vec<Source>, PortError> {
+    Ok(start::sources(
+        &WindowsAppProbe.snapshot()?,
+        std::process::id(),
+    ))
+}
+
+/// The active microphones; async so COM runs off the main (STA) thread.
+#[tauri::command]
+pub async fn meeting_microphones() -> Result<Vec<Microphone>, PortError> {
+    WasapiCapture::microphones()
+}
+
+/// RF-27: recording from the view's Start button; `mic` and `language` `None` are the defaults.
+#[tauri::command]
+pub async fn start_meeting(
+    app: AppHandle,
+    source: Source,
+    mic: Option<String>,
+    language: Option<String>,
+) -> Result<Uuid, MeetingError> {
+    let id = app
+        .state::<MeetingsState>()
+        .lock()
+        .unwrap()
+        .start(&source, mic, language)?;
+    let _ = runtime::refresh(&app);
+    Ok(id)
+}
+
+#[tauri::command]
+pub async fn pause_meeting(app: AppHandle, id: Uuid, paused: bool) -> Result<(), MeetingError> {
+    app.state::<MeetingsState>()
+        .lock()
+        .unwrap()
+        .pause(id, paused)?;
+    let _ = runtime::refresh(&app);
+    Ok(())
+}
+
+/// Measures `process_id`'s audio and the mic for the view's meters (`meeting-level` events) until
+/// `stop_meeting_meter` or the main window closes.
+#[tauri::command]
+pub async fn meeting_meter(app: AppHandle, process_id: Option<u32>, mic: Option<String>) {
+    let capture: Arc<dyn AudioCapture> = Arc::new(WasapiCapture);
+    let handle = app.clone();
+    let on_level: OnLevel = Arc::new(move |level: Level| {
+        let _ = handle.emit(LEVEL_CHANGED, level);
+        handle.get_webview_window(main_window::LABEL).is_some()
+    });
+    app.state::<MeterState>()
+        .lock()
+        .unwrap()
+        .start(&capture, process_id, mic, on_level);
+}
+
+#[tauri::command]
+pub fn stop_meeting_meter(meter: State<'_, MeterState>) {
+    meter.lock().unwrap().stop();
+}
+
+#[tauri::command]
+pub async fn rename_meeting(
+    meetings: State<'_, Arc<dyn MeetingStore>>,
+    id: Uuid,
+    title: String,
+) -> Result<(), PortError> {
+    meetings.rename(id, &title)
+}
+
+/// The meeting's labels, as paths of the labels tree (`project/subproject`).
+#[tauri::command]
+pub async fn set_meeting_labels(
+    meetings: State<'_, Arc<dyn MeetingStore>>,
+    id: Uuid,
+    labels: Vec<String>,
+) -> Result<(), PortError> {
+    meetings.set_labels(id, &labels)
+}
+
+/// "Who is who": a person's name per voice label (`ch0:speaker_1`).
+#[tauri::command]
+pub async fn set_meeting_voices(
+    meetings: State<'_, Arc<dyn MeetingStore>>,
+    id: Uuid,
+    voices: BTreeMap<String, String>,
+) -> Result<(), PortError> {
+    meetings.set_voices(id, &voices)
+}
+
+#[tauri::command]
+pub async fn delete_meeting_audio(
+    meetings: State<'_, Arc<dyn MeetingStore>>,
+    root: State<'_, Root>,
+    id: Uuid,
+) -> Result<(), MeetingError> {
+    edit::delete_audio(meetings.inner().as_ref(), &root.0, id)
+}
+
+#[tauri::command]
+pub async fn delete_meeting_transcript(
+    meetings: State<'_, Arc<dyn MeetingStore>>,
+    root: State<'_, Root>,
+    id: Uuid,
+) -> Result<(), MeetingError> {
+    edit::delete_transcript(meetings.inner().as_ref(), &root.0, id)
+}
+
+/// Both channels mixed as one WAV, raw bytes; empty when its audio was deleted.
+#[tauri::command]
+pub async fn meeting_audio(root: State<'_, Root>, id: Uuid) -> Result<Response, MeetingError> {
+    Ok(Response::new(edit::audio(&root.0, id)?.unwrap_or_default()))
 }

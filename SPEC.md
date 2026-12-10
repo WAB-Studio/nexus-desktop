@@ -74,13 +74,67 @@ WordBook has no remote MCP today: shelf adds a remote WordBook MCP with write to
 
 ### Meetings
 
-- **RF-27** Detects Meet, Teams, Zoom, Slack and Discord and asks "Record this meeting?". Never records without a click.
+- **RF-27** Detects Meet, Teams, Zoom, Slack and Discord and asks "Record this meeting?". Never records without a click. The question has a close button and goes by itself after 30 seconds without an answer; both are "Not now" (with several stacked, each times out on its own).
 - **RF-28** Records two channels (the meeting app's audio and the microphone) to disk in chunks. If the PC shuts down, on reopening it offers to keep or discard.
 - **RF-29** Several meetings at once: each app's audio separately (per-process capture) and the microphone in all of them. When done, Claude decides in which one you actually spoke and flags the doubtful ones for review, especially in the decisions.
-- **RF-30** Live transcription with Deepgram streaming, for viewing only. The final transcription is the one from the complete file.
+- **RF-30** Live transcription with Deepgram streaming, for viewing only. The final transcription is the one from the complete file. A Meetings setting decides what happens after a meeting: transcribe and summarise automatically (the default), or ask first, showing the estimated Deepgram cost, as Meeting Transcriber does.
 - **RF-31** Discord: the server is guessed from the window title, marked as a guess and corrected at the end.
 - **RF-32** When done, creates a note in Nodex with a short summary, the decisions (and who said them), the tasks (who, what, when) and how to open the transcription. The full transcription stays only on the PC.
 - **RF-33** Nested tags (#tags), as today, and a read-only MCP for the meetings.
+
+#### Meetings data: Meeting Transcriber's tables
+
+The meetings live in Nexus's encrypted database in Meeting Transcriber's own tables and columns (its `corpus.db`):
+`meetings`, `utterances`, `summaries`, `decisions`, `action_items`, `action_item_progress`, `open_questions`, `people`,
+`speaker_assignments`, `labels`, `meeting_labels`, `meeting_types`, `meeting_type_links`, `person_labels`,
+`terminology_corrections`, `transcription_runs`, `extraction_runs`, `nodex_notes`, `artifacts`, and the FTS5 search
+tables. The audio and Deepgram's results stay as files in `%APPDATA%\com.wabstudio.nexus\meetings\<id>\`, listed in
+`artifacts` by a path relative to `%APPDATA%\com.wabstudio.nexus` (`meetings/<id>/audio.wav`), as in Meeting
+Transcriber. Meetings recorded by older Nexus versions (folders with `summary.json`) move into the tables on start,
+their folders kept.
+
+**Moving meetings over from Meeting Transcriber, by hand** (no importer; rows are copied as they are):
+
+1. Close Nexus and Meeting Transcriber.
+2. Copy each meeting's folder, `<MT corpus>\meetings\<id>\` (its `audio.wav` and `deepgram.json`), into
+   `%APPDATA%\com.wabstudio.nexus\meetings\<id>\`.
+3. Open Nexus's database with the `sqlcipher` shell. Its key is the 64-hex-digit secret `store-key` that Nexus keeps
+   in Windows Credential Manager (service `com.wabstudio.nexus`):
+
+```sql
+-- sqlcipher "%APPDATA%\com.wabstudio.nexus\nexus.db"
+PRAGMA key = "x'<store-key>'";
+ATTACH DATABASE 'C:/path/to/MeetingTranscriber/corpus.db' AS mt KEY '';
+BEGIN;
+INSERT OR IGNORE INTO people SELECT * FROM mt.people;
+INSERT OR IGNORE INTO labels SELECT * FROM mt.labels;
+INSERT OR IGNORE INTO meeting_types SELECT * FROM mt.meeting_types;
+INSERT OR IGNORE INTO meetings SELECT * FROM mt.meetings;
+INSERT OR IGNORE INTO artifacts SELECT * FROM mt.artifacts;
+INSERT OR IGNORE INTO transcription_runs SELECT * FROM mt.transcription_runs;
+INSERT OR IGNORE INTO utterances SELECT * FROM mt.utterances;
+INSERT OR IGNORE INTO extraction_runs SELECT * FROM mt.extraction_runs;
+INSERT OR IGNORE INTO summaries SELECT * FROM mt.summaries;
+INSERT OR IGNORE INTO decisions SELECT * FROM mt.decisions;
+INSERT OR IGNORE INTO action_items SELECT * FROM mt.action_items;
+INSERT OR IGNORE INTO action_item_progress SELECT * FROM mt.action_item_progress;
+INSERT OR IGNORE INTO open_questions SELECT * FROM mt.open_questions;
+INSERT OR IGNORE INTO speaker_assignments SELECT * FROM mt.speaker_assignments;
+INSERT OR IGNORE INTO meeting_labels SELECT * FROM mt.meeting_labels;
+INSERT OR IGNORE INTO meeting_type_links SELECT * FROM mt.meeting_type_links;
+INSERT OR IGNORE INTO person_labels SELECT * FROM mt.person_labels;
+INSERT OR IGNORE INTO terminology_corrections SELECT * FROM mt.terminology_corrections;
+INSERT OR IGNORE INTO nodex_notes SELECT * FROM mt.nodex_notes;
+COMMIT;
+DETACH DATABASE mt;
+```
+
+The tables have the same columns in the same order, so `SELECT *` lines up; the search index fills itself through its
+triggers. Only Meeting Transcriber's meetings with `lifecycle_state = 'active'` show. A person, label or type that
+already exists in Nexus under the same name is skipped by `OR IGNORE`, and the copied rows that point to Meeting
+Transcriber's id of it then point to nothing: move into an empty Nexus, or rename the clash first. Nothing of
+`processing_jobs`, `audit_events`, `capture_runs`, `capture_source_changes`, `extraction_refusals`, `turn_sources` or
+`settings` is needed.
 
 ### studyAid
 

@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::detect::MeetingApp;
+use super::model::NewMeeting;
 
 const FILE: &str = "manifest.json";
 
@@ -25,6 +26,9 @@ pub struct Manifest {
     /// `None` until answered. The guess itself comes from `title`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub server: Option<String>,
+    /// Deepgram's language for the final transcription (`es`, `en`…); `None` is `multi`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
 }
 
 pub fn now_ms() -> u64 {
@@ -92,4 +96,22 @@ pub fn keep(dir: &Path) -> io::Result<()> {
         .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
         .map(|d| d.as_millis() as u64);
     end(dir, last_write.unwrap_or_else(now_ms))
+}
+
+/// The recording's row in the meetings store: `context` is `<app> · <window title>`, so the app can be
+/// read back (`app_of`).
+pub fn new_meeting(m: &Manifest) -> NewMeeting {
+    let app = serde_json::to_value(m.app).expect("apps serialize as strings");
+    NewMeeting {
+        id: m.id,
+        started_at_ms: m.started_at_ms,
+        language: m.language.clone().unwrap_or_else(|| "multi".into()),
+        context: format!("{} · {}", app.as_str().unwrap_or_default(), m.title),
+    }
+}
+
+/// The app a `context` names; `Other` for a meeting moved over from Meeting Transcriber.
+pub fn app_of(context: &str) -> MeetingApp {
+    let name = context.split(" · ").next().unwrap_or_default();
+    serde_json::from_value(serde_json::Value::from(name)).unwrap_or(MeetingApp::Other)
 }

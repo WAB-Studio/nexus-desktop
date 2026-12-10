@@ -17,5 +17,11 @@ pub struct Utterance {
 #[async_trait]
 pub trait Transcriber: Send + Sync {
     /// `wav`: a 16-bit mono WAV. `diarize`: tell the voices apart (the meeting app's channel).
-    async fn transcribe(&self, wav: Vec<u8>, diarize: bool) -> Result<Vec<Utterance>, PortError>;
+    /// `language`: ISO 639-1 (`es`); `None` lets it mix Spanish and English.
+    async fn transcribe(
+        &self,
+        wav: Vec<u8>,
+        diarize: bool,
+        language: Option<&str>,
+    ) -> Result<Vec<Utterance>, PortError>;
 }

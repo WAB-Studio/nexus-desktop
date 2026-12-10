@@ -3,7 +3,6 @@
 //! and any request with an `Origin`, so a web page can't read it. Nothing here writes.
 
 use std::net::Ipv4Addr;
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use axum::Router;
@@ -20,21 +19,20 @@ use serde_json::{Value, json};
 use tokio::net::TcpListener;
 use uuid::Uuid;
 
-use super::archive;
+use super::summary;
+use crate::ports::meeting_store::MeetingStore;
 
 /// `http://127.0.0.1:47615/mcp`.
 pub const PORT: u16 = 47615;
 
 #[derive(Clone)]
 struct Archive {
-    root: Arc<PathBuf>,
+    store: Arc<dyn MeetingStore>,
 }
 
 /// Serves until Nexus closes; fails only if the port can't be taken.
-pub async fn serve(root: PathBuf) -> std::io::Result<()> {
-    let archive = Archive {
-        root: Arc::new(root),
-    };
+pub async fn serve(store: Arc<dyn MeetingStore>) -> std::io::Result<()> {
+    let archive = Archive { store };
     let service = StreamableHttpService::new(
         move || Ok(archive.clone()),
         LocalSessionManager::default().into(),
@@ -54,19 +52,25 @@ fn tools() -> Vec<Tool> {
     vec![
         Tool::new(
             "list_meetings",
-            "Processed meetings, newest first: id, app, times, title, summary, decisions, tasks, #tags.",
+            "Meetings, newest first: id, title, start, length, language, abstract, labels.",
             schema(json!({})),
         )
         .annotate(read_only()),
         Tool::new(
+            "get_meeting",
+            "One meeting: its summary, and its decisions, actions and open questions, each citing the turn it was said in.",
+            schema(json!({ "id": { "type": "string", "description": "Meeting id from list_meetings." } })),
+        )
+        .annotate(read_only()),
+        Tool::new(
             "get_transcript",
-            "Full transcript of one meeting: `[hh:mm:ss] speaker: text`; `me` is the user, (?) marks a line maybe said in another meeting.",
+            "Full transcript of one meeting as numbered turns: `#ordinal [hh:mm:ss] speaker (start_ms-end_ms): text`; `ch1:speaker_0` is the user, (?) marks a turn maybe said in another meeting.",
             schema(json!({ "id": { "type": "string", "description": "Meeting id from list_meetings." } })),
         )
         .annotate(read_only()),
         Tool::new(
             "search_meetings",
-            "Meetings whose title or transcript contains the text, ignoring case, with the matching lines.",
+            "Meetings whose transcript has every word of the query, with the matching turns.",
             schema(json!({ "query": { "type": "string", "minLength": 1 } })),
         )
         .annotate(read_only()),
@@ -99,20 +103,33 @@ impl ServerHandler for Archive {
                 .and_then(Value::as_str)
                 .unwrap_or_default()
         };
+        let id = Uuid::parse_str(argument("id")).ok();
+        let missing =
+            || CallToolResult::error(vec![ContentBlock::text("No meeting with that id.")]);
+        let failed = |e: crate::ports::PortError| {
+            CallToolResult::error(vec![ContentBlock::text(e.to_string())])
+        };
         let result = match request.name.as_ref() {
-            "list_meetings" => {
-                CallToolResult::structured(json!({ "meetings": archive::list(&self.root) }))
-            }
-            "get_transcript" => match Uuid::parse_str(argument("id"))
-                .ok()
-                .and_then(|id| archive::transcript(&self.root, id))
-            {
-                Some(text) => CallToolResult::success(vec![ContentBlock::text(text)]),
-                None => CallToolResult::error(vec![ContentBlock::text("No meeting with that id.")]),
+            "list_meetings" => match self.store.list() {
+                Ok(meetings) => CallToolResult::structured(json!({ "meetings": meetings })),
+                Err(e) => failed(e),
             },
-            "search_meetings" => CallToolResult::structured(
-                json!({ "hits": archive::search(&self.root, argument("query")) }),
-            ),
+            "get_meeting" => match id.map(|id| self.store.detail(id)).transpose() {
+                Ok(Some(Some(meeting))) => CallToolResult::structured(json!(meeting)),
+                Ok(_) => missing(),
+                Err(e) => failed(e),
+            },
+            "get_transcript" => match id.map(|id| self.store.turns(id)).transpose() {
+                Ok(Some(turns)) if !turns.is_empty() => {
+                    CallToolResult::success(vec![ContentBlock::text(summary::render(&turns))])
+                }
+                Ok(_) => missing(),
+                Err(e) => failed(e),
+            },
+            "search_meetings" => match self.store.search(argument("query")) {
+                Ok(hits) => CallToolResult::structured(json!({ "hits": hits })),
+                Err(e) => failed(e),
+            },
             name => {
                 return Err(ErrorData::invalid_params(
                     format!("unknown tool: {name}"),

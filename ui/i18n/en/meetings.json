@@ -10,14 +10,16 @@
     "not_now": "Not now",
     "keep": "Keep",
     "discard": "Discard",
-    "save": "Save"
+    "save": "Save",
+    "close": "Close, don't record"
   },
   "apps": {
     "meet": "Google Meet",
     "teams": "Microsoft Teams",
     "zoom": "Zoom",
     "slack": "Slack",
-    "discord": "Discord"
+    "discord": "Discord",
+    "other": "Other app"
   },
   "server": {
     "label": "Server",
@@ -32,10 +34,10 @@
     "app": "App",
     "server": "Server",
     "tags": "Tags",
-    "transcript": "Transcript (on this PC)",
     "decisions": "Decisions",
     "tasks": "Tasks",
-    "review": "to review"
+    "review": "to review",
+    "questions": "Open questions"
   },
   "deepgram": {
     "title": "Deepgram key",
@@ -115,12 +117,102 @@
     "deleteYes": "Yes, delete",
     "discard": "Discard recording",
     "discardAsk": "Discard this recording without transcribing it?",
-    "discardYes": "Yes, discard"
+    "discardYes": "Yes, discard",
+    "rename": "Rename",
+    "renameSave": "Save",
+    "renameCancel": "Cancel",
+    "decided": "What was decided",
+    "pending": "Pending",
+    "transcribed": "Transcribed",
+    "summarised": "Summarised",
+    "transcribedBy": "Deepgram nova-3",
+    "summarisedBy": "Claude",
+    "participants": "Participants",
+    "edit": "Edit",
+    "deleteAudio": "Delete audio",
+    "deleteAudioAsk": "Delete this meeting's recording? The transcript and summary stay.",
+    "deleteAudioYes": "Yes, delete the audio",
+    "deleteTranscript": "Delete transcript",
+    "deleteTranscriptAsk": "Delete this meeting's transcript from this PC? The summary stays.",
+    "deleteTranscriptYes": "Yes, delete the transcript",
+    "play": "Play",
+    "pause": "Pause",
+    "volume": "Volume",
+    "seek": "Position",
+    "noAudio": "No audio on this PC.",
+    "questions": "Open questions"
   },
   "errors": {
     "wrong_answer": "Not now: the meeting is recording or being processed.",
     "unknown_prompt": "That meeting is no longer here.",
     "disk": "Couldn't change its folder on disk.",
     "failed": "Something went wrong."
+  },
+  "recorder": {
+    "title": "Record a meeting",
+    "others": "The others",
+    "me": "Me",
+    "language": "Transcription language",
+    "languages": {
+      "multi": "Spanish + English",
+      "es": "Español",
+      "en": "English"
+    },
+    "model": "Deepgram nova-3",
+    "modelLabel": "Transcription model",
+    "nothing": "nothing",
+    "noSources": "No windows open",
+    "defaultMic": "{{name}} (default)",
+    "dbfs": "{{value}} dBFS",
+    "peak": "peak {{value}}",
+    "start": "Start recording",
+    "recording": "Recording · {{time}}",
+    "paused": "Paused · {{time}}",
+    "pause": "Pause",
+    "resume": "Resume",
+    "stop": "Stop",
+    "startFailed": "Couldn't start recording.",
+    "meterOthers": "Level of the others",
+    "meterMe": "Level of your microphone",
+    "defaultOnly": "Default microphone"
+  },
+  "list": {
+    "search": "Search",
+    "collapse": "Hide the meetings",
+    "expand": "Show the meetings",
+    "summarised": "Summarised",
+    "server": "Waiting for the server",
+    "deepgram_key": "Missing Deepgram key",
+    "transcribing": "Processing",
+    "summarizing": "Processing",
+    "failed": "Failed",
+    "interrupted": "Cut short"
+  },
+  "labels": {
+    "title": "Labels",
+    "search": "Find a label, or name a new one",
+    "projects": "Projects",
+    "count_one": "{{count}} meeting",
+    "count_other": "{{count}} meetings",
+    "create": "Add “{{name}}”",
+    "close": "Close",
+    "empty": "No labels yet.",
+    "add": "Add a label",
+    "remove": "Remove {{label}}"
+  },
+  "who": {
+    "title": "Who is who",
+    "mic": "Your microphone",
+    "oneVoice": "only one voice",
+    "voice": "Voice {{n}}",
+    "turns_one": "{{count}} turn",
+    "turns_other": "{{count}} turns",
+    "name": "Name of {{voice}}",
+    "play": "Play",
+    "cancel": "Cancel",
+    "save": "Save"
+  },
+  "settings": {
+    "labelsHelp": "Labels are the meetings' nested #tags. Add or remove them from a meeting."
   }
 }

@@ -1,25 +1,30 @@
 //! What happens in `Processing`, once per group of meetings held at the same time: each channel is
 //! transcribed once (RF-30), the user's lines are placed in the right meeting (RF-29), Claude
 //! summarizes, and the note goes to Nodex through the outbox (RF-32), so it passes Nodex's
-//! privacy check and its id makes a resend harmless. Every step is saved, so a retry resumes; a Nodex
-//! that doesn't answer is retried with the rest of the group (a background job, RF-39).
+//! privacy check and its id makes a resend harmless. Every step is saved in the meetings store, so a
+//! retry resumes; a Nodex that doesn't answer is retried with the rest of the group (a background job,
+//! RF-39).
 
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{PoisonError, RwLock};
 
-use super::archive;
+use uuid::Uuid;
+
+use super::artifacts;
 use super::attribution::{self, Meeting};
-use super::manifest::Manifest;
+use super::manifest::{self, Manifest};
+use super::model::{Transcription, Turn};
 use super::note;
 use super::recorder::Channel;
 use super::summary;
-use super::transcript::{self, disk};
+use super::transcript::{self, Line, disk};
+use crate::adapters::deepgram;
 use crate::core::command::Command;
 use crate::core::outbox::Outbox;
 use crate::core::registry::ModuleRegistry;
 use crate::ports::PortError;
 use crate::ports::extractor::Extractor;
+use crate::ports::meeting_store::MeetingStore;
 use crate::ports::transcription::Transcriber;
 
 /// A recorded meeting waiting to be processed.
@@ -34,16 +39,25 @@ pub struct Ports<'a> {
     pub extractor: &'a dyn Extractor,
     pub registry: &'a RwLock<ModuleRegistry>,
     pub outbox: &'a Outbox,
-    /// Where every meeting's folder is, to reuse their #tags.
-    pub root: &'a Path,
+    pub store: &'a dyn MeetingStore,
 }
 
 /// `Unavailable` (no key, no internet, no Claude, Nodex not answering) means try the whole group again later.
 pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
+    let store = ports.store;
+    for job in jobs {
+        // A recording made before the store, or kept after a cut, gets its row here.
+        let m = &job.manifest;
+        store.begin(&manifest::new_meeting(m))?;
+        if let Some(end) = m.ended_at_ms {
+            store.end(m.id, end.saturating_sub(m.started_at_ms))?;
+        }
+    }
     let mut heard = Vec::with_capacity(jobs.len());
     for job in jobs {
-        let app = transcript::heard(&job.dir, Channel::App, ports.transcriber).await?;
-        let mic = transcript::heard(&job.dir, Channel::Mic, ports.transcriber).await?;
+        let language = job.manifest.language.as_deref();
+        let app = transcript::heard(&job.dir, Channel::App, ports.transcriber, language).await?;
+        let mic = transcript::heard(&job.dir, Channel::Mic, ports.transcriber, language).await?;
         heard.push((app, mic));
     }
     let meetings: Vec<Meeting> = jobs
@@ -55,33 +69,64 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
             mic,
         })
         .collect();
-    let tags = archive::tags(ports.root);
+    let labels = store.label_paths()?;
     for (i, job) in jobs.iter().enumerate() {
+        let id = job.manifest.id;
         // Saved in an earlier try: only its note may still be waiting for Nodex.
-        let summary = match summary::read(&job.dir) {
-            Some(summary) => summary,
-            None => {
+        if !store.is_summarised(id)? {
+            if !store.is_transcribed(id)? {
                 let others: Vec<Meeting> = (0..meetings.len())
                     .filter(|&j| j != i)
                     .map(|j| meetings[j].clone())
                     .collect();
                 let lines = attribution::lines(&meetings[i], &others, ports.extractor).await?;
-                let text = transcript::render(&lines);
-                fs::write(job.dir.join(transcript::FILE), text).map_err(disk)?;
-                let summary = summary::summarize(&lines, &tags, ports.extractor).await?;
-                summary::save(&job.dir, &summary)?;
-                summary
+                store.save_transcription(id, &transcription(job, &lines)?)?;
             }
-        };
-        send(note::command(&job.manifest, &job.dir, &summary), ports).await?;
+            let turns = store.turns(id)?;
+            let (run, extraction) = summary::extract(&turns, &labels, ports.extractor).await?;
+            store.save_extraction(id, &run, &extraction)?;
+        }
+        let meeting = store
+            .detail(id)?
+            .ok_or_else(|| PortError::Failed(format!("meeting {id} is not in the store")))?;
+        send(id, note::command(&job.manifest, &meeting), ports).await?;
     }
     Ok(())
+}
+
+/// The turns, numbered, with the files they come from. RF-29: a doubtful line keeps `confidence` 0.
+fn transcription(job: &Job, lines: &[Line]) -> Result<Transcription, PortError> {
+    let artifacts = artifacts::of(&job.dir).map_err(disk)?;
+    let turns = lines
+        .iter()
+        .enumerate()
+        .map(|(ordinal, l)| Turn {
+            ordinal: ordinal as u32,
+            channel: Some(l.channel),
+            speaker_label: l.speaker.clone(),
+            start_ms: l.start_ms,
+            end_ms: l.end_ms,
+            text: l.text.clone(),
+            confidence: l.doubtful.then_some(0.0),
+        })
+        .collect();
+    Ok(Transcription {
+        language: job
+            .manifest
+            .language
+            .clone()
+            .unwrap_or_else(|| "multi".into()),
+        model: deepgram::MODEL.into(),
+        audio_sha256: artifacts::audio_sha256(&artifacts),
+        artifacts,
+        turns,
+    })
 }
 
 /// A note Nodex's checks refuse, or with Nodex off, isn't written: the meeting is still ready and
 /// its transcript stays on the PC. Only a Nodex that doesn't answer is an error, to try again later.
 /// Logs never carry the note's text (RNF-11).
-async fn send(command: Command, ports: &Ports<'_>) -> Result<(), PortError> {
+async fn send(id: Uuid, command: Command, ports: &Ports<'_>) -> Result<(), PortError> {
     let checked = ports
         .registry
         .read()
@@ -89,15 +134,24 @@ async fn send(command: Command, ports: &Ports<'_>) -> Result<(), PortError> {
         .card(command.clone().into())
         .is_ok();
     if !checked {
-        log::warn!("meeting {}: Nodex refused its note", command.id);
+        log::warn!("meeting {id}: Nodex refused its note");
         return Ok(());
     }
-    match ports.outbox.confirm(&command).await {
-        Err(unavailable @ PortError::Unavailable(_)) => Err(unavailable),
-        Err(_) => {
-            log::warn!("meeting {}: Nodex rejected its note", command.id);
-            Ok(())
+    let title = command.payload["title"]
+        .as_str()
+        .unwrap_or_default()
+        .to_string();
+    let error = match ports.outbox.confirm(&command).await {
+        Err(unavailable @ PortError::Unavailable(_)) => return Err(unavailable),
+        Err(e) => {
+            log::warn!("meeting {id}: Nodex rejected its note");
+            Some(e.to_string())
         }
-        Ok(()) => Ok(()),
+        Ok(()) => None,
+    };
+    // The note's state is bookkeeping: failing to write it never undoes a sent note.
+    if let Err(e) = ports.store.note_sent(id, &title, error.as_deref()) {
+        log::warn!("meeting {id}: its note's state not saved: {e}");
     }
+    Ok(())
 }

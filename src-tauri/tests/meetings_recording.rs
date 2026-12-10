@@ -17,6 +17,8 @@ use nexus_lib::ports::app_probe::{AppSnapshot, ProcessInfo, WindowInfo};
 use nexus_lib::ports::audio::{AudioCapture, AudioSource, AudioStream};
 use uuid::Uuid;
 
+mod common;
+
 const RATE: u32 = 100;
 const BLOCK: usize = 500;
 /// Two and a half chunks per channel.
@@ -45,7 +47,7 @@ impl AudioCapture for FakeCapture {
     fn open(&self, source: AudioSource) -> Result<Box<dyn AudioStream>, PortError> {
         let sample = match source {
             AudioSource::Process(pid) => pid as i16,
-            AudioSource::Microphone => -1,
+            AudioSource::Microphone(_) => -1,
         };
         Ok(Box::new(FakeStream {
             sample,
@@ -159,9 +161,10 @@ fn recording_in_chunks_survives_a_cut() {
     let root = std::env::temp_dir().join(format!("nexus-meetings-{}", Uuid::new_v4()));
     let power = Arc::new(Power::default());
     let capture: Arc<dyn AudioCapture> = Arc::new(FakeCapture(power.clone()));
+    let store = common::temp_store();
 
     // Detected → asking: nothing is recorded before the click.
-    let mut meetings = Meetings::new(root.clone(), capture.clone());
+    let mut meetings = Meetings::new(root.clone(), capture.clone(), store.clone());
     meetings.observe(&detect(&two_calls()));
     let asked = record_ids(&meetings.prompts());
     assert_eq!(
@@ -184,7 +187,7 @@ fn recording_in_chunks_survives_a_cut() {
     // The PC shuts down mid-recording: nothing is stopped or finalized, the writers stay open.
     std::mem::forget(meetings);
 
-    let mut meetings = Meetings::new(root.clone(), capture);
+    let mut meetings = Meetings::new(root.clone(), capture, store);
     let recovered: Vec<Uuid> = meetings
         .prompts()
         .iter()

@@ -164,10 +164,10 @@ pub fn setup<R: Runtime>(app: &App<R>) -> Result<(), Box<dyn std::error::Error>>
     let marker = marker(app.handle())?;
     if let Ok(text) = fs::read_to_string(&marker) {
         if let Ok(since) = text.trim().parse::<u64>() {
-            app.state::<Arc<SqlCipherStore>>()
-                .forget_since(since as i64)?;
+            let store = app.state::<Arc<SqlCipherStore>>();
+            store.forget_since(since as i64)?;
             // Before the meetings load their folders.
-            forget::remove_since(&recordings, since);
+            forget::remove_since(&recordings, store.inner().as_ref(), since);
         }
         fs::remove_file(&marker)?;
     }
