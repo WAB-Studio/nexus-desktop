@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { retrySync, syncJobs, type SyncStatus } from "../api/sync";
 import { List } from "./List";
 
+const REFRESH_MS = 10_000;
+
 /**
  * Background sync no one waits on (RF-39): TimeLog's upload, meeting notes and Gmail receipts. Each retries by
  * itself; "Retry now" wakes it.
@@ -12,9 +14,21 @@ export function Sync() {
   const [jobs, setJobs] = useState<SyncStatus[] | null>(null);
   const [failed, setFailed] = useState(false);
 
-  const load = () => syncJobs().then(setJobs, () => setFailed(true));
+  const load = () =>
+    syncJobs().then(
+      (jobs) => {
+        setJobs(jobs);
+        setFailed(false);
+      },
+      () => setFailed(true),
+    );
+  // The jobs send no events: while the view is on screen it reads them again every few seconds.
   useEffect(() => {
     load();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") load();
+    }, REFRESH_MS);
+    return () => window.clearInterval(timer);
   }, []);
 
   const time = new Intl.DateTimeFormat(i18n.language, { dateStyle: "short", timeStyle: "short" });
