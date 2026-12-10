@@ -5,6 +5,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use uuid::Uuid;
@@ -12,10 +13,12 @@ use uuid::Uuid;
 use super::recorder::Channel;
 use crate::ports::audio::{AudioCapture, AudioSource};
 
+/// How soon a source that failed is opened again, and how often the default microphone is checked.
+const RETRY: Duration = Duration::from_secs(1);
 /// Below this a level reads as silence.
 const FLOOR_DBFS: f32 = -100.0;
 
-/// One block's level (about 100 ms), in dBFS.
+/// One block's level (about 50 ms), in dBFS.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 pub struct Level {
     /// The recording measured; `None` for the meters before recording.
@@ -49,26 +52,7 @@ impl Meter {
             .filter_map(|(source, channel)| Some((source?, channel)));
         for (source, channel) in sources {
             let (capture, stop, on_level) = (capture.clone(), stop.clone(), on_level.clone());
-            thread::spawn(move || {
-                let Ok(mut stream) = capture.open(source) else {
-                    return;
-                };
-                while !stop.load(Ordering::Relaxed) {
-                    let Ok(samples) = stream.read() else {
-                        return;
-                    };
-                    let (rms, peak) = levels(&samples);
-                    let level = Level {
-                        meeting: None,
-                        channel: channel.name(),
-                        rms,
-                        peak,
-                    };
-                    if !on_level(level) {
-                        return;
-                    }
-                }
-            });
+            thread::spawn(move || measure(capture.as_ref(), &source, channel, &stop, &on_level));
         }
         self.stop = Some(stop);
     }
@@ -77,6 +61,54 @@ impl Meter {
         if let Some(stop) = self.stop.take() {
             stop.store(true, Ordering::Relaxed);
         }
+    }
+}
+
+/// Measures `source` until `stop` or the view is gone. A source that won't open or stops answering (unplugged,
+/// held in exclusive mode, no output device) reads as silence and is opened again every `RETRY`; on the default
+/// microphone, a new default device is opened as soon as Windows names it.
+fn measure(
+    capture: &dyn AudioCapture,
+    source: &AudioSource,
+    channel: Channel,
+    stop: &AtomicBool,
+    on_level: &OnLevel,
+) {
+    let level = |(rms, peak): (f32, f32)| Level {
+        meeting: None,
+        channel: channel.name(),
+        rms,
+        peak,
+    };
+    let follows_default = *source == AudioSource::Microphone(None);
+    while !stop.load(Ordering::Relaxed) {
+        let default = follows_default
+            .then(|| capture.default_device(true))
+            .flatten();
+        let mut moved = false;
+        if let Ok(mut stream) = capture.open(source.clone()) {
+            let mut checked = Instant::now();
+            while !stop.load(Ordering::Relaxed) {
+                let Ok(samples) = stream.read() else { break };
+                if !on_level(level(levels(&samples))) {
+                    return;
+                }
+                if follows_default && checked.elapsed() >= RETRY {
+                    checked = Instant::now();
+                    moved = capture.default_device(true) != default;
+                    if moved {
+                        break;
+                    }
+                }
+            }
+            if moved || stop.load(Ordering::Relaxed) {
+                continue;
+            }
+        }
+        if !on_level(level(levels(&[]))) {
+            return;
+        }
+        thread::sleep(RETRY);
     }
 }
 
