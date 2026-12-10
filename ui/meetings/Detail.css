@@ -102,3 +102,16 @@
   flex-basis: 100%;
   margin: 0;
 }
+
+/* The transcript's title with "Correct…" beside it while words are selected. */
+.meetings-transcript-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.meetings-correct {
+  display: grid;
+  gap: var(--space-2);
+}

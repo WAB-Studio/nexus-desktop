@@ -339,6 +339,12 @@
     "quote_not_in_the_turn_one": "{{count}} quote was not in its turn: the turn's own words are shown.",
     "quote_not_in_the_turn_other": "{{count}} quotes were not in their turn: the turn's own words are shown."
   },
+  "correct": {
+    "open": "Correct “{{words}}”…",
+    "title": "Correct a word",
+    "thisMeeting": "Only in this meeting",
+    "save": "Add the correction"
+  },
   "refused": {
     "not_the_schema": "What came back is not in the shape of a summary.",
     "input_not_as_prepared": "It was not made from this meeting's transcript as it stands now.",

@@ -1,6 +1,7 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { meetingTranscript } from "../api/meetings";
+import { meetingTranscript, type PastMeeting } from "../api/meetings";
+import { CorrectWord } from "./CorrectWord";
 import { toLines, type Line } from "./entries";
 import { VirtualRows } from "./VirtualRows";
 
@@ -38,6 +39,8 @@ export function useSpeaker(names: Record<string, string>) {
   };
 }
 
+const MAX_PICKED = 80;
+
 /** Who spoke, when, and what they said. */
 export function Transcript(props: {
   lines: Line[] | null | undefined;
@@ -45,14 +48,44 @@ export function Transcript(props: {
   scroller: RefObject<HTMLElement | null>;
   /** Moves the player to a line, as Meeting Transcriber's lines do. */
   onSeek?: (ms: number) => void;
+  /** Words selected in it can be corrected ("Correct…"); `onCorrected` reads the meeting again. */
+  correct?: { meeting: PastMeeting; onCorrected: () => void };
 }) {
   const { t } = useTranslation();
-  const { lines, scroller } = props;
+  const { lines, scroller, correct } = props;
   const speaker = useSpeaker(props.names);
+  const section = useRef<HTMLElement>(null);
+  const [picked, setPicked] = useState("");
+  const [correcting, setCorrecting] = useState<string | null>(null);
+  // A few words of one line, selected with the mouse or the keyboard.
+  const pick = () => {
+    const selection = window.getSelection();
+    const text = selection?.toString().trim() ?? "";
+    const inside = !!selection?.anchorNode && !!section.current?.contains(selection.anchorNode);
+    setPicked(inside && text.length <= MAX_PICKED && !text.includes("\n") ? text : "");
+  };
 
   return (
-    <section className="meetings-card meetings-transcript">
-      <h2>{t("meetings.detail.transcript")}</h2>
+    <section ref={section} className="meetings-card meetings-transcript" onMouseUp={pick} onKeyUp={pick}>
+      <div className="meetings-transcript-head">
+        <h2>{t("meetings.detail.transcript")}</h2>
+        {correct && picked && correcting === null && (
+          <button className="meetings-button" onClick={() => setCorrecting(picked)}>
+            {t("meetings.correct.open", { words: picked })}
+          </button>
+        )}
+      </div>
+      {correct && correcting !== null && (
+        <CorrectWord
+          meeting={correct.meeting}
+          wrong={correcting}
+          onDone={(saved) => {
+            setCorrecting(null);
+            setPicked("");
+            if (saved) correct.onCorrected();
+          }}
+        />
+      )}
       {lines === undefined && <p className="view-message">{t("meetings.detail.transcriptLoading")}</p>}
       {lines === null && <p className="view-message">{t("meetings.detail.noTranscript")}</p>}
       {lines && (

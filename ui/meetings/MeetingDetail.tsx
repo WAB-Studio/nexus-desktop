@@ -130,6 +130,10 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
               onSeek={audio.seek}
               run={run}
               onChanged={onChanged}
+              onCorrected={() => {
+                setReread((n) => n + 1);
+                onChanged();
+              }}
             />
           ) : (
             <>
@@ -167,6 +171,7 @@ function Processed(props: {
   onSeek: (ms: number) => void;
   run: (call: () => Promise<unknown>, then?: () => void) => void;
   onChanged: () => void;
+  onCorrected: () => void;
 }) {
   const { meeting } = props;
   return (
@@ -184,7 +189,13 @@ function Processed(props: {
           <ActionControls meeting={meeting} index={index} run={props.run} onChanged={props.onChanged} />
         )}
       />
-      <Transcript lines={props.lines} names={meeting.voices} scroller={props.scroller} onSeek={props.onSeek} />
+      <Transcript
+        lines={props.lines}
+        names={meeting.voices}
+        scroller={props.scroller}
+        onSeek={props.onSeek}
+        correct={{ meeting, onCorrected: props.onCorrected }}
+      />
     </>
   );
 }

@@ -339,6 +339,12 @@
     "quote_not_in_the_turn_one": "{{count}} cita textual no estaba en su turno: se muestran las palabras del turno.",
     "quote_not_in_the_turn_other": "{{count}} citas textuales no estaban en su turno: se muestran las palabras del turno."
   },
+  "correct": {
+    "open": "Corregir «{{words}}»…",
+    "title": "Corregir una palabra",
+    "thisMeeting": "Solo en esta reunión",
+    "save": "Agregar la corrección"
+  },
   "refused": {
     "not_the_schema": "Lo que volvió no tiene la forma de un resumen.",
     "input_not_as_prepared": "No se hizo con la transcripción de esta reunión tal como está ahora.",
