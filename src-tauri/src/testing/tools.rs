@@ -171,9 +171,10 @@ impl<R: Runtime> Tester<R> {
         }
     }
 
-    /// Nexus's visible windows, as (label, handle).
+    /// Nexus's visible windows, as (label, handle). `windows`, not `webview_windows`: with a website open the
+    /// main window holds several webviews and isn't listed there.
     fn visible(&self) -> Vec<(String, isize)> {
-        let windows = self.0.webview_windows();
+        let windows = self.0.windows();
         windows
             .into_iter()
             .filter(|(_, w)| w.is_visible().unwrap_or(false))
