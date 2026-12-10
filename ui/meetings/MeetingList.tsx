@@ -128,6 +128,7 @@ function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => void }) 
     );
 
   const [text, tone] = status(entry);
+  const tags = entry.kind === "past" ? tagsOf(entry.meeting) : "";
   return (
     <button className="meetings-card meetings-row" onClick={() => onOpen(entry.id)}>
       <span className="meetings-row-text">
@@ -135,11 +136,16 @@ function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => void }) 
         <span className="meetings-row-data">
           <span className="meetings-data">{when(entry)}</span>
           <span className={`meetings-status ${tone}`}>{text}</span>
+          {tags && <span className="meetings-data">{tags}</span>}
         </span>
       </span>
     </button>
   );
 }
+
+/** A row's labels and types: `#techsed › corresur #Demo`. */
+const tagsOf = (meeting: PastMeeting) =>
+  [...meeting.labels.map((path) => `#${path.split("/").join(" › ")}`), ...meeting.types.map((type) => `#${type}`)].join(" ");
 
 /** How a processing step reads: working (accent), waiting on the person, or failed. */
 export const tone = (step: string) =>

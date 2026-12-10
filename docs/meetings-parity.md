@@ -85,6 +85,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | --- | --- | --- | --- | --- |
 | List with date, length and state; show less / show all | done | | | |
 | Search titles and tags | done (in the UI) | | | |
+| Labels, types and people in the list: each row shows its labels and types; `#name` keeps a label (and what is under it) or a type, chips for both while searching; other words also find labels, types and who spoke | done | `ui/entries.ts`, `ui/MeetingList.tsx`. MT opens a label's own page from the search instead; Nexus filters the list | – | – |
 | Full-text search over transcripts, summaries, people, labels (FTS5), with where it was found (Title / Summary / Labels) | partial (`store/read.rs::search` over turns, used by the MCP; the list still filters in the UI) | `store/read.rs` (summaries_fts, meetings_fts, labels_fts), `cmd`, `ui/MeetingList.tsx`, i18n | M | D7 |
 
 ## People, labels, types (Settings)
