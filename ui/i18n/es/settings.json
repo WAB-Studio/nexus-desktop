@@ -99,7 +99,7 @@
     },
     "lists": {
       "key": "↑ ↓ Inicio Fin",
-      "does": "Moverse dentro de las secciones y las listas"
+      "does": "Moverse dentro de las secciones y las listas; ← → pasan entre pestañas"
     },
     "dictate": {
       "key": "Ctrl+Espacio",
@@ -111,7 +111,7 @@
     },
     "escape": {
       "key": "Esc",
-      "does": "En la barra: descartar la tarjeta o cerrar la barra"
+      "does": "En la barra: descartar la tarjeta o cerrar la barra. En una reunión: volver a la lista"
     }
   },
   "account": {
