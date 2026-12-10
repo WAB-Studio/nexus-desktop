@@ -54,12 +54,6 @@
   white-space: nowrap;
 }
 
-.recorder-choice .meetings-select {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .recorder-reading {
   display: flex;
   justify-content: space-between;
@@ -132,29 +126,38 @@
   gap: var(--space-2);
 }
 
-.meter-bars {
+/* MT's bar: thin segments over the whole scale, idle under the level, lit up to it; the hot zone in the warning tone. */
+.meter-bar {
   position: relative;
-  display: flex;
-  gap: var(--meter-gap);
   height: var(--meter-height);
 }
 
-.meter-bar {
-  flex: 1;
-  border-radius: var(--meter-gap);
-  background: var(--color-meter-idle);
+.meter-track,
+.meter-level {
+  position: absolute;
+  inset: 0;
+  mask: repeating-linear-gradient(
+    to right,
+    var(--color-text) 0 var(--meter-segment),
+    transparent var(--meter-segment) calc(var(--meter-segment) + var(--meter-gap))
+  );
 }
 
-.meter-bar.hot {
-  background: var(--color-meter-hot-idle);
+.meter-track {
+  background: linear-gradient(
+    to right,
+    var(--color-meter-idle) 0 var(--meter-hot-at),
+    var(--color-meter-hot-idle) var(--meter-hot-at) 100%
+  );
 }
 
-.meter-bar.on {
-  background: var(--color-meter-active);
-}
-
-.meter-bar.hot.on {
-  background: var(--color-warning);
+.meter-level {
+  background: linear-gradient(
+    to right,
+    var(--color-meter-active) 0 var(--meter-hot-at),
+    var(--color-warning) var(--meter-hot-at) 100%
+  );
+  clip-path: inset(0 calc(100% - var(--meter-at, 0%)) 0 0);
 }
 
 .meter-peak {
@@ -163,6 +166,7 @@
   bottom: calc(-1 * var(--space-1));
   width: var(--meter-peak-width);
   background: var(--color-warning);
+  transform: translateX(-50%);
 }
 
 .meter-scale {

@@ -105,6 +105,11 @@ fn tools() -> Vec<Tool> {
             "Puts the fakes, Claude and the meetings in a state",
             json!({ "name": { "type": "string", "enum": ["fake", "inbox_3", "homefund_down", "offline", "no_claude_session", "two_meetings"] } }),
         ),
+        tool(
+            "real_meters",
+            "Meetings' meters before recording hear this PC's real microphone and audio (on) or the fake tones (off, the default). Recordings always hear the fake tones; the meters only measure, nothing is kept or sent. Reopen the Meetings view or change a source to apply",
+            json!({ "on": { "type": "boolean" } }),
+        ),
         tool("app_version", "The version of Nexus running", json!({})),
         tool(
             "install_update",
@@ -211,6 +216,19 @@ impl<R: Runtime> Tester<R> {
                 reset(app, since)?;
                 test.set_scenario(app, Scenario::Fake)?;
                 ok("reset")
+            }
+            "real_meters" => {
+                test.started_at_ms().ok_or_else(super::off)?;
+                let on = args["on"].as_bool().unwrap_or(false);
+                app.state::<MeetingsState>()
+                    .lock()
+                    .unwrap()
+                    .set_real_meters(on);
+                ok(if on {
+                    "meters hear the real devices"
+                } else {
+                    "meters hear the fake tones"
+                })
             }
             "app_version" => ok(&app.package_info().version.to_string()),
             "install_update" => {

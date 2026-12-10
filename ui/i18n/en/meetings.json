@@ -261,7 +261,7 @@
     },
     "model": "Deepgram nova-3",
     "modelLabel": "Transcription model",
-    "nothing": "No sound",
+    "nothing": "nothing",
     "noSources": "No windows open",
     "defaultMic": "{{name}} (default)",
     "dbfs": "{{value}} dBFS",
@@ -291,7 +291,8 @@
     "tryAgain": "Try again",
     "micBack": "Microphone back",
     "micAgainFailed": "The microphone could not be opened again; the rest is still recording.",
-    "defaultOnly": "Default microphone"
+    "defaultOnly": "Default microphone",
+    "playing": "{{name}} · playing"
   },
   "list": {
     "search": "Search",

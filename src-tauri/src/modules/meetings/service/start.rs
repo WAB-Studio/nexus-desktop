@@ -22,6 +22,15 @@ pub const LANGUAGES: [&str; 2] = ["es", "en"];
 impl Meetings {
     /// Starts recording `others` with `mic` (`None`: no microphone), remembered for the next time.
     pub fn start(&mut self, others: Others, mic: Option<Mic>) -> Result<Uuid, MeetingError> {
+        // One click, one recording (R5-17): a start that arrives while a recording started from the view runs (a
+        // double click, a second click before the card shows it recording) is that recording.
+        if let Some(running) = self
+            .sessions
+            .iter()
+            .find(|s| s.manual && matches!(s.state, MeetingState::Recording(_)))
+        {
+            return Ok(running.id);
+        }
         // No title: never a window's or a tab's. The view names it after its app or "Meeting <when>" until renamed.
         let (app, title) = match &others {
             Others::All => (MeetingApp::Other, String::new()),
@@ -56,6 +65,22 @@ impl Meetings {
     /// goes back to the real devices.
     pub fn set_test_capture(&mut self, fake: Option<Arc<dyn AudioCapture>>) {
         self.test_capture = fake;
+        self.real_meters = false;
+    }
+
+    /// Test mode: the view's meters hear the PC's real microphone and audio, so a tester can see them move;
+    /// recordings keep hearing the fake audio. The meters only measure: nothing is kept or sent.
+    pub fn set_real_meters(&mut self, real: bool) {
+        self.real_meters = real;
+    }
+
+    /// What the view's meters open now.
+    pub fn meter_capture(&self) -> Arc<dyn AudioCapture> {
+        if self.real_meters {
+            self.capture.clone()
+        } else {
+            self.capture()
+        }
     }
 
     /// What a recording or a meter opens now.
@@ -88,6 +113,8 @@ impl Meetings {
             process_id: session.process_id,
             name: app.as_str().unwrap_or_default().to_string(),
             title: session.title.clone(),
+            window: String::new(),
+            playing: true,
         });
         self.record(index, others, defaults::load(&self.root).mic())
     }

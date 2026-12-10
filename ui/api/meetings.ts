@@ -165,8 +165,11 @@ export type Turn = {
   confidence: number | null;
 };
 
-/** A window whose app's audio can be recorded (`sources::Source`). */
-export type Source = { process_id: number; name: string; title: string };
+/**
+ * A program whose audio can be recorded (`sources::Source`): `title` its own name, `window` one of its windows' titles
+ * (empty when it plays without a window), `playing` whether it plays audio now.
+ */
+export type Source = { process_id: number; name: string; title: string; window: string; playing: boolean };
 
 /** "The others": everything the machine plays, or one program (`sources::Others`). */
 export type Others = { kind: "all" } | ({ kind: "program" } & Source);
@@ -176,7 +179,7 @@ export type Mic = { id: string | null; name: string };
 
 export type Microphone = { id: string; name: string; default: boolean };
 
-/** One ~100 ms reading of a meter, in dBFS (`meter::Level`); `meeting` `null` before recording. */
+/** One ~50 ms reading of a meter, in dBFS (`meter::Level`); `meeting` `null` before recording. */
 export type Level = { meeting: string | null; channel: "app" | "mic"; rms: number; peak: number };
 
 export type MeetingAnswer = "record" | "not_now" | "keep" | "discard";
@@ -251,10 +254,20 @@ export const changeMeetingMic = (id: string, mic: Mic | null) => invoke<void>("c
 
 export const pauseMeeting = (id: string, paused: boolean) => invoke<void>("pause_meeting", { id, paused });
 
-/** The meters measure these until `stopMeetingMeter` (nothing is recorded). */
-export const meetingMeter = (others: Others | null, mic: Mic | null) => invoke<void>("meeting_meter", { others, mic });
+// The core runs `meeting_meter` and `stop_meeting_meter` on different threads: sent back to back (the view's cleanup
+// then its next effect), the stop could land after the start and leave the meters dead. Each waits for the last.
+let meterCalls: Promise<unknown> = Promise.resolve();
+const inTurn = (call: () => Promise<void>) => {
+  const next = meterCalls.then(call, call);
+  meterCalls = next.catch(() => {});
+  return next;
+};
 
-export const stopMeetingMeter = () => invoke<void>("stop_meeting_meter");
+/** The meters measure these until `stopMeetingMeter` (nothing is recorded). */
+export const meetingMeter = (others: Others | null, mic: Mic | null) =>
+  inTurn(() => invoke<void>("meeting_meter", { others, mic }));
+
+export const stopMeetingMeter = () => inTurn(() => invoke<void>("stop_meeting_meter"));
 
 export const onLevel = (handler: (level: Level) => void) =>
   listen<Level>("meeting-level", (event) => handler(event.payload));

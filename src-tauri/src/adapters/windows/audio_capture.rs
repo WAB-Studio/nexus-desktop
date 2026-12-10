@@ -1,6 +1,6 @@
 //! `AudioCapture` with WASAPI: an app's process tree through process loopback (Windows 10
 //! 2004+), everything the machine plays through the default output's loopback, and a microphone (the
-//! default communications one unless one is chosen). Windows converts all of them to 16 kHz mono.
+//! default one, as Sound settings names it, unless one is chosen). Windows converts all of them to 16 kHz mono.
 
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
@@ -15,10 +15,9 @@ use crate::ports::PortError;
 use crate::ports::audio::{AudioCapture, AudioSource, AudioStream, Device};
 
 const SAMPLE_RATE: u32 = 16_000;
-const READ: Duration = Duration::from_millis(100);
-/// Events, not polling: the process loopback ignores the requested buffer and keeps only
-/// ~30 ms, so a 100 ms poll lost two thirds of the audio.
-const EVENT_TIMEOUT_MS: u32 = 500;
+/// One read: 20 a second, as often as Meeting Transcriber's meters move. Events, not polling: the process
+/// loopback ignores the requested buffer and keeps only ~30 ms, so a 100 ms poll lost two thirds of the audio.
+const READ: Duration = Duration::from_millis(50);
 
 pub struct WasapiCapture;
 
@@ -27,7 +26,8 @@ pub struct WasapiCapture;
 pub struct Microphone {
     pub id: String,
     pub name: String,
-    /// The default communications microphone, what `AudioSource::Microphone(None)` records.
+    /// Windows' default microphone (Sound settings' "Default device", the one Meeting Transcriber picks), what
+    /// `AudioSource::Microphone(None)` records.
     pub default: bool,
 }
 
@@ -36,7 +36,7 @@ impl WasapiCapture {
         let _ = wasapi::initialize_mta();
         let enumerator = DeviceEnumerator::new().map_err(failed)?;
         let default = enumerator
-            .get_default_device_for_role(Direction::Capture, Role::Communications)
+            .get_default_device_for_role(Direction::Capture, Role::Console)
             .and_then(|device| device.get_id())
             .ok();
         let devices = enumerator
@@ -69,7 +69,7 @@ impl AudioCapture for WasapiCapture {
             AudioSource::Microphone(id) => DeviceEnumerator::new()
                 .and_then(|e| match id {
                     Some(id) => e.get_device(&id),
-                    None => e.get_default_device_for_role(Direction::Capture, Role::Communications),
+                    None => e.get_default_device_for_role(Direction::Capture, Role::Console),
                 })
                 .and_then(|device| device.get_iaudioclient()),
         }
@@ -95,13 +95,13 @@ impl AudioCapture for WasapiCapture {
 
     fn default_device(&self, microphone: bool) -> Option<Device> {
         let _ = wasapi::initialize_mta();
-        let (direction, role) = if microphone {
-            (Direction::Capture, Role::Communications)
+        let direction = if microphone {
+            Direction::Capture
         } else {
-            (Direction::Render, Role::Console)
+            Direction::Render
         };
         let device = DeviceEnumerator::new()
-            .and_then(|e| e.get_default_device_for_role(direction, role))
+            .and_then(|e| e.get_default_device_for_role(direction, Role::Console))
             .ok()?;
         Some(Device {
             id: device.get_id().ok()?,
@@ -124,9 +124,15 @@ impl AudioStream for WasapiStream {
 
     fn read(&mut self) -> Result<Vec<i16>, PortError> {
         let start = Instant::now();
-        while start.elapsed() < READ {
-            // A timeout (nothing playing on some devices) just ends this read.
-            if self.event.wait_for_event(EVENT_TIMEOUT_MS).is_err() {
+        loop {
+            let left = READ.saturating_sub(start.elapsed());
+            if left.is_zero() {
+                break;
+            }
+            // A loopback gets no events while nothing plays: the read still ends on time (it waited up to 500 ms,
+            // which froze the meters at two readings a second).
+            let wait = u32::try_from(left.as_millis()).unwrap_or(u32::MAX).max(1);
+            if self.event.wait_for_event(wait).is_err() {
                 break;
             }
             while self.capture.get_next_packet_size().map_err(failed)? > Some(0) {

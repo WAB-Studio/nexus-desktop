@@ -15,10 +15,11 @@ import {
 } from "../api/meetings";
 import { meetingsSettings, setMeetingsSettings, type MeetingsPrefs } from "../api/meetingsSettings";
 import { CaptionText } from "./CaptionText";
-import { ALL, DEFAULT_MIC, micOf, micValue, NO_MIC, othersOf, othersValue, rememberedMic, rememberedOthers } from "./choice";
+import { ALL, DEFAULT_MIC, sourceLabel, micOf, micValue, NO_MIC, othersOf, othersValue, rememberedMic, rememberedOthers } from "./choice";
 import "./dot.css";
 import "./Recorder.css";
 import { LevelMeter, SILENCE } from "./LevelMeter";
+import { Picker } from "./Picker";
 import { clock, elapsed, useCaptions, useClock } from "./live";
 import { useDevices, useLevels, type Reading } from "./meter";
 import { RecorderNotices } from "./RecorderNotices";
@@ -40,7 +41,9 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
   const [prefs, setPrefs] = useState<MeetingsPrefs | null>(null);
   const [failed, setFailed] = useState(false);
   const [switching, setSwitching] = useState(false);
-  const othersSelect = useRef<HTMLSelectElement>(null);
+  // From the click until the core answers: a second click must not start a second recording (R5-17).
+  const [starting, setStarting] = useState(false);
+  const othersSelect = useRef<HTMLButtonElement>(null);
   const [notice, setNotice] = useState<{ key: string; name?: string } | null>(null);
   useEffect(() => {
     meetingRecordingDefaults().then(setDefaults, () => {});
@@ -95,13 +98,16 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
   };
 
   const start = () => {
-    if (!others) return;
+    if (!others || starting) return;
+    setStarting(true);
     setFailed(false);
     setNotice(null);
-    startMeeting(others, mic).then(
-      () => meetingRecordingDefaults().then(setDefaults, () => {}),
-      () => setFailed(true),
-    );
+    startMeeting(others, mic)
+      .then(
+        () => meetingRecordingDefaults().then(setDefaults, () => {}),
+        () => setFailed(true),
+      )
+      .finally(() => setStarting(false));
   };
 
   return (
@@ -109,19 +115,13 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
       <header className="recorder-head">
         <h1 id="recorder-title">{t("meetings.recorder.title")}</h1>
         <div className="recorder-tools">
-          <select
-            className="meetings-select"
-            aria-label={t("meetings.recorder.language")}
+          <Picker
+            label={t("meetings.recorder.language")}
             value={language}
             disabled={Boolean(stage) || !prefs}
-            onChange={(event) => pickLanguage(event.target.value)}
-          >
-            {LANGUAGES.map((code) => (
-              <option key={code} value={code}>
-                {t(`meetings.recorder.languages.${code}`)}
-              </option>
-            ))}
-          </select>
+            onChange={pickLanguage}
+            choices={LANGUAGES.map((code) => ({ value: code, label: t(`meetings.recorder.languages.${code}`) }))}
+          />
           <span className="recorder-model" title={t("meetings.recorder.modelLabel")}>
             {t("meetings.recorder.model")}
           </span>
@@ -130,43 +130,41 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
 
       <div className="recorder-channels">
         <Channel name={t("meetings.recorder.others")} reading={readings.app} meter={t("meetings.recorder.meterOthers")}>
-          <select
-            ref={othersSelect}
-            className="meetings-select"
-            aria-label={t("meetings.recorder.others")}
+          <Picker
+            buttonRef={othersSelect}
+            label={t("meetings.recorder.others")}
             value={othersPicked}
             disabled={switching}
-            onMouseDown={reload}
-            onChange={(event) => pickOthers(event.target.value)}
-          >
-            <option value={ALL}>{t("meetings.recorder.allAudio")}</option>
-            {recorded && !sources.some((s) => s.process_id === recorded.process_id) && (
-              <option value={othersPicked}>{recorded.title || recorded.name}</option>
-            )}
-            {sources.map((s) => (
-              <option key={`${s.process_id}|${s.title}`} value={s.process_id}>
-                {s.title}
-              </option>
-            ))}
-          </select>
+            onOpen={reload}
+            onChange={pickOthers}
+            choices={[
+              { value: ALL, label: t("meetings.recorder.allAudio") },
+              ...(recorded && !sources.some((s) => s.process_id === recorded.process_id)
+                ? [{ value: othersPicked, label: recorded.title || recorded.name }]
+                : []),
+              ...sources.map((s) => ({
+                value: String(s.process_id),
+                label: s.playing ? t("meetings.recorder.playing", { name: sourceLabel(s) }) : sourceLabel(s),
+              })),
+            ]}
+          />
         </Channel>
         <Channel name={t("meetings.recorder.me")} reading={readings.mic} meter={t("meetings.recorder.meterMe")}>
-          <select
-            className="meetings-select"
-            aria-label={t("meetings.recorder.me")}
+          <Picker
+            label={t("meetings.recorder.me")}
             value={micValue(mic)}
             disabled={switching}
-            onMouseDown={reload}
-            onChange={(event) => pickMic(event.target.value)}
-          >
-            <option value={NO_MIC}>{t("meetings.recorder.noMic")}</option>
-            {!mics.some((m) => m.default) && <option value={DEFAULT_MIC}>{t("meetings.recorder.defaultOnly")}</option>}
-            {mics.map((m) => (
-              <option key={m.id} value={m.default ? DEFAULT_MIC : m.id}>
-                {m.default ? t("meetings.recorder.defaultMic", { name: m.name }) : m.name}
-              </option>
-            ))}
-          </select>
+            onOpen={reload}
+            onChange={pickMic}
+            choices={[
+              { value: NO_MIC, label: t("meetings.recorder.noMic") },
+              ...(mics.some((m) => m.default) ? [] : [{ value: DEFAULT_MIC, label: t("meetings.recorder.defaultOnly") }]),
+              ...mics.map((m) => ({
+                value: m.default ? DEFAULT_MIC : m.id,
+                label: m.default ? t("meetings.recorder.defaultMic", { name: m.name }) : m.name,
+              })),
+            ]}
+          />
         </Channel>
       </div>
 
@@ -223,7 +221,7 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
             })}
           </span>
         ) : (
-          <button className="meetings-button primary" disabled={!others} onClick={start}>
+          <button className="meetings-button primary" disabled={!others || starting} onClick={start}>
             {t("meetings.recorder.start")}
           </button>
         )}
@@ -232,22 +230,33 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
   );
 }
 
-/** One side of the card: its name and choice, its meter with the peak, and the reading under it. */
+/** As the core reports silence (or nothing read). */
+const NOTHING = -100;
+/** MT's words for a level under the meter's floor: a number there means nothing. */
+const BELOW_THE_FLOOR = "–";
+
+/** One side of the card: its name and choice, its meter with the loudest peak, and the readings under it. */
 export function Channel(props: { name: string; reading: Reading; meter: string; children?: ReactNode }) {
   const { t } = useTranslation();
-  const { level, peak } = props.reading;
-  const heard = level !== null && level > SILENCE;
+  const { level, loudest, said } = props.reading;
+  const words = (db: number) => (db < SILENCE ? BELOW_THE_FLOOR : db.toFixed(1));
   return (
     <div className="recorder-channel">
       <div className="recorder-choice">
         <span className="recorder-name">{props.name}</span>
         {props.children}
       </div>
-      <LevelMeter level={level} peak={peak} label={props.meter} />
+      <LevelMeter level={level} loudest={loudest} label={props.meter} />
       <p className="recorder-reading">
-        <span>{heard ? t("meetings.recorder.dbfs", { value: level.toFixed(1) }) : t("meetings.recorder.nothing")}</span>
-        {peak !== null && peak > SILENCE && (
-          <span className="recorder-peak">{t("meetings.recorder.peak", { value: peak.toFixed(1) })}</span>
+        <span>
+          {said === null || said <= NOTHING
+            ? t("meetings.recorder.nothing")
+            : said < SILENCE
+              ? BELOW_THE_FLOOR
+              : t("meetings.recorder.dbfs", { value: words(said) })}
+        </span>
+        {loudest !== null && loudest > NOTHING && (
+          <span className="recorder-peak">{t("meetings.recorder.peak", { value: words(loudest) })}</span>
         )}
       </p>
     </div>

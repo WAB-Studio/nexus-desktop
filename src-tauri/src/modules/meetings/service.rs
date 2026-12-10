@@ -139,7 +139,7 @@ pub struct Meetings {
     waiting: Vec<(Uuid, manage::Wait)>,
     /// Why Deepgram failed on the last try of a waiting or failed meeting.
     troubles: Vec<(Uuid, Trouble)>,
-    /// Windows' default output and communications microphone at the last detection tick.
+    /// Windows' default output and microphone at the last detection tick.
     defaults: [Option<Device>; 2],
     live: Option<LiveCaptions>,
     /// Deepgram's language for every recording (Settings › Meetings › Deepgram); `None` mixes.
@@ -151,6 +151,8 @@ pub struct Meetings {
     levels: Option<OnLevel>,
     /// While the test MCP is on: what recordings and meters hear instead of the PC (RNF-07).
     test_capture: Option<Arc<dyn AudioCapture>>,
+    /// Test mode: the meters hear the PC's devices all the same (`set_real_meters`).
+    real_meters: bool,
 }
 
 impl Meetings {
@@ -180,6 +182,7 @@ impl Meetings {
             approved: Vec::new(),
             levels: None,
             test_capture: None,
+            real_meters: false,
         };
         for (dir, m) in manifest::all(&meetings.root) {
             let pending = meetings.store.pending(m.id).unwrap_or_else(|e| {

@@ -261,7 +261,7 @@
     },
     "model": "Deepgram nova-3",
     "modelLabel": "Modelo de transcripción",
-    "nothing": "Sin sonido",
+    "nothing": "nada",
     "noSources": "No hay ventanas abiertas",
     "defaultMic": "{{name}} (predeterminado)",
     "dbfs": "{{value}} dBFS",
@@ -291,7 +291,8 @@
     "tryAgain": "Reintentar",
     "micBack": "Micrófono de vuelta",
     "micAgainFailed": "No se pudo volver a abrir el micrófono; el resto sigue grabando.",
-    "defaultOnly": "Micrófono predeterminado"
+    "defaultOnly": "Micrófono predeterminado",
+    "playing": "{{name}} · sonando"
   },
   "list": {
     "search": "Buscar",

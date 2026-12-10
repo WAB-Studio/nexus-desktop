@@ -21,7 +21,7 @@ const IDLE: Duration = Duration::from_millis(100);
 /// Behind the meeting's clock by more than this (seconds), a channel writes the missing time as silence:
 /// a loopback gives nothing while nothing plays, and a source opened late starts behind.
 const SLACK: f64 = 0.2;
-/// A channel's loop comes round every ~100 ms: a longer gap between two rounds, on the monotonic or the wall clock,
+/// A channel's loop comes round every ~50 ms: a longer gap between two rounds, on the monotonic or the wall clock,
 /// is the PC asleep (or the clock moved), never recorded time.
 const ASLEEP: Duration = Duration::from_secs(30);
 /// A block peaking above this (dBFS) counts as heard.
