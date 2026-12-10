@@ -1,36 +1,36 @@
 import { useEffect, useRef } from "react";
 import "./LevelMeter.css";
 
-/** The scale: linear in dBFS from -60 to 0. The ring turns amber from -18 dB and coral from -6 dB. */
+/** The scale: linear in dBFS from -60 to 0. */
 const FLOOR = -60;
-const AMBER = -18;
-const CORAL = -6;
-/** The ring runs from 7 to 5 o'clock: 300 degrees for the whole scale. */
-const SWEEP_DEG = 300;
-/** MT's ballistics: the ring rises at once (easing it would hide a clip) and falls 20 dB per 1.5 s. */
-const FALL_DB_PER_MS = 20 / 1500;
+/** Above this the halo tints towards amber: near clipping. */
+const HOT = -3;
+/** At 0 dB the halo's radius is this many times the cone's; at silence it sits at the cone's edge. */
+const HALO_MAX = 1.5;
+/** A peak meter's release: the halo rises at once and falls 25 dB per second. */
+const FALL_DB_PER_MS = 25 / 1000;
 
-/** Where a level sits on the scale, 0 to 1. */
-const at = (db: number) => Math.min(0, Math.max(FLOOR, db)) / -FLOOR + 1;
-const zone = (db: number) => (db >= CORAL ? "coral" : db >= AMBER ? "amber" : "pink");
+/** The halo's scale for a level, against its box, which is reserved at the largest size. */
+const scale = (db: number) => (1 + (HALO_MAX - 1) * (Math.min(0, Math.max(FLOOR, db)) / -FLOOR + 1)) / HALO_MAX;
+const stillMotion = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * A speaker cone with its level as a thick ring around it, lit up to the last block's peak and falling back slowly
- * between blocks. The fall runs on animation frames and writes the ring directly, so React renders only once per
- * reading.
+ * A speaker seen from the front: a pink cone with a navy dust cap, and the sound as a translucent halo behind it that
+ * grows with the level. The release runs on animation frames and writes the halo's transform directly, so React
+ * renders only once per reading; with reduced motion it just shows the current level.
  */
 export function LevelMeter({ level, label }: { level: number | null; label: string }) {
-  const cone = useRef<HTMLDivElement>(null);
+  const halo = useRef<HTMLSpanElement>(null);
   const shown = useRef(FLOOR);
   useEffect(() => {
     const read = level ?? FLOOR;
     const draw = () => {
-      const element = cone.current;
+      const element = halo.current;
       if (!element) return;
-      element.style.setProperty("--meter-turn", `${at(shown.current) * SWEEP_DEG}deg`);
-      element.dataset.zone = zone(shown.current);
+      element.style.setProperty("--halo-scale", String(scale(shown.current)));
+      element.toggleAttribute("data-hot", shown.current > HOT);
     };
-    if (read >= shown.current || typeof requestAnimationFrame === "undefined") {
+    if (read >= shown.current || typeof requestAnimationFrame === "undefined" || stillMotion()) {
       shown.current = read;
       draw();
       return;
@@ -46,9 +46,10 @@ export function LevelMeter({ level, label }: { level: number | null; label: stri
   }, [level]);
 
   return (
-    <div ref={cone} className="cone" role="meter" aria-label={label} aria-valuemin={FLOOR} aria-valuemax={0} aria-valuenow={level ?? FLOOR}>
+    <div className="cone" role="meter" aria-label={label} aria-valuemin={FLOOR} aria-valuemax={0} aria-valuenow={level ?? FLOOR}>
+      <span ref={halo} className="cone-halo" aria-hidden />
       <span className="cone-body" aria-hidden>
-        <span className="cone-core" />
+        <span className="cone-cap" />
       </span>
     </div>
   );
