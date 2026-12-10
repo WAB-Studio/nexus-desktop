@@ -22,7 +22,8 @@ const MIN_SAMPLES: usize = 17_600;
 
 pub struct WhisperStt {
     model: Mutex<PathBuf>,
-    loaded: Arc<Mutex<Option<WhisperContext>>>,
+    /// The loaded context with the file it came from.
+    loaded: Arc<Mutex<Option<(PathBuf, WhisperContext)>>>,
     /// Bumped on every use: a release timer only fires if nothing used the model after it.
     uses: Arc<AtomicU64>,
 }
@@ -38,10 +39,13 @@ impl WhisperStt {
         }
     }
 
-    /// Another model file (Settings, RF-40): the loaded one is released.
+    /// Another model file (Settings, RF-40). Never waits for a transcription under way (Settings calls it on the
+    /// main thread): the next use finds the loaded one is another file and swaps it.
     pub fn set_model(&self, path: PathBuf) {
         *self.model.lock().unwrap() = path;
-        self.loaded.lock().unwrap().take();
+        if let Ok(mut loaded) = self.loaded.try_lock() {
+            loaded.take();
+        }
     }
 
     fn with_model<T>(
@@ -49,15 +53,18 @@ impl WhisperStt {
         run: impl FnOnce(&WhisperContext) -> Result<T, PortError>,
     ) -> Result<T, PortError> {
         let mut loaded = self.loaded.lock().unwrap();
+        let path = self.model.lock().unwrap().clone();
+        if loaded.as_ref().is_some_and(|(file, _)| *file != path) {
+            loaded.take();
+        }
         if loaded.is_none() {
-            let path = self.model.lock().unwrap().clone();
             let mut parameters = WhisperContextParameters::default();
             // Faster on the CPU too, and nothing here needs DTW timestamps.
             parameters.flash_attn(true);
             let context = WhisperContext::new_with_params(&path, parameters).map_err(failed)?;
-            *loaded = Some(context);
+            *loaded = Some((path, context));
         }
-        let result = run(loaded.as_ref().expect("loaded above"));
+        let result = run(&loaded.as_ref().expect("loaded above").1);
         drop(loaded);
         self.release_later();
         result
