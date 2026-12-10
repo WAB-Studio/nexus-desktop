@@ -107,9 +107,15 @@ async fn connect(
     let mut next_ref = 1u64;
     let mut heartbeat = tokio::time::interval(HEARTBEAT);
     heartbeat.tick().await;
+    // The server answers every heartbeat. A socket silent for two of them is dead though no error came (the PC
+    // slept, the network changed): it is replaced instead of leaving the Inbox without live updates for minutes.
+    let mut heard = tokio::time::Instant::now();
     loop {
         tokio::select! {
             _ = heartbeat.tick() => {
+                if heard.elapsed() > HEARTBEAT * 2 {
+                    return Err(PortError::Unavailable("no answer to the heartbeats".into()));
+                }
                 next_ref += 1;
                 let beat = json!({ "topic": "phoenix", "event": "heartbeat", "payload": {}, "ref": next_ref.to_string() });
                 socket.send(text(&beat)).await.map_err(unavailable)?;
@@ -135,6 +141,7 @@ async fn connect(
                     None if joined => return Ok(()),
                     None => return Err(PortError::Unavailable("socket closed".into())),
                 };
+                heard = tokio::time::Instant::now();
                 let Message::Text(message) = message else { continue };
                 match parse(&message) {
                     Some(Frame::Closed(reason)) if !joined => return Err(PortError::Unavailable(reason)),
