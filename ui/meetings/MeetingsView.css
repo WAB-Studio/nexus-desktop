@@ -9,8 +9,10 @@
   overflow: auto;
 }
 
+/* Centered like the other views, so a wide window doesn't leave the meetings against the sidebar. */
 .meetings > * {
   max-width: var(--content-wide-max-width);
+  margin-inline: auto;
 }
 
 .meetings h1 {
