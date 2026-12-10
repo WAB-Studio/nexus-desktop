@@ -366,3 +366,10 @@ Branch `polish/ui-r4`, from 0.1.12. Read against the tester's `r3-*.png` (2560 p
 | 6031fc3 | Settings | A field's help sat a full group gap (12 px) below it | 4 px, like the label above | Help reads as part of its field |
 | 957a88b | Settings › Keyboard | Didn't mention the new keys | Esc leaves a meeting; ← → move between tabs (en, es) | The keyboard list stays true |
 | a956985 | Settings › Meetings (Recording, Deepgram, Summaries) | A change saved silently; Recording's failure was a muted hint | "Saved." status after a change, failure as `settings-error` alert (reused `PageError`, new key `settings.saved`) | Same save/feedback pattern as the rest of Settings |
+
+## Integration (`rc/0.1.13`)
+
+| Commit | Area | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| b060414 | Merge of `harden/r7` | – | Merged clean; `nexus_note_bodies` is migration 7, after `capture_source_changes` (6), unique | – |
+| e4df67c | Merge of `polish/ui-r4` | Only the night log overlapped | Its section after Hardening round 7 | – |
