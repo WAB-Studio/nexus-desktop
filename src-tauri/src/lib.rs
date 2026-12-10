@@ -250,8 +250,11 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     testing::setup(app)?;
     bar::setup(app, saved.shortcut.as_deref())?;
     look::setup(app);
-    modules::wordbook::shortcut::setup(app);
-    dictation::setup(app)?;
+    // RNF-15: the Windows adapters are picked here; the modules see only the ports.
+    modules::wordbook::shortcut::setup(app, || {
+        Ok(Box::new(adapters::windows::selection::UiaSelection::new()?))
+    });
+    dictation::setup(app, Arc::new(adapters::windows::audio_capture::WasapiCapture))?;
     modules::timelog::setup(app)?;
     modules::meetings::runtime::setup(app)?;
     adapters::claude::setup(app, saved.claude_model)?;
