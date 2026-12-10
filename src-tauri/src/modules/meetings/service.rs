@@ -19,7 +19,7 @@ use super::processing::Job;
 use super::recorder::Tap;
 use super::state::{MeetingState, Session, WrongState};
 use crate::ports::PortError;
-use crate::ports::audio::AudioCapture;
+use crate::ports::audio::{AudioCapture, Device};
 use crate::ports::meeting_store::MeetingStore;
 
 mod approval;
@@ -133,6 +133,8 @@ pub struct Meetings {
     waiting: Vec<(Uuid, manage::Wait)>,
     /// Why Deepgram failed on the last try of a waiting or failed meeting.
     troubles: Vec<(Uuid, Trouble)>,
+    /// Windows' default output and communications microphone at the last detection tick.
+    defaults: [Option<Device>; 2],
     live: Option<LiveCaptions>,
     /// Deepgram's language for every recording (Settings › Meetings › Deepgram); `None` mixes.
     pub language: Option<String>,
@@ -165,6 +167,7 @@ impl Meetings {
             failed: Vec::new(),
             waiting: Vec::new(),
             troubles: Vec::new(),
+            defaults: [None, None],
             live: None,
             language: None,
             awaiting: Vec::new(),

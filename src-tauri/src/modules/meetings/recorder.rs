@@ -16,7 +16,7 @@ use std::thread::{self, JoinHandle};
 use serde::Serialize;
 
 use super::manifest;
-use super::sources::{Mic, Others};
+use super::sources::{Mic, Moved, Others};
 use crate::ports::PortError;
 use crate::ports::audio::{AudioCapture, AudioSource};
 
@@ -75,6 +75,8 @@ pub struct Recording {
     pub mic: Option<Mic>,
     /// The program "the others" follow is no longer running.
     pub program_gone: bool,
+    /// The last time Windows moved a channel to another default device.
+    pub moved: Option<Moved>,
     lines: [Arc<channel::Line>; 2],
     threads: Vec<JoinHandle<()>>,
 }
@@ -121,6 +123,7 @@ impl Recording {
             others,
             mic,
             program_gone: false,
+            moved: None,
             lines,
             threads,
         }

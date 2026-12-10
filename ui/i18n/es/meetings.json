@@ -233,6 +233,7 @@
     "cutHelp": "La grabación desde {{when}} se cortó (el PC se apagó o Nexus se cerró). No se perdió nada de lo grabado: consérvala para procesarla o descártala."
   },
   "recorder": {
+    "moved": "Ahora graba «{{to}}» en lugar de «{{from}}».",
     "title": "Grabar una reunión",
     "others": "Los demás",
     "me": "Yo",

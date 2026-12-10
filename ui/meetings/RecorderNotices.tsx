@@ -8,6 +8,8 @@ type Recording = Extract<CurrentMeeting["stage"], { kind: "recording" }>;
 const SILENT_MS = 10_000;
 /** How long "Microphone back" stays. */
 const BACK_SHOWN_MS = 5_000;
+/** How long "Now recording X instead of Y" stays. */
+const MOVED_SHOWN_MS = 30_000;
 
 /** `HH:MM`, local time. */
 const hour = (ms: number) => {
@@ -18,7 +20,8 @@ const hour = (ms: number) => {
 /**
  * What the recorder tells while a meeting records, as Meeting Transcriber does: a channel that stopped on its own
  * (unplugged, refused) and that the other one goes on; the followed program gone, or silent from the start; with
- * the ways out: another program, all audio, or the microphone tried again.
+ * the ways out: another program, all audio, or the microphone tried again. And when Windows moved the default output
+ * or microphone, what it records now.
  */
 export function RecorderNotices(props: { id: string; stage: Recording; time: number; onChange?: () => void }) {
   const { t } = useTranslation();
@@ -96,6 +99,11 @@ export function RecorderNotices(props: { id: string; stage: Recording; time: num
             </button>
           </div>
         </>
+      )}
+      {stage.moved && time - stage.moved.at_ms < MOVED_SHOWN_MS && (
+        <p className="meetings-status working">
+          {t("meetings.recorder.moved", { from: stage.moved.from, to: stage.moved.to })}
+        </p>
       )}
       {said && time - said.at < BACK_SHOWN_MS && <p className="meetings-status working">{t(said.key)}</p>}
     </div>

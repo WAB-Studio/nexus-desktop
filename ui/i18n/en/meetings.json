@@ -233,6 +233,7 @@
     "cutHelp": "Recording since {{when}} was cut off (the PC shut down or Nexus closed). Nothing recorded is lost: keep it to process it, or discard it."
   },
   "recorder": {
+    "moved": "Now recording ‘{{to}}’ instead of ‘{{from}}’.",
     "title": "Record a meeting",
     "others": "The others",
     "me": "Me",

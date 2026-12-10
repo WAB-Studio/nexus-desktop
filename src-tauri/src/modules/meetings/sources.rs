@@ -126,6 +126,17 @@ impl Mic {
     }
 }
 
+/// Windows moved a channel to another device mid-recording (MT's "Now recording ‘X’ instead of ‘Y’"): the
+/// default output under "all audio", or the default microphone.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Moved {
+    /// 0 the others, 1 the microphone.
+    pub channel: u8,
+    pub from: String,
+    pub to: String,
+    pub at_ms: u64,
+}
+
 /// A channel moved to another source mid-recording, as `capture_source_changes` keeps it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourceChange {

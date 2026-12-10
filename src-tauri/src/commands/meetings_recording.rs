@@ -100,7 +100,8 @@ pub async fn change_meeting_mic(
 /// How long a device gets to open before the change counts as failed.
 const SWITCH_WAIT: Duration = Duration::from_secs(10);
 
-async fn change(app: &AppHandle, id: Uuid, change: Change) -> Result<(), MeetingError> {
+/// Also used when Windows moves the default microphone mid-meeting (`runtime`).
+pub(crate) async fn change(app: &AppHandle, id: Uuid, change: Change) -> Result<(), MeetingError> {
     let answer = app
         .state::<MeetingsState>()
         .lock()

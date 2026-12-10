@@ -13,7 +13,7 @@ use super::model::Detail;
 use super::recorder::{Channel, ChannelNow};
 use super::service::Meetings;
 use super::service::manage::Wait;
-use super::sources::{Mic, Others};
+use super::sources::{Mic, Moved, Others};
 use super::state::MeetingState;
 use super::transcript;
 use crate::core::outbox::{CommandStatus, HistoryEntry};
@@ -51,6 +51,8 @@ pub enum Stage {
         mic_now: ChannelNow,
         /// The program the others follow is no longer running.
         program_gone: bool,
+        /// The last time Windows moved a channel to another default device.
+        moved: Option<Moved>,
     },
     Processing {
         step: Step,
@@ -131,6 +133,7 @@ pub fn now(meetings: &Meetings, has_key: bool) -> Vec<Current> {
                     others_now: r.now(Channel::App),
                     mic_now: r.now(Channel::Mic),
                     program_gone: r.program_gone,
+                    moved: r.moved.clone(),
                 },
                 MeetingState::Processing { dir } => {
                     let read = manifest::read(dir).ok();

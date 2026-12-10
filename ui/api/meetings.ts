@@ -68,6 +68,8 @@ export type MeetingStage =
       mic_now: ChannelNow;
       /** The program the others follow is no longer running. */
       program_gone: boolean;
+      /** The last time Windows moved a channel (0 the others, 1 the mic) to another default device. */
+      moved?: { channel: number; from: string; to: string; at_ms: number } | null;
     }
   | {
       kind: "processing";
