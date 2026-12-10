@@ -1,4 +1,5 @@
-//! The full window (RF-07): hidden at startup, opened from the tray, and hidden, not closed, by its close button.
+//! The full window (RF-07): created when it is opened (tray, a notification's Edit) and destroyed when it is
+//! closed, so nothing of it stays in memory at rest (RNF-02).
 //! Each app's website runs in its own child webview `web-<module>` laid over the window's content area (RF-08).
 //! No capability names those webviews, so no website reaches a Tauri command (RNF-08).
 
@@ -9,7 +10,7 @@ use tauri::webview::cookie::{SameSite, time};
 use tauri::webview::{Cookie, WebviewBuilder};
 use tauri::{
     App, AppHandle, LogicalPosition, LogicalSize, Manager, Rect, Url, Webview, WebviewUrl,
-    WindowEvent,
+    WebviewWindowBuilder,
 };
 use tokio::sync::Mutex;
 
@@ -24,9 +25,11 @@ const WEB: &str = "web-";
 const IDLE_CHECK: Duration = Duration::from_secs(60);
 /// `@supabase/ssr`'s default lifetime for its cookie.
 const COOKIE_DAYS: i64 = 400;
+const WIDTH: f64 = 1200.0;
+const HEIGHT: f64 = 800.0;
 
 /// The content area, in logical pixels of the window.
-#[derive(Clone, Copy, Deserialize)]
+#[derive(Deserialize)]
 pub struct Bounds {
     x: f64,
     y: f64,
@@ -34,9 +37,8 @@ pub struct Bounds {
     height: f64,
 }
 
-/// The website on screen, recreated when the window opens again. The lock also keeps two calls from
-/// creating the same webview.
-struct Shown(Mutex<Option<(String, Bounds)>>);
+/// Keeps two calls from creating the same webview.
+struct Placing(Mutex<()>);
 
 /// Reaches the UI as `{ code, detail }`.
 #[derive(Debug, Serialize, thiserror::Error)]
@@ -55,43 +57,43 @@ impl From<tauri::Error> for ViewError {
 }
 
 pub fn setup(app: &App) {
-    app.manage(Shown(Mutex::new(None)));
-    let window = app
-        .get_window(LABEL)
-        .expect("the main window is declared in tauri.conf.json");
-    let handle = app.handle().clone();
-    window.on_window_event(move |event| {
-        if let WindowEvent::CloseRequested { api, .. } = event {
-            // Nexus keeps running in the tray.
-            api.prevent_close();
-            hide(&handle);
-        }
-    });
+    app.manage(Placing(Mutex::new(())));
     tauri::async_runtime::spawn(keep_signed_in(app.handle().clone()));
 }
 
-/// "Open Nexus" in the tray.
+/// "Open Nexus" in the tray: brings the window to the front, creating it if it was closed.
 pub fn open(app: &AppHandle) {
-    let window = app
-        .get_window(LABEL)
-        .expect("the main window lives as long as the app");
-    if let Err(e) = window
-        .show()
-        .and(window.unminimize())
-        .and(window.set_focus())
-    {
+    open_page(app, "index.html");
+}
+
+/// Opens the window on the Inbox with that delivery's edit card (RF-12, a notification's Edit). An open window
+/// gets `inbox-edit`; a new one reads it from its address, since it isn't listening yet.
+pub fn open_inbox_edit(app: &AppHandle, id: &str, event: impl FnOnce()) {
+    if app.get_webview_window(LABEL).is_some() {
+        open(app);
+        event();
+    } else {
+        open_page(app, &format!("index.html?edit={id}"));
+    }
+}
+
+fn open_page(app: &AppHandle, page: &str) {
+    let opened = match app.get_webview_window(LABEL) {
+        Some(window) => window.unminimize().and(window.set_focus()),
+        None => create(app, page),
+    };
+    if let Err(e) = opened {
         log::warn!("main window not shown: {e}");
     }
-    let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        let state = app.state::<Shown>();
-        let mut shown = state.0.lock().await;
-        if let Some((module, bounds)) = shown.clone()
-            && let Err(e) = place(&app, &mut shown, &module, bounds, false).await
-        {
-            log::warn!("{module} website not reopened: {e}");
-        }
-    });
+}
+
+fn create(app: &AppHandle, page: &str) -> tauri::Result<()> {
+    // Its websites are child webviews and close with it; the next window starts on its first entry.
+    let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App(page.into()))
+        .title(crate::i18n::text("app.name"))
+        .inner_size(WIDTH, HEIGHT)
+        .build()?;
+    window.set_focus()
 }
 
 /// Shows `module`'s website over `bounds`, creating it signed in the first time; the others are hidden.
@@ -101,16 +103,13 @@ pub async fn show_web(
     bounds: Bounds,
     focus: bool,
 ) -> Result<(), ViewError> {
-    let shown = app.state::<Shown>();
-    let mut shown = shown.0.lock().await;
-    place(app, &mut shown, module, bounds, focus).await
+    let _placing = app.state::<Placing>().0.lock().await;
+    place(app, module, bounds, focus).await
 }
 
 /// A native view is selected.
 pub async fn hide_webs(app: &AppHandle) -> Result<(), ViewError> {
-    let shown = app.state::<Shown>();
-    let mut shown = shown.0.lock().await;
-    *shown = None;
+    let _placing = app.state::<Placing>().0.lock().await;
     for webview in webs(app) {
         webview.hide()?;
     }
@@ -119,7 +118,6 @@ pub async fn hide_webs(app: &AppHandle) -> Result<(), ViewError> {
 
 async fn place(
     app: &AppHandle,
-    shown: &mut Option<(String, Bounds)>,
     module: &str,
     bounds: Bounds,
     focus: bool,
@@ -140,9 +138,10 @@ async fn place(
             let builder = WebviewBuilder::new(&label, WebviewUrl::External(site))
                 // Websites only: Nexus's own pages carry the main window's commands.
                 .on_navigation(|url| url.scheme() == "https");
+            // Only the window's own UI asks for a website, so the window exists.
             let window = app
                 .get_window(LABEL)
-                .expect("the main window lives as long as the app");
+                .ok_or_else(|| ViewError::Webview("the main window is closed".into()))?;
             window.add_child(builder, rect.position, rect.size)?
         }
     };
@@ -151,20 +150,7 @@ async fn place(
     if focus {
         webview.set_focus()?;
     }
-    *shown = Some((module.to_string(), bounds));
     Ok(())
-}
-
-fn hide(app: &AppHandle) {
-    if let Some(window) = app.get_window(LABEL)
-        && let Err(e) = window.hide()
-    {
-        log::warn!("main window not hidden: {e}");
-    }
-    // Each website holds a renderer process: none stays in memory with the window closed (RNF-02).
-    for webview in webs(app) {
-        let _ = webview.close();
-    }
 }
 
 fn webs(app: &AppHandle) -> Vec<Webview> {
@@ -212,7 +198,7 @@ async fn sign_in(app: &AppHandle, sites: &[Url]) -> Option<Duration> {
             return None;
         }
     };
-    // Every webview of the app shares one cookie store; the main one always exists.
+    // Every webview of the app shares one cookie store; the main one exists while a website is open.
     let store = app.get_webview(LABEL)?;
     for (name, value) in session_cookies(&session.supabase.config().url, &token) {
         for host in sites.iter().filter_map(Url::host_str) {

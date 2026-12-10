@@ -13,7 +13,12 @@ import "./App.css";
 export function App() {
   const { t } = useTranslation();
   const [modules, setModules] = useState<ModuleInfo[]>([]);
-  const [selected, setSelected] = useState<string | null>(null);
+  // Opened by a notification's Edit: the window starts on the Inbox with that delivery (RF-12).
+  const [selected, setSelected] = useState<string | null>(() => {
+    const edit = new URLSearchParams(window.location.search).get("edit");
+    if (edit) requestEdit(edit);
+    return edit ? "inbox" : null;
+  });
   // Remounts the native view, so an Inbox already on screen also opens the delivery Edit asked for.
   const [opened, setOpened] = useState(0);
 

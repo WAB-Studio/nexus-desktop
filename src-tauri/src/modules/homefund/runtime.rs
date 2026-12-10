@@ -93,11 +93,9 @@ async fn chosen(app: &AppHandle, choice: Choice) {
 }
 
 fn edit(app: &AppHandle, id: Uuid) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.show();
-        let _ = window.set_focus();
-    }
-    let _ = app.emit(INBOX_EDIT, serde_json::json!({ "id": id }));
+    crate::main_window::open_inbox_edit(app, &id.to_string(), || {
+        let _ = app.emit(INBOX_EDIT, serde_json::json!({ "id": id }));
+    });
 }
 
 async fn watch_alerts(app: &AppHandle) {
