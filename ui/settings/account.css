@@ -1,0 +1,116 @@
+/* Settings › Account: who is signed in, the apps the session opens and Gmail; signed out, the sign-in's two steps. */
+.account-profile,
+.account-app,
+.account-gmail {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.account-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  border-radius: var(--radius-round);
+  background: var(--color-selected);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-h2);
+}
+
+.account-who {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.account-email,
+.account-app-name {
+  font-weight: var(--font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.account-apps {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4) 0 0;
+  border-top: var(--border-width) solid var(--color-border);
+  list-style: none;
+}
+
+.account-app > .account-app-name {
+  flex: 1;
+}
+
+.account-app-logo {
+  width: var(--logo-size);
+  height: var(--logo-size);
+}
+
+.account-gmail {
+  flex: 1;
+}
+
+.account-app-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--logo-size);
+  height: var(--logo-size);
+  border-radius: var(--radius-logo);
+  background: var(--color-selected);
+}
+
+.account-app-icon svg {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  fill: currentColor;
+}
+
+.account-app-state {
+  color: var(--color-success);
+  font-size: var(--font-size-sm);
+}
+
+.account-step {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.account-step-count {
+  margin: 0;
+  color: var(--color-text-faint);
+  font-size: var(--font-size-sm);
+  letter-spacing: var(--letter-spacing-mono);
+  text-transform: uppercase;
+}
+
+.account-step-title {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-h1-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+/* The 6-digit code: one wide box, its digits spaced as the design's six tiles. */
+.settings-input.account-code {
+  min-height: var(--code-height);
+  max-width: none;
+  text-align: center;
+  font-size: var(--font-size-figure);
+  letter-spacing: var(--letter-spacing-code);
+}
+
+.settings-button.account-submit {
+  min-height: var(--button-principal-height);
+  max-width: none;
+  border-radius: var(--radius-lg);
+  font-weight: var(--font-weight-strong);
+}
+
+.link.account-other {
+  justify-self: start;
+}

@@ -178,6 +178,21 @@
      Stop button never moves as they come (R3-12). */
   --meeting-captions-height: 88px;
   --icon-size: 20px;
+  /* An icon inside a logo-sized tile (Gmail in Settings › Account) or a small round badge (the bar's check, mic). */
+  --icon-size-sm: 14px;
+  /* The signed-in person's initial in Settings › Account. */
+  --avatar-size: 48px;
+  /* The sign-in's code box, and its digits spaced like the design's six tiles. */
+  --code-height: 56px;
+  --letter-spacing-code: 0.6em;
+  /* The sign-in's brand panel: its logo, and the apps' logos in a row of six. */
+  --brand-size-lg: 40px;
+  --sign-in-logos-width: 460px;
+  --sign-in-form-width: 380px;
+  /* A web app that is opening or didn't load: its logo, big, and the progress track under it. */
+  --logo-size-hero: 64px;
+  --progress-width: 200px;
+  --progress-height: 4px;
   /* Apps' logos: in the sidebar and lists, in the timeline and history, in the inbox and settings, in a detail. */
   --logo-size: 24px;
   --logo-size-md: 28px;
@@ -229,8 +244,12 @@
   --font-size-figure: 22px;
   /* Sync's counts. */
   --font-size-stat: 30px;
+  /* The sign-in step's heading. */
+  --font-size-h1-sm: 28px;
   /* A view's title. */
   --font-size-xl: 34px;
+  /* The sign-in's headline. */
+  --font-size-hero: 44px;
   /* The amount of the delivery open in the Inbox. */
   --font-size-amount: 36px;
   /* Meetings: a card's or the list's heading, and the transcript's lines, as Meeting Transcriber sizes them. */

@@ -4,9 +4,9 @@
     "account": "Cuenta",
     "modules": "Apps",
     "general": "General",
-    "claude": "Claude y dictado",
+    "claude": "Claude",
+    "voice": "Dictado y voz",
     "connections": "Conexiones",
-    "rules": "Reglas para Claude",
     "data": "Datos",
     "updates": "Actualizaciones",
     "keyboard": "Atajos",
@@ -28,8 +28,6 @@
   "accentCustom": "Mi propio color",
   "claudeModel": "Modelo de Claude",
   "whisperModel": "Modelo de dictado (Whisper)",
-  "whisperDownloaded": "{{model}} · {{size}} MB · descargado",
-  "whisperToDownload": "{{model}} · {{size}} MB",
   "whisperUnknown": "{{model}} · no instalado: elige un modelo",
   "models": {
     "claude-haiku-5-5": "Haiku 5.5 (el más rápido)",
@@ -132,7 +130,11 @@
       "wrong_code": "El código es incorrecto o ya venció. Revísalo o pide uno nuevo.",
       "unavailable": "No se puede llegar al servicio de inicio de sesión ahora. Revisa la conexión e inténtalo de nuevo.",
       "failed": "Algo salió mal. Inténtalo de nuevo."
-    }
+    },
+    "connected": "Conectada",
+    "step": "Paso {{step}} de 2",
+    "checkEmail": "Revisa tu correo",
+    "signInTitle": "Entra a Nexus"
   },
   "checkAgain": "Buscar de nuevo",
   "meetingsMoved": "La configuración de Reuniones está en Reuniones ⚙",
@@ -144,5 +146,9 @@
     "wordbook": "Palabras nuevas para repasar",
     "meetings": "Graba y resume tus reuniones · su configuración está en Reuniones ⚙",
     "studyaid": "Corre localmente en WSL"
-  }
+  },
+  "whisperSize": "Whisper {{model}} · {{size}} MB",
+  "whisperInstalled": "Instalado",
+  "whisperDownload": "Descargar",
+  "whisperDownloading": "Descargando… {{percent}}%"
 }

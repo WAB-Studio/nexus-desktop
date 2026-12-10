@@ -6,7 +6,6 @@ import {
   setAutostart,
   setBarShortcut,
   setClaudeModel,
-  setWhisperModel,
   setLanguage,
   setModuleEnabled,
   type Language,
@@ -194,7 +193,7 @@ export function General({ settings, save }: Props) {
   );
 }
 
-/** RF-40: the Claude model and the dictation model. */
+/** RF-40: the Claude model. */
 export function Models({ settings, save }: Props) {
   const { t } = useTranslation();
   return (
@@ -213,33 +212,6 @@ export function Models({ settings, save }: Props) {
           {settings.claudeModels.map((model) => (
             <option key={model} value={model}>
               {t(`settings.models.${model}`, { defaultValue: model })}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <label className="settings-field">
-        {t("settings.whisperModel")}
-        <select
-          className="settings-input"
-          value={settings.whisperModel}
-          onChange={(e) => {
-            const whisperModel = e.target.value;
-            save({ whisperModel }, () => setWhisperModel(whisperModel));
-          }}
-        >
-          {/* A model saved by another version that this one doesn't offer: said so, so the person picks one. */}
-          {!settings.whisperModels.some(({ name }) => name === settings.whisperModel) && (
-            <option value={settings.whisperModel} disabled>
-              {t("settings.whisperUnknown", { model: settings.whisperModel })}
-            </option>
-          )}
-          {settings.whisperModels.map(({ name, sizeMb, downloaded }) => (
-            <option key={name} value={name}>
-              {t(downloaded ? "settings.whisperDownloaded" : "settings.whisperToDownload", {
-                model: t(`settings.models.${name}`, { defaultValue: name }),
-                size: sizeMb,
-              })}
             </option>
           ))}
         </select>

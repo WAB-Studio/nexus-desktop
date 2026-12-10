@@ -8,9 +8,9 @@ import { moveFocus } from "../window/keys";
 import { Account } from "./Account";
 import { Data } from "./Data";
 import { DeepgramKey } from "./DeepgramKey";
-import { GmailAccount } from "./GmailAccount";
 import { General, Models, Modules, Shortcut } from "./Preferences";
 import { Rules } from "./Rules";
+import { Voice } from "./Voice";
 import "./settings.css";
 
 /** Sets one setting: shows it at once, and on failure shows why and reloads what is really saved. */
@@ -22,8 +22,8 @@ const SECTIONS = [
   "general",
   "keyboard",
   "claude",
+  "voice",
   "connections",
-  "rules",
   "data",
   "updates",
   "testing",
@@ -50,8 +50,9 @@ export function Settings() {
     localStorage.setItem(STORAGE_KEY, next);
   };
 
+  const reload = () => settings().then(setCurrent, (e) => setError(errorCode(e)));
   useEffect(() => {
-    settings().then(setCurrent, (e) => setError(errorCode(e)));
+    reload();
   }, []);
 
   const save: Save = (change, call) => {
@@ -73,12 +74,19 @@ export function Settings() {
         return <Modules save={save} />;
       case "general":
         return current && <General settings={current} save={save} />;
+      // The model and the rules Claude reads with every phrase.
       case "claude":
-        return current && <Models settings={current} save={save} />;
+        return (
+          <>
+            {current && <Models settings={current} save={save} />}
+            <Rules onError={setError} />
+          </>
+        );
+      case "voice":
+        return current && <Voice settings={current} save={save} reload={reload} />;
       case "connections":
         return (
           <>
-            <GmailAccount />
             <DeepgramKey />
             {/* Meetings' own settings moved to the Meetings view's gear, as Meeting Transcriber's. */}
             <p className="settings-hint">
@@ -88,8 +96,6 @@ export function Settings() {
             </p>
           </>
         );
-      case "rules":
-        return <Rules onError={setError} />;
       case "data":
         return <Data onError={setError} />;
       case "updates":

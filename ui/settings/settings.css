@@ -285,3 +285,35 @@ kbd {
   font-family: var(--font-family-mono);
   font-size: var(--font-size-sm);
 }
+
+/* Settings › Dictation and voice: each Whisper model as a tile, the chosen one outlined in the accent. */
+.voice-models {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.voice-model {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  cursor: pointer;
+}
+
+.voice-model[data-chosen] {
+  border-color: var(--color-accent);
+}
+
+.voice-model-text {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+}
+
+.voice-installed {
+  color: var(--color-success);
+  font-size: var(--font-size-sm);
+}

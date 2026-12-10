@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
+import mail from "@fluentui/svg-icons/icons/mail_20_regular.svg?raw";
 import { gmailConnect, gmailDisconnect, gmailStatus } from "../api/gmail";
 
 // RF-14: the Gmail account whose receipts go to HomeFund's Inbox.
@@ -27,22 +28,28 @@ export function GmailAccount() {
     setBusy(false);
   };
 
+  // A row of Settings › Account: the mail icon, what it does, and Connect or Disconnect.
   return (
-    <section className="settings-group" aria-label={t("gmail.title")}>
-      <h2>{t("gmail.title")}</h2>
-      <p>{address ? t("gmail.connected", { address }) : t("gmail.notConnected")}</p>
+    <div className="account-gmail" role="group" aria-label={t("gmail.title")}>
+      <span className="account-app-icon" aria-hidden dangerouslySetInnerHTML={{ __html: mail }} />
+      <span className="account-who">
+        <span className="account-app-name">{t("gmail.title")}</span>
+        <span className="settings-hint">{address ? t("gmail.connected", { address }) : t("gmail.notConnected")}</span>
+        {notice && (
+          <span role="alert" className="settings-error">
+            {t(`gmail.errors.${notice}`, { defaultValue: t("gmail.errors.failed") })}
+          </span>
+        )}
+      </span>
       {address ? (
-        <button type="button" className="settings-button" disabled={busy} onClick={() => run(() => gmailDisconnect().then(() => null))}>
+        <button type="button" className="button button-small" disabled={busy} onClick={() => run(() => gmailDisconnect().then(() => null))}>
           {t("gmail.disconnect")}
         </button>
       ) : (
-        <button type="button" className="settings-button" disabled={busy} onClick={() => run(gmailConnect)}>
+        <button type="button" className="button button-small button-primary" disabled={busy} onClick={() => run(gmailConnect)}>
           {busy ? t("gmail.waiting") : t("gmail.connect")}
         </button>
       )}
-      {notice && (
-        <p role="alert" className="settings-error">{t(`gmail.errors.${notice}`, { defaultValue: t("gmail.errors.failed") })}</p>
-      )}
-    </section>
+    </div>
   );
 }
