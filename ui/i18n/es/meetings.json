@@ -30,7 +30,7 @@
     "connecting": "Conectando los subtítulos en vivo…",
     "listening": "Escuchando…",
     "trouble": {
-      "no_key": "Sin subtítulos en vivo: Deepgram necesita una clave en Ajustes › Conexiones. La grabación sigue.",
+      "no_key": "Sin subtítulos en vivo: Deepgram necesita una clave en Configuración › Conexiones. La grabación sigue.",
       "refused": "Sin subtítulos en vivo: Deepgram rechazó la clave. La grabación sigue.",
       "no_credit": "Sin subtítulos en vivo: la cuenta de Deepgram no tiene crédito. La grabación sigue.",
       "rate_limited": "Sin subtítulos en vivo: Deepgram está recibiendo demasiadas peticiones ahora. La grabación sigue.",
@@ -50,11 +50,11 @@
     "questions": "Preguntas abiertas"
   },
   "deepgram": {
-    "title": "Llave de Deepgram",
+    "title": "Clave de Deepgram",
     "help": "Transcribe las reuniones grabadas. Déjala vacía y guarda para quitarla.",
-    "save": "Guardar llave",
+    "save": "Guardar clave",
     "saved": "Guardada.",
-    "failed": "No se pudo guardar la llave."
+    "failed": "No se pudo guardar la clave."
   },
   "stop": "Detener",
   "channels": "Audio de la app + micrófono",
@@ -97,12 +97,12 @@
     "no_key": {
       "short": "Falta la clave de Deepgram",
       "said": "No se envió: falta la clave de Deepgram. No se cobró nada.",
-      "todo": "Agrega la clave en Ajustes › Conexiones y se envía sola."
+      "todo": "Agrega la clave en Configuración › Conexiones y se envía sola."
     },
     "refused": {
       "short": "Deepgram no aceptó la clave",
       "said": "Deepgram no aceptó la clave. No se cobró nada.",
-      "todo": "Revisa o cambia la clave en Ajustes › Conexiones y vuelve a intentarlo."
+      "todo": "Revisa o cambia la clave en Configuración › Conexiones y vuelve a intentarlo."
     },
     "no_credit": {
       "short": "Deepgram sin crédito",
@@ -132,15 +132,15 @@
     "transcribing": "Transcribiendo…",
     "summarizing": "Resumiendo…",
     "failed": "El procesamiento falló",
-    "paused": "En espera: el MCP de pruebas está activo",
+    "paused": "En espera: el MCP de prueba está encendido",
     "unreachable": "En espera: Deepgram, Claude o Nodex no respondieron"
   },
   "noKey": {
     "body": "Una grabación está esperando: agrega una clave de Deepgram para transcribirla.",
-    "open": "Abrir Ajustes"
+    "open": "Abrir Configuración"
   },
   "detail": {
-    "gone": "La reunión que tenías abierta se eliminó.",
+    "gone": "La reunión que tenías abierta se borró.",
     "back": "Volver a las reuniones",
     "summary": "Resumen",
     "transcript": "Transcripción",
@@ -160,7 +160,7 @@
     "failedHelp": "El procesamiento se detuvo por un error. Inténtalo de nuevo; si sigue fallando, el registro de Nexus dice por qué.",
     "retry": "Intentar de nuevo",
     "serverHelp": "Respóndelo en la ventana de la reunión, abajo a la derecha.",
-    "pausedHelp": "Con el MCP de pruebas activo solo se procesan sus propias grabaciones. Esta sigue sola cuando se apague.",
+    "pausedHelp": "Con el MCP de prueba encendido solo se procesan sus propias grabaciones. Esta sigue sola cuando se apague.",
     "unreachableHelp": "Lo vuelve a intentar sola, esperando más cada vez. Inténtalo ahora o elimínala.",
     "workingHelp": "No tienes que hacer nada: el resumen, las tareas y la nota de Nodex aparecen aquí al terminar.",
     "delete": "Borrar reunión",
@@ -191,7 +191,7 @@
     "noAudio": "No hay audio en este PC.",
     "questions": "Preguntas abiertas",
     "whereSaid": "Dónde se dijo ({{at}})",
-    "halfStays": "Lo que queda de esta reunión se conserva: guarda su audio o su transcripción. Elimina la reunión para quitarlo todo.",
+    "halfStays": "Lo que queda de esta reunión se conserva: guarda su audio o su transcripción. Borra la reunión para quitarlo todo.",
     "goTo": "Reproducir desde {{at}}",
     "mute": "Silenciar",
     "unmute": "Activar sonido",
@@ -221,7 +221,7 @@
     "source": "No se pudo abrir esa fuente; la grabación sigue como estaba.",
     "disk": "No se pudo cambiar su carpeta en el disco.",
     "failed": "Algo salió mal.",
-    "gone": "Esta reunión ya no existe: se eliminó.",
+    "gone": "Esta reunión ya no existe: se borró.",
     "not_removable": "Ahora no: una reunión conserva su audio o su transcripción, y la otra parte ya no está.",
     "unavailable": "No se pudo hacer ahora. Inténtalo más tarde.",
     "dismiss": "Descartar",
@@ -304,10 +304,10 @@
     "search": "Busca una etiqueta o escribe una nueva",
     "count_one": "{{count}} reunión",
     "count_other": "{{count}} reuniones",
-    "create": "Añadir la etiqueta «{{name}}»",
+    "create": "Agregar la etiqueta «{{name}}»",
     "close": "Cerrar",
     "empty": "Aún no hay etiquetas.",
-    "add": "Añadir una etiqueta",
+    "add": "Agregar una etiqueta",
     "remove": "Quitar {{label}}"
   },
   "who": {
@@ -326,7 +326,7 @@
     "recording": "Grabación",
     "recordingHelp": "Con qué empieza “Grabar una reunión”. Cada grabación que inicias también recuerda sus opciones para la siguiente, y “¿Grabar esta reunión?” usa este micrófono e idioma.",
     "recordingFailed": "No se pudieron guardar las opciones de grabación.",
-    "labelsHelp": "Las etiquetas son los #tags anidados de las reuniones. Se añaden o quitan desde cada reunión."
+    "labelsHelp": "Las etiquetas son los #tags anidados de las reuniones. Se agregan o quitan desde cada reunión."
   },
   "action": {
     "state": "Estado",

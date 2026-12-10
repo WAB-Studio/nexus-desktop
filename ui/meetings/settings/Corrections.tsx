@@ -57,7 +57,7 @@ export function Corrections({ past }: { past: PastMeeting[] }) {
 
   return (
     <section className="settings-group" aria-label={t("meetingsSettings.pages.corrections")}>
-      <h3>{t("meetingsSettings.corrections.title")}</h3>
+      <h2>{t("meetingsSettings.corrections.title")}</h2>
       <p className="settings-hint">{t("meetingsSettings.corrections.help")}</p>
       {error && (
         <p role="alert" className="settings-error">

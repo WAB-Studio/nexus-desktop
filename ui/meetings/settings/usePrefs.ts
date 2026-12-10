@@ -12,6 +12,8 @@ import {
 export function usePrefs() {
   const [view, setView] = useState<MeetingsSettingsView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The last change reached the core.
+  const [saved, setSaved] = useState(false);
   const load = () => meetingsSettings().then(setView, (e) => setError(errorCode(e)));
   useEffect(() => {
     load();
@@ -20,15 +22,19 @@ export function usePrefs() {
     if (!view) return;
     const settings = { ...view.settings, ...patch };
     setView({ ...view, settings });
+    setSaved(false);
     setMeetingsSettings(settings).then(
-      () => setError(null),
+      () => {
+        setError(null);
+        setSaved(true);
+      },
       (e) => {
         setError(errorCode(e));
         load();
       },
     );
   };
-  return { view, error, change, reload: load };
+  return { view, error, saved, change, reload: load };
 }
 
 /** Millionths of a dollar, as money in the UI's language. */

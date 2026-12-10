@@ -9,7 +9,7 @@ import { useDollars, usePrefs } from "./usePrefs";
  * detected meetings, the model and what an hour costs. */
 export function Deepgram() {
   const { t } = useTranslation();
-  const { view, error, change, reload } = usePrefs();
+  const { view, error, saved, change, reload } = usePrefs();
   const dollars = useDollars();
   // A test run's meetings go to the fake Deepgram, key or not (R3-11).
   const testing = useTestMcp()?.on ?? false;
@@ -34,11 +34,12 @@ export function Deepgram() {
               </button>
             )}
           </div>
-          <PageError code={error} />
+          <PageError code={error} saved={saved} />
           <label className="settings-field">
             {t("meetingsSettings.deepgram.language")}
             <select
               className="settings-input"
+              aria-describedby="deepgram-language-help"
               value={view.settings.language ?? ""}
               onChange={(e) => change({ language: e.target.value || null })}
             >
@@ -46,8 +47,11 @@ export function Deepgram() {
               <option value="es">{t("meetingsSettings.deepgram.languages.es")}</option>
               <option value="en">{t("meetingsSettings.deepgram.languages.en")}</option>
             </select>
-            <span className="settings-hint">{t("meetingsSettings.deepgram.languageHelp")}</span>
           </label>
+          {/* Outside the label, so the list's name stays short; read as its description. */}
+          <p id="deepgram-language-help" className="settings-hint">
+            {t("meetingsSettings.deepgram.languageHelp")}
+          </p>
           <p className="settings-hint">{t("meetingsSettings.deepgram.model", { model: view.deepgramModel })}</p>
           <p className="settings-hint">
             {t("meetingsSettings.deepgram.cost", {

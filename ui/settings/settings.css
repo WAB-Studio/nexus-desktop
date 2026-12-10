@@ -86,6 +86,21 @@ div.settings-editor {
   gap: var(--space-1);
 }
 
+/* A group of choices inside a group (radios): no browser frame of its own, its legend reads like a field's label. */
+fieldset.settings-field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+fieldset.settings-field > legend {
+  float: none;
+  padding: 0;
+  font-weight: var(--font-weight-normal);
+  margin-block-end: var(--space-1);
+}
+
 .settings-check {
   display: flex;
   gap: var(--space-2);
@@ -117,6 +132,12 @@ div.settings-editor {
   font: inherit;
 }
 
+/* In Meetings' wide pages a box or list stays a readable width instead of crossing the whole column. */
+input.settings-input,
+select.settings-input {
+  max-width: var(--content-max-width);
+}
+
 .settings-button {
   padding-inline: var(--space-3);
   cursor: pointer;
@@ -140,6 +161,11 @@ div.settings-editor {
   margin: 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
+}
+
+/* A field's help right under it: as close as its label is above, not a whole group gap away. */
+.settings-group > .settings-field + .settings-hint {
+  margin-block-start: calc(var(--space-1) - var(--space-3));
 }
 
 .settings-keys {

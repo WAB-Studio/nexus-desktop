@@ -52,7 +52,7 @@ export function Storage() {
   return (
     <>
       <section className="settings-group" aria-label={t("meetingsSettings.pages.storage")}>
-        <h3>{t("meetingsSettings.storage.title")}</h3>
+        <h2>{t("meetingsSettings.storage.title")}</h2>
         <PageError code={error} />
         {usage && (
           <>
@@ -74,7 +74,7 @@ export function Storage() {
         </div>
       </section>
       <section className="settings-group" aria-label={t("meetingsSettings.storage.export")}>
-        <h3>{t("meetingsSettings.storage.export")}</h3>
+        <h2>{t("meetingsSettings.storage.export")}</h2>
         {KINDS.map((kind) => (
           <label key={kind} className="settings-check">
             <input
@@ -102,7 +102,7 @@ export function Storage() {
         )}
       </section>
       <section className="settings-group" aria-label={t("meetingsSettings.storage.free")}>
-        <h3>{t("meetingsSettings.storage.free")}</h3>
+        <h2>{t("meetingsSettings.storage.free")}</h2>
         <p className="settings-hint">{t("meetingsSettings.storage.freeHelp")}</p>
         <label className="settings-field">
           {t("meetingsSettings.storage.olderThan")}

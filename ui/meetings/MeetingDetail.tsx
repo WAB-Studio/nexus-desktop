@@ -77,7 +77,16 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
 
   const title = titleOf(entry, t, startOf(entry));
   return (
-    <article className="meetings-detail">
+    <article
+      className="meetings-detail"
+      // RNF-16: Esc goes back to the list, unless a box, a question or the labels dialog has it.
+      onKeyDown={(event) => {
+        const target = event.target as HTMLElement;
+        if (event.key !== "Escape" || event.defaultPrevented || labels || renaming !== null) return;
+        if (target.closest("input, textarea, select, [role=group], dialog")) return;
+        onBack();
+      }}
+    >
       <header className="meetings-detail-head">
         <button className="meetings-icon-button" aria-label={t("meetings.detail.back")} onClick={onBack}>
           <span aria-hidden dangerouslySetInnerHTML={{ __html: back }} />
@@ -187,11 +196,13 @@ function Processed(props: {
   onChanged: () => void;
   onCorrected: () => void;
 }) {
+  const { t } = useTranslation();
   const { meeting } = props;
   return (
     <>
       {meeting.summary && (
-        <section className="meetings-card meetings-summary">
+        // First and tinted, as Meeting Transcriber's abstract: the one thing to read before the rest.
+        <section className="meetings-card calm meetings-summary" aria-label={t("meetings.detail.summary")}>
           <p className="meetings-said">{meeting.summary}</p>
         </section>
       )}

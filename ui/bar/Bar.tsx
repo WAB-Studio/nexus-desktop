@@ -61,7 +61,7 @@ export function Bar() {
   // Esc or a newer phrase discards the reply still on its way.
   const request = useRef(0);
   const root = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => fitBarTo(root.current!), []);
   useEffect(() => {
@@ -253,8 +253,10 @@ export function Bar() {
 
   return (
     <div className="bar" ref={root} onKeyDown={onKeyDown}>
-      <input
+      {/* One line that grows with a long phrase instead of scrolling it out of sight; Enter still sends it. */}
+      <textarea
         ref={input}
+        rows={1}
         className="bar-input"
         autoFocus
         aria-label={t(card ? "bar.correction" : "bar.input")}
@@ -264,7 +266,8 @@ export function Bar() {
         value={text}
         onChange={(event) => {
           window.clearTimeout(hideTimer.current);
-          const value = event.target.value;
+          // A pasted line break would only split the phrase.
+          const value = event.target.value.replace(/\r?\n/g, " ");
           setCut(value.length > MAX_PHRASE);
           setText(value.slice(0, MAX_PHRASE));
         }}

@@ -53,16 +53,40 @@ export function MeetingsSettings() {
 
   return (
     <>
-      <ul className="meetings-settings-tabs" role="tablist" aria-label={t("meetingsSettings.pagesLabel")}>
+      {/* RNF-16, as Windows' tabs: Tab reaches the chosen one, Left/Right (Home/End) choose another. */}
+      <ul
+        className="meetings-settings-tabs"
+        role="tablist"
+        aria-label={t("meetingsSettings.pagesLabel")}
+        onKeyDown={(event) => {
+          const at = PAGES.indexOf(page);
+          const next = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: PAGES.length - 1 }[event.key];
+          if (next === undefined) return;
+          event.preventDefault();
+          const id = PAGES[(next + PAGES.length) % PAGES.length];
+          setPage(id);
+          event.currentTarget.querySelector<HTMLElement>(`#meetings-tab-${id}`)?.focus();
+        }}
+      >
         {PAGES.map((id) => (
-          <li key={id}>
-            <button type="button" role="tab" aria-selected={id === page} onClick={() => setPage(id)}>
+          <li key={id} role="presentation">
+            <button
+              type="button"
+              role="tab"
+              id={`meetings-tab-${id}`}
+              aria-selected={id === page}
+              aria-controls="meetings-tab-panel"
+              tabIndex={id === page ? 0 : -1}
+              onClick={() => setPage(id)}
+            >
               {t(`meetingsSettings.pages.${id}`)}
             </button>
           </li>
         ))}
       </ul>
-      {body()}
+      <div id="meetings-tab-panel" role="tabpanel" aria-labelledby={`meetings-tab-${page}`} className="settings-section">
+        {body()}
+      </div>
     </>
   );
 }

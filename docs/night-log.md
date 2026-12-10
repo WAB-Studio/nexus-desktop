@@ -343,3 +343,26 @@ Branch `fix/r3-meetings`, from `mt/parity-r3`. Nothing was compiled: `cargo fmt`
 | fdb2035 | Meetings › re-note | Re-noting after the history was deleted sent a fresh note that Nodex dropped while Nexus said "replaced" | The note's title and body live in the meetings store (`nexus_note_bodies`); a new summary always edits that note | The edit needs the old body, which only the history had |
 | 3f47efb | Updates | A full disk made the download retry every 15 min with a generic error | Backs off 1 h, then 6 h; Settings › Updates says there isn't enough disk space | Each try re-downloads the whole installer onto a full disk |
 | 70f1247 | Inbox notifications | A Gmail sync with many receipts showed one toast each | Inserts within 10 s make one "N new items in the Inbox" notification; a lone one keeps its buttons | A burst flooded the notification center |
+
+## UI polish round 4
+
+Branch `polish/ui-r4`, from 0.1.12. Read against the tester's `r3-*.png` (2560 px window) and Meeting Transcriber's detail (`TheAbstract`: the summary first, tinted, large padding).
+
+| Commit | Area | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| 08b0dc1 | Settings › Meetings | All ten pages titled their groups with `<h3>`: browser size and margins, a big gap around "General" (r3-set-meet) | `<h2>`, styled like every Settings group title | Consistent section headers; heading order |
+| e196579 | Settings › Meetings › Summaries | "After a meeting" radios inside a browser-framed fieldset with a floated bold legend (r3-set-summ) | No frame; the legend reads like a field label | Form layout |
+| 5ce957a | Settings (wide Meetings pages) | Selects and boxes stretched across the 1120 px column | `max-width: var(--content-max-width)` on inputs and selects | No 1100 px dropdowns at 2560 px |
+| 0e18c8e | Settings › Meetings tabs | `role="tab"` with no arrow keys; every tab a Tab stop; no tab panel | Roving tabindex, ←/→/Home/End choose a tab, the page is its `tabpanel` | RNF-16; the ARIA tab pattern |
+| 584832b | Meeting detail | The summary was a plain card like the rest | Tinted (`calm`), first, named "Summary" for screen readers | MT's hierarchy: the abstract before decisions, actions, questions, transcript |
+| fe18a65 | Bar | A long phrase scrolled its start out of the one-line box (r3-long) | A textarea that grows up to 4 lines; Enter still sends; pasted line breaks become spaces | Nothing truncates badly |
+| b730e89 | Meeting detail | Only the back arrow left a meeting | Esc goes back, unless a box, a delete question or the labels dialog has the key | Keyboard (RNF-16) |
+| 5e1db26 | Copy (es) | "Ajustes › Conexiones" in Meetings texts while the sidebar says "Configuración" | "Configuración" everywhere | Same name for the same thing |
+| e94b322 | Copy (es) | "Llave de Deepgram" | "Clave de Deepgram", like every other key | Consistency |
+| 6b1e386 | Copy (es) | "Borrar" in Meetings and Data, "Eliminar" in People, Labels, Types and Storage | "Borrar" everywhere | Consistency |
+| 27f6f14 | Copy (es) | "MCP de pruebas … activo" vs "MCP de prueba … encendido"; "Añadir" vs "Agregar"; modules "activar" vs "encender" | "MCP de prueba encendido", "Agregar", "encender/apagar" | Consistency |
+| 4a053b6 | Inbox, History, Sync | Their content started 32 px right of Meetings' at large widths (border-box 1120 vs Meetings' 1120 content) | `view-wide` is content-box: the same 1120 px content column as Meetings | Titles don't jump between views |
+| 4fe7585 | Settings › Meetings (Deepgram, Summaries) | Help text inside the `<label>`, so it became part of the list's name | Help under the field, linked with `aria-describedby` | Screen readers name the list briefly |
+| 6031fc3 | Settings | A field's help sat a full group gap (12 px) below it | 4 px, like the label above | Help reads as part of its field |
+| 957a88b | Settings › Keyboard | Didn't mention the new keys | Esc leaves a meeting; ← → move between tabs (en, es) | The keyboard list stays true |
+| a956985 | Settings › Meetings (Recording, Deepgram, Summaries) | A change saved silently; Recording's failure was a muted hint | "Saved." status after a change, failure as `settings-error` alert (reused `PageError`, new key `settings.saved`) | Same save/feedback pattern as the rest of Settings |

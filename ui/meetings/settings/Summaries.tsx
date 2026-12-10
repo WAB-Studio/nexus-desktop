@@ -9,13 +9,13 @@ const EFFORTS: Effort[] = ["high", "medium", "low"];
  * summarises and how hard it thinks. */
 export function Summaries() {
   const { t } = useTranslation();
-  const { view, error, change } = usePrefs();
+  const { view, error, saved, change } = usePrefs();
   if (!view) return <PageError code={error} />;
   const model = (id: string) => t(`settings.models.${id}`, { defaultValue: id });
   return (
     <section className="settings-group" aria-label={t("meetingsSettings.pages.summaries")}>
-      <h3>{t("meetingsSettings.summaries.title")}</h3>
-      <PageError code={error} />
+      <h2>{t("meetingsSettings.summaries.title")}</h2>
+      <PageError code={error} saved={saved} />
       <fieldset className="settings-field">
         <legend>{t("meetingsSettings.summaries.after")}</legend>
         {(["automatic", "ask"] as const).map((after) => (
@@ -34,6 +34,7 @@ export function Summaries() {
         {t("meetingsSettings.summaries.model")}
         <select
           className="settings-input"
+          aria-describedby="summary-model-help"
           value={view.settings.summaryModel ?? view.defaultSummaryModel}
           onChange={(e) =>
             change({ summaryModel: e.target.value === view.defaultSummaryModel ? null : e.target.value })
@@ -45,8 +46,11 @@ export function Summaries() {
             </option>
           ))}
         </select>
-        <span className="settings-hint">{t("meetingsSettings.summaries.modelHelp")}</span>
       </label>
+      {/* Outside the label, so the list's name stays short; read as its description. */}
+      <p id="summary-model-help" className="settings-hint">
+        {t("meetingsSettings.summaries.modelHelp")}
+      </p>
       <label className="settings-field">
         {t("meetingsSettings.summaries.effort")}
         <select

@@ -40,7 +40,7 @@ export function PeopleSettings() {
 
   return (
     <section className="settings-group" aria-label={t("meetingsDirectory.people.title")}>
-      <h3>{t("meetingsDirectory.people.title")}</h3>
+      <h2>{t("meetingsDirectory.people.title")}</h2>
       <p className="settings-hint">{t("meetingsDirectory.people.help")}</p>
       <form
         className="settings-row"

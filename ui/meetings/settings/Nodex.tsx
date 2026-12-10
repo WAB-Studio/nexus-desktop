@@ -47,7 +47,7 @@ export function Nodex() {
 
   return (
     <section className="settings-group" aria-label={t("meetingsSettings.pages.nodex")}>
-      <h3>{t("meetingsSettings.nodex.title")}</h3>
+      <h2>{t("meetingsSettings.nodex.title")}</h2>
       <p className="settings-hint">{t("meetingsSettings.nodex.help")}</p>
       <PageError code={error} />
       <div className="settings-row">

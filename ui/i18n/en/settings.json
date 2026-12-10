@@ -48,6 +48,7 @@
   "rulesPreview": "Preview",
   "rulesSaved": "Saved.",
   "rulesRestore": "Restore default",
+  "saved": "Saved.",
   "save": "Save",
   "data": "Local database",
   "size": "It takes {{size}}.",
@@ -100,7 +101,7 @@
     },
     "lists": {
       "key": "↑ ↓ Home End",
-      "does": "Move within the sections and the lists"
+      "does": "Move within the sections and the lists; ← → move between tabs"
     },
     "dictate": {
       "key": "Ctrl+Space",
@@ -112,7 +113,7 @@
     },
     "escape": {
       "key": "Esc",
-      "does": "In the bar: discard the card or close the bar"
+      "does": "In the bar: discard the card or close the bar. In a meeting: back to the list"
     }
   },
   "account": {
