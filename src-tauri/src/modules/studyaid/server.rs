@@ -46,6 +46,8 @@ pub enum StudyAidError {
     NotInstalled(String),
     #[error("studyAid did not start: {0}")]
     StartFailed(String),
+    #[error("something else answers on studyAid's port {0}")]
+    PortTaken(u16),
 }
 
 /// Held through a whole start, so two opens never start it twice.
@@ -64,8 +66,6 @@ struct Running {
     url: Url,
     /// Its web's root, to check it still answers.
     web: Url,
-    /// Started by Nexus. One started from its own shortcut is left running.
-    owned: bool,
     install: Install,
 }
 
@@ -83,43 +83,44 @@ pub async fn start(app: &AppHandle) -> Result<Url, StudyAidError> {
     let server = app.state::<Server>();
     let mut state = server.0.lock().await;
     state.left_at = None;
-    // Kept only while it still answers: WSL or Docker may have stopped it since, owned or not.
+    // Kept only while it still answers: WSL or Docker may have stopped it since.
     if let Some(running) = &state.running {
         if answers(&running.web).await {
             return Ok(running.url.clone());
         }
         log::info!("studyAid stopped answering: starting it again");
-        if let Some(running) = state.running.take()
-            && running.owned
-        {
-            // Waited for, so it can't stop the start below.
-            let stop = running.install.wsl(&["bash", "scripts/stop.sh"]);
-            let mut stop = tokio::process::Command::from(stop);
-            let _ = tokio::time::timeout(WSL_TIMEOUT, stop.kill_on_drop(true).status()).await;
+        if let Some(running) = state.running.take() {
+            running.install.stop_and_wait().await;
         }
     }
     let install = Install::find()?;
     let (port, _) = install.settings().await?;
     let web = Url::parse(&format!("http://127.0.0.1:{port}/")).expect("valid address");
-    let owned = !answers(&web).await;
-    if owned {
-        start_docker();
-        // Shown in Nexus's window: studyAid's start must not also open it in the browser (RF-34).
-        let start = install.wsl(&[
-            "env",
-            "STUDYAID_NO_BROWSER=1",
-            "bash",
-            "scripts/start.sh",
-            "--background",
-        ]);
-        let child = tokio::process::Command::from(start)
-            .spawn()
-            .map_err(|e| StudyAidError::NotInstalled(format!("wsl.exe: {e}")))?;
-        // A failed start leaves nothing running.
-        if let Err(e) = wait_until_up(&web, child).await {
-            install.stop();
-            return Err(e);
+    // The key and the voice go only to a web Nexus starts itself: any local process could be listening on the port
+    // (RNF-08). A studyAid started from its own shortcut stops here and starts again below; anything else keeps it.
+    if answers(&web).await {
+        log::info!("studyAid's port already answers: stopping it to start it from Nexus");
+        install.stop_and_wait().await;
+        if !gone(&web).await {
+            return Err(StudyAidError::PortTaken(port));
         }
+    }
+    start_docker();
+    // Shown in Nexus's window: studyAid's start must not also open it in the browser (RF-34).
+    let start = install.wsl(&[
+        "env",
+        "STUDYAID_NO_BROWSER=1",
+        "bash",
+        "scripts/start.sh",
+        "--background",
+    ]);
+    let child = tokio::process::Command::from(start)
+        .spawn()
+        .map_err(|e| StudyAidError::NotInstalled(format!("wsl.exe: {e}")))?;
+    // A failed start leaves nothing running.
+    if let Err(e) = wait_until_up(&web, child).await {
+        install.stop();
+        return Err(e);
     }
     // start.sh writes the key before the server starts.
     let (_, key) = install.settings().await?;
@@ -129,11 +130,10 @@ pub async fn start(app: &AppHandle) -> Result<Url, StudyAidError> {
             .expect("valid path"),
         _ => web.clone(),
     };
-    log::info!("studyAid running (started by Nexus: {owned})");
+    log::info!("studyAid running");
     state.running = Some(Running {
         url: url.clone(),
         web,
-        owned,
         install,
     });
     Ok(url)
@@ -177,16 +177,14 @@ pub async fn stop(app: &AppHandle) {
     if let Some(voice) = app.try_state::<Voice>() {
         voice.cancel();
     }
-    if running.owned {
-        running.install.stop();
-    }
+    running.install.stop();
 }
 
 /// Nexus quits: nothing can be awaited.
 pub fn stop_on_exit(app: &AppHandle) {
     let server = app.state::<Server>();
     let install = match server.0.try_lock() {
-        Ok(mut state) => state.running.take().filter(|r| r.owned).map(|r| r.install),
+        Ok(mut state) => state.running.take().map(|r| r.install),
         // A start under way: stop.sh stops it too.
         Err(_) => Install::find().ok(),
     };
@@ -260,6 +258,13 @@ impl Install {
         Ok((port, lines.next().unwrap_or_default().trim().to_string()))
     }
 
+    /// Waited for, so it can't stop a start that follows.
+    async fn stop_and_wait(&self) {
+        let stop = self.wsl(&["bash", "scripts/stop.sh"]);
+        let mut stop = tokio::process::Command::from(stop);
+        let _ = tokio::time::timeout(WSL_TIMEOUT, stop.kill_on_drop(true).status()).await;
+    }
+
     /// Fire and forget: it outlives Nexus when it quits.
     fn stop(&self) {
         if let Err(e) = self.wsl(&["bash", "scripts/stop.sh"]).spawn() {
@@ -307,6 +312,17 @@ async fn wait_until_up(web: &Url, mut start: tokio::process::Child) -> Result<()
         }
         tokio::time::sleep(Duration::from_secs(1)).await;
     }
+}
+
+/// The web stopped answering within a few seconds of stop.sh's TERM.
+async fn gone(web: &Url) -> bool {
+    for _ in 0..10 {
+        if !answers(web).await {
+            return true;
+        }
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+    false
 }
 
 /// At 127.0.0.1: WSL forwards it, not always `::1`.

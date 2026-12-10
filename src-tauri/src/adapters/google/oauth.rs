@@ -1,11 +1,14 @@
 //! Google sign-in for an installed app, as the uploader does it: authorization code back to a loopback
-//! redirect, offline access for a refresh token, read-only Gmail scope.
+//! redirect with PKCE (S256), offline access for a refresh token, read-only Gmail scope.
 
 use std::collections::HashMap;
 use std::time::Duration;
 
+use base64::Engine;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use reqwest::{Client, RequestBuilder};
 use serde::Deserialize;
+use sha2::{Digest, Sha256};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use url::{Url, form_urlencoded};
@@ -51,6 +54,7 @@ pub async fn authorize(http: &Client, open: impl FnOnce(&str)) -> Result<Tokens,
     let listener = TcpListener::bind("127.0.0.1:0").await.map_err(failed)?;
     let redirect = format!("http://{}", listener.local_addr().map_err(failed)?);
     let state = Uuid::new_v4().simple().to_string();
+    let verifier = verifier()?;
     let url = Url::parse_with_params(
         AUTH_URL,
         [
@@ -62,6 +66,8 @@ pub async fn authorize(http: &Client, open: impl FnOnce(&str)) -> Result<Tokens,
             // Without it, a second connection of the same account gets no refresh token.
             ("prompt", "consent"),
             ("state", &state),
+            ("code_challenge", &challenge(&verifier)),
+            ("code_challenge_method", "S256"),
         ],
     )
     .map_err(failed)?;
@@ -84,6 +90,7 @@ pub async fn authorize(http: &Client, open: impl FnOnce(&str)) -> Result<Tokens,
             ("client_id", id),
             ("client_secret", secret),
             ("redirect_uri", &redirect),
+            ("code_verifier", &verifier),
             ("grant_type", "authorization_code"),
         ],
     )
@@ -161,6 +168,39 @@ async fn callback(listener: &TcpListener) -> Result<String, PortError> {
     }
 }
 
+/// PKCE's code verifier (RFC 7636): 32 random bytes as 43 base64url characters. Without it, a code stolen on
+/// its way back to the loopback redirect can't be traded for tokens.
+fn verifier() -> Result<String, PortError> {
+    let mut bytes = [0u8; 32];
+    getrandom::fill(&mut bytes).map_err(failed)?;
+    Ok(URL_SAFE_NO_PAD.encode(bytes))
+}
+
+fn challenge(verifier: &str) -> String {
+    URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()))
+}
+
 fn failed(e: impl ToString) -> PortError {
     PortError::Failed(e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pkce_uses_s256_over_a_fresh_verifier() {
+        assert_eq!(
+            challenge("dBjftJeZ4CVP-mJ92K1fGrS3DRf0x1NGs0vfmHtNUyI"),
+            "pObEuScXgSEAUUyYcZD95Cc17zKRqueF3nEwban-sXw"
+        );
+        let verifier = verifier().unwrap();
+        assert_eq!(verifier.len(), 43);
+        assert!(
+            verifier
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+        );
+        assert_ne!(verifier, super::verifier().unwrap());
+    }
 }

@@ -7,11 +7,13 @@ mod common;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use nexus_lib::adapters::store::SqlCipherStore;
 use nexus_lib::modules::timelog::event::{Activity, ActivityEvent};
 use nexus_lib::modules::timelog::rules::{DEFAULT_EXCLUSIONS, Exclusions};
+use nexus_lib::modules::timelog::service::TrackerService;
 use nexus_lib::modules::timelog::tracker::{Sources, Tracker};
 use nexus_lib::modules::timelog::upload;
 use nexus_lib::ports::PortError;
@@ -426,4 +428,32 @@ fn captured_days_go_up_until_one_is_sent_after_it_ended() {
         0
     );
     assert_eq!(sent.borrow().len(), 2);
+}
+
+#[test]
+fn a_tracker_whose_sources_failed_starts_again() {
+    let tries = Arc::new(AtomicUsize::new(0));
+    let counted = tries.clone();
+    let store: Arc<dyn ActivityStore> = common::temp_store();
+    let service = TrackerService::new(
+        Arc::new(move || {
+            counted.fetch_add(1, Ordering::SeqCst);
+            Err(PortError::Failed("no UI Automation".into()))
+        }),
+        Arc::new(|| Exclusions::parse("")),
+        store,
+    );
+    let until = |tries_now: usize| {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while (tries.load(Ordering::SeqCst) < tries_now || service.running())
+            && Instant::now() < deadline
+        {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        tries.load(Ordering::SeqCst)
+    };
+    service.start();
+    assert_eq!(until(1), 1);
+    service.start();
+    assert_eq!(until(2), 2);
 }
