@@ -400,6 +400,8 @@ test("RF-49: a due word shows when the bar opens; graded through the outbox, a r
   fireEvent.change(input, { target: { value: "" } });
   open();
   await screen.findByText("grudge");
+  // An earlier test's close timer may still fire: only this Esc counts.
+  vi.mocked(hideBar).mockClear();
   fireEvent.keyDown(window, { key: "Escape" });
   expect(screen.queryByText("grudge")).toBeNull();
   expect(hideBar).not.toHaveBeenCalled();
