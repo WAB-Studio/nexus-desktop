@@ -296,11 +296,12 @@
     "isArchived": "Archived"
   },
   "labels": {
+    "titleWithTypes": "Labels and types",
     "title": "Labels",
     "search": "Find a label, or name a new one",
     "count_one": "{{count}} meeting",
     "count_other": "{{count}} meetings",
-    "create": "Add “{{name}}”",
+    "create": "Add label “{{name}}”",
     "close": "Close",
     "empty": "No labels yet.",
     "add": "Add a label",

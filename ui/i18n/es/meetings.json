@@ -296,11 +296,12 @@
     "isArchived": "Archivada"
   },
   "labels": {
+    "titleWithTypes": "Etiquetas y tipos",
     "title": "Etiquetas",
     "search": "Busca una etiqueta o escribe una nueva",
     "count_one": "{{count}} reunión",
     "count_other": "{{count}} reuniones",
-    "create": "Añadir «{{name}}»",
+    "create": "Añadir la etiqueta «{{name}}»",
     "close": "Cerrar",
     "empty": "Aún no hay etiquetas.",
     "add": "Añadir una etiqueta",
