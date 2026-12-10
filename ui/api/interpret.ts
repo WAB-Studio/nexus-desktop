@@ -28,7 +28,8 @@ export type FieldFormat =
   | { kind: "options"; tool: string; label: string }
   | { kind: "folders"; tool: string }
   | { kind: "longText" }
-  | { kind: "date" };
+  | { kind: "date" }
+  | { kind: "secret" };
 
 export interface Card extends Draft {
   fields: CardField[];

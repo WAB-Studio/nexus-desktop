@@ -3,7 +3,8 @@
   "actions": {
     "note": "Nota nueva",
     "journal": "Diario",
-    "edit": "Editar nota"
+    "edit": "Editar nota",
+    "save_secret": "Guardar clave"
   },
   "fields": {
     "title": "Título",
@@ -12,7 +13,9 @@
     "text": "Línea",
     "note": "Nota",
     "passage": "Pasaje",
-    "replacement": "Reemplazar por"
+    "replacement": "Reemplazar por",
+    "value": "Clave",
+    "label": "Etiqueta"
   },
   "errors": {
     "secret": "Eso parece una contraseña, un número de tarjeta o de cuenta. Guárdalo en la web de Nodex; Nexus no lo envía."

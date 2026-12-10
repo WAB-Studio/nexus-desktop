@@ -51,5 +51,6 @@
       "list_planned_payments": "los pagos programados",
       "read_index": "las carpetas"
     }
-  }
+  },
+  "showSecret": "Mostrar la clave"
 }

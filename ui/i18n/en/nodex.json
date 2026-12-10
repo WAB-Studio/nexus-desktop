@@ -3,7 +3,8 @@
   "actions": {
     "note": "New note",
     "journal": "Journal",
-    "edit": "Edit note"
+    "edit": "Edit note",
+    "save_secret": "Save secret"
   },
   "fields": {
     "title": "Title",
@@ -12,7 +13,9 @@
     "text": "Line",
     "note": "Note",
     "passage": "Passage",
-    "replacement": "Replace with"
+    "replacement": "Replace with",
+    "value": "Secret",
+    "label": "Label"
   },
   "errors": {
     "secret": "That looks like a password, a card number or an account number. Keep it in Nodex's website instead; Nexus doesn't send it."

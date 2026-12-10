@@ -5,6 +5,7 @@ import { currencyProblem } from "./currency";
 import { amountProblem, formatMoney, MAX_CENTS, parseMoney } from "./money";
 import { DateField } from "./DateField";
 import { Options } from "./Options";
+import { SecretField } from "./SecretField";
 import { child } from "./pointer";
 
 /**
@@ -66,6 +67,8 @@ export function Field({ card, path, name, value, onEdit, onSave, onRecovered }: 
         ))}
       </div>
     );
+  } else if (format?.kind === "secret" && (typeof value === "string" || empty)) {
+    control = <SecretField id={id} path={path} value={value ?? ""} onEdit={onEdit} onSave={onSave} />;
   } else if ((format?.kind === "options" || format?.kind === "folders") && (typeof value === "string" || empty)) {
     control = (
       <Options

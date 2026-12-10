@@ -1,7 +1,8 @@
-//! Nodex (RF-16, RF-17, RF-18, RF-19, RF-41): new notes, the journal and edits go to Nodex's MCP write tools;
-//! questions are answered by Claude with its read-only tools. Each action's schema mirrors its tool's input in
+//! Nodex (RF-16, RF-17, RF-18, RF-19, RF-41): new notes, the journal, edits and secrets go to Nodex's MCP write
+//! tools; questions are answered by Claude with its read-only tools. Each action's schema mirrors its tool's input in
 //! `WAB-Studio/shelf` (`apps/nodex/lib/mcp/tools.ts`), so the validated payload is the tool's arguments.
 
+mod connector;
 pub mod privacy;
 
 use serde_json::json;
@@ -11,7 +12,12 @@ use crate::core::command::Command;
 use crate::core::module::{ActionSpec, ModuleSpec, ModuleView};
 use crate::core::registry::CommandError;
 
+pub use connector::NodexConnector;
+
 pub const ID: &str = "nodex";
+
+/// `save_secret`'s value: masked on the card, sent only to Nodex, never kept by Nexus (RNF-09).
+pub const SECRET_FIELD: &str = "value";
 
 /// What may and may not be written to Nodex, seeded from Nodex's own MCP instructions.
 pub const DEFAULT_RULES: &str = include_str!("../../../../rules/nodex/rules.md");
@@ -21,6 +27,7 @@ pub const TOOLS: McpTools = McpTools {
         ("note", "write_note"),
         ("journal", "append_diary"),
         ("edit", "edit_note"),
+        ("save_secret", "save_secret"),
     ],
     // `read_secret` is read-only too, but every read mails the person: the bar never calls it.
     queries: &["read_index", "search_notes", "read_note", "list_backlinks"],
@@ -40,13 +47,16 @@ pub fn spec(rules: String) -> ModuleSpec {
     }
 }
 
-/// RNF-09: a secret, a card or an account number never leaves the PC for Nodex; the person keeps it in Nodex's web.
-/// The detail names the field, the line and the kind, never the value.
+/// RNF-09: a secret, a card or an account number never goes into a note's text or the journal; it goes to
+/// `save_secret`, whose value Nodex keeps encrypted. The detail names the field, the line and the kind, never the value.
 fn check(command: &Command) -> Result<(), CommandError> {
     let Some(fields) = command.payload.as_object() else {
         return Ok(());
     };
     for (field, value) in fields {
+        if command.action == "save_secret" && field == SECRET_FIELD {
+            continue;
+        }
         if let Some(hit) = value.as_str().and_then(privacy::find_secret) {
             return Err(CommandError::Refused {
                 code: "nodex.errors.secret",
@@ -117,6 +127,42 @@ fn actions() -> Vec<ActionSpec> {
                     }
                 },
                 "required": ["note", "passage", "replacement"],
+                "additionalProperties": false
+            }),
+        },
+        // RC-40 in shelf: the value goes in encrypted beside a note; the connector creates the note first when it
+        // doesn't exist. The label lives in the clear, so Nodex refuses one that looks like a secret.
+        ActionSpec {
+            name: "save_secret",
+            schema: json!({
+                "type": "object",
+                "properties": {
+                    SECRET_FIELD: {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000,
+                        "description": "The password, PIN or key exactly as given. Only here: never in a note's text or the journal.",
+                        "x-card": { "kind": "secret" }
+                    },
+                    "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80,
+                        "pattern": "^[^\\r\\n]+$",
+                        "description": "What the value opens, in a few words («Contraseña», «PIN del portátil»); never the value itself."
+                    },
+                    "note": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Title of the note it is kept beside: an existing note found with search_notes, or a sensible new title («Wifi»)."
+                    },
+                    "folder": {
+                        "type": "string",
+                        "description": "Only when the note doesn't exist yet: the folder of the new note, as for a new note.",
+                        "x-card": { "kind": "folders", "tool": "read_index" }
+                    }
+                },
+                "required": [SECRET_FIELD, "label", "note"],
                 "additionalProperties": false
             }),
         },
