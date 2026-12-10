@@ -140,7 +140,7 @@ impl Recording {
                 let pause = now.saturating_sub(since);
                 self.paused_ms += pause;
                 self.paused_since = None;
-                if let Err(e) = manifest::add_pause(&self.dir, pause) {
+                if let Err(e) = manifest::add_pause(&self.dir, since, pause) {
                     log::warn!("a pause not written to the manifest: {:?}", e.kind());
                 }
             }

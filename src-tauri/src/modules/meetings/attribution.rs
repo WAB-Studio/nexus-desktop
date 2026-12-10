@@ -5,7 +5,7 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::manifest::Manifest;
+use super::manifest::{self, Manifest};
 use super::model::ME;
 use super::transcript::{self, Line};
 use crate::ports::PortError;
@@ -53,20 +53,26 @@ pub async fn lines(
 ) -> Result<Vec<Line>, PortError> {
     let mut lines = transcript::lines(this.app, this.mic);
     let start = this.manifest.started_at_ms;
-    let elsewhere_too = |at_ms: u64| {
+    // A recording's audio leaves its pauses and sleeps out: every line is placed on the wall clock, since `start`.
+    let elsewhere_too = |line: &Line| {
+        let at = start + manifest::wall_offset(this.manifest, line.start_ms);
         others.iter().any(|o| {
             let end = o.manifest.ended_at_ms.unwrap_or(u64::MAX);
-            (o.manifest.started_at_ms..end).contains(&(start + at_ms))
+            (o.manifest.started_at_ms..end).contains(&at)
         })
     };
     let contested: Vec<usize> = (0..lines.len())
-        .filter(|&i| lines[i].speaker == ME && elsewhere_too(lines[i].start_ms))
+        .filter(|&i| lines[i].speaker == ME && elsewhere_too(&lines[i]))
         .collect();
     if contested.is_empty() {
         return Ok(lines);
     }
 
-    let theirs: Vec<Line> = lines.iter().filter(|l| l.speaker != ME).cloned().collect();
+    let theirs: Vec<Line> = lines
+        .iter()
+        .filter(|l| l.speaker != ME)
+        .filter_map(|l| on_clock(l, this.manifest, start))
+        .collect();
     let mut text = format!(
         "This meeting ({}):\n{}",
         describe(this.manifest),
@@ -74,12 +80,8 @@ pub async fn lines(
     );
     for (n, other) in others.iter().enumerate() {
         let shifted: Vec<Line> = transcript::lines(other.app, &[])
-            .into_iter()
-            .filter_map(|mut line| {
-                let shift = |ms: u64| (other.manifest.started_at_ms + ms).checked_sub(start);
-                (line.start_ms, line.end_ms) = (shift(line.start_ms)?, shift(line.end_ms)?);
-                Some(line)
-            })
+            .iter()
+            .filter_map(|line| on_clock(line, other.manifest, start))
             .collect();
         text += &format!(
             "\nOther meeting {} ({}):\n{}",
@@ -90,7 +92,8 @@ pub async fn lines(
     }
     text += "\nThe user's microphone:\n";
     for &i in &contested {
-        text += &format!("#{i} {}", transcript::render(&lines[i..=i]));
+        let line = on_clock(&lines[i], this.manifest, start).unwrap_or_else(|| lines[i].clone());
+        text += &format!("#{i} {}", transcript::render(&[line]));
     }
 
     let answer = extractor.extract(INSTRUCTIONS, &text, &schema()).await?;
@@ -108,6 +111,14 @@ pub async fn lines(
     let mut elsewhere = elsewhere.into_iter();
     lines.retain(|_| !elsewhere.next().unwrap_or(false));
     Ok(lines)
+}
+
+/// `line`, heard in the recording `m`, timed in wall-clock ms since `start`; `None` if said before it.
+fn on_clock(line: &Line, m: &Manifest, start: u64) -> Option<Line> {
+    let at = |ms: u64| (m.started_at_ms + manifest::wall_offset(m, ms)).checked_sub(start);
+    let mut line = line.clone();
+    (line.start_ms, line.end_ms) = (at(line.start_ms)?, at(line.end_ms)?);
+    Some(line)
 }
 
 fn describe(manifest: &Manifest) -> String {

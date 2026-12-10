@@ -178,7 +178,8 @@ fn chunks(dir: &Path, channel: Channel) -> io::Result<Vec<PathBuf>> {
             name.starts_with(&prefix) && name.ends_with(".wav")
         })
         .collect();
-    chunks.sort();
+    // By number: past `-9999` the names grow a digit, and `app-10000` sorts before `app-2000` as text.
+    chunks.sort_by_key(|p| (p.as_os_str().len(), p.clone()));
     Ok(chunks)
 }
 

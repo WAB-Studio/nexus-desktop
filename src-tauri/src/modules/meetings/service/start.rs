@@ -145,6 +145,7 @@ impl Meetings {
             server: None,
             language,
             paused_ms: 0,
+            pauses: Vec::new(),
             test,
         };
         // A full disk or a store error here leaves nothing behind: a manifest without an end would be offered for
