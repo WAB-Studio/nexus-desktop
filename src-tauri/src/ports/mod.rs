@@ -13,8 +13,6 @@ pub mod selection;
 pub mod speech;
 pub mod transcription;
 
-use std::time::SystemTime;
-
 use async_trait::async_trait;
 use serde_json::Value;
 use uuid::Uuid;
@@ -132,8 +130,4 @@ pub trait NoticeMemory: Send + Sync {
     fn first_notice(&self, kind: &str) -> Result<bool, PortError>;
     /// The condition ended: the next time it happens is new.
     fn forget_notice(&self, kind: &str) -> Result<(), PortError>;
-}
-
-pub trait Clock: Send + Sync {
-    fn now(&self) -> SystemTime;
 }
