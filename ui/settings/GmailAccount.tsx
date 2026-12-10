@@ -41,7 +41,7 @@ export function GmailAccount() {
         </button>
       )}
       {notice && (
-        <p role="alert">{t(`gmail.errors.${notice}`, { defaultValue: t("gmail.errors.failed") })}</p>
+        <p role="alert" className="settings-error">{t(`gmail.errors.${notice}`, { defaultValue: t("gmail.errors.failed") })}</p>
       )}
     </section>
   );

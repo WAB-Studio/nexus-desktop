@@ -85,7 +85,8 @@ div.settings-editor {
   align-items: center;
 }
 
-.settings-row > span {
+.settings-row > span,
+.settings-row > .settings-input {
   flex: 1;
 }
 
