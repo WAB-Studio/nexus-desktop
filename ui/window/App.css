@@ -325,8 +325,13 @@ body,
   cursor: pointer;
 }
 
-.row-button:hover {
+.row-button:hover:enabled {
   background: var(--color-control-hover);
+}
+
+.row-button:disabled {
+  cursor: default;
+  color: var(--color-text-muted);
 }
 
 /* The confirming button of a Discard: it can't be undone. */

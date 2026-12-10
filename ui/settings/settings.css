@@ -103,6 +103,7 @@ div.settings-editor {
 }
 
 .settings-button {
+  padding-inline: var(--space-3);
   cursor: pointer;
 }
 
