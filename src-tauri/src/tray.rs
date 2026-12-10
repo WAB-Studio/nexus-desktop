@@ -1,18 +1,34 @@
 use std::sync::{Mutex, PoisonError};
 use tauri::image::Image;
 use tauri::menu::PredefinedMenuItem;
-use tauri::menu::{Menu, MenuItem};
+use tauri::menu::{Menu, MenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{App, AppHandle, Manager, Runtime, Wry};
 
+use crate::core::private_mode::{Length, PrivateStatus};
 use crate::i18n::text;
-use crate::{main_window, modules, updater};
+use crate::{main_window, modules, private_mode, updater};
 
 const ID: &str = "nexus";
 const OPEN: &str = "open";
 const UPDATE: &str = "update";
 const QUIT: &str = "quit";
 const STOP_RECORDING: &str = "stop-recording";
+const PRIVATE_END: &str = "private-end";
+/// RF-44: one click turns private mode on for each length.
+const PRIVATE_LENGTHS: [(&str, Length, &str); 3] = [
+    (
+        "private-half-hour",
+        Length::HalfHour,
+        "privateMode.length.half_hour",
+    ),
+    ("private-hour", Length::Hour, "privateMode.length.hour"),
+    (
+        "private-until-off",
+        Length::UntilOff,
+        "privateMode.length.until_off",
+    ),
+];
 
 /// Left click opens the main window (RF-07); the menu is on the right click. The bar opens only with its
 /// shortcut (RF-01).
@@ -36,8 +52,14 @@ pub fn create(app: &App) -> tauri::Result<()> {
                 let app = app.clone();
                 std::thread::spawn(move || modules::meetings::runtime::stop_recordings(&app));
             }
+            PRIVATE_END => private_mode::turn_off(app),
             QUIT => app.exit(0),
-            _ => {}
+            id => {
+                if let Some((_, length, _)) = PRIVATE_LENGTHS.iter().find(|(item, ..)| *item == id)
+                {
+                    private_mode::toggle(app, Some(*length));
+                }
+            }
         })
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click {
@@ -98,6 +120,22 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         )?)?;
         menu.append(&PredefinedMenuItem::separator(app)?)?;
     }
+    if app.state::<Badges>().0.lock().unwrap().private.is_some() {
+        menu.append(&MenuItem::with_id(
+            app,
+            PRIVATE_END,
+            text("privateMode.end"),
+            true,
+            None::<&str>,
+        )?)?;
+    } else {
+        let lengths = Submenu::new(app, text("privateMode.name"), true)?;
+        for (id, _, key) in PRIVATE_LENGTHS {
+            lengths.append(&MenuItem::with_id(app, id, text(key), true, None::<&str>)?)?;
+        }
+        menu.append(&lengths)?;
+    }
+    menu.append(&PredefinedMenuItem::separator(app)?)?;
     let lines = app
         .state::<StatusLines>()
         .0
@@ -151,6 +189,8 @@ struct Badge {
     testing: bool,
     /// `Zoom — 12:31`, while something records.
     recording: Option<String>,
+    /// RF-44: `Some` while private mode is on.
+    private: Option<PrivateStatus>,
 }
 
 /// RNF-07: while the test MCP is on, the icon carries a red dot and the tooltip says so.
@@ -160,6 +200,15 @@ pub fn set_testing<R: Runtime>(app: &AppHandle<R>, on: bool) {
     };
     badges.0.lock().unwrap().testing = on;
     show_badges(app);
+}
+
+/// RF-44: while private mode is on, the icon carries an amber dot, the tooltip says until when and the menu ends it.
+pub fn set_private(app: &AppHandle, status: PrivateStatus) {
+    let Some(badges) = app.try_state::<Badges>() else {
+        return;
+    };
+    badges.0.lock().unwrap().private = status.on.then_some(status);
+    refresh(app);
 }
 
 /// RF-28: while meetings record, a red dot, the tooltip names them and the menu can stop them.
@@ -184,11 +233,26 @@ pub fn set_recording(app: &AppHandle, recording: Option<String>) {
 }
 
 fn tooltip(badge: &Badge) -> String {
-    match (&badge.recording, badge.testing) {
-        (Some(meetings), _) => text("meetings.tray.recording").replace("{{meetings}}", meetings),
-        (None, true) => text("testing.tray"),
-        (None, false) => text("app.name"),
+    match (&badge.recording, badge.private, badge.testing) {
+        (Some(meetings), ..) => text("meetings.tray.recording").replace("{{meetings}}", meetings),
+        (
+            None,
+            Some(PrivateStatus {
+                until_ms: Some(ms), ..
+            }),
+            _,
+        ) => text("privateMode.tray.until").replace("{{time}}", &clock(ms)),
+        (None, Some(_), _) => text("privateMode.tray.untilOff"),
+        (None, None, true) => text("testing.tray"),
+        (None, None, false) => text("app.name"),
     }
+}
+
+fn clock(ms: u64) -> String {
+    let at = std::time::UNIX_EPOCH + std::time::Duration::from_millis(ms);
+    chrono::DateTime::<chrono::Local>::from(at)
+        .format("%H:%M")
+        .to_string()
 }
 
 fn show_badges<R: Runtime>(app: &AppHandle<R>) {
@@ -200,25 +264,36 @@ fn show_badges<R: Runtime>(app: &AppHandle<R>) {
         return;
     };
     let badge = badges.0.lock().unwrap();
-    let icon = if badge.testing || badge.recording.is_some() {
-        with_dot(icon)
-    } else {
-        icon.clone()
-    };
+    let mut icon = icon.clone();
+    if badge.testing || badge.recording.is_some() {
+        // The danger red of `tokens.css` (light theme), bottom right.
+        icon = with_dot(&icon, Corner::BottomRight, [0xc4, 0x2b, 0x1c, 0xff]);
+    }
+    if badge.private.is_some() {
+        // The warning amber of `tokens.css` (light theme), top left: beside a recording's dot, not over it.
+        icon = with_dot(&icon, Corner::TopLeft, [0x8a, 0x5a, 0x12, 0xff]);
+    }
     let _ = tray.set_icon(Some(icon));
     let _ = tray.set_tooltip(Some(tooltip(&badge)));
 }
 
-fn with_dot(icon: &Image) -> Image<'static> {
+enum Corner {
+    TopLeft,
+    BottomRight,
+}
+
+fn with_dot(icon: &Image, corner: Corner, color: [u8; 4]) -> Image<'static> {
     let (width, height) = (icon.width() as i64, icon.height() as i64);
     let radius = width.min(height) / 4;
-    let (cx, cy) = (width - radius, height - radius);
+    let (cx, cy) = match corner {
+        Corner::TopLeft => (radius, radius),
+        Corner::BottomRight => (width - radius, height - radius),
+    };
     let mut rgba = icon.rgba().to_vec();
     for (i, pixel) in rgba.as_chunks_mut::<4>().0.iter_mut().enumerate() {
         let (x, y) = (i as i64 % width, i as i64 / width);
         if (x - cx).pow(2) + (y - cy).pow(2) <= radius.pow(2) {
-            // The danger red of `tokens.css` (light theme).
-            *pixel = [0xc4, 0x2b, 0x1c, 0xff];
+            *pixel = color;
         }
     }
     Image::new_owned(rgba, icon.width(), icon.height())

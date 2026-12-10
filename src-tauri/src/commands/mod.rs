@@ -19,6 +19,7 @@ pub mod meetings_settings;
 pub mod meetings_storage;
 pub mod modules;
 pub mod outbox;
+pub mod private_mode;
 pub mod session;
 pub mod settings;
 pub mod studyaid;

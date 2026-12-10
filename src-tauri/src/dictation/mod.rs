@@ -63,6 +63,9 @@ enum DictationError {
     Download(String),
     #[error("transcription: {0}")]
     Transcription(String),
+    /// RF-44: the microphone is off while private mode is on.
+    #[error("private mode is on")]
+    Private,
 }
 
 enum Phase {
@@ -146,6 +149,10 @@ fn press(app: &AppHandle) {
     let mut phase = dictation.phase.lock().unwrap();
     if !matches!(*phase, Phase::Idle) {
         return;
+    }
+    if crate::private_mode::is_on(app) {
+        let error = DictationError::Private;
+        return send(app, Update::Failed { error });
     }
     let model = *dictation.model.lock().unwrap();
     if !model.path(&dictation.models_dir).exists() {

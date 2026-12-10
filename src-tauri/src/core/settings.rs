@@ -6,6 +6,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
+use super::private_mode::Length;
 use super::registry::ModuleRegistry;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
@@ -33,6 +34,10 @@ pub struct Settings {
     /// `None`: dictation's default Whisper model.
     pub whisper_model: Option<String>,
     pub meetings: MeetingsSettings,
+    /// RF-44: the length last chosen, which the tray's one click and the shortcut use.
+    pub private_length: Length,
+    /// RF-44: left on "until turned off", so it is on again at the next start.
+    pub private_until_off: bool,
 }
 
 /// Settings › Meetings, as Meeting Transcriber's settings pages.

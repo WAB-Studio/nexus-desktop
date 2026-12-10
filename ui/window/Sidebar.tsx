@@ -4,6 +4,7 @@ import { isRecording, useNow } from "../meetings/live";
 import { TestMcpBadge } from "../testing/TestMcpBadge";
 import { brandLogo, expandIcon, iconFor, logoFor, toggleIcon } from "./icons";
 import { moveFocus } from "./keys";
+import { PrivateMode } from "./PrivateMode";
 import type { SidebarMode } from "./sidebarMode";
 import "./sidebar.css";
 
@@ -100,6 +101,7 @@ export function Sidebar({ top, modules, foot, counts, selected, onSelect, mode, 
         </>
       )}
       <div className="sidebar-foot">
+        <PrivateMode />
         <TestMcpBadge />
         <ul className="sidebar-list">{foot.map(item)}</ul>
       </div>

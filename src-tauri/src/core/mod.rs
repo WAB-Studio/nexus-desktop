@@ -7,6 +7,7 @@ pub mod module;
 pub mod notices;
 pub mod options;
 pub mod outbox;
+pub mod private_mode;
 pub mod propose;
 pub mod registry;
 pub mod settings;

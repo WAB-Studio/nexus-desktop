@@ -9,6 +9,7 @@
   "errors": {
     "microphone": "No se pudo usar el micrófono. Revisa que haya uno conectado.",
     "download": "No se pudo descargar el modelo de voz. Revisa la conexión e inténtalo de nuevo.",
-    "transcription": "No se pudo pasar el audio a texto. Inténtalo de nuevo."
+    "transcription": "No se pudo pasar el audio a texto. Inténtalo de nuevo.",
+    "private": "El modo privado está activado: el micrófono está apagado."
   }
 }

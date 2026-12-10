@@ -5,6 +5,7 @@ use std::sync::Arc;
 use tauri::{App, AppHandle, Emitter};
 use tauri_winrt_notification::Toast;
 
+use crate::core::private_mode::PrivateNotifier;
 use crate::ports::{Notification, Notifier, PortError};
 
 /// Rust-side event carrying the pressed button's `NotificationAction::id`; each feature listens for its own.
@@ -45,9 +46,13 @@ pub fn setup(app: &App) {
     } else {
         app.config().identifier.clone()
     };
-    let notifier: Arc<dyn Notifier> = Arc::new(ToastNotifier {
+    let mut notifier: Arc<dyn Notifier> = Arc::new(ToastNotifier {
         app: app.handle().clone(),
         app_id,
     });
+    // RF-44: nothing from Nexus shows while private mode is on.
+    if let Some(mode) = crate::private_mode::mode(app.handle()) {
+        notifier = Arc::new(PrivateNotifier::new(notifier, mode));
+    }
     crate::modules::meetings::runtime::manage_notifier(app, notifier);
 }

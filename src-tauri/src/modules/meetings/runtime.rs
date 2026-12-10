@@ -141,6 +141,11 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
         let snapshot = (on && !testing).then(|| probe.snapshot().ok()).flatten();
         let mut seen = snapshot.as_ref().map(detect).unwrap_or_default();
         discord.apply(&mut seen);
+        // RF-44: in private mode no new call is asked about; one already followed still sees its call go on.
+        if crate::private_mode::is_on(app) {
+            seen.iter_mut()
+                .for_each(|meeting| meeting.recognized = false);
+        }
         if let Some(test) = app.try_state::<TestMcp>() {
             seen.extend(test.meetings());
         }
@@ -363,6 +368,12 @@ pub(super) fn log_refresh(app: &AppHandle) {
 pub fn current(app: &AppHandle) -> Vec<Current> {
     let has_key = app.state::<Deepgram>().key().is_ok();
     overview::now(&lock(&app.state::<MeetingsState>()), has_key)
+}
+
+/// Whether any meeting records now (RF-44 asks before private mode stops it).
+pub fn is_recording(app: &AppHandle) -> bool {
+    app.try_state::<MeetingsState>()
+        .is_some_and(|state| !lock(&state).recording().is_empty())
 }
 
 /// The tray's "Stop recording" (RF-28): stops every recording.

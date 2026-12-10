@@ -5,8 +5,11 @@ use tauri::{AppHandle, Manager, State};
 use crate::modules::studyaid::voice::{Voice, VoiceError};
 
 #[tauri::command]
-pub fn studyaid_start_dictation(voice: State<Voice>) {
-    voice.start();
+pub fn studyaid_start_dictation(app: AppHandle, voice: State<Voice>) {
+    // RF-44: the microphone stays off in private mode; the stop then finds nothing recorded.
+    if !crate::private_mode::is_on(&app) {
+        voice.start();
+    }
 }
 
 /// The text heard in `language` (BCP-47); none drops the recording.

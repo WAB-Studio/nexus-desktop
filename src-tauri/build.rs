@@ -123,6 +123,9 @@ const COMMANDS: &[&str] = &[
     "download_whisper_model",
     "studyaid_start_dictation",
     "studyaid_stop_dictation",
+    "private_mode",
+    "set_private_mode",
+    "end_private_mode",
 ];
 
 fn main() {
