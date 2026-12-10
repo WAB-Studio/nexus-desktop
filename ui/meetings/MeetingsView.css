@@ -430,7 +430,8 @@ button.meetings-row:hover {
   padding: 0 var(--space-2) 0 var(--space-3);
   border: var(--border-width) solid var(--color-control-border);
   border-radius: var(--radius-sm);
-  font-weight: var(--font-weight-strong);
+  /* Plain body text, as Meeting Transcriber's label pills: bold chips outshouted the card's title. */
+  background: var(--color-control);
 }
 
 .meetings-chip-remove {
