@@ -67,6 +67,7 @@
     "stop": "Stop recording"
   },
   "view": {
+    "loading": "Reading the meetings…",
     "now": "Now",
     "nowEmpty": "No call right now. When one starts, Nexus asks before recording.",
     "asking": "Asking whether to record",

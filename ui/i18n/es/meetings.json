@@ -67,6 +67,7 @@
     "stop": "Detener grabación"
   },
   "view": {
+    "loading": "Leyendo las reuniones…",
     "now": "Ahora",
     "nowEmpty": "No hay ninguna llamada ahora. Cuando empiece una, Nexus pregunta antes de grabar.",
     "asking": "Preguntando si grabar",

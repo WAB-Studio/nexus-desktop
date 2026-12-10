@@ -100,7 +100,16 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen }: P
       )}
       {!collapsed && (
         <>
-          {failed && <p className="view-message">{t("meetings.view.loadFailed")}</p>}
+          {loading && !failed && list.length === 0 && (
+            <p className="view-message" role="status">
+              {t("meetings.view.loading")}
+            </p>
+          )}
+          {failed && (
+            <p className="view-message" role="alert">
+              {t("meetings.view.loadFailed")}
+            </p>
+          )}
           {!loading && !failed && list.length === 0 && <p className="view-message">{t("meetings.view.empty")}</p>}
           {shown.length === 0 && (found ? found.length === 0 : list.length > 0) && (
             <p className="view-message">{t("meetings.view.noMatch")}</p>
