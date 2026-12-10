@@ -40,6 +40,8 @@ pub mod storage;
 pub mod summary;
 pub mod sync;
 pub mod transcript;
+pub mod word_cards;
+pub mod words;
 
 use crate::core::module::{ModuleSpec, ModuleView};
 

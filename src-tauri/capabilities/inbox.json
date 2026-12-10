@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "inbox",
-  "description": "Main window: HomeFund's Inbox, its edit card (corrected by text, saved with confirm) and its events",
+  "description": "Main window: HomeFund's Inbox and the words from the meetings (RF-54), its edit card (corrected by text, saved with confirm) and its events",
   "webviews": ["main"],
   "permissions": [
     "allow-inbox-list",
@@ -9,6 +9,9 @@
     "allow-inbox-accept",
     "allow-inbox-reject",
     "allow-inbox-card",
+    "allow-word-cards-list",
+    "allow-word-card-accept",
+    "allow-word-card-reject",
     "allow-save-recipient",
     "allow-interpret",
     "allow-confirm",

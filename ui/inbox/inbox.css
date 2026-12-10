@@ -201,3 +201,38 @@
   font-size: var(--font-size-sm);
   overflow-wrap: anywhere;
 }
+
+/* RF-54: the words from the meetings, above the deliveries. */
+.meeting-words {
+  display: grid;
+  gap: var(--space-3);
+  margin-block-end: var(--space-5);
+  padding: var(--space-4);
+}
+
+.meeting-words-title {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  margin: 0;
+}
+
+.meeting-words-list {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meeting-word p {
+  margin: 0;
+}
+
+.meeting-word-sentence {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline-start: var(--space-3);
+  border-inline-start: var(--border-width) solid var(--color-control-border);
+}

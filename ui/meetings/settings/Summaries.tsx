@@ -90,6 +90,19 @@ export function Summaries() {
       <p id="suggest-labels-help" className="settings-hint">
         {t("meetingsSettings.summaries.suggestLabelsHelp")}
       </p>
+      <label className="settings-check">
+        <input
+          type="checkbox"
+          role="switch"
+          aria-describedby="meeting-words-help"
+          checked={view.settings.words}
+          onChange={(e) => change({ words: e.target.checked })}
+        />
+        {t("meetingsSettings.summaries.words")}
+      </label>
+      <p id="meeting-words-help" className="settings-hint">
+        {t("meetingsSettings.summaries.wordsHelp")}
+      </p>
     </section>
   );
 }

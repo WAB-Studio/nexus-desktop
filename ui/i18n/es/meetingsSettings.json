@@ -98,7 +98,9 @@
       "failed": "Claude respondió con un error: mira el registro de Nexus."
     },
     "suggestLabels": "Sugerir etiquetas",
-    "suggestLabelsHelp": "El resumen también pone en la reunión las etiquetas que Claude encuentra para ella."
+    "suggestLabelsHelp": "El resumen también pone en la reunión las etiquetas que Claude encuentra para ella.",
+    "words": "Palabras de las reuniones",
+    "wordsHelp": "Después de una reunión en inglés, hasta 5 palabras que quizá no conozcas llegan a la Bandeja como tarjetas de WordBook, con la frase donde se dijeron."
   },
   "approval": {
     "short": "Esta grabación dura solo {{seconds}} s. ¿Procesarla de todos modos?",

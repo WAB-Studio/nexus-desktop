@@ -26,3 +26,4 @@ pub mod sync;
 pub mod test_mcp;
 pub mod updater;
 pub mod window;
+pub mod word_cards;

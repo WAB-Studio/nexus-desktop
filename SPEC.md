@@ -69,6 +69,7 @@ Each requirement has a code (RF-xx) so the code, the tests and Claude Desktop's 
 
 - **RF-25** Look up a word and save it with its translation(s) and definition.
 - **RF-26** Save the word selected in any app with a shortcut, together with the real sentence where it appeared. WordBook keeps only sentences the reader actually read: never a generated example.
+- **RF-54** Words from the meetings: after an English (or partly English) meeting is transcribed, up to 5 English words or expressions the person may not know (a word-frequency filter, then Claude) reach the Inbox as WordBook cards with their translation, definition and the real sentence of the transcript where they were said, never a generated one (RF-26). Words already in WordBook are left out (read-only `get_word`). Accepting one saves it through the outbox with an id made from the meeting and the word, so it is saved once; Settings › Meetings turns it off.
 
 WordBook has no remote MCP today: shelf adds a remote WordBook MCP with write tools for RF-25 and RF-26.
 

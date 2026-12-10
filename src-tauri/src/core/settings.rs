@@ -47,6 +47,8 @@ pub struct MeetingsSettings {
     pub after_meeting: AfterMeeting,
     /// MT's "Suggest labels": the summary also puts the labels Claude finds on the meeting.
     pub suggest_labels: bool,
+    /// RF-54: English words said in a meeting go to the Inbox as WordBook cards.
+    pub words: bool,
 }
 
 impl Default for MeetingsSettings {
@@ -57,6 +59,7 @@ impl Default for MeetingsSettings {
             summary_effort: Effort::default(),
             after_meeting: AfterMeeting::default(),
             suggest_labels: true,
+            words: true,
         }
     }
 }

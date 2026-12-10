@@ -54,6 +54,8 @@ export type MeetingsPrefs = {
   afterMeeting: AfterMeeting;
   /** MT's "Suggest labels": the summary puts the labels Claude finds on the meeting. */
   suggestLabels: boolean;
+  /** RF-54: English words said in a meeting go to the Inbox as WordBook cards. */
+  words: boolean;
 };
 
 export type AfterMeeting = "automatic" | "transcribe_only" | "ask" | "nothing";

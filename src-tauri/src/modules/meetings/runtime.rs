@@ -24,7 +24,8 @@ use super::service::manage::Wait;
 use super::service::{Meetings, Prompt};
 use super::sources::{Mic, Moved};
 use super::state::MeetingState;
-use super::{ID, approval, captions, import, mcp, note_wait, notice};
+use super::word_cards::WordCards;
+use super::{ID, approval, captions, import, mcp, note_wait, notice, words};
 use crate::adapters::claude::ClaudeInterpreter;
 use crate::adapters::deepgram::Deepgram;
 use crate::adapters::store::SqlCipherStore;
@@ -99,6 +100,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     app.manage(Mutex::new(meetings));
     app.manage(CaptionsState::default());
     app.manage(MeterState::default());
+    app.manage(WordCards::new(&root));
     app.manage(Root(root));
     app.manage(store);
     let directory: Arc<dyn MeetingDirectory> = app.state::<Arc<SqlCipherStore>>().inner().clone();
@@ -312,9 +314,58 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
         }
     }
     let state = app.state::<MeetingsState>();
-    let mut meetings = lock(&state);
-    for job in &jobs {
-        let _ = meetings.processed(job.manifest.id);
+    {
+        let mut meetings = lock(&state);
+        for job in &jobs {
+            let _ = meetings.processed(job.manifest.id);
+        }
+    }
+    if settings.words && settings.after_meeting != AfterMeeting::TranscribeOnly {
+        offer_words(&app, &jobs, extractor.inner()).await;
+    }
+}
+
+/// RF-54: each meeting's English words to the Inbox, once. Best effort: the meeting is done either way, and a test
+/// run's recordings never cost Claude.
+async fn offer_words(app: &AppHandle, jobs: &[Job], extractor: &ClaudeInterpreter) {
+    let (Some(cards), Some(outbox)) =
+        (app.try_state::<WordCards>(), app.try_state::<Arc<Outbox>>())
+    else {
+        return;
+    };
+    let wordbook_on = app
+        .state::<Registry>()
+        .read()
+        .unwrap_or_else(PoisonError::into_inner)
+        .enabled_module(crate::modules::wordbook::ID)
+        .is_ok();
+    let Some(wordbook) = outbox
+        .connector(crate::modules::wordbook::ID)
+        .filter(|_| wordbook_on)
+    else {
+        return;
+    };
+    let store = app.state::<Arc<dyn MeetingStore>>();
+    let mut added = false;
+    for job in jobs {
+        let id = job.manifest.id;
+        if testing::recorded(&job.manifest) || cards.picked(id) {
+            continue;
+        }
+        let picked = match store.turns(id) {
+            Ok(turns) => words::pick(id, &turns, extractor, wordbook.as_ref()).await,
+            Err(e) => Err(e),
+        };
+        match picked.and_then(|picked| {
+            added |= !picked.is_empty();
+            cards.add(id, picked)
+        }) {
+            Ok(()) => {}
+            Err(e) => log::warn!("meeting {id}: its words not picked: {e}"),
+        }
+    }
+    if added {
+        let _ = app.emit(crate::modules::homefund::runtime::INBOX_CHANGED, ());
     }
 }
 

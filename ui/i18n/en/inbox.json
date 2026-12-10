@@ -64,5 +64,14 @@
     "category": "Category",
     "date": "Date",
     "description": "Description"
+  },
+  "words": {
+    "title": "Words from your meetings",
+    "save": "Save to WordBook",
+    "errors": {
+      "unavailable": "WordBook isn't answering.",
+      "module_off": "WordBook is turned off in Settings › Modules.",
+      "failed": "WordBook refused it."
+    }
   }
 }

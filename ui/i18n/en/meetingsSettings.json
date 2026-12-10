@@ -98,7 +98,9 @@
       "failed": "Claude answered with an error: see Nexus's log."
     },
     "suggestLabels": "Suggest labels",
-    "suggestLabelsHelp": "The summary also puts on the meeting the labels Claude finds for it."
+    "suggestLabelsHelp": "The summary also puts on the meeting the labels Claude finds for it.",
+    "words": "Words from meetings",
+    "wordsHelp": "After an English meeting, up to 5 words you may not know go to the Inbox as WordBook cards, with the sentence where they were said."
   },
   "approval": {
     "short": "This recording is only {{seconds}} s. Process it anyway?",

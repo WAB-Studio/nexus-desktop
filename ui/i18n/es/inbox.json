@@ -64,5 +64,14 @@
     "category": "Categoría",
     "date": "Fecha",
     "description": "Descripción"
+  },
+  "words": {
+    "title": "Palabras de tus reuniones",
+    "save": "Guardar en WordBook",
+    "errors": {
+      "unavailable": "WordBook no responde.",
+      "module_off": "WordBook está apagado en Ajustes › Módulos.",
+      "failed": "WordBook la rechazó."
+    }
   }
 }
