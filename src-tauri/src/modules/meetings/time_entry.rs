@@ -49,13 +49,13 @@ pub enum Guess {
 
 /// `projects`: the person's TimeLog projects; nothing outside them is ever proposed. `past`: earlier filed meetings.
 pub fn guess(title: &str, people: &[String], past: &[Entry], projects: &[String]) -> Guess {
-    let words = words(title);
+    let said = words(title);
     let mut score: HashMap<&str, f64> = HashMap::new();
     for project in projects {
         let named = words(project);
-        if !named.is_empty() && named.iter().all(|w| words.contains(w)) {
+        if !named.is_empty() && named.iter().all(|w| said.contains(w)) {
             *score.entry(project).or_default() += 2.0;
-        } else if named.iter().any(|w| w.len() >= 4 && words.contains(w)) {
+        } else if named.iter().any(|w| w.len() >= 4 && said.contains(w)) {
             *score.entry(project).or_default() += 1.0;
         }
     }
