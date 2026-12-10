@@ -65,9 +65,16 @@ export interface Exchange {
   answer: string;
 }
 
+/** RF-45: an image (any photo or screenshot, redrawn as PNG or JPEG when needed) or a PDF sent with a new phrase. */
+export interface Attachment {
+  mediaType: "image/png" | "image/jpeg" | "image/webp" | "application/pdf";
+  /** Base64, without the `data:` prefix. */
+  data: string;
+}
+
 /**
  * `current`: the card being corrected by text; `module`: the one picked from the choices; `asSecret`: "Save as a
- * secret" on Nodex's refusal (RNF-09). Without internet or Claude it fails with `unavailable` and nothing is saved
+ * secret" on Nodex's refusal (RNF-09); `image`: read with the phrase (RF-45). Without internet or Claude it fails with `unavailable` and nothing is saved
  * (RF-38). RF-05: while Claude writes an answer, `onText` gets each new piece to append; the reply's text replaces them.
  */
 export const interpret = (
@@ -77,7 +84,9 @@ export const interpret = (
   previous: Exchange | null = null,
   asSecret = false,
   onText?: (piece: string) => void,
-) => invoke<BarReply>("interpret", { text, previous, current, module, asSecret, onText: new Channel<string>(onText) });
+  image: Attachment | null = null,
+) =>
+  invoke<BarReply>("interpret", { text, previous, current, module, asSecret, onText: new Channel<string>(onText), image });
 
 /** RF-05: stops the answer being written. */
 export const cancelInterpret = () => invoke<void>("cancel_interpret");

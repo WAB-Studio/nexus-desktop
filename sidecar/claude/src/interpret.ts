@@ -5,7 +5,7 @@ import { findClaude } from "./claude-path.js";
 import { userPrompt } from "./prompt.js";
 import type { Failure, Reply, Request } from "./protocol.js";
 import { classify } from "./reason.js";
-import { options, prepare, run } from "./session.js";
+import { options, prepare, run, withImage } from "./session.js";
 
 export class InterpretError extends Error {
   constructor(readonly failure: Failure) {
@@ -32,7 +32,7 @@ export async function interpret(request: Request, piece: (text: string) => void)
 
   let result;
   try {
-    const query = await run(userPrompt(request), settings);
+    const query = await run(withImage(userPrompt(request), request.image), settings);
     running.set(request.id, query);
     for await (const message of query) {
       stream.see(message);

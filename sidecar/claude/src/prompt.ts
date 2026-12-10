@@ -123,6 +123,10 @@ The notes are short doubts for the user, keyed by the JSON Pointer of the field 
 (given with the phrase) whatever the phrase's: a name that matched nothing, a date that doesn't exist and was
 replaced. Leave them empty when there is no doubt. Never note what the card checks and says by itself: an amount of
 0 or past the limit, products that don't add up to the total.
+An image attached to the phrase (a photo, a screenshot or a PDF) is input like the phrase itself, for any module:
+a receipt or an invoice is HomeFund's expense, notes or a whiteboard a Nodex note, and so on as the phrase and the
+modules' rules say. With no phrase and no clear action for the image, the reply is an "answer" asking briefly what
+to do with it; never refuse an image only because it isn't a receipt.
 A password, PIN or key the user gives goes only in the field made for it (Nodex's save_secret "value"): never in a
 label, a note, an answer or any other field.
 
@@ -136,7 +140,11 @@ export function userPrompt(request: Request): string {
     ? `
 The user picked the ${request.modules[0]?.id} module for this phrase: the app is decided, never ask which.`
     : "";
-  if (!request.current) return `${now}${picked}
+  const image = request.image
+    ? `
+The user attached the image above to this phrase.`
+    : "";
+  if (!request.current) return `${now}${picked}${image}
 ${request.text}`;
   return `${now}
 The card currently shows this command and its labels:

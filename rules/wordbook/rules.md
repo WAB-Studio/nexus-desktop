@@ -23,6 +23,8 @@ the sentences where they read them.
   leave `sentence` and `sentenceTranslation` out.
 - `sentenceTranslation`: the Spanish translation of that sentence; always together with `sentence`.
 - Each save adds a lookup to WordBook: one command per word.
+- An image with English text (RF-45) saves a word only when the phrase asks for it ("guarda 'eerie' de esta
+  captura"); the sentence it was read in, copied from the image, is its `sentence`.
 
 ## Answering
 

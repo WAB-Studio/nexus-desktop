@@ -9,7 +9,7 @@ use nexus_lib::core::module::{FieldFormat, ModuleSpec};
 use nexus_lib::core::propose::{BarReply, propose};
 use nexus_lib::core::registry::ModuleRegistry;
 use nexus_lib::modules::nodex;
-use nexus_lib::ports::{Interpretation, Interpreter, PortError};
+use nexus_lib::ports::{Image, Interpretation, Interpreter, PortError};
 use serde_json::json;
 use tauri::async_runtime::block_on;
 
@@ -20,6 +20,7 @@ impl Interpreter for FakeInterpreter {
     async fn interpret(
         &self,
         _: &str,
+        _: Option<&Image>,
         _: Option<&Draft>,
         modules: &[ModuleSpec],
         _: bool,
@@ -39,6 +40,7 @@ fn nodex_phrases_become_cards() {
         let command = Command::new(nodex::ID, action, payload);
         block_on(propose(
             text,
+            None,
             None,
             None,
             &FakeInterpreter(command),

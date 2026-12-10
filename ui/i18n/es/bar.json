@@ -16,7 +16,9 @@
     "date": "Escribe una fecha que exista, como {{format}}.",
     "amountTooLarge": "Ese monto es demasiado grande: el máximo es {{max}}.",
     "dateShape": "Escribe la fecha como {{format}}.",
-    "currency": "Esta cuenta es en {{account}}; el monto está en {{amount}}. Escribe el monto en {{sent}} o elige otra cuenta."
+    "currency": "Esta cuenta es en {{account}}; el monto está en {{amount}}. Escribe el monto en {{sent}} o elige otra cuenta.",
+    "image_too_big": "El archivo pesa más de 5 MB, aun reducido",
+    "image_type": "Ese archivo no se puede leer como imagen ni como PDF."
   },
   "send": {
     "unavailable": "{{module}} no responde.",
@@ -64,5 +66,10 @@
   },
   "sources": "Fuentes",
   "source": "{{module}} · {{label}}",
-  "choicesHint": "Pulsa un número o di la frase de otra forma"
+  "choicesHint": "Pulsa un número o di la frase de otra forma",
+  "image": {
+    "remove": "Quitar el adjunto",
+    "pdf": "PDF",
+    "alt": "Imagen adjunta"
+  }
 }

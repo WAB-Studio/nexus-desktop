@@ -24,7 +24,7 @@ pub use protocol::McpServer;
 use crate::core::command::Draft;
 use crate::core::module::ModuleSpec;
 use crate::ports::extractor::Extractor;
-use crate::ports::{Interpretation, Interpreter, PortError};
+use crate::ports::{Image, Interpretation, Interpreter, PortError};
 
 /// The eval's pick (docs/eval-2026-12-10.md): the fastest model with at least 95 % accuracy. Settings (RF-40)
 /// changes it.
@@ -109,6 +109,7 @@ impl Interpreter for ClaudeInterpreter {
     async fn interpret(
         &self,
         text: &str,
+        image: Option<&Image>,
         current: Option<&Draft>,
         modules: &[ModuleSpec],
         picked: bool,
@@ -133,6 +134,7 @@ impl Interpreter for ClaudeInterpreter {
         let request = protocol::Request {
             id,
             text,
+            image,
             model: &model,
             modules: modules.iter().map(Into::into).collect(),
             current,

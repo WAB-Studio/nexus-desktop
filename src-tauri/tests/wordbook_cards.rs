@@ -10,7 +10,7 @@ use nexus_lib::core::propose::{BarReply, propose};
 use nexus_lib::core::registry::ModuleRegistry;
 use nexus_lib::modules::wordbook::{self, lookup};
 use nexus_lib::ports::selection::Selection;
-use nexus_lib::ports::{Interpretation, Interpreter, PortError};
+use nexus_lib::ports::{Image, Interpretation, Interpreter, PortError};
 use serde_json::{Value, json};
 use tauri::async_runtime::block_on;
 
@@ -25,6 +25,7 @@ impl Interpreter for FakeInterpreter {
     async fn interpret(
         &self,
         text: &str,
+        _: Option<&Image>,
         _: Option<&Draft>,
         modules: &[ModuleSpec],
         _: bool,
@@ -46,6 +47,7 @@ fn wordbook_lookups_become_cards() {
     let ask = |text: &str, expects, payload| {
         block_on(propose(
             text,
+            None,
             None,
             Some(wordbook::ID),
             &FakeInterpreter { expects, payload },

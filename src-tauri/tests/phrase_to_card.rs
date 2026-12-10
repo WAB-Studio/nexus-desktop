@@ -8,7 +8,7 @@ use nexus_lib::core::command::{Command, Draft};
 use nexus_lib::core::module::{ActionSpec, ModuleSpec, ModuleView};
 use nexus_lib::core::propose::{BarReply, ProposeError, propose};
 use nexus_lib::core::registry::{CommandError, ModuleRegistry};
-use nexus_lib::ports::{Answer, Interpretation, Interpreter, PortError, Source};
+use nexus_lib::ports::{Answer, Image, Interpretation, Interpreter, PortError, Source};
 use serde_json::{Value, json};
 use tauri::async_runtime::block_on;
 
@@ -20,6 +20,7 @@ impl Interpreter for FakeInterpreter {
     async fn interpret(
         &self,
         _: &str,
+        _: Option<&Image>,
         _: Option<&Draft>,
         _: &[ModuleSpec],
         _: bool,
@@ -64,6 +65,7 @@ fn ask(
 ) -> Result<BarReply, ProposeError> {
     block_on(propose(
         "41000 lunch",
+        None,
         current,
         None,
         &FakeInterpreter(interpretation),

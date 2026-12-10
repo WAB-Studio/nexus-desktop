@@ -4,6 +4,8 @@
 export type Request = {
   id: number;
   text: string;
+  /** A receipt's photo pasted or dropped with the phrase (RF-45). Never written to disk or logged (RNF-11). */
+  image?: Image | null;
   model: string;
   /** Enabled modules; when the user picked one from the choices, only that one. */
   modules: ModuleSpec[];
@@ -19,6 +21,12 @@ export type Request = {
 
 /** Stops the phrase with that request id (Esc in the bar); nothing is answered for it. */
 export type CancelRequest = { cancel: number };
+
+export type Image = {
+  mediaType: "image/png" | "image/jpeg" | "image/webp" | "application/pdf";
+  /** Base64, without a `data:` prefix. */
+  data: string;
+};
 
 /** Read `text` following `instructions` and answer with JSON matching `schema` (meetings). */
 export type ExtractRequest = {

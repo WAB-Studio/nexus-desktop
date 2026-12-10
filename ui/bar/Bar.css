@@ -239,3 +239,42 @@ html.bar-clamped {
   color: var(--color-link-hover);
   text-decoration: underline;
 }
+
+/* RF-45: the receipt attached to the next phrase, with its remove button. */
+.bar-attachment {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-self: start;
+}
+
+.bar-attachment-image {
+  height: var(--attachment-thumb-size);
+  max-width: calc(2 * var(--attachment-thumb-size));
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.bar-attachment-pdf {
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.bar-attachment-remove {
+  display: flex;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.bar-attachment-remove svg {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  fill: currentColor;
+}
