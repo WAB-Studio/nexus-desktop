@@ -1,9 +1,10 @@
 /* "Record a meeting", as Meeting Transcriber's main window: the others and me side by side, each with a long meter
    of thin bars, and the buttons bottom right. */
+/* MT's card: 20 px all round, 16 px between its rows (R6-01, R6-08). */
 .recorder {
   display: grid;
   gap: var(--space-4);
-  padding: var(--space-6);
+  padding: var(--space-5);
 }
 
 .recorder-head {
@@ -34,13 +35,22 @@
 .recorder-channels {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--recorder-channel-min-width)), 1fr));
-  gap: var(--space-6);
+  gap: var(--space-5);
+  container-type: inline-size;
 }
 
 .recorder-channel {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-width: 0;
+}
+
+/* Side by side (two columns of --recorder-channel-min-width and the gap), MT's 1 px divider 20 px from each (R6-07). */
+@container (min-width: 580px) {
+  .recorder-channel + .recorder-channel {
+    padding-inline-start: var(--space-5);
+    border-inline-start: var(--border-width) solid var(--color-border);
+  }
 }
 
 .recorder-choice {
@@ -48,6 +58,12 @@
   gap: var(--space-3);
   align-items: center;
   min-width: 0;
+}
+
+/* As wide as its choice, as MT's combos, not stretched across the column. */
+.recorder-choice .picker {
+  flex: 0 1 auto;
+  min-width: min(100%, var(--picker-min-width));
 }
 
 .recorder-name {

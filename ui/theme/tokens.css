@@ -35,6 +35,9 @@
   --color-text-faint: var(--color-text-muted);
   --color-border: #e5e5e5;
   --color-control-border: #d1d1d1;
+  /* A drop-down's fill and edge; Meetings gives them MT's combo colours. */
+  --color-select: var(--color-control);
+  --color-select-border: var(--color-control-border);
   /* The Windows accent (set by appearance.ts) in the shade Fluent uses for this theme; a custom one overrides it. */
   --color-accent: var(--windows-accent-light, #005fb8);
   --color-on-accent: var(--windows-on-accent-light, #ffffff);
@@ -113,6 +116,8 @@
   --control-height: 32px;
   /* Meetings, as Meeting Transcriber's buttons: a row button (time chip, Edit), the principal act, the squares. */
   --row-button-height: 30px;
+  /* A recorder picker is as wide as its choice, never narrower than this. */
+  --picker-min-width: 260px;
   --button-principal-height: 46px;
   --button-square-size: 42px;
 
