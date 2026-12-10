@@ -56,5 +56,23 @@
     "unavailable": "The database isn't available right now.",
     "no_update": "There is no update to install.",
     "unknown_module": "That module doesn't exist."
+  },
+  "account": {
+    "title": "Account",
+    "hint": "Sign in once and every app uses this session. Nexus emails you a 6-digit code.",
+    "email": "Email",
+    "sendCode": "Send code",
+    "code": "6-digit code",
+    "codeHint": "We sent the code to {{email}}.",
+    "signIn": "Sign in",
+    "otherEmail": "Use another email",
+    "signedIn": "Signed in as {{email}}",
+    "signOut": "Sign out",
+    "errors": {
+      "not_sent": "Couldn't send the code. Check the email: only accounts the apps already know can sign in.",
+      "wrong_code": "The code is wrong or has expired. Check it, or send a new one.",
+      "unavailable": "Can't reach the sign-in service right now. Check the connection and try again.",
+      "failed": "Something went wrong. Try again."
+    }
   }
 }

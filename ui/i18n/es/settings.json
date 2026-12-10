@@ -56,5 +56,23 @@
     "unavailable": "La base de datos no está disponible ahora.",
     "no_update": "No hay ninguna actualización para instalar.",
     "unknown_module": "Ese módulo no existe."
+  },
+  "account": {
+    "title": "Cuenta",
+    "hint": "Inicia sesión una vez y todas las apps usan esta sesión. Nexus te envía un código de 6 dígitos por correo.",
+    "email": "Correo",
+    "sendCode": "Enviar código",
+    "code": "Código de 6 dígitos",
+    "codeHint": "Enviamos el código a {{email}}.",
+    "signIn": "Iniciar sesión",
+    "otherEmail": "Usar otro correo",
+    "signedIn": "Sesión iniciada como {{email}}",
+    "signOut": "Cerrar sesión",
+    "errors": {
+      "not_sent": "No se pudo enviar el código. Revisa el correo: solo pueden entrar las cuentas que las apps ya conocen.",
+      "wrong_code": "El código es incorrecto o ya venció. Revísalo o pide uno nuevo.",
+      "unavailable": "No se puede llegar al servicio de inicio de sesión ahora. Revisa la conexión e inténtalo de nuevo.",
+      "failed": "Algo salió mal. Inténtalo de nuevo."
+    }
   }
 }
