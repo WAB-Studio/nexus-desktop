@@ -2,9 +2,10 @@
 //! after a failed try. TimeLog replaces a day whole, so sending a day again is harmless; a day is done once it
 //! was sent after it ended. The events stay in the store, so a day missed while offline goes up on the next try.
 
+use std::path::Path;
 use std::time::{Duration, SystemTime};
 
-use chrono::Days;
+use chrono::{Days, NaiveDate};
 use serde_json::Value;
 
 use super::event::{Activity, ActivityEvent};
@@ -16,14 +17,27 @@ use crate::ports::activity::ActivityStore;
 pub const INTERVAL: Duration = Duration::from_secs(60 * 60);
 pub const RETRY: Duration = Duration::from_secs(5 * 60);
 
+/// The day the installer turned the old uploader off: the first line of `migration.log`, which the NSIS hook
+/// (`src-tauri/installer/migration.nsh`) writes in the app's data folder. `None` if it never ran.
+pub fn replaced_until(migration_log: &Path) -> Option<NaiveDate> {
+    let log = std::fs::read_to_string(migration_log).ok()?;
+    NaiveDate::parse_from_str(log.lines().next()?.trim(), "%Y-%m-%d").ok()
+}
+
 /// Days of the last `MAX_DAYS` with recorded time that TimeLog doesn't have whole yet, oldest first, each with
-/// its events. A day with nothing recorded is never sent, so it can't overwrite what ActivityWatch uploaded.
+/// its events. A day with nothing recorded is never sent, so it can't overwrite what ActivityWatch uploaded;
+/// neither is any day up to `replaced_until`: the old uploader sent those under the same device name, and
+/// Nexus has at most part of them, which would replace the whole day in TimeLog.
 pub fn pending(
     store: &dyn ActivityStore,
     now: SystemTime,
-) -> Result<Vec<(chrono::NaiveDate, Vec<ActivityEvent>)>, PortError> {
+    replaced_until: Option<NaiveDate>,
+) -> Result<Vec<(NaiveDate, Vec<ActivityEvent>)>, PortError> {
     let today = day_of(now);
-    let first = today - Days::new(MAX_DAYS as u64 - 1);
+    let mut first = today - Days::new(MAX_DAYS as u64 - 1);
+    if let Some(day) = replaced_until {
+        first = first.max(day + Days::new(1));
+    }
     let uploads = store.uploads_since(first)?;
     let open: Vec<_> = first
         .iter_days()
@@ -54,12 +68,13 @@ pub async fn upload<F>(
     skip: &Exclusions,
     device: &str,
     now: SystemTime,
+    replaced_until: Option<NaiveDate>,
     send: impl FnOnce(Value) -> F,
 ) -> Result<usize, PortError>
 where
     F: Future<Output = Result<(), PortError>>,
 {
-    let days = pending(store, now)?;
+    let days = pending(store, now, replaced_until)?;
     if days.is_empty() {
         return Ok(0);
     }

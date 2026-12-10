@@ -373,7 +373,7 @@ where
     F: Future<Output = Result<(), PortError>>,
 {
     let skip = Exclusions::parse(DEFAULT_EXCLUSIONS);
-    block_on(upload::upload(store, &skip, "PC", now, send))
+    block_on(upload::upload(store, &skip, "PC", now, None, send))
 }
 
 #[test]
@@ -394,6 +394,12 @@ fn captured_days_go_up_until_one_is_sent_after_it_ended() {
         sent.borrow_mut().push(body);
         std::future::ready(Ok(()))
     };
+    // Installed today: the old uploader already sent today under this device name, so Nexus's part of it
+    // must not replace it.
+    let skip = Exclusions::parse(DEFAULT_EXCLUSIONS);
+    let installed = chrono::NaiveDate::from_ymd_opt(2026, 10, 30);
+    let install_day = upload::upload(&*store, &skip, "PC", run.now, installed, send);
+    assert_eq!(block_on(install_day).unwrap(), 0);
     // During the day: today goes up, built from the events.
     assert_eq!(upload_at(&store, run.now, send).unwrap(), 1);
     let today = sent.borrow()[0]["days"][0].clone();
