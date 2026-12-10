@@ -130,7 +130,7 @@ export default function MeetingDetail({ entry, past, scroller, onBack, onDeleted
       </div>
       {done && <Player audio={audio} length={done.duration_ms ?? 0} />}
       {labels && done && (
-        <LabelsPicker meeting={done} past={past} onChanged={onChanged} onClose={() => setLabels(false)} />
+        <LabelsPicker meeting={done} onChanged={onChanged} onClose={() => setLabels(false)} />
       )}
     </article>
   );

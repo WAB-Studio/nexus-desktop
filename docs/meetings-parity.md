@@ -92,9 +92,9 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | Feature | Status | Files | Size | Needs |
 | --- | --- | --- | --- | --- |
 | People: list, add, rename, merge, delete, "me" (your name) | done | Port `ports/meeting_directory.rs` (kept apart from `MeetingStore`), `store/people.rs`, `commands/meeting_directory.rs`, `ui/PeopleSettings.tsx`; names are unique (case ignored) because "Who is who" names voices by name; merge is Nexus only (MT has none) | – | – |
-| Labels on people (`person_labels`) | missing | `store/people.rs`, `ui/PeopleSettings.tsx` | S | People |
-| Projects tree (3 deep): add, rename, delete | partial (read-only tree from tags) | `store/labels.rs`, `cmd`, `ui/MeetingsSettings.tsx`, i18n | M | D7 |
-| Projects: move and merge | missing | `store/labels.rs`, new `ui/LabelMove.tsx`, i18n | M | Projects CRUD |
+| Labels on people (`person_labels`) | done | Set by hand from Settings › People (the same picker as a meeting's); the ones learned from their meetings show apart, none for me | – | – |
+| Projects tree (3 deep): add, rename, delete | done | `store/tree.rs`, `ui/LabelsSettings.tsx`; names told apart regardless of case; a meeting or person keeps only the deepest label of a path; the picker reads the whole tree with its counts | – | – |
+| Projects: move and merge | done | Moving onto a label of the same name merges the two, sub-labels too (MT's rule); refused too deep or inside itself | – | – |
 | Types: add, rename, delete, merge | missing | new `store/types.rs`, `cmd`, `ui/MeetingsSettings.tsx`, i18n | M | D7 |
 
 ## Settings pages

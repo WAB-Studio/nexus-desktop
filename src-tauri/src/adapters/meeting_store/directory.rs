@@ -2,9 +2,9 @@
 
 use uuid::Uuid;
 
-use super::people;
+use super::{people, tree};
 use crate::adapters::store::SqlCipherStore;
-use crate::modules::meetings::directory::{DirectoryError, Person};
+use crate::modules::meetings::directory::{DirectoryError, LabelNode, Person};
 use crate::ports::meeting_directory::MeetingDirectory;
 
 impl From<rusqlite::Error> for DirectoryError {
@@ -40,5 +40,25 @@ impl MeetingDirectory for SqlCipherStore {
 
     fn set_person_labels(&self, id: Uuid, paths: &[String]) -> Result<(), DirectoryError> {
         Ok(people::set_labels(&mut self.conn(), id, paths)?)
+    }
+
+    fn labels(&self) -> Result<Vec<LabelNode>, DirectoryError> {
+        Ok(tree::list(&self.conn())?)
+    }
+
+    fn add_label(&self, parent: Option<Uuid>, name: &str) -> Result<Uuid, DirectoryError> {
+        tree::add(&self.conn(), parent, name)
+    }
+
+    fn rename_label(&self, id: Uuid, name: &str) -> Result<(), DirectoryError> {
+        tree::rename(&self.conn(), id, name)
+    }
+
+    fn move_label(&self, id: Uuid, parent: Option<Uuid>) -> Result<(), DirectoryError> {
+        tree::move_to(&mut self.conn(), id, parent)
+    }
+
+    fn delete_label(&self, id: Uuid) -> Result<(), DirectoryError> {
+        Ok(tree::delete(&mut self.conn(), id)?)
     }
 }

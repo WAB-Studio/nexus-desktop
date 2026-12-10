@@ -5,7 +5,7 @@ use std::sync::Arc;
 use tauri::State;
 use uuid::Uuid;
 
-use crate::modules::meetings::directory::{DirectoryError, Person};
+use crate::modules::meetings::directory::{DirectoryError, LabelNode, Person};
 use crate::ports::meeting_directory::MeetingDirectory;
 
 type Directory<'a> = State<'a, Arc<dyn MeetingDirectory>>;
@@ -62,4 +62,46 @@ pub async fn set_meeting_person_labels(
     labels: Vec<String>,
 ) -> Result<(), DirectoryError> {
     directory.set_person_labels(id, &labels)
+}
+
+#[tauri::command]
+pub async fn meeting_labels(directory: Directory<'_>) -> Result<Vec<LabelNode>, DirectoryError> {
+    directory.labels()
+}
+
+/// `parent` `null`: at the top.
+#[tauri::command]
+pub async fn add_meeting_label(
+    directory: Directory<'_>,
+    parent: Option<Uuid>,
+    name: String,
+) -> Result<Uuid, DirectoryError> {
+    directory.add_label(parent, &name)
+}
+
+#[tauri::command]
+pub async fn rename_meeting_label(
+    directory: Directory<'_>,
+    id: Uuid,
+    name: String,
+) -> Result<(), DirectoryError> {
+    directory.rename_label(id, &name)
+}
+
+/// Onto a label of the same name, the two merge.
+#[tauri::command]
+pub async fn move_meeting_label(
+    directory: Directory<'_>,
+    id: Uuid,
+    parent: Option<Uuid>,
+) -> Result<(), DirectoryError> {
+    directory.move_label(id, parent)
+}
+
+#[tauri::command]
+pub async fn delete_meeting_label(
+    directory: Directory<'_>,
+    id: Uuid,
+) -> Result<(), DirectoryError> {
+    directory.delete_label(id)
 }

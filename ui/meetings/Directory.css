@@ -29,3 +29,11 @@
   margin: 0;
   padding-inline-start: var(--space-6);
 }
+
+.directory-row[data-depth="1"] {
+  padding-inline-start: var(--space-6);
+}
+
+.directory-row[data-depth="2"] {
+  padding-inline-start: var(--space-8);
+}

@@ -22,7 +22,25 @@
     "newName": "Nuevo nombre para {{name}}",
     "mergeInto": "Unir a {{name}} con…",
     "mergeHelp": "Las voces y etiquetas de {{name}} pasan a la persona elegida, y {{name}} desaparece.",
-    "deleteAsk": "¿Eliminar a {{name}}? Sus voces en {{meetings}} vuelven a quedar sin nombre."
+    "deleteAsk": "¿Eliminar a {{name}}? Sus voces en {{meetings}} vuelven a quedar sin nombre.",
+    "editLabels": "Etiquetas",
+    "labelsOf": "Etiquetas de {{name}}"
+  },
+  "labels": {
+    "help": "Las #etiquetas anidadas de las reuniones, de tres niveles como máximo. Mover una etiqueta sobre otra con el mismo nombre las une.",
+    "name": "Nombre de una etiqueta nueva",
+    "addTop": "Agregar arriba",
+    "addInside": "Agregar dentro",
+    "add": "Agregar",
+    "move": "Mover",
+    "top": "Arriba del todo",
+    "nameInside": "Nombre de una etiqueta nueva dentro de {{name}}",
+    "newName": "Nuevo nombre para {{name}}",
+    "moveTo": "Mover {{name}} a…",
+    "mergeAsk": "{{name}} ya existe en {{where}}: las dos se unen y se mueven {{meetings}}.",
+    "deleteAsk": "¿Eliminar {{name}}? Se quita de {{meetings}}.",
+    "deleteWithInside_one": "¿Eliminar {{name}} y la etiqueta que tiene dentro? Se quitan de {{meetings}}.",
+    "deleteWithInside_other": "¿Eliminar {{name}} y las {{count}} etiquetas que tiene dentro? Se quitan de {{meetings}}."
   },
   "refused": {
     "name_taken": "Ya hay uno llamado {{name}}.",

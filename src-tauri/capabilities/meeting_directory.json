@@ -13,7 +13,12 @@
         "allow-set-meeting-me",
         "allow-merge-meeting-people",
         "allow-delete-meeting-person",
-        "allow-set-meeting-person-labels"
+        "allow-set-meeting-person-labels",
+        "allow-meeting-labels",
+        "allow-add-meeting-label",
+        "allow-rename-meeting-label",
+        "allow-move-meeting-label",
+        "allow-delete-meeting-label"
       ]
     }
   ]

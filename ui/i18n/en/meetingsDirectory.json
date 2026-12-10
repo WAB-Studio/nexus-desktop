@@ -22,7 +22,25 @@
     "newName": "New name for {{name}}",
     "mergeInto": "Merge {{name}} into…",
     "mergeHelp": "The voices and labels of {{name}} go to the one chosen, and {{name}} goes.",
-    "deleteAsk": "Delete {{name}}? Their voices in {{meetings}} go back to unnamed."
+    "deleteAsk": "Delete {{name}}? Their voices in {{meetings}} go back to unnamed.",
+    "editLabels": "Labels",
+    "labelsOf": "Labels of {{name}}"
+  },
+  "labels": {
+    "help": "The meetings' nested #tags, three levels deep at most. Moving a label onto one of the same name merges the two.",
+    "name": "Name of a new label",
+    "addTop": "Add at the top",
+    "addInside": "Add inside",
+    "add": "Add",
+    "move": "Move",
+    "top": "At the top",
+    "nameInside": "Name of a new label inside {{name}}",
+    "newName": "New name for {{name}}",
+    "moveTo": "Move {{name}} to…",
+    "mergeAsk": "{{name}} already exists in {{where}}: the two merge, and {{meetings}} move.",
+    "deleteAsk": "Delete {{name}}? It is taken off {{meetings}}.",
+    "deleteWithInside_one": "Delete {{name}} and the label inside it? They are taken off {{meetings}}.",
+    "deleteWithInside_other": "Delete {{name}} and the {{count}} labels inside it? They are taken off {{meetings}}."
   },
   "refused": {
     "name_taken": "There is already one called {{name}}.",

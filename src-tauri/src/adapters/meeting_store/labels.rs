@@ -6,6 +6,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use uuid::Uuid;
 
 use super::{key, new_key, now};
+use crate::modules::meetings::directory::deepest;
 
 /// Label id → its path.
 pub fn paths(conn: &Connection) -> rusqlite::Result<BTreeMap<String, String>> {
@@ -23,7 +24,7 @@ pub fn paths(conn: &Connection) -> rusqlite::Result<BTreeMap<String, String>> {
         .collect())
 }
 
-fn path(nodes: &BTreeMap<String, (Option<String>, String)>, id: &str) -> String {
+pub(super) fn path(nodes: &BTreeMap<String, (Option<String>, String)>, id: &str) -> String {
     let mut parts = Vec::new();
     let mut at = Some(id.to_string());
     // MT keeps the tree at most three deep; the bound only guards against a cycle in copied rows.
@@ -44,7 +45,7 @@ pub fn ensure(conn: &Connection, path: &str) -> rusqlite::Result<String> {
     for name in path.split('/').map(str::trim).filter(|n| !n.is_empty()) {
         let found = conn
             .query_row(
-                "SELECT id FROM labels WHERE name = ?1 AND parent_id IS ?2",
+                "SELECT id FROM labels WHERE name = ?1 COLLATE NOCASE AND upper(parent_id) IS upper(?2)",
                 params![name, parent],
                 |r| r.get::<_, String>(0),
             )
@@ -65,7 +66,7 @@ pub fn ensure(conn: &Connection, path: &str) -> rusqlite::Result<String> {
     Ok(parent.unwrap_or_default())
 }
 
-/// The meeting's labels become exactly `paths`.
+/// The meeting's labels become exactly `paths`, only the deepest of each kept (MT's rule).
 pub fn set(conn: &mut Connection, id: Uuid, paths: &[String]) -> rusqlite::Result<()> {
     let tx = conn.transaction()?;
     let (meeting, now) = (key(id), now());
@@ -73,7 +74,7 @@ pub fn set(conn: &mut Connection, id: Uuid, paths: &[String]) -> rusqlite::Resul
         "DELETE FROM meeting_labels WHERE meeting_id = ?1",
         params![meeting],
     )?;
-    for path in paths.iter().filter(|p| !p.trim().is_empty()) {
+    for path in deepest(paths).iter().filter(|p| !p.trim().is_empty()) {
         let label = ensure(&tx, path)?;
         tx.execute(
             "INSERT OR IGNORE INTO meeting_labels (meeting_id, label_id, created_at) VALUES (?1, ?2, ?3)",

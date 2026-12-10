@@ -31,3 +31,31 @@ export const deleteMeetingPerson = (id: string) => invoke<void>("delete_meeting_
 
 export const setMeetingPersonLabels = (id: string, labels: string[]) =>
   invoke<void>("set_meeting_person_labels", { id, labels });
+
+/** A label of the tree (`LabelNode`), parents before their children. */
+export type LabelNode = {
+  id: string;
+  parent_id: string | null;
+  name: string;
+  /** `project/subproject`. */
+  path: string;
+  depth: number;
+  /** Meetings with it or a label inside it. */
+  meetings: number;
+  /** Labels inside it, at any depth. */
+  inside: number;
+};
+
+export const meetingLabels = () => invoke<LabelNode[]>("meeting_labels");
+
+/** `parent` `null`: at the top. */
+export const addMeetingLabel = (parent: string | null, name: string) =>
+  invoke<string>("add_meeting_label", { parent, name });
+
+export const renameMeetingLabel = (id: string, name: string) => invoke<void>("rename_meeting_label", { id, name });
+
+/** Onto a label of the same name, the two merge. */
+export const moveMeetingLabel = (id: string, parent: string | null) =>
+  invoke<void>("move_meeting_label", { id, parent });
+
+export const deleteMeetingLabel = (id: string) => invoke<void>("delete_meeting_label", { id });

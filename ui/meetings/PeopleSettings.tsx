@@ -7,10 +7,12 @@ import {
   mergeMeetingPeople,
   renameMeetingPerson,
   setMeetingMe,
+  setMeetingPersonLabels,
   type Person,
 } from "../api/meetingDirectory";
 import { Discard } from "../window/Discard";
 import "./Directory.css";
+import { LabelsDialog } from "./LabelsPicker";
 import { useRefusal } from "./refusal";
 
 type Run = (call: () => Promise<unknown>) => void;
@@ -66,19 +68,26 @@ export function PeopleSettings() {
       {people.length === 0 && <p className="settings-hint">{t("meetingsDirectory.people.empty")}</p>}
       <ul className="directory-list">
         {people.map((person) => (
-          <PersonRow key={person.id} person={person} others={people.filter((p) => p.id !== person.id)} run={run} />
+          <PersonRow
+            key={person.id}
+            person={person}
+            others={people.filter((p) => p.id !== person.id)}
+            run={run}
+            reload={load}
+          />
         ))}
       </ul>
     </section>
   );
 }
 
-function PersonRow({ person, others, run }: { person: Person; others: Person[]; run: Run }) {
+function PersonRow({ person, others, run, reload }: { person: Person; others: Person[]; run: Run; reload: () => void }) {
   const { t } = useTranslation();
   const [mode, setMode] = useState<"idle" | "rename" | "merge">("idle");
   const [name, setName] = useState(person.name);
   const [into, setInto] = useState("");
   const [open, setOpen] = useState(false);
+  const [labelling, setLabelling] = useState(false);
   const labels = person.labels.length + person.learned.length;
 
   return (
@@ -99,6 +108,9 @@ function PersonRow({ person, others, run }: { person: Person; others: Person[]; 
             {t(open ? "meetingsDirectory.people.hideLabels" : "meetingsDirectory.people.showLabels")}
           </button>
         )}
+        <button type="button" className="row-button" onClick={() => setLabelling(true)}>
+          {t("meetingsDirectory.people.editLabels")}
+        </button>
         <button type="button" className="row-button" onClick={() => setMode(mode === "rename" ? "idle" : "rename")}>
           {t("meetingsDirectory.rename")}
         </button>
@@ -135,6 +147,15 @@ function PersonRow({ person, others, run }: { person: Person; others: Person[]; 
             </li>
           ))}
         </ul>
+      )}
+      {labelling && (
+        <LabelsDialog
+          title={t("meetingsDirectory.people.labelsOf", { name: person.name })}
+          chosen={person.labels}
+          save={(labels) => setMeetingPersonLabels(person.id, labels)}
+          onChanged={reload}
+          onClose={() => setLabelling(false)}
+        />
       )}
       {mode === "rename" && (
         <form
