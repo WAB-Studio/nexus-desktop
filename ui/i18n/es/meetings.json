@@ -75,7 +75,7 @@
     "processing": "Procesando",
     "history": "Historial",
     "historyEmpty": "Aún no hay reuniones procesadas.",
-    "loadFailed": "No se pudieron leer las reuniones.",
+    "loadFailed": "No se pudieron leer las reuniones. Vuelve a abrir Reuniones en un momento.",
     "interrupted": "Cortada",
     "duration": "{{minutes}} min",
     "note": "Nota en Nodex",
@@ -88,7 +88,7 @@
     "list": "Reuniones",
     "search": "Buscar reuniones o #etiquetas",
     "tags": "Filtrar por etiqueta",
-    "empty": "Aún no hay reuniones. Una reunión grabada aparece aquí mientras se procesa y después.",
+    "empty": "Aún no hay reuniones. Pulsa «Empezar a grabar» arriba, o «Grabar» cuando Nexus pregunte en una llamada: la reunión aparece aquí mientras se procesa y después.",
     "noMatch": "Ninguna reunión coincide con la búsqueda."
   },
   "step": {
