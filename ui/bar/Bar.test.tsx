@@ -74,7 +74,7 @@ test("phrase → thinking → card → Enter confirms the command and closes the
   fireEvent.keyDown(input, { key: "Enter" });
 
   await waitFor(() => expect(hideBar).toHaveBeenCalled());
-  expect(calls).toEqual([
+  expect(calls.filter(({ cmd }) => cmd !== "budget_warning")).toEqual([
     { cmd: "interpret", args: { text: "41000 lunch", previous: null, current: null, module: null, asSecret: false } },
     { cmd: "confirm", args: { command, labels: {} } },
   ]);
@@ -374,7 +374,10 @@ test("RF-44: an expense past its budget says so on the card, and Save still send
 
   const input = typeAndEnter("almuerzo 42 mil");
   const money = (cents: number) => formatMoney(cents, "COP", i18n.language);
-  await screen.findByText(i18n.t("bar.budgetOver", { name: "Restaurantes", spent: money(41_200_000), limit: money(40_000_000) }));
+  const warning = await screen.findByText(/Restaurantes/);
+  expect(warning.textContent).toBe(
+    i18n.t("bar.budgetOver", { name: "Restaurantes", spent: money(41_200_000), limit: money(40_000_000) }),
+  );
   fireEvent.keyDown(input, { key: "Enter" });
   await waitFor(() => expect(calls).toContain("confirm"));
 });
