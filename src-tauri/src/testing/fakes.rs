@@ -155,8 +155,25 @@ impl FakeApp {
         if self.is_write(tool) {
             return Some(json!({ "ok": true, "id": Uuid::new_v4() }));
         }
-        if tool == "list_inbox" && self.fakes.0.lock().unwrap().inbox {
-            return Some(self.fixture()["inbox"].clone());
+        let state = self.fakes.0.lock().unwrap();
+        if tool == "list_inbox" && state.inbox {
+            // Like HomeFund: a delivery accepted or rejected leaves the Inbox.
+            let decided: Vec<String> = state
+                .received
+                .get(self.app)
+                .into_iter()
+                .flatten()
+                .filter(|call| {
+                    call["tool"] == "accept_deliveries" || call["tool"] == "reject_deliveries"
+                })
+                .map(|call| call["arguments"].to_string())
+                .collect();
+            let items = self.fixture()["inbox"].as_array().into_iter().flatten();
+            let pending = items.filter(|item| {
+                let id = item["id"].as_str().unwrap_or_default();
+                !decided.iter().any(|arguments| arguments.contains(id))
+            });
+            return Some(Value::Array(pending.cloned().collect()));
         }
         self.fixture()["reads"].get(tool).cloned()
     }
