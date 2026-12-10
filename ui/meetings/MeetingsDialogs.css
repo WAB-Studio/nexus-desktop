@@ -79,6 +79,17 @@
   padding: var(--space-5);
 }
 
+/* Cancel and Save stay at the window's bottom right, as MT's, however many voices there are (R7-10). The bar reaches
+   down over the view's bottom padding, as the player does. */
+.meetings-voices > .meetings-dialog-actions {
+  position: sticky;
+  bottom: calc(-1 * var(--space-6));
+  margin: 0 calc(-1 * var(--space-5)) calc(-1 * var(--space-5));
+  padding: var(--space-3) var(--space-5) calc(var(--space-5) + var(--space-6));
+  border-radius: inherit;
+  background: var(--color-surface);
+}
+
 .meetings-voice {
   display: flex;
   gap: var(--space-4);

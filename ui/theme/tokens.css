@@ -134,6 +134,8 @@
   --player-thumb-size: 10px;
   --player-mark-height: 8px;
   --player-mark-lift: 10px;
+  /* The bar's height over the view's bottom: what scrolling keeps clear above it (R7-10). */
+  --player-bar-height: calc(2 * var(--space-3) + var(--control-height) + var(--space-6));
 
   --font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-family-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
