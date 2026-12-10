@@ -41,6 +41,6 @@ export function structuredOutput(result: SDKResultMessage | undefined): unknown 
   if (result.subtype === "success" || result.subtype === "error_max_structured_output_retries") {
     throw failed(`no structured reply (${result.subtype})`);
   }
-  // Login, network and API failures all mean "try again later": the phrase waits in the queue.
+  // Login, network and API failures all mean "try again later": the bar keeps the phrase for the person to retry.
   throw unavailable(`${result.subtype}: ${result.errors.join("; ")}`);
 }

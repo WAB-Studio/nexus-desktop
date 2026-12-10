@@ -3,7 +3,7 @@ import { Inbox } from "../inbox/Inbox";
 import { MeetingsView } from "../meetings/MeetingsView";
 import { Settings } from "../settings/Settings";
 import { History } from "./History";
-import { Queue } from "./Queue";
+import { Sync } from "./Sync";
 
 export interface NativeEntry {
   id: string;
@@ -16,7 +16,7 @@ export interface NativeEntry {
 export const nativeEntries: NativeEntry[] = [
   { id: "inbox", label: "inbox.title", View: Inbox },
   { id: "history", label: "window.history", View: History },
-  { id: "queue", label: "window.queue", View: Queue },
+  { id: "sync", label: "window.sync.title", View: Sync },
   { id: "settings", label: "window.settings", View: Settings },
 ];
 

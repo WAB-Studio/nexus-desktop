@@ -1,9 +1,25 @@
 {
   "sidebar": "Secciones",
   "history": "Historial",
-  "queue": "Cola",
+  "sync": {
+    "title": "Sincronización",
+    "empty": "No hay ninguna sincronización en segundo plano activa.",
+    "jobs": {
+      "timelog": "Subida diaria a TimeLog",
+      "meetings": "Notas de reuniones a Nodex",
+      "gmail": "Recibos de Gmail a la Bandeja"
+    },
+    "state": {
+      "ok": "Al día",
+      "waiting": "Esperando",
+      "failing": "Falla, se reintenta sola"
+    },
+    "pending": "{{count}} en espera",
+    "lastAttempt": "Último intento: {{time}}",
+    "nextRetry": "Próximo intento: {{time}}",
+    "retryNow": "Reintentar ahora"
+  },
   "historyEmpty": "Todavía no se ha guardado nada desde Nexus.",
-  "queueEmpty": "No hay nada esperando en la cola.",
   "loadFailed": "No se pudo leer la base de datos local.",
   "noView": "Este módulo no tiene vista.",
   "webFailed": "No se pudo abrir esta vista.",
@@ -11,18 +27,9 @@
   "status": {
     "pending": "Pendiente",
     "sent": "Enviado",
-    "failed": "Falló",
-    "discarded": "Descartado"
+    "failed": "Falló"
   },
   "settings": "Configuración",
-  "retry": "Reintentar",
-  "discard": "Descartar",
-  "discardAsk": "¿Descartarlo?",
-  "discardYes": "Sí, descartar",
-  "discardAll": "Descartar todo",
-  "discardAllAsk": "¿Descartar todo lo que espera?",
-  "cancel": "Cancelar",
-  "waitingForModule": "Esperando a que la app responda.",
   "webLoading": "Abriendo {{name}}…",
   "webNotLoaded": "{{name}} no cargó. Revisa la conexión y ábrelo de nuevo.",
   "sidebarToggle": {

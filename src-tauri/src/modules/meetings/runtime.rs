@@ -28,6 +28,7 @@ use crate::adapters::deepgram::{self, Deepgram};
 use crate::adapters::windows::app_probe::WindowsAppProbe;
 use crate::adapters::windows::audio_capture::WasapiCapture;
 use crate::commands::modules::Registry;
+use crate::core::background::{BackgroundJobs, Job as BackgroundJob};
 use crate::core::held_notifier::HeldNotifier;
 use crate::core::outbox::Outbox;
 use crate::i18n::text;
@@ -157,14 +158,16 @@ fn hold_notifications(app: &AppHandle) {
     }
 }
 
-/// Processes a group until it is done; without Deepgram, Claude or internet it waits and retries.
-/// Another failure leaves it in processing until Nexus starts again.
+/// Processes a group until it is done; without Deepgram, Claude, internet or Nodex it waits and retries
+/// (a background job, RF-39: "Retry now" in the Sync view wakes it). Another failure leaves it in
+/// processing until Nexus starts again.
 async fn process(app: AppHandle, jobs: Vec<Job>) {
-    let (Some(transcriber), Some(extractor), Some(registry), Some(outbox)) = (
+    let (Some(transcriber), Some(extractor), Some(registry), Some(outbox), Some(background)) = (
         app.try_state::<Deepgram>(),
         app.try_state::<ClaudeInterpreter>(),
         app.try_state::<Registry>(),
         app.try_state::<Arc<Outbox>>(),
+        app.try_state::<BackgroundJobs>(),
     ) else {
         log::error!("meeting processing skipped: Deepgram, Claude or the outbox is not set up");
         return;
@@ -188,7 +191,10 @@ async fn process(app: AppHandle, jobs: Vec<Job>) {
             continue;
         }
         match processing::process(&jobs, &ports).await {
-            Ok(()) => break,
+            Ok(()) => {
+                background.attempted(BackgroundJob::Meetings, None, None);
+                break;
+            }
             Err(PortError::Unavailable(e)) => {
                 // Once per reason, not on every retry.
                 let wait = e.to_string();
@@ -200,11 +206,13 @@ async fn process(app: AppHandle, jobs: Vec<Job>) {
                     told = true;
                     notice::no_key(&app);
                 }
-                tokio::time::sleep(delay).await;
+                background.attempted(BackgroundJob::Meetings, Some(e), Some(delay));
+                background.wait(BackgroundJob::Meetings, delay).await;
                 delay = (delay * 2).min(MAX_RETRY);
             }
             Err(e) => {
                 log::warn!("meeting processing failed: {e}");
+                background.attempted(BackgroundJob::Meetings, Some(e.to_string()), None);
                 return;
             }
         }

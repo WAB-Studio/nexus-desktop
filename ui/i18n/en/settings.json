@@ -54,7 +54,7 @@
   "export": "Export…",
   "exported": "Exported.",
   "delete": "Delete…",
-  "confirmDelete": "Delete the history in these dates? Pending commands and the queue stay.",
+  "confirmDelete": "Delete the history in these dates?",
   "deleteYes": "Delete",
   "cancel": "Cancel",
   "deleted_one": "{{count}} command deleted.",

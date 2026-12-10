@@ -85,7 +85,7 @@ fn tools() -> Vec<Tool> {
         ),
         tool(
             "read_state",
-            "The bar (closed, idle, thinking, card with its action and fields, answer, choices, error with its code), queue, history, modules, notifications, meetings, the server each module points to and what the fakes received",
+            "The bar (closed, idle, thinking, card with its action and fields, answer, choices, error with its code), background sync jobs, history, modules, notifications, meetings, the server each module points to and what the fakes received",
             json!({}),
         ),
         tool(
@@ -106,7 +106,7 @@ fn tools() -> Vec<Tool> {
         ),
         tool(
             "reset",
-            "Clears what the fakes received and the queue and history saved in this test run; back to the fake scenario",
+            "Clears what the fakes received and the history saved in this test run; back to the fake scenario",
             json!({}),
         ),
     ]
@@ -274,7 +274,7 @@ impl<R: Runtime> Tester<R> {
             "servers": app.state::<Session>().mcp.targets(),
             "fakesReceived": fakes.received(),
             "modules": modules,
-            "queue": store.queue().await?,
+            "sync": crate::commands::sync::list(app),
             "history": history,
             "meetings": meetings,
             "meetingPrompts": prompts,

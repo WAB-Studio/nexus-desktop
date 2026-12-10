@@ -183,7 +183,7 @@ body,
   height: 100%;
 }
 
-/* Every native view (Inbox, History, Queue, Settings): the same page with a header row of title and actions. */
+/* Every native view (Inbox, History, Sync, Settings): the same page with a header row of title and actions. */
 .view {
   max-width: var(--content-max-width);
   padding: var(--space-6) var(--space-8);
@@ -258,7 +258,8 @@ body,
   font-size: var(--font-size-sm);
 }
 
-.row-status-failed {
+.row-status-failed,
+.row-status-failing {
   color: var(--color-danger);
 }
 
@@ -282,9 +283,4 @@ body,
 
 .row-button:hover {
   background: var(--color-control-hover);
-}
-
-.row-danger,
-.row-status-discarded {
-  color: var(--color-danger);
 }

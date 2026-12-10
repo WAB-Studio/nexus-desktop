@@ -18,6 +18,7 @@ use crate::adapters::session::Session;
 use crate::adapters::supabase::realtime::{self, Frame};
 use crate::adapters::windows::toast::NOTIFICATION_ACTION;
 use crate::commands::modules::Registry;
+use crate::core::background::{BackgroundJobs, Job};
 use crate::core::outbox::Outbox;
 use crate::i18n::text;
 use crate::ports::{ModuleConnector, Notification, Notifier, PortError, SecretStore};
@@ -78,18 +79,27 @@ async fn chosen(app: &AppHandle, choice: Choice) {
     };
     let result = app.state::<Arc<Outbox>>().confirm(&command).await;
     let _ = app.emit(INBOX_CHANGED, ());
-    // Usually a field the message didn't give: the person edits it in the Inbox. `Unavailable` stays queued.
-    if let Err(PortError::Failed(e)) = result {
-        log::warn!("inbox {}: {e}", command.action);
-        notify(
-            app,
-            Notification {
-                title: text("inbox.toast.failedTitle"),
-                body: text("inbox.toast.failed"),
-                actions: Vec::new(),
-            },
-        );
-    }
+    // Nothing retries it in the background (RF-39): the toast sends the person to the Inbox, which has Retry.
+    // Refused is usually a field the message didn't give, edited there.
+    let body = match result {
+        Ok(()) => return,
+        Err(PortError::Unavailable(e)) => {
+            log::info!("inbox {}: {e}", command.action);
+            "inbox.toast.unavailable"
+        }
+        Err(e) => {
+            log::warn!("inbox {}: {e}", command.action);
+            "inbox.toast.failed"
+        }
+    };
+    notify(
+        app,
+        Notification {
+            title: text("inbox.toast.failedTitle"),
+            body: text(body),
+            actions: Vec::new(),
+        },
+    );
 }
 
 fn edit(app: &AppHandle, id: Uuid) {
@@ -130,17 +140,22 @@ async fn check_alerts(app: &AppHandle, alerts: &mut Alerts) -> Result<(), PortEr
     Ok(())
 }
 
+/// A background job (RF-39): it retries by itself every round, and "Retry now" in the Sync view wakes it.
 async fn watch_gmail(app: &AppHandle) {
+    let jobs = app.state::<BackgroundJobs>();
     loop {
         if enabled(app) {
-            match read_gmail(app).await {
+            let result = read_gmail(app).await;
+            match &result {
                 Ok(0) => {}
                 Ok(sent) => log::info!("gmail: {sent} messages sent to the Inbox"),
                 Err(PortError::Unavailable(e)) => log::debug!("gmail: {e}"),
                 Err(e) => log::warn!("gmail: {e}"),
             }
+            let error = result.err().map(|e| e.to_string());
+            jobs.attempted(Job::Gmail, error, Some(gmail::EVERY));
         }
-        tokio::time::sleep(gmail::EVERY).await;
+        jobs.wait(Job::Gmail, gmail::EVERY).await;
     }
 }
 

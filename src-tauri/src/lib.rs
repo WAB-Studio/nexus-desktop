@@ -70,16 +70,14 @@ pub fn run() {
             commands::meetings::set_deepgram_key,
             commands::interpret::interpret,
             commands::interpret::card_options,
-            commands::interpret::next_queued,
             commands::session::send_login_code,
             commands::session::login,
             commands::session::logout,
             commands::session::session_status,
             commands::outbox::confirm,
             commands::outbox::history,
-            commands::outbox::queue,
-            commands::outbox::discard_pending,
-            commands::outbox::retry_queued,
+            commands::sync::sync_jobs,
+            commands::sync::retry_sync,
             commands::inbox::inbox_list,
             commands::inbox::inbox_accounts,
             commands::inbox::inbox_accept,
@@ -147,6 +145,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     tray::create(app)?;
     adapters::keyring::setup(app);
     commands::outbox::setup(app)?;
+    // Before the runtimes whose background jobs report to it (RF-39).
+    app.manage(core::background::BackgroundJobs::default());
     testing::setup(app)?;
     bar::setup(app, saved.shortcut.as_deref())?;
     look::setup(app);
@@ -155,7 +155,6 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     modules::timelog::setup(app)?;
     modules::meetings::runtime::setup(app)?;
     adapters::claude::setup(app, saved.claude_model)?;
-    commands::interpret::setup(app);
     adapters::session::setup(app);
     modules::studyaid::server::setup(app);
     main_window::setup(app);

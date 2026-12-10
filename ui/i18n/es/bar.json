@@ -5,17 +5,17 @@
   "hint": "Enter guarda · Esc cancela · Tab edita los campos",
   "choices": "¿Para qué app es?",
   "errors": {
-    "unavailable": "Claude no está disponible ahora. Inténtalo más tarde.",
+    "offline": "Sin conexión. Tu frase sigue aquí para intentarlo de nuevo.",
+    "unavailable": "Claude no está disponible. Tu frase sigue aquí para intentarlo de nuevo.",
     "interpreter_failed": "Claude no entendió la frase. Dila de otra forma.",
     "sign_in_required": "No has iniciado sesión. Abre Nexus › Configuración para iniciarla.",
     "failed": "Algo salió mal. Inténtalo de nuevo."
   },
-  "queue": {
-    "phrase": "Claude no está disponible: tu frase quedó guardada y su tarjeta aparecerá aquí cuando vuelva.",
-    "command": "Guardado. {{module}} no respondió; se enviará cuando vuelva.",
-    "from": "De la cola: {{text}}",
-    "ready_title": "Claude volvió",
-    "ready": "Tus frases en cola están listas. Abre la barra para revisarlas."
+  "send": {
+    "unavailable": "{{module}} no responde.",
+    "failed": "{{module}} no lo aceptó: {{detail}}",
+    "retry": "Reintentar",
+    "cancel": "Cancelar"
   },
   "signInFirst": "Primero inicia sesión en Nexus."
 }

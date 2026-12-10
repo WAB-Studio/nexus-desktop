@@ -50,18 +50,17 @@ fn confirmed_command_reaches_module_once() {
     let command = Command::new("test", "expense", json!({ "amount": 41000 }));
 
     block_on(async {
-        // The module is down: the command is saved and stays pending.
+        // The module is down: the error comes back and the history says failed.
         let first = outbox.confirm(&command).await;
         assert!(matches!(first, Err(PortError::Unavailable(_))));
         assert_eq!(
-            store.pending_outbox().await.unwrap(),
-            std::slice::from_ref(&command)
+            store.history().await.unwrap()[0].status,
+            CommandStatus::Failed
         );
 
-        assert_eq!(outbox.retry().await.unwrap(), 0);
-        // A second Enter and a second retry on the same command deliver nothing new.
+        // Retry sends the same command; another Enter on it delivers nothing new.
         outbox.confirm(&command).await.unwrap();
-        assert_eq!(outbox.retry().await.unwrap(), 0);
+        outbox.confirm(&command).await.unwrap();
 
         assert_eq!(*connector.delivered.lock().unwrap(), [command.id]);
         let history = store.history().await.unwrap();

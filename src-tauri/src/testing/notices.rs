@@ -33,7 +33,7 @@ impl Notices {
         }
     }
 
-    /// A one-line notice the bar shows, like `queued`.
+    /// A one-line notice the bar shows, like `claude_unavailable`.
     pub fn bar(&self, notice: &str) {
         self.push(json!({ "kind": "bar", "notice": notice }));
     }

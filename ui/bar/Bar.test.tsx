@@ -151,24 +151,46 @@ test("card: ids show their names and are picked from a list, amounts show as mon
   });
 });
 
-test("queue: a card from the queue waits for Enter; a module that doesn't answer leaves a notice", async () => {
+test("offline: a clear line, the phrase stays to try again and nothing else is called", async () => {
   const calls: string[] = [];
   mockIPC((cmd) => {
     calls.push(cmd);
-    if (cmd === "next_queued")
-      return { text: "41000 lunch", reply: { kind: "card", card: { command, labels: {}, fields: [], formats: {} } } };
-    if (cmd === "confirm") return "queued";
+    if (cmd === "interpret") return Promise.reject({ code: "unavailable", detail: "offline" });
+  }, { shouldMockEvents: true });
+  const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  render(<Bar />);
+
+  const input = typeAndEnter("41000 lunch");
+  await screen.findByText(i18n.t("bar.errors.offline"));
+  expect((input as HTMLInputElement).value).toBe("41000 lunch");
+  expect(calls).toEqual(["interpret"]);
+  expect(hideBar).not.toHaveBeenCalled();
+  online.mockRestore();
+});
+
+test("app down: the card stays with Retry, which sends the same command and then closes", async () => {
+  const card = { command, labels: {}, fields: [{ name: "description", value: "lunch" }], formats: {} };
+  const confirmed: unknown[] = [];
+  mockIPC((cmd, args) => {
+    if (cmd === "interpret") return { kind: "card", card } satisfies BarReply;
+    if (cmd === "confirm") {
+      confirmed.push(args);
+      if (confirmed.length === 1) return Promise.reject({ code: "unavailable", detail: "down" });
+    }
   }, { shouldMockEvents: true });
   render(<Bar />);
 
-  fireEvent.focus(window);
-  await screen.findByText(i18n.t("bar.queue.from", { text: "41000 lunch" }));
-  expect(calls).toEqual(["next_queued"]);
-  fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
+  const input = typeAndEnter("41000 lunch");
+  await screen.findByDisplayValue("lunch");
+  fireEvent.keyDown(input, { key: "Enter" });
 
-  const module = i18n.t("homefund.name");
-  await screen.findByText(i18n.t("bar.queue.command", { module }));
-  await waitFor(() => expect(hideBar).toHaveBeenCalled(), { timeout: 4000 });
+  await screen.findByText(i18n.t("bar.send.unavailable", { module: i18n.t("homefund.name") }));
+  expect(screen.getByDisplayValue("lunch")).toBeTruthy();
+  expect(hideBar).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: i18n.t("bar.send.retry") }));
+
+  await waitFor(() => expect(hideBar).toHaveBeenCalled());
+  expect(confirmed).toEqual([{ command }, { command }]);
 });
 
 test("dictation: the transcribed text takes the same path as a typed phrase", async () => {
