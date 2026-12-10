@@ -48,6 +48,7 @@ pub fn settings(app: AppHandle, state: State<SettingsState>) -> SettingsView {
         accent: current.accent,
         claude_model: current
             .claude_model
+            .filter(|m| claude::MODELS.contains(&m.as_str()))
             .unwrap_or_else(|| claude::DEFAULT_MODEL.into()),
         claude_models: claude::MODELS,
         whisper_model: current

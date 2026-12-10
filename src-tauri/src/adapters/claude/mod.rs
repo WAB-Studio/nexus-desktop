@@ -148,7 +148,12 @@ pub fn setup<R: Runtime>(app: &App<R>, model: Option<String>) -> tauri::Result<(
     app.manage(ClaudeInterpreter {
         node,
         script,
-        model: RwLock::new(model.unwrap_or_else(|| DEFAULT_MODEL.into())),
+        // A model an older version saved and this one no longer offers would fail every phrase.
+        model: RwLock::new(
+            model
+                .filter(|m| MODELS.contains(&m.as_str()))
+                .unwrap_or_else(|| DEFAULT_MODEL.into()),
+        ),
         mcp_servers: RwLock::default(),
         sidecar: process::Slot::default(),
         extractor: process::Slot::default(),
