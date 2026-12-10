@@ -497,3 +497,12 @@ against Meeting Transcriber's XAML (`Styles/Theme.xaml`, `MeetingListView`, `Mee
 
 Not done here: R5-23, R5-24 (Settings › Meetings, agent A's files); R5-01/02/04/07/17 (sources, pickers, meters, double
 start: the other lane). R5-06's "more columns at wide widths" was left out: MT's rows don't have them either.
+
+## Integration (`rc/0.1.14`)
+
+| Commit | Area | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| 8b28159..15e72c9 | Merges | Five branches; decisions and night log overlapped each time | All rows and sections kept; migrations stay one sequence (8 `notified` after 7 `nexus_note_bodies`) | Every side's intent |
+| 15e72c9 | Recorder | Audio's pickers, meter readings and double-click guard vs B's stopwatch, Recording/Paused state and paused meters | B's layout (Start beside Pause/Stop, stopwatch, state) with audio's `Picker`s, readings (`said`/`loudest`, "–" under the floor) and `starting` guard; a paused channel reads "Paused" | Coordinator's call: B's layout, audio's meter and pickers |
+| 15e72c9 | Meetings detail and player | A kept `longClock` and Esc on the volume pop-up; B made every time `m:ss` (R5-13) and added label chips (`onTag`) | B's `clock` with A's Esc handling; DetailSide takes both `onTag` and `onCorrections`; "Untitled meeting" and B's Deepgram texts | R5-11, R5-13 |
+| 5519e4c | Clippy | `interpret` grew an eighth argument (`as_secret`) | The registry is read from the app inside it | `-D warnings` |
