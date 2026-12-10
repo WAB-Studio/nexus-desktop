@@ -11,7 +11,10 @@ fn updates_install_quietly_per_user_with_no_installer_ui() {
         "a passive install shows NSIS's progress window"
     );
     // Silent NSIS can't show the UAC prompt: a per-machine install would fail.
-    assert_eq!(config["bundle"]["windows"]["nsis"]["installMode"], "currentUser");
+    assert_eq!(
+        config["bundle"]["windows"]["nsis"]["installMode"],
+        "currentUser"
+    );
     assert!(
         !HOOKS.contains("MessageBox") || HOOKS.contains("IfSilent"),
         "a hook dialog would show during a quiet update"
