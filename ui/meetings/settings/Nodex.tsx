@@ -10,6 +10,8 @@ type Row = { meeting: PastMeeting; state: NoteState | undefined };
 
 /** Where a meeting's note is: in Nodex, refused, waiting, not sent, or nothing to send yet. */
 function status({ meeting, state }: Row): "synced" | "refused" | "pending" | "unsent" | "unsummarised" {
+  // An edit Nodex didn't answer waits: the note isn't as the meeting shows it yet (R4-02).
+  if (meeting.note_waiting) return "pending";
   if (state?.synced_at_ms || meeting.note?.status === "sent") return "synced";
   if (state?.last_error || meeting.note?.status === "failed") return "refused";
   if (meeting.note?.status === "pending") return "pending";
