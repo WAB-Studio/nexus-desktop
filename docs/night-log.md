@@ -289,6 +289,8 @@ Branch `mt/parity-r3`, from 0.1.11. Reference: Meeting Transcriber (`meeting-tra
 | a2b4118 | Deepgram | Didn't compile: the error was read after being moved | Timeout read first | First build of the batch |
 | 8dd88ad | Meetings edit | Didn't compile: `manifest` not imported, `WavWriter` unused | Imports fixed | First build of the batch |
 | d0aa7e0 | Clippy | `MeetingState::Recording` grew past the large-variant limit | Allowed unboxed, like `BarReply` and `Stage` | `-D warnings` |
+| 052a644 | Merge of `fix/r3-bar` | Only the night log overlapped | Its section kept after this one | – |
+| 9352c4a | Merge of `fix/r3-meetings` | Its fake Deepgram read the WAV from memory (`Vec<u8>`), hardening passes a file path; both styled the test pill in one line | The fake opens the file and records each call's diarize flag; one copy of the pill's one-line rule | Every side's intent; built and tested with no further fixes |
 
 ## Tester round 3: bar
 
