@@ -304,3 +304,8 @@ body,
 .row-button:hover {
   background: var(--color-control-hover);
 }
+
+/* The confirming button of a Discard: it can't be undone. */
+.row-danger {
+  color: var(--color-danger);
+}
