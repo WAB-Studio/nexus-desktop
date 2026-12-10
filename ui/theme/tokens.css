@@ -22,6 +22,8 @@
   /* The Windows accent (set by appearance.ts) in the shade Fluent uses for this theme; a custom one overrides it. */
   --color-accent: var(--windows-accent-light, #005fb8);
   --color-on-accent: var(--windows-on-accent-light, #ffffff);
+  /* An accent button under the pointer: a step towards the text color, so its own text keeps its contrast. */
+  --color-accent-hover: color-mix(in srgb, var(--color-accent) 90%, var(--color-text));
   --color-danger: #c42b1c;
   --color-on-danger: #ffffff;
   /* Fluent's focus ring is the text color, so it shows on any accent. */

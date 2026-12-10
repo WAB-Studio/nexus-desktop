@@ -61,14 +61,25 @@
   cursor: pointer;
 }
 
-.inbox-button:hover {
+.inbox-button:hover:enabled {
   background: var(--color-control-hover);
+}
+
+.inbox-button:disabled {
+  cursor: default;
+  color: var(--color-text-muted);
 }
 
 .inbox-button-primary {
   border-color: var(--color-accent);
   background: var(--color-accent);
   color: var(--color-on-accent);
+}
+
+/* Without this, the plain button's hover turned Accept grey under its light text. */
+.inbox-button-primary:hover:enabled {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
 }
 
 .inbox-field {
