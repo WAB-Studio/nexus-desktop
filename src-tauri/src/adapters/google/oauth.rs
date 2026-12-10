@@ -21,6 +21,8 @@ const SCOPE: &str = "https://www.googleapis.com/auth/gmail.readonly";
 /// Time the person has to choose the account and approve in the browser.
 const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(300);
 pub(super) const TIMEOUT: Duration = Duration::from_secs(30);
+/// How long a connection to the loopback redirect may take to send its request.
+const REQUEST_WAIT: Duration = Duration::from_secs(5);
 
 /// A "Desktop app" OAuth client, given at build time so it is never in the repository. Google calls an installed
 /// app's secret non-confidential, but it still has to go with every token request.
@@ -131,7 +133,11 @@ async fn callback(listener: &TcpListener) -> Result<String, PortError> {
     loop {
         let (mut stream, _) = listener.accept().await.map_err(failed)?;
         let mut buffer = vec![0; 8192];
-        let read = stream.read(&mut buffer).await.map_err(failed)?;
+        // A connection that sends nothing (a browser's preconnect) or breaks must not keep the real redirect waiting.
+        let Ok(Ok(read)) = tokio::time::timeout(REQUEST_WAIT, stream.read(&mut buffer)).await
+        else {
+            continue;
+        };
         let request = String::from_utf8_lossy(&buffer[..read]);
         let query = request
             .split_whitespace()
