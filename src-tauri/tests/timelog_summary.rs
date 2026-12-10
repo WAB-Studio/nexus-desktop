@@ -128,6 +128,12 @@ fn excluded_and_private_time_never_reaches_the_summary() {
             30.0,
             window("cmd.exe", "Command Prompt - git push", None),
         ),
+        // What capture keeps of Claude Code's title stays.
+        at(
+            1370.0,
+            20.0,
+            window("WindowsTerminal.exe", "Claude Code", None),
+        ),
     ];
     let summary = summary_of(ON, events, DEFAULT_EXCLUSIONS);
     assert_eq!(
@@ -136,13 +142,13 @@ fn excluded_and_private_time_never_reaches_the_summary() {
             "day": "2026-10-29",
             "apps": [
                 { "app": "chrome.exe", "seconds": 690 },
-                { "app": "WindowsTerminal.exe", "seconds": 110 },
+                { "app": "WindowsTerminal.exe", "seconds": 130 },
                 { "app": "Code.exe", "seconds": 60 },
                 { "app": "cmd.exe", "seconds": 30 },
             ],
             "windows": [
                 { "app": "Code.exe", "title": "a.py", "seconds": 60 },
-                { "app": "WindowsTerminal.exe", "title": "Claude Code", "seconds": 40 },
+                { "app": "WindowsTerminal.exe", "title": "Claude Code", "seconds": 60 },
             ],
             "sites": [{ "host": "github.com", "seconds": 60 }, { "host": "a.com", "seconds": 10 }],
             "pages": [{ "host": "github.com", "url": "https://github.com/a", "title": "a", "seconds": 60 }],

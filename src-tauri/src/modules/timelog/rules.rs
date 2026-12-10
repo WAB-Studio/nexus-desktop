@@ -231,13 +231,16 @@ pub fn window_title(app: &str, title: &str) -> String {
         .chars()
         .any(|c| c == '✳' || ('\u{2800}'..='\u{28FF}').contains(&c))
     {
-        return "Claude Code".into();
+        return CLAUDE_CODE.into();
     }
-    if is_terminal(app) {
+    // The summary applies this again to what capture already kept, «Claude Code» included.
+    if is_terminal(app) && title != CLAUDE_CODE {
         return String::new();
     }
     printable(title, MAX_TITLE)
 }
+
+const CLAUDE_CODE: &str = "Claude Code";
 
 /// Windows' terminals and shells, whose window title is whatever runs in them.
 const TERMINALS: &[&str] = &[
