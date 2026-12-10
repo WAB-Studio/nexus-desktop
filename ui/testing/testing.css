@@ -5,8 +5,10 @@
   background: var(--color-danger);
   color: var(--color-on-danger);
   font-size: var(--font-size-sm);
-  /* Two even lines, never the time alone on the second. */
-  text-wrap: balance;
+  /* One line: a sidebar too narrow for it cuts it with an ellipsis, and the tooltip has the full text. */
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .test-mcp-short {
