@@ -18,7 +18,8 @@
     "pending": "{{count}} waiting",
     "lastAttempt": "Last try: {{time}}",
     "nextRetry": "Next try: {{time}}",
-    "retryNow": "Retry now"
+    "retryNow": "Retry now",
+    "retryNowLabel": "Retry now: {{job}}"
   },
   "historyEmpty": "Nothing saved from Nexus yet.",
   "loadFailed": "Couldn't read the local database.",

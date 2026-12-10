@@ -30,7 +30,13 @@ export function Sync() {
           <span className="row-title">{t(`window.sync.jobs.${job.job}`)}</span>
           <span className="row-actions">
             <span className={`row-status row-status-${job.state}`}>{t(`window.sync.state.${job.state}`)}</span>
-            <button type="button" className="row-button" onClick={() => retrySync(job.job).then(load, load)}>
+            <button
+              type="button"
+              className="row-button"
+              // Each row has one: the label says which job.
+              aria-label={t("window.sync.retryNowLabel", { job: t(`window.sync.jobs.${job.job}`) })}
+              onClick={() => retrySync(job.job).then(load, load)}
+            >
               {t("window.sync.retryNow")}
             </button>
           </span>
