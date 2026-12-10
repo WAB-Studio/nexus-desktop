@@ -36,11 +36,15 @@ export interface Card extends Draft {
   formats: Record<string, FieldFormat>;
   /** Required fields the phrase didn't give: empty on the card, filled before it can be saved. */
   missing?: string[];
+  /** UI only, never sent: the currency of the account picked in each account field, from its list (R4-14). */
+  currencies?: Labels;
 }
 
 export interface FieldOption {
   id: string;
   label: string;
+  /** An account's currency, when its row has one. */
+  currency?: string;
 }
 
 export type BarReply =

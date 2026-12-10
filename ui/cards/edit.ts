@@ -1,18 +1,31 @@
 import type { Card, Draft } from "../api/interpret";
-import { setAt } from "./pointer";
+import { getAt, setAt } from "./pointer";
 
 /**
- * The card after one field changes: the value at `path` and, when a pick gave one, its label. Claude's notes on that
- * field, inside it or on what holds it were about the old value: they go, so no note contradicts what the card shows.
+ * The card after one field changes: the value at `path` and, when a pick gave them, its label and its account's
+ * currency. Claude's notes on that field, inside it or on what holds it were about the old value: they go, so no
+ * note contradicts what the card shows. The same value again (a list confirming the id it had) keeps them.
  */
-export function editCard(card: Card, path: string, value: unknown, label?: string): Card {
+export function editCard(card: Card, path: string, value: unknown, label?: string, currency?: string): Card {
+  const changed = getAt(card.command.payload, path) !== value;
   const payload = setAt(card.command.payload, path, value);
   const labels = label === undefined ? card.labels : { ...card.labels, [path]: label };
+  const currencies =
+    currency !== undefined
+      ? { ...card.currencies, [path]: currency }
+      : changed
+        ? without(card.currencies, path)
+        : card.currencies;
   const fields = card.fields.map(({ name }) => ({ name, value: payload[name] }));
   const related = (note: string) =>
     note === path || note.startsWith(`${path}/`) || path.startsWith(`${note}/`) || (isTotal(path) && isTotal(note));
-  const notes = card.notes && Object.fromEntries(Object.entries(card.notes).filter(([note]) => !related(note)));
-  return { ...card, command: { ...card.command, payload }, labels, notes, fields };
+  const notes =
+    card.notes && changed ? Object.fromEntries(Object.entries(card.notes).filter(([note]) => !related(note))) : card.notes;
+  return { ...card, command: { ...card.command, payload }, labels, notes, currencies, fields };
+}
+
+function without(labels: Card["currencies"], path: string) {
+  return labels && Object.fromEntries(Object.entries(labels).filter(([key]) => key !== path));
 }
 
 // The total and the products are checked together (RF-10): a note on one is about the other too.

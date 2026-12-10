@@ -1,4 +1,5 @@
 import type { Card } from "../api/interpret";
+import { currencyProblem } from "./currency";
 import { stillMissing } from "./missing";
 import { amountProblem } from "./money";
 import { splitsGap } from "./splits";
@@ -19,7 +20,8 @@ function valuesValid(card: Card, node: unknown = card.command.payload): boolean 
 }
 
 /**
- * What Save waits for: a required field still empty, an amount out of range, an id not picked from the app's list,
- * or products that don't add up to the total. The card says which.
+ * What Save waits for: a required field still empty, an amount out of range or in another currency than its
+ * account's, an id not picked from the app's list, or products that don't add up to the total. The card says which.
  */
-export const canSave = (card: Card) => stillMissing(card).length === 0 && valuesValid(card) && !splitsGap(card);
+export const canSave = (card: Card) =>
+  stillMissing(card).length === 0 && valuesValid(card) && !splitsGap(card) && !currencyProblem(card);

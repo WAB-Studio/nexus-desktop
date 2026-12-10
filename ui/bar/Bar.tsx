@@ -236,10 +236,12 @@ export function Bar() {
     if (card && arrived.current) ask(asked, withGuesses(card, arrived.current), card.command.module);
   };
 
-  const edit: Edit = (path, value, label) => {
+  const edit: Edit = (path, value, label, currency) => {
     setSendError(null);
     // From the latest card: two fields can change in the same tick (two lists that failed to load).
-    setReply((reply) => (reply?.kind === "card" ? { kind: "card", card: editCard(reply.card, path, value, label) } : reply));
+    setReply((reply) =>
+      reply?.kind === "card" ? { kind: "card", card: editCard(reply.card, path, value, label, currency) } : reply,
+    );
   };
 
   // RNF-07: what the bar shows, for the test MCP.

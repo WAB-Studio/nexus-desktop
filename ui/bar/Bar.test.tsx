@@ -159,6 +159,49 @@ test("card: ids show their names and are picked from a list, amounts show as mon
   });
 });
 
+test("an amount in another currency than its account's blocks Save until it is typed again", async () => {
+  const coffee: Command = {
+    ...command,
+    // Its own id: the card's lists are read once per command.
+    id: "7a1d2c3b-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+    payload: { amountCents: 123_456, fromAccountId: "acc-card", description: "Café" },
+  };
+  const calls: { cmd: string; args: unknown }[] = [];
+  mockIPC((cmd, args) => {
+    calls.push({ cmd, args });
+    if (cmd === "interpret")
+      return {
+        kind: "card",
+        card: {
+          command: coffee,
+          labels: { "/amountCents": "EUR", "/fromAccountId": "Test card" },
+          fields: Object.entries(coffee.payload).map(([name, value]) => ({ name, value })),
+          formats: {
+            amountCents: { kind: "money" },
+            fromAccountId: { kind: "options", tool: "list_accounts", label: "name" },
+          },
+        },
+      } satisfies BarReply;
+    if (cmd === "card_options") return [{ id: "acc-card", label: "Test card", currency: "COP" }];
+  });
+  render(<Bar />);
+
+  const input = typeAndEnter("gasté 1.234,56 € en café con la tarjeta");
+  await screen.findByText(i18n.t("bar.errors.currency", { account: "COP", amount: "EUR", sent: "COP" }));
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(calls.map(({ cmd }) => cmd)).not.toContain("confirm");
+
+  fireEvent.change(screen.getByRole("textbox", { name: i18n.t("homefund.fields.amountCents") }), {
+    target: { value: "5.400.000" },
+  });
+  fireEvent.keyDown(input, { key: "Enter" });
+  await waitFor(() => expect(calls.at(-1)?.cmd).toBe("confirm"));
+  expect(calls.at(-1)?.args).toEqual({
+    command: { ...coffee, payload: { ...coffee.payload, amountCents: 540_000_000 } },
+    labels: { "/amountCents": "COP", "/fromAccountId": "Test card" },
+  });
+});
+
 test("app down: a picker says its list couldn't load, Claude's guess is never sent and Save waits", async () => {
   const taxi: Command = {
     ...command,

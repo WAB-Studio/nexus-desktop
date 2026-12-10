@@ -1,13 +1,17 @@
 import { useId, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { Card } from "../api/interpret";
+import { currencyProblem } from "./currency";
 import { amountProblem, formatMoney, MAX_CENTS, parseMoney } from "./money";
 import { DateField } from "./DateField";
 import { Options } from "./Options";
 import { child } from "./pointer";
 
-/** `label`: what the card shows for the new value, when it isn't the value itself. */
-export type Edit = (path: string, value: unknown, label?: string) => void;
+/**
+ * `label`: what the card shows for the new value, when it isn't the value itself; `currency`: a picked account's
+ * (R4-14).
+ */
+export type Edit = (path: string, value: unknown, label?: string, currency?: string) => void;
 
 interface Props {
   card: Card;
@@ -83,6 +87,7 @@ export function Field({ card, path, name, value, onEdit, onSave, onRecovered }: 
         path={path}
         cents={value ?? null}
         currency={label}
+        mismatch={path === "/amountCents" ? currencyProblem(card) : null}
         locale={i18n.language}
         onEdit={onEdit}
         onSave={onSave}
@@ -163,6 +168,8 @@ interface MoneyProps {
   /** `null`: a required amount the phrase didn't give, empty until the person types it. */
   cents: number | null;
   currency: string | undefined;
+  /** The amount is in another currency than the app would record it in (R4-14). */
+  mismatch: ReturnType<typeof currencyProblem>;
   locale: string;
   onEdit: Edit;
   onSave: () => void;
@@ -170,8 +177,9 @@ interface MoneyProps {
 
 // Only an amount in range reaches the card: otherwise the field says why (not a number or 0, or too large), the
 // payload holds no amount (never the one before the edit) and Enter doesn't save. An out-of-range amount from the
-// phrase shows the same way.
-function Money({ id, path, cents, currency, locale, onEdit, onSave }: MoneyProps) {
+// phrase shows the same way. An amount in another currency than the account's says so and blocks Save too; typing
+// the amount again takes it in the currency it will be recorded in.
+function Money({ id, path, cents, currency, mismatch, locale, onEdit, onSave }: MoneyProps) {
   const { t } = useTranslation();
   const [text, setText] = useState(cents === null ? "" : formatMoney(cents, currency, locale));
   const [shown, setShown] = useState(cents);
@@ -183,6 +191,7 @@ function Money({ id, path, cents, currency, locale, onEdit, onSave }: MoneyProps
     setProblem(cents === null ? null : amountProblem(cents));
   }
   const errorId = `${id}-error`;
+  const wrong = problem !== null || mismatch !== null;
   return (
     <span className="card-money">
       <input
@@ -190,8 +199,8 @@ function Money({ id, path, cents, currency, locale, onEdit, onSave }: MoneyProps
         name={path}
         className="card-input"
         value={text}
-        aria-invalid={problem !== null}
-        aria-describedby={problem ? errorId : undefined}
+        aria-invalid={wrong}
+        aria-describedby={wrong ? errorId : undefined}
         onChange={(event) => {
           setText(event.target.value);
           const parsed = parseMoney(event.target.value);
@@ -199,18 +208,24 @@ function Money({ id, path, cents, currency, locale, onEdit, onSave }: MoneyProps
           setProblem(wrong);
           const value = wrong ? null : parsed;
           setShown(value);
-          onEdit(path, value);
+          onEdit(path, value, mismatch?.sent);
         }}
         onKeyDown={(event) => {
           if (event.key !== "Enter") return;
           event.preventDefault();
-          if (!problem) onSave();
+          if (!wrong) onSave();
         }}
       />
-      {problem && (
+      {problem ? (
         <span id={errorId} className="card-error" role="alert">
           {t(`bar.errors.${problem}`, { max: formatMoney(MAX_CENTS, currency, locale) })}
         </span>
+      ) : (
+        mismatch && (
+          <span id={errorId} className="card-error" role="alert">
+            {t("bar.errors.currency", { ...mismatch })}
+          </span>
+        )
       )}
     </span>
   );

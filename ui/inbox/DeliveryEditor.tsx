@@ -62,7 +62,7 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
     setThinking(false);
   };
 
-  const edit: Edit = (path, value, label) => setCard((card) => editCard(card, path, value, label));
+  const edit: Edit = (path, value, label, currency) => setCard((card) => editCard(card, path, value, label, currency));
 
   return (
     <section

@@ -59,10 +59,16 @@ export function Options({ card, id, path, name, value, label, onEdit, onKeyDown,
 
   const resolve = (rows: FieldOption[]) => {
     const wanted = value || guess.current.value;
-    if (!wanted || rows.some((row) => row.id === wanted)) return;
+    if (!wanted) return;
+    // The id is already right: only its account's currency is new to the card (R4-14).
+    const exact = rows.find((row) => row.id === wanted);
+    if (exact) {
+      if (value !== exact.id || exact.currency) onEdit(path, exact.id, label ?? exact.label, exact.currency);
+      return;
+    }
     const named = (guess.current.label ?? wanted).toLowerCase();
     const match = rows.find((row) => row.label.toLowerCase() === named || row.label.toLowerCase() === wanted.toLowerCase());
-    if (match) return onEdit(path, match.id, match.label);
+    if (match) return onEdit(path, match.id, match.label, match.currency);
     setUnknown(guess.current.label ?? wanted);
     if (value) onEdit(path, undefined);
   };
@@ -98,7 +104,7 @@ export function Options({ card, id, path, name, value, label, onEdit, onKeyDown,
         onChange={(event) => {
           const picked = shown.find((option) => option.id === event.target.value)!;
           setUnknown(null);
-          onEdit(path, picked.id, picked.label);
+          onEdit(path, picked.id, picked.label, picked.currency);
         }}
       >
         {shown.map((option) => (
