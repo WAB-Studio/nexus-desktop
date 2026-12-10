@@ -17,3 +17,9 @@ One line per commit, so each change can be reviewed and reverted on its own.
 | dae63ca | Settings, Inbox | 32 px (Settings) and 28 px (Inbox) under the title vs 16 px in History/Sync | 16 px everywhere | Consistent headings |
 | 159dfc2 | Embedded sites | Loading was centered in the site's area, its error was a top-left paragraph | Both use `.web-state`, centered | Same place for the same state |
 | 53cc003 | History, Sync | A read failure was a muted paragraph, not announced; messages had extra paragraph margins | `role="alert"` on failure; messages at the view's spacing | Screen readers hear the failure (RNF-16) |
+| 4636eb9 | Window shell | The spinner used a raw `50%` radius | `var(--radius-round)` | RNF-13: no hand-written radius |
+| f409896 | History, Sync | `1fr` columns and no wrapping: a long word (a URL in a sync error) pushed the row past the view | `minmax(0, 1fr)` + `overflow-wrap: anywhere` | Overflowing text |
+| e480f1f | Sync | Pending, error, last and next try lines alternated between the row's two columns | They run under the whole row (`row-full`) | Read top to bottom, not zigzag |
+| 1009f67 | Sync | Every row's button read just "Retry now" | Accessible name "Retry now: <job>" (en, es) | Buttons with clear labels (RNF-16) |
+| d2041d9 | Settings › Testing | Copying the test MCP key gave no feedback | Button reads "Copied" / "Copiada" after it worked | The key is shown only once; you need to know it got copied |
+| 05324a2 | Inbox | Each delivery's Accept/Edit/Reject had no context for a screen reader | The buttons are a group labelled by the delivery's summary | Buttons with clear labels (RNF-16) |
