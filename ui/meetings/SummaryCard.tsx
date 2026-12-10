@@ -8,6 +8,7 @@ import {
   type Renoted,
   type Run,
 } from "../api/meetings";
+import { isStale } from "./Insights";
 import { stamp } from "./live";
 import { TranscribeAgain } from "./TranscribeAgain";
 import "./Detail.css";
@@ -31,8 +32,7 @@ export function SummaryCard({ meeting, transcribed, run, onChanged, onTranscribe
   const by = (done: Run | null) =>
     done ? `${[done.provider, done.model].filter(Boolean).join(" ")} · ${stamp(done.at_ms)}` : t("meetings.detail.notYet");
   const [trouble, setTrouble] = useState<DeepgramTrouble | null>(null);
-  // Transcribed again after the summary shown was written: it may cite turns the transcript no longer has.
-  const stale = !!meeting.summarised && !!meeting.transcribed && meeting.summarised.at_ms < meeting.transcribed.at_ms;
+  const stale = isStale(meeting);
   const shown = meeting.summaries.find((summary) => summary.shown)?.run ?? "";
   const after = (call: () => Promise<Renoted>) =>
     run(async () => {

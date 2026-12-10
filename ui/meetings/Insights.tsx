@@ -9,9 +9,15 @@ import "./Detail.css";
 /** Turns shown on each side of the one an item cites, as Meeting Transcriber unfolds them. */
 const AROUND = 2;
 
-/** Every moment an item cites, for the player's tick marks. */
+/** Transcribed again after the summary shown was written: its citations name turns of the old transcript. */
+export const isStale = (meeting: PastMeeting) =>
+  !!meeting.summarised && !!meeting.transcribed && meeting.summarised.at_ms < meeting.transcribed.at_ms;
+
+/** Every moment an item cites, for the player's tick marks; none while the summary is stale. */
 export const marks = (meeting: PastMeeting) =>
-  [...meeting.decisions, ...meeting.actions, ...meeting.open_questions].map((item) => item.evidence.start_ms);
+  isStale(meeting)
+    ? []
+    : [...meeting.decisions, ...meeting.actions, ...meeting.open_questions].map((item) => item.evidence.start_ms);
 
 interface Props {
   meeting: PastMeeting;
@@ -25,6 +31,8 @@ interface Props {
 export function Insights({ meeting, lines, onSeek, action }: Props) {
   const { t } = useTranslation();
   const speaker = useSpeaker(meeting.voices);
+  // Stale: the text only, so nothing seeks to a moment of the old transcript.
+  const stale = isStale(meeting);
   const sections: { key: string; items: { says: string; evidence: Evidence; due?: string | null }[] }[] = [
     { key: "decided", items: meeting.decisions.map((d) => ({ says: d.statement, evidence: d.evidence })) },
     {
@@ -50,12 +58,14 @@ export function Insights({ meeting, lines, onSeek, action }: Props) {
                   lines={lines}
                   onSeek={onSeek}
                   speaker={speaker}
+                  stale={stale}
                   settled={section.key === "pending" && (meeting.action_progress[index]?.state ?? "open") !== "open"}
                 >
                   <span className="meetings-said">{item.says}</span>
                   <span className="meetings-data">
-                    {speaker(item.evidence.speaker_label)}
-                    {item.due && ` · ${t("meetings.detail.by", { when: item.due })}`}
+                    {[stale ? null : speaker(item.evidence.speaker_label), item.due && t("meetings.detail.by", { when: item.due })]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
                   {section.key === "pending" && action?.(index)}
                 </Item>
@@ -74,6 +84,8 @@ function Item(props: {
   speaker: (voice: string) => string;
   /** A done or dropped action item. */
   settled?: boolean;
+  /** The summary is older than the transcript: no time chip. */
+  stale: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -84,19 +96,21 @@ function Item(props: {
     <li className={props.settled ? "settled" : undefined}>
       <span className="meetings-item-head">
         <span className="meetings-item-text">{props.children}</span>
-        <button
-          className="meetings-time-chip"
-          aria-label={t("meetings.detail.whereSaid", { at: longClock(evidence.start_ms) })}
-          aria-expanded={open}
-          onClick={() => {
-            props.onSeek(evidence.start_ms);
-            setOpen(!open);
-          }}
-        >
-          {longClock(evidence.start_ms)}
-        </button>
+        {!props.stale && (
+          <button
+            className="meetings-time-chip"
+            aria-label={t("meetings.detail.whereSaid", { at: longClock(evidence.start_ms) })}
+            aria-expanded={open}
+            onClick={() => {
+              props.onSeek(evidence.start_ms);
+              setOpen(!open);
+            }}
+          >
+            {longClock(evidence.start_ms)}
+          </button>
+        )}
       </span>
-      {open && (
+      {open && !props.stale && (
         <div className="meetings-around">
           {around.length > 0 ? (
             around.map((line) => (

@@ -36,11 +36,16 @@ pub fn end(conn: &Connection, id: Uuid, duration_ms: u64) -> rusqlite::Result<()
     Ok(())
 }
 
-/// A new run's turns replace the earlier ones ("Transcribe again"); the summaries stay, citing the old turns'
-/// numbers, until the meeting is summarised again.
+/// The items that cite a turn (`utterance_ordinal`, a foreign key to `utterances`).
+const CITING: [&str; 3] = ["decisions", "action_items", "open_questions"];
+
+/// A new run's turns replace the earlier ones ("Transcribe again"); the summaries stay until the meeting is
+/// summarised again (the view hides their citations meanwhile).
 pub fn transcription(conn: &mut Connection, id: Uuid, t: &Transcription) -> rusqlite::Result<()> {
     let tx = conn.transaction()?;
     let (meeting, now) = (key(id), now());
+    // Checked at commit, if SQLite checks them at all: the old turns go before the new ones come.
+    tx.execute_batch("PRAGMA defer_foreign_keys = ON")?;
     tx.execute(
         "DELETE FROM utterances WHERE upper(meeting_id) = upper(?1)",
         params![meeting],
@@ -98,6 +103,26 @@ pub fn transcription(conn: &mut Connection, id: Uuid, t: &Transcription) -> rusq
                 turn.start_ms as i64,
                 turn.text
             ],
+        )?;
+    }
+    // A stale item keeps citing a turn that exists (the last one, where its number is gone), or goes when no
+    // turn is left: the foreign keys hold whether they are checked or not.
+    for table in CITING {
+        tx.execute(
+            &format!(
+                "DELETE FROM {table} WHERE upper(meeting_id) = upper(?1)
+                 AND NOT EXISTS (SELECT 1 FROM utterances u WHERE u.meeting_id = {table}.meeting_id)"
+            ),
+            params![meeting],
+        )?;
+        tx.execute(
+            &format!(
+                "UPDATE {table} SET utterance_ordinal =
+                    (SELECT max(u.ordinal) FROM utterances u WHERE u.meeting_id = {table}.meeting_id)
+                 WHERE upper(meeting_id) = upper(?1) AND NOT EXISTS (SELECT 1 FROM utterances u
+                    WHERE u.meeting_id = {table}.meeting_id AND u.ordinal = {table}.utterance_ordinal)"
+            ),
+            params![meeting],
         )?;
     }
     tx.commit()
