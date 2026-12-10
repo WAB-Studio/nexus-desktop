@@ -60,5 +60,7 @@
     "unavailable": "Claude isn't available",
     "kept": "Your phrase is still here. Try again when it's back."
   },
+  "sources": "Sources",
+  "source": "{{module}} · {{label}}",
   "choicesHint": "Press a number, or say the phrase another way"
 }
