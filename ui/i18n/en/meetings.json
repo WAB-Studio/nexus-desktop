@@ -276,6 +276,8 @@
     "stop": "Stop",
     "tooShort": "Under 5 seconds: not kept.",
     "startFailed": "Couldn't start recording.",
+    "noKey": "No Deepgram key: the meeting records, but without live captions or a transcript until you add one.",
+    "addKey": "Add the Deepgram key",
     "meterOthers": "Level of the others",
     "meterMe": "Level of your microphone",
     "allAudio": "All system audio",
