@@ -88,8 +88,9 @@ impl SelectionReader for UiaSelection {
         if let Some(selection) = self.through_text_pattern() {
             return Ok(Some(selection));
         }
+        // The same cap as UI Automation's: a whole document copied by mistake isn't a word to look up.
         Ok(copy_selection()?.map(|text| Selection {
-            text,
+            text: text.chars().take(MAX_SELECTION as usize).collect(),
             ..Selection::default()
         }))
     }
