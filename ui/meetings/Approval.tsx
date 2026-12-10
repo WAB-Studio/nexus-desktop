@@ -1,0 +1,33 @@
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { errorCode } from "../api/errors";
+import { approveMeeting, meetingCost } from "../api/meetingsSettings";
+import { useDollars } from "./settings/usePrefs";
+
+/** RF-30 "ask me first": what Deepgram will charge for this meeting, and the one click that pays for it. */
+export function Approval({ id }: { id: string }) {
+  const { t } = useTranslation();
+  const dollars = useDollars();
+  const [cost, setCost] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    meetingCost(id).then(setCost, () => setCost(null));
+  }, [id]);
+  return (
+    <>
+      <p className="meetings-said">
+        {cost === null
+          ? t("meetingsSettings.approval.helpUnknown")
+          : t("meetingsSettings.approval.help", { cost: dollars(cost) })}
+      </p>
+      {error && (
+        <p className="meetings-status attention" role="alert">
+          {t(`meetingsSettings.errors.${error}`, { defaultValue: t("meetingsSettings.errors.failed") })}
+        </p>
+      )}
+      <button className="meetings-button primary" onClick={() => approveMeeting(id).catch((e) => setError(errorCode(e)))}>
+        {t("meetingsSettings.approval.approve")}
+      </button>
+    </>
+  );
+}

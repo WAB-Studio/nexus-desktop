@@ -46,7 +46,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | Deepgram nova-3, speakers as `chN:speaker_M`, language passed (`multi` default) | done | | | |
 | The paid response kept, never re-bought | done | `app.json`/`mic.json` as `deepgram_response` artifacts | | |
 | Several meetings at once: mic lines placed in the right one | done | Nexus only (RF-29); doubtful line → `confidence = 0` in D4 | | |
-| Cost estimate and approval before paying; "After recording: transcribe / summarise / nothing" | missing | Unblocked: RF-30 now makes it a setting (default automatic). `core/processing.rs`, `core/service.rs` (wait for approval), `cmd`, `ui/MeetingsSettings.tsx`, `ui/DetailSide.tsx`, i18n | M | D4 |
+| Cost estimate and approval before paying; "After a meeting: automatic / ask me first" | done | Nexus rule (RF-30 amended): two choices, not MT's three. Settings › Meetings › Summaries; with "ask", `approval::may_pay` holds the group (`Meetings::hold`, step `approval`) unless already paid (transcribed or both Deepgram answers kept); the detail shows the estimate (`meeting_cost`, `core/cost.rs`) and "Transcribe and summarise" (`approve_meeting`). Approval lives in memory: after a restart it is asked again (nothing was paid) | – | – |
 | Clear reasons: no key, no credit, rate limit, refused key, not reached | partial (only missing key) | `adapters/deepgram.rs` (classify), `core/processing.rs`, `ui/MeetingList.tsx`, i18n | S | – |
 | Transcribe again (new run, explicit approval) | missing | `core/processing.rs`, `cmd`, `ui/DetailSide.tsx`, i18n | M | D4, cost approval |
 
@@ -104,7 +104,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | Deepgram (key, language, model, cost) | done | Settings › Meetings › Deepgram: the key (credential store only, RNF-05; kept or not, remove), the language of detected meetings (`Meetings::language`), the model (Nova-3, shown) and an hour's estimated cost (`core/cost.rs`) | | |
 | General (theme, language) | done | Nexus rule: language and theme are Nexus's own General; Settings › Meetings › General points there and shows the read-only MCP address (RF-33). "You" (your name) is People's | | |
 | Nodex (server, key, sync state, sync past meetings) | partial | Nexus rule: one sign-in for every app. Missing: per-meeting sync state list and "sync past meetings" (`nodex_notes`) | M | D6 |
-| Summaries (model, effort, after recording) | missing | Unblocked (RF-30 setting); with cost approval | M | D4 |
+| Summaries (model, effort, after a meeting) | done | `ui/meetings/settings/Summaries.tsx`; with cost approval | – | – |
 | Storage (move the meetings folder, export audio/transcripts/summaries) | missing | Nexus keeps meetings in app data; export would be `core/export.rs`, `cmd`, `ui/MeetingsSettings.tsx` | M | D7 |
 
 ## Other

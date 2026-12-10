@@ -12,10 +12,11 @@ use crate::adapters::deepgram;
 use crate::core::settings::MeetingsSettings;
 use crate::modules::meetings::corrections::Correction;
 use crate::modules::meetings::cost;
-use crate::modules::meetings::mcp;
-use crate::modules::meetings::runtime::MeetingsState;
+use crate::modules::meetings::runtime::{self, MeetingsState, Root};
 use crate::modules::meetings::search::{self, Match};
+use crate::modules::meetings::service::MeetingError;
 use crate::modules::meetings::service::start::LANGUAGES;
+use crate::modules::meetings::{manifest, mcp};
 use crate::ports::PortError;
 use crate::ports::SecretStore;
 use crate::ports::meeting_library::MeetingLibrary;
@@ -130,4 +131,23 @@ pub async fn find_meetings(
         Some(query) => library.search(&query),
         None => Ok(Vec::new()),
     }
+}
+
+/// RF-30: Deepgram's estimated cost for a meeting waiting for approval, in millionths of a dollar.
+#[tauri::command]
+pub async fn meeting_cost(root: State<'_, Root>, id: Uuid) -> Result<u64, MeetingError> {
+    let m = manifest::read(&root.0.join(id.to_string()))?;
+    let length = m
+        .ended_at_ms
+        .unwrap_or(m.started_at_ms)
+        .saturating_sub(m.started_at_ms);
+    Ok(cost::estimate_micros(length, m.language.as_deref()))
+}
+
+/// RF-30: the person approves paying for it (and the meetings held with it); processing goes on.
+#[tauri::command]
+pub async fn approve_meeting(app: AppHandle, id: Uuid) -> Result<(), MeetingError> {
+    app.state::<MeetingsState>().lock().unwrap().approve(id)?;
+    let _ = runtime::refresh(&app);
+    Ok(())
 }

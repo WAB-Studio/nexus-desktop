@@ -22,7 +22,7 @@ use super::processing::{self, Job, Ports};
 use super::recorder::Tap;
 use super::service::{Meetings, Prompt};
 use super::state::MeetingState;
-use super::{ID, import, mcp, notice};
+use super::{ID, approval, import, mcp, notice};
 use crate::adapters::claude::ClaudeInterpreter;
 use crate::adapters::deepgram::{self, Deepgram};
 use crate::adapters::store::SqlCipherStore;
@@ -176,6 +176,10 @@ fn hold_notifications(app: &AppHandle) {
 /// (a background job, RF-39: "Retry now" in the Sync view wakes it). Another failure leaves it in
 /// processing until Nexus starts again.
 async fn process(app: AppHandle, jobs: Vec<Job>) {
+    if !approval::may_pay(&app, &jobs) {
+        log_refresh(&app);
+        return;
+    }
     let (Some(transcriber), Some(extractor), Some(registry), Some(outbox), Some(background)) = (
         app.try_state::<Deepgram>(),
         app.try_state::<ClaudeInterpreter>(),

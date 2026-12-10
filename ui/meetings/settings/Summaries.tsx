@@ -5,7 +5,8 @@ import { usePrefs } from "./usePrefs";
 
 const EFFORTS: Effort[] = ["high", "medium", "low"];
 
-/** Settings › Meetings › Summaries, as Meeting Transcriber's: which Claude model summarises and how hard it thinks. */
+/** Settings › Meetings › Summaries, as Meeting Transcriber's: what happens after a meeting (RF-30), which Claude model
+ * summarises and how hard it thinks. */
 export function Summaries() {
   const { t } = useTranslation();
   const { view, error, change } = usePrefs();
@@ -15,6 +16,20 @@ export function Summaries() {
     <section className="settings-group" aria-label={t("meetingsSettings.pages.summaries")}>
       <h3>{t("meetingsSettings.summaries.title")}</h3>
       <PageError code={error} />
+      <fieldset className="settings-field">
+        <legend>{t("meetingsSettings.summaries.after")}</legend>
+        {(["automatic", "ask"] as const).map((after) => (
+          <label key={after} className="settings-check">
+            <input
+              type="radio"
+              name="after-meeting"
+              checked={view.settings.afterMeeting === after}
+              onChange={() => change({ afterMeeting: after })}
+            />
+            {t(`meetingsSettings.summaries.afterOptions.${after}`)}
+          </label>
+        ))}
+      </fieldset>
       <label className="settings-field">
         {t("meetingsSettings.summaries.model")}
         <select

@@ -80,6 +80,16 @@
       "high": "High (most thorough)",
       "medium": "Medium",
       "low": "Low (fastest)"
+    },
+    "after": "After a meeting",
+    "afterOptions": {
+      "automatic": "Transcribe and summarise it automatically",
+      "ask": "Ask me first, with Deepgram's estimated cost"
     }
+  },
+  "approval": {
+    "help": "Transcribing and summarising it costs about {{cost}} with Deepgram. Nothing is paid until you approve it.",
+    "helpUnknown": "Nothing is paid with Deepgram until you approve it.",
+    "approve": "Transcribe and summarise"
   }
 }

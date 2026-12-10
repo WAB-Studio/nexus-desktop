@@ -37,7 +37,9 @@ impl Meetings {
         if let Some(index) = self.sessions.iter().position(|s| s.id == id) {
             let busy = match self.sessions[index].state {
                 MeetingState::Ready { .. } => false,
-                MeetingState::Processing { .. } => self.taken.contains(&id) && !self.is_failed(id),
+                MeetingState::Processing { .. } => {
+                    self.taken.contains(&id) && !self.is_failed(id) && !self.is_awaiting(id)
+                }
                 _ => true,
             };
             if busy {
@@ -47,6 +49,7 @@ impl Meetings {
         }
         self.taken.retain(|t| *t != id);
         self.failed.retain(|t| *t != id);
+        self.forget_approval(id);
         self.servers.retain(|(s, _)| *s != id);
         self.store.delete(id)?;
         match fs::remove_dir_all(self.root.join(id.to_string())) {

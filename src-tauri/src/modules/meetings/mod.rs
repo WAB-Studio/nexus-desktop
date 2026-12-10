@@ -2,6 +2,7 @@
 //! the mic in chunks, recovers recordings cut short, transcribes them, writes their note in Nodex
 //! and serves them read-only over a local MCP. Off by default.
 
+pub mod approval;
 pub mod artifacts;
 pub mod attribution;
 pub mod corrections;

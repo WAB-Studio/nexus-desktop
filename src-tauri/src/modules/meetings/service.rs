@@ -20,6 +20,7 @@ use crate::ports::PortError;
 use crate::ports::audio::AudioCapture;
 use crate::ports::meeting_store::MeetingStore;
 
+mod approval;
 mod manage;
 pub mod start;
 
@@ -117,6 +118,9 @@ pub struct Meetings {
     live: Option<LiveCaptions>,
     /// Deepgram's language for a detected meeting (Settings › Meetings › Deepgram); `None` mixes.
     pub language: Option<String>,
+    /// RF-30: groups handed out but waiting for the person to approve paying Deepgram.
+    awaiting: Vec<Vec<Uuid>>,
+    approved: Vec<Uuid>,
 }
 
 impl Meetings {
@@ -139,6 +143,8 @@ impl Meetings {
             failed: Vec::new(),
             live: None,
             language: None,
+            awaiting: Vec::new(),
+            approved: Vec::new(),
         };
         for (dir, m) in manifest::all(&meetings.root) {
             let pending = meetings.store.pending(m.id).unwrap_or_else(|e| {

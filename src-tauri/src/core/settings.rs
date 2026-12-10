@@ -44,6 +44,18 @@ pub struct MeetingsSettings {
     /// `None`: the summaries' default model.
     pub summary_model: Option<String>,
     pub summary_effort: Effort,
+    pub after_meeting: AfterMeeting,
+}
+
+/// RF-30: what happens when a meeting ends.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AfterMeeting {
+    /// Transcribe and summarise it.
+    #[default]
+    Automatic,
+    /// Wait until the person approves Deepgram's estimated cost.
+    Ask,
 }
 
 /// How hard Claude thinks over a meeting's summary.

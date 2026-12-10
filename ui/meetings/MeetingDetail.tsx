@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { renameMeeting, retryMeeting, type CurrentMeeting, type PastMeeting } from "../api/meetings";
 import { openSettingsAt } from "../settings/Settings";
+import { Approval } from "./Approval";
 import { DetailSide } from "./DetailSide";
 import { FoundAt } from "./Found";
 import type { Entry } from "./entries";
@@ -215,6 +216,7 @@ function State({ meeting, onRetry }: { meeting: CurrentMeeting; onRetry: () => v
   const { step } = meeting.stage;
   const help = {
     deepgram_key: "meetings.detail.keyHelp",
+    approval: null,
     failed: "meetings.detail.failedHelp",
     server: "meetings.detail.serverHelp",
     transcribing: "meetings.detail.workingHelp",
@@ -223,7 +225,7 @@ function State({ meeting, onRetry }: { meeting: CurrentMeeting; onRetry: () => v
   return (
     <section className={`meetings-card ${tone(step) === "attention" ? "attention" : "calm"}`} role="status">
       <h2 className={`meetings-status ${tone(step)}`}>{t(`meetings.step.${step}`)}</h2>
-      <p className="meetings-said">{t(help)}</p>
+      {help ? <p className="meetings-said">{t(help)}</p> : <Approval id={meeting.id} />}
       {step === "deepgram_key" && (
         <button className="meetings-button primary" onClick={() => openSettingsAt("connections")}>
           {t("meetings.detail.openConnections")}

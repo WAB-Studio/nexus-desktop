@@ -152,7 +152,7 @@ function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => void }) 
 
 /** How a processing step reads: working (accent), waiting on the person, or failed. */
 export const tone = (step: string) =>
-  step === "failed" || step === "deepgram_key" ? "attention" : step === "server" ? "waiting" : "working";
+  step === "failed" || step === "deepgram_key" || step === "approval" ? "attention" : step === "server" ? "waiting" : "working";
 
 /** `2026-12-03 14:01 · 0:22:55`: when it started and how long it was, as far as known. */
 export function when(entry: Entry): string {
