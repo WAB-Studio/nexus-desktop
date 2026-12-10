@@ -19,6 +19,7 @@ use uuid::Uuid;
 use crate::core::command::{Command, Draft};
 use crate::core::module::ModuleSpec;
 use crate::core::outbox::HistoryEntry;
+use crate::core::queue::QueuedText;
 
 /// Reaches the UI as `{ code, detail }` (`unavailable` / `failed` / `sign_in_required`).
 #[derive(Debug, serde::Serialize, thiserror::Error)]
@@ -86,9 +87,11 @@ pub trait Store: Send + Sync {
     async fn history(&self) -> Result<Vec<HistoryEntry>, PortError>;
     async fn push_queue(&self, text: &str) -> Result<(), PortError>;
     /// The queued texts, oldest first, without taking them.
-    async fn queue(&self) -> Result<Vec<String>, PortError>;
-    /// Removes the oldest queued text.
-    async fn pop_queue(&self) -> Result<Option<String>, PortError>;
+    async fn queue(&self) -> Result<Vec<QueuedText>, PortError>;
+    /// Removes that queued text; `false` if it was already gone.
+    async fn remove_queue(&self, id: i64) -> Result<bool, PortError>;
+    /// The person gave up on a pending command: it leaves the outbox and stays in the history as discarded.
+    async fn mark_discarded(&self, id: Uuid) -> Result<(), PortError>;
 }
 
 pub trait SecretStore: Send + Sync {

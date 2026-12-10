@@ -3,11 +3,11 @@
 
 use std::path::Path;
 use std::process::Stdio;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex as StdMutex};
 use std::time::Duration;
 
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines};
-use tokio::process::{Child, ChildStdin, ChildStdout, Command};
+use tokio::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command};
 use tokio::sync::Mutex;
 use tokio::time::{Instant, sleep, timeout};
 
@@ -26,7 +26,42 @@ pub struct Sidecar {
     child: Child,
     stdin: ChildStdin,
     stdout: Lines<BufReader<ChildStdout>>,
+    stderr: Stderr,
     last_used: Instant,
+}
+
+/// The first and the latest line the sidecar (or Claude Code through it) wrote to stderr, for the log (RNF-11).
+/// It is always read: a full pipe would block the process.
+#[derive(Clone, Default)]
+struct Stderr(Arc<StdMutex<(Option<String>, Option<String>)>>);
+
+impl Stderr {
+    fn follow(&self, pipe: ChildStderr) {
+        let lines = self.0.clone();
+        tauri::async_runtime::spawn(async move {
+            let mut pipe = BufReader::new(pipe).lines();
+            while let Ok(Some(line)) = pipe.next_line().await {
+                let line = line.trim().to_string();
+                if line.is_empty() {
+                    continue;
+                }
+                let mut lines = lines.lock().unwrap();
+                if lines.0.is_none() {
+                    lines.0 = Some(line);
+                } else {
+                    lines.1 = Some(line);
+                }
+            }
+        });
+    }
+
+    fn summary(&self) -> String {
+        match &*self.0.lock().unwrap() {
+            (None, _) => "none".into(),
+            (Some(first), None) => first.clone(),
+            (Some(first), Some(last)) => format!("{first} … {last}"),
+        }
+    }
 }
 
 impl Sidecar {
@@ -35,15 +70,23 @@ impl Sidecar {
         command
             .arg(script)
             .stdin(Stdio::piped())
-            .stdout(Stdio::piped());
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
         #[cfg(windows)]
         command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW: no console flashing up.
-        let mut child = command
-            .spawn()
-            .map_err(|e| PortError::Unavailable(format!("sidecar did not start: {e}")))?;
+        let mut child = command.spawn().map_err(|e| {
+            PortError::Unavailable(format!(
+                "sidecar did not start ({} {}): {e}",
+                node.display(),
+                script.display()
+            ))
+        })?;
+        let stderr = Stderr::default();
+        stderr.follow(child.stderr.take().expect("piped stderr"));
         Ok(Self {
             stdin: child.stdin.take().expect("piped stdin"),
             stdout: BufReader::new(child.stdout.take().expect("piped stdout")).lines(),
+            stderr,
             child,
             last_used: Instant::now(),
         })
@@ -95,7 +138,13 @@ pub async fn ask(
 ) -> Result<Outcome, PortError> {
     let mut guard = slot.lock().await;
     if guard.is_none() {
-        *guard = Some(Sidecar::start(node, script)?);
+        match Sidecar::start(node, script) {
+            Ok(sidecar) => *guard = Some(sidecar),
+            Err(e) => {
+                log::warn!("Claude unavailable: {e}");
+                return Err(e);
+            }
+        }
     }
     let sidecar = guard.as_mut().expect("started above");
     let result = match timeout(limit, sidecar.ask(id, request)).await {
@@ -106,6 +155,22 @@ pub async fn ask(
         Ok(outcome) => outcome.is_unavailable(),
         Err(e) => matches!(e, PortError::Unavailable(_)),
     };
+    // One line per failure, with the cause and never the phrase (RNF-11; `logging` redacts it again).
+    let failure = match &result {
+        Ok(outcome) => outcome.failure().map(str::to_string),
+        Err(e) => Some(e.to_string()),
+    };
+    if let Some(cause) = failure {
+        let exit = match sidecar.child.try_wait() {
+            Ok(Some(status)) => status.to_string(),
+            _ => "running".into(),
+        };
+        log::warn!(
+            "Claude {}: {cause}; sidecar {exit}; stderr: {}",
+            if unavailable { "unavailable" } else { "failed" },
+            sidecar.stderr.summary()
+        );
+    }
     if unavailable {
         // The process may be stuck or gone: the next phrase starts a fresh one.
         if let Some(sidecar) = guard.take() {

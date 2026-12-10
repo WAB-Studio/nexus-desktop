@@ -52,8 +52,21 @@ pub fn all(root: &Path) -> Vec<(PathBuf, Manifest)> {
     entries
         .filter_map(|entry| {
             let dir = entry.ok()?.path();
-            let manifest = read(&dir).ok()?;
-            Some((dir, manifest))
+            match read(&dir) {
+                Ok(manifest) => Some((dir, manifest)),
+                Err(e) => {
+                    // A damaged or half-written recording never stops the start. Only the error's
+                    // kind is logged: serde's message can quote the meeting's title.
+                    if dir.is_dir() {
+                        let name = dir.file_name().unwrap_or_default().to_string_lossy();
+                        log::warn!(
+                            "meeting folder {name} skipped, its manifest is unreadable: {:?}",
+                            e.kind()
+                        );
+                    }
+                    None
+                }
+            }
         })
         .collect()
 }

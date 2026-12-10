@@ -29,8 +29,9 @@ pub fn set_module_enabled(
         registry.set_enabled(&id, enabled)?;
         registry.list()
     };
-    app.emit(MODULES_CHANGED, modules)
-        .expect("the module list always serializes");
+    if let Err(e) = app.emit(MODULES_CHANGED, modules) {
+        log::warn!("module change not sent: {e}");
+    }
     // Kept for the next start (RF-40).
     settings.update(|s| {
         s.modules.insert(id, enabled);

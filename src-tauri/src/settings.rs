@@ -61,6 +61,9 @@ impl SettingsState {
     }
 }
 
+/// What Windows passes when it starts Nexus with the session: it then stays in the tray (RF-07).
+pub const AUTOSTART_ARG: &str = "--autostart";
+
 /// Runs right after the registry is built, before anything that shows text or reads a setting.
 pub fn setup(app: &App) -> Result<(), Box<dyn std::error::Error>> {
     let path = app.path().app_config_dir()?.join("settings.json");
@@ -76,6 +79,11 @@ pub fn setup(app: &App) -> Result<(), Box<dyn std::error::Error>> {
             && let Err(e) = app.autolaunch().enable()
         {
             log::warn!("start with Windows not registered: {e}");
+        }
+    } else if !cfg!(debug_assertions) && app.autolaunch().is_enabled().unwrap_or(false) {
+        // Registered again, so an entry from a version without `AUTOSTART_ARG` gets it.
+        if let Err(e) = app.autolaunch().enable() {
+            log::warn!("start with Windows not refreshed: {e}");
         }
     }
     app.manage(SettingsState {

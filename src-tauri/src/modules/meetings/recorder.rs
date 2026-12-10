@@ -126,7 +126,8 @@ impl Chunks {
                 bits_per_sample: 16,
                 sample_format: SampleFormat::Int,
             },
-            per_chunk: (sample_rate * CHUNK_SECONDS) as usize,
+            // At least one sample, so a device reporting 0 Hz can't loop forever on empty chunks.
+            per_chunk: (sample_rate.saturating_mul(CHUNK_SECONDS) as usize).max(1),
             next_index: 0,
             in_chunk: 0,
             writer: None,
@@ -140,7 +141,9 @@ impl Chunks {
             }
             let room = self.per_chunk - self.in_chunk;
             let (now, rest) = samples.split_at(room.min(samples.len()));
-            let writer = self.writer.as_mut().expect("a chunk is open");
+            let Some(writer) = self.writer.as_mut() else {
+                return Ok(()); // `next_chunk` always opens one
+            };
             for &sample in now {
                 writer.write_sample(sample)?;
             }

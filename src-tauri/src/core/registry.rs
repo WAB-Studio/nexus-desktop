@@ -76,6 +76,13 @@ impl ModuleRegistry {
         });
     }
 
+    /// The person saved new rules for `id` (RF-41): the next phrase uses them.
+    pub fn set_rules(&mut self, id: &str, rules: String) -> Result<(), CommandError> {
+        let index = self.find(id)?;
+        self.entries[index].spec.rules = rules;
+        Ok(())
+    }
+
     pub fn set_enabled(&mut self, id: &str, enabled: bool) -> Result<(), CommandError> {
         let index = self.find(id)?;
         self.entries[index].enabled = enabled;

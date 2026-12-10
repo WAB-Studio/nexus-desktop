@@ -8,9 +8,9 @@
     },
     {
       "identifier": "outbox-main",
-      "description": "Main window: read the history and the queue",
+      "description": "Main window: read the history and the queue; retry or discard what waits in it",
       "webviews": ["main"],
-      "permissions": ["allow-history", "allow-queue"]
+      "permissions": ["allow-history", "allow-queue", "allow-discard-pending", "allow-retry-queued"]
     }
   ]
 }

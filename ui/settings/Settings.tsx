@@ -1,23 +1,53 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { checkUpdate, installUpdate, settings, type Settings as Saved } from "../api/settings";
 import { TestMcpSwitch } from "../testing/TestMcpSwitch";
+import { moveFocus } from "../window/keys";
 import { Account } from "./Account";
 import { Data } from "./Data";
 import { DeepgramKey } from "./DeepgramKey";
 import { GmailAccount } from "./GmailAccount";
-import { Preferences } from "./Preferences";
+import { General, Models, Modules } from "./Preferences";
+import { Rules } from "./Rules";
 import "./settings.css";
 
 /** Sets one setting: shows it at once, and on failure shows why and reloads what is really saved. */
 export type Save = (change: Partial<Saved>, call: () => Promise<unknown>) => void;
 
-/** Settings (RF-40 to RF-43, RNF-05, RNF-14). */
+const SECTIONS = [
+  "account",
+  "modules",
+  "general",
+  "claude",
+  "connections",
+  "rules",
+  "data",
+  "updates",
+  "keyboard",
+  "testing",
+] as const;
+type Section = (typeof SECTIONS)[number];
+
+// The last section chosen opens again next time.
+const STORAGE_KEY = "settings.section";
+const lastSection = (): Section => {
+  const stored = localStorage.getItem(STORAGE_KEY);
+  return SECTIONS.find((section) => section === stored) ?? SECTIONS[0];
+};
+
+/** Settings (RF-40 to RF-43, RNF-05, RNF-14), one section at a time. */
 export function Settings() {
   const { t } = useTranslation();
   const [current, setCurrent] = useState<Saved | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [section, setSection] = useState<Section>(lastSection);
+
+  const choose = (next: Section) => {
+    setSection(next);
+    setError(null);
+    localStorage.setItem(STORAGE_KEY, next);
+  };
 
   useEffect(() => {
     settings().then(setCurrent, (e) => setError(errorCode(e)));
@@ -34,22 +64,66 @@ export function Settings() {
     );
   };
 
+  const body = (id: Section): ReactNode => {
+    switch (id) {
+      case "account":
+        return <Account />;
+      case "modules":
+        return <Modules save={save} />;
+      case "general":
+        return current && <General settings={current} save={save} />;
+      case "claude":
+        return current && <Models settings={current} save={save} />;
+      case "connections":
+        return (
+          <>
+            <GmailAccount />
+            <DeepgramKey />
+          </>
+        );
+      case "rules":
+        return <Rules onError={setError} />;
+      case "data":
+        return <Data onError={setError} />;
+      case "updates":
+        return current && <Update version={current.version} onError={setError} />;
+      case "keyboard":
+        return <Keys />;
+      case "testing":
+        return <TestMcpSwitch />;
+    }
+  };
+
   return (
     <section className="view settings">
-      <h1>{t("window.settings")}</h1>
+      <header className="view-header">
+        <h1>{t("window.settings")}</h1>
+      </header>
       {error && (
         <p role="alert" className="settings-error">
           {t(`settings.errors.${error}`, { defaultValue: t("settings.errors.failed") })}
         </p>
       )}
-      <Account />
-      {current && <Preferences settings={current} save={save} />}
-      <GmailAccount />
-      <DeepgramKey />
-      <Data onError={setError} />
-      <TestMcpSwitch />
-      {current && <Update version={current.version} onError={setError} />}
-      <Keys />
+      <div className="settings-layout">
+        <nav aria-label={t("settings.sectionsLabel")} onKeyDown={moveFocus}>
+          <ul className="sidebar-list">
+            {SECTIONS.map((id) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  data-item
+                  className="sidebar-item"
+                  aria-current={id === section ? "page" : undefined}
+                  onClick={() => choose(id)}
+                >
+                  {t(`settings.sections.${id}`)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="settings-section">{body(section)}</div>
+      </div>
     </section>
   );
 }
@@ -88,7 +162,7 @@ function Update({ version, onError }: { version: string; onError: (code: string)
 }
 
 // RNF-16: the keys that work everywhere in Nexus.
-const KEYS = ["panes", "lists", "dictate", "enter", "escape"];
+const KEYS = ["panes", "sidebar", "lists", "dictate", "enter", "escape"];
 
 function Keys() {
   const { t } = useTranslation();

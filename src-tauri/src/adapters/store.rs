@@ -5,13 +5,14 @@ use std::path::Path;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use async_trait::async_trait;
-use rusqlite::{Connection, OptionalExtension, Row, params};
+use rusqlite::{Connection, Row, params};
 use rusqlite_migration::{M, Migrations};
 use serde::Serialize;
 use uuid::Uuid;
 
 use crate::core::command::Command;
 use crate::core::outbox::{CommandStatus, HistoryEntry};
+use crate::core::queue::QueuedText;
 use crate::ports::{PortError, SecretStore, Store};
 
 const KEY_NAME: &str = "store-key";
@@ -53,12 +54,12 @@ pub struct SqlCipherStore(Mutex<Connection>);
 #[derive(Serialize)]
 pub struct Export {
     commands: Vec<HistoryEntry>,
-    queue: Vec<QueuedText>,
+    queue: Vec<SavedText>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct QueuedText {
+struct SavedText {
     text: String,
     saved_at: i64,
 }
@@ -109,7 +110,7 @@ impl SqlCipherStore {
         )?;
         let queue = stmt
             .query_map([from, to], |row| {
-                Ok(QueuedText {
+                Ok(SavedText {
                     text: row.get(0)?,
                     saved_at: row.get(1)?,
                 })
@@ -202,19 +203,24 @@ impl Store for SqlCipherStore {
         Ok(())
     }
 
-    async fn queue(&self) -> Result<Vec<String>, PortError> {
+    async fn queue(&self) -> Result<Vec<QueuedText>, PortError> {
         Ok(queued(&self.conn())?)
     }
 
-    async fn pop_queue(&self) -> Result<Option<String>, PortError> {
-        let conn = self.conn();
-        Ok(conn
-            .query_row(
-                "DELETE FROM queue WHERE id = (SELECT MIN(id) FROM queue) RETURNING text",
-                [],
-                |row| row.get(0),
-            )
-            .optional()?)
+    async fn remove_queue(&self, id: i64) -> Result<bool, PortError> {
+        let removed = self
+            .conn()
+            .execute("DELETE FROM queue WHERE id = ?1", [id])?;
+        Ok(removed > 0)
+    }
+
+    async fn mark_discarded(&self, id: Uuid) -> Result<(), PortError> {
+        // Only a pending one: a command already sent keeps its status.
+        self.conn().execute(
+            "UPDATE commands SET status = 'discarded' WHERE id = ?1 AND status = 'pending'",
+            params![id],
+        )?;
+        Ok(())
     }
 }
 
@@ -224,9 +230,14 @@ impl From<rusqlite::Error> for PortError {
     }
 }
 
-fn queued(conn: &Connection) -> rusqlite::Result<Vec<String>> {
-    let mut stmt = conn.prepare("SELECT text FROM queue ORDER BY id")?;
-    let rows = stmt.query_map([], |row| row.get(0))?;
+fn queued(conn: &Connection) -> rusqlite::Result<Vec<QueuedText>> {
+    let mut stmt = conn.prepare("SELECT id, text FROM queue ORDER BY id")?;
+    let rows = stmt.query_map([], |row| {
+        Ok(QueuedText {
+            id: row.get(0)?,
+            text: row.get(1)?,
+        })
+    })?;
     rows.collect()
 }
 
@@ -236,6 +247,7 @@ fn history_entry(row: &Row) -> rusqlite::Result<HistoryEntry> {
         status: match row.get_ref(4)?.as_str()? {
             "sent" => CommandStatus::Sent,
             "failed" => CommandStatus::Failed,
+            "discarded" => CommandStatus::Discarded,
             _ => CommandStatus::Pending,
         },
         saved_at: row.get(5)?,

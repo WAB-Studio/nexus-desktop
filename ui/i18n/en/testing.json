@@ -9,7 +9,7 @@
   "key": "Key (shown only now)",
   "copy": "Copy",
   "errors": {
-    "pending_work": "Send or wait for what is pending in the queue first: in test mode it would go to the fake servers.",
+    "pending_work": "Send, retry or discard what is pending in the Queue first: in test mode it would go to the fake servers.",
     "failed": "Couldn't turn on the test MCP."
   },
   "discardAndTurnOn": "Discard what is pending and turn on"

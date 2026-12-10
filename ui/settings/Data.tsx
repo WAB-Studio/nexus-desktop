@@ -1,15 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
-import {
-  databaseSize,
-  deleteData,
-  exportData,
-  openLog,
-  openRulesFile,
-  rulesFiles,
-  type RulesFile,
-} from "../api/settings";
+import { databaseSize, deleteData, exportData, openLog } from "../api/settings";
 
 /** An empty date means no limit on that side. */
 const range = (from: string, to: string): [number, number] => [
@@ -17,10 +9,9 @@ const range = (from: string, to: string): [number, number] => [
   to ? new Date(`${to}T23:59:59.999`).getTime() : Number.MAX_SAFE_INTEGER,
 ];
 
-/** RF-41 (rules files), RF-42 (database) and RF-43 (log). */
+/** RF-42 (database) and RF-43 (log). */
 export function Data({ onError }: { onError: (code: string) => void }) {
   const { t, i18n } = useTranslation();
-  const [rules, setRules] = useState<RulesFile[]>([]);
   const [size, setSize] = useState<number | null>(null);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -28,7 +19,6 @@ export function Data({ onError }: { onError: (code: string) => void }) {
   const [done, setDone] = useState<string | null>(null);
 
   useEffect(() => {
-    rulesFiles().then(setRules, (e) => onError(errorCode(e)));
     databaseSize().then(setSize, (e) => onError(errorCode(e)));
   }, [onError]);
 
@@ -54,22 +44,6 @@ export function Data({ onError }: { onError: (code: string) => void }) {
 
   return (
     <>
-      <fieldset className="settings-group">
-        <legend>{t("settings.rules")}</legend>
-        <p className="settings-hint">{t("settings.rulesHint")}</p>
-        {rules.length === 0 && <p className="settings-hint">{t("settings.rulesEmpty")}</p>}
-        {rules.map((file) => (
-          <div key={`${file.module}/${file.file}`} className="settings-row">
-            <span>
-              {t(`${file.module}.name`, { defaultValue: file.module })} · {file.file}
-            </span>
-            <button type="button" className="settings-button" onClick={() => openRulesFile(file).catch(fail)}>
-              {t("settings.open")}
-            </button>
-          </div>
-        ))}
-      </fieldset>
-
       <fieldset className="settings-group">
         <legend>{t("settings.data")}</legend>
         {size !== null && (

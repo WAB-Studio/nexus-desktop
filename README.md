@@ -23,7 +23,7 @@ you want in a quick bar, check the card, press Enter, and it lands in the right 
    Transcriber, and turns off their start with Windows. Nothing is uninstalled or deleted; the log at
    `%APPDATA%\com.wabstudio.nexus\migration.log` says what was done and how to undo it.
 
-Nexus then starts in the tray and opens with Windows. Updates arrive by themselves: when a new version is out, the
+Nexus then opens its main window, and starts with Windows silently in the tray. Updates arrive by themselves: when a new version is out, the
 tray menu and Settings offer **Update** with one click.
 
 ### First run
@@ -40,14 +40,16 @@ tray menu and Settings offer **Update** with one click.
 
 | Shortcut | What it does |
 | --- | --- |
-| `Ctrl+Alt+Space` (or click the tray icon) | Open the quick bar. Type a phrase, Enter saves the card, Esc cancels, Tab moves between fields. |
+| `Ctrl+Alt+Space` | Open the quick bar (only this shortcut opens it). Type a phrase, Enter saves the card, Esc cancels, Tab moves between fields. |
 | Hold `Ctrl+Space` with the bar open | Dictate instead of typing (the voice model downloads the first time, ~470 MB). |
+| Click the tray icon | Open the main window; right-click for the menu. |
 | `Ctrl+Alt+W` | Save the selected word, with its sentence, to WordBook. |
 | `F6` in the main window | Move between the sidebar and the content, including out of an embedded website. |
+| `Ctrl+B` in the main window | Cycle the sidebar: full, icons only, hidden (a slim edge handle brings it back). Works inside an embedded website too. |
 
-The main window (tray › **Open Nexus**) has each app's website, the Inbox, History, Queue and Settings. If you're
-offline or Claude isn't available, what you type is kept in the Queue and comes back as a card later; nothing is
-saved without Enter.
+The main window (the Nexus shortcut, or a click on the tray icon) has each app's website, the Inbox, History, Queue
+and Settings. If you're offline or Claude isn't available, what you type is kept in the Queue and comes back as a
+card later; nothing is saved without Enter.
 
 ## Develop
 

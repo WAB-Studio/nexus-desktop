@@ -1,8 +1,9 @@
 import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { TestMcpBadge } from "../testing/TestMcpBadge";
-import { iconFor } from "./icons";
+import { iconFor, toggleIcon } from "./icons";
 import { moveFocus } from "./keys";
+import type { SidebarMode } from "./sidebarMode";
 
 export interface SidebarItem {
   id: string;
@@ -14,11 +15,28 @@ interface Props {
   native: SidebarItem[];
   selected: string;
   onSelect: (id: string) => void;
+  mode: SidebarMode;
+  onToggle: () => void;
   ref: Ref<HTMLElement>;
 }
 
-export function Sidebar({ modules, native, selected, onSelect, ref }: Props) {
+export function Sidebar({ modules, native, selected, onSelect, mode, onToggle, ref }: Props) {
   const { t } = useTranslation();
+  const toggle = t(`window.sidebarToggle.${mode}`);
+  // Hidden, only a slim edge handle is left to bring it back.
+  if (mode === "hidden")
+    return (
+      <nav ref={ref} className="sidebar sidebar-hidden" aria-label={t("window.sidebar")}>
+        <button
+          type="button"
+          className="sidebar-handle"
+          aria-label={toggle}
+          aria-keyshortcuts="Control+B"
+          title={toggle}
+          onClick={onToggle}
+        />
+      </nav>
+    );
   const item = ({ id, label }: SidebarItem) => (
     <li key={id}>
       <button
@@ -26,17 +44,30 @@ export function Sidebar({ modules, native, selected, onSelect, ref }: Props) {
         data-item
         className="sidebar-item"
         aria-current={id === selected ? "page" : undefined}
+        title={label}
         onClick={() => onSelect(id)}
       >
         {/* Bundled Fluent SVGs, never outside markup. */}
         <span className="sidebar-icon" aria-hidden dangerouslySetInnerHTML={{ __html: iconFor(id) }} />
-        {label}
+        <span className="sidebar-label">{label}</span>
       </button>
     </li>
   );
   return (
     <nav ref={ref} className="sidebar" aria-label={t("window.sidebar")} aria-keyshortcuts="F6" onKeyDown={moveFocus}>
-      <ul className="sidebar-list">{modules.map(item)}</ul>
+      <div className="sidebar-top">
+        <button
+          type="button"
+          className="sidebar-item sidebar-toggle"
+          aria-label={toggle}
+          aria-keyshortcuts="Control+B"
+          title={toggle}
+          onClick={onToggle}
+        >
+          <span className="sidebar-icon" aria-hidden dangerouslySetInnerHTML={{ __html: toggleIcon }} />
+        </button>
+        <ul className="sidebar-list">{modules.map(item)}</ul>
+      </div>
       <div>
         <TestMcpBadge />
         <ul className="sidebar-list">{native.map(item)}</ul>

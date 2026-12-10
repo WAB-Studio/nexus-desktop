@@ -20,48 +20,41 @@ use std::sync::RwLock;
 use tauri::Manager;
 
 pub fn run() {
-    tauri::Builder::default()
+    // RNF-11: a panic aborts the release build (`panic = "abort"`); its message and place reach the log first.
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        log::error!("panic: {info}");
+        log::logger().flush();
+        default_hook(info);
+    }));
+    let app = tauri::Builder::default()
+        // First, as the plugin requires: a second launch exits and the running Nexus shows its window (RF-07).
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            main_window::open(app)
+        }))
+        // Right after: everything below can log.
+        .plugin(logging::plugin())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
-        .plugin(logging::plugin())
-        .plugin(tauri_plugin_autostart::Builder::new().build())
+        .plugin(
+            tauri_plugin_autostart::Builder::new()
+                .arg(settings::AUTOSTART_ARG)
+                .build(),
+        )
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
-            // First: the modules' rules live in the config folder, and the other setups read the registry.
-            app.manage(RwLock::new(modules::registry(
-                &app.path().app_config_dir()?,
-            )));
-            // Then the person's settings, applied before anything shows text or reads one.
-            settings::setup(app)?;
-            let saved = app.state::<settings::SettingsState>().get();
-            tray::create(app)?;
-            adapters::keyring::setup(app);
-            commands::outbox::setup(app)?;
-            testing::setup(app)?;
-            bar::setup(app, saved.shortcut.as_deref())?;
-            look::setup(app);
-            modules::wordbook::shortcut::setup(app);
-            dictation::setup(app)?;
-            modules::timelog::setup(app)?;
-            modules::meetings::runtime::setup(app)?;
-            adapters::claude::setup(app, saved.claude_model)?;
-            commands::interpret::setup(app);
-            adapters::session::setup(app);
-            modules::studyaid::server::setup(app);
-            main_window::setup(app);
-            modules::connect(app);
-            adapters::windows::toast::setup(app);
-            modules::homefund::runtime::setup(app);
-            updater::setup(app);
-            // Its time stamp measures the start (RNF-03): the tray icon shows once setup returns.
-            log::info!("started");
-            Ok(())
+            // A failed start says why in the log before Nexus exits (RNF-11).
+            setup(app).inspect_err(|e| {
+                log::error!("Nexus did not start: {e}");
+                log::logger().flush();
+            })
         })
         .invoke_handler(tauri::generate_handler![
             commands::modules::list_modules,
             commands::modules::set_module_enabled,
             commands::bar::set_bar_shortcut,
+            commands::bar::open_main_window,
             commands::meetings::meeting_prompts,
             commands::meetings::answer_meeting_prompt,
             commands::meetings::answer_meeting_server,
@@ -77,6 +70,8 @@ pub fn run() {
             commands::outbox::confirm,
             commands::outbox::history,
             commands::outbox::queue,
+            commands::outbox::discard_pending,
+            commands::outbox::retry_queued,
             commands::inbox::inbox_list,
             commands::inbox::inbox_accounts,
             commands::inbox::inbox_accept,
@@ -95,7 +90,9 @@ pub fn run() {
             commands::settings::set_claude_model,
             commands::settings::set_autostart,
             commands::settings::rules_files,
-            commands::settings::open_rules_file,
+            commands::settings::read_rules_file,
+            commands::settings::write_rules_file,
+            commands::settings::default_rules_file,
             commands::settings::open_log,
             commands::data::database_size,
             commands::data::export_data,
@@ -109,6 +106,56 @@ pub fn run() {
             commands::studyaid::studyaid_start_dictation,
             commands::studyaid::studyaid_stop_dictation,
         ])
-        .run(tauri::generate_context!())
-        .expect("Nexus failed to start");
+        .build(tauri::generate_context!());
+    let app = match app {
+        Ok(app) => app,
+        Err(e) => {
+            log::error!("Nexus did not start: {e}");
+            log::logger().flush();
+            std::process::exit(1);
+        }
+    };
+    app.run(|app, event| {
+        // RF-28: a quit (tray, update) ends a recording cleanly, so the next start has nothing to recover.
+        if let tauri::RunEvent::ExitRequested { .. } = event {
+            modules::meetings::runtime::end_on_exit(app);
+        }
+    });
+}
+
+/// Every part's setup, in order.
+fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    // First: the modules' rules live in the config folder, and the other setups read the registry.
+    app.manage(RwLock::new(modules::registry(
+        &app.path().app_config_dir()?,
+    )));
+    // Then the person's settings, applied before anything shows text or reads one.
+    settings::setup(app)?;
+    let saved = app.state::<settings::SettingsState>().get();
+    tray::create(app)?;
+    adapters::keyring::setup(app);
+    commands::outbox::setup(app)?;
+    testing::setup(app)?;
+    bar::setup(app, saved.shortcut.as_deref())?;
+    look::setup(app);
+    modules::wordbook::shortcut::setup(app);
+    dictation::setup(app)?;
+    modules::timelog::setup(app)?;
+    modules::meetings::runtime::setup(app)?;
+    adapters::claude::setup(app, saved.claude_model)?;
+    commands::interpret::setup(app);
+    adapters::session::setup(app);
+    modules::studyaid::server::setup(app);
+    main_window::setup(app);
+    modules::connect(app);
+    adapters::windows::toast::setup(app);
+    modules::homefund::runtime::setup(app);
+    updater::setup(app);
+    // RF-07: launched by the person, the window opens; started with Windows, Nexus stays in the tray.
+    if !std::env::args().any(|arg| arg == settings::AUTOSTART_ARG) {
+        main_window::open(app.handle());
+    }
+    // Its time stamp measures the start (RNF-03): the tray icon shows once setup returns.
+    log::info!("started");
+    Ok(())
 }

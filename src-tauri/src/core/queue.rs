@@ -17,8 +17,17 @@ use crate::ports::{Interpreter, PortError, Store};
 const FIRST_RETRY: Duration = Duration::from_secs(5);
 const MAX_RETRY: Duration = Duration::from_secs(300);
 
+/// A text waiting in the queue; `id` names it for Discard and Retry.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct QueuedText {
+    pub id: i64,
+    pub text: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct QueuedPhrase {
+    #[serde(skip)]
+    pub id: i64,
     pub text: String,
     /// `None`: Claude answered but couldn't make a card; the bar gives the text back to edit.
     pub reply: Option<BarReply>,
@@ -74,11 +83,14 @@ impl PhraseQueue {
     ) -> Result<usize, ProposeError> {
         let mut count = 0;
         loop {
-            let text = {
+            let waiting = {
                 let ready = self.ready.lock().await;
-                self.store.queue().await?.into_iter().nth(ready.len())
+                let queued = self.store.queue().await?;
+                queued
+                    .into_iter()
+                    .find(|q| !ready.iter().any(|r| r.id == q.id))
             };
-            let Some(text) = text else {
+            let Some(QueuedText { id, text }) = waiting else {
                 return Ok(count);
             };
             let reply = match propose(&text, None, None, interpreter, registry).await {
@@ -86,22 +98,39 @@ impl PhraseQueue {
                 Err(ProposeError::Unavailable(e)) => return Err(ProposeError::Unavailable(e)),
                 Err(_) => None,
             };
-            self.ready
-                .lock()
-                .await
-                .push_back(QueuedPhrase { text, reply });
-            count += 1;
+            let mut ready = self.ready.lock().await;
+            // Discarded or retried while Claude was thinking: its card must not reach the bar.
+            if self.store.queue().await?.iter().any(|q| q.id == id) {
+                ready.push_back(QueuedPhrase { id, text, reply });
+                count += 1;
+            }
         }
     }
 
     /// The next ready card for the bar; its text leaves the queue.
     pub async fn next(&self) -> Result<Option<QueuedPhrase>, PortError> {
         let mut ready = self.ready.lock().await;
-        let Some(phrase) = ready.pop_front() else {
-            return Ok(None);
-        };
-        self.store.pop_queue().await?;
-        Ok(Some(phrase))
+        while let Some(phrase) = ready.pop_front() {
+            if self.store.remove_queue(phrase.id).await? {
+                return Ok(Some(phrase));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Takes a queued text out (Discard, or Retry before the bar interprets it again) and returns it.
+    pub async fn take(&self, id: i64) -> Result<Option<String>, PortError> {
+        let mut ready = self.ready.lock().await;
+        ready.retain(|phrase| phrase.id != id);
+        let text = self
+            .store
+            .queue()
+            .await?
+            .into_iter()
+            .find(|q| q.id == id)
+            .map(|q| q.text);
+        self.store.remove_queue(id).await?;
+        Ok(text)
     }
 
     /// While texts wait, retries with backoff (5 s doubling up to 5 min), or right away when a phrase

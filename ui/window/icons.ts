@@ -9,8 +9,12 @@ import settings from "@fluentui/svg-icons/icons/settings_20_regular.svg?raw";
 import timelog from "@fluentui/svg-icons/icons/timer_20_regular.svg?raw";
 import meetings from "@fluentui/svg-icons/icons/video_20_regular.svg?raw";
 import homefund from "@fluentui/svg-icons/icons/wallet_20_regular.svg?raw";
+import panel from "@fluentui/svg-icons/icons/panel_left_20_regular.svg?raw";
 
 const icons: Record<string, string> = { homefund, nodex, timelog, wordbook, meetings, inbox, history, queue, settings };
+
+/** The sidebar's own collapse button. */
+export const toggleIcon = panel;
 
 /** The icon's SVG markup; a module without its own gets a generic one. */
 export const iconFor = (id: string) => icons[id] ?? apps;

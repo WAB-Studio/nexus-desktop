@@ -47,7 +47,10 @@ export const setWhisperModel = (model: string) => invoke<void>("set_whisper_mode
 export const setAutostart = (enabled: boolean) => invoke<void>("set_autostart", { enabled });
 
 export const rulesFiles = () => invoke<RulesFile[]>("rules_files");
-export const openRulesFile = (file: RulesFile) => invoke<void>("open_rules_file", { ...file });
+export const readRulesFile = (file: RulesFile) => invoke<string>("read_rules_file", { ...file });
+export const writeRulesFile = (file: RulesFile, text: string) => invoke<void>("write_rules_file", { ...file, text });
+/** The text the module ships with. */
+export const defaultRulesFile = (file: RulesFile) => invoke<string>("default_rules_file", { ...file });
 export const openLog = () => invoke<void>("open_log");
 
 /** Bytes. */

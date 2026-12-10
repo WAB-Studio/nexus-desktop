@@ -14,3 +14,9 @@ pub fn set_bar_shortcut(
     bar::set_shortcut(&app, &accelerator)?;
     Ok(settings.update(|s| s.shortcut = Some(accelerator))?)
 }
+
+/// The bar's sign-in notice (RNF-05): the main window, which shows only the sign-in while signed out.
+#[tauri::command]
+pub fn open_main_window(app: AppHandle) {
+    crate::main_window::open(&app);
+}

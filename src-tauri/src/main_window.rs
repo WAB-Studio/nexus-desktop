@@ -4,6 +4,7 @@
 //! No capability names those webviews, so no website reaches a Tauri command (RNF-08); only studyAid,
 //! the local app, gets its voice (capabilities/studyaid.json).
 
+use std::collections::HashMap;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -17,7 +18,8 @@ use tokio::sync::Mutex;
 
 use crate::adapters::session::Session;
 use crate::adapters::supabase::session_cookies;
-use crate::adapters::windows::webview_keys;
+use crate::adapters::windows::webview_keys::{self, ShellKey};
+use crate::adapters::windows::webview_load;
 use crate::commands::modules::Registry;
 use crate::core::module::ModuleView;
 use crate::modules::studyaid::{self, server::StudyAidError, voice};
@@ -25,6 +27,12 @@ use crate::modules::studyaid::{self, server::StudyAidError, voice};
 pub const LABEL: &str = "main";
 /// F6 inside a website: the shell puts the keyboard on the sidebar (RNF-16).
 const FOCUS_SIDEBAR: &str = "focus-sidebar";
+/// Ctrl+B inside a website: the shell collapses or shows its sidebar (RF-07).
+const TOGGLE_SIDEBAR: &str = "toggle-sidebar";
+/// `Loaded`: the window shows the website once it loaded, or says it couldn't.
+const WEB_LOADED: &str = "web-loaded";
+/// To the window, with `true` when signed in (RNF-05): signed out it shows only the sign-in.
+const SESSION_CHANGED: &str = "session-changed";
 const WEB: &str = "web-";
 /// How often to look for open websites while none is.
 const IDLE_CHECK: Duration = Duration::from_secs(60);
@@ -44,6 +52,17 @@ pub struct Bounds {
 
 /// Keeps two calls from creating the same webview.
 struct Placing(Mutex<()>);
+
+/// Module → whether its website's last page load worked; absent while the first one is on its way (RF-08).
+#[derive(Default)]
+struct Loads(std::sync::Mutex<HashMap<String, bool>>);
+
+/// To the window, `{ module, ok }`, when a website finished loading a page.
+#[derive(Clone, Serialize)]
+struct Loaded {
+    module: String,
+    ok: bool,
+}
 
 /// Reaches the UI as `{ code, detail }`.
 #[derive(Debug, Serialize, thiserror::Error)]
@@ -66,10 +85,52 @@ impl From<tauri::Error> for ViewError {
 
 pub fn setup(app: &App) {
     app.manage(Placing(Mutex::new(())));
+    app.manage(Loads::default());
     tauri::async_runtime::spawn(keep_signed_in(app.handle().clone()));
+    tauri::async_runtime::spawn(follow_session(app.handle().clone()));
 }
 
-/// "Open Nexus" in the tray: brings the window to the front, creating it if it was closed.
+/// On sign-in, sign-out and every refresh (RNF-05): the window switches between the sign-in and the app, the
+/// open websites get the new cookie at once and reload on sign-in; on sign-out they close.
+async fn follow_session(app: AppHandle) {
+    let mut tokens = app.state::<Session>().supabase.tokens();
+    let mut signed_in = tokens.borrow().is_some();
+    while tokens.changed().await.is_ok() {
+        let now = tokens.borrow_and_update().is_some();
+        if let Err(e) = app.emit_to(LABEL, SESSION_CHANGED, now) {
+            log::warn!("session change not sent to the window: {e}");
+        }
+        let placing = app.state::<Placing>();
+        let _placing = placing.0.lock().await;
+        let open = webs(&app);
+        if !now {
+            app.state::<Loads>().0.lock().unwrap().clear();
+            open.iter().for_each(|webview| {
+                if let Err(e) = webview.close() {
+                    log::warn!("website not closed on sign-out: {e}");
+                }
+            });
+        } else {
+            let sites: Vec<Url> = open
+                .iter()
+                .filter_map(|webview| website(&app, &webview.label()[WEB.len()..]).ok())
+                .collect();
+            if !sites.is_empty() {
+                sign_in(&app, &sites).await;
+            }
+            if !signed_in {
+                for webview in &open {
+                    if let Err(e) = webview.reload() {
+                        log::warn!("website not reloaded after sign-in: {e}");
+                    }
+                }
+            }
+        }
+        signed_in = now;
+    }
+}
+
+/// Launching Nexus, a second launch, the tray icon or "Open Nexus": brings the window to the front, creating it if it was closed.
 pub fn open(app: &AppHandle) {
     open_page(app, "index.html");
 }
@@ -85,12 +146,19 @@ pub fn open_inbox_edit(app: &AppHandle, id: &str, event: impl FnOnce()) {
     }
 }
 
+/// On the main thread, whoever asks (tray, a notification, a second launch, the bar).
 fn open_page(app: &AppHandle, page: &str) {
-    let opened = match app.get_webview_window(LABEL) {
-        Some(window) => window.unminimize().and(window.set_focus()),
-        None => create(app, page),
-    };
-    if let Err(e) = opened {
+    let (handle, page) = (app.clone(), page.to_string());
+    let queued = app.run_on_main_thread(move || {
+        let opened = match handle.get_webview_window(LABEL) {
+            Some(window) => window.unminimize().and(window.set_focus()),
+            None => create(&handle, &page),
+        };
+        if let Err(e) = opened {
+            log::warn!("main window not shown: {e}");
+        }
+    });
+    if let Err(e) = queued {
         log::warn!("main window not shown: {e}");
     }
 }
@@ -107,6 +175,8 @@ fn create(app: &AppHandle, page: &str) -> tauri::Result<()> {
     let handle = app.clone();
     window.on_window_event(move |event| {
         if let WindowEvent::Destroyed = event {
+            // Its websites went with it.
+            handle.state::<Loads>().0.lock().unwrap().clear();
             // studyAid's server goes with its view (RNF-02).
             let handle = handle.clone();
             tauri::async_runtime::spawn(async move { studyaid::server::stop(&handle).await });
@@ -116,12 +186,14 @@ fn create(app: &AppHandle, page: &str) -> tauri::Result<()> {
 }
 
 /// Shows `module`'s website over `bounds`, creating it signed in the first time; the others are hidden.
+/// Until its first page loaded it stays hidden, so the window's loading state shows: `None` while loading, else
+/// whether it loaded (RF-08). The window calls again on `web-loaded`.
 pub async fn show_web(
     app: &AppHandle,
     module: &str,
     bounds: Bounds,
     focus: bool,
-) -> Result<(), ViewError> {
+) -> Result<Option<bool>, ViewError> {
     let placing = app.state::<Placing>();
     let _placing = placing.0.lock().await;
     place(app, module, bounds, focus).await
@@ -143,7 +215,7 @@ async fn place(
     module: &str,
     bounds: Bounds,
     focus: bool,
-) -> Result<(), ViewError> {
+) -> Result<Option<bool>, ViewError> {
     let local = matches!(view(app, module), Some(ModuleView::Local));
     let site = match local {
         // Waits for the app to start (minutes the first time), holding the lock so calls stay in order.
@@ -157,9 +229,20 @@ async fn place(
     if !local {
         studyaid::server::left(app);
     }
+    // Only the window's own UI asks for a website, so the window exists.
+    let window = app
+        .get_window(LABEL)
+        .ok_or_else(|| ViewError::Webview("the main window is closed".into()))?;
+    // Physical pixels, converted here with the window's own scale: logical bounds landed shifted right and
+    // down on a display not at 100 % (RF-08).
+    let scale = window.scale_factor()?;
     let rect = Rect {
-        position: LogicalPosition::new(bounds.x, bounds.y).into(),
-        size: LogicalSize::new(bounds.width, bounds.height).into(),
+        position: LogicalPosition::new(bounds.x, bounds.y)
+            .to_physical::<i32>(scale)
+            .into(),
+        size: LogicalSize::new(bounds.width, bounds.height)
+            .to_physical::<u32>(scale)
+            .into(),
     };
     let webview = match app.get_webview(&label) {
         Some(webview) => webview,
@@ -179,22 +262,49 @@ async fn place(
                     builder.on_navigation(|url| url.scheme() == "https")
                 }
             };
-            // Only the window's own UI asks for a website, so the window exists.
-            let window = app
-                .get_window(LABEL)
-                .ok_or_else(|| ViewError::Webview("the main window is closed".into()))?;
+            // A new webview loads from scratch, whatever an earlier one of this module did.
+            app.state::<Loads>().0.lock().unwrap().remove(module);
             let webview = window.add_child(builder, rect.position, rect.size)?;
-            let app = app.clone();
-            webview_keys::on_f6(&webview, move || focus_sidebar(&app))?;
+            webview.hide()?;
+            let handle = app.clone();
+            webview_keys::on_shell_keys(&webview, move |key| match key {
+                ShellKey::F6 => focus_sidebar(&handle),
+                ShellKey::CtrlB => toggle_sidebar(&handle),
+            })?;
+            let (handle, module) = (app.clone(), module.to_string());
+            webview_load::on_loaded(&webview, move |ok| loaded(&handle, &module, ok))?;
             webview
         }
     };
     webview.set_bounds(rect)?;
-    webview.show()?;
-    if focus {
-        webview.set_focus()?;
+    let state = app.state::<Loads>().0.lock().unwrap().get(module).copied();
+    if state == Some(true) {
+        webview.show()?;
+        if focus {
+            webview.set_focus()?;
+        }
+    } else {
+        webview.hide()?;
     }
-    Ok(())
+    Ok(state)
+}
+
+fn loaded(app: &AppHandle, module: &str, ok: bool) {
+    if !ok {
+        log::warn!("{module}'s website did not load");
+    }
+    app.state::<Loads>()
+        .0
+        .lock()
+        .unwrap()
+        .insert(module.to_string(), ok);
+    let event = Loaded {
+        module: module.to_string(),
+        ok,
+    };
+    if let Err(e) = app.emit_to(LABEL, WEB_LOADED, event) {
+        log::warn!("website load not sent to the window: {e}");
+    }
 }
 
 fn focus_sidebar(app: &AppHandle) {
@@ -207,6 +317,13 @@ fn focus_sidebar(app: &AppHandle) {
             log::warn!("focus not moved to the sidebar: {e}");
         }
     });
+}
+
+fn toggle_sidebar(app: &AppHandle) {
+    // The keyboard stays in the website.
+    if let Err(e) = app.emit_to(LABEL, TOGGLE_SIDEBAR, ()) {
+        log::warn!("sidebar toggle not sent to the window: {e}");
+    }
 }
 
 fn webs(app: &AppHandle) -> Vec<Webview> {
@@ -255,12 +372,17 @@ async fn sign_in(app: &AppHandle, sites: &[Url]) -> Option<Duration> {
     let token = match session.supabase.fresh_token().await {
         Ok(token) => token,
         Err(e) => {
-            log::info!("websites open without the Nexus session: {e}");
+            if !sites.is_empty() {
+                log::warn!("websites open without the Nexus session: {e}");
+            }
             return None;
         }
     };
     // Every webview of the app shares one cookie store; the main one exists while a website is open.
-    let store = app.get_webview(LABEL)?;
+    let Some(store) = app.get_webview(LABEL) else {
+        log::warn!("session cookie not written: the main window is closed");
+        return None;
+    };
     for (name, value) in session_cookies(&session.supabase.config().url, &token) {
         for host in sites.iter().filter_map(Url::host_str) {
             let cookie = Cookie::build((name.clone(), value.clone().unwrap_or_default()))

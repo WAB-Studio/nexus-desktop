@@ -3,7 +3,7 @@
 //! two (RNF-18), and it runs only while the recording does: the stream ends with the recording.
 
 use std::collections::VecDeque;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use serde::Serialize;
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
@@ -58,7 +58,11 @@ pub fn tap() -> (Tap, UnboundedReceiver<Vec<i16>>) {
     let (frames, mixed) = unbounded_channel();
     let mixer = Mutex::new(Mixer::default());
     let tap: Tap = Arc::new(move |channel, samples| {
-        for frame in mixer.lock().unwrap().push(channel, samples) {
+        let frames_now = mixer
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(channel, samples);
+        for frame in frames_now {
             let _ = frames.send(frame); // the stream ended: the recording goes on
         }
     });

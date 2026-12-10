@@ -16,5 +16,6 @@
     "from": "De la cola: {{text}}",
     "ready_title": "Claude volvió",
     "ready": "Tus frases en cola están listas. Abre la barra para revisarlas."
-  }
+  },
+  "signInFirst": "Primero inicia sesión en Nexus."
 }

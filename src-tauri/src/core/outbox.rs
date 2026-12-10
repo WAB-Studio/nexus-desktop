@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 use tokio::sync::{Mutex, Notify};
+use uuid::Uuid;
 
 use super::command::Command;
 use crate::ports::{ModuleConnector, PortError, Store};
@@ -20,6 +21,8 @@ pub enum CommandStatus {
     Pending,
     Sent,
     Failed,
+    /// The person dropped it from the Queue before its module took it.
+    Discarded,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -73,6 +76,12 @@ impl Outbox {
             self.wake.notify_one();
         }
         result
+    }
+
+    /// Drops a pending command; waits for a send in progress, so it is never sent after this returns.
+    pub async fn discard(&self, id: Uuid) -> Result<(), PortError> {
+        let _sending = self.sending.lock().await;
+        self.store.mark_discarded(id).await
     }
 
     /// Sends every pending command and returns how many are still pending.

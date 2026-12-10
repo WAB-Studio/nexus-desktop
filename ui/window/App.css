@@ -1,8 +1,67 @@
+/* The window never scrolls as a whole: a native view scrolls inside the content, so the sidebar always stays,
+   and a website scrolls only in its own webview, never with a second scrollbar from the shell. */
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+}
+
 .window {
   display: grid;
-  grid-template-columns: var(--sidebar-width) 1fr;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  width: 100vw;
   height: 100vh;
   padding-top: var(--space-2);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* RF-07: the sidebar as icons only, chosen or because the window is narrow, or hidden behind an edge handle. */
+.window[data-sidebar="icons"] {
+  grid-template-columns: var(--sidebar-icons-width) minmax(0, 1fr);
+}
+
+.window[data-sidebar="hidden"] {
+  grid-template-columns: var(--sidebar-handle-width) minmax(0, 1fr);
+}
+
+.window[data-sidebar="icons"] .sidebar-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .window[data-sidebar="expanded"] {
+    grid-template-columns: var(--sidebar-icons-width) minmax(0, 1fr);
+  }
+
+  .window[data-sidebar="expanded"] .sidebar-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* RNF-05: signed out, the window is only the sign-in form, centered. */
+.sign-in {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  overflow: auto;
+  padding: var(--space-6);
+  box-sizing: border-box;
+}
+
+.sign-in > * {
+  width: min(100%, var(--content-max-width));
   box-sizing: border-box;
 }
 
@@ -11,6 +70,29 @@
   flex-direction: column;
   justify-content: space-between;
   padding: var(--space-2);
+}
+
+.sidebar-top {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.sidebar-hidden {
+  padding: 0;
+}
+
+.sidebar-handle {
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transition: background var(--duration-fast);
+}
+
+.sidebar-handle:hover,
+.sidebar-handle:focus-visible {
+  background: var(--color-subtle-hover);
 }
 
 .sidebar-list {
@@ -79,6 +161,11 @@
   background: var(--color-layer);
 }
 
+/* The website's own webview scrolls; the shell under it never does. */
+.content-web {
+  overflow: hidden;
+}
+
 .content:focus-visible {
   outline-offset: calc(-1 * var(--focus-width));
 }
@@ -88,8 +175,48 @@
   height: 100%;
 }
 
+/* Every native view (Inbox, History, Queue, Settings): the same page with a header row of title and actions. */
 .view {
+  max-width: var(--content-max-width);
   padding: var(--space-6) var(--space-8);
+}
+
+.view-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  margin-block-end: var(--space-4);
+}
+
+.view-header h1 {
+  margin: 0;
+}
+
+/* RF-08: until the website's first page loaded. */
+.web-loading {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--color-text-muted);
+}
+
+.spinner {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  border: var(--focus-width) solid var(--color-border);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: spin calc(var(--duration-fast) * 12) linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
 }
 
 .view-message {
@@ -124,5 +251,32 @@
 }
 
 .row-status-failed {
+  color: var(--color-danger);
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.row-button {
+  min-height: var(--control-height);
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-control);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.row-button:hover {
+  background: var(--color-control-hover);
+}
+
+.row-danger,
+.row-status-discarded {
   color: var(--color-danger);
 }

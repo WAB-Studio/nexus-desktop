@@ -237,6 +237,10 @@ fn download(app: &AppHandle, model: WhisperModel, dir: PathBuf) {
 }
 
 fn send(app: &AppHandle, update: Update) {
+    // The cause only: errors carry the device's or Whisper's message, never the transcript (RNF-11).
+    if let Update::Failed { error } = &update {
+        log::warn!("dictation failed: {error}");
+    }
     if let Err(e) = app.emit(DICTATION_CHANGED, update) {
         log::warn!("dictation update not sent: {e}");
     }

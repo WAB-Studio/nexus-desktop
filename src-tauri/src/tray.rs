@@ -1,4 +1,4 @@
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 use tauri::image::Image;
 use tauri::menu::PredefinedMenuItem;
 use tauri::menu::{Menu, MenuItem};
@@ -6,18 +6,23 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{App, AppHandle, Manager, Runtime, Wry};
 
 use crate::i18n::text;
-use crate::{bar, main_window, modules, updater};
+use crate::{main_window, modules, updater};
 
 const ID: &str = "nexus";
 const OPEN: &str = "open";
 const UPDATE: &str = "update";
 const QUIT: &str = "quit";
 
-/// Left click opens the bar (RF-01); the menu is on the right click.
+/// Left click opens the main window (RF-07); the menu is on the right click. The bar opens only with its
+/// shortcut (RF-01).
 pub fn create(app: &App) -> tauri::Result<()> {
     app.manage(StatusLines::default());
-    TrayIconBuilder::with_id(ID)
-        .icon(app.default_window_icon().expect("missing icon").clone())
+    let mut builder = TrayIconBuilder::with_id(ID);
+    match app.default_window_icon() {
+        Some(icon) => builder = builder.icon(icon.clone()),
+        None => log::error!("tray icon missing from the bundle"),
+    }
+    builder
         .tooltip(text("app.name"))
         .menu(&menu(app.handle())?)
         .show_menu_on_left_click(false)
@@ -37,7 +42,7 @@ pub fn create(app: &App) -> tauri::Result<()> {
                 ..
             } = event
             {
-                bar::show(tray.app_handle());
+                main_window::open(tray.app_handle());
             }
         })
         .build(app)?;
@@ -54,7 +59,7 @@ pub fn add_status_lines(app: &AppHandle, lines: &[&MenuItem<Wry>]) {
     state
         .0
         .lock()
-        .unwrap()
+        .unwrap_or_else(PoisonError::into_inner)
         .extend(lines.iter().map(|&line| line.clone()));
     refresh(app);
 }
@@ -74,7 +79,12 @@ pub fn refresh(app: &AppHandle) {
 
 fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let menu = Menu::new(app)?;
-    let lines = app.state::<StatusLines>().0.lock().unwrap().clone();
+    let lines = app
+        .state::<StatusLines>()
+        .0
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clone();
     if !lines.is_empty() {
         for line in &lines {
             menu.append(line)?;

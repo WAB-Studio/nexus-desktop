@@ -34,6 +34,9 @@ pub enum ProposeError {
     Unavailable(String),
     #[error("interpreter failed: {0}")]
     InterpreterFailed(String),
+    /// Signed out of Nexus (RNF-05): the bar sends the person to the sign-in instead.
+    #[error("sign in to Nexus first")]
+    SignInRequired,
     #[serde(untagged)]
     #[error(transparent)]
     Invalid(#[from] CommandError),

@@ -134,6 +134,14 @@ impl Outcome {
         )
     }
 
+    /// Why the sidecar couldn't answer, if it couldn't.
+    pub fn failure(&self) -> Option<&str> {
+        match self {
+            Outcome::Error(failure) => Some(&failure.message),
+            _ => None,
+        }
+    }
+
     pub fn into_result(self) -> Result<Interpretation, PortError> {
         match self {
             Outcome::Reply(Reply::Command {
