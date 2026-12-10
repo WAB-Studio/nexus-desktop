@@ -506,3 +506,30 @@ start: the other lane). R5-06's "more columns at wide widths" was left out: MT's
 | 15e72c9 | Recorder | Audio's pickers, meter readings and double-click guard vs B's stopwatch, Recording/Paused state and paused meters | B's layout (Start beside Pause/Stop, stopwatch, state) with audio's `Picker`s, readings (`said`/`loudest`, "–" under the floor) and `starting` guard; a paused channel reads "Paused" | Coordinator's call: B's layout, audio's meter and pickers |
 | 15e72c9 | Meetings detail and player | A kept `longClock` and Esc on the volume pop-up; B made every time `m:ss` (R5-13) and added label chips (`onTag`) | B's `clock` with A's Esc handling; DetailSide takes both `onTag` and `onCorrections`; "Untitled meeting" and B's Deepgram texts | R5-11, R5-13 |
 | 5519e4c | Clippy | `interpret` grew an eighth argument (`as_secret`) | The registry is read from the app inside it | `-D warnings` |
+
+## Tester round 6: look
+
+Branch `fix/r6-look`, from `rc/0.1.14`. Findings in `E:/nexus-build/findings-r6.md` (values measured on MT's own
+meetings, `r6-mt-*.png`). Settings › Meetings left alone (moving behind the gear on `feat/meetings-gear`). Nothing was
+compiled: `tsc --noEmit` and `npm test` only.
+
+| Commit | Finding | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| 890fe40 | R6-02, font | Two greys; Space Grotesk Light 300; backdrop 0.6 black | `--color-text-faint` #64615C for every mono data line; Regular 400 (MT's stems are 1-2 px at 15 px, as in r6-mt-en-detail1.png); backdrop 0.12; MT's combo, meter-hot and button tokens. Faint is ~3:1, data only (docs/decisions.md) | MT has three greys and regular text |
+| ea2edce | R6-01, R6-07, R6-08 | Card padding 24, 32 px page sides, no divider, combos stretched | 40 px page sides, 20 px padding, 1 px divider 20 px from each channel when side by side, combos as wide as their choice (min 260) in #2F2E2C/#373634 | MT's measured card |
+| 2207334 | R6-03, R6-04, R6-14 | Faded disabled buttons; 44 px squares in the card colour; toggles filled cyan | Principal act MT's ink fill, 46 px, disabled #2D2C29 with faint text; 42 px inset squares (#1B1A18 / #302F2C); a pressed toggle gets a 2 px ink ring; a locked picker keeps its fill | MT's buttons |
+| d9356b1 | R6-05, R6-06 | Hot segments and peak in the lighter AA orange; scale muted with orange 0; readings 12 px muted | Lit hot zone and peak marker #B86038; scale faint, -12 orange, 0 in ink; readings mono 11 in ink, "–" before a reading, "nothing" when silent. Geometry (3/3/20 px) had come with the audio lane | MT's meter |
+| 503ae1e | R6-10, R6-11 | M:SS; "Recording"/"Paused" words; Pause pressed = filled | H:MM:SS everywhere; the stopwatch row is the only state; Pause turns into Play; paused meters read nothing. The corner pop-up keeps its Paused + Resume (R5-29) | MT's card has no state words |
+| 896b0f7, 3270fa2 | R6-12, R6-13 | "Dec 10, 2026, 8:57 AM" in the text face; 8 px gaps; "Untitled meeting"; Recording in accent | `2026-12-10 09:02 · 0:00:28` mono faint (Meetings' data lines only; sentences keep the UI-language `stamp`); 64 px rows 6 px apart; "Unnamed"; "Recording…" muted | MT's rows. No Ignore on queued rows: the core has no skip-processing command |
+| 9bb42de | R6-15 | ⌃ hid the list | ⌃ "Show all" gives the list the window (record card hidden unless recording), ⌄ "Show less" brings it back | MT's ⌃ |
+| d6a2350 | R6-16, R6-29 | 2 px white focus on search boxes | 1 px sage edge on focus (list search, labels dialog); dialogs dim the page ~12 %. "Similar" (semantic) search not added: not in SPEC | MT's boxes |
+| 5cdd24c | R6-17..R6-22 | Borderless muted 17 px chips; "Speaker 1" under every item; turns "00:16" as links, You in cyan; 24 px abstract | 30 px inset time buttons in ink (items and every turn); no speaker line under items; speakers faint mono, You not coloured; abstract 20 px; header meta already mono ISO | MT's detail |
+| 33651e3 | R6-23, R6-24, R6-26 | Provenance in the text face; right-aligned stacked buttons; "Summarising…" only; four bordered delete buttons | Provenance faint mono, model and ISO time; buttons left; while summarising a spinner, Summarising… and Stop, Transcribe again and the deletes hidden (Archive stays); Archive/deletes as muted text rows | MT's side panel |
+| ab50999 | R6-27 | 8 px boxed track, 4 px cyan ticks, volume + mute buttons | 4 px track, played sage, 10 px sage thumb, 8 px sage ticks 10 px above, one volume button (mute = slider to 0) | MT's player |
+| 1fb1a0e | R6-28 | Voices unboxed, "Nobody yet", green badge, small Save | An outlined card per voice (2 px #45423E), "Choose somebody", "only one voice" faint mono, 46 px Save | MT's Who is who |
+| 1d57035 | R6-25, R6-03 | Principal buttons 32-44 px, varying | Every principal act in Meetings 46 px (corrections page's Save included) | One principal size, as MT |
+| c90b8ac | (rule) | MeetingsView.css at ~690 lines | Detail rules in MeetingDetail.css | Files under ~400 lines |
+
+R6-09: the language picker was already locked while recording; the device pickers stay live, as MT's are in
+r6-mt-recording2.png (changing source mid-meeting is a feature). `Recorder.test.tsx`'s meter test failed once in four full
+runs under load and passes alone: a timing flake in that test, not in these changes.
