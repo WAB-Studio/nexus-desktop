@@ -79,6 +79,12 @@ impl SqlCipherStore {
         Migrations::new(MIGRATIONS.iter().map(|sql| M::up(sql)).collect())
             .to_latest(&mut conn)
             .map_err(failed)?;
+        // Nothing is being sent yet: a command left pending by a crash or a cut power was never confirmed by its
+        // app, and as pending it could never be deleted (RF-42).
+        conn.execute(
+            "UPDATE commands SET status = 'failed' WHERE status = 'pending'",
+            [],
+        )?;
         Ok(Self(Mutex::new(conn)))
     }
 
