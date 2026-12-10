@@ -234,36 +234,60 @@ fn wait_for_send(app: &tauri::AppHandle, code: Option<i32>) -> bool {
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     // First, so every line of this start follows it in the log.
     log::info!("started");
+    let mut t = std::time::Instant::now();
     // First: the modules' rules live in the config folder, and the other setups read the registry.
     app.manage(RwLock::new(modules::registry(
         &app.path().app_config_dir()?,
     )));
+    lap(&mut t, "registry");
     // Then the person's settings, applied before anything shows text or reads one.
     settings::setup(app)?;
+    lap(&mut t, "settings::setup");
     let saved = app.state::<settings::SettingsState>().get();
     tray::create(app)?;
+    lap(&mut t, "tray::create");
     adapters::keyring::setup(app);
+    lap(&mut t, "adapters::keyring::setup");
     commands::outbox::setup(app)?;
+    lap(&mut t, "commands::outbox::setup");
     // Before the runtimes whose background jobs report to it (RF-39).
     app.manage(core::background::BackgroundJobs::default());
+    lap(&mut t, "background jobs");
     testing::setup(app)?;
+    lap(&mut t, "testing::setup");
     bar::setup(app, saved.shortcut.as_deref())?;
+    lap(&mut t, "bar::setup");
     look::setup(app);
+    lap(&mut t, "look::setup");
     modules::wordbook::shortcut::setup(app);
+    lap(&mut t, "modules::wordbook::shortcut::setup");
     dictation::setup(app)?;
+    lap(&mut t, "dictation::setup");
     modules::timelog::setup(app)?;
+    lap(&mut t, "modules::timelog::setup");
     modules::meetings::runtime::setup(app)?;
+    lap(&mut t, "modules::meetings::runtime::setup");
     adapters::claude::setup(app, saved.claude_model)?;
+    lap(&mut t, "adapters::claude::setup");
     commands::meetings_settings::apply(app.handle(), &saved.meetings);
+    lap(&mut t, "commands::meetings_settings::apply");
     adapters::session::setup(app);
+    lap(&mut t, "adapters::session::setup");
     modules::studyaid::server::setup(app);
+    lap(&mut t, "modules::studyaid::server::setup");
     main_window::setup(app);
+    lap(&mut t, "main_window::setup");
     modules::connect(app);
+    lap(&mut t, "modules::connect");
     adapters::windows::toast::setup(app);
+    lap(&mut t, "adapters::windows::toast::setup");
     modules::homefund::runtime::setup(app);
+    lap(&mut t, "modules::homefund::runtime::setup");
     updater::setup(app);
+    lap(&mut t, "updater::setup");
     // Last: a test run from before a restart comes back once everything it drives is set up.
     testing::resume(app.handle());
+    lap(&mut t, "testing::resume");
     // RF-07: launched by the person, the window opens; started with Windows, Nexus stays in the tray.
     if !std::env::args().any(|arg| arg == settings::AUTOSTART_ARG) {
         main_window::open(app.handle());
@@ -271,4 +295,10 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     // Its time stamp measures the start (RNF-03): the tray icon shows once setup returns.
     log::info!("ready");
     Ok(())
+}
+
+// TEMP: RNF-03 diagnosis, removed once the slow steps are known.
+fn lap(t: &mut std::time::Instant, step: &str) {
+    log::info!("start step {step}: {} ms", t.elapsed().as_millis());
+    *t = std::time::Instant::now();
 }
