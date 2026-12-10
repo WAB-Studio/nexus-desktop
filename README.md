@@ -23,8 +23,8 @@ you want in a quick bar, check the card, press Enter, and it lands in the right 
    Transcriber, and turns off their start with Windows. Nothing is uninstalled or deleted; the log at
    `%APPDATA%\com.wabstudio.nexus\migration.log` says what was done and how to undo it.
 
-Nexus then opens its main window, and starts with Windows silently in the tray. Updates arrive by themselves: when a new version is out, the
-tray menu and Settings offer **Update** with one click.
+Nexus then opens its main window, and starts with Windows silently in the tray. Updates install by themselves: when a new version is out,
+Nexus installs it and reopens, waiting while a meeting records.
 
 ### First run
 

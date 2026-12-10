@@ -31,7 +31,7 @@ Each requirement has a code (RF-xx) so the code, the tests and Claude Desktop's 
 
 ### Quick bar and window
 
-- **RF-01** Ctrl+Alt+Space (configurable) or a click on the tray icon opens the floating bar over any window; Esc closes it.
+- **RF-01** Ctrl+Alt+Space (configurable) opens the floating bar over any window; Esc closes it. By Wilson's decision the bar opens only with its shortcut: opening Nexus (its shortcut, Start) or a click on the tray icon opens the main window.
 - **RF-02** What is typed in natural language is interpreted by Claude, which picks the module and the action, and shows a card with the fields.
 - **RF-03** Enter saves the card and Esc cancels it. To correct it, you type ("no, with the AMEX") and the card updates, or you jump between fields with Tab and pick from a list.
 - **RF-04** If Claude doesn't know which module it is, the card offers the 2 or 3 most likely options.
@@ -174,7 +174,7 @@ Performance targets are measured in the automated tests; if one is not met, the 
 | RNF-11 | Logs | Local rotating file, with no amounts, notes, transcriptions or keys |
 | RNF-12 | Languages | The whole UI in Spanish and English from the start (translation files); no text written directly in a component |
 | RNF-13 | Theme | Light or dark following Windows. All colors, radii, shadows, spacing and typography are tokens in `theme/tokens.css`; components carry no hand-written values |
-| RNF-14 | Updates | Automatic from GitHub Releases, signed with the Tauri updater key; Nexus notifies and updates with one click |
+| RNF-14 | Updates | Automatic from GitHub Releases, signed with the Tauri updater key. By Wilson's decision a new version installs by itself, without an Update click, and Nexus reopens; a meeting that is recording delays it until the recording ends |
 | RNF-15 | Platforms | Only Windows 10/11 x64 in this version. Everything native (active window, address bar, per-process audio, Mica, credentials) goes behind a per-system interface |
 | RNF-16 | Accessibility | Everything can be done with the keyboard; visible focus; AA contrast in both themes |
 | RNF-17 | Code quality | Files under ~400 lines, one responsibility per module, no unused dependencies; dead code is deleted |
