@@ -5,14 +5,21 @@ use std::io::Cursor;
 use std::time::{Duration, Instant};
 
 use uiautomation::inputs::{Keyboard, Mouse};
-use uiautomation::screenshots::Screenshot;
 use uiautomation::types::{Handle, Point};
 use uiautomation::{UIAutomation, UIElement, UITreeWalker};
+use windows::Win32::Foundation::{HWND, RECT};
+use windows::Win32::Graphics::Gdi::{
+    BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleBitmap, CreateCompatibleDC,
+    DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDC, GetDIBits, ReleaseDC, SelectObject,
+};
+use windows::Win32::Storage::Xps::{PRINT_WINDOW_FLAGS, PrintWindow};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, SendInput,
     VIRTUAL_KEY,
 };
-use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+use windows::Win32::UI::WindowsAndMessaging::{
+    GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId, PW_RENDERFULLCONTENT,
+};
 
 use crate::ports::PortError;
 
@@ -110,24 +117,64 @@ fn node(element: &UIElement, depth: usize) -> Node {
     }
 }
 
-/// PNG of the screen area the window covers; the window should be in front.
+/// PNG of the window's own pixels, drawn by the window itself: a window lying over it on the screen, such as
+/// another app's, is never in it. `PW_RENDERFULLCONTENT` is what draws WebView2's content instead of black.
 pub fn screenshot(window: isize) -> Result<Vec<u8>, PortError> {
-    let automation = UIAutomation::new().map_err(failed)?;
-    let element = automation
-        .element_from_handle(Handle::from(window))
-        .map_err(failed)?;
-    let shot = Screenshot::capture_element(&element)
-        .map_err(failed)?
-        .to_rgba();
-    let mut pixels = shot.pixels().to_vec();
-    // GDI leaves the alpha byte at 0, which would make the PNG transparent.
-    pixels
-        .as_chunks_mut::<4>()
-        .0
-        .iter_mut()
-        .for_each(|p| p[3] = u8::MAX);
+    let hwnd = HWND(window as *mut _);
+    let mut rect = RECT::default();
+    // SAFETY: plain Win32 call; `rect` outlives it.
+    unsafe { GetWindowRect(hwnd, &mut rect) }.map_err(failed)?;
+    let (width, height) = (rect.right - rect.left, rect.bottom - rect.top);
+    if width <= 0 || height <= 0 {
+        return Err(failed("the window has no size"));
+    }
+    let mut pixels = vec![0u8; width as usize * height as usize * 4];
+    let mut info = BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: width,
+            // Negative: rows top-down.
+            biHeight: -height,
+            biPlanes: 1,
+            biBitCount: 32,
+            biCompression: BI_RGB.0,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    // SAFETY: GDI objects created here, used on this thread and released before returning; `pixels` holds
+    // exactly the 32-bit rows `info` asks for.
+    let drawn = unsafe {
+        let screen = GetDC(None);
+        let memory = CreateCompatibleDC(Some(screen));
+        let bitmap = CreateCompatibleBitmap(screen, width, height);
+        let old = SelectObject(memory, bitmap.into());
+        let printed = PrintWindow(hwnd, memory, PRINT_WINDOW_FLAGS(PW_RENDERFULLCONTENT)).as_bool();
+        SelectObject(memory, old);
+        let rows = GetDIBits(
+            memory,
+            bitmap,
+            0,
+            height as u32,
+            Some(pixels.as_mut_ptr().cast()),
+            &mut info,
+            DIB_RGB_COLORS,
+        );
+        let _ = DeleteObject(bitmap.into());
+        let _ = DeleteDC(memory);
+        ReleaseDC(None, screen);
+        printed && rows == height
+    };
+    if !drawn {
+        return Err(failed("the window could not be drawn"));
+    }
+    // GDI gives BGRA with the alpha byte at 0, which would make the PNG transparent.
+    pixels.as_chunks_mut::<4>().0.iter_mut().for_each(|p| {
+        p.swap(0, 2);
+        p[3] = u8::MAX;
+    });
     let mut png = Vec::new();
-    let mut encoder = png::Encoder::new(Cursor::new(&mut png), shot.width(), shot.height());
+    let mut encoder = png::Encoder::new(Cursor::new(&mut png), width as u32, height as u32);
     encoder.set_color(png::ColorType::Rgba);
     encoder.set_depth(png::BitDepth::Eight);
     let mut writer = encoder.write_header().map_err(failed)?;
@@ -196,4 +243,94 @@ pub fn foreground_process() -> u32 {
 
 fn failed(e: impl std::fmt::Display) -> PortError {
     PortError::Failed(e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use windows::Win32::Foundation::{COLORREF, LPARAM, LRESULT, WPARAM};
+    use windows::Win32::Graphics::Gdi::CreateSolidBrush;
+    use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, MSG, PM_REMOVE,
+        PeekMessageW, RegisterClassW, SW_SHOWNOACTIVATE, ShowWindow, WINDOW_EX_STYLE, WNDCLASSW,
+        WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+    };
+    use windows::core::{PCWSTR, w};
+
+    use super::*;
+
+    unsafe extern "system" fn plain(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+        unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
+    }
+
+    /// A popup filled with one color (0x00BBGGRR), at the same place every time.
+    fn filled(class: PCWSTR, color: u32, topmost: bool) -> HWND {
+        // SAFETY: plain Win32 calls on windows this test owns.
+        unsafe {
+            let instance = GetModuleHandleW(None).unwrap().into();
+            RegisterClassW(&WNDCLASSW {
+                lpfnWndProc: Some(plain),
+                hInstance: instance,
+                hbrBackground: CreateSolidBrush(COLORREF(color)),
+                lpszClassName: class,
+                ..Default::default()
+            });
+            let style = WS_EX_TOOLWINDOW
+                | if topmost {
+                    WS_EX_TOPMOST
+                } else {
+                    WINDOW_EX_STYLE(0)
+                };
+            let hwnd = CreateWindowExW(
+                style,
+                class,
+                None,
+                WS_POPUP,
+                100,
+                100,
+                200,
+                200,
+                None,
+                None,
+                Some(instance),
+                None,
+            )
+            .unwrap();
+            let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+            hwnd
+        }
+    }
+
+    /// The privacy rule of RNF-07: another window lying over a Nexus window never ends up in its screenshot.
+    #[test]
+    fn screenshot_leaves_out_a_window_lying_over_it() {
+        let below = filled(w!("NexusTestBelow"), 0x0000FF, false);
+        let over = filled(w!("NexusTestOver"), 0xFF0000, true);
+        let until = Instant::now() + Duration::from_millis(500);
+        let mut msg = MSG::default();
+        while Instant::now() < until {
+            // SAFETY: plain message pump for this thread's windows.
+            while unsafe { PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE) }.as_bool() {
+                unsafe { DispatchMessageW(&msg) };
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let png = screenshot(below.0 as isize);
+        // SAFETY: windows created above.
+        unsafe {
+            let _ = DestroyWindow(over);
+            let _ = DestroyWindow(below);
+        }
+        let mut reader = png::Decoder::new(Cursor::new(png.unwrap()))
+            .read_info()
+            .unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+        let info = reader.next_frame(&mut pixels).unwrap();
+        let center = ((info.height / 2 * info.width + info.width / 2) * 4) as usize;
+        assert_eq!(
+            &pixels[center..center + 4],
+            &[255, 0, 0, 255],
+            "red window, not the blue one over it"
+        );
+    }
 }
