@@ -100,7 +100,16 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen }: P
       )}
       {!collapsed && (
         <>
-          {failed && <p className="view-message">{t("meetings.view.loadFailed")}</p>}
+          {loading && !failed && list.length === 0 && (
+            <p className="view-message" role="status">
+              {t("meetings.view.loading")}
+            </p>
+          )}
+          {failed && (
+            <p className="view-message" role="alert">
+              {t("meetings.view.loadFailed")}
+            </p>
+          )}
           {!loading && !failed && list.length === 0 && <p className="view-message">{t("meetings.view.empty")}</p>}
           {shown.length === 0 && (found ? found.length === 0 : list.length > 0) && (
             <p className="view-message">{t("meetings.view.noMatch")}</p>
@@ -108,7 +117,7 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen }: P
           <VirtualRows
             count={shown.length}
             scroller={scroller}
-            estimate={70}
+            estimate={56}
             label={t("meetings.view.list")}
             row={(index) => <Row entry={shown[index]} onOpen={onOpen} />}
           />
@@ -128,7 +137,7 @@ function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => void }) 
   // Cut short: answered here, nothing to open yet.
   if (entry.kind === "current" && entry.meeting.stage.kind === "interrupted")
     return (
-      <article className="meetings-card meetings-row">
+      <article className="meetings-card meetings-row attention">
         <span className="meetings-row-text">
           <span className="meetings-title">{title}</span>
           <span className="meetings-row-data">
@@ -150,7 +159,8 @@ function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => void }) 
   const [text, tone] = status(entry);
   const tags = entry.kind === "past" ? tagsOf(entry.meeting) : "";
   return (
-    <button className="meetings-card meetings-row" onClick={() => onOpen(entry.id)}>
+    // A meeting that needs the person is tinted, as Meeting Transcriber's cards waiting on a decision.
+    <button className={`meetings-card meetings-row${tone === "attention" ? " attention" : ""}`} onClick={() => onOpen(entry.id)}>
       <span className="meetings-row-text">
         <span className="meetings-title">{title}</span>
         <span className="meetings-row-data">

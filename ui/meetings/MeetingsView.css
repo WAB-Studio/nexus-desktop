@@ -9,8 +9,10 @@
   overflow: auto;
 }
 
+/* Centered like the other views, so a wide window doesn't leave the meetings against the sidebar. */
 .meetings > * {
   max-width: var(--content-wide-max-width);
+  margin-inline: auto;
 }
 
 .meetings h1 {
@@ -68,9 +70,10 @@
   overflow-wrap: anywhere;
 }
 
+/* Body size, as Meeting Transcriber's status lines: an error or a step must read as easily as the text around it. */
 .meetings-status {
   margin: 0;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-md);
 }
 
 .meetings-status.working {
@@ -270,7 +273,8 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: var(--space-3) var(--space-4);
+  /* Meeting Transcriber's dense rows: a short padding above and below, the card's own at the sides. */
+  padding: var(--space-2) var(--space-4);
   color: inherit;
   font: inherit;
   text-align: start;
@@ -287,7 +291,7 @@ button.meetings-row:hover {
 
 .meetings-row-text {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-width: 0;
 }
 
@@ -442,7 +446,8 @@ h2.meetings-label {
   padding: 0 var(--space-2) 0 var(--space-3);
   border: var(--border-width) solid var(--color-control-border);
   border-radius: var(--radius-sm);
-  font-weight: var(--font-weight-strong);
+  /* Plain body text, as Meeting Transcriber's label pills: bold chips outshouted the card's title. */
+  background: var(--color-control);
 }
 
 .meetings-chip-remove {
@@ -516,4 +521,28 @@ h2.meetings-label {
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
   accent-color: var(--color-meter-active);
+}
+
+/* An empty, loading or failed line under a card's or the list's title: the card's gap spaces it, no paragraph
+   margins on top ("No transcript on this PC." sat a line too low). */
+.meetings-card .view-message,
+.meetings-list > .view-message {
+  margin: 0;
+}
+
+/* A toggle that is on (search open, archived shown) is filled, so the list says why it looks as it does. */
+.meetings-square[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.meetings-square[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+
+/* Every row's start and length take the same width, so the statuses form a column as in a table. */
+.meetings-row-data > .meetings-data:first-child {
+  flex: none;
+  min-width: var(--meetings-when-width);
 }

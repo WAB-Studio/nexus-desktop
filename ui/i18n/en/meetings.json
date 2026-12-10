@@ -67,6 +67,7 @@
     "stop": "Stop recording"
   },
   "view": {
+    "loading": "Reading the meetings…",
     "now": "Now",
     "nowEmpty": "No call right now. When one starts, Nexus asks before recording.",
     "asking": "Asking whether to record",
@@ -74,7 +75,7 @@
     "processing": "Processing",
     "history": "History",
     "historyEmpty": "No processed meetings yet.",
-    "loadFailed": "Couldn't read the meetings.",
+    "loadFailed": "Couldn't read the meetings. Open Meetings again in a moment.",
     "interrupted": "Cut short",
     "duration": "{{minutes}} min",
     "note": "Nodex note",
@@ -87,7 +88,7 @@
     "list": "Meetings",
     "search": "Search meetings or #tags",
     "tags": "Filter by tag",
-    "empty": "No meetings yet. A recorded meeting shows here while it's processed and after.",
+    "empty": "No meetings yet. Press Start recording above, or Record when Nexus asks during a call: the meeting shows here while it's processed and after.",
     "noMatch": "No meeting matches the search."
   },
   "untitled": "Meeting {{when}}",

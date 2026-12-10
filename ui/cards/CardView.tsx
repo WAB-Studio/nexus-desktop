@@ -4,6 +4,7 @@ import { Field, type Edit } from "./Field";
 import { formatMoney } from "./money";
 import { stillMissing } from "./missing";
 import { splitsGap } from "./splits";
+import { logoFor } from "../window/icons";
 import "./cards.css";
 
 interface Props {
@@ -18,10 +19,12 @@ export function CardView({ card, onEdit, onSave }: Props) {
   const { module, action } = card.command;
   const gap = splitsGap(card);
   const missing = stillMissing(card).map((name) => t(`${module}.fields.${name}`, { defaultValue: name }));
+  const logo = logoFor(module);
   const money = (cents: number) => formatMoney(cents, card.labels["/amountCents"], i18n.language);
   return (
     <section className="card" aria-label={t(`${module}.name`, { defaultValue: module })}>
       <h2 className="card-title">
+        {logo && <img className="card-logo" src={logo} alt="" />}
         {t(`${module}.name`, { defaultValue: module })} ·{" "}
         {t(`${module}.actions.${action}`, { defaultValue: action })}
       </h2>

@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { logoFor } from "../window/icons";
 import "./cards.css";
 
 interface Props {
@@ -13,11 +14,16 @@ export function Choices({ modules, onPick }: Props) {
     <section className="card" aria-label={t("bar.choices")}>
       <h2 className="card-title">{t("bar.choices")}</h2>
       <div className="choices">
-        {modules.map((module) => (
-          <button key={module} type="button" className="choice" onClick={() => onPick(module)}>
-            {t(`${module}.name`, { defaultValue: module })}
-          </button>
-        ))}
+        {modules.map((module) => {
+          const logo = logoFor(module);
+          return (
+            <button key={module} type="button" className="choice" onClick={() => onPick(module)}>
+              {/* The app's logo, as in the sidebar; its name beside it names the button. */}
+              {logo && <img className="card-logo" src={logo} alt="" />}
+              {t(`${module}.name`, { defaultValue: module })}
+            </button>
+          );
+        })}
       </div>
     </section>
   );

@@ -8,6 +8,9 @@
 }
 
 .card-title {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
   margin: 0;
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-strong);
@@ -26,6 +29,8 @@
 }
 
 .card-input {
+  box-sizing: border-box;
+  min-height: var(--control-height);
   padding: var(--space-1) var(--space-2);
   border: var(--border-width) solid var(--color-control-border);
   border-radius: var(--radius-sm);
@@ -49,7 +54,9 @@
 }
 
 .card-value {
+  /* The same box as an input's, border included, so a read-only value starts where a typed one does. */
   padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid transparent;
   overflow-wrap: anywhere;
 }
 
@@ -66,6 +73,9 @@
 }
 
 .choice {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
   min-height: var(--control-height);
   padding: var(--space-1) var(--space-3);
   border: var(--border-width) solid var(--color-control-border);
@@ -78,6 +88,11 @@
 
 .choice:hover {
   background: var(--color-control-hover);
+}
+
+.card-logo {
+  width: var(--icon-size);
+  height: var(--icon-size);
 }
 
 .card-items {

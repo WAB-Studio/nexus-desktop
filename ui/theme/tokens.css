@@ -84,6 +84,8 @@
   --content-wide-max-width: 1120px;
   --side-column-width: 300px;
   --main-column-min-width: 420px;
+  /* A meetings row's start and length (`2026-12-10 01:13 · 0:01:11`), so the statuses after it line up. */
+  --meetings-when-width: 26ch;
   --icon-size: 20px;
   --control-height: 32px;
 
