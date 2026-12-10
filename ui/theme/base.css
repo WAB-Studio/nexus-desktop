@@ -26,6 +26,12 @@ select {
   accent-color: var(--color-accent);
 }
 
+/* The browser's own placeholder grey is under AA on some layers; the muted text color passes in both themes. */
+::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
 /* The one main action of a view or form (Accept, Sign in, Save, Update), on any of the views' button classes.
    `button.` outranks the plain class, whichever stylesheet loads last. */
 button.button-primary {
