@@ -25,6 +25,7 @@ interface Props {
   onWho: () => void;
   onChanged: () => void;
   onDeleted: () => void;
+  /** The transcript was deleted or replaced: read it again. */
   onTranscriptDeleted: () => void;
 }
 
@@ -40,7 +41,13 @@ export function DetailSide({ entry, lines, run, onLabels, onWho, onChanged, onDe
     <aside className="meetings-side">
       {meeting && (
         <>
-          <SummaryCard meeting={meeting} transcribed={!!lines} run={run} onChanged={onChanged} />
+          <SummaryCard
+            meeting={meeting}
+            transcribed={!!lines}
+            run={run}
+            onChanged={onChanged}
+            onTranscribed={onTranscriptDeleted}
+          />
           <section className="meetings-card">
             <h2 className="meetings-label">{t("meetings.labels.title")}</h2>
             <div className="meetings-chips">

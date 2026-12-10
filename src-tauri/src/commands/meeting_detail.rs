@@ -1,5 +1,5 @@
 //! The meeting detail's commands beyond renaming, labels and deleting (`meetings.rs`): archive, the
-//! summaries and the action items.
+//! summaries, transcribing again and the action items.
 
 use std::sync::Arc;
 
@@ -8,11 +8,13 @@ use tokio::sync::RwLockReadGuard;
 use uuid::Uuid;
 
 use crate::adapters::claude::ClaudeInterpreter;
+use crate::adapters::deepgram::Deepgram;
 use crate::commands::meetings::known;
 use crate::commands::modules::Registry;
 use crate::core::background::BackgroundJobs;
 use crate::core::outbox::Outbox;
 use crate::modules::meetings::again;
+use crate::modules::meetings::live::Trouble;
 use crate::modules::meetings::model::ActionChange;
 use crate::modules::meetings::renote::{self, NotePorts, Renoted};
 use crate::modules::meetings::runtime::{self, Root};
@@ -75,6 +77,36 @@ pub async fn summarise_meeting_again(
         return Ok(None);
     }
     replace_note(&app, id).await.map(Some)
+}
+
+/// "Transcribe again": pays Deepgram again for the kept audio, after the person confirmed its estimate
+/// (`meeting_cost`); refused while the meeting is recorded or processed, or during a test run. The new
+/// transcript replaces the old one; the summary shown stays until "Summarise again". `Some`: why Deepgram
+/// didn't transcribe it, as the meetings list says it; nothing changed.
+#[tauri::command]
+pub async fn transcribe_meeting_again(
+    app: AppHandle,
+    id: Uuid,
+) -> Result<Option<Trouble>, PortError> {
+    if runtime::current(&app).iter().any(|m| m.id == id) {
+        return Err(PortError::Failed(format!(
+            "meeting {id} is being processed"
+        )));
+    }
+    let _gate = gate(&app).await?;
+    let dir = app.state::<Root>().0.join(id.to_string());
+    let store = app.state::<Arc<dyn MeetingStore>>();
+    let deepgram = app.state::<Deepgram>();
+    match again::transcribe(&dir, store.inner().as_ref(), deepgram.inner()).await {
+        Ok(()) => Ok(None),
+        Err(e) => match Trouble::of(&e) {
+            Some(trouble) => {
+                log::warn!("meeting {id}: not transcribed again: {e}");
+                Ok(Some(trouble))
+            }
+            None => Err(e),
+        },
+    }
 }
 
 /// Held while Claude and Nodex work, as processing does; refused during a test run, when Nodex points to

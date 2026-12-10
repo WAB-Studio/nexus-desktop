@@ -95,7 +95,7 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
 }
 
 /// The turns, numbered, with the files they come from. RF-29: a doubtful line keeps `confidence` 0.
-fn transcription(job: &Job, lines: &[Line]) -> Result<Transcription, PortError> {
+pub(super) fn transcription(job: &Job, lines: &[Line]) -> Result<Transcription, PortError> {
     let artifacts = artifacts::of(&job.dir).map_err(disk)?;
     let turns = lines
         .iter()

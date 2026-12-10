@@ -1,7 +1,15 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { showMeetingSummary, summariseMeetingAgain, type PastMeeting, type Renoted, type Run } from "../api/meetings";
+import {
+  showMeetingSummary,
+  summariseMeetingAgain,
+  type DeepgramTrouble,
+  type PastMeeting,
+  type Renoted,
+  type Run,
+} from "../api/meetings";
 import { stamp } from "./live";
+import { TranscribeAgain } from "./TranscribeAgain";
 import "./Detail.css";
 
 interface Props {
@@ -10,16 +18,21 @@ interface Props {
   transcribed: boolean;
   run: (call: () => Promise<unknown>, then?: () => void) => void;
   onChanged: () => void;
+  /** A new transcript replaced the old one: read it again. */
+  onTranscribed: () => void;
 }
 
 /** How the meeting was processed, as Meeting Transcriber's card: who transcribed and summarised it, and which of
  * its summaries is shown. */
-export function SummaryCard({ meeting, transcribed, run, onChanged }: Props) {
+export function SummaryCard({ meeting, transcribed, run, onChanged, onTranscribed }: Props) {
   const { t } = useTranslation();
   const [renoted, setRenoted] = useState<Renoted | null>(null);
   const [summarising, setSummarising] = useState(false);
   const by = (done: Run | null) =>
     done ? `${[done.provider, done.model].filter(Boolean).join(" ")} · ${stamp(done.at_ms)}` : t("meetings.detail.notYet");
+  const [trouble, setTrouble] = useState<DeepgramTrouble | null>(null);
+  // Transcribed again after the summary shown was written: it may cite turns the transcript no longer has.
+  const stale = !!meeting.summarised && !!meeting.transcribed && meeting.summarised.at_ms < meeting.transcribed.at_ms;
   const shown = meeting.summaries.find((summary) => summary.shown)?.run ?? "";
   const after = (call: () => Promise<Renoted>) =>
     run(async () => {
@@ -66,10 +79,34 @@ export function SummaryCard({ meeting, transcribed, run, onChanged }: Props) {
           })}
         </p>
       )}
+      {stale && (
+        <p className="meetings-status attention" role="status">
+          {t("meetings.detail.stale")}
+        </p>
+      )}
+      {trouble && (
+        <p className="meetings-status attention" role="alert">
+          {t(`meetings.deepgram.${trouble}.said`)} {t(`meetings.deepgram.${trouble}.todo`)}
+        </p>
+      )}
       {transcribed && (
-        <button className="meetings-button meetings-end" disabled={summarising} onClick={again}>
+        <button
+          className={`meetings-button meetings-end${stale ? " primary" : ""}`}
+          disabled={summarising}
+          onClick={again}
+        >
           {t(summarising ? "meetings.detail.summarising" : "meetings.detail.summariseAgain")}
         </button>
+      )}
+      {!meeting.audio_removed && (
+        <TranscribeAgain
+          id={meeting.id}
+          run={run}
+          onDone={(why) => {
+            setTrouble(why);
+            if (!why) onTranscribed();
+          }}
+        />
       )}
       {renoted && renoted !== "replaced" && (
         <p className="meetings-data" role="status">

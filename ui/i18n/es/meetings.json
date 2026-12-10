@@ -205,7 +205,12 @@
     "summariseAgain": "Resumir otra vez",
     "summarising": "Resumiendo…",
     "refused": "Resumen rechazado. {{why}}",
-    "lastRefused": "El último fue rechazado. {{why}}"
+    "lastRefused": "El último fue rechazado. {{why}}",
+    "stale": "Este resumen es anterior a la transcripción: se volvió a transcribir después. Pulsa Resumir otra vez para ponerlo al día.",
+    "transcribeAgain": "Transcribir otra vez",
+    "transcribeAgainAsk": "Se vuelve a pagar a Deepgram por toda la grabación. La nueva transcripción reemplaza a esta; el resumen se queda hasta que vuelvas a resumir.",
+    "transcribeAgainCost": "Transcribir otra vez (≈ {{cost}})",
+    "transcribing": "Transcribiendo…"
   },
   "errors": {
     "wrong_answer": "Ahora no: la reunión se está grabando o procesando.",

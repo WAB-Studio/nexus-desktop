@@ -111,6 +111,7 @@ pub fn run() {
             commands::meeting_detail::archive_meeting,
             commands::meeting_detail::show_meeting_summary,
             commands::meeting_detail::summarise_meeting_again,
+            commands::meeting_detail::transcribe_meeting_again,
             commands::meeting_detail::set_meeting_action,
             commands::meetings::set_deepgram_key,
             commands::meetings_settings::meeting_corrections,

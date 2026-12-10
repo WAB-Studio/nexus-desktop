@@ -36,9 +36,15 @@ pub fn end(conn: &Connection, id: Uuid, duration_ms: u64) -> rusqlite::Result<()
     Ok(())
 }
 
+/// A new run's turns replace the earlier ones ("Transcribe again"); the summaries stay, citing the old turns'
+/// numbers, until the meeting is summarised again.
 pub fn transcription(conn: &mut Connection, id: Uuid, t: &Transcription) -> rusqlite::Result<()> {
     let tx = conn.transaction()?;
     let (meeting, now) = (key(id), now());
+    tx.execute(
+        "DELETE FROM utterances WHERE upper(meeting_id) = upper(?1)",
+        params![meeting],
+    )?;
     let mut response = None;
     for a in &t.artifacts {
         tx.execute(

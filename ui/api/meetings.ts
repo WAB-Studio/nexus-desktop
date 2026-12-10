@@ -266,6 +266,11 @@ export const showMeetingSummary = (id: string, run: string) =>
  * refused (the meeting's `refusal` says why). */
 export const summariseMeetingAgain = (id: string) => invoke<Renoted | null>("summarise_meeting_again", { id });
 
+/** "Transcribe again": pays Deepgram again (after the person confirmed `meetingCost`); the new transcript replaces
+ * the old one and the summary shown stays until summarised again. A trouble: why Deepgram didn't, nothing changed. */
+export const transcribeMeetingAgain = (id: string) =>
+  invoke<DeepgramTrouble | null>("transcribe_meeting_again", { id });
+
 /** An action item of the summary shown; an empty owner or date clears it. */
 export const setMeetingAction = (
   id: string,

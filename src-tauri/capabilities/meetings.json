@@ -50,6 +50,7 @@
         "allow-archive-meeting",
         "allow-show-meeting-summary",
         "allow-summarise-meeting-again",
+        "allow-transcribe-meeting-again",
         "allow-set-meeting-action"
       ]
     }

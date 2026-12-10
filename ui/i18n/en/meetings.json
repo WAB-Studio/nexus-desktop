@@ -205,7 +205,12 @@
     "summariseAgain": "Summarise again",
     "summarising": "Summarising…",
     "refused": "Summary refused. {{why}}",
-    "lastRefused": "The last one was refused. {{why}}"
+    "lastRefused": "The last one was refused. {{why}}",
+    "stale": "This summary is older than the transcript: it was transcribed again since. Summarise again to bring it up to date.",
+    "transcribeAgain": "Transcribe again",
+    "transcribeAgainAsk": "Deepgram is paid again for the whole recording. The new transcript replaces this one; the summary stays until you summarise again.",
+    "transcribeAgainCost": "Transcribe again (≈ {{cost}})",
+    "transcribing": "Transcribing…"
   },
   "errors": {
     "wrong_answer": "Not now: the meeting is recording or being processed.",

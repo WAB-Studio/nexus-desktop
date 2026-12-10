@@ -88,3 +88,17 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+/* "Transcribe again (≈ cost)": the question and its two answers, at the card's end. */
+.meetings-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.meetings-confirm .meetings-said {
+  flex-basis: 100%;
+  margin: 0;
+}
