@@ -105,6 +105,7 @@
     "open": "Abrir Ajustes"
   },
   "detail": {
+    "gone": "La reunión que tenías abierta se eliminó.",
     "back": "Volver a las reuniones",
     "summary": "Resumen",
     "transcript": "Transcripción",
@@ -178,6 +179,7 @@
     "source": "No se pudo abrir esa fuente; la grabación sigue como estaba.",
     "disk": "No se pudo cambiar su carpeta en el disco.",
     "failed": "Algo salió mal.",
+    "gone": "Esta reunión ya no existe: se eliminó.",
     "not_removable": "Ahora no: una reunión conserva su audio o su transcripción, y la otra parte ya no está.",
     "unavailable": "Claude o Nodex no responden, o hay una prueba en curso. Inténtalo más tarde."
   },

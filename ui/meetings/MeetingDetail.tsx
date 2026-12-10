@@ -46,7 +46,11 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
         setError(null);
         then?.();
       },
-      (e) => setError(errorCode(e)),
+      (e) => {
+        setError(errorCode(e));
+        // Read the list again: a meeting deleted meanwhile closes the detail with a notice.
+        onChanged();
+      },
     );
   const { meeting } = entry;
   const done = entry.kind === "past" ? entry.meeting : null;
@@ -127,7 +131,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
             />
           ) : (
             <>
-              <LiveRecording meeting={entry.meeting as CurrentMeeting} />
+              <LiveRecording meeting={entry.meeting as CurrentMeeting} run={(call) => run(call)} />
               <State meeting={entry.meeting as CurrentMeeting} onRetry={() => run(() => retryMeeting(meeting.id))} />
             </>
           )}

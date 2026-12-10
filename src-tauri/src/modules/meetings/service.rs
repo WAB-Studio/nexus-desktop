@@ -77,6 +77,9 @@ pub enum MeetingError {
     /// MT's rule: a meeting keeps its audio or its transcript; this half can't go now.
     #[error("meeting {0} must keep this half")]
     NotRemovable(Uuid),
+    /// Deleted meanwhile (another window, the test MCP's reset): nothing was done.
+    #[error("meeting {0} no longer exists")]
+    Gone(Uuid),
     /// A channel couldn't hear what it was asked to mid-recording; it goes on with what it had.
     #[error("source: {0}")]
     Source(String),

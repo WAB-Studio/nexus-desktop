@@ -105,6 +105,7 @@
     "open": "Open Settings"
   },
   "detail": {
+    "gone": "The meeting you had open was deleted.",
     "back": "Back to meetings",
     "summary": "Summary",
     "transcript": "Transcript",
@@ -178,6 +179,7 @@
     "source": "That source couldn't be opened; the recording goes on as it was.",
     "disk": "Couldn't change its folder on disk.",
     "failed": "Something went wrong.",
+    "gone": "This meeting no longer exists: it was deleted.",
     "not_removable": "Not now: a meeting keeps its audio or its transcript, and the other one is already gone.",
     "unavailable": "Claude or Nodex isn’t answering, or a test run is on. Try again later."
   },

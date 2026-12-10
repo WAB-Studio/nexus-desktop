@@ -64,6 +64,9 @@ impl Meetings {
 
     /// Refused while it records, is being processed, or waits for Keep or Discard (answered instead).
     pub fn delete(&mut self, id: Uuid) -> Result<(), MeetingError> {
+        if !self.has(id) && !self.store.exists(id)? {
+            return Err(MeetingError::Gone(id));
+        }
         if self.unfinished.iter().any(|(_, m)| m.id == id) {
             return Err(MeetingError::WrongAnswer(id));
         }

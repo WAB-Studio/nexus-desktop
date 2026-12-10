@@ -147,8 +147,18 @@ pub async fn rename_meeting(
     meetings: State<'_, Arc<dyn MeetingStore>>,
     id: Uuid,
     title: String,
-) -> Result<(), PortError> {
-    meetings.rename(id, &title)
+) -> Result<(), MeetingError> {
+    known(meetings.inner().as_ref(), id)?;
+    Ok(meetings.rename(id, &title)?)
+}
+
+/// A meeting deleted meanwhile (another window, the test MCP's reset) refuses the change instead of taking it
+/// quietly into nowhere.
+pub fn known(meetings: &dyn MeetingStore, id: Uuid) -> Result<(), MeetingError> {
+    match meetings.exists(id)? {
+        true => Ok(()),
+        false => Err(MeetingError::Gone(id)),
+    }
 }
 
 /// The meeting's labels, as paths of the labels tree (`project/subproject`).
@@ -157,8 +167,9 @@ pub async fn set_meeting_labels(
     meetings: State<'_, Arc<dyn MeetingStore>>,
     id: Uuid,
     labels: Vec<String>,
-) -> Result<(), PortError> {
-    meetings.set_labels(id, &labels)
+) -> Result<(), MeetingError> {
+    known(meetings.inner().as_ref(), id)?;
+    Ok(meetings.set_labels(id, &labels)?)
 }
 
 /// "Who is who": a person's name per voice label (`ch0:speaker_1`).
@@ -167,8 +178,9 @@ pub async fn set_meeting_voices(
     meetings: State<'_, Arc<dyn MeetingStore>>,
     id: Uuid,
     voices: BTreeMap<String, String>,
-) -> Result<(), PortError> {
-    meetings.set_voices(id, &voices)
+) -> Result<(), MeetingError> {
+    known(meetings.inner().as_ref(), id)?;
+    Ok(meetings.set_voices(id, &voices)?)
 }
 
 #[tauri::command]

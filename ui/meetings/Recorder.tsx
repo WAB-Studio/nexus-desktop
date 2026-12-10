@@ -86,6 +86,7 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
     change(changeMeetingMic(recording.id, micOf(value, mics)), { key: "meetings.recorder.micFailed" });
   };
 
+  const failedAction = () => setNotice({ key: "meetings.errors.failed" });
   const pickLanguage = (value: string) => {
     if (!prefs) return;
     const next = { ...prefs, language: value === "multi" ? null : value };
@@ -175,10 +176,10 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
           <span>
             {t("meetings.question.record")} <span className="meetings-data">{meeting.title || t(`meetings.apps.${meeting.app}`)}</span>
           </span>
-          <button className="meetings-button" onClick={() => answerMeetingPrompt(meeting.id, "not_now")}>
+          <button className="meetings-button" onClick={() => answerMeetingPrompt(meeting.id, "not_now").catch(failedAction)}>
             {t("meetings.answer.not_now")}
           </button>
-          <button className="meetings-button primary" onClick={() => answerMeetingPrompt(meeting.id, "record")}>
+          <button className="meetings-button primary" onClick={() => answerMeetingPrompt(meeting.id, "record").catch(failedAction)}>
             {t("meetings.answer.record")}
           </button>
         </div>
@@ -200,7 +201,7 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
           aria-label={t(stage?.paused ? "meetings.recorder.resume" : "meetings.recorder.pause")}
           aria-pressed={Boolean(stage?.paused)}
           disabled={!recording}
-          onClick={() => recording && pauseMeeting(recording.id, !stage?.paused).catch(() => {})}
+          onClick={() => recording && pauseMeeting(recording.id, !stage?.paused).catch(failedAction)}
         >
           <span aria-hidden dangerouslySetInnerHTML={{ __html: pauseIcon }} />
         </button>
@@ -208,7 +209,7 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
           className="meetings-square"
           aria-label={t("meetings.recorder.stop")}
           disabled={!recording}
-          onClick={() => recording && stopMeeting(recording.id).catch(() => {})}
+          onClick={() => recording && stopMeeting(recording.id).catch(failedAction)}
         >
           <span aria-hidden dangerouslySetInnerHTML={{ __html: stopIcon }} />
         </button>

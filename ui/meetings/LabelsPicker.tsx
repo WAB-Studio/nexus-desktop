@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { errorCode } from "../api/errors";
 import { meetingLabels, meetingTypes, setMeetingTypes, type LabelNode, type MeetingType } from "../api/meetingDirectory";
 import { setMeetingLabels, type PastMeeting } from "../api/meetings";
 import "./MeetingsDialogs.css";
@@ -46,6 +47,11 @@ export function LabelsDialog({ title, chosen, save, types, onChanged, onClose }:
   const [kinds, setKinds] = useState(types?.chosen ?? []);
   const [allKinds, setAllKinds] = useState<MeetingType[]>([]);
   const [query, setQuery] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const failed = (e: unknown) => {
+    setError(errorCode(e));
+    onChanged();
+  };
   const typed = normalize(query);
   const shown = tree.filter((label) => !typed || label.path.toLowerCase().includes(typed));
 
@@ -62,10 +68,14 @@ export function LabelsDialog({ title, chosen, save, types, onChanged, onClose }:
     setTags(next);
     save(next).then(
       () => {
+        setError(null);
         load();
         onChanged();
       },
-      () => setTags(tags),
+      (e) => {
+        setTags(tags);
+        failed(e);
+      },
     );
   };
   const keepKinds = (next: string[]) => {
@@ -73,10 +83,14 @@ export function LabelsDialog({ title, chosen, save, types, onChanged, onClose }:
     setKinds(next);
     types.save(next).then(
       () => {
+        setError(null);
         load();
         onChanged();
       },
-      () => setKinds(kinds),
+      (e) => {
+        setKinds(kinds);
+        failed(e);
+      },
     );
   };
   const asType = query.trim().replace(/^#/, "");
@@ -92,6 +106,11 @@ export function LabelsDialog({ title, chosen, save, types, onChanged, onClose }:
   return (
     <dialog ref={dialog} className="meetings-dialog" aria-label={title} onClose={onClose}>
       <h2>{title}</h2>
+      {error && (
+        <p className="meetings-status attention" role="alert">
+          {t(`meetings.errors.${error}`, { defaultValue: t("meetings.errors.failed") })}
+        </p>
+      )}
       <input
         type="search"
         className="meetings-search"
