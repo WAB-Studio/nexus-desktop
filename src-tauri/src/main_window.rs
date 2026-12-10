@@ -109,13 +109,15 @@ pub async fn show_web(
     bounds: Bounds,
     focus: bool,
 ) -> Result<(), ViewError> {
-    let _placing = app.state::<Placing>().0.lock().await;
+    let placing = app.state::<Placing>();
+    let _placing = placing.0.lock().await;
     place(app, module, bounds, focus).await
 }
 
 /// A native view is selected.
 pub async fn hide_webs(app: &AppHandle) -> Result<(), ViewError> {
-    let _placing = app.state::<Placing>().0.lock().await;
+    let placing = app.state::<Placing>();
+    let _placing = placing.0.lock().await;
     for webview in webs(app) {
         webview.hide()?;
     }

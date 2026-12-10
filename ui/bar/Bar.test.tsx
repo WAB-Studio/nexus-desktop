@@ -152,7 +152,7 @@ test("queue: a card from the queue waits for Enter; a module that doesn't answer
     if (cmd === "next_queued")
       return { text: "41000 lunch", reply: { kind: "card", card: { command, labels: {}, fields: [], formats: {} } } };
     if (cmd === "confirm") return "queued";
-  });
+  }, { shouldMockEvents: true });
   render(<Bar />);
 
   fireEvent.focus(window);
