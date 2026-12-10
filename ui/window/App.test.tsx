@@ -11,6 +11,7 @@ import { nativeEntries } from "./entries";
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 vi.stubGlobal(
@@ -98,6 +99,47 @@ test("turning a module off and on keeps the native entries, and picking it shows
   await act(async () => within(sidebar).getByRole("button", { name: i18n.t("nodex.name") }).click());
   await waitFor(() => expect(shown).toContain("nodex"));
   expect(screen.getByRole("status").textContent).toContain(i18n.t("window.webLoading", { name: i18n.t("nodex.name") }));
+});
+
+test("a reload (F5) comes back to the view on screen, or to Home once its app is off (RF-07, RF-08)", async () => {
+  let enabled = true;
+  const shown: string[] = [];
+  mockIPC(
+    (cmd, args) => {
+      if (cmd === "list_modules") return [nodex(enabled)];
+      if (cmd === "session_status") return { signedIn: true, email: "a@b.co" };
+      if (cmd === "settings") return { shortcut: "Ctrl+Alt+Space" };
+      if (cmd === "show_web_view") {
+        shown.push((args as { module: string }).module);
+        return null;
+      }
+      if (cmd.startsWith("inbox_") || cmd === "history") return [];
+    },
+    { shouldMockEvents: true },
+  );
+  const onScreen = () => screen.getByRole("navigation", { name: i18n.t("window.sidebar") }).querySelector("[aria-current=page]")?.textContent;
+  // Opened on a view from its address: that view, and the address no longer asks for it.
+  window.history.replaceState(null, "", "/?view=settings");
+  render(<App />);
+  await waitFor(() => expect(onScreen()).toBe(i18n.t("window.settings")));
+  expect(window.location.search).toBe("");
+  const sidebar = screen.getByRole("navigation", { name: i18n.t("window.sidebar") });
+  await waitFor(() => within(sidebar).getByRole("button", { name: i18n.t("nodex.name") }));
+  await act(async () => within(sidebar).getByRole("button", { name: i18n.t("nodex.name") }).click());
+  await waitFor(() => expect(shown).toContain("nodex"));
+
+  // The page goes and comes back, as F5 does: the same website is shown again.
+  cleanup();
+  shown.length = 0;
+  render(<App />);
+  await waitFor(() => expect(onScreen()).toBe(i18n.t("nodex.name")));
+  await waitFor(() => expect(shown).toEqual(["nodex"]));
+
+  cleanup();
+  enabled = false;
+  render(<App />);
+  await screen.findByRole("navigation", { name: i18n.t("window.sidebar") });
+  await waitFor(() => expect(onScreen()).toBe(i18n.t(nativeEntries[0].label)));
 });
 
 test("signed out, the window is only the sign-in (RNF-05)", async () => {

@@ -13,6 +13,11 @@ import "./MeetingsView.css";
 import "./MeetingDetail.css";
 import { Recorder } from "./Recorder";
 import { onMeetingsSettings, openMeetingsSettings, takeMeetingsSettings } from "./settingsLink";
+import { remember, restored } from "../window/reloadState";
+
+// What the view showed, kept for a reload (F5) and dropped when the view is left.
+const OPENED_KEY = "meetings.opened";
+const SETTINGS_KEY = "meetings.settings";
 
 // The detail's code loads the first time a meeting opens.
 const MeetingDetail = lazy(() => import("./MeetingDetail"));
@@ -22,7 +27,7 @@ export function MeetingsView() {
   const { t } = useTranslation();
   const now = useNow();
   const scroller = useRef<HTMLElement>(null);
-  const [opened, setOpened] = useState<string | null>(null);
+  const [opened, setOpened] = useState<string | null>(() => restored(OPENED_KEY));
   // Opened from a search hit: the moment it was said.
   const [openedAt, setOpenedAt] = useState<number | null>(null);
   const [changed, setChanged] = useState(0);
@@ -32,8 +37,18 @@ export function MeetingsView() {
   // Meetings ⚙ open on this page, as Meeting Transcriber's gear; a link may have asked for it before this mounted.
   const [settingsPage, setSettingsPage] = useState<Page | null>(() => {
     const asked = takeMeetingsSettings();
-    return asked === undefined ? null : pageOf(asked);
+    if (asked !== undefined) return pageOf(asked);
+    const kept = restored(SETTINGS_KEY);
+    return kept === null ? null : pageOf(kept);
   });
+  useEffect(() => {
+    remember(OPENED_KEY, opened);
+    remember(SETTINGS_KEY, settingsPage);
+    return () => {
+      remember(OPENED_KEY, null);
+      remember(SETTINGS_KEY, null);
+    };
+  }, [opened, settingsPage]);
   // History is read again when a meeting leaves processing, or one is changed or deleted.
   const processing = now.filter((m) => m.stage.kind === "processing").map((m) => m.id);
   const reload = `${processing.join()}|${changed}`;
