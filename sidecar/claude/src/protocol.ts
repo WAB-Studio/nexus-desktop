@@ -11,6 +11,8 @@ export type Request = {
   current: Draft | null;
   /** Read-only data sources for questions (RF-05). */
   mcpServers: McpServer[];
+  /** The module was picked from the choices (RF-04): the reply can only be its command. */
+  picked: boolean;
 };
 
 /** Read `text` following `instructions` and answer with JSON matching `schema` (meetings). */

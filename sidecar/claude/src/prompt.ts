@@ -29,7 +29,8 @@ export function replySchema(request: Request): Record<string, unknown> {
       }),
     );
   }
-  variants.push(variant({ kind: { const: "answer" }, text: { type: "string" } }));
+  // A module picked from the choices is the decision (RF-04): no answer, so the same question can't come back.
+  if (!request.picked) variants.push(variant({ kind: { const: "answer" }, text: { type: "string" } }));
   return {
     type: "object",
     properties: { reply: { anyOf: variants } },

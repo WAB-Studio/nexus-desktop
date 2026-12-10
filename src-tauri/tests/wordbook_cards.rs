@@ -27,6 +27,7 @@ impl Interpreter for FakeInterpreter {
         text: &str,
         _: Option<&Draft>,
         modules: &[ModuleSpec],
+        _: bool,
     ) -> Result<Interpretation, PortError> {
         assert!(text.contains(self.expects), "{text}");
         assert!(modules[0].rules.contains("dictionary form"));

@@ -73,16 +73,10 @@ impl From<PortError> for ProposeError {
     }
 }
 
-/// What Claude reads besides the phrase. RF-04: a module picked from the choices means the phrase is for it, so it
-/// ends in its command, not in "I'm not sure". RF-40: a phrase clearly for a module that is off is answered as such,
+/// What Claude reads besides the phrase. RF-40: a phrase clearly for a module that is off is answered as such,
 /// never saved to another app.
-fn context(text: &str, picked: Option<&str>, off: &[&str]) -> String {
+fn context(text: &str, off: &[&str]) -> String {
     let mut text = text.to_string();
-    if let Some(module) = picked {
-        text += &format!(
-            "\n(The user picked the {module} module for this phrase: reply with its command.)"
-        );
-    }
     if !off.is_empty() {
         text += &format!(
             "\n(Turned off in Nexus: {}. If the phrase is clearly for one of them, answer that it is turned off \
@@ -116,9 +110,11 @@ pub async fn propose(
             None => (registry.enabled().into_iter().cloned().collect(), off),
         }
     };
-    let text = context(text, current.is_none().then_some(module).flatten(), &off);
+    let text = context(text, &off);
+    // RF-04: a pick is the decision; only that module's command can come back, never the same question again.
+    let picked = module.is_some() && current.is_none();
     let interpretation = interpreter
-        .interpret(&text, current.as_ref(), &modules)
+        .interpret(&text, current.as_ref(), &modules, picked)
         .await?;
     Ok(match interpretation {
         Interpretation::Command(mut draft) => {
