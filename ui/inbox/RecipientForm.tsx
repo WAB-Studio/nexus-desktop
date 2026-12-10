@@ -7,7 +7,7 @@ const KINDS: RecipientKind[] = ["person", "payee", "own_account"];
 interface Props {
   number: string;
   /** Runs the save, so the Inbox shows its errors and reloads. */
-  onSave: (save: () => Promise<void>) => void;
+  onSave: (save: () => Promise<unknown>) => void;
 }
 
 // RF-12: a number the message names that HomeFund doesn't know yet, saved once with what it is.
