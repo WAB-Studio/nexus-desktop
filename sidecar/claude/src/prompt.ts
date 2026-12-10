@@ -101,7 +101,7 @@ cents, always its ISO 4217 currency ("COP") and nothing else, the account's when
 is only the name or the currency: never a comment. They are only shown, never saved.
 The notes are short doubts for the user, keyed by the JSON Pointer of the field they are about, in the language of
 the phrase: a name that matched nothing, a date that doesn't exist and was replaced. Leave them empty when there is
-no doubt.
+no doubt. Never note what the card checks and says by itself: products that don't add up to the total.
 
 ${modules}`;
 }

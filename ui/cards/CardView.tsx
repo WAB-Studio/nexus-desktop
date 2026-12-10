@@ -19,6 +19,8 @@ export function CardView({ card, onEdit, onSave }: Props) {
   const { t, i18n } = useTranslation();
   const { module, action } = card.command;
   const gap = splitsGap(card);
+  // RF-10: the footer says it when the products don't add up; Claude's own wording of the same gap would repeat it.
+  const shown = gap ? withoutTotalNotes(card) : card;
   const missing = stillMissing(card).map((name) => t(`${module}.fields.${name}`, { defaultValue: name }));
   const logo = logoFor(module);
   const money = (cents: number) => formatMoney(cents, card.labels["/amountCents"], i18n.language);
@@ -37,7 +39,7 @@ export function CardView({ card, onEdit, onSave }: Props) {
       </h2>
       <div className="card-fields">
         {card.fields.map(({ name, value }) => (
-          <Field key={name} card={card} path={`/${name}`} name={name} value={value} onEdit={onEdit} onSave={onSave} />
+          <Field key={name} card={shown} path={`/${name}`} name={name} value={value} onEdit={onEdit} onSave={onSave} />
         ))}
       </div>
       {/* Stays in view while a long card scrolls: what blocks Save and how to save. */}
@@ -63,4 +65,10 @@ export function CardView({ card, onEdit, onSave }: Props) {
       </div>
     </section>
   );
+}
+
+function withoutTotalNotes(card: Card): Card {
+  if (!card.notes) return card;
+  const notes = Object.fromEntries(Object.entries(card.notes).filter(([path]) => path !== "/amountCents"));
+  return { ...card, notes };
 }
