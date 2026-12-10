@@ -166,8 +166,11 @@ test("app down: a picker says its list couldn't load, Claude's guess is never se
     payload: { amountCents: 1_200_000, fromAccountId: "efectivo", categoryId: "Transporte", description: "Taxi" },
   };
   const calls: string[] = [];
-  mockIPC((cmd) => {
+  const interpreted: unknown[] = [];
+  let down = true;
+  mockIPC((cmd, args) => {
     calls.push(cmd);
+    if (cmd === "interpret") interpreted.push(args);
     if (cmd === "interpret")
       return {
         kind: "card",
@@ -182,7 +185,7 @@ test("app down: a picker says its list couldn't load, Claude's guess is never se
           },
         },
       } satisfies BarReply;
-    if (cmd === "card_options") return Promise.reject({ code: "unavailable", detail: "503" });
+    if (cmd === "card_options") return down ? Promise.reject({ code: "unavailable", detail: "503" }) : [];
   });
   render(<Bar />);
 
@@ -193,8 +196,18 @@ test("app down: a picker says its list couldn't load, Claude's guess is never se
   fireEvent.keyDown(input, { key: "Enter" });
   expect(calls).not.toContain("confirm");
 
-  // Retry goes away as it is pressed; Esc still cancels the card from wherever the focus went (R4-09).
+  // HomeFund is back: Retry reads the card again, with what the phrase gave, against its lists (R4-08).
+  down = false;
   fireEvent.click(screen.getAllByRole("button", { name: i18n.t("bar.send.retry") })[0]);
+  await waitFor(() => expect(interpreted).toHaveLength(2));
+  expect(interpreted[1]).toMatchObject({
+    text: "gasté 12000 en taxi en efectivo",
+    module: "homefund",
+    current: { command: { payload: { fromAccountId: "efectivo", categoryId: "Transporte" } } },
+  });
+
+  // Retry went away as it was pressed; Esc still cancels the card from wherever the focus went (R4-09).
+  await screen.findByRole("combobox", { name: i18n.t("homefund.fields.categoryId") });
   fireEvent.keyDown(document.body, { key: "Escape" });
   await waitFor(() => expect(screen.queryByRole("combobox")).toBeNull());
 });

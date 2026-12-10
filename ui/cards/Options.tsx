@@ -15,13 +15,15 @@ interface Props {
   label: string | undefined;
   onEdit: Edit;
   onKeyDown: (event: KeyboardEvent) => void;
+  /** R4-08: the list loads on Retry after failing; the card is read again with the app's lists. */
+  onRecovered?: () => void;
 }
 
 // RF-03, RF-10: an id is picked from the app's own list. An id list is read as the card opens, and the value must be
 // one of its rows: a name becomes its id, anything else (Claude's guess) is cleared, so it is never shown as if it
 // were real nor sent. While the list can't be read the field is empty and says so, with Retry. A folder list is read
 // the first time the field gets focus; its root is the empty value.
-export function Options({ card, id, path, name, value, label, onEdit, onKeyDown }: Props) {
+export function Options({ card, id, path, name, value, label, onEdit, onKeyDown, onRecovered }: Props) {
   const { t } = useTranslation();
   const { module, action } = card.command;
   const format = card.formats[name];
@@ -44,7 +46,8 @@ export function Options({ card, id, path, name, value, label, onEdit, onKeyDown 
     lists.get(key)!.then(
       (rows) => {
         setOptions(rows);
-        if (!folders) resolve(rows);
+        if (fresh && onRecovered) onRecovered();
+        else if (!folders) resolve(rows);
       },
       () => {
         lists.delete(key);

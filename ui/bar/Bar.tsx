@@ -16,7 +16,7 @@ import { confirm } from "../api/outbox";
 import { CardView } from "../cards/CardView";
 import { Choices } from "../cards/Choices";
 import type { Edit } from "../cards/Field";
-import { editCard } from "../cards/edit";
+import { editCard, withGuesses } from "../cards/edit";
 import { canSave } from "../cards/canSave";
 import { Markdown } from "../markdown/Markdown";
 import { DictationLine } from "./DictationLine";
@@ -63,6 +63,8 @@ export function Bar() {
   const request = useRef(0);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  // The card as Claude gave it, before a list that couldn't load emptied its guesses (R4-08).
+  const arrived = useRef<Card | null>(null);
 
   useEffect(() => fitBarTo(root.current!), []);
   // Shown again (the shortcut, even on a bar already open): the keyboard goes to the input, whatever had it, and what
@@ -104,6 +106,7 @@ export function Bar() {
     }
     if (id !== request.current) return;
     setThinking(false);
+    if (next.kind === "card") arrived.current = next.card;
     setReply(next);
     setReplyCount((count) => count + 1);
     // An answer or the choices keep the phrase on view, selected: typing replaces it, a small edit fixes a typo.
@@ -227,6 +230,12 @@ export function Bar() {
     sendPhrase(phrase);
   });
 
+  // R4-08: the app answers again: the last card, with what the phrase gave, is read again against its lists, so
+  // "en efectivo" finds the cash account and the notes from while it was down go.
+  const recover = () => {
+    if (card && arrived.current) ask(asked, withGuesses(card, arrived.current), card.command.module);
+  };
+
   const edit: Edit = (path, value, label) => {
     setSendError(null);
     // From the latest card: two fields can change in the same tick (two lists that failed to load).
@@ -314,7 +323,7 @@ export function Bar() {
         </p>
       )}
       {!thinking && card && (
-        <CardView key={replyCount} card={card} onEdit={edit} onSave={() => save(card)} />
+        <CardView key={replyCount} card={card} onEdit={edit} onSave={() => save(card)} onRecovered={recover} />
       )}
       {!thinking && card && sendError && (
         <div className="bar-line bar-notice bar-send" role="alert">

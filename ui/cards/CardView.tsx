@@ -12,10 +12,12 @@ interface Props {
   card: Card;
   onEdit: Edit;
   onSave: () => void;
+  /** R4-08: a list that failed loads on Retry: the bar reads the card again with the app's lists. */
+  onRecovered?: () => void;
 }
 
 // Each module names its texts in `<module>.json`: `name`, `actions.<action>`, `fields.<field>`.
-export function CardView({ card, onEdit, onSave }: Props) {
+export function CardView({ card, onEdit, onSave, onRecovered }: Props) {
   const { t, i18n } = useTranslation();
   const { module, action } = card.command;
   const gap = splitsGap(card);
@@ -39,7 +41,7 @@ export function CardView({ card, onEdit, onSave }: Props) {
       </h2>
       <div className="card-fields">
         {card.fields.map(({ name, value }) => (
-          <Field key={name} card={shown} path={`/${name}`} name={name} value={value} onEdit={onEdit} onSave={onSave} />
+          <Field key={name} card={shown} path={`/${name}`} name={name} value={value} onEdit={onEdit} onSave={onSave} onRecovered={onRecovered} />
         ))}
       </div>
       {/* Stays in view while a long card scrolls: what blocks Save and how to save. */}

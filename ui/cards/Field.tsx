@@ -17,11 +17,13 @@ interface Props {
   value: unknown;
   onEdit: Edit;
   onSave: () => void;
+  /** R4-08: a list that failed loads on Retry. */
+  onRecovered?: () => void;
 }
 
 // RF-03: Tab walks the fields. An id shows its label and offers a list, an amount shows as money, text and
 // numbers are edited in place, and a list of objects (splits) shows each item's fields.
-export function Field({ card, path, name, value, onEdit, onSave }: Props) {
+export function Field({ card, path, name, value, onEdit, onSave, onRecovered }: Props) {
   const { t, i18n } = useTranslation();
   const id = useId();
   const format = card.formats[name];
@@ -53,6 +55,7 @@ export function Field({ card, path, name, value, onEdit, onSave }: Props) {
                 value={inner}
                 onEdit={onEdit}
                 onSave={onSave}
+                onRecovered={onRecovered}
               />
             ))}
           </div>
@@ -70,6 +73,7 @@ export function Field({ card, path, name, value, onEdit, onSave }: Props) {
         label={label}
         onEdit={onEdit}
         onKeyDown={saveOnEnter}
+        onRecovered={onRecovered}
       />
     );
   } else if (format?.kind === "money" && (typeof value === "number" || empty)) {
