@@ -209,6 +209,12 @@ impl ModuleRegistry {
         Ok(entry.formats[index].get(field))
     }
 
+    /// The JSON Schema of an action's payload.
+    pub fn schema(&self, module: &str, action: &str) -> Result<&Value, CommandError> {
+        let (entry, index) = self.action(module, action)?;
+        Ok(&entry.spec.actions[index].schema)
+    }
+
     /// What keeps the card, as the person left it, from being saved; the amounts' range is the action's schema.
     pub fn problems(&self, card: &CardState) -> Result<CardProblems, CommandError> {
         let (entry, index) = self.action(&card.command.module, &card.command.action)?;
