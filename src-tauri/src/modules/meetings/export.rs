@@ -16,6 +16,9 @@ use super::service::MeetingError;
 use crate::i18n::text;
 use crate::ports::meeting_store::MeetingStore;
 
+/// What Windows refuses in a folder name.
+const FORBIDDEN: [char; 9] = ['\\', '/', ':', '*', '?', '"', '<', '>', '|'];
+
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct Kinds {
     pub audio: bool,
@@ -120,7 +123,13 @@ fn folder_name(detail: &Detail) -> String {
         .as_deref()
         .unwrap_or(&l.context)
         .chars()
-        .map(|c| if "\/:*?\"<>|".contains(c) || c.is_control() { ' ' } else { c })
+        .map(|c| {
+            if FORBIDDEN.contains(&c) || c.is_control() {
+                ' '
+            } else {
+                c
+            }
+        })
         .take(80)
         .collect();
     let stamp = local(l.started_at_ms).format("%Y-%m-%d %H%M");
@@ -151,7 +160,11 @@ fn clock(ms: u64) -> String {
 }
 
 fn summary(detail: &Detail) -> String {
-    let title = detail.listed.title.as_deref().unwrap_or(&detail.listed.context);
+    let title = detail
+        .listed
+        .title
+        .as_deref()
+        .unwrap_or(&detail.listed.context);
     let mut out = format!("# {title}\n\n");
     if let Some(abstract_text) = &detail.listed.abstract_text {
         out += &format!("> {abstract_text}\n\n");
@@ -166,7 +179,11 @@ fn summary(detail: &Detail) -> String {
             }
         }
     };
-    let decisions = detail.decisions.iter().map(|d| d.statement.clone()).collect();
+    let decisions = detail
+        .decisions
+        .iter()
+        .map(|d| d.statement.clone())
+        .collect();
     section(&mut out, "decisions", decisions);
     let tasks = detail
         .actions
@@ -177,7 +194,11 @@ fn summary(detail: &Detail) -> String {
         })
         .collect();
     section(&mut out, "tasks", tasks);
-    let questions = detail.open_questions.iter().map(|q| q.question.clone()).collect();
+    let questions = detail
+        .open_questions
+        .iter()
+        .map(|q| q.question.clone())
+        .collect();
     section(&mut out, "questions", questions);
     out
 }

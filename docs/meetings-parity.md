@@ -105,7 +105,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | General (theme, language) | done | Nexus rule: language and theme are Nexus's own General; Settings › Meetings › General points there and shows the read-only MCP address (RF-33). "You" (your name) is People's | | |
 | Nodex (server, key, sync state, sync past meetings) | done | Nexus rule: one sign-in for every app (server and key are Nexus's). Settings › Meetings › Nodex lists each meeting's note (in Nodex / not written with Nodex's reason / waiting / not sent), "Send again" per meeting and "Send the past meetings not in Nodex" (`sync::resend` through the outbox, corrections applied; MT meetings without a folder get their app from `context`) | – | – |
 | Summaries (model, effort, after a meeting) | done | `ui/meetings/settings/Summaries.tsx`; with cost approval | – | – |
-| Storage (move the meetings folder, export audio/transcripts/summaries) | missing | Nexus keeps meetings in app data; export would be `core/export.rs`, `cmd`, `ui/MeetingsSettings.tsx` | M | D7 |
+| Storage (where, size, export, free space) | done | Nexus rule: the folder stays in app data (SPEC › Meetings data), so no move; shown with its size and "Open the folder". Export as MT's (`core/export.rs`: a folder per meeting with `meeting.json`, ticked `audio.wav` / `transcript.md` / `summary.md`, corrections at the root, `.partial` until whole). Free space: delete the recordings of transcribed meetings older than 30/90/180/365 days, with a preview (`core/storage.rs`, MT's one-half rule) | – | – |
 
 ## Other
 
