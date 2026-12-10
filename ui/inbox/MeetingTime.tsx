@@ -19,7 +19,9 @@ export function MeetingTime() {
   const file = async (entry: Waiting) => {
     setError(null);
     try {
-      await fileMeetingTime(entry.meeting, chosen[entry.meeting] ?? entry.candidates[0]);
+      const id = chosen[entry.meeting] ?? entry.candidates[0]?.id;
+      const project = entry.candidates.find((candidate) => candidate.id === id);
+      if (project) await fileMeetingTime(entry.meeting, project);
     } catch (e) {
       setError(errorCode(e));
     }
@@ -51,12 +53,12 @@ export function MeetingTime() {
             <select
               className="inbox-field"
               aria-label={t("inbox.meetingTime.project")}
-              value={chosen[entry.meeting] ?? entry.candidates[0] ?? ""}
+              value={chosen[entry.meeting] ?? entry.candidates[0]?.id ?? ""}
               onChange={(event) => setChosen({ ...chosen, [entry.meeting]: event.target.value })}
             >
               {entry.candidates.map((project) => (
-                <option key={project} value={project}>
-                  {project}
+                <option key={project.id} value={project.id}>
+                  {project.name}
                 </option>
               ))}
             </select>

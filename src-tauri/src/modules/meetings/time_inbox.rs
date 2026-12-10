@@ -12,7 +12,7 @@ use uuid::Uuid;
 
 use super::processing::Job;
 use super::runtime::Root;
-use super::time_entry::{self, Entry, Guess};
+use super::time_entry::{self, Entry, Guess, Project};
 use crate::adapters::store::SqlCipherStore;
 use crate::commands::modules::Registry;
 use crate::core::options::list_rows;
@@ -50,14 +50,14 @@ fn keep(root: &Path, entry: Entry) {
 }
 
 /// The person's TimeLog projects, by name. TimeLog not answering is no projects: the meeting waits in the Inbox.
-pub async fn projects(outbox: &Outbox) -> Vec<String> {
+pub async fn projects(outbox: &Outbox) -> Vec<Project> {
     let Some(timelog) = outbox.connector(timelog::ID) else {
         return Vec::new();
     };
     match timelog.query("list_projects", json!({})).await {
         Ok(answer) => list_rows(&answer)
             .iter()
-            .filter_map(|row| row["name"].as_str().or(row.as_str()).map(String::from))
+            .filter_map(|row| serde_json::from_value(row.clone()).ok())
             .collect(),
         Err(e) => {
             log::info!("TimeLog projects not read: {e}");
@@ -71,7 +71,7 @@ pub async fn file(
     root: &Path,
     outbox: &Outbox,
     mut entry: Entry,
-    project: String,
+    project: Project,
 ) -> Result<(), PortError> {
     outbox
         .confirm(&time_entry::command(&entry, &project))

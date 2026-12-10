@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 use crate::core::outbox::Outbox;
 use crate::modules::meetings::runtime::Root;
-use crate::modules::meetings::time_entry::Entry;
+use crate::modules::meetings::time_entry::{Entry, Project};
 use crate::modules::meetings::time_inbox;
 use crate::ports::PortError;
 
@@ -41,7 +41,7 @@ pub async fn meeting_time_file(
     outbox: State<'_, Arc<Outbox>>,
     root: State<'_, Root>,
     meeting: Uuid,
-    project: String,
+    project: Project,
 ) -> Result<(), PortError> {
     let entry = time_inbox::load(&root.0)
         .into_iter()

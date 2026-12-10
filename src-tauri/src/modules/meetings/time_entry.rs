@@ -16,7 +16,8 @@ use crate::core::command::Command;
 use crate::modules::timelog;
 use crate::modules::timelog::event::{Activity, ActivityEvent};
 
-pub const ACTION: &str = "log_meeting";
+/// TimeLog's block of time from Nexus (`kind` meeting or study), once per command id.
+pub const ACTION: &str = "log_block";
 
 /// A guess this many points ahead of the next one is sure: a project named in the title (2), or most of the same
 /// people as a past meeting filed there (up to 2).
@@ -36,27 +37,34 @@ pub struct Entry {
     pub tracked_seconds: u64,
     /// Never sent: only to place later meetings with the same people.
     pub people: Vec<String>,
-    pub candidates: Vec<String>,
-    pub project: Option<String>,
+    pub candidates: Vec<Project>,
+    pub project: Option<Project>,
+}
+
+/// One of the person's TimeLog projects, as `list_projects` names it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Project {
+    pub id: String,
+    pub name: String,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Guess {
-    Sure(String),
+    Sure(Project),
     /// Every project, the likelier first.
-    Unsure(Vec<String>),
+    Unsure(Vec<Project>),
 }
 
 /// `projects`: the person's TimeLog projects; nothing outside them is ever proposed. `past`: earlier filed meetings.
-pub fn guess(title: &str, people: &[String], past: &[Entry], projects: &[String]) -> Guess {
+pub fn guess(title: &str, people: &[String], past: &[Entry], projects: &[Project]) -> Guess {
     let said = words(title);
     let mut score: HashMap<&str, f64> = HashMap::new();
     for project in projects {
-        let named = words(project);
+        let named = words(&project.name);
         if !named.is_empty() && named.iter().all(|w| said.contains(w)) {
-            *score.entry(project).or_default() += 2.0;
+            *score.entry(&project.id).or_default() += 2.0;
         } else if named.iter().any(|w| w.len() >= 4 && said.contains(w)) {
-            *score.entry(project).or_default() += 1.0;
+            *score.entry(&project.id).or_default() += 1.0;
         }
     }
     let mut by_people: HashMap<&str, f64> = HashMap::new();
@@ -65,15 +73,15 @@ pub fn guess(title: &str, people: &[String], past: &[Entry], projects: &[String]
             continue;
         };
         let shared = people.iter().filter(|p| entry.people.contains(p)).count();
-        if shared > 0 && projects.contains(project) {
-            *by_people.entry(project).or_default() += 2.0 * shared as f64 / people.len() as f64;
+        if shared > 0 && projects.iter().any(|p| p.id == project.id) {
+            *by_people.entry(&project.id).or_default() += 2.0 * shared as f64 / people.len() as f64;
         }
     }
     for (project, points) in by_people {
         *score.entry(project).or_default() += points.min(2.0);
     }
-    let mut ranked: Vec<&String> = projects.iter().collect();
-    let points = |p: &String| score.get(p.as_str()).copied().unwrap_or_default();
+    let mut ranked: Vec<&Project> = projects.iter().collect();
+    let points = |p: &Project| score.get(p.id.as_str()).copied().unwrap_or_default();
     ranked.sort_by(|a, b| points(b).total_cmp(&points(a)));
     let (best, next) = (
         ranked.first().map_or(0.0, |p| points(p)),
@@ -122,19 +130,20 @@ pub fn tracked(
 }
 
 /// One command per meeting, whatever the project: sending it again never counts it twice.
-pub fn command(entry: &Entry, project: &str) -> Command {
+pub fn command(entry: &Entry, project: &Project) -> Command {
     let started =
         DateTime::<Utc>::from_timestamp_millis(entry.started_at_ms as i64).unwrap_or_default();
     let seconds = entry.duration_ms / 1000;
     Command {
-        id: Uuid::new_v5(&entry.meeting, b"timelog.log_meeting"),
+        id: Uuid::new_v5(&entry.meeting, b"timelog.log_block.meeting"),
         module: timelog::ID.into(),
         action: ACTION.into(),
         payload: json!({
+            "kind": "meeting",
             "title": entry.title,
-            "startedAt": started.to_rfc3339(),
+            "start": started.to_rfc3339(),
             "durationSeconds": seconds,
-            "project": project,
+            "projectId": project.id,
             "trackedSeconds": entry.tracked_seconds.min(seconds),
         }),
     }
@@ -143,6 +152,15 @@ pub fn command(entry: &Entry, project: &str) -> Command {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    impl From<&str> for Project {
+        fn from(name: &str) -> Self {
+            Project {
+                id: format!("id-{name}"),
+                name: name.into(),
+            }
+        }
+    }
 
     fn past(people: &[&str], project: &str) -> Entry {
         Entry {
@@ -157,7 +175,7 @@ mod tests {
         }
     }
 
-    fn projects() -> Vec<String> {
+    fn projects() -> Vec<Project> {
         vec!["Acme".into(), "Internal".into(), "Corresur".into()]
     }
 
@@ -222,9 +240,11 @@ mod tests {
         entry.title = "Acme sync".into();
         entry.duration_ms = 1_800_500;
         entry.tracked_seconds = 9_999;
-        let first = command(&entry, "Acme");
-        let corrected = command(&entry, "Internal");
+        let first = command(&entry, &"Acme".into());
+        let corrected = command(&entry, &"Internal".into());
         assert_eq!(first.id, corrected.id);
+        assert_eq!(first.payload["kind"], "meeting");
+        assert_eq!(first.payload["projectId"], "id-Acme");
         assert_eq!(first.payload["durationSeconds"], 1800);
         assert_eq!(first.payload["trackedSeconds"], 1800);
         assert!(!first.payload.to_string().contains("Maria"));
