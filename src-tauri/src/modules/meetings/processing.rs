@@ -181,7 +181,14 @@ pub(super) async fn send(
         .unwrap_or_default()
         .to_string();
     let (answer, error) = match ports.outbox.confirm_answer(&command).await {
-        Err(unavailable @ PortError::Unavailable(_)) => return Err(unavailable),
+        // The summary is saved, so after a restart the meeting is no longer processed: the note waits for Nodex in
+        // the background (`note_wait`) as well, or it would never be sent.
+        Err(unavailable @ PortError::Unavailable(_)) => {
+            if let Err(e) = ports.store.note_waits(id, true) {
+                log::warn!("meeting {id}: its note not marked waiting: {e}");
+            }
+            return Err(unavailable);
+        }
         Err(e) => {
             log::warn!("meeting {id}: Nodex rejected its note");
             (None, Some(e.to_string()))

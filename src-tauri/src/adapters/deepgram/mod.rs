@@ -37,11 +37,20 @@ pub struct Deepgram {
 
 impl Deepgram {
     pub fn new(secrets: Arc<dyn SecretStore>, servers: Arc<McpServers>) -> Self {
+        Self::with_timeout(secrets, servers, TIMEOUT)
+    }
+
+    /// How long one upload may take: shorter only in the network tests.
+    pub fn with_timeout(
+        secrets: Arc<dyn SecretStore>,
+        servers: Arc<McpServers>,
+        timeout: Duration,
+    ) -> Self {
         Self {
             secrets,
             servers,
             http: reqwest::Client::builder()
-                .timeout(TIMEOUT)
+                .timeout(timeout)
                 .build()
                 .expect("a plain HTTP client always builds"),
         }
@@ -171,11 +180,9 @@ impl Transcriber for Deepgram {
             return Err(trouble(status).error(format!("answered {status}")));
         }
         // A connection cut while the answer arrives is retried like one that never connected; only an answer that
-        // isn't Deepgram's JSON is a failure.
-        let body: Response = response.json().await.map_err(|e| match e.is_decode() {
-            true => Trouble::Other.error(e.without_url()),
-            false => unanswered(wav, e),
-        })?;
+        // isn't Deepgram's JSON is a failure. Read apart: reqwest reports a body cut short as a decode error too.
+        let bytes = response.bytes().await.map_err(|e| unanswered(wav, e))?;
+        let body: Response = serde_json::from_slice(&bytes).map_err(|e| Trouble::Other.error(e))?;
         // Answered: a later upload of this meeting starts with its one retry again.
         let _ = fs::remove_file(timed_out(wav));
         Ok(body

@@ -138,13 +138,13 @@ fn stopped(run: &Run, chunks: &mut Chunks) {
 /// writes it to the manifest as a pause, so the meeting's length leaves it out too (a pause already running
 /// counts it).
 fn tick(run: &Run, clock: &mut Clock, paused: bool) {
-    let Some(asleep_ms) = clock.tick(paused) else {
+    let Some((since_ms, asleep_ms)) = clock.tick(paused) else {
         return;
     };
     log::info!("recording resumed after {} s asleep", asleep_ms / 1000);
     if run.channel == Channel::App
         && !paused
-        && let Err(e) = add_pause(&run.dir, asleep_ms)
+        && let Err(e) = add_pause(&run.dir, since_ms, asleep_ms)
     {
         log::warn!("a sleep not written to the manifest: {:?}", e.kind());
     }
@@ -168,9 +168,10 @@ impl Clock {
         }
     }
 
-    /// `Some(ms)` when the gap since the last tick was a sleep: not counted, so no silence is written for it.
-    fn tick(&mut self, paused: bool) -> Option<u64> {
+    /// `Some((since, ms))` when the gap since the last tick was a sleep: not counted, so no silence is written for it.
+    fn tick(&mut self, paused: bool) -> Option<(u64, u64)> {
         let (now, wall_ms) = (Instant::now(), now_ms());
+        let since_ms = self.last_wall_ms;
         let gap = now - self.last;
         // The manifest's length runs on the wall clock: what it moved forward is the pause to leave out.
         let forward_ms = wall_ms.saturating_sub(self.last_wall_ms);
@@ -178,7 +179,7 @@ impl Clock {
         self.last = now;
         self.last_wall_ms = wall_ms;
         if gap.max(wall_gap) > ASLEEP {
-            return Some(forward_ms);
+            return Some((since_ms, forward_ms));
         }
         if !paused {
             self.active += gap.as_secs_f64();
