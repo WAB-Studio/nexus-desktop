@@ -159,6 +159,11 @@ function Update({ version, onError }: { version: string; onError: (code: string)
       <p className="settings-hint">{t("settings.version", { version })}</p>
       {newer === undefined && <p className="settings-hint">{t("settings.checking")}</p>}
       {newer === null && <p className="settings-hint">{t("settings.upToDate")}</p>}
+      {newer === false && (
+        <p role="alert" className="settings-error">
+          {t("settings.checkFailed")}
+        </p>
+      )}
       {newer && (
         <button type="button" className="settings-button" disabled={installing} onClick={install}>
           {t(installing ? "settings.installing" : "settings.updateTo", { version: newer })}
