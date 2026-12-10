@@ -70,9 +70,10 @@
   overflow-wrap: anywhere;
 }
 
+/* Body size, as Meeting Transcriber's status lines: an error or a step must read as easily as the text around it. */
 .meetings-status {
   margin: 0;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-md);
 }
 
 .meetings-status.working {
