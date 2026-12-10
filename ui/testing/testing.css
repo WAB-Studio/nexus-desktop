@@ -5,12 +5,37 @@
   background: var(--color-danger);
   color: var(--color-on-danger);
   font-size: var(--font-size-sm);
+  /* Two even lines, never the time alone on the second. */
+  text-wrap: balance;
 }
 
-/* Icons only: a small pill with no text, the text in its tooltip. */
-.window[data-sidebar="icons"] .test-mcp-badge {
-  min-height: var(--indicator-height);
-  padding: 0;
+.test-mcp-short {
+  display: none;
+}
+
+/* Icons only or hidden: a pill with a short word, the full text in its tooltip. */
+.window[data-sidebar="icons"] .test-mcp-badge,
+.window[data-sidebar="hidden"] .test-mcp-badge {
+  padding: var(--space-1);
+  text-align: center;
+}
+
+.window[data-sidebar="icons"] .test-mcp-short,
+.window[data-sidebar="hidden"] .test-mcp-short {
+  display: inline;
+}
+
+.window[data-sidebar="hidden"] .test-mcp-badge .sidebar-label {
+  display: none;
+}
+
+/* Hidden, the sidebar is a slim handle: the pill sits over the window's bottom corner (no website shows while the
+   test MCP is on, so nothing covers it). */
+.window[data-sidebar="hidden"] .test-mcp-badge {
+  position: fixed;
+  bottom: var(--space-2);
+  left: var(--space-2);
+  margin: 0;
 }
 
 .test-mcp-access {

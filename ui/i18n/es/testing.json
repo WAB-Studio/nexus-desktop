@@ -10,5 +10,6 @@
   "copy": "Copiar",
   "errors": {
     "failed": "No se pudo encender el MCP de prueba."
-  }
+  },
+  "short": "Prueba"
 }

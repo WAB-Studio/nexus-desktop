@@ -38,6 +38,8 @@ export function Sidebar({ modules, native, selected, onSelect, mode, onToggle, r
           title={toggle}
           onClick={onToggle}
         />
+        {/* RNF-07: visible even with the sidebar hidden. */}
+        <TestMcpBadge />
       </nav>
     );
   const item = ({ id, label }: SidebarItem) => {
