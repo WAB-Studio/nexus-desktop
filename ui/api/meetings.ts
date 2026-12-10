@@ -251,10 +251,20 @@ export const changeMeetingMic = (id: string, mic: Mic | null) => invoke<void>("c
 
 export const pauseMeeting = (id: string, paused: boolean) => invoke<void>("pause_meeting", { id, paused });
 
-/** The meters measure these until `stopMeetingMeter` (nothing is recorded). */
-export const meetingMeter = (others: Others | null, mic: Mic | null) => invoke<void>("meeting_meter", { others, mic });
+// The core runs `meeting_meter` and `stop_meeting_meter` on different threads: sent back to back (the view's cleanup
+// then its next effect), the stop could land after the start and leave the meters dead. Each waits for the last.
+let meterCalls: Promise<unknown> = Promise.resolve();
+const inTurn = (call: () => Promise<void>) => {
+  const next = meterCalls.then(call, call);
+  meterCalls = next.catch(() => {});
+  return next;
+};
 
-export const stopMeetingMeter = () => invoke<void>("stop_meeting_meter");
+/** The meters measure these until `stopMeetingMeter` (nothing is recorded). */
+export const meetingMeter = (others: Others | null, mic: Mic | null) =>
+  inTurn(() => invoke<void>("meeting_meter", { others, mic }));
+
+export const stopMeetingMeter = () => inTurn(() => invoke<void>("stop_meeting_meter"));
 
 export const onLevel = (handler: (level: Level) => void) =>
   listen<Level>("meeting-level", (event) => handler(event.payload));

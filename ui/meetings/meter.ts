@@ -27,7 +27,7 @@ export function useLevels(meeting: string | null, others: Others | null, mic: Mi
   const measured = meeting ? "" : JSON.stringify([others, mic]);
   useEffect(() => {
     setReadings({ app: EMPTY, mic: EMPTY });
-    if (!meeting) meetingMeter(others, mic).catch(() => {});
+    let live = true;
     const stop = onLevel((level) => {
       if (level.meeting !== meeting) return;
       const { channel, rms, peak } = level;
@@ -36,7 +36,10 @@ export function useLevels(meeting: string | null, others: Others | null, mic: Mi
         [channel]: { level: rms, peak: Math.max(now[channel].peak ?? peak, peak) },
       }));
     });
+    // Listening first: the first levels aren't lost before the listener is in place.
+    if (!meeting) stop.then(() => live && meetingMeter(others, mic).catch(() => {}));
     return () => {
+      live = false;
       stop.then((unlisten) => unlisten());
       if (!meeting) stopMeetingMeter().catch(() => {});
     };
