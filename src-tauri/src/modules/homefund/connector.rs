@@ -38,6 +38,14 @@ fn arguments(command: &Command) -> Value {
     // The Inbox tools take batches; Nexus resolves one delivery per command.
     match command.action.as_str() {
         "accept_delivery" => json!({ "deliveries": [payload] }),
+        "already_owed" => json!({
+            "name": payload["name"],
+            "alreadyOwed": {
+                "cents": payload["amountCents"],
+                "currency": payload["currency"],
+                "since": payload["since"],
+            },
+        }),
         "reject_delivery" => json!({ "ids": [payload["id"]] }),
         _ => payload,
     }
@@ -54,7 +62,16 @@ impl ModuleConnector for HomeFundConnector {
             payload: arguments(command),
             ..command.clone()
         };
-        self.0.execute(&command).await
+        let answer = self.0.execute(&command).await?;
+        // HomeFund's own sign that what was written likely breaks its money model (RF-11).
+        if let Some(warnings) = answer.get("warnings").filter(|w| !w.is_null()) {
+            log::warn!(
+                "homefund {} {}: warnings {warnings}",
+                command.action,
+                command.id
+            );
+        }
+        Ok(answer)
     }
 
     async fn query(&self, tool: &str, arguments: Value) -> Result<Value, PortError> {

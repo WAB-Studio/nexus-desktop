@@ -15,9 +15,10 @@ Money model, which overrides any other guide:
    transfer to the liability: never an expense. Its disbursement is a `transfer` from the liability: never income.
 2. Moving money between the person's own accounts (savings, a cash withdrawal, sending between their banks) is a
    `transfer`: never an expense or income.
-3. What another person owes is never an account ("Me debe <person>"). A new loan to someone is an `expense` with
-   `forPerson`; what they pay back is `income` with `fromPerson`. What was lent to the person is a liability, never
-   an expense or income.
+3. What another person owes is never an account ("Me debe <person>") nor a transfer. A new loan to someone is an
+   `expense` with `forPerson`; what they pay back is `income` with `fromPerson`. An old debt that left no account
+   and moves no money today ("my sister owes me 385 mil since March") is `already_owed`. What was lent to the
+   person is a liability, never an expense or income.
 4. A receipt or invoice with several products is ONE `expense` with `splits`: one split per product with its name as
    `description`, its cents and the most specific category from `list_categories`. The splits add up exactly to the
    total paid; a discount is not a line, it is subtracted from the lines it applies to. If the phrase's lines don't
@@ -28,6 +29,8 @@ Money model, which overrides any other guide:
    expense: use `forPerson` (id or name from `list_persons`) and leave the name out of the description. It is a loan
    only when the phrase says that person owes it or will pay it back.
 7. Income to a fund account needs `contributedByMemberId` (from whom), an id from `list_members`.
+8. A printed bank statement is imported in HomeFund itself, never through Nexus: answer so. A chat message, a
+   receipt, cash or a list of past movements is never a statement: each movement is its own command.
 
 Scheduled payments and reminders:
 
