@@ -15,3 +15,4 @@ after it.
 | 0bde6db | F04, F12 | Expense card had no Date row; a dropped date was only mentioned inside the account option | occurredAt is required for expense and income, shown as a date picker like the transfer's | The person must see the day before it is saved |
 | 88288b7 | F35 | Enter in a note's Text saved the note at once | Enter adds a line; Ctrl+Enter saves; a hint says so | A note's body needs line breaks |
 | 8bade76 | F36 | Invalid Kind 'foo' showed 'HomeFund refused it' though nothing was sent | '"Kind" isn't valid, so nothing was sent to HomeFund' | The refusal was local schema validation |
+| 1cc69aa | F20 | Accept stayed enabled under 'Thinking…' with no card shown | Accept disabled and Enter ignored until the corrected card is back | What would be accepted wasn't on screen |
