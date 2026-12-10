@@ -164,10 +164,12 @@ async fn judge(
 /// meeting where it was heard best (loudest); "elsewhere" in all, it is kept as doubtful there. A meeting
 /// already transcribed that kept it wins, as it can't change.
 fn reconcile(meetings: &[Meeting<'_>], judged: &mut [Option<Judged>]) {
-    let span = |m: usize, line: &Line| {
-        let start = meetings[m].manifest.started_at_ms;
-        (start + line.start_ms, start + line.end_ms)
+    // On the wall clock: a recording's audio leaves its pauses and sleeps out.
+    let wall = |m: usize, audio_ms: u64| {
+        let manifest = meetings[m].manifest;
+        manifest.started_at_ms + manifest::wall_offset(manifest, audio_ms)
     };
+    let span = |m: usize, line: &Line| (wall(m, line.start_ms), wall(m, line.end_ms));
     let overlap = |a: (u64, u64), b: (u64, u64)| a.0 < b.1 && b.0 < a.1;
     let mut seen: Vec<Vec<bool>> = judged
         .iter()
@@ -198,23 +200,31 @@ fn reconcile(meetings: &[Meeting<'_>], judged: &mut [Option<Judged>]) {
                 .copied()
                 .filter(|&c| place(c) == Some(Place::Here))
                 .collect();
-            let kept = meetings.iter().any(|m| {
-                let start = m.manifest.started_at_ms;
-                m.kept
+            let kept = meetings.iter().enumerate().any(|(m, meeting)| {
+                meeting
+                    .kept
                     .iter()
                     .flatten()
-                    .any(|&(s, e)| overlap(at, (start + s, start + e)))
+                    .any(|&(s, e)| overlap(at, (wall(m, s), wall(m, e))))
             });
             let loudest = |among: &[(usize, usize)]| {
-                among.iter().map(|&(j, _)| j).max_by(|&a, &b| {
-                    let level = |m: usize| {
-                        let start = meetings[m].manifest.started_at_ms;
-                        let (from, to) = (at.0.saturating_sub(start), at.1.saturating_sub(start));
-                        transcript::level(meetings[m].dir, Channel::Mic, from, to)
-                    };
-                    // Ties go to the first meeting.
-                    level(a).total_cmp(&level(b)).then(b.cmp(&a))
-                })
+                {
+                    among.iter().copied().max_by(|&(a, ka), &(b, kb)| {
+                        // Each copy's level over its own audio.
+                        let level = |m: usize, k: usize| {
+                            let line = &judged[m].as_ref().expect("a copy is judged").lines[k];
+                            transcript::level(
+                                meetings[m].dir,
+                                Channel::Mic,
+                                line.start_ms,
+                                line.end_ms,
+                            )
+                        };
+                        // Ties go to the first meeting.
+                        level(a, ka).total_cmp(&level(b, kb)).then(b.cmp(&a))
+                    })
+                }
+                .map(|(j, _)| j)
             };
             let verdicts: Vec<(usize, usize, Place)> = if kept {
                 heres

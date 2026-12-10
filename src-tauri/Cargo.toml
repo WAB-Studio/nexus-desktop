@@ -57,6 +57,8 @@ flacenc = { version = "0.5.1", default-features = false }
 [dev-dependencies]
 # `tauri::test`: a mock app for the test MCP flow.
 tauri = { version = "2", features = ["test"] }
+# Reads back the FLAC uploads (RF-30) in the meetings tests.
+claxon = "0.4"
 
 [target.'cfg(windows)'.dependencies]
 uiautomation = { version = "0.25", default-features = false, features = ["clipboard", "input", "pattern"] }

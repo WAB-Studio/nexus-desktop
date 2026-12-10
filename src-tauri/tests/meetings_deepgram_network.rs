@@ -7,7 +7,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use hound::{SampleFormat, WavReader, WavSpec, WavWriter};
+use hound::{SampleFormat, WavSpec, WavWriter};
 use nexus_lib::adapters::deepgram::{self, Deepgram};
 use nexus_lib::adapters::mcp::McpServers;
 use nexus_lib::adapters::supabase::{SupabaseAuth, SupabaseConfig};
@@ -173,10 +173,11 @@ fn network_cuts_are_retried_and_the_channel_is_paid_for_once() {
         let uploads = &seen.lock().unwrap().uploads;
         assert_eq!(uploads.len(), 4, "the cut upload never arrived whole");
         for upload in uploads {
-            let samples: Vec<i16> = WavReader::new(&upload[..])
+            // Uploaded as FLAC (RF-30).
+            let samples: Vec<i16> = claxon::FlacReader::new(&upload[..])
                 .unwrap()
-                .into_samples()
-                .map(Result::unwrap)
+                .samples()
+                .map(|s| s.unwrap() as i16)
                 .collect();
             assert_eq!(samples.len(), 3 * CHUNK);
             assert!(

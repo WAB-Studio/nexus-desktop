@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, RwLock};
 
 use async_trait::async_trait;
-use hound::{SampleFormat, WavReader, WavSpec, WavWriter};
+use hound::{SampleFormat, WavSpec, WavWriter};
 use nexus_lib::adapters::store::SqlCipherStore;
 use nexus_lib::core::command::Command;
 use nexus_lib::core::outbox::Outbox;
@@ -134,10 +134,11 @@ impl Transcriber for FakeDeepgram {
             .unwrap()
             .to_string_lossy()
             .to_string();
-        let samples: Vec<i16> = WavReader::open(wav)
+        // Uploaded as FLAC (RF-30).
+        let samples: Vec<i16> = claxon::FlacReader::open(wav)
             .unwrap()
-            .into_samples()
-            .map(Result::unwrap)
+            .samples()
+            .map(|s| s.unwrap() as i16)
             .collect();
         let chunks = if diarize { 2 } else { 1 };
         assert_eq!(

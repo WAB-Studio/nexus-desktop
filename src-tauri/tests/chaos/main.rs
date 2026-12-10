@@ -21,7 +21,14 @@ use uuid::Uuid;
 use harness::{Chaos, run, statuses};
 
 fn expense(cents: i64) -> Command {
-    Command::new("homefund", "expense", json!({ "amountCents": cents }))
+    // Whole as HomeFund's contract wants it: the fakes check every call against it.
+    let payload = json!({
+        "description": "Test market",
+        "amountCents": cents,
+        "fromAccountId": "a000000-0000-4000-8000-000000000001",
+        "occurredAt": "2026-12-09",
+    });
+    Command::new("homefund", "expense", payload)
 }
 
 fn once_each(commands: &[Command]) -> BTreeMap<Uuid, usize> {
