@@ -15,7 +15,8 @@ export function Data({ onError }: { onError: (code: string) => void }) {
   const [size, setSize] = useState<number | null>(null);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [confirming, setConfirming] = useState(false);
+  // `null` until Delete… is first pressed; back to `false`, Delete… takes the keyboard again (RNF-16).
+  const [confirming, setConfirming] = useState<boolean | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
   useEffect(() => {
@@ -65,17 +66,30 @@ export function Data({ onError }: { onError: (code: string) => void }) {
             {t("settings.export")}
           </button>
           {confirming ? (
-            <>
+            <span
+              className="settings-row"
+              role="group"
+              aria-label={t("settings.confirmDelete")}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setConfirming(false);
+              }}
+            >
               <span>{t("settings.confirmDelete")}</span>
               <button type="button" className="settings-button settings-danger" onClick={deleteRange}>
                 {t("settings.deleteYes")}
               </button>
-              <button type="button" className="settings-button" onClick={() => setConfirming(false)}>
+              {/* The safe answer takes the keyboard: deleting can't be undone. */}
+              <button type="button" className="settings-button" autoFocus onClick={() => setConfirming(false)}>
                 {t("settings.cancel")}
               </button>
-            </>
+            </span>
           ) : (
-            <button type="button" className="settings-button" onClick={() => setConfirming(true)}>
+            <button
+              type="button"
+              className="settings-button"
+              autoFocus={confirming === false}
+              onClick={() => setConfirming(true)}
+            >
               {t("settings.delete")}
             </button>
           )}
