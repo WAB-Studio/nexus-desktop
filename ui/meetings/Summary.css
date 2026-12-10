@@ -1,0 +1,264 @@
+/* A meeting's detail in the owl's identity: the back link, the header's meta line and label chips, the long summary
+   card with its stacked sections, its index, "Who is who" and the collapsed transcript. */
+.meetings-back {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-link);
+  font: inherit;
+  font-size: var(--font-size-label);
+  cursor: pointer;
+}
+
+.meetings-back:hover {
+  color: var(--color-link-hover);
+}
+
+.meetings-back svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: currentColor;
+}
+
+.meetings-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+}
+
+.meetings-detail-meta .meetings-chip {
+  min-height: auto;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-selected);
+  color: var(--color-text-soft);
+}
+
+.meetings-chip-add {
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) dashed var(--color-control-border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.meetings-chip-add:hover {
+  color: var(--color-text);
+}
+
+.meetings-note-logo {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  border-radius: var(--radius-logo);
+}
+
+/* The long summary card: dark in dark mode, paper in light. */
+.meetings-summary {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--summary-padding-block) var(--summary-padding-inline);
+  border: var(--border-width) solid var(--color-summary-border);
+  border-radius: var(--radius-bar);
+  background: var(--color-summary-bg);
+  color: var(--color-summary-text);
+  font-size: var(--font-size-summary);
+  line-height: var(--line-height-summary);
+}
+
+.meetings-summary > h2 {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-medium);
+}
+
+.meetings-summary .meetings-said {
+  line-height: var(--line-height-summary);
+}
+
+.meetings-sum-section {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+  scroll-margin-top: var(--space-6);
+}
+
+.meetings-sum-section h3 {
+  margin: 0;
+  color: var(--color-summary-heading);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-caps);
+  text-transform: uppercase;
+}
+
+.meetings-sum-section .meetings-count {
+  color: inherit;
+}
+
+/* Decisions and tasks stacked: one per row, a line between them. */
+.meetings-sum-section .meetings-items {
+  gap: 0;
+  border-bottom: var(--border-width) solid var(--color-summary-border);
+}
+
+.meetings-sum-section .meetings-items > li {
+  padding: var(--space-3) 0;
+  border-top: var(--border-width) solid var(--color-summary-border);
+}
+
+.meetings-sum-section .meetings-data {
+  color: var(--color-summary-soft);
+}
+
+/* The index of the summary. */
+.meetings-toc {
+  display: grid;
+}
+
+.meetings-toc-title {
+  margin-bottom: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-caps);
+  text-transform: uppercase;
+}
+
+.meetings-toc button {
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  border-inline-start: var(--focus-width) solid var(--color-control-border);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-label);
+  text-align: start;
+  cursor: pointer;
+}
+
+.meetings-toc button:hover {
+  border-inline-start-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.meetings-toc .meetings-count {
+  color: var(--color-text-faint);
+  font-family: inherit;
+  font-size: inherit;
+}
+
+/* Who is who: a dot in each voice's colour, the name, the share. */
+.meetings-who .meetings-participants {
+  justify-self: stretch;
+}
+
+.meetings-who li {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.meetings-who-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.meetings-who > .meetings-button {
+  justify-self: stretch;
+  justify-content: center;
+}
+
+.meetings-voice-dot {
+  flex: none;
+  width: var(--voice-dot);
+  height: var(--voice-dot);
+  border-radius: var(--radius-round);
+}
+
+.meetings-voice-dot.voice-1 {
+  background: var(--color-voice-1);
+}
+
+.meetings-voice-dot.voice-2 {
+  background: var(--color-voice-2);
+}
+
+.meetings-voice-dot.voice-3 {
+  background: var(--color-voice-3);
+}
+
+.meetings-voice-dot.voice-4 {
+  background: var(--color-voice-4);
+}
+
+/* The transcript, collapsed under its heading until opened. */
+.meetings-transcript {
+  scroll-margin-top: var(--space-6);
+}
+
+.meetings-transcript-head {
+  justify-self: stretch;
+}
+
+.meetings-transcript-head h2 {
+  flex: 1;
+}
+
+.meetings-transcript-toggle {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.meetings-transcript-toggle > span:first-child {
+  flex: 1;
+}
+
+.meetings-transcript-toggle svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: var(--color-text-muted);
+}
+
+.meetings-line {
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+}
+
+/* The line the audio plays now. */
+.meetings-line.playing {
+  background: var(--color-rec-surface);
+  box-shadow: inset var(--indicator-width) 0 0 var(--color-owl-cta);
+}
+
+.meetings-line.playing .meetings-time-chip {
+  border-color: var(--color-owl-cta);
+  background: var(--color-owl-cta);
+  color: var(--color-on-owl-cta);
+}
+
+.meetings-play-mark {
+  width: 0;
+  height: 0;
+  border-block: var(--space-1) solid transparent;
+  border-inline-start: calc(var(--space-2) - var(--border-width)) solid currentColor;
+}

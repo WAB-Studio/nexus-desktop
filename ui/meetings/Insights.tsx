@@ -28,7 +28,8 @@ interface Props {
   action?: (index: number) => ReactNode;
 }
 
-/** What was decided, what is pending and what was left open, each with the moment it was said. */
+/** What was decided, what is pending and what was left open, stacked inside the summary card, each with the moment
+ * it was said. */
 export function Insights({ meeting, lines, onSeek, action }: Props) {
   const { t } = useTranslation();
   const speaker = useSpeaker(meeting.voices);
@@ -47,10 +48,10 @@ export function Insights({ meeting, lines, onSeek, action }: Props) {
       {sections
         .filter((section) => section.items.length > 0)
         .map((section) => (
-          <section key={section.key} className="meetings-card">
-            <h2>
+          <section key={section.key} id={`meeting-${section.key}`} className="meetings-sum-section">
+            <h3>
               {t(`meetings.detail.${section.key}`)} <span className="meetings-count">{section.items.length}</span>
-            </h2>
+            </h3>
             <ul className="meetings-items">
               {section.items.map((item, index) => (
                 <Item

@@ -360,6 +360,7 @@
   --cone-core: 38px;
   /* The prompt's time-left bar. */
   --prompt-timer-height: 3px;
+  --volume-width: 96px;
   --font-size-timer: 32px;
   --font-size-summary: 15px;
   --font-size-title: 24px;

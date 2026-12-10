@@ -1,3 +1,5 @@
+import backIcon from "@fluentui/svg-icons/icons/skip_back_10_20_regular.svg?raw";
+import forwardIcon from "@fluentui/svg-icons/icons/skip_forward_10_20_regular.svg?raw";
 import pauseIcon from "@fluentui/svg-icons/icons/pause_20_regular.svg?raw";
 import playIcon from "@fluentui/svg-icons/icons/play_20_regular.svg?raw";
 import volumeIcon from "@fluentui/svg-icons/icons/speaker_2_20_regular.svg?raw";
@@ -63,40 +65,61 @@ export function useAudio(id: string, removed = false) {
   const setVolume = (volume: number) => {
     if (audio.current) audio.current.volume = volume;
   };
-  return { available: removed ? false : available, playing, at, play, pause, seek, setVolume };
+  const setRate = (rate: number) => {
+    load().playbackRate = rate;
+  };
+  return { available: removed ? false : available, playing, at, play, pause, seek, setVolume, setRate };
 }
 
-/** The bar under the detail, as Meeting Transcriber's: play, time, a seek track with a tick at each cited moment,
- * length, volume and mute. */
+/** The playback speeds the speed button steps through. */
+const RATES = [1, 1.25, 1.5, 2, 0.75];
+/** How far the back and forward buttons jump. */
+const JUMP_MS = 10_000;
+
+/** The bar along the detail's bottom: back 10 s, play, forward 10 s, time, a seek track with a tick at each cited
+ * moment, length, speed, mute and volume. */
 export function Player(props: { audio: ReturnType<typeof useAudio>; length: number; marks?: number[] }) {
   const { audio, length } = props;
   const { t } = useTranslation();
   const [volume, setVolume] = useState(1);
-  const [showVolume, setShowVolume] = useState(false);
-  const volumeButton = useRef<HTMLButtonElement>(null);
-  const change = (value: number) => {
+  const [muted, setMuted] = useState(false);
+  const [rate, setRate] = useState(RATES[0]);
+  const change = (value: number, mute = false) => {
     setVolume(value);
-    audio.setVolume(value);
+    setMuted(mute);
+    audio.setVolume(mute ? 0 : value);
   };
+  const jump = (ms: number) => audio.seek(Math.min(length, Math.max(0, audio.at + ms)));
+  const nextRate = () => {
+    const next = RATES[(RATES.indexOf(rate) + 1) % RATES.length];
+    setRate(next);
+    audio.setRate(next);
+  };
+  const percent = (part: number, whole: number) => `${whole > 0 ? (Math.min(part, whole) / whole) * 100 : 0}%`;
 
   // Not sticky: with nothing to play it is a plain line, not a bar over the transcript (R4-03).
   if (audio.available === false) return <p className="meetings-data">{t("meetings.detail.noAudio")}</p>;
   return (
-    <div className="meetings-player">
+    <div className="meetings-player" role="region" aria-label={t("meetings.detail.player")}>
+      <button className="meetings-player-button" aria-label={t("meetings.detail.back10")} onClick={() => jump(-JUMP_MS)}>
+        <span aria-hidden dangerouslySetInnerHTML={{ __html: backIcon }} />
+      </button>
       <button
-        className="meetings-square"
+        className="meetings-player-play"
         aria-label={t(audio.playing ? "meetings.detail.pause" : "meetings.detail.play")}
         onClick={() => (audio.playing ? audio.pause() : audio.play())}
       >
         <span aria-hidden dangerouslySetInnerHTML={{ __html: audio.playing ? pauseIcon : playIcon }} />
       </button>
-      <span className="meetings-data">{clock(audio.at)}</span>
+      <button className="meetings-player-button" aria-label={t("meetings.detail.forward10")} onClick={() => jump(JUMP_MS)}>
+        <span aria-hidden dangerouslySetInnerHTML={{ __html: forwardIcon }} />
+      </button>
+      <span className="meetings-player-time">{clock(audio.at)}</span>
       <span className="meetings-track">
         <input
           type="range"
           className="meetings-seek"
-          // The played part is drawn sage up to here (R6-27).
-          style={{ "--played": `${length > 0 ? (Math.min(audio.at, length) / length) * 100 : 0}%` } as CSSProperties}
+          style={{ "--played": percent(audio.at, length) } as CSSProperties}
           aria-label={t("meetings.detail.seek")}
           min={0}
           max={Math.max(1, length)}
@@ -114,40 +137,33 @@ export function Player(props: { audio: ReturnType<typeof useAudio>; length: numb
             />
           ))}
       </span>
-      <span className="meetings-data">{clock(length)}</span>
-      <span
-        className="meetings-volume"
-        // Esc closes the pop-up only, back on its button; the meeting stays open (R5-11).
-        onKeyDown={(event) => {
-          if (event.key !== "Escape" || !showVolume) return;
-          event.preventDefault();
-          event.stopPropagation();
-          setShowVolume(false);
-          volumeButton.current?.focus();
-        }}
+      <span className="meetings-player-time">{clock(length)}</span>
+      <button
+        className="meetings-player-button meetings-player-rate"
+        aria-label={t("meetings.detail.speed", { rate })}
+        onClick={nextRate}
       >
-        <button
-          ref={volumeButton}
-          className="meetings-square"
-          aria-label={t("meetings.detail.volume")}
-          aria-expanded={showVolume}
-          onClick={() => setShowVolume(!showVolume)}
-        >
-          <span aria-hidden dangerouslySetInnerHTML={{ __html: volume > 0 ? volumeIcon : mutedIcon }} />
-        </button>
-        {showVolume && (
-          <input
-            type="range"
-            className="meetings-volume-slider"
-            aria-label={t("meetings.detail.volume")}
-            min={0}
-            max={1}
-            step={0.05}
-            value={volume}
-            onChange={(event) => change(Number(event.target.value))}
-          />
-        )}
-      </span>
+        {`${rate}×`}
+      </button>
+      <button
+        className="meetings-player-button"
+        aria-label={t(muted || volume === 0 ? "meetings.detail.unmute" : "meetings.detail.mute")}
+        aria-pressed={muted}
+        onClick={() => change(volume || 1, !muted)}
+      >
+        <span aria-hidden dangerouslySetInnerHTML={{ __html: muted || volume === 0 ? mutedIcon : volumeIcon }} />
+      </button>
+      <input
+        type="range"
+        className="meetings-seek meetings-volume-slider"
+        style={{ "--played": percent(muted ? 0 : volume, 1) } as CSSProperties}
+        aria-label={t("meetings.detail.volume")}
+        min={0}
+        max={1}
+        step={0.05}
+        value={muted ? 0 : volume}
+        onChange={(event) => change(Number(event.target.value))}
+      />
     </div>
   );
 }
