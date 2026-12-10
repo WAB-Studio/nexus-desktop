@@ -1,50 +1,97 @@
 import pauseIcon from "@fluentui/svg-icons/icons/pause_20_regular.svg?raw";
 import stopIcon from "@fluentui/svg-icons/icons/stop_20_regular.svg?raw";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   answerMeetingPrompt,
+  changeMeetingMic,
+  changeMeetingOthers,
+  meetingRecordingDefaults,
   pauseMeeting,
   startMeeting,
   stopMeeting,
-  type Caption,
   type CurrentMeeting,
+  type RecordingDefaults,
 } from "../api/meetings";
+import { CaptionText } from "./CaptionText";
+import { ALL, DEFAULT_MIC, micOf, micValue, NO_MIC, othersOf, othersValue, rememberedMic, rememberedOthers } from "./choice";
 import "./dot.css";
 import "./Recorder.css";
 import { LevelMeter, SILENCE } from "./LevelMeter";
-import { clock, useCaptions, useClock } from "./live";
-import { useDevices, useLevels, useStored, type Reading } from "./meter";
+import { clock, elapsed, useCaptions, useClock } from "./live";
+import { useDevices, useLevels, type Reading } from "./meter";
+import { RecorderNotices } from "./RecorderNotices";
 
 const LANGUAGES = ["multi", "es", "en"] as const;
 
 /**
  * "Record a meeting", as Meeting Transcriber's main window (RF-27, RF-28, RF-30): what to record from the
- * others and from me, each with its live level, and Start. Recording only ever starts from that click.
+ * others (one program or all audio) and from me (a microphone or none), each with its live level and peak, and
+ * Start. The choices start as remembered from the last meeting. Recording only ever starts from that click.
  */
 export function Recorder({ now }: { now: CurrentMeeting[] }) {
   const { t } = useTranslation();
   const { sources, mics, reload } = useDevices();
-  const [app, setApp] = useStored("meetings.source");
-  const [chosen, setChosen] = useState<number | null>(null);
-  const [mic, setMic] = useStored("meetings.mic");
-  const [language, setLanguage] = useStored("meetings.language");
+  const [defaults, setDefaults] = useState<RecordingDefaults | null>(null);
+  const [othersChoice, setOthers] = useState<string | null>(null);
+  const [micChoice, setMic] = useState<string | null>(null);
+  const [languageChoice, setLanguage] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const othersSelect = useRef<HTMLSelectElement>(null);
+  const [notice, setNotice] = useState<{ key: string; name?: string } | null>(null);
+  useEffect(() => {
+    meetingRecordingDefaults().then(setDefaults, () => {});
+  }, []);
 
-  const source = sources.find((s) => s.process_id === chosen) ?? sources.find((s) => s.name === app) ?? sources[0];
-  const micId = mics.some((m) => m.id === mic) ? mic : null;
-  const readings = useLevels(source?.process_id ?? null, micId);
   const recording = now.find((m) => m.stage.kind === "recording");
   const stage = recording?.stage.kind === "recording" ? recording.stage : null;
+  // While recording, the pickers show what the recording hears.
+  const othersPicked = stage ? othersValue(stage.others) : (othersChoice ?? rememberedOthers(defaults, sources));
+  const others = stage ? stage.others : othersOf(othersPicked, sources);
+  const mic = stage ? stage.mic : micOf(micChoice ?? rememberedMic(defaults), mics);
+  const language = languageChoice ?? defaults?.language ?? "multi";
+  const readings = useLevels(recording?.id ?? null, others, mic);
   const time = useClock(Boolean(stage));
+  const recorded = stage?.others.kind === "program" ? stage.others : null;
   const asking = now.filter((m) => m.stage.kind === "asking");
 
-  const start = () => {
-    if (!source) return;
-    setFailed(false);
-    startMeeting(source, micId, language && language !== "multi" ? language : null).catch(() => setFailed(true));
+  // While recording, a choice changes what the recording hears (as Meeting Transcriber's card does).
+  const change = (call: Promise<void>, failure: { key: string; name?: string }) => {
+    setSwitching(true);
+    setNotice(null);
+    call.then(
+      () => setSwitching(false),
+      () => {
+        setSwitching(false);
+        setNotice(failure);
+      },
+    );
   };
-  const elapsed = stage ? clock(time - stage.started_at_ms) : "";
+  const pickOthers = (value: string) => {
+    if (!recording) return setOthers(value);
+    const next = othersOf(value, sources);
+    if (!next) return;
+    const failure =
+      next.kind === "all"
+        ? { key: "meetings.recorder.allFailed" }
+        : { key: "meetings.recorder.programFailed", name: next.name };
+    change(changeMeetingOthers(recording.id, next), failure);
+  };
+  const pickMic = (value: string) => {
+    if (!recording) return setMic(value);
+    change(changeMeetingMic(recording.id, micOf(value, mics)), { key: "meetings.recorder.micFailed" });
+  };
+
+  const start = () => {
+    if (!others) return;
+    setFailed(false);
+    setNotice(null);
+    startMeeting(others, mic, language !== "multi" ? language : null).then(
+      () => meetingRecordingDefaults().then(setDefaults, () => {}),
+      () => setFailed(true),
+    );
+  };
 
   return (
     <section className="meetings-card recorder" aria-labelledby="recorder-title">
@@ -54,7 +101,8 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
           <select
             className="meetings-select"
             aria-label={t("meetings.recorder.language")}
-            value={language ?? "multi"}
+            value={language}
+            disabled={Boolean(stage)}
             onChange={(event) => setLanguage(event.target.value)}
           >
             {LANGUAGES.map((code) => (
@@ -72,18 +120,18 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
       <div className="recorder-channels">
         <Channel name={t("meetings.recorder.others")} reading={readings.app} meter={t("meetings.recorder.meterOthers")}>
           <select
+            ref={othersSelect}
             className="meetings-select"
             aria-label={t("meetings.recorder.others")}
-            value={source?.process_id ?? ""}
-            disabled={Boolean(stage)}
+            value={othersPicked}
+            disabled={switching}
             onMouseDown={reload}
-            onChange={(event) => {
-              const next = sources.find((s) => s.process_id === Number(event.target.value));
-              setChosen(next?.process_id ?? null);
-              setApp(next?.name ?? null);
-            }}
+            onChange={(event) => pickOthers(event.target.value)}
           >
-            {sources.length === 0 && <option value="">{t("meetings.recorder.noSources")}</option>}
+            <option value={ALL}>{t("meetings.recorder.allAudio")}</option>
+            {recorded && !sources.some((s) => s.process_id === recorded.process_id) && (
+              <option value={othersPicked}>{recorded.name}</option>
+            )}
             {sources.map((s) => (
               <option key={`${s.process_id}|${s.title}`} value={s.process_id}>
                 {`${s.name} · ${s.title}`}
@@ -92,18 +140,19 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
           </select>
         </Channel>
         <span className="recorder-divider" aria-hidden />
-        <Channel name={t("meetings.recorder.me")} reading={readings.mic} meter={t("meetings.recorder.meterMe")} peak>
+        <Channel name={t("meetings.recorder.me")} reading={readings.mic} meter={t("meetings.recorder.meterMe")}>
           <select
             className="meetings-select"
             aria-label={t("meetings.recorder.me")}
-            value={micId ?? ""}
-            disabled={Boolean(stage)}
+            value={micValue(mic)}
+            disabled={switching}
             onMouseDown={reload}
-            onChange={(event) => setMic(event.target.value || null)}
+            onChange={(event) => pickMic(event.target.value)}
           >
-            {mics.length === 0 && <option value="">{t("meetings.recorder.defaultOnly")}</option>}
+            <option value={NO_MIC}>{t("meetings.recorder.noMic")}</option>
+            {!mics.some((m) => m.default) && <option value={DEFAULT_MIC}>{t("meetings.recorder.defaultOnly")}</option>}
             {mics.map((m) => (
-              <option key={m.id} value={m.default ? "" : m.id}>
+              <option key={m.id} value={m.default ? DEFAULT_MIC : m.id}>
                 {m.default ? t("meetings.recorder.defaultMic", { name: m.name }) : m.name}
               </option>
             ))}
@@ -125,9 +174,17 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
         </div>
       ))}
       {recording && <Captions id={recording.id} />}
+      {recording && stage && (
+        <RecorderNotices id={recording.id} stage={stage} time={time} onChange={() => othersSelect.current?.focus()} />
+      )}
 
       <footer className="recorder-actions">
         {failed && <p className="meetings-status attention">{t("meetings.recorder.startFailed")}</p>}
+        {notice && (
+          <p className="meetings-status attention" role="alert">
+            {t(notice.key, { name: notice.name })}
+          </p>
+        )}
         <button
           className="meetings-square"
           aria-label={t(stage?.paused ? "meetings.recorder.resume" : "meetings.recorder.pause")}
@@ -148,10 +205,12 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
         {stage ? (
           <span className="meetings-button primary recording" role="timer">
             <span className="meeting-dot" aria-hidden />
-            {t(stage.paused ? "meetings.recorder.paused" : "meetings.recorder.recording", { time: elapsed })}
+            {t(stage.paused ? "meetings.recorder.paused" : "meetings.recorder.recording", {
+              time: clock(elapsed(stage, time)),
+            })}
           </span>
         ) : (
-          <button className="meetings-button primary" disabled={!source} onClick={start}>
+          <button className="meetings-button primary" disabled={!others} onClick={start}>
             {t("meetings.recorder.start")}
           </button>
         )}
@@ -160,8 +219,8 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
   );
 }
 
-/** One side of the card: its name and choice, its meter, and the reading under it. */
-function Channel(props: { name: string; reading: Reading; meter: string; peak?: boolean; children: ReactNode }) {
+/** One side of the card: its name and choice, its meter with the peak, and the reading under it. */
+export function Channel(props: { name: string; reading: Reading; meter: string; children?: ReactNode }) {
   const { t } = useTranslation();
   const { level, peak } = props.reading;
   const heard = level !== null && level > SILENCE;
@@ -171,10 +230,10 @@ function Channel(props: { name: string; reading: Reading; meter: string; peak?: 
         <span className="recorder-name">{props.name}</span>
         {props.children}
       </div>
-      <LevelMeter level={level} peak={props.peak ? peak : null} label={props.meter} />
+      <LevelMeter level={level} peak={peak} label={props.meter} />
       <p className="recorder-reading">
         <span>{heard ? t("meetings.recorder.dbfs", { value: level.toFixed(1) }) : t("meetings.recorder.nothing")}</span>
-        {props.peak && peak !== null && peak > SILENCE && (
+        {peak !== null && peak > SILENCE && (
           <span className="recorder-peak">{t("meetings.recorder.peak", { value: peak.toFixed(1) })}</span>
         )}
       </p>
@@ -184,14 +243,11 @@ function Channel(props: { name: string; reading: Reading; meter: string; peak?: 
 
 function Captions({ id }: { id: string }) {
   const { t } = useTranslation();
-  const caption: Caption | undefined = useCaptions().find((c) => c.id === id);
-  if (!caption || (caption.lines.length === 0 && !caption.partial)) return null;
+  const caption = useCaptions().find((c) => c.id === id);
+  if (!caption) return null;
   return (
     <div className="meetings-captions" aria-live="polite" aria-label={t("meetings.captions.title")}>
-      {caption.lines.map((line, index) => (
-        <p key={index}>{line}</p>
-      ))}
-      {caption.partial && <p className="partial">{caption.partial}</p>}
+      <CaptionText caption={caption} />
     </div>
   );
 }

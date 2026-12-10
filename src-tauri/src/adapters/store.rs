@@ -53,6 +53,8 @@ const MIGRATIONS: &[&str] = &[
     "ALTER TABLE commands ADD COLUMN labels TEXT NOT NULL DEFAULT '{}';",
     // RF-28 to RF-33: the meetings, in Meeting Transcriber's tables.
     super::meeting_store::SCHEMA,
+    // RF-28: what a recording's channels moved to mid-meeting, in Meeting Transcriber's table.
+    super::meeting_store::SOURCE_CHANGES,
 ];
 
 pub struct SqlCipherStore(Mutex<Connection>);

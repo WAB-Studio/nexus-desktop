@@ -9,8 +9,9 @@ use uuid::Uuid;
 use super::detect::MeetingApp;
 use super::manifest;
 use super::model::Detail;
-use super::recorder::Channel;
+use super::recorder::{Channel, ChannelNow};
 use super::service::Meetings;
+use super::sources::{Mic, Others};
 use super::state::MeetingState;
 use super::transcript;
 use crate::core::outbox::{CommandStatus, HistoryEntry};
@@ -29,12 +30,23 @@ pub struct Current {
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Stage {
     Asking,
-    /// Both channels, the app's audio and the mic (RF-28).
+    /// Both channels, the others' audio and the mic (RF-28).
     Recording {
         started_at_ms: u64,
         /// Another meeting records at the same time: both get the same mic (RF-29, by design).
         shares_mic: bool,
         paused: bool,
+        /// Pauses that ended, and when the one now began: it has recorded
+        /// `(paused_at_ms or now) - started_at_ms - paused_ms`.
+        paused_ms: u64,
+        paused_at_ms: Option<u64>,
+        others: Others,
+        /// `None`: no microphone.
+        mic: Option<Mic>,
+        others_now: ChannelNow,
+        mic_now: ChannelNow,
+        /// The program the others follow is no longer running.
+        program_gone: bool,
     },
     Processing {
         step: Step,
@@ -95,8 +107,15 @@ pub fn now(meetings: &Meetings, has_key: bool) -> Vec<Current> {
                 MeetingState::Asking => Stage::Asking,
                 MeetingState::Recording(r) => Stage::Recording {
                     started_at_ms: started(r.dir()),
-                    shares_mic: recording > 1,
+                    shares_mic: recording > 1 && r.mic.is_some(),
                     paused: r.is_paused(),
+                    paused_ms: r.pauses().0,
+                    paused_at_ms: r.pauses().1,
+                    others: r.others.clone(),
+                    mic: r.mic.clone(),
+                    others_now: r.now(Channel::App),
+                    mic_now: r.now(Channel::Mic),
+                    program_gone: r.program_gone,
                 },
                 MeetingState::Processing { dir } => Stage::Processing {
                     step: step(meetings, s.id, dir, has_key),

@@ -2,6 +2,7 @@
   "pagesLabel": "Meetings settings pages",
   "pages": {
     "general": "General",
+    "recording": "Recording",
     "deepgram": "Deepgram",
     "summaries": "Summaries",
     "nodex": "Nodex",

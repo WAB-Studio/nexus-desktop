@@ -1,6 +1,6 @@
 //! `AudioCapture` with WASAPI: an app's process tree through process loopback (Windows 10
-//! 2004+) and a microphone (the default communications one unless one is chosen). Windows converts
-//! both to 16 kHz mono.
+//! 2004+), everything the machine plays through the default output's loopback, and a microphone (the
+//! default communications one unless one is chosen). Windows converts all of them to 16 kHz mono.
 
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
@@ -64,6 +64,8 @@ impl AudioCapture for WasapiCapture {
         let mut client = match source {
             // The tree: the audio usually comes out of a child of the window's process.
             AudioSource::Process(pid) => AudioClient::new_application_loopback_client(pid, true),
+            // The default output, followed when Windows changes it; capturing a render client is its loopback.
+            AudioSource::System => AudioClient::new_default_device_client(Direction::Render),
             AudioSource::Microphone(id) => DeviceEnumerator::new()
                 .and_then(|e| match id {
                     Some(id) => e.get_device(&id),

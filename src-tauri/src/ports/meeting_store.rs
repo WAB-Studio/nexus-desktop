@@ -7,6 +7,7 @@ use crate::modules::meetings::model::{
     ActionChange, Artifact, Detail, Extraction, ExtractionRun, Hit, Listed, NewMeeting,
     Transcription, Turn,
 };
+use crate::modules::meetings::sources::SourceChange;
 
 /// The meetings, in Meeting Transcriber's tables (RF-28 to RF-33). Synchronous: SQLite calls are
 /// short, and the meetings service holds its state under a plain mutex.
@@ -69,4 +70,8 @@ pub trait MeetingStore: Send + Sync {
         run: &ExtractionRun,
         condition: &str,
     ) -> Result<(), PortError>;
+
+    // Recording.
+    /// A channel moved to another source mid-recording (`capture_source_changes`).
+    fn source_changed(&self, id: Uuid, change: &SourceChange) -> Result<(), PortError>;
 }

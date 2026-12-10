@@ -26,7 +26,17 @@
     "guess": "Adivinado del título de la ventana"
   },
   "captions": {
-    "title": "Subtítulos en vivo"
+    "title": "Subtítulos en vivo",
+    "connecting": "Conectando los subtítulos en vivo…",
+    "listening": "Escuchando…",
+    "trouble": {
+      "no_key": "Sin subtítulos en vivo: Deepgram necesita una clave en Ajustes › Conexiones. La grabación sigue.",
+      "refused": "Sin subtítulos en vivo: Deepgram rechazó la clave. La grabación sigue.",
+      "no_credit": "Sin subtítulos en vivo: la cuenta de Deepgram no tiene crédito. La grabación sigue.",
+      "rate_limited": "Sin subtítulos en vivo: Deepgram está recibiendo demasiadas peticiones ahora. La grabación sigue.",
+      "unreachable": "Sin subtítulos en vivo: no se puede llegar a Deepgram. La grabación sigue.",
+      "stopped": "Los subtítulos en vivo se detuvieron. La grabación sigue."
+    }
   },
   "note": {
     "date": "Fecha",
@@ -161,10 +171,20 @@
   "errors": {
     "wrong_answer": "Ahora no: la reunión se está grabando o procesando.",
     "unknown_prompt": "Esa reunión ya no está.",
+    "source": "No se pudo abrir esa fuente; la grabación sigue como estaba.",
     "disk": "No se pudo cambiar su carpeta en el disco.",
     "failed": "Algo salió mal.",
     "not_removable": "Ahora no: una reunión conserva su audio o su transcripción, y la otra parte ya no está.",
     "unavailable": "Claude o Nodex no responden, o hay una prueba en curso. Inténtalo más tarde."
+  },
+  "live": {
+    "title": "Grabando ahora",
+    "mic": "Micrófono: {{name}}",
+    "micShared": "Micrófono: {{name}}, compartido con otra reunión que se graba ahora",
+    "micStopped": "Micrófono: {{name}} detenido",
+    "noMic": "Sin micrófono: solo se graba a los demás",
+    "cut": "Interrumpida",
+    "cutHelp": "La grabación desde {{when}} se cortó (el PC se apagó o Nexus se cerró). No se perdió nada de lo grabado: consérvala para procesarla o descártala."
   },
   "recorder": {
     "title": "Grabar una reunión",
@@ -192,6 +212,21 @@
     "startFailed": "No se pudo empezar a grabar.",
     "meterOthers": "Nivel de los demás",
     "meterMe": "Nivel de tu micrófono",
+    "allAudio": "Todo el audio",
+    "noMic": "Sin micrófono",
+    "programFailed": "No se pudo seguir a {{name}}; no cambió nada.",
+    "allFailed": "No se pudo empezar a grabar todo el audio; no cambió nada.",
+    "micFailed": "No se pudo cambiar el micrófono; no cambió nada.",
+    "othersStopped": "‘{{name}}’ dejó de responder a las {{time}}. Lo que dijeron los demás desde entonces se perdió; el micrófono sigue grabando.",
+    "programGone": "{{name}} se cerró y desde entonces no ha llegado nada del otro lado.",
+    "programSilent": "No ha llegado nada de {{name}}.",
+    "change": "Cambiar",
+    "recordAll": "Grabar todo el audio",
+    "allNow": "Ahora se graba todo el audio.",
+    "micStopped": "‘{{name}}’ dejó de responder a las {{time}}. Lo que oyó desde entonces se perdió; los demás siguen grabándose.",
+    "tryAgain": "Reintentar",
+    "micBack": "Micrófono de vuelta",
+    "micAgainFailed": "No se pudo volver a abrir el micrófono; el resto sigue grabando.",
     "defaultOnly": "Micrófono predeterminado"
   },
   "list": {
@@ -234,6 +269,9 @@
     "save": "Guardar"
   },
   "settings": {
+    "recording": "Grabación",
+    "recordingHelp": "Con qué empieza “Grabar una reunión”. Cada grabación que inicias también recuerda sus opciones para la siguiente, y “¿Grabar esta reunión?” usa este micrófono e idioma.",
+    "recordingFailed": "No se pudieron guardar las opciones de grabación.",
     "labelsHelp": "Las etiquetas son los #tags anidados de las reuniones. Se añaden o quitan desde cada reunión."
   },
   "action": {

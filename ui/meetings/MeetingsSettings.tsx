@@ -4,6 +4,7 @@ import { meetingsHistory, type PastMeeting } from "../api/meetings";
 import { LabelsSettings } from "./LabelsSettings";
 import "./MeetingsDialogs.css";
 import { PeopleSettings } from "./PeopleSettings";
+import { RecordingSettings } from "./RecordingSettings";
 import { Corrections } from "./settings/Corrections";
 import { Deepgram } from "./settings/Deepgram";
 import { General } from "./settings/General";
@@ -13,7 +14,7 @@ import { Storage } from "./settings/Storage";
 import { Summaries } from "./settings/Summaries";
 import { TypesSettings } from "./TypesSettings";
 
-const PAGES = ["general", "deepgram", "summaries", "nodex", "storage", "corrections", "people", "labels", "types"] as const;
+const PAGES = ["general", "recording", "deepgram", "summaries", "nodex", "storage", "corrections", "people", "labels", "types"] as const;
 type Page = (typeof PAGES)[number];
 
 /** Settings › Meetings, as Meeting Transcriber's settings: one page at a time. */
@@ -29,6 +30,8 @@ export function MeetingsSettings() {
     switch (page) {
       case "general":
         return <General />;
+      case "recording":
+        return <RecordingSettings />;
       case "deepgram":
         return <Deepgram />;
       case "summaries":

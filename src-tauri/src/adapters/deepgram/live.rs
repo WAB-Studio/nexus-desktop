@@ -8,7 +8,7 @@ use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::http::HeaderValue;
 use tokio_tungstenite::tungstenite::{Error, Message};
 
-use crate::ports::PortError;
+use crate::modules::meetings::live::Trouble;
 
 /// No diarization: captions don't need to tell voices apart, and it would cost more (RNF-18).
 const OPTIONS: &str = "model=nova-3&language=multi&smart_format=true\
@@ -32,23 +32,27 @@ struct Alternative {
 }
 
 /// Streams `audio` until its senders are gone, calling `heard(text, is_final)` for each result.
-/// An interim result is replaced by the next one; a final one stays.
-/// `listen`: `Deepgram::listen_url(true)`.
+/// An interim result is replaced by the next one; a final one stays. On failure, why, and the error's
+/// text for the log. `listen`: `Deepgram::listen_url(true)`.
 pub async fn stream(
     listen: &str,
     key: &str,
-    mut audio: UnboundedReceiver<Vec<i16>>,
+    audio: &mut UnboundedReceiver<Vec<i16>>,
     mut heard: impl FnMut(&str, bool) + Send,
-) -> Result<(), PortError> {
+) -> Result<(), (Trouble, String)> {
     let mut request = format!("{listen}?{OPTIONS}")
         .into_client_request()
-        .map_err(|e| PortError::Failed(e.to_string()))?;
-    let token = HeaderValue::from_str(&format!("Token {key}"))
-        .map_err(|_| PortError::Failed("the Deepgram key has invalid characters".into()))?;
+        .map_err(|e| (Trouble::Unreachable, e.to_string()))?;
+    let token = HeaderValue::from_str(&format!("Token {key}")).map_err(|_| {
+        (
+            Trouble::Refused,
+            "the Deepgram key has invalid characters".into(),
+        )
+    })?;
     request.headers_mut().insert("Authorization", token);
     let (socket, _) = tokio_tungstenite::connect_async(request)
         .await
-        .map_err(|e| PortError::Unavailable(format!("Deepgram live: {e}")))?;
+        .map_err(|e| (refusal(&e), format!("Deepgram live: {e}")))?;
     let (mut sink, mut results) = socket.split();
 
     let send = async move {
@@ -76,5 +80,18 @@ pub async fn stream(
     };
     let (sent, received) = tokio::join!(send, receive);
     sent.and(received)
-        .map_err(|e| PortError::Unavailable(format!("Deepgram live: {e}")))
+        .map_err(|e| (Trouble::Stopped, format!("Deepgram live: {e}")))
+}
+
+/// Why Deepgram didn't open the stream, from its HTTP answer to the upgrade.
+fn refusal(e: &Error) -> Trouble {
+    let Error::Http(response) = e else {
+        return Trouble::Unreachable;
+    };
+    match response.status().as_u16() {
+        401 | 403 => Trouble::Refused,
+        402 => Trouble::NoCredit,
+        429 => Trouble::RateLimited,
+        _ => Trouble::Unreachable,
+    }
 }

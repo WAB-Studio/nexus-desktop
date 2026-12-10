@@ -34,6 +34,7 @@ const MEETING_TABLES: &[&str] = &[
     "meeting_type_links",
     "terminology_corrections",
     "nodex_notes",
+    "capture_source_changes",
     "artifacts",
 ];
 /// Artifact kinds that go with the transcript (MT's "delete transcript").

@@ -26,7 +26,17 @@
     "guess": "Guessed from the window title"
   },
   "captions": {
-    "title": "Live captions"
+    "title": "Live captions",
+    "connecting": "Connecting live captions…",
+    "listening": "Listening…",
+    "trouble": {
+      "no_key": "No live captions: Deepgram needs a key in Settings › Connections. The recording goes on.",
+      "refused": "No live captions: Deepgram refused the key. The recording goes on.",
+      "no_credit": "No live captions: the Deepgram account has no credit left. The recording goes on.",
+      "rate_limited": "No live captions: Deepgram is taking too many requests right now. The recording goes on.",
+      "unreachable": "No live captions: Deepgram can't be reached. The recording goes on.",
+      "stopped": "Live captions stopped. The recording goes on."
+    }
   },
   "note": {
     "date": "Date",
@@ -161,10 +171,20 @@
   "errors": {
     "wrong_answer": "Not now: the meeting is recording or being processed.",
     "unknown_prompt": "That meeting is no longer here.",
+    "source": "That source couldn't be opened; the recording goes on as it was.",
     "disk": "Couldn't change its folder on disk.",
     "failed": "Something went wrong.",
     "not_removable": "Not now: a meeting keeps its audio or its transcript, and the other one is already gone.",
     "unavailable": "Claude or Nodex isn’t answering, or a test run is on. Try again later."
+  },
+  "live": {
+    "title": "Recording now",
+    "mic": "Microphone: {{name}}",
+    "micShared": "Microphone: {{name}}, shared with another meeting recording now",
+    "micStopped": "Microphone: {{name}} stopped",
+    "noMic": "No microphone: only the others are recorded",
+    "cut": "Cut short",
+    "cutHelp": "Recording since {{when}} was cut off (the PC shut down or Nexus closed). Nothing recorded is lost: keep it to process it, or discard it."
   },
   "recorder": {
     "title": "Record a meeting",
@@ -192,6 +212,21 @@
     "startFailed": "Couldn't start recording.",
     "meterOthers": "Level of the others",
     "meterMe": "Level of your microphone",
+    "allAudio": "All audio",
+    "noMic": "No microphone",
+    "programFailed": "{{name}} could not be followed; nothing changed.",
+    "allFailed": "Recording all audio could not start; nothing changed.",
+    "micFailed": "The microphone could not be changed; nothing changed.",
+    "othersStopped": "‘{{name}}’ stopped responding at {{time}}. What the others said from then on is lost; the microphone is still recording.",
+    "programGone": "{{name}} closed, and nothing from the other side has arrived since.",
+    "programSilent": "Nothing has come from {{name}}.",
+    "change": "Change",
+    "recordAll": "Record all audio",
+    "allNow": "Now recording all audio.",
+    "micStopped": "‘{{name}}’ stopped responding at {{time}}. What it heard from then on is lost; the others are still recording.",
+    "tryAgain": "Try again",
+    "micBack": "Microphone back",
+    "micAgainFailed": "The microphone could not be opened again; the rest is still recording.",
     "defaultOnly": "Default microphone"
   },
   "list": {
@@ -234,6 +269,9 @@
     "save": "Save"
   },
   "settings": {
+    "recording": "Recording",
+    "recordingHelp": "What “Record a meeting” starts with. Each recording you start also remembers its choices for the next one, and “Record this meeting?” uses this microphone and language.",
+    "recordingFailed": "Couldn't save the recording choices.",
     "labelsHelp": "Labels are the meetings' nested #tags. Add or remove them from a meeting."
   },
   "action": {

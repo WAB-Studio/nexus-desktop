@@ -14,17 +14,16 @@ use tauri::{
 };
 use uuid::Uuid;
 
-use super::detect::{DiscordGate, MeetingApp, detect};
-use super::live::{self, Caption};
+use super::detect::{DiscordGate, detect};
+use super::live::Caption;
 use super::manifest;
 use super::overview::{self, Current, Stage};
 use super::processing::{self, Job, Ports};
-use super::recorder::Tap;
 use super::service::{Meetings, Prompt};
 use super::state::MeetingState;
-use super::{ID, approval, import, mcp, notice};
+use super::{ID, approval, captions, import, mcp, notice};
 use crate::adapters::claude::ClaudeInterpreter;
-use crate::adapters::deepgram::{self, Deepgram};
+use crate::adapters::deepgram::Deepgram;
 use crate::adapters::store::SqlCipherStore;
 use crate::adapters::windows::app_probe::WindowsAppProbe;
 use crate::adapters::windows::audio_capture::WasapiCapture;
@@ -80,7 +79,12 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     let mut meetings = Meetings::new(root.clone(), Arc::new(WasapiCapture), store.clone());
     let handle = app.handle().clone();
     meetings.set_live_captions(Box::new(move |id, meeting| {
-        start_captions(&handle, id, meeting)
+        captions::start(&handle, id, meeting)
+    }));
+    let handle = app.handle().clone();
+    meetings.set_levels(Arc::new(move |level: super::meter::Level| {
+        let _ = handle.emit(LEVEL_CHANGED, level);
+        true
     }));
     app.manage(Mutex::new(meetings));
     app.manage(CaptionsState::default());
@@ -122,11 +126,9 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
         let testing = app
             .try_state::<TestMcp>()
             .is_some_and(|test| test.testing());
-        let mut seen = if on && !testing {
-            probe.snapshot().map(|s| detect(&s)).unwrap_or_default()
-        } else {
-            Vec::new() // turning the module off ends what it was following
-        };
+        // Turning the module off ends what it was following.
+        let snapshot = (on && !testing).then(|| probe.snapshot().ok()).flatten();
+        let mut seen = snapshot.as_ref().map(detect).unwrap_or_default();
         discord.apply(&mut seen);
         if let Some(test) = app.try_state::<TestMcp>() {
             seen.extend(test.meetings());
@@ -136,6 +138,10 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
             let mut meetings = lock(&state);
             let before = meetings.prompts();
             meetings.observe(&seen);
+            if let Some(snapshot) = &snapshot {
+                let running: Vec<u32> = snapshot.processes.iter().map(|p| p.pid).collect();
+                meetings.programs_running(&running);
+            }
             (meetings.prompts() != before, meetings.take_jobs())
         };
         let now = current(app);
@@ -254,32 +260,6 @@ async fn process(app: AppHandle, jobs: Vec<Job>) {
     }
 }
 
-/// RF-30: live captions only with a Deepgram key; they end with the recording.
-fn start_captions(app: &AppHandle, id: Uuid, meeting: MeetingApp) -> Option<Tap> {
-    let deepgram = app.try_state::<Deepgram>()?;
-    let (key, listen) = (deepgram.key().ok()?, deepgram.listen_url(true).ok()?);
-    let (tap, audio) = live::tap();
-    let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        lock(&app.state::<CaptionsState>()).push(Caption::new(id, meeting));
-        log_refresh(&app);
-        let heard = |text: &str, is_final: bool| {
-            let state = app.state::<CaptionsState>();
-            let mut captions = lock(&state);
-            if let Some(caption) = captions.iter_mut().find(|c| c.id == id) {
-                caption.heard(text, is_final);
-            }
-            let _ = app.emit(CAPTIONS_CHANGED, captions.clone());
-        };
-        if let Err(e) = deepgram::live::stream(&listen, &key, audio, heard).await {
-            log::warn!("live captions stopped: {e}");
-        }
-        lock(&app.state::<CaptionsState>()).retain(|c| c.id != id);
-        log_refresh(&app);
-    });
-    Some(tap)
-}
-
 fn enabled(app: &AppHandle) -> bool {
     let Some(registry) = app.try_state::<Registry>() else {
         return false;
@@ -301,11 +281,11 @@ pub fn end_on_exit(app: &AppHandle) {
 
 /// A panic elsewhere must not take the meetings down with it: the data under a poisoned lock is
 /// still whole (every change to it is a single assignment or push).
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(super) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn log_refresh(app: &AppHandle) {
+pub(super) fn log_refresh(app: &AppHandle) {
     if let Err(e) = refresh(app) {
         log::warn!("meeting prompt not updated: {e}");
     }
@@ -350,7 +330,12 @@ fn show_in_tray(app: &AppHandle, now: &[Current]) {
     let recording: Vec<String> = now
         .iter()
         .filter_map(|m| match m.stage {
-            Stage::Recording { started_at_ms, .. } => {
+            Stage::Recording {
+                started_at_ms,
+                paused_ms,
+                paused_at_ms,
+                ..
+            } => {
                 let app_name = serde_json::to_value(m.app).expect("apps serialize as strings");
                 let app_name = text(&format!(
                     "meetings.apps.{}",
@@ -358,7 +343,12 @@ fn show_in_tray(app: &AppHandle, now: &[Current]) {
                 ));
                 Some(format!(
                     "{app_name} — {}",
-                    clock(now_ms.saturating_sub(started_at_ms))
+                    clock(
+                        paused_at_ms
+                            .unwrap_or(now_ms)
+                            .saturating_sub(started_at_ms)
+                            .saturating_sub(paused_ms)
+                    )
                 ))
             }
             _ => None,

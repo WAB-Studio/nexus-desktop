@@ -1,10 +1,11 @@
 use super::PortError;
 
-/// What to record: one app's audio (its whole process tree) or a microphone (its device id; `None`
-/// is the default communications microphone).
+/// What to record: one app's audio (its whole process tree), everything the machine plays, or a
+/// microphone (its device id; `None` is the default communications microphone).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AudioSource {
     Process(u32),
+    System,
     Microphone(Option<String>),
 }
 
@@ -16,7 +17,7 @@ pub trait AudioStream {
     fn read(&mut self) -> Result<Vec<i16>, PortError>;
 }
 
-/// Per-process and microphone capture (RF-28, RF-29). Called from the thread that reads the stream.
+/// Per-process, whole-machine and microphone capture (RF-28, RF-29). Called from the thread that reads the stream.
 pub trait AudioCapture: Send + Sync {
     fn open(&self, source: AudioSource) -> Result<Box<dyn AudioStream>, PortError>;
 }

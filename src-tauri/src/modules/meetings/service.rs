@@ -13,14 +13,16 @@ use uuid::Uuid;
 use super::detect::{DetectedMeeting, MeetingApp};
 use super::discord::guess_server;
 use super::manifest::{self, Manifest};
+use super::meter::OnLevel;
 use super::processing::Job;
-use super::recorder::{Recording, Tap};
+use super::recorder::Tap;
 use super::state::{MeetingState, Session, WrongState};
 use crate::ports::PortError;
 use crate::ports::audio::AudioCapture;
 use crate::ports::meeting_store::MeetingStore;
 
 mod approval;
+pub mod change;
 mod manage;
 pub mod start;
 
@@ -75,6 +77,9 @@ pub enum MeetingError {
     /// MT's rule: a meeting keeps its audio or its transcript; this half can't go now.
     #[error("meeting {0} must keep this half")]
     NotRemovable(Uuid),
+    /// A channel couldn't hear what it was asked to mid-recording; it goes on with what it had.
+    #[error("source: {0}")]
+    Source(String),
 }
 
 impl From<WrongState> for MeetingError {
@@ -124,6 +129,8 @@ pub struct Meetings {
     /// RF-30: groups handed out but waiting for the person to approve paying Deepgram.
     awaiting: Vec<Vec<Uuid>>,
     approved: Vec<Uuid>,
+    /// Gets the levels of every recording's channels.
+    levels: Option<OnLevel>,
 }
 
 impl Meetings {
@@ -148,6 +155,7 @@ impl Meetings {
             language: None,
             awaiting: Vec::new(),
             approved: Vec::new(),
+            levels: None,
         };
         for (dir, m) in manifest::all(&meetings.root) {
             let pending = meetings.store.pending(m.id).unwrap_or_else(|e| {
@@ -163,6 +171,10 @@ impl Meetings {
 
     pub fn set_live_captions(&mut self, live: LiveCaptions) {
         self.live = Some(live);
+    }
+
+    pub fn set_levels(&mut self, levels: OnLevel) {
+        self.levels = Some(levels);
     }
 
     /// A session now in `Processing`; Discord asks for its server first (RF-31).
@@ -243,8 +255,7 @@ impl Meetings {
     fn ended(&mut self, session: Session, dir: PathBuf) {
         match manifest::end(&dir, manifest::now_ms()).and_then(|()| manifest::read(&dir)) {
             Ok(manifest) => {
-                let length = manifest::now_ms().saturating_sub(manifest.started_at_ms);
-                if let Err(e) = self.store.end(manifest.id, length) {
+                if let Err(e) = self.store.end(manifest.id, manifest::length(&manifest)) {
                     log::warn!("meeting {}: its end not stored: {e}", manifest.id);
                 }
                 self.processing(session, &manifest);
@@ -396,7 +407,7 @@ impl Meetings {
             .position(|s| s.id == id && matches!(s.state, MeetingState::Asking))
             .ok_or(MeetingError::UnknownPrompt(id))?;
         match answer {
-            Answer::Record => self.record(index, None, self.language.clone()),
+            Answer::Record => self.record_detected(index),
             Answer::NotNow => {
                 let session = self.sessions.remove(index);
                 self.declined.push(Declined {
@@ -410,41 +421,16 @@ impl Meetings {
         }
     }
 
-    /// `mic`: a device id, `None` the default one; `language`: Deepgram's, `None` mixed.
-    fn record(
-        &mut self,
-        index: usize,
-        mic: Option<String>,
-        language: Option<String>,
-    ) -> Result<(), MeetingError> {
-        let session = &mut self.sessions[index];
-        let dir = self.root.join(session.id.to_string());
-        fs::create_dir_all(&dir)?;
-        let manifest = Manifest {
-            id: session.id,
-            app: session.app,
-            title: session.title.clone(),
-            process_id: session.process_id,
-            started_at_ms: manifest::now_ms(),
-            ended_at_ms: None,
-            server: None,
-            language,
-        };
-        manifest::write(&dir, &manifest)?;
-        self.store.begin(&manifest::new_meeting(&manifest))?;
-        let tap = self
-            .live
-            .as_ref()
-            .and_then(|live| live(session.id, session.app));
-        let recording = Recording::start(dir, &self.capture, session.process_id, mic, tap);
-        Ok(session.record(recording)?)
-    }
-
     fn recover(&mut self, index: usize, answer: Answer) -> Result<(), MeetingError> {
         let (dir, manifest) = &self.unfinished[index];
         match answer {
             Answer::Keep => {
                 manifest::keep(dir)?;
+                // Its length was never stored: it ended when its last chunk was written.
+                let kept = manifest::read(dir)?;
+                if let Err(e) = self.store.end(kept.id, manifest::length(&kept)) {
+                    log::warn!("meeting {}: its end not stored: {e}", kept.id);
+                }
                 let session = Session::recovered(
                     manifest.id,
                     manifest.app,

@@ -2,6 +2,7 @@
   "pagesLabel": "Páginas de ajustes de Reuniones",
   "pages": {
     "general": "General",
+    "recording": "Grabación",
     "deepgram": "Deepgram",
     "summaries": "Resúmenes",
     "nodex": "Nodex",

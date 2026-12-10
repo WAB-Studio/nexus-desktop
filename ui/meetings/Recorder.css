@@ -192,3 +192,25 @@
 .meter-scale .hot {
   color: var(--color-warning);
 }
+
+/* What the recorder tells while recording, and the ways out under it. */
+.recorder-notices {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.recorder-notices:empty {
+  display: none;
+}
+
+.recorder-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+/* Live captions that won't run, and why (RF-30). */
+.meetings-captions .trouble {
+  color: var(--color-danger);
+}

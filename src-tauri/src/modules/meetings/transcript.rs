@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use hound::{WavReader, WavSpec, WavWriter};
 
+use super::manifest;
 use super::model::{ME, MIC, OTHERS, speaker_label};
 use super::recorder::Channel;
 use crate::ports::PortError;
@@ -56,7 +57,8 @@ pub async fn heard(
         None => Vec::new(),
     };
     let json = serde_json::to_vec(&utterances).expect("utterances always serialize");
-    fs::write(cache, json).map_err(disk)?;
+    // All or nothing: a truncated cache would be read as no cache and paid for again.
+    manifest::write_whole(&cache, &json).map_err(disk)?;
     Ok(utterances)
 }
 

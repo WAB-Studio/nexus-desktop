@@ -1,5 +1,5 @@
-//! The Meetings view's level meters: while the view is open, the chosen app's audio and mic are
-//! opened only to measure them. Nothing is written or sent anywhere (RF-27: recording still
+//! The Meetings view's level meters before recording: while the view is open, the chosen "others" and mic
+//! are opened only to measure them (a recording measures what it writes itself). Nothing is written or sent anywhere (RF-27: recording still
 //! starts only from a click).
 
 use std::sync::Arc;
@@ -7,6 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 
 use serde::Serialize;
+use uuid::Uuid;
 
 use super::recorder::Channel;
 use crate::ports::audio::{AudioCapture, AudioSource};
@@ -17,6 +18,8 @@ const FLOOR_DBFS: f32 = -100.0;
 /// One block's level (about 100 ms), in dBFS.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 pub struct Level {
+    /// The recording measured; `None` for the meters before recording.
+    pub meeting: Option<Uuid>,
     pub channel: &'static str,
     pub rms: f32,
     pub peak: f32,
@@ -31,20 +34,19 @@ pub struct Meter {
 }
 
 impl Meter {
-    /// Measures `process_id`'s audio (if any) and `mic` (`None`: the default one), replacing what it measured.
+    /// Measures `others` and `mic`, either of them maybe none, replacing what it measured.
     pub fn start(
         &mut self,
         capture: &Arc<dyn AudioCapture>,
-        process_id: Option<u32>,
-        mic: Option<String>,
+        others: Option<AudioSource>,
+        mic: Option<AudioSource>,
         on_level: OnLevel,
     ) {
         self.stop();
         let stop = Arc::new(AtomicBool::new(false));
-        let sources = process_id
-            .map(|pid| (AudioSource::Process(pid), Channel::App))
+        let sources = [(others, Channel::App), (mic, Channel::Mic)]
             .into_iter()
-            .chain([(AudioSource::Microphone(mic), Channel::Mic)]);
+            .filter_map(|(source, channel)| Some((source?, channel)));
         for (source, channel) in sources {
             let (capture, stop, on_level) = (capture.clone(), stop.clone(), on_level.clone());
             thread::spawn(move || {
@@ -57,6 +59,7 @@ impl Meter {
                     };
                     let (rms, peak) = levels(&samples);
                     let level = Level {
+                        meeting: None,
                         channel: channel.name(),
                         rms,
                         peak,

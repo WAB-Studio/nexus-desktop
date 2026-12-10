@@ -2,7 +2,7 @@
 //! A manifest without an end is a recording cut short (the PC shut down): recovery finds it.
 
 use std::fs;
-use std::io;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -29,6 +29,13 @@ pub struct Manifest {
     /// Deepgram's language for the final transcription (`es`, `en`…); `None` is `multi`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+    /// Pauses that ended, in ms: the meeting's length leaves them out.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub paused_ms: u64,
+}
+
+fn is_zero(ms: &u64) -> bool {
+    *ms == 0
 }
 
 pub fn now_ms() -> u64 {
@@ -39,9 +46,20 @@ pub fn now_ms() -> u64 {
 
 /// Through a temporary file, so a cut never leaves half a manifest.
 pub fn write(dir: &Path, manifest: &Manifest) -> io::Result<()> {
-    let temporary = dir.join(format!("{FILE}.tmp"));
-    fs::write(&temporary, serde_json::to_vec_pretty(manifest)?)?;
-    fs::rename(temporary, dir.join(FILE))
+    write_whole(&dir.join(FILE), &serde_json::to_vec_pretty(manifest)?)
+}
+
+/// `bytes` as `path`, all or nothing: written to a temporary file beside it, flushed to the disk, then renamed
+/// over it, so a crash leaves either the old file or the new one, never a truncated one.
+pub fn write_whole(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(".tmp");
+    let temporary = path.with_file_name(name);
+    let mut file = fs::File::create(&temporary)?;
+    file.write_all(bytes)?;
+    file.sync_all()?;
+    drop(file);
+    fs::rename(temporary, path)
 }
 
 pub fn read(dir: &Path) -> io::Result<Manifest> {
@@ -80,6 +98,20 @@ pub fn unfinished(root: &Path) -> Vec<(PathBuf, Manifest)> {
     let mut all = all(root);
     all.retain(|(_, m)| m.ended_at_ms.is_none());
     all
+}
+
+pub fn add_pause(dir: &Path, ms: u64) -> io::Result<()> {
+    let mut manifest = read(dir)?;
+    manifest.paused_ms += ms;
+    write(dir, &manifest)
+}
+
+/// How long it recorded: from its start to its end, pauses left out.
+pub fn length(m: &Manifest) -> u64 {
+    m.ended_at_ms
+        .unwrap_or_else(now_ms)
+        .saturating_sub(m.started_at_ms)
+        .saturating_sub(m.paused_ms)
 }
 
 pub fn end(dir: &Path, at_ms: u64) -> io::Result<()> {

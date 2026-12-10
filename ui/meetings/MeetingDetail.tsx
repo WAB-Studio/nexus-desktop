@@ -11,6 +11,7 @@ import { FoundAt } from "./Found";
 import { Insights, marks } from "./Insights";
 import type { Entry } from "./entries";
 import { LabelsPicker } from "./LabelsPicker";
+import { LiveRecording } from "./LiveRecording";
 import { tone, useStatus, when } from "./MeetingList";
 import { Player, useAudio } from "./Player";
 import { Transcript, useTranscript } from "./Transcript";
@@ -127,7 +128,10 @@ export default function MeetingDetail({ entry, atMs, past, scroller, onBack, onD
               onChanged={onChanged}
             />
           ) : (
-            <State meeting={entry.meeting as CurrentMeeting} onRetry={() => run(() => retryMeeting(meeting.id))} />
+            <>
+              <LiveRecording meeting={entry.meeting as CurrentMeeting} />
+              <State meeting={entry.meeting as CurrentMeeting} onRetry={() => run(() => retryMeeting(meeting.id))} />
+            </>
           )}
         </div>
         <DetailSide

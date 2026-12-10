@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { stopMeeting } from "../api/meetings";
 import "./dot.css";
-import { clock, SAVED_SHOWN_MS, useClock, useMeetingName, useNow } from "./live";
+import { clock, elapsed, SAVED_SHOWN_MS, useClock, useMeetingName, useNow } from "./live";
 
 /**
  * After "Record" the prompt turns into "Recording… Stop" with the elapsed time, and when the
@@ -22,7 +22,7 @@ export function Status() {
           <p className="meeting-prompt-question">
             <span className="meeting-dot" aria-hidden /> {t("meetings.status.recording")}
             {stage.started_at_ms > 0 && (
-              <span className="meeting-prompt-time">{clock(time - stage.started_at_ms)}</span>
+              <span className="meeting-prompt-time">{clock(elapsed(stage, time))}</span>
             )}
           </p>
           <p className="meeting-prompt-detail">{detail}</p>
