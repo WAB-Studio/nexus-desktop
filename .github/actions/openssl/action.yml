@@ -7,7 +7,7 @@ runs:
   using: composite
   steps:
     - id: cache
-      uses: actions/cache@v4
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
       with:
         path: C:\openssl-static
         key: openssl-3.6.3-msvc-x64-static-v1
@@ -20,6 +20,8 @@ runs:
       shell: cmd
       run: |
         curl -sSL -o openssl.tar.gz https://github.com/openssl/openssl/releases/download/openssl-3.6.3/openssl-3.6.3.tar.gz || exit /b 1
+        rem The SHA-256 OpenSSL publishes next to the tarball (openssl-3.6.3.tar.gz.sha256).
+        powershell -NoProfile -Command "if ((Get-FileHash openssl.tar.gz -Algorithm SHA256).Hash -ne '243a86649cf6f23eeb6a2ff2456e09e5d77dd9018a54d3d96b0c6bdd6ba6c7f1') { Write-Error 'openssl.tar.gz checksum mismatch'; exit 1 }" || exit /b 1
         tar -xzf openssl.tar.gz || exit /b 1
         cd openssl-3.6.3
         C:\Strawberry\perl\bin\perl.exe Configure VC-WIN64A no-shared no-tests no-docs no-asm --prefix=C:\openssl-static --openssldir=C:\openssl-static\ssl || exit /b 1

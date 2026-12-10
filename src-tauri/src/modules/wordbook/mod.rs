@@ -49,6 +49,8 @@ fn save_schema() -> serde_json::Value {
         "The English sentence where the person read the word, exactly as read, 2 to 60 words. Never invented.",
     );
     sentence["pattern"] = json!("^\\S+(\\s+\\S+){1,59}$");
+    // RF-26: the core drops a sentence that isn't in the phrase (`core::quoted`).
+    sentence["x-quoted"] = json!(true);
     json!({
         "type": "object",
         "properties": {

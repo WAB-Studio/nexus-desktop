@@ -164,6 +164,7 @@ impl<R: Runtime> Tester<R> {
                 ok(&text)
             }
             "click" => {
+                self.nexus_in_front()?;
                 let target = args["ref"]
                     .as_u64()
                     .and_then(|r| test.targets.lock().unwrap().get(r as usize).copied());
@@ -301,7 +302,7 @@ impl<R: Runtime> Tester<R> {
 
     fn nexus_in_front(&self) -> Result<(), PortError> {
         if desktop::foreground_process() != std::process::id() {
-            return Err(failed("no Nexus window is in front: click one first"));
+            return Err(failed("no Nexus window is in front: open one first"));
         }
         Ok(())
     }
@@ -311,7 +312,10 @@ impl<R: Runtime> Tester<R> {
         let test = app.state::<TestMcp>();
         let (fakes, scenario) = test.fakes().ok_or_else(super::off)?;
         let store = app.state::<Arc<dyn Store>>();
+        // Only this run's: the person's own History before `start` is none of the test's business (RNF-07).
+        let since = test.started_at_ms().ok_or_else(super::off)? as i64;
         let mut history = store.history().await?;
+        history.retain(|entry| entry.saved_at >= since);
         history.truncate(HISTORY_ROWS);
         let modules = app.state::<Registry>().read().unwrap().list();
         // Every meeting followed now (asking, recording, processing), and what the prompt window asks.

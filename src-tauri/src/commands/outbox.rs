@@ -7,6 +7,7 @@ use tauri::{App, Manager, State};
 use super::error::ErrorDto;
 use super::modules::Registry;
 use crate::adapters::store::SqlCipherStore;
+use crate::core::card_check::{self, CardState};
 use crate::core::command::{Card, Command, Labels};
 use crate::core::module::FieldFormat;
 use crate::core::options::field_options;
@@ -53,7 +54,19 @@ pub async fn confirm(
         }
     };
     let result = match unknown_id(&registry, &outbox, store.inner().as_ref(), &card).await {
-        Ok(()) => outbox.confirm_answer(&command).await,
+        Ok(currencies) => {
+            let state = CardState {
+                command: command.clone(),
+                labels: labels.clone().unwrap_or_default(),
+                missing: Vec::new(),
+                currencies,
+            };
+            if let Some(reason) = card_check::confirm_refusal(&state) {
+                log::warn!("confirm {action} refused: {reason}");
+                return Err(CommandError::InvalidPayload(reason).into());
+            }
+            outbox.confirm_answer(&command).await
+        }
         Err(e) => Err(e),
     };
     // RNF-09: a label on a secret's field (Claude's slip) would put the value in the history.
@@ -81,14 +94,16 @@ pub async fn confirm(
 /// ("tarjeta"), which must never reach the app (RF-10). Unread lists fail like the app would (`unavailable`).
 /// A retry keeps the ids already checked on its first try: an Inbox delivery the app took before its answer was
 /// lost has left `list_inbox`, and resending the same command is harmless.
+/// Returns the currency of each account it checked, by JSON Pointer, for the currency rule (R4-14).
 async fn unknown_id(
     registry: &Registry,
     outbox: &Outbox,
     store: &dyn Store,
     card: &Card,
-) -> Result<(), PortError> {
+) -> Result<Labels, PortError> {
+    let mut currencies = Labels::new();
     let Some(connector) = outbox.connector(&card.command.module) else {
-        return Ok(());
+        return Ok(currencies);
     };
     let tried = store
         .history()
@@ -112,13 +127,17 @@ async fn unknown_id(
         let options =
             field_options(registry, connector.as_ref(), &card.command.action, name).await?;
         // An empty list is one this side couldn't read as a list: the app checks the id itself.
-        if !options.is_empty() && !options.iter().any(|option| option.id == id) {
+        let picked = options.iter().find(|option| option.id == id);
+        if !options.is_empty() && picked.is_none() {
             return Err(PortError::Failed(format!(
                 "\"{id}\" isn't one of its {name}; pick one from the list"
             )));
         }
+        if let Some(currency) = picked.and_then(|option| option.currency.clone()) {
+            currencies.insert(format!("/{name}"), currency);
+        }
     }
-    Ok(())
+    Ok(currencies)
 }
 
 #[tauri::command]

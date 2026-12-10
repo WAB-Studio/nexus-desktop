@@ -9,5 +9,6 @@ pub mod notices;
 pub mod options;
 pub mod outbox;
 pub mod propose;
+pub mod quoted;
 pub mod registry;
 pub mod settings;

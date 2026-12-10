@@ -136,6 +136,23 @@ fn values_valid(
     valid
 }
 
+/// RF-10, R4-14: the rules `confirm` enforces again, so a command that never went through the card's Save (an old
+/// UI, the test MCP) can't save products that don't add up or an amount in another currency than its account's.
+pub fn confirm_refusal(card: &CardState) -> Option<String> {
+    if let Some(gap) = splits_gap(&card.command.payload) {
+        return Some(format!(
+            "/splits: the products add up to {} but the total is {:?}",
+            gap.sum, gap.total
+        ));
+    }
+    currency_mismatch(card).map(|m| {
+        format!(
+            "/amountCents: an amount in {} on an account in {}",
+            m.amount, m.account
+        )
+    })
+}
+
 fn escape(key: &str) -> String {
     key.replace('~', "~0").replace('/', "~1")
 }

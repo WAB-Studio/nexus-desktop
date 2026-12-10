@@ -3,6 +3,7 @@ use std::sync::RwLock;
 use serde::{Deserialize, Serialize};
 
 use super::command::{Card, Draft};
+use super::quoted;
 use super::registry::{CommandError, ModuleRegistry};
 use crate::ports::{Interpretation, Interpreter, PortError};
 
@@ -112,11 +113,11 @@ pub async fn propose(
             None => (registry.enabled().into_iter().cloned().collect(), off),
         }
     };
-    let text = context(text, &off);
+    let asked = context(text, &off);
     // RF-04: a pick is the decision; the same "which app?" can't come back (only that module is offered).
     let picked = current.is_none().then_some(module).flatten();
     let interpretation = interpreter
-        .interpret(&text, current.as_ref(), &modules, picked.is_some())
+        .interpret(&asked, current.as_ref(), &modules, picked.is_some())
         .await?;
     // RF-04: a pick is the decision. Claude going back on it (another app's command, the same question again)
     // would save the phrase where the person said not to, or loop; it is told as not understood instead.
@@ -136,7 +137,7 @@ pub async fn propose(
         Interpretation::Command(mut draft) => {
             // A corrected card is still the same command for the outbox, about the same thing: a payload's `id`
             // (an Inbox delivery) never changes with a correction.
-            if let Some(current) = current {
+            if let Some(current) = &current {
                 draft.command.id = current.command.id;
                 if let (Some(old), Some(new)) = (
                     current.command.payload.get("id"),
@@ -145,8 +146,11 @@ pub async fn propose(
                     *new = old.clone();
                 }
             }
+            let registry = registry.read().unwrap();
+            let schema = registry.schema(&draft.command.module, &draft.command.action)?;
+            quoted::drop_unquoted(&mut draft, schema, text, current.as_ref());
             BarReply::Card {
-                card: registry.read().unwrap().card(draft)?,
+                card: registry.card(draft)?,
             }
         }
         Interpretation::Choices(modules) => BarReply::Choices { modules },
