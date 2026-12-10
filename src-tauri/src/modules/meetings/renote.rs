@@ -82,15 +82,19 @@ pub async fn replace(root: &Path, id: Uuid, ports: &NotePorts<'_>) -> Result<Ren
     let command = match &previous {
         Some((_, _, body)) if *body == fresh_body => return Ok(Renoted::Replaced),
         // R4-10: to the note Nodex gave this meeting, never one found by a title another meeting may share.
-        Some((title, note_id, body)) => Command::new(
-            nodex::ID,
-            "edit",
-            json!({
-                "note": note_id.as_deref().unwrap_or(title),
-                "passage": body,
-                "replacement": fresh_body.as_str(),
-            }),
-        ),
+        Some((title, note_id, body)) => {
+            let mut edit = Command::new(
+                nodex::ID,
+                "edit",
+                json!({
+                    "note": note_id.as_deref().unwrap_or(title),
+                    "passage": body,
+                    "replacement": fresh_body.as_str(),
+                }),
+            );
+            edit.id = edit_id(id, &fresh_body, ports.sent);
+            edit
+        }
         None => {
             let mut fresh = fresh;
             note::unique(&mut fresh, meeting.listed.started_at_ms, |title| {
@@ -136,6 +140,23 @@ pub async fn replace(root: &Path, id: Uuid, ports: &NotePorts<'_>) -> Result<Ren
     } else {
         Renoted::Replaced
     })
+}
+
+/// One id per version of the note, so sending the same edit twice writes it once. The edits already sent are part
+/// of it: a summary chosen back again (A, B, A, B) is a new edit, not the one sent before.
+fn edit_id(id: Uuid, body: &str, sent: &[HistoryEntry]) -> Uuid {
+    let marker = format!("meeting_id: {id}");
+    let edits = sent
+        .iter()
+        .filter(|e| e.command.module == nodex::ID && e.command.action == "edit")
+        .filter(|e| e.status == CommandStatus::Sent)
+        .filter(|e| {
+            e.command.payload["replacement"]
+                .as_str()
+                .is_some_and(|b| b.contains(&marker))
+        })
+        .count();
+    Uuid::new_v5(&id, format!("{edits}\n{body}").as_bytes())
 }
 
 /// The newest note sent for the meeting (the first one, or an edit of it): its title and body. Each body
