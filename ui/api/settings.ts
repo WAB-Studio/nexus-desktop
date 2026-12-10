@@ -65,6 +65,8 @@ export const deleteData = (from: number, to: number) => invoke<number>("delete_d
 export interface UpdateCheck {
   version: string | null;
   installFailed: boolean;
+  /** The last install failed for lack of disk space. */
+  diskFull: boolean;
 }
 export const checkUpdate = () => invoke<UpdateCheck>("check_update");
 export const installUpdate = () => invoke<void>("install_update");

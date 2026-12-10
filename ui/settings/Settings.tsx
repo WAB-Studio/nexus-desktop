@@ -147,6 +147,7 @@ function Update({ version, onError }: { version: string; onError: (code: string)
   const [installing, setInstalling] = useState(false);
   // The last install didn't work (here or in the background); Nexus tries again by itself.
   const [installFailed, setInstallFailed] = useState(false);
+  const [diskFull, setDiskFull] = useState(false);
 
   const check = () => {
     setNewer(undefined);
@@ -154,6 +155,7 @@ function Update({ version, onError }: { version: string; onError: (code: string)
       (check) => {
         setNewer(check.version);
         setInstallFailed(check.installFailed);
+        setDiskFull(check.diskFull);
       },
       () => setNewer(false),
     );
@@ -163,10 +165,12 @@ function Update({ version, onError }: { version: string; onError: (code: string)
   const install = () => {
     setInstalling(true);
     setInstallFailed(false);
+    setDiskFull(false);
     installUpdate().catch((e) => {
       setInstalling(false);
       const code = errorCode(e);
       if (code === "failed") setInstallFailed(true);
+      else if (code === "disk_full") setDiskFull(true);
       else onError(code);
     });
   };
@@ -187,9 +191,9 @@ function Update({ version, onError }: { version: string; onError: (code: string)
           </button>
         </>
       )}
-      {installFailed && (
+      {(installFailed || diskFull) && (
         <p role="alert" className="settings-error">
-          {t("settings.installFailed")}
+          {t(diskFull ? "settings.diskFull" : "settings.installFailed")}
         </p>
       )}
       {newer && (
