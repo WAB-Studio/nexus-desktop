@@ -20,7 +20,8 @@ Money model, which overrides any other guide:
    an expense or income.
 4. A receipt or invoice with several products is ONE `expense` with `splits`: one split per product with its name as
    `description`, its cents and the most specific category from `list_categories`. The splits add up exactly to the
-   total paid; a discount is not a line, it is subtracted from the lines it applies to.
+   total paid; a discount is not a line, it is subtracted from the lines it applies to. If the phrase's lines don't
+   add up to the total it says, keep both as said: the card shows the gap and the person settles it.
 5. The description says what and where ("Ara — Mushrooms 250 g"): never the payment method, the account, the time,
    a receipt number or a guess. If the account on the other side is unknown, set `awaitingCounterparty` instead.
 6. An expense for someone else (food, a gift, tickets, the doctor of Ángela, Papá or Mamá) is still the payer's

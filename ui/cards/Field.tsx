@@ -166,20 +166,32 @@ interface MoneyProps {
 // Only an amount reaches the card: while the text isn't one, the field says so and Enter doesn't save.
 function Money({ id, path, cents, currency, locale, onEdit, onSave }: MoneyProps) {
   const { t } = useTranslation();
+  const [text, setText] = useState(cents === null ? "" : formatMoney(cents, currency, locale));
+  const [shown, setShown] = useState(cents);
   const [invalid, setInvalid] = useState(false);
+  // A change from outside the field (the products' sum taken as the total) shows in it.
+  if (cents !== shown) {
+    setShown(cents);
+    if (cents !== null) setText(formatMoney(cents, currency, locale));
+    setInvalid(false);
+  }
   const errorId = `${id}-error`;
   return (
     <span className="card-money">
       <input
         id={id}
+        name={path}
         className="card-input"
-        defaultValue={cents === null ? "" : formatMoney(cents, currency, locale)}
+        value={text}
         aria-invalid={invalid}
         aria-describedby={invalid ? errorId : undefined}
         onChange={(event) => {
+          setText(event.target.value);
           const parsed = parseMoney(event.target.value);
           setInvalid(parsed === null);
-          if (parsed !== null) onEdit(path, parsed);
+          if (parsed === null) return;
+          setShown(parsed);
+          onEdit(path, parsed);
         }}
         onKeyDown={(event) => {
           if (event.key !== "Enter") return;

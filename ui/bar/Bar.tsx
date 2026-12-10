@@ -16,7 +16,7 @@ import { CardView } from "../cards/CardView";
 import { Choices } from "../cards/Choices";
 import type { Edit } from "../cards/Field";
 import { editCard } from "../cards/edit";
-import { useSplitsGuard } from "../cards/splits";
+import { canSave } from "../cards/splits";
 import { Markdown } from "../markdown/Markdown";
 import { DictationLine } from "./DictationLine";
 import { useDictation } from "./useDictation";
@@ -169,9 +169,10 @@ export function Bar() {
     }, NOTICE_MS);
   };
 
-  const guardSplits = useSplitsGuard();
   // Enter and Retry send the same command (same id), so the app never applies it twice.
-  const save = (card: Card) => guardSplits(card, () => deliver(card));
+  const save = (card: Card) => {
+    if (canSave(card)) deliver(card);
+  };
   const deliver = async (card: Card) => {
     // Esc or a new phrase while the app answers: its late answer must not close the bar or show over the new one.
     const id = ++request.current;

@@ -25,7 +25,7 @@
     "cancel": "Cancelar"
   },
   "signInFirst": "Primero inicia sesión en Nexus.",
-  "splitsGap": "Los productos suman {{sum}}, pero el total es {{total}}. Corrige una línea, o pulsa Enter otra vez para guardarlo así.",
+  "splitsGap": "Los productos suman {{sum}}; el total es {{total}}.",
   "textHint": "Enter agrega una línea · Ctrl+Enter guarda",
   "saved": "Guardado en {{module}}.",
   "missing": "Completa {{fields}} para guardar.",
@@ -34,5 +34,7 @@
     "day": "dd",
     "month": "mm",
     "year": "aaaa"
-  }
+  },
+  "splitsSum": "Los productos suman {{sum}}.",
+  "useSum": "Usar {{sum}} como total"
 }

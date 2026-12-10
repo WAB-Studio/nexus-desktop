@@ -80,7 +80,7 @@ fn splits() -> Value {
     json!({
         "type": "array",
         "minItems": 1,
-        "description": "One line per product; the amounts add up exactly to amountCents",
+        "description": "One line per product, each with the amount the phrase gives it; amountCents keeps the total the phrase says even when the lines don't add up to it (the card shows the gap to the person)",
         "items": {
             "type": "object",
             "properties": {
