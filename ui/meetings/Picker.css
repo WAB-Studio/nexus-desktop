@@ -13,9 +13,9 @@
   width: 100%;
   min-height: var(--control-height);
   padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
-  border: var(--border-width) solid var(--color-control-border);
+  border: var(--border-width) solid var(--color-select-border);
   border-radius: var(--radius-sm);
-  background: var(--color-control);
+  background: var(--color-select);
   color: var(--color-text);
   font: inherit;
   text-align: start;
@@ -26,8 +26,9 @@
   background: var(--color-control-hover);
 }
 
+/* As MT's locked language combo: the fill stays, the words go faint. */
 .picker-button:disabled {
-  opacity: var(--opacity-disabled);
+  color: var(--color-text-faint);
   cursor: default;
 }
 

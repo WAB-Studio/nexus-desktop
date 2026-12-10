@@ -1,9 +1,10 @@
 /* "Record a meeting", as Meeting Transcriber's main window: the others and me side by side, each with a long meter
    of thin bars, and the buttons bottom right. */
+/* MT's card: 20 px all round, 16 px between its rows (R6-01, R6-08). */
 .recorder {
   display: grid;
   gap: var(--space-4);
-  padding: var(--space-6);
+  padding: var(--space-5);
 }
 
 .recorder-head {
@@ -34,13 +35,22 @@
 .recorder-channels {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--recorder-channel-min-width)), 1fr));
-  gap: var(--space-6);
+  gap: var(--space-5);
+  container-type: inline-size;
 }
 
 .recorder-channel {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-width: 0;
+}
+
+/* Side by side (two columns of --recorder-channel-min-width and the gap), MT's 1 px divider 20 px from each (R6-07). */
+@container (min-width: 580px) {
+  .recorder-channel + .recorder-channel {
+    padding-inline-start: var(--space-5);
+    border-inline-start: var(--border-width) solid var(--color-border);
+  }
 }
 
 .recorder-choice {
@@ -50,17 +60,25 @@
   min-width: 0;
 }
 
+/* As wide as its choice, as MT's combos, not stretched across the column. */
+.recorder-choice .picker {
+  flex: 0 1 auto;
+  min-width: min(100%, var(--picker-min-width));
+}
+
 .recorder-name {
   font-weight: var(--font-weight-strong);
   white-space: nowrap;
 }
 
+/* MT's readings: mono 11, the level in ink, the peak in the hot tone (R6-06). */
 .recorder-reading {
   display: flex;
   justify-content: space-between;
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  margin: var(--space-2) 0 0;
+  color: var(--color-text);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -93,12 +111,6 @@
   margin-inline-end: auto;
 }
 
-.recorder-actions .meetings-button.primary {
-  justify-content: center;
-  min-height: calc(var(--control-height) + var(--space-3));
-  padding: var(--space-2) var(--space-6);
-}
-
 /* Meeting Transcriber's stopwatch: big, monospace, tight. */
 .recorder-stopwatch {
   margin: 0;
@@ -110,9 +122,10 @@
   line-height: var(--line-height-tight);
 }
 
+/* MT's Pause and Stop: 42 px inset squares. */
 .recorder-actions .meetings-square {
-  width: calc(var(--control-height) + var(--space-3));
-  min-height: calc(var(--control-height) + var(--space-3));
+  width: var(--button-square-size);
+  min-height: var(--button-square-size);
 }
 
 
@@ -166,7 +179,7 @@
   background: linear-gradient(
     to right,
     var(--color-meter-active) 0 var(--meter-hot-at),
-    var(--color-warning) var(--meter-hot-at) 100%
+    var(--color-meter-hot) var(--meter-hot-at) 100%
   );
   clip-path: inset(0 calc(100% - var(--meter-at, 0%)) 0 0);
 }
@@ -176,14 +189,14 @@
   top: calc(-1 * var(--space-1));
   bottom: calc(-1 * var(--space-1));
   width: var(--meter-peak-width);
-  background: var(--color-warning);
+  background: var(--color-meter-hot);
   transform: translateX(-50%);
 }
 
 .meter-scale {
   position: relative;
   height: var(--font-size-md);
-  color: var(--color-text-muted);
+  color: var(--color-text-faint);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
 }
@@ -203,6 +216,11 @@
 
 .meter-scale .hot {
   color: var(--color-warning);
+}
+
+/* MT's "0" is in ink: only -12 marks the hot zone. */
+.meter-scale span:last-child {
+  color: var(--color-text);
 }
 
 /* What the recorder tells while recording, and the ways out under it. */

@@ -13,7 +13,7 @@ import {
 } from "../api/meetings";
 import { meetingsSettings } from "../api/meetingsSettings";
 import { Captions } from "./Captions";
-import { stamp } from "./live";
+import { isoStamp } from "./live";
 import "./Prompt.css";
 import { ServerPrompt } from "./ServerPrompt";
 import { Status } from "./Status";
@@ -93,7 +93,7 @@ function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record"
       </p>
       <p className="meeting-prompt-detail">
         {t(`meetings.apps.${prompt.app}`)}
-        {prompt.kind === "recover" && ` · ${stamp(prompt.started_at_ms)}`}
+        {prompt.kind === "recover" && ` · ${isoStamp(prompt.started_at_ms)}`}
       </p>
       {uses && <p className="meeting-prompt-detail">{uses}</p>}
       <div className="meeting-prompt-actions">

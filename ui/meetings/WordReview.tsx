@@ -14,7 +14,7 @@ import {
   type WrittenForm,
 } from "../api/meetingsSettings";
 import "./Detail.css";
-import { stamp } from "./live";
+import { isoStamp } from "./live";
 
 /** How long typing rests before the meetings are searched. */
 const TYPING_MS = 300;
@@ -102,7 +102,7 @@ export function WordReview({ meeting, onDone }: Props) {
         </button>
         <div>
           <h1>{t("meetings.review.title")}</h1>
-          <p className="meetings-data">{`${meeting.title ?? meeting.context} · ${stamp(meeting.started_at_ms)}`}</p>
+          <p className="meetings-data">{`${meeting.title ?? meeting.context} · ${isoStamp(meeting.started_at_ms)}`}</p>
         </div>
       </header>
       {error && (

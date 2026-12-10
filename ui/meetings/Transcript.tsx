@@ -99,18 +99,18 @@ export function Transcript(props: {
             return (
               <div className="meetings-line">
                 <p className="meetings-data">
-                  <span className={line.speaker === ME ? "meetings-me" : undefined}>{speaker(line.speaker)}</span>
+                  <span>{speaker(line.speaker)}</span>
                   {line.at &&
                     (props.onSeek ? (
                       <button
-                        className="meetings-time meetings-time-link"
+                        className="meetings-time-chip"
                         aria-label={t("meetings.detail.goTo", { at: line.at })}
                         onClick={() => props.onSeek?.(line.ms)}
                       >
                         {line.at}
                       </button>
                     ) : (
-                      <span className="meetings-time">{line.at}</span>
+                      <span>{line.at}</span>
                     ))}
                   {line.doubtful && <span className="meetings-doubt">{t("meetings.detail.doubtful")}</span>}
                 </p>

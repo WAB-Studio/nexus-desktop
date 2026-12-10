@@ -12,29 +12,23 @@
   min-width: 0;
 }
 
-.meetings-time-chip,
-.meetings-time-link {
+/* MT's time button on an item and on every transcript turn: 30 px inset, mono 11 in ink (R6-20, R6-22). */
+.meetings-time-chip {
   flex: none;
   min-height: var(--row-button-height);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
   border: var(--border-width) solid var(--color-control-border);
   border-radius: var(--radius-sm);
   background: var(--color-control);
-  color: var(--color-text-muted);
+  color: var(--color-text);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-strong);
   cursor: pointer;
 }
 
-.meetings-time-link {
-  border-color: transparent;
-  background: transparent;
-}
-
-.meetings-time-chip:hover,
-.meetings-time-link:hover {
-  background: var(--color-subtle-hover);
-  color: var(--color-text);
+.meetings-time-chip:hover {
+  background: var(--color-control-hover);
 }
 
 .meetings-around {
@@ -62,11 +56,12 @@
   align-items: center;
 }
 
+/* Each decision, pending item and open question: a 2x8 px sage tick 10 px above the track, as MT's. */
 .meetings-mark {
   position: absolute;
-  top: 0;
+  bottom: calc(50% + var(--player-mark-lift));
   width: var(--meter-peak-width);
-  height: var(--space-1);
+  height: var(--player-mark-height);
   background: var(--color-accent);
   pointer-events: none;
 }
@@ -131,6 +126,29 @@
   display: flex;
   gap: var(--space-2);
   align-items: center;
+}
+
+/* MT's 20 px ring while Claude works; still when motion is reduced (the words say it). */
+.meetings-spinner {
+  box-sizing: border-box;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  border: var(--focus-width) solid var(--color-border);
+  border-top-color: var(--color-accent);
+  border-radius: var(--radius-round);
+  animation: meetings-spin var(--duration-spin) linear infinite;
+}
+
+@keyframes meetings-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meetings-spinner {
+    animation: none;
+  }
 }
 
 /* "Words that come out wrong", as Meeting Transcriber's: the word and where on one row, the forms to tick, the

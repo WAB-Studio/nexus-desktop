@@ -6,6 +6,8 @@
   box-sizing: border-box;
   height: 100%;
   max-width: none;
+  /* MT's 40 px page margins at the sides. */
+  padding-inline: calc(var(--space-8) + var(--space-2));
   overflow: auto;
   /* Meeting Transcriber's paper, face and ink (R5-31): .theme-meetings sets them, the view paints them. */
   border-top-left-radius: var(--radius-md);
@@ -64,12 +66,12 @@
   font-weight: var(--font-weight-normal);
 }
 
-/* Meeting Transcriber's data lines: dates, lengths, counts, who spoke, small and monospace. */
+/* Meeting Transcriber's data lines: dates, lengths, counts, who spoke, small, monospace and in its third grey. */
 .meetings-data,
 .meetings-count,
 .meetings-label {
   margin: 0;
-  color: var(--color-text-muted);
+  color: var(--color-text-faint);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-normal);
@@ -159,13 +161,11 @@
   background: var(--color-control-hover);
 }
 
+/* MT's buttons keep their inset fill when they can't be pressed; only the ink goes faint. */
 .meetings-square:disabled,
 .meetings-button:disabled {
-  border-color: var(--color-border);
-  background: transparent;
-  color: var(--color-text-muted);
+  color: var(--color-text-faint);
   cursor: default;
-  opacity: var(--opacity-disabled);
 }
 
 .meetings-square svg,
@@ -176,10 +176,15 @@
   fill: currentColor;
 }
 
+/* MT's principal act: its ink as the fill, the page as the text (R6-03). */
 .meetings-button.primary {
+  justify-content: center;
+  min-height: var(--button-principal-height);
+  padding: 0 var(--space-6);
   border-color: var(--color-text);
   background: var(--color-text);
-  color: var(--color-surface);
+  color: var(--color-layer);
+  font-weight: var(--font-weight-strong);
 }
 
 .meetings-button.primary:hover:not(:disabled) {
@@ -190,7 +195,7 @@
 .meetings-button.primary:disabled {
   border-color: var(--color-border);
   background: var(--color-border);
-  opacity: 1;
+  color: var(--color-text-faint);
 }
 
 .meetings-button.danger {
@@ -258,6 +263,12 @@
   gap: var(--space-2);
 }
 
+/* Focused, a search box's edge turns sage, 1 px, as MT's boxes (list search and the labels dialog; R6-16, R6-29). */
+.meetings-search:focus-visible {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
 .meetings-search {
   width: 100%;
   margin-bottom: var(--space-3);
@@ -284,8 +295,6 @@
 
 .meetings-tag[aria-pressed="true"] {
   border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
 }
 
 .virtual-rows {
@@ -298,7 +307,7 @@
   left: 0;
   box-sizing: border-box;
   width: 100%;
-  padding-bottom: var(--space-2);
+  padding-bottom: var(--meetings-row-gap);
 }
 
 .meetings-row {
@@ -307,8 +316,9 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  /* Meeting Transcriber's dense rows: a short padding above and below, the card's own at the sides. */
-  padding: var(--space-2) var(--space-4);
+  /* Meeting Transcriber's dense rows: 64 px, a short padding above and below, 12 at the sides (R6-13). */
+  min-height: var(--meetings-row-height);
+  padding: var(--space-2) var(--space-3);
   color: inherit;
   font: inherit;
   text-align: start;
@@ -335,287 +345,6 @@ button.meetings-row:hover {
   align-items: baseline;
 }
 
-/* Detail */
-
-/* As tall as the view at least, so the player sits at its bottom even under a short meeting (R3-09). */
-.meetings > .meetings-detail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-height: 100%;
-  max-width: var(--content-detail-max-width);
-}
-
-/* Sticky stops at the view's bottom padding, so the bar reaches down over it: no transcript line shows under the
-   player (R4-03, R5-16). */
-.meetings-detail > .meetings-player {
-  bottom: calc(-1 * var(--space-6));
-  margin-top: auto;
-  margin-bottom: calc(-1 * var(--space-6));
-  padding-bottom: calc(var(--space-3) + var(--space-6));
-}
-
-/* The error line with its dismiss button. */
-.meetings-detail > .meetings-status {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-}
-
-.meetings-detail-head {
-  display: flex;
-  gap: var(--space-3);
-  align-items: flex-start;
-}
-
-/* Rename sits right beside the title. */
-.meetings-detail-head h1 {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
-  font-size: var(--font-size-lg);
-}
-
-.meetings-detail-head h1 .meetings-text-button {
-  font-size: var(--font-size-sm);
-}
-
-/* The side cards' headings are data lines, as Meeting Transcriber's "Labels" and "Participants". */
-h2.meetings-label {
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-normal);
-}
-
-.meetings-detail-head .meetings-data {
-  margin-top: var(--space-2);
-}
-
-.meetings-rename {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-}
-
-/* Side by side while both fit; the side column drops under the main one in a narrow window. */
-.meetings-columns {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  align-items: flex-start;
-}
-
-.meetings-main {
-  display: grid;
-  flex: 999 1 var(--main-column-min-width);
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.meetings-side {
-  display: grid;
-  flex: 1 1 var(--side-column-width);
-  gap: var(--space-3);
-}
-
-.meetings-main .meetings-card,
-.meetings-side .meetings-card {
-  display: grid;
-  gap: var(--space-3);
-  justify-items: start;
-}
-
-.meetings-summary {
-  padding: var(--space-6);
-}
-
-.meetings-items {
-  display: grid;
-  gap: var(--space-4);
-  justify-self: stretch;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.meetings-items li {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.meetings-main .meetings-transcript {
-  justify-items: stretch;
-}
-
-.meetings-line {
-  display: grid;
-  gap: var(--space-1);
-}
-
-/* What was said, a step larger than the rest, as Meeting Transcriber's transcript. */
-.meetings-line .meetings-said {
-  font-size: var(--font-size-transcript);
-}
-
-.meetings-line .meetings-data {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.meetings-me {
-  color: var(--color-accent);
-}
-
-.meetings-doubt {
-  margin-inline-start: var(--space-2);
-  color: var(--color-danger);
-}
-
-.meetings-line .meetings-doubt {
-  margin-inline-start: 0;
-}
-
-.meetings-facts {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--space-2) var(--space-4);
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-}
-
-.meetings-facts dd {
-  margin: 0;
-}
-
-.meetings-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
-}
-
-.meetings-chip {
-  display: inline-flex;
-  gap: var(--space-2);
-  align-items: center;
-  min-height: var(--control-height);
-  padding: 0 var(--space-2) 0 var(--space-3);
-  border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-sm);
-  /* Plain body text, as Meeting Transcriber's label pills: bold chips outshouted the card's title. */
-  background: var(--color-control);
-}
-
-/* The chip's name opens its label's page (R5-15). */
-.meetings-chip-open {
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-button.meetings-chip:hover,
-.meetings-chip-open:hover {
-  text-decoration: underline;
-}
-
-button.meetings-chip {
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.meetings-label-page {
-  display: grid;
-  gap: var(--space-3);
-  align-content: start;
-}
-
-.meetings-label-rows {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.meetings-chip-remove {
-  display: flex;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
-  cursor: pointer;
-}
-
-.meetings-participants {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.meetings-end {
-  justify-self: end;
-}
-
-.meetings-side .meetings-text-actions {
-  position: relative;
-  gap: var(--space-1);
-}
-
-/* A delete's question covers its card instead of growing it, so nothing under it moves. */
-.meetings-text-actions .row-actions {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-content: center;
-  padding: var(--space-3);
-  overflow: auto;
-  border-radius: inherit;
-  background: var(--color-surface);
-}
-
-/* The audio along the bottom of the view. It reaches down over the view's bottom padding, so nothing scrolled under
-   it shows below it (R5-16); the padding is .view's. */
-.meetings-player {
-  position: sticky;
-  bottom: calc(-1 * var(--space-6));
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  margin: 0 0 calc(-1 * var(--space-6));
-  padding: var(--space-3) 0 calc(var(--space-3) + var(--space-6));
-  background: var(--color-layer);
-}
-
-.meetings-seek {
-  flex: 1;
-  accent-color: var(--color-meter-active);
-}
-
-.meetings-volume {
-  position: relative;
-}
-
-.meetings-volume-slider {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + var(--space-2));
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
-  accent-color: var(--color-meter-active);
-}
-
 /* An empty, loading or failed line under a card's or the list's title: the card's gap spaces it, no paragraph
    margins on top ("No transcript on this PC." sat a line too low). */
 .meetings-card .view-message,
@@ -623,15 +352,10 @@ button.meetings-chip {
   margin: 0;
 }
 
-/* A toggle that is on (search open, archived shown) is filled, so the list says why it looks as it does. */
+/* A toggle that is on gets MT's 2 px ink ring, never a fill (R6-14). */
 .meetings-square[aria-pressed="true"] {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}
-
-.meetings-square[aria-pressed="true"]:hover:not(:disabled) {
-  background: var(--color-accent-hover);
+  outline: var(--focus-width) solid var(--color-text);
+  outline-offset: calc(-1 * var(--border-width));
 }
 
 /* Every row's start and length take the same width, so the statuses form a column as in a table. */

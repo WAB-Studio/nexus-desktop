@@ -1,5 +1,6 @@
 import addIcon from "@fluentui/svg-icons/icons/add_20_regular.svg?raw";
 import dismissIcon from "@fluentui/svg-icons/icons/dismiss_16_regular.svg?raw";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   archiveMeeting,
@@ -39,6 +40,7 @@ export function DetailSide(props: Props) {
   const { t } = useTranslation();
   const meeting = entry.kind === "past" ? entry.meeting : null;
   const speaker = useSpeaker(meeting?.voices ?? {});
+  const [summarising, setSummarising] = useState(false);
   const removeTag = (m: PastMeeting, tag: string) =>
     run(() => setMeetingLabels(m.id, m.labels.filter((other) => other !== tag)), onChanged);
 
@@ -52,6 +54,7 @@ export function DetailSide(props: Props) {
             run={run}
             onChanged={onChanged}
             onTranscribed={onTranscriptDeleted}
+            onSummarising={setSummarising}
           />
           <section className="meetings-card">
             <h2 className="meetings-label">{t("meetings.labels.title")}</h2>
@@ -139,7 +142,7 @@ export function DetailSide(props: Props) {
               >
                 {t(meeting.archived ? "meetings.detail.unarchive" : "meetings.detail.archive")}
               </button>
-              {meeting.removable.audio && (
+              {meeting.removable.audio && !summarising && (
                 <Discard
                   label={t("meetings.detail.deleteAudio")}
                   ask={t("meetings.detail.deleteAudioAsk")}
@@ -147,7 +150,7 @@ export function DetailSide(props: Props) {
                   onYes={() => run(() => deleteMeetingAudio(meeting.id), onChanged)}
                 />
               )}
-              {meeting.removable.transcript && (
+              {meeting.removable.transcript && !summarising && (
                 <Discard
                   label={t("meetings.detail.deleteTranscript")}
                   ask={t("meetings.detail.deleteTranscriptAsk")}
@@ -161,12 +164,14 @@ export function DetailSide(props: Props) {
               )}
             </>
           )}
-          <Discard
-            label={t(meeting ? "meetings.detail.delete" : "meetings.detail.discard")}
-            ask={t(meeting ? "meetings.detail.deleteAsk" : "meetings.detail.discardAsk")}
-            yes={t(meeting ? "meetings.detail.deleteYes" : "meetings.detail.discardYes")}
-            onYes={() => run(() => deleteMeeting(entry.id), onDeleted)}
-          />
+          {!summarising && (
+            <Discard
+              label={t(meeting ? "meetings.detail.delete" : "meetings.detail.discard")}
+              ask={t(meeting ? "meetings.detail.deleteAsk" : "meetings.detail.discardAsk")}
+              yes={t(meeting ? "meetings.detail.deleteYes" : "meetings.detail.discardYes")}
+              onYes={() => run(() => deleteMeeting(entry.id), onDeleted)}
+            />
+          )}
         </section>
       )}
     </aside>

@@ -63,11 +63,8 @@ export function Insights({ meeting, lines, onSeek, action }: Props) {
                   settled={section.key === "pending" && (meeting.action_progress[index]?.state ?? "open") !== "open"}
                 >
                   <span className="meetings-said">{item.says}</span>
-                  <span className="meetings-data">
-                    {[stale ? null : speaker(item.evidence.speaker_label), item.due && t("meetings.detail.by", { when: item.due })]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
+                  {/* MT prints no speaker under an item: its time chip leads to who said it (R6-21). */}
+                  {item.due && <span className="meetings-data">{t("meetings.detail.by", { when: item.due })}</span>}
                   {section.key === "pending" && action?.(index)}
                 </Item>
               ))}
