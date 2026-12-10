@@ -91,7 +91,7 @@ export function DeliveryEditor({ card: first, onClose }: Props) {
         </p>
       )}
       <div className="inbox-actions">
-        <button type="button" className="inbox-button inbox-button-primary" onClick={save}>
+        <button type="button" className="inbox-button button-primary" onClick={save}>
           {t("inbox.accept")}
         </button>
         <button type="button" className="inbox-button" onClick={onClose}>

@@ -89,7 +89,7 @@ export function Account() {
           </label>
           <p className="settings-hint">{t("settings.account.codeHint", { email: email.trim() })}</p>
           <div className="settings-row">
-            <button type="submit" className="settings-button" disabled={busy}>
+            <button type="submit" className="settings-button button-primary" disabled={busy}>
               {t("settings.account.signIn")}
             </button>
             <button type="button" className="settings-button" disabled={busy} onClick={() => setCodeSent(false)}>
@@ -114,7 +114,7 @@ export function Account() {
             />
           </label>
           <div className="settings-row">
-            <button type="submit" className="settings-button" disabled={busy}>
+            <button type="submit" className="settings-button button-primary" disabled={busy}>
               {t("settings.account.sendCode")}
             </button>
           </div>

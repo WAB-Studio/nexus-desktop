@@ -25,3 +25,22 @@ input,
 select {
   accent-color: var(--color-accent);
 }
+
+/* The one main action of a view or form (Accept, Sign in, Save, Update), on any of the views' button classes.
+   `button.` outranks the plain class, whichever stylesheet loads last. */
+button.button-primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+button.button-primary:hover:enabled {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
+}
+
+button.button-primary:disabled {
+  border-color: var(--color-control-border);
+  background: var(--color-control);
+  color: var(--color-text-muted);
+}

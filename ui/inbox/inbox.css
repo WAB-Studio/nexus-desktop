@@ -71,18 +71,6 @@
   color: var(--color-text-muted);
 }
 
-.inbox-button-primary {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}
-
-/* Without this, the plain button's hover turned Accept grey under its light text. */
-.inbox-button-primary:hover:enabled {
-  border-color: var(--color-accent-hover);
-  background: var(--color-accent-hover);
-}
-
 .inbox-field {
   padding: var(--space-1) var(--space-2);
   border: var(--border-width) solid var(--color-control-border);

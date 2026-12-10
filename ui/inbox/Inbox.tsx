@@ -132,7 +132,7 @@ export function Inbox() {
               <div className="inbox-actions" role="group" aria-labelledby={`delivery-${item.id}`}>
                 <button
                   type="button"
-                  className="inbox-button inbox-button-primary"
+                  className="inbox-button button-primary"
                   onClick={() => run(() => acceptDelivery(item.id))}
                 >
                   {t("inbox.accept")}
