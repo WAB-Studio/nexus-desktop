@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import "./LevelMeter.css";
 
 /** The scale: linear in dBFS from -60 to 0. The ring turns amber from -18 dB and coral from -6 dB. */
 const FLOOR = -60;
