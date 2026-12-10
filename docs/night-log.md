@@ -206,3 +206,12 @@ answer the live websocket (bf2d8e2); in test mode the tones of 357d09b move both
 | eb224d3 | R2-08 | Picker and Settings › Labels said "Projects" | "Labels" / "Etiquetas" everywhere (create, rename, delete were already in rc/0.1.10) | One word for one thing |
 | e1aa92c | R2-14 | The prompt took the focus from the call; prompts didn't come back after a new scenario or a reset | Shown with `SW_SHOWNOACTIVATE`; a scenario or reset clears declined calls; X says it dismisses this call | RF-27: never interrupt the call; testers can repeat scenarios |
 | 693ea62 | R2-15 | English UI offered "Español"; Spanish UI "English" | Each option in the UI's language (the picker was already disabled while recording) | One language per screen |
+
+## Integration (`rc/0.1.11`)
+
+| Commit | Area | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| 1cf3d5a | Merge of `fix/r2-meetings` | It added `paused_ms: 0` to the stand-in manifests, already there from 623b01a, plus its new `test` field | One `paused_ms`, and `test: false`; the MeetingsView test uses its new row name with the 5 s wait for the lazy detail | Both sides kept once |
+| 71c299c | Meetings processing | Didn't compile: the lock on the meetings state borrowed a temporary dropped at once | The state is held in a binding | First build of the batch |
+| 1a32307 | Cards | `fix/r1-findings-2` listed every `required` error as a missing field, so a WordBook sentence without its translation (a `dependentRequired`) became a card | Only the action's own top-level `required` is missing; the rest is still refused | `wordbook_cards` test, RF-26 |
+| 0923c03 | Meetings test | The test's call lasted under a second, now discarded as a Start then Stop (R2-05) | The test backdates its recording to a minute | `meetings_processing` test |
