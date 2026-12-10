@@ -18,7 +18,13 @@
     "pending": "{{count}} waiting",
     "lastAttempt": "Last try: {{time}}",
     "nextRetry": "Next try: {{time}}",
-    "retryNow": "Retry now"
+    "retryNow": "Retry now",
+    "errors": {
+      "unavailable": "Couldn't reach the app or there's no connection.",
+      "failed": "The app refused it.",
+      "sign_in_required": "Sign in to Nexus again.",
+      "unknown": "It didn't work this time."
+    }
   },
   "historyEmpty": "Nothing saved from Nexus yet.",
   "loadFailed": "Couldn't read the local database.",

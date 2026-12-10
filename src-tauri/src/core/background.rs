@@ -9,6 +9,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 use tokio::sync::{Notify, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
+use crate::ports::PortError;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Job {
@@ -44,14 +46,37 @@ pub struct JobStatus {
     /// Unix ms.
     pub last_attempt_ms: Option<u64>,
     pub next_retry_ms: Option<u64>,
-    pub error: Option<String>,
+    pub error: Option<JobError>,
+}
+
+/// Why the last try failed, as `{ code, detail }`: the UI shows the `code`'s text, never the core's own words.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct JobError {
+    /// `unavailable` (no network or the app didn't answer), `failed` (the app refused it), `sign_in_required`, or
+    /// `unknown` when the runtime gave only a message.
+    pub code: &'static str,
+    pub detail: String,
+}
+
+impl From<&PortError> for JobError {
+    fn from(error: &PortError) -> Self {
+        let (code, detail) = match error {
+            PortError::Unavailable(detail) => ("unavailable", detail),
+            PortError::Failed(detail) => ("failed", detail),
+            PortError::SignInRequired(detail) => ("sign_in_required", detail),
+        };
+        Self {
+            code,
+            detail: detail.clone(),
+        }
+    }
 }
 
 #[derive(Default, Clone)]
 struct Attempt {
     at_ms: u64,
     next_ms: Option<u64>,
-    error: Option<String>,
+    error: Option<JobError>,
 }
 
 #[derive(Default)]
@@ -64,8 +89,22 @@ pub struct BackgroundJobs {
 }
 
 impl BackgroundJobs {
-    /// A try ended: `error` is why it failed; `next` is when it runs again, if it does.
+    /// A try ended: `error` is why it failed; `next` is when it runs again, if it does. A message alone reaches the
+    /// UI as `unknown`: `attempted_with` keeps the kind of failure.
     pub fn attempted(&self, job: Job, error: Option<String>, next: Option<Duration>) {
+        let error = error.map(|detail| JobError {
+            code: "unknown",
+            detail,
+        });
+        self.record(job, error, next);
+    }
+
+    /// `attempted` with the port's error, so the Sync view can say what kind of failure it was.
+    pub fn attempted_with(&self, job: Job, error: Option<&PortError>, next: Option<Duration>) {
+        self.record(job, error.map(JobError::from), next);
+    }
+
+    fn record(&self, job: Job, error: Option<JobError>, next: Option<Duration>) {
         let now = now_ms();
         let attempt = Attempt {
             at_ms: now,

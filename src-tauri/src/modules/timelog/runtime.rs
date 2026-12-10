@@ -102,10 +102,10 @@ async fn uploads(app: AppHandle, store: Arc<dyn ActivityStore>, rules: PathBuf) 
                 }
                 Err(error) => {
                     log::warn!("TimeLog upload failed, trying again in 5 min: {error}");
-                    (RETRY, Some(error.to_string()))
+                    (RETRY, Some(error))
                 }
             };
-            jobs.attempted(Job::Timelog, error, Some(wait));
+            jobs.attempted_with(Job::Timelog, error.as_ref(), Some(wait));
             wait
         } else {
             RETRY

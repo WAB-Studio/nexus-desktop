@@ -35,7 +35,11 @@ export function Sync() {
             </button>
           </span>
           {job.pending > 0 && <span className="row-detail">{t("window.sync.pending", { count: job.pending })}</span>}
-          {job.error && <span className="row-detail">{job.error}</span>}
+          {job.error && (
+            <span className="row-detail" title={job.error.detail}>
+              {t([`window.sync.errors.${job.error.code}`, "window.sync.errors.unknown"])}
+            </span>
+          )}
           {job.lastAttemptMs !== null && (
             <span className="row-detail">{t("window.sync.lastAttempt", { time: time.format(job.lastAttemptMs) })}</span>
           )}

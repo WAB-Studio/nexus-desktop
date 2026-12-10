@@ -18,7 +18,13 @@
     "pending": "{{count}} en espera",
     "lastAttempt": "Último intento: {{time}}",
     "nextRetry": "Próximo intento: {{time}}",
-    "retryNow": "Reintentar ahora"
+    "retryNow": "Reintentar ahora",
+    "errors": {
+      "unavailable": "No se pudo llegar a la app o no hay conexión.",
+      "failed": "La app lo rechazó.",
+      "sign_in_required": "Vuelve a iniciar sesión en Nexus.",
+      "unknown": "Esta vez no funcionó."
+    }
   },
   "historyEmpty": "Todavía no se ha guardado nada desde Nexus.",
   "loadFailed": "No se pudo leer la base de datos local.",
