@@ -1,0 +1,57 @@
+name: Soak
+
+# A simulated 8-hour day (RNF-02): memory, handles, threads, CPU and the database over time, with growth flagged.
+# See src-tauri/tests/soak/main.rs. Runs when the soak changes, or by hand.
+on:
+  pull_request:
+    paths:
+      - src-tauri/tests/soak/**
+      - .github/workflows/soak.yml
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  soak:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      LIBCLANG_PATH: C:\Program Files\LLVM\bin
+      # Release code, as shipped, without the hour-long LTO link.
+      CARGO_PROFILE_RELEASE_LTO: "false"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      NEXUS_SOAK_WHISPER: ${{ github.workspace }}/whisper/ggml-small.bin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/openssl
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            sidecar/claude/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Claude sidecar build
+        run: |
+          npm ci
+          npm ci --prefix sidecar/claude
+          npm run build:sidecar
+      # The app's default Whisper model (`small`, ~470 MB), as dictation downloads it.
+      - uses: actions/cache@v4
+        with:
+          path: whisper
+          key: whisper-ggml-small
+      - name: Whisper model
+        shell: bash
+        run: |
+          mkdir -p whisper
+          [ -f whisper/ggml-small.bin ] || curl -fsSL -o whisper/ggml-small.bin \
+            https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin
+      - name: Soak
+        run: cargo test --release --manifest-path src-tauri/Cargo.toml --test soak -- --ignored --nocapture
