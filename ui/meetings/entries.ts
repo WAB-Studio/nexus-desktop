@@ -1,7 +1,7 @@
 // The meeting list's model: what the core still follows (processing, cut short) and what is processed.
 import type { TFunction } from "i18next";
 import type { CurrentMeeting, MeetingApp, PastMeeting, Turn } from "../api/meetings";
-import { stamp } from "./live";
+import { clock, stamp } from "./live";
 
 export type Entry =
   | { kind: "past"; id: string; meeting: PastMeeting }
@@ -82,14 +82,6 @@ export function toggleTag(query: string, tag: string): string {
 
 /** One transcript line as the views show it; `speaker` is the voice label (`ch0:speaker_1`, `ch1:speaker_0`). */
 export type Line = { ordinal: number; at: string; ms: number; speaker: string; text: string; doubtful: boolean };
-
-/** `mm:ss`, or `h:mm:ss` from an hour on. */
-const clock = (ms: number) => {
-  const s = Math.floor(ms / 1000);
-  const two = (n: number) => String(n).padStart(2, "0");
-  const h = Math.floor(s / 3600);
-  return h ? `${h}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${two(Math.floor(s / 60))}:${two(s % 60)}`;
-};
 
 export const toLines = (turns: Turn[]): Line[] =>
   turns.map((turn) => ({

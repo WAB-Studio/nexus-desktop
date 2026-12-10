@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { answerMeetingPrompt, type DeepgramTrouble, type MeetingApp, type PastMeeting } from "../api/meetings";
 import { allTags, matches, startOf, titleOf, toggleTag, type Entry } from "./entries";
 import { Found, useFound } from "./Found";
-import { longClock, stamp } from "./live";
+import { clock, stamp } from "./live";
 import { VirtualRows } from "./VirtualRows";
 
 interface Props {
@@ -205,7 +205,7 @@ export function when(entry: Entry): string {
       : entry.meeting.stage.kind === "processing"
         ? entry.meeting.stage.duration_ms
         : null;
-  return [start ? stamp(start) : null, length ? longClock(length) : null].filter(Boolean).join(" · ");
+  return [start ? stamp(start) : null, length ? clock(length) : null].filter(Boolean).join(" · ");
 }
 
 /** The short status of a list row: "Summarised", "Processing", "Missing Deepgram key"… and its tone. */
