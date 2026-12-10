@@ -140,7 +140,7 @@ export function General({ settings, save }: Props) {
             checked={settings.accent === null}
             onChange={() => save({ accent: null }, () => setAccent(null))}
           />
-          {t("settings.accentWindows")}
+          {t("settings.accentDefault")}
         </label>
         <label className="settings-check">
           <input

@@ -24,7 +24,7 @@
     "en": "English"
   },
   "accent": "Color de acento",
-  "accentWindows": "Acento de Windows",
+  "accentDefault": "Salvia (predeterminado)",
   "accentCustom": "Mi propio color",
   "claudeModel": "Modelo de Claude",
   "whisperModel": "Modelo de dictado (Whisper)",

@@ -24,7 +24,7 @@
     "en": "English"
   },
   "accent": "Accent color",
-  "accentWindows": "Windows accent",
+  "accentDefault": "Sage (default)",
   "accentCustom": "My own color",
   "claudeModel": "Claude model",
   "whisperModel": "Dictation model (Whisper)",
