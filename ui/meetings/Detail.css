@@ -12,23 +12,26 @@
   min-width: 0;
 }
 
-/* MT's time button on an item and on every transcript turn: 30 px inset, mono 11 in ink (R6-20, R6-22). */
+/* The time pill on an item and on every transcript turn: it plays from that moment (R6-20, R6-22). */
 .meetings-time-chip {
+  display: inline-flex;
   flex: none;
+  gap: var(--space-2);
+  align-items: center;
   min-height: var(--row-button-height);
   padding: 0 var(--space-3);
   border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-control);
-  color: var(--color-text);
+  border-radius: var(--radius-pill);
+  background: var(--color-control-hover);
+  color: var(--color-text-soft);
   font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-strong);
+  font-size: var(--font-size-sm);
   cursor: pointer;
 }
 
 .meetings-time-chip:hover {
-  background: var(--color-control-hover);
+  border-color: var(--color-accent);
+  color: var(--color-text);
 }
 
 .meetings-around {
@@ -62,7 +65,7 @@
   bottom: calc(50% + var(--player-mark-lift));
   width: var(--meter-peak-width);
   height: var(--player-mark-height);
-  background: var(--color-accent);
+  background: var(--color-owl-cta);
   pointer-events: none;
 }
 

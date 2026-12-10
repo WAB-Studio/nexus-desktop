@@ -1,5 +1,6 @@
 // The recorder's pickers: their values and what they stand for. "The others" is `all` or a program's
 // process id; "me" is `none`, `default` or a microphone's id.
+import type { TFunction } from "i18next";
 import type { Mic, Microphone, Others, RecordingDefaults, Source } from "../api/meetings";
 
 export const ALL = "all";
@@ -48,3 +49,27 @@ export function toDefaults(program: string | null, mic: string, mics: Microphone
   };
   return defaults;
 }
+
+type T = TFunction;
+
+/** The others' picker: all audio, the program recorded now if its window is gone, then every program. */
+export const othersChoices = (t: T, sources: Source[], picked: string, recorded: Source | null) => [
+  { value: ALL, label: t("meetings.recorder.allAudio") },
+  ...(recorded && !sources.some((s) => s.process_id === recorded.process_id)
+    ? [{ value: picked, label: recorded.title || recorded.name }]
+    : []),
+  ...sources.map((s) => ({
+    value: String(s.process_id),
+    label: s.playing ? t("meetings.recorder.playing", { name: sourceLabel(s) }) : sourceLabel(s),
+  })),
+];
+
+/** The microphone's picker: none, the default one, then every device. */
+export const micChoices = (t: T, mics: Microphone[]) => [
+  { value: NO_MIC, label: t("meetings.recorder.noMic") },
+  ...(mics.some((m) => m.default) ? [] : [{ value: DEFAULT_MIC, label: t("meetings.recorder.defaultOnly") }]),
+  ...mics.map((m) => ({
+    value: m.default ? DEFAULT_MIC : m.id,
+    label: m.default ? t("meetings.recorder.defaultMic", { name: m.name }) : m.name,
+  })),
+];

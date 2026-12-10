@@ -1,5 +1,3 @@
-import addIcon from "@fluentui/svg-icons/icons/add_20_regular.svg?raw";
-import dismissIcon from "@fluentui/svg-icons/icons/dismiss_16_regular.svg?raw";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -7,10 +5,8 @@ import {
   deleteMeeting,
   deleteMeetingAudio,
   deleteMeetingTranscript,
-  setMeetingLabels,
   type PastMeeting,
 } from "../api/meetings";
-import { setMeetingTypes } from "../api/meetingDirectory";
 import { Discard } from "../window/Discard";
 import { navigate } from "../window/navigate";
 import { CorrectionsCard } from "./CorrectionsCard";
@@ -23,9 +19,6 @@ interface Props {
   entry: Entry;
   lines: Line[] | null | undefined;
   run: (call: () => Promise<unknown>, then?: () => void) => void;
-  onLabels: () => void;
-  /** A label or type chip pressed: its page (R5-15). */
-  onTag: (tag: string) => void;
   onWho: () => void;
   onCorrections: () => void;
   onChanged: () => void;
@@ -34,20 +27,21 @@ interface Props {
   onTranscriptDeleted: () => void;
 }
 
-/** The detail's right column: how it was processed, its labels, who spoke, its Nodex note and what can be deleted. */
+/** The detail's right column: the summary's index, who is who, how it was processed, its Nodex note and what can be
+ * deleted. */
 export function DetailSide(props: Props) {
-  const { entry, lines, run, onLabels, onTag, onWho, onCorrections, onChanged, onDeleted, onTranscriptDeleted } = props;
+  const { entry, lines, run, onWho, onCorrections, onChanged, onDeleted, onTranscriptDeleted } = props;
   const { t } = useTranslation();
   const meeting = entry.kind === "past" ? entry.meeting : null;
   const speaker = useSpeaker(meeting?.voices ?? {});
   const [summarising, setSummarising] = useState(false);
-  const removeTag = (m: PastMeeting, tag: string) =>
-    run(() => setMeetingLabels(m.id, m.labels.filter((other) => other !== tag)), onChanged);
 
   return (
     <aside className="meetings-side">
       {meeting && (
         <>
+          <SummaryIndex meeting={meeting} transcript={!!lines} />
+          {lines && <WhoCard lines={lines} speaker={speaker} onWho={onWho} />}
           <SummaryCard
             meeting={meeting}
             transcribed={!!lines}
@@ -56,57 +50,6 @@ export function DetailSide(props: Props) {
             onTranscribed={onTranscriptDeleted}
             onSummarising={setSummarising}
           />
-          <section className="meetings-card">
-            <h2 className="meetings-label">{t("meetings.labels.title")}</h2>
-            <div className="meetings-chips">
-              {meeting.labels.map((tag) => (
-                <span key={tag} className="meetings-chip">
-                  <button className="meetings-chip-open" onClick={() => onTag(tag)}>
-                    {tag.split("/").join(" › ")}
-                  </button>
-                  <button
-                    className="meetings-chip-remove"
-                    aria-label={t("meetings.labels.remove", { label: tag })}
-                    onClick={() => removeTag(meeting, tag)}
-                  >
-                    <span aria-hidden dangerouslySetInnerHTML={{ __html: dismissIcon }} />
-                  </button>
-                </span>
-              ))}
-              {meeting.types.map((type) => (
-                <span key={type} className="meetings-chip">
-                  <button className="meetings-chip-open" onClick={() => onTag(type)}>
-                    {`#${type}`}
-                  </button>
-                  <button
-                    className="meetings-chip-remove"
-                    aria-label={t("meetings.labels.remove", { label: `#${type}` })}
-                    onClick={() => run(() => setMeetingTypes(meeting.id, meeting.types.filter((other) => other !== type)), onChanged)}
-                  >
-                    <span aria-hidden dangerouslySetInnerHTML={{ __html: dismissIcon }} />
-                  </button>
-                </span>
-              ))}
-              <button className="meetings-square" aria-label={t("meetings.labels.add")} onClick={onLabels}>
-                <span aria-hidden dangerouslySetInnerHTML={{ __html: addIcon }} />
-              </button>
-            </div>
-          </section>
-          {lines && (
-            <section className="meetings-card">
-              <h2 className="meetings-label">{t("meetings.detail.participants")}</h2>
-              <ul className="meetings-participants">
-                {participants(lines, speaker).map(({ name, turns }) => (
-                  <li key={name} className="meetings-data">
-                    {`${name} · ${t("meetings.who.turns", { count: turns })}`}
-                  </li>
-                ))}
-              </ul>
-              <button className="meetings-button meetings-end" onClick={onWho}>
-                {t("meetings.detail.edit")}
-              </button>
-            </section>
-          )}
           {lines && <CorrectionsCard id={meeting.id} lines={lines} onEdit={onCorrections} />}
           <section className="meetings-card">
             <h2 className="meetings-label">{t("meetings.detail.note")}</h2>
@@ -185,3 +128,54 @@ const deletable = (entry: Entry) =>
   (entry.meeting.stage.kind === "processing" &&
     !(entry.meeting.stage.short && entry.meeting.stage.step === "approval") &&
     ["deepgram_key", "approval", "failed", "server", "paused", "unreachable"].includes(entry.meeting.stage.step));
+
+/** The summary's index: its parts and the transcript, each scrolled to on a click. */
+function SummaryIndex({ meeting, transcript }: { meeting: PastMeeting; transcript: boolean }) {
+  const { t } = useTranslation();
+  const parts = [
+    { id: "summary", text: t("meetings.detail.summary"), count: null, shown: !!meeting.summary },
+    { id: "decided", text: t("meetings.detail.decided"), count: meeting.decisions.length },
+    { id: "pending", text: t("meetings.detail.pending"), count: meeting.actions.length },
+    { id: "questions", text: t("meetings.detail.questions"), count: meeting.open_questions.length },
+    { id: "transcript", text: t("meetings.detail.transcript"), count: null, shown: transcript },
+  ].filter((part) => part.shown ?? (part.count ?? 0) > 0);
+  if (parts.length === 0) return null;
+  return (
+    <nav className="meetings-toc" aria-label={t("meetings.detail.index")}>
+      <span className="meetings-toc-title">{t("meetings.detail.index")}</span>
+      {parts.map((part) => (
+        <button
+          key={part.id}
+          onClick={() => document.getElementById(`meeting-${part.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+        >
+          {part.text}
+          {part.count !== null && <span className="meetings-count">{` · ${part.count}`}</span>}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+/** "Who is who": each person heard, with their voice's colour and share of the turns, and the way to name them. */
+function WhoCard(props: { lines: Line[]; speaker: (voice: string) => string; onWho: () => void }) {
+  const { t } = useTranslation();
+  const people = participants(props.lines, props.speaker);
+  const total = people.reduce((sum, person) => sum + person.turns, 0) || 1;
+  return (
+    <section className="meetings-card meetings-who">
+      <h2>{t("meetings.who.title")}</h2>
+      <ul className="meetings-participants">
+        {people.map(({ name, turns }, index) => (
+          <li key={name} title={t("meetings.who.turns", { count: turns })}>
+            <span className={`meetings-voice-dot voice-${(index % 4) + 1}`} aria-hidden />
+            <span className="meetings-who-name">{name}</span>
+            <span className="meetings-data">{t("meetings.detail.share", { value: Math.round((turns / total) * 100) })}</span>
+          </li>
+        ))}
+      </ul>
+      <button className="meetings-button" onClick={props.onWho}>
+        {t("meetings.detail.nameVoices")}
+      </button>
+    </section>
+  );
+}

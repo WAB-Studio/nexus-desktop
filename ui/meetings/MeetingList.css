@@ -1,0 +1,229 @@
+/* The list of meetings: the search and its tools above it, one card with a row per meeting. */
+/* The search and its tools, above the list. */
+.meetings-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.meetings-find {
+  display: flex;
+  flex: 1 1 var(--content-max-width);
+  gap: var(--space-3);
+  align-items: center;
+  min-width: 0;
+  height: var(--button-height);
+  padding: 0 var(--space-4);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}
+
+.meetings-find:focus-within {
+  border-color: var(--color-accent);
+}
+
+.meetings-find input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+}
+
+.meetings-tool {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  height: var(--button-height);
+  padding: 0 var(--space-4);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text-soft);
+  font: inherit;
+  font-size: var(--font-size-label);
+  cursor: pointer;
+}
+
+.meetings-tool.square {
+  justify-content: center;
+  width: var(--button-height);
+  padding: 0;
+}
+
+.meetings-tool:hover {
+  background: var(--color-control-hover);
+}
+
+.meetings-tool[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+/* The labels dialog's search box. */
+.meetings-search {
+  width: 100%;
+  margin-bottom: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+}
+
+.meetings-search:focus-visible {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
+.meetings-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.meetings > .meetings-tags {
+  margin-top: var(--space-3);
+}
+
+.meetings-tag {
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-soft);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.meetings-tag[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-rec-chip);
+  color: var(--color-rec-chip-text);
+}
+
+/* The list: one card, a row per meeting with a line between them. */
+.meetings-list {
+  padding: var(--space-1) var(--space-5);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.meetings > .meetings-toolbar + .meetings-list,
+.meetings > .meetings-tags + .meetings-list {
+  margin-top: var(--space-3);
+}
+
+.meetings-list > .view-message {
+  margin: 0;
+  padding: var(--space-4) 0;
+}
+
+.virtual-rows {
+  position: relative;
+}
+
+.virtual-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.virtual-row + .virtual-row .meetings-row,
+.virtual-row .meetings-row {
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.meetings-row {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--meetings-row-height);
+  padding: var(--space-4) 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+button.meetings-row {
+  cursor: pointer;
+  transition: background var(--duration-fast);
+}
+
+button.meetings-row:hover {
+  background: var(--color-subtle-hover);
+}
+
+.meetings-date {
+  display: grid;
+  flex: none;
+  width: var(--date-column-width);
+  text-align: center;
+}
+
+.meetings-day {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-h2);
+}
+
+.meetings-month {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.meetings-row-text {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.meetings-row .meetings-title {
+  font-weight: var(--font-weight-medium);
+}
+
+.meetings-row-tags {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* A row's state: summarised, waiting, working or failed. */
+.meetings-chip-state {
+  flex: none;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-chip-work);
+  color: var(--color-chip-work-text);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+.meetings-chip-state.done {
+  background: var(--color-success-tint);
+  color: var(--color-success);
+}
+
+.meetings-chip-state.decision {
+  background: var(--color-warning-tint);
+  color: var(--color-warning);
+}
+
+.meetings-chip-state.attention {
+  background: var(--color-danger-tint);
+  color: var(--color-danger);
+}
+
+.meetings-chip-state.waiting {
+  background: var(--color-selected);
+  color: var(--color-text-soft);
+}
+

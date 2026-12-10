@@ -1,7 +1,11 @@
-import back from "@fluentui/svg-icons/icons/arrow_left_20_regular.svg?raw";
+import back from "@fluentui/svg-icons/icons/chevron_left_20_regular.svg?raw";
 import dismissIcon from "@fluentui/svg-icons/icons/dismiss_16_regular.svg?raw";
 import { useEffect, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
+import nodexLogo from "../assets/logos/nodex.svg";
+import { navigate } from "../window/navigate";
+import { LabelChips } from "./LabelChips";
+import "./Summary.css";
 import { errorCode, errorDetail } from "../api/errors";
 import { renameMeeting, retryMeeting, type CurrentMeeting, type PastMeeting } from "../api/meetings";
 import { openMeetingsSettings } from "./settingsLink";
@@ -18,6 +22,7 @@ import { Player, useAudio } from "./Player";
 import { Transcript, useTranscript } from "./Transcript";
 import { WhoIsWho } from "./WhoIsWho";
 import { WordReview } from "./WordReview";
+import { clock } from "./live";
 
 interface Props {
   entry: Entry;
@@ -104,11 +109,12 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
         onBack();
       }}
     >
+      <button className="meetings-back" aria-label={t("meetings.detail.back")} onClick={onBack}>
+        <span aria-hidden dangerouslySetInnerHTML={{ __html: back }} />
+        {t("meetings.name")}
+      </button>
       <header className="meetings-detail-head">
-        <button className="meetings-icon-button" aria-label={t("meetings.detail.back")} onClick={onBack}>
-          <span aria-hidden dangerouslySetInnerHTML={{ __html: back }} />
-        </button>
-        <div>
+        <div className="meetings-detail-title">
           {renaming === null ? (
             <h1>
               {title}
@@ -142,8 +148,19 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
               </button>
             </form>
           )}
-          <p className="meetings-data">{[when(entry), status(entry)[0]].filter(Boolean).join(" · ")}</p>
+          <p className="meetings-detail-meta">
+            <span>{[when(entry), t(`meetings.apps.${meeting.app}`), status(entry)[0]].filter(Boolean).join(" · ")}</span>
+            {done && (
+              <LabelChips meeting={done} run={run} onTag={onTag} onLabels={() => setLabels(true)} onChanged={onChanged} />
+            )}
+          </p>
         </div>
+        {done?.note && (
+          <button className="meetings-button" onClick={() => navigate("nodex")}>
+            <img className="meetings-note-logo" src={nodexLogo} alt="" />
+            {t("meetings.detail.note")}
+          </button>
+        )}
       </header>
       {error && (
         <p className="meetings-status attention" role="alert">
@@ -165,6 +182,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
               lines={lines}
               scroller={scroller}
               onSeek={seek}
+              nowMs={audio.playing ? audio.at : null}
               run={run}
               onChanged={onChanged}
               onCorrected={() => {
@@ -187,8 +205,6 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
           entry={entry}
           lines={lines}
           run={run}
-          onLabels={() => setLabels(true)}
-          onTag={onTag}
           onWho={() => setWho(true)}
           onCorrections={() => setReviewing(true)}
           onChanged={onChanged}
@@ -212,6 +228,8 @@ function Processed(props: {
   lines: ReturnType<typeof useTranscript>;
   scroller: RefObject<HTMLElement | null>;
   onSeek?: (ms: number) => void;
+  /** Where the audio plays now: its line is marked. */
+  nowMs: number | null;
   run: (call: () => Promise<unknown>, then?: () => void) => void;
   onChanged: () => void;
   onCorrected: () => void;
@@ -220,25 +238,32 @@ function Processed(props: {
   const { meeting } = props;
   return (
     <>
-      {meeting.summary && (
-        // First and tinted, as Meeting Transcriber's abstract: the one thing to read before the rest.
-        <section className="meetings-card calm meetings-summary" aria-label={t("meetings.detail.summary")}>
-          <p className="meetings-said">{meeting.summary}</p>
-        </section>
+      {(meeting.summary || meeting.decisions.length + meeting.actions.length + meeting.open_questions.length > 0) && (
+        <article id="meeting-summary" className="meetings-summary" aria-labelledby="meeting-summary-title">
+          <h2 id="meeting-summary-title">{t("meetings.detail.summary")}</h2>
+          {meeting.summarised && (
+            <p className="meetings-data">
+              {[meeting.summarised.provider, meeting.summarised.model].filter(Boolean).join(" ")}
+              {meeting.duration_ms ? ` · ${clock(meeting.duration_ms)}` : ""}
+            </p>
+          )}
+          {meeting.summary && <p className="meetings-said">{meeting.summary}</p>}
+          <Insights
+            meeting={meeting}
+            lines={props.lines}
+            onSeek={props.onSeek}
+            action={(index) => (
+              <ActionControls meeting={meeting} index={index} run={props.run} onChanged={props.onChanged} />
+            )}
+          />
+        </article>
       )}
-      <Insights
-        meeting={meeting}
-        lines={props.lines}
-        onSeek={props.onSeek}
-        action={(index) => (
-          <ActionControls meeting={meeting} index={index} run={props.run} onChanged={props.onChanged} />
-        )}
-      />
       <Transcript
         lines={props.lines}
         names={meeting.voices}
         scroller={props.scroller}
         onSeek={props.onSeek}
+        nowMs={props.nowMs}
         correct={{ meeting, onCorrected: props.onCorrected }}
       />
     </>

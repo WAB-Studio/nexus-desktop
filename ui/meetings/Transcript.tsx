@@ -1,3 +1,5 @@
+import collapseIcon from "@fluentui/svg-icons/icons/chevron_up_20_regular.svg?raw";
+import expandIcon from "@fluentui/svg-icons/icons/chevron_down_20_regular.svg?raw";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { meetingTranscript, type PastMeeting } from "../api/meetings";
@@ -48,6 +50,8 @@ export function Transcript(props: {
   scroller: RefObject<HTMLElement | null>;
   /** Moves the player to a line, as Meeting Transcriber's lines do. */
   onSeek?: (ms: number) => void;
+  /** Where the audio plays now: that line is marked. */
+  nowMs?: number | null;
   /** Words selected in it can be corrected ("Correct…"); `onCorrected` reads the meeting again. */
   correct?: { meeting: PastMeeting; onCorrected: () => void };
 }) {
@@ -57,6 +61,11 @@ export function Transcript(props: {
   const section = useRef<HTMLElement>(null);
   const [picked, setPicked] = useState("");
   const [correcting, setCorrecting] = useState<string | null>(null);
+  // Collapsed until asked for: the summary comes first.
+  const [open, setOpen] = useState(false);
+  const { nowMs } = props;
+  const playing =
+    lines && nowMs != null ? lines.reduce((at, line, index) => (line.ms <= nowMs ? index : at), -1) : -1;
   // A few words of one line, selected with the mouse or the keyboard.
   const pick = () => {
     const selection = window.getSelection();
@@ -66,15 +75,31 @@ export function Transcript(props: {
   };
 
   return (
-    <section ref={section} className="meetings-card meetings-transcript" onMouseUp={pick} onKeyUp={pick}>
+    <section
+      ref={section}
+      id="meeting-transcript"
+      className="meetings-card meetings-transcript"
+      onMouseUp={pick}
+      onKeyUp={pick}
+    >
       <div className="meetings-transcript-head">
-        <h2>{t("meetings.detail.transcript")}</h2>
-        {correct && picked && correcting === null && (
+        <h2>
+          <button className="meetings-transcript-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+            <span>
+              {t("meetings.detail.transcript")}
+              {lines && <span className="meetings-count">{` · ${t("meetings.detail.lines", { count: lines.length })}`}</span>}
+            </span>
+            <span className="meetings-data">{t(open ? "meetings.detail.hide" : "meetings.detail.show")}</span>
+            <span aria-hidden dangerouslySetInnerHTML={{ __html: open ? collapseIcon : expandIcon }} />
+          </button>
+        </h2>
+        {open && correct && picked && correcting === null && (
           <button className="meetings-button" onClick={() => setCorrecting(picked)}>
             {t("meetings.correct.open", { words: picked })}
           </button>
         )}
       </div>
+      {open && props.onSeek && lines && <p className="meetings-data">{t("meetings.detail.tapTime")}</p>}
       {correct && correcting !== null && (
         <CorrectWord
           meeting={correct.meeting}
@@ -88,7 +113,7 @@ export function Transcript(props: {
       )}
       {lines === undefined && <p className="view-message">{t("meetings.detail.transcriptLoading")}</p>}
       {lines === null && <p className="view-message">{t("meetings.detail.noTranscript")}</p>}
-      {lines && (
+      {open && lines && (
         <VirtualRows
           count={lines.length}
           scroller={scroller}
@@ -97,7 +122,7 @@ export function Transcript(props: {
           row={(index) => {
             const line = lines[index];
             return (
-              <div className="meetings-line">
+              <div className={index === playing ? "meetings-line playing" : "meetings-line"}>
                 <p className="meetings-data">
                   <span>{speaker(line.speaker)}</span>
                   {line.at &&
@@ -107,6 +132,7 @@ export function Transcript(props: {
                         aria-label={t("meetings.detail.goTo", { at: line.at })}
                         onClick={() => props.onSeek?.(line.ms)}
                       >
+                        <span className="meetings-play-mark" aria-hidden />
                         {line.at}
                       </button>
                     ) : (

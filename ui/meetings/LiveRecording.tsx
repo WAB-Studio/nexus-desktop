@@ -35,21 +35,19 @@ function Live({ id, stage, run, onDiscarded }: { id: string; stage: Recording; r
 
   return (
     <>
-      <section className="meetings-card recorder" aria-label={t("meetings.live.title")}>
-        <header className="recorder-head">
-            <div className="recorder-tools">
-            <button className="meetings-button" onClick={() => run(() => pauseMeeting(id, !stage.paused))}>
-              {t(stage.paused ? "meetings.recorder.resume" : "meetings.recorder.pause")}
-            </button>
-            <button className="meetings-button primary" onClick={() => run(() => stopMeeting(id).then((kept) => kept || onDiscarded()))}>
-              {t("meetings.recorder.stop")}
-            </button>
-          </div>
-        </header>
+      <section className="recording" aria-label={t("meetings.live.title")}>
         <Stopwatch ms={elapsed(stage, time)} />
-        <div className="recorder-channels">
-          <Channel name={`${t("meetings.recorder.others")} · ${others}`} reading={readings.app} paused={stage.paused} meter={t("meetings.recorder.meterOthers")} />
+        <div className="recording-meters">
+          <Channel name={`${t("meetings.recorder.othersShort")} · ${others}`} reading={readings.app} paused={stage.paused} meter={t("meetings.recorder.meterOthers")} />
           <Channel name={t("meetings.recorder.me")} reading={readings.mic} paused={stage.paused} meter={t("meetings.recorder.meterMe")} />
+        </div>
+        <div className="recording-actions">
+          <button className="owl-button outline" onClick={() => run(() => pauseMeeting(id, !stage.paused))}>
+            {t(stage.paused ? "meetings.recorder.resume" : "meetings.recorder.pause")}
+          </button>
+          <button className="owl-button" onClick={() => run(() => stopMeeting(id).then((kept) => kept || onDiscarded()))}>
+            {t("meetings.recorder.stopAndSummarise")}
+          </button>
         </div>
         <MicIndicator stage={stage} />
         <RecorderNotices id={id} stage={stage} time={time} />

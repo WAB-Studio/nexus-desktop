@@ -321,78 +321,117 @@
   }
 }
 
-/* Meetings wears Meeting Transcriber's look (R5-31): its faces, its warm greys, its sage accent and its type sizes,
-   from MT's Styles/Theme.xaml. Scoped to the Meetings view and the meeting prompt window: the other views keep
-   Nexus's own look above. Derived tokens are declared again, as a var() resolves where it is declared.
-   MT's peak orange is under AA as text, so danger and warning text use a step lighter (darker in light). */
+/* Meetings wears the owl's identity (the 2026-12 redesign): Nexus's own greys, faces and type, with a navy and pink
+   accent. Scoped to the Meetings view and the meeting prompt window. Derived tokens are declared again, as a var()
+   resolves where it is declared. */
 .theme-meetings {
-  --font-family: "Space Grotesk", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --font-family-display: var(--font-family);
-  --font-family-mono: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
-  /* Regular, not Light: MT's rendered stems are 1-2 px at 15 px (R6 font check). */
-  --font-weight-normal: 400;
-  --font-weight-strong: 600;
-  --font-size-xl: 26px;
-  /* The page dims only a little behind a dialog. */
-  --color-backdrop: rgb(0 0 0 / 0.12);
-
-  --color-layer: #fcfcfb;
-  --color-surface: #f4f3ef;
-  --color-control: #fcfcfb;
-  --color-control-hover: #f4f3ef;
-  --color-text: #1c1b19;
-  --color-text-muted: #6e6c66;
-  --color-text-faint: #9b9891;
-  --color-select: #f4f3ef;
-  --color-select-border: #e1ded7;
-  --color-meter-hot: #c2683c;
-  --color-voice-border: #c3bfb6;
-  --color-border: #e6e4de;
-  --color-control-border: #e1ded7;
-  --color-accent: #4f7561;
-  --color-on-accent: #fcfcfb;
+  --color-accent: #2c3e66;
+  --color-on-accent: #ffffff;
   --color-accent-hover: color-mix(in srgb, var(--color-accent) 90%, var(--color-text));
-  --color-danger: #a85530;
-  --color-on-danger: #fcfcfb;
-  --color-warning: #a85530;
-  --color-focus: var(--color-text);
-  --color-tint-calm: #eef2ef;
-  --color-tint-attention: #f8ede6;
-  --color-meter-idle: #e1ded7;
-  --color-meter-active: #4f7561;
-  --color-meter-hot-idle: #edd5c7;
-  /* Selected text and scrollbars in the theme, not Windows' blue and grey (R7-02, R7-03). */
-  --color-selection: color-mix(in srgb, var(--color-accent) 40%, transparent);
-  --color-scrollbar: var(--color-voice-border);
+  --color-link: #2c3e66;
+  --color-link-hover: #1d2438;
+  --color-focus: #2c3e66;
+  --color-recording: #c4452f;
+  --color-tint-calm: #eef1f7;
+  --color-tint-attention: #f6e1db;
+  --color-selection: color-mix(in srgb, var(--color-accent) 25%, transparent);
+  /* A recording's card and the player's bar: a navy tint, its edge, its chips, its soft text and its buttons' edge. */
+  --color-rec-surface: #eef1f7;
+  --color-rec-border: #c9d2e5;
+  --color-rec-chip: #dfe5f1;
+  --color-rec-chip-text: #2c3e66;
+  --color-rec-text-soft: #4a5577;
+  --color-rec-control-border: #9aa8c7;
+  /* The live captions' inset box and the line still being heard. */
+  --color-rec-inset: #f7f8fb;
+  --color-rec-partial: #5f6a88;
+  /* The owl's principal act: navy in light, pink in dark. */
+  --color-owl-cta: #2c3e66;
+  --color-on-owl-cta: #ffffff;
+  /* The speaker-cone meter: its pink cone, navy centre, the track of its ring and the ring's three zones. */
+  --color-meter-cone: #efc4c6;
+  --color-meter-core: #2c3e66;
+  --color-meter-track: #d6dceb;
+  --color-meter-pink: #b65a68;
+  --color-meter-amber: #a87a22;
+  --color-meter-coral: #c4452f;
+  /* A list row's state chip while it works. */
+  --color-chip-work: #e3e8f3;
+  --color-chip-work-text: #4a5577;
+  /* The long summary card: paper, edge, ink, its section headings and its sub-points. */
+  --color-summary-bg: #fbf7f0;
+  --color-summary-border: #e8dfcf;
+  --color-summary-text: #2c3e66;
+  --color-summary-heading: #6a5560;
+  --color-summary-soft: #4a5370;
+  /* The player's track behind the played part. */
+  --color-player-track: #c9d2e5;
+  --color-player-thumb: #2c3e66;
+  /* Who is who: one colour per voice, the microphone first. */
+  --color-voice-1: #a3485a;
+  --color-voice-2: #2f6b4f;
+  --color-voice-3: #8a6414;
+  --color-voice-4: #3f6a75;
+
+  /* The speaker-cone meter: 76 px, a 10 px ring, a 38 px centre. */
+  --cone-size: 76px;
+  --cone-ring: 10px;
+  --cone-core: 38px;
+  /* The prompt's time-left bar. */
+  --prompt-timer-height: 3px;
+  --volume-width: 96px;
+  --font-size-timer: 32px;
+  --font-size-summary: 15px;
+  --font-size-title: 24px;
+  --voice-dot: 10px;
+  --play-button-size: 44px;
+  --popover-max-width: 260px;
+  --date-column-width: 52px;
+  --toc-width: 220px;
+  --summary-max-width: 700px;
+  --summary-padding-block: 30px;
+  --summary-padding-inline: 40px;
+  --line-height-summary: 1.7;
 }
 
 @media (prefers-color-scheme: dark) {
   .theme-meetings {
-    --color-layer: #1b1a18;
-    --color-surface: #22211f;
-    --color-control: #1b1a18;
-    --color-control-hover: #262523;
-    --color-subtle-hover: rgb(236 234 229 / 0.06);
-    --color-text: #eceae5;
-    --color-text-muted: #8e8b85;
-    --color-text-faint: #64615c;
-    --color-select: #2f2e2c;
-    --color-select-border: #373634;
-    --color-meter-hot: #b86038;
-    --color-voice-border: #45423e;
-    --color-border: #2d2c29;
-    --color-control-border: #302f2c;
-    --color-accent: #6a947f;
-    --color-on-accent: #1b1a18;
-    --color-danger: #d9805a;
-    --color-on-danger: #1b1a18;
-    --color-warning: #d9805a;
-    --color-tint-calm: #1e2521;
-    --color-tint-attention: #2a211c;
-    --color-meter-idle: #302f2c;
-    --color-meter-active: #6a947f;
-    --color-meter-hot-idle: #402d24;
-    /* MT's cards sit on the background without an outline in the dark theme. */
-    --color-card-border: transparent;
+    --color-accent: #efc4c6;
+    --color-on-accent: #1d2438;
+    --color-link: #efc4c6;
+    --color-link-hover: #f8dfe0;
+    --color-focus: #efc4c6;
+    --color-recording: #e0735f;
+    --color-tint-calm: #1d2438;
+    --color-tint-attention: #3a2420;
+    --color-rec-surface: #1d2438;
+    --color-rec-border: #2c3e66;
+    --color-rec-chip: #2c3e66;
+    --color-rec-chip-text: #dfe3ee;
+    --color-rec-text-soft: #c7cde0;
+    --color-rec-control-border: #45557d;
+    --color-rec-inset: #161c2c;
+    --color-rec-partial: #a9b1c9;
+    --color-owl-cta: #efc4c6;
+    --color-on-owl-cta: #1d2438;
+    --color-meter-cone: #efc4c6;
+    --color-meter-core: #1d2438;
+    --color-meter-track: #2c3e66;
+    --color-meter-pink: #efc4c6;
+    --color-meter-amber: #e3b46a;
+    --color-meter-coral: #e0735f;
+    --color-chip-work: #2a3250;
+    --color-chip-work-text: #c7cde0;
+    --color-summary-bg: #1f1e1b;
+    --color-summary-border: #2b2925;
+    --color-summary-text: #eceae5;
+    --color-summary-heading: #efc4c6;
+    --color-summary-soft: #cfccc5;
+    --color-player-track: #3a4a72;
+    --color-player-thumb: #eceae5;
+    --color-voice-1: #efc4c6;
+    --color-voice-2: #9cc2ae;
+    --color-voice-3: #e3c590;
+    --color-voice-4: #a9c0c6;
   }
 }
