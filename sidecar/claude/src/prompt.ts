@@ -40,10 +40,11 @@ export function replySchema(request: Request): Record<string, unknown> {
 
 /**
  * Claude Code's strict structured output rejects keywords it doesn't know: the card's `x-card` (display only)
- * `dependentRequired` (WordBook's sentence + translation) and `format` (a date's pattern says enough). Nexus still
- * checks the full schema on confirm.
+ * `dependentRequired` (WordBook's sentence + translation) and `format` (a date's pattern says enough). An amount's
+ * `minimum`/`maximum` are left out too, so a 0 or a huge amount in the phrase reaches the card with its reason
+ * instead of being dropped. Nexus still checks the full schema on confirm.
  */
-const UNSUPPORTED = new Set(["dependentRequired", "format"]);
+const UNSUPPORTED = new Set(["dependentRequired", "format", "minimum", "maximum"]);
 
 function withoutExtensions(schema: unknown): unknown {
   if (Array.isArray(schema)) return schema.map(withoutExtensions);

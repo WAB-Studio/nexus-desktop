@@ -1,7 +1,7 @@
 import { useId, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { cardOptions, type Card, type FieldOption } from "../api/interpret";
-import { formatMoney, parseMoney } from "./money";
+import { amountProblem, formatMoney, MAX_CENTS, parseMoney } from "./money";
 import { DateField } from "./DateField";
 import { child } from "./pointer";
 
@@ -163,17 +163,19 @@ interface MoneyProps {
   onSave: () => void;
 }
 
-// Only an amount reaches the card: while the text isn't one, the field says so and Enter doesn't save.
+// Only an amount in range reaches the card: otherwise the field says why (not a number or 0, or too large), the
+// payload holds no amount (never the one before the edit) and Enter doesn't save. An out-of-range amount from the
+// phrase shows the same way.
 function Money({ id, path, cents, currency, locale, onEdit, onSave }: MoneyProps) {
   const { t } = useTranslation();
   const [text, setText] = useState(cents === null ? "" : formatMoney(cents, currency, locale));
   const [shown, setShown] = useState(cents);
-  const [invalid, setInvalid] = useState(false);
+  const [problem, setProblem] = useState(cents === null ? null : amountProblem(cents));
   // A change from outside the field (the products' sum taken as the total) shows in it.
   if (cents !== shown) {
     setShown(cents);
     if (cents !== null) setText(formatMoney(cents, currency, locale));
-    setInvalid(false);
+    setProblem(cents === null ? null : amountProblem(cents));
   }
   const errorId = `${id}-error`;
   return (
@@ -183,25 +185,26 @@ function Money({ id, path, cents, currency, locale, onEdit, onSave }: MoneyProps
         name={path}
         className="card-input"
         value={text}
-        aria-invalid={invalid}
-        aria-describedby={invalid ? errorId : undefined}
+        aria-invalid={problem !== null}
+        aria-describedby={problem ? errorId : undefined}
         onChange={(event) => {
           setText(event.target.value);
           const parsed = parseMoney(event.target.value);
-          setInvalid(parsed === null);
-          if (parsed === null) return;
-          setShown(parsed);
-          onEdit(path, parsed);
+          const wrong = amountProblem(parsed);
+          setProblem(wrong);
+          const value = wrong ? null : parsed;
+          setShown(value);
+          onEdit(path, value);
         }}
         onKeyDown={(event) => {
           if (event.key !== "Enter") return;
           event.preventDefault();
-          if (!invalid) onSave();
+          if (!problem) onSave();
         }}
       />
-      {invalid && (
+      {problem && (
         <span id={errorId} className="card-error" role="alert">
-          {t("bar.errors.amount")}
+          {t(`bar.errors.${problem}`, { max: formatMoney(MAX_CENTS, currency, locale) })}
         </span>
       )}
     </span>

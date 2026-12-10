@@ -126,7 +126,8 @@ impl ModuleRegistry {
     /// Validates the command against its action's schema and builds the card. Labels for paths the payload
     /// doesn't have are dropped. A required top-level field the phrase didn't give (an amount) is not an error:
     /// it shows empty on the card and is listed in `missing`, so the person fills it in; `confirm` refuses the
-    /// command until then.
+    /// command until then. An amount out of range (0, or past the cap) stays on the card, listed in `out_of_range`, so
+    /// the card says why instead of the phrase's amount vanishing; `confirm` refuses it too.
     pub fn card(&self, draft: Draft) -> Result<Card, CommandError> {
         let Draft {
             command,
@@ -134,7 +135,9 @@ impl ModuleRegistry {
             mut notes,
         } = draft;
         let (entry, index) = self.action(&command.module, &command.action)?;
+        let formats = &entry.formats[index];
         let mut missing = Vec::new();
+        let mut out_of_range = Vec::new();
         for e in entry.validators[index].iter_errors(&command.payload) {
             match e.kind() {
                 // Only the action's own `required`: a `dependentRequired` (a sentence without its translation)
@@ -143,6 +146,11 @@ impl ModuleRegistry {
                     if e.schema_path().to_string() == "/required" =>
                 {
                     missing.extend(property.as_str().map(str::to_string));
+                }
+                ValidationErrorKind::Minimum { .. } | ValidationErrorKind::Maximum { .. }
+                    if is_money(formats, &e.instance_path().to_string()) =>
+                {
+                    out_of_range.push(e.instance_path().to_string());
                 }
                 _ => {
                     return Err(CommandError::InvalidPayload(format!(
@@ -183,8 +191,9 @@ impl ModuleRegistry {
             labels,
             notes,
             fields,
-            formats: entry.formats[index].clone(),
+            formats: formats.clone(),
             missing,
+            out_of_range,
         })
     }
 
@@ -233,6 +242,13 @@ fn split_notes(labels: &mut Labels, notes: &mut Labels) {
         label.truncate(open);
         notes.insert(path.clone(), note);
     }
+}
+
+/// Whether the value at `path` (a JSON Pointer) is an amount: its property is declared as money.
+fn is_money(formats: &BTreeMap<String, FieldFormat>, path: &str) -> bool {
+    path.rsplit('/')
+        .next()
+        .is_some_and(|name| formats.get(name) == Some(&FieldFormat::Money))
 }
 
 /// An amount's label is its ISO currency and nothing else: one written as "200000 COP" would show a stale amount

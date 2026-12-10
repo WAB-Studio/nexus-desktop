@@ -16,7 +16,8 @@
     "amount": "Escribe un monto mayor que 0, como 41000 o 12,50.",
     "failed": "Algo salió mal. Inténtalo de nuevo.",
     "invalid_payload": "Claude propuso algo que no se puede guardar. Dilo de otra forma.",
-    "date": "Escribe una fecha que exista, como {{format}}."
+    "date": "Escribe una fecha que exista, como {{format}}.",
+    "amountTooLarge": "Ese monto es demasiado grande: el máximo es {{max}}."
   },
   "send": {
     "unavailable": "{{module}} no responde.",
