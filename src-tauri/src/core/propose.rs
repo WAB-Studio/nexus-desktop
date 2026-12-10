@@ -111,7 +111,7 @@ pub async fn propose(
         }
     };
     let text = context(text, &off);
-    // RF-04: a pick is the decision; only that module's command can come back, never the same question again.
+    // RF-04: a pick is the decision; the same "which app?" can't come back (only that module is offered).
     let picked = module.is_some() && current.is_none();
     let interpretation = interpreter
         .interpret(&text, current.as_ref(), &modules, picked)

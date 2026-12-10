@@ -23,5 +23,6 @@
   "signInFirst": "Sign in to Nexus first.",
   "splitsGap": "The products add up to {{sum}}, but the total is {{total}}. Fix a line, or press Enter again to save it anyway.",
   "textHint": "Enter adds a line · Ctrl+Enter saves",
-  "saved": "Saved to {{module}}."
+  "saved": "Saved to {{module}}.",
+  "missing": "Fill in {{fields}} to save."
 }

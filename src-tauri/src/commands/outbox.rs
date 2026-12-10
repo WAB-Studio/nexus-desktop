@@ -11,6 +11,7 @@ use crate::core::command::{Card, Command, Labels};
 use crate::core::module::FieldFormat;
 use crate::core::options::field_options;
 use crate::core::outbox::{HistoryEntry, Outbox};
+use crate::core::registry::CommandError;
 use crate::ports::{PortError, SecretStore, Store};
 use crate::testing::TestMcp;
 
@@ -33,6 +34,12 @@ pub async fn confirm(
     // The card may have been edited by hand after it was validated.
     let checked = registry.read().unwrap().card(command.clone().into());
     let card = match checked {
+        // A required field still empty (never a placeholder Claude made up): nothing is sent.
+        Ok(card) if !card.missing.is_empty() => {
+            let missing = card.missing.join(", ");
+            log::warn!("confirm {action} refused: missing {missing}");
+            return Err(CommandError::InvalidPayload(format!("/{missing}: missing")).into());
+        }
         Ok(card) => card,
         Err(e) => {
             log::warn!("confirm {action} refused: {e}");

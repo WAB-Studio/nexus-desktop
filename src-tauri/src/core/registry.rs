@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use jsonschema::Validator;
+use jsonschema::error::ValidationErrorKind;
 use serde::Serialize;
 use serde_json::Value;
 
@@ -123,7 +124,9 @@ impl ModuleRegistry {
     }
 
     /// Validates the command against its action's schema and builds the card. Labels for paths the payload
-    /// doesn't have are dropped.
+    /// doesn't have are dropped. A required top-level field the phrase didn't give (an amount) is not an error:
+    /// it shows empty on the card and is listed in `missing`, so the person fills it in; `confirm` refuses the
+    /// command until then.
     pub fn card(&self, draft: Draft) -> Result<Card, CommandError> {
         let Draft {
             command,
@@ -131,9 +134,22 @@ impl ModuleRegistry {
             mut notes,
         } = draft;
         let (entry, index) = self.action(&command.module, &command.action)?;
-        entry.validators[index]
-            .validate(&command.payload)
-            .map_err(|e| CommandError::InvalidPayload(format!("{}: {e}", e.instance_path())))?;
+        let mut missing = Vec::new();
+        for e in entry.validators[index].iter_errors(&command.payload) {
+            match e.kind() {
+                ValidationErrorKind::Required { property }
+                    if e.instance_path().to_string().is_empty() =>
+                {
+                    missing.extend(property.as_str().map(str::to_string));
+                }
+                _ => {
+                    return Err(CommandError::InvalidPayload(format!(
+                        "{}: {e}",
+                        e.instance_path()
+                    )));
+                }
+            }
+        }
         if let Some(check) = entry.spec.check {
             check(&command)?;
         }
@@ -145,7 +161,11 @@ impl ModuleRegistry {
             .filter(|(_, schema)| schema["x-hidden"] != true)
             .map(|(name, _)| name)
             .filter_map(|name| {
-                let value = command.payload.get(name)?.clone();
+                let value = match command.payload.get(name) {
+                    Some(value) => value.clone(),
+                    None if missing.contains(name) => Value::Null,
+                    None => return None,
+                };
                 Some(CardField {
                     name: name.clone(),
                     value,
@@ -162,6 +182,7 @@ impl ModuleRegistry {
             notes,
             fields,
             formats: entry.formats[index].clone(),
+            missing,
         })
     }
 

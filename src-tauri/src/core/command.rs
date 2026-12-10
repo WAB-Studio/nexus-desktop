@@ -68,6 +68,8 @@ pub struct Card {
     pub fields: Vec<CardField>,
     /// How a field shows and is edited, by property name at any depth (`amountCents` also inside `splits`).
     pub formats: BTreeMap<String, FieldFormat>,
+    /// Required fields the phrase didn't give: on the card empty (`null`), to be filled before it can be saved.
+    pub missing: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

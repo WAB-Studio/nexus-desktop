@@ -35,6 +35,8 @@ export function Field({ card, path, name, value, onEdit, onSave }: Props) {
   // A note's text, or any text too long for one line: several lines.
   const long =
     typeof value === "string" && (format?.kind === "longText" || value.includes("\n") || value.length > LONG);
+  // A required field the phrase didn't give (`card.missing`): an empty box to fill, never a made-up value.
+  const empty = value === null || value === undefined;
   if (Array.isArray(value) && value.every(isObject)) {
     control = (
       <div className="card-items">
@@ -55,13 +57,30 @@ export function Field({ card, path, name, value, onEdit, onSave }: Props) {
         ))}
       </div>
     );
-  } else if ((format?.kind === "options" || format?.kind === "folders") && typeof value === "string") {
+  } else if ((format?.kind === "options" || format?.kind === "folders") && (typeof value === "string" || empty)) {
     control = (
-      <Options card={card} id={id} path={path} name={name} value={value} label={label} onEdit={onEdit} onKeyDown={saveOnEnter} />
+      <Options
+        card={card}
+        id={id}
+        path={path}
+        name={name}
+        value={value ?? ""}
+        label={label}
+        onEdit={onEdit}
+        onKeyDown={saveOnEnter}
+      />
     );
-  } else if (format?.kind === "money" && typeof value === "number") {
+  } else if (format?.kind === "money" && (typeof value === "number" || empty)) {
     control = (
-      <Money id={id} path={path} cents={value} currency={label} locale={i18n.language} onEdit={onEdit} onSave={onSave} />
+      <Money
+        id={id}
+        path={path}
+        cents={value ?? null}
+        currency={label}
+        locale={i18n.language}
+        onEdit={onEdit}
+        onSave={onSave}
+      />
     );
   } else if (typeof value === "boolean") {
     // A yes/no flag is a checkbox, never the word "true".
@@ -75,8 +94,8 @@ export function Field({ card, path, name, value, onEdit, onSave }: Props) {
         onKeyDown={saveOnEnter}
       />
     );
-  } else if (format?.kind === "date" && typeof value === "string") {
-    control = <DateInput id={id} path={path} value={value} onEdit={onEdit} onSave={onSave} />;
+  } else if (format?.kind === "date" && (typeof value === "string" || empty)) {
+    control = <DateInput id={id} path={path} value={value ?? ""} onEdit={onEdit} onSave={onSave} />;
   } else if (label === undefined && long) {
     // Enter is a new line here; Ctrl+Enter saves.
     control = (
@@ -96,13 +115,13 @@ export function Field({ card, path, name, value, onEdit, onSave }: Props) {
         </span>
       </span>
     );
-  } else if (label === undefined && (typeof value === "string" || typeof value === "number")) {
+  } else if (empty || (label === undefined && (typeof value === "string" || typeof value === "number"))) {
     control = (
       <input
         id={id}
         className="card-input"
-        defaultValue={String(value)}
-        onChange={(event) => onEdit(path, typed(value, event.target.value))}
+        defaultValue={empty ? "" : String(value)}
+        onChange={(event) => onEdit(path, typed(empty ? "" : (value as string | number), event.target.value))}
         onKeyDown={saveOnEnter}
       />
     );
@@ -135,7 +154,8 @@ export function Field({ card, path, name, value, onEdit, onSave }: Props) {
 interface MoneyProps {
   id: string;
   path: string;
-  cents: number;
+  /** `null`: a required amount the phrase didn't give, empty until the person types it. */
+  cents: number | null;
   currency: string | undefined;
   locale: string;
   onEdit: Edit;
@@ -152,7 +172,7 @@ function Money({ id, path, cents, currency, locale, onEdit, onSave }: MoneyProps
       <input
         id={id}
         className="card-input"
-        defaultValue={formatMoney(cents, currency, locale)}
+        defaultValue={cents === null ? "" : formatMoney(cents, currency, locale)}
         aria-invalid={invalid}
         aria-describedby={invalid ? errorId : undefined}
         onChange={(event) => {

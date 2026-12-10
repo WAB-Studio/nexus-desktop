@@ -51,7 +51,8 @@ pub enum Interpretation {
 #[async_trait]
 pub trait Interpreter: Send + Sync {
     /// `current`: the card being corrected by text (RF-03). `picked`: the person chose `modules` (one) from the
-    /// choices (RF-04), so the reply can only be its command: no answer, no other module's tools.
+    /// choices (RF-04): the app is decided, so only its schemas and read tools are offered and no "choices" can
+    /// come back; an answer may still ask for missing data.
     async fn interpret(
         &self,
         text: &str,

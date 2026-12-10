@@ -14,7 +14,7 @@ export function replySchema(request: Request): Record<string, unknown> {
         kind: { const: "command" },
         module: { const: module.id },
         action: { const: action.name },
-        payload: withoutExtensions(action.schema) as object,
+        payload: withoutRequired(withoutExtensions(action.schema) as Record<string, unknown>),
         labels: { type: "object", additionalProperties: { type: "string" } },
         notes: { type: "object", additionalProperties: { type: "string" } },
       }),
@@ -29,8 +29,7 @@ export function replySchema(request: Request): Record<string, unknown> {
       }),
     );
   }
-  // A module picked from the choices is the decision (RF-04): no answer, so the same question can't come back.
-  if (!request.picked) variants.push(variant({ kind: { const: "answer" }, text: { type: "string" } }));
+  variants.push(variant({ kind: { const: "answer" }, text: { type: "string" } }));
   return {
     type: "object",
     properties: { reply: { anyOf: variants } },
@@ -56,6 +55,15 @@ function withoutExtensions(schema: unknown): unknown {
   );
 }
 
+/**
+ * A required field the phrase doesn't give may be left out: Nexus shows it empty on the card and blocks Save until
+ * the person fills it, so Claude never has to make one up (1 cent for "no amount"). Nexus still checks the full
+ * schema on confirm.
+ */
+function withoutRequired(schema: Record<string, unknown>): object {
+  return Object.fromEntries(Object.entries(schema).filter(([key]) => key !== "required"));
+}
+
 function variant(properties: Record<string, object>): object {
   return {
     type: "object",
@@ -77,9 +85,10 @@ Turn the user's phrase into exactly one reply through the structured output:
   briefly in the language of the phrase. Never claim to have changed anything.
 A correction of the current card, or a phrase for a single module, always ends in a command.
 A phrase that could be for more than one module is "choices", never an answer asking which.
-Never invent values the phrase does not give or imply; leave optional fields out instead. An amount is never
-made up: when a write needs one and the phrase gives none, or gives zero or a negative one, reply with an "answer"
-asking for it, never with a placeholder such as 1 cent. Text the user gives for a field (a note's body, a
+Never invent values the phrase does not give or imply; leave optional fields out instead. A value is never
+made up, required or not: when a write needs one the phrase doesn't give (an amount; zero or a negative amount
+counts as none), leave it out of the payload, never a placeholder such as 1 cent; the card shows it empty for the
+user to fill in. Text the user gives for a field (a note's body, a
 description) is never shortened silently: if you leave part of it out, say so in that field's note.
 Ids a payload needs (accounts, categories…) come from the read-only tools, which you may call before a command too.
 A phrase that asks to write something never ends in an "answer". When a name in it (an account, a category…)
@@ -98,7 +107,12 @@ ${modules}`;
 
 export function userPrompt(request: Request): string {
   const now = `Now is ${new Date().toString()}.`;
-  if (!request.current) return `${now}
+  // RF-04: the only module offered is the one picked, so there is no "choices"; an answer may still ask for data.
+  const picked = request.picked
+    ? `
+The user picked the ${request.modules[0]?.id} module for this phrase: the app is decided, never ask which.`
+    : "";
+  if (!request.current) return `${now}${picked}
 ${request.text}`;
   return `${now}
 The card currently shows this command and its labels:
