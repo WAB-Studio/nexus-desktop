@@ -36,5 +36,5 @@ const init = await rpc("initialize", {
 });
 const { result } = await rpc("tools/list", {}, init.session);
 // On a line of its own, apart from anything an app module logs while loading.
-process.stdout.write(`\n${MARK}${JSON.stringify(result.tools)}\n`);
-process.exit(0);
+// Exits once written: a pipe's write is asynchronous on Linux, and the app's modules may keep the process alive.
+process.stdout.write(`\n${MARK}${JSON.stringify(result.tools)}\n`, () => process.exit(0));
