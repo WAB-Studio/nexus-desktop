@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { checkUpdate, installUpdate, settings, type Settings as Saved } from "../api/settings";
 import { TestMcpSwitch } from "../testing/TestMcpSwitch";
+import { Account } from "./Account";
 import { Data } from "./Data";
 import { DeepgramKey } from "./DeepgramKey";
 import { GmailAccount } from "./GmailAccount";
@@ -12,7 +13,7 @@ import "./settings.css";
 /** Sets one setting: shows it at once, and on failure shows why and reloads what is really saved. */
 export type Save = (change: Partial<Saved>, call: () => Promise<unknown>) => void;
 
-/** Settings (RF-40 to RF-43, RNF-14). */
+/** Settings (RF-40 to RF-43, RNF-05, RNF-14). */
 export function Settings() {
   const { t } = useTranslation();
   const [current, setCurrent] = useState<Saved | null>(null);
@@ -41,6 +42,7 @@ export function Settings() {
           {t(`settings.errors.${error}`, { defaultValue: t("settings.errors.failed") })}
         </p>
       )}
+      <Account />
       {current && <Preferences settings={current} save={save} />}
       <GmailAccount />
       <DeepgramKey />

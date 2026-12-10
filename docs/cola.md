@@ -37,8 +37,8 @@ Statuses: `free` · `in progress` · `to integrate` · `integrated` · `returned
 | T19 | Test MCP (127.0.0.1, key per activation, turns off after 60 min, indicator) + fake servers + `set_scenario` | RNF-07 | T11 | integrated |
 | T20 | Eval: ~150 phrases with expected command, runner per model, `eval/results.md` | — | T03 | free |
 | T21 | Tests of the fundamental flows and performance measurement (bar < 100 ms, RAM < 100 MB) | RNF-01, RNF-02 | T01, T02, T03 | integrated |
-| T22 | Windows 11 style (Mica, Fluent, accent), light/dark theme, keyboard pass and AA contrast | RNF-13, RNF-16 | T11 | free |
-| T23 | Installer and migration: turn off ActivityWatch, the TimeLog uploader and Meeting Transcriber on install | — | T10, T15 | free |
+| T22 | Windows 11 style (Mica, Fluent, accent), light/dark theme, keyboard pass and AA contrast | RNF-13, RNF-16 | T11 | integrated |
+| T23 | Installer and migration: turn off ActivityWatch, the TimeLog uploader and Meeting Transcriber on install | — | T10, T15 | integrated |
 | T24 | Release workflow: tauri-action builds with `createUpdaterArtifacts`, signs with secrets `TAURI_SIGNING_PRIVATE_KEY` / `_PASSWORD`, uploads installer + .sig + latest.json to a GitHub Release | RNF-14 | T12 | integrated |
 
 ## Shelf (repo WAB-Studio/shelf)

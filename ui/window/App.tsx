@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { onInboxEdit } from "../api/inbox";
 import { listModules, onModulesChanged, type ModuleInfo } from "../api/modules";
+import { sessionStatus } from "../api/session";
 import { requestEdit } from "../inbox/Inbox";
 import { hideWebViews, onFocusSidebar } from "../api/window";
 import { nativeEntries } from "./entries";
@@ -28,6 +29,12 @@ export function App() {
 
   useEffect(() => {
     listModules().then(setModules);
+    // First run (RNF-05): signed out, the window opens on Settings, where the Account section waits.
+    sessionStatus()
+      .then((status) => {
+        if (!status.signedIn) setSelected((chosen) => chosen ?? "settings");
+      })
+      .catch(() => {});
     const stops = [
       onModulesChanged(setModules),
       onInboxEdit((id) => {
