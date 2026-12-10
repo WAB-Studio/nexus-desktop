@@ -26,8 +26,9 @@
   background: var(--color-control-hover);
 }
 
+/* As MT's locked language combo: the fill stays, the words go faint. */
 .picker-button:disabled {
-  opacity: var(--opacity-disabled);
+  color: var(--color-text-faint);
   cursor: default;
 }
 

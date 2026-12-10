@@ -161,13 +161,11 @@
   background: var(--color-control-hover);
 }
 
+/* MT's buttons keep their inset fill when they can't be pressed; only the ink goes faint. */
 .meetings-square:disabled,
 .meetings-button:disabled {
-  border-color: var(--color-border);
-  background: transparent;
-  color: var(--color-text-muted);
+  color: var(--color-text-faint);
   cursor: default;
-  opacity: var(--opacity-disabled);
 }
 
 .meetings-square svg,
@@ -178,10 +176,12 @@
   fill: currentColor;
 }
 
+/* MT's principal act: its ink as the fill, the page as the text (R6-03). */
 .meetings-button.primary {
   border-color: var(--color-text);
   background: var(--color-text);
-  color: var(--color-surface);
+  color: var(--color-layer);
+  font-weight: var(--font-weight-strong);
 }
 
 .meetings-button.primary:hover:not(:disabled) {
@@ -192,7 +192,7 @@
 .meetings-button.primary:disabled {
   border-color: var(--color-border);
   background: var(--color-border);
-  opacity: 1;
+  color: var(--color-text-faint);
 }
 
 .meetings-button.danger {
@@ -286,8 +286,6 @@
 
 .meetings-tag[aria-pressed="true"] {
   border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
 }
 
 .virtual-rows {
@@ -626,14 +624,10 @@ button.meetings-chip {
 }
 
 /* A toggle that is on (search open, archived shown) is filled, so the list says why it looks as it does. */
+/* A toggle that is on gets MT's 2 px ink ring, never a fill (R6-14). */
 .meetings-square[aria-pressed="true"] {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}
-
-.meetings-square[aria-pressed="true"]:hover:not(:disabled) {
-  background: var(--color-accent-hover);
+  outline: var(--focus-width) solid var(--color-text);
+  outline-offset: calc(-1 * var(--border-width));
 }
 
 /* Every row's start and length take the same width, so the statuses form a column as in a table. */

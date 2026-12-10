@@ -111,8 +111,8 @@
 
 .recorder-actions .meetings-button.primary {
   justify-content: center;
-  min-height: calc(var(--control-height) + var(--space-3));
-  padding: var(--space-2) var(--space-6);
+  min-height: var(--button-principal-height);
+  padding: 0 var(--space-6);
 }
 
 /* Meeting Transcriber's stopwatch: big, monospace, tight. */
@@ -126,9 +126,10 @@
   line-height: var(--line-height-tight);
 }
 
+/* MT's Pause and Stop: 42 px inset squares. */
 .recorder-actions .meetings-square {
-  width: calc(var(--control-height) + var(--space-3));
-  min-height: calc(var(--control-height) + var(--space-3));
+  width: var(--button-square-size);
+  min-height: var(--button-square-size);
 }
 
 
