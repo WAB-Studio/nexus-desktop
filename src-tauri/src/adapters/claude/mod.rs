@@ -25,8 +25,9 @@ use crate::core::module::ModuleSpec;
 use crate::ports::extractor::Extractor;
 use crate::ports::{Interpretation, Interpreter, PortError};
 
-/// The fastest current model; the eval (T20) picks the final one and Settings (RF-40) changes it.
-pub const DEFAULT_MODEL: &str = "claude-sonnet-5-5";
+/// The eval's pick (docs/eval-2026-12-10.md): the fastest model with at least 95 % accuracy. Settings (RF-40)
+/// changes it.
+pub const DEFAULT_MODEL: &str = "claude-opus-5-5";
 /// The models Settings offers, fastest first.
 pub const MODELS: &[&str] = &["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"];
 /// The models a meeting's summary can use, as Meeting Transcriber offers them: the bar's and Fable.

@@ -1,0 +1,9 @@
+[
+  { "text": "cuántas horas trabajé ayer?", "expect": "answer" },
+  { "text": "cuánto tiempo usé Claude Code esta semana?", "expect": "answer" },
+  { "text": "how many hours did I spend in VS Code yesterday?", "expect": "answer" },
+  { "text": "qué app usé más el lunes?", "expect": "answer" },
+  { "text": "cuantas oras estube en el computador ayer", "expect": "answer" },
+  { "text": "resumen de mis horas de la semana pasada", "expect": "answer" },
+  { "text": "registra 3 horas de trabajo en el proyecto de paneles", "expect": "answer", "also": [{ "expect": "choices" }, { "expect": "nodex.journal" }] }
+]

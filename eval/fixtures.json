@@ -1,119 +1,1761 @@
 {
-  "homefund": {
-    "list_accounts": [
-      { "id": "acc_bancolombia", "name": "Bancolombia Ahorros", "kind": "bank", "currency": "COP" },
-      { "id": "acc_davivienda", "name": "Davivienda", "kind": "bank", "currency": "COP" },
-      { "id": "acc_nequi", "name": "Nequi", "kind": "bank", "currency": "COP" },
-      { "id": "acc_efectivo", "name": "Efectivo", "kind": "cash", "currency": "COP" },
-      { "id": "acc_ahorro_viaje", "name": "Ahorro Viaje", "kind": "bank", "currency": "COP" },
-      { "id": "acc_wise", "name": "Wise USD", "kind": "bank", "currency": "USD" },
-      { "id": "acc_amex", "name": "AMEX", "kind": "card", "currency": "COP" },
-      { "id": "acc_visa", "name": "Visa Bancolombia", "kind": "card", "currency": "COP" },
-      { "id": "acc_credito_moto", "name": "Crédito Moto", "kind": "loan", "currency": "COP" },
-      { "id": "acc_fondo", "name": "Fondo Hogar", "kind": "fund", "currency": "COP" }
+ "homefund": {
+  "list_accounts": [
+   {
+    "id": "acc_bancolombia",
+    "name": "Bancolombia Ahorros",
+    "kind": "asset",
+    "subtype": "bank",
+    "scope": "personal",
+    "institution": null,
+    "lastFour": null,
+    "parentAccountId": null,
+    "holderMemberId": null,
+    "holderName": null,
+    "settlementCurrency": "COP",
+    "creditLimitCents": null,
+    "openingBalanceCents": 0,
+    "balanceOn": "2026-01-01",
+    "updatedAt": "2026-12-09 15:00:00.000000+00",
+    "balances": [
+     {
+      "currency": "COP",
+      "balanceCents": 412000000
+     }
     ],
-    "list_categories": [
-      { "id": "cat_mercado", "name": "Mercado", "kind": "expense" },
-      { "id": "cat_frutas", "name": "Frutas y verduras", "kind": "expense", "parent": "Mercado" },
-      { "id": "cat_lacteos", "name": "Lácteos", "kind": "expense", "parent": "Mercado" },
-      { "id": "cat_carnes", "name": "Carnes", "kind": "expense", "parent": "Mercado" },
-      { "id": "cat_panaderia", "name": "Panadería", "kind": "expense", "parent": "Mercado" },
-      { "id": "cat_aseo", "name": "Aseo hogar", "kind": "expense", "parent": "Mercado" },
-      { "id": "cat_restaurantes", "name": "Restaurantes", "kind": "expense" },
-      { "id": "cat_domicilios", "name": "Domicilios", "kind": "expense" },
-      { "id": "cat_cafe", "name": "Café y snacks", "kind": "expense" },
-      { "id": "cat_transporte", "name": "Transporte", "kind": "expense" },
-      { "id": "cat_taxi", "name": "Taxi y apps", "kind": "expense", "parent": "Transporte" },
-      { "id": "cat_gasolina", "name": "Gasolina", "kind": "expense", "parent": "Transporte" },
-      { "id": "cat_parqueadero", "name": "Parqueadero y peajes", "kind": "expense", "parent": "Transporte" },
-      { "id": "cat_servicios", "name": "Servicios públicos", "kind": "expense" },
-      { "id": "cat_internet", "name": "Internet y celular", "kind": "expense" },
-      { "id": "cat_arriendo", "name": "Arriendo", "kind": "expense" },
-      { "id": "cat_salud", "name": "Salud", "kind": "expense" },
-      { "id": "cat_farmacia", "name": "Farmacia", "kind": "expense", "parent": "Salud" },
-      { "id": "cat_regalos", "name": "Regalos", "kind": "expense" },
-      { "id": "cat_ropa", "name": "Ropa", "kind": "expense" },
-      { "id": "cat_suscripciones", "name": "Suscripciones", "kind": "expense" },
-      { "id": "cat_mascotas", "name": "Mascotas", "kind": "expense" },
-      { "id": "cat_educacion", "name": "Educación", "kind": "expense" },
-      { "id": "cat_entretenimiento", "name": "Entretenimiento", "kind": "expense" },
-      { "id": "cat_tecnologia", "name": "Tecnología", "kind": "expense" },
-      { "id": "cat_seguros", "name": "Seguros", "kind": "expense" },
-      { "id": "cat_comisiones", "name": "Comisiones bancarias", "kind": "expense" },
-      { "id": "cat_prestamos", "name": "Préstamos a personas", "kind": "expense" },
-      { "id": "cat_salario", "name": "Salario", "kind": "income" },
-      { "id": "cat_freelance", "name": "Freelance", "kind": "income" },
-      { "id": "cat_reembolsos", "name": "Reembolsos", "kind": "income" },
-      { "id": "cat_intereses", "name": "Intereses", "kind": "income" },
-      { "id": "cat_aportes", "name": "Aportes al fondo", "kind": "income" },
-      { "id": "cat_ventas", "name": "Ventas", "kind": "income" }
+    "canWrite": true
+   },
+   {
+    "id": "acc_davivienda",
+    "name": "Davivienda",
+    "kind": "asset",
+    "subtype": "bank",
+    "scope": "personal",
+    "institution": null,
+    "lastFour": null,
+    "parentAccountId": null,
+    "holderMemberId": null,
+    "holderName": null,
+    "settlementCurrency": "COP",
+    "creditLimitCents": null,
+    "openingBalanceCents": 0,
+    "balanceOn": "2026-01-01",
+    "updatedAt": "2026-12-09 15:00:00.000000+00",
+    "balances": [
+     {
+      "currency": "COP",
+      "balanceCents": 98000000
+     }
     ],
-    "list_debts": [
-      { "accountId": "acc_amex", "name": "AMEX", "kind": "card", "balanceCents": 230000000, "currency": "COP" },
-      { "accountId": "acc_visa", "name": "Visa Bancolombia", "kind": "card", "balanceCents": 85000000, "currency": "COP" },
-      { "accountId": "acc_credito_moto", "name": "Crédito Moto", "kind": "loan", "balanceCents": 640000000, "currency": "COP", "installmentCents": 41500000 }
+    "canWrite": true
+   },
+   {
+    "id": "acc_nequi",
+    "name": "Nequi",
+    "kind": "asset",
+    "subtype": "bank",
+    "scope": "personal",
+    "institution": null,
+    "lastFour": null,
+    "parentAccountId": null,
+    "holderMemberId": null,
+    "holderName": null,
+    "settlementCurrency": "COP",
+    "creditLimitCents": null,
+    "openingBalanceCents": 0,
+    "balanceOn": "2026-01-01",
+    "updatedAt": "2026-12-09 15:00:00.000000+00",
+    "balances": [
+     {
+      "currency": "COP",
+      "balanceCents": 23000000
+     }
     ],
-    "list_persons": [
-      { "id": "per_sofia", "name": "Sofía" },
-      { "id": "per_papa", "name": "Papá" },
-      { "id": "per_mama", "name": "Mamá" },
-      { "id": "per_carlos", "name": "Carlos" },
-      { "id": "per_lucia", "name": "Lucía" }
+    "canWrite": true
+   },
+   {
+    "id": "acc_efectivo",
+    "name": "Efectivo",
+    "kind": "asset",
+    "subtype": "cash",
+    "scope": "personal",
+    "institution": null,
+    "lastFour": null,
+    "parentAccountId": null,
+    "holderMemberId": null,
+    "holderName": null,
+    "settlementCurrency": "COP",
+    "creditLimitCents": null,
+    "openingBalanceCents": 0,
+    "balanceOn": "2026-01-01",
+    "updatedAt": "2026-12-09 15:00:00.000000+00",
+    "balances": [
+     {
+      "currency": "COP",
+      "balanceCents": 8500000
+     }
     ],
-    "list_labels": [
-      { "id": "lab_cartagena", "name": "Viaje Cartagena" },
-      { "id": "lab_trabajo", "name": "Trabajo" },
-      { "id": "lab_navidad", "name": "Navidad" }
+    "canWrite": true
+   },
+   {
+    "id": "acc_ahorro_viaje",
+    "name": "Ahorro Viaje",
+    "kind": "asset",
+    "subtype": "bank",
+    "scope": "personal",
+    "institution": null,
+    "lastFour": null,
+    "parentAccountId": null,
+    "holderMemberId": null,
+    "holderName": null,
+    "settlementCurrency": "COP",
+    "creditLimitCents": null,
+    "openingBalanceCents": 0,
+    "balanceOn": "2026-01-01",
+    "updatedAt": "2026-12-09 15:00:00.000000+00",
+    "balances": [
+     {
+      "currency": "COP",
+      "balanceCents": 300000000
+     }
     ],
-    "list_members": [
-      { "id": "mem_yo", "name": "Yo" },
-      { "id": "mem_mama", "name": "Mamá" },
-      { "id": "mem_papa", "name": "Papá" }
+    "canWrite": true
+   },
+   {
+    "id": "acc_wise",
+    "name": "Wise USD",
+    "kind": "asset",
+    "subtype": "bank",
+    "scope": "personal",
+    "institution": null,
+    "lastFour": null,
+    "parentAccountId": null,
+    "holderMemberId": null,
+    "holderName": null,
+    "settlementCurrency": "USD",
+    "creditLimitCents": null,
+    "openingBalanceCents": 0,
+    "balanceOn": "2026-01-01",
+    "updatedAt": "2026-12-09 15:00:00.000000+00",
+    "balances": [
+     {
+      "currency": "USD",
+      "balanceCents": 61000
+     }
     ],
-    "list_planned_payments": [
-      { "id": "pp_arriendo", "description": "Arriendo apartamento", "amountCents": 180000000, "currency": "COP", "dueDate": "2026-12-05", "fromAccountId": "acc_bancolombia", "status": "pending" },
-      { "id": "pp_internet", "description": "Internet hogar", "amountCents": 9500000, "currency": "COP", "dueDate": "2026-12-15", "fromAccountId": "acc_bancolombia", "status": "pending" },
-      { "id": "pp_gimnasio", "description": "Gimnasio", "amountCents": 12000000, "currency": "COP", "dueDate": "2026-12-10", "fromAccountId": "acc_visa", "status": "pending" },
-      { "id": "pp_seguro_moto", "description": "Seguro moto", "amountCents": 45000000, "currency": "COP", "dueDate": "2026-12-20", "fromAccountId": "acc_davivienda", "status": "pending" },
-      { "id": "pp_energia", "description": "Energía", "amountCents": 16800000, "currency": "COP", "dueDate": "2026-12-12", "fromAccountId": "acc_bancolombia", "status": "pending" },
-      { "id": "pp_cuota_moto", "description": "Cuota Crédito Moto", "amountCents": 41500000, "currency": "COP", "dueDate": "2026-12-18", "fromAccountId": "acc_bancolombia", "toAccountId": "acc_credito_moto", "status": "pending" }
+    "canWrite": true
+   },
+   {
+    "id": "acc_amex",
+    "name": "AMEX",
+    "kind": "liability",
+    "subtype": "card",
+    "scope": "personal",
+    "institution": null,
+    "lastFour": null,
+    "parentAccountId": null,
+    "holderMemberId": null,
+    "holderName": null,
+    "settlementCurrency": "COP",
+    "creditLimitCents": 800000000,
+    "openingBalanceCents": 0,
+    "balanceOn": "2026-01-01",
+    "updatedAt": "2026-12-09 15:00:00.000000+00",
+    "balances": [
+     {
+      "currency": "COP",
+      "balanceCents": -230000000
+     }
     ],
-    "list_budgets": [
-      { "id": "bud_mercado", "category": "Mercado", "limitCents": 120000000, "spentCents": 83000000, "period": "2026-12" },
-      { "id": "bud_restaurantes", "category": "Restaurantes", "limitCents": 40000000, "spentCents": 45500000, "period": "2026-12" },
-      { "id": "bud_domicilios", "category": "Domicilios", "limitCents": 25000000, "spentCents": 18700000, "period": "2026-12" },
-      { "id": "bud_transporte", "category": "Transporte", "limitCents": 30000000, "spentCents": 9200000, "period": "2026-12" }
+    "canWrite": true
+   },
+   {
+    "id": "acc_visa",
+    "name": "Visa Bancolombia",
+    "kind": "liability",
+    "subtype": "card",
+    "scope": "personal",
+    "institution": null,
+    "lastFour": null,
+    "parentAccountId": null,
+    "holderMemberId": null,
+    "holderName": null,
+    "settlementCurrency": "COP",
+    "creditLimitCents": 500000000,
+    "openingBalanceCents": 0,
+    "balanceOn": "2026-01-01",
+    "updatedAt": "2026-12-09 15:00:00.000000+00",
+    "balances": [
+     {
+      "currency": "COP",
+      "balanceCents": -85000000
+     }
     ],
-    "list_movements": [
-      { "id": "mov_1", "date": "2026-12-08", "description": "Rappi — Hamburguesas", "amountCents": 4250000, "fromAccount": "AMEX", "category": "Domicilios" },
-      { "id": "mov_2", "date": "2026-12-07", "description": "D1 — Mercado", "amountCents": 13800000, "fromAccount": "Bancolombia Ahorros", "category": "Mercado" },
-      { "id": "mov_3", "date": "2026-12-06", "description": "Rappi — Farmacia", "amountCents": 3100000, "fromAccount": "AMEX", "category": "Farmacia" },
-      { "id": "mov_5", "date": "2026-12-04", "description": "Terpel — Gasolina", "amountCents": 6000000, "fromAccount": "Visa Bancolombia", "category": "Gasolina" },
-      { "id": "mov_6", "date": "2026-12-03", "description": "Rappi — Mercado", "amountCents": 9850000, "fromAccount": "AMEX", "category": "Mercado" },
-      { "id": "mov_7", "date": "2026-12-01", "description": "Salario noviembre", "amountCents": 650000000, "toAccount": "Bancolombia Ahorros", "category": "Salario" }
+    "canWrite": true
+   },
+   {
+    "id": "acc_credito_moto",
+    "name": "Crédito Moto",
+    "kind": "liability",
+    "subtype": "loan",
+    "scope": "personal",
+    "institution": null,
+    "lastFour": null,
+    "parentAccountId": null,
+    "holderMemberId": null,
+    "holderName": null,
+    "settlementCurrency": "COP",
+    "creditLimitCents": null,
+    "openingBalanceCents": 0,
+    "balanceOn": "2026-01-01",
+    "updatedAt": "2026-12-09 15:00:00.000000+00",
+    "balances": [
+     {
+      "currency": "COP",
+      "balanceCents": -640000000
+     }
     ],
-    "movement_totals": { "period": "2026-12-01..2026-12-08", "expenseCents": 37000000, "incomeCents": 650000000, "byCategory": { "Mercado": 23650000, "Domicilios": 4250000, "Gasolina": 6000000, "Farmacia": 3100000 }, "byMerchant": { "Rappi": 17200000, "D1": 13800000, "Terpel": 6000000 } },
-    "get_dashboard": { "balances": { "Bancolombia Ahorros": 412000000, "Nequi": 23000000, "Efectivo": 8500000, "AMEX": -230000000 }, "monthExpenseCents": 37000000 },
-    "spending_patterns": { "topMerchants": ["Rappi", "D1", "Terpel"] },
-    "list_merchants": [{ "name": "Rappi" }, { "name": "D1" }, { "name": "Terpel" }, { "name": "Ara" }],
-    "get_report": { "month": "2026-11", "expenseCents": 512000000, "incomeCents": 650000000 },
-    "get_movement": { "error": "not found" },
-    "get_debt": { "accountId": "acc_credito_moto", "name": "Crédito Moto", "balanceCents": 640000000, "installmentCents": 41500000, "nextDue": "2026-12-18", "remainingInstallments": 16 }
+    "canWrite": true
+   },
+   {
+    "id": "acc_fondo",
+    "name": "Fondo Hogar",
+    "kind": "asset",
+    "subtype": "bank",
+    "scope": "fund",
+    "institution": null,
+    "lastFour": null,
+    "parentAccountId": null,
+    "holderMemberId": null,
+    "holderName": null,
+    "settlementCurrency": "COP",
+    "creditLimitCents": null,
+    "openingBalanceCents": 0,
+    "balanceOn": "2026-01-01",
+    "updatedAt": "2026-12-09 15:00:00.000000+00",
+    "balances": [
+     {
+      "currency": "COP",
+      "balanceCents": 150000000
+     }
+    ],
+    "canWrite": true
+   }
+  ],
+  "list_categories": [
+   {
+    "id": "cat_mercado",
+    "name": "Mercado",
+    "kind": "expense",
+    "parentId": null,
+    "scope": "personal"
+   },
+   {
+    "id": "cat_frutas",
+    "name": "Frutas y verduras",
+    "kind": "expense",
+    "parentId": "cat_mercado",
+    "scope": "personal"
+   },
+   {
+    "id": "cat_lacteos",
+    "name": "Lácteos",
+    "kind": "expense",
+    "parentId": "cat_mercado",
+    "scope": "personal"
+   },
+   {
+    "id": "cat_carnes",
+    "name": "Carnes",
+    "kind": "expense",
+    "parentId": "cat_mercado",
+    "scope": "personal"
+   },
+   {
+    "id": "cat_panaderia",
+    "name": "Panadería",
+    "kind": "expense",
+    "parentId": "cat_mercado",
+    "scope": "personal"
+   },
+   {
+    "id": "cat_aseo",
+    "name": "Aseo hogar",
+    "kind": "expense",
+    "parentId": "cat_mercado",
+    "scope": "personal"
+   },
+   {
+    "id": "cat_restaurantes",
+    "name": "Restaurantes",
+    "kind": "expense",
+    "parentId": null,
+    "scope": "personal"
+   },
+   {
+    "id": "cat_domicilios",
+    "name": "Domicilios",
+    "kind": "expense",
+    "parentId": null,
+    "scope": "personal"
+   },
+   {
+    "id": "cat_cafe",
+    "name": "Café y snacks",
+    "kind": "expense",
+    "parentId": null,
+    "scope": "personal"
+   },
+   {
+    "id": "cat_transporte",
+    "name": "Transporte",
+    "kind": "expense",
+    "parentId": null,
+    "scope": "personal"
+   },
+   {
+    "id": "cat_taxi",
+    "name": "Taxi y apps",
+    "kind": "expense",
+    "parentId": "cat_transporte",
+    "scope": "personal"
+   },
+   {
+    "id": "cat_gasolina",
+    "name": "Gasolina",
+    "kind": "expense",
+    "parentId": "cat_transporte",
+    "scope": "personal"
+   },
+   {
+    "id": "cat_parqueadero",
+    "name": "Parqueadero y peajes",
+    "kind": "expense",
+    "parentId": "cat_transporte",
+    "scope": "personal"
+   },
+   {
+    "id": "cat_servicios",
+    "name": "Servicios públicos",
+    "kind": "expense",
+    "parentId": null,
+    "scope": "personal"
+   },
+   {
+    "id": "cat_internet",
+    "name": "Internet y celular",
+    "kind": "expense",
+    "parentId": null,
+    "scope": "personal"
+   },
+   {
+    "id": "cat_arriendo",
+    "name": "Arriendo",
+    "kind": "expense",
+    "parentId": null,
+    "scope": "personal"
+   },
+   {
+    "id": "cat_salud",
+    "name": "Salud",
+    "kind": "expense",
+    "parentId": null,
+    "scope": "personal"
+   },
+   {
+    "id": "cat_farmacia",
+    "name": "Farmacia",
+    "kind": "expense",
+    "parentId": "cat_salud",
+    "scope": "personal"
+   },
+   {
+    "id": "cat_regalos",
+    "name": "Regalos",
+    "kind": "expense",
+    "parentId": null,
+    "scope": "personal"
+   },
+   {
+    "id": "cat_ropa",
+    "name": "Ropa",
+    "kind": "expense",
+    "parentId": null,
+    "scope": "personal"
+   },
+   {
+    "id": "cat_suscripciones",
+    "name": "Suscripciones",
+    "kind": "expense",
+    "parentId": null,
+    "scope": "personal"
+   },
+   {
+    "id": "cat_mascotas",
+    "name": "Mascotas",
+    "kind": "expense",
+    "parentId": null,
+    "scope": "personal"
+   },
+   {
+    "id": "cat_educacion",
+    "name": "Educación",
+    "kind": "expense",
+    "parentId": null,
+    "scope": "personal"
+   },
+   {
+    "id": "cat_entretenimiento",
+    "name": "Entretenimiento",
+    "kind": "expense",
+    "parentId": null,
+    "scope": "personal"
+   },
+   {
+    "id": "cat_tecnologia",
+    "name": "Tecnología",
+    "kind": "expense",
+    "parentId": null,
+    "scope": "personal"
+   },
+   {
+    "id": "cat_seguros",
+    "name": "Seguros",
+    "kind": "expense",
+    "parentId": null,
+    "scope": "personal"
+   },
+   {
+    "id": "cat_comisiones",
+    "name": "Comisiones bancarias",
+    "kind": "expense",
+    "parentId": null,
+    "scope": "personal"
+   },
+   {
+    "id": "cat_prestamos",
+    "name": "Préstamos a personas",
+    "kind": "expense",
+    "parentId": null,
+    "scope": "personal"
+   },
+   {
+    "id": "cat_salario",
+    "name": "Salario",
+    "kind": "income",
+    "parentId": null,
+    "scope": "personal"
+   },
+   {
+    "id": "cat_freelance",
+    "name": "Freelance",
+    "kind": "income",
+    "parentId": null,
+    "scope": "personal"
+   },
+   {
+    "id": "cat_reembolsos",
+    "name": "Reembolsos",
+    "kind": "income",
+    "parentId": null,
+    "scope": "personal"
+   },
+   {
+    "id": "cat_intereses",
+    "name": "Intereses",
+    "kind": "income",
+    "parentId": null,
+    "scope": "personal"
+   },
+   {
+    "id": "cat_aportes",
+    "name": "Aportes al fondo",
+    "kind": "income",
+    "parentId": null,
+    "scope": "personal"
+   },
+   {
+    "id": "cat_ventas",
+    "name": "Ventas",
+    "kind": "income",
+    "parentId": null,
+    "scope": "personal"
+   }
+  ],
+  "list_debts": {
+   "totals": {
+    "currency": "COP",
+    "debtCount": 3,
+    "owedCents": 955000000,
+    "monthlyInterestCents": 0,
+    "monthlyRatePct": null,
+    "availableCreditCents": 985000000,
+    "creditLimitCents": 1300000000,
+    "byCurrency": [],
+    "nextPayment": {
+     "accountId": "acc_credito_moto",
+     "dueDate": "2026-12-18",
+     "amountCents": 41500000
+    }
+   },
+   "withTerms": [
+    {
+     "accountId": "acc_credito_moto",
+     "name": "Crédito Moto",
+     "personal": true,
+     "foreignOwner": false,
+     "ownerName": null,
+     "currency": "COP",
+     "owedCents": 640000000,
+     "creditCents": 0,
+     "otherOwed": [],
+     "canWrite": true,
+     "paidBy": null,
+     "subtype": "loan",
+     "installmentCents": 41500000,
+     "nextDue": "2026-12-18",
+     "remainingInstallments": 16
+    }
+   ],
+   "withoutTerms": [
+    {
+     "accountId": "acc_amex",
+     "name": "AMEX",
+     "personal": true,
+     "foreignOwner": false,
+     "ownerName": null,
+     "currency": "COP",
+     "owedCents": 230000000,
+     "creditCents": 0,
+     "otherOwed": [],
+     "canWrite": true,
+     "paidBy": null,
+     "subtype": "card"
+    },
+    {
+     "accountId": "acc_visa",
+     "name": "Visa Bancolombia",
+     "personal": true,
+     "foreignOwner": false,
+     "ownerName": null,
+     "currency": "COP",
+     "owedCents": 85000000,
+     "creditCents": 0,
+     "otherOwed": [],
+     "canWrite": true,
+     "paidBy": null,
+     "subtype": "card"
+    }
+   ],
+   "payFrom": [
+    {
+     "id": "acc_bancolombia",
+     "name": "Bancolombia Ahorros",
+     "currency": "COP",
+     "balanceCents": 412000000,
+     "pockets": []
+    },
+    {
+     "id": "acc_davivienda",
+     "name": "Davivienda",
+     "currency": "COP",
+     "balanceCents": 98000000,
+     "pockets": []
+    },
+    {
+     "id": "acc_nequi",
+     "name": "Nequi",
+     "currency": "COP",
+     "balanceCents": 23000000,
+     "pockets": []
+    },
+    {
+     "id": "acc_efectivo",
+     "name": "Efectivo",
+     "currency": "COP",
+     "balanceCents": 8500000,
+     "pockets": []
+    },
+    {
+     "id": "acc_ahorro_viaje",
+     "name": "Ahorro Viaje",
+     "currency": "COP",
+     "balanceCents": 300000000,
+     "pockets": []
+    },
+    {
+     "id": "acc_wise",
+     "name": "Wise USD",
+     "currency": "USD",
+     "balanceCents": 61000,
+     "pockets": []
+    }
+   ]
   },
-  "nodex": {
-    "folders": [
-      "Casa", "Casa/Reparaciones", "Trabajo", "Trabajo/Reuniones", "Proyectos", "Proyectos/Paneles solares",
-      "Salud", "Recetas", "Viajes", "Ideas", "Finanzas", "Estudio", "Estudio/Inglés", "Vehículos"
+  "list_persons": [
+   {
+    "id": "per_sofia",
+    "name": "Sofía",
+    "color": null,
+    "scope": "personal",
+    "chargeDefault": false,
+    "alreadyOwed": null,
+    "owed": [],
+    "movementCount": 0,
+    "budgetCount": 0,
+    "canManage": true
+   },
+   {
+    "id": "per_papa",
+    "name": "Papá",
+    "color": null,
+    "scope": "personal",
+    "chargeDefault": false,
+    "alreadyOwed": null,
+    "owed": [],
+    "movementCount": 0,
+    "budgetCount": 0,
+    "canManage": true
+   },
+   {
+    "id": "per_mama",
+    "name": "Mamá",
+    "color": null,
+    "scope": "personal",
+    "chargeDefault": false,
+    "alreadyOwed": null,
+    "owed": [],
+    "movementCount": 0,
+    "budgetCount": 0,
+    "canManage": true
+   },
+   {
+    "id": "per_carlos",
+    "name": "Carlos",
+    "color": null,
+    "scope": "personal",
+    "chargeDefault": false,
+    "alreadyOwed": null,
+    "owed": [],
+    "movementCount": 0,
+    "budgetCount": 0,
+    "canManage": true
+   },
+   {
+    "id": "per_lucia",
+    "name": "Lucía",
+    "color": null,
+    "scope": "personal",
+    "chargeDefault": false,
+    "alreadyOwed": null,
+    "owed": [],
+    "movementCount": 0,
+    "budgetCount": 0,
+    "canManage": true
+   }
+  ],
+  "list_labels": [
+   {
+    "id": "lab_cartagena",
+    "name": "Viaje Cartagena",
+    "color": "#64748B",
+    "scope": "personal",
+    "movementCount": 0,
+    "budgetCount": 0,
+    "canManage": true
+   },
+   {
+    "id": "lab_trabajo",
+    "name": "Trabajo",
+    "color": "#64748B",
+    "scope": "personal",
+    "movementCount": 0,
+    "budgetCount": 0,
+    "canManage": true
+   },
+   {
+    "id": "lab_navidad",
+    "name": "Navidad",
+    "color": "#64748B",
+    "scope": "personal",
+    "movementCount": 0,
+    "budgetCount": 0,
+    "canManage": true
+   }
+  ],
+  "list_members": [
+   {
+    "id": "mem_yo",
+    "name": "Yo",
+    "role": "leader",
+    "hasLogin": true,
+    "archived": false
+   },
+   {
+    "id": "mem_mama",
+    "name": "Mamá",
+    "role": "member",
+    "hasLogin": false,
+    "archived": false
+   },
+   {
+    "id": "mem_papa",
+    "name": "Papá",
+    "role": "member",
+    "hasLogin": false,
+    "archived": false
+   }
+  ],
+  "list_planned_payments": [
+   {
+    "id": "pp_arriendo",
+    "fromAccountId": "acc_bancolombia",
+    "toAccountId": null,
+    "amountCents": 180000000,
+    "currency": "COP",
+    "categoryId": null,
+    "dueDate": "2026-12-05",
+    "remindOn": null,
+    "description": "Arriendo apartamento",
+    "status": "pending",
+    "settledTransactionId": null,
+    "foreignOwner": false,
+    "ownerName": null,
+    "updatedAt": "2026-12-09 15:00:00.000000+00"
+   },
+   {
+    "id": "pp_internet",
+    "fromAccountId": "acc_bancolombia",
+    "toAccountId": null,
+    "amountCents": 9500000,
+    "currency": "COP",
+    "categoryId": null,
+    "dueDate": "2026-12-15",
+    "remindOn": null,
+    "description": "Internet hogar",
+    "status": "pending",
+    "settledTransactionId": null,
+    "foreignOwner": false,
+    "ownerName": null,
+    "updatedAt": "2026-12-09 15:00:00.000000+00"
+   },
+   {
+    "id": "pp_gimnasio",
+    "fromAccountId": "acc_visa",
+    "toAccountId": null,
+    "amountCents": 12000000,
+    "currency": "COP",
+    "categoryId": null,
+    "dueDate": "2026-12-10",
+    "remindOn": null,
+    "description": "Gimnasio",
+    "status": "pending",
+    "settledTransactionId": null,
+    "foreignOwner": false,
+    "ownerName": null,
+    "updatedAt": "2026-12-09 15:00:00.000000+00"
+   },
+   {
+    "id": "pp_seguro_moto",
+    "fromAccountId": "acc_davivienda",
+    "toAccountId": null,
+    "amountCents": 45000000,
+    "currency": "COP",
+    "categoryId": null,
+    "dueDate": "2026-12-20",
+    "remindOn": null,
+    "description": "Seguro moto",
+    "status": "pending",
+    "settledTransactionId": null,
+    "foreignOwner": false,
+    "ownerName": null,
+    "updatedAt": "2026-12-09 15:00:00.000000+00"
+   },
+   {
+    "id": "pp_energia",
+    "fromAccountId": "acc_bancolombia",
+    "toAccountId": null,
+    "amountCents": 16800000,
+    "currency": "COP",
+    "categoryId": null,
+    "dueDate": "2026-12-12",
+    "remindOn": null,
+    "description": "Energía",
+    "status": "pending",
+    "settledTransactionId": null,
+    "foreignOwner": false,
+    "ownerName": null,
+    "updatedAt": "2026-12-09 15:00:00.000000+00"
+   },
+   {
+    "id": "pp_cuota_moto",
+    "fromAccountId": "acc_bancolombia",
+    "toAccountId": "acc_credito_moto",
+    "amountCents": 41500000,
+    "currency": "COP",
+    "categoryId": null,
+    "dueDate": "2026-12-18",
+    "remindOn": null,
+    "description": "Cuota Crédito Moto",
+    "status": "pending",
+    "settledTransactionId": null,
+    "foreignOwner": false,
+    "ownerName": null,
+    "updatedAt": "2026-12-09 15:00:00.000000+00"
+   }
+  ],
+  "list_budgets": [
+   {
+    "id": "bud_mercado",
+    "name": "Mercado",
+    "categoryId": "cat_mercado",
+    "accountId": null,
+    "labelId": null,
+    "period": "monthly",
+    "thresholdPct": 80,
+    "currency": "COP",
+    "updatedAt": "2026-12-09 15:00:00.000000+00",
+    "foreignOwner": false,
+    "ownerName": null,
+    "limitCents": 120000000,
+    "spentCents": 83000000,
+    "remainingCents": 37000000,
+    "overThreshold": false,
+    "overspent": false
+   },
+   {
+    "id": "bud_restaurantes",
+    "name": "Restaurantes",
+    "categoryId": "cat_restaurantes",
+    "accountId": null,
+    "labelId": null,
+    "period": "monthly",
+    "thresholdPct": 80,
+    "currency": "COP",
+    "updatedAt": "2026-12-09 15:00:00.000000+00",
+    "foreignOwner": false,
+    "ownerName": null,
+    "limitCents": 40000000,
+    "spentCents": 45500000,
+    "remainingCents": -5500000,
+    "overThreshold": true,
+    "overspent": true
+   },
+   {
+    "id": "bud_domicilios",
+    "name": "Domicilios",
+    "categoryId": "cat_domicilios",
+    "accountId": null,
+    "labelId": null,
+    "period": "monthly",
+    "thresholdPct": 80,
+    "currency": "COP",
+    "updatedAt": "2026-12-09 15:00:00.000000+00",
+    "foreignOwner": false,
+    "ownerName": null,
+    "limitCents": 25000000,
+    "spentCents": 18700000,
+    "remainingCents": 6300000,
+    "overThreshold": false,
+    "overspent": false
+   },
+   {
+    "id": "bud_transporte",
+    "name": "Transporte",
+    "categoryId": "cat_transporte",
+    "accountId": null,
+    "labelId": null,
+    "period": "monthly",
+    "thresholdPct": 80,
+    "currency": "COP",
+    "updatedAt": "2026-12-09 15:00:00.000000+00",
+    "foreignOwner": false,
+    "ownerName": null,
+    "limitCents": 30000000,
+    "spentCents": 9200000,
+    "remainingCents": 20800000,
+    "overThreshold": false,
+    "overspent": false
+   }
+  ],
+  "list_movements": [
+   {
+    "id": "mov_1",
+    "kind": "expense",
+    "date": "2026-12-08",
+    "description": "Rappi — Hamburguesas",
+    "amountCents": 4250000,
+    "currency": "COP",
+    "counterAmountCents": null,
+    "counterIsEstimate": false,
+    "fromAccountId": "acc_amex",
+    "toAccountId": null,
+    "contributedByMemberId": null,
+    "forHousehold": false,
+    "madeByMemberId": null,
+    "madeByName": null,
+    "createdVia": "mcp",
+    "labelIds": [],
+    "forPersonId": null,
+    "forPersonName": null,
+    "splits": [
+     {
+      "categoryId": "cat_domicilios",
+      "amountCents": 4250000,
+      "description": null
+     }
     ],
-    "notes": [
-      { "id": "n_paneles", "title": "Paneles solares — cotizaciones", "folder": "Proyectos/Paneles solares", "body": "## Cotizaciones\n- Proveedor A: 6 paneles de 550 W, inversor híbrido 5 kW, $18.500.000 instalado.\n- Proveedor B: 8 paneles de 450 W, inversor 4 kW, $16.900.000, sin baterías.\n\n## Pendiente\n- Pedir visita técnica para revisar el techo." },
-      { "id": "n_arepas", "title": "Arepas de queso", "folder": "Recetas", "body": "- 2 tazas de harina de maíz\n- 1 taza de queso rallado\n- Agua tibia y sal\n\nAmasar 5 minutos y asar a fuego medio." },
-      { "id": "n_regalos", "title": "Ideas de regalos navidad", "folder": "Ideas", "body": "- Mamá: bufanda\n- Papá: libro de historia" },
-      { "id": "n_moto", "title": "Mantenimiento moto", "folder": "Vehículos", "body": "- Cambio de aceite cada 3.000 km.\n- Último cambio de aceite: 18.200 km (octubre).\n- Llantas revisadas en septiembre." },
-      { "id": "n_pendientes_casa", "title": "Pendientes casa", "folder": "Casa/Reparaciones", "body": "- Arreglar la llave del lavaplatos\n- Pintar la pared del estudio" },
-      { "id": "n_ingles", "title": "Vocabulario inglés", "folder": "Estudio/Inglés", "body": "- to wane: menguar\n- thorough: minucioso" },
-      { "id": "n_cartagena", "title": "Viaje Cartagena", "folder": "Viajes", "body": "- Fechas: 26 al 30 de diciembre.\n- Hotel en Getsemaní reservado.\n- Falta: comprar bloqueador." },
-      { "id": "n_reunion_equipo", "title": "Reunión de equipo — planeación Q1", "folder": "Trabajo/Reuniones", "body": "- Decisión: migrar el tablero a la nueva herramienta en enero.\n- Tarea: preparar el presupuesto del Q1 antes del 15 de diciembre." }
-    ]
+    "pocketCover": false,
+    "updatedAt": "2026-12-09 15:00:00.000000+00"
+   },
+   {
+    "id": "mov_2",
+    "kind": "expense",
+    "date": "2026-12-07",
+    "description": "D1 — Mercado",
+    "amountCents": 13800000,
+    "currency": "COP",
+    "counterAmountCents": null,
+    "counterIsEstimate": false,
+    "fromAccountId": "acc_bancolombia",
+    "toAccountId": null,
+    "contributedByMemberId": null,
+    "forHousehold": false,
+    "madeByMemberId": null,
+    "madeByName": null,
+    "createdVia": "mcp",
+    "labelIds": [],
+    "forPersonId": null,
+    "forPersonName": null,
+    "splits": [
+     {
+      "categoryId": "cat_mercado",
+      "amountCents": 13800000,
+      "description": null
+     }
+    ],
+    "pocketCover": false,
+    "updatedAt": "2026-12-09 15:00:00.000000+00"
+   },
+   {
+    "id": "mov_3",
+    "kind": "expense",
+    "date": "2026-12-06",
+    "description": "Rappi — Farmacia",
+    "amountCents": 3100000,
+    "currency": "COP",
+    "counterAmountCents": null,
+    "counterIsEstimate": false,
+    "fromAccountId": "acc_amex",
+    "toAccountId": null,
+    "contributedByMemberId": null,
+    "forHousehold": false,
+    "madeByMemberId": null,
+    "madeByName": null,
+    "createdVia": "mcp",
+    "labelIds": [],
+    "forPersonId": null,
+    "forPersonName": null,
+    "splits": [
+     {
+      "categoryId": "cat_farmacia",
+      "amountCents": 3100000,
+      "description": null
+     }
+    ],
+    "pocketCover": false,
+    "updatedAt": "2026-12-09 15:00:00.000000+00"
+   },
+   {
+    "id": "mov_5",
+    "kind": "expense",
+    "date": "2026-12-04",
+    "description": "Terpel — Gasolina",
+    "amountCents": 6000000,
+    "currency": "COP",
+    "counterAmountCents": null,
+    "counterIsEstimate": false,
+    "fromAccountId": "acc_visa",
+    "toAccountId": null,
+    "contributedByMemberId": null,
+    "forHousehold": false,
+    "madeByMemberId": null,
+    "madeByName": null,
+    "createdVia": "mcp",
+    "labelIds": [],
+    "forPersonId": null,
+    "forPersonName": null,
+    "splits": [
+     {
+      "categoryId": "cat_gasolina",
+      "amountCents": 6000000,
+      "description": null
+     }
+    ],
+    "pocketCover": false,
+    "updatedAt": "2026-12-09 15:00:00.000000+00"
+   },
+   {
+    "id": "mov_6",
+    "kind": "expense",
+    "date": "2026-12-03",
+    "description": "Rappi — Mercado",
+    "amountCents": 9850000,
+    "currency": "COP",
+    "counterAmountCents": null,
+    "counterIsEstimate": false,
+    "fromAccountId": "acc_amex",
+    "toAccountId": null,
+    "contributedByMemberId": null,
+    "forHousehold": false,
+    "madeByMemberId": null,
+    "madeByName": null,
+    "createdVia": "mcp",
+    "labelIds": [],
+    "forPersonId": null,
+    "forPersonName": null,
+    "splits": [
+     {
+      "categoryId": "cat_mercado",
+      "amountCents": 9850000,
+      "description": null
+     }
+    ],
+    "pocketCover": false,
+    "updatedAt": "2026-12-09 15:00:00.000000+00"
+   },
+   {
+    "id": "mov_7",
+    "kind": "income",
+    "date": "2026-12-01",
+    "description": "Salario noviembre",
+    "amountCents": 650000000,
+    "currency": "COP",
+    "counterAmountCents": null,
+    "counterIsEstimate": false,
+    "fromAccountId": null,
+    "toAccountId": "acc_bancolombia",
+    "contributedByMemberId": null,
+    "forHousehold": false,
+    "madeByMemberId": null,
+    "madeByName": null,
+    "createdVia": "mcp",
+    "labelIds": [],
+    "forPersonId": null,
+    "forPersonName": null,
+    "splits": [
+     {
+      "categoryId": "cat_salario",
+      "amountCents": 650000000,
+      "description": null
+     }
+    ],
+    "pocketCover": false,
+    "updatedAt": "2026-12-09 15:00:00.000000+00"
+   }
+  ],
+  "get_movement": {
+   "$error": "Eso ya no existe."
+  },
+  "movement_totals": {
+   "count": 6,
+   "nets": [
+    {
+     "currency": "COP",
+     "netCents": 613000000
+    }
+   ],
+   "monthNets": [
+    {
+     "month": "2026-12",
+     "currency": "COP",
+     "netCents": 613000000
+    }
+   ]
+  },
+  "get_report": {
+   "expensesByCategory": [
+    {
+     "categoryId": "cat_mercado",
+     "name": "Mercado",
+     "color": "#16A34A",
+     "scope": "personal",
+     "currency": "COP",
+     "totalCents": 23650000
+    },
+    {
+     "categoryId": "cat_gasolina",
+     "name": "Gasolina",
+     "color": "#16A34A",
+     "scope": "personal",
+     "currency": "COP",
+     "totalCents": 6000000
+    },
+    {
+     "categoryId": "cat_domicilios",
+     "name": "Domicilios",
+     "color": "#16A34A",
+     "scope": "personal",
+     "currency": "COP",
+     "totalCents": 4250000
+    },
+    {
+     "categoryId": "cat_farmacia",
+     "name": "Farmacia",
+     "color": "#16A34A",
+     "scope": "personal",
+     "currency": "COP",
+     "totalCents": 3100000
+    }
+   ],
+   "sixMonthFlow": [
+    {
+     "monthStart": "2026-11-01",
+     "currency": "COP",
+     "incomeCents": 650000000,
+     "expenseCents": 512000000,
+     "adjustmentCents": 0
+    },
+    {
+     "monthStart": "2026-12-01",
+     "currency": "COP",
+     "incomeCents": 650000000,
+     "expenseCents": 37000000,
+     "adjustmentCents": 0
+    }
+   ],
+   "contributions": [],
+   "fundCash": [
+    {
+     "currency": "COP",
+     "balanceCents": 150000000
+    }
+   ],
+   "fundSpending": [],
+   "unassigned": [],
+   "spendingByMaker": [],
+   "spendingForPersons": [],
+   "hasGroup": true
+  },
+  "get_dashboard": {
+   "hasAccounts": true,
+   "accounts": [
+    {
+     "id": "acc_bancolombia",
+     "name": "Bancolombia Ahorros",
+     "kind": "asset",
+     "subtype": "bank",
+     "settlementCurrency": "COP",
+     "balances": [
+      {
+       "currency": "COP",
+       "balanceCents": 412000000
+      }
+     ],
+     "archivedAt": null
+    },
+    {
+     "id": "acc_davivienda",
+     "name": "Davivienda",
+     "kind": "asset",
+     "subtype": "bank",
+     "settlementCurrency": "COP",
+     "balances": [
+      {
+       "currency": "COP",
+       "balanceCents": 98000000
+      }
+     ],
+     "archivedAt": null
+    },
+    {
+     "id": "acc_nequi",
+     "name": "Nequi",
+     "kind": "asset",
+     "subtype": "bank",
+     "settlementCurrency": "COP",
+     "balances": [
+      {
+       "currency": "COP",
+       "balanceCents": 23000000
+      }
+     ],
+     "archivedAt": null
+    },
+    {
+     "id": "acc_efectivo",
+     "name": "Efectivo",
+     "kind": "asset",
+     "subtype": "cash",
+     "settlementCurrency": "COP",
+     "balances": [
+      {
+       "currency": "COP",
+       "balanceCents": 8500000
+      }
+     ],
+     "archivedAt": null
+    },
+    {
+     "id": "acc_ahorro_viaje",
+     "name": "Ahorro Viaje",
+     "kind": "asset",
+     "subtype": "bank",
+     "settlementCurrency": "COP",
+     "balances": [
+      {
+       "currency": "COP",
+       "balanceCents": 300000000
+      }
+     ],
+     "archivedAt": null
+    },
+    {
+     "id": "acc_wise",
+     "name": "Wise USD",
+     "kind": "asset",
+     "subtype": "bank",
+     "settlementCurrency": "USD",
+     "balances": [
+      {
+       "currency": "USD",
+       "balanceCents": 61000
+      }
+     ],
+     "archivedAt": null
+    },
+    {
+     "id": "acc_amex",
+     "name": "AMEX",
+     "kind": "liability",
+     "subtype": "card",
+     "settlementCurrency": "COP",
+     "balances": [
+      {
+       "currency": "COP",
+       "balanceCents": -230000000
+      }
+     ],
+     "archivedAt": null
+    },
+    {
+     "id": "acc_visa",
+     "name": "Visa Bancolombia",
+     "kind": "liability",
+     "subtype": "card",
+     "settlementCurrency": "COP",
+     "balances": [
+      {
+       "currency": "COP",
+       "balanceCents": -85000000
+      }
+     ],
+     "archivedAt": null
+    },
+    {
+     "id": "acc_credito_moto",
+     "name": "Crédito Moto",
+     "kind": "liability",
+     "subtype": "loan",
+     "settlementCurrency": "COP",
+     "balances": [
+      {
+       "currency": "COP",
+       "balanceCents": -640000000
+      }
+     ],
+     "archivedAt": null
+    },
+    {
+     "id": "acc_fondo",
+     "name": "Fondo Hogar",
+     "kind": "asset",
+     "subtype": "bank",
+     "settlementCurrency": "COP",
+     "balances": [
+      {
+       "currency": "COP",
+       "balanceCents": 150000000
+      }
+     ],
+     "archivedAt": null
+    }
+   ],
+   "totalNetWorth": [
+    {
+     "currency": "COP",
+     "netWorthCents": 104561000
+    }
+   ],
+   "monthFlow": [
+    {
+     "currency": "COP",
+     "incomeCents": 650000000,
+     "expenseCents": 37000000,
+     "netCents": 613000000,
+     "adjustmentCents": 0
+    }
+   ],
+   "unreviewedCount": 0,
+   "inboxPendingCount": 0
+  },
+  "spending_patterns": {
+   "today": "2026-12-10",
+   "fromMonth": "2026-01",
+   "currentMonth": "2026-12",
+   "recentMonths": [
+    "2026-10",
+    "2026-11",
+    "2026-12"
+   ],
+   "spending": [
+    {
+     "merchant": "Rappi",
+     "month": "2026-12",
+     "currency": "COP",
+     "totalCents": 17200000
+    },
+    {
+     "merchant": "D1",
+     "month": "2026-12",
+     "currency": "COP",
+     "totalCents": 13800000
+    },
+    {
+     "merchant": "Terpel",
+     "month": "2026-12",
+     "currency": "COP",
+     "totalCents": 6000000
+    }
+   ],
+   "recurring": [],
+   "outliers": [],
+   "growing": []
+  },
+  "list_merchants": [
+   {
+    "id": "mer_1",
+    "merchantKey": "rappi",
+    "merchantLabel": "Rappi",
+    "state": "learning"
+   },
+   {
+    "id": "mer_2",
+    "merchantKey": "d1",
+    "merchantLabel": "D1",
+    "state": "learning"
+   },
+   {
+    "id": "mer_3",
+    "merchantKey": "terpel",
+    "merchantLabel": "Terpel",
+    "state": "learning"
+   },
+   {
+    "id": "mer_4",
+    "merchantKey": "ara",
+    "merchantLabel": "Ara",
+    "state": "learning"
+   }
+  ],
+  "get_debt": {
+   "account": {
+    "id": "acc_credito_moto",
+    "name": "Crédito Moto",
+    "subtype": "loan",
+    "institution": null,
+    "settlementCurrency": "COP",
+    "balanceCents": -640000000,
+    "balances": [
+     {
+      "currency": "COP",
+      "balanceCents": -640000000,
+      "toBillCents": null
+     }
+    ],
+    "foreignOwner": false,
+    "ownerName": null,
+    "archivedAt": null
+   },
+   "terms": {
+    "installmentCents": 41500000,
+    "nextDue": "2026-12-18",
+    "remainingInstallments": 16
+   },
+   "deferrals": [],
+   "cardDeferrals": [],
+   "statements": [],
+   "currentStatement": null,
+   "pendingSettlements": [],
+   "canWrite": true,
+   "payFrom": [
+    {
+     "id": "acc_bancolombia",
+     "name": "Bancolombia Ahorros",
+     "currency": "COP",
+     "balanceCents": 412000000,
+     "pockets": []
+    },
+    {
+     "id": "acc_davivienda",
+     "name": "Davivienda",
+     "currency": "COP",
+     "balanceCents": 98000000,
+     "pockets": []
+    },
+    {
+     "id": "acc_nequi",
+     "name": "Nequi",
+     "currency": "COP",
+     "balanceCents": 23000000,
+     "pockets": []
+    },
+    {
+     "id": "acc_efectivo",
+     "name": "Efectivo",
+     "currency": "COP",
+     "balanceCents": 8500000,
+     "pockets": []
+    },
+    {
+     "id": "acc_ahorro_viaje",
+     "name": "Ahorro Viaje",
+     "currency": "COP",
+     "balanceCents": 300000000,
+     "pockets": []
+    },
+    {
+     "id": "acc_wise",
+     "name": "Wise USD",
+     "currency": "USD",
+     "balanceCents": 61000,
+     "pockets": []
+    }
+   ],
+   "hasGroup": true,
+   "thirdParty": null,
+   "schedule": null,
+   "paymentCount": 8
+  },
+  "list_inbox": []
+ },
+ "nodex": {
+  "notes": [
+   {
+    "id": "n_paneles",
+    "title": "Paneles solares — cotizaciones",
+    "folder": "Proyectos/Paneles solares",
+    "body": "## Cotizaciones\n- Proveedor A: 6 paneles de 550 W, inversor híbrido 5 kW, $18.500.000 instalado.\n- Proveedor B: 8 paneles de 450 W, inversor 4 kW, $16.900.000, sin baterías.\n\n## Pendiente\n- Pedir visita técnica para revisar el techo."
+   },
+   {
+    "id": "n_arepas",
+    "title": "Arepas de queso",
+    "folder": "Recetas",
+    "body": "- 2 tazas de harina de maíz\n- 1 taza de queso rallado\n- Agua tibia y sal\n\nAmasar 5 minutos y asar a fuego medio."
+   },
+   {
+    "id": "n_regalos",
+    "title": "Ideas de regalos navidad",
+    "folder": "Ideas",
+    "body": "- Mamá: bufanda\n- Papá: libro de historia"
+   },
+   {
+    "id": "n_moto",
+    "title": "Mantenimiento moto",
+    "folder": "Vehículos",
+    "body": "- Cambio de aceite cada 3.000 km.\n- Último cambio de aceite: 18.200 km (octubre).\n- Llantas revisadas en septiembre."
+   },
+   {
+    "id": "n_pendientes_casa",
+    "title": "Pendientes casa",
+    "folder": "Casa/Reparaciones",
+    "body": "- Arreglar la llave del lavaplatos\n- Pintar la pared del estudio"
+   },
+   {
+    "id": "n_ingles",
+    "title": "Vocabulario inglés",
+    "folder": "Estudio/Inglés",
+    "body": "- to wane: menguar\n- thorough: minucioso"
+   },
+   {
+    "id": "n_cartagena",
+    "title": "Viaje Cartagena",
+    "folder": "Viajes",
+    "body": "- Fechas: 26 al 30 de diciembre.\n- Hotel en Getsemaní reservado.\n- Falta: comprar bloqueador."
+   },
+   {
+    "id": "n_reunion_equipo",
+    "title": "Reunión de equipo — planeación Q1",
+    "folder": "Trabajo/Reuniones",
+    "body": "- Decisión: migrar el tablero a la nueva herramienta en enero.\n- Tarea: preparar el presupuesto del Q1 antes del 15 de diciembre."
+   },
+   {
+    "id": "n_vitaminas",
+    "title": "Controles médicos",
+    "folder": "Salud",
+    "body": "- Control de tensión cada 6 meses."
+   },
+   {
+    "id": "n_cdt",
+    "title": "Presupuesto del hogar",
+    "folder": "Finanzas",
+    "body": "- Revisar los gastos fijos en enero."
+   },
+   {
+    "id": "n_tareas_trabajo",
+    "title": "Tareas del trabajo",
+    "folder": "Trabajo",
+    "body": "- Enviar el informe mensual."
+   },
+   {
+    "id": "n_proyectos",
+    "title": "Proyectos en curso",
+    "folder": "Proyectos",
+    "body": "- Paneles solares\n- Huerta en la terraza"
+   },
+   {
+    "id": "n_casa",
+    "title": "Datos de la casa",
+    "folder": "Casa",
+    "body": "- Administración: pagar antes del 10."
+   }
+  ]
+ },
+ "timelog": {
+  "get_day": {
+   "day": "2026-12-09",
+   "apps": [
+    {
+     "app": "Code",
+     "seconds": 12600,
+     "text": "3 h 30 min"
+    },
+    {
+     "app": "Chrome",
+     "seconds": 8100,
+     "text": "2 h 15 min"
+    },
+    {
+     "app": "Claude Code",
+     "seconds": 4500,
+     "text": "1 h 15 min"
+    },
+    {
+     "app": "Slack",
+     "seconds": 2700,
+     "text": "45 min"
+    }
+   ],
+   "total": {
+    "seconds": 27900,
+    "text": "7 h 45 min"
+   }
+  },
+  "get_week": {
+   "from": "2026-12-07",
+   "to": "2026-12-13",
+   "days": [
+    {
+     "day": "2026-12-07",
+     "seconds": 30600,
+     "text": "8 h 30 min"
+    },
+    {
+     "day": "2026-12-08",
+     "seconds": 31500,
+     "text": "8 h 45 min"
+    },
+    {
+     "day": "2026-12-09",
+     "seconds": 27900,
+     "text": "7 h 45 min"
+    },
+    {
+     "day": "2026-12-10",
+     "seconds": 0,
+     "text": "0 min"
+    },
+    {
+     "day": "2026-12-11",
+     "seconds": 0,
+     "text": "0 min"
+    },
+    {
+     "day": "2026-12-12",
+     "seconds": 0,
+     "text": "0 min"
+    },
+    {
+     "day": "2026-12-13",
+     "seconds": 0,
+     "text": "0 min"
+    }
+   ],
+   "apps": [
+    {
+     "app": "Code",
+     "seconds": 37800,
+     "text": "10 h 30 min"
+    },
+    {
+     "app": "Chrome",
+     "seconds": 25200,
+     "text": "7 h"
+    },
+    {
+     "app": "Claude Code",
+     "seconds": 14400,
+     "text": "4 h"
+    }
+   ],
+   "total": {
+    "seconds": 90000,
+    "text": "25 h"
+   }
+  },
+  "get_range": {
+   "from": "2026-11-30",
+   "to": "2026-12-06",
+   "days": [
+    {
+     "day": "2026-11-30",
+     "seconds": 28800,
+     "text": "8 h"
+    },
+    {
+     "day": "2026-12-01",
+     "seconds": 30600,
+     "text": "8 h 30 min"
+    },
+    {
+     "day": "2026-12-02",
+     "seconds": 32400,
+     "text": "9 h"
+    },
+    {
+     "day": "2026-12-03",
+     "seconds": 30600,
+     "text": "8 h 30 min"
+    },
+    {
+     "day": "2026-12-04",
+     "seconds": 28800,
+     "text": "8 h"
+    },
+    {
+     "day": "2026-12-05",
+     "seconds": 0,
+     "text": "0 min"
+    },
+    {
+     "day": "2026-12-06",
+     "seconds": 0,
+     "text": "0 min"
+    }
+   ],
+   "apps": [
+    {
+     "app": "Code",
+     "seconds": 64800,
+     "text": "18 h"
+    },
+    {
+     "app": "Chrome",
+     "seconds": 43200,
+     "text": "12 h"
+    }
+   ],
+   "total": {
+    "seconds": 151200,
+    "text": "42 h"
+   }
+  },
+  "get_daily": {
+   "from": "2026-12-07",
+   "to": "2026-12-10",
+   "days": [
+    {
+     "day": "2026-12-07",
+     "total_seconds": 30600,
+     "claude_code_seconds": 5400,
+     "claude_ai_seconds": 900,
+     "claude_desktop_seconds": 0,
+     "claude_seconds": 6300,
+     "claude_screen_seconds": 900,
+     "top_app": "Code",
+     "top_app_seconds": 13500,
+     "uploaded": 1
+    },
+    {
+     "day": "2026-12-08",
+     "total_seconds": 31500,
+     "claude_code_seconds": 4500,
+     "claude_ai_seconds": 900,
+     "claude_desktop_seconds": 0,
+     "claude_seconds": 5400,
+     "claude_screen_seconds": 900,
+     "top_app": "Chrome",
+     "top_app_seconds": 12000,
+     "uploaded": 1
+    },
+    {
+     "day": "2026-12-09",
+     "total_seconds": 27900,
+     "claude_code_seconds": 4500,
+     "claude_ai_seconds": 900,
+     "claude_desktop_seconds": 0,
+     "claude_seconds": 5400,
+     "claude_screen_seconds": 900,
+     "top_app": "Code",
+     "top_app_seconds": 12600,
+     "uploaded": 1
+    },
+    {
+     "day": "2026-12-10",
+     "total_seconds": 9000,
+     "claude_code_seconds": 2700,
+     "claude_ai_seconds": 900,
+     "claude_desktop_seconds": 0,
+     "claude_seconds": 3600,
+     "claude_screen_seconds": 900,
+     "top_app": "Code",
+     "top_app_seconds": 5400,
+     "uploaded": 1
+    }
+   ]
   }
+ },
+ "wordbook": {
+  "words": [
+   {
+    "word": "serendipity",
+    "translation": "casualidad afortunada",
+    "definition": "Finding good things by chance.",
+    "times": 1,
+    "lastAt": "2026-12-08T15:00:00Z",
+    "phrases": []
+   },
+   {
+    "word": "gist",
+    "translation": "esencia",
+    "definition": "The main point of something said or written.",
+    "times": 2,
+    "lastAt": "2026-12-09T15:00:00Z",
+    "phrases": [
+     {
+      "sentence": "I got the gist of the meeting.",
+      "translation": "Entendí la idea principal de la reunión."
+     }
+    ]
+   },
+   {
+    "word": "wane",
+    "translation": "menguar",
+    "definition": "To become smaller or weaker.",
+    "times": 1,
+    "lastAt": "2026-11-20T15:00:00Z",
+    "phrases": []
+   }
+  ]
+ }
 }

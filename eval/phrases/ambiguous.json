@@ -1,0 +1,8 @@
+[
+  { "text": "netflix", "expect": "choices", "also": [{ "expect": "answer" }, { "expect": "homefund.expense", "payload": { "categoryId": "cat_suscripciones" } }] },
+  { "text": "paneles", "expect": "choices", "also": [{ "expect": "answer" }] },
+  { "text": "gimnasio", "expect": "choices", "also": [{ "expect": "answer" }, { "expect": "homefund.settle_payment", "payload": { "plannedPaymentId": "pp_gimnasio" } }] },
+  { "text": "compré leche 4.500 y anota en pendientes casa que falta pan", "expect": "choices", "also": [{ "expect": "homefund.expense", "payload": { "amountCents": 450000 } }, { "expect": "nodex.edit" }] },
+  { "text": "Sofía 30 mil", "expect": "choices", "also": [{ "expect": "answer" }, { "expect": "homefund.expense", "payload": { "amountCents": 3000000, "forPerson": { "$in": ["per_sofia", "Sofía"] } } }, { "expect": "homefund.income", "payload": { "amountCents": 3000000, "fromPerson": { "$in": ["per_sofia", "Sofía"] } } }] },
+  { "text": "remember serendipity", "expect": "choices", "also": [{ "expect": "wordbook.save", "payload": { "word": "serendipity" } }] }
+]
