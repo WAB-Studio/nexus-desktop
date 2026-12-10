@@ -3,6 +3,8 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
 
+let found: string | undefined;
+
 /**
  * The PC's Claude Code, which holds the subscription session. The SDK's own copy of Claude Code
  * (~360 MB) is not shipped. Native installs leave `claude.exe` on the PATH; npm installs leave a
@@ -10,15 +12,17 @@ import { delimiter, join } from "node:path";
  * which is used directly: the shims need a shell.
  */
 export function findClaude(): string | undefined {
+  // Asked on every request: the path found is kept while the file is there, so `reg.exe` doesn't run each time.
+  if (found && existsSync(found)) return found;
   for (const dir of searchDirs()) {
     for (const candidate of [
       join(dir, "claude.exe"),
       join(dir, "node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe"),
     ]) {
-      if (existsSync(candidate)) return candidate;
+      if (existsSync(candidate)) return (found = candidate);
     }
   }
-  return undefined;
+  return (found = undefined);
 }
 
 /**
