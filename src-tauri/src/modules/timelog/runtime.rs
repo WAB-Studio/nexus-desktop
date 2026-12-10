@@ -119,9 +119,19 @@ async fn upload_now(
         .try_state::<Session>()
         .ok_or_else(|| PortError::Unavailable("no session yet".into()))?;
     let skip = Exclusions::load(rules);
-    upload::upload(store, &skip, device, SystemTime::now(), |body| async move {
-        timelog_ingest::send(&session, http, &body).await.map(drop)
-    })
+    let replaced_until = app
+        .path()
+        .app_data_dir()
+        .ok()
+        .and_then(|dir| upload::replaced_until(&dir.join("migration.log")));
+    upload::upload(
+        store,
+        &skip,
+        device,
+        SystemTime::now(),
+        replaced_until,
+        |body| async move { timelog_ingest::send(&session, http, &body).await.map(drop) },
+    )
     .await
 }
 
