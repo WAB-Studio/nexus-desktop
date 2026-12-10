@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { errorCode } from "../api/errors";
 import {
   acceptDelivery,
@@ -43,7 +44,7 @@ function takeRequestedEdit() {
 
 // RF-12: the pending deliveries, each accepted as proposed, edited as a card or rejected.
 export function Inbox() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // `null` until the first read answers.
   const [items, setItems] = useState<InboxItem[] | null>(null);
   const [card, setCard] = useState<Card | null>(null);
@@ -101,7 +102,9 @@ export function Inbox() {
     mark(true);
     run(async () => {
       try {
-        await (verb === "accepted" ? acceptDelivery(item.id) : rejectDelivery(item.id));
+        // R4-17: the History names what was decided.
+        const name = deliveryName(item, i18n.language);
+        await (verb === "accepted" ? acceptDelivery(item.id, name) : rejectDelivery(item.id, name));
         decide(item.id);
         setSettled((rows) => [...rows, { item, verb, index }]);
         window.setTimeout(() => setSettled((rows) => rows.filter((row) => row.item.id !== item.id)), SETTLE_MS);
@@ -212,25 +215,39 @@ export function Inbox() {
   );
 }
 
-function Summary({ item }: { item: InboxItem }) {
-  const { t, i18n } = useTranslation();
-  // A field HomeFund leaves out reads as empty.
-  const proposal: Partial<InboxItem["proposal"]> = item.proposal ?? {};
-  const notDetected = item.notDetected ?? [];
-  // An unknown currency code shows the amount alone instead of throwing.
-  const amount =
-    typeof proposal.amountCents === "number"
-      ? formatMoney(proposal.amountCents, proposal.currency ?? undefined, i18n.language)
-      : null;
+// A field HomeFund leaves out reads as empty.
+const proposalOf = (item: InboxItem): Partial<InboxItem["proposal"]> => item.proposal ?? {};
+
+// An unknown currency code shows the amount alone instead of throwing.
+function amountOf(item: InboxItem, locale: string) {
+  const { amountCents, currency } = proposalOf(item);
+  return typeof amountCents === "number" ? formatMoney(amountCents, currency ?? undefined, locale) : null;
+}
+
+/** "45.900 COP · Market": the amount and what it was, else its account or the bank's message. */
+function deliveryName(item: InboxItem, locale: string) {
+  const { description, accountName } = proposalOf(item);
+  return [amountOf(item, locale), description || accountName || item.rawText.slice(0, 80)].filter(Boolean).join(" · ");
+}
+
+/** What a delivery proposes, in order: date, amount, kind, account, category, description. */
+function proposalParts(item: InboxItem, t: TFunction, locale: string): string[] {
+  const proposal = proposalOf(item);
   const account = [proposal.accountName, proposal.toAccountName].filter(Boolean).join(" → ");
-  const parts = [
+  return [
     proposal.date,
-    amount,
+    amountOf(item, locale),
     proposal.kind && t(`inbox.kinds.${proposal.kind}`),
     account,
     proposal.categoryPath,
     proposal.description,
-  ].filter(Boolean);
+  ].filter((part): part is string => Boolean(part));
+}
+
+function Summary({ item }: { item: InboxItem }) {
+  const { t, i18n } = useTranslation();
+  const notDetected = item.notDetected ?? [];
+  const parts = proposalParts(item, t, i18n.language);
   return (
     <>
       <p id={`delivery-${item.id}`} className="delivery-summary">

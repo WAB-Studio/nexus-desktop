@@ -4,6 +4,7 @@ import type { TFunction } from "i18next";
 import type { Labels } from "../api/interpret";
 import { history, type HistoryEntry } from "../api/outbox";
 import { formatMoney } from "../cards/money";
+import { stamp } from "../meetings/live";
 import { List } from "./List";
 
 /** Everything saved from Nexus, with its status (RF-09). */
@@ -29,7 +30,6 @@ export function History() {
     return () => window.clearInterval(timer);
   }, []);
 
-  const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium", timeStyle: "short" });
   return (
     <List
       title={t("window.history")}
@@ -45,7 +45,7 @@ export function History() {
           <span className={`row-status row-status-${status}`}>{t(`window.status.${status}`)}</span>
           <span className="row-detail">{summary(command.module, command.payload, labels ?? {}, i18n.language, t)}</span>
           <time className="row-detail" dateTime={new Date(savedAt).toISOString()}>
-            {date.format(savedAt)}
+            {stamp(savedAt)}
           </time>
         </>
       )}
@@ -56,11 +56,13 @@ export function History() {
 const REFRESH_MS = 5_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+// A text past this many characters shows cut; one of several lines (a note's body) not at all (R4-17).
+const LONG = 80;
 
 /**
  * The payload's plain values as its card showed them, in schema order, on one line: names, amounts with currency,
- * days in the person's format, a yes/no flag by its field's name; an id with no name to show (an Inbox delivery's)
- * is left out.
+ * days in the person's format, a yes/no flag by its field's name, short texts; an id with no name to show and a body
+ * of several lines are left out.
  */
 const summary = (module: string, payload: Record<string, unknown>, labels: Labels, locale: string, t: TFunction) =>
   Object.entries(payload)
@@ -76,6 +78,8 @@ const summary = (module: string, payload: Record<string, unknown>, labels: Label
         const [year, month, day] = value.split("-").map(Number);
         return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(year, month - 1, day));
       }
+      if (typeof value === "string" && value.includes("\n")) return "";
+      if (typeof value === "string" && value.length > LONG) return `${value.slice(0, LONG).trimEnd()}…`;
       if (typeof value === "number" || (typeof value === "string" && !UUID.test(value))) return String(value);
       return "";
     })

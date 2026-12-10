@@ -46,9 +46,12 @@ export interface Recipient {
 
 export const listInbox = () => invoke<InboxItem[]>("inbox_list");
 export const listAccounts = () => invoke<Account[]>("inbox_accounts");
-/** Sent now, like Enter on a card: an error comes back for Retry (RF-39). */
-export const acceptDelivery = (id: string) => invoke<void>("inbox_accept", { id });
-export const rejectDelivery = (id: string) => invoke<void>("inbox_reject", { id });
+/**
+ * Sent now, like Enter on a card: an error comes back for Retry (RF-39). `name`: what the row showed, kept for the
+ * History.
+ */
+export const acceptDelivery = (id: string, name: string) => invoke<void>("inbox_accept", { id, labels: { "/id": name } });
+export const rejectDelivery = (id: string, name: string) => invoke<void>("inbox_reject", { id, labels: { "/id": name } });
 /** Edit: the delivery as an `accept_delivery` card, saved with `confirm`. */
 export const deliveryCard = (item: InboxItem) => invoke<Card>("inbox_card", { item });
 export const saveRecipient = (recipient: Recipient) => invoke<void>("save_recipient", { recipient });

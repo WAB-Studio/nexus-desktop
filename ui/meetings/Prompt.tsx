@@ -10,6 +10,7 @@ import {
   type MeetingPrompt,
 } from "../api/meetings";
 import { Captions } from "./Captions";
+import { stamp } from "./live";
 import "./Prompt.css";
 import { ServerPrompt } from "./ServerPrompt";
 import { Status } from "./Status";
@@ -62,7 +63,7 @@ export function Prompt() {
 
 /** One "Record this meeting?" or "Keep this recording?"; the first has a close button and a timeout, both "Not now". */
 function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record" | "recover" }> }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [main, other] = answers[prompt.kind];
   const asking = prompt.kind === "record";
   useEffect(() => {
@@ -88,7 +89,7 @@ function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record"
       </p>
       <p className="meeting-prompt-detail">
         {t(`meetings.apps.${prompt.app}`)}
-        {prompt.kind === "recover" && ` · ${new Date(prompt.started_at_ms).toLocaleString(i18n.language)}`}
+        {prompt.kind === "recover" && ` · ${stamp(prompt.started_at_ms)}`}
       </p>
       <div className="meeting-prompt-actions">
         <button className="primary" onClick={() => answerMeetingPrompt(prompt.id, main)}>

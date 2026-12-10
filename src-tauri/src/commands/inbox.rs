@@ -6,11 +6,11 @@ use uuid::Uuid;
 
 use super::error::ErrorDto;
 use super::modules::Registry;
-use crate::core::command::{Card, Draft, Labels};
+use crate::core::command::{Card, Command, Draft, Labels};
 use crate::core::options::list_rows;
 use crate::core::outbox::Outbox;
 use crate::modules::homefund::{HomeFundConnector, inbox};
-use crate::ports::{ModuleConnector, PortError};
+use crate::ports::{ModuleConnector, PortError, Store};
 
 /// RF-12: the pending deliveries as HomeFund's `list_inbox` answers them.
 #[tauri::command]
@@ -30,15 +30,41 @@ pub async fn inbox_accounts(
 }
 
 /// Accept, Reject and Save number are sent now, like Enter on a card: an error comes back for the view to show
-/// with Retry (RF-39).
+/// with Retry (RF-39). `labels`: what the row showed (`/id` → "45.900 COP · Market"), so the History names the
+/// delivery (R4-17).
 #[tauri::command]
-pub async fn inbox_accept(outbox: State<'_, Arc<Outbox>>, id: Uuid) -> Result<(), PortError> {
-    outbox.confirm(&inbox::accept(id)).await
+pub async fn inbox_accept(
+    outbox: State<'_, Arc<Outbox>>,
+    store: State<'_, Arc<dyn Store>>,
+    id: Uuid,
+    labels: Option<Labels>,
+) -> Result<(), PortError> {
+    decide(&outbox, store.inner().as_ref(), inbox::accept(id), labels).await
 }
 
 #[tauri::command]
-pub async fn inbox_reject(outbox: State<'_, Arc<Outbox>>, id: Uuid) -> Result<(), PortError> {
-    outbox.confirm(&inbox::reject(id)).await
+pub async fn inbox_reject(
+    outbox: State<'_, Arc<Outbox>>,
+    store: State<'_, Arc<dyn Store>>,
+    id: Uuid,
+    labels: Option<Labels>,
+) -> Result<(), PortError> {
+    decide(&outbox, store.inner().as_ref(), inbox::reject(id), labels).await
+}
+
+async fn decide(
+    outbox: &Outbox,
+    store: &dyn Store,
+    command: Command,
+    labels: Option<Labels>,
+) -> Result<(), PortError> {
+    let result = outbox.confirm(&command).await;
+    if let Some(labels) = labels
+        && let Err(e) = store.save_labels(command.id, &labels).await
+    {
+        log::warn!("labels of homefund.{} not saved: {e}", command.action);
+    }
+    result
 }
 
 /// Edit: the delivery (a `list_inbox` item) as a card, saved with `confirm` like any other. It reads like the bar's:
