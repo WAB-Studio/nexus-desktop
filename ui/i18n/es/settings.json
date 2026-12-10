@@ -85,7 +85,7 @@
   "keys": {
     "panes": {
       "key": "F6",
-      "does": "Pasar entre las secciones y el contenido, también desde dentro de un sitio web"
+      "does": "Pasar entre la barra lateral y el contenido, también desde dentro de un sitio web"
     },
     "sidebar": {
       "key": "Ctrl+B",
@@ -96,7 +96,7 @@
       "does": "Moverse dentro de las secciones y las listas"
     },
     "dictate": {
-      "key": "Ctrl+Space",
+      "key": "Ctrl+Espacio",
       "does": "En la barra: mantener para dictar la frase"
     },
     "enter": {

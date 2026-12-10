@@ -54,7 +54,7 @@
   "export": "Export…",
   "exported": "Exported.",
   "delete": "Delete…",
-  "confirmDelete": "Delete the history in these dates?",
+  "confirmDelete": "Delete the history between these dates?",
   "deleteYes": "Delete",
   "cancel": "Cancel",
   "deleted_one": "{{count}} command deleted.",
@@ -85,7 +85,7 @@
   "keys": {
     "panes": {
       "key": "F6",
-      "does": "Move between the sections and the content, also from inside a website"
+      "does": "Move between the sidebar and the content, also from inside a website"
     },
     "sidebar": {
       "key": "Ctrl+B",

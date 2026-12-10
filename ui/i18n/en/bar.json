@@ -8,7 +8,7 @@
     "offline": "No connection. Your phrase is still here to try again.",
     "unavailable": "Claude isn't available. Your phrase is still here to try again.",
     "interpreter_failed": "Claude couldn't make sense of that. Try saying it another way.",
-    "sign_in_required": "You aren't signed in. Open Nexus › Settings to sign in.",
+    "sign_in_required": "You aren't signed in. Open Nexus to sign in.",
     "amount": "Type an amount, like 41000 or 12,50.",
     "failed": "Something went wrong. Try again."
   },
