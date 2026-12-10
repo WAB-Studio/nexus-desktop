@@ -6,12 +6,13 @@ use uuid::Uuid;
 
 use crate::adapters::deepgram;
 use crate::core::background::{BackgroundJobs, Job as BackgroundJob};
+use crate::core::notices::Notices;
 use crate::modules::meetings::live::Caption;
 use crate::modules::meetings::model::{self, Turn};
 use crate::modules::meetings::overview::{self, Current, Past};
 use crate::modules::meetings::runtime::{self, CaptionsState, MeetingsState, Root};
 use crate::modules::meetings::service::{Answer, MeetingError, Prompt};
-use crate::modules::meetings::{corrections, edit};
+use crate::modules::meetings::{corrections, edit, notice};
 use crate::ports::meeting_library::MeetingLibrary;
 use crate::ports::meeting_store::MeetingStore;
 use crate::ports::{PortError, SecretStore, Store};
@@ -130,15 +131,21 @@ pub async fn delete_meeting(app: AppHandle, id: Uuid) -> Result<(), MeetingError
     Ok(())
 }
 
-/// The Deepgram key, kept only in the credential store (RNF-05); empty removes it.
+/// The Deepgram key, kept only in the credential store (RNF-05); empty removes it. A saved key ends the "missing
+/// key" condition, so a later missing key is notified again (RF-30).
 #[tauri::command]
 pub fn set_deepgram_key(
     secrets: State<'_, Arc<dyn SecretStore>>,
+    notices: State<'_, Notices>,
     key: String,
 ) -> Result<(), PortError> {
     match key.trim() {
         "" => secrets.delete(deepgram::KEY),
-        key => secrets.set(deepgram::KEY, key),
+        key => {
+            secrets.set(deepgram::KEY, key)?;
+            notices.resolved(notice::NO_KEY);
+            Ok(())
+        }
     }
 }
 

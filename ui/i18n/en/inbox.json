@@ -41,8 +41,10 @@
   "alerts": {
     "budgetTitle": "Budget",
     "budget": "{{name}} passed {{pct}} % of its limit",
+    "budgetMany": "{{count}} budgets passed their limit",
     "dueTitle": "Payment due",
-    "due": "{{description}} is due on {{date}}"
+    "due": "{{description}} is due on {{date}}",
+    "dueMany": "{{count}} payments are coming due"
   },
   "errors": {
     "unavailable": "HomeFund isn't answering.",

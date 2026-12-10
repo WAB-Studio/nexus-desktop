@@ -4,6 +4,7 @@ pub mod background;
 pub mod command;
 pub mod held_notifier;
 pub mod module;
+pub mod notices;
 pub mod options;
 pub mod outbox;
 pub mod propose;

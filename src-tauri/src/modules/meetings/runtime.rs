@@ -35,14 +35,15 @@ use crate::commands::meetings_recording;
 use crate::commands::modules::Registry;
 use crate::core::background::{BackgroundJobs, Job as BackgroundJob};
 use crate::core::held_notifier::HeldNotifier;
+use crate::core::notices::Notices;
 use crate::core::outbox::Outbox;
 use crate::i18n::text;
-use crate::ports::Notifier;
 use crate::ports::PortError;
 use crate::ports::app_probe::AppProbe;
 use crate::ports::meeting_directory::MeetingDirectory;
 use crate::ports::meeting_library::MeetingLibrary;
 use crate::ports::meeting_store::MeetingStore;
+use crate::ports::{NoticeMemory, Notifier};
 use crate::testing::{self, TestMcp};
 use crate::tray;
 
@@ -190,11 +191,14 @@ async fn follow_default_mic(app: AppHandle, id: Uuid, moved: Moved) {
 
 /// RF-37: the notifier everyone uses (`Arc<dyn Notifier>`) is `inner` behind a `HeldNotifier`,
 /// which holds while a meeting records, and the test MCP's recorder. The OS notification adapter registers through
-/// here, after `testing::setup`.
+/// here, after `testing::setup`. Background loops notify through `Notices`, once per condition (RF-36).
 pub fn manage_notifier<R: Runtime>(app: &App<R>, inner: Arc<dyn Notifier>) {
     let held = Arc::new(HeldNotifier::new(inner));
     app.manage(held.clone());
-    app.manage(crate::testing::recording(app, held));
+    let notifier = crate::testing::recording(app, held);
+    let memory: Arc<dyn NoticeMemory> = app.state::<Arc<SqlCipherStore>>().inner().clone();
+    app.manage(Notices::new(notifier.clone(), memory));
+    app.manage(notifier);
 }
 
 fn hold_notifications(app: &AppHandle) {
@@ -237,7 +241,7 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
         library: app.state::<Arc<dyn MeetingLibrary>>().inner().as_ref(),
     };
     let mut delay = FIRST_RETRY;
-    let (mut told, mut last_wait) = (false, String::new());
+    let mut last_wait = String::new();
     loop {
         // Held for the whole try. Paused during a test run, which points Deepgram and Nodex to the fakes: only the
         // run's own recordings go on, and those are never processed outside it (they are deleted when it ends).
@@ -280,9 +284,10 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
                     log::info!("meeting processing waits: {wait}");
                     last_wait = wait;
                 }
-                if !told && transcriber.key().is_err() {
-                    told = true;
-                    notice::no_key(&app);
+                // Only a recording that just ended may notify, once; the rest wait in the Meetings view (RF-30).
+                if let Some(notices) = app.try_state::<Notices>() {
+                    let ended: Vec<_> = jobs.iter().map(|job| job.manifest.ended_at_ms).collect();
+                    notice::after_wait(&notices, transcriber.key().is_ok(), &ended);
                 }
                 background.attempted_with(BackgroundJob::Meetings, Some(&e), Some(delay));
                 waiting(&app, &jobs, Wait::Unreachable);

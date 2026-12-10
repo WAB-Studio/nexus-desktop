@@ -422,3 +422,15 @@ them encrypted with its `save_secret` tool. Nothing was compiled: `cargo fmt`, `
 | 30e30a3 | Hint wrap | The hint for Claude had a run of spaces mid-sentence | One sentence | Clean prompt text |
 | 46605d0 | Fake Nodex | The fake had no `save_secret` | `save_secret` is a fake write, recorded in `fakesReceived` | RNF-07: the tester can drive it (the fake's `read_note` always finds the note, so the create-first path needs real Nodex) |
 | 6d7bac1 | Docs | SPEC said nothing of secrets | RF-18, RF-41 and RNF-09 name `save_secret` and where the value may go; one decisions row | `SPEC.md` is the source of truth |
+
+## Meetings notifications
+
+Branch `fix/meetings-notify`, from main (0.1.13). Nothing was compiled: `cargo fmt`, `tsc --noEmit` and `npm test` only.
+The new `notified` table is migration 8: another lane adding one must go after it.
+
+| Commit | Finding | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| f410e95 | R5-32 (generic) | Each loop decided alone when to notify, remembered nothing across restarts | `core::notices::Notices` notifies a condition once per kind, remembered in the store (`notified`, migration 8) until `resolved`; retries stay quiet | One rule for every background loop |
+| 6491672 | R5-32 | `runtime::process` kept "already told" per meeting group: every start or update sent one "add a Deepgram key" notification per waiting meeting | Only a recording that ended in this run may notify, once (`notice::missing_key`); meetings waiting from before never do; saving a key resolves it. Flow test `tests/meetings_notifications.rs`: 5 waiting + restart → 0, a new recording → 1, its retries and an update → still 1 | A missing key is one fact, not one per meeting |
+| 9b6c613 | Same class in HomeFund | Budget and due-payment alerts were remembered in memory only: every start repeated them, one notification each | Each budget/payment notified once across restarts, several in one check grouped ("N budgets…", "N payments…"); every notification shown logs `notification shown: <kind> (count n)` | Testers count notifications from nexus.log |
+| e4c8bbd | R5-32 (view) | Waiting meetings were only visible one by one | The Meetings view shows one banner "N meetings waiting for the Deepgram key" with a button to Settings › Meetings › Deepgram | The view, not notifications, shows what waits |

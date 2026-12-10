@@ -139,6 +139,12 @@
     "body": "A recording is waiting: add a Deepgram key to transcribe it.",
     "open": "Open Settings"
   },
+  "keyWaiting": {
+    "label": "Meetings waiting for the Deepgram key",
+    "count_one": "{{count}} meeting waiting for the Deepgram key",
+    "count_other": "{{count}} meetings waiting for the Deepgram key",
+    "open": "Add the Deepgram key"
+  },
   "detail": {
     "gone": "The meeting you had open was deleted.",
     "back": "Back to meetings",

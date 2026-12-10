@@ -8,7 +8,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{App, AppHandle, Emitter, Listener, Manager};
 use uuid::Uuid;
 
-use super::alerts::Alerts;
+use super::alerts;
 use super::gmail::{self, Progress};
 use super::inbox::{self, Choice, Delivery};
 use super::{HomeFundConnector, ID};
@@ -19,6 +19,7 @@ use crate::adapters::supabase::realtime::{self, Frame};
 use crate::adapters::windows::toast::NOTIFICATION_ACTION;
 use crate::commands::modules::Registry;
 use crate::core::background::{BackgroundJobs, Job};
+use crate::core::notices::Notices;
 use crate::core::outbox::Outbox;
 use crate::i18n::text;
 use crate::ports::{ModuleConnector, Notification, Notifier, PortError, SecretStore};
@@ -81,9 +82,11 @@ fn gather(app: &AppHandle, notification: Notification) {
             .unwrap_or_else(PoisonError::into_inner)
             .take();
         match taken {
-            Some((notification, 1)) => notify(&app, notification),
+            Some((notification, 1)) => notify(&app, "homefund.inbox", 1, notification),
             Some((_, count)) => notify(
                 &app,
+                "homefund.inbox",
+                count,
                 Notification {
                     title: text("inbox.toast.title"),
                     body: text("inbox.toast.many").replace("{{count}}", &count.to_string()),
@@ -129,6 +132,8 @@ async fn chosen(app: &AppHandle, choice: Choice) {
     };
     notify(
         app,
+        "homefund.inbox_failed",
+        1,
         Notification {
             title: text("inbox.toast.failedTitle"),
             body: text(body),
@@ -144,10 +149,9 @@ fn edit(app: &AppHandle, id: Uuid) {
 }
 
 async fn watch_alerts(app: &AppHandle) {
-    let mut alerts = Alerts::default();
     loop {
         if enabled(app)
-            && let Err(e) = check_alerts(app, &mut alerts).await
+            && let Err(e) = check_alerts(app).await
         {
             log::debug!("homefund alerts: {e}");
         }
@@ -155,7 +159,10 @@ async fn watch_alerts(app: &AppHandle) {
     }
 }
 
-async fn check_alerts(app: &AppHandle, alerts: &mut Alerts) -> Result<(), PortError> {
+async fn check_alerts(app: &AppHandle) -> Result<(), PortError> {
+    let Some(notices) = app.try_state::<Notices>() else {
+        return Ok(());
+    };
     let homefund = app.state::<Arc<HomeFundConnector>>();
     let budgets = homefund
         .query("list_budgets", serde_json::json!({}))
@@ -167,11 +174,8 @@ async fn check_alerts(app: &AppHandle, alerts: &mut Alerts) -> Result<(), PortEr
         )
         .await?;
     let today = chrono::Local::now().format("%Y-%m-%d").to_string();
-    let notifications = alerts
-        .budgets(&budgets)
-        .into_iter()
-        .chain(alerts.payments(&payments, &today));
-    notifications.for_each(|n| notify(app, n));
+    alerts::budgets(&notices, &budgets);
+    alerts::payments(&notices, &payments, &today);
     Ok(())
 }
 
@@ -226,14 +230,17 @@ pub fn gmail_progress(app: &AppHandle) -> Result<PathBuf, PortError> {
 }
 
 /// Through the `Notifier`, so T18 can hold them during a meeting (RF-37); nothing while HomeFund is off.
-fn notify(app: &AppHandle, notification: Notification) {
+/// One info line per notification (`kind`, `count` items in it), so a tester can count them in nexus.log.
+fn notify(app: &AppHandle, kind: &str, count: usize, notification: Notification) {
     let Some(notifier) = app.try_state::<Arc<dyn Notifier>>() else {
         return;
     };
-    if enabled(app)
-        && let Err(e) = notifier.notify(notification)
-    {
-        log::warn!("notification: {e}");
+    if !enabled(app) {
+        return;
+    }
+    match notifier.notify(notification) {
+        Ok(()) => log::info!("notification shown: {kind} (count {count})"),
+        Err(e) => log::warn!("notification {kind} not shown: {e}"),
     }
 }
 

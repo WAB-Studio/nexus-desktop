@@ -126,6 +126,14 @@ pub trait Notifier: Send + Sync {
     fn notify(&self, notification: Notification) -> Result<(), PortError>;
 }
 
+/// The conditions already notified, kept across restarts and updates (`core::notices`).
+pub trait NoticeMemory: Send + Sync {
+    /// Marks `kind` as notified: `true` only if it wasn't already.
+    fn first_notice(&self, kind: &str) -> Result<bool, PortError>;
+    /// The condition ended: the next time it happens is new.
+    fn forget_notice(&self, kind: &str) -> Result<(), PortError>;
+}
+
 pub trait Clock: Send + Sync {
     fn now(&self) -> SystemTime;
 }

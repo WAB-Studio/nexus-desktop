@@ -12,7 +12,7 @@ use uuid::Uuid;
 
 use crate::core::command::{Command, Labels};
 use crate::core::outbox::{CommandStatus, HistoryEntry};
-use crate::ports::{PortError, SecretStore, Store};
+use crate::ports::{NoticeMemory, PortError, SecretStore, Store};
 
 const KEY_NAME: &str = "store-key";
 
@@ -57,6 +57,11 @@ const MIGRATIONS: &[&str] = &[
     super::meeting_store::SOURCE_CHANGES,
     // RF-32: what each meeting's Nodex note says now, so a new summary edits it even after the history is deleted.
     super::meeting_store::NOTE_BODIES,
+    // RF-36: the conditions a background loop already notified, so a restart or an update doesn't repeat them.
+    "CREATE TABLE notified (
+        kind TEXT PRIMARY KEY,
+        at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000 AS INTEGER))
+    );",
 ];
 
 pub struct SqlCipherStore(Mutex<Connection>);
@@ -197,6 +202,19 @@ impl Store for SqlCipherStore {
         )?;
         let rows = stmt.query_map([], history_entry)?;
         Ok(rows.collect::<Result<_, _>>()?)
+    }
+}
+
+impl NoticeMemory for SqlCipherStore {
+    fn first_notice(&self, kind: &str) -> Result<bool, PortError> {
+        let sql = "INSERT INTO notified (kind) VALUES (?1) ON CONFLICT (kind) DO NOTHING";
+        Ok(self.conn().execute(sql, [kind])? > 0)
+    }
+
+    fn forget_notice(&self, kind: &str) -> Result<(), PortError> {
+        self.conn()
+            .execute("DELETE FROM notified WHERE kind = ?1", [kind])?;
+        Ok(())
     }
 }
 
