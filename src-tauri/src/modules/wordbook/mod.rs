@@ -1,8 +1,11 @@
 //! WordBook (RF-25, RF-26): a word looked up in the bar, or selected in any app with its sentence, is saved through
 //! WordBook's MCP `save_word`; questions read it with `search_words` and `get_word`. The action's schema mirrors
-//! `save_word`'s input in `WAB-Studio/shelf` (`apps/wordbook/lib/mcp/tools.ts`).
+//! `save_word`'s input in `WAB-Studio/shelf` (`apps/wordbook/lib/mcp/tools.ts`). The bar's review (RF-49) reads
+//! `due_words` and grades through `grade_word`; its `grade` is sent only by the bar, so it isn't in `spec`'s actions
+//! and Claude never proposes it.
 
 pub mod lookup;
+pub mod review;
 pub mod shortcut;
 
 use serde_json::json;
@@ -16,8 +19,8 @@ pub const ID: &str = "wordbook";
 pub const DEFAULT_RULES: &str = include_str!("../../../../rules/wordbook/rules.md");
 
 pub const TOOLS: McpTools = McpTools {
-    actions: &[("save", "save_word")],
-    queries: &["search_words", "get_word"],
+    actions: &[("save", "save_word"), ("grade", "grade_word")],
+    queries: &["search_words", "get_word", "due_words"],
 };
 
 /// `rules`: the person's copy of `DEFAULT_RULES`.

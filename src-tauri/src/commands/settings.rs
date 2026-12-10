@@ -28,6 +28,7 @@ pub struct SettingsView {
     whisper_models: Vec<dictation::ModelInfo>,
     autostart: bool,
     version: String,
+    bar_review: bool,
 }
 
 /// The extension of a rules file being saved, before it takes the real name.
@@ -61,6 +62,7 @@ pub fn settings(app: AppHandle, state: State<SettingsState>) -> SettingsView {
         whisper_models: dictation::models(&app),
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
         version: app.package_info().version.to_string(),
+        bar_review: !current.bar_review_off,
     }
 }
 
@@ -112,6 +114,12 @@ pub fn set_claude_model(
     }
     interpreter.set_model(&model);
     state.update(|s| s.claude_model = Some(model))
+}
+
+/// RF-49: the bar's WordBook review on or off.
+#[tauri::command]
+pub fn set_bar_review(state: State<SettingsState>, enabled: bool) -> Result<(), SettingsError> {
+    state.update(|s| s.bar_review_off = !enabled)
 }
 
 /// Kept by Windows (the Run key), not in the settings file.

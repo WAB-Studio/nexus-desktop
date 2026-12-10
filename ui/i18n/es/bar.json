@@ -51,7 +51,17 @@
     }
   },
   "showSecret": "Mostrar la clave",
-  "review": "Revisa y confirma",
+  "review": {
+    "label": "Repaso de WordBook",
+    "reveal": "Ver la respuesta",
+    "grades": {
+      "again": "Otra vez",
+      "hard": "Difícil",
+      "good": "Bien",
+      "easy": "Fácil"
+    },
+    "failed": "WordBook no responde. Elige una calificación otra vez para reintentar."
+  },
   "save": "Guardar",
   "esc": "Esc",
   "escCancels": "Esc cancela",

@@ -23,6 +23,7 @@ import { maskSecrets } from "../cards/SecretField";
 import { Markdown } from "../markdown/Markdown";
 import { MicBadge, Saved, Thinking, Unavailable } from "./BarStates";
 import { DictationLine } from "./DictationLine";
+import { Review, useReview } from "./Review";
 import { useDictation } from "./useDictation";
 import "./Bar.css";
 
@@ -73,6 +74,8 @@ export function Bar() {
   const arrived = useRef<Card | null>(null);
   // False while hidden by a click outside: a card arriving then is dropped, its phrase stays in the input.
   const shown = useRef(true);
+  // RF-49: now and then a due WordBook word under the input; typing, Esc or hiding the bar puts it away.
+  const [review, dismissReview] = useReview();
 
   useEffect(() => fitBarTo(root.current!), []);
   // Shown again (the shortcut, even on a bar already open): the keyboard goes to the input, whatever had it, and what
@@ -138,6 +141,7 @@ export function Bar() {
       barFocusLeftNexus().then((left) => {
         if (!left) return;
         shown.current = false;
+        dismissReview();
         setReply((reply) => (reply?.kind === "card" ? null : reply));
         setSendError(null);
         window.clearTimeout(forgetTimer.current);
@@ -284,8 +288,9 @@ export function Bar() {
     else if (card) reportBarState({ state: "card", ...maskSecrets(card) });
     else if (reply?.kind === "answer") reportBarState({ state: "answer", text: reply.text });
     else if (reply?.kind === "choices") reportBarState({ state: "choices", modules: reply.modules });
+    else if (review) reportBarState({ state: "review", word: review.word });
     else reportBarState({ state: "idle" });
-  }, [thinking, reply, notice, sendError, saved]);
+  }, [thinking, reply, notice, sendError, saved, review]);
 
   // Esc works wherever the focus is, also on the page itself after a button it was on went away (R4-09).
   const keys = useRef<(event: KeyboardEvent) => void>(() => {});
@@ -307,6 +312,7 @@ export function Bar() {
     if (event.key !== "Escape") return;
     event.preventDefault();
     if (reply || thinking || notice || sendError || info) back();
+    else if (review) dismissReview();
     else close();
   };
 
@@ -329,6 +335,7 @@ export function Bar() {
             window.clearTimeout(hideTimer.current);
             // A pasted line break would only split the phrase.
             const value = event.target.value.replace(/\r?\n/g, " ");
+            if (value) dismissReview();
             setCut(value.length > MAX_PHRASE);
             setText(value.slice(0, MAX_PHRASE));
           }}
@@ -353,6 +360,7 @@ export function Bar() {
         </p>
       )}
       <DictationLine dictation={dictation} onDismiss={dismissDictation} />
+      {review && !text && !reply && !thinking && <Review word={review} onDone={dismissReview} />}
       {thinking && <Thinking />}
       {!thinking && card && (
         <CardView key={replyCount} card={card} onEdit={edit} onSave={() => save(card)} onRecovered={recover} onCancel={back} />

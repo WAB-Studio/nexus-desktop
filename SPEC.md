@@ -69,6 +69,7 @@ Each requirement has a code (RF-xx) so the code, the tests and Claude Desktop's 
 
 - **RF-25** Look up a word and save it with its translation(s) and definition.
 - **RF-26** Save the word selected in any app with a shortcut, together with the real sentence where it appeared. WordBook keeps only sentences the reader actually read: never a generated example.
+- **RF-49** A few seconds of WordBook review in the bar. Now and then (at most 3 times a day, 2 hours apart) and only when a word is due, opening the bar shows one due word under the input as a small flashcard: the word and the real sentence where the person read it. The person reveals it and grades it with WordBook's four grades (again, hard, good, easy); the grade goes through the outbox with its command id, so a retry never grades twice. It never gets in the way: typing hides it at once, Esc dismisses it, and Settings has a switch to turn it off. Read with WordBook's `due_words`, graded with `grade_word` (shelf RL-101), which schedules it as WordBook does.
 
 WordBook has no remote MCP today: shelf adds a remote WordBook MCP with write tools for RF-25 and RF-26.
 

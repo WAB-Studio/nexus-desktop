@@ -1,9 +1,15 @@
+use std::sync::Arc;
+
 use tauri::{AppHandle, Manager, State};
+use uuid::Uuid;
 
 use super::error::ErrorDto;
+use super::modules::Registry;
 use crate::adapters::windows::desktop;
 use crate::bar;
+use crate::core::outbox::Outbox;
 use crate::modules::meetings::runtime::PROMPT_WINDOW;
+use crate::modules::wordbook::{self, review};
 use crate::settings::SettingsState;
 
 /// Settings calls it with the accelerator the person picks, e.g. `"Ctrl+Shift+K"`; it is kept for the next start.
@@ -58,4 +64,46 @@ pub fn bar_focus_left_nexus(app: AppHandle) -> bool {
             .is_some_and(|hwnd| hwnd.0 as isize == front)
     });
     front != 0 && !stays
+}
+
+/// RF-49: a due WordBook word for the bar to show under the input, now and then (`review::Pacing`); `None` with the
+/// review or WordBook off, nothing due, or WordBook not answering: it never gets in the way.
+#[tauri::command]
+pub async fn bar_review(
+    settings: State<'_, SettingsState>,
+    registry: State<'_, Registry>,
+    outbox: State<'_, Arc<Outbox>>,
+    pacing: State<'_, review::Pacing>,
+) -> Result<Option<review::DueWord>, ErrorDto> {
+    let on = registry
+        .read()
+        .unwrap()
+        .enabled_module(wordbook::ID)
+        .is_ok();
+    let now = chrono::Utc::now().timestamp_millis();
+    if settings.get().bar_review_off || !on || !pacing.take(now) {
+        return Ok(None);
+    }
+    let due = review::next_due(&outbox).await.unwrap_or_else(|e| {
+        log::warn!("bar review not read: {e}");
+        None
+    });
+    if due.is_none() {
+        pacing.give_back(now);
+    }
+    Ok(due)
+}
+
+/// RF-49: the bar's grade, through the outbox with the card's own `id`.
+#[tauri::command]
+pub async fn grade_review(
+    outbox: State<'_, Arc<Outbox>>,
+    id: Uuid,
+    word: String,
+    grade: review::Grade,
+) -> Result<(), ErrorDto> {
+    review::grade(&outbox, id, &word, grade)
+        .await
+        .inspect_err(|e| log::warn!("bar review grade failed: {e}"))?;
+    Ok(())
 }

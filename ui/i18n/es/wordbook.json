@@ -1,7 +1,8 @@
 {
   "name": "WordBook",
   "actions": {
-    "save": "Guardar palabra"
+    "save": "Guardar palabra",
+    "grade": "Repaso"
   },
   "fields": {
     "word": "Palabra",

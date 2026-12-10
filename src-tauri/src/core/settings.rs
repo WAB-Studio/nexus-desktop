@@ -33,6 +33,8 @@ pub struct Settings {
     /// `None`: dictation's default Whisper model.
     pub whisper_model: Option<String>,
     pub meetings: MeetingsSettings,
+    /// RF-49: the bar's WordBook review switched off.
+    pub bar_review_off: bool,
 }
 
 /// Settings › Meetings, as Meeting Transcriber's settings pages.

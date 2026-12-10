@@ -88,6 +88,12 @@
   --color-tint-calm: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface));
   --color-tint-attention: color-mix(in srgb, var(--color-danger) 10%, var(--color-surface));
   --color-card-border: var(--color-border);
+  /* The bar's WordBook card (RF-49) in the parrot's colours: its lavender, its green and its yellow. */
+  --color-parrot-surface: #f1edfa;
+  --color-parrot-border: #d6ccef;
+  --color-parrot-word: #2f6b45;
+  --color-parrot: #2f6b45;
+  --color-on-parrot: #ffffff;
   /* Level meters: idle bars, bars lit by sound, and the -12..0 dBFS zone (also its labels and the peak). */
   --color-meter-idle: color-mix(in srgb, var(--color-text) 16%, transparent);
   --color-meter-active: #2f8a57;
@@ -309,6 +315,11 @@
     --color-knob: #f4f2ee;
     --color-card-border: var(--color-border);
     --color-meter-active: #6fc49a;
+    --color-parrot-surface: #25222f;
+    --color-parrot-border: #3d3651;
+    --color-parrot-word: #9fd3b3;
+    --color-parrot: #f6dc95;
+    --color-on-parrot: #2a2626;
 
     --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.26);
     --color-backdrop: rgb(0 0 0 / 0.6);

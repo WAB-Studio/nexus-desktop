@@ -45,12 +45,17 @@ function contrast(a: string, b: string) {
 }
 
 const backgrounds = ["--color-bg", "--color-layer", "--color-surface", "--color-control", "--color-control-hover"];
-const text = ["--color-text", "--color-text-muted", "--color-danger", "--color-warning"].flatMap((fg) =>
-  backgrounds.map((bg) => [fg, bg]),
-);
+const text = [
+  ...["--color-text", "--color-text-muted", "--color-danger", "--color-warning"].flatMap((fg) =>
+    backgrounds.map((bg) => [fg, bg]),
+  ),
+  // The bar's WordBook card (RF-49).
+  ...["--color-text", "--color-text-muted", "--color-parrot-word"].map((fg) => [fg, "--color-parrot-surface"]),
+];
 const onFills = [
   ["--color-on-accent", "--color-accent"],
   ["--color-on-danger", "--color-danger"],
+  ["--color-on-parrot", "--color-parrot"],
 ];
 // Non-text (WCAG 1.4.11): the focus ring and the selection pill against what they sit on.
 const marks = ["--color-focus", "--color-accent"].flatMap((fg) =>

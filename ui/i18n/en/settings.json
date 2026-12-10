@@ -36,6 +36,7 @@
     "claude-fable-5-2": "Fable 5.2"
   },
   "autostart": "Start with Windows, in the system tray",
+  "barReview": "Show a WordBook word to review now and then when the bar opens",
   "rules": "Rules for Claude",
   "rulesHint": "Each module's rules are text files you can edit. Nexus passes them to Claude with every phrase.",
   "rulesEmpty": "No rules files yet.",

@@ -67,10 +67,20 @@
     }
   },
   "wordbook": {
-    "writes": ["save_word"],
+    "writes": ["save_word", "grade_word"],
     "reads": {
       "search_words": [],
-      "get_word": null
+      "get_word": null,
+      "due_words": {
+        "words": [
+          {
+            "word": "grudge",
+            "translation": "rencor",
+            "sentence": { "text": "He held a grudge for years.", "translation": "Le guardó rencor durante años." },
+            "due": "2026-12-09T08:00:00Z"
+          }
+        ]
+      }
     }
   },
   "timelog": {

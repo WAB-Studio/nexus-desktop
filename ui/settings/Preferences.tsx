@@ -4,6 +4,7 @@ import { listModules, onModulesChanged, type ModuleInfo } from "../api/modules";
 import {
   setAccent,
   setAutostart,
+  setBarReview,
   setBarShortcut,
   setClaudeModel,
   setLanguage,
@@ -188,6 +189,18 @@ export function General({ settings, save }: Props) {
           }}
         />
         {t("settings.autostart")}
+      </label>
+
+      <label className="settings-check">
+        <input
+          type="checkbox"
+          checked={settings.barReview}
+          onChange={(e) => {
+            const barReview = e.target.checked;
+            save({ barReview }, () => setBarReview(barReview));
+          }}
+        />
+        {t("settings.barReview")}
       </label>
     </fieldset>
   );

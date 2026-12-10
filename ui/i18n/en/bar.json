@@ -51,7 +51,17 @@
     }
   },
   "showSecret": "Show the secret",
-  "review": "Review and confirm",
+  "review": {
+    "label": "WordBook review",
+    "reveal": "Show the answer",
+    "grades": {
+      "again": "Again",
+      "hard": "Hard",
+      "good": "Good",
+      "easy": "Easy"
+    },
+    "failed": "WordBook isn't answering. Pick a grade again to retry."
+  },
   "save": "Save",
   "esc": "Esc",
   "escCancels": "Esc cancels",

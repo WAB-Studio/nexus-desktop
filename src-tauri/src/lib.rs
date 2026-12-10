@@ -69,6 +69,8 @@ pub fn run() {
             commands::bar::open_main_window,
             commands::bar::ask_bar,
             commands::bar::bar_focus_left_nexus,
+            commands::bar::bar_review,
+            commands::bar::grade_review,
             commands::meetings::meeting_prompts,
             commands::meetings::answer_meeting_prompt,
             commands::meetings::answer_meeting_server,
@@ -164,6 +166,7 @@ pub fn run() {
             commands::settings::set_accent,
             commands::settings::set_claude_model,
             commands::settings::set_autostart,
+            commands::settings::set_bar_review,
             commands::settings::rules_files,
             commands::settings::read_rules_file,
             commands::settings::write_rules_file,
@@ -251,6 +254,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     bar::setup(app, saved.shortcut.as_deref())?;
     look::setup(app);
     modules::wordbook::shortcut::setup(app);
+    app.manage(modules::wordbook::review::Pacing::default());
     dictation::setup(app)?;
     modules::timelog::setup(app)?;
     modules::meetings::runtime::setup(app)?;

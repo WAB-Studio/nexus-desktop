@@ -10,6 +10,8 @@ import { Bar } from "./Bar";
 
 // The bar's blur handler, to hide it as a click outside does.
 const blur = vi.hoisted(() => ({ current: () => {} }));
+// What the bar runs when the shortcut shows it.
+const shownHandlers = vi.hoisted(() => [] as (() => void)[]);
 
 vi.mock("../api/bar", () => ({
   hideBar: vi.fn(),
@@ -19,7 +21,10 @@ vi.mock("../api/bar", () => ({
     blur.current = handler;
     return Promise.resolve(() => {});
   },
-  onBarShown: () => Promise.resolve(() => {}),
+  onBarShown: (handler: () => void) => {
+    shownHandlers.push(handler);
+    return Promise.resolve(() => {});
+  },
   openMainWindow: () => Promise.resolve(),
   barFocusLeftNexus: () => Promise.resolve(true),
   reportBarState: () => {},
@@ -27,6 +32,7 @@ vi.mock("../api/bar", () => ({
 
 afterEach(() => {
   cleanup();
+  shownHandlers.length = 0;
   vi.mocked(hideBar).mockClear();
 });
 
@@ -349,4 +355,52 @@ test("dictation: the transcribed text takes the same path as a typed phrase", as
 
   await screen.findByText("ok");
   expect(interpreted).toEqual([{ text: "41000 almuerzo", previous: null, current: null, module: null, asSecret: false }]);
+});
+
+test("RF-49: a due word shows when the bar opens; graded through the outbox, a retry keeps its id; typing and Esc put it away", async () => {
+  const grades: Record<string, unknown>[] = [];
+  let gradeFails = true;
+  mockIPC((cmd, args) => {
+    if (cmd === "bar_review") {
+      return { word: "grudge", translation: "rencor", sentence: { text: "He held a grudge for years.", translation: "Le guardó rencor." } };
+    }
+    if (cmd === "grade_review") {
+      grades.push(args as Record<string, unknown>);
+      if (gradeFails) {
+        gradeFails = false;
+        return Promise.reject({ code: "unavailable" });
+      }
+    }
+  });
+  render(<Bar />);
+  const open = () => shownHandlers.forEach((handler) => handler());
+
+  open();
+  await screen.findByText("grudge");
+  expect(screen.getByText("He held a grudge for years.")).toBeTruthy();
+  expect(screen.queryByText("rencor")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: i18n.t("bar.review.reveal") }));
+  expect(screen.getByText("rencor")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: i18n.t("bar.review.grades.good") }));
+  await screen.findByText(i18n.t("bar.review.failed"));
+  fireEvent.click(screen.getByRole("button", { name: i18n.t("bar.review.grades.good") }));
+  await waitFor(() => expect(screen.queryByText("grudge")).toBeNull());
+  expect(grades).toHaveLength(2);
+  expect(grades[1]).toEqual(grades[0]);
+  expect(grades[0]).toMatchObject({ word: "grudge", grade: "good" });
+
+  // Typing hides it at once.
+  open();
+  await screen.findByText("grudge");
+  const input = screen.getByRole("textbox", { name: i18n.t("bar.input") });
+  fireEvent.change(input, { target: { value: "a" } });
+  expect(screen.queryByText("grudge")).toBeNull();
+
+  // Esc dismisses it and leaves the bar open.
+  fireEvent.change(input, { target: { value: "" } });
+  open();
+  await screen.findByText("grudge");
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(screen.queryByText("grudge")).toBeNull();
+  expect(hideBar).not.toHaveBeenCalled();
 });

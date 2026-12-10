@@ -1,0 +1,61 @@
+/* RF-49: the WordBook flashcard under the input, in the parrot's colours. */
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-parrot-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-parrot-surface);
+}
+
+.review p {
+  margin: 0;
+}
+
+.review-title {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  letter-spacing: var(--letter-spacing-caps);
+  text-transform: uppercase;
+}
+
+.review-word {
+  color: var(--color-parrot-word);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-strong);
+}
+
+.review-answer {
+  color: var(--color-text);
+  font-size: var(--font-size-input);
+}
+
+.review-sentence {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-md);
+  font-style: italic;
+}
+
+.review-reveal {
+  align-self: flex-start;
+}
+
+.review-grades {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+}
+
+.review-grade:hover,
+.review-reveal:hover {
+  border-color: var(--color-parrot);
+}
+
+/* «Good», the usual answer, in the parrot's fill. */
+.review-grade-good {
+  border-color: var(--color-parrot);
+  background: var(--color-parrot);
+  color: var(--color-on-parrot);
+}
