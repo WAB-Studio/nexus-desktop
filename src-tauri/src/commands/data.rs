@@ -44,8 +44,13 @@ pub async fn export_data(
     Ok(true)
 }
 
-/// How many commands were deleted.
+/// How many commands were deleted. Async, so its `VACUUM` of a large database doesn't freeze every window on
+/// the main thread.
 #[tauri::command]
-pub fn delete_data(db: State<Arc<SqlCipherStore>>, from: i64, to: i64) -> Result<usize, ErrorDto> {
+pub async fn delete_data(
+    db: State<'_, Arc<SqlCipherStore>>,
+    from: i64,
+    to: i64,
+) -> Result<usize, ErrorDto> {
     Ok(db.delete(from, to)?)
 }
