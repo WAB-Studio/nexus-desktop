@@ -86,13 +86,12 @@ pub async fn inbox_card(
             labels.insert("/amountCents".into(), currency.to_string());
         }
     }
-    let mut card = registry.read().unwrap().card(Draft {
+    // Its `id` and `kind` are `x-hidden`: never boxes to type over.
+    Ok(registry.read().unwrap().card(Draft {
         command,
         labels,
         notes: Labels::new(),
-    })?;
-    card.fields.retain(|f| f.name != "id" && f.name != "kind");
-    Ok(card)
+    })?)
 }
 
 #[tauri::command]

@@ -122,9 +122,16 @@ pub async fn propose(
         .await?;
     Ok(match interpretation {
         Interpretation::Command(mut draft) => {
-            // A corrected card is still the same command for the outbox.
+            // A corrected card is still the same command for the outbox, about the same thing: a payload's `id`
+            // (an Inbox delivery) never changes with a correction.
             if let Some(current) = current {
                 draft.command.id = current.command.id;
+                if let (Some(old), Some(new)) = (
+                    current.command.payload.get("id"),
+                    draft.command.payload.get_mut("id"),
+                ) {
+                    *new = old.clone();
+                }
             }
             BarReply::Card {
                 card: registry.read().unwrap().card(draft)?,

@@ -14,6 +14,12 @@ fn pick(description: &str, tool: &str, label: &str) -> Value {
     schema
 }
 
+/// A field the card never shows (`"x-hidden"`); it is still validated and sent.
+fn hidden(mut schema: Value) -> Value {
+    schema["x-hidden"] = json!(true);
+    schema
+}
+
 fn account(description: &str) -> Value {
     pick(description, "list_accounts", "name")
 }
@@ -232,8 +238,9 @@ pub fn reminder() -> Value {
 pub fn accept_delivery() -> Value {
     object(
         json!({
-            "id": id("The Inbox delivery (list_inbox)"),
-            "kind": { "enum": ["expense", "income", "transfer"], "description": "What the movement is" },
+            // Never on the card: the delivery is checked against list_inbox on confirm, and a correction keeps it.
+            "id": hidden(pick("The Inbox delivery (list_inbox)", "list_inbox", "rawText")),
+            "kind": hidden(json!({ "enum": ["expense", "income", "transfer"], "description": "What the movement is" })),
             "amountCents": cents("Amount, in integer cents"),
             "accountId": account("Account of an expense or income (list_accounts)"),
             "fromAccountId": account("Transfer: account the money left (list_accounts)"),

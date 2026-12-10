@@ -141,7 +141,9 @@ impl ModuleRegistry {
         let properties = entry.spec.actions[index].schema["properties"].as_object();
         let fields = properties
             .into_iter()
-            .flat_map(|p| p.keys())
+            .flatten()
+            .filter(|(_, schema)| schema["x-hidden"] != true)
+            .map(|(name, _)| name)
             .filter_map(|name| {
                 let value = command.payload.get(name)?.clone();
                 Some(CardField {

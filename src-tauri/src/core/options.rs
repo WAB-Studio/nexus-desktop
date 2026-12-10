@@ -40,7 +40,14 @@ pub async fn field_options(
             )));
         }
     };
-    let rows = connector.query(&tool, json!({})).await?;
+    // MCP's structured content is an object, so a list may come wrapped (`{ "items": [...] }`).
+    let rows = match connector.query(&tool, json!({})).await? {
+        Value::Object(fields) => fields
+            .into_iter()
+            .find_map(|(_, value)| value.is_array().then_some(value))
+            .unwrap_or_default(),
+        rows => rows,
+    };
     Ok(rows
         .as_array()
         .into_iter()
