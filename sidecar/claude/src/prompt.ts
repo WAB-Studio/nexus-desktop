@@ -14,7 +14,7 @@ export function replySchema(request: Request): Record<string, unknown> {
         kind: { const: "command" },
         module: { const: module.id },
         action: { const: action.name },
-        payload: action.schema,
+        payload: withoutExtensions(action.schema) as object,
         labels: { type: "object", additionalProperties: { type: "string" } },
       }),
     ),
@@ -37,6 +37,17 @@ export function replySchema(request: Request): Record<string, unknown> {
   };
 }
 
+/** Claude Code rejects a schema with unknown keywords, such as the card's `x-card` (display only). */
+function withoutExtensions(schema: unknown): unknown {
+  if (Array.isArray(schema)) return schema.map(withoutExtensions);
+  if (!schema || typeof schema !== "object") return schema;
+  return Object.fromEntries(
+    Object.entries(schema)
+      .filter(([key]) => !key.startsWith("x-"))
+      .map(([key, value]) => [key, withoutExtensions(value)]),
+  );
+}
+
 function variant(properties: Record<string, object>): object {
   return {
     type: "object",
@@ -57,6 +68,7 @@ Turn the user's phrase into exactly one reply through the structured output:
 - "answer": when it is a question. Look the data up with the available tools, which only read, and answer
   briefly in the language of the phrase. Never claim to have changed anything.
 A correction of the current card, or a phrase for a single module, always ends in a command.
+A phrase that could be for more than one module is "choices", never an answer asking which.
 Never invent values the phrase does not give or imply; leave optional fields out instead.
 Ids a payload needs (accounts, categories…) come from the read-only tools, which you may call before a command too.
 The labels are what the card shows the user instead of raw values, keyed by JSON Pointer into the payload

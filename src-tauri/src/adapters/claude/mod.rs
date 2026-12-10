@@ -22,7 +22,7 @@ use crate::ports::extractor::Extractor;
 use crate::ports::{Interpretation, Interpreter, PortError};
 
 /// The fastest current model; the eval (T20) picks the final one and Settings (RF-40) changes it.
-pub const DEFAULT_MODEL: &str = "claude-haiku-5-5";
+pub const DEFAULT_MODEL: &str = "claude-sonnet-5-5";
 /// The models Settings offers, fastest first.
 pub const MODELS: &[&str] = &["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"];
 /// Meetings are summarized in the background, so quality beats speed (RF-29, RF-32).

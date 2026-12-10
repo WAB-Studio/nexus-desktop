@@ -35,7 +35,7 @@ Statuses: `free` · `in progress` · `to integrate` · `integrated` · `returned
 | T17 | Embedded studyAid with on-demand start and local voice offered to the page (plus the PR in `WAB-Studio/studyAid`) | RF-34, RF-35 | T11, T13 | integrated |
 | T18 | Notifications held during a meeting; end-to-end flow with no internet or no Claude session; `confirm` returns `sent` or `queued` and when queued the bar shows the one-line notice briefly before hiding | RF-37, RF-38, RF-39 | T01, T03, T14 | integrated |
 | T19 | Test MCP (127.0.0.1, key per activation, turns off after 60 min, indicator) + fake servers + `set_scenario` | RNF-07 | T11 | integrated |
-| T20 | Eval: ~150 phrases with expected command, runner per model, `eval/results.md` | — | T03 | free |
+| T20 | Eval: ~150 phrases with expected command, runner per model, `eval/results.md` | — | T03 | integrated |
 | T21 | Tests of the fundamental flows and performance measurement (bar < 100 ms, RAM < 100 MB) | RNF-01, RNF-02 | T01, T02, T03 | integrated |
 | T22 | Windows 11 style (Mica, Fluent, accent), light/dark theme, keyboard pass and AA contrast | RNF-13, RNF-16 | T11 | integrated |
 | T23 | Installer and migration: turn off ActivityWatch, the TimeLog uploader and Meeting Transcriber on install | — | T10, T15 | integrated |

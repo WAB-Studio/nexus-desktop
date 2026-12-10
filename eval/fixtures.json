@@ -1,0 +1,119 @@
+{
+  "homefund": {
+    "list_accounts": [
+      { "id": "acc_bancolombia", "name": "Bancolombia Ahorros", "kind": "bank", "currency": "COP" },
+      { "id": "acc_davivienda", "name": "Davivienda", "kind": "bank", "currency": "COP" },
+      { "id": "acc_nequi", "name": "Nequi", "kind": "bank", "currency": "COP" },
+      { "id": "acc_efectivo", "name": "Efectivo", "kind": "cash", "currency": "COP" },
+      { "id": "acc_ahorro_viaje", "name": "Ahorro Viaje", "kind": "bank", "currency": "COP" },
+      { "id": "acc_wise", "name": "Wise USD", "kind": "bank", "currency": "USD" },
+      { "id": "acc_amex", "name": "AMEX", "kind": "card", "currency": "COP" },
+      { "id": "acc_visa", "name": "Visa Bancolombia", "kind": "card", "currency": "COP" },
+      { "id": "acc_credito_moto", "name": "Crédito Moto", "kind": "loan", "currency": "COP" },
+      { "id": "acc_fondo", "name": "Fondo Hogar", "kind": "fund", "currency": "COP" }
+    ],
+    "list_categories": [
+      { "id": "cat_mercado", "name": "Mercado", "kind": "expense" },
+      { "id": "cat_frutas", "name": "Frutas y verduras", "kind": "expense", "parent": "Mercado" },
+      { "id": "cat_lacteos", "name": "Lácteos", "kind": "expense", "parent": "Mercado" },
+      { "id": "cat_carnes", "name": "Carnes", "kind": "expense", "parent": "Mercado" },
+      { "id": "cat_panaderia", "name": "Panadería", "kind": "expense", "parent": "Mercado" },
+      { "id": "cat_aseo", "name": "Aseo hogar", "kind": "expense", "parent": "Mercado" },
+      { "id": "cat_restaurantes", "name": "Restaurantes", "kind": "expense" },
+      { "id": "cat_domicilios", "name": "Domicilios", "kind": "expense" },
+      { "id": "cat_cafe", "name": "Café y snacks", "kind": "expense" },
+      { "id": "cat_transporte", "name": "Transporte", "kind": "expense" },
+      { "id": "cat_taxi", "name": "Taxi y apps", "kind": "expense", "parent": "Transporte" },
+      { "id": "cat_gasolina", "name": "Gasolina", "kind": "expense", "parent": "Transporte" },
+      { "id": "cat_parqueadero", "name": "Parqueadero y peajes", "kind": "expense", "parent": "Transporte" },
+      { "id": "cat_servicios", "name": "Servicios públicos", "kind": "expense" },
+      { "id": "cat_internet", "name": "Internet y celular", "kind": "expense" },
+      { "id": "cat_arriendo", "name": "Arriendo", "kind": "expense" },
+      { "id": "cat_salud", "name": "Salud", "kind": "expense" },
+      { "id": "cat_farmacia", "name": "Farmacia", "kind": "expense", "parent": "Salud" },
+      { "id": "cat_regalos", "name": "Regalos", "kind": "expense" },
+      { "id": "cat_ropa", "name": "Ropa", "kind": "expense" },
+      { "id": "cat_suscripciones", "name": "Suscripciones", "kind": "expense" },
+      { "id": "cat_mascotas", "name": "Mascotas", "kind": "expense" },
+      { "id": "cat_educacion", "name": "Educación", "kind": "expense" },
+      { "id": "cat_entretenimiento", "name": "Entretenimiento", "kind": "expense" },
+      { "id": "cat_tecnologia", "name": "Tecnología", "kind": "expense" },
+      { "id": "cat_seguros", "name": "Seguros", "kind": "expense" },
+      { "id": "cat_comisiones", "name": "Comisiones bancarias", "kind": "expense" },
+      { "id": "cat_prestamos", "name": "Préstamos a personas", "kind": "expense" },
+      { "id": "cat_salario", "name": "Salario", "kind": "income" },
+      { "id": "cat_freelance", "name": "Freelance", "kind": "income" },
+      { "id": "cat_reembolsos", "name": "Reembolsos", "kind": "income" },
+      { "id": "cat_intereses", "name": "Intereses", "kind": "income" },
+      { "id": "cat_aportes", "name": "Aportes al fondo", "kind": "income" },
+      { "id": "cat_ventas", "name": "Ventas", "kind": "income" }
+    ],
+    "list_debts": [
+      { "accountId": "acc_amex", "name": "AMEX", "kind": "card", "balanceCents": 230000000, "currency": "COP" },
+      { "accountId": "acc_visa", "name": "Visa Bancolombia", "kind": "card", "balanceCents": 85000000, "currency": "COP" },
+      { "accountId": "acc_credito_moto", "name": "Crédito Moto", "kind": "loan", "balanceCents": 640000000, "currency": "COP", "installmentCents": 41500000 }
+    ],
+    "list_persons": [
+      { "id": "per_sofia", "name": "Sofía" },
+      { "id": "per_papa", "name": "Papá" },
+      { "id": "per_mama", "name": "Mamá" },
+      { "id": "per_carlos", "name": "Carlos" },
+      { "id": "per_lucia", "name": "Lucía" }
+    ],
+    "list_labels": [
+      { "id": "lab_cartagena", "name": "Viaje Cartagena" },
+      { "id": "lab_trabajo", "name": "Trabajo" },
+      { "id": "lab_navidad", "name": "Navidad" }
+    ],
+    "list_members": [
+      { "id": "mem_yo", "name": "Yo" },
+      { "id": "mem_mama", "name": "Mamá" },
+      { "id": "mem_papa", "name": "Papá" }
+    ],
+    "list_planned_payments": [
+      { "id": "pp_arriendo", "description": "Arriendo apartamento", "amountCents": 180000000, "currency": "COP", "dueDate": "2026-12-05", "fromAccountId": "acc_bancolombia", "status": "pending" },
+      { "id": "pp_internet", "description": "Internet hogar", "amountCents": 9500000, "currency": "COP", "dueDate": "2026-12-15", "fromAccountId": "acc_bancolombia", "status": "pending" },
+      { "id": "pp_gimnasio", "description": "Gimnasio", "amountCents": 12000000, "currency": "COP", "dueDate": "2026-12-10", "fromAccountId": "acc_visa", "status": "pending" },
+      { "id": "pp_seguro_moto", "description": "Seguro moto", "amountCents": 45000000, "currency": "COP", "dueDate": "2026-12-20", "fromAccountId": "acc_davivienda", "status": "pending" },
+      { "id": "pp_energia", "description": "Energía", "amountCents": 16800000, "currency": "COP", "dueDate": "2026-12-12", "fromAccountId": "acc_bancolombia", "status": "pending" },
+      { "id": "pp_cuota_moto", "description": "Cuota Crédito Moto", "amountCents": 41500000, "currency": "COP", "dueDate": "2026-12-18", "fromAccountId": "acc_bancolombia", "toAccountId": "acc_credito_moto", "status": "pending" }
+    ],
+    "list_budgets": [
+      { "id": "bud_mercado", "category": "Mercado", "limitCents": 120000000, "spentCents": 83000000, "period": "2026-12" },
+      { "id": "bud_restaurantes", "category": "Restaurantes", "limitCents": 40000000, "spentCents": 45500000, "period": "2026-12" },
+      { "id": "bud_domicilios", "category": "Domicilios", "limitCents": 25000000, "spentCents": 18700000, "period": "2026-12" },
+      { "id": "bud_transporte", "category": "Transporte", "limitCents": 30000000, "spentCents": 9200000, "period": "2026-12" }
+    ],
+    "list_movements": [
+      { "id": "mov_1", "date": "2026-12-08", "description": "Rappi — Hamburguesas", "amountCents": 4250000, "fromAccount": "AMEX", "category": "Domicilios" },
+      { "id": "mov_2", "date": "2026-12-07", "description": "D1 — Mercado", "amountCents": 13800000, "fromAccount": "Bancolombia Ahorros", "category": "Mercado" },
+      { "id": "mov_3", "date": "2026-12-06", "description": "Rappi — Farmacia", "amountCents": 3100000, "fromAccount": "AMEX", "category": "Farmacia" },
+      { "id": "mov_5", "date": "2026-12-04", "description": "Terpel — Gasolina", "amountCents": 6000000, "fromAccount": "Visa Bancolombia", "category": "Gasolina" },
+      { "id": "mov_6", "date": "2026-12-03", "description": "Rappi — Mercado", "amountCents": 9850000, "fromAccount": "AMEX", "category": "Mercado" },
+      { "id": "mov_7", "date": "2026-12-01", "description": "Salario noviembre", "amountCents": 650000000, "toAccount": "Bancolombia Ahorros", "category": "Salario" }
+    ],
+    "movement_totals": { "period": "2026-12-01..2026-12-08", "expenseCents": 37000000, "incomeCents": 650000000, "byCategory": { "Mercado": 23650000, "Domicilios": 4250000, "Gasolina": 6000000, "Farmacia": 3100000 }, "byMerchant": { "Rappi": 17200000, "D1": 13800000, "Terpel": 6000000 } },
+    "get_dashboard": { "balances": { "Bancolombia Ahorros": 412000000, "Nequi": 23000000, "Efectivo": 8500000, "AMEX": -230000000 }, "monthExpenseCents": 37000000 },
+    "spending_patterns": { "topMerchants": ["Rappi", "D1", "Terpel"] },
+    "list_merchants": [{ "name": "Rappi" }, { "name": "D1" }, { "name": "Terpel" }, { "name": "Ara" }],
+    "get_report": { "month": "2026-11", "expenseCents": 512000000, "incomeCents": 650000000 },
+    "get_movement": { "error": "not found" },
+    "get_debt": { "accountId": "acc_credito_moto", "name": "Crédito Moto", "balanceCents": 640000000, "installmentCents": 41500000, "nextDue": "2026-12-18", "remainingInstallments": 16 }
+  },
+  "nodex": {
+    "folders": [
+      "Casa", "Casa/Reparaciones", "Trabajo", "Trabajo/Reuniones", "Proyectos", "Proyectos/Paneles solares",
+      "Salud", "Recetas", "Viajes", "Ideas", "Finanzas", "Estudio", "Estudio/Inglés", "Vehículos"
+    ],
+    "notes": [
+      { "id": "n_paneles", "title": "Paneles solares — cotizaciones", "folder": "Proyectos/Paneles solares", "body": "## Cotizaciones\n- Proveedor A: 6 paneles de 550 W, inversor híbrido 5 kW, $18.500.000 instalado.\n- Proveedor B: 8 paneles de 450 W, inversor 4 kW, $16.900.000, sin baterías.\n\n## Pendiente\n- Pedir visita técnica para revisar el techo." },
+      { "id": "n_arepas", "title": "Arepas de queso", "folder": "Recetas", "body": "- 2 tazas de harina de maíz\n- 1 taza de queso rallado\n- Agua tibia y sal\n\nAmasar 5 minutos y asar a fuego medio." },
+      { "id": "n_regalos", "title": "Ideas de regalos navidad", "folder": "Ideas", "body": "- Mamá: bufanda\n- Papá: libro de historia" },
+      { "id": "n_moto", "title": "Mantenimiento moto", "folder": "Vehículos", "body": "- Cambio de aceite cada 3.000 km.\n- Último cambio de aceite: 18.200 km (octubre).\n- Llantas revisadas en septiembre." },
+      { "id": "n_pendientes_casa", "title": "Pendientes casa", "folder": "Casa/Reparaciones", "body": "- Arreglar la llave del lavaplatos\n- Pintar la pared del estudio" },
+      { "id": "n_ingles", "title": "Vocabulario inglés", "folder": "Estudio/Inglés", "body": "- to wane: menguar\n- thorough: minucioso" },
+      { "id": "n_cartagena", "title": "Viaje Cartagena", "folder": "Viajes", "body": "- Fechas: 26 al 30 de diciembre.\n- Hotel en Getsemaní reservado.\n- Falta: comprar bloqueador." },
+      { "id": "n_reunion_equipo", "title": "Reunión de equipo — planeación Q1", "folder": "Trabajo/Reuniones", "body": "- Decisión: migrar el tablero a la nueva herramienta en enero.\n- Tarea: preparar el presupuesto del Q1 antes del 15 de diciembre." }
+    ]
+  }
+}

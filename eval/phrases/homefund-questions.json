@@ -1,0 +1,14 @@
+[
+  { "text": "cuánto he gastado en Rappi este mes?", "expect": "answer" },
+  { "text": "cómo voy con el presupuesto de restaurantes?", "expect": "answer" },
+  { "text": "me pasé de algún presupuesto?", "expect": "answer" },
+  { "text": "cuánto debo en la amex?", "expect": "answer" },
+  { "text": "cuánto me falta del crédito de la moto?", "expect": "answer" },
+  { "text": "qué pagos tengo pendientes este mes?", "expect": "answer" },
+  { "text": "cuál fue mi último gasto?", "expect": "answer" },
+  { "text": "cuánto gasté en noviembre?", "expect": "answer" },
+  { "text": "cuánta plata tengo en nequi", "expect": "answer" },
+  { "text": "en qué estoy gastando más?", "expect": "answer" },
+  { "text": "cuanto llevo de mercado este mes", "expect": "answer" },
+  { "text": "how much did I spend on gas this month?", "expect": "answer" }
+]
