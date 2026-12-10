@@ -16,7 +16,8 @@ export interface TestMcpStarted {
   expiresAtMs: number;
 }
 
-export const testMcpStart = () => invoke<TestMcpStarted>("test_mcp_start");
+export const testMcpStart = (discardPending = false) =>
+  invoke<TestMcpStarted>("test_mcp_start", { discardPending });
 
 export const testMcpStop = () => invoke<void>("test_mcp_stop");
 

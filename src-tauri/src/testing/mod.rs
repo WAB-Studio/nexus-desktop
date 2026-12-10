@@ -160,8 +160,15 @@ fn marker<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<PathBuf> {
 }
 
 /// Turns it on with a new key and the `fake` scenario; on already, it starts over with a new key.
-pub async fn start<R: Runtime>(app: &AppHandle<R>) -> Result<TestMcpStarted, TestMcpError> {
+/// With `discard_pending`, pending work is dropped first instead of blocking the start.
+pub async fn start<R: Runtime>(
+    app: &AppHandle<R>,
+    discard_pending: bool,
+) -> Result<TestMcpStarted, TestMcpError> {
     stop(app).await?;
+    if discard_pending && let Some(db) = app.try_state::<Arc<SqlCipherStore>>() {
+        db.discard_pending()?;
+    }
     let store = app.state::<Arc<dyn Store>>();
     if !store.pending_outbox().await?.is_empty() || !store.queue().await?.is_empty() {
         return Err(TestMcpError::PendingWork);

@@ -102,7 +102,7 @@ fn test_mcp_answers_only_with_its_key() {
     block_on(async {
         // Outside a test run nothing is recorded.
         notify(&app, "before");
-        let started = testing::start(app.handle()).await.unwrap();
+        let started = testing::start(app.handle(), false).await.unwrap();
         assert!(started.url.starts_with("http://127.0.0.1:"));
 
         // Without the key, or with another one, there is no MCP.

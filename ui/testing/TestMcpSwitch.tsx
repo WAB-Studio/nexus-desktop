@@ -11,13 +11,17 @@ export function TestMcpSwitch() {
   const status = useTestMcp();
   const [started, setStarted] = useState<TestMcpStarted | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
   const on = status?.on ?? false;
 
-  const turnOn = () => {
+  const turnOn = (discardPending = false) => {
     setError(null);
-    testMcpStart().then(setStarted, (e) =>
-      setError(t(`testing.errors.${errorCode(e)}`, { defaultValue: t("testing.errors.failed") })),
-    );
+    setPending(false);
+    testMcpStart(discardPending).then(setStarted, (e) => {
+      const code = errorCode(e);
+      setPending(code === "pending_work");
+      setError(t(`testing.errors.${code}`, { defaultValue: t("testing.errors.failed") }));
+    });
   };
   const turnOff = () => {
     setStarted(null);
@@ -29,7 +33,7 @@ export function TestMcpSwitch() {
       <legend>{t("testing.title")}</legend>
       <p className="settings-hint">{t("testing.description")}</p>
       <div className="settings-row">
-        <button type="button" className="settings-button" aria-pressed={on} onClick={on ? turnOff : turnOn}>
+        <button type="button" className="settings-button" aria-pressed={on} onClick={on ? turnOff : () => turnOn()}>
           {on ? t("testing.turnOff") : t("testing.turnOn")}
         </button>
       </div>
@@ -37,6 +41,13 @@ export function TestMcpSwitch() {
         <p role="alert" className="settings-error">
           {error}
         </p>
+      )}
+      {pending && !on && (
+        <div className="settings-row">
+          <button type="button" className="settings-button" onClick={() => turnOn(true)}>
+            {t("testing.discardAndTurnOn")}
+          </button>
+        </div>
       )}
       {on && started && (
         <dl className="test-mcp-access">

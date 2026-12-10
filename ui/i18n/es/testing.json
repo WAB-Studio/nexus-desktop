@@ -11,5 +11,6 @@
   "errors": {
     "pending_work": "Primero envía o espera lo que está pendiente en la cola: en modo de prueba iría a los servidores falsos.",
     "failed": "No se pudo encender el MCP de prueba."
-  }
+  },
+  "discardAndTurnOn": "Descartar lo pendiente y encender"
 }

@@ -142,6 +142,17 @@ impl SqlCipherStore {
         Ok(())
     }
 
+    /// Drops pending commands and queued text, never the history: the person chose to discard them to start a
+    /// test run (RNF-07).
+    pub fn discard_pending(&self) -> Result<(), PortError> {
+        let mut conn = self.conn();
+        let tx = conn.transaction()?;
+        tx.execute("DELETE FROM commands WHERE status = 'pending'", [])?;
+        tx.execute("DELETE FROM queue", [])?;
+        tx.commit()?;
+        Ok(())
+    }
+
     fn set_status(&self, id: Uuid, status: &str) -> Result<(), PortError> {
         let sql = "UPDATE commands SET status = ?1 WHERE id = ?2";
         self.conn().execute(sql, params![status, id])?;
