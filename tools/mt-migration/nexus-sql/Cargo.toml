@@ -1,0 +1,12 @@
+[package]
+name = "nexus-sql"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# The same versions and features as src-tauri, so a build with CARGO_TARGET_DIR=src-tauri/target reuses its
+# compiled SQLCipher and OpenSSL instead of building them again (~25 min).
+[dependencies]
+rusqlite = { version = "=0.43.0", default-features = false, features = ["bundled-sqlcipher-vendored-openssl", "serde_json", "uuid"] }
+keyring = "=4.2.0"
+keyring-core = "=1.1.0"
