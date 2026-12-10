@@ -125,8 +125,6 @@
     "pending": "Pendiente",
     "transcribed": "Transcrita",
     "summarised": "Resumida",
-    "transcribedBy": "Deepgram nova-3",
-    "summarisedBy": "Claude",
     "participants": "Participantes",
     "edit": "Editar",
     "deleteAudio": "Borrar el audio",
@@ -146,14 +144,22 @@
     "mute": "Silenciar",
     "unmute": "Activar sonido",
     "archive": "Archivar",
-    "unarchive": "Desarchivar"
+    "unarchive": "Desarchivar",
+    "notYet": "Todavía no",
+    "summaries": "Resúmenes",
+    "latest": "(el último)",
+    "renoted": {
+      "kept": "La nota de Nodex conserva el resumen anterior: Nodex rechazó el cambio (¿se editó o se movió la nota allí?).",
+      "refused": "Sin nota en Nodex: su revisión de privacidad la rechazó."
+    }
   },
   "errors": {
     "wrong_answer": "Ahora no: la reunión se está grabando o procesando.",
     "unknown_prompt": "Esa reunión ya no está.",
     "disk": "No se pudo cambiar su carpeta en el disco.",
     "failed": "Algo salió mal.",
-    "not_removable": "Ahora no: una reunión conserva su audio o su transcripción, y la otra parte ya no está."
+    "not_removable": "Ahora no: una reunión conserva su audio o su transcripción, y la otra parte ya no está.",
+    "unavailable": "Claude o Nodex no responden, o hay una prueba en curso. Inténtalo más tarde."
   },
   "recorder": {
     "title": "Grabar una reunión",

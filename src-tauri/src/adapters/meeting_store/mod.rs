@@ -5,6 +5,7 @@
 mod edit;
 mod labels;
 mod read;
+mod runs;
 mod write;
 
 use std::collections::BTreeMap;
@@ -139,5 +140,9 @@ impl MeetingStore for SqlCipherStore {
 
     fn archive(&self, id: Uuid, archived: bool) -> Result<(), PortError> {
         Ok(edit::archive(&self.conn(), id, archived)?)
+    }
+
+    fn show_summary(&self, id: Uuid, run: Uuid) -> Result<(), PortError> {
+        runs::show(&self.conn(), id, run)
     }
 }

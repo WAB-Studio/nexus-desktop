@@ -83,6 +83,7 @@ pub fn run() {
             commands::meetings::delete_meeting_transcript,
             commands::meetings::meeting_audio,
             commands::meeting_detail::archive_meeting,
+            commands::meeting_detail::show_meeting_summary,
             commands::meetings::set_deepgram_key,
             commands::interpret::interpret,
             commands::interpret::card_options,

@@ -125,8 +125,6 @@
     "pending": "Pending",
     "transcribed": "Transcribed",
     "summarised": "Summarised",
-    "transcribedBy": "Deepgram nova-3",
-    "summarisedBy": "Claude",
     "participants": "Participants",
     "edit": "Edit",
     "deleteAudio": "Delete audio",
@@ -146,14 +144,22 @@
     "mute": "Mute",
     "unmute": "Unmute",
     "archive": "Archive",
-    "unarchive": "Unarchive"
+    "unarchive": "Unarchive",
+    "notYet": "Not yet",
+    "summaries": "Summaries",
+    "latest": "(latest)",
+    "renoted": {
+      "kept": "The Nodex note keeps the earlier summary: Nodex refused the change (was the note edited or moved there?).",
+      "refused": "No Nodex note: its privacy check refused it."
+    }
   },
   "errors": {
     "wrong_answer": "Not now: the meeting is recording or being processed.",
     "unknown_prompt": "That meeting is no longer here.",
     "disk": "Couldn't change its folder on disk.",
     "failed": "Something went wrong.",
-    "not_removable": "Not now: a meeting keeps its audio or its transcript, and the other one is already gone."
+    "not_removable": "Not now: a meeting keeps its audio or its transcript, and the other one is already gone.",
+    "unavailable": "Claude or Nodex isn’t answering, or a test run is on. Try again later."
   },
   "recorder": {
     "title": "Record a meeting",

@@ -158,8 +158,20 @@ pub struct Detail {
     pub voices: BTreeMap<String, String>,
     pub transcribed: Option<Run>,
     pub summarised: Option<Run>,
+    /// Every accepted summary, newest first; one is `shown`.
+    pub summaries: Vec<SummaryVersion>,
     /// MT's rule: a half may be deleted only while the other one stays.
     pub removable: Removable,
+}
+
+/// One accepted summary of the meeting (MT's `SummaryVersion`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct SummaryVersion {
+    pub run: Uuid,
+    /// The model, else the provider.
+    pub written_by: String,
+    pub accepted_at_ms: u64,
+    pub shown: bool,
 }
 
 /// Which half of the meeting may be deleted now.

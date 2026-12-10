@@ -11,6 +11,7 @@ import {
 } from "../api/meetings";
 import { Discard } from "../window/Discard";
 import { navigate } from "../window/navigate";
+import { SummaryCard } from "./SummaryCard";
 import type { Entry, Line } from "./entries";
 import { useSpeaker } from "./Transcript";
 import { voices } from "./WhoIsWho";
@@ -38,15 +39,7 @@ export function DetailSide({ entry, lines, run, onLabels, onWho, onChanged, onDe
     <aside className="meetings-side">
       {meeting && (
         <>
-          <section className="meetings-card">
-            <dl className="meetings-facts">
-              <dt>{t("meetings.detail.transcribed")}</dt>
-              <dd>{t("meetings.detail.transcribedBy")}</dd>
-              <dt>{t("meetings.detail.summarised")}</dt>
-              <dd>{t("meetings.detail.summarisedBy")}</dd>
-            </dl>
-            {/* TODO(RF-32): "Summarise again" needs the core to queue a processed meeting again and replace its Nodex note. */}
-          </section>
+          <SummaryCard meeting={meeting} run={run} onChanged={onChanged} />
           <section className="meetings-card">
             <h2 className="meetings-label">{t("meetings.labels.title")}</h2>
             <div className="meetings-chips">

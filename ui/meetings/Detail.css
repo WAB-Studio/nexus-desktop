@@ -72,3 +72,8 @@
 .meetings-track .meetings-seek {
   width: 100%;
 }
+
+.meetings-field {
+  display: grid;
+  gap: var(--space-1);
+}

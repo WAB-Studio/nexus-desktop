@@ -57,4 +57,6 @@ pub trait MeetingStore: Send + Sync {
     // The meeting detail (archive, summaries, action items).
     /// Archived meetings stay in `list`, marked, for the list to hide.
     fn archive(&self, id: Uuid, archived: bool) -> Result<(), PortError>;
+    /// Shows an earlier summary (MT's "Summaries"); a newer one, made later, is shown over it.
+    fn show_summary(&self, id: Uuid, run: Uuid) -> Result<(), PortError>;
 }

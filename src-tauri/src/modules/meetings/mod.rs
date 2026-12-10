@@ -19,6 +19,7 @@ pub mod notice;
 pub mod overview;
 pub mod processing;
 pub mod recorder;
+pub mod renote;
 pub mod runtime;
 pub mod service;
 pub mod state;

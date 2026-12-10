@@ -39,6 +39,12 @@ export type Evidence = {
 /** One run of Deepgram or Claude (`model::Run`). */
 export type Run = { provider: string; model: string | null; at_ms: number };
 
+/** One accepted summary of a meeting (`model::SummaryVersion`). */
+export type SummaryVersion = { run: string; written_by: string; accepted_at_ms: number; shown: boolean };
+
+/** How the Nodex note went after the summary changed (`renote::Renoted`). */
+export type Renoted = "replaced" | "kept" | "refused";
+
 /** A meeting in the store (`overview::Past`), in Meeting Transcriber's terms, with its Nodex note. */
 export type PastMeeting = {
   id: string;
@@ -62,6 +68,8 @@ export type PastMeeting = {
   voices: Record<string, string>;
   transcribed: Run | null;
   summarised: Run | null;
+  /** Every accepted summary, newest first; one is `shown`. */
+  summaries: SummaryVersion[];
   /** MT's rule: a half may be deleted only while the other one stays. */
   removable: { audio: boolean; transcript: boolean };
   note: { title: string; folder: string; status: CommandStatus } | null;
@@ -157,6 +165,10 @@ export const setMeetingVoices = (id: string, voices: Record<string, string>) =>
 
 /** MT's Archive / Unarchive: an archived meeting leaves the list. */
 export const archiveMeeting = (id: string, archived: boolean) => invoke<void>("archive_meeting", { id, archived });
+
+/** MT's "Summaries": shows an earlier summary; the Nodex note follows it. */
+export const showMeetingSummary = (id: string, run: string) =>
+  invoke<Renoted>("show_meeting_summary", { id, run });
 
 export const deleteMeetingAudio = (id: string) => invoke<void>("delete_meeting_audio", { id });
 
