@@ -229,8 +229,10 @@ export function Bar() {
         ref={input}
         className="bar-input"
         autoFocus
-        aria-label={t("bar.input")}
+        aria-label={t(card ? "bar.correction" : "bar.input")}
         placeholder={t(card ? "bar.correction" : "bar.input")}
+        // Phrases mix Spanish and English: the dictionary's red marks only distract.
+        spellCheck={false}
         value={text}
         onChange={(event) => {
           window.clearTimeout(hideTimer.current);
