@@ -86,6 +86,21 @@ div.settings-editor {
   gap: var(--space-1);
 }
 
+/* A group of choices inside a group (radios): no browser frame of its own, its legend reads like a field's label. */
+fieldset.settings-field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+fieldset.settings-field > legend {
+  float: none;
+  padding: 0;
+  font-weight: var(--font-weight-normal);
+  margin-block-end: var(--space-1);
+}
+
 .settings-check {
   display: flex;
   gap: var(--space-2);
