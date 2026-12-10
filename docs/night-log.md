@@ -373,3 +373,20 @@ Branch `polish/ui-r4`, from 0.1.12. Read against the tester's `r3-*.png` (2560 p
 | --- | --- | --- | --- | --- |
 | b060414 | Merge of `harden/r7` | – | Merged clean; `nexus_note_bodies` is migration 7, after `capture_source_changes` (6), unique | – |
 | e4df67c | Merge of `polish/ui-r4` | Only the night log overlapped | Its section after Hardening round 7 | – |
+
+## Tester round 4: bar
+
+Branch `fix/r4-bar`, from `rc/0.1.13`. Findings in `E:/nexus-build/findings-r4.md` (found on 0.1.12). Nothing was
+compiled: `cargo fmt`, `tsc --noEmit` and `npm test` only.
+
+| Commit | Finding | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| 9f17c49 | R4-05 | "5/12/26" got "Escribe una fecha que exista" | d/m/aa and d/m/aaaa taken (a two-digit year is 20xx); a wrong shape says "Escribe la fecha como dd/mm/aaaa", a day that doesn't exist keeps its own message | The reason must match the mistake |
+| 6a8519b | R4-06 | "Usar 120.000 COP como total" left Claude's grey "Las líneas suman…" under Monto; "líneas" and "productos" shown together | A field's notes go when it changes (the total and the products count as one); while the card shows the gap, Claude's note on the total is hidden and the prompt tells it not to repeat what the card checks | One message, gone once the totals agree |
+| 72cfa3b | R4-07 | "0 pesos" left Monto empty with only "Completa Monto"; "Monto muy grande" stayed after typing 0; a huge amount showed ",00" | The prompt keeps a 0 or huge amount as said, so the field shows "mayor que 0" / "demasiado grande"; notes go on edit; amounts past JavaScript's exact range show no decimals | R3-18 (a): the person sees why the amount isn't taken |
+| e91942c | R4-09 | After Reintentar the focus fell to the page: Esc did nothing, Ctrl+Alt+Space and typing reached nothing | Esc listens on the whole bar window; the core emits `bar-shown` on every show and the bar puts the keyboard in the input (typed text kept); Retry hands the focus to its list | The bar must always answer the keyboard (RF-01, RNF-16) |
+| f984d1e | R4-08 | After HomeFund came back, Desde stayed "Elige…" for "en efectivo", Categoría said "«taxi» no está" and the old "No pude leer las categorías" note stayed | A list Retry that loads re-reads the card with Claude: the current card, with the phrase's guesses put back where the outage emptied them, the person's own changes kept; the new reply brings fresh notes | Re-match against the real lists instead of leaving the outage's state |
+| a62c9a4 | R4-15 | Notes always in Spanish ("La cuenta es en COP…") in the English UI | The core sends the UI language with the phrase; the prompt has Claude write notes in it | RNF-12 |
+| 1413cde | R4-14 | "1.234,56 €" on a COP card saved 123456 cents as pesos | Account lists carry each account's currency; an amount whose currency isn't the one it would be recorded in shows "Esta cuenta es en COP; el monto está en EUR…" in the field and Save waits; typing the amount again takes it in the account's currency, picking another account re-checks | A euro amount must never be saved as pesos |
+| 3c52774 | R4-16 | A double click on Accept accepted the next delivery too (the row vanished, the list moved up under the pointer) | The click is bound to the delivery id; its row's controls turn off at once and the row stays in place as "Accepted"/"Rejected" for 1.5 s with the same size | A decision must only touch the delivery that was looked at |
+| 9973975 | R4-17 | History: "Accept Inbox item" with no detail, a note's whole Markdown body, "Dec 10, 2026, 2:59 AM" here vs "2026-12-10 02:57" in Meetings and Sync | Accept/Reject save the row's name ("45.900 COP · Market") as the History label; bodies of several lines are left out and long texts cut at 80 characters; Meetings, Sync, the meeting prompt and History share one `stamp` in the UI language's format | Each row says what it was; one date format everywhere |
