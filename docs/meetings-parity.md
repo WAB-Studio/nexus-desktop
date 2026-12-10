@@ -48,7 +48,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | Several meetings at once: mic lines placed in the right one | done | Nexus only (RF-29); doubtful line → `confidence = 0` in D4 | | |
 | Cost estimate and approval before paying; "After recording: transcribe / summarise / nothing" | missing | Unblocked: RF-30 now makes it a setting (default automatic). `core/processing.rs`, `core/service.rs` (wait for approval), `cmd`, `ui/MeetingsSettings.tsx`, `ui/DetailSide.tsx`, i18n | M | D4 |
 | Clear reasons: no key, no credit, rate limit, refused key, not reached | partial (only missing key) | `adapters/deepgram.rs` (classify), `core/processing.rs`, `ui/MeetingList.tsx`, i18n | S | – |
-| Transcribe again (new run, explicit approval) | missing | `core/processing.rs`, `cmd`, `ui/DetailSide.tsx`, i18n | M | D4, cost approval |
+| Transcribe again (new run, explicit approval) | missing | Waits for cost approval (lane C): it pays Deepgram again, so it needs the estimate and approval first. Then `core/processing.rs` (drop the channel caches, new run), `commands/meeting_detail.rs`, `ui/SummaryCard.tsx`, i18n | M | D4, cost approval |
 
 ## Summary and extraction
 
