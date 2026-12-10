@@ -17,10 +17,34 @@ export type Caption = { id: string; app: MeetingApp; lines: string[]; partial: s
 /** What processing does now, or what it waits for; `failed` waits for `retryMeeting`. */
 export type ProcessingStep = "server" | "deepgram_key" | "transcribing" | "summarizing" | "failed";
 
+/** What one channel of a recording does now (`recorder::ChannelNow`). */
+export type ChannelNow = {
+  /** Since when it hears its current source; `null` while it has none (no microphone). */
+  since_ms: number | null;
+  /** Its source ended on its own (unplugged, program gone) or couldn't open. */
+  stopped_at_ms: number | null;
+  /** Something above silence came since `since_ms`. */
+  heard: boolean;
+};
+
 export type MeetingStage =
   | { kind: "asking" }
-  /** `shares_mic`: another meeting records at the same time, on the same mic (RF-29). */
-  | { kind: "recording"; started_at_ms: number; shares_mic?: boolean; paused?: boolean }
+  /**
+   * `shares_mic`: another meeting records at the same time, on the same mic (RF-29). It has recorded
+   * `(paused_at_ms ?? now) - started_at_ms - paused_ms`.
+   */
+  | {
+      kind: "recording";
+      started_at_ms: number;
+      shares_mic?: boolean;
+      paused?: boolean;
+      paused_ms: number;
+      paused_at_ms: number | null;
+      others: Others;
+      mic: Mic | null;
+      others_now: ChannelNow;
+      mic_now: ChannelNow;
+    }
   | { kind: "processing"; step: ProcessingStep; ended_at_ms: number | null }
   | { kind: "interrupted"; started_at_ms: number };
 
@@ -76,13 +100,19 @@ export type Turn = {
   confidence: number | null;
 };
 
-/** A window whose app's audio can be recorded (`start::Source`). */
+/** A window whose app's audio can be recorded (`sources::Source`). */
 export type Source = { process_id: number; name: string; title: string };
+
+/** "The others": everything the machine plays, or one program (`sources::Others`). */
+export type Others = { kind: "all" } | ({ kind: "program" } & Source);
+
+/** "Me": a microphone, `id` `null` the default one (`sources::Mic`); no microphone is `null` where it is taken. */
+export type Mic = { id: string | null; name: string };
 
 export type Microphone = { id: string; name: string; default: boolean };
 
-/** One ~100 ms reading of a meter, in dBFS (`meter::Level`). */
-export type Level = { channel: "app" | "mic"; rms: number; peak: number };
+/** One ~100 ms reading of a meter, in dBFS (`meter::Level`); `meeting` `null` before recording. */
+export type Level = { meeting: string | null; channel: "app" | "mic"; rms: number; peak: number };
 
 export type MeetingAnswer = "record" | "not_now" | "keep" | "discard";
 
@@ -129,15 +159,26 @@ export const meetingSources = () => invoke<Source[]>("meeting_sources");
 
 export const meetingMicrophones = () => invoke<Microphone[]>("meeting_microphones");
 
-/** RF-27: recording from the view's Start; `mic` and `language` `null` are the defaults. */
-export const startMeeting = (source: Source, mic: string | null, language: string | null) =>
-  invoke<string>("start_meeting", { source, mic, language });
+/** RF-27: recording from the view's Start; `mic` `null` records no microphone, `language` `null` mixes es + en. */
+export const startMeeting = (others: Others, mic: Mic | null, language: string | null) =>
+  invoke<string>("start_meeting", { others, mic, language });
+
+/** The recorder's choices remembered for the next meeting (`defaults::Defaults`); `program` `null` is all audio. */
+export type RecordingDefaults = {
+  program: string | null;
+  mic: { kind: "default" } | { kind: "device"; id: string; name: string } | { kind: "none" };
+  language: string | null;
+};
+
+export const meetingRecordingDefaults = () => invoke<RecordingDefaults>("meeting_recording_defaults");
+
+export const setMeetingRecordingDefaults = (defaults: RecordingDefaults) =>
+  invoke<void>("set_meeting_recording_defaults", { defaults });
 
 export const pauseMeeting = (id: string, paused: boolean) => invoke<void>("pause_meeting", { id, paused });
 
-/** The meters measure this app and mic until `stopMeetingMeter` (nothing is recorded). */
-export const meetingMeter = (processId: number | null, mic: string | null) =>
-  invoke<void>("meeting_meter", { processId, mic });
+/** The meters measure these until `stopMeetingMeter` (nothing is recorded). */
+export const meetingMeter = (others: Others | null, mic: Mic | null) => invoke<void>("meeting_meter", { others, mic });
 
 export const stopMeetingMeter = () => invoke<void>("stop_meeting_meter");
 

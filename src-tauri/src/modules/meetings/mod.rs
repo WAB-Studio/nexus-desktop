@@ -4,6 +4,7 @@
 
 pub mod artifacts;
 pub mod attribution;
+pub mod defaults;
 pub mod detect;
 pub mod discord;
 pub mod edit;
@@ -21,6 +22,7 @@ pub mod processing;
 pub mod recorder;
 pub mod runtime;
 pub mod service;
+pub mod sources;
 pub mod state;
 pub mod summary;
 pub mod transcript;

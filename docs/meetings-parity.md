@@ -29,13 +29,13 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | Feature | Status | Files | Size | Needs |
 | --- | --- | --- | --- | --- |
 | Two sources: the others (one program) and the microphone; MT's channel order (0 others, 1 mic) | done | | | |
-| Choose program, microphone and spoken language before starting; language remembered | done | | | |
-| Live meters with dBFS, "nothing", peak | done | | | |
-| Pause / carry on, stop, elapsed time | done | | | |
+| Choose "the others" (all audio or one program) and "me" (a microphone or none) and the spoken language before starting; all three remembered for the next meeting and editable in Settings › Meetings › Recording; a detected call's "Record" uses the remembered mic and language | done | `core/sources.rs`, `core/defaults.rs` (`meetings/recording.json`), `commands/meetings_recording.rs`, `ui/Recorder.tsx`, `ui/choice.ts`, `ui/RecordingSettings.tsx` | | |
+| Live meters with dBFS, "nothing", peak, on both channels, before and while recording (a recording meters what it writes) | done | `core/meter.rs`, `core/recorder/channel.rs`, `ui/meter.ts` | | |
+| Pause / carry on, stop, elapsed time (pauses left out of the clock, the tray and the stored length, also after a cut: `manifest.paused_ms`) | done | `core/recorder.rs`, `core/manifest.rs`, `ui/live.ts` | | |
 | Detection of a call and "Record this meeting?" | done | Nexus rule (RF-27): never records without a click; closes with X or after 30 s as "Not now" | | |
 | Recovery after a crash: keep or discard | done | Chunks + `manifest.json` instead of MT's spool | | |
 | Live captions while recording | done | Nexus only (RF-30) | | |
-| "All audio" (whole-machine loopback) as the others' source | missing | `adapters/windows/audio_capture.rs`, `core/service/start.rs`, `ui/Recorder.tsx`, i18n | M | – |
+| "All audio" (whole-machine loopback) as the others' source | done | `AudioSource::System` (default output's loopback, followed when Windows changes it); a channel behind the meeting's clock (a loopback while nothing plays, a source opened late) writes the gap as silence so both channels stay aligned | | |
 | Change the others' program or the mic mid-meeting ("Change") | missing | `core/recorder.rs`, `core/service/start.rs`, `cmd`, `ui/Recorder.tsx`, i18n | L | – |
 | A channel that stops on its own / device moved / mic back: told to the user | partial (keeps recording, says nothing) | `core/recorder.rs`, `core/runtime.rs` (event), `ui/Recorder.tsx`, i18n | M | – |
 

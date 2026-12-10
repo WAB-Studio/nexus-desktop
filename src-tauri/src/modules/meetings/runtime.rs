@@ -80,6 +80,11 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     meetings.set_live_captions(Box::new(move |id, meeting| {
         start_captions(&handle, id, meeting)
     }));
+    let handle = app.handle().clone();
+    meetings.set_levels(Arc::new(move |level: super::meter::Level| {
+        let _ = handle.emit(LEVEL_CHANGED, level);
+        true
+    }));
     app.manage(Mutex::new(meetings));
     app.manage(CaptionsState::default());
     app.manage(MeterState::default());
@@ -340,7 +345,12 @@ fn show_in_tray(app: &AppHandle, now: &[Current]) {
     let recording: Vec<String> = now
         .iter()
         .filter_map(|m| match m.stage {
-            Stage::Recording { started_at_ms, .. } => {
+            Stage::Recording {
+                started_at_ms,
+                paused_ms,
+                paused_at_ms,
+                ..
+            } => {
                 let app_name = serde_json::to_value(m.app).expect("apps serialize as strings");
                 let app_name = text(&format!(
                     "meetings.apps.{}",
@@ -348,7 +358,12 @@ fn show_in_tray(app: &AppHandle, now: &[Current]) {
                 ));
                 Some(format!(
                     "{app_name} — {}",
-                    clock(now_ms.saturating_sub(started_at_ms))
+                    clock(
+                        paused_at_ms
+                            .unwrap_or(now_ms)
+                            .saturating_sub(started_at_ms)
+                            .saturating_sub(paused_ms)
+                    )
                 ))
             }
             _ => None,

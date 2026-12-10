@@ -4,6 +4,7 @@ import { meetingsHistory, type PastMeeting } from "../api/meetings";
 import { DeepgramKey } from "../settings/DeepgramKey";
 import { labelTree } from "./labels";
 import "./MeetingsDialogs.css";
+import { RecordingSettings } from "./RecordingSettings";
 
 /** Settings › Meetings, as Meeting Transcriber's settings: the Deepgram key and the label tree with its counts. */
 export function MeetingsSettings() {
@@ -17,6 +18,7 @@ export function MeetingsSettings() {
   return (
     <>
       <DeepgramKey />
+      <RecordingSettings />
       <section className="settings-group" aria-label={t("meetings.labels.title")}>
         <h3>{t("meetings.labels.projects")}</h3>
         <p className="settings-hint">{t("meetings.settings.labelsHelp")}</p>

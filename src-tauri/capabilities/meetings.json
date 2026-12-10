@@ -37,6 +37,8 @@
         "allow-pause-meeting",
         "allow-meeting-meter",
         "allow-stop-meeting-meter",
+        "allow-meeting-recording-defaults",
+        "allow-set-meeting-recording-defaults",
         "allow-rename-meeting",
         "allow-set-meeting-labels",
         "allow-set-meeting-voices",

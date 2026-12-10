@@ -10,6 +10,7 @@ pub mod gmail;
 pub mod inbox;
 pub mod interpret;
 pub mod meetings;
+pub mod meetings_recording;
 pub mod modules;
 pub mod outbox;
 pub mod session;

@@ -76,6 +76,12 @@ export function useMeetingName() {
 
 export const isRecording = (meeting: CurrentMeeting) => meeting.stage.kind === "recording";
 
+type Recording = Extract<CurrentMeeting["stage"], { kind: "recording" }>;
+
+/** How long a recording has recorded at `now`, its pauses left out (it stands still while paused). */
+export const elapsed = (stage: Recording, now: number) =>
+  (stage.paused_at_ms ?? now) - stage.started_at_ms - stage.paused_ms;
+
 /** `m:ss`, or `h:mm:ss` from an hour on, as the tray shows it. */
 export function clock(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));

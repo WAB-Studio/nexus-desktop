@@ -174,6 +174,8 @@
     "startFailed": "No se pudo empezar a grabar.",
     "meterOthers": "Nivel de los demás",
     "meterMe": "Nivel de tu micrófono",
+    "allAudio": "Todo el audio",
+    "noMic": "Sin micrófono",
     "defaultOnly": "Micrófono predeterminado"
   },
   "list": {
@@ -213,6 +215,9 @@
     "save": "Guardar"
   },
   "settings": {
+    "recording": "Grabación",
+    "recordingHelp": "Con qué empieza “Grabar una reunión”. Cada grabación que inicias también recuerda sus opciones para la siguiente, y “¿Grabar esta reunión?” usa este micrófono e idioma.",
+    "recordingFailed": "No se pudieron guardar las opciones de grabación.",
     "labelsHelp": "Las etiquetas son los #tags anidados de las reuniones. Se añaden o quitan desde cada reunión."
   }
 }

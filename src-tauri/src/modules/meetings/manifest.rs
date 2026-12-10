@@ -29,6 +29,13 @@ pub struct Manifest {
     /// Deepgram's language for the final transcription (`es`, `en`…); `None` is `multi`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+    /// Pauses that ended, in ms: the meeting's length leaves them out.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub paused_ms: u64,
+}
+
+fn is_zero(ms: &u64) -> bool {
+    *ms == 0
 }
 
 pub fn now_ms() -> u64 {
@@ -91,6 +98,20 @@ pub fn unfinished(root: &Path) -> Vec<(PathBuf, Manifest)> {
     let mut all = all(root);
     all.retain(|(_, m)| m.ended_at_ms.is_none());
     all
+}
+
+pub fn add_pause(dir: &Path, ms: u64) -> io::Result<()> {
+    let mut manifest = read(dir)?;
+    manifest.paused_ms += ms;
+    write(dir, &manifest)
+}
+
+/// How long it recorded: from its start to its end, pauses left out.
+pub fn length(m: &Manifest) -> u64 {
+    m.ended_at_ms
+        .unwrap_or_else(now_ms)
+        .saturating_sub(m.started_at_ms)
+        .saturating_sub(m.paused_ms)
 }
 
 pub fn end(dir: &Path, at_ms: u64) -> io::Result<()> {
