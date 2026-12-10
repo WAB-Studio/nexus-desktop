@@ -8,6 +8,9 @@ import type { Request } from "./protocol.js";
 // (modules turned on or off, a new MCP token…); otherwise it is discarded and the phrase starts cold.
 let spare: { key: string; warm: Promise<WarmQuery> } | undefined;
 
+/** Aborted once Nexus stops the sidecar: the SDK then kills every Claude Code process it started. */
+export const stopping = new AbortController();
+
 export function options(request: Request, claude: string): Options {
   const mcpServers: Record<string, McpServerConfig> = {};
   const readTools: string[] = [];
@@ -38,6 +41,7 @@ export function options(request: Request, claude: string): Options {
     // Room for a few lookups in a question plus one structured-output retry.
     maxTurns: readTools.length ? 10 : 3,
     stderr: (data) => process.stderr.write(data),
+    abortController: stopping,
   };
 }
 
@@ -52,13 +56,21 @@ export async function run(prompt: string, options: Options): Promise<Query> {
 /** Called once the phrase is answered, so the spare doesn't compete with it for the CPU. */
 export function prepare(options: Options) {
   close();
+  // A phrase cut short by the stop must not start a spare nobody would close.
+  if (stopping.signal.aborted) return;
   const warm = startup({ options });
   // A spare that failed to start (no session yet…) is retried cold on the next phrase.
   warm.catch(() => undefined);
   spare = { key: JSON.stringify(options), warm };
 }
 
-export function close() {
+/** Nexus closed stdin: end the phrases in flight and the spare. */
+export function stop() {
+  stopping.abort();
+  close();
+}
+
+function close() {
   spare?.warm.then(
     (warm) => warm.close(),
     () => undefined,

@@ -1,6 +1,8 @@
 //! `Interpreter` on Claude: a Node sidecar (`sidecar/claude/`) with the Agent SDK and the PC's
 //! Claude Code session. Node ships in the installer as `nexus-node` and the sidecar as a resource.
 
+#[cfg(windows)]
+mod job;
 mod process;
 mod protocol;
 

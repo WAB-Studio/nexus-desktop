@@ -3,6 +3,7 @@ import { query } from "@anthropic-ai/claude-agent-sdk";
 import { findClaude } from "./claude-path.js";
 import { structuredOutput, unavailable } from "./interpret.js";
 import type { ExtractRequest } from "./protocol.js";
+import { stopping } from "./session.js";
 
 /**
  * Background work for meetings (RF-29, RF-32): one text in, one JSON answer matching the schema
@@ -30,6 +31,7 @@ export async function extract(request: ExtractRequest): Promise<unknown> {
         // One structured-output retry.
         maxTurns: 3,
         stderr: (data) => process.stderr.write(data),
+        abortController: stopping,
       },
     });
     for await (const message of run) {
