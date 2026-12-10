@@ -7,6 +7,10 @@ use std::thread::{self, JoinHandle};
 use crate::ports::PortError;
 use crate::ports::audio::{AudioCapture, AudioSource};
 
+/// Ten minutes at 16 kHz. A key stuck down or a page that never calls stop would otherwise grow memory without
+/// end (RNF-02); past it the rest is dropped.
+const MAX_SAMPLES: usize = 16_000 * 600;
+
 pub struct Recorder {
     stop: Arc<AtomicBool>,
     thread: JoinHandle<Result<Vec<i16>, PortError>>,
@@ -20,7 +24,9 @@ impl Recorder {
             let mut stream = capture.open(AudioSource::Microphone)?;
             let mut samples = Vec::new();
             while !stopped.load(Ordering::Relaxed) {
-                samples.extend(stream.read()?);
+                let read = stream.read()?;
+                let room = MAX_SAMPLES - samples.len();
+                samples.extend(read.into_iter().take(room));
             }
             Ok(samples)
         });
