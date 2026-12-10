@@ -120,7 +120,8 @@ pub enum Reply {
 #[derive(Deserialize)]
 pub struct Failure {
     kind: FailureKind,
-    message: String,
+    /// A snake_case code from the sidecar's `reason.ts`, never error text (RNF-11).
+    code: String,
 }
 
 #[derive(Deserialize)]
@@ -145,7 +146,7 @@ impl Outcome {
     /// Why the sidecar couldn't answer, if it couldn't.
     pub fn failure(&self) -> Option<&str> {
         match self {
-            Outcome::Error(failure) => Some(&failure.message),
+            Outcome::Error(failure) => Some(&failure.code),
             _ => None,
         }
     }
@@ -182,8 +183,8 @@ impl Outcome {
 impl From<Failure> for PortError {
     fn from(failure: Failure) -> Self {
         match failure.kind {
-            FailureKind::Unavailable => PortError::Unavailable(failure.message),
-            FailureKind::Failed => PortError::Failed(failure.message),
+            FailureKind::Unavailable => PortError::Unavailable(failure.code),
+            FailureKind::Failed => PortError::Failed(failure.code),
         }
     }
 }

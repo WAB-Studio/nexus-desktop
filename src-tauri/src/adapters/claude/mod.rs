@@ -5,6 +5,7 @@
 mod job;
 mod process;
 mod protocol;
+pub mod stderr;
 
 use std::path::PathBuf;
 use std::sync::RwLock;

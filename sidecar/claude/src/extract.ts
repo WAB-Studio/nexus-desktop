@@ -3,6 +3,7 @@ import { query } from "@anthropic-ai/claude-agent-sdk";
 import { findClaude } from "./claude-path.js";
 import { structuredOutput, unavailable } from "./interpret.js";
 import type { ExtractRequest } from "./protocol.js";
+import { classify } from "./reason.js";
 import { stopping } from "./session.js";
 
 /**
@@ -11,7 +12,7 @@ import { stopping } from "./session.js";
  */
 export async function extract(request: ExtractRequest): Promise<unknown> {
   const claude = findClaude();
-  if (!claude) throw unavailable("Claude Code is not installed");
+  if (!claude) throw unavailable("not_installed");
   let result;
   try {
     const run = query({
@@ -38,7 +39,7 @@ export async function extract(request: ExtractRequest): Promise<unknown> {
       if (message.type === "result") result = message;
     }
   } catch (error) {
-    throw unavailable(String(error));
+    throw unavailable(classify(error, "sdk_error"));
   }
   return structuredOutput(result);
 }

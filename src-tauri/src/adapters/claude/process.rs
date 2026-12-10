@@ -3,17 +3,18 @@
 
 use std::path::Path;
 use std::process::Stdio;
-use std::sync::{Arc, Mutex as StdMutex};
+use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines};
-use tokio::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command};
+use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 use tokio::sync::Mutex;
 use tokio::time::{Instant, sleep, timeout};
 
 use serde::Serialize;
 
 use super::protocol::{Outcome, Response};
+use super::stderr::{Stderr, failure_line};
 use crate::ports::PortError;
 
 const IDLE: Duration = Duration::from_secs(5 * 60);
@@ -33,54 +34,6 @@ pub struct Sidecar {
     last_used_at: SystemTime,
     #[cfg(windows)]
     job: Option<super::job::Job>,
-}
-
-/// The first line, the first line naming an error, and the latest line the sidecar (or Claude Code through it)
-/// wrote to stderr, for the log (RNF-11). It is always read: a full pipe would block the process.
-#[derive(Clone, Default)]
-struct Stderr(Arc<StdMutex<StderrLines>>);
-
-/// First line, first error line, latest line.
-type StderrLines = (Option<String>, Option<String>, Option<String>);
-
-impl Stderr {
-    fn follow(&self, pipe: ChildStderr) {
-        let lines = self.0.clone();
-        tauri::async_runtime::spawn(async move {
-            let mut pipe = BufReader::new(pipe).lines();
-            while let Ok(Some(line)) = pipe.next_line().await {
-                let line = line.trim().to_string();
-                if line.is_empty() {
-                    continue;
-                }
-                let mut lines = lines.lock().unwrap();
-                if lines.0.is_none() {
-                    lines.0 = Some(line);
-                } else {
-                    if lines.1.is_none() && line.contains("Error") {
-                        lines.1 = Some(line.clone());
-                    }
-                    lines.2 = Some(line);
-                }
-            }
-        });
-    }
-
-    fn summary(&self) -> String {
-        let lines = self.0.lock().unwrap();
-        let parts: Vec<&String> = [&lines.0, &lines.1, &lines.2]
-            .into_iter()
-            .flatten()
-            .collect();
-        match parts.is_empty() {
-            true => "none".into(),
-            false => parts
-                .iter()
-                .map(|l| l.as_str())
-                .collect::<Vec<_>>()
-                .join(" … "),
-        }
-    }
 }
 
 impl Sidecar {
@@ -123,21 +76,21 @@ impl Sidecar {
     }
 
     async fn ask(&mut self, id: u64, request: &impl Serialize) -> Result<Outcome, PortError> {
-        let broken = |e: String| PortError::Unavailable(format!("sidecar: {e}"));
+        let broken = |code: &str| PortError::Unavailable(code.into());
         let mut line = serde_json::to_string(request).expect("requests always serialize");
         line.push('\n');
         self.stdin
             .write_all(line.as_bytes())
             .await
-            .map_err(|e| broken(e.to_string()))?;
+            .map_err(|_| broken("sidecar_io"))?;
         // A reply to an earlier request (one whose caller stopped waiting) is skipped, never taken for this one.
         loop {
             let reply = self
                 .stdout
                 .next_line()
                 .await
-                .map_err(|e| broken(e.to_string()))?
-                .ok_or_else(|| broken("exited".into()))?;
+                .map_err(|_| broken("sidecar_io"))?
+                .ok_or_else(|| broken("sidecar_exited"))?;
             // A stray line (a library printing to stdout) isn't the reply: the real one still comes, within `limit`.
             let response: Response = match serde_json::from_str(&reply) {
                 Ok(response) => response,
@@ -150,7 +103,7 @@ impl Sidecar {
                 return Ok(response.outcome);
             }
             if response.id > id {
-                return Err(PortError::Failed("reply to another request".into()));
+                return Err(PortError::Failed("reply_out_of_order".into()));
             }
             log::info!(
                 "Claude: skipped the reply to earlier request {}",
@@ -207,7 +160,7 @@ pub async fn ask(
     let sidecar = guard.as_mut().expect("started above");
     let result = match timeout(limit, sidecar.ask(id, request)).await {
         Ok(result) => result,
-        Err(_) => Err(PortError::Unavailable("Claude took too long".into())),
+        Err(_) => Err(PortError::Unavailable("timeout".into())),
     };
     let unavailable = match &result {
         Ok(outcome) => outcome.is_unavailable(),
@@ -216,7 +169,11 @@ pub async fn ask(
     // One line per failure, with the cause and never the phrase (RNF-11; `logging` redacts it again).
     let failure = match &result {
         Ok(outcome) => outcome.failure().map(str::to_string),
-        Err(e) => Some(e.to_string()),
+        Err(
+            PortError::Unavailable(code)
+            | PortError::Failed(code)
+            | PortError::SignInRequired(code),
+        ) => Some(code.clone()),
     };
     if let Some(cause) = failure {
         let exit = match sidecar.child.try_wait() {
@@ -224,9 +181,8 @@ pub async fn ask(
             _ => "running".into(),
         };
         log::warn!(
-            "Claude {}: {cause}; sidecar {exit}; stderr: {}",
-            if unavailable { "unavailable" } else { "failed" },
-            sidecar.stderr.summary()
+            "{}",
+            failure_line(unavailable, &cause, &exit, &sidecar.stderr)
         );
     }
     if unavailable {
