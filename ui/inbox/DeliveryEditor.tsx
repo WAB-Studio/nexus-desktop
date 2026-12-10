@@ -9,11 +9,12 @@ import type { Edit } from "../cards/Field";
 
 interface Props {
   card: Card;
+  onAccepted: () => void;
   onClose: () => void;
 }
 
 // Edit (RF-12): the delivery's card, corrected by text or by hand like the bar's; Enter saves, Esc closes.
-export function DeliveryEditor({ card: first, onClose }: Props) {
+export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
   const { t } = useTranslation();
   const [card, setCard] = useState(first);
   // Remounts the card on every correction, so its fields start from the new values.
@@ -26,6 +27,7 @@ export function DeliveryEditor({ card: first, onClose }: Props) {
     setNotice(null);
     try {
       await confirm(card.command, card.labels);
+      onAccepted();
       onClose();
     } catch (error) {
       setNotice(errorCode(error));
