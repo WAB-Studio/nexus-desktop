@@ -17,8 +17,11 @@ use crate::ports::meeting_library::MeetingLibrary;
 use crate::ports::meeting_store::MeetingStore;
 
 #[tauri::command]
-pub async fn meetings_storage(root: State<'_, Root>) -> Result<Usage, MeetingError> {
-    Ok(storage::usage(&root.0)?)
+pub async fn meetings_storage(
+    meetings: State<'_, Arc<dyn MeetingStore>>,
+    root: State<'_, Root>,
+) -> Result<Usage, MeetingError> {
+    storage::usage(meetings.inner().as_ref(), &root.0)
 }
 
 #[tauri::command]

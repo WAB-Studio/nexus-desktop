@@ -29,16 +29,17 @@ pub struct Freed {
     pub bytes: u64,
 }
 
-pub fn usage(root: &Path) -> io::Result<Usage> {
+/// Every meeting the list shows is counted, recorded here or not (R7-12); the sizes are the folder's.
+pub fn usage(store: &dyn MeetingStore, root: &Path) -> Result<Usage, MeetingError> {
     let mut usage = Usage {
         folder: root.display().to_string(),
+        meetings: store.list()?.len(),
         ..Usage::default()
     };
     let Ok(folders) = fs::read_dir(root) else {
         return Ok(usage); // nothing recorded yet
     };
     for folder in folders.flatten().filter(|e| e.path().is_dir()) {
-        usage.meetings += 1;
         // A meeting deleted meanwhile is just not counted.
         let (all, audio) = sizes(&folder.path()).unwrap_or_default();
         usage.bytes += all;
