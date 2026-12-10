@@ -71,9 +71,10 @@ impl HomeFundConnector {
         if person["alreadyOwed"] == arguments["alreadyOwed"] {
             return Ok(Some(json!({ "labelId": person["id"] })));
         }
-        Err(PortError::Failed(format!(
-            "{name} is already a person in HomeFund: change what they owe there"
-        )))
+        Err(PortError::Refused {
+            code: "homefund.errors.personExists",
+            detail: format!("{name} is already a person in HomeFund"),
+        })
     }
 }
 

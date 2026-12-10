@@ -87,7 +87,10 @@ fn a_retried_old_debt_never_adds_the_person_twice() {
         ] {
             assert!(matches!(
                 connector.execute(&other).await,
-                Err(PortError::Failed(_))
+                Err(PortError::Refused {
+                    code: "homefund.errors.personExists",
+                    ..
+                })
             ));
         }
         assert_eq!(created(&fakes), 1);

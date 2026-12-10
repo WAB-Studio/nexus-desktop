@@ -320,6 +320,22 @@ test("saved with HomeFund's warnings: the bar says so and stays open until Esc (
   expect(hideBar).toHaveBeenCalled();
 });
 
+test("a person already in HomeFund: the refusal reads in the person's language and the card stays (RF-10)", async () => {
+  const card = { command, labels: {}, fields: [{ name: "description", value: "lunch" }], formats: {} };
+  mockIPC((cmd) => {
+    if (cmd === "interpret") return { kind: "card", card } satisfies BarReply;
+    if (cmd === "confirm") return Promise.reject({ code: "homefund.errors.personExists", detail: "Ana" });
+  }, { shouldMockEvents: true });
+  render(<Bar />);
+
+  const input = typeAndEnter("Ana me debe 385 mil desde marzo");
+  await screen.findByDisplayValue("lunch");
+  fireEvent.keyDown(input, { key: "Enter" });
+
+  await screen.findByText(i18n.t("homefund.errors.personExists"));
+  expect(screen.getByDisplayValue("lunch")).toBeTruthy();
+});
+
 test("dictation: the transcribed text takes the same path as a typed phrase", async () => {
   const interpreted: unknown[] = [];
   mockIPC(

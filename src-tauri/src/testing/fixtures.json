@@ -20,6 +20,7 @@
       "list_categories": [
         { "id": "cat-food", "name": "Food", "kind": "expense" },
         { "id": "cat-transport", "name": "Transport", "kind": "expense" },
+        { "id": "cat-debts", "name": "Debts", "kind": "expense" },
         { "id": "cat-salary", "name": "Salary", "kind": "income" }
       ],
       "list_debts": [{ "id": "acc-card", "name": "Test card", "balanceCents": 120000000, "currency": "COP" }],

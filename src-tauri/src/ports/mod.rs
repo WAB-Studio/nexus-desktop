@@ -36,6 +36,11 @@ pub enum PortError {
     /// A failure too, not retried: the apps refused the session even after refreshing it.
     #[error("sign in again: {0}")]
     SignInRequired(String),
+    /// A connector refused it before the app saw it; `code` is the i18n key of the text, e.g.
+    /// `homefund.errors.personExists`.
+    #[serde(untagged)]
+    #[error("refused: {code}: {detail}")]
+    Refused { code: &'static str, detail: String },
 }
 
 /// What Claude made of a phrase (RF-02, RF-04, RF-05).

@@ -68,9 +68,9 @@ impl From<PortError> for ProposeError {
     fn from(error: PortError) -> Self {
         match error {
             PortError::Unavailable(detail) => Self::Unavailable(detail),
-            PortError::Failed(detail) | PortError::SignInRequired(detail) => {
-                Self::InterpreterFailed(detail)
-            }
+            PortError::Failed(detail)
+            | PortError::SignInRequired(detail)
+            | PortError::Refused { detail, .. } => Self::InterpreterFailed(detail),
         }
     }
 }
