@@ -45,7 +45,7 @@ fn cents(description: &str) -> Value {
     })
 }
 
-/// 10^12 cents: ten thousand million in the account's currency. The card has the same cap (`ui/cards/money.ts`).
+/// 10^12 cents: ten thousand million in the account's currency. The card reads it from here (`core::card_check`).
 const MAX_CENTS: i64 = 1_000_000_000_000;
 
 /// A date the card always shows, so the person sees it before Enter.

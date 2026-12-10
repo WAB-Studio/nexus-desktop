@@ -4,7 +4,7 @@ import { emit } from "@tauri-apps/api/event";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { afterEach, expect, test, vi } from "vitest";
 import { hideBar } from "../api/bar";
-import type { BarReply, Command } from "../api/interpret";
+import type { BarReply, CardProblems, Command } from "../api/interpret";
 import i18n from "../i18n";
 import { Bar } from "./Bar";
 
@@ -37,6 +37,12 @@ const command: Command = {
   payload: { amount: 41000, description: "lunch" },
 };
 
+// The core's answer to `card_problems` (its rules are tested in `src-tauri/tests/homefund_cards.rs`).
+const clear: CardProblems = { canSave: true, missing: [], amounts: {}, splitsGap: null, currency: null };
+const withoutChecks = (calls: { cmd: string; args: unknown }[]) => calls.filter(({ cmd }) => cmd !== "card_problems");
+const checks = (calls: (string | { cmd: string })[]) =>
+  calls.filter((call) => (typeof call === "string" ? call : call.cmd) === "card_problems").length;
+
 function typeAndEnter(text: string) {
   const input = screen.getByRole("textbox", { name: i18n.t("bar.input") });
   fireEvent.change(input, { target: { value: text } });
@@ -50,6 +56,7 @@ test("phrase → thinking → card → Enter confirms the command and closes the
   mockIPC((cmd, args) => {
     calls.push({ cmd, args });
     if (cmd === "interpret") return new Promise((resolve) => (answer = resolve));
+    if (cmd === "card_problems") return clear;
   }, { shouldMockEvents: true });
   render(<Bar />);
 
@@ -73,7 +80,7 @@ test("phrase → thinking → card → Enter confirms the command and closes the
   fireEvent.keyDown(input, { key: "Enter" });
 
   await waitFor(() => expect(hideBar).toHaveBeenCalled());
-  expect(calls).toEqual([
+  expect(withoutChecks(calls)).toEqual([
     { cmd: "interpret", args: { text: "41000 lunch", previous: null, current: null, module: null, asSecret: false } },
     { cmd: "confirm", args: { command, labels: {} } },
   ]);
@@ -155,6 +162,7 @@ test("card: ids show their names and are picked from a list, amounts show as mon
           },
         },
       } satisfies BarReply;
+    if (cmd === "card_problems") return clear;
     if (cmd === "card_options")
       return [
         { id: "acc-bank", label: "Bancolombia" },
@@ -213,12 +221,19 @@ test("an amount in another currency than its account's blocks Save until it is t
         },
       } satisfies BarReply;
     if (cmd === "card_options") return [{ id: "acc-card", label: "Test card", currency: "COP" }];
+    if (cmd === "card_problems") {
+      const { labels, currencies } = (args as { card: { labels: Record<string, string>; currencies: Record<string, string> } }).card;
+      const euros = labels["/amountCents"] === "EUR" && currencies["/fromAccountId"] === "COP";
+      return euros ? { ...clear, canSave: false, currency: { amount: "EUR", account: "COP", sent: "COP" } } : clear;
+    }
   });
   render(<Bar />);
 
   const input = typeAndEnter("gasté 1.234,56 € en café con la tarjeta");
   await screen.findByText(i18n.t("bar.errors.currency", { account: "COP", amount: "EUR", sent: "COP" }));
+  const asked = checks(calls);
   fireEvent.keyDown(input, { key: "Enter" });
+  await waitFor(() => expect(checks(calls)).toBeGreaterThan(asked));
   expect(calls.map(({ cmd }) => cmd)).not.toContain("confirm");
 
   fireEvent.change(screen.getByRole("textbox", { name: i18n.t("homefund.fields.amountCents") }), {
@@ -259,6 +274,10 @@ test("app down: a picker says its list couldn't load, Claude's guess is never se
         },
       } satisfies BarReply;
     if (cmd === "card_options") return down ? Promise.reject({ code: "unavailable", detail: "503" }) : [];
+    if (cmd === "card_problems") {
+      const { payload } = (args as { card: { command: Command } }).card.command;
+      return payload.categoryId ? clear : { ...clear, canSave: false };
+    }
   });
   render(<Bar />);
 
@@ -266,7 +285,9 @@ test("app down: a picker says its list couldn't load, Claude's guess is never se
   await waitFor(() => expect(screen.getAllByRole("button", { name: i18n.t("bar.send.retry") })).toHaveLength(2));
   const category = screen.getByRole("combobox", { name: i18n.t("homefund.fields.categoryId") });
   expect((category as HTMLSelectElement).value).toBe("");
+  const asked = checks(calls);
   fireEvent.keyDown(input, { key: "Enter" });
+  await waitFor(() => expect(checks(calls)).toBeGreaterThan(asked));
   expect(calls).not.toContain("confirm");
 
   // HomeFund is back: Retry reads the card again, with what the phrase gave, against its lists (R4-08).
@@ -307,6 +328,7 @@ test("app down: the card stays with Retry, which sends the same command and then
   const confirmed: unknown[] = [];
   mockIPC((cmd, args) => {
     if (cmd === "interpret") return { kind: "card", card } satisfies BarReply;
+    if (cmd === "card_problems") return clear;
     if (cmd === "confirm") {
       confirmed.push(args);
       if (confirmed.length === 1) return Promise.reject({ code: "unavailable", detail: "down" });

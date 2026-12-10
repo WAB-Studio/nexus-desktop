@@ -1,6 +1,6 @@
 //! `meeting-audio://localhost/<id>`: the detail's player streams a meeting's audio from here, a byte range at a
 //! time, instead of getting the whole WAV through a command. Only meetings' folders are reachable: the path must
-//! be a meeting's id.
+//! be a meeting's id. Only Nexus's own page asks: an embedded website's webview gets nothing (RNF-08).
 
 use std::borrow::Cow;
 
@@ -20,6 +20,9 @@ pub fn serve<R: Runtime>(
     request: Request<Vec<u8>>,
     responder: UriSchemeResponder,
 ) {
+    if ctx.webview_label() != crate::main_window::LABEL {
+        return responder.respond(status(StatusCode::FORBIDDEN));
+    }
     let root = ctx.app_handle().try_state::<Root>().map(|r| r.0.clone());
     // Reading the disk off the webview's thread.
     std::thread::spawn(move || {

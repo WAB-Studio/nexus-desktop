@@ -72,6 +72,23 @@ export const interpret = (
   asSecret = false,
 ) => invoke<BarReply>("interpret", { text, previous, current, module, asSecret });
 
+/** Mirrors `core::card_check::CardProblems`: what keeps the card from being saved, decided by the core. */
+export interface CardProblems {
+  canSave: boolean;
+  /** Required fields still empty. */
+  missing: string[];
+  /** Amounts the app won't take, by JSON Pointer; `kind` is the key under `bar.errors`. */
+  amounts: Record<string, { kind: "amount" } | { kind: "amountTooLarge"; max: number }>;
+  /** RF-10: the products' cents and the total, when they don't add up. */
+  splitsGap: { sum: number; total: number | null } | null;
+  /** R4-14: the amount's currency against what the app would record it in. */
+  currency: { amount: string; account: string; sent: string } | null;
+}
+
+/** Asked after every change to the card: the UI shows the answer, it doesn't work it out. */
+export const cardProblems = ({ command, labels, missing, currencies }: Card) =>
+  invoke<CardProblems>("card_problems", { card: { command, labels, missing: missing ?? [], currencies: currencies ?? {} } });
+
 /** RF-03: what an id field of the card can be changed to. */
 export const cardOptions = (module: string, action: string, field: string) =>
   invoke<FieldOption[]>("card_options", { module, action, field });
