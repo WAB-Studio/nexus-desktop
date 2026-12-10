@@ -8,7 +8,6 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use async_trait::async_trait;
 use rusqlite::{Connection, Row, params};
 use rusqlite_migration::{M, MigrationDefinitionError, Migrations};
-use serde::Serialize;
 use uuid::Uuid;
 
 use crate::core::command::{Command, Labels};
@@ -71,12 +70,6 @@ pub struct SqlCipherStore {
     test_since: AtomicI64,
 }
 
-/// What an export writes, as JSON.
-#[derive(Serialize)]
-pub struct Export {
-    commands: Vec<HistoryEntry>,
-}
-
 impl SqlCipherStore {
     /// Opens or creates the database. The key is generated on first run and never written to disk.
     pub fn open(path: &Path, secrets: &dyn SecretStore) -> Result<Self, PortError> {
@@ -131,35 +124,6 @@ impl SqlCipherStore {
     pub fn size(&self) -> Result<i64, PortError> {
         let sql = "SELECT page_count * page_size FROM pragma_page_count(), pragma_page_size()";
         Ok(self.conn().query_row(sql, [], |row| row.get(0))?)
-    }
-
-    /// Every command saved between `from` and `to` (Unix ms, inclusive), oldest first (RF-42).
-    pub fn export(&self, from: i64, to: i64) -> Result<Export, PortError> {
-        let conn = self.conn();
-        let mut stmt = conn.prepare(
-            "SELECT id, module, action, payload, status, saved_at, labels FROM commands
-             WHERE saved_at BETWEEN ?1 AND ?2 ORDER BY rowid",
-        )?;
-        let commands = stmt
-            .query_map([from, to], history_entry)?
-            .collect::<Result<_, _>>()?;
-        Ok(Export { commands })
-    }
-
-    /// Deletes the history between `from` and `to` (Unix ms, inclusive) and returns how many commands went.
-    /// A command being sent right now stays.
-    pub fn delete(&self, from: i64, to: i64) -> Result<usize, PortError> {
-        let conn = self.conn();
-        let deleted = conn.execute(
-            "DELETE FROM commands WHERE status != 'pending' AND saved_at BETWEEN ?1 AND ?2",
-            [from, to],
-        )?;
-        // Gives the freed pages back, so the size shown goes down. It needs as much free disk as the database: when
-        // it can't, the rows are still deleted, so that is what the person is told.
-        if let Err(e) = conn.execute_batch("VACUUM") {
-            log::warn!("database not compacted after a delete: {e}");
-        }
-        Ok(deleted)
     }
 
     /// Deletes every command saved since `saved_at` (Unix ms): what a test run left (RNF-07).
@@ -247,7 +211,7 @@ impl From<rusqlite::Error> for PortError {
     }
 }
 
-fn history_entry(row: &Row) -> rusqlite::Result<HistoryEntry> {
+pub(super) fn history_entry(row: &Row) -> rusqlite::Result<HistoryEntry> {
     Ok(HistoryEntry {
         command: command(row)?,
         status: match row.get_ref(4)?.as_str()? {

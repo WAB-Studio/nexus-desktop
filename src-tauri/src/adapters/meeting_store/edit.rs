@@ -151,6 +151,12 @@ pub fn remove_transcript(conn: &mut Connection, id: Uuid) -> Result<Vec<Artifact
 
 pub fn delete(conn: &mut Connection, id: Uuid) -> rusqlite::Result<()> {
     let tx = conn.transaction()?;
+    delete_rows(&tx, id)?;
+    tx.commit()
+}
+
+/// Every row of the meeting, inside the caller's transaction.
+pub fn delete_rows(tx: &Transaction, id: Uuid) -> rusqlite::Result<()> {
     let meeting = key(id);
     tx.execute(
         "DELETE FROM action_item_progress WHERE extraction_run_id IN
@@ -158,13 +164,13 @@ pub fn delete(conn: &mut Connection, id: Uuid) -> rusqlite::Result<()> {
         params![meeting],
     )?;
     for table in MEETING_TABLES {
-        clear(&tx, table, &meeting)?;
+        clear(tx, table, &meeting)?;
     }
     tx.execute(
         "DELETE FROM meetings WHERE upper(id) = ?1",
         params![meeting],
     )?;
-    tx.commit()
+    Ok(())
 }
 
 /// `table` is one of this module's constants.

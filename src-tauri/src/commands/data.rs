@@ -1,15 +1,16 @@
 //! The local database by hand (RF-42, RNF-10): its size, an export to a file the person picks, and deleting a
 //! date range. `from` and `to` are Unix milliseconds, both included.
 
-use std::sync::Arc;
+use std::sync::{Arc, PoisonError};
 
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 use tokio::sync::oneshot;
 
 use super::error::ErrorDto;
 use crate::adapters::store::SqlCipherStore;
 use crate::modules::meetings::manifest::write_whole;
+use crate::modules::meetings::runtime::{self, MeetingsState};
 use crate::ports::PortError;
 
 #[tauri::command]
@@ -46,13 +47,28 @@ pub async fn export_data(
     Ok(true)
 }
 
-/// How many commands were deleted. Async, so its `VACUUM` of a large database doesn't freeze every window on
-/// the main thread.
+/// How many commands were deleted; the range's meetings and TimeLog activity go too, but a meeting that records or
+/// is being processed. Async, so its `VACUUM` of a large database doesn't freeze every window on the main thread.
 #[tauri::command]
 pub async fn delete_data(
+    app: AppHandle,
     db: State<'_, Arc<SqlCipherStore>>,
     from: i64,
     to: i64,
 ) -> Result<usize, ErrorDto> {
-    Ok(db.delete(from, to)?)
+    let deleted = {
+        // Held through the delete, so no meeting starts or is taken for processing in between.
+        let state = app.state::<MeetingsState>();
+        let mut meetings = state.lock().unwrap_or_else(PoisonError::into_inner);
+        let deleted = db.delete(from, to, &meetings.busy())?;
+        // Only after the commit: a delete that failed leaves every folder.
+        meetings.forget_deleted(&deleted.meetings);
+        deleted
+    };
+    if !deleted.meetings.is_empty() {
+        let _ = app.emit(runtime::HISTORY_CHANGED, ());
+        let _ = runtime::refresh(&app);
+    }
+    db.compact();
+    Ok(deleted.commands)
 }

@@ -2,7 +2,8 @@
 //! meeting or one stuck or waiting in processing, with its rows and its folder.
 
 use std::fs;
-use std::io::ErrorKind;
+use std::io::{self, ErrorKind};
+use std::path::Path;
 
 use uuid::Uuid;
 
@@ -83,35 +84,54 @@ impl Meetings {
         if !self.has(id) && !self.store.exists(id)? {
             return Err(MeetingError::Gone(id));
         }
-        if self.unfinished.iter().any(|(_, m)| m.id == id) {
+        if self.busy().contains(&id) {
             return Err(MeetingError::WrongAnswer(id));
         }
-        if let Some(index) = self.sessions.iter().position(|s| s.id == id) {
-            let busy = match self.sessions[index].state {
-                MeetingState::Ready { .. } => false,
-                MeetingState::Processing { .. } => {
-                    self.taken.contains(&id)
-                        && !self.is_failed(id)
-                        && !self.is_awaiting(id)
-                        && self.waits(id).is_none()
-                }
-                _ => true,
-            };
-            if busy {
-                return Err(MeetingError::WrongAnswer(id));
+        self.release(id);
+        self.store.delete(id)?;
+        Ok(remove_folder(&self.root, id)?)
+    }
+
+    /// The meetings no delete may take (RF-42): recording, being processed, or waiting for Keep or Discard.
+    pub fn busy(&self) -> Vec<Uuid> {
+        let sessions = self.sessions.iter().filter(|s| match s.state {
+            MeetingState::Ready { .. } => false,
+            MeetingState::Processing { .. } => {
+                self.taken.contains(&s.id)
+                    && !self.is_failed(s.id)
+                    && !self.is_awaiting(s.id)
+                    && self.waits(s.id).is_none()
             }
-            self.sessions.remove(index);
+            _ => true,
+        });
+        let unfinished = self.unfinished.iter().map(|(_, m)| m.id);
+        unfinished.chain(sessions.map(|s| s.id)).collect()
+    }
+
+    /// Lets go of meetings whose rows a range delete already took, and deletes their folders (RF-42).
+    pub fn forget_deleted(&mut self, ids: &[Uuid]) {
+        for &id in ids {
+            self.release(id);
+            if let Err(e) = remove_folder(&self.root, id) {
+                log::warn!("meeting {id} folder not deleted: {:?}", e.kind());
+            }
         }
+    }
+
+    fn release(&mut self, id: Uuid) {
+        self.sessions.retain(|s| s.id != id);
         self.taken.retain(|t| *t != id);
         self.failed.retain(|t| *t != id);
         self.waiting.retain(|(t, _)| *t != id);
         self.troubles.retain(|(t, _)| *t != id);
         self.forget_approval(id);
         self.servers.retain(|(s, _)| *s != id);
-        self.store.delete(id)?;
-        match fs::remove_dir_all(self.root.join(id.to_string())) {
-            Err(e) if e.kind() != ErrorKind::NotFound => Err(e.into()),
-            _ => Ok(()),
-        }
+    }
+}
+
+fn remove_folder(root: &Path, id: Uuid) -> io::Result<()> {
+    match fs::remove_dir_all(root.join(id.to_string())) {
+        Err(e) if e.kind() != ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
     }
 }

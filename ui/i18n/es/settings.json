@@ -56,7 +56,7 @@
   "export": "Exportar…",
   "exported": "Exportado.",
   "delete": "Borrar…",
-  "confirmDelete": "¿Borrar el historial de estas fechas?",
+  "confirmDelete": "¿Borrar el historial, las reuniones y la actividad de TimeLog de estas fechas? Una reunión que se graba o se procesa se queda.",
   "deleteYes": "Borrar",
   "cancel": "Cancelar",
   "deleted_one": "{{count}} comando borrado.",
