@@ -10,6 +10,7 @@ use crate::core::options::{FieldOption, field_options};
 use crate::core::outbox::Outbox;
 use crate::core::propose::{BarReply, Exchange, ProposeError, propose};
 use crate::core::registry::CommandError;
+use crate::modules::nodex;
 use crate::ports::PortError;
 use crate::testing::TestMcp;
 
@@ -18,7 +19,8 @@ const MAX_PHRASE: usize = 4000;
 
 /// RF-02, RF-03, RF-04, RF-05, RF-38. The bar shows that Claude is thinking until this returns (RNF-04). Without
 /// internet or Claude it answers `unavailable` and nothing is saved: the bar keeps the phrase to try again.
-/// `previous`: the phrase and text answer just before, while the bar stayed open (RF-03).
+/// `previous`: the phrase and text answer just before, while the bar stayed open (RF-03). `as_secret`: the person
+/// pressed "Save as a secret" on Nodex's refusal (RNF-09).
 #[tauri::command]
 pub async fn interpret(
     interpreter: State<'_, ClaudeInterpreter>,
@@ -28,6 +30,7 @@ pub async fn interpret(
     previous: Option<Exchange>,
     current: Option<Draft>,
     module: Option<String>,
+    as_secret: Option<bool>,
 ) -> Result<BarReply, ProposeError> {
     // RNF-05: signed out, nothing is interpreted; the bar says so and opens the sign-in.
     if !signed_in(&app.state::<Session>()) {
@@ -43,6 +46,14 @@ pub async fn interpret(
     let phrase = match previous {
         Some(previous) => previous.follow_up(&text),
         None => text,
+    };
+    let phrase = match as_secret {
+        Some(true) => format!(
+            "{phrase}
+{}",
+            nodex::AS_SECRET
+        ),
+        _ => phrase,
     };
     let reply = propose(
         &phrase,

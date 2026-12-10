@@ -18,6 +18,7 @@
     "label": "Etiqueta"
   },
   "errors": {
-    "secret": "Eso parece una contraseña, un número de tarjeta o de cuenta. Guárdalo en la web de Nodex; Nexus no lo envía."
-  }
+    "secret": "Eso parece una contraseña, una clave o un número de tarjeta o de cuenta, y no va en el texto de una nota ni en el diario. Guárdalo como clave: Nodex la cifra junto a una nota."
+  },
+  "saveAsSecret": "Guardar como clave"
 }

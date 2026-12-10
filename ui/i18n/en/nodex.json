@@ -18,6 +18,7 @@
     "label": "Label"
   },
   "errors": {
-    "secret": "That looks like a password, a card number or an account number. Keep it in Nodex's website instead; Nexus doesn't send it."
-  }
+    "secret": "That looks like a password, a key or a card or account number, which doesn't go in a note's text or the journal. Save it as a secret: Nodex keeps it encrypted beside a note."
+  },
+  "saveAsSecret": "Save as a secret"
 }
