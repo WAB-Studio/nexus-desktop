@@ -9,7 +9,7 @@ use serde_json::json;
 use super::manifest::Manifest;
 use super::model::Detail;
 use crate::core::command::Command;
-use crate::i18n::text_in;
+use crate::i18n::{language, text_in};
 use crate::modules::nodex;
 
 /// Nodex refuses these in a title, as Windows does in a file name.
@@ -18,10 +18,14 @@ const FORBIDDEN: &[char] = &[
 ];
 const LONGEST_TITLE: usize = 120;
 
-/// In the meeting's language: English headings only for a meeting held in English (`es` and `multi` in Spanish).
+/// In the meeting's language; a meeting in mixed languages (`multi`) in the person's.
 pub fn command(manifest: &Manifest, meeting: &Detail) -> Command {
     let listed = &meeting.listed;
-    let spanish = listed.language != "en";
+    let spanish = match listed.language.as_str() {
+        "es" => true,
+        "en" => false,
+        _ => language() == "es",
+    };
     let word = |key: &str| text_in(spanish, &format!("meetings.note.{key}"));
     let start = DateTime::from_timestamp_millis(listed.started_at_ms as i64)
         .unwrap_or_default()

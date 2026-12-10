@@ -27,22 +27,53 @@ export type MeetingStage =
 /** A meeting followed now (`overview::Current`). */
 export type CurrentMeeting = { id: string; app: MeetingApp; title: string; stage: MeetingStage };
 
-/** A processed meeting (`overview::Past`): its manifest, Claude's summary and its Nodex note. */
+/** Where an item was said: the turn it cites (`model::Evidence`). */
+export type Evidence = {
+  utterance_ordinal: number;
+  start_ms: number;
+  end_ms: number;
+  speaker_label: string;
+  quoted_text: string;
+};
+
+/** One run of Deepgram or Claude (`model::Run`). */
+export type Run = { provider: string; model: string | null; at_ms: number };
+
+/** A meeting in the store (`overview::Past`), in Meeting Transcriber's terms, with its Nodex note. */
 export type PastMeeting = {
   id: string;
   app: MeetingApp;
+  title: string | null;
+  /** What it was recorded from: `zoom · Weekly sync`. */
+  context: string;
   started_at_ms: number;
-  ended_at_ms: number | null;
-  server: string | null;
+  duration_ms: number | null;
   language: string;
-  title: string;
-  summary: string;
-  decisions: { what: string; who: string; review: boolean }[];
-  tasks: { who: string; what: string; when: string }[];
-  tags: string[];
+  archived: boolean;
+  audio_removed: boolean;
+  abstract: string | null;
+  /** Paths of the labels tree (`project/subproject`). */
+  labels: string[];
+  summary: string | null;
+  decisions: { statement: string; evidence: Evidence }[];
+  actions: { statement: string; due_date: string | null; evidence: Evidence }[];
+  open_questions: { question: string; evidence: Evidence }[];
+  /** Who each voice is (`ch0:speaker_1`, `ch1:speaker_0` the mic), as named in "Who is who". */
+  voices: Record<string, string>;
+  transcribed: Run | null;
+  summarised: Run | null;
   note: { title: string; folder: string; status: CommandStatus } | null;
-  /** Who each voice is (`speaker N`, `me`), as named in "Who is who". */
-  names: Record<string, string>;
+};
+
+/** One turn of the transcript (`model::Turn`); `confidence` 0 marks a line maybe said in another meeting (RF-29). */
+export type Turn = {
+  ordinal: number;
+  channel: number | null;
+  speaker_label: string;
+  start_ms: number;
+  end_ms: number;
+  text: string;
+  confidence: number | null;
 };
 
 /** A window whose app's audio can be recorded (`start::Source`). */
@@ -81,7 +112,7 @@ export const onMeetingsNowChanged = (handler: (now: CurrentMeeting[]) => void) =
 
 export const meetingsHistory = () => invoke<PastMeeting[]>("meetings_history");
 
-export const meetingTranscript = (id: string) => invoke<string | null>("meeting_transcript", { id });
+export const meetingTranscript = (id: string) => invoke<Turn[]>("meeting_transcript", { id });
 
 export const stopMeeting = (id: string) => invoke<void>("stop_meeting", { id });
 
@@ -115,11 +146,12 @@ export const onLevel = (handler: (level: Level) => void) =>
 
 export const renameMeeting = (id: string, title: string) => invoke<void>("rename_meeting", { id, title });
 
-/** Labels are nested #tags without `#` (`project/subproject`). */
-export const setMeetingTags = (id: string, tags: string[]) => invoke<void>("set_meeting_tags", { id, tags });
+/** Labels are paths of the labels tree (`project/subproject`). */
+export const setMeetingLabels = (id: string, labels: string[]) =>
+  invoke<void>("set_meeting_labels", { id, labels });
 
-export const setMeetingNames = (id: string, names: Record<string, string>) =>
-  invoke<void>("set_meeting_names", { id, names });
+export const setMeetingVoices = (id: string, voices: Record<string, string>) =>
+  invoke<void>("set_meeting_voices", { id, voices });
 
 export const deleteMeetingAudio = (id: string) => invoke<void>("delete_meeting_audio", { id });
 

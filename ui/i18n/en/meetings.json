@@ -139,7 +139,8 @@
     "pause": "Pause",
     "volume": "Volume",
     "seek": "Position",
-    "noAudio": "No audio on this PC."
+    "noAudio": "No audio on this PC.",
+    "questions": "Open questions"
   },
   "errors": {
     "wrong_answer": "Not now: the meeting is recording or being processed.",

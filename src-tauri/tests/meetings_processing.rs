@@ -1,7 +1,7 @@
 //! Meetings after the call (RF-30 to RF-33): a recorded Discord call → `Processing` → its server
-//! confirmed → final transcription (fake Deepgram) → summary (fake Claude) → a Nodex note command
-//! that passed Nodex's checks; Nodex down → the group waits and its retry sends the note once,
-//! transcribing and summarizing nothing again → `Ready`.
+//! confirmed → final transcription (fake Deepgram) as numbered turns in the meetings store → a cited
+//! extraction (fake Claude) → a Nodex note command that passed Nodex's checks; Nodex down → the group
+//! waits and its retry sends the note once, transcribing and summarizing nothing again → `Ready`.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -21,6 +21,7 @@ use nexus_lib::modules::meetings::state::MeetingState;
 use nexus_lib::ports::app_probe::{AppSnapshot, ProcessInfo, WindowInfo};
 use nexus_lib::ports::audio::{AudioCapture, AudioSource, AudioStream};
 use nexus_lib::ports::extractor::Extractor;
+use nexus_lib::ports::meeting_store::MeetingStore;
 use nexus_lib::ports::transcription::{Transcriber, Utterance};
 use nexus_lib::ports::{ModuleConnector, PortError, SecretStore, Store};
 use serde_json::{Value, json};
@@ -98,13 +99,31 @@ struct FakeClaude(Mutex<Vec<String>>);
 impl Extractor for FakeClaude {
     async fn extract(&self, _: &str, text: &str, _: &Value) -> Result<Value, PortError> {
         self.0.lock().unwrap().push(text.into());
+        let evidence = |ordinal: u32, start_ms: u64, speaker: &str, quote: &str| {
+            json!({
+                "utterance_ordinal": ordinal,
+                "start_ms": start_ms,
+                "end_ms": start_ms + 2_000,
+                "speaker_label": speaker,
+                "quoted_text": quote
+            })
+        };
         Ok(json!({
-            "language": "en",
+            "abstract": "The autumn campaign's launch.",
             "title": "Campaign launch",
             "summary": "The launch of the autumn campaign was reviewed.",
-            "decisions": [{ "what": "Launch on Friday", "who": "speaker 1", "review": false }],
-            "tasks": [{ "who": "me", "what": "Send the first email", "when": "Thursday" }],
-            "tags": ["Acme/Campaign"]
+            "decisions": [{
+                "statement": "Launch on Friday",
+                "evidence": evidence(0, 1_000, "ch0:speaker_0", "launch the campaign on Friday")
+            }],
+            "actions": [{
+                "statement": "Send the first email",
+                "due_date": "",
+                "evidence": evidence(1, 3_000, "ch1:speaker_0", "send the first email")
+            }],
+            // Cites a turn the meeting doesn't have: dropped.
+            "open_questions": [{ "question": "Which list?", "evidence": evidence(9, 0, "ch0:speaker_0", "") }],
+            "labels": ["Acme/Campaign"]
         }))
     }
 }
@@ -169,7 +188,14 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
     let root = std::env::temp_dir().join(format!("nexus-processing-{}", Uuid::new_v4()));
     let meetings_root = root.join("meetings");
     let done = Arc::new(AtomicUsize::new(0));
-    let mut meetings = Meetings::new(meetings_root.clone(), Arc::new(FakeCapture(done.clone())));
+    let secrets = FakeSecrets::default();
+    std::fs::create_dir_all(&root).unwrap();
+    let store = Arc::new(SqlCipherStore::open(&root.join("nexus.db"), &secrets).unwrap());
+    let mut meetings = Meetings::new(
+        meetings_root.clone(),
+        Arc::new(FakeCapture(done.clone())),
+        store.clone(),
+    );
 
     meetings.observe(&detect(&discord_call()));
     let [Prompt::Record { id, .. }] = meetings.prompts()[..] else {
@@ -204,8 +230,6 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
     };
     assert!(meetings.take_jobs().is_empty(), "handed out once");
 
-    let secrets = FakeSecrets::default();
-    let store = Arc::new(SqlCipherStore::open(&root.join("nexus.db"), &secrets).unwrap());
     let outbox = Outbox::new(store.clone());
     let registry = RwLock::new(modules::registry(&root.join("config")));
     let (deepgram, claude) = (FakeDeepgram::default(), FakeClaude::default());
@@ -214,23 +238,35 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
         extractor: &claude,
         registry: &registry,
         outbox: &outbox,
-        root: &meetings_root,
+        store: store.as_ref(),
     };
     // Nodex is down (no connector yet): the whole group waits for a retry.
     let down = block_on(process(group, &ports));
     assert!(matches!(down, Err(PortError::Unavailable(_))), "{down:?}");
 
-    // Claude read the final transcript, both channels in time order.
+    // Claude read the final transcript, both channels in time order, as numbered turns.
     let read_before = claude.0.lock().unwrap().len();
     let read = claude.0.lock().unwrap().join("\n");
     assert!(read.contains(
-        "[00:00:01] speaker 1: We launch the campaign on Friday.\n\
-         [00:00:03] me: I'll send the first email on Thursday."
+        "#0 [00:00:01] ch0:speaker_0 (1000-3000): We launch the campaign on Friday.\n\
+         #1 [00:00:03] ch1:speaker_0 (3000-5000): I'll send the first email on Thursday."
     ));
-    let dir = meetings_root.join(id.to_string());
+    // The turns and the cited items are in the store, in Meeting Transcriber's shape.
+    let turns = store.turns(id).unwrap();
+    assert_eq!(turns.len(), 2);
+    assert_eq!(
+        (turns[1].channel, turns[1].speaker_label.as_str()),
+        (Some(1), "ch1:speaker_0")
+    );
+    let meeting = store.detail(id).unwrap().unwrap();
+    assert_eq!(meeting.listed.title.as_deref(), Some("Campaign launch"));
+    assert_eq!(meeting.listed.labels, ["Acme/Campaign"]);
+    assert_eq!(meeting.decisions[0].evidence.utterance_ordinal, 0);
+    assert_eq!(meeting.actions[0].evidence.start_ms, 3_000);
+    assert_eq!(meeting.actions[0].due_date, None);
     assert!(
-        dir.join("transcript.md").exists(),
-        "the transcript stays on the PC"
+        meeting.open_questions.is_empty(),
+        "a citation of no turn is dropped"
     );
 
     // The note failed in the history, with the meeting's id; nothing retries it but the meeting's job.
@@ -252,13 +288,13 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
     );
     assert_eq!(note.payload["folder"], "acme/campaign");
     let body = note.payload["body"].as_str().unwrap();
+    // The headings follow the person's language (the meeting's is mixed): only what doesn't change is checked.
     for expected in [
-        "- Server: Acme",
-        "- Tags: #acme/campaign #discord/acme",
-        "transcript.md`",
+        ": Acme\n",
+        ": #acme/campaign #discord/acme\n",
         "The launch of the autumn campaign was reviewed.",
-        "## Decisions\n\n- Launch on Friday — speaker 1",
-        "## Tasks\n\n- me: Send the first email (Thursday)",
+        "\n\n- Launch on Friday\n",
+        "\n\n- Send the first email",
     ] {
         assert!(
             body.contains(expected),

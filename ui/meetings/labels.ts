@@ -1,4 +1,4 @@
-// Labels are the meetings' nested #tags (`project/subproject`): the tree every label view shows.
+// Labels are paths of the meetings' labels tree (`project/subproject`): the tree every label view shows.
 import type { PastMeeting } from "../api/meetings";
 
 /** One label in the tree: its whole path, its last part, how deep it is and how many meetings have it or one under it. */
@@ -9,7 +9,7 @@ const under = (tag: string, path: string) => tag === path || tag.startsWith(`${p
 /** Every label and its parents, parents first, alphabetical within each level. */
 export function labelTree(past: PastMeeting[]): Label[] {
   const paths = new Set<string>();
-  for (const tag of past.flatMap((m) => m.tags)) {
+  for (const tag of past.flatMap((m) => m.labels)) {
     const parts = tag.split("/");
     parts.forEach((_, i) => paths.add(parts.slice(0, i + 1).join("/")));
   }
@@ -19,7 +19,7 @@ export function labelTree(past: PastMeeting[]): Label[] {
       path,
       name: path.split("/").pop() ?? path,
       depth: path.split("/").length - 1,
-      count: past.filter((m) => m.tags.some((tag) => under(tag, path))).length,
+      count: past.filter((m) => m.labels.some((tag) => under(tag, path))).length,
     }));
 }
 

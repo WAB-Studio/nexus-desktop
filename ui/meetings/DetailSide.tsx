@@ -5,7 +5,7 @@ import {
   deleteMeeting,
   deleteMeetingAudio,
   deleteMeetingTranscript,
-  setMeetingTags,
+  setMeetingLabels,
   type PastMeeting,
 } from "../api/meetings";
 import { Discard } from "../window/Discard";
@@ -29,9 +29,9 @@ interface Props {
 export function DetailSide({ entry, lines, run, onLabels, onWho, onChanged, onDeleted, onTranscriptDeleted }: Props) {
   const { t } = useTranslation();
   const meeting = entry.kind === "past" ? entry.meeting : null;
-  const speaker = useSpeaker(meeting?.names ?? {});
+  const speaker = useSpeaker(meeting?.voices ?? {});
   const removeTag = (m: PastMeeting, tag: string) =>
-    run(() => setMeetingTags(m.id, m.tags.filter((other) => other !== tag)), onChanged);
+    run(() => setMeetingLabels(m.id, m.labels.filter((other) => other !== tag)), onChanged);
 
   return (
     <aside className="meetings-side">
@@ -49,7 +49,7 @@ export function DetailSide({ entry, lines, run, onLabels, onWho, onChanged, onDe
           <section className="meetings-card">
             <h2 className="meetings-label">{t("meetings.labels.title")}</h2>
             <div className="meetings-chips">
-              {meeting.tags.map((tag) => (
+              {meeting.labels.map((tag) => (
                 <span key={tag} className="meetings-chip">
                   {tag.split("/").join(" › ")}
                   <button

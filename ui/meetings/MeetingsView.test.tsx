@@ -22,7 +22,7 @@ test("the list shows a meeting being processed, and opening it shows it waits fo
   mockIPC(
     (cmd) => {
       if (cmd === "meetings_now") return [waiting];
-      if (cmd === "meeting_captions" || cmd === "meetings_history") return [];
+      if (cmd === "meeting_captions" || cmd === "meetings_history" || cmd === "meeting_transcript") return [];
     },
     { shouldMockEvents: true },
   );

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { setMeetingTags, type PastMeeting } from "../api/meetings";
+import { setMeetingLabels, type PastMeeting } from "../api/meetings";
 import "./MeetingsDialogs.css";
 import { labelState, labelTree, normalize } from "./labels";
 
@@ -15,7 +15,7 @@ interface Props {
 export function LabelsPicker({ meeting, past, onChanged, onClose }: Props) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [tags, setTags] = useState(meeting.tags);
+  const [tags, setTags] = useState(meeting.labels);
   const [query, setQuery] = useState("");
   // The tree includes this meeting's labels as they are now, before the history is read again.
   const tree = labelTree(past.map((m) => (m.id === meeting.id ? { ...m, tags } : m)));
@@ -28,7 +28,7 @@ export function LabelsPicker({ meeting, past, onChanged, onClose }: Props) {
 
   const save = (next: string[]) => {
     setTags(next);
-    setMeetingTags(meeting.id, next).then(onChanged, () => setTags(tags));
+    setMeetingLabels(meeting.id, next).then(onChanged, () => setTags(tags));
   };
   const toggle = (path: string) => save(tags.includes(path) ? tags.filter((tag) => tag !== path) : [...tags, path]);
 

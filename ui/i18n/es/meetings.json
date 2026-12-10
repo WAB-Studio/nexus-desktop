@@ -139,7 +139,8 @@
     "pause": "Pausar",
     "volume": "Volumen",
     "seek": "Posición",
-    "noAudio": "No hay audio en este PC."
+    "noAudio": "No hay audio en este PC.",
+    "questions": "Preguntas abiertas"
   },
   "errors": {
     "wrong_answer": "Ahora no: la reunión se está grabando o procesando.",

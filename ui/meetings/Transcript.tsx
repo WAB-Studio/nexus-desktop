@@ -1,31 +1,40 @@
 import { useEffect, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { meetingTranscript } from "../api/meetings";
-import { parseTranscript, type Line } from "./entries";
+import { toLines, type Line } from "./entries";
 import { VirtualRows } from "./VirtualRows";
 
-/** The local transcript (RF-32), read when the meeting opens (and again with `reload`); `undefined` while it
- * loads, `null` when there is none on this PC. */
+/** The transcript's turns (RF-32), read when the meeting opens (and again with `reload`); `undefined` while they
+ * load, `null` when there are none. */
 export function useTranscript(id: string, reload = 0): Line[] | null | undefined {
   const [lines, setLines] = useState<Line[] | null | undefined>(undefined);
   useEffect(() => {
     setLines(undefined);
     meetingTranscript(id).then(
-      (text) => setLines(text ? parseTranscript(text) : null),
+      (turns) => setLines(turns.length ? toLines(turns) : null),
       () => setLines(null),
     );
   }, [id, reload]);
   return lines;
 }
 
+/** The microphone's voice: the user (Meeting Transcriber's label). */
+export const ME = "ch1:speaker_0";
+
+/** The number people read for a voice label: `ch0:speaker_0` is voice 1; `null` for any other label. */
+export const voiceNumber = (voice: string) => {
+  const n = voice.match(/^ch\d+:speaker_(\d+)$/);
+  return n ? Number(n[1]) + 1 : null;
+};
+
 /** A voice's name: the one given in "Who is who", or "You" / "Speaker N". */
 export function useSpeaker(names: Record<string, string>) {
   const { t } = useTranslation();
   return (voice: string) => {
     if (names[voice]) return names[voice];
-    if (voice === "me") return t("meetings.detail.me");
-    const n = voice.match(/^speaker (\d+)$/);
-    return n ? t("meetings.detail.speaker", { n: n[1] }) : voice;
+    if (voice === ME) return t("meetings.detail.me");
+    const n = voiceNumber(voice);
+    return n ? t("meetings.detail.speaker", { n }) : voice;
   };
 }
 
@@ -55,7 +64,7 @@ export function Transcript(props: {
             return (
               <div className="meetings-line">
                 <p className="meetings-data">
-                  <span className={line.speaker === "me" ? "meetings-me" : undefined}>{speaker(line.speaker)}</span>
+                  <span className={line.speaker === ME ? "meetings-me" : undefined}>{speaker(line.speaker)}</span>
                   {line.at && <span className="meetings-time">{line.at}</span>}
                   {line.doubtful && <span className="meetings-doubt">{t("meetings.detail.doubtful")}</span>}
                 </p>

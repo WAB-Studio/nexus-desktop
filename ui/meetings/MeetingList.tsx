@@ -148,8 +148,8 @@ export const tone = (step: string) =>
 /** `2026-12-03 14:01 · 0:22:55`: when it started and how long it was, as far as known. */
 export function when(entry: Entry): string {
   if (entry.kind === "past") {
-    const { started_at_ms: start, ended_at_ms: end } = entry.meeting;
-    return [stamp(start), end ? longClock(end - start) : null].filter(Boolean).join(" · ");
+    const { started_at_ms: start, duration_ms: length } = entry.meeting;
+    return [stamp(start), length ? longClock(length) : null].filter(Boolean).join(" · ");
   }
   const { stage } = entry.meeting;
   const at = stage.kind === "interrupted" ? stage.started_at_ms : stage.kind === "processing" ? stage.ended_at_ms : null;

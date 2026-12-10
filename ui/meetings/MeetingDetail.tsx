@@ -128,7 +128,7 @@ export default function MeetingDetail({ entry, past, scroller, onBack, onDeleted
           onTranscriptDeleted={() => setReread((n) => n + 1)}
         />
       </div>
-      {done && <Player audio={audio} length={done.ended_at_ms ? done.ended_at_ms - done.started_at_ms : 0} />}
+      {done && <Player audio={audio} length={done.duration_ms ?? 0} />}
       {labels && done && (
         <LabelsPicker meeting={done} past={past} onChanged={onChanged} onClose={() => setLabels(false)} />
       )}
@@ -143,7 +143,7 @@ function Processed(props: {
 }) {
   const { t } = useTranslation();
   const { meeting } = props;
-  const speaker = useSpeaker(meeting.names ?? {});
+  const speaker = useSpeaker(meeting.voices);
   return (
     <>
       {meeting.summary && (
@@ -159,35 +159,47 @@ function Processed(props: {
           <ul className="meetings-items">
             {meeting.decisions.map((decision, index) => (
               <li key={index}>
-                <span className="meetings-said">{decision.what}</span>
-                <span className="meetings-data">
-                  {speaker(decision.who)}
-                  {decision.review && <span className="meetings-doubt">{t("meetings.note.review")}</span>}
-                </span>
+                <span className="meetings-said">{decision.statement}</span>
+                <span className="meetings-data">{speaker(decision.evidence.speaker_label)}</span>
               </li>
             ))}
           </ul>
         </section>
       )}
-      {meeting.tasks.length > 0 && (
+      {meeting.actions.length > 0 && (
         <section className="meetings-card">
           <h2>
-            {t("meetings.detail.pending")} <span className="meetings-count">{meeting.tasks.length}</span>
+            {t("meetings.detail.pending")} <span className="meetings-count">{meeting.actions.length}</span>
           </h2>
           <ul className="meetings-items">
-            {meeting.tasks.map((task, index) => (
+            {meeting.actions.map((action, index) => (
               <li key={index}>
-                <span className="meetings-said">{task.what}</span>
+                <span className="meetings-said">{action.statement}</span>
                 <span className="meetings-data">
-                  {speaker(task.who)}
-                  {task.when && ` · ${t("meetings.detail.by", { when: task.when })}`}
+                  {speaker(action.evidence.speaker_label)}
+                  {action.due_date && ` · ${t("meetings.detail.by", { when: action.due_date })}`}
                 </span>
               </li>
             ))}
           </ul>
         </section>
       )}
-      <Transcript lines={props.lines} names={meeting.names ?? {}} scroller={props.scroller} />
+      {meeting.open_questions.length > 0 && (
+        <section className="meetings-card">
+          <h2>
+            {t("meetings.detail.questions")} <span className="meetings-count">{meeting.open_questions.length}</span>
+          </h2>
+          <ul className="meetings-items">
+            {meeting.open_questions.map((question, index) => (
+              <li key={index}>
+                <span className="meetings-said">{question.question}</span>
+                <span className="meetings-data">{speaker(question.evidence.speaker_label)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <Transcript lines={props.lines} names={meeting.voices} scroller={props.scroller} />
     </>
   );
 }
