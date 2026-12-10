@@ -106,7 +106,8 @@ export function Settings() {
   };
 
   return (
-    <section className="view settings">
+    // Meetings' ten tabs need the wide column to fit on one row (R3-11).
+    <section className={`view settings${section === "meetings" ? " wide" : ""}`}>
       <header className="view-header">
         <h1>{t("window.settings")}</h1>
       </header>

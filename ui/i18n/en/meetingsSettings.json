@@ -62,6 +62,7 @@
   },
   "deepgram": {
     "keyKept": "A Deepgram key is saved in Windows' credential store.",
+    "testing": "A test run is on: its meetings are transcribed by the fake Deepgram, and your key isn’t used.",
     "noKey": "No Deepgram key is saved: recorded meetings wait for one.",
     "removeKey": "Remove the key",
     "language": "Language of detected meetings",

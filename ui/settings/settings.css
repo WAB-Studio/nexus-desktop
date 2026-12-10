@@ -4,6 +4,14 @@
   max-width: calc(var(--sidebar-width) + var(--content-max-width));
 }
 
+.view.settings.wide {
+  max-width: calc(var(--sidebar-width) + var(--content-wide-max-width));
+}
+
+.view.settings.wide .settings-layout {
+  grid-template-columns: max-content minmax(0, var(--content-wide-max-width));
+}
+
 /* The section list on the left (the window sidebar's items), the chosen section on the right. */
 .settings-layout {
   display: grid;

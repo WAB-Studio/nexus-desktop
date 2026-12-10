@@ -23,13 +23,6 @@
   font-size: var(--font-size-sm);
 }
 
-.directory-labels {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  padding-inline-start: var(--space-6);
-}
-
 .directory-row[data-depth="1"] {
   padding-inline-start: var(--space-6);
 }

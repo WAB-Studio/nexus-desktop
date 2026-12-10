@@ -62,6 +62,7 @@
   },
   "deepgram": {
     "keyKept": "Hay una clave de Deepgram guardada en el almacén de credenciales de Windows.",
+    "testing": "Hay una prueba en curso: sus reuniones las transcribe el Deepgram de prueba y tu clave no se usa.",
     "noKey": "No hay clave de Deepgram guardada: las reuniones grabadas esperan a tener una.",
     "removeKey": "Quitar la clave",
     "language": "Idioma de las reuniones detectadas",

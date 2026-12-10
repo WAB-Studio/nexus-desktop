@@ -86,9 +86,12 @@ function PersonRow({ person, others, run, reload }: { person: Person; others: Pe
   const [mode, setMode] = useState<"idle" | "rename" | "merge">("idle");
   const [name, setName] = useState(person.name);
   const [into, setInto] = useState("");
-  const [open, setOpen] = useState(false);
   const [labelling, setLabelling] = useState(false);
-  const labels = person.labels.length + person.learned.length;
+  // Its own labels, then the ones learned from the meetings it is named in, said as such (R3-11).
+  const labels = [
+    ...person.labels.map((path) => path.split("/").join(" › ")),
+    ...person.learned.map((path) => `${path.split("/").join(" › ")} (${t("meetingsDirectory.people.fromMeetings")})`),
+  ];
 
   return (
     <li className="directory-row">
@@ -98,16 +101,9 @@ function PersonRow({ person, others, run, reload }: { person: Person; others: Pe
           {person.me && <span className="directory-badge">{t("meetingsDirectory.people.me")}</span>}
           <span className="settings-hint">
             {" · "}
-            {t("meetingsDirectory.meetings", { count: person.meetings })}
-            {" · "}
-            {t("meetingsDirectory.people.labels", { count: labels })}
+            {[t("meetingsDirectory.meetings", { count: person.meetings }), ...labels].join(" · ")}
           </span>
         </span>
-        {labels > 0 && (
-          <button type="button" className="row-button" aria-expanded={open} onClick={() => setOpen(!open)}>
-            {t(open ? "meetingsDirectory.people.hideLabels" : "meetingsDirectory.people.showLabels")}
-          </button>
-        )}
         <button type="button" className="row-button" onClick={() => setLabelling(true)}>
           {t("meetingsDirectory.people.editLabels")}
         </button>
@@ -136,18 +132,6 @@ function PersonRow({ person, others, run, reload }: { person: Person; others: Pe
           />
         )}
       </div>
-      {open && (
-        <ul className="directory-labels">
-          {person.labels.map((path) => (
-            <li key={path}>{path.split("/").join(" › ")}</li>
-          ))}
-          {person.learned.map((path) => (
-            <li key={path} className="settings-hint">
-              {`${path.split("/").join(" › ")} · ${t("meetingsDirectory.people.fromMeetings")}`}
-            </li>
-          ))}
-        </ul>
-      )}
       {labelling && (
         <LabelsDialog
           title={t("meetingsDirectory.people.labelsOf", { name: person.name })}
