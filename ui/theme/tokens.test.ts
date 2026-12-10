@@ -10,7 +10,17 @@ const declarations = (block: string) =>
   Object.fromEntries([...block.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()]));
 
 const light = declarations(css.slice(0, dark));
-const themes = { light, dark: { ...light, ...declarations(css.slice(dark, css.indexOf("}", dark))) } };
+const darkTokens = { ...light, ...declarations(css.slice(dark, css.indexOf("}", dark))) };
+// Meetings' own look (R5-31), over each theme.
+const block = (from: number) => declarations(css.slice(from, css.indexOf("}", from)));
+const meetings = css.indexOf(".theme-meetings {");
+const meetingsDark = css.indexOf(".theme-meetings {", meetings + 1);
+const themes = {
+  light,
+  dark: darkTokens,
+  "Meetings light": { ...light, ...block(meetings) },
+  "Meetings dark": { ...darkTokens, ...block(meetings), ...block(meetingsDark) },
+};
 
 /** `#rrggbb`, following `var(--x, fallback)` as a window without the Windows accent would. */
 function color(tokens: Record<string, string>, name: string): string {

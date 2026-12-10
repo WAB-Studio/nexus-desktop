@@ -7,6 +7,12 @@
   height: 100%;
   max-width: none;
   overflow: auto;
+  /* Meeting Transcriber's paper, face and ink (R5-31): .theme-meetings sets them, the view paints them. */
+  border-top-left-radius: var(--radius-md);
+  background: var(--color-layer);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-weight: var(--font-weight-normal);
 }
 
 /* The whole width, as Meeting Transcriber fills its window (R5-06): the record card and the list grow with it. */
@@ -21,9 +27,10 @@
   font-weight: var(--font-weight-strong);
 }
 
+/* Meeting Transcriber's section heading: a card's title, the list's. */
 .meetings h2 {
   margin: 0;
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-section);
   font-weight: var(--font-weight-strong);
 }
 
@@ -51,12 +58,13 @@
   white-space: nowrap;
 }
 
-/* One font for the whole view; only times (chips, the player, transcript lines) are monospace. */
+/* Meeting Transcriber's data lines: dates, lengths, counts, who spoke, small and monospace. */
 .meetings-data,
 .meetings-count,
 .meetings-label {
   margin: 0;
   color: var(--color-text-muted);
+  font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-normal);
   font-variant-numeric: tabular-nums;
@@ -64,6 +72,7 @@
 
 .meetings-said {
   margin: 0;
+  font-size: var(--font-size-transcript);
   line-height: var(--line-height-loose);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -163,6 +172,13 @@
   background: var(--color-text-muted);
 }
 
+/* Meeting Transcriber's principal act until it can be pressed: a grey fill, not a faded ink one. */
+.meetings-button.primary:disabled {
+  border-color: var(--color-border);
+  background: var(--color-border);
+  opacity: 1;
+}
+
 .meetings-button.danger {
   border-color: var(--color-danger);
   background: var(--color-danger);
@@ -215,7 +231,7 @@
 }
 
 .meetings-list-head h2 {
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-section);
 }
 
 .meetings-list-tools {
@@ -341,12 +357,10 @@ button.meetings-row:hover {
   font-size: var(--font-size-sm);
 }
 
-/* A card's heading reads like the Transcript's. */
+/* The side cards' headings are data lines, as Meeting Transcriber's "Labels" and "Participants". */
 h2.meetings-label {
-  margin-bottom: var(--space-2);
-  color: var(--color-text);
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-strong);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
 }
 
 .meetings-detail-head .meetings-data {
@@ -370,14 +384,14 @@ h2.meetings-label {
 .meetings-main {
   display: grid;
   flex: 999 1 var(--main-column-min-width);
-  gap: var(--space-4);
+  gap: var(--space-3);
   min-width: 0;
 }
 
 .meetings-side {
   display: grid;
   flex: 1 1 var(--side-column-width);
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .meetings-main .meetings-card,

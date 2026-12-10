@@ -48,7 +48,7 @@ export function Prompt() {
   }, []);
 
   return (
-    <main className="meeting-prompts">
+    <main className="meeting-prompts theme-meetings">
       <div ref={list} className="meeting-prompts-list">
         {prompts.map((prompt) => {
           if (prompt.kind === "server") return <ServerPrompt key={prompt.id} prompt={prompt} />;

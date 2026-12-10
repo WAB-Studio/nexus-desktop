@@ -65,7 +65,7 @@ export function MeetingsView() {
   }, [missing]);
 
   return (
-    <section ref={scroller} className="view meetings">
+    <section ref={scroller} className="view meetings theme-meetings">
       {tag && !found ? (
         <LabelPage
           tag={tag.path}

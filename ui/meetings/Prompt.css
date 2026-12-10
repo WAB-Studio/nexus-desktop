@@ -7,6 +7,9 @@ body {
 
 .meeting-prompts {
   height: 100vh;
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-weight: var(--font-weight-normal);
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: none;
