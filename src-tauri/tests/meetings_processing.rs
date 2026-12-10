@@ -17,11 +17,11 @@ use nexus_lib::core::command::Command;
 use nexus_lib::core::outbox::{CommandStatus, Outbox};
 use nexus_lib::modules;
 use nexus_lib::modules::meetings::detect::detect;
-use nexus_lib::modules::meetings::{again, follow_ups};
 use nexus_lib::modules::meetings::manifest;
 use nexus_lib::modules::meetings::processing::{Ports, process};
 use nexus_lib::modules::meetings::service::{Answer, Meetings, Prompt};
 use nexus_lib::modules::meetings::state::MeetingState;
+use nexus_lib::modules::meetings::{again, follow_ups};
 use nexus_lib::ports::app_probe::{AppSnapshot, ProcessInfo, WindowInfo};
 use nexus_lib::ports::audio::{AudioCapture, AudioSource, AudioStream};
 use nexus_lib::ports::extractor::Extractor;
@@ -374,7 +374,10 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
     let note = registry
         .card(follow_ups::command(&cards[0]).unwrap().into())
         .unwrap();
-    assert_eq!((note.command.id, note.command.action.as_str()), (cards[0].id, "note"));
+    assert_eq!(
+        (note.command.id, note.command.action.as_str()),
+        (cards[0].id, "note")
+    );
     assert!(note.missing.is_empty());
     let payment = registry
         .card(follow_ups::command(&cards[1]).unwrap().into())

@@ -22,7 +22,8 @@ CREATE TABLE nexus_follow_ups_made (
     meeting_id TEXT NOT NULL PRIMARY KEY
 );";
 
-const COLUMNS: &str = "f.id, f.meeting_id, f.meeting_title, f.kind, f.statement, f.due_date, f.amount_cents, f.state";
+const COLUMNS: &str =
+    "f.id, f.meeting_id, f.meeting_title, f.kind, f.statement, f.due_date, f.amount_cents, f.state";
 
 /// Only for a meeting that made none yet.
 pub fn propose(conn: &mut Connection, id: Uuid, items: &[FollowUp]) -> rusqlite::Result<()> {
@@ -123,4 +124,3 @@ fn word(value: &impl serde::Serialize) -> String {
 fn parse<T: serde::de::DeserializeOwned + Default>(text: String) -> T {
     serde_json::from_value(text.into()).unwrap_or_default()
 }
-
