@@ -1,0 +1,99 @@
+/* The themed drop-down: a control-height button with a chevron, and a list on the surface colour under it. */
+.picker {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.picker-button {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-control);
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.picker-button:hover:not(:disabled) {
+  background: var(--color-control-hover);
+}
+
+.picker-button:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.picker-button:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+}
+
+.picker-value {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picker-chevron {
+  display: inline-flex;
+  color: var(--color-text-muted);
+}
+
+.picker-chevron svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: currentColor;
+}
+
+.picker-list {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  left: 0;
+  max-height: calc(10 * var(--control-height));
+  margin: 0;
+  padding: var(--space-1);
+  overflow-y: auto;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  list-style: none;
+}
+
+.picker-list li {
+  position: relative;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  line-height: var(--line-height);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.picker-list li.active {
+  background: var(--color-subtle-hover);
+}
+
+/* The chosen one carries Windows' accent pill, as the sidebar's selected entry. */
+.picker-list li[aria-selected="true"]::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: var(--indicator-width);
+  height: var(--indicator-height);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  content: "";
+  transform: translateY(-50%);
+}

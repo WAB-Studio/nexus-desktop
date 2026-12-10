@@ -54,12 +54,6 @@
   white-space: nowrap;
 }
 
-.recorder-choice .meetings-select {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .recorder-reading {
   display: flex;
   justify-content: space-between;

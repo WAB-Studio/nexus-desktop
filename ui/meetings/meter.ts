@@ -66,7 +66,10 @@ export function useLevels(meeting: string | null, others: Others | null, mic: Mi
   return readings;
 }
 
-/** Windows and microphones, read again with `reload` (when a list is opened). */
+/**
+ * Programs and microphones, read again with `reload` (when a list is opened) and whenever the window comes back to
+ * the front, so "Default" names the microphone Windows has as its default now.
+ */
 export function useDevices() {
   const [sources, setSources] = useState<Source[]>([]);
   const [mics, setMics] = useState<Microphone[]>([]);
@@ -74,6 +77,10 @@ export function useDevices() {
     meetingSources().then((list) => setSources(list ?? []), () => {});
     meetingMicrophones().then((list) => setMics(list ?? []), () => {});
   }, []);
-  useEffect(reload, [reload]);
+  useEffect(() => {
+    reload();
+    window.addEventListener("focus", reload);
+    return () => window.removeEventListener("focus", reload);
+  }, [reload]);
   return { sources, mics, reload };
 }

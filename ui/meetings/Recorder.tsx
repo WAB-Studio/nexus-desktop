@@ -19,6 +19,7 @@ import { ALL, DEFAULT_MIC, sourceLabel, micOf, micValue, NO_MIC, othersOf, other
 import "./dot.css";
 import "./Recorder.css";
 import { LevelMeter, SILENCE } from "./LevelMeter";
+import { Picker } from "./Picker";
 import { clock, elapsed, useCaptions, useClock } from "./live";
 import { useDevices, useLevels, type Reading } from "./meter";
 import { RecorderNotices } from "./RecorderNotices";
@@ -42,7 +43,7 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
   const [switching, setSwitching] = useState(false);
   // From the click until the core answers: a second click must not start a second recording (R5-17).
   const [starting, setStarting] = useState(false);
-  const othersSelect = useRef<HTMLSelectElement>(null);
+  const othersSelect = useRef<HTMLButtonElement>(null);
   const [notice, setNotice] = useState<{ key: string; name?: string } | null>(null);
   useEffect(() => {
     meetingRecordingDefaults().then(setDefaults, () => {});
@@ -114,19 +115,13 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
       <header className="recorder-head">
         <h1 id="recorder-title">{t("meetings.recorder.title")}</h1>
         <div className="recorder-tools">
-          <select
-            className="meetings-select"
-            aria-label={t("meetings.recorder.language")}
+          <Picker
+            label={t("meetings.recorder.language")}
             value={language}
             disabled={Boolean(stage) || !prefs}
-            onChange={(event) => pickLanguage(event.target.value)}
-          >
-            {LANGUAGES.map((code) => (
-              <option key={code} value={code}>
-                {t(`meetings.recorder.languages.${code}`)}
-              </option>
-            ))}
-          </select>
+            onChange={pickLanguage}
+            choices={LANGUAGES.map((code) => ({ value: code, label: t(`meetings.recorder.languages.${code}`) }))}
+          />
           <span className="recorder-model" title={t("meetings.recorder.modelLabel")}>
             {t("meetings.recorder.model")}
           </span>
@@ -135,43 +130,41 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
 
       <div className="recorder-channels">
         <Channel name={t("meetings.recorder.others")} reading={readings.app} meter={t("meetings.recorder.meterOthers")}>
-          <select
-            ref={othersSelect}
-            className="meetings-select"
-            aria-label={t("meetings.recorder.others")}
+          <Picker
+            buttonRef={othersSelect}
+            label={t("meetings.recorder.others")}
             value={othersPicked}
             disabled={switching}
-            onMouseDown={reload}
-            onChange={(event) => pickOthers(event.target.value)}
-          >
-            <option value={ALL}>{t("meetings.recorder.allAudio")}</option>
-            {recorded && !sources.some((s) => s.process_id === recorded.process_id) && (
-              <option value={othersPicked}>{recorded.title || recorded.name}</option>
-            )}
-            {sources.map((s) => (
-              <option key={s.process_id} value={s.process_id}>
-                {s.playing ? t("meetings.recorder.playing", { name: sourceLabel(s) }) : sourceLabel(s)}
-              </option>
-            ))}
-          </select>
+            onOpen={reload}
+            onChange={pickOthers}
+            choices={[
+              { value: ALL, label: t("meetings.recorder.allAudio") },
+              ...(recorded && !sources.some((s) => s.process_id === recorded.process_id)
+                ? [{ value: othersPicked, label: recorded.title || recorded.name }]
+                : []),
+              ...sources.map((s) => ({
+                value: String(s.process_id),
+                label: s.playing ? t("meetings.recorder.playing", { name: sourceLabel(s) }) : sourceLabel(s),
+              })),
+            ]}
+          />
         </Channel>
         <Channel name={t("meetings.recorder.me")} reading={readings.mic} meter={t("meetings.recorder.meterMe")}>
-          <select
-            className="meetings-select"
-            aria-label={t("meetings.recorder.me")}
+          <Picker
+            label={t("meetings.recorder.me")}
             value={micValue(mic)}
             disabled={switching}
-            onMouseDown={reload}
-            onChange={(event) => pickMic(event.target.value)}
-          >
-            <option value={NO_MIC}>{t("meetings.recorder.noMic")}</option>
-            {!mics.some((m) => m.default) && <option value={DEFAULT_MIC}>{t("meetings.recorder.defaultOnly")}</option>}
-            {mics.map((m) => (
-              <option key={m.id} value={m.default ? DEFAULT_MIC : m.id}>
-                {m.default ? t("meetings.recorder.defaultMic", { name: m.name }) : m.name}
-              </option>
-            ))}
-          </select>
+            onOpen={reload}
+            onChange={pickMic}
+            choices={[
+              { value: NO_MIC, label: t("meetings.recorder.noMic") },
+              ...(mics.some((m) => m.default) ? [] : [{ value: DEFAULT_MIC, label: t("meetings.recorder.defaultOnly") }]),
+              ...mics.map((m) => ({
+                value: m.default ? DEFAULT_MIC : m.id,
+                label: m.default ? t("meetings.recorder.defaultMic", { name: m.name }) : m.name,
+              })),
+            ]}
+          />
         </Channel>
       </div>
 
