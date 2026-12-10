@@ -36,3 +36,15 @@ Branch `harden/r1`: ways the app could hang, lose data or misbehave.
 | d957f8f | Bar | A reply cleared the input, also text typed while Claude was thinking | Only the answered phrase is cleared | RF-01, RF-03 |
 | 345cdc0 | Whisper | An unknown language tag from studyAid's page decoded as nonsense; one with a NUL panicked (abort) | Unknown tags → detection; NUL filtered | RF-35: a page must not crash Nexus |
 | b5cde08 | HomeFund alerts | Budgets and payments were read only as a bare array; MCP's wrapped list gave no alerts | The first array of an object is read too, as in the Inbox | RF-36 |
+| a2e2ee8 | Test MCP fake | The fake planned payment had `dueOn` and no `status`: the due-payment alert never fired in a test run | `dueDate` and `status: pending`, as HomeFund answers | RF-36, RNF-07 |
+| 9a52d79 | Rules editor | A `.tmp` left by a cut-short save was listed as a rules file | Never listed; deleted once older than a minute (not one another window is saving) | RF-41 |
+| a1deaa8 | Settings | A saved Whisper model this version doesn't offer showed as the first model | A disabled "<model> · not installed: pick a model" entry | RF-40, RF-06 |
+| d35a611 | Sync view | Each job's error was the core's raw message | `{ code, detail }` (`unavailable`, `failed`, `sign_in_required`, `unknown`) with en/es texts; the detail is a tooltip. Meetings still reports plain messages (`unknown`) until it calls `attempted_with` | RF-39, RNF-12 |
+| aab000a | Cards / Inbox | Option lists and the Inbox edit card read only bare arrays; MCP's wrapped lists gave empty pickers and no names | One `list_rows` helper (array, or the first array of an object) for options, the Inbox and the alerts | RF-03, RF-12 |
+| 98ad4bd | Gmail receipts | Every part was read as UTF-8: Latin-1 bank emails lost their accents | Parts declared ISO-8859-1/Windows-1252 are decoded as Latin-1 | RF-14 |
+| bdc3979 | Dictation | The recorder kept every sample for as long as the key or the page held it | At most ten minutes kept | RF-06, RF-35, RNF-02 |
+| 305e03a | WordBook | A selection read through the clipboard had no size limit | Cut to 500 characters, like UI Automation's | RF-26 |
+| cf43c70 | TimeLog upload | One day TimeLog refused (400/413) failed the whole batch on every try, forever | After a refused batch each day goes alone; the refused one stays pending | RF-23 |
+| 954f23a | Database | A database from a newer Nexus (older version installed over it) kept Nexus from starting | Opens with a warning; migrations are append-only | RNF-06, RNF-14 |
+| 83285df | Updates | Since installs keep the pending update, two clicks could run two installers | One install at a time; a second is refused (`installing`) | RNF-14 |
+| c569502 | Inbox realtime | A websocket handshake that never completed hung the listener for good | 30 s timeout, then the usual backoff | RF-15 |
