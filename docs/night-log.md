@@ -22,3 +22,17 @@ Branch `harden/r1`: ways the app could hang, lose data or misbehave.
 | 12dedb8 | Inbox realtime | Signed out, it retried every minute (a warning each time); after sign-in it waited up to 60 s | Waits for a sign-in, then connects at once | RF-15 |
 | 97aa18b | Data | Deleting history ran `VACUUM` on the main thread | The command is async | RF-42, RNF-01: a large database froze every window |
 | 20bf92e | Database | With the file present but its key missing, a new key was stored, which never opens it and replaces the right one if it came back | Fails without writing a key | RNF-06: keep the only way back to the data |
+| 0eac150 | Updates | "Install update" in the tray and Settings installed even while a meeting recorded | Refused with `recording` ("update when it ends"); the tray item reads "Update to X after the meeting", disabled | RF-28: an update never cuts a recording |
+| fb3be44 | Updates | A failed install dropped the pending update until the next 6 h check; nothing said it failed | The update stays pending, the loop retries in 15 min, Settings › Updates shows the failure | RNF-14 |
+| f033b39 | Bar shortcut | The old shortcut was unregistered before saving; a failed unregister or save left them out of step | New one registered first, old one unregistered, then saved; any failure restores the old one (memory and file) | RF-40 |
+| 76d6695 | TimeLog | A locked `exclude.txt` fell back to the shipped exclusions, dropping the person's own | Retried 3× 100 ms; still locked → the last list read | RNF-09: excluded apps must stay excluded |
+| 62e6dba | Bar / privacy | Only Nodex's card was checked for secrets; the phrase itself already went to Claude | Passwords, card numbers and keys are refused before Claude (account numbers pass: HomeFund needs them); the card check stays | RNF-09 |
+| b20d35b | Bar | A save answering after Esc or a new phrase closed the bar or showed its error over the new phrase | The late answer is ignored (same request counter as phrases) | RF-01, RF-39 |
+| d80aa24 | Claude sidecar | After a sleep the warm sidecar could hold a dead connection: first phrase waited 90 s | A sidecar idle past its time on the wall clock is replaced before the phrase | RNF-04 |
+| ea5da14 | Second instance | Windows' autostart finding Nexus already running opened the main window | It stays in the tray, like a first autostart | RF-07 |
+| a498dab | Settings | One bad value in `settings.json` reset every setting | Each field that reads on its own is kept | RF-40: settings across versions |
+| 6a2365f | Settings | A saved Claude model no longer offered was still used (every phrase fails) | Falls back to the default model | RF-40, RNF-04 |
+| 951d7cd | Session | Token refresh waited on a timer that can stand still in sleep: Claude's app reads got 401 after resume | Expiry rechecked every minute | RNF-05, RF-05 |
+| d957f8f | Bar | A reply cleared the input, also text typed while Claude was thinking | Only the answered phrase is cleared | RF-01, RF-03 |
+| 345cdc0 | Whisper | An unknown language tag from studyAid's page decoded as nonsense; one with a NUL panicked (abort) | Unknown tags → detection; NUL filtered | RF-35: a page must not crash Nexus |
+| b5cde08 | HomeFund alerts | Budgets and payments were read only as a bare array; MCP's wrapped list gave no alerts | The first array of an object is read too, as in the Inbox | RF-36 |
