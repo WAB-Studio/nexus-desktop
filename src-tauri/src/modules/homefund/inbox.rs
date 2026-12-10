@@ -47,6 +47,7 @@ impl Delivery {
             label: text(label),
         };
         Notification {
+            kind: "homefund.inbox".into(),
             title: self
                 .description
                 .clone()

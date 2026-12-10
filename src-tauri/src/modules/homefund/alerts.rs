@@ -25,10 +25,14 @@ pub fn budgets(notices: &Notices, budgets: &Value) {
         let body = text("inbox.alerts.budget")
             .replace("{{name}}", budget["name"].as_str().unwrap_or_default())
             .replace("{{pct}}", &budget["thresholdPct"].to_string());
-        over.push((kind, plain(text("inbox.alerts.budgetTitle"), body)));
+        over.push((
+            kind,
+            plain("homefund.budget", text("inbox.alerts.budgetTitle"), body),
+        ));
     }
     notices.once_each("homefund.budget", over, |count| {
         plain(
+            "homefund.budget",
             text("inbox.alerts.budgetTitle"),
             text("inbox.alerts.budgetMany").replace("{{count}}", &count.to_string()),
         )
@@ -53,11 +57,12 @@ pub fn payments(notices: &Notices, payments: &Value, today: &str) {
             .replace("{{date}}", date);
         due.push((
             format!("homefund.due.{id}"),
-            plain(text("inbox.alerts.dueTitle"), body),
+            plain("homefund.due", text("inbox.alerts.dueTitle"), body),
         ));
     }
     notices.once_each("homefund.due", due, |count| {
         plain(
+            "homefund.due",
             text("inbox.alerts.dueTitle"),
             text("inbox.alerts.dueMany").replace("{{count}}", &count.to_string()),
         )
@@ -70,8 +75,9 @@ fn rows(list: &Value) -> impl Iterator<Item = &Value> {
         .filter(|row| row["foreignOwner"].is_null() || row["foreignOwner"] == false)
 }
 
-fn plain(title: String, body: String) -> Notification {
+fn plain(kind: &str, title: String, body: String) -> Notification {
     Notification {
+        kind: kind.into(),
         title,
         body,
         actions: Vec::new(),

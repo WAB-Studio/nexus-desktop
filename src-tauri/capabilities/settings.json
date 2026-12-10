@@ -2,7 +2,7 @@
   "capabilities": [
     {
       "identifier": "settings-main",
-      "description": "Main window: the Settings view (modules, shortcut, language, accent, model, start with Windows, rules editor, database, log, updates)",
+      "description": "Main window: the Settings view (modules, notifications, shortcut, language, accent, model, start with Windows, rules editor, database, log, updates)",
       "webviews": ["main"],
       "permissions": [
         "allow-settings",
@@ -23,6 +23,8 @@
         "allow-delete-data",
         "allow-check-update",
         "allow-install-update",
+        "allow-notification-settings",
+        "allow-set-notification-kind",
         "core:event:allow-listen",
         "core:event:allow-unlisten"
       ]

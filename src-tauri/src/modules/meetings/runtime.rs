@@ -36,6 +36,7 @@ use crate::commands::modules::Registry;
 use crate::core::background::{BackgroundJobs, Job as BackgroundJob};
 use crate::core::held_notifier::HeldNotifier;
 use crate::core::notices::Notices;
+use crate::core::notifications::{MEETING_PROMPT, MEETING_RECOVER};
 use crate::core::outbox::Outbox;
 use crate::core::settings::AfterMeeting;
 use crate::i18n::text;
@@ -141,11 +142,6 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
         let snapshot = (on && !testing).then(|| probe.snapshot().ok()).flatten();
         let mut seen = snapshot.as_ref().map(detect).unwrap_or_default();
         discord.apply(&mut seen);
-        // RF-44: in private mode no new call is asked about; one already followed still sees its call go on.
-        if crate::private_mode::is_on(app) {
-            seen.iter_mut()
-                .for_each(|meeting| meeting.recognized = false);
-        }
         if let Some(test) = app.try_state::<TestMcp>() {
             seen.extend(test.meetings());
         }
@@ -358,7 +354,7 @@ pub(super) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-pub(super) fn log_refresh(app: &AppHandle) {
+pub(crate) fn log_refresh(app: &AppHandle) {
     if let Err(e) = refresh(app) {
         log::warn!("meeting prompt not updated: {e}");
     }
@@ -368,12 +364,6 @@ pub(super) fn log_refresh(app: &AppHandle) {
 pub fn current(app: &AppHandle) -> Vec<Current> {
     let has_key = app.state::<Deepgram>().key().is_ok();
     overview::now(&lock(&app.state::<MeetingsState>()), has_key)
-}
-
-/// Whether any meeting records now (RF-44 asks before private mode stops it).
-pub fn is_recording(app: &AppHandle) -> bool {
-    app.try_state::<MeetingsState>()
-        .is_some_and(|state| !lock(&state).recording().is_empty())
 }
 
 /// The tray's "Stop recording" (RF-28): stops every recording.
@@ -394,7 +384,7 @@ pub fn stop_recordings(app: &AppHandle) {
 /// captions, and for a moment after a recording ends ("Saved, processing").
 fn window_wanted(app: &AppHandle, now: &[Current]) -> bool {
     let saved_since = manifest::now_ms().saturating_sub(SAVED_SHOWN_MS);
-    !lock(&app.state::<MeetingsState>()).prompts().is_empty()
+    !shown_prompts(app).is_empty()
         || !lock(&app.state::<CaptionsState>()).is_empty()
         || now.iter().any(|m| match m.stage {
             Stage::Recording { .. } => true,
@@ -445,13 +435,25 @@ fn clock(ms: u64) -> String {
     }
 }
 
+/// The prompts the person lets Nexus show (RF-44): a detected call or a cut recording is asked about only while
+/// its kind is on and nothing is muted; the Discord server's name follows the person's own "Record".
+pub fn shown_prompts(app: &AppHandle) -> Vec<Prompt> {
+    let mut prompts = lock(&app.state::<MeetingsState>()).prompts();
+    prompts.retain(|prompt| match prompt {
+        Prompt::Record { .. } => crate::notifications::allows(app, MEETING_PROMPT),
+        Prompt::Recover { .. } => crate::notifications::allows(app, MEETING_RECOVER),
+        Prompt::Server { .. } => true,
+    });
+    prompts
+}
+
 /// Sends the prompts, captions and current meetings to the windows; the prompt window is open
 /// while it has something to show.
 pub fn refresh(app: &AppHandle) -> tauri::Result<()> {
     hold_notifications(app);
     let now = current(app);
     let wanted = window_wanted(app, &now);
-    let prompts: Vec<Prompt> = lock(&app.state::<MeetingsState>()).prompts();
+    let prompts = shown_prompts(app);
     // Only the Discord server's name is typed: otherwise the window never takes the focus (R3-12).
     let typing = prompts.iter().any(|p| matches!(p, Prompt::Server { .. }));
     // Windows are created and destroyed on the main thread: this runs on the watch thread too.

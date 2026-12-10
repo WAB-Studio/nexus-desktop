@@ -9,7 +9,6 @@
   "errors": {
     "microphone": "Couldn't use the microphone. Check that one is connected.",
     "download": "Couldn't download the voice model. Check your connection and try again.",
-    "transcription": "Couldn't turn the audio into text. Try again.",
-    "private": "Private mode is on: the microphone is off."
+    "transcription": "Couldn't turn the audio into text. Try again."
   }
 }

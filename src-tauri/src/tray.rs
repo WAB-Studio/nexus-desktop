@@ -5,28 +5,29 @@ use tauri::menu::{Menu, MenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{App, AppHandle, Manager, Runtime, Wry};
 
-use crate::core::private_mode::{Length, PrivateStatus};
+use crate::core::notifications::Mute;
 use crate::i18n::text;
-use crate::{main_window, modules, private_mode, updater};
+use crate::notifications::MuteFor;
+use crate::{main_window, modules, notifications, updater};
 
 const ID: &str = "nexus";
 const OPEN: &str = "open";
 const UPDATE: &str = "update";
 const QUIT: &str = "quit";
 const STOP_RECORDING: &str = "stop-recording";
-const PRIVATE_END: &str = "private-end";
-/// RF-44: one click turns private mode on for each length.
-const PRIVATE_LENGTHS: [(&str, Length, &str); 3] = [
+const UNMUTE: &str = "unmute";
+/// RF-44: "Mute notifications" for each length.
+const MUTE_LENGTHS: [(&str, MuteFor, &str); 3] = [
+    ("mute-hour", MuteFor::Hour, "notifications.mute.hour"),
     (
-        "private-half-hour",
-        Length::HalfHour,
-        "privateMode.length.half_hour",
+        "mute-tomorrow",
+        MuteFor::UntilTomorrow,
+        "notifications.mute.tomorrow",
     ),
-    ("private-hour", Length::Hour, "privateMode.length.hour"),
     (
-        "private-until-off",
-        Length::UntilOff,
-        "privateMode.length.until_off",
+        "mute-until-on",
+        MuteFor::UntilOn,
+        "notifications.mute.untilOn",
     ),
 ];
 
@@ -52,12 +53,11 @@ pub fn create(app: &App) -> tauri::Result<()> {
                 let app = app.clone();
                 std::thread::spawn(move || modules::meetings::runtime::stop_recordings(&app));
             }
-            PRIVATE_END => private_mode::turn_off(app),
+            UNMUTE => notifications::unmute(app),
             QUIT => app.exit(0),
             id => {
-                if let Some((_, length, _)) = PRIVATE_LENGTHS.iter().find(|(item, ..)| *item == id)
-                {
-                    private_mode::toggle(app, Some(*length));
+                if let Some((_, length, _)) = MUTE_LENGTHS.iter().find(|(item, ..)| *item == id) {
+                    notifications::mute(app, *length);
                 }
             }
         })
@@ -120,17 +120,17 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         )?)?;
         menu.append(&PredefinedMenuItem::separator(app)?)?;
     }
-    if app.state::<Badges>().0.lock().unwrap().private.is_some() {
+    if app.state::<Badges>().0.lock().unwrap().muted.is_some() {
         menu.append(&MenuItem::with_id(
             app,
-            PRIVATE_END,
-            text("privateMode.end"),
+            UNMUTE,
+            text("notifications.mute.end"),
             true,
             None::<&str>,
         )?)?;
     } else {
-        let lengths = Submenu::new(app, text("privateMode.name"), true)?;
-        for (id, _, key) in PRIVATE_LENGTHS {
+        let lengths = Submenu::new(app, text("notifications.mute.name"), true)?;
+        for (id, _, key) in MUTE_LENGTHS {
             lengths.append(&MenuItem::with_id(app, id, text(key), true, None::<&str>)?)?;
         }
         menu.append(&lengths)?;
@@ -189,8 +189,8 @@ struct Badge {
     testing: bool,
     /// `Zoom — 12:31`, while something records.
     recording: Option<String>,
-    /// RF-44: `Some` while private mode is on.
-    private: Option<PrivateStatus>,
+    /// RF-44: `Some` while notifications are muted.
+    muted: Option<Mute>,
 }
 
 /// RNF-07: while the test MCP is on, the icon carries a red dot and the tooltip says so.
@@ -202,12 +202,12 @@ pub fn set_testing<R: Runtime>(app: &AppHandle<R>, on: bool) {
     show_badges(app);
 }
 
-/// RF-44: while private mode is on, the icon carries an amber dot, the tooltip says until when and the menu ends it.
-pub fn set_private(app: &AppHandle, status: PrivateStatus) {
+/// RF-44: while muted, the icon carries an amber dot, the tooltip says until when and the menu ends it.
+pub fn set_muted(app: &AppHandle, muted: Option<Mute>) {
     let Some(badges) = app.try_state::<Badges>() else {
         return;
     };
-    badges.0.lock().unwrap().private = status.on.then_some(status);
+    badges.0.lock().unwrap().muted = muted;
     refresh(app);
 }
 
@@ -233,16 +233,12 @@ pub fn set_recording(app: &AppHandle, recording: Option<String>) {
 }
 
 fn tooltip(badge: &Badge) -> String {
-    match (&badge.recording, badge.private, badge.testing) {
+    match (&badge.recording, badge.muted, badge.testing) {
         (Some(meetings), ..) => text("meetings.tray.recording").replace("{{meetings}}", meetings),
-        (
-            None,
-            Some(PrivateStatus {
-                until_ms: Some(ms), ..
-            }),
-            _,
-        ) => text("privateMode.tray.until").replace("{{time}}", &clock(ms)),
-        (None, Some(_), _) => text("privateMode.tray.untilOff"),
+        (None, Some(Mute::Until(ms)), _) => {
+            text("notifications.tray.until").replace("{{time}}", &clock(ms))
+        }
+        (None, Some(Mute::UntilOn), _) => text("notifications.tray.untilOn"),
         (None, None, true) => text("testing.tray"),
         (None, None, false) => text("app.name"),
     }
@@ -269,7 +265,7 @@ fn show_badges<R: Runtime>(app: &AppHandle<R>) {
         // The danger red of `tokens.css` (light theme), bottom right.
         icon = with_dot(&icon, Corner::BottomRight, [0xc4, 0x2b, 0x1c, 0xff]);
     }
-    if badge.private.is_some() {
+    if badge.muted.is_some() {
         // The warning amber of `tokens.css` (light theme), top left: beside a recording's dot, not over it.
         icon = with_dot(&icon, Corner::TopLeft, [0x8a, 0x5a, 0x12, 0xff]);
     }

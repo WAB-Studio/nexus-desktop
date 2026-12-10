@@ -12,7 +12,6 @@ import meetings from "@fluentui/svg-icons/icons/video_20_regular.svg?raw";
 import homefund from "@fluentui/svg-icons/icons/wallet_20_regular.svg?raw";
 import panel from "@fluentui/svg-icons/icons/panel_left_20_regular.svg?raw";
 import panelExpand from "@fluentui/svg-icons/icons/panel_left_expand_20_regular.svg?raw";
-import eyeOff from "@fluentui/svg-icons/icons/eye_off_20_regular.svg?raw";
 import homefundLogo from "../assets/logos/homefund.svg";
 import nexusLogo from "../assets/logos/nexus.svg";
 import meetingsLogo from "../assets/logos/meetings.svg";
@@ -45,6 +44,3 @@ export const expandIcon = panelExpand;
 
 /** The icon's SVG markup; a module without its own gets a generic one. */
 export const iconFor = (id: string) => icons[id] ?? apps;
-
-/** RF-44: private mode's switch. */
-export const privateIcon = eyeOff;

@@ -65,10 +65,6 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     follow_switch(&handle);
     app.listen(MODULES_CHANGED, move |_| follow_switch(&handle));
     let handle = app.handle().clone();
-    app.listen(crate::private_mode::CHANGED, move |_| {
-        follow_switch(&handle)
-    });
-    let handle = app.handle().clone();
     tauri::async_runtime::spawn(uploads(handle, store, rules));
     Ok(())
 }
@@ -80,8 +76,7 @@ fn enabled(app: &AppHandle) -> bool {
 
 fn follow_switch(app: &AppHandle) {
     let service = app.state::<TrackerService>();
-    // RF-44: private mode stops the tracker, so that time is simply not counted.
-    if enabled(app) && !crate::private_mode::is_on(app) {
+    if enabled(app) {
         service.start();
     } else {
         service.stop();

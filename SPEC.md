@@ -154,7 +154,7 @@ Transcriber's id of it then point to nothing: move into an empty Nexus, or renam
 - **RF-41** Per-module rules in editable text files, which Nexus passes to Claude. They come with today's rules: what is not noted in Nodex (a password goes to `save_secret`, never into a note's text or the journal), transfers never as an expense and descriptions without the payment method.
 - **RF-42** See how much space the database takes, export and delete by hand by date range.
 - **RF-43** Open the log file and turn on the test MCP (see Test plan).
-- **RF-44** Private mode: one click (tray menu, sidebar switch, Ctrl+Alt+P) pauses everything that observes the person: TimeLog tracking, the microphone (dictation, studyAid's voice, a wake word), prompts for detected meetings and Nexus's Windows notifications. It lasts 30 min, 1 h or until turned off, and only "until turned off" survives a restart. The tray icon and the sidebar show it while on. A meeting being recorded is never stopped silently: the person is asked whether to stop it or keep recording. Nothing is recorded while it lasts: the time is simply not counted, with no "paused" entries.
+- **RF-44** Notification control: Settings › Notifications has one switch per kind of Nexus notification or prompt ("Record this meeting?", a cut recording, meetings waiting for a Deepgram key, Inbox deliveries and failed actions, budgets, payments due). A kind switched off is never shown; with the meeting prompt off, meeting detection shows nothing. The tray's "Mute notifications" silences every notification and prompt for 1 hour, until tomorrow or until turned back on, with a dot on the tray icon while it lasts.
 
 ## Non-functional requirements
 

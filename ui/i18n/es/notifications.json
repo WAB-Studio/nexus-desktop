@@ -1,0 +1,31 @@
+{
+  "title": "Notificaciones",
+  "hint": "Lo que Nexus puede mostrar en Windows. Si lo apagas, no se muestra nunca; nada más cambia.",
+  "kinds": {
+    "meetings": {
+      "prompt": "«¿Grabar esta reunión?» cuando empieza una llamada",
+      "recover": "Una grabación que se cortó",
+      "deepgram_key": "Reuniones esperando una clave de Deepgram"
+    },
+    "homefund": {
+      "inbox": "Entregas nuevas en la Bandeja",
+      "inbox_failed": "Una acción de la Bandeja que no se completó",
+      "budget": "Presupuestos que pasan su límite",
+      "due": "Pagos programados por vencer"
+    }
+  },
+  "mutedUntil": "Todo está silenciado hasta las {{time}}.",
+  "mutedUntilOn": "Todo está silenciado hasta que lo vuelvas a activar.",
+  "mutedHint": "Desde el icono de la bandeja: Silenciar avisos.",
+  "mute": {
+    "name": "Silenciar avisos",
+    "hour": "Durante 1 hora",
+    "tomorrow": "Hasta mañana",
+    "untilOn": "Hasta que los active",
+    "end": "Volver a activar los avisos"
+  },
+  "tray": {
+    "until": "Nexus — avisos silenciados hasta las {{time}}",
+    "untilOn": "Nexus — avisos silenciados"
+  }
+}
