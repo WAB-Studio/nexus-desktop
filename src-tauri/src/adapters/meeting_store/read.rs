@@ -22,10 +22,22 @@ pub fn count(conn: &Connection, table: &str, column: &str, id: Uuid) -> rusqlite
     )
 }
 
+/// A transcription leaves a `manifest` artifact that deleting the transcript keeps: without turns but with
+/// it, the transcript went on purpose and nothing is paid for again.
+pub fn pending(conn: &Connection, id: Uuid) -> rusqlite::Result<bool> {
+    conn.query_row(
+        "SELECT NOT EXISTS (SELECT 1 FROM summaries WHERE upper(meeting_id) = ?1)
+            AND (EXISTS (SELECT 1 FROM utterances WHERE upper(meeting_id) = ?1)
+                OR NOT EXISTS (SELECT 1 FROM artifacts WHERE upper(meeting_id) = ?1 AND kind = 'manifest'))",
+        params![key(id)],
+        |r| r.get(0),
+    )
+}
+
 pub fn turns(conn: &Connection, id: Uuid) -> rusqlite::Result<Vec<Turn>> {
     let mut stmt = conn.prepare(
         "SELECT ordinal, channel, speaker_label, start_ms, end_ms, text, confidence
-         FROM utterances WHERE meeting_id = ?1 ORDER BY ordinal",
+         FROM utterances WHERE upper(meeting_id) = ?1 ORDER BY ordinal",
     )?;
     stmt.query_map(params![key(id)], |r| {
         Ok(Turn {
@@ -56,7 +68,7 @@ pub fn list(conn: &Connection, only: Option<Uuid>) -> rusqlite::Result<Vec<Liste
         }
     }
     let mut stmt = conn.prepare(
-        "SELECT m.id, m.title, m.started_at, m.duration_ms, m.language, m.archived_at IS NOT NULL,
+        "SELECT m.id, m.title, m.context, m.started_at, m.duration_ms, m.language, m.archived_at IS NOT NULL,
             m.audio_removed_at IS NOT NULL,
             (SELECT s.abstract FROM summaries s JOIN extraction_runs r ON r.id = s.extraction_run_id
              WHERE s.meeting_id = m.id ORDER BY r.chosen_at IS NULL, s.created_at DESC LIMIT 1)
@@ -69,12 +81,13 @@ pub fn list(conn: &Connection, only: Option<Uuid>) -> rusqlite::Result<Vec<Liste
         Ok(Listed {
             id: uuid(&id),
             title: r.get(1)?,
-            started_at_ms: ms(&r.get::<_, String>(2)?),
-            duration_ms: r.get::<_, Option<i64>>(3)?.map(|d| d.max(0) as u64),
-            language: r.get(4)?,
-            archived: r.get(5)?,
-            audio_removed: r.get(6)?,
-            abstract_text: r.get(7)?,
+            context: r.get::<_, Option<String>>(2)?.unwrap_or_default(),
+            started_at_ms: ms(&r.get::<_, String>(3)?),
+            duration_ms: r.get::<_, Option<i64>>(4)?.map(|d| d.max(0) as u64),
+            language: r.get(5)?,
+            archived: r.get(6)?,
+            audio_removed: r.get(7)?,
+            abstract_text: r.get(8)?,
             labels: tagged.get(&id.to_uppercase()).cloned().unwrap_or_default(),
         })
     })?

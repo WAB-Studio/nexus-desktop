@@ -64,6 +64,10 @@ impl MeetingStore for SqlCipherStore {
         Ok(read::count(&self.conn(), "meetings", "id", id)? > 0)
     }
 
+    fn pending(&self, id: Uuid) -> Result<bool, PortError> {
+        Ok(read::pending(&self.conn(), id)?)
+    }
+
     fn is_transcribed(&self, id: Uuid) -> Result<bool, PortError> {
         Ok(read::count(&self.conn(), "utterances", "meeting_id", id)? > 0)
     }

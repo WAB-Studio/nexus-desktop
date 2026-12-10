@@ -16,8 +16,9 @@ use super::manifest::{self, Manifest};
 use super::processing::Job;
 use super::recorder::{Recording, Tap};
 use super::state::{MeetingState, Session, WrongState};
-use super::summary;
+use crate::ports::PortError;
 use crate::ports::audio::AudioCapture;
+use crate::ports::meeting_store::MeetingStore;
 
 mod manage;
 pub mod start;
@@ -78,6 +79,12 @@ impl From<WrongState> for MeetingError {
     }
 }
 
+impl From<PortError> for MeetingError {
+    fn from(e: PortError) -> Self {
+        Self::Disk(e.to_string())
+    }
+}
+
 impl From<std::io::Error> for MeetingError {
     fn from(e: std::io::Error) -> Self {
         Self::Disk(e.to_string())
@@ -97,6 +104,7 @@ struct Declined {
 pub struct Meetings {
     pub(super) root: PathBuf,
     capture: Arc<dyn AudioCapture>,
+    pub(super) store: Arc<dyn MeetingStore>,
     pub(super) sessions: Vec<Session>,
     declined: Vec<Declined>,
     pub(super) unfinished: Vec<(PathBuf, Manifest)>,
@@ -112,11 +120,16 @@ pub struct Meetings {
 impl Meetings {
     /// `root` holds one folder per recording; the ones cut short are offered for recovery and
     /// the ones ended but not processed (Nexus closed meanwhile) go back to processing.
-    pub fn new(root: PathBuf, capture: Arc<dyn AudioCapture>) -> Self {
+    pub fn new(
+        root: PathBuf,
+        capture: Arc<dyn AudioCapture>,
+        store: Arc<dyn MeetingStore>,
+    ) -> Self {
         let mut meetings = Self {
             unfinished: manifest::unfinished(&root),
             root,
             capture,
+            store,
             sessions: Vec::new(),
             declined: Vec::new(),
             servers: Vec::new(),
@@ -125,7 +138,11 @@ impl Meetings {
             live: None,
         };
         for (dir, m) in manifest::all(&meetings.root) {
-            if m.ended_at_ms.is_some() && summary::read(&dir).is_none() {
+            let pending = meetings.store.pending(m.id).unwrap_or_else(|e| {
+                log::warn!("meeting {}: not known whether it is processed: {e}", m.id);
+                false
+            });
+            if m.ended_at_ms.is_some() && pending {
                 meetings.processing(Session::recovered(m.id, m.app, m.title.clone(), dir), &m);
             }
         }
@@ -213,7 +230,13 @@ impl Meetings {
     /// offered for recovery on the next start.
     fn ended(&mut self, session: Session, dir: PathBuf) {
         match manifest::end(&dir, manifest::now_ms()).and_then(|()| manifest::read(&dir)) {
-            Ok(manifest) => self.processing(session, &manifest),
+            Ok(manifest) => {
+                let length = manifest::now_ms().saturating_sub(manifest.started_at_ms);
+                if let Err(e) = self.store.end(manifest.id, length) {
+                    log::warn!("meeting {}: its end not stored: {e}", manifest.id);
+                }
+                self.processing(session, &manifest);
+            }
             Err(_) => self.sessions.push(session),
         }
     }
@@ -385,19 +408,18 @@ impl Meetings {
         let session = &mut self.sessions[index];
         let dir = self.root.join(session.id.to_string());
         fs::create_dir_all(&dir)?;
-        manifest::write(
-            &dir,
-            &Manifest {
-                id: session.id,
-                app: session.app,
-                title: session.title.clone(),
-                process_id: session.process_id,
-                started_at_ms: manifest::now_ms(),
-                ended_at_ms: None,
-                server: None,
-                language,
-            },
-        )?;
+        let manifest = Manifest {
+            id: session.id,
+            app: session.app,
+            title: session.title.clone(),
+            process_id: session.process_id,
+            started_at_ms: manifest::now_ms(),
+            ended_at_ms: None,
+            server: None,
+            language,
+        };
+        manifest::write(&dir, &manifest)?;
+        self.store.begin(&manifest::new_meeting(&manifest))?;
         let tap = self
             .live
             .as_ref()
@@ -420,7 +442,10 @@ impl Meetings {
                 let manifest = manifest.clone();
                 self.processing(session, &manifest);
             }
-            Answer::Discard => fs::remove_dir_all(dir)?,
+            Answer::Discard => {
+                self.store.delete(manifest.id)?;
+                fs::remove_dir_all(dir)?;
+            }
             Answer::Record | Answer::NotNow => return Err(WrongState(manifest.id).into()),
         }
         self.unfinished.remove(index);

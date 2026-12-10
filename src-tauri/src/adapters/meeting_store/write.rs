@@ -2,10 +2,10 @@
 //! the Nodex note's state.
 
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
-use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use super::{iso, key, labels, new_key, now};
+use crate::modules::meetings::artifacts::hex;
 use crate::modules::meetings::model::{
     Evidence, Extraction, ExtractionRun, NewMeeting, Transcription,
 };
@@ -261,12 +261,4 @@ pub fn note(conn: &Connection, id: Uuid, title: &str, error: Option<&str>) -> ru
         params![key(id), title, now, synced, error],
     )?;
     Ok(())
-}
-
-/// SHA-256 in hex.
-pub fn hex(bytes: &[u8]) -> String {
-    Sha256::digest(bytes)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect()
 }

@@ -1,16 +1,13 @@
 //! RF-32, RF-33: the meeting's note for Nodex, with the same shape as the app this replaces: date,
-//! duration, #tags and where the transcript is, then the summary, the decisions and the tasks.
-//! The transcript itself never leaves the PC. The command's id is the meeting's, so a retry or a
-//! restart never writes the note twice.
-
-use std::path::Path;
+//! duration, #tags, then the summary, the decisions, the actions and the open questions, read from the
+//! meetings store. The transcript itself never leaves the PC. The command's id is the meeting's, so a
+//! retry or a restart never writes the note twice.
 
 use chrono::{DateTime, Local};
 use serde_json::json;
 
 use super::manifest::Manifest;
-use super::summary::Summary;
-use super::transcript;
+use super::model::Detail;
 use crate::core::command::Command;
 use crate::i18n::text_in;
 use crate::modules::nodex;
@@ -21,22 +18,29 @@ const FORBIDDEN: &[char] = &[
 ];
 const LONGEST_TITLE: usize = 120;
 
-pub fn command(manifest: &Manifest, dir: &Path, summary: &Summary) -> Command {
-    let spanish = summary.language == "es";
+/// In the meeting's language: English headings only for a meeting held in English (`es` and `multi` in Spanish).
+pub fn command(manifest: &Manifest, meeting: &Detail) -> Command {
+    let listed = &meeting.listed;
+    let spanish = listed.language != "en";
     let word = |key: &str| text_in(spanish, &format!("meetings.note.{key}"));
-    let start = DateTime::from_timestamp_millis(manifest.started_at_ms as i64)
+    let start = DateTime::from_timestamp_millis(listed.started_at_ms as i64)
         .unwrap_or_default()
         .with_timezone(&Local);
-    let minutes = manifest
-        .ended_at_ms
-        .map(|end| end.saturating_sub(manifest.started_at_ms).div_ceil(60_000));
+    let minutes = listed.duration_ms.map(|d| d.div_ceil(60_000));
     let server = manifest.server.as_deref().filter(|s| !s.is_empty());
-    let tags = tags(summary, server);
+    let tags = tags(&listed.labels, server);
     let app = serde_json::to_value(manifest.app).expect("apps serialize as strings");
     let app = text_in(
         spanish,
         &format!("meetings.apps.{}", app.as_str().unwrap_or_default()),
     );
+    // Who said it, when "Who is who" named the voice.
+    let who = |label: &str| {
+        meeting
+            .voices
+            .get(label)
+            .map_or(String::new(), |name| format!(" — {name}"))
+    };
 
     let mut body = format!("- {}: {}\n", word("date"), start.format("%Y-%m-%d %H:%M"));
     if let Some(minutes) = minutes {
@@ -50,36 +54,38 @@ pub fn command(manifest: &Manifest, dir: &Path, summary: &Summary) -> Command {
         let tags: Vec<String> = tags.iter().map(|t| format!("#{t}")).collect();
         body += &format!("- {}: {}\n", word("tags"), tags.join(" "));
     }
-    body += &format!("- meeting_id: {}\n", manifest.id);
-    let path = dir.join(transcript::FILE);
-    body += &format!("- {}: `{}`\n", word("transcript"), path.display());
-    body += &format!("\n{}\n", summary.summary.trim());
+    body += &format!("- meeting_id: {}\n", listed.id);
+    body += &format!(
+        "\n{}\n",
+        meeting.summary.as_deref().unwrap_or_default().trim()
+    );
     section(
         &mut body,
         &word("decisions"),
-        summary.decisions.iter().map(|d| {
-            let review = if d.review {
-                format!(" ({})", word("review"))
-            } else {
-                String::new()
-            };
-            format!("{} — {}{review}", d.what, d.who)
-        }),
+        meeting
+            .decisions
+            .iter()
+            .map(|d| format!("{}{}", d.statement, who(&d.evidence.speaker_label))),
     );
     section(
         &mut body,
         &word("tasks"),
-        summary.tasks.iter().map(|t| match t.when.trim() {
-            "" => format!("{}: {}", t.who, t.what),
-            when => format!("{}: {} ({when})", t.who, t.what),
+        meeting.actions.iter().map(|a| match a.due_date.as_deref() {
+            Some(due) => format!("{} ({due}){}", a.statement, who(&a.evidence.speaker_label)),
+            None => format!("{}{}", a.statement, who(&a.evidence.speaker_label)),
         }),
     );
+    section(
+        &mut body,
+        &word("questions"),
+        meeting.open_questions.iter().map(|q| q.question.clone()),
+    );
 
-    let name = if summary.title.trim().is_empty() {
-        app
-    } else {
-        summary.title.clone()
-    };
+    let name = listed
+        .title
+        .clone()
+        .filter(|t| !t.trim().is_empty())
+        .unwrap_or(app);
     let mut command = Command::new(
         nodex::ID,
         "note",
@@ -89,13 +95,13 @@ pub fn command(manifest: &Manifest, dir: &Path, summary: &Summary) -> Command {
             "body": body.trim_end(),
         }),
     );
-    command.id = manifest.id;
+    command.id = listed.id;
     command
 }
 
-/// Claude's project tags, plus the Discord server under `discord/`.
-fn tags(summary: &Summary, server: Option<&str>) -> Vec<String> {
-    let mut tags: Vec<String> = summary.tags.iter().map(|t| tag(t)).collect();
+/// The meeting's project labels, plus the Discord server under `discord/`.
+fn tags(labels: &[String], server: Option<&str>) -> Vec<String> {
+    let mut tags: Vec<String> = labels.iter().map(|t| tag(t)).collect();
     if let Some(server) = server {
         tags.push(tag(&format!("discord/{server}")));
     }

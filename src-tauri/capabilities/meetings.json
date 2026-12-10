@@ -38,8 +38,8 @@
         "allow-meeting-meter",
         "allow-stop-meeting-meter",
         "allow-rename-meeting",
-        "allow-set-meeting-tags",
-        "allow-set-meeting-names",
+        "allow-set-meeting-labels",
+        "allow-set-meeting-voices",
         "allow-delete-meeting-audio",
         "allow-delete-meeting-transcript",
         "allow-meeting-audio"

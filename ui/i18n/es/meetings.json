@@ -34,10 +34,10 @@
     "app": "App",
     "server": "Servidor",
     "tags": "Etiquetas",
-    "transcript": "Transcripción (en este PC)",
     "decisions": "Decisiones",
     "tasks": "Tareas",
-    "review": "por revisar"
+    "review": "por revisar",
+    "questions": "Preguntas abiertas"
   },
   "deepgram": {
     "title": "Llave de Deepgram",

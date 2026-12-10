@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use tauri::ipc::Response;
@@ -8,10 +9,10 @@ use crate::adapters::deepgram;
 use crate::adapters::windows::app_probe::WindowsAppProbe;
 use crate::adapters::windows::audio_capture::{Microphone, WasapiCapture};
 use crate::main_window;
-use crate::modules::meetings::archive;
-use crate::modules::meetings::edit::{self, Names};
+use crate::modules::meetings::edit;
 use crate::modules::meetings::live::Caption;
 use crate::modules::meetings::meter::{Level, OnLevel};
+use crate::modules::meetings::model::Turn;
 use crate::modules::meetings::overview::{self, Current, Past};
 use crate::modules::meetings::runtime::{
     self, CaptionsState, LEVEL_CHANGED, MeetingsState, MeterState, Root,
@@ -20,6 +21,7 @@ use crate::modules::meetings::service::start::{self, Source};
 use crate::modules::meetings::service::{Answer, MeetingError, Prompt};
 use crate::ports::app_probe::AppProbe;
 use crate::ports::audio::AudioCapture;
+use crate::ports::meeting_store::MeetingStore;
 use crate::ports::{PortError, SecretStore, Store};
 
 #[tauri::command]
@@ -77,20 +79,23 @@ pub fn meetings_now(app: AppHandle) -> Vec<Current> {
     runtime::current(&app)
 }
 
-/// The processed meetings, newest first, with their Nodex note.
+/// Every meeting in the store, newest first, with its summary and its Nodex note.
 #[tauri::command]
 pub async fn meetings_history(
-    root: State<'_, Root>,
+    meetings: State<'_, Arc<dyn MeetingStore>>,
     store: State<'_, Arc<dyn Store>>,
 ) -> Result<Vec<Past>, PortError> {
     let sent = store.history().await?;
-    Ok(overview::history(&root.0, &sent))
+    overview::history(meetings.inner().as_ref(), &sent)
 }
 
-/// The local `transcript.md`; `None` until the meeting is processed.
+/// The meeting's turns; empty until it is transcribed, or once its transcript is deleted.
 #[tauri::command]
-pub fn meeting_transcript(root: State<'_, Root>, id: Uuid) -> Option<String> {
-    archive::transcript(&root.0, id)
+pub async fn meeting_transcript(
+    meetings: State<'_, Arc<dyn MeetingStore>>,
+    id: Uuid,
+) -> Result<Vec<Turn>, PortError> {
+    meetings.turns(id)
 }
 
 /// Async for the same reason as answering: it may close the prompt window.
@@ -194,44 +199,49 @@ pub fn stop_meeting_meter(meter: State<'_, MeterState>) {
 
 #[tauri::command]
 pub async fn rename_meeting(
-    root: State<'_, Root>,
+    meetings: State<'_, Arc<dyn MeetingStore>>,
     id: Uuid,
     title: String,
-) -> Result<(), MeetingError> {
-    Ok(edit::rename(&root.0, id, &title)?)
+) -> Result<(), PortError> {
+    meetings.rename(id, &title)
 }
 
-/// The meeting's labels: nested #tags without `#`.
+/// The meeting's labels, as paths of the labels tree (`project/subproject`).
 #[tauri::command]
-pub async fn set_meeting_tags(
+pub async fn set_meeting_labels(
+    meetings: State<'_, Arc<dyn MeetingStore>>,
+    id: Uuid,
+    labels: Vec<String>,
+) -> Result<(), PortError> {
+    meetings.set_labels(id, &labels)
+}
+
+/// "Who is who": a person's name per voice label (`ch0:speaker_1`).
+#[tauri::command]
+pub async fn set_meeting_voices(
+    meetings: State<'_, Arc<dyn MeetingStore>>,
+    id: Uuid,
+    voices: BTreeMap<String, String>,
+) -> Result<(), PortError> {
+    meetings.set_voices(id, &voices)
+}
+
+#[tauri::command]
+pub async fn delete_meeting_audio(
+    meetings: State<'_, Arc<dyn MeetingStore>>,
     root: State<'_, Root>,
     id: Uuid,
-    tags: Vec<String>,
 ) -> Result<(), MeetingError> {
-    Ok(edit::set_tags(&root.0, id, &tags)?)
-}
-
-/// "Who is who": a name per voice (`speaker N`, `me`).
-#[tauri::command]
-pub async fn set_meeting_names(
-    root: State<'_, Root>,
-    id: Uuid,
-    names: Names,
-) -> Result<(), MeetingError> {
-    Ok(edit::set_names(&root.0, id, &names)?)
-}
-
-#[tauri::command]
-pub async fn delete_meeting_audio(root: State<'_, Root>, id: Uuid) -> Result<(), MeetingError> {
-    Ok(edit::delete_audio(&root.0, id)?)
+    edit::delete_audio(meetings.inner().as_ref(), &root.0, id)
 }
 
 #[tauri::command]
 pub async fn delete_meeting_transcript(
+    meetings: State<'_, Arc<dyn MeetingStore>>,
     root: State<'_, Root>,
     id: Uuid,
 ) -> Result<(), MeetingError> {
-    Ok(edit::delete_transcript(&root.0, id)?)
+    edit::delete_transcript(meetings.inner().as_ref(), &root.0, id)
 }
 
 /// Both channels mixed as one WAV, raw bytes; empty when its audio was deleted.

@@ -75,7 +75,7 @@ fn test_mcp_answers_only_with_its_key() {
     app.manage(RwLock::new(modules::registry(&dir)));
     let db = temp_store();
     app.manage(db.clone());
-    let store: Arc<dyn Store> = db;
+    let store: Arc<dyn Store> = db.clone();
     app.manage(store.clone());
     testing::setup(&app).unwrap();
     modules::meetings::runtime::manage_notifier(&app, Arc::new(SilentNotifier));
@@ -98,6 +98,7 @@ fn test_mcp_answers_only_with_its_key() {
     app.manage(Mutex::new(Meetings::new(
         dir.join("meetings"),
         Arc::new(WasapiCapture),
+        db.clone(),
     )));
 
     // A panic inside the MCP server leaves the client waiting forever: fail fast instead.

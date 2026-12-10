@@ -1,111 +1,63 @@
-//! What the meeting detail changes in a processed meeting, only on this PC: its title, its #tags
-//! (the labels), the names of its voices, and deleting its audio or its transcript. A meeting not
-//! processed yet (no `summary.json`) is refused, so nothing here races processing. Its Nodex note
-//! keeps what it was sent with.
+//! What the meeting detail changes, only on this PC: deleting its audio or its transcript (the store
+//! keeps Meeting Transcriber's rule that one of the two stays, and its files go too) and the audio the
+//! player plays. Title, labels and voices are plain store calls. Its Nodex note keeps what it was sent with.
 
-use std::collections::BTreeMap;
 use std::fs;
 use std::io::{self, ErrorKind};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use uuid::Uuid;
 
+use super::artifacts::MT_AUDIO;
+use super::model::Artifact;
 use super::recorder::Channel;
-use super::summary::{self, Summary};
+use super::service::MeetingError;
 use super::transcript;
+use crate::ports::meeting_store::MeetingStore;
 
-/// Who each voice is: `speaker N` (and `me`) to a name.
-pub type Names = BTreeMap<String, String>;
-
-const NAMES: &str = "speakers.json";
-
-/// The id is a parsed `Uuid`, so the folder can't be outside `root`.
-fn processed(root: &Path, id: Uuid) -> io::Result<(PathBuf, Summary)> {
-    let dir = root.join(id.to_string());
-    let summary = summary::read(&dir).ok_or_else(|| io::Error::from(ErrorKind::NotFound))?;
-    Ok((dir, summary))
+/// `root` is the meetings folder; artifact paths start from the folder above it (`meetings/<id>/…`).
+pub fn delete_audio(store: &dyn MeetingStore, root: &Path, id: Uuid) -> Result<(), MeetingError> {
+    remove(root, &store.remove_audio(id)?)
 }
 
-fn save(dir: &Path, summary: &Summary) -> io::Result<()> {
-    let temporary = dir.join(format!("{}.tmp", summary::FILE));
-    fs::write(&temporary, serde_json::to_vec_pretty(summary)?)?;
-    fs::rename(temporary, dir.join(summary::FILE))
+/// The transcript, Deepgram's results and everything summarised from them.
+pub fn delete_transcript(
+    store: &dyn MeetingStore,
+    root: &Path,
+    id: Uuid,
+) -> Result<(), MeetingError> {
+    remove(root, &store.remove_transcript(id)?)
 }
 
-pub fn rename(root: &Path, id: Uuid, title: &str) -> io::Result<()> {
-    let (dir, mut summary) = processed(root, id)?;
-    summary.title = title.trim().to_string();
-    save(&dir, &summary)
-}
-
-/// Nested paths without `#` (`project/subproject`), as Claude writes them.
-pub fn set_tags(root: &Path, id: Uuid, tags: &[String]) -> io::Result<()> {
-    let (dir, mut summary) = processed(root, id)?;
-    summary.tags = tags
-        .iter()
-        .map(|t| {
-            t.trim()
-                .trim_start_matches('#')
-                .trim_matches('/')
-                .to_string()
-        })
-        .filter(|t| !t.is_empty())
-        .collect();
-    summary.tags.sort();
-    summary.tags.dedup();
-    save(&dir, &summary)
-}
-
-pub fn names(root: &Path, id: Uuid) -> Names {
-    fs::read(root.join(id.to_string()).join(NAMES))
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_default()
-}
-
-/// Empty names are dropped.
-pub fn set_names(root: &Path, id: Uuid, names: &Names) -> io::Result<()> {
-    let (dir, _) = processed(root, id)?;
-    let names: Names = names
-        .iter()
-        .filter(|(_, name)| !name.trim().is_empty())
-        .map(|(voice, name)| (voice.clone(), name.trim().to_string()))
-        .collect();
-    fs::write(dir.join(NAMES), serde_json::to_vec_pretty(&names)?)
-}
-
-/// The recording's chunks; the transcript and summary stay.
-pub fn delete_audio(root: &Path, id: Uuid) -> io::Result<()> {
-    let (dir, _) = processed(root, id)?;
-    for entry in fs::read_dir(&dir)? {
-        let path = entry?.path();
-        if path.extension().is_some_and(|e| e == "wav") {
-            fs::remove_file(path)?;
+fn remove(root: &Path, gone: &[Artifact]) -> Result<(), MeetingError> {
+    let base = root.parent().unwrap_or(root);
+    for artifact in gone {
+        // Paths come from the store as `meetings/<id>/<file>`: never anything outside the meetings folder.
+        let path = base.join(&artifact.relative_path);
+        if !path.starts_with(root) || artifact.relative_path.contains("..") {
+            continue;
         }
-    }
-    Ok(())
-}
-
-/// `transcript.md` and Deepgram's results; the summary stays.
-pub fn delete_transcript(root: &Path, id: Uuid) -> io::Result<()> {
-    let (dir, _) = processed(root, id)?;
-    let files = [
-        dir.join(transcript::FILE),
-        transcript::cache(&dir, Channel::App),
-        transcript::cache(&dir, Channel::Mic),
-    ];
-    for file in files {
-        match fs::remove_file(file) {
-            Err(e) if e.kind() != ErrorKind::NotFound => return Err(e),
+        match fs::remove_file(path) {
+            Err(e) if e.kind() != ErrorKind::NotFound => return Err(e.into()),
             _ => {}
         }
     }
     Ok(())
 }
 
-/// Both channels mixed into one WAV for the detail's player; `None` without audio.
+/// The detail's player: Meeting Transcriber's `audio.wav` when the meeting came from it, else both
+/// channels' chunks mixed into one WAV; `None` without audio. The id is a parsed `Uuid`, so the folder
+/// can't be outside `root`.
 pub fn audio(root: &Path, id: Uuid) -> io::Result<Option<Vec<u8>>> {
     let dir = root.join(id.to_string());
+    match fs::read(dir.join(MT_AUDIO)) {
+        Ok(bytes) => return Ok(Some(bytes)),
+        Err(e) if e.kind() != ErrorKind::NotFound => return Err(e),
+        Err(_) => {}
+    }
+    if !dir.exists() {
+        return Ok(None);
+    }
     let app = transcript::samples(&dir, Channel::App)?;
     let mic = transcript::samples(&dir, Channel::Mic)?;
     let spec = match (&app, &mic) {

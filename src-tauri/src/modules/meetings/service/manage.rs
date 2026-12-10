@@ -1,5 +1,5 @@
 //! What the Meetings view does to a meeting: retry one whose processing failed, and delete a past
-//! meeting or one stuck in processing, with its folder.
+//! meeting or one stuck in processing, with its rows and its folder.
 
 use std::fs;
 use std::io::ErrorKind;
@@ -48,6 +48,7 @@ impl Meetings {
         self.taken.retain(|t| *t != id);
         self.failed.retain(|t| *t != id);
         self.servers.retain(|(s, _)| *s != id);
+        self.store.delete(id)?;
         match fs::remove_dir_all(self.root.join(id.to_string())) {
             Err(e) if e.kind() != ErrorKind::NotFound => Err(e.into()),
             _ => Ok(()),

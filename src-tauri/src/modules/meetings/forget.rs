@@ -1,5 +1,5 @@
 //! RNF-07: what a test run records (the `two_meetings` scenario) never stays among the person's meetings. Every
-//! recording started while the test MCP was on, from `since` (the run's start), goes with its folder on `reset`,
+//! recording started while the test MCP was on, from `since` (the run's start), goes with its folder and its rows on `reset`,
 //! when the test MCP stops and, after a run the app quit in the middle of, on the next start. Real calls aren't
 //! detected during a run, so whatever started in it is the test's.
 
@@ -11,6 +11,7 @@ use uuid::Uuid;
 use super::manifest;
 use super::service::Meetings;
 use super::state::{MeetingState, Session};
+use crate::ports::meeting_store::MeetingStore;
 
 impl Meetings {
     /// Stops the run's recordings, drops what is followed of them and deletes their folders.
@@ -26,16 +27,20 @@ impl Meetings {
         self.servers.retain(|(id, _)| !ids.contains(id));
         self.taken.retain(|id| !ids.contains(id));
         self.unfinished.retain(|(_, m)| m.started_at_ms < since);
-        remove_since(&self.root, since);
+        remove_since(&self.root, self.store.as_ref(), since);
     }
 }
 
-/// Deletes every recording folder under `root` started at or after `since`.
-pub fn remove_since(root: &Path, since: u64) {
+/// Deletes every recording under `root` started at or after `since`: its rows and its folder.
+pub fn remove_since(root: &Path, store: &dyn MeetingStore, since: u64) {
     for (dir, m) in manifest::all(root) {
-        if m.started_at_ms >= since
-            && let Err(e) = fs::remove_dir_all(&dir)
-        {
+        if m.started_at_ms < since {
+            continue;
+        }
+        if let Err(e) = store.delete(m.id) {
+            log::warn!("test meeting {} not deleted from the store: {e}", m.id);
+        }
+        if let Err(e) = fs::remove_dir_all(&dir) {
             log::warn!("test meeting {} not deleted: {:?}", m.id, e.kind());
         }
     }

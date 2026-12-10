@@ -1,6 +1,6 @@
 //! The final transcription (RF-30): each channel's chunks joined into one WAV and transcribed
-//! once, its result kept beside the recording so a retry never pays twice (RNF-18). The readable
-//! transcript, `transcript.md`, stays only on the PC (RF-32).
+//! once, its result kept beside the recording so a retry never pays twice (RNF-18). The turns go to
+//! the meetings store (`utterances`); the transcript stays only on the PC (RF-32).
 
 use std::fs;
 use std::io::{self, Cursor};
@@ -8,18 +8,19 @@ use std::path::{Path, PathBuf};
 
 use hound::{WavReader, WavSpec, WavWriter};
 
+use super::model::{ME, MIC, OTHERS, speaker_label};
 use super::recorder::Channel;
 use crate::ports::PortError;
 use crate::ports::transcription::{Transcriber, Utterance};
 
-pub const FILE: &str = "transcript.md";
-/// The speaker of the microphone channel: the user.
-pub const ME: &str = "me";
-
+/// One turn before it is numbered, in Meeting Transcriber's terms.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Line {
     /// From the start of the recording.
-    pub at_ms: u64,
+    pub start_ms: u64,
+    pub end_ms: u64,
+    pub channel: u8,
+    /// `ch0:speaker_1`; the user is `model::ME`.
     pub speaker: String,
     pub text: String,
     /// RF-29: maybe said in another meeting held at the same time.
@@ -64,20 +65,22 @@ pub fn cache(dir: &Path, channel: Channel) -> PathBuf {
     dir.join(format!("{}.json", channel.name()))
 }
 
-/// Both channels as one conversation, in time order. The app's voices are `speaker N`.
+/// Both channels as one conversation, in time order.
 pub fn lines(app: &[Utterance], mic: &[Utterance]) -> Vec<Line> {
-    let line = |u: &Utterance, speaker: String| Line {
-        at_ms: u.start_ms,
+    let line = |u: &Utterance, channel: u8, speaker: String| Line {
+        start_ms: u.start_ms,
+        end_ms: u.end_ms,
+        channel,
         speaker,
         text: u.text.clone(),
         doubtful: false,
     };
     let mut lines: Vec<Line> = app
         .iter()
-        .map(|u| line(u, format!("speaker {}", u.speaker.map_or(1, |s| s + 1))))
-        .chain(mic.iter().map(|u| line(u, ME.into())))
+        .map(|u| line(u, OTHERS, speaker_label(OTHERS, u.speaker.unwrap_or(0))))
+        .chain(mic.iter().map(|u| line(u, MIC, ME.into())))
         .collect();
-    lines.sort_by_key(|l| l.at_ms);
+    lines.sort_by_key(|l| l.start_ms);
     lines
 }
 
@@ -86,12 +89,16 @@ pub fn render(lines: &[Line]) -> String {
     lines
         .iter()
         .map(|l| {
-            let s = l.at_ms / 1000;
             let doubt = if l.doubtful { " (?)" } else { "" };
-            let (h, m, s) = (s / 3600, s / 60 % 60, s % 60);
-            format!("[{h:02}:{m:02}:{s:02}] {}: {}{doubt}\n", l.speaker, l.text)
+            format!("[{}] {}: {}{doubt}\n", clock(l.start_ms), l.speaker, l.text)
         })
         .collect()
+}
+
+/// `hh:mm:ss`.
+pub fn clock(ms: u64) -> String {
+    let s = ms / 1000;
+    format!("{:02}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
 }
 
 pub fn disk(e: io::Error) -> PortError {

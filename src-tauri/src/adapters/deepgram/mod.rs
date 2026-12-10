@@ -17,6 +17,8 @@ use crate::ports::{PortError, SecretStore};
 
 /// `SecretStore` entry of the key.
 pub const KEY: &str = "deepgram.key";
+/// The model in `OPTIONS`, as the meetings store records it (`transcription_runs.model`).
+pub const MODEL: &str = "nova-3";
 /// Nova-3, punctuation and numbers formatted; the language is added per request.
 const OPTIONS: &str = "model=nova-3&smart_format=true";
 /// Uploading and transcribing a long meeting takes minutes.

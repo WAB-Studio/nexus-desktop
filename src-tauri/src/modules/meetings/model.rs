@@ -123,6 +123,8 @@ pub struct ExtractionRun {
 pub struct Listed {
     pub id: Uuid,
     pub title: Option<String>,
+    /// What it was recorded from (`NewMeeting::context`).
+    pub context: String,
     pub started_at_ms: u64,
     pub duration_ms: Option<u64>,
     pub language: String,
