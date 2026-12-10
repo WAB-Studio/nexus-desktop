@@ -10,7 +10,8 @@
     "not_now": "Not now",
     "keep": "Keep",
     "discard": "Discard",
-    "save": "Save"
+    "save": "Save",
+    "close": "Close, don't record"
   },
   "apps": {
     "meet": "Google Meet",

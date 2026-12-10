@@ -32,7 +32,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | Choose program, microphone and spoken language before starting; language remembered | done | | | |
 | Live meters with dBFS, "nothing", peak | done | | | |
 | Pause / carry on, stop, elapsed time | done | | | |
-| Detection of a call and "Record this meeting?" | done | Nexus rule (RF-27): never records without a click | | |
+| Detection of a call and "Record this meeting?" | done | Nexus rule (RF-27): never records without a click; closes with X or after 30 s as "Not now" | | |
 | Recovery after a crash: keep or discard | done | Chunks + `manifest.json` instead of MT's spool | | |
 | Live captions while recording | done | Nexus only (RF-30) | | |
 | "All audio" (whole-machine loopback) as the others' source | missing | `adapters/windows/audio_capture.rs`, `core/service/start.rs`, `ui/Recorder.tsx`, i18n | M | – |
@@ -46,7 +46,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | Deepgram nova-3, speakers as `chN:speaker_M`, language passed (`multi` default) | done | | | |
 | The paid response kept, never re-bought | done (files) | becomes `deepgram_response` artifacts in D4 | | D4 |
 | Several meetings at once: mic lines placed in the right one | done | Nexus only (RF-29); doubtful line → `confidence = 0` in D4 | | |
-| Cost estimate and approval before paying; "After recording: transcribe / summarise / nothing" | missing | Nexus rule today: transcribes and summarises automatically (RF-30). Needs a SPEC change first | M | D4 |
+| Cost estimate and approval before paying; "After recording: transcribe / summarise / nothing" | missing | Unblocked: RF-30 now makes it a setting (default automatic). `core/processing.rs`, `core/service.rs` (wait for approval), `cmd`, `ui/MeetingsSettings.tsx`, `ui/DetailSide.tsx`, i18n | M | D4 |
 | Clear reasons: no key, no credit, rate limit, refused key, not reached | partial (only missing key) | `adapters/deepgram.rs` (classify), `core/processing.rs`, `ui/MeetingList.tsx`, i18n | S | – |
 | Transcribe again (new run, explicit approval) | missing | `core/processing.rs`, `cmd`, `ui/DetailSide.tsx`, i18n | M | D4, cost approval |
 
@@ -104,7 +104,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | Deepgram key | done | Nexus rule: credential store (RNF-05) | | |
 | General (theme, language) | done | Nexus's own General | | |
 | Nodex (server, key, sync state, sync past meetings) | partial | Nexus rule: one sign-in for every app. Missing: per-meeting sync state list and "sync past meetings" (`nodex_notes`) | M | D6 |
-| Summaries (model, effort, after recording) | missing | Nexus rule today (see cost approval) | – | SPEC |
+| Summaries (model, effort, after recording) | missing | Unblocked (RF-30 setting); with cost approval | M | D4 |
 | Storage (move the meetings folder, export audio/transcripts/summaries) | missing | Nexus keeps meetings in app data; export would be `core/export.rs`, `cmd`, `ui/MeetingsSettings.tsx` | M | D7 |
 
 ## Other
@@ -119,4 +119,4 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 D3 → D4 → D5 → (D6, D7, D8) → D9; D10 any time. After D7 the rest splits into independent lanes: (a) chips,
 ticks, mute, archive, delete rules; (b) people + who-is-who dropdown + participants; (c) labels CRUD + types;
 (d) corrections; (e) FTS search; (f) summarise again + summary choice + refusal reasons; (g) recording extras
-(all audio, source change, channel notices). Cost approval and the Summaries page wait for a SPEC decision.
+(all audio, source change, channel notices). Cost approval and the Summaries page go to lane 2 (RF-30 amended).

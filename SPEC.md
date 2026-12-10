@@ -74,10 +74,10 @@ WordBook has no remote MCP today: shelf adds a remote WordBook MCP with write to
 
 ### Meetings
 
-- **RF-27** Detects Meet, Teams, Zoom, Slack and Discord and asks "Record this meeting?". Never records without a click.
+- **RF-27** Detects Meet, Teams, Zoom, Slack and Discord and asks "Record this meeting?". Never records without a click. The question has a close button and goes by itself after 30 seconds without an answer; both are "Not now" (with several stacked, each times out on its own).
 - **RF-28** Records two channels (the meeting app's audio and the microphone) to disk in chunks. If the PC shuts down, on reopening it offers to keep or discard.
 - **RF-29** Several meetings at once: each app's audio separately (per-process capture) and the microphone in all of them. When done, Claude decides in which one you actually spoke and flags the doubtful ones for review, especially in the decisions.
-- **RF-30** Live transcription with Deepgram streaming, for viewing only. The final transcription is the one from the complete file.
+- **RF-30** Live transcription with Deepgram streaming, for viewing only. The final transcription is the one from the complete file. A Meetings setting decides what happens after a meeting: transcribe and summarise automatically (the default), or ask first, showing the estimated Deepgram cost, as Meeting Transcriber does.
 - **RF-31** Discord: the server is guessed from the window title, marked as a guess and corrected at the end.
 - **RF-32** When done, creates a note in Nodex with a short summary, the decisions (and who said them), the tasks (who, what, when) and how to open the transcription. The full transcription stays only on the PC.
 - **RF-33** Nested tags (#tags), as today, and a read-only MCP for the meetings.
