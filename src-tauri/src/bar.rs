@@ -51,32 +51,48 @@ pub fn setup(app: &App, shortcut: Option<&str>) -> Result<(), Box<dyn std::error
     tool_window::without_system_menu(&bar);
     app.manage(Registered(Mutex::new(None)));
     let shortcut = shortcut.unwrap_or(DEFAULT_SHORTCUT);
-    if let Err(e) = set_shortcut(app.handle(), shortcut) {
+    if let Err(e) = set_shortcut(app.handle(), shortcut, || Ok::<_, ShortcutError>(())) {
         // Not fatal: Settings can choose another combination.
         log::warn!("{e}");
     }
     Ok(())
 }
 
-/// Replaces the bar's shortcut; the old one stays if the new one can't be registered.
-pub fn set_shortcut(app: &AppHandle, accelerator: &str) -> Result<(), ShortcutError> {
+/// Replaces the bar's shortcut and then `save`s it. The new one is registered first; if that, unregistering the old
+/// one or `save` fails, the old one stays registered (and saved) and the error comes back.
+pub fn set_shortcut<E: From<ShortcutError>>(
+    app: &AppHandle,
+    accelerator: &str,
+    save: impl FnOnce() -> Result<(), E>,
+) -> Result<(), E> {
     let shortcut: Shortcut = accelerator
         .parse()
         .map_err(|_| ShortcutError::InvalidShortcut(accelerator.to_string()))?;
     let registered = app.state::<Registered>();
     let mut current = registered.0.lock().unwrap();
     if *current == Some(shortcut) {
-        return Ok(());
+        return save();
     }
     let shortcuts = app.global_shortcut();
     shortcuts
         .on_shortcut(shortcut, on_shortcut)
         .map_err(|e| ShortcutError::ShortcutUnavailable(format!("{accelerator}: {e}")))?;
-    if let Some(old) = current.replace(shortcut) {
-        shortcuts
-            .unregister(old)
-            .map_err(|e| ShortcutError::ShortcutUnavailable(e.to_string()))?;
+    if let Some(old) = *current
+        && let Err(e) = shortcuts.unregister(old)
+    {
+        let _ = shortcuts.unregister(shortcut);
+        return Err(ShortcutError::ShortcutUnavailable(e.to_string()).into());
     }
+    if let Err(e) = save() {
+        let _ = shortcuts.unregister(shortcut);
+        if let Some(old) = *current
+            && let Err(e) = shortcuts.on_shortcut(old, on_shortcut)
+        {
+            log::warn!("bar shortcut not restored: {e}");
+        }
+        return Err(e);
+    }
+    *current = Some(shortcut);
     Ok(())
 }
 
@@ -84,8 +100,22 @@ pub fn show(app: &AppHandle) {
     let bar = app
         .get_webview_window(LABEL)
         .expect("the bar window lives as long as the app");
+    on_cursor_monitor(app, &bar);
     if let Err(e) = bar.center().and(bar.show()).and(bar.set_focus()) {
         log::warn!("bar not shown: {e}");
+    }
+}
+
+/// `center` uses the monitor the bar was last on, which may be unplugged or another screen than the one in use:
+/// the bar moves first onto the monitor under the cursor, so it takes that monitor's scale before centering.
+fn on_cursor_monitor(app: &AppHandle, bar: &tauri::WebviewWindow) {
+    let monitor = app
+        .cursor_position()
+        .and_then(|cursor| app.monitor_from_point(cursor.x, cursor.y));
+    if let Ok(Some(monitor)) = monitor
+        && let Err(e) = bar.set_position(monitor.work_area().position)
+    {
+        log::warn!("bar not moved to the cursor's monitor: {e}");
     }
 }
 

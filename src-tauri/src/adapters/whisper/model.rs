@@ -4,6 +4,7 @@
 use std::fs::{self, File};
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -11,6 +12,8 @@ use sha2::{Digest, Sha256};
 use crate::ports::PortError;
 
 const SOURCE: &str = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/";
+/// A stalled connection fails the download instead of leaving dictation "downloading" until a restart.
+const STALL: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -85,7 +88,14 @@ pub async fn download(
     let path = model.path(dir);
     let part = path.with_extension("part");
     fs::create_dir_all(dir).map_err(failed)?;
-    let mut response = reqwest::get(format!("{SOURCE}{}", model.file()))
+    let http = reqwest::Client::builder()
+        .connect_timeout(STALL)
+        .read_timeout(STALL)
+        .build()
+        .map_err(unavailable)?;
+    let mut response = http
+        .get(format!("{SOURCE}{}", model.file()))
+        .send()
         .await
         .and_then(|r| r.error_for_status())
         .map_err(unavailable)?;

@@ -2,7 +2,7 @@
 //! `browser_history.py`). The tracker applies them at capture, before anything is stored.
 
 use std::path::Path;
-use std::sync::LazyLock;
+use std::sync::{LazyLock, Mutex, PoisonError};
 
 use regex::Regex;
 use url::Url;
@@ -87,9 +87,17 @@ impl Exclusions {
         )
     }
 
-    /// The person's copy at `path`, created from the default the first time. Unreadable → the default.
+    /// The person's copy at `path`, created from the default the first time. Unreadable (locked) → the last list
+    /// read, so the person's own exclusions keep applying (RNF-09); the default only if none was read yet.
     pub fn load(path: &Path) -> Self {
-        Self::parse(&rules_file::load(path, DEFAULT_EXCLUSIONS))
+        static LAST: Mutex<Option<Exclusions>> = Mutex::new(None);
+        let mut last = LAST.lock().unwrap_or_else(PoisonError::into_inner);
+        match rules_file::read(path, DEFAULT_EXCLUSIONS) {
+            Some(text) => last.insert(Self::parse(&text)).clone(),
+            None => last
+                .clone()
+                .unwrap_or_else(|| Self::parse(DEFAULT_EXCLUSIONS)),
+        }
     }
 
     /// A hostname matches an entry as itself or a subdomain; an app by process name, `.exe` or not.

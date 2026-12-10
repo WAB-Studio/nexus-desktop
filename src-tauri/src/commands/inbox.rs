@@ -7,6 +7,7 @@ use uuid::Uuid;
 use super::error::ErrorDto;
 use super::modules::Registry;
 use crate::core::command::{Card, Draft, Labels};
+use crate::core::options::list_rows;
 use crate::core::outbox::Outbox;
 use crate::modules::homefund::{HomeFundConnector, inbox};
 use crate::ports::{ModuleConnector, PortError};
@@ -15,14 +16,9 @@ use crate::ports::{ModuleConnector, PortError};
 #[tauri::command]
 pub async fn inbox_list(homefund: State<'_, Arc<HomeFundConnector>>) -> Result<Value, PortError> {
     // MCP's structured content is an object, so the list may come wrapped (`{ "items": [...] }`): the UI gets the list.
-    Ok(match homefund.query("list_inbox", json!({})).await? {
-        Value::Array(items) => Value::Array(items),
-        Value::Object(fields) => fields
-            .into_iter()
-            .find_map(|(_, value)| value.is_array().then_some(value))
-            .unwrap_or_else(|| json!([])),
-        _ => json!([]),
-    })
+    Ok(Value::Array(
+        list_rows(&homefund.query("list_inbox", json!({})).await?).to_vec(),
+    ))
 }
 
 /// For saving a number as one of the person's accounts.
@@ -63,11 +59,7 @@ pub async fn inbox_card(
         .query("list_categories", json!({}))
         .await
         .unwrap_or_default();
-    let row = |rows: &Value, id: &str| {
-        rows.as_array()
-            .and_then(|rows| rows.iter().find(|row| row["id"] == id))
-            .cloned()
-    };
+    let row = |rows: &Value, id: &str| list_rows(rows).iter().find(|row| row["id"] == id).cloned();
     let mut labels = Labels::new();
     for (field, value) in command.payload.as_object().into_iter().flatten() {
         let Some(id) = value.as_str() else { continue };

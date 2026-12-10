@@ -169,7 +169,7 @@ fn parts(part: &Value, text: &mut Vec<String>, html: &mut Vec<String>) {
     let body = part["body"]["data"]
         .as_str()
         .and_then(|data| BASE64.decode(data).ok())
-        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned());
+        .map(|bytes| decode(&bytes, latin1(part)));
     match (part["mimeType"].as_str(), body) {
         (Some("text/plain"), Some(body)) => text.push(body),
         (Some("text/html"), Some(body)) => html.push(body),
@@ -177,6 +177,35 @@ fn parts(part: &Value, text: &mut Vec<String>, html: &mut Vec<String>) {
     }
     for child in part["parts"].as_array().into_iter().flatten() {
         parts(child, text, html);
+    }
+}
+
+/// Whether the part's `Content-Type` says ISO-8859-1 or Windows-1252, as many banks' emails still do.
+fn latin1(part: &Value) -> bool {
+    part["headers"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|h| {
+            h["name"]
+                .as_str()
+                .is_some_and(|n| n.eq_ignore_ascii_case("content-type"))
+        })
+        .filter_map(|h| h["value"].as_str())
+        .any(|value| {
+            let value = value.to_ascii_lowercase();
+            ["iso-8859-1", "latin1", "windows-1252"]
+                .iter()
+                .any(|charset| value.contains(charset))
+        })
+}
+
+/// UTF-8 unless the part said Latin-1: read as UTF-8, its accents («transacción») were lost to U+FFFD. Windows-1252
+/// differs only in a few symbols (€, “”), close enough for a receipt.
+fn decode(bytes: &[u8], latin1: bool) -> String {
+    match latin1 {
+        true => bytes.iter().map(|&b| char::from(b)).collect(),
+        false => String::from_utf8_lossy(bytes).into_owned(),
     }
 }
 

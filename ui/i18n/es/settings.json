@@ -31,6 +31,7 @@
   "whisperModel": "Modelo de dictado (Whisper)",
   "whisperDownloaded": "{{model}} · {{size}} MB · descargado",
   "whisperToDownload": "{{model}} · {{size}} MB",
+  "whisperUnknown": "{{model}} · no instalado: elige un modelo",
   "models": {
     "claude-haiku-5-5": "Haiku 5.5 (el más rápido)",
     "claude-sonnet-5-5": "Sonnet 5.5",
@@ -71,6 +72,7 @@
   "checkFailed": "No se pudieron buscar actualizaciones. Nexus lo volverá a intentar por su cuenta.",
   "updateTo": "Actualizar a {{version}}",
   "installing": "Instalando {{version}}…",
+  "installFailed": "La actualización no se instaló. Nexus lo intenta de nuevo en unos minutos.",
   "errors": {
     "failed": "No se pudo aplicar el cambio.",
     "not_saved": "El cambio ya funciona, pero no se guardó para el próximo inicio.",
@@ -81,6 +83,8 @@
     "shortcut_unavailable": "Otra app ya usa esa combinación.",
     "unavailable": "La base de datos no está disponible ahora.",
     "no_update": "No hay ninguna actualización para instalar.",
+    "recording": "Hay una reunión grabándose: actualiza cuando termine.",
+    "installing": "La actualización ya se está instalando.",
     "unknown_module": "Ese módulo no existe."
   },
   "keyboard": "Teclado",

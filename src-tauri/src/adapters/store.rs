@@ -6,7 +6,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use async_trait::async_trait;
 use rusqlite::{Connection, Row, params};
-use rusqlite_migration::{M, Migrations};
+use rusqlite_migration::{M, MigrationDefinitionError, Migrations};
 use serde::Serialize;
 use uuid::Uuid;
 
@@ -70,6 +70,13 @@ impl SqlCipherStore {
     pub fn open(path: &Path, secrets: &dyn SecretStore) -> Result<Self, PortError> {
         let key = match secrets.get(KEY_NAME)? {
             Some(key) => key,
+            // A new key would never open it, and would take the place of the right one if that came back.
+            None if path.exists() => {
+                return Err(PortError::Failed(format!(
+                    "{} exists but its key is not in the credential store",
+                    path.display()
+                )));
+            }
             None => {
                 let key = new_key()?;
                 secrets.set(KEY_NAME, &key)?;
@@ -79,10 +86,25 @@ impl SqlCipherStore {
         let mut conn = Connection::open(path)?;
         // Raw 256-bit key in hex: SQLCipher skips the key derivation.
         conn.execute_batch(&format!("PRAGMA key = \"x'{key}'\";"))?;
-        // First read of the file: fails here if the key is wrong.
-        Migrations::new(MIGRATIONS.iter().map(|sql| M::up(sql)).collect())
+        // First read of the file: fails here if the key is wrong. Each run of migrations is one transaction, so
+        // one that fails midway leaves the file as it was.
+        match Migrations::new(MIGRATIONS.iter().map(|sql| M::up(sql)).collect())
             .to_latest(&mut conn)
-            .map_err(failed)?;
+        {
+            Ok(()) => {}
+            // A newer Nexus ran here and an older one was installed over it: migrations only add (append-only,
+            // columns with defaults), so this version still works with the tables it knows instead of not starting.
+            Err(rusqlite_migration::Error::MigrationDefinition(
+                MigrationDefinitionError::DatabaseTooFarAhead,
+            )) => log::warn!("the database is from a newer Nexus; opened as it is"),
+            Err(e) => return Err(failed(e)),
+        }
+        // Nothing is being sent yet: a command left pending by a crash or a cut power was never confirmed by its
+        // app, and as pending it could never be deleted (RF-42).
+        conn.execute(
+            "UPDATE commands SET status = 'failed' WHERE status = 'pending'",
+            [],
+        )?;
         Ok(Self(Mutex::new(conn)))
     }
 

@@ -213,6 +213,12 @@ export function Models({ settings, save }: Props) {
             save({ whisperModel }, () => setWhisperModel(whisperModel));
           }}
         >
+          {/* A model saved by another version that this one doesn't offer: said so, so the person picks one. */}
+          {!settings.whisperModels.some(({ name }) => name === settings.whisperModel) && (
+            <option value={settings.whisperModel} disabled>
+              {t("settings.whisperUnknown", { model: settings.whisperModel })}
+            </option>
+          )}
           {settings.whisperModels.map(({ name, sizeMb, downloaded }) => (
             <option key={name} value={name}>
               {t(downloaded ? "settings.whisperDownloaded" : "settings.whisperToDownload", {

@@ -4,7 +4,7 @@
 use std::path::Path;
 use std::process::Stdio;
 use std::sync::{Arc, Mutex as StdMutex};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines};
 use tokio::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command};
@@ -28,6 +28,9 @@ pub struct Sidecar {
     stdout: Lines<BufReader<ChildStdout>>,
     stderr: Stderr,
     last_used: Instant,
+    /// The wall clock at `last_used`: after the PC slept, the idle stop may not have run (its timer can stand
+    /// still while asleep) and the process holds a connection that died with the network.
+    last_used_at: SystemTime,
 }
 
 /// The first line, the first line naming an error, and the latest line the sidecar (or Claude Code through it)
@@ -103,6 +106,7 @@ impl Sidecar {
             stderr,
             child,
             last_used: Instant::now(),
+            last_used_at: SystemTime::now(),
         })
     }
 
@@ -122,8 +126,14 @@ impl Sidecar {
                 .await
                 .map_err(|e| broken(e.to_string()))?
                 .ok_or_else(|| broken("exited".into()))?;
-            let response: Response =
-                serde_json::from_str(&reply).map_err(|e| PortError::Failed(e.to_string()))?;
+            // A stray line (a library printing to stdout) isn't the reply: the real one still comes, within `limit`.
+            let response: Response = match serde_json::from_str(&reply) {
+                Ok(response) => response,
+                Err(e) => {
+                    log::warn!("Claude: skipped a line that isn't a reply: {e}");
+                    continue;
+                }
+            };
             if response.id == id {
                 return Ok(response.outcome);
             }
@@ -160,6 +170,13 @@ pub async fn ask(
     limit: Duration,
 ) -> Result<Outcome, PortError> {
     let mut guard = slot.lock().await;
+    let stale = guard
+        .as_ref()
+        .is_some_and(|s| s.last_used_at.elapsed().map_or(true, |since| since >= IDLE));
+    if stale && let Some(sidecar) = guard.take() {
+        log::info!("Claude: the sidecar idled past its time (the PC slept): starting a fresh one");
+        tauri::async_runtime::spawn(sidecar.stop());
+    }
     if guard.is_none() {
         match Sidecar::start(node, script) {
             Ok(sidecar) => *guard = Some(sidecar),
@@ -201,6 +218,7 @@ pub async fn ask(
         }
     } else {
         sidecar.last_used = Instant::now();
+        sidecar.last_used_at = SystemTime::now();
         tauri::async_runtime::spawn(stop_when_idle(slot.clone()));
     }
     result

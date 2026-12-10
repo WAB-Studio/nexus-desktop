@@ -9,8 +9,13 @@ use crate::core::command::Draft;
 use crate::core::options::{FieldOption, field_options};
 use crate::core::outbox::Outbox;
 use crate::core::propose::{BarReply, Exchange, ProposeError, propose};
+use crate::core::registry::CommandError;
+use crate::modules::nodex::privacy::{SecretKind, find_secret};
 use crate::ports::PortError;
 use crate::testing::TestMcp;
+
+/// Mirrors the bar's `MAX_PHRASE`.
+const MAX_PHRASE: usize = 4000;
 
 /// RF-02, RF-03, RF-04, RF-05, RF-38. The bar shows that Claude is thinking until this returns (RNF-04). Without
 /// internet or Claude it answers `unavailable` and nothing is saved: the bar keeps the phrase to try again.
@@ -28,6 +33,21 @@ pub async fn interpret(
     // RNF-05: signed out, nothing is interpreted; the bar says so and opens the sign-in.
     if !signed_in(&app.state::<Session>()) {
         return Err(ProposeError::SignInRequired);
+    }
+    // The bar takes at most this many; a longer phrase (an old bar, the test MCP) is refused, not sent.
+    if text.chars().count() > MAX_PHRASE {
+        return Err(ProposeError::Invalid(CommandError::Refused {
+            code: "bar.errors.too_long",
+            detail: format!("{} characters", text.chars().count()),
+        }));
+    }
+    // RNF-09: a password, a card number or a key never reaches Claude either, whatever the module; Nodex's card
+    // check stays. An account number may: HomeFund's phrases name them.
+    if let Some(hit) = find_secret(&text).filter(|hit| hit.kind != SecretKind::Account) {
+        return Err(ProposeError::Invalid(CommandError::Refused {
+            code: "bar.errors.secret",
+            detail: format!("line {}: {:?}", hit.line, hit.kind),
+        }));
     }
     let phrase = match previous {
         Some(previous) => previous.follow_up(&text),

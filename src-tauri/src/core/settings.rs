@@ -80,12 +80,40 @@ impl Effort {
 
 impl Settings {
     /// `None` when the file doesn't exist yet: the first start. A broken file is logged and replaced by the defaults.
+    /// One that exists but can't be read now (an antivirus holding it) isn't a first start: that would save the
+    /// defaults over it and turn start with Windows back on.
     pub fn load(path: &Path) -> Option<Self> {
-        let text = std::fs::read_to_string(path).ok()?;
+        let text = match std::fs::read_to_string(path) {
+            Ok(text) => text,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
+            Err(e) => {
+                log::warn!("settings file not read, using the defaults: {e}");
+                return Some(Self::default());
+            }
+        };
         Some(serde_json::from_str(&text).unwrap_or_else(|e| {
-            log::warn!("settings file unreadable, using the defaults: {e}");
-            Self::default()
+            log::warn!("settings file unreadable, keeping the settings that still read: {e}");
+            Self::lenient(&text)
         }))
+    }
+
+    /// Each setting of `text` that reads on its own, the defaults for the rest: one bad value (an older or newer
+    /// version's, a hand edit) doesn't reset the modules and the shortcut with it.
+    fn lenient(text: &str) -> Self {
+        let Ok(serde_json::Value::Object(fields)) = serde_json::from_str(text) else {
+            return Self::default();
+        };
+        let mut settings = Self::default();
+        for (name, value) in fields {
+            let Ok(mut trial) = serde_json::to_value(&settings) else {
+                break;
+            };
+            trial[name.as_str()] = value;
+            if let Ok(read) = serde_json::from_value(trial) {
+                settings = read;
+            }
+        }
+        settings
     }
 
     /// Through a temp file and a rename, so a crash never leaves half a file.

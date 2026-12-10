@@ -5,6 +5,7 @@ use std::collections::HashSet;
 
 use serde_json::Value;
 
+use crate::core::options::list_rows;
 use crate::i18n::text;
 use crate::ports::Notification;
 
@@ -61,9 +62,8 @@ impl Alerts {
 }
 
 fn rows(list: &Value) -> impl Iterator<Item = &Value> {
-    list.as_array()
-        .into_iter()
-        .flatten()
+    list_rows(list)
+        .iter()
         .filter(|row| row["foreignOwner"].is_null() || row["foreignOwner"] == false)
 }
 

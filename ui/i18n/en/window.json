@@ -19,7 +19,13 @@
     "lastAttempt": "Last try: {{time}}",
     "nextRetry": "Next try: {{time}}",
     "retryNow": "Retry now",
-    "retryNowLabel": "Retry now: {{job}}"
+    "retryNowLabel": "Retry now: {{job}}",
+    "errors": {
+      "unavailable": "Couldn't reach the app or there's no connection.",
+      "failed": "The app refused it.",
+      "sign_in_required": "Sign in to Nexus again.",
+      "unknown": "It didn't work this time."
+    }
   },
   "historyEmpty": "Nothing saved from Nexus yet. What you save from the bar shows up here.",
   "loadFailed": "Couldn't read the local database.",
@@ -33,6 +39,7 @@
   },
   "settings": "Settings",
   "webLoading": "Opening {{name}}…",
+  "webSlow": "It's taking longer than usual: the connection may be slow. It keeps trying; open the app again to start over.",
   "webNotLoaded": "{{name}} couldn't load. Check the connection and try again.",
   "webRetry": "Try again",
   "sidebarToggle": {

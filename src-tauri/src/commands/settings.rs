@@ -30,6 +30,10 @@ pub struct SettingsView {
     version: String,
 }
 
+/// The extension of a rules file being saved, before it takes the real name.
+const TEMPORARY: &str = "tmp";
+const STALE_TEMPORARY: std::time::Duration = std::time::Duration::from_secs(60);
+
 /// A module's editable rules file, `<config>/rules/<module>/<file>`.
 #[derive(Serialize, PartialEq)]
 pub struct RulesFile {
@@ -48,6 +52,7 @@ pub fn settings(app: AppHandle, state: State<SettingsState>) -> SettingsView {
         accent: current.accent,
         claude_model: current
             .claude_model
+            .filter(|m| claude::MODELS.contains(&m.as_str()))
             .unwrap_or_else(|| claude::DEFAULT_MODEL.into()),
         claude_models: claude::MODELS,
         whisper_model: current
@@ -124,11 +129,24 @@ pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), SettingsError>
 pub fn rules_files(app: AppHandle) -> Result<Vec<RulesFile>, SettingsError> {
     let mut files = Vec::new();
     for module in read_dir(&rules_dir(&app)?) {
-        // Its `.default` markers aren't for editing.
+        // Its `.default` markers aren't for editing; a `.tmp` is what a save cut short left behind.
         for file in read_dir(&module)
             .into_iter()
             .filter(|file| !modules::rules_file::is_marker(file))
         {
+            if file
+                .extension()
+                .is_some_and(|extension| extension == TEMPORARY)
+            {
+                // Not one being saved right now by another window.
+                let stale = fs::metadata(&file)
+                    .and_then(|meta| meta.modified())
+                    .is_ok_and(|at| at.elapsed().is_ok_and(|age| age > STALE_TEMPORARY));
+                if stale {
+                    let _ = fs::remove_file(&file);
+                }
+                continue;
+            }
             files.push(RulesFile {
                 module: name(&module),
                 file: name(&file),
@@ -168,7 +186,7 @@ pub fn write_rules_file(
     text: String,
 ) -> Result<(), SettingsError> {
     let path = listed(&app, module.clone(), file.clone())?;
-    let temporary = path.with_extension("tmp");
+    let temporary = path.with_extension(TEMPORARY);
     fs::write(&temporary, &text)
         .and_then(|()| fs::rename(&temporary, &path))
         .map_err(|e| SettingsError::NotSaved(e.to_string()))?;

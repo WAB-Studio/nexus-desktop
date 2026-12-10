@@ -367,7 +367,7 @@ fn claude_code_terminal_titles_are_never_kept() {
 fn upload_at<F>(
     store: &SqlCipherStore,
     now: SystemTime,
-    send: impl FnOnce(Value) -> F,
+    send: impl Fn(Value) -> F,
 ) -> Result<usize, PortError>
 where
     F: Future<Output = Result<(), PortError>>,

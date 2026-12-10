@@ -41,10 +41,8 @@ pub async fn field_options(
         }
     };
     let rows = connector.query(&tool, json!({})).await?;
-    Ok(rows
-        .as_array()
-        .into_iter()
-        .flatten()
+    Ok(list_rows(&rows)
+        .iter()
         .filter_map(|row| {
             Some(FieldOption {
                 id: row["id"].as_str()?.to_owned(),
@@ -52,6 +50,18 @@ pub async fn field_options(
             })
         })
         .collect())
+}
+
+/// A read tool's list: as it is, or wrapped in an object (`{ "accounts": [...] }`), since MCP's structured content
+/// is always an object. Anything else is no rows.
+pub fn list_rows(value: &Value) -> &[Value] {
+    let list = match value {
+        Value::Object(fields) => fields.values().find(|value| value.is_array()),
+        list => Some(list),
+    };
+    list.and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or_default()
 }
 
 /// The root (`""`, shown as `/`) and every folder path in a Markdown index, or in a list of paths.

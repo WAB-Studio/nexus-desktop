@@ -19,7 +19,13 @@
     "lastAttempt": "Último intento: {{time}}",
     "nextRetry": "Próximo intento: {{time}}",
     "retryNow": "Reintentar ahora",
-    "retryNowLabel": "Reintentar ahora: {{job}}"
+    "retryNowLabel": "Reintentar ahora: {{job}}",
+    "errors": {
+      "unavailable": "No se pudo llegar a la app o no hay conexión.",
+      "failed": "La app lo rechazó.",
+      "sign_in_required": "Vuelve a iniciar sesión en Nexus.",
+      "unknown": "Esta vez no funcionó."
+    }
   },
   "historyEmpty": "Todavía no has guardado nada desde Nexus. Lo que guardes desde la barra aparecerá aquí.",
   "loadFailed": "No se pudo leer la base de datos local.",
@@ -33,6 +39,7 @@
   },
   "settings": "Configuración",
   "webLoading": "Abriendo {{name}}…",
+  "webSlow": "Está tardando más de lo normal: puede que la conexión esté lenta. Sigue intentándolo; abre la app otra vez para empezar de nuevo.",
   "webNotLoaded": "{{name}} no cargó. Revisa la conexión e inténtalo de nuevo.",
   "webRetry": "Reintentar",
   "sidebarToggle": {

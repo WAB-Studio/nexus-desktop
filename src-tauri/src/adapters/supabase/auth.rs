@@ -15,6 +15,9 @@ const REFRESH_MARGIN: u64 = 300;
 const TIMEOUT: Duration = Duration::from_secs(15);
 /// Wait before trying again a refresh that found no network.
 const RETRY: Duration = Duration::from_secs(30);
+/// The expiry is wall-clock time and a timer can stand still while the PC sleeps: it is looked at again this often,
+/// so after a resume the token Claude holds is renewed within a minute, not when the old wait ends.
+const RECHECK: Duration = Duration::from_secs(60);
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -148,7 +151,8 @@ impl SupabaseAuth {
                 continue;
             };
             let wait =
-                Duration::from_secs(session.expires_at.saturating_sub(now() + REFRESH_MARGIN));
+                Duration::from_secs(session.expires_at.saturating_sub(now() + REFRESH_MARGIN))
+                    .min(RECHECK);
             if tokio::time::timeout(wait, changes.changed()).await.is_ok() {
                 continue;
             }
@@ -243,10 +247,15 @@ async fn send(request: RequestBuilder) -> Result<Value, PortError> {
         return Err(PortError::Unavailable(format!("supabase auth: {status}")));
     }
     if !status.is_success() {
-        let reason = body["error_code"].as_str().or(body["msg"].as_str());
-        return Err(PortError::Failed(
-            reason.unwrap_or(status.as_str()).to_string(),
-        ));
+        let reason = body["error_code"]
+            .as_str()
+            .or(body["msg"].as_str())
+            .or(body["error"].as_str());
+        // Not Supabase's answer (a captive portal, a proxy): no network, so a refresh never signs the person out.
+        let Some(reason) = reason else {
+            return Err(PortError::Unavailable(format!("supabase auth: {status}")));
+        };
+        return Err(PortError::Failed(reason.to_string()));
     }
     Ok(body)
 }

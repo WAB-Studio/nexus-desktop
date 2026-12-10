@@ -61,6 +61,10 @@ export const exportData = (from: number, to: number) => invoke<boolean>("export_
 /** How many commands were deleted. */
 export const deleteData = (from: number, to: number) => invoke<number>("delete_data", { from, to });
 
-/** The newer version, or `null`. */
-export const checkUpdate = () => invoke<string | null>("check_update");
+/** The newer version (or `null`), and whether installing it failed last time. */
+export interface UpdateCheck {
+  version: string | null;
+  installFailed: boolean;
+}
+export const checkUpdate = () => invoke<UpdateCheck>("check_update");
 export const installUpdate = () => invoke<void>("install_update");

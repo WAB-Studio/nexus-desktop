@@ -154,8 +154,7 @@ async fn watch_gmail(app: &AppHandle) {
                 Err(PortError::Unavailable(e)) => log::debug!("gmail: {e}"),
                 Err(e) => log::warn!("gmail: {e}"),
             }
-            let error = result.err().map(|e| e.to_string());
-            jobs.attempted(Job::Gmail, error, Some(gmail::EVERY));
+            jobs.attempted_with(Job::Gmail, result.as_ref().err(), Some(gmail::EVERY));
         }
         drop(gate);
         jobs.wait(Job::Gmail, gmail::EVERY).await;

@@ -102,10 +102,10 @@ async fn uploads(app: AppHandle, store: Arc<dyn ActivityStore>, rules: PathBuf) 
                 }
                 Err(error) => {
                     log::warn!("TimeLog upload failed, trying again in 5 min: {error}");
-                    (RETRY, Some(error.to_string()))
+                    (RETRY, Some(error))
                 }
             };
-            jobs.attempted(Job::Timelog, error, Some(wait));
+            jobs.attempted_with(Job::Timelog, error.as_ref(), Some(wait));
             wait
         } else {
             RETRY
@@ -126,7 +126,8 @@ async fn upload_now(
     // The session is set up after TimeLog: the first try may come before it.
     let session = app
         .try_state::<Session>()
-        .ok_or_else(|| PortError::Unavailable("no session yet".into()))?;
+        .ok_or_else(|| PortError::Unavailable("no session yet".into()))?
+        .inner();
     let skip = Exclusions::load(rules);
     let replaced_until = app
         .path()
@@ -139,7 +140,7 @@ async fn upload_now(
         device,
         SystemTime::now(),
         replaced_until,
-        |body| async move { timelog_ingest::send(&session, http, &body).await.map(drop) },
+        |body| async move { timelog_ingest::send(session, http, &body).await.map(drop) },
     )
     .await
 }

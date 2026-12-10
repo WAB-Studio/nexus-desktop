@@ -73,6 +73,16 @@ impl Outbox {
         result
     }
 
+    /// A command is being sent right now.
+    pub fn sending(&self) -> bool {
+        self.sending.try_lock().is_err()
+    }
+
+    /// Returns once no command is being sent.
+    pub async fn idle(&self) {
+        drop(self.sending.lock().await);
+    }
+
     async fn deliver(&self, command: &Command) -> Result<(), PortError> {
         let connector = self.connector(&command.module).ok_or_else(|| {
             PortError::Unavailable(format!("no connector for {}", command.module))

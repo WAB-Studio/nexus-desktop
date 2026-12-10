@@ -26,6 +26,9 @@ const NOTICE_MS = 2500;
 // RF-01, RF-03: hidden by a click outside, the bar comes back as it was for this long (a follow-up question keeps
 // its context); later it starts empty.
 const KEEP_MS = 2 * 60_000;
+// The longest phrase the bar takes; the core refuses longer ones too. The counter shows from `COUNT_FROM`.
+const MAX_PHRASE = 4000;
+const COUNT_FROM = 3500;
 
 // Why the card's app didn't take it (RF-39); the card stays open.
 type SendError = { code: "unavailable" } | { code: "failed"; detail: string };
@@ -37,6 +40,8 @@ type SendError = { code: "unavailable" } | { code: "failed"; detail: string };
 export function Bar() {
   const { t } = useTranslation();
   const [text, setText] = useState("");
+  // A paste or a dictation was cut to `MAX_PHRASE`.
+  const [cut, setCut] = useState(false);
   const [asked, setAsked] = useState("");
   const [reply, setReply] = useState<BarReply | null>(null);
   // Remounts the card on every reply, so its fields start from the new values.
@@ -88,7 +93,8 @@ export function Bar() {
     setThinking(false);
     setReply(next);
     setReplyCount((count) => count + 1);
-    setText("");
+    // Only the phrase just answered goes: what the person typed meanwhile stays.
+    setText((typed) => (typed.trim() === phrase ? "" : typed));
   };
 
   // RF-01: like a launcher, a click outside (the main window too) or Alt+Tab hides it, keeping what it shows for
@@ -156,12 +162,15 @@ export function Bar() {
 
   // Enter and Retry send the same command (same id), so the app never applies it twice.
   const save = async (card: Card) => {
+    // Esc or a new phrase while the app answers: its late answer must not close the bar or show over the new one.
+    const id = ++request.current;
     setNotice(null);
     setSendError(null);
     try {
       await confirm(card.command, card.labels);
-      close();
+      if (id === request.current) close();
     } catch (error) {
+      if (id !== request.current) return;
       const code = errorCode(error);
       const detail = errorDetail(error);
       if (code === "unavailable") setSendError({ code });
@@ -187,8 +196,10 @@ export function Bar() {
   };
 
   const [dictation, dismissDictation] = useDictation((spoken) => {
-    setText(spoken);
-    send(spoken);
+    const phrase = spoken.slice(0, MAX_PHRASE);
+    setCut(spoken.length > MAX_PHRASE);
+    setText(phrase);
+    send(phrase);
   });
 
   const edit: Edit = (path, value, label) => {
@@ -231,7 +242,9 @@ export function Bar() {
         value={text}
         onChange={(event) => {
           window.clearTimeout(hideTimer.current);
-          setText(event.target.value);
+          const value = event.target.value;
+          setCut(value.length > MAX_PHRASE);
+          setText(value.slice(0, MAX_PHRASE));
         }}
         onKeyDown={(event) => {
           if (event.key === "Enter") {
@@ -240,6 +253,11 @@ export function Bar() {
           }
         }}
       />
+      {text.length >= COUNT_FROM && (
+        <p className="bar-line" aria-live="polite">
+          {t(cut ? "bar.tooLong" : "bar.count", { count: text.length, max: MAX_PHRASE })}
+        </p>
+      )}
       {info && (
         <p className="bar-line" role="status">
           {info}

@@ -74,6 +74,11 @@ pub async fn forward_new(
     progress: &mut Progress,
     now: u64,
 ) -> Result<usize, PortError> {
+    // The clock was ahead when `after` was saved and has been set right since: without this, no receipt would be
+    // found until that date.
+    if progress.after > now {
+        progress.after = now.saturating_sub(OVERLAP_SECONDS);
+    }
     let ids = mailbox
         .search(&format!("{QUERY} after:{}", progress.after))
         .await?;

@@ -31,6 +31,7 @@
   "whisperModel": "Dictation model (Whisper)",
   "whisperDownloaded": "{{model}} · {{size}} MB · downloaded",
   "whisperToDownload": "{{model}} · {{size}} MB",
+  "whisperUnknown": "{{model}} · not installed: pick a model",
   "models": {
     "claude-haiku-5-5": "Haiku 5.5 (fastest)",
     "claude-sonnet-5-5": "Sonnet 5.5",
@@ -71,6 +72,7 @@
   "checkFailed": "Couldn't check for updates. Nexus tries again by itself.",
   "updateTo": "Update to {{version}}",
   "installing": "Installing {{version}}…",
+  "installFailed": "The update didn't install. Nexus tries again in a few minutes.",
   "errors": {
     "failed": "Couldn't apply the change.",
     "not_saved": "The change works now but wasn't saved for the next start.",
@@ -81,6 +83,8 @@
     "shortcut_unavailable": "Another app is already using that combination.",
     "unavailable": "The database isn't available right now.",
     "no_update": "There is no update to install.",
+    "recording": "A meeting is recording: update when it ends.",
+    "installing": "The update is already installing.",
     "unknown_module": "That module doesn't exist."
   },
   "keyboard": "Keyboard",

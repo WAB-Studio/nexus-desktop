@@ -12,7 +12,8 @@ export interface SyncStatus {
   /** Unix milliseconds. */
   lastAttemptMs: number | null;
   nextRetryMs: number | null;
-  error: string | null;
+  /** Why the last try failed; the UI shows the `code`'s text. */
+  error: { code: "unavailable" | "failed" | "sign_in_required" | "unknown"; detail: string } | null;
 }
 
 export const syncJobs = () => invoke<SyncStatus[]>("sync_jobs");
