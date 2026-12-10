@@ -46,12 +46,12 @@ pub fn write(
     into: &Path,
     kinds: Kinds,
 ) -> Result<(PathBuf, usize), MeetingError> {
-    let name = format!("nexus-meetings-{}", Local::now().format("%Y%m%d-%H%M%S"));
-    let done = into.join(&name);
-    let partial = into.join(format!("{name}.partial"));
+    let export = format!("nexus-meetings-{}", Local::now().format("%Y%m%d-%H%M%S"));
+    let done = into.join(&export);
+    let partial = into.join(format!("{export}.partial"));
     fs::create_dir_all(&partial)?;
     let mut used = HashSet::new();
-    let mut index = format!("# {name}\n\n");
+    let mut index = format!("# {export}\n\n");
     let listed = store.list()?;
     for meeting in &listed {
         let Some(mut detail) = store.detail(meeting.id)? else {
