@@ -6,7 +6,9 @@
 use std::sync::RwLock;
 
 use async_trait::async_trait;
-use nexus_lib::core::card_check::{AmountProblem, CardState, CurrencyMismatch, SplitsGap};
+use nexus_lib::core::card_check::{
+    AmountProblem, CardState, CurrencyMismatch, SplitsGap, confirm_refusal,
+};
 use nexus_lib::core::command::{Command, Draft, Labels};
 use nexus_lib::core::module::{FieldFormat, ModuleSpec};
 use nexus_lib::core::options::{FieldOption, field_options};
@@ -273,7 +275,7 @@ fn the_core_says_what_keeps_an_edited_card_from_saving() {
 
     // R4-14: a euro amount on a peso account.
     let euros = Labels::from([("/amountCents".into(), "EUR".into())]);
-    let mismatch = check(receipt(json!(1_270_000), 420_000), euros, peso);
+    let mismatch = check(receipt(json!(1_270_000), 420_000), euros.clone(), peso.clone());
     assert!(!mismatch.can_save);
     assert_eq!(
         mismatch.currency,
@@ -283,4 +285,15 @@ fn the_core_says_what_keeps_an_edited_card_from_saving() {
             sent: "COP".into()
         })
     );
+
+    // `confirm` refuses both again, for a command that skipped the card's Save.
+    let state = |total: i64, labels: Labels| CardState {
+        command: Command::new(homefund::ID, "expense", receipt(json!(total), 420_000)),
+        labels,
+        missing: Vec::new(),
+        currencies: peso.clone(),
+    };
+    assert!(confirm_refusal(&state(1_270_000, Labels::new())).is_none());
+    assert!(confirm_refusal(&state(1_000_000, Labels::new())).is_some());
+    assert!(confirm_refusal(&state(1_270_000, euros)).is_some());
 }
