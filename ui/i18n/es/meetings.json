@@ -60,6 +60,7 @@
   "channels": "Audio de la app + micrófono",
   "status": {
     "recording": "Grabando…",
+    "paused": "En pausa",
     "saved": "Guardada, procesando"
   },
   "tray": {

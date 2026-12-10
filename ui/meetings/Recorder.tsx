@@ -129,7 +129,7 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
       </header>
 
       <div className="recorder-channels">
-        <Channel name={t("meetings.recorder.others")} reading={readings.app} meter={t("meetings.recorder.meterOthers")}>
+        <Channel name={t("meetings.recorder.others")} reading={readings.app} paused={stage?.paused} meter={t("meetings.recorder.meterOthers")}>
           <select
             ref={othersSelect}
             className="meetings-select"
@@ -150,7 +150,7 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
             ))}
           </select>
         </Channel>
-        <Channel name={t("meetings.recorder.me")} reading={readings.mic} meter={t("meetings.recorder.meterMe")}>
+        <Channel name={t("meetings.recorder.me")} reading={readings.mic} paused={stage?.paused} meter={t("meetings.recorder.meterMe")}>
           <select
             className="meetings-select"
             aria-label={t("meetings.recorder.me")}
@@ -246,10 +246,12 @@ export function Stopwatch({ ms }: { ms: number }) {
 }
 
 /** One side of the card: its name and choice, its meter with the peak, and the reading under it. */
-export function Channel(props: { name: string; reading: Reading; meter: string; children?: ReactNode }) {
+export function Channel(props: { name: string; reading: Reading; meter: string; paused?: boolean; children?: ReactNode }) {
   const { t } = useTranslation();
-  const { level, peak } = props.reading;
+  // Paused, nothing is heard; and a peak shows only beside a sound, never left from an earlier one (R5-29).
+  const level = props.paused ? null : props.reading.level;
   const heard = level !== null && level > SILENCE;
+  const peak = heard ? props.reading.peak : null;
   return (
     <div className="recorder-channel">
       <div className="recorder-choice">
@@ -258,7 +260,13 @@ export function Channel(props: { name: string; reading: Reading; meter: string; 
       </div>
       <LevelMeter level={level} peak={peak} label={props.meter} />
       <p className="recorder-reading">
-        <span>{heard ? t("meetings.recorder.dbfs", { value: level.toFixed(1) }) : t("meetings.recorder.nothing")}</span>
+        <span>
+          {props.paused
+            ? t("meetings.recorder.isPaused")
+            : heard
+              ? t("meetings.recorder.dbfs", { value: level.toFixed(1) })
+              : t("meetings.recorder.nothing")}
+        </span>
         {peak !== null && peak > SILENCE && (
           <span className="recorder-peak">{t("meetings.recorder.peak", { value: peak.toFixed(1) })}</span>
         )}

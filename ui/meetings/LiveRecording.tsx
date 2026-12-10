@@ -49,8 +49,8 @@ function Live({ id, stage, run, onDiscarded }: { id: string; stage: Recording; r
         </header>
         <Stopwatch ms={elapsed(stage, time)} />
         <div className="recorder-channels">
-          <Channel name={`${t("meetings.recorder.others")} · ${others}`} reading={readings.app} meter={t("meetings.recorder.meterOthers")} />
-          <Channel name={t("meetings.recorder.me")} reading={readings.mic} meter={t("meetings.recorder.meterMe")} />
+          <Channel name={`${t("meetings.recorder.others")} · ${others}`} reading={readings.app} paused={stage.paused} meter={t("meetings.recorder.meterOthers")} />
+          <Channel name={t("meetings.recorder.me")} reading={readings.mic} paused={stage.paused} meter={t("meetings.recorder.meterMe")} />
         </div>
         <MicIndicator stage={stage} />
         <RecorderNotices id={id} stage={stage} time={time} />

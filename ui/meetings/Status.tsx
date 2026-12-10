@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { stopMeeting } from "../api/meetings";
+import { pauseMeeting, stopMeeting } from "../api/meetings";
 import "./dot.css";
 import { clock, elapsed, SAVED_SHOWN_MS, useClock, useMeetingName, useNow } from "./live";
 
@@ -20,13 +20,20 @@ export function Status() {
       return (
         <section key={meeting.id} className="meeting-prompt" aria-live="polite">
           <p className="meeting-prompt-question">
-            <span className="meeting-dot" aria-hidden /> {t("meetings.status.recording")}
+            {/* R5-29: paused says so here too, with the way to carry on. */}
+            {!stage.paused && <span className="meeting-dot" aria-hidden />}{" "}
+            {t(stage.paused ? "meetings.status.paused" : "meetings.status.recording")}
             {stage.started_at_ms > 0 && (
               <span className="meeting-prompt-time">{clock(elapsed(stage, time))}</span>
             )}
           </p>
           <p className="meeting-prompt-detail">{detail}</p>
           <div className="meeting-prompt-actions">
+            {stage.paused && (
+              <button className="primary" onClick={() => pauseMeeting(meeting.id, false).catch(() => {})}>
+                {t("meetings.recorder.resume")}
+              </button>
+            )}
             <button className="danger" onClick={() => stopMeeting(meeting.id).catch(() => {})}>
               {t("meetings.stop")}
             </button>
