@@ -6,13 +6,20 @@ import { createInterface } from "node:readline";
 import { extract } from "./extract.js";
 import { InterpretError, interpret } from "./interpret.js";
 import type { ExtractRequest, Request, Response } from "./protocol.js";
-import { close } from "./session.js";
+import { stop } from "./session.js";
 
 const send = (response: Response) => process.stdout.write(`${JSON.stringify(response)}\n`);
 
 const lines = createInterface({ input: process.stdin });
 lines.on("line", async (line) => {
-  const request = JSON.parse(line) as Request | ExtractRequest;
+  // Not a request: nobody waits for a reply without an id, and throwing here would end the process.
+  let request: Request | ExtractRequest | undefined;
+  try {
+    request = JSON.parse(line);
+  } catch {
+    return;
+  }
+  if (typeof request?.id !== "number") return;
   try {
     send(
       "extract" in request
@@ -27,5 +34,5 @@ lines.on("line", async (line) => {
     send({ id: request.id, error: failure });
   }
 });
-// Without this the waiting Claude Code process would keep us alive.
-lines.on("close", close);
+// Without this the waiting Claude Code processes would keep us alive, or outlive us on Windows.
+lines.on("close", stop);
