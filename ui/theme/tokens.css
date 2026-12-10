@@ -329,13 +329,12 @@
   /* The owl's principal act: navy in light, pink in dark. */
   --color-owl-cta: #2c3e66;
   --color-on-owl-cta: #ffffff;
-  /* The speaker-cone meter: its pink cone, navy centre, the track of its ring and the ring's three zones. */
+  /* The speaker meter: its pink cone, navy dust cap, and the translucent halo behind it that grows with the level
+     (tinted amber near clipping). */
   --color-meter-cone: #efc4c6;
   --color-meter-core: #2c3e66;
-  --color-meter-track: #d6dceb;
-  --color-meter-pink: #b65a68;
-  --color-meter-amber: #a87a22;
-  --color-meter-coral: #c4452f;
+  --color-meter-halo: color-mix(in srgb, var(--color-meter-cone) 35%, transparent);
+  --color-meter-halo-hot: color-mix(in srgb, #e3b46a 35%, transparent);
   /* A list row's state chip while it works. */
   --color-chip-work: #e3e8f3;
   --color-chip-work-text: #4a5577;
@@ -354,10 +353,12 @@
   --color-voice-3: #8a6414;
   --color-voice-4: #3f6a75;
 
-  /* The speaker-cone meter: 76 px, a 10 px ring, a 38 px centre. */
+  /* The speaker meter: a 76 px cone, a dust cap 28 % of it, and a halo up to 1.5 times its radius at 0 dB, whose
+     box is reserved so the layout never moves. */
   --cone-size: 76px;
-  --cone-ring: 10px;
-  --cone-core: 38px;
+  --cone-cap-size: calc(var(--cone-size) * 0.28);
+  --cone-halo-max: 1.5;
+  --cone-box: calc(var(--cone-size) * var(--cone-halo-max));
   /* The prompt's time-left bar. */
   --prompt-timer-height: 3px;
   --volume-width: 96px;
@@ -395,12 +396,7 @@
     --color-rec-partial: #a9b1c9;
     --color-owl-cta: #efc4c6;
     --color-on-owl-cta: #1d2438;
-    --color-meter-cone: #efc4c6;
     --color-meter-core: #1d2438;
-    --color-meter-track: #2c3e66;
-    --color-meter-pink: #efc4c6;
-    --color-meter-amber: #e3b46a;
-    --color-meter-coral: #e0735f;
     --color-chip-work: #2a3250;
     --color-chip-work-text: #c7cde0;
     --color-summary-bg: #1f1e1b;
