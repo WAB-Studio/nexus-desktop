@@ -440,5 +440,14 @@
     "fixed": "Already fixed",
     "noneFixed": "No correction reaches this meeting yet."
   },
-  "gear": "Meetings settings"
+  "gear": "Meetings settings",
+  "brief": {
+    "open": "Context",
+    "close": "Hide context",
+    "earlier": "Last time",
+    "pending": "Still pending",
+    "notes": "In Nodex",
+    "untitled": "Untitled meeting",
+    "due": "by {{date}}"
+  }
 }

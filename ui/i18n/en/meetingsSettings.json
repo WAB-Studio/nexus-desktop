@@ -60,7 +60,9 @@
     "mcp": "Meetings MCP (read-only)",
     "mcpHelp": "Claude and other apps on this PC read your meetings from this address while Meetings is on. Nothing is reachable from outside the PC.",
     "copy": "Copy",
-    "copied": "Copied"
+    "copied": "Copied",
+    "brief": "Context before recording",
+    "briefHelp": "“Record this meeting?” shows a Context link with the last meetings of the same series or with the same people, what they left pending and related Nodex notes. Read only from this PC and Nodex."
   },
   "deepgram": {
     "testing": "A test run is on: its meetings are transcribed by the fake Deepgram, and your key isn’t used.",

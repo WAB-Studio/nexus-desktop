@@ -60,7 +60,9 @@
     "mcp": "MCP de Reuniones (solo lectura)",
     "mcpHelp": "Claude y otras apps de este PC leen tus reuniones desde esta dirección mientras Reuniones está encendido. No se puede acceder desde fuera del PC.",
     "copy": "Copiar",
-    "copied": "Copiado"
+    "copied": "Copiado",
+    "brief": "Contexto antes de grabar",
+    "briefHelp": "«¿Grabar esta reunión?» muestra un enlace Contexto con las últimas reuniones de la misma serie o con las mismas personas, lo que quedó pendiente y notas de Nodex relacionadas. Solo se lee de este PC y de Nodex."
   },
   "deepgram": {
     "testing": "Hay una prueba en curso: sus reuniones las transcribe el Deepgram de prueba y tu clave no se usa.",

@@ -54,6 +54,8 @@ export type MeetingsPrefs = {
   afterMeeting: AfterMeeting;
   /** MT's "Suggest labels": the summary puts the labels Claude finds on the meeting. */
   suggestLabels: boolean;
+  /** RF-44: the Context link on "Record this meeting?". */
+  brief: boolean;
 };
 
 export type AfterMeeting = "automatic" | "transcribe_only" | "ask" | "nothing";

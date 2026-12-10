@@ -47,6 +47,8 @@ pub struct MeetingsSettings {
     pub after_meeting: AfterMeeting,
     /// MT's "Suggest labels": the summary also puts the labels Claude finds on the meeting.
     pub suggest_labels: bool,
+    /// RF-44: the "Context" link on "Record this meeting?", with what earlier meetings left.
+    pub brief: bool,
 }
 
 impl Default for MeetingsSettings {
@@ -57,6 +59,7 @@ impl Default for MeetingsSettings {
             summary_effort: Effort::default(),
             after_meeting: AfterMeeting::default(),
             suggest_labels: true,
+            brief: true,
         }
     }
 }

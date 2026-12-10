@@ -440,5 +440,14 @@
     "fixed": "Ya corregidas",
     "noneFixed": "Ninguna corrección llega a esta reunión todavía."
   },
-  "gear": "Configuración de Reuniones"
+  "gear": "Configuración de Reuniones",
+  "brief": {
+    "open": "Contexto",
+    "close": "Ocultar contexto",
+    "earlier": "La última vez",
+    "pending": "Pendiente",
+    "notes": "En Nodex",
+    "untitled": "Reunión sin título",
+    "due": "para el {{date}}"
+  }
 }

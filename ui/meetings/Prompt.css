@@ -197,3 +197,54 @@ body {
     transform: scaleX(0);
   }
 }
+
+/* RF-44: the Context link, in the owl's colours, and what it opens. */
+.meeting-brief-link {
+  justify-self: start;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-owl-cta);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.meeting-brief {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.meeting-brief h3 {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-strong);
+}
+
+.meeting-brief ul {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+}
+
+.meeting-brief-title {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.meeting-brief-title time {
+  margin-inline-start: auto;
+  color: var(--color-text-muted);
+  font-family: var(--font-family-mono);
+}
+
+.meeting-brief-text {
+  display: block;
+  margin: 0;
+  color: var(--color-text-muted);
+}

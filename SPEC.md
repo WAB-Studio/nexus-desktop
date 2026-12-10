@@ -81,6 +81,7 @@ WordBook has no remote MCP today: shelf adds a remote WordBook MCP with write to
 - **RF-31** Discord: the server is guessed from the window title, marked as a guess and corrected at the end.
 - **RF-32** When done, creates a note in Nodex with a short summary, the decisions (and who said them), the tasks (who, what, when) and how to open the transcription. The full transcription stays only on the PC.
 - **RF-33** Nested tags (#tags), as today, and a read-only MCP for the meetings.
+- **RF-44** Meeting prep: before recording, a small read-only brief with the last meetings of the same series (same app and window title) or with the same people (a person heard in them named in the title, or most title words shared), their summaries, their open action items and related Nodex notes (Nodex's read-only search). Nexus has no calendar (Google is connected for Gmail receipts only), so instead of five minutes before, it is offered when a call is detected: a "Context" link on "Record this meeting?"; opening it stops that question from going by itself. Only local meetings data and Nodex are read. It adds no notification of its own, and a Meetings setting turns it off.
 
 #### Meetings data: Meeting Transcriber's tables
 

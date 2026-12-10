@@ -310,3 +310,13 @@ export const setMeetingAction = (
 export const deleteMeetingAudio = (id: string) => invoke<void>("delete_meeting_audio", { id });
 
 export const deleteMeetingTranscript = (id: string) => invoke<void>("delete_meeting_transcript", { id });
+
+/** RF-44: earlier meetings of the same series or people, their open items and related Nodex notes (`brief::Brief`). */
+export type MeetingBrief = {
+  earlier: { id: string; title: string | null; started_at_ms: number; summary: string | null }[];
+  pending: { statement: string; owner: string | null; due_date: string | null }[];
+  notes: { title: string; excerpt: string | null }[];
+};
+
+/** Empty when nothing matches or it is turned off in Settings › Meetings. */
+export const meetingBrief = (app: MeetingApp, title: string) => invoke<MeetingBrief>("meeting_brief", { app, title });

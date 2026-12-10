@@ -71,7 +71,10 @@ pub fn connect(app: &App) {
     let homefund = Arc::new(homefund::HomeFundConnector::new(mcp.clone()));
     outbox.connect(homefund.clone());
     app.manage(homefund);
-    outbox.connect(Arc::new(nodex::NodexConnector::new(mcp.clone())));
+    // Also managed: a meeting's brief searches Nodex's notes through it (RF-44).
+    let nodex = Arc::new(nodex::NodexConnector::new(mcp.clone()));
+    outbox.connect(nodex.clone());
+    app.manage(nodex);
     // Read-only: registering it declares TimeLog's tools for questions (RF-24).
     outbox.connect(Arc::new(McpConnector::new(
         timelog::ID,

@@ -73,6 +73,7 @@ pub fn run() {
             commands::meetings::answer_meeting_prompt,
             commands::meetings::answer_meeting_server,
             commands::meetings::fit_meeting_prompt,
+            commands::meeting_brief::meeting_brief,
             commands::meetings::meeting_captions,
             commands::meetings::meetings_now,
             commands::meetings::meetings_history,

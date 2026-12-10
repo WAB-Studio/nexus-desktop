@@ -6,6 +6,7 @@ pub mod again;
 pub mod approval;
 pub mod artifacts;
 pub mod attribution;
+pub mod brief;
 pub mod captions;
 pub mod corrections;
 pub mod cost;

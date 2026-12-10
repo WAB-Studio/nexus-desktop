@@ -4,14 +4,17 @@ import { useTranslation } from "react-i18next";
 import {
   answerMeetingPrompt,
   fitMeetingPrompt,
+  meetingBrief,
   meetingMicrophones,
   meetingPrompts,
   meetingRecordingDefaults,
   onMeetingsChanged,
   type MeetingAnswer,
+  type MeetingBrief,
   type MeetingPrompt,
 } from "../api/meetings";
 import { meetingsSettings } from "../api/meetingsSettings";
+import { Brief } from "./Brief";
 import { Captions } from "./Captions";
 import { isoStamp } from "./live";
 import "./Prompt.css";
@@ -69,11 +72,15 @@ function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record"
   const { t } = useTranslation();
   const [main, other] = answers[prompt.kind];
   const asking = prompt.kind === "record";
+  const brief = useBrief(asking, prompt);
+  const [reading, setReading] = useState(false);
+  // Reading the context is an answer in progress: the question no longer goes by itself.
+  const timing = asking && !reading;
   useEffect(() => {
-    if (!asking) return;
+    if (!timing) return;
     const timer = setTimeout(() => answerMeetingPrompt(prompt.id, "not_now").catch(() => {}), ASK_FOR_MS);
     return () => clearTimeout(timer);
-  }, [asking, prompt.id]);
+  }, [timing, prompt.id]);
 
   const uses = useWhatItUses(asking);
   return (
@@ -96,6 +103,12 @@ function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record"
         {prompt.kind === "recover" && ` · ${isoStamp(prompt.started_at_ms)}`}
       </p>
       {uses && <p className="meeting-prompt-detail">{uses}</p>}
+      {brief && (
+        <button className="meeting-brief-link" aria-expanded={reading} onClick={() => setReading(!reading)}>
+          {t(reading ? "meetings.brief.close" : "meetings.brief.open")}
+        </button>
+      )}
+      {brief && reading && <Brief brief={brief} />}
       <div className="meeting-prompt-actions">
         <button className="primary" onClick={() => answerMeetingPrompt(prompt.id, main)}>
           {t(`meetings.answer.${main}`)}
@@ -103,13 +116,27 @@ function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record"
         <button onClick={() => answerMeetingPrompt(prompt.id, other)}>{t(`meetings.answer.${other}`)}</button>
       </div>
       {/* The time left before it closes on its own as "Not now". */}
-      {asking && (
+      {timing && (
         <div className="meeting-prompt-timer" aria-hidden>
           <span style={{ "--ask-for": `${ASK_FOR_MS}ms` } as CSSProperties} />
         </div>
       )}
     </section>
   );
+}
+
+/** RF-44: the context of earlier meetings, when there is any; the core leaves it empty when turned off. */
+function useBrief(asking: boolean, prompt: { app: MeetingPrompt["app"]; title?: string }): MeetingBrief | null {
+  const [brief, setBrief] = useState<MeetingBrief | null>(null);
+  const { app, title = "" } = prompt;
+  useEffect(() => {
+    if (!asking) return;
+    meetingBrief(app, title).then(
+      (found) => setBrief(found.earlier.length + found.notes.length > 0 ? found : null),
+      () => {},
+    );
+  }, [asking, app, title]);
+  return brief;
 }
 
 /** R5-27: the microphone and language "Record" uses (the remembered ones), so it's known before the click. */
