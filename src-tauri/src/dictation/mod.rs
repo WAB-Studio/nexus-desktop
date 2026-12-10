@@ -34,6 +34,10 @@ const MIN_SAMPLES: usize = 4_800;
 #[serde(tag = "state", rename_all = "snake_case")]
 enum Update {
     Idle,
+    /// Ctrl+Space with no model on this PC: the bar asks before downloading it (`download_model`).
+    Missing {
+        size_mb: u64,
+    },
     Downloading {
         percent: u8,
     },
@@ -145,8 +149,12 @@ fn press(app: &AppHandle) {
     }
     let model = *dictation.model.lock().unwrap();
     if !model.path(&dictation.models_dir).exists() {
-        *phase = Phase::Downloading;
-        download(app, model, dictation.models_dir.clone());
+        send(
+            app,
+            Update::Missing {
+                size_mb: model.size_mb(),
+            },
+        );
         return;
     }
     *phase = Phase::Recording(Recorder::start(dictation.capture.clone()));
@@ -216,6 +224,40 @@ fn take_recorder(phase: &mut Phase, next: Phase) -> Option<Recorder> {
             None
         }
     }
+}
+
+/// The bar's "Yes" to downloading the model (RF-06): never without it.
+pub fn download_model(app: &AppHandle) {
+    let dictation = app.state::<Dictation>();
+    let mut phase = dictation.phase.lock().unwrap();
+    let model = *dictation.model.lock().unwrap();
+    if !matches!(*phase, Phase::Idle) || model.path(&dictation.models_dir).exists() {
+        return;
+    }
+    *phase = Phase::Downloading;
+    download(app, model, dictation.models_dir.clone());
+}
+
+/// Settings' list (RF-40): each model with its size and whether it is already on this PC.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelInfo {
+    name: &'static str,
+    size_mb: u64,
+    downloaded: bool,
+}
+
+pub fn models(app: &AppHandle) -> Vec<ModelInfo> {
+    let dir = &app.state::<Dictation>().models_dir;
+    model::MODELS
+        .iter()
+        .filter_map(|name| WhisperModel::from_name(name))
+        .map(|m| ModelInfo {
+            name: m.name(),
+            size_mb: m.size_mb(),
+            downloaded: m.path(dir).exists(),
+        })
+        .collect()
 }
 
 fn download(app: &AppHandle, model: WhisperModel, dir: PathBuf) {

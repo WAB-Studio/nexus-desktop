@@ -64,6 +64,11 @@ impl WhisperModel {
         }
     }
 
+    /// Its download size in MB (MiB, as Windows shows file sizes).
+    pub fn size_mb(self) -> u64 {
+        self.expected().0 / (1024 * 1024)
+    }
+
     pub fn path(self, dir: &Path) -> PathBuf {
         dir.join(self.file())
     }

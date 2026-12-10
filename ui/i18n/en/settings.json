@@ -27,6 +27,8 @@
   "accentCustom": "My own color",
   "claudeModel": "Claude model",
   "whisperModel": "Dictation model (Whisper)",
+  "whisperDownloaded": "{{model}} · {{size}} MB · downloaded",
+  "whisperToDownload": "{{model}} · {{size}} MB",
   "models": {
     "claude-haiku-5-5": "Haiku 5.5 (fastest)",
     "claude-sonnet-5-5": "Sonnet 5.5",

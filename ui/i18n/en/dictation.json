@@ -1,4 +1,7 @@
 {
+  "missing": "Download the voice model ({{size}} MB)?",
+  "download": "Yes",
+  "notNow": "Not now",
   "downloading": "Downloading the voice model… {{percent}}%",
   "ready": "Voice model ready. Hold Ctrl+Space to dictate.",
   "recording": "Listening… release Ctrl+Space to finish",

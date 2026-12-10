@@ -14,7 +14,7 @@ use crate::adapters::claude::{self, ClaudeInterpreter};
 use crate::adapters::whisper::model;
 use crate::core::settings::Language;
 use crate::settings::{self, Appearance, SettingsError, SettingsState};
-use crate::{bar, i18n, logging, modules, tray};
+use crate::{bar, dictation, i18n, logging, modules, tray};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -25,7 +25,7 @@ pub struct SettingsView {
     claude_model: String,
     claude_models: &'static [&'static str],
     whisper_model: String,
-    whisper_models: &'static [&'static str],
+    whisper_models: Vec<dictation::ModelInfo>,
     autostart: bool,
     version: String,
 }
@@ -53,7 +53,7 @@ pub fn settings(app: AppHandle, state: State<SettingsState>) -> SettingsView {
         whisper_model: current
             .whisper_model
             .unwrap_or_else(|| model::DEFAULT_MODEL.name().into()),
-        whisper_models: model::MODELS,
+        whisper_models: dictation::models(&app),
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
         version: app.package_info().version.to_string(),
     }

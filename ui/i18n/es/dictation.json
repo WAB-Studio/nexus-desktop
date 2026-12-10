@@ -1,4 +1,7 @@
 {
+  "missing": "¿Descargar el modelo de voz ({{size}} MB)?",
+  "download": "Sí",
+  "notNow": "Ahora no",
   "downloading": "Descargando el modelo de voz… {{percent}} %",
   "ready": "Modelo de voz listo. Mantén Ctrl+Espacio para dictar.",
   "recording": "Escuchando… suelta Ctrl+Espacio para terminar",

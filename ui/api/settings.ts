@@ -12,7 +12,8 @@ export interface Settings {
   claudeModel: string;
   claudeModels: string[];
   whisperModel: string;
-  whisperModels: string[];
+  /** Each dictation model with its download size and whether it is on this PC already. */
+  whisperModels: { name: string; sizeMb: number; downloaded: boolean }[];
   autostart: boolean;
   version: string;
 }

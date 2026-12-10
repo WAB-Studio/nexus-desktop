@@ -1,9 +1,10 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "dictation",
-  "description": "Bar: follow dictation (recording, transcribing, model download) and take its text",
+  "description": "Bar: follow dictation (recording, transcribing, model download), start the model's download when the person says yes, and take its text",
   "windows": ["bar"],
   "permissions": [
+    "allow-download-whisper-model",
     "core:event:allow-listen",
     "core:event:allow-unlisten"
   ]

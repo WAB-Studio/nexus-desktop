@@ -111,6 +111,7 @@ pub fn run() {
             commands::test_mcp::test_mcp_stop,
             commands::test_mcp::test_mcp_status,
             commands::dictation::set_whisper_model,
+            commands::dictation::download_whisper_model,
             commands::studyaid::studyaid_start_dictation,
             commands::studyaid::studyaid_stop_dictation,
         ])
