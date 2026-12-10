@@ -53,8 +53,16 @@ pub trait MeetingStore: Send + Sync {
     fn remove_transcript(&self, id: Uuid) -> Result<Vec<Artifact>, PortError>;
     /// The meeting's rows, all of them.
     fn delete(&self, id: Uuid) -> Result<(), PortError>;
-    /// RF-32: the Nodex note's state (`nodex_notes`).
-    fn note_sent(&self, id: Uuid, title: &str, error: Option<&str>) -> Result<(), PortError>;
+    /// RF-32: the Nodex note's state (`nodex_notes`); `body` is what Nodex now has under `title` when it took it.
+    fn note_sent(
+        &self,
+        id: Uuid,
+        title: &str,
+        body: Option<&str>,
+        error: Option<&str>,
+    ) -> Result<(), PortError>;
+    /// The note Nodex has: its title and, when kept, its body.
+    fn sent_note(&self, id: Uuid) -> Result<Option<(String, Option<String>)>, PortError>;
 
     // The meeting detail (archive, summaries, action items).
     /// Archived meetings stay in `list`, marked, for the list to hide.
