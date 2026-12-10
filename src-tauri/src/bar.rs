@@ -18,6 +18,9 @@ const WIDTH: f64 = 640.0;
 const HEIGHT: f64 = 56.0;
 /// Hands the bar a phrase to interpret as if typed: `{ text, module }`, `module` null for any.
 pub const PHRASE: &str = "bar-phrase";
+/// The bar was shown: the shortcut on a bar already open and focused brings no focus event, so the UI puts the
+/// keyboard back in the input on this one.
+const SHOWN: &str = "bar-shown";
 
 /// The shortcut that opens the bar, if the OS accepted it.
 struct Registered(Mutex<Option<Shortcut>>);
@@ -103,6 +106,9 @@ pub fn show(app: &AppHandle) {
     on_cursor_monitor(app, &bar);
     if let Err(e) = bar.center().and(bar.show()).and(bar.set_focus()) {
         log::warn!("bar not shown: {e}");
+    }
+    if let Err(e) = app.emit_to(LABEL, SHOWN, ()) {
+        log::warn!("bar not told it was shown: {e}");
     }
 }
 

@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   barFocusLeftNexus,
   fitBarTo,
   hideBar,
   onBarBlur,
+  onBarShown,
   onPhrase,
   openMainWindow,
   reportBarState,
@@ -64,13 +65,19 @@ export function Bar() {
   const input = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => fitBarTo(root.current!), []);
+  // Shown again (the shortcut, even on a bar already open): the keyboard goes to the input, whatever had it, and what
+  // was typed stays.
   useEffect(() => {
     const focus = () => {
       window.clearTimeout(forgetTimer.current);
       input.current?.focus();
     };
     window.addEventListener("focus", focus);
-    return () => window.removeEventListener("focus", focus);
+    const stop = onBarShown(focus);
+    return () => {
+      window.removeEventListener("focus", focus);
+      stop.then((unlisten) => unlisten());
+    };
   }, []);
 
   const card = reply?.kind === "card" ? reply.card : null;
@@ -238,7 +245,14 @@ export function Bar() {
     else reportBarState({ state: "idle" });
   }, [thinking, reply, notice, sendError, saved]);
 
-  const onKeyDown = (event: KeyboardEvent) => {
+  // Esc works wherever the focus is, also on the page itself after a button it was on went away (R4-09).
+  const keys = useRef<(event: KeyboardEvent) => void>(() => {});
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => keys.current(event);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, []);
+  keys.current = (event: KeyboardEvent) => {
     // Alt+Space is Windows' window menu: never over the bar.
     if (event.altKey && event.key === " ") return event.preventDefault();
     if (event.key !== "Escape") return;
@@ -252,7 +266,7 @@ export function Bar() {
   };
 
   return (
-    <div className="bar" ref={root} onKeyDown={onKeyDown}>
+    <div className="bar" ref={root}>
       {/* One line that grows with a long phrase instead of scrolling it out of sight; Enter still sends it. */}
       <textarea
         ref={input}

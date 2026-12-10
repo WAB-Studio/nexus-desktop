@@ -31,12 +31,16 @@ export function Options({ card, id, path, name, value, label, onEdit, onKeyDown 
   // What the card arrived with, to resolve again after a Retry.
   const guess = useRef({ value, label });
   const [unknown, setUnknown] = useState<string | null>(null);
+  const select = useRef<HTMLSelectElement>(null);
 
   const load = (fresh = false) => {
     const key = `${card.command.id}:${name}`;
     if (fresh) lists.delete(key);
     if (!lists.has(key)) lists.set(key, cardOptions(module, action, name));
     setFailed(false);
+    // Retry goes away as it is pressed: the keyboard moves to the list rather than to the page, where Esc and typing
+    // would reach nothing (R4-09).
+    if (fresh) select.current?.focus();
     lists.get(key)!.then(
       (rows) => {
         setOptions(rows);
@@ -79,6 +83,7 @@ export function Options({ card, id, path, name, value, label, onEdit, onKeyDown 
   return (
     <span className="card-stack">
       <select
+        ref={select}
         id={id}
         className="card-input"
         value={value}

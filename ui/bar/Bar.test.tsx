@@ -13,6 +13,7 @@ vi.mock("../api/bar", () => ({
   fitBarTo: () => () => {},
   onPhrase: () => Promise.resolve(() => {}),
   onBarBlur: () => Promise.resolve(() => {}),
+  onBarShown: () => Promise.resolve(() => {}),
   openMainWindow: () => Promise.resolve(),
   barFocusLeftNexus: () => Promise.resolve(true),
   reportBarState: () => {},
@@ -191,6 +192,11 @@ test("app down: a picker says its list couldn't load, Claude's guess is never se
   expect((category as HTMLSelectElement).value).toBe("");
   fireEvent.keyDown(input, { key: "Enter" });
   expect(calls).not.toContain("confirm");
+
+  // Retry goes away as it is pressed; Esc still cancels the card from wherever the focus went (R4-09).
+  fireEvent.click(screen.getAllByRole("button", { name: i18n.t("bar.send.retry") })[0]);
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("combobox")).toBeNull());
 });
 
 test("offline: a clear line, the phrase stays to try again and nothing else is called", async () => {

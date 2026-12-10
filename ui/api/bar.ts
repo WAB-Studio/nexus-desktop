@@ -59,6 +59,9 @@ export const onPhrase = (handler: (text: string, module: string | null) => void)
     handler(event.payload.text, event.payload.module),
   );
 
+/** RF-01: the shortcut showed the bar, maybe while it was already open (no focus event then). Mirrors `bar::SHOWN`. */
+export const onBarShown = (handler: () => void) => listen("bar-shown", () => handler());
+
 /** RF-01: whether the focus went outside Nexus; a Nexus window taking it leaves the bar open. */
 export const barFocusLeftNexus = () => invoke<boolean>("bar_focus_left_nexus");
 
