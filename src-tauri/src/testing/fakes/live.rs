@@ -107,9 +107,13 @@ async fn live(stream: TcpStream, fakes: &Fakes) {
         } else {
             (frames % EVERY).min(words.len())
         };
+        // Each caption on one channel, the others' and then mine in turn, as multichannel answers (RF-44).
+        let cycle = (frames - 1) / EVERY;
         let result = json!({
             "type": "Results",
             "is_final": is_final,
+            "channel_index": [cycle % 2, 2],
+            "start": (cycle * EVERY) as f64 / 10.0,
             "channel": { "alternatives": [{ "transcript": words[..shown].join(" ") }] }
         });
         if sink

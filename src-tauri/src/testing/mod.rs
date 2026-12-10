@@ -5,6 +5,7 @@
 
 mod audio;
 mod bar_state;
+mod copilot;
 pub mod fakes;
 mod keys;
 mod notices;
@@ -34,6 +35,7 @@ use crate::modules::meetings::{self, forget, manifest};
 use crate::ports::{Notifier, PortError};
 use crate::tray;
 use bar_state::BarState;
+pub use copilot::FAKE_ASSISTANT;
 use fakes::{Fakes, now_ms};
 pub use notices::Notices;
 use notices::RecordingNotifier;

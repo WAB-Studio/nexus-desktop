@@ -75,7 +75,13 @@ impl Sidecar {
         })
     }
 
-    async fn ask(&mut self, id: u64, request: &impl Serialize) -> Result<Outcome, PortError> {
+    /// `chunk` sees the pieces of a streamed answer (the copilot's) before its outcome.
+    async fn ask(
+        &mut self,
+        id: u64,
+        request: &impl Serialize,
+        chunk: &mut (dyn FnMut(&str) + Send),
+    ) -> Result<Outcome, PortError> {
         let broken = |code: &str| PortError::Unavailable(code.into());
         let mut line = serde_json::to_string(request).expect("requests always serialize");
         line.push('\n');
@@ -100,7 +106,13 @@ impl Sidecar {
                 }
             };
             if response.id == id {
-                return Ok(response.outcome);
+                match response.outcome {
+                    Outcome::Chunk(text) => {
+                        chunk(&text);
+                        continue;
+                    }
+                    outcome => return Ok(outcome),
+                }
             }
             if response.id > id {
                 return Err(PortError::Failed("reply_out_of_order".into()));
@@ -139,6 +151,7 @@ pub async fn ask(
     id: u64,
     request: &(impl Serialize + Sync),
     limit: Duration,
+    chunk: &mut (dyn FnMut(&str) + Send),
 ) -> Result<Outcome, PortError> {
     let mut guard = slot.lock().await;
     let stale = guard
@@ -158,7 +171,7 @@ pub async fn ask(
         }
     }
     let sidecar = guard.as_mut().expect("started above");
-    let result = match timeout(limit, sidecar.ask(id, request)).await {
+    let result = match timeout(limit, sidecar.ask(id, request, chunk)).await {
         Ok(result) => result,
         Err(_) => Err(PortError::Unavailable("timeout".into())),
     };

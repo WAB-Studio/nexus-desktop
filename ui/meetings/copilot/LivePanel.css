@@ -1,0 +1,92 @@
+/* A recording's live transcript and Claude's answers under it (RF-44). */
+.recording-live .copilot-lines {
+  justify-content: flex-start;
+  height: auto;
+  max-height: calc(var(--copilot-lines) * var(--line-height-loose) * 1em);
+  overflow-y: auto;
+}
+
+.copilot-line {
+  display: block;
+}
+
+.copilot-line.question {
+  border-radius: var(--radius-sm);
+  background: var(--color-warning-tint);
+}
+
+.copilot-stamp {
+  margin-inline-end: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-rec-text-soft);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+}
+
+button.copilot-stamp {
+  cursor: pointer;
+}
+
+button.copilot-stamp:hover {
+  text-decoration: underline;
+}
+
+.copilot-speaker {
+  margin-inline-end: var(--space-2);
+  font-weight: var(--font-weight-strong);
+}
+
+.copilot-speaker.me {
+  color: var(--color-rec-text-soft);
+}
+
+.copilot-flag {
+  margin-inline-start: var(--space-2);
+  color: var(--color-warning);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-strong);
+}
+
+.copilot-answer {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-rec-border);
+  border-radius: var(--radius-md);
+  background: var(--color-rec-surface);
+  font-size: var(--font-size-label);
+}
+
+.copilot-answer p {
+  margin: 0;
+}
+
+.copilot-answer-head {
+  color: var(--color-rec-text-soft);
+  font-size: var(--font-size-xs);
+}
+
+.copilot-answer-failed {
+  margin: 0;
+  color: var(--color-danger);
+}
+
+.copilot-ask {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.copilot-ask-input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--row-control-height);
+  padding-inline: var(--space-3);
+  border: var(--border-width) solid var(--color-rec-control-border);
+  border-radius: var(--radius-item);
+  background: var(--color-rec-inset);
+  color: var(--color-text);
+  font: inherit;
+}

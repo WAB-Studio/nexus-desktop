@@ -110,6 +110,11 @@ fn tools() -> Vec<Tool> {
             "Meetings' meters before recording hear this PC's real microphone and audio (on) or the fake tones (off, the default). Recordings always hear the fake tones; the meters only measure, nothing is kept or sent. Reopen the Meetings view or change a source to apply",
             json!({ "on": { "type": "boolean" } }),
         ),
+        tool(
+            "meeting_live_line",
+            "Adds a finished line to a recording's live transcript, as if Deepgram heard it; a line of the others' that asks me something gets the fake copilot's answer (with [skip] in it, the fake says it asks nothing)",
+            json!({ "meeting": { "type": "integer", "minimum": 0, "description": "The recording's place in start order, 0 the first" }, "speaker": { "type": "string", "enum": ["others", "me"] }, "text": text("What was said") }),
+        ),
         tool("app_version", "The version of Nexus running", json!({})),
         tool(
             "install_update",
@@ -229,6 +234,10 @@ impl<R: Runtime> Tester<R> {
                 } else {
                     "meters hear the fake tones"
                 })
+            }
+            "meeting_live_line" => {
+                test.started_at_ms().ok_or_else(super::off)?;
+                ok(&super::copilot::live_line(app, args)?)
             }
             "app_version" => ok(&app.package_info().version.to_string()),
             "install_update" => {

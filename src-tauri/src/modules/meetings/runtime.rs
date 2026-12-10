@@ -99,6 +99,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     }));
     app.manage(Mutex::new(meetings));
     app.manage(CaptionsState::default());
+    app.manage(super::copilot::run::CopilotState::default());
     app.manage(MeterState::default());
     app.manage(Root(root));
     app.manage(store);

@@ -3,6 +3,7 @@
 
 pub mod activity;
 pub mod app_probe;
+pub mod assistant;
 pub mod audio;
 pub mod extractor;
 pub mod mail;

@@ -26,6 +26,16 @@ export type ExtractRequest = {
   extract: { instructions: string; text: string; schema: Record<string, unknown> };
 };
 
+/**
+ * The meeting copilot (RF-44): `ask` streams `chunk` responses and then the whole text as `output`; `warm` starts
+ * Claude Code ahead of the first question and answers at once.
+ */
+export type CopilotRequest = {
+  id: number;
+  model: string;
+  copilot: { kind: "ask"; prompt: string } | { kind: "warm" };
+};
+
 export type ModuleSpec = {
   id: string;
   rules: string;
@@ -66,4 +76,5 @@ export type Failure = { kind: "unavailable" | "failed"; code: string };
 export type Response =
   | { id: number; reply: Reply }
   | { id: number; output: unknown }
+  | { id: number; chunk: string }
   | { id: number; error: Failure };

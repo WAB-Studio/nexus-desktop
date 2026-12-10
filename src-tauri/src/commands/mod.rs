@@ -9,6 +9,7 @@ pub mod error;
 pub mod gmail;
 pub mod inbox;
 pub mod interpret;
+pub mod meeting_copilot;
 pub mod meeting_detail;
 pub mod meeting_directory;
 pub mod meeting_player;

@@ -74,6 +74,8 @@ pub fn run() {
             commands::meetings::answer_meeting_server,
             commands::meetings::fit_meeting_prompt,
             commands::meetings::meeting_captions,
+            commands::meeting_copilot::meeting_live,
+            commands::meeting_copilot::ask_meeting,
             commands::meetings::meetings_now,
             commands::meetings::meetings_history,
             commands::meetings::meeting_transcript,

@@ -1,4 +1,4 @@
-//! RF-30: starts the live captions of a recording. Without a Deepgram key, or when Deepgram refuses or
+//! RF-30: starts the live captions of a recording, which also feed its live transcript (RF-44). Without a Deepgram key, or when Deepgram refuses or
 //! can't be reached, the caption says why for as long as the recording lasts, instead of silently
 //! showing nothing.
 
@@ -6,10 +6,12 @@ use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::mpsc::UnboundedReceiver;
 use uuid::Uuid;
 
+use super::copilot::{board::Speaker, run as copilot};
 use super::detect::MeetingApp;
 use super::live::{self, Caption, Trouble};
 use super::recorder::Tap;
 use super::runtime::{CAPTIONS_CHANGED, CaptionsState, lock, log_refresh};
+use crate::adapters::deepgram::live::Said;
 use crate::adapters::deepgram::{self, Deepgram};
 
 /// The recorder's tap: the stream ends with the recording, and so does its caption.
@@ -20,9 +22,16 @@ pub fn start(app: &AppHandle, id: Uuid, meeting: MeetingApp) -> Option<Tap> {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         lock(&app.state::<CaptionsState>()).push(Caption::new(id, meeting));
+        copilot::open(&app, id);
         log_refresh(&app);
-        let heard = |text: &str, is_final: bool| {
-            change(&app, id, |caption| caption.heard(text, is_final));
+        let heard = |said: Said<'_>| {
+            change(&app, id, |caption| caption.heard(said.text, said.is_final));
+            let speaker = if said.channel == 1 {
+                Speaker::Me
+            } else {
+                Speaker::Others
+            };
+            copilot::heard(&app, id, speaker, said.text, said.is_final, said.start_ms);
         };
         let ended = match &ready {
             Some((key, listen)) => deepgram::live::stream(listen, key, &mut audio, heard).await,
@@ -39,6 +48,7 @@ pub fn start(app: &AppHandle, id: Uuid, meeting: MeetingApp) -> Option<Tap> {
             until_the_end(&mut audio).await;
         }
         lock(&app.state::<CaptionsState>()).retain(|c| c.id != id);
+        copilot::close(&app, id);
         log_refresh(&app);
     });
     Some(tap)

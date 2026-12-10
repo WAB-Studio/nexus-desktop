@@ -15,6 +15,8 @@ const COMMANDS: &[&str] = &[
     "answer_meeting_server",
     "fit_meeting_prompt",
     "meeting_captions",
+    "meeting_live",
+    "ask_meeting",
     "meetings_now",
     "meetings_history",
     "meeting_transcript",

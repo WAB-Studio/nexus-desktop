@@ -1,6 +1,7 @@
 //! `Interpreter` on Claude: a Node sidecar (`sidecar/claude/`) with the Agent SDK and the PC's
 //! Claude Code session. Node ships in the installer as `nexus-node` and the sidecar as a resource.
 
+mod copilot;
 #[cfg(windows)]
 mod job;
 mod process;
@@ -52,6 +53,8 @@ pub struct ClaudeInterpreter {
     sidecar: process::Slot,
     /// A second process for background work, so the bar never waits behind a meeting summary.
     extractor: process::Slot,
+    /// A third for the meeting copilot (RF-44), which can't wait behind either.
+    copilot: process::Slot,
     next_id: AtomicU64,
     /// Off only in the test MCP's `offline` and `no_claude_session` scenarios (RNF-07).
     reachable: AtomicBool,
@@ -128,9 +131,17 @@ impl Interpreter for ClaudeInterpreter {
             language: crate::i18n::language(),
         };
         let slot = &self.sidecar;
-        process::ask(slot, &self.node, &self.script, id, &request, REPLY_TIMEOUT)
-            .await?
-            .into_result()
+        process::ask(
+            slot,
+            &self.node,
+            &self.script,
+            id,
+            &request,
+            REPLY_TIMEOUT,
+            &mut |_| {},
+        )
+        .await?
+        .into_result()
     }
 }
 
@@ -162,6 +173,7 @@ impl Extractor for ClaudeInterpreter {
             id,
             &request,
             EXTRACT_TIMEOUT,
+            &mut |_| {},
         )
         .await?
         .into_output()
@@ -189,6 +201,7 @@ pub fn setup<R: Runtime>(app: &App<R>, model: Option<String>) -> tauri::Result<(
         mcp_servers: RwLock::default(),
         sidecar: process::Slot::default(),
         extractor: process::Slot::default(),
+        copilot: process::Slot::default(),
         next_id: AtomicU64::default(),
         reachable: AtomicBool::new(true),
         offline: AtomicBool::default(),
