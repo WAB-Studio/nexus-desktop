@@ -1,12 +1,17 @@
 //! RF-29: with several meetings at once the microphone was recorded in all of them. Claude reads
 //! what the others said in each meeting and decides where each of the user's lines was said; the
-//! ones it can't tell are kept and marked doubtful, so their decisions are flagged for review.
+//! ones it can't tell are kept and marked doubtful, so their decisions are flagged for review. Each
+//! meeting is asked about its own copy of the mic, so the verdicts are then reconciled across the
+//! group: a line is never lost everywhere nor kept twice.
+
+use std::path::Path;
 
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::manifest::Manifest;
 use super::model::ME;
+use super::recorder::Channel;
 use super::transcript::{self, Line};
 use crate::ports::PortError;
 use crate::ports::extractor::Extractor;
@@ -19,11 +24,13 @@ others were running. For each numbered line, decide where the user said it: \"he
 meeting), \"elsewhere\" (another meeting) or \"doubtful\" when you can't tell. Go by what the user \
 answers, who they answer and the topic. Answer every numbered line.";
 
-#[derive(Clone)]
 pub struct Meeting<'a> {
     pub manifest: &'a Manifest,
+    pub dir: &'a Path,
     pub app: &'a [Utterance],
     pub mic: &'a [Utterance],
+    /// Already transcribed: only read. The user's lines it kept, on its clock.
+    pub kept: Option<Vec<(u64, u64)>>,
 }
 
 #[derive(Deserialize)]
@@ -45,13 +52,59 @@ enum Place {
     Doubtful,
 }
 
-/// This meeting's transcript lines, without the user's lines said in another meeting.
-pub async fn lines(
-    this: &Meeting<'_>,
-    others: &[Meeting<'_>],
+/// A meeting's lines with Claude's verdict on each contested one.
+struct Judged {
+    lines: Vec<Line>,
+    places: Vec<Option<Place>>,
+}
+
+/// Each meeting's transcript lines, without the user's lines said in another meeting; `None` for the
+/// meetings already transcribed.
+pub async fn group(
+    meetings: &[Meeting<'_>],
     extractor: &dyn Extractor,
-) -> Result<Vec<Line>, PortError> {
-    let mut lines = transcript::lines(this.app, this.mic);
+) -> Result<Vec<Option<Vec<Line>>>, PortError> {
+    let mut judged = Vec::with_capacity(meetings.len());
+    for (i, this) in meetings.iter().enumerate() {
+        if this.kept.is_some() {
+            judged.push(None);
+            continue;
+        }
+        let others: Vec<&Meeting> = (0..meetings.len())
+            .filter(|&j| j != i)
+            .map(|j| &meetings[j])
+            .collect();
+        judged.push(Some(judge(this, &others, extractor).await?));
+    }
+    reconcile(meetings, &mut judged);
+    Ok(judged
+        .into_iter()
+        .map(|judged| {
+            judged.map(|Judged { lines, places }| {
+                lines
+                    .into_iter()
+                    .zip(places)
+                    .filter_map(|(mut line, place)| match place {
+                        Some(Place::Elsewhere) => None,
+                        Some(Place::Doubtful) => {
+                            line.doubtful = true;
+                            Some(line)
+                        }
+                        _ => Some(line),
+                    })
+                    .collect()
+            })
+        })
+        .collect())
+}
+
+async fn judge(
+    this: &Meeting<'_>,
+    others: &[&Meeting<'_>],
+    extractor: &dyn Extractor,
+) -> Result<Judged, PortError> {
+    let lines = transcript::lines(this.app, this.mic);
+    let mut places = vec![None; lines.len()];
     let start = this.manifest.started_at_ms;
     let elsewhere_too = |at_ms: u64| {
         others.iter().any(|o| {
@@ -63,7 +116,7 @@ pub async fn lines(
         .filter(|&i| lines[i].speaker == ME && elsewhere_too(lines[i].start_ms))
         .collect();
     if contested.is_empty() {
-        return Ok(lines);
+        return Ok(Judged { lines, places });
     }
 
     let theirs: Vec<Line> = lines.iter().filter(|l| l.speaker != ME).cloned().collect();
@@ -96,18 +149,103 @@ pub async fn lines(
     let answer = extractor.extract(INSTRUCTIONS, &text, &schema()).await?;
     let verdicts: Verdicts =
         serde_json::from_value(answer).map_err(|e| PortError::Failed(e.to_string()))?;
-    let mut elsewhere = vec![false; lines.len()];
     for &i in &contested {
         // A line Claude left out is doubtful too.
-        match verdicts.lines.iter().find(|v| v.n == i).map(|v| v.place) {
-            Some(Place::Here) => {}
-            Some(Place::Elsewhere) => elsewhere[i] = true,
-            Some(Place::Doubtful) | None => lines[i].doubtful = true,
+        let place = verdicts.lines.iter().find(|v| v.n == i).map(|v| v.place);
+        places[i] = Some(place.unwrap_or(Place::Doubtful));
+    }
+    Ok(Judged { lines, places })
+}
+
+/// Each contested line and its copies in the other meetings: judged "here" in several, it stays only in the
+/// meeting where it was heard best (loudest); "elsewhere" in all, it is kept as doubtful there. A meeting
+/// already transcribed that kept it wins, as it can't change.
+fn reconcile(meetings: &[Meeting<'_>], judged: &mut [Option<Judged>]) {
+    let span = |m: usize, line: &Line| {
+        let start = meetings[m].manifest.started_at_ms;
+        (start + line.start_ms, start + line.end_ms)
+    };
+    let overlap = |a: (u64, u64), b: (u64, u64)| a.0 < b.1 && b.0 < a.1;
+    let mut seen: Vec<Vec<bool>> = judged
+        .iter()
+        .map(|j| vec![false; j.as_ref().map_or(0, |j| j.lines.len())])
+        .collect();
+    for i in 0..judged.len() {
+        for k in 0..seen[i].len() {
+            let Some(Judged { lines, places }) = &judged[i] else {
+                break;
+            };
+            if seen[i][k] || places[k].is_none() {
+                continue;
+            }
+            let at = span(i, &lines[k]);
+            let mut copies = Vec::new();
+            for (j, other) in judged.iter().enumerate() {
+                let Some(other) = other else { continue };
+                for (k2, line) in other.lines.iter().enumerate() {
+                    let copy = (j, k2) == (i, k) || (j != i && !seen[j][k2]);
+                    if copy && other.places[k2].is_some() && overlap(at, span(j, line)) {
+                        copies.push((j, k2));
+                    }
+                }
+            }
+            let place = |(j, k2): (usize, usize)| judged[j].as_ref().and_then(|j| j.places[k2]);
+            let heres: Vec<_> = copies
+                .iter()
+                .copied()
+                .filter(|&c| place(c) == Some(Place::Here))
+                .collect();
+            let kept = meetings.iter().any(|m| {
+                let start = m.manifest.started_at_ms;
+                m.kept
+                    .iter()
+                    .flatten()
+                    .any(|&(s, e)| overlap(at, (start + s, start + e)))
+            });
+            let loudest = |among: &[(usize, usize)]| {
+                among.iter().map(|&(j, _)| j).max_by(|&a, &b| {
+                    let level = |m: usize| {
+                        let start = meetings[m].manifest.started_at_ms;
+                        let (from, to) = (at.0.saturating_sub(start), at.1.saturating_sub(start));
+                        transcript::level(meetings[m].dir, Channel::Mic, from, to)
+                    };
+                    // Ties go to the first meeting.
+                    level(a).total_cmp(&level(b)).then(b.cmp(&a))
+                })
+            };
+            let verdicts: Vec<(usize, usize, Place)> = if kept {
+                heres
+                    .iter()
+                    .map(|&(j, k2)| (j, k2, Place::Elsewhere))
+                    .collect()
+            } else if heres.len() > 1 {
+                let best = loudest(&heres);
+                heres
+                    .iter()
+                    .filter(|&&(j, _)| Some(j) != best)
+                    .map(|&(j, k2)| (j, k2, Place::Elsewhere))
+                    .collect()
+            } else if heres.is_empty() && copies.iter().all(|&c| place(c) == Some(Place::Elsewhere))
+            {
+                let best = loudest(&copies);
+                copies
+                    .iter()
+                    .filter(|&&(j, _)| Some(j) == best)
+                    .map(|&(j, k2)| (j, k2, Place::Doubtful))
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            for (j, k2, verdict) in verdicts {
+                if let Some(judged) = &mut judged[j] {
+                    judged.places[k2] = Some(verdict);
+                }
+            }
+            for (j, k2) in copies {
+                seen[j][k2] = true;
+            }
         }
     }
-    let mut elsewhere = elsewhere.into_iter();
-    lines.retain(|_| !elsewhere.next().unwrap_or(false));
-    Ok(lines)
 }
 
 fn describe(manifest: &Manifest) -> String {
