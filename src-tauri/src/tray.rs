@@ -36,10 +36,7 @@ pub fn create(app: &App) -> tauri::Result<()> {
                 let app = app.clone();
                 std::thread::spawn(move || modules::meetings::runtime::stop_recordings(&app));
             }
-            QUIT => {
-                modules::studyaid::server::stop_on_exit(app);
-                app.exit(0)
-            }
+            QUIT => app.exit(0),
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {

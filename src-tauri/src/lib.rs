@@ -128,8 +128,10 @@ pub fn run() {
     };
     app.run(|app, event| {
         // RF-28: a quit (tray, update) ends a recording cleanly, so the next start has nothing to recover.
+        // RF-34: studyAid started by Nexus stops with it, also on an update's restart.
         if let tauri::RunEvent::ExitRequested { .. } = event {
             modules::meetings::runtime::end_on_exit(app);
+            modules::studyaid::server::stop_on_exit(app);
         }
     });
 }
