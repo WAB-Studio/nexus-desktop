@@ -64,12 +64,12 @@
   font-weight: var(--font-weight-normal);
 }
 
-/* Meeting Transcriber's data lines: dates, lengths, counts, who spoke, small and monospace. */
+/* Meeting Transcriber's data lines: dates, lengths, counts, who spoke, small, monospace and in its third grey. */
 .meetings-data,
 .meetings-count,
 .meetings-label {
   margin: 0;
-  color: var(--color-text-muted);
+  color: var(--color-text-faint);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-normal);
