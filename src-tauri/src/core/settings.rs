@@ -48,9 +48,28 @@ impl Settings {
             }
         };
         Some(serde_json::from_str(&text).unwrap_or_else(|e| {
-            log::warn!("settings file unreadable, using the defaults: {e}");
-            Self::default()
+            log::warn!("settings file unreadable, keeping the settings that still read: {e}");
+            Self::lenient(&text)
         }))
+    }
+
+    /// Each setting of `text` that reads on its own, the defaults for the rest: one bad value (an older or newer
+    /// version's, a hand edit) doesn't reset the modules and the shortcut with it.
+    fn lenient(text: &str) -> Self {
+        let Ok(serde_json::Value::Object(fields)) = serde_json::from_str(text) else {
+            return Self::default();
+        };
+        let mut settings = Self::default();
+        for (name, value) in fields {
+            let Ok(mut trial) = serde_json::to_value(&settings) else {
+                break;
+            };
+            trial[name.as_str()] = value;
+            if let Ok(read) = serde_json::from_value(trial) {
+                settings = read;
+            }
+        }
+        settings
     }
 
     /// Through a temp file and a rename, so a crash never leaves half a file.
