@@ -13,6 +13,8 @@ export function MeetingsView() {
   const now = useNow();
   const scroller = useRef<HTMLElement>(null);
   const [opened, setOpened] = useState<string | null>(null);
+  // Opened from a search hit: the moment it was said.
+  const [openedAt, setOpenedAt] = useState<number | null>(null);
   const [changed, setChanged] = useState(0);
   // History is read again when a meeting leaves processing, or one is changed or deleted.
   const processing = now.filter((m) => m.stage.kind === "processing").map((m) => m.id);
@@ -34,6 +36,7 @@ export function MeetingsView() {
         <Suspense fallback={null}>
           <MeetingDetail
             entry={found}
+            atMs={openedAt}
             past={history.past ?? []}
             scroller={scroller}
             onBack={close}
@@ -53,8 +56,9 @@ export function MeetingsView() {
             loading={history.past === null}
             failed={history.failed}
             scroller={scroller}
-            onOpen={(id) => {
+            onOpen={(id, atMs) => {
               setOpened(id);
+              setOpenedAt(atMs ?? null);
               scroller.current?.scrollTo?.({ top: 0 });
             }}
           />

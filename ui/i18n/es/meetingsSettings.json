@@ -33,5 +33,20 @@
       "ignore_case": "Mayúsculas o minúsculas",
       "exact": "Exactamente como se escribe"
     }
+  },
+  "search": {
+    "results": "Encontrado en su contenido",
+    "openedAt": "Encontrado en {{at}}.",
+    "playFrom": "Reproducir desde ahí",
+    "in": {
+      "title": "Título",
+      "summary": "Resumen",
+      "decision": "Decisión",
+      "action": "Tarea",
+      "question": "Pregunta abierta",
+      "transcript": "Transcripción",
+      "label": "Etiqueta",
+      "person": "Persona"
+    }
   }
 }

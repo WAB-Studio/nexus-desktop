@@ -1,4 +1,5 @@
-//! Meetings' settings pages and search, as Meeting Transcriber has them: terminology corrections.
+//! Meetings' settings pages and search, as Meeting Transcriber has them: terminology corrections and
+//! full-text search.
 
 use std::sync::Arc;
 
@@ -6,6 +7,7 @@ use tauri::State;
 use uuid::Uuid;
 
 use crate::modules::meetings::corrections::Correction;
+use crate::modules::meetings::search::{self, Match};
 use crate::ports::PortError;
 use crate::ports::meeting_library::MeetingLibrary;
 
@@ -34,4 +36,16 @@ pub async fn delete_meeting_correction(
     id: Uuid,
 ) -> Result<(), PortError> {
     library.delete_correction(id)
+}
+
+/// Every meeting whose title, summary, items, transcript, labels or people hold all the typed words.
+#[tauri::command]
+pub async fn find_meetings(
+    library: State<'_, Arc<dyn MeetingLibrary>>,
+    query: String,
+) -> Result<Vec<Match>, PortError> {
+    match search::fts_query(&query) {
+        Some(query) => library.search(&query),
+        None => Ok(Vec::new()),
+    }
 }

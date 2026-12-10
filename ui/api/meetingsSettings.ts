@@ -19,3 +19,17 @@ export const saveMeetingCorrection = (correction: Correction) =>
   invoke<void>("save_meeting_correction", { correction });
 
 export const deleteMeetingCorrection = (id: string) => invoke<void>("delete_meeting_correction", { id });
+
+/** Where a search hit was found (`search::Found`). */
+export type FoundIn = "title" | "summary" | "decision" | "action" | "question" | "transcript" | "label" | "person";
+
+/** `text` holds the matched words between `MARK_START` and `MARK_END`; `at_ms` is when it was said. */
+export type SearchHit = { found: FoundIn; text: string; at_ms: number | null };
+
+export type SearchMatch = { id: string; title: string | null; started_at_ms: number; hits: SearchHit[] };
+
+export const MARK_START = "\u0002";
+export const MARK_END = "\u0003";
+
+/** Every meeting whose texts hold all the typed words, newest first. */
+export const findMeetings = (query: string) => invoke<SearchMatch[]>("find_meetings", { query });

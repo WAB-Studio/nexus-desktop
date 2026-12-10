@@ -5,6 +5,7 @@
   "permissions": [
     "allow-meeting-corrections",
     "allow-save-meeting-correction",
-    "allow-delete-meeting-correction"
+    "allow-delete-meeting-correction",
+    "allow-find-meetings"
   ]
 }

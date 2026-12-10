@@ -85,7 +85,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | --- | --- | --- | --- | --- |
 | List with date, length and state; show less / show all | done | | | |
 | Search titles and tags | done (in the UI) | | | |
-| Full-text search over transcripts, summaries, people, labels (FTS5), with where it was found (Title / Summary / Labels) | partial (`store/read.rs::search` over turns, used by the MCP; the list still filters in the UI) | `store/read.rs` (summaries_fts, meetings_fts, labels_fts), `cmd`, `ui/MeetingList.tsx`, i18n | M | D7 |
+| Full-text search over titles, summaries, decisions, actions, open questions, transcripts, labels and people (FTS5), with where it was found and the matched words highlighted; a hit opens the meeting with "Play from there" at the moment it was said | done | `find_meetings` (`core/search.rs`, `store/search.rs`, prefix match on every word), `ui/meetings/Found.tsx`, `ui/MeetingList.tsx` (past meetings from the search while words are typed), `MeetingDetail.tsx` (`atMs`). Snippets show the stored text, before corrections | – | – |
 
 ## People, labels, types (Settings)
 

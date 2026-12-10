@@ -21,6 +21,7 @@ pub mod overview;
 pub mod processing;
 pub mod recorder;
 pub mod runtime;
+pub mod search;
 pub mod service;
 pub mod state;
 pub mod summary;

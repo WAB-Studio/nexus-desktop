@@ -2,9 +2,10 @@
 
 use uuid::Uuid;
 
-use super::corrections;
+use super::{corrections, search};
 use crate::adapters::store::SqlCipherStore;
 use crate::modules::meetings::corrections::Correction;
+use crate::modules::meetings::search::Match;
 use crate::ports::PortError;
 use crate::ports::meeting_library::MeetingLibrary;
 
@@ -19,5 +20,9 @@ impl MeetingLibrary for SqlCipherStore {
 
     fn delete_correction(&self, id: Uuid) -> Result<(), PortError> {
         Ok(corrections::delete(&self.conn(), id)?)
+    }
+
+    fn search(&self, query: &str) -> Result<Vec<Match>, PortError> {
+        Ok(search::search(&self.conn(), query)?)
     }
 }

@@ -7,6 +7,7 @@ mod edit;
 mod labels;
 mod library;
 mod read;
+mod search;
 mod write;
 
 use std::collections::BTreeMap;

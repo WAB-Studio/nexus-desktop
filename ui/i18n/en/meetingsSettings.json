@@ -33,5 +33,20 @@
       "ignore_case": "Upper or lower case",
       "exact": "Exactly as typed"
     }
+  },
+  "search": {
+    "results": "Found in their content",
+    "openedAt": "Found at {{at}}.",
+    "playFrom": "Play from there",
+    "in": {
+      "title": "Title",
+      "summary": "Summary",
+      "decision": "Decision",
+      "action": "Action",
+      "question": "Open question",
+      "transcript": "Transcript",
+      "label": "Label",
+      "person": "Person"
+    }
   }
 }

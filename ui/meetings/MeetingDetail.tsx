@@ -5,6 +5,7 @@ import { errorCode } from "../api/errors";
 import { renameMeeting, retryMeeting, type CurrentMeeting, type PastMeeting } from "../api/meetings";
 import { openSettingsAt } from "../settings/Settings";
 import { DetailSide } from "./DetailSide";
+import { FoundAt } from "./Found";
 import type { Entry } from "./entries";
 import { LabelsPicker } from "./LabelsPicker";
 import { tone, useStatus, when } from "./MeetingList";
@@ -14,6 +15,8 @@ import { WhoIsWho } from "./WhoIsWho";
 
 interface Props {
   entry: Entry;
+  /** Opened from a search hit said at this moment. */
+  atMs?: number | null;
   /** Every processed meeting, for the label tree and the names already used. */
   past: PastMeeting[];
   scroller: RefObject<HTMLElement | null>;
@@ -25,7 +28,7 @@ interface Props {
 
 /** One meeting, as Meeting Transcriber lays it out: the summary and what came of it on the left, its facts,
  * labels, participants and actions on the right, and its audio along the bottom. */
-export default function MeetingDetail({ entry, past, scroller, onBack, onDeleted, onChanged }: Props) {
+export default function MeetingDetail({ entry, atMs, past, scroller, onBack, onDeleted, onChanged }: Props) {
   const { t } = useTranslation();
   const status = useStatus();
   const [error, setError] = useState<string | null>(null);
@@ -109,6 +112,7 @@ export default function MeetingDetail({ entry, past, scroller, onBack, onDeleted
           {t(`meetings.errors.${error}`, { defaultValue: t("meetings.errors.failed") })}
         </p>
       )}
+      {done && atMs != null && <FoundAt atMs={atMs} onPlay={() => audio.play(atMs)} />}
       <div className="meetings-columns">
         <div className="meetings-main">
           {done ? (

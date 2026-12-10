@@ -86,6 +86,7 @@ pub fn run() {
             commands::meetings_settings::meeting_corrections,
             commands::meetings_settings::save_meeting_correction,
             commands::meetings_settings::delete_meeting_correction,
+            commands::meetings_settings::find_meetings,
             commands::interpret::interpret,
             commands::interpret::card_options,
             commands::session::send_login_code,
