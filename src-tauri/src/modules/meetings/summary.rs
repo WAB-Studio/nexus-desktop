@@ -12,26 +12,53 @@ use crate::ports::PortError;
 use crate::ports::extractor::Extractor;
 
 /// `extraction_runs.prompt_version`: changes when the instructions or the shape change.
-pub const PROMPT_VERSION: &str = "nexus-1";
+pub const PROMPT_VERSION: &str = "nexus-2";
 
-const INSTRUCTIONS: &str = "You are given one meeting's transcript as numbered turns: `#ordinal \
-[hh:mm:ss] speaker_label (start_ms-end_ms): text`. `ch1:speaker_0` is the user (the microphone); \
-`ch0:speaker_N` are the other voices. A turn ending in (?) may have been said in another meeting held at \
-the same time.
-- Write everything in the language the meeting was held in.
-- abstract: one sentence saying what the meeting was about.
-- title: a short name for the meeting, a few words, the way a person would label it in a list.
-- summary: one or two short paragraphs of plain prose: what the meeting was for and what was discussed. \
-It never repeats a decision or an action.
-- decisions: what was decided, as a statement, with the reason when one was given.
-- actions: what someone committed to do, as a statement naming who when the meeting makes it clear; \
-due_date as YYYY-MM-DD when a date was said, else empty.
-- open_questions: what was asked or left open and not answered.
-- Every decision, action and question carries evidence: the turn where it was said (utterance_ordinal, \
-its start_ms, end_ms and speaker_label exactly as given) and quoted_text, words copied exactly from that turn.
-- labels: the projects the meeting belongs to, as nested paths `project/subproject` (at most three \
-levels). Reuse one of the existing labels whenever it fits; only what clearly fits, none when nothing does.
-- Say only what the meeting said: no advice, no guesses, nothing from outside the transcript.";
+/// Meeting Transcriber's extraction instructions (its version 3, owner's choice), worded for how Nexus hands the
+/// turns over and for Nexus's own fields: the user's channel, turns maybe from another meeting, and labels.
+const INSTRUCTIONS: &str = r#"You are given one meeting's transcript as numbered turns: `#ordinal [hh:mm:ss] speaker_label (start_ms-end_ms): text`. `ch1:speaker_0` is the user (the microphone); `ch0:speaker_N` are the other voices. A turn ending in (?) may have been said in another meeting held at the same time, and the existing labels come before the transcript. You have no tools.
+
+Answer with one JSON object in the shape you are given.
+
+- Write the abstract, the title, the summary and every statement in the language the meeting was held in.
+- abstract is one or two sentences saying what the meeting was for.
+- title is a short name for the meeting, a few words, the way a person would label it in a list.
+- The summary, together with the decisions, actions and open questions, is everything that mattered in the meeting, and a person reads them instead of the transcript. The summary is plain prose in paragraphs, with no Markdown: the context and purpose of the meeting, what was discussed topic by topic with the points and arguments made, and the risks raised. It never repeats a decision, an action or an open question: those are only in their own lists.
+- Name everything as it was said: projects, organizations, products, figures, amounts, dates and deadlines. Never write "the project" or "the client" where the meeting said its name.
+- Refer to a person who spoke only by their speaker_label exactly as the turns write it (for example ch1:speaker_0), never by a name: the name a person puts on that voice replaces it.
+- A decision's statement says what was decided and the reason given for it. An action's statement says who takes it and what they do; its due_date is the date said for it as YYYY-MM-DD, or empty.
+- Say only what the meeting said: no advice, no guesses, nothing from outside the transcript.
+- Every decision, action and open question cites the one turn it was said in: that turn's ordinal, its start_ms, an end_ms no earlier than start_ms (it may be where the quote ends inside the turn) and its speaker_label exactly as the turns give them, and quoted_text copied word for word from that turn's text.
+- Leave out anything you cannot cite that way. A statement no turn says does not belong in the answer.
+- labels are the projects the meeting belongs to, as nested paths `project/subproject` (at most three levels). Reuse one of the existing labels whenever it fits; only what clearly fits, none when nothing does.
+
+For example:
+
+{
+  "abstract": "El equipo revisó el lanzamiento de la campaña y quién sigue cada frente.",
+  "title": "Lanzamiento de la campaña",
+  "summary": "Se revisó el estado de la campaña de otoño de Acme antes del lanzamiento.\n\nSobre la fecha, ch1:speaker_0 quería llegar antes que la competencia, y ch0:speaker_0 advirtió que el diseño del correo aún no está aprobado. Sobre la publicidad paga se habló de 5.000 euros para anuncios.\n\nSi el diseño no se aprueba el jueves, el lanzamiento se retrasa.",
+  "decisions": [
+    {
+      "statement": "Lanzar la campaña el viernes, para llegar antes que la competencia.",
+      "evidence": { "utterance_ordinal": 3, "start_ms": 61200, "end_ms": 63500, "speaker_label": "ch1:speaker_0", "quoted_text": "Lanzamos la campaña el viernes." }
+    }
+  ],
+  "actions": [
+    {
+      "statement": "ch0:speaker_0 manda el primer correo de la campaña.",
+      "due_date": "2026-10-02",
+      "evidence": { "utterance_ordinal": 7, "start_ms": 150400, "end_ms": 153800, "speaker_label": "ch0:speaker_0", "quoted_text": "Yo mando el primer correo el jueves que viene." }
+    }
+  ],
+  "open_questions": [
+    {
+      "question": "¿Con qué presupuesto se paga la publicidad?",
+      "evidence": { "utterance_ordinal": 9, "start_ms": 188000, "end_ms": 190200, "speaker_label": "ch1:speaker_0", "quoted_text": "Todavía no sé con qué presupuesto pagamos la publicidad." }
+    }
+  ],
+  "labels": ["acme/campaña-otoño"]
+}"#;
 
 /// The turns as Claude reads them.
 pub fn render(turns: &[Turn]) -> String {
