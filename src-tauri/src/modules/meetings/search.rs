@@ -37,6 +37,8 @@ pub struct Match {
     pub id: Uuid,
     pub title: Option<String>,
     pub started_at_ms: u64,
+    /// Archived: the list hides it, so the hit says so (R4-04).
+    pub archived: bool,
     pub hits: Vec<Hit>,
 }
 

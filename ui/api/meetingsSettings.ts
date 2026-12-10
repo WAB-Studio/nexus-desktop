@@ -26,7 +26,13 @@ export type FoundIn = "title" | "summary" | "decision" | "action" | "question" |
 /** `text` holds the matched words between `MARK_START` and `MARK_END`; `at_ms` is when it was said. */
 export type SearchHit = { found: FoundIn; text: string; at_ms: number | null };
 
-export type SearchMatch = { id: string; title: string | null; started_at_ms: number; hits: SearchHit[] };
+export type SearchMatch = {
+  id: string;
+  title: string | null;
+  started_at_ms: number;
+  archived: boolean;
+  hits: SearchHit[];
+};
 
 export const MARK_START = "\u0002";
 export const MARK_END = "\u0003";
