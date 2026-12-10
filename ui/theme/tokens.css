@@ -145,8 +145,8 @@
   --space-12: 48px;
 
   --sidebar-width: 232px;
-  --sidebar-icons-width: calc(var(--logo-size) + 2 * var(--space-3) + 2 * var(--space-3));
-  --sidebar-handle-width: 6px;
+  /* The collapsed sidebar: a logo with the rail's and the entry's room on each side, 56 px. */
+  --sidebar-rail-width: calc(var(--logo-size) + 4 * var(--space-2));
   /* Every native view's column, centered in the content. */
   --page-max-width: 1040px;
   /* Settings' category list. */

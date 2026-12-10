@@ -2,9 +2,10 @@ import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { isRecording, useNow } from "../meetings/live";
 import { TestMcpBadge } from "../testing/TestMcpBadge";
-import { brandLogo, iconFor, logoFor, toggleIcon } from "./icons";
+import { brandLogo, expandIcon, iconFor, logoFor, toggleIcon } from "./icons";
 import { moveFocus } from "./keys";
 import type { SidebarMode } from "./sidebarMode";
+import "./sidebar.css";
 
 export interface SidebarItem {
   id: string;
@@ -28,30 +29,20 @@ interface Props {
 export function Sidebar({ top, modules, foot, counts, selected, onSelect, mode, onToggle, ref }: Props) {
   const { t } = useTranslation();
   const recording = useNow().some(isRecording);
+  const rail = mode === "rail";
   const toggle = t(`window.sidebarToggle.${mode}`);
-  const toggleButton = (className: string) => (
+  const toggleButton = (
     <button
       type="button"
-      className={className}
+      className="sidebar-toggle"
       aria-label={toggle}
       aria-keyshortcuts="Control+B"
       title={toggle}
       onClick={onToggle}
     >
-      {className === "sidebar-toggle" && (
-        <span className="sidebar-icon" aria-hidden dangerouslySetInnerHTML={{ __html: toggleIcon }} />
-      )}
+      <span className="sidebar-icon" aria-hidden dangerouslySetInnerHTML={{ __html: rail ? expandIcon : toggleIcon }} />
     </button>
   );
-  // Hidden, only a slim edge handle is left to bring it back.
-  if (mode === "hidden")
-    return (
-      <nav ref={ref} className="sidebar sidebar-hidden" aria-label={t("window.sidebar")}>
-        {toggleButton("sidebar-handle")}
-        {/* RNF-07: visible even with the sidebar hidden. */}
-        <TestMcpBadge />
-      </nav>
-    );
   const item = ({ id, label }: SidebarItem) => {
     const logo = logoFor(id);
     const count = counts[id] ?? 0;
@@ -62,17 +53,22 @@ export function Sidebar({ top, modules, foot, counts, selected, onSelect, mode, 
           data-item
           className="sidebar-item"
           aria-current={id === selected ? "page" : undefined}
+          // The native tooltip, not a styled one: the OS draws it over the website's webview, which covers any HTML.
           title={label}
           onClick={() => onSelect(id)}
         >
           {logo ? (
-            // Empty alt: the label beside it already names the button.
-            <img className="logo" src={logo} alt="" />
+            // Full, the label beside it already names the button; in the rail the icon carries the name.
+            <img className="logo" src={logo} alt={rail ? label : ""} />
           ) : (
             // Bundled Fluent SVGs, never outside markup.
-            <span className="sidebar-icon" aria-hidden dangerouslySetInnerHTML={{ __html: iconFor(id) }} />
+            <span
+              className="sidebar-icon"
+              {...(rail ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
+              dangerouslySetInnerHTML={{ __html: iconFor(id) }}
+            />
           )}
-          <span className="sidebar-label">{label}</span>
+          {!rail && <span className="sidebar-label">{label}</span>}
           {count > 0 && <span className="sidebar-count mono">{count}</span>}
           {id === "meetings" && recording && (
             <span className="sidebar-dot" role="img" aria-label={t("meetings.status.recording")} />
@@ -84,16 +80,22 @@ export function Sidebar({ top, modules, foot, counts, selected, onSelect, mode, 
   return (
     <nav ref={ref} className="sidebar" aria-label={t("window.sidebar")} aria-keyshortcuts="F6" onKeyDown={moveFocus}>
       <div className="sidebar-brand">
-        <img className="sidebar-brand-logo" src={brandLogo} alt="" />
-        <span className="sidebar-label sidebar-name">{t("app.name")}</span>
-        {toggleButton("sidebar-toggle")}
+        {!rail && (
+          <>
+            <img className="sidebar-brand-logo" src={brandLogo} alt="" />
+            <span className="sidebar-label sidebar-name">{t("app.name")}</span>
+          </>
+        )}
+        {toggleButton}
       </div>
       <ul className="sidebar-list">{top.map(item)}</ul>
       {modules.length > 0 && (
         <>
-          <h2 className="sidebar-group">
-            <span className="sidebar-label">{t("window.apps")}</span>
-          </h2>
+          {!rail && (
+            <h2 className="sidebar-group">
+              <span className="sidebar-label">{t("window.apps")}</span>
+            </h2>
+          )}
           <ul className="sidebar-list">{modules.map(item)}</ul>
         </>
       )}

@@ -52,9 +52,8 @@
   "webNotLoaded": "Revisa la conexión. La barra sigue funcionando para guardar cosas.",
   "webRetry": "Reintentar",
   "sidebarToggle": {
-    "expanded": "Mostrar solo íconos (Ctrl+B)",
-    "icons": "Ocultar la barra lateral (Ctrl+B)",
-    "hidden": "Mostrar la barra lateral (Ctrl+B)"
+    "full": "Contraer la barra lateral (Ctrl+B)",
+    "rail": "Mostrar la barra lateral (Ctrl+B)"
   },
   "discardYes": "Sí, descartar",
   "cancel": "Cancelar",

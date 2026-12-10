@@ -95,7 +95,7 @@
     },
     "sidebar": {
       "key": "Ctrl+B",
-      "does": "Alternar la barra lateral: completa, solo íconos, oculta; también desde dentro de un sitio web"
+      "does": "Alternar la barra lateral entre completa y solo íconos; también desde dentro de un sitio web"
     },
     "lists": {
       "key": "↑ ↓ Inicio Fin",
