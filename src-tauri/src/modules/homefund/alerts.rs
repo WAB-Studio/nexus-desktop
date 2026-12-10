@@ -5,6 +5,7 @@ use std::collections::HashSet;
 
 use serde_json::Value;
 
+use crate::core::options::list_rows;
 use crate::i18n::text;
 use crate::ports::Notification;
 
@@ -60,15 +61,9 @@ impl Alerts {
     }
 }
 
-/// MCP's structured content is an object, so a list may come wrapped (`{ "budgets": [...] }`), as in the Inbox's.
 fn rows(list: &Value) -> impl Iterator<Item = &Value> {
-    let list = match list {
-        Value::Object(fields) => fields.values().find(|value| value.is_array()),
-        list => Some(list),
-    };
-    list.and_then(Value::as_array)
-        .into_iter()
-        .flatten()
+    list_rows(list)
+        .iter()
         .filter(|row| row["foreignOwner"].is_null() || row["foreignOwner"] == false)
 }
 
