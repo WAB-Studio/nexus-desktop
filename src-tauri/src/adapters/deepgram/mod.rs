@@ -4,7 +4,8 @@
 
 pub mod live;
 
-use std::path::Path;
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -69,6 +70,33 @@ impl Deepgram {
     }
 }
 
+/// No answer from Deepgram: retried later. A timeout may come after Deepgram transcribed (and charged) the upload,
+/// and without its answer there is no request id to fetch the result by, so a timed out upload is sent once more
+/// only; the Sync view's detail says it may have been charged.
+fn unanswered(wav: &Path, e: reqwest::Error) -> PortError {
+    let error = format!("Deepgram: {}", e.without_url());
+    if !e.is_timeout() {
+        return PortError::Unavailable(error);
+    }
+    let marker = timed_out(wav);
+    if marker.exists() {
+        return PortError::Failed(format!(
+            "{error}. It timed out twice and may have charged both uploads, so it isn't sent again by itself"
+        ));
+    }
+    if let Err(e) = fs::write(&marker, b"") {
+        log::warn!("a Deepgram timeout not remembered: {:?}", e.kind());
+    }
+    PortError::Unavailable(format!(
+        "{error}. Deepgram may have charged this upload already; it is sent once more only"
+    ))
+}
+
+/// Beside the joined channel (`app.upload.wav` → `app.upload.timed-out`): its upload timed out once.
+fn timed_out(wav: &Path) -> PathBuf {
+    wav.with_extension("timed-out")
+}
+
 #[derive(Deserialize)]
 struct Response {
     results: Results,
@@ -122,7 +150,7 @@ impl Transcriber for Deepgram {
             .body(reqwest::Body::from(file))
             .send()
             .await
-            .map_err(|e| PortError::Unavailable(format!("Deepgram: {}", e.without_url())))?;
+            .map_err(|e| unanswered(wav, e))?;
         let status = response.status();
         if !status.is_success() {
             // A bad key, no credit or Deepgram down can be fixed and retried; anything else is our request.
@@ -144,13 +172,12 @@ impl Transcriber for Deepgram {
         }
         // A connection cut while the answer arrives is retried like one that never connected; only an answer that
         // isn't Deepgram's JSON is a failure.
-        let body: Response = response.json().await.map_err(|e| {
-            let error = format!("Deepgram: {}", e.without_url());
-            match e.is_decode() {
-                true => PortError::Failed(error),
-                false => PortError::Unavailable(error),
-            }
+        let body: Response = response.json().await.map_err(|e| match e.is_decode() {
+            true => PortError::Failed(format!("Deepgram: {}", e.without_url())),
+            false => unanswered(wav, e),
         })?;
+        // Answered: a later upload of this meeting starts with its one retry again.
+        let _ = fs::remove_file(timed_out(wav));
         Ok(body
             .results
             .utterances
