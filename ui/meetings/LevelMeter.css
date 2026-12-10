@@ -26,6 +26,9 @@
 }
 
 .cone-body {
+  /* Above the halo: its transform would otherwise paint it over the cone and wash the cap. */
+  position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
   width: var(--cone-size);
