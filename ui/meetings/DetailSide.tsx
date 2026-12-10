@@ -12,7 +12,7 @@ import { Discard } from "../window/Discard";
 import { navigate } from "../window/navigate";
 import type { Entry, Line } from "./entries";
 import { useSpeaker } from "./Transcript";
-import { voices } from "./WhoIsWho";
+import { participants } from "./WhoIsWho";
 
 interface Props {
   entry: Entry;
@@ -70,9 +70,9 @@ export function DetailSide({ entry, lines, run, onLabels, onWho, onChanged, onDe
             <section className="meetings-card">
               <h2 className="meetings-label">{t("meetings.detail.participants")}</h2>
               <ul className="meetings-participants">
-                {voices(lines).map(({ voice, turns }) => (
-                  <li key={voice} className="meetings-data">
-                    {`${speaker(voice)} · ${t("meetings.who.turns", { count: turns })}`}
+                {participants(lines, speaker).map(({ name, turns }) => (
+                  <li key={name} className="meetings-data">
+                    {`${name} · ${t("meetings.who.turns", { count: turns })}`}
                   </li>
                 ))}
               </ul>

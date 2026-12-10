@@ -42,6 +42,12 @@
     "deleteWithInside_one": "¿Eliminar {{name}} y la etiqueta que tiene dentro? Se quitan de {{meetings}}.",
     "deleteWithInside_other": "¿Eliminar {{name}} y las {{count}} etiquetas que tiene dentro? Se quitan de {{meetings}}."
   },
+  "who": {
+    "nobody": "Nadie todavía",
+    "isMe": "{{name}} (yo)",
+    "new": "Nueva…",
+    "newName": "Nombre de alguien nuevo"
+  },
   "refused": {
     "name_taken": "Ya hay uno llamado {{name}}.",
     "too_deep": "Las etiquetas llegan a tres niveles como máximo.",

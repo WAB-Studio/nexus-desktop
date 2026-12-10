@@ -14,8 +14,6 @@ import { WhoIsWho } from "./WhoIsWho";
 
 interface Props {
   entry: Entry;
-  /** Every processed meeting, for the label tree and the names already used. */
-  past: PastMeeting[];
   scroller: RefObject<HTMLElement | null>;
   onBack: () => void;
   onDeleted: () => void;
@@ -25,7 +23,7 @@ interface Props {
 
 /** One meeting, as Meeting Transcriber lays it out: the summary and what came of it on the left, its facts,
  * labels, participants and actions on the right, and its audio along the bottom. */
-export default function MeetingDetail({ entry, past, scroller, onBack, onDeleted, onChanged }: Props) {
+export default function MeetingDetail({ entry, scroller, onBack, onDeleted, onChanged }: Props) {
   const { t } = useTranslation();
   const status = useStatus();
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +49,6 @@ export default function MeetingDetail({ entry, past, scroller, onBack, onDeleted
       <WhoIsWho
         meeting={done}
         lines={lines}
-        past={past}
         audio={audio}
         onDone={(saved) => {
           setWho(false);

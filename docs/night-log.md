@@ -5,3 +5,4 @@
 | Commit | Feature | Before | After | Why |
 | --- | --- | --- | --- | --- |
 | f9798e0 | Settings › People | No way to see or fix the people named in "Who is who" | People listed (me first, meetings and labels counted); add, rename, merge, mark me, delete (never me) | MT's People page; merge added so duplicate names from free-text naming can be joined |
+| c298588 | Settings › Labels (projects tree) and labels on people | Read-only tree built from the meetings' tags; labels with no meeting invisible; "TechSed" and "techsed" could both exist | Whole tree with counts; add (top or inside), rename, move, merge onto a same-name label, delete with what is inside; person labels set from People | MT's Labels page and its rules (case ignored, 3 deep, deepest label kept) |

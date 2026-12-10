@@ -42,6 +42,12 @@
     "deleteWithInside_one": "Delete {{name}} and the label inside it? They are taken off {{meetings}}.",
     "deleteWithInside_other": "Delete {{name}} and the {{count}} labels inside it? They are taken off {{meetings}}."
   },
+  "who": {
+    "nobody": "Nobody yet",
+    "isMe": "{{name}} (me)",
+    "new": "New…",
+    "newName": "Name of somebody new"
+  },
   "refused": {
     "name_taken": "There is already one called {{name}}.",
     "too_deep": "Labels go three levels deep at most.",
