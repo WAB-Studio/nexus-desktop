@@ -1,0 +1,181 @@
+import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { errorCode } from "../api/errors";
+import {
+  acceptDelivery,
+  deliveryCard,
+  listInbox,
+  onInboxChanged,
+  rejectDelivery,
+  type InboxItem,
+} from "../api/inbox";
+import type { Card } from "../api/interpret";
+import { DeliveryEditor } from "./DeliveryEditor";
+import { RecipientForm } from "./RecipientForm";
+import "./inbox.css";
+
+// Edit pressed on a notification: the window switches to the Inbox, which opens that delivery when it mounts.
+let requested: string | null = null;
+
+export function requestEdit(id: string) {
+  requested = id;
+}
+
+function takeRequestedEdit() {
+  const id = requested;
+  requested = null;
+  return id;
+}
+
+// RF-12: the pending deliveries, each accepted as proposed, edited as a card or rejected.
+export function Inbox() {
+  const { t } = useTranslation();
+  const [items, setItems] = useState<InboxItem[]>([]);
+  const [card, setCard] = useState<Card | null>(null);
+  // Edit pressed on a notification: opened once the list has that delivery.
+  const [wanted, setWanted] = useState(takeRequestedEdit);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const load = useCallback(
+    () =>
+      listInbox()
+        .then(setItems)
+        .catch((error) => setNotice(errorCode(error))),
+    [],
+  );
+
+  const run = async (action: () => Promise<unknown>) => {
+    setNotice(null);
+    try {
+      await action();
+    } catch (error) {
+      setNotice(errorCode(error));
+    }
+    await load();
+  };
+
+  const edit = (item: InboxItem) => run(async () => setCard(await deliveryCard(item)));
+
+  useEffect(() => {
+    load();
+    const stop = onInboxChanged(load);
+    return () => {
+      stop.then((unlisten) => unlisten());
+    };
+  }, [load]);
+
+  useEffect(() => {
+    const item = wanted && items.find((candidate) => candidate.id === wanted);
+    if (item) {
+      setWanted(null);
+      edit(item);
+    }
+  }, [wanted, items]);
+
+  if (card) {
+    return (
+      <DeliveryEditor
+        card={card}
+        onClose={() => {
+          setCard(null);
+          load();
+        }}
+      />
+    );
+  }
+
+  return (
+    <section className="inbox" aria-labelledby="inbox-title">
+      <header className="inbox-header">
+        <h1 id="inbox-title" className="inbox-title">
+          {t("inbox.title")}
+        </h1>
+        <button type="button" className="inbox-button" onClick={() => run(async () => {})}>
+          {t("inbox.refresh")}
+        </button>
+      </header>
+      {notice && (
+        <p className="inbox-notice" role="alert">
+          {t(`inbox.errors.${notice}`, { defaultValue: t("inbox.errors.failed") })}
+        </p>
+      )}
+      {items.length === 0 ? (
+        <p>{t("inbox.empty")}</p>
+      ) : (
+        <ul className="inbox-list">
+          {items.map((item) => (
+            <li key={item.id} className="delivery">
+              <Summary item={item} />
+              {item.extractedNumber && !item.recipientName && (
+                <RecipientForm number={item.extractedNumber} onSave={run} />
+              )}
+              <div className="inbox-actions">
+                <button
+                  type="button"
+                  className="inbox-button inbox-button-primary"
+                  onClick={() => run(() => acceptDelivery(item.id))}
+                >
+                  {t("inbox.accept")}
+                </button>
+                <button type="button" className="inbox-button" onClick={() => edit(item)}>
+                  {t("inbox.edit")}
+                </button>
+                <button type="button" className="inbox-button" onClick={() => run(() => rejectDelivery(item.id))}>
+                  {t("inbox.reject")}
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function Summary({ item }: { item: InboxItem }) {
+  const { t, i18n } = useTranslation();
+  const { proposal } = item;
+  const amount =
+    proposal.amountCents === null
+      ? null
+      : new Intl.NumberFormat(i18n.language, {
+          style: proposal.currency ? "currency" : "decimal",
+          currency: proposal.currency ?? undefined,
+        }).format(proposal.amountCents / 100);
+  const account = [proposal.accountName, proposal.toAccountName].filter(Boolean).join(" → ");
+  const parts = [
+    proposal.date,
+    amount,
+    proposal.kind && t(`inbox.kinds.${proposal.kind}`),
+    account,
+    proposal.categoryPath,
+    proposal.description,
+  ].filter(Boolean);
+  return (
+    <>
+      <p className="delivery-summary">
+        {parts.map((part) => (
+          <span key={part}>{part}</span>
+        ))}
+      </p>
+      <p className="delivery-line">
+        {t("inbox.message")}: {item.rawText}
+      </p>
+      {item.place && (
+        <p className="delivery-line">
+          {t("inbox.place")}: {item.place}
+        </p>
+      )}
+      {item.notDetected.length > 0 && (
+        <p className="delivery-line delivery-warning">
+          {t("inbox.notDetected", {
+            fields: item.notDetected
+              .map((field) => t(`homefund.fields.${field}`, { defaultValue: field }))
+              .join(", "),
+          })}
+        </p>
+      )}
+      {item.alreadyRecorded && <p className="delivery-line delivery-warning">{t("inbox.alreadyRecorded")}</p>}
+    </>
+  );
+}

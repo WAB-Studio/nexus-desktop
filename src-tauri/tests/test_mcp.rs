@@ -1,17 +1,15 @@
 //! RNF-07: the test MCP turns on with every app on its fake, answers `set_scenario` and `read_state` only with the
 //! key of this activation, and when it turns off the apps point back to the real servers.
 
-use std::collections::HashMap;
 use std::sync::{Arc, Mutex, RwLock};
 
 use nexus_lib::adapters::mcp::McpServers;
 use nexus_lib::adapters::session::Session;
-use nexus_lib::adapters::store::SqlCipherStore;
 use nexus_lib::adapters::supabase::{SupabaseAuth, SupabaseConfig};
 use nexus_lib::adapters::windows::audio_capture::WasapiCapture;
 use nexus_lib::core::command::Command;
 use nexus_lib::modules::meetings::service::Meetings;
-use nexus_lib::ports::{PortError, SecretStore, Store};
+use nexus_lib::ports::{SecretStore, Store};
 use nexus_lib::{adapters, modules, testing};
 use rmcp::RoleClient;
 use rmcp::model::{CallToolRequestParams, ClientConfig};
@@ -24,22 +22,8 @@ use tauri::async_runtime::block_on;
 use tauri::test::{mock_builder, mock_context, noop_assets};
 use uuid::Uuid;
 
-#[derive(Default)]
-struct FakeSecrets(Mutex<HashMap<String, String>>);
-
-impl SecretStore for FakeSecrets {
-    fn get(&self, key: &str) -> Result<Option<String>, PortError> {
-        Ok(self.0.lock().unwrap().get(key).cloned())
-    }
-    fn set(&self, key: &str, value: &str) -> Result<(), PortError> {
-        self.0.lock().unwrap().insert(key.into(), value.into());
-        Ok(())
-    }
-    fn delete(&self, key: &str) -> Result<(), PortError> {
-        self.0.lock().unwrap().remove(key);
-        Ok(())
-    }
-}
+mod common;
+use common::{FakeSecrets, temp_store};
 
 const REAL_HOMEFUND: &str = "https://homefundapp.vercel.app";
 
@@ -68,8 +52,9 @@ fn test_mcp_answers_only_with_its_key() {
     let app = mock_builder().build(mock_context(noop_assets())).unwrap();
     let secrets: Arc<dyn SecretStore> = Arc::new(FakeSecrets::default());
     app.manage(RwLock::new(modules::registry(&dir)));
-    let store: Arc<dyn Store> =
-        Arc::new(SqlCipherStore::open(&dir.join("nexus.db"), secrets.as_ref()).unwrap());
+    let db = temp_store();
+    app.manage(db.clone());
+    let store: Arc<dyn Store> = db;
     app.manage(store.clone());
     testing::setup(&app).unwrap();
     let config = SupabaseConfig {
@@ -87,7 +72,7 @@ fn test_mcp_answers_only_with_its_key() {
         supabase,
         mcp: mcp.clone(),
     });
-    adapters::claude::setup(&app).unwrap();
+    adapters::claude::setup(&app, None).unwrap();
     app.manage(Mutex::new(Meetings::new(
         dir.join("meetings"),
         Arc::new(WasapiCapture),

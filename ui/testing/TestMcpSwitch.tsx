@@ -25,13 +25,19 @@ export function TestMcpSwitch() {
   };
 
   return (
-    <section className="test-mcp" aria-labelledby="test-mcp-title">
-      <h2 id="test-mcp-title">{t("testing.title")}</h2>
-      <p className="test-mcp-description">{t("testing.description")}</p>
-      <button type="button" className="test-mcp-button" aria-pressed={on} onClick={on ? turnOff : turnOn}>
-        {on ? t("testing.turnOff") : t("testing.turnOn")}
-      </button>
-      {error && <p role="alert">{error}</p>}
+    <fieldset className="settings-group">
+      <legend>{t("testing.title")}</legend>
+      <p className="settings-hint">{t("testing.description")}</p>
+      <div className="settings-row">
+        <button type="button" className="settings-button" aria-pressed={on} onClick={on ? turnOff : turnOn}>
+          {on ? t("testing.turnOff") : t("testing.turnOn")}
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="settings-error">
+          {error}
+        </p>
+      )}
       {on && started && (
         <dl className="test-mcp-access">
           <dt>{t("testing.address")}</dt>
@@ -41,12 +47,16 @@ export function TestMcpSwitch() {
           <dt>{t("testing.key")}</dt>
           <dd>
             <code>{started.key}</code>{" "}
-            <button type="button" className="test-mcp-button" onClick={() => navigator.clipboard.writeText(started.key)}>
+            <button
+              type="button"
+              className="settings-button"
+              onClick={() => navigator.clipboard.writeText(started.key)}
+            >
               {t("testing.copy")}
             </button>
           </dd>
         </dl>
       )}
-    </section>
+    </fieldset>
   );
 }

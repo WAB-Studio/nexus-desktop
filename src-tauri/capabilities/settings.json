@@ -1,0 +1,34 @@
+{
+  "capabilities": [
+    {
+      "identifier": "settings-main",
+      "description": "Main window: the Settings view (modules, shortcut, language, accent, model, start with Windows, rules, database, log, updates)",
+      "webviews": ["main"],
+      "permissions": [
+        "allow-settings",
+        "allow-appearance",
+        "allow-set-language",
+        "allow-set-accent",
+        "allow-set-claude-model",
+        "allow-set-autostart",
+        "allow-set-bar-shortcut",
+        "allow-rules-files",
+        "allow-open-rules-file",
+        "allow-open-log",
+        "allow-database-size",
+        "allow-export-data",
+        "allow-delete-data",
+        "allow-check-update",
+        "allow-install-update",
+        "core:event:allow-listen",
+        "core:event:allow-unlisten"
+      ]
+    },
+    {
+      "identifier": "settings-appearance",
+      "description": "Bar and meeting prompt: follow the language and accent chosen in Settings",
+      "windows": ["bar", "meeting-prompt"],
+      "permissions": ["allow-appearance", "core:event:allow-listen", "core:event:allow-unlisten"]
+    }
+  ]
+}

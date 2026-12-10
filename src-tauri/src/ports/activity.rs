@@ -2,7 +2,10 @@
 //! OS adapters, because UI Automation objects belong to the thread that made them. Mac or Linux only swap
 //! the adapters of these traits (RNF-15).
 
+use std::collections::BTreeMap;
 use std::time::{Duration, SystemTime};
+
+use chrono::NaiveDate;
 
 use super::PortError;
 use crate::modules::timelog::event::ActivityEvent;
@@ -43,10 +46,16 @@ pub trait BrowserHistory {
     fn find(&self, page_title: &str, at: SystemTime) -> Option<String>;
 }
 
-/// Where TimeLog events are kept (encrypted store at integration; T10 reads it for the daily summary).
+/// Where TimeLog events are kept, and which days already reached TimeLog (RF-23).
 pub trait ActivityStore: Send + Sync {
     /// Inserts the event or replaces the one with the same `id` (the open event grows on every sample).
     fn save(&self, event: &ActivityEvent) -> Result<(), PortError>;
     /// Events overlapping `[from, to)`, oldest first.
     fn between(&self, from: SystemTime, to: SystemTime) -> Result<Vec<ActivityEvent>, PortError>;
+    /// When each day from `first` on was last uploaded.
+    fn uploads_since(&self, first: NaiveDate)
+    -> Result<BTreeMap<NaiveDate, SystemTime>, PortError>;
+    /// `days` were uploaded with every event saved up to `at`.
+    fn mark_uploaded(&self, days: &[NaiveDate], at: SystemTime) -> Result<(), PortError>;
+    fn last_upload(&self) -> Result<Option<SystemTime>, PortError>;
 }

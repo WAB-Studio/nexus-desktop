@@ -10,5 +10,6 @@
     "pending": "Pending",
     "sent": "Sent",
     "failed": "Failed"
-  }
+  },
+  "settings": "Settings"
 }

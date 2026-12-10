@@ -161,7 +161,7 @@ impl<R: Runtime> Tester<R> {
             }
             "reset" => {
                 let since = test.started_at_ms().ok_or_else(super::off)?;
-                reset(app, since).await?;
+                reset(app, since)?;
                 test.set_scenario(app, Scenario::Fake)?;
                 ok("reset")
             }

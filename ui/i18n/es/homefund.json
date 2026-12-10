@@ -6,7 +6,8 @@
     "transfer": "Transferencia",
     "debt_payment": "Abono a deuda",
     "settle_payment": "Pago programado hecho",
-    "reminder": "Recordatorio"
+    "reminder": "Recordatorio",
+    "accept_delivery": "Entrega de la Bandeja"
   },
   "fields": {
     "description": "Descripción",
@@ -28,6 +29,10 @@
     "extra": "Abono extra",
     "plannedPaymentId": "Pago programado",
     "dueDate": "Vence",
-    "remindOn": "Recordar el"
+    "remindOn": "Recordar el",
+    "id": "Entrega",
+    "kind": "Tipo",
+    "accountId": "Cuenta",
+    "date": "Fecha"
   }
 }

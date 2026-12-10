@@ -1,0 +1,48 @@
+{
+  "title": "Inbox",
+  "empty": "Nothing waiting for review.",
+  "refresh": "Refresh",
+  "accept": "Accept",
+  "edit": "Edit",
+  "reject": "Reject",
+  "close": "Close",
+  "message": "Message",
+  "place": "Where",
+  "notDetected": "Missing: {{fields}}",
+  "alreadyRecorded": "Looks already recorded",
+  "correction": "Type a correction, or press Enter to save",
+  "thinking": "Thinking…",
+  "kinds": {
+    "expense": "Expense",
+    "income": "Income",
+    "transfer": "Transfer"
+  },
+  "recipient": {
+    "unknown": "{{number}} isn't saved yet. What is it?",
+    "name": "Name",
+    "kind": "It is",
+    "account": "Account",
+    "save": "Save number",
+    "kinds": {
+      "own_account": "One of my accounts",
+      "person": "A person",
+      "payee": "A shop or fixed expense"
+    }
+  },
+  "toast": {
+    "title": "New in the Inbox",
+    "failedTitle": "Couldn't accept it",
+    "failed": "Open the Inbox in Nexus and edit it."
+  },
+  "alerts": {
+    "budgetTitle": "Budget",
+    "budget": "{{name}} passed {{pct}} % of its limit",
+    "dueTitle": "Payment due",
+    "due": "{{description}} is due on {{date}}"
+  },
+  "errors": {
+    "unavailable": "HomeFund isn't available right now. Try again later.",
+    "sign_in_required": "Sign in again to see the Inbox.",
+    "failed": "HomeFund refused it. Edit the delivery and try again."
+  }
+}

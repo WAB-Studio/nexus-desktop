@@ -127,11 +127,6 @@ impl SupabaseAuth {
         Ok(self.token_unless(None).await?.access_token)
     }
 
-    /// `access_token` with its expiry, for the websites' session cookie.
-    pub async fn fresh_token(&self) -> Result<FreshToken, PortError> {
-        self.token_unless(None).await
-    }
-
     /// After an app answered 401 to `rejected`: a new token, unless another call already refreshed it.
     pub async fn refresh(&self, rejected: &str) -> Result<String, PortError> {
         Ok(self.token_unless(Some(rejected)).await?.access_token)
@@ -164,6 +159,11 @@ impl SupabaseAuth {
         }
     }
 
+    /// `access_token` with its expiry, for the websites' session cookie.
+    pub async fn fresh_token(&self) -> Result<FreshToken, PortError> {
+        self.token_unless(None).await
+    }
+
     async fn token_unless(&self, rejected: Option<&str>) -> Result<FreshToken, PortError> {
         let _guard = self.refreshing.lock().await;
         let session = self
@@ -193,14 +193,14 @@ impl SupabaseAuth {
         Ok(fresh)
     }
 
-    pub fn project_url(&self) -> &str {
-        &self.config.url
-    }
-
     fn sign_out_locally(&self) -> Result<(), PortError> {
         self.secrets.delete(SESSION_KEY)?;
         self.token.send_replace(None);
         Ok(())
+    }
+
+    pub fn config(&self) -> &SupabaseConfig {
+        &self.config
     }
 
     fn post(&self, path: &str) -> RequestBuilder {

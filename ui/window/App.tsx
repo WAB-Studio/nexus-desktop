@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { onInboxEdit } from "../api/inbox";
 import { listModules, onModulesChanged, type ModuleInfo } from "../api/modules";
+import { requestEdit } from "../inbox/Inbox";
 import { hideWebViews } from "../api/window";
 import { nativeEntries } from "./entries";
 import { Sidebar } from "./Sidebar";
@@ -12,13 +14,20 @@ export function App() {
   const { t } = useTranslation();
   const [modules, setModules] = useState<ModuleInfo[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
+  // Remounts the native view, so an Inbox already on screen also opens the delivery Edit asked for.
+  const [opened, setOpened] = useState(0);
 
   useEffect(() => {
     listModules().then(setModules);
-    const unlisten = onModulesChanged(setModules);
-    return () => {
-      unlisten.then((stop) => stop());
-    };
+    const stops = [
+      onModulesChanged(setModules),
+      onInboxEdit((id) => {
+        requestEdit(id);
+        setSelected("inbox");
+        setOpened((count) => count + 1);
+      }),
+    ];
+    return () => stops.forEach((stop) => stop.then((unlisten) => unlisten()));
   }, []);
 
   const enabled = modules.filter((module) => module.enabled);
@@ -42,7 +51,7 @@ export function App() {
       />
       <main className="content">
         {"View" in current ? (
-          <current.View />
+          <current.View key={opened} />
         ) : web ? (
           <WebView key={current.id} module={current.id} />
         ) : (

@@ -214,7 +214,7 @@ async fn sign_in(app: &AppHandle, sites: &[Url]) -> Option<Duration> {
     };
     // Every webview of the app shares one cookie store; the main one always exists.
     let store = app.get_webview(LABEL)?;
-    for (name, value) in session_cookies(session.supabase.project_url(), &token) {
+    for (name, value) in session_cookies(&session.supabase.config().url, &token) {
         for host in sites.iter().filter_map(Url::host_str) {
             let cookie = Cookie::build((name.clone(), value.clone().unwrap_or_default()))
                 .domain(host.to_string())

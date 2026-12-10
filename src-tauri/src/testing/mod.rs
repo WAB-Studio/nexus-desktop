@@ -19,6 +19,7 @@ use tauri::{App, AppHandle, Emitter, Listener, Manager, Runtime};
 
 use crate::adapters::claude::ClaudeInterpreter;
 use crate::adapters::session::Session;
+use crate::adapters::store::SqlCipherStore;
 use crate::commands::outbox::MODULE_UNAVAILABLE;
 use crate::modules::meetings::detect::DetectedMeeting;
 use crate::ports::{PortError, Store};
@@ -139,8 +140,7 @@ pub fn setup<R: Runtime>(app: &App<R>) -> Result<(), Box<dyn std::error::Error>>
     let marker = marker(app.handle())?;
     if let Ok(text) = fs::read_to_string(&marker) {
         if let Ok(since) = text.trim().parse() {
-            let store = app.state::<Arc<dyn Store>>();
-            tauri::async_runtime::block_on(store.forget_since(since))?;
+            app.state::<Arc<SqlCipherStore>>().forget_since(since)?;
         }
         fs::remove_file(&marker)?;
     }
@@ -228,8 +228,7 @@ pub async fn stop<R: Runtime>(app: &AppHandle<R>) -> Result<(), PortError> {
     test.notices.lock().unwrap().clear();
     app.state::<ClaudeInterpreter>().set_reachable(true);
     changed(app);
-    let store = app.state::<Arc<dyn Store>>();
-    let forgotten = store.forget_since(running.started_at_ms as i64).await;
+    let forgotten = forget_since(app, running.started_at_ms);
     if forgotten.is_ok() {
         if let Ok(marker) = marker(app) {
             let _ = fs::remove_file(marker);
@@ -242,14 +241,18 @@ pub async fn stop<R: Runtime>(app: &AppHandle<R>) -> Result<(), PortError> {
 }
 
 /// Clears what the fakes received and the commands and texts saved since `since`.
-async fn reset<R: Runtime>(app: &AppHandle<R>, since: u64) -> Result<(), PortError> {
+fn reset<R: Runtime>(app: &AppHandle<R>, since: u64) -> Result<(), PortError> {
     let test = app.state::<TestMcp>();
     if let Some((fakes, _)) = test.fakes() {
         fakes.clear();
     }
     test.notices.lock().unwrap().clear();
-    let store = app.state::<Arc<dyn Store>>();
-    store.forget_since(since as i64).await
+    forget_since(app, since)
+}
+
+fn forget_since<R: Runtime>(app: &AppHandle<R>, since: u64) -> Result<(), PortError> {
+    app.state::<Arc<SqlCipherStore>>()
+        .forget_since(since as i64)
 }
 
 fn write_marker<R: Runtime>(app: &AppHandle<R>, started_at_ms: u64) -> tauri::Result<()> {

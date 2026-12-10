@@ -7,8 +7,11 @@ pub mod testing;
 mod bar;
 mod commands;
 mod i18n;
+mod logging;
 mod main_window;
+mod settings;
 mod tray;
+mod updater;
 
 use std::sync::RwLock;
 
@@ -17,22 +20,35 @@ use tauri::Manager;
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_opener::init())
+        .plugin(logging::plugin())
+        .plugin(tauri_plugin_autostart::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             // First: the modules' rules live in the config folder, and the other setups read the registry.
             app.manage(RwLock::new(modules::registry(
                 &app.path().app_config_dir()?,
             )));
+            // Then the person's settings, applied before anything shows text or reads one.
+            settings::setup(app)?;
+            let saved = app.state::<settings::SettingsState>().get();
             tray::create(app)?;
             adapters::keyring::setup(app);
             commands::outbox::setup(app)?;
             testing::setup(app)?;
-            bar::setup(app)?;
+            bar::setup(app, saved.shortcut.as_deref())?;
             modules::timelog::setup(app)?;
             modules::meetings::runtime::setup(app)?;
-            adapters::claude::setup(app)?;
+            adapters::claude::setup(app, saved.claude_model)?;
             adapters::session::setup(app);
             main_window::setup(app);
             modules::connect(app);
+            adapters::windows::toast::setup(app);
+            modules::homefund::runtime::setup(app);
+            updater::setup(app);
+            // Its time stamp measures the start (RNF-03): the tray icon shows once setup returns.
+            log::info!("started");
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -50,8 +66,28 @@ pub fn run() {
             commands::outbox::confirm,
             commands::outbox::history,
             commands::outbox::queue,
+            commands::inbox::inbox_list,
+            commands::inbox::inbox_accounts,
+            commands::inbox::inbox_accept,
+            commands::inbox::inbox_reject,
+            commands::inbox::inbox_card,
+            commands::inbox::save_recipient,
             commands::window::show_web_view,
             commands::window::hide_web_views,
+            commands::settings::settings,
+            commands::settings::appearance,
+            commands::settings::set_language,
+            commands::settings::set_accent,
+            commands::settings::set_claude_model,
+            commands::settings::set_autostart,
+            commands::settings::rules_files,
+            commands::settings::open_rules_file,
+            commands::settings::open_log,
+            commands::data::database_size,
+            commands::data::export_data,
+            commands::data::delete_data,
+            commands::updater::check_update,
+            commands::updater::install_update,
             commands::test_mcp::test_mcp_start,
             commands::test_mcp::test_mcp_stop,
             commands::test_mcp::test_mcp_status,

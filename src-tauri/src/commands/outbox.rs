@@ -59,10 +59,14 @@ pub fn setup(app: &App) -> Result<(), Box<dyn Error>> {
     let secrets = app.state::<Arc<dyn SecretStore>>();
     let dir = app.path().app_data_dir()?;
     fs::create_dir_all(&dir)?;
-    let store: Arc<dyn Store> = Arc::new(SqlCipherStore::open(
+    let db = Arc::new(SqlCipherStore::open(
         &dir.join("nexus.db"),
         secrets.as_ref(),
     )?);
+    // Settings' database section (RF-42) and TimeLog's `ActivityStore` need the concrete store; the rest of
+    // Nexus sees the port.
+    app.manage(db.clone());
+    let store: Arc<dyn Store> = db;
     let outbox = Arc::new(Outbox::new(store.clone()));
     let retries = outbox.clone();
     tauri::async_runtime::spawn(async move { retries.run_retries().await });

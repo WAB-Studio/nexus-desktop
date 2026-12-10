@@ -7,7 +7,7 @@ import { confirm } from "../api/outbox";
 import { CardView } from "../cards/CardView";
 import { Choices } from "../cards/Choices";
 import type { Edit } from "../cards/Field";
-import { setAt } from "../cards/pointer";
+import { editCard } from "../cards/edit";
 import "./Bar.css";
 
 // RF-01, RF-03, RF-04: phrase → interpret → card, choices or answer; Enter saves, Esc cancels.
@@ -88,11 +88,7 @@ export function Bar() {
   };
 
   const edit: Edit = (path, value, label) => {
-    if (!card) return;
-    const payload = setAt(card.command.payload, path, value);
-    const labels = label === undefined ? card.labels : { ...card.labels, [path]: label };
-    const fields = card.fields.map(({ name }) => ({ name, value: payload[name] }));
-    setReply({ kind: "card", card: { ...card, command: { ...card.command, payload }, labels, fields } });
+    if (card) setReply({ kind: "card", card: editCard(card, path, value, label) });
   };
 
   const onKeyDown = (event: KeyboardEvent) => {

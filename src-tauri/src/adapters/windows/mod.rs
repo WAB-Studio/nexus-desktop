@@ -5,3 +5,4 @@ pub mod app_probe;
 pub mod audio_capture;
 pub mod desktop;
 pub mod foreground;
+pub mod toast;

@@ -1,0 +1,54 @@
+// Settings commands (RF-40 to RF-43, RNF-14). Types mirror `commands/settings.rs`, `commands/data.rs` and `updater.rs`.
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+
+export type Language = "system" | "es" | "en";
+
+export interface Settings {
+  shortcut: string;
+  language: Language;
+  /** `#rrggbb`; `null` follows the Windows accent. */
+  accent: string | null;
+  claudeModel: string;
+  claudeModels: string[];
+  autostart: boolean;
+  version: string;
+}
+
+export interface Appearance {
+  language: "es" | "en";
+  accent: string | null;
+}
+
+export interface RulesFile {
+  module: string;
+  file: string;
+}
+
+export const settings = () => invoke<Settings>("settings");
+export const appearance = () => invoke<Appearance>("appearance");
+export const onAppearanceChanged = (handler: (appearance: Appearance) => void) =>
+  listen<Appearance>("appearance-changed", (event) => handler(event.payload));
+
+export const setModuleEnabled = (id: string, enabled: boolean) =>
+  invoke<void>("set_module_enabled", { id, enabled });
+export const setBarShortcut = (accelerator: string) => invoke<void>("set_bar_shortcut", { accelerator });
+export const setLanguage = (language: Language) => invoke<void>("set_language", { language });
+export const setAccent = (accent: string | null) => invoke<void>("set_accent", { accent });
+export const setClaudeModel = (model: string) => invoke<void>("set_claude_model", { model });
+export const setAutostart = (enabled: boolean) => invoke<void>("set_autostart", { enabled });
+
+export const rulesFiles = () => invoke<RulesFile[]>("rules_files");
+export const openRulesFile = (file: RulesFile) => invoke<void>("open_rules_file", { ...file });
+export const openLog = () => invoke<void>("open_log");
+
+/** Bytes. */
+export const databaseSize = () => invoke<number>("database_size");
+/** `from` and `to` in Unix ms, both included. `false` if the save dialog was closed. */
+export const exportData = (from: number, to: number) => invoke<boolean>("export_data", { from, to });
+/** How many commands were deleted. */
+export const deleteData = (from: number, to: number) => invoke<number>("delete_data", { from, to });
+
+/** The newer version, or `null`. */
+export const checkUpdate = () => invoke<string | null>("check_update");
+export const installUpdate = () => invoke<void>("install_update");

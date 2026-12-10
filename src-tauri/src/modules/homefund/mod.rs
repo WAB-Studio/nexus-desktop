@@ -1,7 +1,11 @@
 //! HomeFund (RF-10, RF-11, RF-13): expenses and income with splits, transfers, debt payments, scheduled payments
-//! and reminders through HomeFund's MCP; budgets and everything else are read-only questions.
+//! and reminders through HomeFund's MCP; budgets and everything else are read-only questions. The Inbox (RF-12,
+//! RF-15) and the desktop notifications (RF-36) live in `inbox` and `runtime`.
 
+mod alerts;
 mod connector;
+pub mod inbox;
+pub mod runtime;
 mod schemas;
 
 pub use connector::HomeFundConnector;
@@ -22,6 +26,10 @@ pub const TOOLS: McpTools = McpTools {
         ("debt_payment", "record_debt_payment"),
         ("settle_payment", "settle_planned_payment"),
         ("reminder", "create_planned_payment"),
+        // The Inbox (RF-12): the card's Edit is an `accept_delivery`; reject and save come from the Inbox view.
+        ("accept_delivery", "accept_deliveries"),
+        ("reject_delivery", "reject_deliveries"),
+        ("save_recipient", "save_recipient"),
     ],
     // The ids every payload needs come from the first three (the HomeFund MCP instructions require reading them
     // before writing); the rest answer questions (RF-05), budgets included (RF-13).
@@ -42,6 +50,7 @@ pub const TOOLS: McpTools = McpTools {
         "spending_patterns",
         "list_merchants",
         "get_debt",
+        "list_inbox",
     ],
 };
 
@@ -57,6 +66,7 @@ pub fn spec(rules: String) -> ModuleSpec {
             action("debt_payment", schemas::debt_payment()),
             action("settle_payment", schemas::settle_payment()),
             action("reminder", schemas::reminder()),
+            action("accept_delivery", schemas::accept_delivery()),
         ],
         rules,
         view: ModuleView::Web {

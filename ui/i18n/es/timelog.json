@@ -1,0 +1,9 @@
+{
+  "name": "TimeLog",
+  "tray": {
+    "tracking": "TimeLog: registrando",
+    "paused": "TimeLog: en pausa",
+    "last_upload": "Última subida: {{time}}",
+    "no_upload": "Última subida: todavía ninguna"
+  }
+}

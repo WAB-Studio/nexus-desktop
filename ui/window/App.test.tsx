@@ -6,6 +6,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import type { ModuleInfo } from "../api/modules";
 import i18n from "../i18n";
 import { App } from "./App";
+import { nativeEntries } from "./entries";
 
 afterEach(cleanup);
 
@@ -24,7 +25,7 @@ const nodex = (enabled: boolean): ModuleInfo => ({
 });
 const meetings = (enabled: boolean): ModuleInfo => ({ id: "meetings", enabled, view: { kind: "native" } });
 
-test("the sidebar shows the enabled modules, then History and Queue, and follows modules-changed", async () => {
+test("the sidebar shows the enabled modules, then the native views, and follows modules-changed", async () => {
   mockIPC(
     (cmd) => {
       if (cmd === "list_modules") return [meetings(false), nodex(true)];
@@ -35,12 +36,13 @@ test("the sidebar shows the enabled modules, then History and Queue, and follows
   render(<App />);
   const sidebar = screen.getByRole("navigation", { name: i18n.t("window.sidebar") });
   // Each name without its icon letter.
+  const natives = () => nativeEntries.map(({ label }) => i18n.t(label));
   const entries = () => within(sidebar).getAllByRole("button").map((button) => button.textContent?.slice(1));
 
   await waitFor(() =>
-    expect(entries()).toEqual([i18n.t("nodex.name"), i18n.t("window.history"), i18n.t("window.queue")]),
+    expect(entries()).toEqual([i18n.t("nodex.name"), ...natives()]),
   );
 
   await act(() => emit("modules-changed", [meetings(true), nodex(false)]));
-  expect(entries()).toEqual([i18n.t("meetings.name"), i18n.t("window.history"), i18n.t("window.queue")]);
+  expect(entries()).toEqual([i18n.t("meetings.name"), ...natives()]);
 });

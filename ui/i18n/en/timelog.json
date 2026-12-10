@@ -1,0 +1,9 @@
+{
+  "name": "TimeLog",
+  "tray": {
+    "tracking": "TimeLog: tracking",
+    "paused": "TimeLog: paused",
+    "last_upload": "Last upload: {{time}}",
+    "no_upload": "Last upload: none yet"
+  }
+}

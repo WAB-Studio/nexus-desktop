@@ -1,9 +1,16 @@
-use tauri::AppHandle;
+use tauri::{AppHandle, State};
 
-use crate::bar::{self, ShortcutError};
+use super::error::ErrorDto;
+use crate::bar;
+use crate::settings::SettingsState;
 
-/// Settings (T12) calls it with the accelerator the user picks, e.g. `"Ctrl+Shift+K"`.
+/// Settings calls it with the accelerator the person picks, e.g. `"Ctrl+Shift+K"`; it is kept for the next start.
 #[tauri::command]
-pub fn set_bar_shortcut(app: AppHandle, accelerator: String) -> Result<(), ShortcutError> {
-    bar::set_shortcut(&app, &accelerator)
+pub fn set_bar_shortcut(
+    app: AppHandle,
+    settings: State<SettingsState>,
+    accelerator: String,
+) -> Result<(), ErrorDto> {
+    bar::set_shortcut(&app, &accelerator)?;
+    Ok(settings.update(|s| s.shortcut = Some(accelerator))?)
 }

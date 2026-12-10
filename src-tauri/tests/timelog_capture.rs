@@ -1,20 +1,26 @@
-//! Test plan, flow 4 (capture side): samples → events, with private windows and the exclusion list left
-//! out and URL queries stripped. The cases are ported from `timelog-sync`'s tests.
+//! Test plan, flow 4 (capture side): samples → events, with private windows and the exclusion list left out and
+//! URL queries stripped, and captured days going up until one is sent after it ended. The cases are ported from
+//! `timelog-sync`'s tests (`test_address_bar.py`, `test_browser_history.py`).
+
+mod common;
 
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use nexus_lib::adapters::activity_memory::MemoryActivityStore;
+use nexus_lib::adapters::store::SqlCipherStore;
 use nexus_lib::modules::timelog::event::{Activity, ActivityEvent};
 use nexus_lib::modules::timelog::rules::{DEFAULT_EXCLUSIONS, Exclusions};
 use nexus_lib::modules::timelog::tracker::{Sources, Tracker};
+use nexus_lib::modules::timelog::upload;
 use nexus_lib::ports::PortError;
 use nexus_lib::ports::activity::{
     ActivityStore, AddressBar, AddressBarReader, BrowserHistory, ForegroundWatcher,
     ForegroundWindow,
 };
+use serde_json::{Value, json};
+use tauri::async_runtime::block_on;
 
 /// What the fake OS shows: the window in front, its address bar and the idle time.
 #[derive(Default)]
@@ -65,20 +71,21 @@ impl BrowserHistory for History {
     }
 }
 
+/// 2026-10-30 10:00 in Bogotá.
 const T0: Duration = Duration::from_secs(1_793_372_400);
 const STEP: Duration = Duration::from_secs(5);
 
 struct Run {
     screen: Rc<RefCell<Screen>>,
     tracker: Tracker,
-    store: Arc<MemoryActivityStore>,
+    store: Arc<SqlCipherStore>,
     now: SystemTime,
 }
 
 impl Run {
     fn new(history: &[(&'static str, &'static str)]) -> Self {
         let screen = Rc::new(RefCell::new(Screen::default()));
-        let store = Arc::new(MemoryActivityStore::default());
+        let store = common::temp_store();
         let sources = Sources {
             watcher: Box::new(Watcher(screen.clone())),
             bar: Box::new(Bar(screen.clone())),
@@ -355,4 +362,62 @@ fn claude_code_terminal_titles_are_never_kept() {
         run.activities(),
         [window("WindowsTerminal.exe", "Claude Code", None)]
     );
+}
+
+fn upload_at<F>(
+    store: &SqlCipherStore,
+    now: SystemTime,
+    send: impl FnOnce(Value) -> F,
+) -> Result<usize, PortError>
+where
+    F: Future<Output = Result<(), PortError>>,
+{
+    let skip = Exclusions::parse(DEFAULT_EXCLUSIONS);
+    block_on(upload::upload(store, &skip, "PC", now, send))
+}
+
+#[test]
+fn captured_days_go_up_until_one_is_sent_after_it_ended() {
+    let mut run = Run::new(&[]);
+    run.show("Code.exe", "a.py", None).ticks(3);
+    run.show(
+        "chrome.exe",
+        "Repo - Google Chrome",
+        Some("github.com/a?q=SECRET"),
+    )
+    .ticks(2);
+    run.show("chrome.exe", "x - Google Chrome (Incognito)", Some("a.com"))
+        .ticks(2);
+    let store = run.store.clone();
+    let sent = RefCell::new(Vec::<Value>::new());
+    let send = |body| {
+        sent.borrow_mut().push(body);
+        std::future::ready(Ok(()))
+    };
+    // During the day: today goes up, built from the events.
+    assert_eq!(upload_at(&store, run.now, send).unwrap(), 1);
+    let today = sent.borrow()[0]["days"][0].clone();
+    assert_eq!(today["day"], "2026-10-30");
+    assert_eq!(
+        today["apps"],
+        json!([{ "app": "Code.exe", "seconds": 15 }, { "app": "chrome.exe", "seconds": 10 }])
+    );
+    assert_eq!(today["pages"][0]["url"], "https://github.com/a");
+    assert!(!sent.borrow()[0].to_string().contains("SECRET"));
+
+    // Offline the next day: nothing is marked, so the day is tried again.
+    let next_day = run.now + Duration::from_secs(86_400);
+    let offline = |_| std::future::ready(Err(PortError::Unavailable("offline".into())));
+    assert!(upload_at(&store, next_day, offline).is_err());
+    assert_eq!(store.last_upload().unwrap(), Some(run.now));
+
+    // Back online: the 30th goes up once more, whole; the 31st recorded nothing and is never sent.
+    assert_eq!(upload_at(&store, next_day, send).unwrap(), 1);
+    assert_eq!(sent.borrow()[1]["days"].as_array().unwrap().len(), 1);
+    assert_eq!(sent.borrow()[1]["days"][0]["day"], "2026-10-30");
+    assert_eq!(
+        upload_at(&store, next_day + Duration::from_secs(3600), send).unwrap(),
+        0
+    );
+    assert_eq!(sent.borrow().len(), 2);
 }

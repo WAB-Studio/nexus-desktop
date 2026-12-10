@@ -6,7 +6,8 @@
     "transfer": "Transfer",
     "debt_payment": "Debt payment",
     "settle_payment": "Scheduled payment done",
-    "reminder": "Reminder"
+    "reminder": "Reminder",
+    "accept_delivery": "Inbox delivery"
   },
   "fields": {
     "description": "Description",
@@ -28,6 +29,10 @@
     "extra": "Extra payment",
     "plannedPaymentId": "Scheduled payment",
     "dueDate": "Due",
-    "remindOn": "Remind on"
+    "remindOn": "Remind on",
+    "id": "Delivery",
+    "kind": "Kind",
+    "accountId": "Account",
+    "date": "Date"
   }
 }

@@ -197,3 +197,25 @@ pub fn reminder() -> Value {
     schema["anyOf"] = json!([{ "required": ["fromAccountId"] }, { "required": ["toAccountId"] }]);
     schema
 }
+
+/// RF-12, one item of `accept_deliveries`: the Inbox delivery's proposal, with what the person corrected. Every
+/// field but `id` overrides the proposal; whatever is left out keeps what the message gave.
+pub fn accept_delivery() -> Value {
+    object(
+        json!({
+            "id": id("The Inbox delivery (list_inbox)"),
+            "kind": { "enum": ["expense", "income", "transfer"], "description": "What the movement is" },
+            "amountCents": cents("Amount, in integer cents"),
+            "accountId": account("Account of an expense or income (list_accounts)"),
+            "fromAccountId": account("Transfer: account the money left (list_accounts)"),
+            "toAccountId": account("Transfer: account the money reached (list_accounts)"),
+            "categoryId": category("Category for the whole amount (list_categories), when there are no splits"),
+            "splits": splits(),
+            "description": description(),
+            "date": date("YYYY-MM-DD, never in the future"),
+            "forPerson": person("Who it was for: id or name from list_persons; still the payer's expense"),
+            "labels": labels()
+        }),
+        &["id"],
+    )
+}

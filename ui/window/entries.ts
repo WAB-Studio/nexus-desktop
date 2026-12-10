@@ -1,4 +1,6 @@
 import type { ComponentType } from "react";
+import { Inbox } from "../inbox/Inbox";
+import { Settings } from "../settings/Settings";
 import { History } from "./History";
 import { Queue } from "./Queue";
 
@@ -9,8 +11,10 @@ export interface NativeEntry {
   View: ComponentType;
 }
 
-// The native views under the modules, in order. Inbox (T06) and Settings (T12) add one line each.
+// The native views under the modules, in order; each adds one line.
 export const nativeEntries: NativeEntry[] = [
+  { id: "inbox", label: "inbox.title", View: Inbox },
   { id: "history", label: "window.history", View: History },
   { id: "queue", label: "window.queue", View: Queue },
+  { id: "settings", label: "window.settings", View: Settings },
 ];

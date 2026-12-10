@@ -6,10 +6,8 @@ use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 use super::fakes::{self, Fakes};
 use crate::adapters::claude::ClaudeInterpreter;
+use crate::modules::homefund::runtime::INBOX_CHANGED;
 use crate::modules::meetings::detect::{DetectedMeeting, MeetingApp};
-
-/// What the Inbox view listens to (T06): `null` means "read the list again".
-const INBOX_CHANGED: &str = "inbox-changed";
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -39,6 +37,7 @@ pub fn apply<R: Runtime>(
         _ => &[],
     };
     fakes.set(down, scenario == Scenario::Inbox3);
+    // The Inbox view reads its list again.
     let _ = app.emit(INBOX_CHANGED, ());
     let reachable = !matches!(scenario, Scenario::Offline | Scenario::NoClaudeSession);
     app.state::<ClaudeInterpreter>().set_reachable(reachable);

@@ -7,27 +7,6 @@
   font-size: var(--font-size-sm);
 }
 
-.test-mcp {
-  display: grid;
-  gap: var(--space-2);
-  justify-items: start;
-}
-
-.test-mcp-description {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
-.test-mcp-button {
-  padding: var(--space-1) var(--space-3);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
 .test-mcp-access {
   display: grid;
   grid-template-columns: auto 1fr;

@@ -21,7 +21,7 @@ serde_json = { version = "1", features = ["preserve_order"] }
 async-trait = "0.1"
 jsonschema = { version = "0.65", default-features = false }
 thiserror = "2"
-uuid = { version = "1", features = ["v4", "serde"] }
+uuid = { version = "1", features = ["v4", "v5", "serde"] }
 sys-locale = "0.3"
 tauri-plugin-global-shortcut = "2"
 log = "0.4"
@@ -38,7 +38,16 @@ rmcp = { version = "3.13", default-features = false, features = ["reqwest", "tra
 # The test MCP and its fake servers (RNF-07).
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
+tokio-tungstenite = { version = "0.28", features = ["rustls-tls-native-roots"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 base64 = "0.23"
+tauri-plugin-opener = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-log = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-dialog = "2"
+gethostname = "1"
 
 [dev-dependencies]
 # `tauri::test`: a mock app for the test MCP flow.
@@ -49,6 +58,7 @@ axum = "0.8"
 uiautomation = { version = "0.25", default-features = false, features = ["input", "pattern", "screenshot"] }
 png = "0.18"
 wasapi = "0.28"
+tauri-winrt-notification = "0.8"
 # One feature per line, so tasks adding Windows APIs don't collide on the same line.
 windows = { version = "0.62", features = [
     "Win32_Foundation",

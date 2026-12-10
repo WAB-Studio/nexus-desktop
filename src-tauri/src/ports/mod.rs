@@ -83,8 +83,6 @@ pub trait Store: Send + Sync {
     /// The queued texts, oldest first, without taking them.
     async fn queue(&self) -> Result<Vec<String>, PortError>;
     async fn take_queue(&self) -> Result<Vec<String>, PortError>;
-    /// Deletes the commands and queued texts saved since `saved_at` (Unix ms): what a test run left (RNF-07).
-    async fn forget_since(&self, saved_at: i64) -> Result<(), PortError>;
 }
 
 pub trait SecretStore: Send + Sync {
@@ -93,8 +91,23 @@ pub trait SecretStore: Send + Sync {
     fn delete(&self, key: &str) -> Result<(), PortError>;
 }
 
+/// A desktop notification (RF-36). Everything goes through `Notifier`, so it can be held during a meeting (RF-37).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Notification {
+    pub title: String,
+    pub body: String,
+    pub actions: Vec<NotificationAction>,
+}
+
+/// A button; pressing it hands `id` back to the app (`adapters::windows::toast::NOTIFICATION_ACTION`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct NotificationAction {
+    pub id: String,
+    pub label: String,
+}
+
 pub trait Notifier: Send + Sync {
-    fn notify(&self, title: &str, body: &str) -> Result<(), PortError>;
+    fn notify(&self, notification: Notification) -> Result<(), PortError>;
 }
 
 pub trait Clock: Send + Sync {

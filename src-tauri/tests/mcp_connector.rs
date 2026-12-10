@@ -3,7 +3,10 @@
 //! `Failed` and an app that doesn't answer or answers 503 is `Unavailable` (queue). Against an in-process
 //! rmcp server and a fake Supabase Auth.
 
-use std::collections::{BTreeMap, HashMap};
+mod common;
+
+use common::FakeSecrets;
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use axum::extract::{Request, State};
@@ -16,7 +19,7 @@ use axum::{Json, Router};
 use nexus_lib::adapters::mcp::{McpConnector, McpServers, McpTools};
 use nexus_lib::adapters::supabase::{SupabaseAuth, SupabaseConfig};
 use nexus_lib::core::command::Command;
-use nexus_lib::ports::{ModuleConnector, PortError, SecretStore};
+use nexus_lib::ports::{ModuleConnector, PortError};
 use rmcp::model::{
     CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, ServerCapabilities,
     ServerConfig as ServerInfo,
@@ -28,23 +31,6 @@ use rmcp::transport::streamable_http_server::{
 use rmcp::{ErrorData, ServerHandler};
 use serde_json::{Value, json};
 use tauri::async_runtime::block_on;
-
-#[derive(Default)]
-struct FakeSecrets(Mutex<HashMap<String, String>>);
-
-impl SecretStore for FakeSecrets {
-    fn get(&self, key: &str) -> Result<Option<String>, PortError> {
-        Ok(self.0.lock().unwrap().get(key).cloned())
-    }
-    fn set(&self, key: &str, value: &str) -> Result<(), PortError> {
-        self.0.lock().unwrap().insert(key.into(), value.into());
-        Ok(())
-    }
-    fn delete(&self, key: &str) -> Result<(), PortError> {
-        self.0.lock().unwrap().remove(key);
-        Ok(())
-    }
-}
 
 /// `record` echoes what it got; `reject` fails like an app refusing the data.
 #[derive(Clone)]
