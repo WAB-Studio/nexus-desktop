@@ -5,6 +5,8 @@
   background: var(--color-danger);
   color: var(--color-on-danger);
   font-size: var(--font-size-sm);
+  /* Icons only, the sidebar is narrower than a word. */
+  overflow-wrap: anywhere;
 }
 
 .test-mcp-access {
