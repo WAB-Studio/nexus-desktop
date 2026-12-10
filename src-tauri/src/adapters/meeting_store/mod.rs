@@ -11,6 +11,7 @@ mod labels;
 mod library;
 mod notes;
 mod people;
+pub mod range;
 mod read;
 mod runs;
 mod search;

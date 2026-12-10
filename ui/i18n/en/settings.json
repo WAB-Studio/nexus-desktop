@@ -58,7 +58,7 @@
   "export": "Export…",
   "exported": "Exported.",
   "delete": "Delete…",
-  "confirmDelete": "Delete the history between these dates?",
+  "confirmDelete": "Delete the history, the meetings and the TimeLog activity between these dates? A meeting being recorded or processed stays.",
   "deleteYes": "Delete",
   "cancel": "Cancel",
   "deleted_one": "{{count}} command deleted.",

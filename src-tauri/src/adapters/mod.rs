@@ -2,6 +2,7 @@
 
 pub mod activity_store;
 pub mod browser_history;
+pub mod data_range;
 pub mod claude;
 pub mod deepgram;
 pub mod google;
