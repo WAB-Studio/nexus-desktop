@@ -1,5 +1,5 @@
-//! TimeLog: the tracker that replaces ActivityWatch and the uploader (RF-20 to RF-24, RNF-09). It has no actions:
-//! the bar only asks it questions, through TimeLog's read-only MCP tools.
+//! TimeLog: the tracker that replaces ActivityWatch and the uploader (RF-20 to RF-24, RNF-09). The bar only asks it
+//! questions; its one write is a recorded meeting's time (RF-44), sent by Meetings, never proposed by Claude.
 
 pub mod event;
 pub mod rules;
@@ -19,10 +19,18 @@ pub const ID: &str = "timelog";
 /// How Claude reads TimeLog to answer questions about the person's time.
 pub const DEFAULT_RULES: &str = include_str!("../../../../rules/timelog/rules.md");
 
-/// Every tool of TimeLog's MCP (`apps/timelog/lib/mcp/tools.ts` in `WAB-Studio/shelf`) is read-only.
+/// TimeLog's MCP (`apps/timelog/lib/mcp/tools.ts` in `WAB-Studio/shelf`). `log_meeting` and `list_projects` are
+/// new there (RF-44): the entry is idempotent by the call's id, and its `trackedSeconds` of app time already
+/// uploaded are relabelled to the project rather than added.
 pub const TOOLS: McpTools = McpTools {
-    actions: &[],
-    queries: &["get_day", "get_week", "get_range", "get_daily"],
+    actions: &[("log_meeting", "log_meeting")],
+    queries: &[
+        "get_day",
+        "get_week",
+        "get_range",
+        "get_daily",
+        "list_projects",
+    ],
 };
 
 /// `rules`: the person's copy of `DEFAULT_RULES`.

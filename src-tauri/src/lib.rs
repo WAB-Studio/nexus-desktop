@@ -134,6 +134,8 @@ pub fn run() {
             commands::meetings_settings::meeting_notes,
             commands::meetings_settings::send_meeting_note,
             commands::meetings_storage::meetings_storage,
+            commands::meeting_time::meeting_time_waiting,
+            commands::meeting_time::meeting_time_file,
             commands::meetings_storage::open_meetings_folder,
             commands::meetings_storage::export_meetings,
             commands::meetings_storage::free_meetings_audio,

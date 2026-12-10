@@ -64,5 +64,16 @@
     "category": "Categoría",
     "date": "Fecha",
     "description": "Descripción"
+  },
+  "meetingTime": {
+    "title": "Reuniones para TimeLog",
+    "meta": "{{date}} · {{minutes}} min",
+    "project": "Proyecto",
+    "file": "Agregar a TimeLog",
+    "errors": {
+      "unavailable": "TimeLog no responde. Intenta de nuevo en un momento.",
+      "sign_in_required": "Vuelve a iniciar sesión para enviarlo a TimeLog.",
+      "failed": "TimeLog lo rechazó. Elige otro proyecto e intenta de nuevo."
+    }
   }
 }

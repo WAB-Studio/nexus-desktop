@@ -81,6 +81,7 @@ WordBook has no remote MCP today: shelf adds a remote WordBook MCP with write to
 - **RF-31** Discord: the server is guessed from the window title, marked as a guess and corrected at the end.
 - **RF-32** When done, creates a note in Nodex with a short summary, the decisions (and who said them), the tasks (who, what, when) and how to open the transcription. The full transcription stays only on the PC.
 - **RF-33** Nested tags (#tags), as today, and a read-only MCP for the meetings.
+- **RF-44** Each recorded meeting counts its time in TimeLog under a project guessed from its title, its people, past meetings with the same people and the person's TimeLog projects; a doubtful guess waits in the Inbox to be confirmed. Time the tracker already counted in the meeting app (Teams, Zoom, Meet…) is relabelled, never added twice. One idempotent entry per meeting, through the outbox, with only its title, start, length and project: never the transcript or who was there.
 
 #### Meetings data: Meeting Transcriber's tables
 
@@ -270,7 +271,7 @@ Rules:
 - Use `ui_tree` to find elements and `screenshot` to judge the design; don't guess coordinates.
 
 What to test, in this order:
-1. Each requirement RF-01 to RF-43 of the "Nexus Desktop — requirements" document: do the flow, check the card, save and verify with `read_state` that it reached the fake server with the right data.
+1. Each requirement RF-01 to RF-44 of the "Nexus Desktop — requirements" document: do the flow, check the card, save and verify with `read_state` that it reached the fake server with the right data.
 2. The failure scenarios: `offline`, `homefund_down`, `no_claude_session`, `two_meetings`. Check the one-line messages, that nothing is stored offline, that the card's Retry works and that nothing is duplicated.
 3. Performance: measure the bar 20 times (RNF-01) and read the idle RAM (RNF-02).
 4. Design: light and dark theme, Spanish and English, window at 100 % and 150 % scale. Look for cut-off texts, low contrast, invisible focus, colors outside the tokens and untranslated texts.

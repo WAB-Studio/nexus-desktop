@@ -39,6 +39,8 @@ pub mod state;
 pub mod storage;
 pub mod summary;
 pub mod sync;
+pub mod time_entry;
+pub mod time_inbox;
 pub mod transcript;
 
 use crate::core::module::{ModuleSpec, ModuleView};

@@ -12,6 +12,7 @@ pub mod interpret;
 pub mod meeting_detail;
 pub mod meeting_directory;
 pub mod meeting_player;
+pub mod meeting_time;
 pub mod meeting_words;
 pub mod meetings;
 pub mod meetings_recording;

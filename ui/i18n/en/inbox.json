@@ -64,5 +64,16 @@
     "category": "Category",
     "date": "Date",
     "description": "Description"
+  },
+  "meetingTime": {
+    "title": "Meetings for TimeLog",
+    "meta": "{{date}} · {{minutes}} min",
+    "project": "Project",
+    "file": "Add to TimeLog",
+    "errors": {
+      "unavailable": "TimeLog isn't answering. Try again in a moment.",
+      "sign_in_required": "Sign in again to send it to TimeLog.",
+      "failed": "TimeLog refused it. Pick another project and try again."
+    }
   }
 }

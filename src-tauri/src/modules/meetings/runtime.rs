@@ -24,7 +24,7 @@ use super::service::manage::Wait;
 use super::service::{Meetings, Prompt};
 use super::sources::{Mic, Moved};
 use super::state::MeetingState;
-use super::{ID, approval, captions, import, mcp, note_wait, notice};
+use super::{ID, approval, captions, import, mcp, note_wait, notice, time_inbox};
 use crate::adapters::claude::ClaudeInterpreter;
 use crate::adapters::deepgram::Deepgram;
 use crate::adapters::store::SqlCipherStore;
@@ -311,6 +311,7 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
             }
         }
     }
+    time_inbox::after_processing(&app, &jobs).await;
     let state = app.state::<MeetingsState>();
     let mut meetings = lock(&state);
     for job in &jobs {
