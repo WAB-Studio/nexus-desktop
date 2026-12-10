@@ -11,6 +11,7 @@ export function TestMcpSwitch() {
   const status = useTestMcp();
   const [started, setStarted] = useState<TestMcpStarted | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const on = status?.on ?? false;
 
   const turnOn = () => {
@@ -50,9 +51,9 @@ export function TestMcpSwitch() {
             <button
               type="button"
               className="settings-button"
-              onClick={() => navigator.clipboard.writeText(started.key)}
+              onClick={() => navigator.clipboard.writeText(started.key).then(() => setCopied(true), () => {})}
             >
-              {t("testing.copy")}
+              {t(copied ? "testing.copied" : "testing.copy")}
             </button>
           </dd>
         </dl>

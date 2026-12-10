@@ -8,6 +8,7 @@
   "address": "Dirección",
   "key": "Clave (solo se muestra ahora)",
   "copy": "Copiar",
+  "copied": "Copiada",
   "errors": {
     "failed": "No se pudo encender el MCP de prueba."
   }
