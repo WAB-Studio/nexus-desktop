@@ -130,10 +130,15 @@ impl Transcriber for Deepgram {
                 PortError::Failed(error)
             });
         }
-        let body: Response = response
-            .json()
-            .await
-            .map_err(|e| PortError::Failed(format!("Deepgram: {}", e.without_url())))?;
+        // A connection cut while the answer arrives is retried like one that never connected; only an answer that
+        // isn't Deepgram's JSON is a failure.
+        let body: Response = response.json().await.map_err(|e| {
+            let error = format!("Deepgram: {}", e.without_url());
+            match e.is_decode() {
+                true => PortError::Failed(error),
+                false => PortError::Unavailable(error),
+            }
+        })?;
         Ok(body
             .results
             .utterances
