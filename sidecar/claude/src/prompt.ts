@@ -37,13 +37,18 @@ export function replySchema(request: Request): Record<string, unknown> {
   };
 }
 
-/** Claude Code rejects a schema with unknown keywords, such as the card's `x-card` (display only). */
+/**
+ * Claude Code's strict structured output rejects keywords it doesn't know: the card's `x-card` (display only)
+ * and `dependentRequired` (WordBook's sentence + translation). Nexus still checks the full schema on confirm.
+ */
+const UNSUPPORTED = new Set(["dependentRequired"]);
+
 function withoutExtensions(schema: unknown): unknown {
   if (Array.isArray(schema)) return schema.map(withoutExtensions);
   if (!schema || typeof schema !== "object") return schema;
   return Object.fromEntries(
     Object.entries(schema)
-      .filter(([key]) => !key.startsWith("x-"))
+      .filter(([key]) => !key.startsWith("x-") && !UNSUPPORTED.has(key))
       .map(([key, value]) => [key, withoutExtensions(value)]),
   );
 }

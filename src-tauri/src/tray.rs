@@ -84,7 +84,14 @@ pub fn refresh(app: &AppHandle) {
 
 fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let menu = Menu::new(app)?;
-    if app.state::<Badges>().0.lock().unwrap_or_else(PoisonError::into_inner).recording.is_some() {
+    if app
+        .state::<Badges>()
+        .0
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .recording
+        .is_some()
+    {
         menu.append(&MenuItem::with_id(
             app,
             STOP_RECORDING,

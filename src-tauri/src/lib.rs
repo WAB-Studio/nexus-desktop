@@ -20,6 +20,9 @@ use std::sync::RwLock;
 use tauri::Manager;
 
 pub fn run() {
+    // Two dependencies enable different rustls crypto providers (aws-lc-rs and ring); without picking one (aws-lc-rs), the
+    // first TLS connection panics, and the release build aborts on any panic.
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     // RNF-11: a panic aborts the release build (`panic = "abort"`); its message and place reach the log first.
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {

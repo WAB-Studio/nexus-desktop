@@ -37,6 +37,7 @@ hound = "3.5"
 tokio = { version = "1", features = ["io-util", "macros", "net", "process", "sync", "time"] }
 rmcp = { version = "3.13", default-features = false, features = ["reqwest", "transport-streamable-http-client-reqwest", "server", "transport-streamable-http-server"] }
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs"] }
 tokio-tungstenite = { version = "0.28", features = ["rustls-tls-native-roots"] }
 futures-util = { version = "0.3", features = ["sink"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }

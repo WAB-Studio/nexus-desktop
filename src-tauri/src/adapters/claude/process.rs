@@ -30,10 +30,13 @@ pub struct Sidecar {
     last_used: Instant,
 }
 
-/// The first and the latest line the sidecar (or Claude Code through it) wrote to stderr, for the log (RNF-11).
-/// It is always read: a full pipe would block the process.
+/// The first line, the first line naming an error, and the latest line the sidecar (or Claude Code through it)
+/// wrote to stderr, for the log (RNF-11). It is always read: a full pipe would block the process.
 #[derive(Clone, Default)]
-struct Stderr(Arc<StdMutex<(Option<String>, Option<String>)>>);
+struct Stderr(Arc<StdMutex<StderrLines>>);
+
+/// First line, first error line, latest line.
+type StderrLines = (Option<String>, Option<String>, Option<String>);
 
 impl Stderr {
     fn follow(&self, pipe: ChildStderr) {
@@ -49,17 +52,28 @@ impl Stderr {
                 if lines.0.is_none() {
                     lines.0 = Some(line);
                 } else {
-                    lines.1 = Some(line);
+                    if lines.1.is_none() && line.contains("Error") {
+                        lines.1 = Some(line.clone());
+                    }
+                    lines.2 = Some(line);
                 }
             }
         });
     }
 
     fn summary(&self) -> String {
-        match &*self.0.lock().unwrap() {
-            (None, _) => "none".into(),
-            (Some(first), None) => first.clone(),
-            (Some(first), Some(last)) => format!("{first} … {last}"),
+        let lines = self.0.lock().unwrap();
+        let parts: Vec<&String> = [&lines.0, &lines.1, &lines.2]
+            .into_iter()
+            .flatten()
+            .collect();
+        match parts.is_empty() {
+            true => "none".into(),
+            false => parts
+                .iter()
+                .map(|l| l.as_str())
+                .collect::<Vec<_>>()
+                .join(" … "),
         }
     }
 }

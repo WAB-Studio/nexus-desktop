@@ -130,6 +130,8 @@ pub fn setup<R: Runtime>(app: &App<R>, model: Option<String>) -> tauri::Result<(
     let exe = std::env::current_exe()?;
     let node = exe.with_file_name("nexus-node.exe");
     let script = app.path().resolve("sidecar.mjs", BaseDirectory::Resource)?;
+    // Node can't load a Windows verbatim path (`\\?\C:\…`, as the resolver returns it): EISDIR on `C:`.
+    let script = std::path::PathBuf::from(script.to_string_lossy().trim_start_matches(r"\\?\"));
     app.manage(ClaudeInterpreter {
         node,
         script,

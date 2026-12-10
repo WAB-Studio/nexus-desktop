@@ -1,5 +1,5 @@
-//! Updates (RNF-14): signed releases from GitHub, checked shortly after startup and once a day. A new version
-//! shows up in the tray menu and in Settings; one click downloads, verifies and installs it.
+//! Updates (RNF-14): signed releases from GitHub, checked shortly after startup and every few hours. A new
+//! version installs by itself (download, verify, restart), except while a meeting records: then it waits.
 
 use std::time::Duration;
 
@@ -12,7 +12,9 @@ use crate::tray;
 
 /// Late enough not to slow the start (RNF-03).
 const FIRST_CHECK: Duration = Duration::from_secs(30);
-const EVERY: Duration = Duration::from_secs(24 * 60 * 60);
+const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
+/// While a meeting records, the install waits and tries again this often.
+const BUSY_RETRY: Duration = Duration::from_secs(10 * 60);
 
 /// The update found by the last check, waiting for the click.
 struct Pending(Mutex<Option<Update>>);
@@ -39,12 +41,33 @@ pub fn setup(app: &App) {
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(FIRST_CHECK).await;
         loop {
-            if let Err(e) = check(&app).await {
-                log::warn!("{e}");
-            }
-            tokio::time::sleep(EVERY).await;
+            let wait = match check(&app).await {
+                Ok(Some(_)) if recording(&app) => BUSY_RETRY,
+                Ok(Some(_)) => match install(&app).await {
+                    Ok(()) => EVERY,
+                    Err(e) => {
+                        log::warn!("{e}");
+                        EVERY
+                    }
+                },
+                Ok(None) => EVERY,
+                Err(e) => {
+                    log::warn!("{e}");
+                    EVERY
+                }
+            };
+            tokio::time::sleep(wait).await;
         }
     });
+}
+
+/// An update never cuts a recording short (RF-28).
+fn recording(app: &AppHandle) -> bool {
+    use crate::modules::meetings::{overview::Stage, runtime};
+    app.try_state::<runtime::MeetingsState>().is_some()
+        && runtime::current(app)
+            .iter()
+            .any(|m| matches!(m.stage, Stage::Recording { .. }))
 }
 
 /// The newer version, if there is one.

@@ -267,9 +267,7 @@ pub fn stop_recordings(app: &AppHandle) {
 /// captions, and for a moment after a recording ends ("Saved, processing").
 fn window_wanted(app: &AppHandle, now: &[Current]) -> bool {
     let saved_since = manifest::now_ms().saturating_sub(SAVED_SHOWN_MS);
-    !lock(&app.state::<MeetingsState>())
-        .prompts()
-        .is_empty()
+    !lock(&app.state::<MeetingsState>()).prompts().is_empty()
         || !lock(&app.state::<CaptionsState>()).is_empty()
         || now.iter().any(|m| match m.stage {
             Stage::Recording { .. } => true,
