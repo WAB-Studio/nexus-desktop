@@ -152,7 +152,7 @@ test("queue: a card from the queue waits for Enter; a module that doesn't answer
   mockIPC((cmd) => {
     calls.push(cmd);
     if (cmd === "next_queued")
-      return { text: "41000 lunch", reply: { kind: "card", card: { command, labels: {}, fields: [], formats: {} } } };
+      return { id: 7, text: "41000 lunch", reply: { kind: "card", card: { command, labels: {}, fields: [], formats: {} } } };
     if (cmd === "confirm") return "queued";
   }, { shouldMockEvents: true });
   render(<Bar />);
@@ -164,6 +164,8 @@ test("queue: a card from the queue waits for Enter; a module that doesn't answer
 
   const module = i18n.t("homefund.name");
   await screen.findByText(i18n.t("bar.queue.command", { module }));
+  // Saved: only now does its text leave the queue.
+  expect(calls).toEqual(["next_queued", "confirm", "discard_pending"]);
   await waitFor(() => expect(hideBar).toHaveBeenCalled(), { timeout: 4000 });
 });
 

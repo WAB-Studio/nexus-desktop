@@ -123,12 +123,16 @@ fn offline_phrase_is_queued_then_waits_for_enter() {
         let Some(BarReply::Card { card }) = phrase.reply else {
             panic!("expected a card, got {:?}", phrase.reply);
         };
-        assert!(store.queue().await.unwrap().is_empty());
         assert!(app.0.lock().unwrap().is_empty());
         assert!(store.history().await.unwrap().is_empty());
+        // A bar that closes before Enter doesn't lose it: the text waits until its card is saved.
+        assert_eq!(queue.next().await.unwrap().unwrap().id, phrase.id);
 
         outbox.confirm(&card.command).await.unwrap();
+        queue.take(phrase.id).await.unwrap();
         assert_eq!(*app.0.lock().unwrap(), [card.command.id]);
+        assert!(store.queue().await.unwrap().is_empty());
+        assert_eq!(queue.next().await.unwrap(), None);
 
         // Discard: a queued text the person gave up on never becomes a card.
         claude.online.store(false, Ordering::SeqCst);
