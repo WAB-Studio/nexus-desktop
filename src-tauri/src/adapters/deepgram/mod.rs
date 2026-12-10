@@ -4,11 +4,13 @@
 
 pub mod live;
 
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
 use reqwest::StatusCode;
+use reqwest::header::CONTENT_LENGTH;
 use serde::Deserialize;
 
 use super::mcp::McpServers;
@@ -90,11 +92,20 @@ struct Raw {
 impl Transcriber for Deepgram {
     async fn transcribe(
         &self,
-        wav: Vec<u8>,
+        wav: &Path,
         diarize: bool,
         language: Option<&str>,
     ) -> Result<Vec<Utterance>, PortError> {
         let key = self.key()?;
+        // Streamed from the disk: a 3-hour channel is ~350 MB.
+        let file = tokio::fs::File::open(wav)
+            .await
+            .map_err(|e| PortError::Failed(format!("disk: {e}")))?;
+        let size = file
+            .metadata()
+            .await
+            .map_err(|e| PortError::Failed(format!("disk: {e}")))?
+            .len();
         // Only codes the view offers reach here (`start::LANGUAGES`); anything else mixes Spanish and English.
         let language = language.unwrap_or("multi");
         // `diarize_model`, as the app this replaces: the `diarize` boolean is deprecated.
@@ -107,7 +118,8 @@ impl Transcriber for Deepgram {
             ))
             .header("Authorization", format!("Token {key}"))
             .header("Content-Type", "audio/wav")
-            .body(wav)
+            .header(CONTENT_LENGTH, size)
+            .body(reqwest::Body::from(file))
             .send()
             .await
             .map_err(|e| PortError::Unavailable(format!("Deepgram: {}", e.without_url())))?;

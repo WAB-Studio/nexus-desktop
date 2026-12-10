@@ -48,11 +48,16 @@ pub async fn heard(
             .map_err(|e| PortError::Failed(e.to_string()))?
             .map_err(disk)?
     };
-    let utterances = match joined {
+    let utterances = match &joined {
         Some(wav) => {
-            transcriber
+            let heard = transcriber
                 .transcribe(wav, channel == Channel::App, language)
-                .await?
+                .await;
+            // Made again for each try: only the chunks are kept.
+            if let Err(e) = fs::remove_file(wav) {
+                log::warn!("a joined meeting channel not removed: {:?}", e.kind());
+            }
+            heard?
         }
         None => Vec::new(),
     };
@@ -107,16 +112,39 @@ pub fn disk(e: io::Error) -> PortError {
     PortError::Failed(format!("disk: {e}"))
 }
 
-/// The channel's chunks in order, as one WAV in memory; `None` if the channel recorded nothing.
-fn join_chunks(dir: &Path, channel: Channel) -> io::Result<Option<Vec<u8>>> {
-    samples(dir, channel)?
-        .map(|(spec, samples)| wav(spec, &samples))
-        .transpose()
+/// The channel's chunks in order, joined into one WAV file beside them (`app.upload.wav`), a chunk at a time so a
+/// long meeting never sits whole in memory; `None` if the channel recorded nothing.
+fn join_chunks(dir: &Path, channel: Channel) -> io::Result<Option<PathBuf>> {
+    let path = dir.join(format!("{}.upload.wav", channel.name()));
+    let mut writer: Option<WavWriter<_>> = None;
+    for chunk in chunks(dir, channel)? {
+        let Some(mut reader) = open(&chunk) else {
+            continue;
+        };
+        if writer.is_none() {
+            writer = Some(WavWriter::create(&path, reader.spec()).map_err(io::Error::other)?);
+        }
+        let Some(writer) = writer.as_mut() else {
+            continue;
+        };
+        for sample in reader.samples::<i16>().map_while(Result::ok) {
+            writer.write_sample(sample).map_err(io::Error::other)?;
+        }
+    }
+    let Some(writer) = writer else {
+        return Ok(None);
+    };
+    let empty = writer.len() == 0;
+    writer.finalize().map_err(io::Error::other)?;
+    if empty {
+        fs::remove_file(&path)?;
+        return Ok(None);
+    }
+    Ok(Some(path))
 }
 
-/// The channel's samples, chunk after chunk; `None` if the channel recorded nothing. A chunk cut short (Nexus
-/// killed, disk full) gives what it holds; one that can't be read at all is skipped instead of failing the meeting.
-pub fn samples(dir: &Path, channel: Channel) -> io::Result<Option<(WavSpec, Vec<i16>)>> {
+/// A channel's chunk files, in order.
+fn chunks(dir: &Path, channel: Channel) -> io::Result<Vec<PathBuf>> {
     let prefix = format!("{}-", channel.name());
     let mut chunks: Vec<_> = fs::read_dir(dir)?
         .filter_map(|e| Some(e.ok()?.path()))
@@ -126,16 +154,29 @@ pub fn samples(dir: &Path, channel: Channel) -> io::Result<Option<(WavSpec, Vec<
         })
         .collect();
     chunks.sort();
+    Ok(chunks)
+}
+
+/// A chunk cut short (Nexus killed, disk full) gives what it holds; one that can't be read at all is skipped
+/// instead of failing the meeting.
+fn open(chunk: &Path) -> Option<WavReader<io::BufReader<fs::File>>> {
+    match WavReader::open(chunk) {
+        Ok(reader) => Some(reader),
+        Err(e) => {
+            let name = chunk.file_name().unwrap_or_default().to_string_lossy();
+            log::warn!("meeting chunk {name} skipped, unreadable: {e}");
+            None
+        }
+    }
+}
+
+/// The channel's samples, chunk after chunk; `None` if the channel recorded nothing.
+pub fn samples(dir: &Path, channel: Channel) -> io::Result<Option<(WavSpec, Vec<i16>)>> {
     let mut spec = None;
     let mut samples: Vec<i16> = Vec::new();
-    for chunk in chunks {
-        let mut reader = match WavReader::open(&chunk) {
-            Ok(reader) => reader,
-            Err(e) => {
-                let name = chunk.file_name().unwrap_or_default().to_string_lossy();
-                log::warn!("meeting chunk {name} skipped, unreadable: {e}");
-                continue;
-            }
+    for chunk in chunks(dir, channel)? {
+        let Some(mut reader) = open(&chunk) else {
+            continue;
         };
         spec.get_or_insert(reader.spec());
         samples.extend(reader.samples::<i16>().map_while(Result::ok));
