@@ -15,7 +15,9 @@ mod settings;
 mod tray;
 mod updater;
 
-use std::sync::RwLock;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, RwLock};
+use std::time::Duration;
 
 use tauri::Manager;
 
@@ -130,6 +132,12 @@ pub fn run() {
         }
     };
     app.run(|app, event| {
+        if let tauri::RunEvent::ExitRequested { code, api, .. } = &event
+            && wait_for_send(app, *code)
+        {
+            api.prevent_exit();
+            return;
+        }
         // RF-28: a quit (tray, update) ends a recording cleanly, so the next start has nothing to recover.
         // RF-34: studyAid started by Nexus stops with it, also on an update's restart.
         if let tauri::RunEvent::ExitRequested { .. } = event {
@@ -137,6 +145,29 @@ pub fn run() {
             modules::studyaid::server::stop_on_exit(app);
         }
     });
+}
+
+/// RF-09: a quit while a confirmed phrase is being sent waits for the app's answer (at most `QUIT_WAIT`, once),
+/// so it is recorded as sent or failed instead of left for the next start to mark failed. An update's restart
+/// can't be held: Tauri ignores `prevent_exit` then.
+fn wait_for_send(app: &tauri::AppHandle, code: Option<i32>) -> bool {
+    const QUIT_WAIT: Duration = Duration::from_secs(10);
+    static WAITED: AtomicBool = AtomicBool::new(false);
+    let Some(outbox) = app.try_state::<Arc<crate::core::outbox::Outbox>>() else {
+        return false;
+    };
+    if code == Some(tauri::RESTART_EXIT_CODE)
+        || !outbox.sending()
+        || WAITED.swap(true, Ordering::SeqCst)
+    {
+        return false;
+    }
+    let (app, outbox) = (app.clone(), outbox.inner().clone());
+    tauri::async_runtime::spawn(async move {
+        let _ = tokio::time::timeout(QUIT_WAIT, outbox.idle()).await;
+        app.exit(code.unwrap_or(0));
+    });
+    true
 }
 
 /// Every part's setup, in order.
