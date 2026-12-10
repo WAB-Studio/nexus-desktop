@@ -4,6 +4,8 @@ on:
   push:
     branches: [main, integracion]
   pull_request:
+  # Run by hand to also measure the bar and idle RAM on the release build (RNF-01, RNF-02).
+  workflow_dispatch:
 
 # A newer push to the same branch replaces a run still going (merges land minutes apart).
 concurrency:
@@ -45,3 +47,11 @@ jobs:
       - name: Core tests
         if: hashFiles('src-tauri/Cargo.toml') != ''
         run: cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Release build
+        if: github.event_name == 'workflow_dispatch'
+        run: npx tauri build --no-bundle
+      - name: Performance
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          NEXUS_EXE: ${{ github.workspace }}/src-tauri/target/release/nexus.exe
+        run: cargo test --manifest-path src-tauri/Cargo.toml --test performance -- --ignored --nocapture
