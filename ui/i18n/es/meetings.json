@@ -139,6 +139,12 @@
     "body": "Una grabación está esperando: agrega una clave de Deepgram para transcribirla.",
     "open": "Abrir Configuración"
   },
+  "keyWaiting": {
+    "label": "Reuniones esperando la clave de Deepgram",
+    "count_one": "{{count}} reunión esperando la clave de Deepgram",
+    "count_other": "{{count}} reuniones esperando la clave de Deepgram",
+    "open": "Agregar la clave de Deepgram"
+  },
   "detail": {
     "gone": "La reunión que tenías abierta se borró.",
     "back": "Volver a las reuniones",

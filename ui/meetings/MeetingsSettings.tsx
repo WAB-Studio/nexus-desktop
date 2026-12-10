@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { meetingsHistory, type PastMeeting } from "../api/meetings";
+import { takeSettingsPage } from "../settings/Settings";
 import { LabelsSettings } from "./LabelsSettings";
 import "./MeetingsDialogs.css";
 import { PeopleSettings } from "./PeopleSettings";
@@ -21,7 +22,10 @@ type Page = (typeof PAGES)[number];
 export function MeetingsSettings() {
   const { t } = useTranslation();
   const [past, setPast] = useState<PastMeeting[]>([]);
-  const [page, setPage] = useState<Page>(PAGES[0]);
+  const [page, setPage] = useState<Page>(() => {
+    const asked = takeSettingsPage();
+    return PAGES.find((id) => id === asked) ?? PAGES[0];
+  });
   useEffect(() => {
     meetingsHistory().then((list) => setPast(list ?? []), () => {});
   }, []);

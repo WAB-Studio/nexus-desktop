@@ -30,6 +30,8 @@ test("the list shows a meeting being processed, and opening it shows it waits fo
   );
   render(<MeetingsView />);
 
+  // One line for every meeting waiting for the key, never a notification each (RF-30).
+  expect(await screen.findByText(i18n.t("meetings.keyWaiting.count", { count: 1 }))).toBeTruthy();
   fireEvent.click(await screen.findByRole("button", { name: /Zoom/ }));
   // The detail's code loads lazily: slow while the other test files run beside this one.
   const state = await screen.findByRole("status", {}, { timeout: 5000 });

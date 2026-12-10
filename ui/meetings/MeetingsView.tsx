@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { onMeetingsHistoryChanged } from "../api/meetings";
+import { onMeetingsHistoryChanged, type CurrentMeeting } from "../api/meetings";
 import { onNavigateTo } from "../api/window";
+import { openSettingsAt } from "../settings/Settings";
 import { entries, type Entry } from "./entries";
 import { useHistory, useNow } from "./live";
 import { MeetingList } from "./MeetingList";
@@ -80,6 +81,7 @@ export function MeetingsView() {
               {t(notice)}
             </p>
           )}
+          <KeyWaiting now={now} />
           <Recorder now={now} />
           <MeetingList
             list={list}
@@ -96,6 +98,21 @@ export function MeetingsView() {
           />
         </>
       )}
+    </section>
+  );
+}
+
+/** RF-30: every meeting waiting for the Deepgram key, in one line here instead of a notification each. */
+function KeyWaiting({ now }: { now: CurrentMeeting[] }) {
+  const { t } = useTranslation();
+  const count = now.filter((m) => m.stage.kind === "processing" && m.stage.step === "deepgram_key").length;
+  if (count === 0) return null;
+  return (
+    <section className="meetings-card attention" aria-label={t("meetings.keyWaiting.label")}>
+      <p className="meetings-status attention">{t("meetings.keyWaiting.count", { count })}</p>
+      <button className="meetings-button primary" onClick={() => openSettingsAt("meetings", "deepgram")}>
+        {t("meetings.keyWaiting.open")}
+      </button>
     </section>
   );
 }

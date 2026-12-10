@@ -39,10 +39,20 @@ const lastSection = (): Section => {
   return SECTIONS.find((section) => section === stored) ?? SECTIONS[0];
 };
 
-/** Opens Settings on one section, as a link from another view does. */
-export function openSettingsAt(section: Section) {
+/** Opens Settings on one section (and one of its pages, read once by that section), as a link from another view does. */
+export function openSettingsAt(section: Section, page?: string) {
   localStorage.setItem(STORAGE_KEY, section);
+  if (page) localStorage.setItem(PAGE_KEY, page);
   navigate("settings");
+}
+
+const PAGE_KEY = "settings.page";
+
+/** The page a link asked for, once. */
+export function takeSettingsPage(): string | null {
+  const page = localStorage.getItem(PAGE_KEY);
+  localStorage.removeItem(PAGE_KEY);
+  return page;
 }
 
 /** Settings (RF-40 to RF-43, RNF-05, RNF-14), one section at a time. */
