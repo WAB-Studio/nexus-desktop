@@ -32,6 +32,9 @@ export function Field({ card, path, name, value, onEdit, onSave }: Props) {
   };
 
   let control;
+  // A note's text, or any text too long for one line: several lines, Shift+Enter for a new one.
+  const long =
+    typeof value === "string" && (format?.kind === "longText" || value.includes("\n") || value.length > LONG);
   if (Array.isArray(value) && value.every(isObject)) {
     control = (
       <div className="card-items">
@@ -64,6 +67,18 @@ export function Field({ card, path, name, value, onEdit, onSave }: Props) {
         defaultValue={formatMoney(value, label, i18n.language)}
         onChange={(event) => onEdit(path, parseMoney(event.target.value) ?? event.target.value)}
         onKeyDown={saveOnEnter}
+      />
+    );
+  } else if (label === undefined && long) {
+    control = (
+      <textarea
+        id={id}
+        className="card-input card-textarea"
+        defaultValue={value}
+        onChange={(event) => onEdit(path, event.target.value)}
+        onKeyDown={(event) => {
+          if (!event.shiftKey) saveOnEnter(event);
+        }}
       />
     );
   } else if (label === undefined && (typeof value === "string" || typeof value === "number")) {
@@ -137,6 +152,9 @@ function Options({ card, id, path, name, value, label, onEdit, onKeyDown }: Opti
     </select>
   );
 }
+
+// Characters past which a text field gets several lines.
+const LONG = 80;
 
 // A list of texts (WordBook's translations) reads as one line.
 function display(value: unknown) {

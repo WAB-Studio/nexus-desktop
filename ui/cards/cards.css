@@ -33,6 +33,14 @@
   font: inherit;
 }
 
+/* Grows with its text up to a few lines, then scrolls. */
+.card-textarea {
+  field-sizing: content;
+  min-height: calc(3 * var(--line-height) * 1em);
+  max-height: calc(10 * var(--line-height) * 1em);
+  resize: none;
+}
+
 .card-value {
   padding: var(--space-1) var(--space-2);
   overflow-wrap: anywhere;

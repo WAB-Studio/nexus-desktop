@@ -38,6 +38,8 @@ pub enum FieldFormat {
     Options { tool: String, label: String },
     /// A folder picked from the folders of `tool`'s index (Markdown, `- Name/` items nested by indentation).
     Folders { tool: String },
+    /// Long text (a note's Markdown): several lines on the card.
+    LongText,
 }
 
 /// What the full window shows when the module is selected (RF-08).

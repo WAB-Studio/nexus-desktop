@@ -73,7 +73,8 @@ fn actions() -> Vec<ActionSpec> {
                     },
                     "body": {
                         "type": "string",
-                        "description": "Full Markdown text, not starting with the title."
+                        "description": "Full Markdown text, not starting with the title.",
+                        "x-card": { "kind": "longText" }
                     }
                 },
                 "required": ["title", "folder", "body"],
@@ -106,9 +107,14 @@ fn actions() -> Vec<ActionSpec> {
                     "passage": {
                         "type": "string",
                         "minLength": 1,
-                        "description": "Exact passage that changes; it must appear once in the note."
+                        "description": "Exact passage that changes; it must appear once in the note.",
+                        "x-card": { "kind": "longText" }
                     },
-                    "replacement": { "type": "string", "description": "Text that replaces it; empty deletes it." }
+                    "replacement": {
+                        "type": "string",
+                        "description": "Text that replaces it; empty deletes it.",
+                        "x-card": { "kind": "longText" }
+                    }
                 },
                 "required": ["note", "passage", "replacement"],
                 "additionalProperties": false

@@ -24,7 +24,8 @@ export interface CardField {
 export type FieldFormat =
   | { kind: "money" }
   | { kind: "options"; tool: string; label: string }
-  | { kind: "folders"; tool: string };
+  | { kind: "folders"; tool: string }
+  | { kind: "longText" };
 
 export interface Card extends Draft {
   fields: CardField[];
