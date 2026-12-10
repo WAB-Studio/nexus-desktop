@@ -2,6 +2,7 @@ import calendarIcon from "@fluentui/svg-icons/icons/calendar_20_regular.svg?raw"
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Edit } from "./Field";
+import "./cards.css";
 
 type Part = "day" | "month" | "year";
 
@@ -42,11 +43,13 @@ interface Props {
   value: string;
   onEdit: Edit;
   onSave: () => void;
+  /** Empty is allowed (no limit) and is passed on as `""`. */
+  optional?: boolean;
 }
 
 // RF-03: the date reads and is typed in the UI language's order, never in WebView2's own locale (a Spanish reader
 // takes 12/03 for March), and is stored as an ISO day. The calendar is the browser's picker, opened from the button.
-export function DateField({ id, path, value, onEdit, onSave }: Props) {
+export function DateField({ id, path, value, onEdit, onSave, optional = false }: Props) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const [text, setText] = useState(value && formatDay(value, locale));
@@ -58,6 +61,10 @@ export function DateField({ id, path, value, onEdit, onSave }: Props) {
 
   const take = (day: string | null, shown: string) => {
     setText(shown);
+    if (optional && shown.trim() === "") {
+      setInvalid(false);
+      return onEdit(path, "");
+    }
     setInvalid(day === null);
     if (day) onEdit(path, day);
   };
