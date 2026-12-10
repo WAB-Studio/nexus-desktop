@@ -127,7 +127,7 @@
     "allArchived": "Las reuniones archivadas están ocultas: el botón de archivo las muestra.",
     "noMatch": "Ninguna reunión coincide con la búsqueda."
   },
-  "untitled": "Reunión sin título",
+  "untitled": "Sin nombre",
   "deepgram": {
     "no_key": {
       "short": "Falta la clave de Deepgram",

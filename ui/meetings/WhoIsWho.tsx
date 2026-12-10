@@ -6,7 +6,7 @@ import { errorCode } from "../api/errors";
 import { setMeetingVoices, type PastMeeting } from "../api/meetings";
 import "./MeetingsDialogs.css";
 import type { Line } from "./entries";
-import { clock, stamp } from "./live";
+import { clock, isoStamp } from "./live";
 import type { useAudio } from "./Player";
 import { clipsOf, SAMPLE_MS, type Clip } from "./stretches";
 import { ME, voiceNumber } from "./Transcript";
@@ -78,7 +78,7 @@ export function WhoIsWho({ meeting, lines, audio, onDone }: Props) {
         </button>
         <div>
           <h1>{t("meetings.who.title")}</h1>
-          <p className="meetings-data">{`${meeting.title ?? meeting.context} · ${stamp(meeting.started_at_ms)}`}</p>
+          <p className="meetings-data">{`${meeting.title ?? meeting.context} · ${isoStamp(meeting.started_at_ms)}`}</p>
         </div>
       </header>
       <section className="meetings-card meetings-voices">

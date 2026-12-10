@@ -10,7 +10,7 @@ import {
   type Run,
 } from "../api/meetings";
 import { isStale } from "./Insights";
-import { stamp } from "./live";
+import { isoStamp } from "./live";
 import { TranscribeAgain } from "./TranscribeAgain";
 import "./Detail.css";
 
@@ -33,7 +33,7 @@ export function SummaryCard({ meeting, transcribed, run, onChanged, onTranscribe
   // A processed meeting with no transcript had it deleted, and its summary with it (R4-19).
   const by = (done: Run | null) =>
     done
-      ? `${[done.provider, done.model].filter(Boolean).join(" ")} · ${stamp(done.at_ms)}`
+      ? `${[done.provider, done.model].filter(Boolean).join(" ")} · ${isoStamp(done.at_ms)}`
       : t(meeting.transcribed ? "meetings.detail.notYet" : "meetings.detail.deletedWithTranscript");
   // Why the last "Transcribe again" failed; it goes with the next action, another meeting or the audio (R4-03).
   const [trouble, setTrouble] = useState<DeepgramTrouble | null>(null);
@@ -89,7 +89,7 @@ export function SummaryCard({ meeting, transcribed, run, onChanged, onTranscribe
           >
             {meeting.summaries.map((summary, index) => (
               <option key={summary.run} value={summary.run}>
-                {`${stamp(summary.accepted_at_ms)} · ${summary.written_by}`}
+                {`${isoStamp(summary.accepted_at_ms)} · ${summary.written_by}`}
                 {index === 0 ? ` ${t("meetings.detail.latest")}` : ""}
               </option>
             ))}

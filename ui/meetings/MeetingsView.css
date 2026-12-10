@@ -298,7 +298,7 @@
   left: 0;
   box-sizing: border-box;
   width: 100%;
-  padding-bottom: var(--space-2);
+  padding-bottom: var(--meetings-row-gap);
 }
 
 .meetings-row {
@@ -307,8 +307,9 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  /* Meeting Transcriber's dense rows: a short padding above and below, the card's own at the sides. */
-  padding: var(--space-2) var(--space-4);
+  /* Meeting Transcriber's dense rows: 64 px, a short padding above and below, 12 at the sides (R6-13). */
+  min-height: var(--meetings-row-height);
+  padding: var(--space-2) var(--space-3);
   color: inherit;
   font: inherit;
   text-align: start;

@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { findMeetings, MARK_END, MARK_START, type SearchMatch } from "../api/meetingsSettings";
-import { clock, stamp } from "./live";
+import { clock, isoStamp } from "./live";
 import "./settings/pages.css";
 
 /** Typing waits this long before searching. */
@@ -63,7 +63,7 @@ export function Found({ found, onOpen }: { found: SearchMatch[]; onOpen: (id: st
           </button>
           <span className="meetings-data">
             {" "}
-            {[stamp(match.started_at_ms), match.archived && t("meetings.list.isArchived")].filter(Boolean).join(" · ")}
+            {[isoStamp(match.started_at_ms), match.archived && t("meetings.list.isArchived")].filter(Boolean).join(" · ")}
           </span>
           <ul className="meetings-settings-list">
             {match.hits.map((hit, i) => (

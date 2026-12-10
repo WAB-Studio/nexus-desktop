@@ -104,3 +104,11 @@ export function clock(ms: number): string {
  */
 export const stamp = (ms: number) =>
   new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium", timeStyle: "short" }).format(ms);
+
+/** `2026-12-10 09:02`: Meetings' data lines write a moment as Meeting Transcriber does, ISO and 24 h, in local time,
+ * in both languages (R6-13); sentences keep `stamp`. */
+export function isoStamp(ms: number): string {
+  const d = new Date(ms);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
