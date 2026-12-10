@@ -88,7 +88,8 @@ export function Bar() {
     setThinking(false);
     setReply(next);
     setReplyCount((count) => count + 1);
-    setText("");
+    // Only the phrase just answered goes: what the person typed meanwhile stays.
+    setText((typed) => (typed.trim() === phrase ? "" : typed));
   };
 
   // RF-01: like a launcher, a click outside (the main window too) or Alt+Tab hides it, keeping what it shows for
