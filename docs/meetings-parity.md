@@ -1,96 +1,122 @@
 # Meetings: parity with Meeting Transcriber
 
 What Meeting Transcriber (MT, `meeting-transcriber-net`) does for the user, and where Nexus stands. Nexus takes MT's
-behaviour and data model, not its code. Status: **done**, **partial** or **missing**. Where Nexus differs on purpose
-(`SPEC.md` wins), the row says so under "Nexus rule".
+behaviour and data model, not its code. Status: **done**, **partial** or **missing**. Size: **S** (an hour or two,
+one or two files), **M** (a day, a handful of files), **L** (several days or a new subsystem). "Needs" names the
+items that must land first. Where Nexus differs on purpose (`SPEC.md` wins), the row says "Nexus rule".
+
+Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/adapters/meeting_store/`, `ui/` is
+`ui/meetings/`, `cmd` is `src-tauri/src/commands/meetings.rs` (plus `ui/api/meetings.ts`, `build.rs`, `lib.rs`,
+`capabilities/meetings.json` for each new command), `i18n` is `ui/i18n/{en,es}`.
+
+## The base: MT's data model (in progress)
+
+| # | Item | Status | Files | Size | Needs |
+| --- | --- | --- | --- | --- | --- |
+| D1 | MT's 19 meeting tables + FTS5 in the encrypted store (migration) | done | `store/schema.sql`, `adapters/store.rs` | – | – |
+| D2 | `MeetingStore` port and SQLCipher adapter (begin/end, transcription, extraction, list, detail, search, rename, labels, voices, delete halves, Nodex note) | done | `ports/meeting_store.rs`, `store/*.rs`, `core/model.rs` | – | D1 |
+| D3 | Recording writes the `meetings` row at start and `duration_ms` at the end; the service holds `Arc<dyn MeetingStore>` | missing | `core/service.rs`, `core/service/start.rs`, `core/runtime.rs`, `commands/outbox.rs` (manage the store) | M | D2 |
+| D4 | Processing writes `utterances`, `transcription_runs`, `artifacts` (audio chunks, `app.json`/`mic.json`, `manifest.json`) instead of `transcript.md` | missing | `core/processing.rs`, `core/transcript.rs`, `core/attribution.rs` | M | D3 |
+| D5 | Extraction in MT's shape (abstract, title, summary, decisions/actions/open questions with `utterance_ordinal`, `start_ms`, `end_ms`, `speaker_label`, `quoted_text`; items citing a missing turn dropped) written as an `extraction_run` instead of `summary.json` | missing | `core/summary.rs` (prompt + parse into `model::Extraction`), `core/processing.rs` | M | D4 |
+| D6 | Nodex note built from the tables; `nodex_notes` kept | missing | `core/note.rs`, `core/processing.rs` | S | D5 |
+| D7 | Views and MCP read the tables (`meetings_history`, `meeting_transcript`, detail, `mcp.rs`) instead of `archive.rs`/`overview.rs` folder reads; `edit.rs` edits rows | missing | `core/overview.rs`, `core/archive.rs`, `core/edit.rs`, `core/mcp.rs`, `cmd`, `ui/api/meetings.ts`, `ui/MeetingDetail.tsx`, `ui/DetailSide.tsx`, `ui/Transcript.tsx` | L | D5 |
+| D8 | One-time move of existing folder meetings into the tables on first start (folders kept) | missing | new `core/import.rs`, `core/runtime.rs` | M | D4, D5 |
+| D9 | `tests/meetings_processing.rs` asserts rows instead of `transcript.md`; `forget.rs` (RNF-07 test runs) also deletes rows | missing | `tests/meetings_processing.rs`, `core/forget.rs` | S | D7 |
+| D10 | Manual move of MT meetings: SQL (ATTACH + INSERT…SELECT per table) and where the audio goes, in `SPEC.md` › Meetings and `docs/decisions.md` | missing | `SPEC.md`, `docs/decisions.md` | S | D1 |
 
 ## Recording
 
-| Feature | Status | Notes |
-| --- | --- | --- |
-| Record two sources: the others (one program's audio) and the microphone | done | Per-process loopback + chosen mic; MT's channel order (0 others, 1 mic) |
-| "All audio" (whole machine loopback) as the others' source | missing | Needs a loopback-of-the-default-render-device capture in the WASAPI adapter |
-| Choose the program, the microphone and the spoken language before starting | done | Language remembered for next time |
-| Live level meters with dBFS reading, "nothing" and the peak | done | Measures only; nothing is written |
-| Pause / carry on, stop, elapsed time | done | |
-| Change the others' program or the mic while recording | missing | MT keeps `capture_source_changes`; Nexus fixes both at start |
-| A channel that stops on its own is reported and the other keeps recording | partial | The other channel keeps recording; nothing tells the user |
-| Detection of a call and "Record this meeting?" | done | Nexus rule (RF-27): Nexus also detects calls, but never records without a click |
-| Recovery after a crash: keep or discard what was recorded | done | Chunks + `manifest.json` (MT: spool blocks) |
-| Live captions while recording | done | Nexus only (RF-30) |
+| Feature | Status | Files | Size | Needs |
+| --- | --- | --- | --- | --- |
+| Two sources: the others (one program) and the microphone; MT's channel order (0 others, 1 mic) | done | | | |
+| Choose program, microphone and spoken language before starting; language remembered | done | | | |
+| Live meters with dBFS, "nothing", peak | done | | | |
+| Pause / carry on, stop, elapsed time | done | | | |
+| Detection of a call and "Record this meeting?" | done | Nexus rule (RF-27): never records without a click | | |
+| Recovery after a crash: keep or discard | done | Chunks + `manifest.json` instead of MT's spool | | |
+| Live captions while recording | done | Nexus only (RF-30) | | |
+| "All audio" (whole-machine loopback) as the others' source | missing | `adapters/windows/audio_capture.rs`, `core/service/start.rs`, `ui/Recorder.tsx`, i18n | M | – |
+| Change the others' program or the mic mid-meeting ("Change") | missing | `core/recorder.rs`, `core/service/start.rs`, `cmd`, `ui/Recorder.tsx`, i18n | L | – |
+| A channel that stops on its own / device moved / mic back: told to the user | partial (keeps recording, says nothing) | `core/recorder.rs`, `core/runtime.rs` (event), `ui/Recorder.tsx`, i18n | M | – |
 
 ## Transcription
 
-| Feature | Status | Notes |
-| --- | --- | --- |
-| Deepgram nova-3, both channels, speakers per channel as `chN:speaker_M` | done | Nexus sends each channel on its own (the app channel diarized) |
-| Spoken language passed to Deepgram | done | `multi` when none chosen |
-| The paid response kept and never re-bought | done | `app.json` / `mic.json` beside the audio, as `deepgram_response` artifacts |
-| Cost estimate and approval before paying | missing | MT asks before every paid run; Nexus transcribes automatically (RF-30) |
-| Clear messages for no key, no credit, rate limit, refused key | partial | Missing key shown; the others show as "Processing failed" |
-| Several meetings at once: mic lines placed in the right meeting | done | Nexus only (RF-29); a doubtful line keeps `confidence = 0` |
+| Feature | Status | Files | Size | Needs |
+| --- | --- | --- | --- | --- |
+| Deepgram nova-3, speakers as `chN:speaker_M`, language passed (`multi` default) | done | | | |
+| The paid response kept, never re-bought | done (files) | becomes `deepgram_response` artifacts in D4 | | D4 |
+| Several meetings at once: mic lines placed in the right one | done | Nexus only (RF-29); doubtful line → `confidence = 0` in D4 | | |
+| Cost estimate and approval before paying; "After recording: transcribe / summarise / nothing" | missing | Nexus rule today: transcribes and summarises automatically (RF-30). Needs a SPEC change first | M | D4 |
+| Clear reasons: no key, no credit, rate limit, refused key, not reached | partial (only missing key) | `adapters/deepgram.rs` (classify), `core/processing.rs`, `ui/MeetingList.tsx`, i18n | S | – |
+| Transcribe again (new run, explicit approval) | missing | `core/processing.rs`, `cmd`, `ui/DetailSide.tsx`, i18n | M | D4, cost approval |
 
 ## Summary and extraction
 
-| Feature | Status | Notes |
-| --- | --- | --- |
-| Abstract, title, summary prose | done | |
-| Decisions, actions (due date), open questions, each citing its turn (ordinal, start/end ms, quote) | done | Items whose citation doesn't match a turn are dropped, as MT's check refuses them |
-| Action item state (open/done/dropped) and owner | missing | Table mirrored (`action_item_progress`); no UI yet |
-| Summarise again (a new extraction run; the latest is shown) | done | Replaces the Nodex note |
-| Choosing among earlier summaries | missing | Every run is kept; the view shows the latest |
-| Summary model and effort settings | partial | Nexus uses its own Claude model setting (Settings › Claude) |
-| Label suggestions after a summary | partial | The summary proposes project labels, reusing existing ones |
-| Refusal reasons shown when a summary is rejected | missing | |
+| Feature | Status | Files | Size | Needs |
+| --- | --- | --- | --- | --- |
+| Abstract, title, summary prose | done (JSON today) | moves to tables in D5 | | D5 |
+| Decisions, actions (due date), open questions citing turn, times and quote | missing | D5 | | D5 |
+| Timestamp chips that seek the player; tick marks on the player | missing | `ui/DetailSide.tsx`, `ui/Player.tsx`, `ui/MeetingsView.css` | S | D7 |
+| Summarise again (new extraction run, replaces the Nodex note) | missing | `core/processing.rs`, `cmd`, `ui/DetailSide.tsx`, i18n | S | D5, D6 |
+| Choose among earlier summaries ("Summaries" select, latest marked) | missing | `store/read.rs` (runs list, choose), `cmd`, `ui/DetailSide.tsx`, i18n | M | D7 |
+| Action item state (open/done/dropped) and owner (`action_item_progress`) | missing | `store/edit.rs`, `cmd`, `ui/DetailSide.tsx`, i18n | M | D7, People |
+| Refusal reasons when a summary is rejected (no evidence, no such turn, quote not in turn…) | missing | `core/summary.rs` (checks), `ui/DetailSide.tsx`, i18n | M | D5 |
+| Label suggestions after a summary | partial (Claude proposes tags) | becomes `labels` in D5 | S | D5 |
+| Summary model / effort setting | partial | Nexus rule: Nexus's own Claude model setting | – | |
 
 ## Meeting detail
 
-| Feature | Status | Notes |
-| --- | --- | --- |
-| Rename | done | |
-| Timestamp chips that seek the audio; tick marks on the player | done | |
-| Player: play/pause, seek, volume | done | Mute is the volume at 0 |
-| Transcript with speaker names and times | done | |
-| Correct a word from the transcript | missing | Corrections are edited from the Corrections card instead |
-| Participants and "Who is who" (voice → person, sample to listen to) | done | |
-| Labels (projects tree) and types on the meeting | done | |
-| Corrections (wrong → right, this meeting / a label / everywhere) | done | Applied when showing the transcript, summary and items |
-| Archive / unarchive | done | |
-| Delete audio / delete transcript / delete meeting, with MT's rules | done | Audio and transcript can't both go; transcript deletion takes the summary with it |
+| Feature | Status | Files | Size | Needs |
+| --- | --- | --- | --- | --- |
+| Rename, transcript with names and times, player (play, seek, volume) | done | | | |
+| "Who is who": voice → name, listen to a sample | done (names in `speakers.json`) | moves to `speaker_assignments` in D7; dropdown from `people` | S | D7 |
+| Labels picker (projects tree) | done (tags in `manifest.json`) | moves to `meeting_labels` in D7 | S | D7 |
+| Types on a meeting (#Demo) | missing | `store/` (meeting_types, links), `cmd`, `ui/LabelsPicker.tsx`, i18n | M | D7 |
+| Delete audio / transcript / meeting with MT's rules (one half must stay) | partial (folder files, no rule) | rules done in `store/edit.rs`; wire in `core/edit.rs`, `ui/DetailSide.tsx` | S | D7 |
+| Archive / unarchive; archived hidden from the list | missing | `store/edit.rs`, `cmd`, `ui/DetailSide.tsx`, `ui/MeetingList.tsx`, i18n | S | D7 |
+| Corrections card: wrong → right, this meeting / a label / everywhere, applied when shown | missing | new `store/corrections.rs`, `core/` (apply), `cmd`, new `ui/Corrections.tsx`, i18n | M | D7 |
+| Correct a word from the transcript (select → Correct) | missing | `ui/Transcript.tsx` | S | Corrections |
+| Participants card (people in the meeting) | partial (names only) | `ui/DetailSide.tsx` | S | People |
+| Mute button | missing | `ui/Player.tsx` | S | – |
 
 ## List and search
 
-| Feature | Status | Notes |
-| --- | --- | --- |
-| List with date, length and state | done | |
-| Search over titles, summaries, transcripts, labels (FTS5) | done | |
-| Show less / show all | done | Collapse button |
-| Archived meetings hidden from the list | done | Shown with the search |
+| Feature | Status | Files | Size | Needs |
+| --- | --- | --- | --- | --- |
+| List with date, length and state; show less / show all | done | | | |
+| Search titles and tags | done (in the UI) | | | |
+| Full-text search over transcripts, summaries, people, labels (FTS5), with where it was found (Title / Summary / Labels) | partial (`store/read.rs::search` over turns) | `store/read.rs` (summaries_fts, meetings_fts, labels_fts), `cmd`, `ui/MeetingList.tsx`, i18n | M | D7 |
 
-## People, labels, types
+## People, labels, types (Settings)
 
-| Feature | Status | Notes |
-| --- | --- | --- |
-| People: list, rename, delete, "me" | done | Settings › Meetings |
-| Labels on people | missing | Table mirrored (`person_labels`) |
-| Projects tree (3 levels): add, rename, move, delete, merge | partial | Add, rename, delete; move and merge missing |
-| Types: add, rename, delete | done | |
+| Feature | Status | Files | Size | Needs |
+| --- | --- | --- | --- | --- |
+| People: list, rename, delete, "me" (your name) | missing | new `store/people.rs`, `cmd`, new `ui/PeopleSettings.tsx`, `ui/MeetingsSettings.tsx`, i18n | M | D7 |
+| Labels on people (`person_labels`) | missing | `store/people.rs`, `ui/PeopleSettings.tsx` | S | People |
+| Projects tree (3 deep): add, rename, delete | partial (read-only tree from tags) | `store/labels.rs`, `cmd`, `ui/MeetingsSettings.tsx`, i18n | M | D7 |
+| Projects: move and merge | missing | `store/labels.rs`, new `ui/LabelMove.tsx`, i18n | M | Projects CRUD |
+| Types: add, rename, delete, merge | missing | new `store/types.rs`, `cmd`, `ui/MeetingsSettings.tsx`, i18n | M | D7 |
 
-## Settings
+## Settings pages
 
-| Page | Status | Notes |
-| --- | --- | --- |
-| General (theme, language, your name) | partial | Nexus's own General; "your name" is the `me` person in People |
-| Deepgram key | done | Nexus rule: in the credential store (RNF-05) |
-| Summaries (model, effort, after recording: transcribe / summarise / nothing) | missing | Nexus always transcribes and summarises |
-| Nodex (server, key, sync state, sync past meetings) | partial | Nexus rule: one sign-in for every app; the note's state is shown on the meeting |
-| Storage (move the meetings folder, export) | missing | Nexus keeps meetings in its app data; Settings › Data exports Nexus's database |
-| People, Labels, Types | done | Settings › Meetings |
+| Page | Status | Files | Size | Needs |
+| --- | --- | --- | --- | --- |
+| Deepgram key | done | Nexus rule: credential store (RNF-05) | | |
+| General (theme, language) | done | Nexus's own General | | |
+| Nodex (server, key, sync state, sync past meetings) | partial | Nexus rule: one sign-in for every app. Missing: per-meeting sync state list and "sync past meetings" (`nodex_notes`) | M | D6 |
+| Summaries (model, effort, after recording) | missing | Nexus rule today (see cost approval) | – | SPEC |
+| Storage (move the meetings folder, export audio/transcripts/summaries) | missing | Nexus keeps meetings in app data; export would be `core/export.rs`, `cmd`, `ui/MeetingsSettings.tsx` | M | D7 |
 
 ## Other
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Read-only MCP over the meetings | done | Nexus rule (RF-33): local HTTP MCP, not stdio |
-| Command line | missing | Not in the SPEC |
-| Same data model as MT (tables and columns) | done | Old MT meetings move over by copying rows: see `SPEC.md` › Meetings |
+| Read-only MCP over the meetings | done (folders) | Nexus rule (RF-33): local HTTP, not stdio; moves to tables in D7 |
+| Command line | missing | Not in the SPEC; not planned |
+
+## Order
+
+D3 → D4 → D5 → (D6, D7, D8) → D9; D10 any time. After D7 the rest splits into independent lanes: (a) chips,
+ticks, mute, archive, delete rules; (b) people + who-is-who dropdown + participants; (c) labels CRUD + types;
+(d) corrections; (e) FTS search; (f) summarise again + summary choice + refusal reasons; (g) recording extras
+(all audio, source change, channel notices). Cost approval and the Summaries page wait for a SPEC decision.
