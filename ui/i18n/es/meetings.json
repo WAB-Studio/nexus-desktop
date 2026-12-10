@@ -145,6 +145,7 @@
   "errors": {
     "wrong_answer": "Ahora no: la reunión se está grabando o procesando.",
     "unknown_prompt": "Esa reunión ya no está.",
+    "source": "No se pudo abrir esa fuente; la grabación sigue como estaba.",
     "disk": "No se pudo cambiar su carpeta en el disco.",
     "failed": "Algo salió mal."
   },
@@ -176,6 +177,9 @@
     "meterMe": "Nivel de tu micrófono",
     "allAudio": "Todo el audio",
     "noMic": "Sin micrófono",
+    "programFailed": "No se pudo seguir a {{name}}; no cambió nada.",
+    "allFailed": "No se pudo empezar a grabar todo el audio; no cambió nada.",
+    "micFailed": "No se pudo cambiar el micrófono; no cambió nada.",
     "defaultOnly": "Micrófono predeterminado"
   },
   "list": {

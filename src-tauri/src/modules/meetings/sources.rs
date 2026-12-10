@@ -98,3 +98,43 @@ impl Mic {
         AudioSource::Microphone(self.id.clone())
     }
 }
+
+/// A channel moved to another source mid-recording, as `capture_source_changes` keeps it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceChange {
+    pub at_ms: u64,
+    /// 0 the others, 1 the microphone.
+    pub channel: u8,
+    pub heard: String,
+    pub was_hearing: String,
+    /// The microphone's device; never for channel 0.
+    pub device_id: Option<String>,
+    /// Channel 0's capture mode; never for channel 1.
+    pub mode: Option<&'static str>,
+}
+
+impl SourceChange {
+    pub fn others(at_ms: u64, was: &Others, now: &Others) -> Self {
+        Self {
+            at_ms,
+            channel: 0,
+            heard: now.name(),
+            was_hearing: was.name(),
+            device_id: None,
+            mode: Some(now.mode()),
+        }
+    }
+
+    /// No microphone reads as an empty name.
+    pub fn mic(at_ms: u64, was: Option<&Mic>, now: Option<&Mic>) -> Self {
+        let name = |mic: Option<&Mic>| mic.map(|m| m.name.clone()).unwrap_or_default();
+        Self {
+            at_ms,
+            channel: 1,
+            heard: name(now),
+            was_hearing: name(was),
+            device_id: now.and_then(|m| m.id.clone()),
+            mode: None,
+        }
+    }
+}

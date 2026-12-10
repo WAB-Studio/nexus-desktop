@@ -36,7 +36,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | Recovery after a crash: keep or discard | done | Chunks + `manifest.json` instead of MT's spool | | |
 | Live captions while recording | done | Nexus only (RF-30) | | |
 | "All audio" (whole-machine loopback) as the others' source | done | `AudioSource::System` (default output's loopback, followed when Windows changes it); a channel behind the meeting's clock (a loopback while nothing plays, a source opened late) writes the gap as silence so both channels stay aligned | | |
-| Change the others' program or the mic mid-meeting ("Change") | missing | `core/recorder.rs`, `core/service/start.rs`, `cmd`, `ui/Recorder.tsx`, i18n | L | – |
+| Change the others' program (or all audio) or the mic (or none) mid-meeting | done | The card's pickers stay on while recording (`change_meeting_others`, `change_meeting_mic`); the channel opens the new source before letting the old one go, a refusal keeps the old one and says so; each change is a `capture_source_changes` row (MT's table, migration 6) | | |
 | A channel that stops on its own / device moved / mic back: told to the user | partial (keeps recording, says nothing) | `core/recorder.rs`, `core/runtime.rs` (event), `ui/Recorder.tsx`, i18n | M | – |
 
 ## Transcription

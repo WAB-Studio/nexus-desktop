@@ -28,6 +28,8 @@ const COMMANDS: &[&str] = &[
     "stop_meeting_meter",
     "meeting_recording_defaults",
     "set_meeting_recording_defaults",
+    "change_meeting_others",
+    "change_meeting_mic",
     "rename_meeting",
     "set_meeting_labels",
     "set_meeting_voices",

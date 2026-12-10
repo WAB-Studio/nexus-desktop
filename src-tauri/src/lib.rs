@@ -78,6 +78,8 @@ pub fn run() {
             commands::meetings_recording::stop_meeting_meter,
             commands::meetings_recording::meeting_recording_defaults,
             commands::meetings_recording::set_meeting_recording_defaults,
+            commands::meetings_recording::change_meeting_others,
+            commands::meetings_recording::change_meeting_mic,
             commands::meetings::rename_meeting,
             commands::meetings::set_meeting_labels,
             commands::meetings::set_meeting_voices,

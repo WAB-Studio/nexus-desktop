@@ -145,6 +145,7 @@
   "errors": {
     "wrong_answer": "Not now: the meeting is recording or being processed.",
     "unknown_prompt": "That meeting is no longer here.",
+    "source": "That source couldn't be opened; the recording goes on as it was.",
     "disk": "Couldn't change its folder on disk.",
     "failed": "Something went wrong."
   },
@@ -176,6 +177,9 @@
     "meterMe": "Level of your microphone",
     "allAudio": "All audio",
     "noMic": "No microphone",
+    "programFailed": "{{name}} could not be followed; nothing changed.",
+    "allFailed": "Recording all audio could not start; nothing changed.",
+    "micFailed": "The microphone could not be changed; nothing changed.",
     "defaultOnly": "Default microphone"
   },
   "list": {

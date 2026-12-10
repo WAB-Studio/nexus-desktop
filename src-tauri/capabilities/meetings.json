@@ -39,6 +39,8 @@
         "allow-stop-meeting-meter",
         "allow-meeting-recording-defaults",
         "allow-set-meeting-recording-defaults",
+        "allow-change-meeting-others",
+        "allow-change-meeting-mic",
         "allow-rename-meeting",
         "allow-set-meeting-labels",
         "allow-set-meeting-voices",

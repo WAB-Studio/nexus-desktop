@@ -21,6 +21,7 @@ use crate::ports::PortError;
 use crate::ports::audio::AudioCapture;
 use crate::ports::meeting_store::MeetingStore;
 
+pub mod change;
 mod manage;
 pub mod start;
 
@@ -72,6 +73,9 @@ pub enum MeetingError {
     NotRecording(Uuid),
     #[error("disk: {0}")]
     Disk(String),
+    /// A channel couldn't hear what it was asked to mid-recording; it goes on with what it had.
+    #[error("source: {0}")]
+    Source(String),
 }
 
 impl From<WrongState> for MeetingError {

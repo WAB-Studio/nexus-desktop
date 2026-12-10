@@ -175,6 +175,13 @@ export const meetingRecordingDefaults = () => invoke<RecordingDefaults>("meeting
 export const setMeetingRecordingDefaults = (defaults: RecordingDefaults) =>
   invoke<void>("set_meeting_recording_defaults", { defaults });
 
+/** Mid-recording: "the others" hear another program or all audio; refused (`source`) if it can't be opened. */
+export const changeMeetingOthers = (id: string, others: Others) =>
+  invoke<void>("change_meeting_others", { id, others });
+
+/** Mid-recording: another microphone, or none (`null`). */
+export const changeMeetingMic = (id: string, mic: Mic | null) => invoke<void>("change_meeting_mic", { id, mic });
+
 export const pauseMeeting = (id: string, paused: boolean) => invoke<void>("pause_meeting", { id, paused });
 
 /** The meters measure these until `stopMeetingMeter` (nothing is recorded). */

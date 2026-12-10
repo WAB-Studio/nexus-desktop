@@ -6,6 +6,7 @@ use super::PortError;
 use crate::modules::meetings::model::{
     Artifact, Detail, Extraction, ExtractionRun, Hit, Listed, NewMeeting, Transcription, Turn,
 };
+use crate::modules::meetings::sources::SourceChange;
 
 /// The meetings, in Meeting Transcriber's tables (RF-28 to RF-33). Synchronous: SQLite calls are
 /// short, and the meetings service holds its state under a plain mutex.
@@ -53,4 +54,6 @@ pub trait MeetingStore: Send + Sync {
     fn delete(&self, id: Uuid) -> Result<(), PortError>;
     /// RF-32: the Nodex note's state (`nodex_notes`).
     fn note_sent(&self, id: Uuid, title: &str, error: Option<&str>) -> Result<(), PortError>;
+    /// A channel moved to another source mid-recording (`capture_source_changes`).
+    fn source_changed(&self, id: Uuid, change: &SourceChange) -> Result<(), PortError>;
 }

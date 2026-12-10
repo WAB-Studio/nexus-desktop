@@ -1,7 +1,8 @@
 //! The "Record a meeting" card (RF-27, RF-28): what can be recorded, the choices remembered for next time,
-//! the meters before recording, and starting and pausing a recording.
+//! the meters before recording, and starting, pausing and changing a recording's sources.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use tauri::{AppHandle, Emitter, Manager, State};
 use uuid::Uuid;
@@ -13,6 +14,7 @@ use crate::modules::meetings::defaults::{self, Defaults};
 use crate::modules::meetings::meter::{Level, OnLevel};
 use crate::modules::meetings::runtime::{self, LEVEL_CHANGED, MeetingsState, MeterState, Root};
 use crate::modules::meetings::service::MeetingError;
+use crate::modules::meetings::service::change::Change;
 use crate::modules::meetings::sources::{self, Mic, Others, Source};
 use crate::ports::PortError;
 use crate::ports::app_probe::AppProbe;
@@ -72,6 +74,51 @@ pub async fn pause_meeting(app: AppHandle, id: Uuid, paused: bool) -> Result<(),
         .unwrap()
         .pause(id, paused)?;
     let _ = runtime::refresh(&app);
+    Ok(())
+}
+
+/// "The others" hear another program, or all audio, from now on.
+#[tauri::command]
+pub async fn change_meeting_others(
+    app: AppHandle,
+    id: Uuid,
+    others: Others,
+) -> Result<(), MeetingError> {
+    change(&app, id, Change::Others(others)).await
+}
+
+/// "Me" is another microphone, or none, from now on.
+#[tauri::command]
+pub async fn change_meeting_mic(
+    app: AppHandle,
+    id: Uuid,
+    mic: Option<Mic>,
+) -> Result<(), MeetingError> {
+    change(&app, id, Change::Mic(mic)).await
+}
+
+/// How long a device gets to open before the change counts as failed.
+const SWITCH_WAIT: Duration = Duration::from_secs(10);
+
+async fn change(app: &AppHandle, id: Uuid, change: Change) -> Result<(), MeetingError> {
+    let answer = app
+        .state::<MeetingsState>()
+        .lock()
+        .unwrap()
+        .switch(id, &change)?;
+    let opened = tauri::async_runtime::spawn_blocking(move || answer.recv_timeout(SWITCH_WAIT))
+        .await
+        .map_err(|e| MeetingError::Source(e.to_string()))?;
+    match opened {
+        Ok(Ok(())) => {}
+        Ok(Err(e)) => return Err(MeetingError::Source(e.to_string())),
+        Err(_) => return Err(MeetingError::Source("the device didn't answer".into())),
+    }
+    app.state::<MeetingsState>()
+        .lock()
+        .unwrap()
+        .switched(id, change)?;
+    let _ = runtime::refresh(app);
     Ok(())
 }
 

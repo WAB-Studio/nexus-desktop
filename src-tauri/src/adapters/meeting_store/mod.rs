@@ -2,6 +2,7 @@
 //! stored as MT's EF Core writes them (uppercase text) and instants as its `UtcTimestamp` text, so rows
 //! copied from an MT corpus read the same as Nexus's own.
 
+mod changes;
 mod edit;
 mod labels;
 mod read;
@@ -16,11 +17,13 @@ use super::store::SqlCipherStore;
 use crate::modules::meetings::model::{
     Artifact, Detail, Extraction, ExtractionRun, Hit, Listed, NewMeeting, Transcription, Turn,
 };
+use crate::modules::meetings::sources::SourceChange;
 use crate::ports::PortError;
 use crate::ports::meeting_store::MeetingStore;
 
 /// The migration that creates the tables (`store::MIGRATIONS`).
 pub const SCHEMA: &str = include_str!("schema.sql");
+pub use changes::SCHEMA as SOURCE_CHANGES;
 
 /// An id as MT stores it.
 fn key(id: Uuid) -> String {
@@ -135,5 +138,9 @@ impl MeetingStore for SqlCipherStore {
 
     fn note_sent(&self, id: Uuid, title: &str, error: Option<&str>) -> Result<(), PortError> {
         Ok(write::note(&self.conn(), id, title, error)?)
+    }
+
+    fn source_changed(&self, id: Uuid, change: &SourceChange) -> Result<(), PortError> {
+        Ok(changes::add(&self.conn(), id, change)?)
     }
 }

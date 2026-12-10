@@ -4,6 +4,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   answerMeetingPrompt,
+  changeMeetingMic,
+  changeMeetingOthers,
   meetingRecordingDefaults,
   pauseMeeting,
   startMeeting,
@@ -34,6 +36,8 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
   const [micChoice, setMic] = useState<string | null>(null);
   const [languageChoice, setLanguage] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const [notice, setNotice] = useState<{ key: string; name?: string } | null>(null);
   useEffect(() => {
     meetingRecordingDefaults().then(setDefaults, () => {});
   }, []);
@@ -49,6 +53,33 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
   const time = useClock(Boolean(stage));
   const recorded = stage?.others.kind === "program" ? stage.others : null;
   const asking = now.filter((m) => m.stage.kind === "asking");
+
+  // While recording, a choice changes what the recording hears (as Meeting Transcriber's card does).
+  const change = (call: Promise<void>, failure: { key: string; name?: string }) => {
+    setSwitching(true);
+    setNotice(null);
+    call.then(
+      () => setSwitching(false),
+      () => {
+        setSwitching(false);
+        setNotice(failure);
+      },
+    );
+  };
+  const pickOthers = (value: string) => {
+    if (!recording) return setOthers(value);
+    const next = othersOf(value, sources);
+    if (!next) return;
+    const failure =
+      next.kind === "all"
+        ? { key: "meetings.recorder.allFailed" }
+        : { key: "meetings.recorder.programFailed", name: next.name };
+    change(changeMeetingOthers(recording.id, next), failure);
+  };
+  const pickMic = (value: string) => {
+    if (!recording) return setMic(value);
+    change(changeMeetingMic(recording.id, micOf(value, mics)), { key: "meetings.recorder.micFailed" });
+  };
 
   const start = () => {
     if (!others) return;
@@ -89,9 +120,9 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
             className="meetings-select"
             aria-label={t("meetings.recorder.others")}
             value={othersPicked}
-            disabled={Boolean(stage)}
+            disabled={switching}
             onMouseDown={reload}
-            onChange={(event) => setOthers(event.target.value)}
+            onChange={(event) => pickOthers(event.target.value)}
           >
             <option value={ALL}>{t("meetings.recorder.allAudio")}</option>
             {recorded && !sources.some((s) => s.process_id === recorded.process_id) && (
@@ -110,9 +141,9 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
             className="meetings-select"
             aria-label={t("meetings.recorder.me")}
             value={micValue(mic)}
-            disabled={Boolean(stage)}
+            disabled={switching}
             onMouseDown={reload}
-            onChange={(event) => setMic(event.target.value)}
+            onChange={(event) => pickMic(event.target.value)}
           >
             <option value={NO_MIC}>{t("meetings.recorder.noMic")}</option>
             {!mics.some((m) => m.default) && <option value={DEFAULT_MIC}>{t("meetings.recorder.defaultOnly")}</option>}
@@ -142,6 +173,11 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
 
       <footer className="recorder-actions">
         {failed && <p className="meetings-status attention">{t("meetings.recorder.startFailed")}</p>}
+        {notice && (
+          <p className="meetings-status attention" role="alert">
+            {t(notice.key, { name: notice.name })}
+          </p>
+        )}
         <button
           className="meetings-square"
           aria-label={t(stage?.paused ? "meetings.recorder.resume" : "meetings.recorder.pause")}
