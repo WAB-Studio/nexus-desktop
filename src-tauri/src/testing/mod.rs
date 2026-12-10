@@ -366,8 +366,12 @@ fn forget_since<R: Runtime>(app: &AppHandle<R>, since: u64) -> Result<(), PortEr
     if let Ok(data) = app.path().app_data_dir() {
         remove_recordings(&data.join(meetings::ID));
     }
-    app.state::<Arc<SqlCipherStore>>()
-        .forget_since(since as i64)
+    let forgotten = app
+        .state::<Arc<SqlCipherStore>>()
+        .forget_since(since as i64);
+    // An open meeting the run recorded is gone now: the view goes back to its list and says so (R3-13).
+    let _ = app.emit(meetings::runtime::HISTORY_CHANGED, ());
+    forgotten
 }
 
 /// Every test recording under `root`, also one whose files were busy when its run ended or that an older version

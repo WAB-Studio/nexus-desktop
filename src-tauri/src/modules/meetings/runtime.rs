@@ -61,6 +61,8 @@ pub const MEETINGS_CHANGED: &str = "meetings-changed";
 pub const CAPTIONS_CHANGED: &str = "meeting-captions-changed";
 /// Event with the meetings followed now (`overview::now`), for the Meetings view and the prompt window.
 pub const NOW_CHANGED: &str = "meetings-now-changed";
+/// Event: meetings were removed behind the view's back (a test run's reset or end), so it reads them again.
+pub const HISTORY_CHANGED: &str = "meetings-history-changed";
 /// Event with one level of the view's meters (`meter::Level`).
 pub const LEVEL_CHANGED: &str = "meeting-level";
 /// How long the prompt window shows "Saved, processing" after a recording ends.
