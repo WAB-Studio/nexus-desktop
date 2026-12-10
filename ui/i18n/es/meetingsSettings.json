@@ -1,5 +1,5 @@
 {
-  "pagesLabel": "Páginas de ajustes de Reuniones",
+  "pagesLabel": "Páginas de la configuración de Reuniones",
   "pages": {
     "general": "General",
     "recording": "Grabación",
@@ -54,7 +54,7 @@
   },
   "general": {
     "title": "General",
-    "app": "Reuniones sigue el idioma y el tema de Nexus (Ajustes › General). Activa o desactiva Reuniones en Ajustes › Módulos.",
+    "app": "Reuniones sigue el idioma y el tema de Nexus (Configuración › General). Activa o desactiva Reuniones en Configuración › Módulos.",
     "mcp": "MCP de Reuniones (solo lectura)",
     "mcpHelp": "Claude y otras apps de este PC leen tus reuniones desde esta dirección mientras Reuniones está activo. No se puede acceder desde fuera del PC.",
     "copy": "Copiar",
@@ -98,7 +98,7 @@
   },
   "nodex": {
     "title": "Notas en Nodex",
-    "help": "Cada reunión resumida se convierte en una nota de Nodex (resumen, decisiones, tareas; la transcripción se queda en este PC). La dirección y el inicio de sesión de Nodex son los de Nexus (Ajustes › Cuenta).",
+    "help": "Cada reunión resumida se convierte en una nota de Nodex (resumen, decisiones, tareas; la transcripción se queda en este PC). La dirección y el inicio de sesión de Nodex son los de Nexus (Configuración › Cuenta).",
     "empty": "Todavía no hay reuniones.",
     "sendPast": "Enviar las reuniones pasadas que no están en Nodex ({{count}})",
     "send": "Enviar",

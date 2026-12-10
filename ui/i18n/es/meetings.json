@@ -30,7 +30,7 @@
     "connecting": "Conectando los subtítulos en vivo…",
     "listening": "Escuchando…",
     "trouble": {
-      "no_key": "Sin subtítulos en vivo: Deepgram necesita una clave en Ajustes › Conexiones. La grabación sigue.",
+      "no_key": "Sin subtítulos en vivo: Deepgram necesita una clave en Configuración › Conexiones. La grabación sigue.",
       "refused": "Sin subtítulos en vivo: Deepgram rechazó la clave. La grabación sigue.",
       "no_credit": "Sin subtítulos en vivo: la cuenta de Deepgram no tiene crédito. La grabación sigue.",
       "rate_limited": "Sin subtítulos en vivo: Deepgram está recibiendo demasiadas peticiones ahora. La grabación sigue.",
@@ -97,12 +97,12 @@
     "no_key": {
       "short": "Falta la clave de Deepgram",
       "said": "No se envió: falta la clave de Deepgram. No se cobró nada.",
-      "todo": "Agrega la clave en Ajustes › Conexiones y se envía sola."
+      "todo": "Agrega la clave en Configuración › Conexiones y se envía sola."
     },
     "refused": {
       "short": "Deepgram no aceptó la clave",
       "said": "Deepgram no aceptó la clave. No se cobró nada.",
-      "todo": "Revisa o cambia la clave en Ajustes › Conexiones y vuelve a intentarlo."
+      "todo": "Revisa o cambia la clave en Configuración › Conexiones y vuelve a intentarlo."
     },
     "no_credit": {
       "short": "Deepgram sin crédito",
@@ -137,7 +137,7 @@
   },
   "noKey": {
     "body": "Una grabación está esperando: agrega una clave de Deepgram para transcribirla.",
-    "open": "Abrir Ajustes"
+    "open": "Abrir Configuración"
   },
   "detail": {
     "gone": "La reunión que tenías abierta se eliminó.",
