@@ -407,3 +407,31 @@ compiled: `cargo fmt`, `tsc --noEmit` and `npm test` only.
 | 1413cde | R4-14 | "1.234,56 €" on a COP card saved 123456 cents as pesos | Account lists carry each account's currency; an amount whose currency isn't the one it would be recorded in shows "Esta cuenta es en COP; el monto está en EUR…" in the field and Save waits; typing the amount again takes it in the account's currency, picking another account re-checks | A euro amount must never be saved as pesos |
 | 3c52774 | R4-16 | A double click on Accept accepted the next delivery too (the row vanished, the list moved up under the pointer) | The click is bound to the delivery id; its row's controls turn off at once and the row stays in place as "Accepted"/"Rejected" for 1.5 s with the same size | A decision must only touch the delivery that was looked at |
 | 9973975 | R4-17 | History: "Accept Inbox item" with no detail, a note's whole Markdown body, "Dec 10, 2026, 2:59 AM" here vs "2026-12-10 02:57" in Meetings and Sync | Accept/Reject save the row's name ("45.900 COP · Market") as the History label; bodies of several lines are left out and long texts cut at 80 characters; Meetings, Sync, the meeting prompt and History share one `stamp` in the UI language's format | Each row says what it was; one date format everywhere |
+
+## Tester round 5: Meetings B
+
+Branch `fix/r5-meetings-b`, from `main` (v0.1.13). Findings in `E:/nexus-build/findings-r5.md`; look and layout
+against Meeting Transcriber's XAML (`Styles/Theme.xaml`, `MeetingListView`, `MeetingDetailView`, `LabelView`,
+`SpeakerNamesView`, `RecorderView`). Nothing was compiled: `tsc --noEmit` and `npm test` only.
+
+| Commit | Finding | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| 7787061 | R5-06 | Maximized, Meetings sat in a 1120 px centred column with ~600 px empty each side | The home fills the window (the detail keeps its 1680 px reading cap) | MT's record card and list are as wide as its window |
+| 9b3e736 | R5-03 | The others and Me stacked below a 1216 px window: the card was ~440 px tall, two rows fit | Side by side while each column gets 280 px (from a ~900 px window); rows closer | MT's card is one row of meters, ~270 px |
+| ed5b2f0 | R5-13 | "0:00:16" chips and player, "00:16" transcript, "0:00:31 – 0:00:46" Who is who | One `clock`: m:ss under an hour, h:mm:ss after, everywhere in Meetings | One format per page |
+| 57f578d | R5-14 | One fixed 15 s sample per voice, possibly talked over | MT's speaker map: the longest stretch nobody talks over, up to two "other stretches", "somebody always spoke over this voice" when none | Naming a voice needs a clean sample, as MT gives |
+| 9af87ad | R5-15 | Label chips weren't clickable; only `#label` in search | A label or type chip opens its page: path steps (each a way up), "Meetings n", its meetings, MT's empty line; back returns to the meeting | MT's LabelView |
+| 7eb7e29 | R5-31 | Segoe UI + Cascadia, the Windows cyan accent, Fluent greys, 28/20/14 sizes | Scoped `.theme-meetings` tokens: Space Grotesk / JetBrains Mono (bundled, OFL), MT's warm greys and tints, sage accent, 26/17/15/14/11 sizes, mono data lines; see `docs/decisions.md` for why it's Meetings-only. MT's enabled principal button is its ink (light on dark), grey while it can't be pressed: kept as MT draws it | The main reason it "looks nothing like MT" |
+| e06873b | R5-30 | "● Recording · 0:04" was the Start button's label | A 62 px JetBrains Mono stopwatch under the buttons and a Recording/Paused line beside them; Start stays a button, off while recording (also on a recording's page) | MT's recorder |
+| 8df285c, 8759505 | R5-29 | Paused: pop-up kept "● Recording… / Stop"; meters said "No sound" beside an old peak | Pop-up says Paused with Resume; meters read Paused; a peak shows only beside a sound. The pop-up window got `pause_meeting` | MT says Paused and resets the peak |
+| 5d6eea6 | R5-08 | Pop-up and captions said "Other app" for All system audio | They name what records (All system audio, the program); nothing once it stopped | Say what is recorded |
+| 5d6eea6, 8759505 | R5-18 | A 7 s recording's pop-up said "Saved, processing" though it waited; the page had Discard and Discard recording, stacked, under "approve Deepgram's cost" | Pop-up: "Saved: only 7 s. Process it?" with Process / Discard for 30 s; the page has one Discard beside Process under "Waiting for you: a very short recording". The pop-up window got `approve_meeting`, `delete_meeting` | The length is the reason to ask |
+| f126453 | R5-09 | A recording row read "Meeting Dec 10, 2026, 8:44 AM" over the same date | "Untitled meeting", muted, as MT's "Unnamed" (call apps keep their name) | Don't repeat the date |
+| a1c9ce6 | R5-19 | Search kept the 290 px record card above the results | The card steps aside while searching, unless something records (its Stop stays) | MT's search takes the window |
+| f313d76 | R5-16 | A transcript line showed under the sticky player, in the view's bottom padding | The player reaches over that padding | Nothing scrolls out under it |
+| 69a6041 | R5-12 | Three pickers (State, Owner, native date) under every pending item | One mono line "Open · Nobody · No date" that opens them | MT shows the item, not its chrome; owner/date aren't guessed from the text (the speaker isn't always the owner) |
+| a4946dd | R5-27 | "Record this meeting?" didn't say what Record uses | A grey line: the remembered microphone · the language (the pop-up window may read them) | Known before the click |
+| aa5e489 | look | Items, summary and transcript all 14 px; pill tags; approval rows red | MT's sizes (body 14, transcript and quoted turns 15), 28 px time chips, 4 px tag chips, rows waiting on a decision calm and in ink | MT's density and quieter statuses |
+
+Not done here: R5-23, R5-24 (Settings › Meetings, agent A's files); R5-01/02/04/07/17 (sources, pickers, meters, double
+start: the other lane). R5-06's "more columns at wide widths" was left out: MT's rows don't have them either.
