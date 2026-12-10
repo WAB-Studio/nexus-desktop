@@ -50,12 +50,20 @@ fn the_notification_comes_once_per_evening_and_never_while_recording_or_off() {
         notify: false,
         ..DaySummarySettings::default()
     };
-    let notify = |settings: &DaySummarySettings, now: &str, recording: bool| day_summary::notify(&notices, settings, at(now), recording, plain);
+    let notify = |settings: &DaySummarySettings, now: &str, recording: bool| {
+        day_summary::notify(&notices, settings, at(now), recording, plain)
+    };
 
     assert!(!notify(&on, "2026-12-10 18:29", false), "before the hour");
-    assert!(!notify(&off, "2026-12-10 19:00", false), "turned off in Settings");
+    assert!(
+        !notify(&off, "2026-12-10 19:00", false),
+        "turned off in Settings"
+    );
     assert!(!notify(&on, "2026-12-10 19:00", true), "a meeting records");
-    assert!(notify(&on, "2026-12-10 19:05", false), "the recording ended");
+    assert!(
+        notify(&on, "2026-12-10 19:05", false),
+        "the recording ended"
+    );
     assert!(!notify(&on, "2026-12-10 21:00", false), "once per day");
     assert!(notify(&on, "2026-12-11 18:30", false), "the next evening");
     assert_eq!(notifier.0.load(Ordering::SeqCst), 2);
@@ -64,7 +72,10 @@ fn the_notification_comes_once_per_evening_and_never_while_recording_or_off() {
         notify: true,
         at: "20:15".into(),
     };
-    assert!(!notify(&custom, "2026-12-12 20:00", false), "the person's own hour");
+    assert!(
+        !notify(&custom, "2026-12-12 20:00", false),
+        "the person's own hour"
+    );
     assert!(notify(&custom, "2026-12-12 20:15", false));
 }
 
@@ -77,7 +88,10 @@ fn the_sections_read_homefund_totals_and_timelog_events() {
     ] });
     assert_eq!(
         day_summary::spent(&totals),
-        vec![Spent { currency: "COP".into(), cents: 4_590_000 }]
+        vec![Spent {
+            currency: "COP".into(),
+            cents: 4_590_000
+        }]
     );
     assert!(day_summary::spent(&json!({})).is_empty());
 
@@ -87,7 +101,11 @@ fn the_sections_read_homefund_totals_and_timelog_events() {
         id: Uuid::new_v4(),
         start: midnight + Duration::from_secs(from * 60),
         end: midnight + Duration::from_secs((from + minutes) * 60),
-        activity: Activity::Window { app: app.into(), title: String::new(), url: None },
+        activity: Activity::Window {
+            app: app.into(),
+            title: String::new(),
+            url: None,
+        },
     };
     let events = [
         event(480, 120, "code.exe"),
@@ -95,16 +113,32 @@ fn the_sections_read_homefund_totals_and_timelog_events() {
         event(660, 30, "secret.exe"),
         event(690, 10, "slack.exe"),
         event(700, 5, "notepad.exe"),
-        ActivityEvent { activity: Activity::Afk, ..event(705, 60, "") },
+        ActivityEvent {
+            activity: Activity::Afk,
+            ..event(705, 60, "")
+        },
     ];
     let work = day_summary::work(day, &events, &Exclusions::parse("secret.exe"));
-    assert_eq!(work.seconds, (120 + 60 + 10 + 5) * 60, "excluded and away time count nowhere");
+    assert_eq!(
+        work.seconds,
+        (120 + 60 + 10 + 5) * 60,
+        "excluded and away time count nowhere"
+    );
     assert_eq!(
         work.apps,
         vec![
-            AppTime { app: "code.exe".into(), seconds: 7200 },
-            AppTime { app: "excel.exe".into(), seconds: 3600 },
-            AppTime { app: "slack.exe".into(), seconds: 600 },
+            AppTime {
+                app: "code.exe".into(),
+                seconds: 7200
+            },
+            AppTime {
+                app: "excel.exe".into(),
+                seconds: 3600
+            },
+            AppTime {
+                app: "slack.exe".into(),
+                seconds: 600
+            },
         ]
     );
 }

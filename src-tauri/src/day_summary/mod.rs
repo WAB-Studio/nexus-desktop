@@ -77,7 +77,10 @@ pub fn evening(settings: &DaySummarySettings) -> NaiveTime {
 /// Today's expenses per currency, from `movement_totals` filtered to `kind: expense` (`{ count, nets }`, the net
 /// negative). A currency with nothing spent is left out.
 pub fn spent(totals: &Value) -> Vec<Spent> {
-    let nets = totals["nets"].as_array().map(Vec::as_slice).unwrap_or_default();
+    let nets = totals["nets"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default();
     nets.iter()
         .filter_map(|net| {
             // HomeFund sends the sum as text, so a big one keeps every cent.
