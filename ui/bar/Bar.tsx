@@ -273,7 +273,14 @@ export function Bar() {
         </div>
       )}
       {!thinking && reply?.kind === "choices" && (
-        <Choices modules={reply.modules} onPick={(module) => ask(asked, null, module)} />
+        <Choices
+          modules={reply.modules}
+          onPick={(module) => {
+            // The picked button goes away with the choices: the keyboard stays in the bar (RNF-16).
+            input.current?.focus();
+            ask(asked, null, module);
+          }}
+        />
       )}
       {!thinking && reply?.kind === "answer" && <Markdown text={reply.text} className="bar-answer" />}
       {notice && (
