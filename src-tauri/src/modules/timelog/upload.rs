@@ -62,14 +62,15 @@ pub fn pending(
 }
 
 /// Builds the pending days' summary, hands it to `send` and records them as uploaded. Returns how many days
-/// went up.
+/// went up. When TimeLog refuses the batch, each day goes on its own, so one day it refuses doesn't hold back the
+/// others forever; the refused one stays pending and the error comes back.
 pub async fn upload<F>(
     store: &dyn ActivityStore,
     skip: &Exclusions,
     device: &str,
     now: SystemTime,
     replaced_until: Option<NaiveDate>,
-    send: impl FnOnce(Value) -> F,
+    send: impl Fn(Value) -> F,
 ) -> Result<usize, PortError>
 where
     F: Future<Output = Result<(), PortError>>,
@@ -78,8 +79,29 @@ where
     if days.is_empty() {
         return Ok(0);
     }
-    send(summary::payload(device, &days, skip)).await?;
-    let sent: Vec<_> = days.iter().map(|(day, _)| *day).collect();
-    store.mark_uploaded(&sent, now)?;
-    Ok(sent.len())
+    match send(summary::payload(device, &days, skip)).await {
+        Ok(()) => {
+            let sent: Vec<_> = days.iter().map(|(day, _)| *day).collect();
+            store.mark_uploaded(&sent, now)?;
+            Ok(sent.len())
+        }
+        Err(PortError::Failed(refused)) if days.len() > 1 => {
+            let mut sent = 0;
+            for day in days.chunks(1) {
+                match send(summary::payload(device, day, skip)).await {
+                    Ok(()) => {
+                        store.mark_uploaded(&[day[0].0], now)?;
+                        sent += 1;
+                    }
+                    Err(PortError::Failed(e)) => log::warn!("TimeLog refused {}: {e}", day[0].0),
+                    Err(e) => return Err(e),
+                }
+            }
+            match sent == days.len() {
+                true => Ok(sent),
+                false => Err(PortError::Failed(refused)),
+            }
+        }
+        Err(e) => Err(e),
+    }
 }
