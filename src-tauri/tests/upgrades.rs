@@ -141,12 +141,12 @@ fn a_failed_migration_rolls_back_and_the_old_version_still_opens() {
 
     assert!(SqlCipherStore::open(&path, &secrets()).is_err());
     let conn = open_raw(&path, STORE_KEY);
-    let version: usize = conn
+    let version: i64 = conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
     assert_eq!(
         version,
-        fixture.migrations(oldest).len(),
+        fixture.migrations(oldest).len() as i64,
         "still at the old version"
     );
     assert_eq!(
@@ -272,11 +272,17 @@ fn assert_reads_through_the_app(
 /// Synthetic rows in every table the version has, as that version writes them.
 fn fill(conn: &Connection) {
     let labels = column_exists(conn, "commands", "labels");
+    // `discarded` existed only with the free-text queue (before v0.1.5).
+    let discarded = if table_exists(conn, "queue") {
+        "discarded"
+    } else {
+        "failed"
+    };
     for (i, (module, status)) in [
         ("homefund", "sent"),
         ("nodex", "failed"),
         ("wordbook", "pending"),
-        ("homefund", "discarded"),
+        ("homefund", discarded),
     ]
     .into_iter()
     .enumerate()
