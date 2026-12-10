@@ -27,7 +27,14 @@
       "sign_in_required": "Vuelve a iniciar sesión en Nexus.",
       "sign_in_required_gmail": "El acceso a Gmail se revocó o venció. Vuelve a conectar Gmail en Configuración.",
       "unknown": "Esta vez no funcionó."
-    }
+    },
+    "lead": "Trabajos que Nexus hace solo, en segundo plano. Si algo falla, se reintenta sin que hagas nada.",
+    "count": {
+      "ok": "Al día",
+      "wait": "En espera",
+      "fail": "Con errores"
+    },
+    "note": "Sin conexión, Nexus te avisa y no encola frases. Solo esperan aquí los trabajos de fondo."
   },
   "historyEmpty": "Todavía no has guardado nada desde Nexus. Lo que guardes desde la barra aparecerá aquí.",
   "loadFailed": "No se pudo leer la base de datos local.",
@@ -51,5 +58,48 @@
   },
   "discardYes": "Sí, descartar",
   "cancel": "Cancelar",
-  "webHiddenTesting": "Oculto mientras el MCP de prueba está encendido: estos sitios usan tus datos reales."
+  "webHiddenTesting": "Oculto mientras el MCP de prueba está encendido: estos sitios usan tus datos reales.",
+  "apps": "Apps",
+  "home": {
+    "title": "Inicio",
+    "greeting": {
+      "morning": "Buenos días",
+      "afternoon": "Buenas tardes",
+      "evening": "Buenas noches"
+    },
+    "askLabel": "Pídele algo a Nexus",
+    "ask": "Escribe lo que pasó: «almuerzo 23 mil en efectivo», «nota: llamar al banco»…",
+    "shortcut": "Atajo de la barra: {{keys}}",
+    "keys": {
+      "Ctrl": "Ctrl",
+      "Alt": "Alt",
+      "Shift": "Mayús",
+      "Space": "Espacio",
+      "Super": "Win"
+    },
+    "synced": "Todo sincronizado",
+    "syncWaiting_one": "{{count}} sincronización en espera",
+    "syncWaiting_other": "{{count}} sincronizaciones en espera",
+    "syncFailing_one": "{{count}} sincronización con errores",
+    "syncFailing_other": "{{count}} sincronizaciones con errores",
+    "toReview": "{{count}} por revisar",
+    "seeAll": "Ver todo",
+    "inboxEmpty": "Nada por revisar.",
+    "today": "Hoy",
+    "recordingNow": "Grabando ahora",
+    "stop": "Detener grabación",
+    "timeline": "Lo que pasó hoy",
+    "fullHistory": "Historial completo",
+    "timelineEmpty": "Todavía no ha pasado nada hoy. Lo que guardes desde la barra y lo que llegue a la Bandeja aparecerá aquí.",
+    "toReviewStatus": "Por revisar"
+  },
+  "historyLead": "Todo lo que guardaste desde Nexus, con su estado.",
+  "historySearch": "Buscar en el historial",
+  "historyApps": "Filtrar por app",
+  "historyAllApps": "Todas las apps",
+  "historyStatuses": "Filtrar por estado",
+  "historyAllStatuses": "Todos los estados",
+  "historyNoMatch": "Nada coincide con la búsqueda.",
+  "historyToday": "Hoy · {{date}}",
+  "historyYesterday": "Ayer · {{date}}"
 }

@@ -67,6 +67,7 @@ pub fn run() {
             commands::modules::set_module_enabled,
             commands::bar::set_bar_shortcut,
             commands::bar::open_main_window,
+            commands::bar::ask_bar,
             commands::bar::bar_focus_left_nexus,
             commands::meetings::meeting_prompts,
             commands::meetings::answer_meeting_prompt,

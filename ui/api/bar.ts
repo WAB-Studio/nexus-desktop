@@ -77,3 +77,6 @@ export const onBarBlur = (handler: () => void) =>
 
 /** RNF-05: signed out, the bar sends the person to the main window's sign-in; `view` opens it on a view. */
 export const openMainWindow = (view?: string) => invoke<void>("open_main_window", view ? { view } : {});
+
+/** The main window's ask field (RF-01): shows the bar, and with a phrase has it interpret it. */
+export const askBar = (text?: string) => invoke<void>("ask_bar", text ? { text } : {});

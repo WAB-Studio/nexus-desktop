@@ -6,6 +6,7 @@ import { onSessionChanged, sessionStatus } from "../api/session";
 import { Account } from "../settings/Account";
 import "../settings/settings.css";
 import { requestEdit } from "../inbox/Inbox";
+import { useInbox } from "../inbox/store";
 import { hideWebViews, onFocusSidebar, onNavigateTo, onToggleSidebar } from "../api/window";
 import { moduleViews, nativeEntries } from "./entries";
 import { routed } from "../meetings/settingsLink";
@@ -48,9 +49,10 @@ export function App() {
   );
 }
 
-/** The full window (RF-07): one entry per enabled module, then the native views. */
+/** The full window (RF-07): the native views, one entry per enabled module, and Settings at the foot. */
 function Shell() {
   const { t } = useTranslation();
+  const inbox = useInbox().items;
   const [modules, setModules] = useState<ModuleInfo[]>([]);
   // Opened by a notification's Edit: the window starts on the Inbox with that delivery (RF-12); opened on a view
   // (`?view=settings`), on that view.
@@ -102,8 +104,8 @@ function Shell() {
   const enabled = modules.filter((module) => module.enabled);
   const module = enabled.find((m) => m.id === selected);
   const native = nativeEntries.find((entry) => entry.id === selected);
-  // Nothing chosen yet, or the chosen module was turned off: the first entry.
-  const current = module ?? native ?? enabled[0] ?? nativeEntries[0];
+  // Nothing chosen yet, or the chosen module was turned off: Home.
+  const current = module ?? native ?? nativeEntries[0];
   const web = "view" in current && current.view.kind !== "native";
   const ModuleView = module && moduleViews[module.id];
 
@@ -140,8 +142,10 @@ function Shell() {
     // The website's bounds follow the sidebar's width through WebView's ResizeObserver.
     <div className="window" data-sidebar={sidebarMode}>
       <Sidebar
+        top={nativeEntries.filter(({ foot }) => !foot).map(({ id, label }) => ({ id, label: t(label) }))}
         modules={enabled.map(({ id }) => ({ id, label: t(`${id}.name`) }))}
-        native={nativeEntries.map(({ id, label }) => ({ id, label: t(label) }))}
+        foot={nativeEntries.filter(({ foot }) => foot).map(({ id, label }) => ({ id, label: t(label) }))}
+        counts={{ inbox: inbox?.length ?? 0 }}
         selected={current.id}
         onSelect={setSelected}
         mode={sidebarMode}

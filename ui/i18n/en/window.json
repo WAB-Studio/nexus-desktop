@@ -27,7 +27,14 @@
       "sign_in_required": "Sign in to Nexus again.",
       "sign_in_required_gmail": "Gmail access was revoked or expired. Connect Gmail again in Settings.",
       "unknown": "It didn't work this time."
-    }
+    },
+    "lead": "Work Nexus does by itself, in the background. If something fails, it tries again without you doing anything.",
+    "count": {
+      "ok": "Up to date",
+      "wait": "Waiting",
+      "fail": "Failing"
+    },
+    "note": "Offline, Nexus tells you and doesn't queue phrases. Only background work waits here."
   },
   "historyEmpty": "Nothing saved from Nexus yet. What you save from the bar shows up here.",
   "loadFailed": "Couldn't read the local database.",
@@ -51,5 +58,48 @@
   },
   "discardYes": "Yes, discard",
   "cancel": "Cancel",
-  "webHiddenTesting": "Hidden while the test MCP is on: these sites use your real data."
+  "webHiddenTesting": "Hidden while the test MCP is on: these sites use your real data.",
+  "apps": "Apps",
+  "home": {
+    "title": "Home",
+    "greeting": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "askLabel": "Ask Nexus",
+    "ask": "Write what happened: “lunch 23k in cash”, “note: call the bank”…",
+    "shortcut": "Bar shortcut: {{keys}}",
+    "keys": {
+      "Ctrl": "Ctrl",
+      "Alt": "Alt",
+      "Shift": "Shift",
+      "Space": "Space",
+      "Super": "Win"
+    },
+    "synced": "All synced",
+    "syncWaiting_one": "{{count}} sync waiting",
+    "syncWaiting_other": "{{count}} syncs waiting",
+    "syncFailing_one": "{{count}} sync failing",
+    "syncFailing_other": "{{count}} syncs failing",
+    "toReview": "{{count}} to review",
+    "seeAll": "See all",
+    "inboxEmpty": "Nothing to review.",
+    "today": "Today",
+    "recordingNow": "Recording now",
+    "stop": "Stop recording",
+    "timeline": "What happened today",
+    "fullHistory": "Full history",
+    "timelineEmpty": "Nothing has happened yet today. What you save from the bar and what reaches the Inbox shows up here.",
+    "toReviewStatus": "To review"
+  },
+  "historyLead": "Everything you saved from Nexus, with its status.",
+  "historySearch": "Search the history",
+  "historyApps": "Filter by app",
+  "historyAllApps": "All apps",
+  "historyStatuses": "Filter by status",
+  "historyAllStatuses": "All statuses",
+  "historyNoMatch": "Nothing matches the search.",
+  "historyToday": "Today · {{date}}",
+  "historyYesterday": "Yesterday · {{date}}"
 }

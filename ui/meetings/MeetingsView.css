@@ -3,11 +3,12 @@
    virtual. The recorder card is in Recorder.css, the dialogs and "Who is who" in MeetingsDialogs.css. */
 .view.meetings {
   position: relative;
+  display: block;
   box-sizing: border-box;
   height: 100%;
   max-width: none;
   /* MT's 40 px page margins at the sides. */
-  padding-inline: calc(var(--space-8) + var(--space-2));
+  padding: var(--space-6) calc(var(--space-8) + var(--space-2));
   overflow: auto;
   /* Meeting Transcriber's paper, face and ink (R5-31): .theme-meetings sets them, the view paints them. */
   border-top-left-radius: var(--radius-md);

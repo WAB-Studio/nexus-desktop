@@ -14,9 +14,8 @@ body,
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   width: 100%;
   height: 100%;
-  padding-top: var(--space-2);
-  box-sizing: border-box;
   overflow: clip;
+  background: var(--color-bg);
 }
 
 /* RF-07: the sidebar as icons only, chosen or because the window is narrow, or hidden behind an edge handle. */
@@ -28,7 +27,8 @@ body,
   grid-template-columns: var(--sidebar-handle-width) minmax(0, 1fr);
 }
 
-.window[data-sidebar="icons"] .sidebar-label {
+.window[data-sidebar="icons"] .sidebar-label,
+.window[data-sidebar="icons"] .sidebar-brand-logo {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -37,14 +37,15 @@ body,
   white-space: nowrap;
 }
 
-/* Below 900 px the full sidebar left Settings' own section list and its section too little room side by side;
-   icons give the content back ~170 px. */
+/* Below 900 px the full sidebar left Settings' own category list and its section too little room side by side;
+   icons give the content back. */
 @media (max-width: 900px) {
   .window[data-sidebar="expanded"] {
     grid-template-columns: var(--sidebar-icons-width) minmax(0, 1fr);
   }
 
-  .window[data-sidebar="expanded"] .sidebar-label {
+  .window[data-sidebar="expanded"] .sidebar-label,
+  .window[data-sidebar="expanded"] .sidebar-brand-logo {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -78,18 +79,68 @@ body,
 .sidebar {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  gap: var(--space-1);
   min-width: 0;
-  padding: var(--space-2);
+  box-sizing: border-box;
+  padding: var(--space-4) var(--space-3);
+  overflow-y: auto;
+  border-right: var(--border-width) solid var(--color-border);
+  background: var(--color-sidebar);
+  color: var(--color-text-soft);
 }
 
-.sidebar-top {
+.sidebar-brand {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-1) var(--space-2) var(--space-4);
+}
+
+.sidebar-brand-logo {
+  width: var(--brand-size);
+  height: var(--brand-size);
+  border-radius: var(--radius-logo);
+}
+
+.sidebar-name {
+  flex: 1;
+  color: var(--color-text);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-strong);
+}
+
+.sidebar-toggle {
   display: grid;
-  gap: var(--space-1);
+  place-items: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  margin-inline-start: auto;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.sidebar-toggle:hover {
+  background: var(--color-subtle-hover);
+}
+
+/* Icons only: the toggle sits over the entries, where the logo was. */
+.window[data-sidebar="icons"] .sidebar-brand {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.window[data-sidebar="icons"] .sidebar-toggle {
+  margin-inline: 0;
 }
 
 .sidebar-hidden {
   padding: 0;
+  border: none;
 }
 
 .sidebar-handle {
@@ -114,16 +165,34 @@ body,
   list-style: none;
 }
 
+.sidebar-group {
+  margin: 0;
+  padding: var(--space-5) var(--space-3) var(--space-2);
+  color: var(--color-text-faint);
+  font-family: var(--font-family);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-caps);
+  text-transform: uppercase;
+}
+
+.sidebar-foot {
+  display: grid;
+  gap: var(--space-1);
+  margin-block-start: auto;
+  padding-block-start: var(--space-4);
+}
+
 .sidebar-item {
   position: relative;
   display: flex;
   gap: var(--space-3);
   align-items: center;
   width: 100%;
-  min-height: var(--control-height);
-  padding: var(--space-1) var(--space-3);
+  min-height: var(--nav-item-height);
+  padding: 0 var(--space-3);
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-item);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -132,39 +201,34 @@ body,
   transition: background var(--duration-fast);
 }
 
-.sidebar-item:hover,
-.sidebar-item[aria-current="page"] {
+.sidebar-item:hover {
   background: var(--color-subtle-hover);
+}
+
+.sidebar-item[aria-current="page"] {
+  background: var(--color-selected);
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
 }
 
 .sidebar-item:active {
   background: var(--color-subtle-pressed);
 }
 
-/* Fluent's selection pill. */
-.sidebar-item[aria-current="page"]::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0;
-  width: var(--indicator-width);
-  height: var(--indicator-height);
-  border-radius: var(--indicator-width);
-  background: var(--color-accent);
+.sidebar-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
+/* Fluent icons, the logos' width so the labels line up. */
 .sidebar-icon {
-  display: flex;
-}
-
-/* A meeting records: the dot sits at the end of the Meetings entry. */
-.sidebar-dot {
-  margin-inline-start: auto;
-}
-
-/* An app's logo: a tile already rounded and colored, the same size as an icon in both themes. */
-.sidebar-logo {
-  width: var(--icon-size);
-  height: var(--icon-size);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--logo-size);
 }
 
 .sidebar-icon svg {
@@ -173,14 +237,45 @@ body,
   fill: currentColor;
 }
 
-/* The content is a layer over the window's backdrop, rounded where it meets the sidebar. */
+/* The Inbox's count: a sage pill at the entry's end; icons only, over the icon's corner. */
+.sidebar-count {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+}
+
+.window[data-sidebar="icons"] .sidebar-count {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  padding: 0 var(--space-1);
+  font-size: var(--font-size-xs);
+}
+
+/* A meeting records: the dot sits at the end of the Meetings entry. */
+.sidebar-dot {
+  flex: none;
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: var(--radius-round);
+  background: var(--color-recording);
+}
+
+.window[data-sidebar="icons"] .sidebar-dot {
+  position: absolute;
+  inset-block-start: var(--space-1);
+  inset-inline-end: var(--space-1);
+}
+
+/* The one scroll of a native view. */
 .content {
   min-width: 0;
   overflow: auto;
-  border-top: var(--border-width) solid var(--color-border);
-  border-left: var(--border-width) solid var(--color-border);
-  border-top-left-radius: var(--radius-md);
   background: var(--color-layer);
+  scrollbar-color: var(--color-scrollbar) transparent;
 }
 
 /* The website's own webview scrolls; the shell under it never does. */
@@ -197,33 +292,182 @@ body,
   height: 100%;
 }
 
-/* Every native view (Inbox, History, Sync, Settings): the same page with a header row of title and actions, in a
-   column centered in the content so a wide window doesn't leave it against the sidebar. Lists take a wider column
-   (`view-wide`) than reading views. */
+/* Every native view (Home, Inbox, History, Sync, Settings): one column centered in the content, so a wide window
+   doesn't leave it against the sidebar, with the header row of title and actions on top. */
 .view {
+  display: grid;
+  align-content: start;
+  gap: var(--space-6);
   box-sizing: border-box;
-  max-width: var(--content-max-width);
+  max-width: calc(var(--page-max-width) + 2 * var(--space-12));
   margin-inline: auto;
-  padding: var(--space-6) var(--space-8);
-}
-
-/* A list's column: wider than a reading view's. */
-.view-wide {
-  box-sizing: content-box;
-  max-width: var(--content-wide-max-width);
+  padding: var(--space-10) var(--space-12) var(--space-12);
 }
 
 .view-header {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: center;
+  gap: var(--space-4);
+  align-items: flex-end;
   justify-content: space-between;
-  margin-block-end: var(--space-4);
 }
 
 .view-header h1 {
   margin: 0;
+}
+
+/* The line under a view's title. */
+.view-lead {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+}
+
+.view-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* A card on the view: the design's rounded surface. */
+.panel {
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--space-5);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.panel h2 {
+  margin: 0;
+  font-size: var(--font-size-h2);
+}
+
+/* A card's title row: heading, and a link or count at its end. */
+.panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  margin-block-end: var(--space-2);
+}
+
+/* The faint part of a heading ("· 3 to review"). */
+.heading-faint {
+  color: var(--color-text-faint);
+  font-weight: var(--font-weight-normal);
+}
+
+/* A view's buttons: outlined, or the primary fill (base.css). */
+.button {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: var(--button-height);
+  padding: 0 var(--space-4);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-label);
+  cursor: pointer;
+}
+
+.button:hover:enabled {
+  background: var(--color-subtle-hover);
+}
+
+.button:disabled {
+  cursor: default;
+  color: var(--color-text-muted);
+}
+
+/* A row's own buttons (Accept, Edit): a step smaller. */
+.button-small {
+  min-height: var(--row-control-height);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-item);
+}
+
+/* A square button with only an icon (Edit, Stop). */
+.button-icon {
+  width: var(--row-control-height);
+  padding: 0;
+}
+
+.button-icon svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: currentColor;
+}
+
+.button-danger {
+  border-color: var(--color-danger-border);
+  color: var(--color-danger);
+}
+
+/* A status as a small pill: sent, pending, failed; up to date, waiting, failing. */
+.chip {
+  flex: none;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-tight);
+}
+
+.chip-ok {
+  background: var(--color-success-tint);
+  color: var(--color-success);
+}
+
+.chip-wait {
+  background: var(--color-warning-tint);
+  color: var(--color-warning);
+}
+
+.chip-fail {
+  background: var(--color-danger-tint);
+  color: var(--color-danger);
+}
+
+/* A row of a card's list: logo, text, and what is at its end; rows split by a line. */
+.item {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding-block: var(--space-3);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.item-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.item-title {
+  overflow: hidden;
+  font-weight: var(--font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-meta {
+  margin-block-start: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+/* A moment at a row's start (`13:42`). */
+.item-time {
+  flex: none;
+  width: var(--time-column-width);
+  color: var(--color-text-faint);
+  font-size: var(--font-size-sm);
 }
 
 /* RF-08: until the website's first page loaded, or why it couldn't: in the middle of the area the site will cover. */
@@ -257,62 +501,8 @@ body,
 }
 
 .view-message {
-  color: var(--color-text-muted);
-}
-
-/* Under a view's title, or as the whole view: the view's own spacing, no paragraph margins on top. */
-.view > .view-message,
-.view.view-message {
-  margin-block: 0;
-}
-
-.rows {
-  display: grid;
-  gap: var(--space-2);
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-1) var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-}
-
-.row-title {
-  white-space: pre-wrap;
-}
-
-/* A long word (an address in a sync error, an id) wraps instead of pushing the row past the view. */
-.row-title,
-.row-detail {
-  overflow-wrap: anywhere;
-}
-
-.row-detail {
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-/* A moment on its own: mono, as Meetings' data lines (R7-16). */
-.row-time {
-  font-family: var(--font-family-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-/* A detail line under the whole row, not one cell of its two columns (Sync's lines). */
-.row-full {
-  grid-column: 1 / -1;
-}
-
-.row-status-failed,
-.row-status-failing {
-  color: var(--color-danger);
 }
 
 .row-actions {

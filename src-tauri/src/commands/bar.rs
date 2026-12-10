@@ -36,6 +36,16 @@ pub fn open_main_window(app: AppHandle, view: Option<String>) {
     }
 }
 
+/// The home's ask field (RF-01): shows the bar, and with a phrase has it interpret it, as the shortcut and a
+/// selected word do.
+#[tauri::command]
+pub fn ask_bar(app: AppHandle, text: Option<String>) {
+    match text.as_deref().map(str::trim) {
+        Some(text) if !text.is_empty() => bar::ask(&app, text, None),
+        _ => bar::show(&app),
+    }
+}
+
 /// RF-01: the bar lost the focus; like a launcher it hides on a click anywhere else, Nexus's main window included.
 /// The meeting prompt taking it, the bar itself still in front (a blur inside its own window) or no window in front
 /// yet leave the bar open.
