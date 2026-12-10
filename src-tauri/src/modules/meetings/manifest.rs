@@ -2,7 +2,7 @@
 //! A manifest without an end is a recording cut short (the PC shut down): recovery finds it.
 
 use std::fs;
-use std::io;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -39,9 +39,20 @@ pub fn now_ms() -> u64 {
 
 /// Through a temporary file, so a cut never leaves half a manifest.
 pub fn write(dir: &Path, manifest: &Manifest) -> io::Result<()> {
-    let temporary = dir.join(format!("{FILE}.tmp"));
-    fs::write(&temporary, serde_json::to_vec_pretty(manifest)?)?;
-    fs::rename(temporary, dir.join(FILE))
+    write_whole(&dir.join(FILE), &serde_json::to_vec_pretty(manifest)?)
+}
+
+/// `bytes` as `path`, all or nothing: written to a temporary file beside it, flushed to the disk, then renamed
+/// over it, so a crash leaves either the old file or the new one, never a truncated one.
+pub fn write_whole(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(".tmp");
+    let temporary = path.with_file_name(name);
+    let mut file = fs::File::create(&temporary)?;
+    file.write_all(bytes)?;
+    file.sync_all()?;
+    drop(file);
+    fs::rename(temporary, path)
 }
 
 pub fn read(dir: &Path) -> io::Result<Manifest> {
