@@ -508,3 +508,9 @@ button.meetings-row:hover {
 .meetings-square[aria-pressed="true"]:hover:not(:disabled) {
   background: var(--color-accent-hover);
 }
+
+/* Every row's start and length take the same width, so the statuses form a column as in a table. */
+.meetings-row-data > .meetings-data:first-child {
+  flex: none;
+  min-width: var(--meetings-when-width);
+}
