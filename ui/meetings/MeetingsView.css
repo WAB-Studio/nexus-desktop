@@ -9,9 +9,8 @@
   overflow: auto;
 }
 
-/* Centered like the other views, so a wide window doesn't leave the meetings against the sidebar. */
+/* The whole width, as Meeting Transcriber fills its window (R5-06): the record card and the list grow with it. */
 .meetings > * {
-  max-width: var(--content-wide-max-width);
   margin-inline: auto;
 }
 

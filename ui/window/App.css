@@ -207,7 +207,7 @@ body,
   padding: var(--space-6) var(--space-8);
 }
 
-/* Its content is as wide as Meetings' column, so switching between Meetings and a list leaves the title in place. */
+/* A list's column: wider than a reading view's. */
 .view-wide {
   box-sizing: content-box;
   max-width: var(--content-wide-max-width);
