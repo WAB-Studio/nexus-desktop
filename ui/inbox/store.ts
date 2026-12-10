@@ -30,7 +30,7 @@ export const reloadInbox = async (): Promise<void> => {
   publish({
     items: items.status === "fulfilled" ? (items.value ?? []) : state.items,
     error: items.status === "rejected" ? errorCode(items.reason) : null,
-    followUps: followUps.status === "fulfilled" ? followUps.value : state.followUps,
+    followUps: followUps.status === "fulfilled" ? (followUps.value ?? []) : state.followUps,
   });
 };
 
