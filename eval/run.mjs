@@ -5,12 +5,13 @@
 //   npm run build:sidecar
 //   node eval/run.mjs [--model <id>]... [--only <file or text>] [--pause <ms>] [--claude <folder>] [--regrade]
 //
+// A phrase may carry `image` (a path under `eval/`, e.g. `receipts/x.png`): it goes to the sidecar as base64.
 // `--claude` puts a folder with another `claude.exe` first on the sidecar's PATH (the SDK needs a recent one).
 //
 // Writes each reply to `eval/out/<model>.json` and prints accuracy, latency and the failures.
 import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { delimiter } from "node:path";
+import { delimiter, extname } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -36,7 +37,10 @@ const phrases = readdirSync(new URL("phrases/", here))
   .flatMap((file) =>
     JSON.parse(readFileSync(new URL(`phrases/${file}`, here))).map((p) => ({ ...p, file })),
   )
-  .filter((p) => !args.only || p.file.includes(args.only) || p.text.includes(args.only));
+  .filter((p) => !args.only || p.file.includes(args.only) || p.text.includes(args.only) || p.image?.includes(args.only));
+
+const mediaTypes = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".pdf": "application/pdf" };
+const imageOf = (path) => ({ mediaType: mediaTypes[extname(path)], data: readFileSync(new URL(path, here)).toString("base64") });
 
 if (args.regrade) {
   for (const model of args.model) regrade(model);
@@ -89,10 +93,11 @@ async function runModel(model) {
       modules: app.modules,
       current: phrase.current ?? null,
       mcpServers,
+      ...(phrase.image && { image: imageOf(phrase.image) }),
     });
     const ms = Math.round(performance.now() - started);
     const problems = grade(phrase, outcome);
-    results.push({ file: phrase.file, text: phrase.text, expect: phrase.expect, ms, problems, outcome });
+    results.push({ file: phrase.file, text: phrase.text, image: phrase.image, expect: phrase.expect, ms, problems, outcome });
     process.stderr.write(`${problems.length ? "x" : "."}`);
     await new Promise((resolve) => setTimeout(resolve, Number(args.pause)));
   }
@@ -104,7 +109,7 @@ async function runModel(model) {
 function regrade(model) {
   const saved = JSON.parse(readFileSync(new URL(`out/${model}.json`, here)));
   const results = phrases.flatMap((phrase) => {
-    const result = saved.find((r) => r.file === phrase.file && r.text === phrase.text);
+    const result = saved.find((r) => r.file === phrase.file && r.text === phrase.text && r.image === phrase.image);
     return result ? [{ ...result, expect: phrase.expect, problems: grade(phrase, result.outcome) }] : [];
   });
   writeFileSync(new URL(`out/${model}.json`, here), JSON.stringify(results, null, 2));
@@ -117,6 +122,6 @@ function report(model, results) {
   const at = (q) => (times[Math.ceil(q * times.length) - 1] / 1000).toFixed(1);
   console.log(`\n## ${model}: ${ok}/${results.length} (${((100 * ok) / results.length).toFixed(1)} %), p50 ${at(0.5)} s, p95 ${at(0.95)} s`);
   for (const r of results.filter((r) => r.problems.length)) {
-    console.log(`- [${r.file}] ${r.text}\n    ${r.problems.join("\n    ")}`);
+    console.log(`- [${r.file}] ${r.image ? `(${r.image}) ` : ""}${r.text}\n    ${r.problems.join("\n    ")}`);
   }
 }
