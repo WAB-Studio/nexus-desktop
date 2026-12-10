@@ -243,10 +243,15 @@ async fn send(request: RequestBuilder) -> Result<Value, PortError> {
         return Err(PortError::Unavailable(format!("supabase auth: {status}")));
     }
     if !status.is_success() {
-        let reason = body["error_code"].as_str().or(body["msg"].as_str());
-        return Err(PortError::Failed(
-            reason.unwrap_or(status.as_str()).to_string(),
-        ));
+        let reason = body["error_code"]
+            .as_str()
+            .or(body["msg"].as_str())
+            .or(body["error"].as_str());
+        // Not Supabase's answer (a captive portal, a proxy): no network, so a refresh never signs the person out.
+        let Some(reason) = reason else {
+            return Err(PortError::Unavailable(format!("supabase auth: {status}")));
+        };
+        return Err(PortError::Failed(reason.to_string()));
     }
     Ok(body)
 }
