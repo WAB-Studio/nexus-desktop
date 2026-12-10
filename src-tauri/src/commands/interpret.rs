@@ -10,7 +10,6 @@ use crate::core::options::{FieldOption, field_options};
 use crate::core::outbox::Outbox;
 use crate::core::propose::{BarReply, Exchange, ProposeError, propose};
 use crate::core::registry::CommandError;
-use crate::modules::nodex::privacy::{SecretKind, find_secret};
 use crate::ports::PortError;
 use crate::testing::TestMcp;
 
@@ -39,14 +38,6 @@ pub async fn interpret(
         return Err(ProposeError::Invalid(CommandError::Refused {
             code: "bar.errors.too_long",
             detail: format!("{} characters", text.chars().count()),
-        }));
-    }
-    // RNF-09: a password, a card number or a key never reaches Claude either, whatever the module; Nodex's card
-    // check stays. An account number may: HomeFund's phrases name them.
-    if let Some(hit) = find_secret(&text).filter(|hit| hit.kind != SecretKind::Account) {
-        return Err(ProposeError::Invalid(CommandError::Refused {
-            code: "bar.errors.secret",
-            detail: format!("line {}: {:?}", hit.line, hit.kind),
         }));
     }
     let phrase = match previous {
