@@ -124,12 +124,18 @@ impl FakeApp {
         }
         let created = || {
             let calls = self.fakes.received().remove(self.app).unwrap_or_default();
-            let persons = calls.into_iter().filter(|call| call["tool"] == "create_person");
-            persons.map(|call| call["arguments"].clone()).collect::<Vec<_>>()
+            let persons = calls
+                .into_iter()
+                .filter(|call| call["tool"] == "create_person");
+            persons
+                .map(|call| call["arguments"].clone())
+                .collect::<Vec<_>>()
         };
         match tool {
             // Like HomeFund: no check of repeated names, so every new command adds one.
-            "create_person" => self.success(json!({ "labelId": format!("per-new-{}", created().len()) })),
+            "create_person" => {
+                self.success(json!({ "labelId": format!("per-new-{}", created().len()) }))
+            }
             "list_persons" => {
                 let added = created().into_iter().enumerate().map(|(n, person)| {
                     json!({ "id": format!("per-new-{}", n + 1), "name": person["name"], "alreadyOwed": person["alreadyOwed"] })

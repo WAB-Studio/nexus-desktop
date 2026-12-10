@@ -119,7 +119,14 @@ pub async fn propose(
     // RF-04: a pick is the decision; the same "which app?" can't come back (only that module is offered).
     let picked = current.is_none().then_some(module).flatten();
     let interpretation = interpreter
-        .interpret(&asked, image, current.as_ref(), &modules, picked.is_some(), piece)
+        .interpret(
+            &asked,
+            image,
+            current.as_ref(),
+            &modules,
+            picked.is_some(),
+            piece,
+        )
         .await?;
     // RF-04: a pick is the decision. Claude going back on it (another app's command, the same question again)
     // would save the phrase where the person said not to, or loop; it is told as not understood instead.

@@ -121,7 +121,9 @@ mod tests {
                     }
                     // Sent as `{ ids: [id] }`; Nodex's secret is saved as `{ note, label, value }` (their connectors).
                     // `already_owed` is flat on the card and nested as `alreadyOwed` by the connector.
-                    ("homefund", "reject_delivery" | "already_owed") | ("nodex", "save_secret") => continue,
+                    ("homefund", "reject_delivery" | "already_owed") | ("nodex", "save_secret") => {
+                        continue;
+                    }
                     _ => {}
                 }
                 let taken = properties(input);
