@@ -51,10 +51,43 @@
   },
   "deepgram": {
     "title": "Clave de Deepgram",
-    "help": "Transcribe las reuniones grabadas. Déjala vacía y guarda para quitarla.",
+    "help": "Transcribe las reuniones grabadas. Se guarda solo en el almacén de credenciales de Windows.",
     "save": "Guardar clave",
-    "saved": "Guardada.",
-    "failed": "No se pudo guardar la clave."
+    "saved": "Guardada",
+    "failed": "No se pudo guardar la clave.",
+    "no_key": {
+      "short": "Falta la clave de Deepgram",
+      "said": "No se envió: falta la clave de Deepgram. No se cobró nada.",
+      "todo": "Agrega la clave en Configuración › Conexiones y se envía sola."
+    },
+    "refused": {
+      "short": "Deepgram no aceptó la clave",
+      "said": "Deepgram no aceptó la clave. No se cobró nada.",
+      "todo": "Revisa o cambia la clave en Configuración › Conexiones y vuelve a intentarlo."
+    },
+    "no_credit": {
+      "short": "Deepgram sin crédito",
+      "said": "Deepgram rechazó la cuenta: sin crédito. No se transcribió nada.",
+      "todo": "Agrega crédito a la cuenta de Deepgram y vuelve a intentarlo. También lo reintenta solo."
+    },
+    "rate_limited": {
+      "short": "Deepgram pidió esperar",
+      "said": "Deepgram pidió esperar: demasiados pedidos. No se transcribió nada.",
+      "todo": "Lo reintenta solo, esperando más cada vez, o vuelve a intentarlo ahora."
+    },
+    "unreachable": {
+      "short": "No se llegó a Deepgram",
+      "said": "No se pudo llegar a Deepgram. No se envió ni se cobró nada.",
+      "todo": "Revisa la conexión a internet. Lo reintenta solo, o vuelve a intentarlo ahora."
+    },
+    "other": {
+      "short": "Deepgram rechazó el pedido",
+      "said": "Deepgram rechazó el pedido. No se transcribió nada.",
+      "todo": "Vuelve a intentarlo; si sigue fallando, el registro de Nexus tiene la respuesta de Deepgram."
+    },
+    "none": "No hay clave guardada: las reuniones grabadas esperan a tener una.",
+    "remove": "Quitar",
+    "removeLong": "Quitar la clave de Deepgram de este equipo"
   },
   "stop": "Detener",
   "channels": "Audio de la app + micrófono",
@@ -93,38 +126,6 @@
     "noMatch": "Ninguna reunión coincide con la búsqueda."
   },
   "untitled": "Reunión {{when}}",
-  "deepgram": {
-    "no_key": {
-      "short": "Falta la clave de Deepgram",
-      "said": "No se envió: falta la clave de Deepgram. No se cobró nada.",
-      "todo": "Agrega la clave en Configuración › Conexiones y se envía sola."
-    },
-    "refused": {
-      "short": "Deepgram no aceptó la clave",
-      "said": "Deepgram no aceptó la clave. No se cobró nada.",
-      "todo": "Revisa o cambia la clave en Configuración › Conexiones y vuelve a intentarlo."
-    },
-    "no_credit": {
-      "short": "Deepgram sin crédito",
-      "said": "Deepgram rechazó la cuenta: sin crédito. No se transcribió nada.",
-      "todo": "Agrega crédito a la cuenta de Deepgram y vuelve a intentarlo. También lo reintenta solo."
-    },
-    "rate_limited": {
-      "short": "Deepgram pidió esperar",
-      "said": "Deepgram pidió esperar: demasiados pedidos. No se transcribió nada.",
-      "todo": "Lo reintenta solo, esperando más cada vez, o vuelve a intentarlo ahora."
-    },
-    "unreachable": {
-      "short": "No se llegó a Deepgram",
-      "said": "No se pudo llegar a Deepgram. No se envió ni se cobró nada.",
-      "todo": "Revisa la conexión a internet. Lo reintenta solo, o vuelve a intentarlo ahora."
-    },
-    "other": {
-      "short": "Deepgram rechazó el pedido",
-      "said": "Deepgram rechazó el pedido. No se transcribió nada.",
-      "todo": "Vuelve a intentarlo; si sigue fallando, el registro de Nexus tiene la respuesta de Deepgram."
-    }
-  },
   "step": {
     "server": "Esperando el servidor de Discord: respóndelo en la ventana de la reunión",
     "deepgram_key": "En espera: agrega una clave de Deepgram para transcribir",
@@ -223,7 +224,8 @@
     "transcribeAgainLater": "No cambió nada: prueba Transcribir otra vez más tarde.",
     "transcribeAgainCost": "Transcribir otra vez (≈ {{cost}})",
     "transcribing": "Transcribiendo…",
-    "mended": "Meeting Transcriber habría rechazado este resumen; Nexus lo arregló:"
+    "mended": "Meeting Transcriber habría rechazado este resumen; Nexus lo arregló:",
+    "stopSummary": "Detener"
   },
   "errors": {
     "wrong_answer": "Ahora no: la reunión se está grabando o procesando.",
@@ -377,5 +379,25 @@
     "quote_not_in_the_turn": "Cita palabras que ese turno no dice.",
     "cited_again_elsewhere": "Volvió a traer una afirmación que se le pidió quitar, citando otra cosa.",
     "other": "La respuesta de Claude no se pudo usar."
+  },
+  "review": {
+    "card": "Correcciones",
+    "noneSeen": "Nada corregido en esta transcripción.",
+    "title": "Palabras que salen mal",
+    "asItShouldBe": "La palabra como debe ser",
+    "onlyUnder": "Solo bajo #{{path}}",
+    "cameOut": "Cómo salió escrita",
+    "noMatches": "Sin coincidencias",
+    "times_one": "una vez",
+    "times_other": "{{count}} veces",
+    "save_one": "Guardar {{count}}",
+    "save_other": "Guardar {{count}}",
+    "possible": "Posibles errores",
+    "looksLike": "{{times}} · se parece a «{{like}}» ({{likeTimes}})",
+    "no": "No",
+    "yes": "Sí, esa",
+    "nothing": "Nada que revisar",
+    "fixed": "Ya corregidas",
+    "noneFixed": "Ninguna corrección llega a esta reunión todavía."
   }
 }

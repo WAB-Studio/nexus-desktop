@@ -36,7 +36,7 @@ pub struct Settings {
 }
 
 /// Settings › Meetings, as Meeting Transcriber's settings pages.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct MeetingsSettings {
     /// Deepgram's language for a meeting recorded without one chosen (`es`, `en`); `None` mixes them.
@@ -45,6 +45,20 @@ pub struct MeetingsSettings {
     pub summary_model: Option<String>,
     pub summary_effort: Effort,
     pub after_meeting: AfterMeeting,
+    /// MT's "Suggest labels": the summary also puts the labels Claude finds on the meeting.
+    pub suggest_labels: bool,
+}
+
+impl Default for MeetingsSettings {
+    fn default() -> Self {
+        Self {
+            language: None,
+            summary_model: None,
+            summary_effort: Effort::default(),
+            after_meeting: AfterMeeting::default(),
+            suggest_labels: true,
+        }
+    }
 }
 
 /// RF-30: what happens when a meeting ends.
@@ -54,8 +68,12 @@ pub enum AfterMeeting {
     /// Transcribe and summarise it.
     #[default]
     Automatic,
+    /// MT's "Transcribe only": no summary and no note, so no Claude spend; "Summarise again" makes one later.
+    TranscribeOnly,
     /// Wait until the person approves Deepgram's estimated cost.
     Ask,
+    /// MT's "Do nothing": the recording waits, unpaid, until the person processes it from the meeting.
+    Nothing,
 }
 
 /// How hard Claude thinks over a meeting's summary.

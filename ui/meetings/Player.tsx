@@ -75,6 +75,7 @@ export function Player(props: { audio: ReturnType<typeof useAudio>; length: numb
   // What mute gives back, as Meeting Transcriber keeps it.
   const [before, setBefore] = useState(1);
   const [showVolume, setShowVolume] = useState(false);
+  const volumeButton = useRef<HTMLButtonElement>(null);
   const change = (value: number) => {
     if (value > 0) setBefore(value);
     setVolume(value);
@@ -115,8 +116,19 @@ export function Player(props: { audio: ReturnType<typeof useAudio>; length: numb
           ))}
       </span>
       <span className="meetings-data">{longClock(length)}</span>
-      <span className="meetings-volume">
+      <span
+        className="meetings-volume"
+        // Esc closes the pop-up only, back on its button; the meeting stays open (R5-11).
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || !showVolume) return;
+          event.preventDefault();
+          event.stopPropagation();
+          setShowVolume(false);
+          volumeButton.current?.focus();
+        }}
+      >
         <button
+          ref={volumeButton}
           className="meetings-square"
           aria-label={t("meetings.detail.volume")}
           aria-expanded={showVolume}

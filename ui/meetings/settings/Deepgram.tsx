@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { setDeepgramKey } from "../../api/meetings";
 import { DeepgramKey } from "../../settings/DeepgramKey";
 import { useTestMcp } from "../../testing/useTestMcp";
 import { PageError } from "./Error";
@@ -9,31 +8,16 @@ import { useDollars, usePrefs } from "./usePrefs";
  * detected meetings, the model and what an hour costs. */
 export function Deepgram() {
   const { t } = useTranslation();
-  const { view, error, saved, change, reload } = usePrefs();
+  const { view, error, saved, change } = usePrefs();
   const dollars = useDollars();
   // A test run's meetings go to the fake Deepgram, key or not (R3-11).
   const testing = useTestMcp()?.on ?? false;
   return (
     <>
-      <DeepgramKey onSaved={reload} />
+      <DeepgramKey />
       {view && (
         <section className="settings-group" aria-label={t("meetingsSettings.pages.deepgram")}>
-          <div className="settings-row">
-            <span className="settings-hint">
-              {t(
-                testing
-                  ? "meetingsSettings.deepgram.testing"
-                  : view.hasDeepgramKey
-                    ? "meetingsSettings.deepgram.keyKept"
-                    : "meetingsSettings.deepgram.noKey",
-              )}
-            </span>
-            {view.hasDeepgramKey && !testing && (
-              <button type="button" className="settings-button" onClick={() => setDeepgramKey("").then(reload)}>
-                {t("meetingsSettings.deepgram.removeKey")}
-              </button>
-            )}
-          </div>
+          {testing && <p className="settings-hint">{t("meetingsSettings.deepgram.testing")}</p>}
           <PageError code={error} saved={saved} />
           <label className="settings-field">
             {t("meetingsSettings.deepgram.language")}

@@ -7,7 +7,8 @@ use rusqlite::{Connection, OptionalExtension, params};
 use uuid::Uuid;
 
 use super::{key, labels, new_key, now, uuid};
-use crate::modules::meetings::directory::{DirectoryError, Person, deepest};
+use crate::modules::meetings::directory::{DirectoryError, Person, deepest, names_the_mic};
+use crate::modules::meetings::model::ME;
 
 /// Owner id (uppercase) → label ids, from a query that returns (owner, label).
 pub(super) fn links(
@@ -40,36 +41,54 @@ pub fn list(conn: &Connection) -> rusqlite::Result<Vec<Person>> {
         "SELECT DISTINCT a.person_id, ml.label_id FROM speaker_assignments a
          JOIN meeting_labels ml ON upper(ml.meeting_id) = upper(a.meeting_id)",
     )?;
-    let mut stmt = conn.prepare(
-        "SELECT p.id, p.display_name, p.is_me,
-            (SELECT COUNT(DISTINCT upper(a.meeting_id)) FROM speaker_assignments a
-             WHERE upper(a.person_id) = upper(p.id))
-         FROM people p",
-    )?;
-    let mut people = stmt
+    let mut stmt = conn.prepare("SELECT id, display_name, is_me FROM people")?;
+    let rows = stmt
         .query_map([], |r| {
-            let id: String = r.get(0)?;
-            let me: bool = r.get(2)?;
-            let owner = id.to_uppercase();
-            let labels = to_paths(manual.get(&owner));
-            let learned = if me {
-                Vec::new() // I speak in every meeting: what they say says nothing about me
-            } else {
-                to_paths(heard.get(&owner))
-                    .into_iter()
-                    .filter(|path| !labels.contains(path))
-                    .collect()
-            };
-            Ok(Person {
-                id: uuid(&id),
-                name: r.get(1)?,
-                me,
-                meetings: r.get(3)?,
-                labels,
-                learned,
-            })
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, bool>(2)?,
+            ))
         })?
         .collect::<Result<Vec<_>, _>>()?;
+    // With nobody marked, the person called what the transcript calls the mic ("You") is me (R5-22).
+    let me = rows
+        .iter()
+        .find(|(_, _, me)| *me)
+        .or_else(|| rows.iter().find(|(_, name, _)| names_the_mic(name)))
+        .map(|(id, _, _)| id.clone());
+    // My meetings also count the ones where the mic's voice spoke and was left unnamed: it is me.
+    let mut count = conn.prepare(
+        "SELECT COUNT(*) FROM (
+            SELECT upper(meeting_id) FROM speaker_assignments WHERE upper(person_id) = upper(?1)
+            UNION
+            SELECT upper(u.meeting_id) FROM utterances u
+            WHERE ?2 AND u.speaker_label = ?3 AND NOT EXISTS (
+                SELECT 1 FROM speaker_assignments a
+                WHERE upper(a.meeting_id) = upper(u.meeting_id) AND a.speaker_label = u.speaker_label))",
+    )?;
+    let mut people = Vec::with_capacity(rows.len());
+    for (id, name, _) in rows {
+        let me = me.as_deref() == Some(id.as_str());
+        let owner = id.to_uppercase();
+        let labels = to_paths(manual.get(&owner));
+        let learned = if me {
+            Vec::new() // I speak in every meeting: what they say says nothing about me
+        } else {
+            to_paths(heard.get(&owner))
+                .into_iter()
+                .filter(|path| !labels.contains(path))
+                .collect()
+        };
+        people.push(Person {
+            meetings: count.query_row(params![id, me, ME], |r| r.get(0))?,
+            id: uuid(&id),
+            name,
+            me,
+            labels,
+            learned,
+        });
+    }
     people.sort_by_key(|p| (!p.me, p.name.to_lowercase()));
     Ok(people)
 }

@@ -1,24 +1,35 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { errorCode } from "../api/errors";
 import { setDeepgramKey } from "../api/meetings";
+import { meetingsSettings } from "../api/meetingsSettings";
 
-// RF-30: the Deepgram key for meeting transcription, kept only in the credential store (RNF-05).
-export function DeepgramKey({ onSaved }: { onSaved?: () => void }) {
+// RF-30: the Deepgram key for meeting transcription, kept only in the credential store (RNF-05). As Meeting
+// Transcriber's card: the box, Save, and whether a key is saved with Remove.
+export function DeepgramKey() {
   const { t } = useTranslation();
   const [key, setKey] = useState("");
-  const [notice, setNotice] = useState<string | null>(null);
+  const [hasKey, setHasKey] = useState<boolean | null>(null);
+  const [failed, setFailed] = useState(false);
 
-  const save = async (event: FormEvent) => {
-    event.preventDefault();
+  const load = () => meetingsSettings().then((view) => setHasKey(view.hasDeepgramKey), () => setHasKey(null));
+  useEffect(() => {
+    load();
+  }, []);
+
+  const store = async (value: string) => {
     try {
-      await setDeepgramKey(key);
+      await setDeepgramKey(value);
       setKey("");
-      setNotice("saved");
-      onSaved?.();
-    } catch (error) {
-      setNotice(errorCode(error));
+      setFailed(false);
+    } catch {
+      setFailed(true);
     }
+    load();
+  };
+
+  const save = (event: FormEvent) => {
+    event.preventDefault();
+    if (key.trim()) store(key);
   };
 
   return (
@@ -34,20 +45,29 @@ export function DeepgramKey({ onSaved }: { onSaved?: () => void }) {
           value={key}
           onChange={(event) => setKey(event.target.value)}
         />
-        <button type="submit" className="settings-button">
+        <button type="submit" className="settings-button" disabled={!key.trim()}>
           {t("meetings.deepgram.save")}
         </button>
       </form>
-      {notice === "saved" ? (
-        <p role="status" className="settings-hint">
-          {t("meetings.deepgram.saved")}
+      {hasKey !== null && (
+        <div className="settings-row" role="status">
+          <span className="settings-hint">{t(hasKey ? "meetings.deepgram.saved" : "meetings.deepgram.none")}</span>
+          {hasKey && (
+            <button
+              type="button"
+              className="settings-button"
+              aria-label={t("meetings.deepgram.removeLong")}
+              onClick={() => store("")}
+            >
+              {t("meetings.deepgram.remove")}
+            </button>
+          )}
+        </div>
+      )}
+      {failed && (
+        <p role="alert" className="settings-error">
+          {t("meetings.deepgram.failed")}
         </p>
-      ) : (
-        notice && (
-          <p role="alert" className="settings-error">
-            {t(`meetings.deepgram.${notice}`, { defaultValue: t("meetings.deepgram.failed") })}
-          </p>
-        )
       )}
     </section>
   );

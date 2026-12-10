@@ -21,9 +21,12 @@ pub const SHORT_MS: u64 = 30_000;
 
 /// `false`: the group waits for approval (`Meetings::hold`) and isn't processed now.
 pub fn may_pay(app: &AppHandle, jobs: &[Job]) -> bool {
-    let ask = app
-        .try_state::<SettingsState>()
-        .is_some_and(|s| s.get().meetings.after_meeting == AfterMeeting::Ask);
+    let ask = app.try_state::<SettingsState>().is_some_and(|s| {
+        matches!(
+            s.get().meetings.after_meeting,
+            AfterMeeting::Ask | AfterMeeting::Nothing
+        )
+    });
     let asks = |job: &Job| ask || manifest::length(&job.manifest) < SHORT_MS;
     if !jobs.iter().any(asks) {
         return true;

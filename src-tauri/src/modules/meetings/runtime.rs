@@ -37,6 +37,7 @@ use crate::core::background::{BackgroundJobs, Job as BackgroundJob};
 use crate::core::held_notifier::HeldNotifier;
 use crate::core::notices::Notices;
 use crate::core::outbox::Outbox;
+use crate::core::settings::AfterMeeting;
 use crate::i18n::text;
 use crate::ports::PortError;
 use crate::ports::app_probe::AppProbe;
@@ -44,6 +45,7 @@ use crate::ports::meeting_directory::MeetingDirectory;
 use crate::ports::meeting_library::MeetingLibrary;
 use crate::ports::meeting_store::MeetingStore;
 use crate::ports::{NoticeMemory, Notifier};
+use crate::settings::SettingsState;
 use crate::testing::{self, TestMcp};
 use crate::tray;
 
@@ -232,6 +234,10 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
         log::error!("meeting processing skipped: Deepgram, Claude or the outbox is not set up");
         return;
     };
+    let settings = app
+        .try_state::<SettingsState>()
+        .map(|s| s.get().meetings)
+        .unwrap_or_default();
     let ports = Ports {
         transcriber: transcriber.inner(),
         extractor: extractor.inner(),
@@ -239,6 +245,8 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
         outbox: outbox.as_ref(),
         store: app.state::<Arc<dyn MeetingStore>>().inner().as_ref(),
         library: app.state::<Arc<dyn MeetingLibrary>>().inner().as_ref(),
+        summarise: settings.after_meeting != AfterMeeting::TranscribeOnly,
+        suggest_labels: settings.suggest_labels,
     };
     let mut delay = FIRST_RETRY;
     let mut last_wait = String::new();

@@ -24,7 +24,7 @@ test("the list shows a meeting being processed, and opening it shows it waits fo
       if (cmd === "meetings_now") return [waiting];
       if (cmd === "meeting_captions" || cmd === "meetings_history" || cmd === "meeting_transcript") return [];
       if (cmd === "meetings_settings")
-        return { settings: { language: null, summaryModel: null, summaryEffort: "high", afterMeeting: "automatic" } };
+        return { settings: { language: null, summaryModel: null, summaryEffort: "high", afterMeeting: "automatic", suggestLabels: true } };
     },
     { shouldMockEvents: true },
   );

@@ -5,12 +5,12 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 use uuid::Uuid;
 
 use super::manifest;
 use super::renote::{self, NotePorts, Renoted};
-use super::runtime::Root;
+use super::runtime::{HISTORY_CHANGED, Root};
 use crate::commands::modules::Registry;
 use crate::core::background::{BackgroundJobs, Job};
 use crate::core::outbox::Outbox;
@@ -71,8 +71,12 @@ pub async fn run(app: AppHandle) {
                     if let Err(e) = &done {
                         log::warn!("meeting {id}: its waiting note not sent: {e}");
                     }
-                    if let Err(e) = store.note_waits(id, false) {
-                        log::warn!("meeting {id}: its note still marked waiting: {e}");
+                    match store.note_waits(id, false) {
+                        // The open meeting's Nodex card stops saying it waits (R5-25).
+                        Ok(()) => {
+                            let _ = app.emit(HISTORY_CHANGED, ());
+                        }
+                        Err(e) => log::warn!("meeting {id}: its note still marked waiting: {e}"),
                     }
                 }
             }

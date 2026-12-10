@@ -256,6 +256,8 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
         outbox: &outbox,
         store: store.as_ref(),
         library: store.as_ref(),
+        summarise: true,
+        suggest_labels: true,
     };
     // Nodex is down (no connector yet): the whole group waits for a retry.
     let down = block_on(process(group, &ports));

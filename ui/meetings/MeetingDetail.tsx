@@ -17,6 +17,7 @@ import { tone, troubleOf, useStatus, when } from "./MeetingList";
 import { Player, useAudio } from "./Player";
 import { Transcript, useTranscript } from "./Transcript";
 import { WhoIsWho } from "./WhoIsWho";
+import { WordReview } from "./WordReview";
 
 interface Props {
   entry: Entry;
@@ -40,6 +41,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
   const [renaming, setRenaming] = useState<string | null>(null);
   const [labels, setLabels] = useState(false);
   const [who, setWho] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
   const [reread, setReread] = useState(0);
   const lines = useTranscript(entry.id, reread);
   const audio = useAudio(entry.id, entry.kind === "past" && entry.meeting.audio_removed);
@@ -62,6 +64,19 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
   // No audio on this PC: times are shown, not offered to play (R3-08).
   const seek = audio.available === false ? undefined : audio.seek;
 
+  if (reviewing && done)
+    return (
+      <WordReview
+        meeting={done}
+        onDone={(changed) => {
+          setReviewing(false);
+          if (changed) {
+            setReread((n) => n + 1);
+            onChanged();
+          }
+        }}
+      />
+    );
   if (who && done && lines)
     return (
       <WhoIsWho
@@ -172,6 +187,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
           run={run}
           onLabels={() => setLabels(true)}
           onWho={() => setWho(true)}
+          onCorrections={() => setReviewing(true)}
           onChanged={onChanged}
           onDeleted={onDeleted}
           onTranscriptDeleted={() => {

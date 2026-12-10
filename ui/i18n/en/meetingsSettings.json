@@ -61,10 +61,7 @@
     "copied": "Copied"
   },
   "deepgram": {
-    "keyKept": "A Deepgram key is saved in Windows' credential store.",
     "testing": "A test run is on: its meetings are transcribed by the fake Deepgram, and your key isn’t used.",
-    "noKey": "No Deepgram key is saved: recorded meetings wait for one.",
-    "removeKey": "Remove the key",
     "language": "Language of detected meetings",
     "languageHelp": "Meetings started from the Meetings view use the language chosen there.",
     "languages": {
@@ -88,8 +85,19 @@
     "after": "After a meeting",
     "afterOptions": {
       "automatic": "Transcribe and summarise it automatically",
-      "ask": "Ask me first, with Deepgram's estimated cost"
-    }
+      "transcribe_only": "Transcribe only (no summary, nothing spent on Claude)",
+      "ask": "Ask me first, with Deepgram's estimated cost",
+      "nothing": "Do nothing: keep the recording until I process it"
+    },
+    "test": "Test",
+    "tested": {
+      "testing": "Asking Claude…",
+      "ok": "Claude answered: summaries will work.",
+      "unavailable": "Claude didn't answer: check that Claude Code is signed in.",
+      "failed": "Claude answered with an error: see Nexus's log."
+    },
+    "suggestLabels": "Suggest labels",
+    "suggestLabelsHelp": "The summary also puts on the meeting the labels Claude finds for it."
   },
   "approval": {
     "short": "This recording is only {{seconds}} s. Process it anyway?",

@@ -312,8 +312,13 @@ button.meetings-row:hover {
   max-width: var(--content-detail-max-width);
 }
 
+/* Sticky stops at the view's bottom padding, so the bar reaches down over it: no transcript line shows under the
+   player (R4-03, R5-16). */
 .meetings-detail > .meetings-player {
+  bottom: calc(-1 * var(--space-6));
   margin-top: auto;
+  margin-bottom: calc(-1 * var(--space-6));
+  padding-bottom: calc(var(--space-3) + var(--space-6));
 }
 
 /* The error line with its dismiss button. */

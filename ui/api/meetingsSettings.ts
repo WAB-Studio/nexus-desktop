@@ -49,9 +49,14 @@ export type MeetingsPrefs = {
   /** `null`: `defaultSummaryModel`. */
   summaryModel: string | null;
   summaryEffort: Effort;
-  /** RF-30: transcribe and summarise at once, or wait for approval of Deepgram's cost. */
-  afterMeeting: "automatic" | "ask";
+  /** RF-30, as MT's choices: transcribe and summarise at once, transcribe only, wait for approval of Deepgram's
+   * cost, or do nothing until the person processes it. */
+  afterMeeting: AfterMeeting;
+  /** MT's "Suggest labels": the summary puts the labels Claude finds on the meeting. */
+  suggestLabels: boolean;
 };
+
+export type AfterMeeting = "automatic" | "transcribe_only" | "ask" | "nothing";
 
 /** What the General, Deepgram and Summaries pages show (`MeetingsSettingsView`). */
 export type MeetingsSettingsView = {
@@ -69,6 +74,9 @@ export type MeetingsSettingsView = {
 export const meetingsSettings = () => invoke<MeetingsSettingsView>("meetings_settings");
 
 export const setMeetingsSettings = (settings: MeetingsPrefs) => invoke<void>("set_meetings_settings", { settings });
+
+/** MT's "Test": the summaries' Claude answers, or why not. */
+export const testMeetingSummaries = () => invoke<void>("test_meeting_summaries");
 
 /** RF-30: Deepgram's estimated cost of a meeting waiting for approval, in millionths of a dollar. */
 export const meetingCost = (id: string) => invoke<number>("meeting_cost", { id });
@@ -106,3 +114,22 @@ export const exportMeetings = (kinds: ExportKinds) => invoke<string | null>("exp
 /** The audio of transcribed meetings older than `days`; `dryRun` only counts. */
 export const freeMeetingsAudio = (days: number, dryRun: boolean) =>
   invoke<Freed>("free_meetings_audio", { days, dryRun });
+
+/** How a word came out written (`mistakes::Form`): how often and in how many meetings. */
+export type WrittenForm = { text: string; times: number; meetings: number };
+
+/** A word of the meeting that may have come out wrong (`mistakes::Suspect`). */
+export type Suspect = { word: string; times: number; looks_like: string; looks_like_times: number };
+
+/** A meeting's corrections view, as MT's: the corrections that reach it and its possible mistakes. */
+export type WordReview = { fixed: Correction[]; suspects: Suspect[] };
+
+export const meetingWordReview = (id: string) => invoke<WordReview>("meeting_word_review", { id });
+
+/** How `typed` came out written in every meeting, most alike first. */
+export const meetingWordForms = (typed: string) => invoke<WrittenForm[]>("meeting_word_forms", { typed });
+
+/** A correction seen in a meeting's transcript, and how often (MT's Corrections card). */
+export type SeenCorrection = { wrong: string; right: string; times: number };
+
+export const meetingCorrectionsSeen = (id: string) => invoke<SeenCorrection[]>("meeting_corrections_seen", { id });

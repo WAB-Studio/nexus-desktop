@@ -454,3 +454,18 @@ Branch `fix/meetings-audio`, from `main` (v0.1.13). Reference: Meeting Transcrib
 | 8ccc543 | R5-17 test | – | Vitest: a double click on Start sends one `start_meeting`; Rust: two starts give one recording | Flow tests |
 | 3db50dd | R5-01: short program list | Only programs playing audio, by their product name | Every program with a window, as MT, "name · window title" (the title only in the picker, never kept with the meeting), then the ones playing without a window; the playing ones say "· playing" | Slack or WhatsApp can be chosen before the call makes a sound; two windows told apart |
 | dded359 | R5-02: native selects | Windows' light popup, system font and chevron | A themed drop-down (`ui/meetings/Picker.tsx`) for language, the others and me: tokens, chevron, the chosen one with the accent pill, arrows/Enter/Esc (Esc closes only the list); the device lists are read again when the window comes back to the front | MT's pickers; "Default" names Windows' default now |
+
+## Tester round 5: Meetings A
+
+Branch `fix/r5-meetings-a`, from `main` (v0.1.13). Nothing was compiled: `cargo fmt`, `tsc --noEmit` and `npm test` only.
+
+| Commit | Finding | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| 9cd52a8 | R5-20 | Settings › Meetings › Deepgram showed `meetings.deepgram.title`/`help`/`save`: `meetings.json` had two `deepgram` objects and the second (error reasons) replaced the first; the key state was a separate line below | One `deepgram` object (en, es); the key card says "Saved · Remove" or "No key saved", as MT's | A JSON object with a repeated key keeps only the last one |
+| 184974d | R5-11 | Esc in the player's volume pop-up went back to the list (the detail's Esc = back saw the Volume button) | The pop-up handles Esc first: closes, focus back on Volume, the meeting stays | Esc should close the innermost thing open (RNF-16) |
+| b3426ce | R4-03 | A transcript row showed under the sticky player, in the view's bottom padding | The player sticks at `-space-6` and fills that padding | Sticky stops at the scroll container's padding edge |
+| 12f83eb | R5-22 | People: "You · 0 meetings", with This is me and Delete on it | Me counts the meetings where the mic spoke unnamed; a person called You/Tú/Yo is me when nobody is marked, so This is me and Delete go | The mic's voice is me even unnamed, and "You" was named by the mic |
+| 77c5aab | R5-25 | The Nodex card kept "Waiting to send" after the waiting edit reached Nodex, also after reopening | `note_wait` emits `meetings-history-changed` when it clears the wait; the "Nodex didn't answer" line goes with it | The history was only read again on processing changes |
+| e24b3f2 | R5-26 | "Summarising…" was a disabled button for as long as Claude took | "Summarising…" with Stop (`stop_meeting_summary`): the run is dropped before anything is saved, the summary shown stays | MT's Stop; Ignore has nothing to act on since Nexus doesn't queue it |
+| e6c4695 | R5-21 | Summaries: two after-meeting choices, three models, no Suggest labels, no way to check Claude | Transcribe only and Do nothing added (SPEC RF-30 and decisions amended), Fable 5.2 for summaries, Suggest labels switch, Test | MT parity; a personal call without Claude spend; a dead session found before a meeting fails |
+| 3a53a83 | R5-10 | No Corrections card on the meeting; corrections only by selecting words or in Settings | Corrections card (seen ×n, Edit) and MT's "Words that come out wrong": forms to tick and save, possible mistakes (No / Yes, that one), already fixed | MT parity; suspects are rare-and-alike only, as Nexus keeps no per-word confidence |

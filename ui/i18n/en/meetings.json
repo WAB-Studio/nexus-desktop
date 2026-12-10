@@ -51,10 +51,43 @@
   },
   "deepgram": {
     "title": "Deepgram key",
-    "help": "Transcribes recorded meetings. Leave it empty and save to remove it.",
+    "help": "Transcribes recorded meetings. Kept only in Windows' credential store.",
     "save": "Save key",
-    "saved": "Saved.",
-    "failed": "The key couldn't be saved."
+    "saved": "Saved",
+    "failed": "The key couldn't be saved.",
+    "no_key": {
+      "short": "Missing Deepgram key",
+      "said": "Not sent: the Deepgram key is missing. Nothing was charged.",
+      "todo": "Add the key in Settings › Connections and it is sent by itself."
+    },
+    "refused": {
+      "short": "Deepgram refused the key",
+      "said": "Deepgram refused the key. Nothing was charged.",
+      "todo": "Check or replace the key in Settings › Connections, then try again."
+    },
+    "no_credit": {
+      "short": "Deepgram out of credit",
+      "said": "Deepgram refused the account: out of credit. Nothing was transcribed.",
+      "todo": "Add credit to the Deepgram account, then try again. It also tries again by itself."
+    },
+    "rate_limited": {
+      "short": "Deepgram asked to wait",
+      "said": "Deepgram asked to wait: too many requests. Nothing was transcribed.",
+      "todo": "It tries again by itself, waiting longer each time, or try again now."
+    },
+    "unreachable": {
+      "short": "Deepgram not reached",
+      "said": "Deepgram could not be reached. Nothing was sent or charged.",
+      "todo": "Check the internet connection. It tries again by itself, or try again now."
+    },
+    "other": {
+      "short": "Deepgram refused the request",
+      "said": "Deepgram refused the request. Nothing was transcribed.",
+      "todo": "Try again; if it keeps failing, Nexus's log has Deepgram's answer."
+    },
+    "none": "No key saved: recorded meetings wait for one.",
+    "remove": "Remove",
+    "removeLong": "Remove the Deepgram key from this machine"
   },
   "stop": "Stop",
   "channels": "App audio + microphone",
@@ -93,38 +126,6 @@
     "noMatch": "No meeting matches the search."
   },
   "untitled": "Meeting {{when}}",
-  "deepgram": {
-    "no_key": {
-      "short": "Missing Deepgram key",
-      "said": "Not sent: the Deepgram key is missing. Nothing was charged.",
-      "todo": "Add the key in Settings › Connections and it is sent by itself."
-    },
-    "refused": {
-      "short": "Deepgram refused the key",
-      "said": "Deepgram refused the key. Nothing was charged.",
-      "todo": "Check or replace the key in Settings › Connections, then try again."
-    },
-    "no_credit": {
-      "short": "Deepgram out of credit",
-      "said": "Deepgram refused the account: out of credit. Nothing was transcribed.",
-      "todo": "Add credit to the Deepgram account, then try again. It also tries again by itself."
-    },
-    "rate_limited": {
-      "short": "Deepgram asked to wait",
-      "said": "Deepgram asked to wait: too many requests. Nothing was transcribed.",
-      "todo": "It tries again by itself, waiting longer each time, or try again now."
-    },
-    "unreachable": {
-      "short": "Deepgram not reached",
-      "said": "Deepgram could not be reached. Nothing was sent or charged.",
-      "todo": "Check the internet connection. It tries again by itself, or try again now."
-    },
-    "other": {
-      "short": "Deepgram refused the request",
-      "said": "Deepgram refused the request. Nothing was transcribed.",
-      "todo": "Try again; if it keeps failing, Nexus's log has Deepgram's answer."
-    }
-  },
   "step": {
     "server": "Waiting for the Discord server: answer it in the meeting window",
     "deepgram_key": "Waiting: add a Deepgram key to transcribe",
@@ -223,7 +224,8 @@
     "transcribeAgainLater": "Nothing changed: try Transcribe again later.",
     "transcribeAgainCost": "Transcribe again (≈ {{cost}})",
     "transcribing": "Transcribing…",
-    "mended": "Meeting Transcriber would have refused this summary; Nexus mended it instead:"
+    "mended": "Meeting Transcriber would have refused this summary; Nexus mended it instead:",
+    "stopSummary": "Stop"
   },
   "errors": {
     "wrong_answer": "Not now: the meeting is recording or being processed.",
@@ -377,5 +379,25 @@
     "quote_not_in_the_turn": "It quotes words that turn does not say.",
     "cited_again_elsewhere": "It brought back a statement it was asked to remove, citing something else.",
     "other": "Claude's answer could not be used."
+  },
+  "review": {
+    "card": "Corrections",
+    "noneSeen": "Nothing corrected in this transcript.",
+    "title": "Words that come out wrong",
+    "asItShouldBe": "The word as it should be",
+    "onlyUnder": "Only under #{{path}}",
+    "cameOut": "How it came out written",
+    "noMatches": "No matches",
+    "times_one": "once",
+    "times_other": "{{count}} times",
+    "save_one": "Save {{count}}",
+    "save_other": "Save {{count}}",
+    "possible": "Possible mistakes",
+    "looksLike": "{{times}} · looks like “{{like}}” ({{likeTimes}})",
+    "no": "No",
+    "yes": "Yes, that one",
+    "nothing": "Nothing to review",
+    "fixed": "Already fixed",
+    "noneFixed": "No correction reaches this meeting yet."
   }
 }
