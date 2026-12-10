@@ -210,7 +210,8 @@
     "transcribeAgain": "Transcribir otra vez",
     "transcribeAgainAsk": "Se vuelve a pagar a Deepgram por toda la grabación. La nueva transcripción reemplaza a esta; el resumen se queda hasta que vuelvas a resumir.",
     "transcribeAgainCost": "Transcribir otra vez (≈ {{cost}})",
-    "transcribing": "Transcribiendo…"
+    "transcribing": "Transcribiendo…",
+    "mended": "Meeting Transcriber habría rechazado este resumen; Nexus lo arregló:"
   },
   "errors": {
     "wrong_answer": "Ahora no: la reunión se está grabando o procesando.",
@@ -329,6 +330,14 @@
     "owner": "Responsable",
     "nobody": "Nadie",
     "due": "Fecha límite"
+  },
+  "mended": {
+    "no_such_turn_one": "{{count}} punto citaba un turno que esta reunión no tiene: se dejó fuera.",
+    "no_such_turn_other": "{{count}} puntos citaban un turno que esta reunión no tiene: se dejaron fuera.",
+    "not_the_turn_cited_one": "{{count}} cita tenía un momento o una voz que no es la de su turno: se tomaron del turno.",
+    "not_the_turn_cited_other": "{{count}} citas tenían un momento o una voz que no es la de su turno: se tomaron del turno.",
+    "quote_not_in_the_turn_one": "{{count}} cita textual no estaba en su turno: se muestran las palabras del turno.",
+    "quote_not_in_the_turn_other": "{{count}} citas textuales no estaban en su turno: se muestran las palabras del turno."
   },
   "refused": {
     "not_the_schema": "Lo que volvió no tiene la forma de un resumen.",

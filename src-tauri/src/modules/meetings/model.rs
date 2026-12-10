@@ -116,6 +116,17 @@ pub struct ExtractionRun {
     pub prompt_version: &'static str,
     /// SHA-256 of what was sent.
     pub input_hash: String,
+    /// What was mended in Claude's answer instead of refusing it, as MT would have.
+    pub mended: Vec<Mend>,
+}
+
+/// MT refuses a whole summary for one bad citation; Nexus mends it (D5): `count` items of `condition`
+/// (`no_such_turn`: left out; `not_the_turn_cited`: times and voice taken from the turn; `quote_not_in_the_turn`:
+/// the turn's own words quoted).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Mend {
+    pub condition: String,
+    pub count: u32,
 }
 
 /// A meeting as the list shows it.
@@ -165,6 +176,8 @@ pub struct Detail {
     /// Every accepted summary, newest first; one is `shown`.
     pub summaries: Vec<SummaryVersion>,
     pub refusal: Option<Refusal>,
+    /// What was mended in the summary shown instead of refusing it.
+    pub mended: Vec<Mend>,
     /// MT's rule: a half may be deleted only while the other one stays.
     pub removable: Removable,
 }

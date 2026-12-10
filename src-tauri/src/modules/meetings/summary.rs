@@ -1,12 +1,12 @@
 //! RF-32, RF-33: Claude reads the numbered turns and answers in Meeting Transcriber's extraction shape:
 //! an abstract, a title, the summary, and the decisions, actions and open questions, each citing the
 //! turn it rests on. A citation is checked against the turns: one naming no turn is dropped, and its
-//! times and voice are taken from the turn itself.
+//! times and voice are taken from the turn itself; what was mended is kept with the run, for the detail.
 
 use serde_json::{Value, json};
 
 use super::artifacts::hex;
-use super::model::{Evidence, Extraction, ExtractionRun, Turn};
+use super::model::{Evidence, Extraction, ExtractionRun, Mend, Turn};
 use super::transcript::clock;
 use crate::ports::PortError;
 use crate::ports::extractor::Extractor;
@@ -56,20 +56,14 @@ pub fn render(turns: &[Turn]) -> String {
         .collect()
 }
 
-/// MT's `ExtractionCondition` for an answer that isn't in the shape of a summary.
+/// MT's `ExtractionCondition`s: an answer that isn't in the shape of a summary (refused), and the ones Nexus
+/// mends instead of refusing.
 pub const NOT_THE_SCHEMA: &str = "not_the_schema";
+const NO_SUCH_TURN: &str = "no_such_turn";
+const NOT_THE_TURN_CITED: &str = "not_the_turn_cited";
+const QUOTE_NOT_IN_THE_TURN: &str = "quote_not_in_the_turn";
 
-pub async fn extract(
-    turns: &[Turn],
-    labels: &[String],
-    extractor: &dyn Extractor,
-) -> Result<(ExtractionRun, Extraction), PortError> {
-    let (run, read) = extract_checked(turns, labels, extractor).await?;
-    read.map(|extraction| (run, extraction))
-        .map_err(|e| PortError::Failed(e.to_string()))
-}
-
-/// Like `extract`, but an answer that can't be read comes back refused with its run, for the detail to say why.
+/// An answer that can't be read comes back refused with its run, for the detail to say why.
 pub async fn extract_checked(
     turns: &[Turn],
     labels: &[String],
@@ -81,44 +75,86 @@ pub async fn extract_checked(
         render(turns)
     );
     let answer = extractor.extract(INSTRUCTIONS, &text, &schema()).await?;
-    let run = ExtractionRun {
+    let mut run = ExtractionRun {
         model: None,
         prompt_version: PROMPT_VERSION,
         input_hash: hex(text.as_bytes()),
+        mended: Vec::new(),
     };
     let mut extraction: Extraction = match serde_json::from_value(answer) {
         Ok(extraction) => extraction,
         Err(e) => return Ok((run, Err(e))),
     };
-    let cited = |evidence: &mut Evidence| cite(turns, evidence);
+    let mut counts = [0u32; 3];
+    let mut cited = |evidence: &mut Evidence| {
+        let mend = cite(turns, evidence);
+        for (count, happened) in counts
+            .iter_mut()
+            .zip([mend.dropped, mend.moved, mend.requoted])
+        {
+            *count += u32::from(happened);
+        }
+        !mend.dropped
+    };
     extraction.decisions.retain_mut(|d| cited(&mut d.evidence));
     extraction.actions.retain_mut(|a| cited(&mut a.evidence));
     extraction
         .open_questions
         .retain_mut(|q| cited(&mut q.evidence));
+    run.mended = [NO_SUCH_TURN, NOT_THE_TURN_CITED, QUOTE_NOT_IN_THE_TURN]
+        .into_iter()
+        .zip(counts)
+        .filter(|(_, count)| *count > 0)
+        .map(|(condition, count)| Mend {
+            condition: condition.into(),
+            count,
+        })
+        .collect();
     for action in &mut extraction.actions {
         action.due_date = action.due_date.take().filter(|d| !d.trim().is_empty());
     }
     Ok((run, Ok(extraction)))
 }
 
+/// What `cite` changed in one citation.
+#[derive(Default)]
+struct Mended {
+    /// It names no turn: the item is left out.
+    dropped: bool,
+    /// Its times or voice weren't the turn's.
+    moved: bool,
+    /// Its quote isn't in the turn.
+    requoted: bool,
+}
+
 /// Keeps a citation of a turn that exists, with that turn's times and voice. A quote that isn't in the
 /// turn becomes the turn's own text, so what is shown was really said there.
-fn cite(turns: &[Turn], evidence: &mut Evidence) -> bool {
+fn cite(turns: &[Turn], evidence: &mut Evidence) -> Mended {
     let Some(turn) = turns
         .iter()
         .find(|t| t.ordinal == evidence.utterance_ordinal)
     else {
-        return false;
+        return Mended {
+            dropped: true,
+            ..Mended::default()
+        };
     };
+    let moved = evidence.start_ms != turn.start_ms
+        || evidence.end_ms != turn.end_ms
+        || evidence.speaker_label != turn.speaker_label;
     evidence.start_ms = turn.start_ms;
     evidence.end_ms = turn.end_ms;
     evidence.speaker_label = turn.speaker_label.clone();
     let quote = evidence.quoted_text.trim().to_lowercase();
-    if quote.is_empty() || !turn.text.to_lowercase().contains(&quote) {
+    let requoted = quote.is_empty() || !turn.text.to_lowercase().contains(&quote);
+    if requoted {
         evidence.quoted_text = turn.text.clone();
     }
-    true
+    Mended {
+        dropped: false,
+        moved,
+        requoted,
+    }
 }
 
 fn schema() -> Value {

@@ -210,7 +210,8 @@
     "transcribeAgain": "Transcribe again",
     "transcribeAgainAsk": "Deepgram is paid again for the whole recording. The new transcript replaces this one; the summary stays until you summarise again.",
     "transcribeAgainCost": "Transcribe again (≈ {{cost}})",
-    "transcribing": "Transcribing…"
+    "transcribing": "Transcribing…",
+    "mended": "Meeting Transcriber would have refused this summary; Nexus mended it instead:"
   },
   "errors": {
     "wrong_answer": "Not now: the meeting is recording or being processed.",
@@ -329,6 +330,14 @@
     "owner": "Owner",
     "nobody": "Nobody",
     "due": "Due date"
+  },
+  "mended": {
+    "no_such_turn_one": "{{count}} item cited a turn this meeting does not have: left out.",
+    "no_such_turn_other": "{{count}} items cited a turn this meeting does not have: left out.",
+    "not_the_turn_cited_one": "{{count}} citation had a moment or voice that is not its turn's: taken from the turn.",
+    "not_the_turn_cited_other": "{{count}} citations had a moment or voice that is not their turn's: taken from the turn.",
+    "quote_not_in_the_turn_one": "{{count}} quote was not in its turn: the turn's own words are shown.",
+    "quote_not_in_the_turn_other": "{{count}} quotes were not in their turn: the turn's own words are shown."
   },
   "refused": {
     "not_the_schema": "What came back is not in the shape of a summary.",

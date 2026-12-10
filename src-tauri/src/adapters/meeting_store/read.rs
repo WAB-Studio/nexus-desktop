@@ -154,6 +154,7 @@ pub fn detail(conn: &Connection, id: Uuid) -> rusqlite::Result<Option<Detail>> {
     let summarised = last_run(conn, "extraction_runs", "accepted_at", "id", &run)?;
     let summaries = runs::versions(conn, &meeting)?;
     let refusal = runs::refusal(conn, &meeting)?;
+    let mended = runs::mended(conn, &run)?;
     let action_progress = actions::progress(conn, &run)?;
     let removable = removable(conn, &meeting)?;
     Ok(Some(Detail {
@@ -168,6 +169,7 @@ pub fn detail(conn: &Connection, id: Uuid) -> rusqlite::Result<Option<Detail>> {
         action_progress,
         summaries,
         refusal,
+        mended,
         removable,
     }))
 }

@@ -78,6 +78,8 @@ export type MeetingStage =
       duration_ms: number;
       /** Why Deepgram failed on the last try, while it waits or failed. */
       trouble?: DeepgramTrouble | null;
+      /** Failed because Claude's summary was refused: MT's condition (`not_the_schema`). */
+      refused?: string | null;
     }
   | { kind: "interrupted"; started_at_ms: number };
 
@@ -139,6 +141,8 @@ export type PastMeeting = {
   summaries: SummaryVersion[];
   /** The newest summary was refused: MT's condition (`not_the_schema`…); `last`: an earlier one is still shown. */
   refusal: { condition: string; last: boolean } | null;
+  /** What Nexus mended in the summary shown instead of refusing it, as MT would have (`no_such_turn`…). */
+  mended: { condition: string; count: number }[];
   /** MT's rule: a half may be deleted only while the other one stays. */
   removable: { audio: boolean; transcript: boolean };
   note: { title: string; folder: string; status: CommandStatus } | null;

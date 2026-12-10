@@ -4,7 +4,7 @@
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use uuid::Uuid;
 
-use super::{iso, key, labels, new_key, now};
+use super::{iso, key, labels, new_key, now, runs};
 use crate::modules::meetings::artifacts::hex;
 use crate::modules::meetings::model::{
     Evidence, Extraction, ExtractionRun, NewMeeting, Transcription,
@@ -118,8 +118,8 @@ pub fn extraction(
     )?;
     tx.execute(
         "INSERT INTO extraction_runs (id, accepted_at, chosen_at, created_at, input_hash, job_id, meeting_id,
-            model, prompt_version, provider, schema_version)
-         VALUES (?1, ?2, ?2, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+            model, prompt_version, provider, schema_version, last_error)
+         VALUES (?1, ?2, ?2, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
         params![
             run_id,
             now,
@@ -129,7 +129,8 @@ pub fn extraction(
             run.model,
             run.prompt_version,
             PROVIDER_CLAUDE,
-            SCHEMA_VERSION
+            SCHEMA_VERSION,
+            runs::mended_text(&run.mended)
         ],
     )?;
     tx.execute(

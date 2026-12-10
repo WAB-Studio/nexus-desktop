@@ -79,6 +79,18 @@ export function SummaryCard({ meeting, transcribed, run, onChanged, onTranscribe
           })}
         </p>
       )}
+      {meeting.mended.length > 0 && (
+        <div className="meetings-data">
+          <p>{t("meetings.detail.mended")}</p>
+          <ul>
+            {meeting.mended.map((mend) => (
+              <li key={mend.condition}>
+                {t(`meetings.mended.${mend.condition}`, { count: mend.count })}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {stale && (
         <p className="meetings-status attention" role="status">
           {t("meetings.detail.stale")}

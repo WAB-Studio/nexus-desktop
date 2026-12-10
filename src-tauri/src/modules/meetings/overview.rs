@@ -60,6 +60,8 @@ pub enum Stage {
         duration_ms: u64,
         /// Why Deepgram failed on the last try, while it waits or failed.
         trouble: Option<Trouble>,
+        /// Failed because Claude's summary was refused: MT's condition (`not_the_schema`).
+        refused: Option<String>,
     },
     /// Cut short (RF-28): waits for Keep or Discard.
     Interrupted {
@@ -132,12 +134,16 @@ pub fn now(meetings: &Meetings, has_key: bool) -> Vec<Current> {
                 },
                 MeetingState::Processing { dir } => {
                     let read = manifest::read(dir).ok();
+                    let step = step(meetings, s.id, dir, has_key);
                     Stage::Processing {
-                        step: step(meetings, s.id, dir, has_key),
+                        step,
                         started_at_ms: read.as_ref().map_or(0, |m| m.started_at_ms),
                         ended_at_ms: read.as_ref().and_then(|m| m.ended_at_ms),
                         duration_ms: read.as_ref().map_or(0, manifest::length),
                         trouble: meetings.trouble(s.id),
+                        refused: (step == Step::Failed)
+                            .then(|| refused(meetings.store.as_ref(), s.id))
+                            .flatten(),
                     }
                 }
             };
@@ -158,6 +164,12 @@ pub fn now(meetings: &Meetings, has_key: bool) -> Vec<Current> {
         },
     }));
     now
+}
+
+/// The refusal of the meeting's newest summary, if it was refused.
+fn refused(store: &dyn MeetingStore, id: Uuid) -> Option<String> {
+    let detail = store.detail(id).ok()??;
+    Some(detail.refusal?.condition)
 }
 
 /// From what is already on disk: both channels' results mean transcription is done.

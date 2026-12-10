@@ -83,8 +83,16 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
                 store.save_transcription(id, &transcription(job, &lines)?)?;
             }
             let turns = store.turns(id)?;
-            let (run, extraction) = summary::extract(&turns, &labels, ports.extractor).await?;
-            store.save_extraction(id, &run, &extraction)?;
+            match summary::extract_checked(&turns, &labels, ports.extractor).await? {
+                (run, Ok(extraction)) => store.save_extraction(id, &run, &extraction)?,
+                // Kept refused, so the failed meeting says why; Retry asks Claude again.
+                (run, Err(e)) => {
+                    store.refuse_extraction(id, &run, summary::NOT_THE_SCHEMA)?;
+                    return Err(PortError::Failed(format!(
+                        "meeting {id}: its summary was refused: {e}"
+                    )));
+                }
+            }
         }
         let meeting = store
             .detail(id)?

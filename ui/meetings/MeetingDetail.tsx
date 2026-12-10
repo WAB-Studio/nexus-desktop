@@ -208,7 +208,13 @@ function State({ meeting, onRetry }: { meeting: CurrentMeeting; onRetry: () => v
   return (
     <section className={`meetings-card ${tone(step) === "attention" ? "attention" : "calm"}`} role="status">
       <h2 className={`meetings-status ${tone(step)}`}>{t(`meetings.step.${step}`)}</h2>
-      {trouble ? (
+      {step === "failed" && meeting.stage.refused ? (
+        <p className="meetings-said">
+          {t("meetings.detail.refused", {
+            why: t(`meetings.refused.${meeting.stage.refused}`, { defaultValue: t("meetings.refused.other") }),
+          })}
+        </p>
+      ) : trouble ? (
         <>
           <p className="meetings-said">{t(`meetings.deepgram.${trouble}.said`)}</p>
           <p className="meetings-said">{t(`meetings.deepgram.${trouble}.todo`)}</p>

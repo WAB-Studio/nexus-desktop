@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use super::write::{PROVIDER_CLAUDE, SCHEMA_VERSION};
 use super::{key, ms, new_key, now, uuid};
-use crate::modules::meetings::model::{ExtractionRun, Refusal, SummaryVersion};
+use crate::modules::meetings::model::{ExtractionRun, Mend, Refusal, SummaryVersion};
 use crate::ports::PortError;
 
 /// MT's `TheRunThatCounts`: the accepted run chosen or accepted last.
@@ -103,4 +103,41 @@ pub fn refusal(conn: &Connection, meeting: &str) -> rusqlite::Result<Option<Refu
         },
     )
     .optional()
+}
+
+/// An accepted run keeps what was mended in `last_error` (`mended no_such_turn=2 …`), which MT leaves empty
+/// once a run is accepted: no column of its own, so the tables stay MT's.
+const MENDED: &str = "mended";
+
+pub fn mended_text(mended: &[Mend]) -> Option<String> {
+    (!mended.is_empty()).then(|| {
+        mended.iter().fold(MENDED.to_string(), |text, m| {
+            format!("{text} {}={}", m.condition, m.count)
+        })
+    })
+}
+
+/// What was mended in an accepted run (`run` is its id).
+pub fn mended(conn: &Connection, run: &str) -> rusqlite::Result<Vec<Mend>> {
+    let text: Option<String> = conn
+        .query_row(
+            "SELECT last_error FROM extraction_runs WHERE id = ?1 AND accepted_at IS NOT NULL",
+            params![run],
+            |r| r.get(0),
+        )
+        .optional()?
+        .flatten();
+    let Some(rest) = text.as_deref().and_then(|t| t.strip_prefix(MENDED)) else {
+        return Ok(Vec::new());
+    };
+    Ok(rest
+        .split_whitespace()
+        .filter_map(|pair| {
+            let (condition, count) = pair.split_once('=')?;
+            Some(Mend {
+                condition: condition.into(),
+                count: count.parse().ok()?,
+            })
+        })
+        .collect())
 }

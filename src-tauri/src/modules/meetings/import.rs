@@ -115,6 +115,7 @@ fn import(
         model: None,
         prompt_version: PROMPT_VERSION,
         input_hash: artifacts::hex(summary.summary.as_bytes()),
+        mended: Vec::new(),
     };
     let extraction = Extraction {
         abstract_text: String::new(),
