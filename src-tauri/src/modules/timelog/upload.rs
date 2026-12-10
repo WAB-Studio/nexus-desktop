@@ -1,7 +1,6 @@
 //! RF-23: which days go up and when, like `timelog-sync`'s `aw-timelog` module: every hour, and five minutes
 //! after a failed try. TimeLog replaces a day whole, so sending a day again is harmless; a day is done once it
 //! was sent after it ended. The events stay in the store, so a day missed while offline goes up on the next try.
-//! studyAid's sessions (RF-45) ride on their day: a new or grown session reopens it (`ActivityStore::save_study`).
 
 use std::path::Path;
 use std::time::{Duration, SystemTime};
@@ -55,11 +54,6 @@ pub fn pending(
         return Ok(Vec::new());
     };
     let events = store.between(period_of(*oldest).0, now)?;
-    let studied: Vec<_> = store
-        .study_between(period_of(*oldest).0, now)?
-        .iter()
-        .map(|session| day_of(session.start))
-        .collect();
     Ok(open
         .into_iter()
         .map(|day| {
@@ -69,7 +63,7 @@ pub fn pending(
             });
             (day, inside.cloned().collect::<Vec<_>>())
         })
-        .filter(|(day, events)| !events.is_empty() || studied.contains(day))
+        .filter(|(_, events)| !events.is_empty())
         .collect())
 }
 
@@ -88,11 +82,10 @@ where
     F: Future<Output = Result<(), PortError>>,
 {
     let days = pending(store, now, replaced_until)?;
-    let Some((oldest, _)) = days.first() else {
+    if days.is_empty() {
         return Ok(0);
-    };
-    let study = store.study_between(period_of(*oldest).0, now)?;
-    match send(summary::payload(device, &days, &study, skip)).await {
+    }
+    match send(summary::payload(device, &days, skip)).await {
         Ok(()) => {
             let sent: Vec<_> = days.iter().map(|(day, _)| *day).collect();
             store.mark_uploaded(&sent, now)?;
@@ -101,7 +94,7 @@ where
         Err(PortError::Failed(refused)) if days.len() > 1 => {
             let mut sent = 0;
             for day in days.chunks(1) {
-                match send(summary::payload(device, day, &study, skip)).await {
+                match send(summary::payload(device, day, skip)).await {
                     Ok(()) => {
                         store.mark_uploaded(&[day[0].0], now)?;
                         sent += 1;

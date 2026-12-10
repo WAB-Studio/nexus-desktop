@@ -8,7 +8,7 @@ use std::time::SystemTime;
 use chrono::{DateTime, FixedOffset, NaiveDate, NaiveTime, Utc};
 use serde_json::{Map, Value, json};
 
-use super::event::{Activity, ActivityEvent, StudySession};
+use super::event::{Activity, ActivityEvent};
 use super::rules::{self, Exclusions, MAX_TITLE};
 
 /// What TimeLog takes in one upload.
@@ -19,9 +19,6 @@ const MAX_WINDOWS: usize = 200;
 const MAX_PAGES: usize = 300;
 const MAX_NAME: usize = 120;
 const MAX_DEVICE: usize = 80;
-const MAX_SESSIONS: usize = 100;
-const MAX_SESSION_ID: usize = 80;
-const MAX_COURSE: usize = 200;
 const DAY_SECONDS: u64 = 86_400;
 
 /// TimeLog's days are calendar days in Bogotá (UTC−5, no daylight saving).
@@ -45,24 +42,11 @@ pub fn period_of(day: NaiveDate) -> (SystemTime, SystemTime) {
     (start.into(), (start + chrono::Duration::days(1)).into())
 }
 
-/// The upload body: `{ device, days: [{ day, apps, windows, sites, pages, study_sessions? }] }`. `study`: studyAid's
-/// sessions, each on the day it started (RF-45).
-pub fn payload(
-    device: &str,
-    days: &[(NaiveDate, Vec<ActivityEvent>)],
-    study: &[StudySession],
-    skip: &Exclusions,
-) -> Value {
+/// The upload body: `{ device, days: [{ day, apps, windows, sites, pages }] }`.
+pub fn payload(device: &str, days: &[(NaiveDate, Vec<ActivityEvent>)], skip: &Exclusions) -> Value {
     let days: Vec<Value> = days
         .iter()
-        .map(|(day, events)| {
-            let mut summary = summarize_day(*day, events, skip);
-            let sessions = study_of(*day, study);
-            if !sessions.is_empty() {
-                summary["study_sessions"] = sessions.into();
-            }
-            summary
-        })
+        .map(|(day, events)| summarize_day(*day, events, skip))
         .collect();
     json!({ "device": rules::printable(device, MAX_DEVICE), "days": days })
 }
@@ -151,32 +135,4 @@ fn summarize_day(day: NaiveDate, events: &[ActivityEvent], skip: &Exclusions) ->
         "sites": sites.rows(&["host"], MAX_SITES),
         "pages": pages.rows(&["host", "url", "title"], MAX_PAGES),
     })
-}
-
-/// RF-45: the day's sessions with their course and time only. TimeLog keeps one per id, so a day sent again never
-/// counts one twice.
-fn study_of(day: NaiveDate, study: &[StudySession]) -> Vec<Value> {
-    let iso = |at: SystemTime| {
-        DateTime::<Utc>::from(at)
-            .format("%Y-%m-%dT%H:%M:%SZ")
-            .to_string()
-    };
-    study
-        .iter()
-        .filter(|session| day_of(session.start) == day)
-        .map(|session| (session, rules::printable(&session.course, MAX_COURSE)))
-        .filter(|(session, course)| {
-            session.seconds >= 1 && !course.is_empty() && session.start <= session.end
-        })
-        .take(MAX_SESSIONS)
-        .map(|(session, course)| {
-            json!({
-                "session": rules::printable(&session.id, MAX_SESSION_ID),
-                "course": course,
-                "first": iso(session.start),
-                "last": iso(session.end),
-                "seconds": session.seconds.min(DAY_SECONDS),
-            })
-        })
-        .collect()
 }

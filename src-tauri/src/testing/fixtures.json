@@ -74,8 +74,9 @@
     }
   },
   "timelog": {
-    "writes": [],
+    "writes": ["log_block"],
     "reads": {
+      "list_projects": [{ "id": "p-1", "name": "Cálculo 1" }],
       "get_day": { "date": "2026-12-09", "totalSeconds": 0, "apps": [] },
       "get_week": { "days": [] },
       "get_range": { "days": [] },

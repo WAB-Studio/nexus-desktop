@@ -6,6 +6,7 @@
 pub mod reminder;
 pub mod server;
 pub mod sessions;
+pub mod study_time;
 pub mod voice;
 
 use crate::core::module::{ModuleSpec, ModuleView};

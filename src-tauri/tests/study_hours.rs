@@ -1,27 +1,30 @@
-//! RF-45: a studyAid session becomes exactly one study entry in TimeLog's upload, whatever is retried; and the
-//! reminder comes after the chosen days, once. studyAid and TimeLog are fakes.
+//! RF-45: a studyAid session becomes exactly one study block in TimeLog, whatever is retried; and the reminder comes
+//! after the chosen days, once. studyAid and TimeLog are fakes.
 
 mod common;
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
+use async_trait::async_trait;
 use axum::http::HeaderMap;
 use axum::routing::get;
 use axum::{Json, Router};
 use chrono::{DateTime, Utc};
+use nexus_lib::core::command::Command;
 use nexus_lib::core::notices::Notices;
+use nexus_lib::core::outbox::Outbox;
 use nexus_lib::core::settings::StudySettings;
 use nexus_lib::modules::studyaid::reminder::{self, Moment};
 use nexus_lib::modules::studyaid::sessions;
-use nexus_lib::modules::timelog::event::StudySession;
-use nexus_lib::modules::timelog::rules::Exclusions;
-use nexus_lib::modules::timelog::upload;
+use nexus_lib::modules::timelog::event::{Activity, ActivityEvent, StudySession};
 use nexus_lib::ports::activity::ActivityStore;
-use nexus_lib::ports::{Notification, Notifier, PortError};
+use nexus_lib::ports::{ModuleConnector, Notification, Notifier, PortError};
 use serde_json::{Value, json};
 use tauri::Url;
 use tauri::async_runtime::block_on;
+use uuid::Uuid;
 
 const KEY: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 const DAY: Duration = Duration::from_secs(86_400);
@@ -45,92 +48,126 @@ async fn fake_studyaid(sessions: Arc<Mutex<Value>>) -> Url {
     Url::parse(&url).unwrap()
 }
 
-/// TimeLog's ingest: every body it was sent.
-async fn upload_now(
-    store: &dyn ActivityStore,
-    now: SystemTime,
-    sent: &Arc<Mutex<Vec<Value>>>,
-) -> usize {
-    let send = |body: Value| {
-        sent.lock().unwrap().push(body);
-        async { Ok::<(), PortError>(()) }
-    };
-    upload::upload(store, &Exclusions::parse(""), "PC", now, None, send)
-        .await
-        .unwrap()
+/// TimeLog's MCP: `log_block` applies each command id once; `down` makes it not answer.
+#[derive(Default)]
+struct FakeTimeLog {
+    down: AtomicBool,
+    blocks: Mutex<Vec<(Uuid, Value)>>,
 }
 
-/// Every study entry TimeLog received for `id`, in order.
-fn entries(sent: &Arc<Mutex<Vec<Value>>>, id: &str) -> Vec<Value> {
-    sent.lock()
-        .unwrap()
-        .iter()
-        .flat_map(|body| body["days"].as_array().unwrap().clone())
-        .flat_map(|day| {
-            day["study_sessions"]
-                .as_array()
-                .cloned()
-                .unwrap_or_default()
-        })
-        .filter(|entry| entry["session"] == id)
-        .collect()
+#[async_trait]
+impl ModuleConnector for FakeTimeLog {
+    fn module(&self) -> &'static str {
+        "timelog"
+    }
+
+    async fn execute(&self, command: &Command) -> Result<Value, PortError> {
+        if self.down.load(Ordering::SeqCst) {
+            return Err(PortError::Unavailable("TimeLog is down".into()));
+        }
+        assert_eq!(command.action, "log_block");
+        let mut blocks = self.blocks.lock().unwrap();
+        if !blocks.iter().any(|(id, _)| *id == command.id) {
+            blocks.push((command.id, command.payload.clone()));
+        }
+        Ok(json!({ "ok": true }))
+    }
+
+    async fn query(&self, tool: &str, _: Value) -> Result<Value, PortError> {
+        assert_eq!(tool, "list_projects");
+        Ok(json!([{ "id": "p-calc", "name": "cálculo 1" }, { "id": "p-x", "name": "Other" }]))
+    }
 }
 
 #[test]
-fn a_session_becomes_one_timelog_entry_and_a_retry_never_duplicates_it() {
+fn a_session_becomes_one_timelog_block_and_a_retry_never_duplicates_it() {
     let store = common::temp_store();
+    let timelog = Arc::new(FakeTimeLog::default());
+    let outbox = Outbox::new(store.clone());
+    outbox.connect(timelog.clone());
     let now = SystemTime::now();
-    let start = now - 3 * DAY;
-    let session = |seconds: u64| {
+    let start = now - DAY;
+    let session = |seconds: u64, finished: bool| {
         json!([{
             "id": "calc/1@start",
             "course": "Cálculo 1",
             "start": iso(start),
             "end": iso(start + Duration::from_secs(seconds + 60)),
             "seconds": seconds,
-            "finished": true,
+            "finished": finished,
         }])
     };
-    let served = Arc::new(Mutex::new(session(1800)));
-    let sent = Arc::new(Mutex::new(Vec::new()));
+    // Nexus's window was in front for 20 of its minutes: TimeLog relabels them instead of adding them.
+    store
+        .save(&ActivityEvent {
+            id: Uuid::new_v4(),
+            start,
+            end: start + Duration::from_secs(1200),
+            activity: Activity::Window {
+                app: "nexus.exe".into(),
+                title: "Nexus".into(),
+                url: None,
+            },
+        })
+        .unwrap();
+    let served = Arc::new(Mutex::new(session(600, false)));
     let http = reqwest::Client::new();
 
     block_on(async {
         let web = fake_studyaid(served.clone()).await;
-        let sync = || sessions::sync(&http, &web, KEY, store.as_ref(), now);
-        assert_eq!(sync().await.unwrap(), 1);
-        // A retry, or a restart reading the same sessions again.
-        assert_eq!(sync().await.unwrap(), 0);
-        assert_eq!(upload_now(store.as_ref(), now, &sent).await, 1);
-        assert_eq!(sync().await.unwrap(), 0);
+        let read = || sessions::read(&http, &web, KEY, store.as_ref(), now);
+        assert_eq!(read().await.unwrap(), 1);
         assert_eq!(
-            upload_now(store.as_ref(), now, &sent).await,
+            sessions::send(&outbox, store.as_ref()).await.unwrap(),
             0,
-            "an unchanged day stays sent"
-        );
-        let one = entries(&sent, "calc/1@start");
-        assert_eq!(one.len(), 1);
-        assert_eq!(one[0]["course"], "Cálculo 1");
-        assert_eq!(one[0]["seconds"], 1800);
-        let keys: Vec<_> = one[0].as_object().unwrap().keys().cloned().collect();
-        assert_eq!(
-            keys,
-            ["session", "course", "first", "last", "seconds"],
-            "course and time only"
+            "still growing: not sent"
         );
 
-        // It grew before it ended: its day goes up again with the same entry replaced, never a second one.
-        *served.lock().unwrap() = session(2400);
-        assert_eq!(sync().await.unwrap(), 1);
-        assert_eq!(upload_now(store.as_ref(), now, &sent).await, 1);
+        *served.lock().unwrap() = session(1800, true);
+        assert_eq!(read().await.unwrap(), 1);
+        timelog.down.store(true, Ordering::SeqCst);
+        assert!(
+            sessions::send(&outbox, store.as_ref()).await.is_err(),
+            "TimeLog down: it waits"
+        );
+        timelog.down.store(false, Ordering::SeqCst);
+        assert_eq!(sessions::send(&outbox, store.as_ref()).await.unwrap(), 1);
+
+        // A retry, a restart reading the same sessions again: nothing more reaches TimeLog.
+        assert_eq!(read().await.unwrap(), 0);
+        assert_eq!(sessions::send(&outbox, store.as_ref()).await.unwrap(), 0);
     });
-    let both = entries(&sent, "calc/1@start");
+
+    let blocks = timelog.blocks.lock().unwrap();
+    assert_eq!(blocks.len(), 1);
+    let (id, block) = &blocks[0];
     assert_eq!(
-        both.len(),
-        2,
-        "sent twice, each time as the day's only entry for it"
+        *id,
+        sessions::command(&study("calc/1@start"), None, Duration::ZERO).id
     );
-    assert_eq!(both[1]["seconds"], 2400);
+    assert_eq!(
+        *block,
+        json!({
+            "kind": "study",
+            "title": "Cálculo 1",
+            "start": DateTime::<Utc>::from(start).format("%Y-%m-%dT%H:%M:%SZ").to_string(),
+            "durationSeconds": 1800,
+            "trackedSeconds": 1200,
+            "projectId": "p-calc",
+        }),
+        "course and time only"
+    );
+}
+
+fn study(id: &str) -> StudySession {
+    StudySession {
+        id: id.into(),
+        course: String::new(),
+        start: SystemTime::UNIX_EPOCH,
+        end: SystemTime::UNIX_EPOCH,
+        seconds: 1,
+        finished: true,
+    }
 }
 
 #[derive(Default)]
@@ -171,6 +208,7 @@ fn the_reminder_comes_after_the_chosen_days_and_only_once() {
         start: studied - Duration::from_secs(1800),
         end: studied,
         seconds: 1500,
+        finished: true,
     };
     store.save_study(&[session]).unwrap();
 

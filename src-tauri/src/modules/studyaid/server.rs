@@ -7,8 +7,7 @@ use std::env;
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
-use std::sync::Arc;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use regex::Regex;
 use serde::Serialize;
@@ -16,9 +15,8 @@ use tauri::{App, AppHandle, Manager, Url};
 use tokio::io::AsyncWriteExt;
 use tokio::sync::Mutex;
 
-use super::sessions;
+use super::study_time;
 use super::voice::Voice;
-use crate::adapters::store::SqlCipherStore;
 use crate::adapters::windows::app_probe::WindowsAppProbe;
 use crate::ports::app_probe::AppProbe;
 
@@ -81,42 +79,16 @@ struct Install {
 
 pub fn setup(app: &App) {
     app.manage(Server::default());
-    tauri::async_runtime::spawn(read_sessions_while_running(app.handle().clone()));
 }
 
-/// RF-45: every `sessions::INTERVAL` while studyAid runs, its sessions are kept for TimeLog.
-async fn read_sessions_while_running(app: AppHandle) {
-    loop {
-        tokio::time::sleep(sessions::INTERVAL).await;
-        let running = {
-            let server = app.state::<Server>();
-            let state = server.0.lock().await;
-            state
-                .running
-                .as_ref()
-                .map(|r| (r.web.clone(), r.key.clone()))
-        };
-        if let Some((web, key)) = running {
-            read_sessions(&app, &web, &key).await;
-        }
-    }
-}
-
-async fn read_sessions(app: &AppHandle, web: &Url, key: &str) {
-    let store = app.state::<Arc<SqlCipherStore>>().inner().clone();
-    match sessions::sync(
-        &reqwest::Client::new(),
-        web,
-        key,
-        store.as_ref(),
-        SystemTime::now(),
-    )
-    .await
-    {
-        Ok(0) => {}
-        Ok(changed) => log::info!("studyAid: {changed} study session(s) kept for TimeLog"),
-        Err(e) => log::warn!("studyAid sessions not read: {e}"),
-    }
+/// Its web's root and API key while it runs, to read its study sessions (RF-45).
+pub async fn api(app: &AppHandle) -> Option<(Url, String)> {
+    let server = app.state::<Server>();
+    let state = server.0.lock().await;
+    state
+        .running
+        .as_ref()
+        .map(|r| (r.web.clone(), r.key.clone()))
 }
 
 /// studyAid's address, starting it first if it isn't running.
@@ -173,7 +145,9 @@ pub async fn start(app: &AppHandle) -> Result<Url, StudyAidError> {
     log::info!("studyAid running (started by Nexus: {owned})");
     // What was studied while Nexus wasn't reading (its own shortcut, a stop before a session ended).
     let (handle, read_web, read_key) = (app.clone(), web.clone(), key.clone());
-    tauri::async_runtime::spawn(async move { read_sessions(&handle, &read_web, &read_key).await });
+    tauri::async_runtime::spawn(
+        async move { study_time::sync(&handle, &read_web, &read_key).await },
+    );
     state.running = Some(Running {
         url: url.clone(),
         web,
@@ -223,7 +197,7 @@ pub async fn stop(app: &AppHandle) {
         voice.cancel();
     }
     // The last session so far, before studyAid goes; one still open is read again next time, under the same id.
-    read_sessions(app, &running.web, &running.key).await;
+    study_time::sync(app, &running.web, &running.key).await;
     if running.owned {
         running.install.stop();
     }

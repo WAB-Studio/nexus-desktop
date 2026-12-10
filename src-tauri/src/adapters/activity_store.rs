@@ -4,11 +4,10 @@ use std::collections::BTreeMap;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use chrono::NaiveDate;
-use rusqlite::{OptionalExtension, Row, params};
+use rusqlite::{Row, params};
 
 use super::store::{SqlCipherStore, failed};
 use crate::modules::timelog::event::{Activity, ActivityEvent, StudySession};
-use crate::modules::timelog::summary::day_of;
 use crate::ports::PortError;
 use crate::ports::activity::ActivityStore;
 
@@ -92,63 +91,50 @@ impl ActivityStore for SqlCipherStore {
         let tx = conn.transaction()?;
         let mut changed = 0;
         for session in sessions {
-            // The day it was on before, if it moved, and the day it is on now both go up again.
-            let before: Option<i64> = tx
-                .query_row(
-                    "SELECT start_ms FROM study_sessions WHERE id = ?1",
-                    [&session.id],
-                    |row| row.get(0),
-                )
-                .optional()?;
-            let written = tx.execute(
-                "INSERT INTO study_sessions (id, course, start_ms, end_ms, seconds) VALUES (?1, ?2, ?3, ?4, ?5)
+            changed += tx.execute(
+                "INSERT INTO study_sessions (id, course, start_ms, end_ms, seconds, finished)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)
                  ON CONFLICT (id) DO UPDATE SET course = excluded.course, start_ms = excluded.start_ms,
-                 end_ms = excluded.end_ms, seconds = excluded.seconds
-                 WHERE (course, start_ms, end_ms, seconds)
-                    IS NOT (excluded.course, excluded.start_ms, excluded.end_ms, excluded.seconds)",
+                 end_ms = excluded.end_ms, seconds = excluded.seconds, finished = excluded.finished
+                 WHERE sent = 0 AND (course, start_ms, end_ms, seconds, finished)
+                    IS NOT (excluded.course, excluded.start_ms, excluded.end_ms, excluded.seconds, excluded.finished)",
                 params![
                     session.id,
                     session.course,
                     millis(session.start),
                     millis(session.end),
-                    session.seconds as i64
+                    session.seconds as i64,
+                    session.finished
                 ],
             )?;
-            if written == 0 {
-                continue;
-            }
-            changed += 1;
-            for start in before.map(time).into_iter().chain([session.start]) {
-                tx.execute(
-                    "DELETE FROM timelog_uploads WHERE day = ?1",
-                    [day_of(start).format(DAY_FORMAT).to_string()],
-                )?;
-            }
         }
         tx.commit()?;
         Ok(changed)
     }
 
-    fn study_between(
-        &self,
-        from: SystemTime,
-        to: SystemTime,
-    ) -> Result<Vec<StudySession>, PortError> {
+    fn unsent_study(&self) -> Result<Vec<StudySession>, PortError> {
         let conn = self.conn();
         let mut stmt = conn.prepare(
-            "SELECT id, course, start_ms, end_ms, seconds FROM study_sessions
-             WHERE start_ms >= ?1 AND start_ms < ?2 ORDER BY start_ms",
+            "SELECT id, course, start_ms, end_ms, seconds, finished FROM study_sessions
+             WHERE finished = 1 AND sent = 0 ORDER BY start_ms",
         )?;
-        let rows = stmt.query_map([millis(from), millis(to)], |row| {
+        let rows = stmt.query_map([], |row| {
             Ok(StudySession {
                 id: row.get(0)?,
                 course: row.get(1)?,
                 start: time(row.get(2)?),
                 end: time(row.get(3)?),
                 seconds: row.get::<_, i64>(4)?.max(0) as u64,
+                finished: row.get(5)?,
             })
         })?;
         Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    fn mark_study_sent(&self, id: &str) -> Result<(), PortError> {
+        self.conn()
+            .execute("UPDATE study_sessions SET sent = 1 WHERE id = ?1", [id])?;
+        Ok(())
     }
 
     fn last_study(&self) -> Result<Option<SystemTime>, PortError> {

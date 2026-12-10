@@ -263,6 +263,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     modules::connect(app);
     adapters::windows::toast::setup(app);
     modules::studyaid::reminder::setup(app);
+    modules::studyaid::study_time::setup(app);
     modules::homefund::runtime::setup(app);
     updater::setup(app);
     // Last: a test run from before a restart comes back once everything it drives is set up.
