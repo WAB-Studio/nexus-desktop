@@ -153,6 +153,7 @@ impl ModuleRegistry {
         labels.retain(|path, _| command.payload.pointer(path).is_some());
         notes.retain(|path, _| command.payload.pointer(path).is_some());
         split_notes(&mut labels, &mut notes);
+        currencies_only(&mut labels, &entry.formats[index]);
         Ok(Card {
             command,
             labels,
@@ -207,6 +208,28 @@ fn split_notes(labels: &mut Labels, notes: &mut Labels) {
         label.truncate(open);
         notes.insert(path.clone(), note);
     }
+}
+
+/// An amount's label is its ISO currency and nothing else: one written as "200000 COP" would show a stale amount
+/// in the History once the person edits the field, so only the code is kept (or nothing, if there is none).
+fn currencies_only(labels: &mut Labels, formats: &BTreeMap<String, FieldFormat>) {
+    labels.retain(|path, label| {
+        let name = path.rsplit('/').next().unwrap_or_default();
+        if formats.get(name) != Some(&FieldFormat::Money) {
+            return true;
+        }
+        let code = label
+            .split(|c: char| !c.is_ascii_alphabetic())
+            .find(|word| word.len() == 3 && word.chars().all(|c| c.is_ascii_uppercase()))
+            .map(str::to_string);
+        match code {
+            Some(code) => {
+                *label = code;
+                true
+            }
+            None => false,
+        }
+    });
 }
 
 /// Every `"x-card"` under `properties`, also inside array items. A malformed one fails at startup.

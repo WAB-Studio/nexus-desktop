@@ -17,3 +17,4 @@ after it.
 | 8bade76 | F36 | Invalid Kind 'foo' showed 'HomeFund refused it' though nothing was sent | '"Kind" isn't valid, so nothing was sent to HomeFund' | The refusal was local schema validation |
 | 1cc69aa | F20 | Accept stayed enabled under 'Thinking…' with no card shown | Accept disabled and Enter ignored until the corrected card is back | What would be accepted wasn't on screen |
 | 2f11c2b | F29 | type timed out at 20 s but kept typing in the background, into later inputs or other windows | Each character checks the call is still waited on and a Nexus window is in front; else the rest is dropped | The blocking typing thread can't be killed, so it is told to stop |
+| 7b229d6 | F02, F12 | Options and History read 'Test fund (no savings account found)' | Labels are only names/currencies; Claude's notes show as a hint under the field; old-style '(…)' is moved to the note | Labels are what lists and the History show |
