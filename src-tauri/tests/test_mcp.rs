@@ -2,6 +2,7 @@
 //! key of this activation, and when it turns off the apps point back to the real servers.
 
 use std::sync::{Arc, Mutex, RwLock};
+use std::time::Duration;
 
 use nexus_lib::adapters::mcp::McpServers;
 use nexus_lib::adapters::session::Session;
@@ -99,7 +100,8 @@ fn test_mcp_answers_only_with_its_key() {
         Arc::new(WasapiCapture),
     )));
 
-    block_on(async {
+    // A panic inside the MCP server leaves the client waiting forever: fail fast instead.
+    let run = async {
         // Outside a test run nothing is recorded.
         notify(&app, "before");
         let started = testing::start(app.handle()).await.unwrap();
@@ -160,7 +162,9 @@ fn test_mcp_answers_only_with_its_key() {
         let params = CallToolRequestParams::new("read_state".to_string());
         assert!(client.call_tool(params).await.is_err());
         assert!(connect(&started.url, &started.key).await.is_none());
-    });
+    };
+    block_on(async { tokio::time::timeout(Duration::from_secs(30), run).await })
+        .expect("the test MCP hung");
     drop(app);
     let _ = std::fs::remove_dir_all(&dir);
 }
