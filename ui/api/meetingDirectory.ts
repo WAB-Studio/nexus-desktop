@@ -1,9 +1,6 @@
 // The meetings' people, labels tree and types (RF-33). Types mirror Rust (`modules/meetings/directory.rs`).
 import { invoke } from "@tauri-apps/api/core";
 
-/** Why a change was refused: `name_taken` (detail: the name there), `too_deep`, `inside_itself`, `is_me`, `failed`. */
-export type DirectoryRefusal = { code: string; detail?: string };
-
 export type Person = {
   id: string;
   name: string;
