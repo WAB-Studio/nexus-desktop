@@ -19,7 +19,7 @@ use super::supabase::SupabaseAuth;
 use crate::ports::PortError;
 
 /// What the fake servers accept instead of the session's token.
-const FAKE_TOKEN: &str = "nexus-test";
+pub(crate) const FAKE_TOKEN: &str = "nexus-test";
 
 /// Each app's address and the session that signs its calls.
 pub struct McpServers {

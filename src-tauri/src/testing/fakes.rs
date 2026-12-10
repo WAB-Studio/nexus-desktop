@@ -1,6 +1,6 @@
 //! Fake HomeFund, Nodex, WordBook, TimeLog and Deepgram (RNF-07): in test mode every app points here, so nothing
-//! reaches Wilson's data. They answer with the real tool names (`fixtures.json`) and keep what they received,
-//! which `read_state` shows.
+//! reaches Wilson's data. The apps' MCPs (`apps`) take the real tools' inputs and answer like them, with the rows in
+//! `fixtures.json`; everything received is kept for `read_state`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, LazyLock, Mutex};
@@ -9,25 +9,25 @@ use axum::Router;
 use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, RawQuery, Request, State};
 use axum::http::StatusCode;
+use axum::http::header::{AUTHORIZATION, CACHE_CONTROL, HOST, WWW_AUTHENTICATE};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
-use rmcp::model::{
-    CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, ListToolsResult,
-    PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool,
-};
-use rmcp::service::{RequestContext, RoleServer};
+use rmcp::model::CallToolResult;
 use rmcp::transport::streamable_http_server::{
     StreamableHttpService, session::local::LocalSessionManager,
 };
-use rmcp::{ErrorData, ServerHandler};
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use tokio::net::TcpListener;
-use uuid::Uuid;
 
+use crate::adapters::mcp::FAKE_TOKEN;
+use apps::FakeApp;
+
+mod apps;
+mod contracts;
 mod live;
 
-static FIXTURES: LazyLock<Value> = LazyLock::new(|| {
+pub(crate) static FIXTURES: LazyLock<Value> = LazyLock::new(|| {
     serde_json::from_str(include_str!("fixtures.json")).expect("invalid testing/fixtures.json")
 });
 
@@ -46,6 +46,10 @@ struct FakeState {
     received: BTreeMap<String, Vec<Value>>,
     down: BTreeSet<String>,
     inbox: bool,
+    /// Inbox deliveries accepted or rejected: they leave `list_inbox`, as in HomeFund.
+    decided: BTreeSet<String>,
+    /// (app, command id) → the tool and the answer it got, as the apps' `mcp_commands` keep it.
+    commands: BTreeMap<(String, String), (String, CallToolResult)>,
 }
 
 impl Fakes {
@@ -61,7 +65,10 @@ impl Fakes {
     }
 
     pub fn clear(&self) {
-        self.0.lock().unwrap().received.clear();
+        let mut state = self.0.lock().unwrap();
+        state.received.clear();
+        state.decided.clear();
+        state.commands.clear();
     }
 
     fn record(&self, fake: &str, call: Value) {
@@ -88,7 +95,10 @@ pub async fn serve(
             LocalSessionManager::default().into(),
             Default::default(),
         );
-        router = router.route_service(&format!("/{app}/mcp"), service);
+        let mcp = Router::new()
+            .route_service(&format!("/{app}/mcp"), service)
+            .layer(middleware::from_fn(signed_in));
+        router = router.merge(mcp);
     }
     let router = router
         .route("/timelog/api/ingest", post(ingest))
@@ -111,13 +121,55 @@ pub async fn serve(
     Ok((base, task))
 }
 
-/// A fake the scenario took down answers like a server that is there but failing.
+/// A fake the scenario took down answers like a server that is there but failing; an app's MCP like shelf's
+/// `unavailable()`, when Supabase Auth doesn't answer.
 async fn down(State(fakes): State<Arc<Fakes>>, request: Request, next: Next) -> Response {
     let fake = request.uri().path().split('/').nth(1).unwrap_or_default();
     if fakes.0.lock().unwrap().down.contains(fake) {
-        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+        if FIXTURES.get(fake).is_none() {
+            return StatusCode::SERVICE_UNAVAILABLE.into_response();
+        }
+        let body = axum::Json(json!({ "error": "unavailable" }));
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            [(CACHE_CONTROL, "no-store")],
+            body,
+        )
+            .into_response();
     }
     next.run(request).await
+}
+
+/// Every app's MCP takes only a bearer it knows (here the fakes' token) and refuses anything else like
+/// mcp-handler's `withMcpAuth`: a 401 whose challenge names the app's protected-resource metadata.
+async fn signed_in(request: Request, next: Next) -> Response {
+    let bearer = request
+        .headers()
+        .get(AUTHORIZATION)
+        .and_then(|h| h.to_str().ok());
+    if bearer == Some(format!("Bearer {FAKE_TOKEN}").as_str()) {
+        return next.run(request).await;
+    }
+    let app = request.uri().path().split('/').nth(1).unwrap_or_default();
+    let host = request
+        .headers()
+        .get(HOST)
+        .and_then(|h| h.to_str().ok())
+        .unwrap_or_default();
+    let metadata = FIXTURES[app]["resourceMetadataPath"]
+        .as_str()
+        .unwrap_or_default();
+    let description = "No authorization provided";
+    let challenge = format!(
+        r#"Bearer error="invalid_token", error_description="{description}", resource_metadata="http://{host}{metadata}""#
+    );
+    let body = axum::Json(json!({ "error": "invalid_token", "error_description": description }));
+    (
+        StatusCode::UNAUTHORIZED,
+        [(WWW_AUTHENTICATE, challenge)],
+        body,
+    )
+        .into_response()
 }
 
 /// TimeLog's upload: TimeLog replaces each day it gets and answers `{ written, days }`.
@@ -200,105 +252,6 @@ async fn listen(
             "utterances": utterances
         }
     }))
-}
-
-#[derive(Clone)]
-struct FakeApp {
-    app: &'static str,
-    fakes: Arc<Fakes>,
-}
-
-impl FakeApp {
-    fn fixture(&self) -> &'static Value {
-        &FIXTURES[self.app]
-    }
-
-    fn is_write(&self, tool: &str) -> bool {
-        let writes = self.fixture()["writes"].as_array();
-        writes.is_some_and(|w| w.iter().any(|t| t == tool))
-    }
-
-    fn answer(&self, tool: &str, arguments: &Value) -> Option<Value> {
-        if self.is_write(tool) {
-            return Some(json!({ "ok": true, "id": Uuid::new_v4() }));
-        }
-        let state = self.fakes.0.lock().unwrap();
-        if tool == "list_inbox" && state.inbox {
-            // Like HomeFund: a delivery accepted or rejected leaves the Inbox.
-            let decided: Vec<String> = state
-                .received
-                .get(self.app)
-                .into_iter()
-                .flatten()
-                .filter(|call| {
-                    call["tool"] == "accept_deliveries" || call["tool"] == "reject_deliveries"
-                })
-                .map(|call| call["arguments"].to_string())
-                .collect();
-            let items = self.fixture()["inbox"].as_array().into_iter().flatten();
-            let pending = items.filter(|item| {
-                let id = item["id"].as_str().unwrap_or_default();
-                !decided.iter().any(|arguments| arguments.contains(id))
-            });
-            return Some(Value::Array(pending.cloned().collect()));
-        }
-        let mut answer = self.fixture()["reads"].get(tool).cloned()?;
-        // A day answers for the day asked, not the fixture's.
-        if tool == "get_day"
-            && let Some(date) = arguments.get("date")
-        {
-            answer["date"] = date.clone();
-        }
-        Some(answer)
-    }
-}
-
-impl ServerHandler for FakeApp {
-    fn get_info(&self) -> ServerConfig {
-        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
-    }
-
-    async fn list_tools(
-        &self,
-        _request: Option<PaginatedRequestParams>,
-        _context: RequestContext<RoleServer>,
-    ) -> Result<ListToolsResult, ErrorData> {
-        let fixture = self.fixture();
-        let writes = fixture["writes"].as_array().into_iter().flatten();
-        let writes = writes.filter_map(Value::as_str);
-        let reads = fixture["reads"].as_object().into_iter().flatten();
-        let schema = Map::from_iter([("type".into(), json!("object"))]);
-        let tools = writes
-            .chain(reads.map(|(name, _)| name.as_str()))
-            .map(|name| Tool::new(name, format!("Fake {} {name}", self.app), schema.clone()))
-            .collect();
-        Ok(ListToolsResult::with_all_items(tools))
-    }
-
-    async fn call_tool(
-        &self,
-        request: CallToolRequestParams,
-        context: RequestContext<RoleServer>,
-    ) -> Result<CallToolResponse, ErrorData> {
-        self.fakes.record(
-            self.app,
-            json!({
-                "tool": request.name,
-                "arguments": request.arguments.clone(),
-                "commandId": context.meta.get("nexus/commandId"),
-                "atMs": now_ms(),
-            }),
-        );
-        let arguments = Value::Object(request.arguments.unwrap_or_default());
-        Ok(match self.answer(&request.name, &arguments) {
-            Some(value) => CallToolResult::success(vec![ContentBlock::text(value.to_string())]),
-            None => {
-                let refusal = json!({ "error": "No such tool in the fake", "code": "otherTool" });
-                CallToolResult::error(vec![ContentBlock::text(refusal.to_string())])
-            }
-        }
-        .into())
-    }
 }
 
 pub fn now_ms() -> u64 {
