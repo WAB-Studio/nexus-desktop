@@ -66,6 +66,13 @@ impl SqlCipherStore {
     pub fn open(path: &Path, secrets: &dyn SecretStore) -> Result<Self, PortError> {
         let key = match secrets.get(KEY_NAME)? {
             Some(key) => key,
+            // A new key would never open it, and would take the place of the right one if that came back.
+            None if path.exists() => {
+                return Err(PortError::Failed(format!(
+                    "{} exists but its key is not in the credential store",
+                    path.display()
+                )));
+            }
             None => {
                 let key = new_key()?;
                 secrets.set(KEY_NAME, &key)?;
