@@ -111,7 +111,11 @@ impl BackgroundJobs {
             state,
             pending,
             last_attempt_ms: attempt.as_ref().map(|a| a.at_ms),
-            next_retry_ms: attempt.as_ref().and_then(|a| a.next_ms),
+            // Paused there is no next try, and one already due is the try running now.
+            next_retry_ms: attempt
+                .as_ref()
+                .and_then(|a| a.next_ms)
+                .filter(|&next| !paused && next > now_ms()),
             error: attempt.and_then(|a| a.error),
         }
     }

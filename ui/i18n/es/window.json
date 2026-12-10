@@ -18,7 +18,11 @@
     "pending": "{{count}} en espera",
     "lastAttempt": "Último intento: {{time}}",
     "nextRetry": "Próximo intento: {{time}}",
-    "retryNow": "Reintentar ahora"
+    "retryNow": "Reintentar ahora",
+    "errors": {
+      "unavailable": "La app o la conexión todavía no está disponible.",
+      "signIn": "Vuelve a iniciar sesión en Nexus."
+    }
   },
   "historyEmpty": "Todavía no se ha guardado nada desde Nexus.",
   "loadFailed": "No se pudo leer la base de datos local.",

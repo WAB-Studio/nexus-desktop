@@ -17,6 +17,14 @@ export function Sync() {
     load();
   }, []);
 
+  // The core's error reads "unavailable: <detail>" or "sign in again: <detail>": the kind is said in words, the
+  // detail (internal, in English) left out; any other text is an app's own reason and shows as it is.
+  const syncError = (error: string) =>
+    error.startsWith("unavailable:")
+      ? t("window.sync.errors.unavailable")
+      : error.startsWith("sign in again:")
+        ? t("window.sync.errors.signIn")
+        : error;
   const time = new Intl.DateTimeFormat(i18n.language, { dateStyle: "short", timeStyle: "short" });
   return (
     <List
@@ -35,7 +43,7 @@ export function Sync() {
             </button>
           </span>
           {job.pending > 0 && <span className="row-detail">{t("window.sync.pending", { count: job.pending })}</span>}
-          {job.error && <span className="row-detail">{job.error}</span>}
+          {job.error && <span className="row-detail">{syncError(job.error)}</span>}
           {job.lastAttemptMs !== null && (
             <span className="row-detail">{t("window.sync.lastAttempt", { time: time.format(job.lastAttemptMs) })}</span>
           )}
