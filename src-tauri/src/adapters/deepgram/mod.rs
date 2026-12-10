@@ -54,6 +54,10 @@ impl Deepgram {
 
     /// Without a key nothing is transcribed yet: the meeting waits (`Unavailable`).
     pub fn key(&self) -> Result<String, PortError> {
+        // Test mode: Deepgram is the fake, which takes the fakes' key; the real key never goes to it (RNF-07).
+        if let Some(key) = self.servers.fake_key() {
+            return Ok(key);
+        }
         self.secrets
             .get(KEY)?
             .filter(|key| !key.is_empty())

@@ -106,6 +106,11 @@ impl TestMcp {
         running.as_ref().is_some_and(|r| same(&r.key, key))
     }
 
+    /// Whether the fakes stand in for the apps now.
+    pub fn testing(&self) -> bool {
+        self.running.lock().unwrap().is_some()
+    }
+
     fn fakes(&self) -> Option<(Arc<Fakes>, Scenario)> {
         let running = self.running.lock().unwrap();
         running.as_ref().map(|r| (r.fakes.clone(), r.scenario))

@@ -138,7 +138,8 @@ pub fn open(app: &AppHandle) {
 /// Opens the window on the Inbox with that delivery's edit card (RF-12, a notification's Edit). An open window
 /// gets `inbox-edit`; a new one reads it from its address, since it isn't listening yet.
 pub fn open_inbox_edit(app: &AppHandle, id: &str, event: impl FnOnce()) {
-    if app.get_webview_window(LABEL).is_some() {
+    // `get_window`, not `get_webview_window`: with a website open the window holds several webviews.
+    if app.get_window(LABEL).is_some() {
         open(app);
         event();
     } else {
@@ -150,8 +151,11 @@ pub fn open_inbox_edit(app: &AppHandle, id: &str, event: impl FnOnce()) {
 fn open_page(app: &AppHandle, page: &str) {
     let (handle, page) = (app.clone(), page.to_string());
     let queued = app.run_on_main_thread(move || {
-        let opened = match handle.get_webview_window(LABEL) {
-            Some(window) => window.unminimize().and(window.set_focus()),
+        let opened = match handle.get_window(LABEL) {
+            Some(window) => window
+                .show()
+                .and(window.unminimize())
+                .and(window.set_focus()),
             None => create(&handle, &page),
         };
         if let Err(e) = opened {
@@ -174,6 +178,21 @@ fn create(app: &AppHandle, page: &str) -> tauri::Result<()> {
     crate::look::dress_main(app, &window);
     let handle = app.clone();
     window.on_window_event(move |event| {
+        // A plain close left the window registered with its websites alive (RNF-02), and the next open then
+        // clashed with its label: the websites close first, then the window is destroyed with its own page.
+        if let WindowEvent::CloseRequested { api, .. } = event {
+            api.prevent_close();
+            for webview in webs(&handle) {
+                if let Err(e) = webview.close() {
+                    log::warn!("website not closed with the window: {e}");
+                }
+            }
+            if let Some(window) = handle.get_window(LABEL)
+                && let Err(e) = window.destroy()
+            {
+                log::warn!("main window not destroyed: {e}");
+            }
+        }
         if let WindowEvent::Destroyed = event {
             // Its websites went with it.
             handle.state::<Loads>().0.lock().unwrap().clear();

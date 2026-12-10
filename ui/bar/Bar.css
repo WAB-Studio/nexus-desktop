@@ -1,4 +1,9 @@
-/* The window is exactly as tall as .bar (see fitBarTo). */
+/* The window is exactly as tall as .bar (see fitBarTo): while it catches up, no scrollbar takes the width. */
+html,
+body {
+  overflow: hidden;
+}
+
 .bar {
   display: grid;
   gap: var(--space-2);

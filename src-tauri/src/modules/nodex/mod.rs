@@ -68,11 +68,13 @@ fn actions() -> Vec<ActionSpec> {
                     "title": { "type": "string", "minLength": 1, "description": "Title of the new note." },
                     "folder": {
                         "type": "string",
-                        "description": "Folder Claude proposes: up to three names joined by '/'; empty is the root."
+                        "description": "Always read the folders with read_index first. The existing folder that fits best, as listed there (up to three names joined by '/'); a new folder only when none fits; empty (the root) only for a note that fits no folder at all.",
+                        "x-card": { "kind": "folders", "tool": "read_index" }
                     },
                     "body": {
                         "type": "string",
-                        "description": "Full Markdown text, not starting with the title."
+                        "description": "Full Markdown text, not starting with the title.",
+                        "x-card": { "kind": "longText" }
                     }
                 },
                 "required": ["title", "folder", "body"],
@@ -105,9 +107,14 @@ fn actions() -> Vec<ActionSpec> {
                     "passage": {
                         "type": "string",
                         "minLength": 1,
-                        "description": "Exact passage that changes; it must appear once in the note."
+                        "description": "Exact passage that changes; it must appear once in the note.",
+                        "x-card": { "kind": "longText" }
                     },
-                    "replacement": { "type": "string", "description": "Text that replaces it; empty deletes it." }
+                    "replacement": {
+                        "type": "string",
+                        "description": "Text that replaces it; empty deletes it.",
+                        "x-card": { "kind": "longText" }
+                    }
                 },
                 "required": ["note", "passage", "replacement"],
                 "additionalProperties": false

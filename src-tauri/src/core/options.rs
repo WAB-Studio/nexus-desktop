@@ -1,7 +1,7 @@
 use std::sync::RwLock;
 
 use serde::Serialize;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use super::module::FieldFormat;
 use super::registry::ModuleRegistry;
@@ -29,10 +29,16 @@ pub async fn field_options(
         .format(module, action, field)
         .map_err(|e| PortError::Failed(e.to_string()))?
         .cloned();
-    let Some(FieldFormat::Options { tool, label }) = format else {
-        return Err(PortError::Failed(format!(
-            "{module}.{action}.{field} has no options"
-        )));
+    let (tool, label) = match format {
+        Some(FieldFormat::Options { tool, label }) => (tool, label),
+        Some(FieldFormat::Folders { tool }) => {
+            return Ok(folders(&connector.query(&tool, json!({})).await?));
+        }
+        _ => {
+            return Err(PortError::Failed(format!(
+                "{module}.{action}.{field} has no options"
+            )));
+        }
     };
     let rows = connector.query(&tool, json!({})).await?;
     Ok(rows
@@ -46,4 +52,52 @@ pub async fn field_options(
             })
         })
         .collect())
+}
+
+/// The root (`""`, shown as `/`) and every folder path in a Markdown index, or in a list of paths.
+fn folders(index: &Value) -> Vec<FieldOption> {
+    let paths: Vec<String> = match index {
+        Value::String(markdown) => markdown_folders(markdown),
+        Value::Array(paths) => paths
+            .iter()
+            .filter_map(|path| Some(path.as_str()?.trim_end_matches('/').to_owned()))
+            .collect(),
+        _ => Vec::new(),
+    };
+    let root = FieldOption {
+        id: String::new(),
+        label: "/".into(),
+    };
+    let found = paths
+        .into_iter()
+        .filter(|path| !path.is_empty())
+        .map(|path| FieldOption {
+            id: path.clone(),
+            label: path,
+        });
+    std::iter::once(root).chain(found).collect()
+}
+
+/// `- Name/` items are folders; an item indented under another folder is inside it.
+fn markdown_folders(markdown: &str) -> Vec<String> {
+    let mut open: Vec<(usize, String)> = Vec::new();
+    let mut paths = Vec::new();
+    for line in markdown.lines() {
+        let item = line.trim_start();
+        let indent = line.len() - item.len();
+        let Some(name) = item
+            .strip_prefix("- ")
+            .or_else(|| item.strip_prefix("* "))
+            .and_then(|item| item.trim().strip_suffix('/'))
+        else {
+            continue;
+        };
+        while open.last().is_some_and(|(depth, _)| *depth >= indent) {
+            open.pop();
+        }
+        open.push((indent, name.to_owned()));
+        let names: Vec<&str> = open.iter().map(|(_, name)| name.as_str()).collect();
+        paths.push(names.join("/"));
+    }
+    paths
 }

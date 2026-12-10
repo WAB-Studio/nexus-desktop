@@ -31,6 +31,14 @@ pub async fn answer_meeting_prompt(
     Ok(())
 }
 
+/// The prompt window follows its content's height (RF-27: several prompts stack).
+#[tauri::command]
+pub async fn fit_meeting_prompt(app: AppHandle, height: f64) {
+    if let Err(e) = runtime::fit_prompt(&app, height) {
+        log::warn!("meeting prompt not resized: {e}");
+    }
+}
+
 /// RF-31: the Discord server confirmed or corrected when the call ended.
 #[tauri::command]
 pub async fn answer_meeting_server(

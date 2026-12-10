@@ -8,7 +8,10 @@ use std::thread;
 use std::time::Duration;
 
 use tauri::webview::PageLoadEvent;
-use tauri::{App, AppHandle, Emitter, Manager, Runtime, WebviewUrl, WebviewWindowBuilder};
+use tauri::{
+    App, AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Runtime, WebviewUrl,
+    WebviewWindowBuilder,
+};
 use uuid::Uuid;
 
 use super::detect::{MeetingApp, detect};
@@ -53,6 +56,8 @@ const SAVED_SHOWN_MS: u64 = 5_000;
 const TICK: Duration = Duration::from_secs(3);
 const PROMPT_WIDTH: f64 = 360.0;
 const PROMPT_HEIGHT: f64 = 200.0;
+/// Several prompts stack up to this; beyond it the window scrolls.
+const PROMPT_MAX_HEIGHT: f64 = 640.0;
 const PROMPT_MARGIN: f64 = 16.0;
 /// Processing waits this long after a failure to reach Deepgram or Claude, doubling up to `MAX_RETRY`.
 const FIRST_RETRY: Duration = Duration::from_secs(30);
@@ -93,7 +98,11 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
                 }
             });
         }
-        let mut seen = if on {
+        // Test mode: only the scenario's meetings, never the calls really running on this PC.
+        let testing = app
+            .try_state::<TestMcp>()
+            .is_some_and(|test| test.testing());
+        let mut seen = if on && !testing {
             probe.snapshot().map(|s| detect(&s)).unwrap_or_default()
         } else {
             Vec::new() // turning the module off ends what it was following
@@ -357,16 +366,37 @@ fn open_prompt(app: &AppHandle) -> tauri::Result<()> {
             log::warn!("meeting prompt not shown: {e}");
         }
     });
-    if let Some(monitor) = app.primary_monitor()? {
-        let area = monitor.work_area();
-        let scale = monitor.scale_factor();
-        let right = f64::from(area.position.x) / scale + f64::from(area.size.width) / scale;
-        let bottom = f64::from(area.position.y) / scale + f64::from(area.size.height) / scale;
-        builder = builder.position(
-            right - PROMPT_WIDTH - PROMPT_MARGIN,
-            bottom - PROMPT_HEIGHT - PROMPT_MARGIN,
-        );
+    if let Some(corner) = corner(app, PROMPT_HEIGHT)? {
+        builder = builder.position(corner.x, corner.y);
     }
     builder.build()?;
     Ok(())
+}
+
+/// The prompt window as tall as its content (`height`, logical), up to `PROMPT_MAX_HEIGHT`, still in its corner.
+pub fn fit_prompt(app: &AppHandle, height: f64) -> tauri::Result<()> {
+    let Some(window) = app.get_webview_window(PROMPT_WINDOW) else {
+        return Ok(());
+    };
+    let height = height.clamp(1.0, PROMPT_MAX_HEIGHT);
+    window.set_size(LogicalSize::new(PROMPT_WIDTH, height))?;
+    if let Some(corner) = corner(app, height)? {
+        window.set_position(corner)?;
+    }
+    Ok(())
+}
+
+/// Where a prompt window `height` tall sits: bottom right of the primary display's work area.
+fn corner(app: &AppHandle, height: f64) -> tauri::Result<Option<LogicalPosition<f64>>> {
+    let Some(monitor) = app.primary_monitor()? else {
+        return Ok(None);
+    };
+    let area = monitor.work_area();
+    let scale = monitor.scale_factor();
+    let right = f64::from(area.position.x) / scale + f64::from(area.size.width) / scale;
+    let bottom = f64::from(area.position.y) / scale + f64::from(area.size.height) / scale;
+    Ok(Some(LogicalPosition::new(
+        right - PROMPT_WIDTH - PROMPT_MARGIN,
+        bottom - height - PROMPT_MARGIN,
+    )))
 }

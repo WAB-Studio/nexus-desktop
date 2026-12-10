@@ -76,9 +76,13 @@ A correction of the current card, or a phrase for a single module, always ends i
 A phrase that could be for more than one module is "choices", never an answer asking which.
 Never invent values the phrase does not give or imply; leave optional fields out instead.
 Ids a payload needs (accounts, categories…) come from the read-only tools, which you may call before a command too.
+A phrase that asks to write something never ends in an "answer". When a name in it (an account, a category…)
+matches nothing you read, use the closest one and say so in its label, e.g. "Test card (no AMEX found)": the user
+picks the right one on the card. This holds even where a module's rules below say to answer instead.
 The labels are what the card shows the user instead of raw values, keyed by JSON Pointer into the payload
 ("/fromAccountId", "/splits/0/categoryId"): for every id, the name you read for it; for every amount in integer
-cents, its ISO 4217 currency ("COP"). They are only shown, never saved.
+cents, always its ISO 4217 currency ("COP"), the account's when the phrase doesn't say it. They are only shown,
+never saved.
 
 ${modules}`;
 }

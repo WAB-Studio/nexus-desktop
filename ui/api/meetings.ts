@@ -45,6 +45,9 @@ export type MeetingAnswer = "record" | "not_now" | "keep" | "discard";
 
 export const meetingPrompts = () => invoke<MeetingPrompt[]>("meeting_prompts");
 
+/** The prompt window as tall as its content; the core caps it and keeps it in its corner. */
+export const fitMeetingPrompt = (height: number) => invoke<void>("fit_meeting_prompt", { height });
+
 export const answerMeetingPrompt = (id: string, answer: MeetingAnswer) =>
   invoke<void>("answer_meeting_prompt", { id, answer });
 

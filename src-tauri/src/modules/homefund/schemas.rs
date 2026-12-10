@@ -31,6 +31,9 @@ fn cents(description: &str) -> Value {
     json!({ "type": "integer", "minimum": 1, "description": description, "x-card": { "kind": "money" } })
 }
 
+/// A date the card always shows, so the person sees it before Enter.
+const ON_CARD: &str = "YYYY-MM-DD, never in the future; today unless the phrase says otherwise";
+
 fn date(description: &str) -> Value {
     json!({ "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": description })
 }
@@ -145,9 +148,16 @@ pub fn transfer() -> Value {
             "fromAccountId": account("Account the money left (list_accounts)"),
             "toAccountId": account("Account the money reached (list_accounts)"),
             "counterAmountCents": cents("Cents that arrived, only when the other account has another currency"),
-            "occurredAt": date("YYYY-MM-DD, never in the future; today if left out")
+            "occurredAt": date(ON_CARD)
         }),
-        &["description", "amountCents", "fromAccountId", "toAccountId"],
+        // The date is required so the card always shows it.
+        &[
+            "description",
+            "amountCents",
+            "fromAccountId",
+            "toAccountId",
+            "occurredAt",
+        ],
     )
 }
 
@@ -155,13 +165,15 @@ pub fn transfer() -> Value {
 pub fn debt_payment() -> Value {
     object(
         json!({
-            "amountCents": cents("Amount paid, in integer cents in the asset's currency"),
+            "amountCents": cents(
+                "Amount paid, in integer cents in the asset's currency; its label is that account's currency (\"COP\")"
+            ),
             "fromAccountId": account("Asset account it was paid from (list_accounts)"),
             "toAccountId": account("The card or loan: a liability from list_accounts or list_debts"),
-            "occurredOn": date("YYYY-MM-DD, never in the future; today if left out"),
+            "occurredOn": date(ON_CARD),
             "extra": flag("An extra payment to a loan, all to principal")
         }),
-        &["amountCents", "fromAccountId", "toAccountId"],
+        &["amountCents", "fromAccountId", "toAccountId", "occurredOn"],
     )
 }
 

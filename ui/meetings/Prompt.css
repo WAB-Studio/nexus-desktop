@@ -1,10 +1,18 @@
+/* The window is as tall as .meeting-prompts-list (see fitMeetingPrompt); past its cap, only this scrolls. */
+html,
+body {
+  overflow: hidden;
+}
+
 .meeting-prompts {
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.meeting-prompts-list {
   display: grid;
   gap: var(--space-2);
   padding: var(--space-3);
-  height: 100vh;
-  box-sizing: border-box;
-  overflow-y: auto;
 }
 
 .meeting-prompt {

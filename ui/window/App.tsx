@@ -11,6 +11,7 @@ import { moduleViews, nativeEntries } from "./entries";
 import { onNavigate } from "./navigate";
 import { Sidebar } from "./Sidebar";
 import { nextMode, saveMode, savedMode, type SidebarMode } from "./sidebarMode";
+import { ViewBoundary } from "./ViewBoundary";
 import { WebView } from "./WebView";
 import "./App.css";
 
@@ -111,7 +112,9 @@ function Shell() {
   useEffect(() => {
     // Hidden, the sidebar is only its handle.
     const toSidebar = () =>
-      (sidebar.current?.querySelector<HTMLElement>("[aria-current=page]") ?? sidebar.current?.querySelector("button"))?.focus();
+      (
+        sidebar.current?.querySelector<HTMLElement>("[aria-current=page]") ?? sidebar.current?.querySelector("button")
+      )?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "F6") return;
       event.preventDefault();
@@ -140,20 +143,18 @@ function Shell() {
         ref={sidebar}
       />
       <main ref={content} className={web ? "content content-web" : "content"} tabIndex={-1}>
-        {"View" in current ? (
-          <current.View key={opened} />
-        ) : ModuleView ? (
-          <ModuleView />
-        ) : web ? (
-          <WebView
-            key={current.id}
-            module={current.id}
-            local={current.view.kind === "local"}
-            focus={webFocus}
-          />
-        ) : (
-          <p className="view view-message">{t("window.noView")}</p>
-        )}
+        {/* Keyed by the entry, so choosing another one gets a fresh view after a failure. */}
+        <ViewBoundary key={current.id}>
+          {"View" in current ? (
+            <current.View key={opened} />
+          ) : ModuleView ? (
+            <ModuleView />
+          ) : web ? (
+            <WebView key={current.id} module={current.id} local={current.view.kind === "local"} focus={webFocus} />
+          ) : (
+            <p className="view view-message">{t("window.noView")}</p>
+          )}
+        </ViewBoundary>
       </main>
     </div>
   );

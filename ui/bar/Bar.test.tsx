@@ -63,12 +63,12 @@ test("phrase → thinking → card → Enter confirms the command and closes the
 
   await waitFor(() => expect(hideBar).toHaveBeenCalled());
   expect(calls).toEqual([
-    { cmd: "interpret", args: { text: "41000 lunch", current: null, module: null } },
+    { cmd: "interpret", args: { text: "41000 lunch", previous: null, current: null, module: null } },
     { cmd: "confirm", args: { command } },
   ]);
 });
 
-test("choices: picking a module interprets the phrase again for that module", async () => {
+test("choices: picking a module interprets the phrase again for that module; a follow-up keeps the answer", async () => {
   const replies: BarReply[] = [
     { kind: "choices", modules: ["nodex", "wordbook"] },
     { kind: "answer", text: "Saved notes: 3" },
@@ -86,9 +86,13 @@ test("choices: picking a module interprets the phrase again for that module", as
   fireEvent.click(await screen.findByRole("button", { name: i18n.t("wordbook.name") }));
 
   await screen.findByText("Saved notes: 3");
+  // RF-03: a follow-up after a text answer carries that exchange.
+  typeAndEnter("the last one?");
+  await waitFor(() => expect(interpreted).toHaveLength(3));
   expect(interpreted).toEqual([
-    { text: "panels", current: null, module: null },
-    { text: "panels", current: null, module: "wordbook" },
+    { text: "panels", previous: null, current: null, module: null },
+    { text: "panels", previous: null, current: null, module: "wordbook" },
+    { text: "the last one?", previous: { phrase: "panels", answer: "Saved notes: 3" }, current: null, module: null },
   ]);
 });
 
@@ -188,5 +192,5 @@ test("dictation: the transcribed text takes the same path as a typed phrase", as
   await emit("dictation-changed", { state: "text", text: "41000 almuerzo" });
 
   await screen.findByText("ok");
-  expect(interpreted).toEqual([{ text: "41000 almuerzo", current: null, module: null }]);
+  expect(interpreted).toEqual([{ text: "41000 almuerzo", previous: null, current: null, module: null }]);
 });

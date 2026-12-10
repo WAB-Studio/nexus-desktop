@@ -128,7 +128,10 @@ async fn listen(State(fakes): State<Arc<Fakes>>, body: Bytes) -> axum::Json<Valu
     );
     let transcript = "This is the fake Deepgram transcript.";
     axum::Json(json!({
-        "results": { "channels": [{ "alternatives": [{ "transcript": transcript, "confidence": 0.99, "words": [] }] }] }
+        "results": {
+            "channels": [{ "alternatives": [{ "transcript": transcript, "confidence": 0.99, "words": [] }] }],
+            "utterances": [{ "start": 0.0, "end": 2.0, "speaker": 0, "transcript": transcript }]
+        }
     }))
 }
 

@@ -36,6 +36,10 @@ pub enum FieldFormat {
     /// An id picked from a list: `tool`, one of the module's read-only tools, returns an array of objects with
     /// `id` and the `label` property.
     Options { tool: String, label: String },
+    /// A folder picked from the folders of `tool`'s index (Markdown, `- Name/` items nested by indentation).
+    Folders { tool: String },
+    /// Long text (a note's Markdown): several lines on the card.
+    LongText,
 }
 
 /// What the full window shows when the module is selected (RF-08).
