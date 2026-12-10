@@ -238,3 +238,30 @@ Branch `polish/ui-r3`, from 0.1.10. Reference: Meeting Transcriber's `Theme.xaml
 | 65d7b76 | Bar copy (es) | "presiona Enter" once, "pulsa" everywhere else | "pulsa" | Consistent tone |
 | fe9d58c | Bar | Retry/Cancel and Yes/Not now looked alike | Retry and Yes use `button-primary` | Hierarchy: the main action stands out |
 | 7a2b257 | Bar card | Title was text only | App logo before "HomeFund · Expense" (shares `.card-logo` with the choices) | Whose card it is shows at a glance |
+
+## Hardening round 5
+
+| Commit | Area | Before | After | Why |
+|---|---|---|---|---|
+| 462a27d | Meetings transcription | One chunk cut short or unreadable (Nexus killed, disk full) failed the meeting on every try | Unreadable chunks are skipped, a cut one gives what it holds | RF-28, RF-30 |
+| 6529ff0 | Meetings storage | Deleting audio/transcript or freeing space could hit a meeting still processing, which then paid Deepgram again | Refused while a Nexus recording isn't summarised yet | RF-32, RF-33 |
+| 6b5153f | Meetings export | A failed export left its `.partial` folder, possibly gigabytes of audio | The half folder is removed | RF-33 |
+| 566b4ca | Meetings export | A title ending in a dot: Windows drops it, two meetings could share one folder | Trailing dots and spaces trimmed before the name is reserved | RF-33 |
+| 72a2e47 | Deepgram | A connection cut while reading the answer left the meeting failed | Retried by itself like any unreachable Deepgram | RF-30, RF-39 |
+| 3703ff1 | Meetings processing | A silent recording went to Claude (paid) and got a Nodex note about nothing | No summary and no note when nothing was heard | RF-32, RNF-18 |
+| 2f1fbca | Live captions | A pause or silence over 10 s let Deepgram close the stream; a stuck send piled audio up for hours | KeepAlive every 5 s; a send stuck 10 s ends the captions | RF-30 |
+| 816ccd8 | Live captions | A handshake that never completed held the meeting's audio in memory | Gives up after 30 s | RF-30 |
+| 815b231 | Meeting labels | A path of only slashes (Claude) linked the meeting to an empty label id; any depth kept | Blank paths skipped, three levels at most | RF-33 |
+| 5e1e0df | Meetings recording | A start failing on the manifest or the store left a folder offered for recovery later | The folder is removed | RF-28 |
+| d5ed906 | Meetings storage | A file or meeting deleted during the scan failed Settings' storage figures | Not counted, the rest shows | RF-33 |
+
+## Hardening round 6
+
+| Commit | Area | Before | After | Why |
+|---|---|---|---|---|
+| b08be76 | Meetings transcription | Each channel was joined in memory (samples plus a WAV copy) and uploaded from memory: 3 h ≈ 700 MB | Joined on disk a chunk at a time and streamed to Deepgram from the file; the file is removed after each try | RF-30, RNF-02 |
+| a175617 | Deepgram | A timed out upload (maybe already charged) was retried with backoff without limit | Sent once more only; the second timeout stops it, and Sync's detail says it may have been charged | RF-30, RNF-18 |
+| 7e02312 | Meetings recording | Waking from sleep mid-recording wrote the whole sleep as silence (paid at Deepgram) | A gap over 30 s on the monotonic or wall clock is kept as a pause in the manifest | RF-28, RNF-18 |
+| 68f14db | Meetings player | Each channel, the mix and the WAV were all in memory | Channels mixed a chunk at a time; only the mixed WAV is held | RF-33, RNF-02 |
+| c4af942 | Bar | After a pick, Claude could answer with another app's command or ask "which app?" again | Refused as not understood | RF-04 |
+| 6cd86f7 | Inbox / cards | Retrying an Accept HomeFund already took was refused as an unknown delivery | A retry keeps the ids checked on its first try | RF-12, RF-39 |

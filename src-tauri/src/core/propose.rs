@@ -114,10 +114,24 @@ pub async fn propose(
     };
     let text = context(text, &off);
     // RF-04: a pick is the decision; the same "which app?" can't come back (only that module is offered).
-    let picked = module.is_some() && current.is_none();
+    let picked = current.is_none().then_some(module).flatten();
     let interpretation = interpreter
-        .interpret(&text, current.as_ref(), &modules, picked)
+        .interpret(&text, current.as_ref(), &modules, picked.is_some())
         .await?;
+    // RF-04: a pick is the decision. Claude going back on it (another app's command, the same question again)
+    // would save the phrase where the person said not to, or loop; it is told as not understood instead.
+    if let Some(picked) = picked {
+        let other = match &interpretation {
+            Interpretation::Command(draft) => draft.command.module != picked,
+            Interpretation::Choices(_) => true,
+            Interpretation::Answer(_) => false,
+        };
+        if other {
+            return Err(ProposeError::InterpreterFailed(format!(
+                "Claude didn't keep to the picked {picked} module"
+            )));
+        }
+    }
     Ok(match interpretation {
         Interpretation::Command(mut draft) => {
             // A corrected card is still the same command for the outbox, about the same thing: a payload's `id`

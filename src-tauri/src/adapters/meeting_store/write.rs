@@ -176,7 +176,7 @@ pub fn extraction(
             params![meeting, title.trim(), now],
         )?;
     }
-    for path in e.labels.iter().filter(|p| !p.trim().is_empty()) {
+    for path in e.labels.iter().filter(|p| labels::named(p)) {
         let label = labels::ensure(&tx, path)?;
         tx.execute(
             "INSERT OR IGNORE INTO meeting_labels (meeting_id, label_id, created_at) VALUES (?1, ?2, ?3)",

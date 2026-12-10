@@ -3,7 +3,7 @@
 //! the meetings store (`utterances`); the transcript stays only on the PC (RF-32).
 
 use std::fs;
-use std::io::{self, Cursor};
+use std::io;
 use std::path::{Path, PathBuf};
 
 use hound::{WavReader, WavSpec, WavWriter};
@@ -48,11 +48,16 @@ pub async fn heard(
             .map_err(|e| PortError::Failed(e.to_string()))?
             .map_err(disk)?
     };
-    let utterances = match joined {
+    let utterances = match &joined {
         Some(wav) => {
-            transcriber
+            let heard = transcriber
                 .transcribe(wav, channel == Channel::App, language)
-                .await?
+                .await;
+            // Made again for each try: only the chunks are kept.
+            if let Err(e) = fs::remove_file(wav) {
+                log::warn!("a joined meeting channel not removed: {:?}", e.kind());
+            }
+            heard?
         }
         None => Vec::new(),
     };
@@ -107,15 +112,45 @@ pub fn disk(e: io::Error) -> PortError {
     PortError::Failed(format!("disk: {e}"))
 }
 
-/// The channel's chunks in order, as one WAV in memory; `None` if the channel recorded nothing.
-fn join_chunks(dir: &Path, channel: Channel) -> io::Result<Option<Vec<u8>>> {
-    samples(dir, channel)?
-        .map(|(spec, samples)| wav(spec, &samples))
-        .transpose()
+/// The channel's chunks in order, joined into one WAV file beside them (`app.upload.wav`), a chunk at a time so a
+/// long meeting never sits whole in memory; `None` if the channel recorded nothing.
+fn join_chunks(dir: &Path, channel: Channel) -> io::Result<Option<PathBuf>> {
+    let (Some(spec), samples) = stream(dir, channel)? else {
+        return Ok(None);
+    };
+    let path = dir.join(format!("{}.upload.wav", channel.name()));
+    let mut writer = WavWriter::create(&path, spec).map_err(io::Error::other)?;
+    for sample in samples {
+        writer.write_sample(sample).map_err(io::Error::other)?;
+    }
+    let empty = writer.len() == 0;
+    writer.finalize().map_err(io::Error::other)?;
+    if empty {
+        fs::remove_file(&path)?;
+        return Ok(None);
+    }
+    Ok(Some(path))
 }
 
-/// The channel's samples, chunk after chunk; `None` if the channel recorded nothing.
-pub fn samples(dir: &Path, channel: Channel) -> io::Result<Option<(WavSpec, Vec<i16>)>> {
+/// The channel's format and its samples, read a chunk at a time; no format if it recorded nothing.
+pub fn stream(
+    dir: &Path,
+    channel: Channel,
+) -> io::Result<(Option<WavSpec>, impl Iterator<Item = i16>)> {
+    let chunks = chunks(dir, channel)?;
+    let spec = chunks
+        .iter()
+        .find_map(|chunk| open(chunk))
+        .map(|r| r.spec());
+    let samples = chunks
+        .into_iter()
+        .filter_map(|chunk| open(&chunk))
+        .flat_map(|reader| reader.into_samples::<i16>().map_while(Result::ok));
+    Ok((spec, samples))
+}
+
+/// A channel's chunk files, in order.
+fn chunks(dir: &Path, channel: Channel) -> io::Result<Vec<PathBuf>> {
     let prefix = format!("{}-", channel.name());
     let mut chunks: Vec<_> = fs::read_dir(dir)?
         .filter_map(|e| Some(e.ok()?.path()))
@@ -125,27 +160,18 @@ pub fn samples(dir: &Path, channel: Channel) -> io::Result<Option<(WavSpec, Vec<
         })
         .collect();
     chunks.sort();
-    let mut spec = None;
-    let mut samples: Vec<i16> = Vec::new();
-    for chunk in chunks {
-        let mut reader = WavReader::open(chunk).map_err(io::Error::other)?;
-        spec.get_or_insert(reader.spec());
-        for sample in reader.samples::<i16>() {
-            samples.push(sample.map_err(io::Error::other)?);
-        }
-    }
-    Ok(spec
-        .filter(|_| !samples.is_empty())
-        .map(|spec| (spec, samples)))
+    Ok(chunks)
 }
 
-/// One WAV file in memory.
-pub fn wav(spec: WavSpec, samples: &[i16]) -> io::Result<Vec<u8>> {
-    let mut out = Cursor::new(Vec::new());
-    let mut writer = WavWriter::new(&mut out, spec).map_err(io::Error::other)?;
-    for &sample in samples {
-        writer.write_sample(sample).map_err(io::Error::other)?;
+/// A chunk cut short (Nexus killed, disk full) gives what it holds; one that can't be read at all is skipped
+/// instead of failing the meeting.
+fn open(chunk: &Path) -> Option<WavReader<io::BufReader<fs::File>>> {
+    match WavReader::open(chunk) {
+        Ok(reader) => Some(reader),
+        Err(e) => {
+            let name = chunk.file_name().unwrap_or_default().to_string_lossy();
+            log::warn!("meeting chunk {name} skipped, unreadable: {e}");
+            None
+        }
     }
-    writer.finalize().map_err(io::Error::other)?;
-    Ok(out.into_inner())
 }

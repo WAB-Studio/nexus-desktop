@@ -83,6 +83,11 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
                 store.save_transcription(id, &transcription(job, &lines)?)?;
             }
             let turns = store.turns(id)?;
+            // Nothing was heard on either channel: no summary or note, and Claude isn't paid to invent one.
+            if turns.is_empty() {
+                log::info!("meeting {id}: nothing was heard, so nothing is summarised");
+                continue;
+            }
             let (run, extraction) = summary::extract(&turns, &labels, ports.extractor).await?;
             store.save_extraction(id, &run, &extraction)?;
         }

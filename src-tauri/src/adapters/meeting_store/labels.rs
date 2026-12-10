@@ -39,10 +39,23 @@ pub(super) fn path(nodes: &BTreeMap<String, (Option<String>, String)>, id: &str)
     parts.join("/")
 }
 
+/// The parts of a path, blanks left out, at most MT's three levels (Claude is asked for that, not bound to it).
+fn parts(path: &str) -> impl Iterator<Item = &str> {
+    path.split('/')
+        .map(str::trim)
+        .filter(|n| !n.is_empty())
+        .take(3)
+}
+
+/// A path that names a label: `/` or ` / ` names none, and would link the meeting to an empty id.
+pub fn named(path: &str) -> bool {
+    parts(path).next().is_some()
+}
+
 /// The id of the label at `path`, creating whatever part of it is missing.
 pub fn ensure(conn: &Connection, path: &str) -> rusqlite::Result<String> {
     let mut parent: Option<String> = None;
-    for name in path.split('/').map(str::trim).filter(|n| !n.is_empty()) {
+    for name in parts(path) {
         let found = conn
             .query_row(
                 "SELECT id FROM labels WHERE name = ?1 COLLATE NOCASE AND upper(parent_id) IS upper(?2)",
@@ -74,7 +87,7 @@ pub fn set(conn: &mut Connection, id: Uuid, paths: &[String]) -> rusqlite::Resul
         "DELETE FROM meeting_labels WHERE meeting_id = ?1",
         params![meeting],
     )?;
-    for path in deepest(paths).iter().filter(|p| !p.trim().is_empty()) {
+    for path in deepest(paths).iter().filter(|p| named(p)) {
         let label = ensure(&tx, path)?;
         tx.execute(
             "INSERT OR IGNORE INTO meeting_labels (meeting_id, label_id, created_at) VALUES (?1, ?2, ?3)",

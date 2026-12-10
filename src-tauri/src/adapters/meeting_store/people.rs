@@ -197,7 +197,7 @@ pub fn set_labels(conn: &mut Connection, id: Uuid, paths: &[String]) -> rusqlite
         "DELETE FROM person_labels WHERE upper(person_id) = ?1",
         params![person],
     )?;
-    for path in deepest(paths).iter().filter(|p| !p.trim().is_empty()) {
+    for path in deepest(paths).iter().filter(|p| labels::named(p)) {
         let label = labels::ensure(&tx, path)?;
         tx.execute(
             "INSERT OR IGNORE INTO person_labels (person_id, label_id, created_at) VALUES (?1, ?2, ?3)",

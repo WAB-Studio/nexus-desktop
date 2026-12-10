@@ -3,12 +3,14 @@
 //! player plays. Title, labels and voices are plain store calls. Its Nodex note keeps what it was sent with.
 
 use std::fs;
-use std::io::{self, ErrorKind};
+use std::io::{self, Cursor, ErrorKind};
 use std::path::Path;
 
+use hound::WavWriter;
 use uuid::Uuid;
 
 use super::artifacts::MT_AUDIO;
+use super::manifest;
 use super::model::{Artifact, Removable};
 use super::recorder::Channel;
 use super::service::MeetingError;
@@ -17,7 +19,7 @@ use crate::ports::meeting_store::MeetingStore;
 
 /// `root` is the meetings folder; artifact paths start from the folder above it (`meetings/<id>/…`).
 pub fn delete_audio(store: &dyn MeetingStore, root: &Path, id: Uuid) -> Result<(), MeetingError> {
-    refuse(store, id, |r| r.audio)?;
+    refuse(store, root, id, |r| r.audio)?;
     remove(root, &store.remove_audio(id)?)
 }
 
@@ -27,21 +29,36 @@ pub fn delete_transcript(
     root: &Path,
     id: Uuid,
 ) -> Result<(), MeetingError> {
-    refuse(store, id, |r| r.transcript)?;
+    refuse(store, root, id, |r| r.transcript)?;
     remove(root, &store.remove_transcript(id)?)
 }
 
 /// Told apart from a disk failure, so the detail can say why (MT's "the other half is gone").
 fn refuse(
     store: &dyn MeetingStore,
+    root: &Path,
     id: Uuid,
     half: impl Fn(&Removable) -> bool,
 ) -> Result<(), MeetingError> {
+    if processing(store, root, id)? {
+        return Err(MeetingError::NotRemovable(id));
+    }
     match store.detail(id)? {
         Some(detail) if half(&detail.removable) => Ok(()),
         Some(_) => Err(MeetingError::NotRemovable(id)),
         None => Err(MeetingError::Gone(id)),
     }
+}
+
+/// A recording of Nexus's own not yet summarised: processing reads its files, and losing them would pay Deepgram
+/// again. One moved over from Meeting Transcriber has no manifest and is never processed here.
+pub(super) fn processing(
+    store: &dyn MeetingStore,
+    root: &Path,
+    id: Uuid,
+) -> Result<bool, MeetingError> {
+    let recorded_here = manifest::read(&root.join(id.to_string())).is_ok();
+    Ok(recorded_here && store.pending(id)?)
 }
 
 fn remove(root: &Path, gone: &[Artifact]) -> Result<(), MeetingError> {
@@ -73,22 +90,24 @@ pub fn audio(root: &Path, id: Uuid) -> io::Result<Option<Vec<u8>>> {
     if !dir.exists() {
         return Ok(None);
     }
-    let app = transcript::samples(&dir, Channel::App)?;
-    let mic = transcript::samples(&dir, Channel::Mic)?;
-    let spec = match (&app, &mic) {
-        (Some((spec, _)), _) | (None, Some((spec, _))) => *spec,
-        (None, None) => return Ok(None),
+    // Read a chunk at a time: only the mixed WAV is held, not each channel and the mix as well.
+    let (app_spec, app) = transcript::stream(&dir, Channel::App)?;
+    let (mic_spec, mic) = transcript::stream(&dir, Channel::Mic)?;
+    let Some(spec) = app_spec.or(mic_spec) else {
+        return Ok(None);
     };
-    let (app, mic) = (
-        app.map(|(_, s)| s).unwrap_or_default(),
-        mic.map(|(_, s)| s).unwrap_or_default(),
-    );
-    let mixed: Vec<i16> = (0..app.len().max(mic.len()))
-        .map(|i| {
-            let sum = i32::from(app.get(i).copied().unwrap_or(0))
-                + i32::from(mic.get(i).copied().unwrap_or(0));
-            sum.clamp(i32::from(i16::MIN), i32::from(i16::MAX)) as i16
-        })
-        .collect();
-    transcript::wav(spec, &mixed).map(Some)
+    let mut out = Cursor::new(Vec::new());
+    let mut writer = WavWriter::new(&mut out, spec).map_err(io::Error::other)?;
+    let (mut app, mut mic) = (app.fuse(), mic.fuse());
+    loop {
+        let (a, m) = (app.next(), mic.next());
+        if a.is_none() && m.is_none() {
+            break;
+        }
+        let sum = i32::from(a.unwrap_or(0)) + i32::from(m.unwrap_or(0));
+        let mixed = sum.clamp(i32::from(i16::MIN), i32::from(i16::MAX)) as i16;
+        writer.write_sample(mixed).map_err(io::Error::other)?;
+    }
+    writer.finalize().map_err(io::Error::other)?;
+    Ok(Some(out.into_inner()))
 }

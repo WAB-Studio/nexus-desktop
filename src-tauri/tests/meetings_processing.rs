@@ -4,6 +4,7 @@
 //! waits and its retry sends the note once, transcribing and summarizing nothing again → `Ready`.
 
 use std::collections::HashMap;
+use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 use std::thread;
@@ -72,11 +73,11 @@ struct FakeDeepgram(AtomicUsize);
 impl Transcriber for FakeDeepgram {
     async fn transcribe(
         &self,
-        wav: Vec<u8>,
+        wav: &Path,
         diarize: bool,
         _language: Option<&str>,
     ) -> Result<Vec<Utterance>, PortError> {
-        assert!(hound::WavReader::new(wav.as_slice()).unwrap().duration() == 300);
+        assert!(hound::WavReader::open(wav).unwrap().duration() == 300);
         self.0.fetch_add(1, Ordering::SeqCst);
         let (start_ms, speaker, text) = if diarize {
             (1_000, Some(0), "We launch the campaign on Friday.")
