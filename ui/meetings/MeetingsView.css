@@ -488,3 +488,10 @@ button.meetings-row:hover {
   box-shadow: var(--shadow-sm);
   accent-color: var(--color-meter-active);
 }
+
+/* An empty, loading or failed line under a card's or the list's title: the card's gap spaces it, no paragraph
+   margins on top ("No transcript on this PC." sat a line too low). */
+.meetings-card .view-message,
+.meetings-list > .view-message {
+  margin: 0;
+}
