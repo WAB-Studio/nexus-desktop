@@ -88,8 +88,9 @@ fn trouble(status: StatusCode) -> Trouble {
 /// and without its answer there is no request id to fetch the result by, so a timed out upload is sent once more
 /// only; the Sync view's detail says it may have been charged.
 fn unanswered(wav: &Path, e: reqwest::Error) -> PortError {
+    let timeout = e.is_timeout();
     let error = e.without_url();
-    if !e.is_timeout() {
+    if !timeout {
         return Trouble::Unreachable.error(error);
     }
     let marker = timed_out(wav);
