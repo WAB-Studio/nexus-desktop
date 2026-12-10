@@ -16,6 +16,13 @@ export interface Settings {
   whisperModels: { name: string; sizeMb: number; downloaded: boolean }[];
   autostart: boolean;
   version: string;
+  /** RF-44: the "Your day" notification and its `HH:MM` hour. */
+  daySummary: DaySummarySettings;
+}
+
+export interface DaySummarySettings {
+  notify: boolean;
+  at: string;
 }
 
 export interface Appearance {
@@ -42,6 +49,7 @@ export const setAccent = (accent: string | null) => invoke<void>("set_accent", {
 export const setClaudeModel = (model: string) => invoke<void>("set_claude_model", { model });
 export const setWhisperModel = (model: string) => invoke<void>("set_whisper_model", { model });
 export const setAutostart = (enabled: boolean) => invoke<void>("set_autostart", { enabled });
+export const setDaySummary = (daySummary: DaySummarySettings) => invoke<void>("set_day_summary", { daySummary });
 
 export const rulesFiles = () => invoke<RulesFile[]>("rules_files");
 export const readRulesFile = (file: RulesFile) => invoke<string>("read_rules_file", { ...file });

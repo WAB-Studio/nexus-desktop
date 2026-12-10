@@ -33,6 +33,25 @@ pub struct Settings {
     /// `None`: dictation's default Whisper model.
     pub whisper_model: Option<String>,
     pub meetings: MeetingsSettings,
+    pub day_summary: DaySummarySettings,
+}
+
+/// RF-44: when the "Your day" card shows on Home, and whether its notification comes.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct DaySummarySettings {
+    pub notify: bool,
+    /// `HH:MM`, local time.
+    pub at: String,
+}
+
+impl Default for DaySummarySettings {
+    fn default() -> Self {
+        Self {
+            notify: true,
+            at: "18:30".into(),
+        }
+    }
 }
 
 /// Settings › Meetings, as Meeting Transcriber's settings pages.

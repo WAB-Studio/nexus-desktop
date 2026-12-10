@@ -123,6 +123,8 @@ const COMMANDS: &[&str] = &[
     "download_whisper_model",
     "studyaid_start_dictation",
     "studyaid_stop_dictation",
+    "day_summary",
+    "set_day_summary",
 ];
 
 fn main() {

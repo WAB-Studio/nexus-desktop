@@ -1,5 +1,6 @@
 pub mod adapters;
 pub mod core;
+pub mod day_summary;
 pub mod modules;
 pub mod ports;
 pub mod testing;
@@ -182,6 +183,8 @@ pub fn run() {
             commands::dictation::download_whisper_model,
             commands::studyaid::studyaid_start_dictation,
             commands::studyaid::studyaid_stop_dictation,
+            commands::day_summary::day_summary,
+            commands::settings::set_day_summary,
         ])
         .build(tauri::generate_context!());
     let app = match app {
@@ -262,6 +265,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     modules::connect(app);
     adapters::windows::toast::setup(app);
     modules::homefund::runtime::setup(app);
+    day_summary::runtime::setup(app);
     updater::setup(app);
     // Last: a test run from before a restart comes back once everything it drives is set up.
     testing::resume(app.handle());

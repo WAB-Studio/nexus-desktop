@@ -12,7 +12,7 @@ use tauri_plugin_opener::OpenerExt;
 use super::modules::Registry;
 use crate::adapters::claude::{self, ClaudeInterpreter};
 use crate::adapters::whisper::model;
-use crate::core::settings::Language;
+use crate::core::settings::{DaySummarySettings, Language};
 use crate::settings::{self, Appearance, SettingsError, SettingsState};
 use crate::{bar, dictation, i18n, logging, modules, tray};
 
@@ -28,6 +28,7 @@ pub struct SettingsView {
     whisper_models: Vec<dictation::ModelInfo>,
     autostart: bool,
     version: String,
+    day_summary: DaySummarySettings,
 }
 
 /// The extension of a rules file being saved, before it takes the real name.
@@ -61,6 +62,7 @@ pub fn settings(app: AppHandle, state: State<SettingsState>) -> SettingsView {
         whisper_models: dictation::models(&app),
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
         version: app.package_info().version.to_string(),
+        day_summary: current.day_summary,
     }
 }
 
@@ -112,6 +114,18 @@ pub fn set_claude_model(
     }
     interpreter.set_model(&model);
     state.update(|s| s.claude_model = Some(model))
+}
+
+/// RF-44: the "Your day" notification and its `HH:MM` evening hour.
+#[tauri::command]
+pub fn set_day_summary(
+    state: State<SettingsState>,
+    day_summary: DaySummarySettings,
+) -> Result<(), SettingsError> {
+    if chrono::NaiveTime::parse_from_str(&day_summary.at, "%H:%M").is_err() {
+        return Err(SettingsError::InvalidValue(day_summary.at));
+    }
+    state.update(|s| s.day_summary = day_summary)
 }
 
 /// Kept by Windows (the Run key), not in the settings file.

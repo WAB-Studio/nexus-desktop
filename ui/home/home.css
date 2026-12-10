@@ -204,3 +204,45 @@
 .timeline-fail {
   color: var(--color-danger);
 }
+
+/* "Your day" (RF-44): the evening card, one column per app on, across the whole row. */
+.home-day {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.home-day-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--card-min-width), 1fr));
+  gap: var(--space-5);
+}
+
+.home-day-section {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+
+.home-day-label {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.home-day-value {
+  color: var(--color-text);
+  font-size: var(--font-size-lg);
+}
+
+.home-day-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-day-pending {
+  padding-inline-start: var(--space-4);
+}

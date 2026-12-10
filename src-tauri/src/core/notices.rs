@@ -16,11 +16,13 @@ impl Notices {
         Self { notifier, memory }
     }
 
-    /// Shows `notification` only if `kind` wasn't notified since it was last `resolved`.
-    pub fn once(&self, kind: &str, notification: Notification) {
-        if self.first(kind) {
+    /// Shows `notification` only if `kind` wasn't notified since it was last `resolved`; `true` when it did.
+    pub fn once(&self, kind: &str, notification: Notification) -> bool {
+        let first = self.first(kind);
+        if first {
             self.show(kind, 1, notification);
         }
+        first
     }
 
     /// Several conditions of one `group` found together (`kind`, its notification): the new ones make one

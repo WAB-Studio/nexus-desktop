@@ -6,6 +6,7 @@ import {
   setAutostart,
   setBarShortcut,
   setClaudeModel,
+  setDaySummary,
   setLanguage,
   setModuleEnabled,
   type Language,
@@ -188,6 +189,31 @@ export function General({ settings, save }: Props) {
           }}
         />
         {t("settings.autostart")}
+      </label>
+
+      <label className="settings-check">
+        <input
+          type="checkbox"
+          checked={settings.daySummary.notify}
+          onChange={(e) => {
+            const daySummary = { ...settings.daySummary, notify: e.target.checked };
+            save({ daySummary }, () => setDaySummary(daySummary));
+          }}
+        />
+        {t("settings.daySummary")}
+      </label>
+      <label className="settings-field">
+        {t("settings.daySummaryAt")}
+        <input
+          type="time"
+          className="settings-input"
+          value={settings.daySummary.at}
+          onChange={(e) => {
+            if (!e.target.value) return;
+            const daySummary = { ...settings.daySummary, at: e.target.value };
+            save({ daySummary }, () => setDaySummary(daySummary));
+          }}
+        />
       </label>
     </fieldset>
   );

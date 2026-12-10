@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "day-summary",
+  "description": "Main window: Home's \"Your day\" card, read-only (RF-44)",
+  "webviews": ["main"],
+  "permissions": ["allow-day-summary", "core:event:allow-listen", "core:event:allow-unlisten"]
+}

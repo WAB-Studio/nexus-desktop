@@ -4,6 +4,7 @@
 
 pub mod bar;
 pub mod data;
+pub mod day_summary;
 pub mod dictation;
 pub mod error;
 pub mod gmail;

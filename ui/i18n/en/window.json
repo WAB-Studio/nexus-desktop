@@ -90,7 +90,22 @@
     "timeline": "What happened today",
     "fullHistory": "Full history",
     "timelineEmpty": "Nothing has happened yet today. What you save from the bar and what reaches the Inbox shows up here.",
-    "toReviewStatus": "To review"
+    "toReviewStatus": "To review",
+    "day": {
+      "title": "Your day",
+      "notification": "Your day's summary is ready.",
+      "open": "Open",
+      "spent": "Spent today",
+      "nothingSpent": "Nothing spent today",
+      "worked": "Worked",
+      "noWork": "No time tracked today",
+      "meetings": "Meetings",
+      "noMeetings": "No meetings today",
+      "pending": "Pending items",
+      "duration": "{{hours}} h {{minutes}} min",
+      "untitled": "Untitled meeting",
+      "down": "{{name}} isn't answering"
+    }
   },
   "historyLead": "Everything you saved from Nexus, with its status.",
   "historySearch": "Search the history",

@@ -90,7 +90,22 @@
     "timeline": "Lo que pasó hoy",
     "fullHistory": "Historial completo",
     "timelineEmpty": "Todavía no ha pasado nada hoy. Lo que guardes desde la barra y lo que llegue a la Bandeja aparecerá aquí.",
-    "toReviewStatus": "Por revisar"
+    "toReviewStatus": "Por revisar",
+    "day": {
+      "title": "Tu día",
+      "notification": "El resumen de tu día está listo.",
+      "open": "Ver",
+      "spent": "Gastado hoy",
+      "nothingSpent": "Nada gastado hoy",
+      "worked": "Trabajado",
+      "noWork": "Sin tiempo registrado hoy",
+      "meetings": "Reuniones",
+      "noMeetings": "Sin reuniones hoy",
+      "pending": "Pendientes",
+      "duration": "{{hours}} h {{minutes}} min",
+      "untitled": "Reunión sin título",
+      "down": "{{name}} no respondió"
+    }
   },
   "historyLead": "Todo lo que guardaste desde Nexus, con su estado.",
   "historySearch": "Buscar en el historial",

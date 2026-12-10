@@ -5,12 +5,14 @@ import { settings } from "../api/settings";
 import { syncJobs, type SyncStatus } from "../api/sync";
 import sparkle from "@fluentui/svg-icons/icons/sparkle_20_regular.svg?raw";
 import { navigate } from "../window/navigate";
+import { DaySummary } from "./DaySummary";
 import { InboxPreview } from "./InboxPreview";
 import { Timeline } from "./Timeline";
 import { Today } from "./Today";
 import "./home.css";
 
-/** Home (RF-07): the ask field, what waits in the Inbox, what records now and what happened today. */
+/** Home (RF-07): the ask field, "Your day" in the evening (RF-44), what waits in the Inbox, what records now and
+ * what happened today. */
 export function Home() {
   const { t, i18n } = useTranslation();
   const now = new Date();
@@ -29,6 +31,7 @@ export function Home() {
       </header>
       <AskField />
       <div className="home-grid">
+        <DaySummary />
         <InboxPreview />
         <Today />
         <Timeline />

@@ -12,6 +12,7 @@
         "allow-set-claude-model",
         "allow-set-whisper-model",
         "allow-set-autostart",
+        "allow-set-day-summary",
         "allow-set-bar-shortcut",
         "allow-rules-files",
         "allow-read-rules-file",
