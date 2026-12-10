@@ -13,8 +13,17 @@ pub fn set_bar_shortcut(
     settings: State<SettingsState>,
     accelerator: String,
 ) -> Result<(), ErrorDto> {
-    bar::set_shortcut(&app, &accelerator)?;
-    Ok(settings.update(|s| s.shortcut = Some(accelerator))?)
+    // `update` keeps a change in memory even when the file isn't written: put the old one back then.
+    let previous = settings.get().shortcut;
+    let save = || -> Result<(), ErrorDto> {
+        settings
+            .update(|s| s.shortcut = Some(accelerator.clone()))
+            .inspect_err(|_| {
+                let _ = settings.update(|s| s.shortcut = previous);
+            })?;
+        Ok(())
+    };
+    bar::set_shortcut(&app, &accelerator, save)
 }
 
 /// The bar's sign-in notice (RNF-05): the main window, which shows only the sign-in while signed out. With a
