@@ -1,0 +1,138 @@
+{
+  "pagesLabel": "Meetings settings pages",
+  "pages": {
+    "general": "General",
+    "deepgram": "Deepgram",
+    "summaries": "Summaries",
+    "nodex": "Nodex",
+    "storage": "Storage",
+    "corrections": "Corrections",
+    "people": "People",
+    "labels": "Labels",
+    "types": "Types"
+  },
+  "save": "Save",
+  "cancel": "Cancel",
+  "edit": "Edit",
+  "delete": "Delete",
+  "untitled": "Untitled meeting",
+  "errors": {
+    "failed": "That didn't go through.",
+    "unavailable": "Not reachable right now. Try again in a moment."
+  },
+  "corrections": {
+    "title": "Words that come out wrong",
+    "help": "Deepgram may write a name or a term wrongly. Say how it comes out and how it is written: transcripts, summaries and titles show it corrected, and the original stays saved.",
+    "empty": "No corrections yet.",
+    "add": "Add a correction",
+    "wrong": "How it comes out",
+    "right": "How it is written",
+    "where": "Where",
+    "everywhere": "In every meeting",
+    "inMeeting": "Only in “{{title}}”",
+    "match": "Match",
+    "modes": {
+      "ignore_case": "Upper or lower case",
+      "exact": "Exactly as typed"
+    }
+  },
+  "search": {
+    "results": "Found in their content",
+    "openedAt": "Found at {{at}}.",
+    "playFrom": "Play from there",
+    "in": {
+      "title": "Title",
+      "summary": "Summary",
+      "decision": "Decision",
+      "action": "Action",
+      "question": "Open question",
+      "transcript": "Transcript",
+      "label": "Label",
+      "person": "Person"
+    }
+  },
+  "general": {
+    "title": "General",
+    "app": "Meetings follow Nexus's language and theme (Settings › General). Turn Meetings on or off in Settings › Modules.",
+    "mcp": "Meetings MCP (read-only)",
+    "mcpHelp": "Claude and other apps on this PC read your meetings from this address while Meetings is on. Nothing is reachable from outside the PC.",
+    "copy": "Copy",
+    "copied": "Copied"
+  },
+  "deepgram": {
+    "keyKept": "A Deepgram key is saved in Windows' credential store.",
+    "noKey": "No Deepgram key is saved: recorded meetings wait for one.",
+    "removeKey": "Remove the key",
+    "language": "Language of detected meetings",
+    "languageHelp": "Meetings started from the Meetings view use the language chosen there.",
+    "languages": {
+      "multi": "Spanish and English mixed",
+      "es": "Spanish",
+      "en": "English"
+    },
+    "model": "Model: Deepgram {{model}}, the whole recording once it ends.",
+    "cost": "An hour of meeting costs about {{one}} in one language, {{mixed}} mixed (both channels, Deepgram's list price)."
+  },
+  "summaries": {
+    "title": "Summaries",
+    "model": "Summarise with",
+    "modelHelp": "Claude, through your Claude Code session.",
+    "effort": "Effort",
+    "efforts": {
+      "high": "High (most thorough)",
+      "medium": "Medium",
+      "low": "Low (fastest)"
+    },
+    "after": "After a meeting",
+    "afterOptions": {
+      "automatic": "Transcribe and summarise it automatically",
+      "ask": "Ask me first, with Deepgram's estimated cost"
+    }
+  },
+  "approval": {
+    "help": "Transcribing and summarising it costs about {{cost}} with Deepgram. Nothing is paid until you approve it.",
+    "helpUnknown": "Nothing is paid with Deepgram until you approve it.",
+    "approve": "Transcribe and summarise"
+  },
+  "nodex": {
+    "title": "Notes in Nodex",
+    "help": "Each summarised meeting becomes a note in Nodex (summary, decisions, tasks; the transcript stays on this PC). Nodex's address and sign-in are Nexus's own (Settings › Account).",
+    "empty": "No meetings yet.",
+    "sendPast": "Send the past meetings not in Nodex ({{count}})",
+    "send": "Send",
+    "retry": "Send again",
+    "sending": "Sending…",
+    "status": {
+      "synced": "In Nodex {{when}}",
+      "refused": "Not written",
+      "pending": "Waiting to send",
+      "unsent": "Not in Nodex",
+      "unsummarised": "Not summarised yet"
+    }
+  },
+  "storage": {
+    "title": "Where the meetings are",
+    "usage_one": "{{count}} meeting, {{size}} ({{audio}} of recordings).",
+    "usage_other": "{{count}} meetings, {{size}} ({{audio}} of recordings).",
+    "mb": "{{mb}} MB",
+    "fixed": "Nexus keeps the recordings in its own data folder, and the transcripts and summaries in its encrypted database.",
+    "open": "Open the folder",
+    "export": "Export",
+    "kinds": {
+      "audio": "Recordings",
+      "transcripts": "Transcripts",
+      "summaries": "Summaries",
+      "corrections": "Corrections"
+    },
+    "exportTo": "Export to a folder…",
+    "exported": "Exported to {{folder}}",
+    "free": "Free space",
+    "freeHelp": "Deletes the recordings of transcribed meetings; their transcript, summary and Nodex note stay.",
+    "olderThan": "Recordings older than",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "wouldFree_one": "{{count}} meeting, {{size}}",
+    "wouldFree_other": "{{count}} meetings, {{size}}",
+    "deleteAudio": "Delete those recordings"
+  }
+}

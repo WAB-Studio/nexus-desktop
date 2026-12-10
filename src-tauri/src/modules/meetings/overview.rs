@@ -55,6 +55,8 @@ pub enum Step {
     DeepgramKey,
     Transcribing,
     Summarizing,
+    /// RF-30: waits for the person to approve Deepgram's estimated cost.
+    Approval,
     /// Stopped on an error that isn't retried by itself: the view offers a retry.
     Failed,
 }
@@ -129,6 +131,8 @@ fn step(meetings: &Meetings, id: Uuid, dir: &Path, has_key: bool) -> Step {
         Step::Failed
     } else if meetings.servers.iter().any(|(s, _)| *s == id) {
         Step::Server
+    } else if meetings.is_awaiting(id) {
+        Step::Approval
     } else if transcribed {
         Step::Summarizing
     } else if has_key {

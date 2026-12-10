@@ -14,8 +14,8 @@ export type MeetingPrompt =
 /** Live captions of one recording (RF-30): the last final lines and the one being heard. */
 export type Caption = { id: string; app: MeetingApp; lines: string[]; partial: string };
 
-/** What processing does now, or what it waits for; `failed` waits for `retryMeeting`. */
-export type ProcessingStep = "server" | "deepgram_key" | "transcribing" | "summarizing" | "failed";
+/** What processing does now, or what it waits for; `failed` waits for `retryMeeting`, `approval` for `approveMeeting`. */
+export type ProcessingStep = "server" | "deepgram_key" | "approval" | "transcribing" | "summarizing" | "failed";
 
 export type MeetingStage =
   | { kind: "asking" }

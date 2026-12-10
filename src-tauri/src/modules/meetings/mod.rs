@@ -3,12 +3,16 @@
 //! and serves them read-only over a local MCP. Off by default.
 
 pub mod again;
+pub mod approval;
 pub mod artifacts;
 pub mod attribution;
+pub mod corrections;
+pub mod cost;
 pub mod detect;
 pub mod directory;
 pub mod discord;
 pub mod edit;
+pub mod export;
 pub mod forget;
 pub mod import;
 pub mod live;
@@ -23,9 +27,12 @@ pub mod processing;
 pub mod recorder;
 pub mod renote;
 pub mod runtime;
+pub mod search;
 pub mod service;
 pub mod state;
+pub mod storage;
 pub mod summary;
+pub mod sync;
 pub mod transcript;
 
 use crate::core::module::{ModuleSpec, ModuleView};

@@ -1,0 +1,102 @@
+// Meetings' settings pages and search (`commands/meetings_settings.rs`). Types mirror Rust.
+import { invoke } from "@tauri-apps/api/core";
+
+export type MatchMode = "exact" | "ignore_case";
+
+/** Where a correction reaches; a label also reaches the labels under it. */
+export type CorrectionScope =
+  | { kind: "everywhere" }
+  | { kind: "label"; path: string }
+  | { kind: "meeting"; id: string; title?: string | null };
+
+/** A word Deepgram gets wrong and how it is written (`corrections::Correction`). */
+export type Correction = { id: string; wrong: string; right: string; match_mode: MatchMode; scope: CorrectionScope };
+
+export const meetingCorrections = () => invoke<Correction[]>("meeting_corrections");
+
+/** Adds it, or changes the one with its id. */
+export const saveMeetingCorrection = (correction: Correction) =>
+  invoke<void>("save_meeting_correction", { correction });
+
+export const deleteMeetingCorrection = (id: string) => invoke<void>("delete_meeting_correction", { id });
+
+/** Where a search hit was found (`search::Found`). */
+export type FoundIn = "title" | "summary" | "decision" | "action" | "question" | "transcript" | "label" | "person";
+
+/** `text` holds the matched words between `MARK_START` and `MARK_END`; `at_ms` is when it was said. */
+export type SearchHit = { found: FoundIn; text: string; at_ms: number | null };
+
+export type SearchMatch = { id: string; title: string | null; started_at_ms: number; hits: SearchHit[] };
+
+export const MARK_START = "\u0002";
+export const MARK_END = "\u0003";
+
+/** Every meeting whose texts hold all the typed words, newest first. */
+export const findMeetings = (query: string) => invoke<SearchMatch[]>("find_meetings", { query });
+
+export type Effort = "high" | "medium" | "low";
+
+/** Settings › Meetings as saved (`core::settings::MeetingsSettings`). */
+export type MeetingsPrefs = {
+  /** Deepgram's language for a detected meeting (`es`, `en`); `null` mixes them. */
+  language: string | null;
+  /** `null`: `defaultSummaryModel`. */
+  summaryModel: string | null;
+  summaryEffort: Effort;
+  /** RF-30: transcribe and summarise at once, or wait for approval of Deepgram's cost. */
+  afterMeeting: "automatic" | "ask";
+};
+
+/** What the General, Deepgram and Summaries pages show (`MeetingsSettingsView`). */
+export type MeetingsSettingsView = {
+  settings: MeetingsPrefs;
+  summaryModels: string[];
+  defaultSummaryModel: string;
+  deepgramModel: string;
+  hasDeepgramKey: boolean;
+  /** An hour of meeting, both channels, in millionths of a dollar: one language, and mixed. */
+  hourMicros: number;
+  hourMixedMicros: number;
+  mcpUrl: string;
+};
+
+export const meetingsSettings = () => invoke<MeetingsSettingsView>("meetings_settings");
+
+export const setMeetingsSettings = (settings: MeetingsPrefs) => invoke<void>("set_meetings_settings", { settings });
+
+/** RF-30: Deepgram's estimated cost of a meeting waiting for approval, in millionths of a dollar. */
+export const meetingCost = (id: string) => invoke<number>("meeting_cost", { id });
+
+/** RF-30: pay for it (and the meetings held with it); processing goes on. */
+export const approveMeeting = (id: string) => invoke<void>("approve_meeting", { id });
+
+/** A meeting's note in Nodex (`sync::NoteState`, MT's `nodex_notes`). */
+export type NoteState = {
+  id: string;
+  title: string | null;
+  synced_at_ms: number | null;
+  /** Why Nodex refused it the last time. */
+  last_error: string | null;
+  tries: number;
+};
+
+export const meetingNotes = () => invoke<NoteState[]>("meeting_notes");
+
+/** RF-32: a summarised meeting's note to Nodex, again or for the first time; never written twice. */
+export const sendMeetingNote = (id: string) => invoke<void>("send_meeting_note", { id });
+
+/** The meetings folder (`storage::Usage`), sizes in bytes. */
+export type MeetingsUsage = { folder: string; bytes: number; audioBytes: number; meetings: number };
+
+export type ExportKinds = { audio: boolean; transcripts: boolean; summaries: boolean; corrections: boolean };
+
+/** What freeing space removed, or would remove (`storage::Freed`). */
+export type Freed = { meetings: number; bytes: number };
+
+export const meetingsStorage = () => invoke<MeetingsUsage>("meetings_storage");
+export const openMeetingsFolder = () => invoke<void>("open_meetings_folder");
+/** Into a folder the person picks; `null` if the dialog was closed, else the export's folder. */
+export const exportMeetings = (kinds: ExportKinds) => invoke<string | null>("export_meetings", { kinds });
+/** The audio of transcribed meetings older than `days`; `dryRun` only counts. */
+export const freeMeetingsAudio = (days: number, dryRun: boolean) =>
+  invoke<Freed>("free_meetings_audio", { days, dryRun });

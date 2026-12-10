@@ -83,6 +83,7 @@
   "step": {
     "server": "Waiting for the Discord server: answer it in the meeting window",
     "deepgram_key": "Waiting: add a Deepgram key to transcribe",
+    "approval": "Waiting for you: approve Deepgram's cost to transcribe",
     "transcribing": "Transcribing…",
     "summarizing": "Summarizing…",
     "failed": "Processing failed"
@@ -200,6 +201,7 @@
     "summarised": "Summarised",
     "server": "Waiting for the server",
     "deepgram_key": "Missing Deepgram key",
+    "approval": "Waiting for your approval",
     "transcribing": "Processing",
     "summarizing": "Processing",
     "failed": "Failed",

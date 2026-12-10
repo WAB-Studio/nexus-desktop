@@ -83,6 +83,7 @@
   "step": {
     "server": "Esperando el servidor de Discord: respóndelo en la ventana de la reunión",
     "deepgram_key": "En espera: agrega una clave de Deepgram para transcribir",
+    "approval": "Esperándote: aprueba el coste de Deepgram para transcribir",
     "transcribing": "Transcribiendo…",
     "summarizing": "Resumiendo…",
     "failed": "El procesamiento falló"
@@ -200,6 +201,7 @@
     "summarised": "Resumida",
     "server": "Esperando el servidor",
     "deepgram_key": "Falta la clave de Deepgram",
+    "approval": "Espera tu aprobación",
     "transcribing": "Procesando",
     "summarizing": "Procesando",
     "failed": "Falló",

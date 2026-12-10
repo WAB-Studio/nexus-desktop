@@ -5,7 +5,9 @@ import { errorCode } from "../api/errors";
 import { renameMeeting, retryMeeting, type CurrentMeeting, type PastMeeting } from "../api/meetings";
 import { openSettingsAt } from "../settings/Settings";
 import { ActionControls } from "./ActionControls";
+import { Approval } from "./Approval";
 import { DetailSide } from "./DetailSide";
+import { FoundAt } from "./Found";
 import { Insights, marks } from "./Insights";
 import type { Entry } from "./entries";
 import { LabelsPicker } from "./LabelsPicker";
@@ -16,6 +18,10 @@ import { WhoIsWho } from "./WhoIsWho";
 
 interface Props {
   entry: Entry;
+  /** Opened from a search hit said at this moment. */
+  atMs?: number | null;
+  /** Every processed meeting, for the label tree and the names already used. */
+  past: PastMeeting[];
   scroller: RefObject<HTMLElement | null>;
   onBack: () => void;
   onDeleted: () => void;
@@ -25,7 +31,7 @@ interface Props {
 
 /** One meeting, as Meeting Transcriber lays it out: the summary and what came of it on the left, its facts,
  * labels, participants and actions on the right, and its audio along the bottom. */
-export default function MeetingDetail({ entry, scroller, onBack, onDeleted, onChanged }: Props) {
+export default function MeetingDetail({ entry, atMs, past, scroller, onBack, onDeleted, onChanged }: Props) {
   const { t } = useTranslation();
   const status = useStatus();
   const [error, setError] = useState<string | null>(null);
@@ -108,6 +114,7 @@ export default function MeetingDetail({ entry, scroller, onBack, onDeleted, onCh
           {t(`meetings.errors.${error}`, { defaultValue: t("meetings.errors.failed") })}
         </p>
       )}
+      {done && atMs != null && <FoundAt atMs={atMs} onPlay={() => audio.play(atMs)} />}
       <div className="meetings-columns">
         <div className="meetings-main">
           {done ? (
@@ -181,6 +188,7 @@ function State({ meeting, onRetry }: { meeting: CurrentMeeting; onRetry: () => v
   const { step } = meeting.stage;
   const help = {
     deepgram_key: "meetings.detail.keyHelp",
+    approval: null,
     failed: "meetings.detail.failedHelp",
     server: "meetings.detail.serverHelp",
     transcribing: "meetings.detail.workingHelp",
@@ -189,7 +197,7 @@ function State({ meeting, onRetry }: { meeting: CurrentMeeting; onRetry: () => v
   return (
     <section className={`meetings-card ${tone(step) === "attention" ? "attention" : "calm"}`} role="status">
       <h2 className={`meetings-status ${tone(step)}`}>{t(`meetings.step.${step}`)}</h2>
-      <p className="meetings-said">{t(help)}</p>
+      {help ? <p className="meetings-said">{t(help)}</p> : <Approval id={meeting.id} />}
       {step === "deepgram_key" && (
         <button className="meetings-button primary" onClick={() => openSettingsAt("connections")}>
           {t("meetings.detail.openConnections")}

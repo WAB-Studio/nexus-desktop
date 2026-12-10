@@ -25,8 +25,8 @@ use crate::ports::{Interpretation, Interpreter, PortError};
 pub const DEFAULT_MODEL: &str = "claude-sonnet-5-5";
 /// The models Settings offers, fastest first.
 pub const MODELS: &[&str] = &["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"];
-/// Meetings are summarized in the background, so quality beats speed (RF-29, RF-32).
-const EXTRACT_MODEL: &str = "claude-opus-5-5";
+/// Meetings are summarized in the background, so quality beats speed (RF-29, RF-32); Settings › Meetings changes it.
+pub const EXTRACT_MODEL: &str = "claude-opus-5-5";
 /// A question can take several lookups in the apps; past this, Claude is treated as unavailable.
 const REPLY_TIMEOUT: Duration = Duration::from_secs(90);
 /// A long meeting's transcript takes a while to read.
@@ -36,6 +36,8 @@ pub struct ClaudeInterpreter {
     node: PathBuf,
     script: PathBuf,
     model: RwLock<String>,
+    /// Model and effort of the meetings' summaries (Settings › Meetings › Summaries).
+    extract: RwLock<(String, &'static str)>,
     mcp_servers: RwLock<Vec<McpServer>>,
     sidecar: process::Slot,
     /// A second process for background work, so the bar never waits behind a meeting summary.
@@ -51,6 +53,12 @@ impl ClaudeInterpreter {
     /// The apps' MCP servers Claude reads from to answer questions (RF-05), set by the connectors.
     pub fn set_mcp_servers(&self, servers: Vec<McpServer>) {
         *self.mcp_servers.write().unwrap() = servers;
+    }
+
+    /// Takes effect with the next summary; `effort` is `low`, `medium` or `high`.
+    pub fn set_extract(&self, model: Option<&str>, effort: &'static str) {
+        let model = model.unwrap_or(EXTRACT_MODEL).to_string();
+        *self.extract.write().unwrap() = (model, effort);
     }
 
     /// Takes effect with the next phrase.
@@ -114,9 +122,11 @@ impl Extractor for ClaudeInterpreter {
         schema: &Value,
     ) -> Result<Value, PortError> {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
+        let (model, effort) = self.extract.read().unwrap().clone();
         let request = protocol::ExtractRequest {
             id,
-            model: EXTRACT_MODEL,
+            model: &model,
+            effort,
             extract: protocol::Extract {
                 instructions,
                 text,
@@ -149,6 +159,7 @@ pub fn setup<R: Runtime>(app: &App<R>, model: Option<String>) -> tauri::Result<(
         node,
         script,
         model: RwLock::new(model.unwrap_or_else(|| DEFAULT_MODEL.into())),
+        extract: RwLock::new((EXTRACT_MODEL.into(), "high")),
         mcp_servers: RwLock::default(),
         sidecar: process::Slot::default(),
         extractor: process::Slot::default(),

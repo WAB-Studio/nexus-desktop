@@ -17,6 +17,8 @@ export type Request = {
 export type ExtractRequest = {
   id: number;
   model: string;
+  /** Settings › Meetings › Summaries. */
+  effort: "low" | "medium" | "high";
   extract: { instructions: string; text: string; schema: Record<string, unknown> };
 };
 

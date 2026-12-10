@@ -46,7 +46,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | Deepgram nova-3, speakers as `chN:speaker_M`, language passed (`multi` default) | done | | | |
 | The paid response kept, never re-bought | done | `app.json`/`mic.json` as `deepgram_response` artifacts | | |
 | Several meetings at once: mic lines placed in the right one | done | Nexus only (RF-29); doubtful line → `confidence = 0` in D4 | | |
-| Cost estimate and approval before paying; "After recording: transcribe / summarise / nothing" | missing | Unblocked: RF-30 now makes it a setting (default automatic). `core/processing.rs`, `core/service.rs` (wait for approval), `cmd`, `ui/MeetingsSettings.tsx`, `ui/DetailSide.tsx`, i18n | M | D4 |
+| Cost estimate and approval before paying; "After a meeting: automatic / ask me first" | done | Nexus rule (RF-30 amended): two choices, not MT's three. Settings › Meetings › Summaries; with "ask", `approval::may_pay` holds the group (`Meetings::hold`, step `approval`) unless already paid (transcribed or both Deepgram answers kept); the detail shows the estimate (`meeting_cost`, `core/cost.rs`) and "Transcribe and summarise" (`approve_meeting`). Approval lives in memory: after a restart it is asked again (nothing was paid) | – | – |
 | Clear reasons: no key, no credit, rate limit, refused key, not reached | partial (only missing key) | `adapters/deepgram.rs` (classify), `core/processing.rs`, `ui/MeetingList.tsx`, i18n | S | – |
 | Transcribe again (new run, explicit approval) | missing | Waits for cost approval (lane C): it pays Deepgram again, so it needs the estimate and approval first. Then `core/processing.rs` (drop the channel caches, new run), `commands/meeting_detail.rs`, `ui/SummaryCard.tsx`, i18n | M | D4, cost approval |
 
@@ -62,7 +62,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | Action item state (open/done/dropped) and owner (`action_item_progress`) | done | `store/actions.rs` (progress per item of the summary shown; owner by name, made a person if new; due date corrected on the item), `commands/meeting_detail.rs` (`set_meeting_action`), `ui/ActionControls.tsx`. MT keeps this table but has no screen for it; the owner list is the meeting's named voices until People (lane B) lists everyone | – | |
 | Refusal reasons when a summary is rejected (no evidence, no such turn, quote not in turn…) | partial | Done: a refused run is kept unaccepted with MT's condition in `extraction_runs.last_error` (`store/runs.rs`; SPEC leaves `extraction_refusals` out), and the detail says "Summary refused" / "The last one was refused" with all nine of MT's reasons (`ui/SummaryCard.tsx`). Nexus refuses only `not_the_schema` (on "Summarise again"): D5 drops an item citing a missing turn and mends times, voice and quote instead of refusing; first processing still fails with Retry | S | – |
 | Label suggestions after a summary | done | The extraction proposes project labels, reusing existing ones | | |
-| Summary model / effort setting | partial | Nexus rule: Nexus's own Claude model setting | – | |
+| Summary model / effort setting | done | Settings › Meetings › Summaries (`MeetingsSettings.summary_model`, `summary_effort` → `ClaudeInterpreter::set_extract`, the sidecar's `effort`); default Opus, high | – | |
 
 ## Meeting detail
 
@@ -74,7 +74,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | Types on a meeting (#Demo) | done | In the labels picker ("Create «#X» as a type", ticks with counts) and as chips on the detail; `types` on each listed meeting. Not yet a tag on the Nodex note (MT adds it there) | – | – |
 | Delete audio / transcript / meeting with MT's rules (one half must stay) | done | `store/read.rs` (`removable`, MT's `WhyNot`), `core/edit.rs` (`not_removable` refusal), `ui/DetailSide.tsx` (a half's button shows only while it may go, as MT); deleting the audio stops the player | | |
 | Archive / unarchive; archived hidden from the list | done | `store/edit.rs`, `commands/meeting_detail.rs` (`archive_meeting`), `ui/DetailSide.tsx` (archiving goes back to the list, as MT), `ui/MeetingList.tsx` (Nexus addition: a "show archived" toggle, since MT has no way back to an archived meeting but search) | – | |
-| Corrections card: wrong → right, this meeting / a label / everywhere, applied when shown | missing | new `store/corrections.rs`, `core/` (apply), `cmd`, new `ui/Corrections.tsx`, i18n | M | D7 |
+| Corrections: wrong → right, this meeting / a label / everywhere, exact or any case, applied when shown | done | Settings › Meetings › Corrections (list, add, edit, delete; `ui/meetings/settings/Corrections.tsx`); `core/corrections.rs` applies them as MT (whole words, longest first, narrowest scope) to titles, abstracts, summaries, items and turns when read (`meetings_history`, `meeting_transcript`); port `MeetingLibrary`, `store/corrections.rs`. Not applied to the Nodex note nor the MCP; no card inside the detail | – | – |
 | Correct a word from the transcript (select → Correct) | missing | `ui/Transcript.tsx` | S | Corrections |
 | Participants card (people in the meeting) | done | Voices put on the same person are one row, with their turns | – | – |
 | Mute button | done | `ui/Player.tsx` (gives back the volume it had, as MT); MT has no speed control, so neither does Nexus | – | |
@@ -86,7 +86,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | List with date, length and state; show less / show all | done | | | |
 | Search titles and tags | done (in the UI) | | | |
 | Labels, types and people in the list: each row shows its labels and types; `#name` keeps a label (and what is under it) or a type, chips for both while searching; other words also find labels, types and who spoke | done | `ui/entries.ts`, `ui/MeetingList.tsx`. MT opens a label's own page from the search instead; Nexus filters the list | – | – |
-| Full-text search over transcripts, summaries, people, labels (FTS5), with where it was found (Title / Summary / Labels) | partial (`store/read.rs::search` over turns, used by the MCP; the list still filters in the UI) | `store/read.rs` (summaries_fts, meetings_fts, labels_fts), `cmd`, `ui/MeetingList.tsx`, i18n | M | D7 |
+| Full-text search over titles, summaries, decisions, actions, open questions, transcripts, labels and people (FTS5), with where it was found and the matched words highlighted; a hit opens the meeting with "Play from there" at the moment it was said | done | `find_meetings` (`core/search.rs`, `store/search.rs`, prefix match on every word), `ui/meetings/Found.tsx`, `ui/MeetingList.tsx` (past meetings from the search while words are typed), `MeetingDetail.tsx` (`atMs`). Snippets show the stored text, before corrections | – | – |
 
 ## People, labels, types (Settings)
 
@@ -102,11 +102,11 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 
 | Page | Status | Files | Size | Needs |
 | --- | --- | --- | --- | --- |
-| Deepgram key | done | Nexus rule: credential store (RNF-05) | | |
-| General (theme, language) | done | Nexus's own General | | |
-| Nodex (server, key, sync state, sync past meetings) | partial | Nexus rule: one sign-in for every app. Missing: per-meeting sync state list and "sync past meetings" (`nodex_notes`) | M | D6 |
-| Summaries (model, effort, after recording) | missing | Unblocked (RF-30 setting); with cost approval | M | D4 |
-| Storage (move the meetings folder, export audio/transcripts/summaries) | missing | Nexus keeps meetings in app data; export would be `core/export.rs`, `cmd`, `ui/MeetingsSettings.tsx` | M | D7 |
+| Deepgram (key, language, model, cost) | done | Settings › Meetings › Deepgram: the key (credential store only, RNF-05; kept or not, remove), the language of detected meetings (`Meetings::language`), the model (Nova-3, shown) and an hour's estimated cost (`core/cost.rs`) | | |
+| General (theme, language) | done | Nexus rule: language and theme are Nexus's own General; Settings › Meetings › General points there and shows the read-only MCP address (RF-33). "You" (your name) is People's | | |
+| Nodex (server, key, sync state, sync past meetings) | done | Nexus rule: one sign-in for every app (server and key are Nexus's). Settings › Meetings › Nodex lists each meeting's note (in Nodex / not written with Nodex's reason / waiting / not sent), "Send again" per meeting and "Send the past meetings not in Nodex" (`sync::resend` through the outbox, corrections applied; MT meetings without a folder get their app from `context`) | – | – |
+| Summaries (model, effort, after a meeting) | done | `ui/meetings/settings/Summaries.tsx`; with cost approval | – | – |
+| Storage (where, size, export, free space) | done | Nexus rule: the folder stays in app data (SPEC › Meetings data), so no move; shown with its size and "Open the folder". Export as MT's (`core/export.rs`: a folder per meeting with `meeting.json`, ticked `audio.wav` / `transcript.md` / `summary.md`, corrections at the root, `.partial` until whole). Free space: delete the recordings of transcribed meetings older than 30/90/180/365 days, with a preview (`core/storage.rs`, MT's one-half rule) | – | – |
 
 ## Other
 

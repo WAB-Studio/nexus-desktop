@@ -149,4 +149,4 @@ export function DetailSide({ entry, lines, run, onLabels, onWho, onChanged, onDe
 /** Not while Deepgram or Claude work on it: the core refuses that too. */
 const deletable = (entry: Entry) =>
   entry.kind === "past" ||
-  (entry.meeting.stage.kind === "processing" && ["deepgram_key", "failed", "server"].includes(entry.meeting.stage.step));
+  (entry.meeting.stage.kind === "processing" && ["deepgram_key", "approval", "failed", "server"].includes(entry.meeting.stage.step));

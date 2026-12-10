@@ -1,0 +1,185 @@
+//! Meetings' settings pages and search, as Meeting Transcriber has them: General, Deepgram, Summaries
+//! (with RF-30's approval), Nodex, terminology corrections and full-text search.
+
+use std::sync::Arc;
+
+use serde::Serialize;
+use tauri::{AppHandle, Manager, State};
+use uuid::Uuid;
+
+use crate::adapters::claude::{self, ClaudeInterpreter};
+use crate::adapters::deepgram::{self, Deepgram};
+use crate::commands::modules::Registry;
+use crate::core::outbox::Outbox;
+use crate::core::settings::MeetingsSettings;
+use crate::modules::meetings::corrections::Correction;
+use crate::modules::meetings::cost;
+use crate::modules::meetings::processing::Ports;
+use crate::modules::meetings::runtime::{self, MeetingsState, Root};
+use crate::modules::meetings::search::{self, Match};
+use crate::modules::meetings::service::MeetingError;
+use crate::modules::meetings::service::start::LANGUAGES;
+use crate::modules::meetings::sync::{self, NoteState};
+use crate::modules::meetings::{manifest, mcp};
+use crate::ports::PortError;
+use crate::ports::SecretStore;
+use crate::ports::meeting_library::MeetingLibrary;
+use crate::ports::meeting_store::MeetingStore;
+use crate::settings::{SettingsError, SettingsState};
+
+/// What the General, Deepgram and Summaries pages show.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MeetingsSettingsView {
+    settings: MeetingsSettings,
+    summary_models: &'static [&'static str],
+    default_summary_model: &'static str,
+    deepgram_model: &'static str,
+    has_deepgram_key: bool,
+    /// An hour of meeting, both channels, in millionths of a dollar: one language, and mixed.
+    hour_micros: u64,
+    hour_mixed_micros: u64,
+    /// RF-33: where the read-only meetings MCP listens.
+    mcp_url: String,
+}
+
+#[tauri::command]
+pub fn meetings_settings(
+    state: State<'_, SettingsState>,
+    secrets: State<'_, Arc<dyn SecretStore>>,
+) -> MeetingsSettingsView {
+    const HOUR_MS: u64 = 3_600_000;
+    MeetingsSettingsView {
+        settings: state.get().meetings,
+        summary_models: claude::MODELS,
+        default_summary_model: claude::EXTRACT_MODEL,
+        deepgram_model: deepgram::MODEL,
+        has_deepgram_key: secrets.get(deepgram::KEY).is_ok_and(|key| key.is_some()),
+        hour_micros: cost::estimate_micros(HOUR_MS, Some("es")),
+        hour_mixed_micros: cost::estimate_micros(HOUR_MS, None),
+        mcp_url: format!("http://127.0.0.1:{}/mcp", mcp::PORT),
+    }
+}
+
+/// Saves the pages' settings and applies them to the next summary and the next detected meeting.
+#[tauri::command]
+pub fn set_meetings_settings(
+    app: AppHandle,
+    state: State<'_, SettingsState>,
+    settings: MeetingsSettings,
+) -> Result<(), SettingsError> {
+    if let Some(language) = settings
+        .language
+        .as_deref()
+        .filter(|l| !LANGUAGES.contains(l))
+    {
+        return Err(SettingsError::InvalidValue(language.into()));
+    }
+    if let Some(model) = settings
+        .summary_model
+        .as_deref()
+        .filter(|m| !claude::MODELS.contains(m))
+    {
+        return Err(SettingsError::InvalidValue(model.into()));
+    }
+    apply(&app, &settings);
+    state.update(|s| s.meetings = settings)
+}
+
+/// At start and on every change.
+pub fn apply(app: &AppHandle, settings: &MeetingsSettings) {
+    if let Some(claude) = app.try_state::<ClaudeInterpreter>() {
+        claude.set_extract(
+            settings.summary_model.as_deref(),
+            settings.summary_effort.as_str(),
+        );
+    }
+    if let Some(meetings) = app.try_state::<MeetingsState>() {
+        meetings.lock().unwrap().language = settings.language.clone();
+    }
+}
+
+#[tauri::command]
+pub async fn meeting_corrections(
+    library: State<'_, Arc<dyn MeetingLibrary>>,
+) -> Result<Vec<Correction>, PortError> {
+    library.corrections()
+}
+
+/// Adds a correction, or changes the one with its id. Applied when meetings are read, never saved into them.
+#[tauri::command]
+pub async fn save_meeting_correction(
+    library: State<'_, Arc<dyn MeetingLibrary>>,
+    correction: Correction,
+) -> Result<(), PortError> {
+    if correction.wrong.trim().is_empty() || correction.right.trim().is_empty() {
+        return Err(PortError::Failed("a correction needs both texts".into()));
+    }
+    library.save_correction(&correction)
+}
+
+#[tauri::command]
+pub async fn delete_meeting_correction(
+    library: State<'_, Arc<dyn MeetingLibrary>>,
+    id: Uuid,
+) -> Result<(), PortError> {
+    library.delete_correction(id)
+}
+
+/// Every meeting whose title, summary, items, transcript, labels or people hold all the typed words.
+#[tauri::command]
+pub async fn find_meetings(
+    library: State<'_, Arc<dyn MeetingLibrary>>,
+    query: String,
+) -> Result<Vec<Match>, PortError> {
+    match search::fts_query(&query) {
+        Some(query) => library.search(&query),
+        None => Ok(Vec::new()),
+    }
+}
+
+/// RF-30: Deepgram's estimated cost for a meeting waiting for approval, in millionths of a dollar.
+#[tauri::command]
+pub async fn meeting_cost(root: State<'_, Root>, id: Uuid) -> Result<u64, MeetingError> {
+    let m = manifest::read(&root.0.join(id.to_string()))?;
+    let length = m
+        .ended_at_ms
+        .unwrap_or(m.started_at_ms)
+        .saturating_sub(m.started_at_ms);
+    Ok(cost::estimate_micros(length, m.language.as_deref()))
+}
+
+/// RF-30: the person approves paying for it (and the meetings held with it); processing goes on.
+#[tauri::command]
+pub async fn approve_meeting(app: AppHandle, id: Uuid) -> Result<(), MeetingError> {
+    app.state::<MeetingsState>().lock().unwrap().approve(id)?;
+    let _ = runtime::refresh(&app);
+    Ok(())
+}
+
+/// Every meeting's Nodex note state (Settings › Meetings › Nodex).
+#[tauri::command]
+pub async fn meeting_notes(
+    library: State<'_, Arc<dyn MeetingLibrary>>,
+) -> Result<Vec<NoteState>, PortError> {
+    library.notes()
+}
+
+/// Sends a summarised meeting's note to Nodex again, or for the first time (RF-32).
+#[tauri::command]
+pub async fn send_meeting_note(app: AppHandle, id: Uuid) -> Result<(), PortError> {
+    let not_ready = || PortError::Unavailable("meetings are not set up".into());
+    let transcriber = app.try_state::<Deepgram>().ok_or_else(not_ready)?;
+    let extractor = app.try_state::<ClaudeInterpreter>().ok_or_else(not_ready)?;
+    let outbox = app.try_state::<Arc<Outbox>>().ok_or_else(not_ready)?;
+    let store = app.state::<Arc<dyn MeetingStore>>();
+    let ports = Ports {
+        transcriber: transcriber.inner(),
+        extractor: extractor.inner(),
+        registry: app.state::<Registry>().inner(),
+        outbox: outbox.as_ref(),
+        store: store.inner().as_ref(),
+    };
+    let all = app.state::<Arc<dyn MeetingLibrary>>().corrections()?;
+    sync::resend(id, &app.state::<Root>().0, &ports, &all).await
+}

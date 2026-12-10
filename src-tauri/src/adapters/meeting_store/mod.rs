@@ -3,12 +3,16 @@
 //! copied from an MT corpus read the same as Nexus's own.
 
 mod actions;
+mod corrections;
 mod directory;
 mod edit;
 mod labels;
+mod library;
+mod notes;
 mod people;
 mod read;
 mod runs;
+mod search;
 mod tree;
 mod types;
 mod write;

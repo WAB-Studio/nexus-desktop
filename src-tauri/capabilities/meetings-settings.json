@@ -1,0 +1,21 @@
+{
+  "identifier": "meetings-settings",
+  "description": "Main window: Meetings' settings pages (General, Deepgram, Summaries, Nodex, Storage, Corrections) and its full-text search",
+  "webviews": ["main"],
+  "permissions": [
+    "allow-meeting-corrections",
+    "allow-save-meeting-correction",
+    "allow-delete-meeting-correction",
+    "allow-find-meetings",
+    "allow-meetings-settings",
+    "allow-set-meetings-settings",
+    "allow-meeting-cost",
+    "allow-approve-meeting",
+    "allow-meeting-notes",
+    "allow-send-meeting-note",
+    "allow-meetings-storage",
+    "allow-open-meetings-folder",
+    "allow-export-meetings",
+    "allow-free-meetings-audio"
+  ]
+}

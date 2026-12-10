@@ -104,6 +104,20 @@ pub fn run() {
             commands::meeting_detail::summarise_meeting_again,
             commands::meeting_detail::set_meeting_action,
             commands::meetings::set_deepgram_key,
+            commands::meetings_settings::meeting_corrections,
+            commands::meetings_settings::save_meeting_correction,
+            commands::meetings_settings::delete_meeting_correction,
+            commands::meetings_settings::find_meetings,
+            commands::meetings_settings::meetings_settings,
+            commands::meetings_settings::set_meetings_settings,
+            commands::meetings_settings::meeting_cost,
+            commands::meetings_settings::approve_meeting,
+            commands::meetings_settings::meeting_notes,
+            commands::meetings_settings::send_meeting_note,
+            commands::meetings_storage::meetings_storage,
+            commands::meetings_storage::open_meetings_folder,
+            commands::meetings_storage::export_meetings,
+            commands::meetings_storage::free_meetings_audio,
             commands::interpret::interpret,
             commands::interpret::card_options,
             commands::session::send_login_code,
@@ -191,6 +205,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     modules::timelog::setup(app)?;
     modules::meetings::runtime::setup(app)?;
     adapters::claude::setup(app, saved.claude_model)?;
+    commands::meetings_settings::apply(app.handle(), &saved.meetings);
     adapters::session::setup(app);
     modules::studyaid::server::setup(app);
     main_window::setup(app);

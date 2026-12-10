@@ -18,6 +18,7 @@ export async function extract(request: ExtractRequest): Promise<unknown> {
       options: {
         pathToClaudeCodeExecutable: claude,
         model: request.model,
+        effort: request.effort,
         systemPrompt: request.extract.instructions,
         outputFormat: { type: "json_schema", schema: request.extract.schema },
         tools: [],

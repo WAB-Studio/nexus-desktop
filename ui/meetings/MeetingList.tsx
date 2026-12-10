@@ -6,6 +6,7 @@ import { useMemo, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { answerMeetingPrompt, type MeetingApp, type PastMeeting } from "../api/meetings";
 import { allTags, matches, toggleTag, type Entry } from "./entries";
+import { Found, useFound } from "./Found";
 import { longClock, stamp } from "./live";
 import { VirtualRows } from "./VirtualRows";
 
@@ -15,7 +16,8 @@ interface Props {
   loading: boolean;
   failed: boolean;
   scroller: RefObject<HTMLElement | null>;
-  onOpen: (id: string) => void;
+  /** `atMs`: opened from a search hit said then. */
+  onOpen: (id: string, atMs?: number) => void;
 }
 
 /** Every meeting, processing ones first, as Meeting Transcriber lists them; search (with #tags) opens on demand. */
@@ -27,8 +29,10 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen }: P
   // MT hides archived meetings; here they can be shown, to open one and unarchive it.
   const [archived, setArchived] = useState(false);
   const appName = (app: MeetingApp) => t(`meetings.apps.${app}`);
+  // With words typed, past meetings come from the full-text search; the ones still processing match by name.
+  const found = useFound(searching ? query : "");
   const shown = list.filter(
-    (entry) => (archived || !isArchived(entry)) && matches(entry, query, appName),
+    (entry) => (found === null ? archived || !isArchived(entry) : entry.kind === "current") && matches(entry, query, appName),
   );
   const tags = useMemo(() => allTags(past), [past]);
   const chosen = query.toLowerCase().split(/\s+/);
@@ -98,7 +102,9 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen }: P
         <>
           {failed && <p className="view-message">{t("meetings.view.loadFailed")}</p>}
           {!loading && !failed && list.length === 0 && <p className="view-message">{t("meetings.view.empty")}</p>}
-          {list.length > 0 && shown.length === 0 && <p className="view-message">{t("meetings.view.noMatch")}</p>}
+          {shown.length === 0 && (found ? found.length === 0 : list.length > 0) && (
+            <p className="view-message">{t("meetings.view.noMatch")}</p>
+          )}
           <VirtualRows
             count={shown.length}
             scroller={scroller}
@@ -106,6 +112,7 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen }: P
             label={t("meetings.view.list")}
             row={(index) => <Row entry={shown[index]} onOpen={onOpen} />}
           />
+          {found && found.length > 0 && <Found found={found} onOpen={onOpen} />}
         </>
       )}
     </section>
@@ -163,7 +170,7 @@ const tagsOf = (meeting: PastMeeting) =>
 
 /** How a processing step reads: working (accent), waiting on the person, or failed. */
 export const tone = (step: string) =>
-  step === "failed" || step === "deepgram_key" ? "attention" : step === "server" ? "waiting" : "working";
+  step === "failed" || step === "deepgram_key" || step === "approval" ? "attention" : step === "server" ? "waiting" : "working";
 
 /** `2026-12-03 14:01 · 0:22:55`: when it started and how long it was, as far as known. */
 export function when(entry: Entry): string {

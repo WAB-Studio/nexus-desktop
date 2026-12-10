@@ -20,6 +20,7 @@ use crate::ports::PortError;
 use crate::ports::audio::AudioCapture;
 use crate::ports::meeting_store::MeetingStore;
 
+mod approval;
 mod manage;
 pub mod start;
 
@@ -118,6 +119,11 @@ pub struct Meetings {
     /// Handed out, and processing stopped on an error that waits for a retry from the view.
     failed: Vec<Uuid>,
     live: Option<LiveCaptions>,
+    /// Deepgram's language for a detected meeting (Settings › Meetings › Deepgram); `None` mixes.
+    pub language: Option<String>,
+    /// RF-30: groups handed out but waiting for the person to approve paying Deepgram.
+    awaiting: Vec<Vec<Uuid>>,
+    approved: Vec<Uuid>,
 }
 
 impl Meetings {
@@ -139,6 +145,9 @@ impl Meetings {
             taken: Vec::new(),
             failed: Vec::new(),
             live: None,
+            language: None,
+            awaiting: Vec::new(),
+            approved: Vec::new(),
         };
         for (dir, m) in manifest::all(&meetings.root) {
             let pending = meetings.store.pending(m.id).unwrap_or_else(|e| {
@@ -387,7 +396,7 @@ impl Meetings {
             .position(|s| s.id == id && matches!(s.state, MeetingState::Asking))
             .ok_or(MeetingError::UnknownPrompt(id))?;
         match answer {
-            Answer::Record => self.record(index, None, None),
+            Answer::Record => self.record(index, None, self.language.clone()),
             Answer::NotNow => {
                 let session = self.sessions.remove(index);
                 self.declined.push(Declined {
