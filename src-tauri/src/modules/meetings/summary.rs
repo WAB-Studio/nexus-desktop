@@ -56,19 +56,40 @@ pub fn render(turns: &[Turn]) -> String {
         .collect()
 }
 
+/// MT's `ExtractionCondition` for an answer that isn't in the shape of a summary.
+pub const NOT_THE_SCHEMA: &str = "not_the_schema";
+
 pub async fn extract(
     turns: &[Turn],
     labels: &[String],
     extractor: &dyn Extractor,
 ) -> Result<(ExtractionRun, Extraction), PortError> {
+    let (run, read) = extract_checked(turns, labels, extractor).await?;
+    read.map(|extraction| (run, extraction))
+        .map_err(|e| PortError::Failed(e.to_string()))
+}
+
+/// Like `extract`, but an answer that can't be read comes back refused with its run, for the detail to say why.
+pub async fn extract_checked(
+    turns: &[Turn],
+    labels: &[String],
+    extractor: &dyn Extractor,
+) -> Result<(ExtractionRun, Result<Extraction, serde_json::Error>), PortError> {
     let text = format!(
         "Existing labels: {}\n\nTranscript:\n{}",
         labels.join(", "),
         render(turns)
     );
     let answer = extractor.extract(INSTRUCTIONS, &text, &schema()).await?;
-    let mut extraction: Extraction =
-        serde_json::from_value(answer).map_err(|e| PortError::Failed(e.to_string()))?;
+    let run = ExtractionRun {
+        model: None,
+        prompt_version: PROMPT_VERSION,
+        input_hash: hex(text.as_bytes()),
+    };
+    let mut extraction: Extraction = match serde_json::from_value(answer) {
+        Ok(extraction) => extraction,
+        Err(e) => return Ok((run, Err(e))),
+    };
     let cited = |evidence: &mut Evidence| cite(turns, evidence);
     extraction.decisions.retain_mut(|d| cited(&mut d.evidence));
     extraction.actions.retain_mut(|a| cited(&mut a.evidence));
@@ -78,12 +99,7 @@ pub async fn extract(
     for action in &mut extraction.actions {
         action.due_date = action.due_date.take().filter(|d| !d.trim().is_empty());
     }
-    let run = ExtractionRun {
-        model: None,
-        prompt_version: PROMPT_VERSION,
-        input_hash: hex(text.as_bytes()),
-    };
-    Ok((run, extraction))
+    Ok((run, Ok(extraction)))
 }
 
 /// Keeps a citation of a turn that exists, with that turn's times and voice. A quote that isn't in the

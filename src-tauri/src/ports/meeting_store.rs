@@ -62,4 +62,11 @@ pub trait MeetingStore: Send + Sync {
     fn show_summary(&self, id: Uuid, run: Uuid) -> Result<(), PortError>;
     /// An action item of the summary shown: its state, owner and due date.
     fn set_action(&self, id: Uuid, ordinal: u32, change: &ActionChange) -> Result<(), PortError>;
+    /// A summary refused, with MT's condition: kept as an unaccepted run, for the detail to say why.
+    fn refuse_extraction(
+        &self,
+        id: Uuid,
+        run: &ExtractionRun,
+        condition: &str,
+    ) -> Result<(), PortError>;
 }

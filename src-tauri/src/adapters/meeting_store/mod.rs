@@ -151,4 +151,13 @@ impl MeetingStore for SqlCipherStore {
     fn set_action(&self, id: Uuid, ordinal: u32, change: &ActionChange) -> Result<(), PortError> {
         actions::set(&mut self.conn(), id, ordinal, change)
     }
+
+    fn refuse_extraction(
+        &self,
+        id: Uuid,
+        run: &ExtractionRun,
+        condition: &str,
+    ) -> Result<(), PortError> {
+        Ok(runs::refuse(&self.conn(), id, run, condition)?)
+    }
 }

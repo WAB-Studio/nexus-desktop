@@ -153,7 +153,9 @@
       "refused": "No Nodex note: its privacy check refused it."
     },
     "summariseAgain": "Summarise again",
-    "summarising": "Summarising…"
+    "summarising": "Summarising…",
+    "refused": "Summary refused. {{why}}",
+    "lastRefused": "The last one was refused. {{why}}"
   },
   "errors": {
     "wrong_answer": "Not now: the meeting is recording or being processed.",
@@ -240,5 +242,17 @@
     "owner": "Owner",
     "nobody": "Nobody",
     "due": "Due date"
+  },
+  "refused": {
+    "not_the_schema": "What came back is not in the shape of a summary.",
+    "input_not_as_prepared": "It was not made from this meeting's transcript as it stands now.",
+    "another_meeting": "It says it is about another meeting.",
+    "speaker_not_in_the_meeting": "It names a voice this meeting does not have.",
+    "no_evidence": "It states something without citing where it was said.",
+    "no_such_turn": "It cites a turn this meeting does not have.",
+    "not_the_turn_cited": "It cites a turn at a moment or in a voice that is not that turn's.",
+    "quote_not_in_the_turn": "It quotes words that turn does not say.",
+    "cited_again_elsewhere": "It brought back a statement it was asked to remove, citing something else.",
+    "other": "Claude's answer could not be used."
   }
 }

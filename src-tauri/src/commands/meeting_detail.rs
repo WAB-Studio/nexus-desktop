@@ -50,9 +50,13 @@ pub async fn show_meeting_summary(
 }
 
 /// MT's "Summarise again": a new summary from the transcript, shown over the earlier ones, while the person
-/// waits; not while the meeting is still recorded or processed. The Nodex note follows.
+/// waits; not while the meeting is still recorded or processed. The Nodex note follows; `None` when the new
+/// summary was refused (the detail says why).
 #[tauri::command]
-pub async fn summarise_meeting_again(app: AppHandle, id: Uuid) -> Result<Renoted, PortError> {
+pub async fn summarise_meeting_again(
+    app: AppHandle,
+    id: Uuid,
+) -> Result<Option<Renoted>, PortError> {
     if runtime::current(&app).iter().any(|m| m.id == id) {
         return Err(PortError::Failed(format!(
             "meeting {id} is being processed"
@@ -61,8 +65,10 @@ pub async fn summarise_meeting_again(app: AppHandle, id: Uuid) -> Result<Renoted
     paused(&app).await?;
     let store = app.state::<Arc<dyn MeetingStore>>();
     let claude = app.state::<ClaudeInterpreter>();
-    again::summarise(id, store.inner().as_ref(), claude.inner()).await?;
-    replace_note(&app, id).await
+    if !again::summarise(id, store.inner().as_ref(), claude.inner()).await? {
+        return Ok(None);
+    }
+    replace_note(&app, id).await.map(Some)
 }
 
 /// Not during a test run: Nodex then points to its fake.

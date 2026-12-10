@@ -153,7 +153,9 @@
       "refused": "Sin nota en Nodex: su revisión de privacidad la rechazó."
     },
     "summariseAgain": "Resumir otra vez",
-    "summarising": "Resumiendo…"
+    "summarising": "Resumiendo…",
+    "refused": "Resumen rechazado. {{why}}",
+    "lastRefused": "El último fue rechazado. {{why}}"
   },
   "errors": {
     "wrong_answer": "Ahora no: la reunión se está grabando o procesando.",
@@ -240,5 +242,17 @@
     "owner": "Responsable",
     "nobody": "Nadie",
     "due": "Fecha límite"
+  },
+  "refused": {
+    "not_the_schema": "Lo que volvió no tiene la forma de un resumen.",
+    "input_not_as_prepared": "No se hizo con la transcripción de esta reunión tal como está ahora.",
+    "another_meeting": "Dice que trata de otra reunión.",
+    "speaker_not_in_the_meeting": "Nombra una voz que esta reunión no tiene.",
+    "no_evidence": "Afirma algo sin citar dónde se dijo.",
+    "no_such_turn": "Cita un turno que esta reunión no tiene.",
+    "not_the_turn_cited": "Cita un turno en un momento o con una voz que no son los de ese turno.",
+    "quote_not_in_the_turn": "Cita palabras que ese turno no dice.",
+    "cited_again_elsewhere": "Volvió a traer una afirmación que se le pidió quitar, citando otra cosa.",
+    "other": "La respuesta de Claude no se pudo usar."
   }
 }

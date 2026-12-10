@@ -162,6 +162,7 @@ pub struct Detail {
     pub action_progress: Vec<ActionProgress>,
     /// Every accepted summary, newest first; one is `shown`.
     pub summaries: Vec<SummaryVersion>,
+    pub refusal: Option<Refusal>,
     /// MT's rule: a half may be deleted only while the other one stays.
     pub removable: Removable,
 }
@@ -192,6 +193,14 @@ pub struct ActionChange {
     pub owner: Option<String>,
     /// `YYYY-MM-DD`.
     pub due_date: Option<String>,
+}
+
+/// The newest summary was refused (MT's `ExtractionRefusal`): `condition` is MT's wire name
+/// (`not_the_schema`, `no_such_turn`…); `last`: an earlier summary is still shown.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Refusal {
+    pub condition: String,
+    pub last: bool,
 }
 
 /// One accepted summary of the meeting (MT's `SummaryVersion`).

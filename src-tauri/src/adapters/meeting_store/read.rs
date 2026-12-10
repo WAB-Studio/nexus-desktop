@@ -151,6 +151,7 @@ pub fn detail(conn: &Connection, id: Uuid) -> rusqlite::Result<Option<Detail>> {
     // Who wrote the summary shown, as MT says it.
     let summarised = last_run(conn, "extraction_runs", "accepted_at", "id", &run)?;
     let summaries = runs::versions(conn, &meeting)?;
+    let refusal = runs::refusal(conn, &meeting)?;
     let action_progress = actions::progress(conn, &run)?;
     let removable = removable(conn, &meeting)?;
     Ok(Some(Detail {
@@ -164,6 +165,7 @@ pub fn detail(conn: &Connection, id: Uuid) -> rusqlite::Result<Option<Detail>> {
         summarised,
         action_progress,
         summaries,
+        refusal,
         removable,
     }))
 }

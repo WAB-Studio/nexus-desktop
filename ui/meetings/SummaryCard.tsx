@@ -59,6 +59,13 @@ export function SummaryCard({ meeting, transcribed, run, onChanged }: Props) {
           </select>
         </label>
       )}
+      {meeting.refusal && (
+        <p className="meetings-status attention" role="status">
+          {t(meeting.refusal.last ? "meetings.detail.lastRefused" : "meetings.detail.refused", {
+            why: t(`meetings.refused.${meeting.refusal.condition}`, { defaultValue: t("meetings.refused.other") }),
+          })}
+        </p>
+      )}
       {transcribed && (
         <button className="meetings-button meetings-end" disabled={summarising} onClick={again}>
           {t(summarising ? "meetings.detail.summarising" : "meetings.detail.summariseAgain")}

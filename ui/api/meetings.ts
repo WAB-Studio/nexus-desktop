@@ -78,6 +78,8 @@ export type PastMeeting = {
   action_progress: ActionProgress[];
   /** Every accepted summary, newest first; one is `shown`. */
   summaries: SummaryVersion[];
+  /** The newest summary was refused: MT's condition (`not_the_schema`…); `last`: an earlier one is still shown. */
+  refusal: { condition: string; last: boolean } | null;
   /** MT's rule: a half may be deleted only while the other one stays. */
   removable: { audio: boolean; transcript: boolean };
   note: { title: string; folder: string; status: CommandStatus } | null;
@@ -178,8 +180,9 @@ export const archiveMeeting = (id: string, archived: boolean) => invoke<void>("a
 export const showMeetingSummary = (id: string, run: string) =>
   invoke<Renoted>("show_meeting_summary", { id, run });
 
-/** MT's "Summarise again": a new summary from the transcript, shown over the earlier ones. */
-export const summariseMeetingAgain = (id: string) => invoke<Renoted>("summarise_meeting_again", { id });
+/** MT's "Summarise again": a new summary from the transcript, shown over the earlier ones; `null` when it was
+ * refused (the meeting's `refusal` says why). */
+export const summariseMeetingAgain = (id: string) => invoke<Renoted | null>("summarise_meeting_again", { id });
 
 /** An action item of the summary shown; an empty owner or date clears it. */
 export const setMeetingAction = (
