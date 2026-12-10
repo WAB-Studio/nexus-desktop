@@ -5,6 +5,8 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::thread;
+use std::time::Duration;
 
 use sha2::{Digest, Sha256};
 
@@ -18,24 +20,43 @@ const SHIPPED: &[&str] = &[
     "22e59d7773ae1d30bc0449434932b6155d1fcf312bf6dfbedc4b5378565c0322", // wordbook/rules.md
 ];
 
+/// Tries at reading a copy another process holds (an antivirus, an editor saving), a moment apart.
+const READ_TRIES: u32 = 3;
+const READ_RETRY: Duration = Duration::from_millis(100);
+
 /// The person's copy at `path`, created from `default` the first time and replaced by a new `default` while it is
 /// unedited. Unreadable → the default. Best effort throughout: without the copy the default still applies.
 pub fn load(path: &Path, default: &str) -> String {
+    read(path, default).unwrap_or_else(|| default.into())
+}
+
+/// `load`, but `None` when the copy exists and still can't be read after a few tries.
+pub fn read(path: &Path, default: &str) -> Option<String> {
     let new = digest(default);
     // Only a missing copy is created: one that can't be read now (locked) is never overwritten, and one saved in
     // another encoding by an outside editor is read as well as it can be.
-    let current = match fs::read(path) {
+    let mut read = fs::read(path);
+    for _ in 1..READ_TRIES {
+        match &read {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                thread::sleep(READ_RETRY);
+                read = fs::read(path);
+            }
+            _ => break,
+        }
+    }
+    let current = match read {
         Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             if let Some(dir) = path.parent() {
                 let _ = fs::create_dir_all(dir);
             }
             copy(path, default, &new);
-            return default.into();
+            return Some(default.into());
         }
         Err(e) => {
-            log::warn!("{} not read, using the default: {e}", path.display());
-            return default.into();
+            log::warn!("{} not read: {e}", path.display());
+            return None;
         }
     };
     let hash = digest(&current);
@@ -44,7 +65,7 @@ pub fn load(path: &Path, default: &str) -> String {
         if fs::read_to_string(marker(path)).ok().as_deref() != Some(new.as_str()) {
             let _ = fs::write(marker(path), &new);
         }
-        return current;
+        return Some(current);
     }
     let untouched = match fs::read_to_string(marker(path)) {
         Ok(copied) => copied.trim() == hash,
@@ -52,13 +73,13 @@ pub fn load(path: &Path, default: &str) -> String {
     };
     if untouched {
         copy(path, default, &new);
-        return default.into();
+        return Some(default.into());
     }
     log::info!(
         "{} was edited, so it is kept; the new default isn't applied",
         path.display()
     );
-    current
+    Some(current)
 }
 
 fn copy(path: &Path, default: &str, hash: &str) {
