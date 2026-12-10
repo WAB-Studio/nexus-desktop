@@ -238,6 +238,9 @@
   --color-meter-idle: #e1ded7;
   --color-meter-active: #4f7561;
   --color-meter-hot-idle: #edd5c7;
+  /* Selected text and scrollbars in the theme, not Windows' blue and grey (R7-02, R7-03). */
+  --color-selection: color-mix(in srgb, var(--color-accent) 40%, transparent);
+  --color-scrollbar: var(--color-voice-border);
 }
 
 @media (prefers-color-scheme: dark) {
