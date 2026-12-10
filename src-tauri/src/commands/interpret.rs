@@ -24,7 +24,6 @@ const MAX_PHRASE: usize = 4000;
 #[tauri::command]
 pub async fn interpret(
     interpreter: State<'_, ClaudeInterpreter>,
-    registry: State<'_, Registry>,
     app: AppHandle,
     text: String,
     previous: Option<Exchange>,
@@ -32,6 +31,8 @@ pub async fn interpret(
     module: Option<String>,
     as_secret: Option<bool>,
 ) -> Result<BarReply, ProposeError> {
+    // Read from `app`, not taken as one more argument: the command already has the bar's six.
+    let registry = app.state::<Registry>();
     // RNF-05: signed out, nothing is interpreted; the bar says so and opens the sign-in.
     if !signed_in(&app.state::<Session>()) {
         return Err(ProposeError::SignInRequired);
