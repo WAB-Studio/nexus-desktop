@@ -50,12 +50,12 @@
   white-space: nowrap;
 }
 
+/* One font for the whole view; only times (chips, the player, transcript lines) are monospace. */
 .meetings-data,
 .meetings-count,
 .meetings-label {
   margin: 0;
   color: var(--color-text-muted);
-  font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-normal);
   font-variant-numeric: tabular-nums;
@@ -310,11 +310,25 @@ button.meetings-row:hover {
   align-items: flex-start;
 }
 
+/* Rename sits right beside the title. */
 .meetings-detail-head h1 {
   display: flex;
-  gap: var(--space-4);
-  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
   font-size: var(--font-size-lg);
+}
+
+.meetings-detail-head h1 .meetings-text-button {
+  font-size: var(--font-size-sm);
+}
+
+/* A card's heading reads like the Transcript's. */
+h2.meetings-label {
+  margin-bottom: var(--space-2);
+  color: var(--color-text);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-strong);
 }
 
 .meetings-detail-head .meetings-data {
@@ -406,7 +420,6 @@ button.meetings-row:hover {
   gap: var(--space-2) var(--space-4);
   margin: 0;
   color: var(--color-text-muted);
-  font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
 }
 
