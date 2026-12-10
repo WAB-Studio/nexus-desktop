@@ -36,7 +36,11 @@ pub fn run() {
         .plugin(logging::plugin())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_autostart::Builder::new().build())
+        .plugin(
+            tauri_plugin_autostart::Builder::new()
+                .arg(settings::AUTOSTART_ARG)
+                .build(),
+        )
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
@@ -147,6 +151,10 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     adapters::windows::toast::setup(app);
     modules::homefund::runtime::setup(app);
     updater::setup(app);
+    // RF-07: launched by the person, the window opens; started with Windows, Nexus stays in the tray.
+    if !std::env::args().any(|arg| arg == settings::AUTOSTART_ARG) {
+        main_window::open(app.handle());
+    }
     // Its time stamp measures the start (RNF-03): the tray icon shows once setup returns.
     log::info!("started");
     Ok(())

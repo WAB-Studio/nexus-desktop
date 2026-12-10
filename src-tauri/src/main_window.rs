@@ -130,7 +130,7 @@ async fn follow_session(app: AppHandle) {
     }
 }
 
-/// "Open Nexus" in the tray: brings the window to the front, creating it if it was closed.
+/// Launching Nexus, a second launch, the tray icon or "Open Nexus": brings the window to the front, creating it if it was closed.
 pub fn open(app: &AppHandle) {
     open_page(app, "index.html");
 }

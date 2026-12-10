@@ -48,7 +48,7 @@ pub fn setup(app: &App, shortcut: Option<&str>) -> Result<(), Box<dyn std::error
     app.manage(Registered(Mutex::new(None)));
     let shortcut = shortcut.unwrap_or(DEFAULT_SHORTCUT);
     if let Err(e) = set_shortcut(app.handle(), shortcut) {
-        // Not fatal: the tray icon still opens the bar.
+        // Not fatal: Settings can choose another combination.
         log::warn!("{e}");
     }
     Ok(())
