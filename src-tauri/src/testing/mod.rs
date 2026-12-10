@@ -3,6 +3,7 @@
 //! fake servers, shows an indicator in the tray and the window, and turns itself off after 6 hours. Background
 //! sync is paused while it is on, so nothing pending is ever sent to the fakes.
 
+mod audio;
 mod bar_state;
 mod fakes;
 mod keys;
@@ -265,6 +266,12 @@ async fn activate<R: Runtime>(
         **paused = true;
     }
     app.state::<Session>().mcp.use_fakes(Some(fakes_url));
+    if let Some(meetings) = app.try_state::<MeetingsState>() {
+        meetings
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .set_test_capture(Some(Arc::new(audio::ToneCapture)));
+    }
     drop(sync);
     *app.state::<TestMcp>().running.lock().unwrap() = Some(Running {
         key: key.clone(),
@@ -300,6 +307,12 @@ pub async fn stop<R: Runtime>(app: &AppHandle<R>) -> Result<(), PortError> {
     test.meetings.lock().unwrap().clear();
     test.notices.stop();
     test.bar.clear();
+    if let Some(meetings) = app.try_state::<MeetingsState>() {
+        meetings
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .set_test_capture(None);
+    }
     app.state::<ClaudeInterpreter>().set_reachable(true);
     changed(app);
     // The run's own meetings may still be processing against the fakes: their tries end first.

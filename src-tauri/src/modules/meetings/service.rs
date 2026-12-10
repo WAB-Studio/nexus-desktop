@@ -131,6 +131,8 @@ pub struct Meetings {
     approved: Vec<Uuid>,
     /// Gets the levels of every recording's channels.
     levels: Option<OnLevel>,
+    /// While the test MCP is on: what recordings and meters hear instead of the PC (RNF-07).
+    test_capture: Option<Arc<dyn AudioCapture>>,
 }
 
 impl Meetings {
@@ -156,6 +158,7 @@ impl Meetings {
             awaiting: Vec::new(),
             approved: Vec::new(),
             levels: None,
+            test_capture: None,
         };
         for (dir, m) in manifest::all(&meetings.root) {
             let pending = meetings.store.pending(m.id).unwrap_or_else(|e| {

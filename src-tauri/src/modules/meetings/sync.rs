@@ -55,5 +55,7 @@ fn stand_in(meeting: &Detail) -> Manifest {
         ended_at_ms: listed.duration_ms.map(|d| listed.started_at_ms + d),
         server: None,
         language: Some(listed.language.clone()),
+        paused_ms: 0,
+        test: false,
     }
 }

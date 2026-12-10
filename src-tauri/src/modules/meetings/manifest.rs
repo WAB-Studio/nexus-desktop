@@ -32,6 +32,9 @@ pub struct Manifest {
     /// Pauses that ended, in ms: the meeting's length leaves them out.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub paused_ms: u64,
+    /// Recorded from the test MCP's fake audio (RNF-07): processed only against the fakes, deleted when the run ends.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub test: bool,
 }
 
 fn is_zero(ms: &u64) -> bool {

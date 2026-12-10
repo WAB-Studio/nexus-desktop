@@ -14,6 +14,7 @@ use crate::modules::meetings::meter::Level;
 use crate::modules::meetings::recorder::{Channel, Levels, Recording};
 use crate::modules::meetings::sources::{Mic, Others, Source};
 use crate::modules::meetings::state::{MeetingState, Session};
+use crate::ports::audio::AudioCapture;
 
 /// Deepgram languages the view offers; any other choice mixes Spanish and English.
 pub const LANGUAGES: [&str; 2] = ["es", "en"];
@@ -50,6 +51,19 @@ impl Meetings {
         Ok(id)
     }
 
+    /// Test mode (RNF-07): recordings started from now on, and the meters, hear `fake` instead of the PC; `None`
+    /// goes back to the real devices.
+    pub fn set_test_capture(&mut self, fake: Option<Arc<dyn AudioCapture>>) {
+        self.test_capture = fake;
+    }
+
+    /// What a recording or a meter opens now.
+    pub fn capture(&self) -> Arc<dyn AudioCapture> {
+        self.test_capture
+            .clone()
+            .unwrap_or_else(|| self.capture.clone())
+    }
+
     pub fn pause(&mut self, id: Uuid, paused: bool) -> Result<(), MeetingError> {
         let recording = self
             .sessions
@@ -84,6 +98,8 @@ impl Meetings {
         others: Others,
         mic: Option<Mic>,
     ) -> Result<(), MeetingError> {
+        let capture = self.capture();
+        let test = self.test_capture.is_some();
         let language = self
             .language
             .clone()
@@ -101,6 +117,7 @@ impl Meetings {
             server: None,
             language,
             paused_ms: 0,
+            test,
         };
         manifest::write(&dir, &manifest)?;
         self.store.begin(&manifest::new_meeting(&manifest))?;
@@ -120,7 +137,7 @@ impl Meetings {
             });
             levels
         });
-        let recording = Recording::start(dir, &self.capture, others, mic, tap, levels);
+        let recording = Recording::start(dir, &capture, others, mic, tap, levels);
         Ok(session.record(recording)?)
     }
 }
