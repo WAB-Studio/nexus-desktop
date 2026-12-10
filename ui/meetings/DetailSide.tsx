@@ -2,6 +2,7 @@ import addIcon from "@fluentui/svg-icons/icons/add_20_regular.svg?raw";
 import dismissIcon from "@fluentui/svg-icons/icons/dismiss_16_regular.svg?raw";
 import { useTranslation } from "react-i18next";
 import {
+  archiveMeeting,
   deleteMeeting,
   deleteMeetingAudio,
   deleteMeetingTranscript,
@@ -99,9 +100,16 @@ export function DetailSide({ entry, lines, run, onLabels, onWho, onChanged, onDe
       )}
       {deletable(entry) && (
         <section className="meetings-card meetings-text-actions">
-          {/* TODO: "Archive" has no place in Nexus's meetings yet (no archived state on disk). */}
           {meeting && (
             <>
+              <button
+                className="row-button"
+                onClick={() =>
+                  run(() => archiveMeeting(meeting.id, !meeting.archived), meeting.archived ? onChanged : onDeleted)
+                }
+              >
+                {t(meeting.archived ? "meetings.detail.unarchive" : "meetings.detail.archive")}
+              </button>
               <Discard
                 label={t("meetings.detail.deleteAudio")}
                 ask={t("meetings.detail.deleteAudioAsk")}

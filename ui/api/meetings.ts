@@ -153,6 +153,9 @@ export const setMeetingLabels = (id: string, labels: string[]) =>
 export const setMeetingVoices = (id: string, voices: Record<string, string>) =>
   invoke<void>("set_meeting_voices", { id, voices });
 
+/** MT's Archive / Unarchive: an archived meeting leaves the list. */
+export const archiveMeeting = (id: string, archived: boolean) => invoke<void>("archive_meeting", { id, archived });
+
 export const deleteMeetingAudio = (id: string) => invoke<void>("delete_meeting_audio", { id });
 
 export const deleteMeetingTranscript = (id: string) => invoke<void>("delete_meeting_transcript", { id });

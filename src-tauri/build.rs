@@ -32,6 +32,7 @@ const COMMANDS: &[&str] = &[
     "delete_meeting_audio",
     "delete_meeting_transcript",
     "meeting_audio",
+    "archive_meeting",
     "set_deepgram_key",
     "interpret",
     "card_options",

@@ -53,4 +53,8 @@ pub trait MeetingStore: Send + Sync {
     fn delete(&self, id: Uuid) -> Result<(), PortError>;
     /// RF-32: the Nodex note's state (`nodex_notes`).
     fn note_sent(&self, id: Uuid, title: &str, error: Option<&str>) -> Result<(), PortError>;
+
+    // The meeting detail (archive, summaries, action items).
+    /// Archived meetings stay in `list`, marked, for the list to hide.
+    fn archive(&self, id: Uuid, archived: bool) -> Result<(), PortError>;
 }

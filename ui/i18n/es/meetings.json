@@ -144,7 +144,9 @@
     "whereSaid": "Dónde se dijo ({{at}})",
     "goTo": "Reproducir desde {{at}}",
     "mute": "Silenciar",
-    "unmute": "Activar sonido"
+    "unmute": "Activar sonido",
+    "archive": "Archivar",
+    "unarchive": "Desarchivar"
   },
   "errors": {
     "wrong_answer": "Ahora no: la reunión se está grabando o procesando.",
@@ -190,7 +192,9 @@
     "transcribing": "Procesando",
     "summarizing": "Procesando",
     "failed": "Falló",
-    "interrupted": "Cortada"
+    "interrupted": "Cortada",
+    "archived": "Mostrar reuniones archivadas",
+    "isArchived": "Archivada"
   },
   "labels": {
     "title": "Etiquetas",

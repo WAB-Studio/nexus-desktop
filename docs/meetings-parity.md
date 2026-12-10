@@ -73,7 +73,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | Labels picker (projects tree) | done | `meeting_labels` over the `labels` tree | | |
 | Types on a meeting (#Demo) | missing | `store/` (meeting_types, links), `cmd`, `ui/LabelsPicker.tsx`, i18n | M | D7 |
 | Delete audio / transcript / meeting with MT's rules (one half must stay) | done | `store/edit.rs`, `core/edit.rs`; the refusal shows as the generic error (a clear message is S) | | |
-| Archive / unarchive; archived hidden from the list | missing | `store/edit.rs`, `cmd`, `ui/DetailSide.tsx`, `ui/MeetingList.tsx`, i18n | S | D7 |
+| Archive / unarchive; archived hidden from the list | done | `store/edit.rs`, `commands/meeting_detail.rs` (`archive_meeting`), `ui/DetailSide.tsx` (archiving goes back to the list, as MT), `ui/MeetingList.tsx` (Nexus addition: a "show archived" toggle, since MT has no way back to an archived meeting but search) | – | |
 | Corrections card: wrong → right, this meeting / a label / everywhere, applied when shown | missing | new `store/corrections.rs`, `core/` (apply), `cmd`, new `ui/Corrections.tsx`, i18n | M | D7 |
 | Correct a word from the transcript (select → Correct) | missing | `ui/Transcript.tsx` | S | Corrections |
 | Participants card (people in the meeting) | partial (names only) | `ui/DetailSide.tsx` | S | People |

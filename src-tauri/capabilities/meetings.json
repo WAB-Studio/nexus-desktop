@@ -42,7 +42,8 @@
         "allow-set-meeting-voices",
         "allow-delete-meeting-audio",
         "allow-delete-meeting-transcript",
-        "allow-meeting-audio"
+        "allow-meeting-audio",
+        "allow-archive-meeting"
       ]
     }
   ]

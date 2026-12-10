@@ -136,4 +136,8 @@ impl MeetingStore for SqlCipherStore {
     fn note_sent(&self, id: Uuid, title: &str, error: Option<&str>) -> Result<(), PortError> {
         Ok(write::note(&self.conn(), id, title, error)?)
     }
+
+    fn archive(&self, id: Uuid, archived: bool) -> Result<(), PortError> {
+        Ok(edit::archive(&self.conn(), id, archived)?)
+    }
 }

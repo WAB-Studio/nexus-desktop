@@ -144,7 +144,9 @@
     "whereSaid": "Where this was said ({{at}})",
     "goTo": "Play from {{at}}",
     "mute": "Mute",
-    "unmute": "Unmute"
+    "unmute": "Unmute",
+    "archive": "Archive",
+    "unarchive": "Unarchive"
   },
   "errors": {
     "wrong_answer": "Not now: the meeting is recording or being processed.",
@@ -190,7 +192,9 @@
     "transcribing": "Processing",
     "summarizing": "Processing",
     "failed": "Failed",
-    "interrupted": "Cut short"
+    "interrupted": "Cut short",
+    "archived": "Show archived meetings",
+    "isArchived": "Archived"
   },
   "labels": {
     "title": "Labels",

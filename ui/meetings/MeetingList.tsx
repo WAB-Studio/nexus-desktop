@@ -1,3 +1,4 @@
+import archiveIcon from "@fluentui/svg-icons/icons/archive_20_regular.svg?raw";
 import collapseIcon from "@fluentui/svg-icons/icons/chevron_up_20_regular.svg?raw";
 import expandIcon from "@fluentui/svg-icons/icons/chevron_down_20_regular.svg?raw";
 import searchIcon from "@fluentui/svg-icons/icons/search_20_regular.svg?raw";
@@ -23,8 +24,12 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen }: P
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  // MT hides archived meetings; here they can be shown, to open one and unarchive it.
+  const [archived, setArchived] = useState(false);
   const appName = (app: MeetingApp) => t(`meetings.apps.${app}`);
-  const shown = list.filter((entry) => matches(entry, query, appName));
+  const shown = list.filter(
+    (entry) => (archived || !isArchived(entry)) && matches(entry, query, appName),
+  );
   const tags = useMemo(() => allTags(past), [past]);
   const chosen = query.toLowerCase().split(/\s+/);
 
@@ -43,6 +48,14 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen }: P
             }}
           >
             <span aria-hidden dangerouslySetInnerHTML={{ __html: searchIcon }} />
+          </button>
+          <button
+            className="meetings-square"
+            aria-label={t("meetings.list.archived")}
+            aria-pressed={archived}
+            onClick={() => setArchived(!archived)}
+          >
+            <span aria-hidden dangerouslySetInnerHTML={{ __html: archiveIcon }} />
           </button>
           <button
             className="meetings-square"
@@ -141,6 +154,8 @@ function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => void }) 
   );
 }
 
+const isArchived = (entry: Entry) => entry.kind === "past" && entry.meeting.archived;
+
 /** How a processing step reads: working (accent), waiting on the person, or failed. */
 export const tone = (step: string) =>
   step === "failed" || step === "deepgram_key" ? "attention" : step === "server" ? "waiting" : "working";
@@ -165,6 +180,7 @@ export function when(entry: Entry): string {
 export function useStatus() {
   const { t } = useTranslation();
   return (entry: Entry): [string, string] => {
+    if (isArchived(entry)) return [t("meetings.list.isArchived"), "waiting"];
     if (entry.kind === "past") return [t("meetings.list.summarised"), "waiting"];
     const { stage } = entry.meeting;
     if (stage.kind === "processing") return [t(`meetings.list.${stage.step}`), tone(stage.step)];
