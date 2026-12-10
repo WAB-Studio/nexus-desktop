@@ -58,7 +58,7 @@
     ]
   },
   "nodex": {
-    "writes": ["write_note", "append_diary", "edit_note"],
+    "writes": ["write_note", "append_diary", "edit_note", "save_secret"],
     "reads": {
       "read_index": "# Index\n\n- Test/\n  - Test note.md\n- Diary/\n",
       "search_notes": [{ "path": "Test/Test note.md", "snippet": "A note in the fake Nodex." }],
