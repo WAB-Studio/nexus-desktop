@@ -2,8 +2,10 @@
 //! stored as MT's EF Core writes them (uppercase text) and instants as its `UtcTimestamp` text, so rows
 //! copied from an MT corpus read the same as Nexus's own.
 
+mod directory;
 mod edit;
 mod labels;
+mod people;
 mod read;
 mod write;
 

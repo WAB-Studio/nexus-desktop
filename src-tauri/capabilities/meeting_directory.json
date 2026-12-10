@@ -1,0 +1,20 @@
+{
+  "capabilities": [
+    {
+      "identifier": "meeting-directory",
+      "description": "Main window: the meetings' people, labels and types (Settings and the meeting detail)",
+      "webviews": [
+        "main"
+      ],
+      "permissions": [
+        "allow-meeting-people",
+        "allow-add-meeting-person",
+        "allow-rename-meeting-person",
+        "allow-set-meeting-me",
+        "allow-merge-meeting-people",
+        "allow-delete-meeting-person",
+        "allow-set-meeting-person-labels"
+      ]
+    }
+  ]
+}

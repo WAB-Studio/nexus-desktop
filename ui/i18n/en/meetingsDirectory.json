@@ -1,0 +1,34 @@
+{
+  "meetings_one": "{{count}} meeting",
+  "meetings_other": "{{count}} meetings",
+  "rename": "Rename",
+  "merge": "Merge",
+  "delete": "Delete",
+  "save": "Save",
+  "cancel": "Cancel",
+  "people": {
+    "title": "People",
+    "help": "Everybody named in a meeting's \"Who is who\". Me is the microphone's voice.",
+    "empty": "Nobody has been named yet. People are added here or from a meeting's \"Who is who\".",
+    "name": "Name",
+    "add": "Add",
+    "me": "me",
+    "setMe": "This is me",
+    "labels_one": "{{count}} label",
+    "labels_other": "{{count}} labels",
+    "showLabels": "Show labels",
+    "hideLabels": "Hide labels",
+    "fromMeetings": "from meetings",
+    "newName": "New name for {{name}}",
+    "mergeInto": "Merge {{name}} into…",
+    "mergeHelp": "The voices and labels of {{name}} go to the one chosen, and {{name}} goes.",
+    "deleteAsk": "Delete {{name}}? Their voices in {{meetings}} go back to unnamed."
+  },
+  "refused": {
+    "name_taken": "There is already one called {{name}}.",
+    "too_deep": "Labels go three levels deep at most.",
+    "inside_itself": "A label can't go inside itself.",
+    "is_me": "The microphone's voice is named after you: rename yourself instead.",
+    "failed": "That didn't go through. Try again."
+  }
+}

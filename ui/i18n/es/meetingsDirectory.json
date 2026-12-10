@@ -1,0 +1,34 @@
+{
+  "meetings_one": "{{count}} reunión",
+  "meetings_other": "{{count}} reuniones",
+  "rename": "Renombrar",
+  "merge": "Unir",
+  "delete": "Eliminar",
+  "save": "Guardar",
+  "cancel": "Cancelar",
+  "people": {
+    "title": "Personas",
+    "help": "Todos los que se nombraron en «Quién es quién» de una reunión. Yo es la voz del micrófono.",
+    "empty": "Todavía no se ha nombrado a nadie. Las personas se agregan aquí o desde «Quién es quién» de una reunión.",
+    "name": "Nombre",
+    "add": "Agregar",
+    "me": "yo",
+    "setMe": "Soy yo",
+    "labels_one": "{{count}} etiqueta",
+    "labels_other": "{{count}} etiquetas",
+    "showLabels": "Ver etiquetas",
+    "hideLabels": "Ocultar etiquetas",
+    "fromMeetings": "de las reuniones",
+    "newName": "Nuevo nombre para {{name}}",
+    "mergeInto": "Unir a {{name}} con…",
+    "mergeHelp": "Las voces y etiquetas de {{name}} pasan a la persona elegida, y {{name}} desaparece.",
+    "deleteAsk": "¿Eliminar a {{name}}? Sus voces en {{meetings}} vuelven a quedar sin nombre."
+  },
+  "refused": {
+    "name_taken": "Ya hay uno llamado {{name}}.",
+    "too_deep": "Las etiquetas llegan a tres niveles como máximo.",
+    "inside_itself": "Una etiqueta no puede ir dentro de sí misma.",
+    "is_me": "La voz del micrófono lleva tu nombre: cámbiate el nombre en vez de eliminarte.",
+    "failed": "No se pudo hacer. Inténtalo de nuevo."
+  }
+}

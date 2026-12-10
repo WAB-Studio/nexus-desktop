@@ -91,7 +91,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 
 | Feature | Status | Files | Size | Needs |
 | --- | --- | --- | --- | --- |
-| People: list, rename, delete, "me" (your name) | missing | new `store/people.rs`, `cmd`, new `ui/PeopleSettings.tsx`, `ui/MeetingsSettings.tsx`, i18n | M | D7 |
+| People: list, add, rename, merge, delete, "me" (your name) | done | Port `ports/meeting_directory.rs` (kept apart from `MeetingStore`), `store/people.rs`, `commands/meeting_directory.rs`, `ui/PeopleSettings.tsx`; names are unique (case ignored) because "Who is who" names voices by name; merge is Nexus only (MT has none) | – | – |
 | Labels on people (`person_labels`) | missing | `store/people.rs`, `ui/PeopleSettings.tsx` | S | People |
 | Projects tree (3 deep): add, rename, delete | partial (read-only tree from tags) | `store/labels.rs`, `cmd`, `ui/MeetingsSettings.tsx`, i18n | M | D7 |
 | Projects: move and merge | missing | `store/labels.rs`, new `ui/LabelMove.tsx`, i18n | M | Projects CRUD |
