@@ -4,7 +4,7 @@
 use std::path::Path;
 use std::process::Stdio;
 use std::sync::{Arc, Mutex as StdMutex};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines};
 use tokio::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command};
@@ -28,6 +28,9 @@ pub struct Sidecar {
     stdout: Lines<BufReader<ChildStdout>>,
     stderr: Stderr,
     last_used: Instant,
+    /// The wall clock at `last_used`: after the PC slept, the idle stop may not have run (its timer can stand
+    /// still while asleep) and the process holds a connection that died with the network.
+    last_used_at: SystemTime,
 }
 
 /// The first line, the first line naming an error, and the latest line the sidecar (or Claude Code through it)
@@ -103,6 +106,7 @@ impl Sidecar {
             stderr,
             child,
             last_used: Instant::now(),
+            last_used_at: SystemTime::now(),
         })
     }
 
@@ -166,6 +170,13 @@ pub async fn ask(
     limit: Duration,
 ) -> Result<Outcome, PortError> {
     let mut guard = slot.lock().await;
+    let stale = guard
+        .as_ref()
+        .is_some_and(|s| s.last_used_at.elapsed().map_or(true, |since| since >= IDLE));
+    if stale && let Some(sidecar) = guard.take() {
+        log::info!("Claude: the sidecar idled past its time (the PC slept): starting a fresh one");
+        tauri::async_runtime::spawn(sidecar.stop());
+    }
     if guard.is_none() {
         match Sidecar::start(node, script) {
             Ok(sidecar) => *guard = Some(sidecar),
@@ -207,6 +218,7 @@ pub async fn ask(
         }
     } else {
         sidecar.last_used = Instant::now();
+        sidecar.last_used_at = SystemTime::now();
         tauri::async_runtime::spawn(stop_when_idle(slot.clone()));
     }
     result
