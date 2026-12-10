@@ -84,3 +84,48 @@ fn confirmed_command_reaches_module_once() {
     drop((outbox, store));
     fs::remove_dir_all(dir).unwrap();
 }
+
+/// RNF-07: a command that failed before a test run is not retried during it. It would reach the fakes and, saved
+/// before the run, outlive it as sent, so a later real Retry would send nothing.
+#[test]
+fn command_from_before_a_test_run_waits_for_its_end() {
+    let dir = std::env::temp_dir().join(format!("nexus-test-{}", Uuid::new_v4()));
+    fs::create_dir_all(&dir).unwrap();
+    let store =
+        Arc::new(SqlCipherStore::open(&dir.join("nexus.db"), &FakeSecrets::default()).unwrap());
+    let connector = Arc::new(FlakyConnector::default());
+    let outbox = Outbox::new(store.clone());
+    outbox.connect(connector.clone());
+    let old = Command::new("test", "expense", json!({ "amount": 41000 }));
+
+    block_on(async {
+        assert!(outbox.confirm(&old).await.is_err());
+        let saved_at = store.history().await.unwrap()[0].saved_at;
+        store.set_test_run(Some(saved_at + 1));
+
+        // During the run: refused and still failed; a command made in the run is sent.
+        assert!(matches!(
+            outbox.confirm(&old).await,
+            Err(PortError::Failed(_))
+        ));
+        let new = Command::new("test", "expense", json!({ "amount": 1 }));
+        outbox.confirm(&new).await.unwrap();
+        let history = store.history().await.unwrap();
+        assert_eq!(history[1].command.id, old.id);
+        assert_eq!(history[1].status, CommandStatus::Failed);
+
+        // After the run, the real Retry delivers it.
+        store.set_test_run(None);
+        outbox.confirm(&old).await.unwrap();
+        let delivered: Vec<Uuid> = connector
+            .delivered
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|(id, _)| *id)
+            .collect();
+        assert_eq!(delivered, [new.id, old.id]);
+    });
+    drop((outbox, store));
+    fs::remove_dir_all(dir).unwrap();
+}

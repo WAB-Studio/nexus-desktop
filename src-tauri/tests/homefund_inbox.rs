@@ -97,3 +97,15 @@ fn realtime_delivery_is_accepted_once() {
     drop(outbox);
     fs::remove_dir_all(dir).unwrap();
 }
+
+/// RF-39: a Retry of a recipient's save whose answer was lost is the same command, so HomeFund never gets it twice.
+#[test]
+fn saving_a_recipient_again_is_the_same_command() {
+    let recipient = |name| json!({ "identifier": "3001234567", "name": name, "kind": "person" });
+    let first = inbox::save_recipient(recipient("Ana"));
+    assert_eq!(first.id, inbox::save_recipient(recipient("Ana")).id);
+    // Corrected before the retry: still the same recipient.
+    assert_eq!(first.id, inbox::save_recipient(recipient("Ana M")).id);
+    let other = json!({ "identifier": "3007654321", "name": "Ana", "kind": "person" });
+    assert_ne!(first.id, inbox::save_recipient(other).id);
+}

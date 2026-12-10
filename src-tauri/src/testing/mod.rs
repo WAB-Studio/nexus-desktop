@@ -284,6 +284,8 @@ async fn activate<R: Runtime>(
     if let Some(paused) = sync.as_mut() {
         **paused = true;
     }
+    app.state::<Arc<SqlCipherStore>>()
+        .set_test_run(Some(started_at_ms as i64));
     app.state::<Session>().mcp.use_fakes(Some(fakes_url));
     if let Some(meetings) = app.try_state::<MeetingsState>() {
         meetings
@@ -346,6 +348,7 @@ pub async fn stop<R: Runtime>(app: &AppHandle<R>) -> Result<(), PortError> {
             let _ = fs::remove_file(marker);
         }
         app.state::<Session>().mcp.use_fakes(None);
+        app.state::<Arc<SqlCipherStore>>().set_test_run(None);
         if let (Some(paused), Some(jobs)) = (sync.as_mut(), &jobs) {
             **paused = false;
             JOBS.into_iter().for_each(|job| jobs.retry_now(job));

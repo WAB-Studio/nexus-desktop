@@ -2,6 +2,7 @@
 
 use std::fmt::Display;
 use std::path::Path;
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use async_trait::async_trait;
@@ -64,7 +65,11 @@ const MIGRATIONS: &[&str] = &[
     );",
 ];
 
-pub struct SqlCipherStore(Mutex<Connection>);
+pub struct SqlCipherStore {
+    conn: Mutex<Connection>,
+    /// When the test run going on started (Unix ms), 0 with none (RNF-07).
+    test_since: AtomicI64,
+}
 
 /// What an export writes, as JSON.
 #[derive(Serialize)]
@@ -112,11 +117,14 @@ impl SqlCipherStore {
             "UPDATE commands SET status = 'failed' WHERE status = 'pending'",
             [],
         )?;
-        Ok(Self(Mutex::new(conn)))
+        Ok(Self {
+            conn: Mutex::new(conn),
+            test_since: AtomicI64::new(0),
+        })
     }
 
     pub(super) fn conn(&self) -> MutexGuard<'_, Connection> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.conn.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Bytes the database takes (RF-42).
@@ -161,6 +169,11 @@ impl SqlCipherStore {
         Ok(())
     }
 
+    /// A test run started at `since` (Unix ms), or ended with `None`.
+    pub fn set_test_run(&self, since: Option<i64>) {
+        self.test_since.store(since.unwrap_or(0), Ordering::SeqCst);
+    }
+
     fn set_status(&self, id: Uuid, status: &str) -> Result<(), PortError> {
         let sql = "UPDATE commands SET status = ?1 WHERE id = ?2";
         self.conn().execute(sql, params![status, id])?;
@@ -171,7 +184,17 @@ impl SqlCipherStore {
 #[async_trait]
 impl Store for SqlCipherStore {
     async fn push_outbox(&self, command: &Command) -> Result<bool, PortError> {
-        let changed = self.conn().execute(
+        let conn = self.conn();
+        // A command saved before the test run would go to the fakes and, being older, outlive the run as sent: a real
+        // expense lost. It waits, failed, until the test MCP is off.
+        let since = self.test_since.load(Ordering::SeqCst);
+        let sql = "SELECT EXISTS (SELECT 1 FROM commands WHERE id = ?1 AND saved_at < ?2)";
+        if since > 0 && conn.query_row(sql, params![command.id, since], |row| row.get(0))? {
+            return Err(PortError::Failed(
+                "saved before the test run: retry it once the test MCP is off".into(),
+            ));
+        }
+        let changed = conn.execute(
             "INSERT INTO commands (id, module, action, payload) VALUES (?1, ?2, ?3, ?4)
              ON CONFLICT (id) DO UPDATE SET payload = excluded.payload, status = 'pending'
              WHERE status != 'sent'",
