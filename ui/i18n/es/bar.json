@@ -30,6 +30,7 @@
   "splitsGap": "Los productos suman {{sum}}; el total es {{total}}.",
   "textHint": "Enter agrega una línea · Ctrl+Enter guarda",
   "saved": "Guardado en {{module}}.",
+  "warnings": "{{module}} avisa que esto probablemente no sigue su modelo del dinero: {{warnings}} Corrígelo en {{module}}.",
   "missing": "Completa {{fields}} para guardar.",
   "calendar": "Calendario",
   "dateParts": {

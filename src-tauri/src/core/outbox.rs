@@ -31,6 +31,20 @@ pub struct HistoryEntry {
     pub saved_at: i64,
     /// What its card showed for ids and amounts, so the history reads like it (RF-09).
     pub labels: Labels,
+    /// What the app flagged in what it wrote, for the person to fix there (RF-11).
+    pub warnings: Vec<String>,
+}
+
+/// The app's warnings on a write (HomeFund: what was written probably doesn't follow its money model, RF-11), as
+/// their messages: `[{ code, message }]` or plain strings.
+pub fn warnings(answer: &Value) -> Vec<String> {
+    let items = answer.get("warnings").and_then(Value::as_array);
+    items
+        .into_iter()
+        .flatten()
+        .filter_map(|item| item.get("message").unwrap_or(item).as_str())
+        .map(str::to_string)
+        .collect()
 }
 
 pub struct Outbox {
@@ -115,7 +129,7 @@ impl Outbox {
             PortError::Unavailable(format!("no connector for {}", command.module))
         })?;
         let answer = connector.execute(command).await?;
-        self.store.mark_sent(command.id).await?;
+        self.store.mark_sent(command.id, &warnings(&answer)).await?;
         Ok(answer)
     }
 }

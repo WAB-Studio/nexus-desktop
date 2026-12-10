@@ -30,6 +30,7 @@
   "splitsGap": "The products add up to {{sum}}; the total is {{total}}.",
   "textHint": "Enter adds a line · Ctrl+Enter saves",
   "saved": "Saved to {{module}}.",
+  "warnings": "{{module}} warns this probably doesn't follow its money model: {{warnings}} Fix it in {{module}}.",
   "missing": "Fill in {{fields}} to save.",
   "calendar": "Calendar",
   "dateParts": {

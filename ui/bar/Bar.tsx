@@ -60,6 +60,8 @@ export function Bar() {
   const [info, setInfo] = useState<string | null>(null);
   // The module a card was just saved to, while the bar says so.
   const [saved, setSaved] = useState<string | null>(null);
+  // What the app flagged in what was just saved (RF-11): the bar stays open so it can be read.
+  const [warnings, setWarnings] = useState<string[]>([]);
   const hideTimer = useRef<number | undefined>(undefined);
   const forgetTimer = useRef<number | undefined>(undefined);
   // Esc or a newer phrase discards the reply still on its way.
@@ -198,12 +200,13 @@ export function Bar() {
     setNotice(null);
     setSendError(null);
     try {
-      await confirm(card.command, card.labels);
+      const flagged = (await confirm(card.command, card.labels)) ?? [];
       if (id !== request.current) return;
       setReply(null);
       setText("");
       setSaved(card.command.module);
-      hideTimer.current = window.setTimeout(close, SAVED_MS);
+      setWarnings(flagged);
+      if (flagged.length === 0) hideTimer.current = window.setTimeout(close, SAVED_MS);
     } catch (error) {
       if (id !== request.current) return;
       const code = errorCode(error);
@@ -315,6 +318,11 @@ export function Bar() {
       {saved && (
         <p className="bar-line" role="status">
           {t("bar.saved", { module: moduleName(saved) })}
+        </p>
+      )}
+      {saved && warnings.length > 0 && (
+        <p className="bar-line bar-warning" role="alert">
+          {t("bar.warnings", { module: moduleName(saved), warnings: warnings.join(" ") })}
         </p>
       )}
       {text.length >= COUNT_FROM && (

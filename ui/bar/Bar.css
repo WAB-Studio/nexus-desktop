@@ -47,6 +47,10 @@ html.bar-clamped {
   font-size: var(--font-size-md);
 }
 
+.bar-warning {
+  color: var(--color-warning);
+}
+
 .bar-answer {
   overflow-wrap: anywhere;
 }

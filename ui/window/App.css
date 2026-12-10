@@ -304,6 +304,10 @@ body,
   grid-column: 1 / -1;
 }
 
+.row-warning {
+  color: var(--color-warning);
+}
+
 .row-status-failed,
 .row-status-failing {
   color: var(--color-danger);

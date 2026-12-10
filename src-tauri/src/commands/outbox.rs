@@ -10,7 +10,7 @@ use crate::adapters::store::SqlCipherStore;
 use crate::core::command::{Card, Command, Labels};
 use crate::core::module::FieldFormat;
 use crate::core::options::field_options;
-use crate::core::outbox::{HistoryEntry, Outbox};
+use crate::core::outbox::{HistoryEntry, Outbox, warnings};
 use crate::core::registry::CommandError;
 use crate::ports::{PortError, SecretStore, Store};
 use crate::testing::TestMcp;
@@ -19,7 +19,8 @@ const DB_TRIES: u32 = 10;
 const DB_RETRY: std::time::Duration = std::time::Duration::from_millis(300);
 
 /// Enter or Retry on a card (RF-39): sends it now and waits for the app. `unavailable` (the app didn't answer) and
-/// `failed` (the app refused it, with its reason) reach the bar, which keeps the card open.
+/// `failed` (the app refused it, with its reason) reach the bar, which keeps the card open. Saved, it answers the app's
+/// warnings on what it wrote (RF-11), empty when none or already sent.
 #[tauri::command]
 pub async fn confirm(
     registry: State<'_, Registry>,
@@ -28,7 +29,7 @@ pub async fn confirm(
     store: State<'_, Arc<dyn Store>>,
     command: Command,
     labels: Option<Labels>,
-) -> Result<(), ErrorDto> {
+) -> Result<Vec<String>, ErrorDto> {
     // One line per failure, naming the action, never its payload (RNF-11; `logging` redacts it again).
     let action = format!("{}.{}", command.module, command.action);
     // The card may have been edited by hand after it was validated.
@@ -52,7 +53,7 @@ pub async fn confirm(
         }
     };
     let result = match unknown_id(&registry, &outbox, store.inner().as_ref(), &card).await {
-        Ok(()) => outbox.confirm(&command).await,
+        Ok(()) => outbox.confirm_answer(&command).await,
         Err(e) => Err(e),
     };
     // RNF-09: a label on a secret's field (Claude's slip) would put the value in the history.
@@ -73,7 +74,7 @@ pub async fn confirm(
     if let Err(PortError::Unavailable(_)) = result {
         test.notices.bar("module_unavailable");
     }
-    Ok(result?)
+    Ok(result?.as_ref().map(warnings).unwrap_or_default())
 }
 
 /// An id picked from a list must be one of the list: a card made while the app was down can carry Claude's guess

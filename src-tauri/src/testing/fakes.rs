@@ -215,17 +215,35 @@ impl FakeApp {
     }
 
     fn answer(&self, tool: &str, arguments: &Value) -> Option<Value> {
-        if self.is_write(tool) {
-            return Some(json!({ "ok": true, "id": Uuid::new_v4() }));
-        }
         let state = self.fakes.0.lock().unwrap();
+        let calls = || state.received.get(self.app).into_iter().flatten();
+        let created = || calls().filter(|call| call["tool"] == "create_person");
+        if tool == "create_person" {
+            // Like HomeFund: no request id and no check of repeated names, so every call adds one.
+            return Some(json!({ "labelId": format!("per-new-{}", created().count()) }));
+        }
+        if self.is_write(tool) {
+            let mut answer = json!({ "ok": true, "id": Uuid::new_v4() });
+            // Like HomeFund's debt guard (RF-11): written, with a warning.
+            if tool == "record_movement" && arguments["categoryId"] == "cat-debts" {
+                answer["warnings"] = json!([{ "code": "debtLikeCategory", "message": "This category reads like a debt payment" }]);
+            }
+            return Some(answer);
+        }
+        if tool == "list_persons" {
+            let fixture = self.fixture()["reads"][tool]
+                .as_array()
+                .into_iter()
+                .flatten();
+            let added = created().enumerate().map(|(n, call)| {
+                let arguments = &call["arguments"];
+                json!({ "id": format!("per-new-{}", n + 1), "name": arguments["name"], "alreadyOwed": arguments["alreadyOwed"] })
+            });
+            return Some(Value::Array(fixture.cloned().chain(added).collect()));
+        }
         if tool == "list_inbox" && state.inbox {
             // Like HomeFund: a delivery accepted or rejected leaves the Inbox.
-            let decided: Vec<String> = state
-                .received
-                .get(self.app)
-                .into_iter()
-                .flatten()
+            let decided: Vec<String> = calls()
                 .filter(|call| {
                     call["tool"] == "accept_deliveries" || call["tool"] == "reject_deliveries"
                 })

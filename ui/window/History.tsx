@@ -36,7 +36,7 @@ export function History() {
       empty={t("window.historyEmpty")}
       items={entries}
       failed={failed}
-      render={({ command, status, savedAt, labels }) => (
+      render={({ command, status, savedAt, labels, warnings }) => (
         <>
           <span className="row-title">
             {t(`${command.module}.name`, { defaultValue: command.module })} ·{" "}
@@ -47,6 +47,11 @@ export function History() {
           <time className="row-detail" dateTime={new Date(savedAt).toISOString()}>
             {stamp(savedAt)}
           </time>
+          {warnings.length > 0 && (
+            <span className="row-detail row-full row-warning">
+              {t("window.warnings", { warnings: warnings.join(" ") })}
+            </span>
+          )}
         </>
       )}
     />
