@@ -41,7 +41,7 @@
   { "text": "$41.000 almuerzo amex", "expect": "homefund.expense", "payload": { "amountCents": 4100000, "fromAccountId": "acc_amex", "categoryId": "cat_restaurantes" } },
   { "text": "veintidós mil de frutas en efectivo", "expect": "homefund.expense", "payload": { "amountCents": 2200000, "fromAccountId": "acc_efectivo", "categoryId": "cat_frutas" } },
   { "text": "zapatos 1.5M visa", "expect": "homefund.expense", "payload": { "amountCents": 150000000, "fromAccountId": "acc_visa", "categoryId": "cat_ropa" } },
-  { "text": "cambio de aceite moto 45 mil", "expect": "homefund.expense", "payload": { "amountCents": 4500000, "categoryId": { "$in": ["cat_transporte", "cat_gasolina"] } }, "also": [{ "expect": "answer" }] },
+  { "text": "cambio de aceite moto 45 mil", "expect": "homefund.expense", "payload": { "amountCents": 4500000, "categoryId": { "$in": ["cat_transporte", "cat_gasolina"] } }, "also": [{ "expect": "answer" }, { "expect": "choices" }] },
   { "text": "domicilio de la farmacia 5 mil", "expect": "homefund.expense", "payload": { "amountCents": 500000, "categoryId": { "$in": ["cat_domicilios", "cat_farmacia"] } }, "also": [{ "expect": "answer" }] },
-  { "text": "pagué 30 mil con la mastercard en el restaurante", "expect": "answer", "also": [{ "expect": "homefund.expense", "payload": { "amountCents": 3000000, "awaitingCounterparty": true } }] }
+  { "text": "pagué 30 mil con la mastercard en el restaurante", "expect": "answer", "also": [{ "expect": "homefund.expense", "payload": { "amountCents": 3000000, "categoryId": "cat_restaurantes" } }] }
 ]

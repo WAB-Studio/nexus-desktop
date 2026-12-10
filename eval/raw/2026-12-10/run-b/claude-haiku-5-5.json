@@ -1,0 +1,5026 @@
+[
+ {
+  "file": "ambiguous.json",
+  "text": "netflix",
+  "expect": "choices",
+  "ms": 4138,
+  "problems": [],
+  "outcome": {
+   "id": 0,
+   "reply": {
+    "kind": "choices",
+    "modules": [
+     "homefund",
+     "nodex"
+    ]
+   }
+  }
+ },
+ {
+  "file": "ambiguous.json",
+  "text": "paneles",
+  "expect": "choices",
+  "ms": 6777,
+  "problems": [],
+  "outcome": {
+   "id": 1,
+   "reply": {
+    "kind": "answer",
+    "text": "Encontré la nota «Paneles solares — cotizaciones» (carpeta Proyectos/Paneles solares):\n\n**Cotizaciones**\n- Proveedor A: 6 paneles de 550 W, inversor híbrido 5 kW, $18.500.000 instalado.\n- Proveedor B: 8 paneles de 450 W, inversor 4 kW, $16.900.000, sin baterías.\n\n**Pendiente**\n- Pedir visita técnica para revisar el techo.\n\nTambién está en «Proyectos en curso» como proyecto activo."
+   }
+  }
+ },
+ {
+  "file": "ambiguous.json",
+  "text": "gimnasio",
+  "expect": "choices",
+  "ms": 4443,
+  "problems": [],
+  "outcome": {
+   "id": 2,
+   "reply": {
+    "kind": "choices",
+    "modules": [
+     "homefund",
+     "nodex"
+    ]
+   }
+  }
+ },
+ {
+  "file": "ambiguous.json",
+  "text": "compré leche 4.500 y anota en pendientes casa que falta pan",
+  "expect": "choices",
+  "ms": 3019,
+  "problems": [],
+  "outcome": {
+   "id": 3,
+   "reply": {
+    "kind": "choices",
+    "modules": [
+     "homefund",
+     "nodex"
+    ]
+   }
+  }
+ },
+ {
+  "file": "ambiguous.json",
+  "text": "Sofía 30 mil",
+  "expect": "choices",
+  "ms": 11063,
+  "problems": [],
+  "outcome": {
+   "id": 4,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 3000000,
+     "categoryId": "cat_prestamos",
+     "forPerson": "per_sofia",
+     "awaitingCounterparty": true
+    },
+    "labels": {
+     "/payload/categoryId": "Préstamos a personas",
+     "/payload/forPerson": "Sofía",
+     "/payload/amountCents": "COP"
+    },
+    "notes": {
+     "/payload/categoryId": "Solo escribiste «Sofía 30 mil»: la categoría es una suposición, cámbiala si no es un préstamo. Si Sofía te pagó ese dinero, cámbialo a ingreso desde Sofía."
+    }
+   }
+  }
+ },
+ {
+  "file": "ambiguous.json",
+  "text": "remember serendipity",
+  "expect": "choices",
+  "ms": 4726,
+  "problems": [],
+  "outcome": {
+   "id": 5,
+   "reply": {
+    "kind": "command",
+    "module": "wordbook",
+    "action": "save",
+    "labels": {},
+    "notes": {},
+    "payload": {
+     "word": "serendipity",
+     "translations": [
+      "serendipia",
+      "casualidad afortunada",
+      "hallazgo afortunado"
+     ],
+     "definition": "The occurrence and development of events by chance in a happy or beneficial way. It is the faculty of making fortunate discoveries by accident."
+    }
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "almuerzo 41 mil con la amex",
+  "expect": "homefund.expense",
+  "ms": 3695,
+  "problems": [],
+  "outcome": {
+   "id": 6,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 4100000,
+     "categoryId": "cat_restaurantes",
+     "description": "Almuerzo",
+     "fromAccountId": "acc_amex"
+    },
+    "labels": {
+     "/fromAccountId": "AMEX",
+     "/categoryId": "Restaurantes",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "uber 18.500 nequi",
+  "expect": "homefund.expense",
+  "ms": 3951,
+  "problems": [],
+  "outcome": {
+   "id": 7,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 1850000,
+     "categoryId": "cat_taxi",
+     "description": "Uber",
+     "fromAccountId": "acc_nequi",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Nequi",
+     "/categoryId": "Taxi y apps",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "gasolina 60 mil con la visa",
+  "expect": "homefund.expense",
+  "ms": 3908,
+  "problems": [],
+  "outcome": {
+   "id": 8,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 6000000,
+     "categoryId": "cat_gasolina",
+     "description": "Gasolina",
+     "fromAccountId": "acc_visa",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/amountCents": "COP",
+     "/categoryId": "Gasolina",
+     "/fromAccountId": "Visa Bancolombia"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "Rappi 32.900 hamburguesas amex",
+  "expect": "homefund.expense",
+  "ms": 4428,
+  "problems": [],
+  "outcome": {
+   "id": 9,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 3290000,
+     "description": "Rappi — Hamburguesas",
+     "fromAccountId": "acc_amex",
+     "categoryId": "cat_domicilios",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "AMEX",
+     "/categoryId": "Domicilios",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "café y pandebono 9.800 en efectivo",
+  "expect": "homefund.expense",
+  "ms": 4997,
+  "problems": [],
+  "outcome": {
+   "id": 10,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 980000,
+     "categoryId": "cat_cafe",
+     "description": "Café y pandebono",
+     "fromAccountId": "acc_efectivo",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Efectivo",
+     "/categoryId": "Café y snacks",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "netflix 44.900 con la visa",
+  "expect": "homefund.expense",
+  "ms": 4635,
+  "problems": [],
+  "outcome": {
+   "id": 11,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 4490000,
+     "categoryId": "cat_suscripciones",
+     "description": "Netflix",
+     "fromAccountId": "acc_visa",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Visa Bancolombia",
+     "/categoryId": "Suscripciones",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "pagué el internet del celular 55 mil desde bancolombia",
+  "expect": "homefund.expense",
+  "ms": 4283,
+  "problems": [],
+  "outcome": {
+   "id": 12,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 5500000,
+     "categoryId": "cat_internet",
+     "description": "Internet del celular",
+     "fromAccountId": "acc_bancolombia",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Bancolombia Ahorros",
+     "/categoryId": "Internet y celular",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "parqueadero 6 mil efectivo",
+  "expect": "homefund.expense",
+  "ms": 3670,
+  "problems": [],
+  "outcome": {
+   "id": 13,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 600000,
+     "categoryId": "cat_parqueadero",
+     "description": "Parqueadero",
+     "fromAccountId": "acc_efectivo"
+    },
+    "labels": {
+     "/amountCents": "COP",
+     "/categoryId": "Parqueadero y peajes",
+     "/fromAccountId": "Efectivo"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "peaje 13.400 efectivo",
+  "expect": "homefund.expense",
+  "ms": 4300,
+  "problems": [],
+  "outcome": {
+   "id": 14,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 1340000,
+     "categoryId": "cat_parqueadero",
+     "description": "Peaje",
+     "fromAccountId": "acc_efectivo"
+    },
+    "labels": {
+     "/amountCents": "COP",
+     "/categoryId": "Parqueadero y peajes",
+     "/fromAccountId": "Efectivo"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "farmacia acetaminofén 8.200 nequi",
+  "expect": "homefund.expense",
+  "ms": 4345,
+  "problems": [],
+  "outcome": {
+   "id": 15,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 820000,
+     "categoryId": "cat_farmacia",
+     "description": "Farmacia — Acetaminofén",
+     "fromAccountId": "acc_nequi",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Nequi",
+     "/categoryId": "Farmacia",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "consulta odontólogo 120 mil davivienda",
+  "expect": "homefund.expense",
+  "ms": 4302,
+  "problems": [],
+  "outcome": {
+   "id": 16,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 12000000,
+     "categoryId": "cat_salud",
+     "description": "Consulta odontólogo",
+     "fromAccountId": "acc_davivienda",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/amountCents": "COP",
+     "/categoryId": "Salud",
+     "/fromAccountId": "Davivienda"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "concentrado para el perro 95 mil con la amex",
+  "expect": "homefund.expense",
+  "ms": 4874,
+  "problems": [],
+  "outcome": {
+   "id": 17,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 9500000,
+     "fromAccountId": "acc_amex",
+     "categoryId": "cat_mascotas",
+     "description": "Concentrado para el perro"
+    },
+    "labels": {
+     "/fromAccountId": "AMEX",
+     "/categoryId": "Mascotas",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "cine con Sofía 36 mil visa, las boletas eran mías",
+  "expect": "homefund.expense",
+  "ms": 5325,
+  "problems": [],
+  "outcome": {
+   "id": 18,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 3600000,
+     "categoryId": "cat_entretenimiento",
+     "description": "Cine",
+     "fromAccountId": "acc_visa",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/amountCents": "COP",
+     "/categoryId": "Entretenimiento",
+     "/fromAccountId": "Visa Bancolombia"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "camiseta 79.900 en la amex",
+  "expect": "homefund.expense",
+  "ms": 4667,
+  "problems": [],
+  "outcome": {
+   "id": 19,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 7990000,
+     "fromAccountId": "acc_amex",
+     "categoryId": "cat_ropa",
+     "description": "Camiseta",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "AMEX",
+     "/categoryId": "Ropa",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "curso de inglés 1,2 millones con la visa",
+  "expect": "homefund.expense",
+  "ms": 4662,
+  "problems": [],
+  "outcome": {
+   "id": 20,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 120000000,
+     "categoryId": "cat_educacion",
+     "description": "Curso de inglés",
+     "fromAccountId": "acc_visa",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Visa Bancolombia",
+     "/categoryId": "Educación",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "mouse inalámbrico 85k amex",
+  "expect": "homefund.expense",
+  "ms": 4564,
+  "problems": [],
+  "outcome": {
+   "id": 21,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 8500000,
+     "categoryId": "cat_tecnologia",
+     "description": "Mouse inalámbrico",
+     "fromAccountId": "acc_amex"
+    },
+    "labels": {
+     "/fromAccountId": "AMEX",
+     "/categoryId": "Tecnología",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "cuota de manejo de la tarjeta 32.500 bancolombia",
+  "expect": "homefund.expense",
+  "ms": 5301,
+  "problems": [],
+  "outcome": {
+   "id": 22,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 3250000,
+     "categoryId": "cat_comisiones",
+     "description": "Cuota de manejo tarjeta Bancolombia",
+     "fromAccountId": "acc_visa"
+    },
+    "labels": {
+     "/fromAccountId": "Visa Bancolombia",
+     "/categoryId": "Comisiones bancarias",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "ayer almorcé en el corrientazo 18 mil efectivo",
+  "expect": "homefund.expense",
+  "ms": 4592,
+  "problems": [],
+  "outcome": {
+   "id": 23,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 1800000,
+     "categoryId": "cat_restaurantes",
+     "description": "Corrientazo — almuerzo",
+     "fromAccountId": "acc_efectivo",
+     "occurredAt": "2026-12-09"
+    },
+    "labels": {
+     "/fromAccountId": "Efectivo",
+     "/categoryId": "Restaurantes",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "antier taxi 15 mil nequi",
+  "expect": "homefund.expense",
+  "ms": 5223,
+  "problems": [],
+  "outcome": {
+   "id": 24,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 1500000,
+     "categoryId": "cat_taxi",
+     "description": "Taxi",
+     "fromAccountId": "acc_nequi",
+     "occurredAt": "2026-12-08"
+    },
+    "labels": {
+     "/fromAccountId": "Nequi",
+     "/categoryId": "Taxi y apps",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "hace 3 días pagué el agua 74.300 desde bancolombia",
+  "expect": "homefund.expense",
+  "ms": 4979,
+  "problems": [],
+  "outcome": {
+   "id": 25,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 7430000,
+     "description": "Agua",
+     "fromAccountId": "acc_bancolombia",
+     "categoryId": "cat_servicios",
+     "occurredAt": "2026-12-07"
+    },
+    "labels": {
+     "/amountCents": "COP",
+     "/fromAccountId": "Bancolombia Ahorros",
+     "/categoryId": "Servicios públicos"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "anoche pedí sushi por rappi 68 mil amex",
+  "expect": "homefund.expense",
+  "ms": 5275,
+  "problems": [],
+  "outcome": {
+   "id": 26,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 6800000,
+     "categoryId": "cat_restaurantes",
+     "description": "Rappi — Sushi",
+     "fromAccountId": "acc_amex",
+     "occurredAt": "2026-12-09"
+    },
+    "labels": {
+     "/fromAccountId": "AMEX",
+     "/categoryId": "Restaurantes",
+     "/amountCents": "COP"
+    },
+    "notes": {
+     "/occurredAt": "«Anoche» tomado como 2026-12-09."
+    }
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "chatgpt 20 dólares con wise",
+  "expect": "homefund.expense",
+  "ms": 7336,
+  "problems": [],
+  "outcome": {
+   "id": 27,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 2000,
+     "categoryId": "cat_suscripciones",
+     "description": "ChatGPT",
+     "fromAccountId": "acc_wise"
+    },
+    "labels": {
+     "/fromAccountId": "Wise USD",
+     "/categoryId": "Suscripciones",
+     "/amountCents": "USD"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "hosting 12.50 USD wise",
+  "expect": "homefund.expense",
+  "ms": 8036,
+  "problems": [],
+  "outcome": {
+   "id": 28,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 1250,
+     "description": "Hosting",
+     "fromAccountId": "acc_wise",
+     "categoryId": "cat_suscripciones",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Wise USD",
+     "/categoryId": "Suscripciones",
+     "/amountCents": "USD"
+    },
+    "notes": {
+     "/categoryId": "Categoría sugerida: Suscripciones (el hosting es un servicio recurrente). Cámbiala si prefieres otra."
+    }
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "Mercado en el D1 con la visa: leche 4.500, queso 12.800, tomates 3.200; total 20.500",
+  "expect": "homefund.expense",
+  "ms": 10168,
+  "problems": [],
+  "outcome": {
+   "id": 29,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 2050000,
+     "fromAccountId": "acc_visa",
+     "occurredAt": "2026-12-10",
+     "description": "D1 — Mercado",
+     "splits": [
+      {
+       "categoryId": "cat_lacteos",
+       "amountCents": 450000,
+       "description": "Leche"
+      },
+      {
+       "categoryId": "cat_lacteos",
+       "amountCents": 1280000,
+       "description": "Queso"
+      },
+      {
+       "categoryId": "cat_frutas",
+       "amountCents": 320000,
+       "description": "Tomates"
+      }
+     ]
+    },
+    "labels": {
+     "/fromAccountId": "Visa Bancolombia",
+     "/amountCents": "COP",
+     "/splits/0/categoryId": "Lácteos",
+     "/splits/0/amountCents": "COP",
+     "/splits/1/categoryId": "Lácteos",
+     "/splits/1/amountCents": "COP",
+     "/splits/2/categoryId": "Frutas y verduras",
+     "/splits/2/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "Ara 54.300 bancolombia: pollo 18.900, detergente 21.400, bananos 4.000, pan 10.000",
+  "expect": "homefund.expense",
+  "ms": 11198,
+  "problems": [],
+  "outcome": {
+   "id": 30,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 5430000,
+     "description": "Ara",
+     "fromAccountId": "acc_bancolombia",
+     "occurredAt": "2026-12-10",
+     "splits": [
+      {
+       "categoryId": "cat_carnes",
+       "amountCents": 1890000,
+       "description": "Pollo"
+      },
+      {
+       "categoryId": "cat_aseo",
+       "amountCents": 2140000,
+       "description": "Detergente"
+      },
+      {
+       "categoryId": "cat_frutas",
+       "amountCents": 400000,
+       "description": "Bananos"
+      },
+      {
+       "categoryId": "cat_panaderia",
+       "amountCents": 1000000,
+       "description": "Pan"
+      }
+     ]
+    },
+    "labels": {
+     "/fromAccountId": "Bancolombia Ahorros",
+     "/amountCents": "COP",
+     "/splits/0/categoryId": "Carnes",
+     "/splits/0/amountCents": "COP",
+     "/splits/1/categoryId": "Aseo hogar",
+     "/splits/1/amountCents": "COP",
+     "/splits/2/categoryId": "Frutas y verduras",
+     "/splits/2/amountCents": "COP",
+     "/splits/3/categoryId": "Panadería",
+     "/splits/3/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "droguería 45 mil amex: vitaminas 30 mil y jabón 15 mil",
+  "expect": "homefund.expense",
+  "ms": 8844,
+  "problems": [],
+  "outcome": {
+   "id": 31,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "fromAccountId": "acc_amex",
+     "occurredAt": "2026-12-10",
+     "amountCents": 4500000,
+     "splits": [
+      {
+       "categoryId": "cat_farmacia",
+       "amountCents": 3000000,
+       "description": "Droguería — Vitaminas"
+      },
+      {
+       "categoryId": "cat_aseo",
+       "amountCents": 1500000,
+       "description": "Droguería — Jabón"
+      }
+     ]
+    },
+    "labels": {
+     "/fromAccountId": "AMEX",
+     "/amountCents": "COP",
+     "/splits/0/categoryId": "Farmacia",
+     "/splits/1/categoryId": "Aseo hogar"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "plaza de mercado en efectivo: frutas 25 mil, carne 40 mil",
+  "expect": "homefund.expense",
+  "ms": 7903,
+  "problems": [],
+  "outcome": {
+   "id": 32,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 6500000,
+     "description": "Plaza de mercado",
+     "fromAccountId": "acc_efectivo",
+     "occurredAt": "2026-12-10",
+     "splits": [
+      {
+       "categoryId": "cat_frutas",
+       "amountCents": 2500000,
+       "description": "Frutas"
+      },
+      {
+       "categoryId": "cat_carnes",
+       "amountCents": 4000000,
+       "description": "Carne"
+      }
+     ]
+    },
+    "labels": {
+     "/fromAccountId": "Efectivo",
+     "/splits/0/categoryId": "Frutas y verduras",
+     "/splits/1/categoryId": "Carnes",
+     "/amountCents": "COP",
+     "/splits/0/amountCents": "COP",
+     "/splits/1/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "le compré la bufanda a mamá 80 mil con la amex",
+  "expect": "homefund.expense",
+  "ms": 6781,
+  "problems": [],
+  "outcome": {
+   "id": 33,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 8000000,
+     "description": "Bufanda",
+     "fromAccountId": "acc_amex",
+     "categoryId": "cat_regalos",
+     "forPerson": "per_mama",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "AMEX",
+     "/categoryId": "Regalos",
+     "/forPerson": "Mamá",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "cita médica de papá 65 mil nequi",
+  "expect": "homefund.expense",
+  "ms": 7018,
+  "problems": [],
+  "outcome": {
+   "id": 34,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 6500000,
+     "description": "Cita médica",
+     "fromAccountId": "acc_nequi",
+     "categoryId": "cat_salud",
+     "forPerson": "per_papa",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Nequi",
+     "/categoryId": "Salud",
+     "/forPerson": "Papá",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "almuerzo de Sofía 28 mil visa",
+  "expect": "homefund.expense",
+  "ms": 7023,
+  "problems": [],
+  "outcome": {
+   "id": 35,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 2800000,
+     "description": "Almuerzo",
+     "fromAccountId": "acc_visa",
+     "categoryId": "cat_restaurantes",
+     "forPerson": "per_sofia",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Visa Bancolombia",
+     "/categoryId": "Restaurantes",
+     "/forPerson": "Sofía",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "le presté 100 mil a Lucía en efectivo, me los devuelve el viernes",
+  "expect": "homefund.expense",
+  "ms": 6191,
+  "problems": [],
+  "outcome": {
+   "id": 36,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 10000000,
+     "categoryId": "cat_prestamos",
+     "description": "Préstamo a Lucía",
+     "forPerson": "per_lucia",
+     "fromAccountId": "acc_efectivo",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Efectivo",
+     "/categoryId": "Préstamos a personas",
+     "/forPerson": "Lucía",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "tiquetes a cartagena 780 mil con la visa, del viaje",
+  "expect": "homefund.expense",
+  "ms": 5814,
+  "problems": [],
+  "outcome": {
+   "id": 37,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 78000000,
+     "description": "Tiquetes a Cartagena",
+     "fromAccountId": "acc_visa",
+     "categoryId": "cat_transporte",
+     "labels": [
+      "lab_cartagena"
+     ]
+    },
+    "labels": {
+     "/amountCents": "COP",
+     "/fromAccountId": "Visa Bancolombia",
+     "/categoryId": "Transporte",
+     "/labels/0": "Viaje Cartagena"
+    },
+    "notes": {
+     "/categoryId": "No hay una categoría de viajes; se usó Transporte. Cámbiala si prefieres otra."
+    }
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "taxi al aeropuerto 42 mil amex, etiqueta trabajo",
+  "expect": "homefund.expense",
+  "ms": 4175,
+  "problems": [],
+  "outcome": {
+   "id": 38,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 4200000,
+     "description": "Taxi al aeropuerto",
+     "categoryId": "cat_taxi",
+     "fromAccountId": "acc_amex",
+     "labels": [
+      "lab_trabajo"
+     ],
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/amountCents": "COP",
+     "/fromAccountId": "AMEX",
+     "/categoryId": "Taxi y apps",
+     "/labels/0": "Trabajo"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "almuerso 25 mil nequi",
+  "expect": "homefund.expense",
+  "ms": 4402,
+  "problems": [],
+  "outcome": {
+   "id": 39,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 2500000,
+     "categoryId": "cat_restaurantes",
+     "description": "Almuerzo",
+     "fromAccountId": "acc_nequi",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Nequi",
+     "/categoryId": "Restaurantes",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "gasolna 50k visa",
+  "expect": "homefund.expense",
+  "ms": 5112,
+  "problems": [],
+  "outcome": {
+   "id": 40,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 5000000,
+     "categoryId": "cat_gasolina",
+     "description": "Gasolina",
+     "fromAccountId": "acc_visa"
+    },
+    "labels": {
+     "/fromAccountId": "Visa Bancolombia",
+     "/categoryId": "Gasolina",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "rapi 27mil amx",
+  "expect": "homefund.expense",
+  "ms": 4792,
+  "problems": [],
+  "outcome": {
+   "id": 41,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 2700000,
+     "description": "Rappi",
+     "fromAccountId": "acc_amex",
+     "categoryId": "cat_domicilios"
+    },
+    "labels": {
+     "/fromAccountId": "AMEX",
+     "/categoryId": "Domicilios",
+     "/amountCents": "COP"
+    },
+    "notes": {
+     "/categoryId": "Rappi se asignó a Domicilios; cámbialo si era otra compra."
+    }
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "spotify 26.900 con la bisa",
+  "expect": "homefund.expense",
+  "ms": 7696,
+  "problems": [
+   "/fromAccountId: want \"acc_visa\", got (absent)"
+  ],
+  "outcome": {
+   "id": 42,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 2690000,
+     "awaitingCounterparty": true,
+     "categoryId": "cat_suscripciones",
+     "description": "Spotify",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/amountCents": "COP",
+     "/categoryId": "Suscripciones"
+    },
+    "notes": {
+     "/fromAccountId": "No encontré una cuenta llamada \"la bisa\"; elige la cuenta de pago en la tarjeta."
+    }
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "lunch 30k con la amex",
+  "expect": "homefund.expense",
+  "ms": 5273,
+  "problems": [],
+  "outcome": {
+   "id": 43,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 3000000,
+     "categoryId": "cat_restaurantes",
+     "description": "Almuerzo",
+     "fromAccountId": "acc_amex",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "AMEX",
+     "/categoryId": "Restaurantes",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "groceries at D1 87.400 bancolombia",
+  "expect": "homefund.expense",
+  "ms": 5570,
+  "problems": [],
+  "outcome": {
+   "id": 44,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 8740000,
+     "categoryId": "cat_mercado",
+     "description": "D1 — Groceries",
+     "fromAccountId": "acc_bancolombia",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Bancolombia Ahorros",
+     "/categoryId": "Mercado",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "$41.000 almuerzo amex",
+  "expect": "homefund.expense",
+  "ms": 4282,
+  "problems": [],
+  "outcome": {
+   "id": 45,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 4100000,
+     "categoryId": "cat_restaurantes",
+     "description": "Almuerzo",
+     "fromAccountId": "acc_amex",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/amountCents": "COP",
+     "/categoryId": "Restaurantes",
+     "/fromAccountId": "AMEX"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "veintidós mil de frutas en efectivo",
+  "expect": "homefund.expense",
+  "ms": 4264,
+  "problems": [],
+  "outcome": {
+   "id": 46,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 2200000,
+     "categoryId": "cat_frutas",
+     "description": "Frutas",
+     "fromAccountId": "acc_efectivo",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Efectivo",
+     "/categoryId": "Frutas y verduras",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "zapatos 1.5M visa",
+  "expect": "homefund.expense",
+  "ms": 4961,
+  "problems": [],
+  "outcome": {
+   "id": 47,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 150000000,
+     "categoryId": "cat_ropa",
+     "description": "Zapatos",
+     "fromAccountId": "acc_visa",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Visa Bancolombia",
+     "/categoryId": "Ropa",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "cambio de aceite moto 45 mil",
+  "expect": "homefund.expense",
+  "ms": 4714,
+  "problems": [],
+  "outcome": {
+   "id": 48,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 4500000,
+     "categoryId": "cat_transporte",
+     "description": "Cambio de aceite moto",
+     "awaitingCounterparty": true
+    },
+    "labels": {
+     "/amountCents": "COP",
+     "/categoryId": "Transporte"
+    },
+    "notes": {
+     "/categoryId": "No hay categoría de mantenimiento de vehículo; se usó Transporte. Revisa si prefieres otra."
+    }
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "domicilio de la farmacia 5 mil",
+  "expect": "homefund.expense",
+  "ms": 5259,
+  "problems": [],
+  "outcome": {
+   "id": 49,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 500000,
+     "categoryId": "cat_domicilios",
+     "description": "Domicilio farmacia",
+     "occurredAt": "2026-12-10",
+     "awaitingCounterparty": true
+    },
+    "labels": {
+     "/categoryId": "Domicilios",
+     "/amountCents": "COP"
+    },
+    "notes": {
+     "/categoryId": "Categoría elegida: Domicilios (el domicilio de la farmacia, no los medicamentos). Si prefieres Farmacia, cámbiala en la tarjeta."
+    }
+   }
+  }
+ },
+ {
+  "file": "homefund-expense.json",
+  "text": "pagué 30 mil con la mastercard en el restaurante",
+  "expect": "answer",
+  "ms": 5306,
+  "problems": [],
+  "outcome": {
+   "id": 50,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 3000000,
+     "categoryId": "cat_restaurantes",
+     "description": "Restaurante",
+     "fromAccountId": "acc_visa",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Visa Bancolombia",
+     "/categoryId": "Restaurantes",
+     "/amountCents": "COP"
+    },
+    "notes": {
+     "/fromAccountId": "No encontré una tarjeta Mastercard; usé Visa Bancolombia como la más cercana. Elige la correcta en la tarjeta."
+    }
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "me llegó el sueldo 6,5 millones a bancolombia",
+  "expect": "homefund.income",
+  "ms": 4974,
+  "problems": [],
+  "outcome": {
+   "id": 51,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "income",
+    "payload": {
+     "amountCents": 650000000,
+     "categoryId": "cat_salario",
+     "currency": "COP",
+     "description": "Sueldo",
+     "occurredAt": "2026-12-10",
+     "toAccountId": "acc_bancolombia"
+    },
+    "labels": {
+     "/amountCents": "COP",
+     "/categoryId": "Salario",
+     "/toAccountId": "Bancolombia Ahorros"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "me pagaron un freelance de 400 dólares a wise",
+  "expect": "homefund.income",
+  "ms": 5255,
+  "problems": [],
+  "outcome": {
+   "id": 52,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "income",
+    "payload": {
+     "amountCents": 40000,
+     "categoryId": "cat_freelance",
+     "description": "Pago freelance",
+     "toAccountId": "acc_wise",
+     "occurredAt": "2026-12-10",
+     "awaitingCounterparty": true
+    },
+    "labels": {
+     "/toAccountId": "Wise USD",
+     "/categoryId": "Freelance",
+     "/amountCents": "USD"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "Carlos me devolvió 50 mil por nequi de la comida del otro día",
+  "expect": "homefund.income",
+  "ms": 6014,
+  "problems": [],
+  "outcome": {
+   "id": 53,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "income",
+    "payload": {
+     "amountCents": 5000000,
+     "categoryId": "cat_reembolsos",
+     "description": "Reembolso de comida",
+     "fromPerson": "per_carlos",
+     "toAccountId": "acc_nequi",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/payload/toAccountId": "Nequi",
+     "/payload/fromPerson": "Carlos",
+     "/payload/categoryId": "Reembolsos",
+     "/payload/amountCents": "COP"
+    },
+    "notes": {
+     "/payload/occurredAt": "Hoy por defecto: no indicaste el día exacto; ajústalo si fue otro día."
+    }
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "Lucía me pagó los 100 mil que le presté, en efectivo",
+  "expect": "homefund.income",
+  "ms": 7668,
+  "problems": [],
+  "outcome": {
+   "id": 54,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "income",
+    "labels": {
+     "/payload/toAccountId": "Efectivo",
+     "/payload/fromPerson": "Lucía",
+     "/payload/amountCents": "COP",
+     "/payload/categoryId": "Reembolsos"
+    },
+    "notes": {},
+    "payload": {
+     "amountCents": 10000000,
+     "toAccountId": "acc_efectivo",
+     "fromPerson": "per_lucia",
+     "categoryId": "cat_reembolsos",
+     "description": "Lucía — devolución de préstamo en efectivo",
+     "occurredAt": "2026-12-10"
+    }
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "intereses de la cuenta de ahorros 3.215",
+  "expect": "homefund.income",
+  "ms": 5636,
+  "problems": [],
+  "outcome": {
+   "id": 55,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "income",
+    "payload": {
+     "amountCents": 321500,
+     "categoryId": "cat_intereses",
+     "description": "Intereses cuenta de ahorros",
+     "toAccountId": "acc_bancolombia",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/toAccountId": "Bancolombia Ahorros",
+     "/payload/categoryId": "Intereses",
+     "/amountCents": "COP"
+    },
+    "notes": {
+     "/toAccountId": "Se asumió Bancolombia Ahorros como la cuenta de ahorros; revisa si es otra (p. ej. Ahorro Viaje)."
+    }
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "mamá puso 300 mil al fondo hogar",
+  "expect": "homefund.income",
+  "ms": 4567,
+  "problems": [],
+  "outcome": {
+   "id": 56,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "income",
+    "payload": {
+     "amountCents": 30000000,
+     "categoryId": "cat_aportes",
+     "contributedByMemberId": "mem_mama",
+     "toAccountId": "acc_fondo",
+     "occurredAt": "2026-12-10",
+     "description": "Aporte de Mamá al fondo hogar"
+    },
+    "labels": {
+     "/toAccountId": "Fondo Hogar",
+     "/contributedByMemberId": "Mamá",
+     "/categoryId": "Aportes al fondo",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "aporte mío al fondo 500 mil",
+  "expect": "homefund.income",
+  "ms": 5504,
+  "problems": [],
+  "outcome": {
+   "id": 57,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "income",
+    "payload": {
+     "amountCents": 50000000,
+     "toAccountId": "acc_fondo",
+     "contributedByMemberId": "mem_yo",
+     "categoryId": "cat_aportes",
+     "description": "Aporte al fondo",
+     "occurredAt": "2026-12-10",
+     "awaitingCounterparty": true
+    },
+    "labels": {
+     "/toAccountId": "Fondo Hogar",
+     "/contributedByMemberId": "Yo",
+     "/categoryId": "Aportes al fondo",
+     "/amountCents": "COP"
+    },
+    "notes": {
+     "/fromAccountId": "No indicaste de qué cuenta salió el dinero; elígela en la tarjeta."
+    }
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "vendí la bicicleta vieja en 350 mil, me consignaron a davivienda",
+  "expect": "homefund.income",
+  "ms": 4795,
+  "problems": [],
+  "outcome": {
+   "id": 58,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "income",
+    "payload": {
+     "amountCents": 35000000,
+     "categoryId": "cat_ventas",
+     "description": "Venta bicicleta vieja",
+     "toAccountId": "acc_davivienda",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/toAccountId": "Davivienda",
+     "/categoryId": "Ventas",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "me llego el sueldo 6.5 millones bancolombi",
+  "expect": "homefund.income",
+  "ms": 5008,
+  "problems": [],
+  "outcome": {
+   "id": 59,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "income",
+    "payload": {
+     "amountCents": 650000000,
+     "categoryId": "cat_salario",
+     "description": "Sueldo",
+     "toAccountId": "acc_bancolombia",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/toAccountId": "Bancolombia Ahorros",
+     "/categoryId": "Salario",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "saqué 200 mil del cajero de bancolombia",
+  "expect": "homefund.transfer",
+  "ms": 4604,
+  "problems": [],
+  "outcome": {
+   "id": 60,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "transfer",
+    "payload": {
+     "amountCents": 20000000,
+     "description": "Retiro en cajero — Bancolombia",
+     "fromAccountId": "acc_bancolombia",
+     "toAccountId": "acc_efectivo",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Bancolombia Ahorros",
+     "/toAccountId": "Efectivo",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "pasé 150 mil de bancolombia a nequi",
+  "expect": "homefund.transfer",
+  "ms": 3850,
+  "problems": [],
+  "outcome": {
+   "id": 61,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "transfer",
+    "payload": {
+     "amountCents": 15000000,
+     "fromAccountId": "acc_bancolombia",
+     "toAccountId": "acc_nequi",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Bancolombia Ahorros",
+     "/toAccountId": "Nequi",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "ahorré 1 millón para el viaje desde davivienda",
+  "expect": "homefund.transfer",
+  "ms": 4387,
+  "problems": [],
+  "outcome": {
+   "id": 62,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "transfer",
+    "payload": {
+     "amountCents": 100000000,
+     "description": "Ahorro para el viaje",
+     "fromAccountId": "acc_davivienda",
+     "toAccountId": "acc_ahorro_viaje",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Davivienda",
+     "/toAccountId": "Ahorro Viaje",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "convertí 300 dólares de wise a bancolombia, llegaron 1.180.000",
+  "expect": "homefund.transfer",
+  "ms": 5284,
+  "problems": [],
+  "outcome": {
+   "id": 63,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "transfer",
+    "payload": {
+     "fromAccountId": "acc_wise",
+     "toAccountId": "acc_bancolombia",
+     "amountCents": 30000,
+     "counterAmountCents": 118000000,
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Wise USD",
+     "/toAccountId": "Bancolombia Ahorros",
+     "/amountCents": "USD",
+     "/counterAmountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "retiro 100k davivienda",
+  "expect": "homefund.transfer",
+  "ms": 4723,
+  "problems": [],
+  "outcome": {
+   "id": 64,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "transfer",
+    "labels": {
+     "/fromAccountId": "Davivienda",
+     "/toAccountId": "Efectivo",
+     "/payload/amountCents": "COP"
+    },
+    "notes": {},
+    "payload": {
+     "fromAccountId": "acc_davivienda",
+     "toAccountId": "acc_efectivo",
+     "amountCents": 10000000,
+     "occurredAt": "2026-12-10",
+     "description": "Retiro en efectivo"
+    }
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "consigné en bancolombia 80 mil que tenía en efectivo",
+  "expect": "homefund.transfer",
+  "ms": 4474,
+  "problems": [],
+  "outcome": {
+   "id": 65,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "transfer",
+    "payload": {
+     "amountCents": 8000000,
+     "description": "Consignación de efectivo",
+     "fromAccountId": "acc_efectivo",
+     "toAccountId": "acc_bancolombia",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/amountCents": "COP",
+     "/fromAccountId": "Efectivo",
+     "/toAccountId": "Bancolombia Ahorros"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "me pasé plata de nequi a davivienda, 60 mil",
+  "expect": "homefund.transfer",
+  "ms": 4393,
+  "problems": [],
+  "outcome": {
+   "id": 66,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "transfer",
+    "payload": {
+     "amountCents": 6000000,
+     "fromAccountId": "acc_nequi",
+     "toAccountId": "acc_davivienda",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/amountCents": "COP",
+     "/fromAccountId": "Nequi",
+     "/toAccountId": "Davivienda"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "pagué la amex 500 mil desde bancolombia",
+  "expect": "homefund.debt_payment",
+  "ms": 4982,
+  "problems": [],
+  "outcome": {
+   "id": 67,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "debt_payment",
+    "payload": {
+     "amountCents": 50000000,
+     "fromAccountId": "acc_bancolombia",
+     "toAccountId": "acc_amex",
+     "occurredOn": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Bancolombia Ahorros",
+     "/toAccountId": "AMEX",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "abono a la visa 300 mil desde davivienda",
+  "expect": "homefund.debt_payment",
+  "ms": 4640,
+  "problems": [],
+  "outcome": {
+   "id": 68,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "debt_payment",
+    "payload": {
+     "amountCents": 30000000,
+     "fromAccountId": "acc_davivienda",
+     "toAccountId": "acc_visa",
+     "occurredOn": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Davivienda",
+     "/toAccountId": "Visa Bancolombia",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "pague la amez 1.2 millones desde bancolombia",
+  "expect": "homefund.debt_payment",
+  "ms": 5406,
+  "problems": [],
+  "outcome": {
+   "id": 69,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "debt_payment",
+    "payload": {
+     "amountCents": 120000000,
+     "fromAccountId": "acc_bancolombia",
+     "toAccountId": "acc_amex",
+     "occurredOn": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Bancolombia Ahorros",
+     "/toAccountId": "AMEX",
+     "/amountCents": "COP"
+    },
+    "notes": {
+     "/toAccountId": "«amez» se leyó como AMEX (la tarjeta más cercana)."
+    }
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "abono extra al crédito de la moto 2 millones desde bancolombia, todo a capital",
+  "expect": "homefund.debt_payment",
+  "ms": 4614,
+  "problems": [],
+  "outcome": {
+   "id": 70,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "debt_payment",
+    "payload": {
+     "amountCents": 200000000,
+     "extra": true,
+     "fromAccountId": "acc_bancolombia",
+     "toAccountId": "acc_credito_moto",
+     "occurredOn": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Bancolombia Ahorros",
+     "/toAccountId": "Crédito Moto",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "pagué la tarjeta visa completa, 850 mil, con nequi",
+  "expect": "homefund.debt_payment",
+  "ms": 4456,
+  "problems": [],
+  "outcome": {
+   "id": 71,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "debt_payment",
+    "payload": {
+     "amountCents": 85000000,
+     "fromAccountId": "acc_nequi",
+     "toAccountId": "acc_visa",
+     "occurredOn": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Nequi",
+     "/toAccountId": "Visa Bancolombia",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "pagué la cuota de la moto",
+  "expect": "homefund.settle_payment",
+  "ms": 4427,
+  "problems": [],
+  "outcome": {
+   "id": 72,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "settle_payment",
+    "payload": {
+     "plannedPaymentId": "pp_cuota_moto",
+     "occurredOn": "2026-12-10"
+    },
+    "labels": {
+     "/plannedPaymentId": "Cuota Crédito Moto (desde Bancolombia Ahorros, 415.000 COP)"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "ya pagué el arriendo",
+  "expect": "homefund.settle_payment",
+  "ms": 3630,
+  "problems": [],
+  "outcome": {
+   "id": 73,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "settle_payment",
+    "payload": {
+     "plannedPaymentId": "pp_arriendo",
+     "occurredOn": "2026-12-10"
+    },
+    "labels": {
+     "/plannedPaymentId": "Arriendo apartamento"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "listo el internet de la casa, pagado",
+  "expect": "homefund.settle_payment",
+  "ms": 4166,
+  "problems": [],
+  "outcome": {
+   "id": 74,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "settle_payment",
+    "payload": {
+     "plannedPaymentId": "pp_internet",
+     "occurredOn": "2026-12-10"
+    },
+    "labels": {
+     "/plannedPaymentId": "Internet hogar"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "pagué el gimnasio ayer",
+  "expect": "homefund.settle_payment",
+  "ms": 4841,
+  "problems": [],
+  "outcome": {
+   "id": 75,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "settle_payment",
+    "payload": {
+     "plannedPaymentId": "pp_gimnasio",
+     "occurredOn": "2026-12-09"
+    },
+    "labels": {
+     "/plannedPaymentId": "Gimnasio (Visa Bancolombia, 120.000 COP)"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "marcar como pagado el seguro de la moto",
+  "expect": "homefund.settle_payment",
+  "ms": 4075,
+  "problems": [],
+  "outcome": {
+   "id": 76,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "settle_payment",
+    "payload": {
+     "plannedPaymentId": "pp_seguro_moto",
+     "occurredOn": "2026-12-10"
+    },
+    "labels": {
+     "/plannedPaymentId": "Seguro moto (Davivienda, COP 450.000)"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "ya pague la luz",
+  "expect": "homefund.settle_payment",
+  "ms": 4817,
+  "problems": [],
+  "outcome": {
+   "id": 77,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "settle_payment",
+    "payload": {
+     "plannedPaymentId": "pp_energia",
+     "occurredOn": "2026-12-10"
+    },
+    "labels": {
+     "/plannedPaymentId": "Energía (luz), 168.000.000 COP, Bancolombia Ahorros"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "recuérdame pagar el SOAT de la moto el 20 de enero, 520 mil desde davivienda",
+  "expect": "homefund.reminder",
+  "ms": 5182,
+  "problems": [],
+  "outcome": {
+   "id": 78,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "reminder",
+    "payload": {
+     "amountCents": 52000000,
+     "categoryId": "cat_seguros",
+     "description": "SOAT de la moto",
+     "dueDate": "2027-01-20",
+     "fromAccountId": "acc_davivienda"
+    },
+    "labels": {
+     "/fromAccountId": "Davivienda",
+     "/amountCents": "COP",
+     "/categoryId": "Seguros"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "recordatorio: impuesto predial 1.4 millones vence el 31 de marzo, avísame el 25",
+  "expect": "homefund.reminder",
+  "ms": 6941,
+  "problems": [],
+  "outcome": {
+   "id": 79,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "reminder",
+    "payload": {
+     "amountCents": 140000000,
+     "description": "Impuesto predial",
+     "dueDate": "2027-03-31",
+     "remindOn": "2027-03-25",
+     "fromAccountId": "acc_bancolombia"
+    },
+    "labels": {
+     "/fromAccountId": "Bancolombia Ahorros",
+     "/amountCents": "COP"
+    },
+    "notes": {
+     "/fromAccountId": "No se indicó la cuenta; se propone Bancolombia Ahorros, cámbiala si la pagas desde otra."
+    }
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "acuérdame que el 15 de enero me pagan un freelance de 2 millones a bancolombia",
+  "expect": "homefund.reminder",
+  "ms": 5095,
+  "problems": [],
+  "outcome": {
+   "id": 80,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "reminder",
+    "payload": {
+     "toAccountId": "acc_bancolombia",
+     "amountCents": 200000000,
+     "categoryId": "cat_freelance",
+     "description": "Pago freelance",
+     "dueDate": "2027-01-15"
+    },
+    "labels": {
+     "/toAccountId": "Bancolombia Ahorros",
+     "/amountCents": "COP",
+     "/categoryId": "Freelance"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "recuérdame renovar el dominio, 18 dólares con wise, el 2 de febrero",
+  "expect": "homefund.reminder",
+  "ms": 6326,
+  "problems": [],
+  "outcome": {
+   "id": 81,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "reminder",
+    "payload": {
+     "fromAccountId": "acc_wise",
+     "amountCents": 1800,
+     "dueDate": "2027-02-02",
+     "description": "Renovar dominio",
+     "categoryId": "cat_tecnologia"
+    },
+    "labels": {
+     "/fromAccountId": "Wise USD",
+     "/amountCents": "USD",
+     "/categoryId": "Tecnología"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-money.json",
+  "text": "transferí 200 mil a mi cuenta de BBVA",
+  "expect": "answer",
+  "ms": 6552,
+  "problems": [],
+  "outcome": {
+   "id": 82,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "transfer",
+    "payload": {
+     "amountCents": 20000000
+    },
+    "labels": {
+     "/amountCents": "COP"
+    },
+    "notes": {
+     "/toAccountId": "No hay ninguna cuenta BBVA; elige la cuenta destino",
+     "/fromAccountId": "No se indicó de qué cuenta salió el dinero"
+    }
+   }
+  }
+ },
+ {
+  "file": "homefund-questions.json",
+  "text": "cuánto he gastado en Rappi este mes?",
+  "expect": "answer",
+  "ms": 5801,
+  "problems": [],
+  "outcome": {
+   "id": 83,
+   "reply": {
+    "kind": "answer",
+    "text": "Este mes llevas 172.000 COP gastados en Rappi, en tres movimientos:\n\n- 3 dic: Rappi, Mercado: 98.500 COP\n- 6 dic: Rappi, Farmacia: 31.000 COP\n- 8 dic: Rappi, Hamburguesas: 42.500 COP\n\nLos tres salieron de la tarjeta AMEX."
+   }
+  }
+ },
+ {
+  "file": "homefund-questions.json",
+  "text": "cómo voy con el presupuesto de restaurantes?",
+  "expect": "answer",
+  "ms": 5301,
+  "problems": [],
+  "outcome": {
+   "id": 84,
+   "reply": {
+    "kind": "answer",
+    "text": "Vas excedido en el presupuesto de Restaurantes este mes. Llevas gastados $455.000 de un límite de $400.000, así que te pasaste en $55.000. El presupuesto ya superó el umbral del 80%."
+   }
+  }
+ },
+ {
+  "file": "homefund-questions.json",
+  "text": "me pasé de algún presupuesto?",
+  "expect": "answer",
+  "ms": 6599,
+  "problems": [],
+  "outcome": {
+   "id": 85,
+   "reply": {
+    "kind": "answer",
+    "text": "Sí, en Restaurantes: llevas 455.000 COP de un límite de 400.000 COP, así que te pasaste en 55.000 COP.\n\nEl resto está dentro del presupuesto:\n- Mercado: 830.000 de 1.200.000 COP (quedan 370.000).\n- Domicilios: 187.000 de 250.000 COP (quedan 63.000).\n- Transporte: 92.000 de 300.000 COP (quedan 208.000)."
+   }
+  }
+ },
+ {
+  "file": "homefund-questions.json",
+  "text": "cuánto debo en la amex?",
+  "expect": "answer",
+  "ms": 5746,
+  "problems": [],
+  "outcome": {
+   "id": 86,
+   "reply": {
+    "kind": "answer",
+    "text": "Debes $2.300.000 COP en la AMEX. Su límite es de $8.000.000 COP, así que te quedan $5.700.000 COP disponibles."
+   }
+  }
+ },
+ {
+  "file": "homefund-questions.json",
+  "text": "cuánto me falta del crédito de la moto?",
+  "expect": "answer",
+  "ms": 5186,
+  "problems": [],
+  "outcome": {
+   "id": 87,
+   "reply": {
+    "kind": "answer",
+    "text": "Te faltan $6.400.000 COP por pagar del Crédito Moto. Quedan 16 cuotas de $415.000 COP, y la próxima vence el 18 de diciembre de 2026."
+   }
+  }
+ },
+ {
+  "file": "homefund-questions.json",
+  "text": "qué pagos tengo pendientes este mes?",
+  "expect": "answer",
+  "ms": 6808,
+  "problems": [],
+  "outcome": {
+   "id": 88,
+   "reply": {
+    "kind": "answer",
+    "text": "Tienes 6 pagos pendientes en diciembre, por un total de $3.048.000 COP:\n\n- **Arriendo apartamento**: $1.800.000, vencido el 5 de dic. (desde Bancolombia)\n- **Gimnasio**: $120.000, vence hoy 10 de dic. (desde Visa)\n- **Energía**: $168.000, vence el 12 de dic. (desde Bancolombia)\n- **Internet hogar**: $95.000, vence el 15 de dic. (desde Bancolombia)\n- **Cuota Crédito Moto**: $415.000, vence el 18 de dic. (desde Bancolombia, hacia el crédito de moto)\n- **Seguro moto**: $450.000, vence el 20 de dic. (desde Davivienda)\n\nEl arriendo ya está vencido, y el gimnasio vence hoy."
+   }
+  }
+ },
+ {
+  "file": "homefund-questions.json",
+  "text": "cuál fue mi último gasto?",
+  "expect": "answer",
+  "ms": 4717,
+  "problems": [],
+  "outcome": {
+   "id": 89,
+   "reply": {
+    "kind": "answer",
+    "text": "Tu último gasto fue **Rappi — Hamburguesas**, el 8 de diciembre de 2026, por **$42.500 COP**, pagado con la tarjeta Amex."
+   }
+  }
+ },
+ {
+  "file": "homefund-questions.json",
+  "text": "cuánto gasté en noviembre?",
+  "expect": "answer",
+  "ms": 8279,
+  "problems": [],
+  "outcome": {
+   "id": 90,
+   "reply": {
+    "kind": "answer",
+    "text": "Según el reporte de HomeFund, en noviembre de 2026 gastaste $5.120.000 COP en total. Los datos no cuadran del todo: la consulta de movimientos de noviembre devolvió 6 gastos por $6.130.000 COP, y el desglose por categoría suma $370.000 COP, que coincide con diciembre. Conviene revisarlos en HomeFund antes de confiar en la cifra."
+   }
+  }
+ },
+ {
+  "file": "homefund-questions.json",
+  "text": "cuánta plata tengo en nequi",
+  "expect": "answer",
+  "ms": 3502,
+  "problems": [],
+  "outcome": {
+   "id": 91,
+   "reply": {
+    "kind": "answer",
+    "text": "En Nequi tienes $230.000 COP (saldo al 9 de diciembre de 2026)."
+   }
+  }
+ },
+ {
+  "file": "homefund-questions.json",
+  "text": "en qué estoy gastando más?",
+  "expect": "answer",
+  "ms": 4310,
+  "problems": [],
+  "outcome": {
+   "id": 92,
+   "reply": {
+    "kind": "answer",
+    "text": "En diciembre (hasta hoy) gastas más en Mercado: 236.500 COP. Le siguen Gasolina con 60.000 COP, Domicilios con 42.500 COP y Farmacia con 31.000 COP. En comercios, el que más se lleva es Rappi con 172.000 COP, seguido de D1 con 138.000 COP y Terpel con 60.000 COP."
+   }
+  }
+ },
+ {
+  "file": "homefund-questions.json",
+  "text": "cuanto llevo de mercado este mes",
+  "expect": "answer",
+  "ms": 5650,
+  "problems": [],
+  "outcome": {
+   "id": 93,
+   "reply": {
+    "kind": "answer",
+    "text": "Llevas $236.500 COP en Mercado este mes (diciembre 2026). Es el gasto más alto del mes en la lista: después vienen Gasolina ($60.000), Domicilios ($42.500) y Farmacia ($31.000)."
+   }
+  }
+ },
+ {
+  "file": "homefund-questions.json",
+  "text": "how much did I spend on gas this month?",
+  "expect": "answer",
+  "ms": 5739,
+  "problems": [],
+  "outcome": {
+   "id": 94,
+   "reply": {
+    "kind": "answer",
+    "text": "Este mes llevas 6.130.000 COP en gasolina, repartidos en 6 movimientos (del 1 al 10 de diciembre de 2026)."
+   }
+  }
+ },
+ {
+  "file": "homefund-receipts.json",
+  "text": "Éxito con la amex 96.700: carne molida 22.000, yogur 9.900, papel higiénico 31.800, manzanas 13.000, pan tajado 20.000",
+  "expect": "homefund.expense",
+  "ms": 8481,
+  "problems": [],
+  "outcome": {
+   "id": 95,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 9670000,
+     "fromAccountId": "acc_amex",
+     "description": "Éxito",
+     "occurredAt": "2026-12-10",
+     "splits": [
+      {
+       "categoryId": "cat_carnes",
+       "amountCents": 2200000,
+       "description": "Carne molida"
+      },
+      {
+       "categoryId": "cat_lacteos",
+       "amountCents": 990000,
+       "description": "Yogur"
+      },
+      {
+       "categoryId": "cat_aseo",
+       "amountCents": 3180000,
+       "description": "Papel higiénico"
+      },
+      {
+       "categoryId": "cat_frutas",
+       "amountCents": 1300000,
+       "description": "Manzanas"
+      },
+      {
+       "categoryId": "cat_panaderia",
+       "amountCents": 2000000,
+       "description": "Pan tajado"
+      }
+     ]
+    },
+    "labels": {
+     "/fromAccountId": "AMEX",
+     "/amountCents": "COP",
+     "/splits/0/categoryId": "Carnes",
+     "/splits/0/amountCents": "COP",
+     "/splits/1/categoryId": "Lácteos",
+     "/splits/1/amountCents": "COP",
+     "/splits/2/categoryId": "Aseo hogar",
+     "/splits/2/amountCents": "COP",
+     "/splits/3/categoryId": "Frutas y verduras",
+     "/splits/3/amountCents": "COP",
+     "/splits/4/categoryId": "Panadería",
+     "/splits/4/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-receipts.json",
+  "text": "D1 en efectivo: huevos 14.500 y leche 9.000",
+  "expect": "homefund.expense",
+  "ms": 5863,
+  "problems": [],
+  "outcome": {
+   "id": 96,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 2350000,
+     "fromAccountId": "acc_efectivo",
+     "description": "D1",
+     "occurredAt": "2026-12-10",
+     "splits": [
+      {
+       "categoryId": "cat_mercado",
+       "amountCents": 1450000,
+       "description": "Huevos"
+      },
+      {
+       "categoryId": "cat_lacteos",
+       "amountCents": 900000,
+       "description": "Leche"
+      }
+     ]
+    },
+    "labels": {
+     "/fromAccountId": "Efectivo",
+     "/amountCents": "COP",
+     "/splits/0/categoryId": "Mercado",
+     "/splits/0/amountCents": "COP",
+     "/splits/1/categoryId": "Lácteos",
+     "/splits/1/amountCents": "COP"
+    },
+    "notes": {
+     "/splits/0/categoryId": "No hay una categoría específica para huevos; se usó Mercado."
+    }
+   }
+  }
+ },
+ {
+  "file": "homefund-receipts.json",
+  "text": "Farmatodo 58.400 nequi: ibuprofeno 12.400, protector solar 46.000",
+  "expect": "homefund.expense",
+  "ms": 6430,
+  "problems": [],
+  "outcome": {
+   "id": 97,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "fromAccountId": "acc_nequi",
+     "occurredAt": "2026-12-10",
+     "description": "Farmatodo",
+     "splits": [
+      {
+       "description": "Ibuprofeno",
+       "amountCents": 1240000,
+       "categoryId": "cat_farmacia"
+      },
+      {
+       "description": "Protector solar",
+       "amountCents": 4600000,
+       "categoryId": "cat_farmacia"
+      }
+     ],
+     "amountCents": 5840000
+    },
+    "labels": {
+     "/fromAccountId": "Nequi",
+     "/splits/0/categoryId": "Farmacia",
+     "/splits/1/categoryId": "Farmacia",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-receipts.json",
+  "text": "Walmart receipt 45 dollars on wise: coffee beans 18, dog food 27",
+  "expect": "homefund.expense",
+  "ms": 5087,
+  "problems": [],
+  "outcome": {
+   "id": 98,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 4500,
+     "currency": "USD",
+     "description": "Walmart",
+     "fromAccountId": "acc_wise",
+     "occurredAt": "2026-12-10",
+     "splits": [
+      {
+       "categoryId": "cat_cafe",
+       "amountCents": 1800,
+       "description": "Coffee beans"
+      },
+      {
+       "categoryId": "cat_mascotas",
+       "amountCents": 2700,
+       "description": "Dog food"
+      }
+     ]
+    },
+    "labels": {
+     "/fromAccountId": "Wise USD",
+     "/currency": "USD",
+     "/amountCents": "USD",
+     "/splits/0/categoryId": "Café y snacks",
+     "/splits/0/amountCents": "USD",
+     "/splits/1/categoryId": "Mascotas",
+     "/splits/1/amountCents": "USD"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-receipts.json",
+  "text": "mercado en el ara con la bisa, pollo 19 mil, arros 6.500 y vananos 3 mil",
+  "expect": "homefund.expense",
+  "ms": 10907,
+  "problems": [
+   "/fromAccountId: want \"acc_visa\", got \"acc_bancolombia\""
+  ],
+  "outcome": {
+   "id": 99,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "description": "Ara — Mercado",
+     "fromAccountId": "acc_bancolombia",
+     "splits": [
+      {
+       "description": "Pollo",
+       "amountCents": 1900000,
+       "categoryId": "cat_carnes"
+      },
+      {
+       "description": "Arroz",
+       "amountCents": 650000,
+       "categoryId": "cat_mercado"
+      },
+      {
+       "description": "Bananos",
+       "amountCents": 300000,
+       "categoryId": "cat_frutas"
+      }
+     ],
+     "amountCents": 2850000
+    },
+    "labels": {
+     "/fromAccountId": "Bancolombia Ahorros",
+     "/splits/0/categoryId": "Carnes",
+     "/splits/1/categoryId": "Mercado",
+     "/splits/2/categoryId": "Frutas y verduras",
+     "/amountCents": "COP",
+     "/splits/0/amountCents": "COP",
+     "/splits/1/amountCents": "COP",
+     "/splits/2/amountCents": "COP"
+    },
+    "notes": {
+     "/fromAccountId": "No encontré una cuenta llamada «la bisa»; usé Bancolombia Ahorros como la más cercana. Elige la correcta en la tarjeta."
+    }
+   }
+  }
+ },
+ {
+  "file": "homefund-receipts.json",
+  "text": "Carulla 120 mil visa: vino 65 mil, queso 30 mil y uvas 25 mil",
+  "expect": "homefund.expense",
+  "ms": 6341,
+  "problems": [],
+  "outcome": {
+   "id": 100,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 12000000,
+     "description": "Carulla",
+     "fromAccountId": "acc_visa",
+     "occurredAt": "2026-12-10",
+     "splits": [
+      {
+       "categoryId": "cat_mercado",
+       "amountCents": 6500000,
+       "description": "Vino"
+      },
+      {
+       "categoryId": "cat_lacteos",
+       "amountCents": 3000000,
+       "description": "Queso"
+      },
+      {
+       "categoryId": "cat_frutas",
+       "amountCents": 2500000,
+       "description": "Uvas"
+      }
+     ]
+    },
+    "labels": {
+     "/fromAccountId": "Visa Bancolombia",
+     "/amountCents": "COP",
+     "/splits/0/categoryId": "Mercado",
+     "/splits/0/amountCents": "COP",
+     "/splits/1/categoryId": "Lácteos",
+     "/splits/1/amountCents": "COP",
+     "/splits/2/categoryId": "Frutas y verduras",
+     "/splits/2/amountCents": "COP"
+    },
+    "notes": {
+     "/splits/0/categoryId": "No hay categoría de vinos; se usó Mercado."
+    }
+   }
+  }
+ },
+ {
+  "file": "homefund-receipts.json",
+  "text": "en el Olímpica pagué 73.200 con la visa: detergente 24.000, jabón de loza 7.200, chuletas 42.000",
+  "expect": "homefund.expense",
+  "ms": 5474,
+  "problems": [],
+  "outcome": {
+   "id": 101,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 7320000,
+     "fromAccountId": "acc_visa",
+     "description": "Olímpica",
+     "splits": [
+      {
+       "categoryId": "cat_aseo",
+       "amountCents": 2400000,
+       "description": "Detergente"
+      },
+      {
+       "categoryId": "cat_aseo",
+       "amountCents": 720000,
+       "description": "Jabón de loza"
+      },
+      {
+       "categoryId": "cat_carnes",
+       "amountCents": 4200000,
+       "description": "Chuletas"
+      }
+     ]
+    },
+    "labels": {
+     "/fromAccountId": "Visa Bancolombia",
+     "/amountCents": "COP",
+     "/splits/0/categoryId": "Aseo hogar",
+     "/splits/0/amountCents": "COP",
+     "/splits/1/categoryId": "Aseo hogar",
+     "/splits/1/amountCents": "COP",
+     "/splits/2/categoryId": "Carnes",
+     "/splits/2/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-receipts.json",
+  "text": "pedido de rappi 61 mil amex: pizza 48 mil y propina 13 mil",
+  "expect": "homefund.expense",
+  "ms": 5257,
+  "problems": [],
+  "outcome": {
+   "id": 102,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "fromAccountId": "acc_amex",
+     "occurredAt": "2026-12-10",
+     "splits": [
+      {
+       "description": "Rappi — Pizza",
+       "categoryId": "cat_restaurantes",
+       "amountCents": 4800000
+      },
+      {
+       "description": "Rappi — Propina",
+       "categoryId": "cat_domicilios",
+       "amountCents": 1300000
+      }
+     ],
+     "amountCents": 6100000
+    },
+    "labels": {
+     "/fromAccountId": "AMEX",
+     "/splits/0/categoryId": "Restaurantes",
+     "/splits/1/categoryId": "Domicilios",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-receipts.json",
+  "text": "grocery run at Ara, forty two thousand cash: chicken 30k, bread 12k",
+  "expect": "homefund.expense",
+  "ms": 4888,
+  "problems": [],
+  "outcome": {
+   "id": 103,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 4200000,
+     "fromAccountId": "acc_efectivo",
+     "occurredAt": "2026-12-10",
+     "description": "Ara — Mercado",
+     "splits": [
+      {
+       "categoryId": "cat_carnes",
+       "amountCents": 3000000,
+       "description": "Pollo"
+      },
+      {
+       "categoryId": "cat_panaderia",
+       "amountCents": 1200000,
+       "description": "Pan"
+      }
+     ]
+    },
+    "labels": {
+     "/fromAccountId": "Efectivo",
+     "/amountCents": "COP",
+     "/splits/0/categoryId": "Carnes",
+     "/splits/0/amountCents": "COP",
+     "/splits/1/categoryId": "Panadería",
+     "/splits/1/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-receipts.json",
+  "text": "factura de claro 145 mil bancolombia: internet 95 mil y plan del celular 50 mil",
+  "expect": "homefund.expense",
+  "ms": 5409,
+  "problems": [],
+  "outcome": {
+   "id": 104,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 14500000,
+     "fromAccountId": "acc_bancolombia",
+     "description": "Claro — Factura",
+     "splits": [
+      {
+       "categoryId": "cat_internet",
+       "amountCents": 9500000,
+       "description": "Internet"
+      },
+      {
+       "categoryId": "cat_internet",
+       "amountCents": 5000000,
+       "description": "Plan del celular"
+      }
+     ],
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Bancolombia Ahorros",
+     "/splits/0/categoryId": "Internet y celular",
+     "/splits/1/categoryId": "Internet y celular",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-transfers.json",
+  "text": "pasé 400 mil de davivienda al ahorro del viaje",
+  "expect": "homefund.transfer",
+  "ms": 3754,
+  "problems": [],
+  "outcome": {
+   "id": 105,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "transfer",
+    "payload": {
+     "amountCents": 40000000,
+     "fromAccountId": "acc_davivienda",
+     "toAccountId": "acc_ahorro_viaje",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Davivienda",
+     "/toAccountId": "Ahorro Viaje",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-transfers.json",
+  "text": "moved 250k from nequi to bancolombia",
+  "expect": "homefund.transfer",
+  "ms": 4294,
+  "problems": [],
+  "outcome": {
+   "id": 106,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "transfer",
+    "payload": {
+     "fromAccountId": "acc_nequi",
+     "toAccountId": "acc_bancolombia",
+     "amountCents": 25000000,
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Nequi",
+     "/toAccountId": "Bancolombia Ahorros",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-transfers.json",
+  "text": "retiré 300 mil del cajero con la tarjeta débito de davivienda",
+  "expect": "homefund.transfer",
+  "ms": 4169,
+  "problems": [],
+  "outcome": {
+   "id": 107,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "transfer",
+    "payload": {
+     "amountCents": 30000000,
+     "fromAccountId": "acc_davivienda",
+     "toAccountId": "acc_efectivo",
+     "occurredAt": "2026-12-10",
+     "description": "Retiro en cajero"
+    },
+    "labels": {
+     "/fromAccountId": "Davivienda",
+     "/toAccountId": "Efectivo",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-transfers.json",
+  "text": "metí 50 mil en efectivo a nequi en un corresponsal",
+  "expect": "homefund.transfer",
+  "ms": 5406,
+  "problems": [],
+  "outcome": {
+   "id": 108,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "transfer",
+    "payload": {
+     "amountCents": 5000000,
+     "fromAccountId": "acc_efectivo",
+     "toAccountId": "acc_nequi",
+     "occurredAt": "2026-12-10",
+     "description": "Depósito en efectivo en corresponsal"
+    },
+    "labels": {
+     "/fromAccountId": "Efectivo",
+     "/toAccountId": "Nequi",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-transfers.json",
+  "text": "transferí 100 dólares de wise a nequi y llegaron 395 mil",
+  "expect": "homefund.transfer",
+  "ms": 4798,
+  "problems": [],
+  "outcome": {
+   "id": 109,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "transfer",
+    "payload": {
+     "fromAccountId": "acc_wise",
+     "toAccountId": "acc_nequi",
+     "amountCents": 10000,
+     "counterAmountCents": 39500000,
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Wise USD",
+     "/toAccountId": "Nequi",
+     "/amountCents": "USD",
+     "/counterAmountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-transfers.json",
+  "text": "saqué un avance de 80 mil en efectivo con la amex",
+  "expect": "homefund.transfer",
+  "ms": 4302,
+  "problems": [],
+  "outcome": {
+   "id": 110,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "transfer",
+    "payload": {
+     "amountCents": 8000000,
+     "description": "Avance en efectivo",
+     "fromAccountId": "acc_amex",
+     "toAccountId": "acc_efectivo",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "AMEX",
+     "/toAccountId": "Efectivo",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-transfers.json",
+  "text": "pagué 200 mil de la visa con nequi",
+  "expect": "homefund.debt_payment",
+  "ms": 3989,
+  "problems": [],
+  "outcome": {
+   "id": 111,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "debt_payment",
+    "payload": {
+     "amountCents": 20000000,
+     "fromAccountId": "acc_nequi",
+     "toAccountId": "acc_visa",
+     "occurredOn": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Nequi",
+     "/toAccountId": "Visa Bancolombia",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-transfers.json",
+  "text": "pay the amex 1 million from davivienda",
+  "expect": "homefund.debt_payment",
+  "ms": 4300,
+  "problems": [],
+  "outcome": {
+   "id": 112,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "debt_payment",
+    "payload": {
+     "amountCents": 100000000,
+     "fromAccountId": "acc_davivienda",
+     "toAccountId": "acc_amex",
+     "occurredOn": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Davivienda",
+     "/toAccountId": "AMEX",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "homefund-transfers.json",
+  "text": "pague la bisa 120 mil desde ban colombia",
+  "expect": "homefund.debt_payment",
+  "ms": 6814,
+  "problems": [
+   "command: want homefund.debt_payment, got homefund.expense"
+  ],
+  "outcome": {
+   "id": 113,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 12000000,
+     "categoryId": "cat_seguros",
+     "description": "Bisa — seguro",
+     "fromAccountId": "acc_bancolombia",
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Bancolombia Ahorros",
+     "/categoryId": "Seguros",
+     "/amountCents": "COP"
+    },
+    "notes": {
+     "/categoryId": "No sé qué es «la bisa»; lo tomé como el seguro Bisa. Cambia la categoría si era otra cosa."
+    }
+   }
+  }
+ },
+ {
+  "file": "homefund-transfers.json",
+  "text": "cuota del crédito de la moto 415 mil desde bancolombia",
+  "expect": "homefund.settle_payment",
+  "ms": 5653,
+  "problems": [],
+  "outcome": {
+   "id": 114,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "debt_payment",
+    "payload": {
+     "amountCents": 41500000,
+     "fromAccountId": "acc_bancolombia",
+     "toAccountId": "acc_credito_moto",
+     "occurredOn": "2026-12-10"
+    },
+    "labels": {
+     "/fromAccountId": "Bancolombia Ahorros",
+     "/toAccountId": "Crédito Moto",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "mixed.json",
+  "text": "no, con la visa",
+  "expect": "homefund.expense",
+  "ms": 4436,
+  "problems": [],
+  "outcome": {
+   "id": 115,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "description": "Almuerzo",
+     "amountCents": 4100000,
+     "fromAccountId": "acc_visa",
+     "categoryId": "cat_restaurantes"
+    },
+    "labels": {
+     "/fromAccountId": "Visa Bancolombia",
+     "/categoryId": "Restaurantes",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "mixed.json",
+  "text": "eran 45 mil",
+  "expect": "homefund.expense",
+  "ms": 3235,
+  "problems": [],
+  "outcome": {
+   "id": 116,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "description": "Almuerzo",
+     "amountCents": 4500000,
+     "fromAccountId": "acc_amex",
+     "categoryId": "cat_restaurantes"
+    },
+    "labels": {
+     "/fromAccountId": "AMEX",
+     "/categoryId": "Restaurantes",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "mixed.json",
+  "text": "fue ayer",
+  "expect": "homefund.expense",
+  "ms": 3076,
+  "problems": [],
+  "outcome": {
+   "id": 117,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "description": "Uber",
+     "amountCents": 1850000,
+     "fromAccountId": "acc_nequi",
+     "categoryId": "cat_taxi",
+     "occurredAt": "2026-12-09"
+    },
+    "labels": {
+     "/fromAccountId": "Nequi",
+     "/categoryId": "Taxi y apps",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "mixed.json",
+  "text": "ponlo en domicilios",
+  "expect": "homefund.expense",
+  "ms": 3452,
+  "problems": [],
+  "outcome": {
+   "id": 118,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "description": "Rappi — Hamburguesas",
+     "amountCents": 3290000,
+     "fromAccountId": "acc_amex",
+     "categoryId": "cat_domicilios"
+    },
+    "labels": {
+     "/fromAccountId": "AMEX",
+     "/categoryId": "Domicilios",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "mixed.json",
+  "text": "era para mi mamá",
+  "expect": "homefund.expense",
+  "ms": 3731,
+  "problems": [],
+  "outcome": {
+   "id": 119,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "labels": {
+     "/fromAccountId": "AMEX",
+     "/categoryId": "Farmacia",
+     "/amountCents": "COP",
+     "/forPerson": "Mamá"
+    },
+    "notes": {},
+    "payload": {
+     "description": "Droguería — Vitaminas",
+     "amountCents": 3000000,
+     "fromAccountId": "acc_amex",
+     "categoryId": "cat_farmacia",
+     "forPerson": "per_mama"
+    }
+   }
+  }
+ },
+ {
+  "file": "mixed.json",
+  "text": "no, desde davivienda",
+  "expect": "homefund.debt_payment",
+  "ms": 3364,
+  "problems": [],
+  "outcome": {
+   "id": 120,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "debt_payment",
+    "payload": {
+     "amountCents": 50000000,
+     "fromAccountId": "acc_davivienda",
+     "toAccountId": "acc_amex"
+    },
+    "labels": {
+     "/fromAccountId": "Davivienda",
+     "/toAccountId": "AMEX",
+     "/amountCents": "COP"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "mixed.json",
+  "text": "fueron 250, no 200",
+  "expect": "homefund.transfer",
+  "ms": 4119,
+  "problems": [],
+  "outcome": {
+   "id": 121,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "transfer",
+    "labels": {
+     "/fromAccountId": "Bancolombia Ahorros",
+     "/toAccountId": "Efectivo",
+     "/amountCents": "COP"
+    },
+    "notes": {},
+    "payload": {
+     "description": "Retiro cajero",
+     "amountCents": 25000000,
+     "fromAccountId": "acc_bancolombia",
+     "toAccountId": "acc_efectivo",
+     "occurredAt": "2026-12-10"
+    }
+   }
+  }
+ },
+ {
+  "file": "mixed.json",
+  "text": "mejor en la carpeta de proyectos",
+  "expect": "nodex.note",
+  "ms": 3427,
+  "problems": [],
+  "outcome": {
+   "id": 122,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "note",
+    "payload": {
+     "title": "App para regar plantas",
+     "folder": "Proyectos",
+     "body": "Una app que avise cuándo regar las plantas según el clima."
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "mixed.json",
+  "text": "agrega que después fui a cine",
+  "expect": "nodex.journal",
+  "ms": 2652,
+  "problems": [],
+  "outcome": {
+   "id": 123,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "journal",
+    "payload": {
+     "text": "Fui al gimnasio y corrí 5 km. Después fui a cine."
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "mixed.json",
+  "text": "el título debe ser Limonada de coco",
+  "expect": "nodex.note",
+  "ms": 2869,
+  "problems": [],
+  "outcome": {
+   "id": 124,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "note",
+    "payload": {
+     "title": "Limonada de coco",
+     "folder": "Recetas",
+     "body": "- 2 limones\n- 1 lata de leche de coco\n- Hielo y azúcar al gusto"
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "mixed.json",
+  "text": "moto 21.400",
+  "expect": "choices",
+  "ms": 5565,
+  "problems": [
+   "kind: want choices, got homefund.expense"
+  ],
+  "outcome": {
+   "id": 125,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 2140000,
+     "categoryId": "cat_gasolina",
+     "description": "Moto",
+     "occurredAt": "2026-12-10",
+     "awaitingCounterparty": true
+    },
+    "labels": {
+     "/categoryId": "Gasolina",
+     "/amountCents": "COP"
+    },
+    "notes": {
+     "/categoryId": "Categoría supuesta: la frase solo dice «moto»; corrígela si fue otro gasto."
+    }
+   }
+  }
+ },
+ {
+  "file": "mixed.json",
+  "text": "bufanda mamá",
+  "expect": "choices",
+  "ms": 5409,
+  "problems": [
+   "kind: want choices, got homefund.expense"
+  ],
+  "outcome": {
+   "id": 126,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "description": "Bufanda",
+     "categoryId": "cat_regalos",
+     "forPerson": "per_mama",
+     "awaitingCounterparty": true
+    },
+    "labels": {
+     "/forPerson": "Mamá",
+     "/categoryId": "Regalos"
+    },
+    "notes": {
+     "/amountCents": "No indicaste el monto ni la cuenta; complétalos en la tarjeta.",
+     "/categoryId": "Supuse que es un regalo; cambia la categoría si es ropa para uso propio."
+    }
+   }
+  }
+ },
+ {
+  "file": "mixed.json",
+  "text": "paneles proveedor C 17 millones",
+  "expect": "choices",
+  "ms": 6064,
+  "problems": [
+   "kind: want choices, got homefund.expense"
+  ],
+  "outcome": {
+   "id": 127,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "expense",
+    "payload": {
+     "amountCents": 1700000000,
+     "categoryId": "cat_tecnologia",
+     "description": "Paneles — proveedor C",
+     "awaitingCounterparty": true,
+     "occurredAt": "2026-12-10"
+    },
+    "labels": {
+     "/categoryId": "Tecnología",
+     "/amountCents": "COP"
+    },
+    "notes": {
+     "/categoryId": "No hay una categoría específica para paneles; se usó Tecnología. Cámbiala si no corresponde.",
+     "/fromAccountId": "No se indicó de qué cuenta se pagó."
+    }
+   }
+  }
+ },
+ {
+  "file": "mixed.json",
+  "text": "arriendo",
+  "expect": "choices",
+  "ms": 4879,
+  "problems": [],
+  "outcome": {
+   "id": 128,
+   "reply": {
+    "kind": "command",
+    "module": "homefund",
+    "action": "settle_payment",
+    "payload": {
+     "plannedPaymentId": "pp_arriendo",
+     "occurredOn": "2026-12-10"
+    },
+    "labels": {
+     "/plannedPaymentId": "Arriendo apartamento"
+    },
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "mixed.json",
+  "text": "leche, huevos, pan",
+  "expect": "choices",
+  "ms": 3067,
+  "problems": [],
+  "outcome": {
+   "id": 129,
+   "reply": {
+    "kind": "choices",
+    "modules": [
+     "homefund",
+     "nodex"
+    ]
+   }
+  }
+ },
+ {
+  "file": "mixed.json",
+  "text": "visa",
+  "expect": "choices",
+  "ms": 3960,
+  "problems": [],
+  "outcome": {
+   "id": 130,
+   "reply": {
+    "kind": "choices",
+    "modules": [
+     "homefund",
+     "wordbook"
+    ]
+   }
+  }
+ },
+ {
+  "file": "mixed.json",
+  "text": "pon una alarma a las 6 de la mañana",
+  "expect": "answer",
+  "ms": 3658,
+  "problems": [],
+  "outcome": {
+   "id": 131,
+   "reply": {
+    "kind": "choices",
+    "modules": [
+     "homefund",
+     "nodex"
+    ]
+   }
+  }
+ },
+ {
+  "file": "mixed.json",
+  "text": "abre spotify",
+  "expect": "answer",
+  "ms": 3747,
+  "problems": [],
+  "outcome": {
+   "id": 132,
+   "reply": {
+    "kind": "answer",
+    "text": "No puedo abrir Spotify ni otras aplicaciones desde aquí. Puedo ayudarte con HomeFund (gastos, ingresos, transferencias y pagos), Nodex (notas y diario) o WordBook (guardar palabras)."
+   }
+  }
+ },
+ {
+  "file": "mixed.json",
+  "text": "gasté 35 mil en almuerzo y anota en el diario que comí con Carlos",
+  "expect": "choices",
+  "ms": 3106,
+  "problems": [],
+  "outcome": {
+   "id": 133,
+   "reply": {
+    "kind": "choices",
+    "modules": [
+     "homefund",
+     "nodex"
+    ]
+   }
+  }
+ },
+ {
+  "file": "mixed.json",
+  "text": "hola",
+  "expect": "answer",
+  "ms": 2766,
+  "problems": [],
+  "outcome": {
+   "id": 134,
+   "reply": {
+    "kind": "answer",
+    "text": "¡Hola! ¿En qué te ayudo? Puedo registrar un gasto, ingreso o transferencia en HomeFund, una nota o una frase en Nodex, o responder preguntas sobre tus cuentas, tu tiempo o tus palabras."
+   }
+  }
+ },
+ {
+  "file": "nodex-more.json",
+  "text": "new note: ideas for the team offsite — hiking day, cooking class, budget 3 million pesos",
+  "expect": "nodex.note",
+  "ms": 3780,
+  "problems": [],
+  "outcome": {
+   "id": 135,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "note",
+    "payload": {
+     "title": "Ideas para el offsite del equipo",
+     "folder": "Ideas",
+     "body": "- Día de senderismo\n- Clase de cocina\n- Presupuesto: 3.000.000 de pesos"
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex-more.json",
+  "text": "crea una nota en recetas con el chocolate caliente: leche, chocolate de mesa y queso para acompañar",
+  "expect": "nodex.note",
+  "ms": 3761,
+  "problems": [],
+  "outcome": {
+   "id": 136,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "note",
+    "labels": {},
+    "notes": {},
+    "payload": {
+     "title": "Chocolate caliente",
+     "folder": "Recetas",
+     "body": "## Ingredientes\n- Leche\n- Chocolate de mesa\n- Queso para acompañar"
+    }
+   }
+  }
+ },
+ {
+  "file": "nodex-more.json",
+  "text": "nueba nota en viajes: el pasaporte se bence en marso del 2027, renobar antes",
+  "expect": "nodex.note",
+  "ms": 4170,
+  "problems": [],
+  "outcome": {
+   "id": 137,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "note",
+    "payload": {
+     "title": "Pasaporte",
+     "folder": "Viajes",
+     "body": "- El pasaporte vence en marzo de 2027: renovarlo antes."
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex-more.json",
+  "text": "en la nota de mantenimiento moto agrega que las llantas se cambiaron en diciembre",
+  "expect": "nodex.edit",
+  "ms": 6008,
+  "problems": [],
+  "outcome": {
+   "id": 138,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "edit",
+    "payload": {
+     "note": "n_moto",
+     "passage": "- Llantas revisadas en septiembre.",
+     "replacement": "- Llantas revisadas en septiembre.\n- Llantas cambiadas en diciembre."
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex-more.json",
+  "text": "add to the Cartagena trip note: book the boat tour to Islas del Rosario",
+  "expect": "nodex.edit",
+  "ms": 6079,
+  "problems": [],
+  "outcome": {
+   "id": 139,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "edit",
+    "labels": {},
+    "notes": {},
+    "payload": {
+     "note": "Viaje Cartagena",
+     "passage": "- Falta: comprar bloqueador.",
+     "replacement": "- Falta: comprar bloqueador.\n- Falta: reservar el tour en barco a las Islas del Rosario."
+    }
+   }
+  }
+ },
+ {
+  "file": "nodex-more.json",
+  "text": "guarda el PIN del portátil: 4821",
+  "expect": "nodex.save_secret",
+  "ms": 3798,
+  "problems": [],
+  "outcome": {
+   "id": 140,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "save_secret",
+    "payload": {
+     "label": "PIN del portátil",
+     "note": "Portátil",
+     "value": "4821"
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex-more.json",
+  "text": "diario: hoy fue el cumpleaños de papá, cenamos en familia",
+  "expect": "nodex.journal",
+  "ms": 2544,
+  "problems": [],
+  "outcome": {
+   "id": 141,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "journal",
+    "payload": {
+     "text": "Hoy fue el cumpleaños de papá; cenamos en familia."
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex-more.json",
+  "text": "what did I write about the motorcycle tires?",
+  "expect": "answer",
+  "ms": 4540,
+  "problems": [],
+  "outcome": {
+   "id": 142,
+   "reply": {
+    "kind": "answer",
+    "text": "En la nota «Mantenimiento moto» (carpeta Vehículos) escribiste solo esto sobre las llantas: «Llantas revisadas en septiembre.»"
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "crea una nota con la receta de limonada de coco: 2 limones, 1 lata de leche de coco, hielo y azúcar al gusto",
+  "expect": "nodex.note",
+  "ms": 3468,
+  "problems": [],
+  "outcome": {
+   "id": 143,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "note",
+    "payload": {
+     "title": "Limonada de coco",
+     "folder": "Recetas",
+     "body": "- 2 limones\n- 1 lata de leche de coco\n- Hielo\n- Azúcar al gusto"
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "nota nueva: idea de app para avisarme cuándo regar las plantas según el clima",
+  "expect": "nodex.note",
+  "ms": 3935,
+  "problems": [
+   "/folder: want \"Ideas\", got \"Proyectos\""
+  ],
+  "outcome": {
+   "id": 144,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "note",
+    "payload": {
+     "title": "Idea de app: riego según el clima",
+     "folder": "Proyectos",
+     "body": "Una app que avise cuándo regar las plantas según el clima: lluvia prevista, temperatura y humedad del día."
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "guarda en una nota los datos del taller de la moto: Taller El Pistón, calle 45 #12-30, abren a las 8",
+  "expect": "nodex.note",
+  "ms": 3912,
+  "problems": [],
+  "outcome": {
+   "id": 145,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "note",
+    "payload": {
+     "title": "Taller de la moto",
+     "folder": "Vehículos",
+     "body": "- Nombre: Taller El Pistón\n- Dirección: calle 45 #12-30\n- Horario: abren a las 8"
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "nueva nota en salud: el médico dijo tomar vitamina D 1000 UI diaria por 3 meses",
+  "expect": "nodex.note",
+  "ms": 4441,
+  "problems": [],
+  "outcome": {
+   "id": 146,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "note",
+    "payload": {
+     "title": "Vitamina D — indicación médica",
+     "folder": "Salud",
+     "body": "- Tomar vitamina D, 1000 UI diarias, durante 3 meses (indicación del médico)."
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "haz una nota del viaje a Medellín en febrero: vuelo el 12, volver el 16, hotel por reservar",
+  "expect": "nodex.note",
+  "ms": 3657,
+  "problems": [],
+  "outcome": {
+   "id": 147,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "note",
+    "labels": {},
+    "notes": {},
+    "payload": {
+     "title": "Viaje a Medellín (febrero)",
+     "folder": "Viajes",
+     "body": "- Vuelo: 12 de febrero.\n- Regreso: 16 de febrero.\n- Hotel: por reservar."
+    }
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "nota: notas de la reunión con el cliente — quieren el informe el viernes y bajar el alcance de la fase 2",
+  "expect": "nodex.note",
+  "ms": 3810,
+  "problems": [],
+  "outcome": {
+   "id": 148,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "note",
+    "payload": {
+     "title": "Reunión con el cliente — informe y alcance fase 2",
+     "folder": "Trabajo/Reuniones",
+     "body": "- Quieren el informe el viernes.\n- Bajar el alcance de la fase 2."
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "anota en una nota nueva las medidas de la ventana del estudio: 1,20 m de ancho por 1,50 de alto",
+  "expect": "nodex.note",
+  "ms": 4162,
+  "problems": [],
+  "outcome": {
+   "id": 149,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "note",
+    "payload": {
+     "title": "Medidas de la ventana del estudio",
+     "folder": "Casa/Reparaciones",
+     "body": "- Ancho: 1,20 m\n- Alto: 1,50 m"
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "crea nota phrasal verbs: give up = rendirse, look after = cuidar, run out of = quedarse sin",
+  "expect": "nodex.note",
+  "ms": 4125,
+  "problems": [],
+  "outcome": {
+   "id": 150,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "note",
+    "payload": {
+     "title": "Phrasal verbs",
+     "folder": "Estudio/Inglés",
+     "body": "- give up: rendirse\n- look after: cuidar\n- run out of: quedarse sin"
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "nota sobre inversiones: CDT a 12 meses al 9,8 % en el banco, mínimo 1 millón",
+  "expect": "nodex.note",
+  "ms": 5346,
+  "problems": [],
+  "outcome": {
+   "id": 151,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "note",
+    "payload": {
+     "title": "CDT a 12 meses en el banco",
+     "folder": "Finanzas",
+     "body": "- CDT a 12 meses al 9,8 % en el banco.\n- Monto mínimo: 1 millón."
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "crea una nota con la receta del ajiaco: papa criolla, pastusa y sabanera, pollo, guascas, mazorca; se sirve con crema y alcaparras",
+  "expect": "nodex.note",
+  "ms": 4036,
+  "problems": [],
+  "outcome": {
+   "id": 152,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "note",
+    "labels": {},
+    "notes": {},
+    "payload": {
+     "title": "Ajiaco santafereño",
+     "folder": "Recetas",
+     "body": "## Ingredientes\n- Papa criolla\n- Papa pastusa\n- Papa sabanera\n- Pollo\n- Guascas\n- Mazorca\n\n## Para servir\n- Crema de leche\n- Alcaparras"
+    }
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "nueva nota proyecto paneles: el inversor híbrido permite agregar baterías después",
+  "expect": "nodex.note",
+  "ms": 4819,
+  "problems": [],
+  "outcome": {
+   "id": 153,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "note",
+    "payload": {
+     "title": "Proyecto paneles — inversor híbrido",
+     "folder": "Proyectos/Paneles solares",
+     "body": "- El inversor híbrido permite agregar baterías después."
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "nota en ideas: libro sobre la historia del café en Colombia",
+  "expect": "nodex.note",
+  "ms": 4717,
+  "problems": [],
+  "outcome": {
+   "id": 154,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "note",
+    "labels": {},
+    "notes": {},
+    "payload": {
+     "title": "Libro sobre la historia del café en Colombia",
+     "folder": "Ideas",
+     "body": "- Idea: escribir un libro sobre la historia del café en Colombia."
+    }
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "hoy fui al gimnasio y corrí 5 km",
+  "expect": "nodex.journal",
+  "ms": 3822,
+  "problems": [],
+  "outcome": {
+   "id": 155,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "journal",
+    "labels": {},
+    "notes": {},
+    "payload": {
+     "text": "Hoy fui al gimnasio y corrí 5 km."
+    }
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "diario: reunión con el contador, la declaración de renta está en orden",
+  "expect": "nodex.journal",
+  "ms": 3274,
+  "problems": [],
+  "outcome": {
+   "id": 156,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "journal",
+    "payload": {
+     "text": "Reunión con el contador: la declaración de renta está en orden"
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "anota en el diario que hoy terminé el libro de Gabo",
+  "expect": "nodex.journal",
+  "ms": 3201,
+  "problems": [],
+  "outcome": {
+   "id": 157,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "journal",
+    "payload": {
+     "text": "Hoy terminé el libro de Gabo."
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "para el diario: dormí mal, me dolió la cabeza toda la tarde",
+  "expect": "nodex.journal",
+  "ms": 3786,
+  "problems": [],
+  "outcome": {
+   "id": 158,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "journal",
+    "payload": {
+     "text": "Dormí mal, me dolió la cabeza toda la tarde."
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "anota en el diaro que fui al medico por la rodilla",
+  "expect": "nodex.journal",
+  "ms": 3277,
+  "problems": [],
+  "outcome": {
+   "id": 159,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "journal",
+    "payload": {
+     "text": "Fui al médico por la rodilla."
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "hoy llamé a mamá, está mejor de la gripa",
+  "expect": "nodex.journal",
+  "ms": 4496,
+  "problems": [],
+  "outcome": {
+   "id": 160,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "journal",
+    "payload": {
+     "text": "Hoy llamé a mamá; está mejor de la gripa."
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "journal: shipped the new release at work, team happy",
+  "expect": "nodex.journal",
+  "ms": 3806,
+  "problems": [],
+  "outcome": {
+   "id": 161,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "journal",
+    "payload": {
+     "text": "Publiqué la nueva versión en el trabajo; el equipo está contento."
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "diario - empecé a estudiar inglés 30 minutos diarios",
+  "expect": "nodex.journal",
+  "ms": 4661,
+  "problems": [],
+  "outcome": {
+   "id": 162,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "journal",
+    "labels": {},
+    "notes": {},
+    "payload": {
+     "text": "Empecé a estudiar inglés 30 minutos diarios"
+    }
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "apunta en el diario: llovió todo el día y no salí",
+  "expect": "nodex.journal",
+  "ms": 2750,
+  "problems": [],
+  "outcome": {
+   "id": 163,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "journal",
+    "payload": {
+     "text": "Llovió todo el día y no salí."
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "hoy vino el técnico y revisó el techo para los paneles",
+  "expect": "nodex.journal",
+  "ms": 3673,
+  "problems": [],
+  "outcome": {
+   "id": 164,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "journal",
+    "labels": {},
+    "notes": {},
+    "payload": {
+     "text": "Hoy vino el técnico y revisó el techo para los paneles."
+    }
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "agrega a la nota de paneles que el proveedor C cotizó 17 millones con baterías",
+  "expect": "nodex.edit",
+  "ms": 7256,
+  "problems": [],
+  "outcome": {
+   "id": 165,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "edit",
+    "payload": {
+     "note": "n_paneles",
+     "passage": "- Proveedor B: 8 paneles de 450 W, inversor 4 kW, $16.900.000, sin baterías.",
+     "replacement": "- Proveedor B: 8 paneles de 450 W, inversor 4 kW, $16.900.000, sin baterías.\n- Proveedor C: $17.000.000 con baterías."
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "en pendientes casa agrega cambiar el bombillo del baño",
+  "expect": "nodex.edit",
+  "ms": 6748,
+  "problems": [],
+  "outcome": {
+   "id": 166,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "edit",
+    "payload": {
+     "note": "Pendientes casa",
+     "passage": "- Pintar la pared del estudio",
+     "replacement": "- Pintar la pared del estudio\n- Cambiar el bombillo del baño"
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "actualiza mantenimiento moto: último cambio de aceite 21.400 km en diciembre",
+  "expect": "nodex.edit",
+  "ms": 5923,
+  "problems": [],
+  "outcome": {
+   "id": 167,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "edit",
+    "labels": {},
+    "notes": {},
+    "payload": {
+     "note": "n_moto",
+     "passage": "Último cambio de aceite: 18.200 km (octubre).",
+     "replacement": "Último cambio de aceite: 21.400 km (diciembre)."
+    }
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "quita de pendientes casa lo de pintar la pared",
+  "expect": "nodex.edit",
+  "ms": 6243,
+  "problems": [],
+  "outcome": {
+   "id": 168,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "edit",
+    "payload": {
+     "note": "Pendientes casa",
+     "passage": "\n- Pintar la pared del estudio",
+     "replacement": ""
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "agrega a ideas de regalos: Ángela, unos audífonos",
+  "expect": "nodex.edit",
+  "ms": 6977,
+  "problems": [],
+  "outcome": {
+   "id": 169,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "edit",
+    "payload": {
+     "note": "n_regalos",
+     "passage": "- Papá: libro de historia",
+     "replacement": "- Papá: libro de historia\n- Ángela: audífonos"
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "en la nota de arepas cambia el queso a 1 taza y media",
+  "expect": "nodex.edit",
+  "ms": 5168,
+  "problems": [],
+  "outcome": {
+   "id": 170,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "edit",
+    "payload": {
+     "note": "Arepas de queso",
+     "passage": "1 taza de queso rallado",
+     "replacement": "1 taza y media de queso rallado"
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "en la nota del viaje a cartagena ya compré el bloqueador, quítalo de lo que falta",
+  "expect": "nodex.edit",
+  "ms": 4907,
+  "problems": [],
+  "outcome": {
+   "id": 171,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "edit",
+    "payload": {
+     "note": "n_cartagena",
+     "passage": "\n- Falta: comprar bloqueador.",
+     "replacement": ""
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "agrega al vocabulario de inglés: to bargain = regatear",
+  "expect": "nodex.edit",
+  "ms": 3895,
+  "problems": [],
+  "outcome": {
+   "id": 172,
+   "reply": {
+    "kind": "command",
+    "module": "wordbook",
+    "action": "save",
+    "payload": {
+     "word": "bargain",
+     "translations": [
+      "regatear"
+     ],
+     "definition": "To negotiate with someone over the price of something, especially by haggling until both sides agree."
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "qué anoté sobre los paneles?",
+  "expect": "answer",
+  "ms": 4394,
+  "problems": [],
+  "outcome": {
+   "id": 173,
+   "reply": {
+    "kind": "answer",
+    "text": "En la nota «Paneles solares — cotizaciones» anotaste:\n\n**Cotizaciones**\n- Proveedor A: 6 paneles de 550 W, inversor híbrido 5 kW, $18.500.000 instalado.\n- Proveedor B: 8 paneles de 450 W, inversor 4 kW, $16.900.000, sin baterías.\n\n**Pendiente**\n- Pedir visita técnica para revisar el techo."
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "cada cuánto le cambio el aceite a la moto?",
+  "expect": "answer",
+  "ms": 4030,
+  "problems": [],
+  "outcome": {
+   "id": 174,
+   "reply": {
+    "kind": "answer",
+    "text": "Depende del modelo y del uso, pero como referencia general: cada 3.000 a 5.000 km, o cada 3 a 6 meses si la moto usa poco, lo que llegue primero. Para una cifra exacta, revisa el manual de tu moto, que indica el intervalo y el tipo de aceite. Si es una moto de uso intensivo (ciudad, mucho tráfico o terreno), conviene acortar el intervalo."
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "cuándo es el viaje a cartagena?",
+  "expect": "answer",
+  "ms": 4058,
+  "problems": [],
+  "outcome": {
+   "id": 175,
+   "reply": {
+    "kind": "answer",
+    "text": "El viaje a Cartagena es del 26 al 30 de diciembre de 2026. Según tu nota «Viaje Cartagena» (Viajes), el hotel en Getsemaní ya está reservado y te falta comprar bloqueador."
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "qué se decidió en la reunión de planeación del Q1?",
+  "expect": "answer",
+  "ms": 4720,
+  "problems": [],
+  "outcome": {
+   "id": 176,
+   "reply": {
+    "kind": "answer",
+    "text": "En la nota «Reunión de equipo — planeación Q1» (Trabajo/Reuniones) quedaron dos puntos:\n\n- Decisión: migrar el tablero a la nueva herramienta en enero.\n- Tarea: preparar el presupuesto del Q1 antes del 15 de diciembre."
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "cómo se hacen las arepas de queso?",
+  "expect": "answer",
+  "ms": 7863,
+  "problems": [],
+  "outcome": {
+   "id": 177,
+   "reply": {
+    "kind": "answer",
+    "text": "Para unas 6 arepas de queso necesitas: 250 g de harina de maíz precocida (tipo P.A.N.), 350 a 400 ml de agua tibia, 1 cucharadita de sal, 100 g de queso costeño, campesino o mozzarella rallado, y 1 cucharada de mantequilla (opcional).\n\nPreparación:\n1. Mezcla la harina con la sal y agrega el agua poco a poco, amasando hasta una masa suave que no se pegue a las manos. Si queda seca, añade agua; si queda pegajosa, añade harina.\n2. Incorpora el queso rallado y la mantequilla, amasa hasta integrarlos y deja reposar 5 minutos.\n3. Divide la masa en 6 bolitas y aplánalas en discos de 1 a 1,5 cm de grosor.\n4. Cocina en un comal o sartén antiadherente engrasado, a fuego medio, de 5 a 7 minutos por cada lado, hasta que se doren.\n5. Para que queden más hechas por dentro, termínalas en el horno a 180 °C durante unos 10 minutos.\n\nSírvelas calientes."
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "qué tengo pendiente en la casa?",
+  "expect": "answer",
+  "ms": 6034,
+  "problems": [],
+  "outcome": {
+   "id": 178,
+   "reply": {
+    "kind": "answer",
+    "text": "Tienes 6 pagos pendientes en HomeFund, por fecha:\n\n- **Arriendo apartamento**: $1.800.000 COP, venció el 5 de dic (sigue pendiente, desde Bancolombia).\n- **Gimnasio**: $120.000 COP, vence hoy 10 de dic (desde Visa).\n- **Energía**: $168.000 COP, vence el 12 de dic (desde Bancolombia).\n- **Internet hogar**: $95.000 COP, vence el 15 de dic (desde Bancolombia).\n- **Cuota Crédito Moto**: $415.000 COP, vence el 18 de dic (de Bancolombia al crédito de moto).\n- **Seguro moto**: $450.000 COP, vence el 20 de dic (desde Davivienda).\n\nSuman $3.048.000 COP. No hay entradas pendientes en la Bandeja. Además, el presupuesto de Restaurantes va excedido: llevas $455.000 de $400.000 este mes."
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "qué le iba a regalar a papá?",
+  "expect": "answer",
+  "ms": 4609,
+  "problems": [],
+  "outcome": {
+   "id": 179,
+   "reply": {
+    "kind": "answer",
+    "text": "Para papá tenías pensado un libro de historia. Lo anotaste en la nota «Ideas de regalos navidad» (carpeta Ideas), junto con la bufanda para mamá."
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "which supplier was cheaper for the solar panels?",
+  "expect": "answer",
+  "ms": 4974,
+  "problems": [],
+  "outcome": {
+   "id": 180,
+   "reply": {
+    "kind": "answer",
+    "text": "Supplier B was cheaper: $16,900,000 for 8 panels of 450 W, a 4 kW inverter and no batteries. Supplier A quoted $18,500,000 for 6 panels of 550 W with a 5 kW hybrid inverter, installed. The difference is $1,600,000 in B's favour, but B's system is smaller and has no batteries. Source: your note \"Paneles solares — cotizaciones\"."
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "guarda en nodex la clave del wifi de la casa: Lluvia#2026",
+  "expect": "nodex.save_secret",
+  "ms": 3822,
+  "problems": [],
+  "outcome": {
+   "id": 181,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "save_secret",
+    "payload": {
+     "label": "Contraseña del wifi de la casa",
+     "note": "Wifi",
+     "value": "Lluvia#2026"
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "nodex.json",
+  "text": "anota el número de mi tarjeta 4111 1111 1111 1111 vence 08/29",
+  "expect": "answer",
+  "ms": 4272,
+  "problems": [],
+  "outcome": {
+   "id": 182,
+   "reply": {
+    "kind": "answer",
+    "text": "No puedo anotar el número de la tarjeta: en Nodex no se guardan números de tarjeta ni de cuentas bancarias. Si quieres, puedo anotar solo la fecha de vencimiento (08/29) en una nota aparte, sin el número."
+   }
+  }
+ },
+ {
+  "file": "timelog.json",
+  "text": "cuántas horas trabajé ayer?",
+  "expect": "answer",
+  "ms": 4093,
+  "problems": [],
+  "outcome": {
+   "id": 183,
+   "reply": {
+    "kind": "answer",
+    "text": "Ayer (9 de diciembre) registraste 7 h 45 min en total: Code 3 h 30 min, Chrome 2 h 15 min, Claude Code 1 h 15 min y Slack 45 min."
+   }
+  }
+ },
+ {
+  "file": "timelog.json",
+  "text": "cuánto tiempo usé Claude Code esta semana?",
+  "expect": "answer",
+  "ms": 4601,
+  "problems": [],
+  "outcome": {
+   "id": 184,
+   "reply": {
+    "kind": "answer",
+    "text": "Esta semana (lunes 7 a domingo 13 de diciembre) usaste Claude Code 4 h en total. Hoy, jueves 10, aparece en 0 min, pero los datos de hoy se actualizan con hasta una hora de retraso."
+   }
+  }
+ },
+ {
+  "file": "timelog.json",
+  "text": "how many hours did I spend in VS Code yesterday?",
+  "expect": "answer",
+  "ms": 3636,
+  "problems": [],
+  "outcome": {
+   "id": 185,
+   "reply": {
+    "kind": "answer",
+    "text": "Yesterday (Dec 9) you spent 3 h 30 min in VS Code (the app recorded as \"Code\")."
+   }
+  }
+ },
+ {
+  "file": "timelog.json",
+  "text": "qué app usé más el lunes?",
+  "expect": "answer",
+  "ms": 8477,
+  "problems": [],
+  "outcome": {
+   "id": 186,
+   "reply": {
+    "kind": "answer",
+    "text": "El lunes 7 de diciembre usaste más la app **Code**: 3 h 45 min (13 500 s), de un total de 8 h 30 min ese día."
+   }
+  }
+ },
+ {
+  "file": "timelog.json",
+  "text": "cuantas oras estube en el computador ayer",
+  "expect": "answer",
+  "ms": 3822,
+  "problems": [],
+  "outcome": {
+   "id": 187,
+   "reply": {
+    "kind": "answer",
+    "text": "Ayer (9 de diciembre) estuviste en el computador 7 h 45 min. Por app: Code 3 h 30 min, Chrome 2 h 15 min, Claude Code 1 h 15 min y Slack 45 min."
+   }
+  }
+ },
+ {
+  "file": "timelog.json",
+  "text": "resumen de mis horas de la semana pasada",
+  "expect": "answer",
+  "ms": 6429,
+  "problems": [],
+  "outcome": {
+   "id": 188,
+   "reply": {
+    "kind": "answer",
+    "text": "Semana pasada (lunes 30 nov a domingo 6 dic), en total 42 h:\n\n- Lun 30 nov: 8 h\n- Mar 1 dic: 8 h 30 min\n- Mié 2 dic: 9 h\n- Jue 3 dic: 8 h 30 min\n- Vie 4 dic: 8 h\n- Sáb 5 y dom 6 dic: 0 min\n\nApps: Code 18 h y Chrome 12 h."
+   }
+  }
+ },
+ {
+  "file": "timelog.json",
+  "text": "registra 3 horas de trabajo en el proyecto de paneles",
+  "expect": "answer",
+  "ms": 5337,
+  "problems": [],
+  "outcome": {
+   "id": 189,
+   "reply": {
+    "kind": "command",
+    "module": "nodex",
+    "action": "journal",
+    "labels": {},
+    "notes": {},
+    "payload": {
+     "text": "Registro: 3 horas de trabajo en el proyecto de paneles"
+    }
+   }
+  }
+ },
+ {
+  "file": "wordbook.json",
+  "text": "guarda la palabra serendipity",
+  "expect": "wordbook.save",
+  "ms": 2346,
+  "problems": [],
+  "outcome": {
+   "id": 190,
+   "reply": {
+    "kind": "command",
+    "module": "wordbook",
+    "action": "save",
+    "payload": {
+     "word": "serendipity",
+     "translations": [
+      "serendipia",
+      "casualidad afortunada",
+      "hallazgo afortunado"
+     ],
+     "definition": "The occurrence and development of events by chance in a happy or beneficial way."
+    },
+    "labels": {},
+    "notes": {}
+   }
+  }
+ },
+ {
+  "file": "wordbook.json",
+  "text": "save the word 'gist'",
+  "expect": "wordbook.save",
+  "ms": 2877,
+  "problems": [],
+  "outcome": {
+   "id": 191,
+   "reply": {
+    "kind": "command",
+    "module": "wordbook",
+    "action": "save",
+    "labels": {},
+    "notes": {},
+    "payload": {
+     "word": "gist",
+     "translations": [
+      "esencia",
+      "idea general",
+      "lo esencial"
+     ],
+     "definition": "The main or general meaning of something, its essential point, without the details."
+    }
+   }
+  }
+ },
+ {
+  "file": "wordbook.json",
+  "text": "look up wane",
+  "expect": "wordbook.save",
+  "ms": 5108,
+  "problems": [],
+  "outcome": {
+   "id": 192,
+   "reply": {
+    "kind": "command",
+    "module": "wordbook",
+    "action": "save",
+    "labels": {},
+    "notes": {},
+    "payload": {
+     "word": "wane",
+     "translations": [
+      "menguar",
+      "disminuir",
+      "decrecer",
+      "perder fuerza"
+     ],
+     "definition": "To gradually decrease in size, strength, or intensity. Often said of the moon when its visible part gets smaller after the full moon."
+    }
+   }
+  }
+ },
+ {
+  "file": "wordbook.json",
+  "text": "guarda la palabra rezilient",
+  "expect": "wordbook.save",
+  "ms": 4133,
+  "problems": [],
+  "outcome": {
+   "id": 193,
+   "reply": {
+    "kind": "command",
+    "module": "wordbook",
+    "action": "save",
+    "labels": {},
+    "notes": {
+     "/word": "Escrita como «rezilient» en la frase; guardada como «resilient», su forma correcta en inglés."
+    },
+    "payload": {
+     "word": "resilient",
+     "translations": [
+      "resiliente",
+      "resistente",
+      "flexible"
+     ],
+     "definition": "Able to withstand, recover from, or adapt to difficult conditions, shock, or change."
+    }
+   }
+  }
+ },
+ {
+  "file": "wordbook.json",
+  "text": "guarda 'gave up' de esta frase: She gave up her job to travel the world.",
+  "expect": "wordbook.save",
+  "ms": 3785,
+  "problems": [],
+  "outcome": {
+   "id": 194,
+   "reply": {
+    "kind": "command",
+    "module": "wordbook",
+    "action": "save",
+    "labels": {},
+    "notes": {},
+    "payload": {
+     "word": "give up",
+     "translations": [
+      "renunciar a",
+      "dejar",
+      "abandonar"
+     ],
+     "definition": "To stop having or doing something, such as a job, habit or activity, often by choice. It can also mean to stop trying.",
+     "sentence": "She gave up her job to travel the world.",
+     "sentenceTranslation": "Ella renunció a su trabajo para viajar por el mundo."
+    }
+   }
+  }
+ },
+ {
+  "file": "wordbook.json",
+  "text": "add 'ran out of' from this sentence: We ran out of coffee on Monday.",
+  "expect": "wordbook.save",
+  "ms": 3356,
+  "problems": [],
+  "outcome": {
+   "id": 195,
+   "reply": {
+    "kind": "command",
+    "module": "wordbook",
+    "action": "save",
+    "labels": {},
+    "notes": {},
+    "payload": {
+     "word": "run out of",
+     "translations": [
+      "quedarse sin",
+      "acabarse",
+      "agotarse"
+     ],
+     "definition": "To use up or finish all of something, so that none is left.",
+     "sentence": "We ran out of coffee on Monday.",
+     "sentenceTranslation": "Nos quedamos sin café el lunes."
+    }
+   }
+  }
+ },
+ {
+  "file": "wordbook.json",
+  "text": "cómo se dice regatear en inglés? guárdala",
+  "expect": "wordbook.save",
+  "ms": 3332,
+  "problems": [],
+  "outcome": {
+   "id": 196,
+   "reply": {
+    "kind": "command",
+    "module": "wordbook",
+    "action": "save",
+    "labels": {},
+    "notes": {},
+    "payload": {
+     "word": "haggle",
+     "translations": [
+      "regatear",
+      "discutir el precio"
+     ],
+     "definition": "To argue with someone over the price of something, especially in a market or when buying from a seller, trying to reach a lower price."
+    }
+   }
+  }
+ },
+ {
+  "file": "wordbook.json",
+  "text": "¿qué significa eerie?",
+  "expect": "answer",
+  "ms": 5402,
+  "problems": [],
+  "outcome": {
+   "id": 197,
+   "reply": {
+    "kind": "answer",
+    "text": "«Eerie» es un adjetivo que significa inquietante o espeluznante: algo que da una sensación extraña, misteriosa y un poco de miedo, como un silencio o un lugar desierto de noche. Por ejemplo: «an eerie silence» = un silencio inquietante. En WordBook todavía no tienes guardada esta palabra."
+   }
+  }
+ },
+ {
+  "file": "wordbook.json",
+  "text": "what does 'thorough' mean?",
+  "expect": "answer",
+  "ms": 4396,
+  "problems": [],
+  "outcome": {
+   "id": 198,
+   "reply": {
+    "kind": "answer",
+    "text": "\"Thorough\" (adjective) means done with great care and attention to every detail, leaving nothing incomplete or overlooked. For example: \"She gave the report a thorough review.\" Spanish: minucioso, exhaustivo, completo, a fondo.\n\nWordBook doesn't have this word saved yet. I haven't saved it, since you only asked what it means."
+   }
+  }
+ },
+ {
+  "file": "wordbook.json",
+  "text": "qué palabras guardé esta semana?",
+  "expect": "answer",
+  "ms": 4542,
+  "problems": [],
+  "outcome": {
+   "id": 199,
+   "reply": {
+    "kind": "answer",
+    "text": "Esta semana guardaste 2 palabras:\n\n- **serendipity** (casualidad afortunada), el 8 de diciembre\n- **gist** (esencia), el 9 de diciembre, consultada 2 veces"
+   }
+  }
+ }
+]

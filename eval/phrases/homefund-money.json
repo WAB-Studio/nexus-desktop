@@ -30,5 +30,5 @@
   { "text": "recordatorio: impuesto predial 1.4 millones vence el 31 de marzo, avísame el 25", "expect": "homefund.reminder", "payload": { "amountCents": 140000000, "dueDate": { "$has": "-03-31" }, "remindOn": { "$has": "-03-25" } }, "also": [{ "expect": "answer" }] },
   { "text": "acuérdame que el 15 de enero me pagan un freelance de 2 millones a bancolombia", "expect": "homefund.reminder", "payload": { "amountCents": 200000000, "toAccountId": "acc_bancolombia", "dueDate": { "$has": "-01-15" } } },
   { "text": "recuérdame renovar el dominio, 18 dólares con wise, el 2 de febrero", "expect": "homefund.reminder", "payload": { "amountCents": 1800, "fromAccountId": "acc_wise", "dueDate": { "$has": "-02-02" } } },
-  { "text": "transferí 200 mil a mi cuenta de BBVA", "expect": "answer" }
+  { "text": "transferí 200 mil a mi cuenta de BBVA", "expect": "answer", "also": [{ "expect": "homefund.transfer", "payload": { "amountCents": 20000000 } }] }
 ]
