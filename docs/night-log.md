@@ -48,3 +48,9 @@ Branch `harden/r1`: ways the app could hang, lose data or misbehave.
 | 954f23a | Database | A database from a newer Nexus (older version installed over it) kept Nexus from starting | Opens with a warning; migrations are append-only | RNF-06, RNF-14 |
 | 83285df | Updates | Since installs keep the pending update, two clicks could run two installers | One install at a time; a second is refused (`installing`) | RNF-14 |
 | c569502 | Inbox realtime | A websocket handshake that never completed hung the listener for good | 30 s timeout, then the usual backoff | RF-15 |
+| eadca4d | Dictation | Changing the Whisper model during a transcription froze the main thread until it ended | The setting changes at once; the next use loads the new model | RF-40, RF-06 |
+| e534ce6 | Bar | A huge paste or dictation went whole to Claude | 4,000 characters at most, counter from 3,500, notice when cut; the core refuses longer | RF-01, RF-02 |
+| c4543b0 | Embedded sites | A link to another https site opened inside Nexus; `window.open` gave a bare popup | Other sites open in the default browser; own origin (and Supabase) stay inside | RF-08, RNF-08 |
+| 17d44ea | Bar | It opened on the monitor it was last on, even if unplugged or another screen | Centered on the monitor under the cursor, with that monitor's scale | RF-01, RNF-08 |
+| b61d12a | Embedded sites | A stalled load showed a spinner forever with no explanation | After 20 s it says the connection may be slow and how to start over | RF-08 |
+| 4cb2189 | Outbox | Quitting mid-send left the command pending, marked failed at the next start though the app may have taken it | The quit waits up to 10 s, once, for the answer | RF-09 |
