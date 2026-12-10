@@ -134,6 +134,15 @@
   border-top: var(--border-width) solid var(--color-border);
 }
 
+/* The card's captions keep their height, the last lines at the bottom, so nothing under the pointer moves (R7-01). */
+.recorder .meetings-captions {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: calc(var(--captions-lines) * var(--line-height-loose) * 1em + var(--space-3));
+  overflow: hidden;
+}
+
 .meetings-captions p {
   margin: 0;
   line-height: var(--line-height-loose);

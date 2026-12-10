@@ -182,7 +182,6 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
           </button>
         </div>
       ))}
-      {recording && <Captions id={recording.id} />}
       {recording && stage && (
         <RecorderNotices id={recording.id} stage={stage} time={time} onChange={() => othersSelect.current?.focus()} />
       )}
@@ -219,6 +218,8 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
         </button>
       </footer>
       {stage && <Stopwatch ms={elapsed(stage, time)} />}
+      {/* Under the stopwatch, in a box of fixed height: new lines never move the buttons (R7-01). */}
+      {recording && <Captions id={recording.id} />}
     </section>
   );
 }
@@ -272,7 +273,6 @@ export function Channel(props: { name: string; reading: Reading; meter: string; 
 function Captions({ id }: { id: string }) {
   const { t } = useTranslation();
   const caption = useCaptions().find((c) => c.id === id);
-  if (!caption) return null;
   return (
     <div className="meetings-captions" aria-live="polite" aria-label={t("meetings.captions.title")}>
       <CaptionText caption={caption} />
