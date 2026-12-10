@@ -63,6 +63,12 @@ pub enum DirectoryError {
     Failed(String),
 }
 
+/// What the transcript calls the unnamed microphone, in both languages (R4-12): only the mic's voice can be
+/// called that, and a person called that with nobody else marked "me" is me (R5-22).
+pub fn names_the_mic(name: &str) -> bool {
+    ["you", "tú", "tu", "yo"].contains(&name.trim().to_lowercase().as_str())
+}
+
 /// A name as kept: trimmed, without a leading `#`, and with no `/` (it separates a label's path).
 pub fn clean(name: &str) -> String {
     name.trim()
