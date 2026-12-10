@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { setMeetingAction, type ActionState, type PastMeeting } from "../api/meetings";
 
@@ -11,9 +12,10 @@ interface Props {
 }
 
 /** Under a pending item: whether it is open, done or dropped, whose it is (among the meeting's people) and by
- * when. */
+ * when. One quiet line ("Open · Nobody · No date") until pressed, so an item isn't three rows of pickers (R5-12). */
 export function ActionControls({ meeting, index, run, onChanged }: Props) {
   const { t } = useTranslation();
+  const [editing, setEditing] = useState(false);
   const progress = meeting.action_progress[index];
   const action = meeting.actions[index];
   if (!progress || !action) return null;
@@ -30,6 +32,21 @@ export function ActionControls({ meeting, index, run, onChanged }: Props) {
       onChanged,
     );
 
+  if (!editing)
+    return (
+      <button
+        className="meetings-text-button meetings-action-line"
+        aria-expanded={false}
+        title={t("meetings.action.edit")}
+        onClick={() => setEditing(true)}
+      >
+        {[
+          t(`meetings.action.${progress.state}`),
+          progress.owner ?? t("meetings.action.nobody"),
+          action.due_date ?? t("meetings.action.noDate"),
+        ].join(" · ")}
+      </button>
+    );
   return (
     <span className="meetings-action-controls">
       <select

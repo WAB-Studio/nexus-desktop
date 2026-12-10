@@ -349,6 +349,8 @@
     "labelsHelp": "Labels are the meetings' nested #tags. Add or remove them from a meeting."
   },
   "action": {
+    "edit": "Change its state, owner or due date",
+    "noDate": "No date",
     "state": "State",
     "open": "Open",
     "done": "Done",

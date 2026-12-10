@@ -349,6 +349,8 @@
     "labelsHelp": "Las etiquetas son los #tags anidados de las reuniones. Se agregan o quitan desde cada reunión."
   },
   "action": {
+    "edit": "Cambiar su estado, responsable o fecha",
+    "noDate": "Sin fecha",
     "state": "Estado",
     "open": "Abierta",
     "done": "Hecha",

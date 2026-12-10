@@ -83,6 +83,14 @@
   text-decoration: line-through;
 }
 
+/* An action item's state, owner and date as one data line; pressed, the pickers. */
+.meetings-action-line {
+  justify-self: start;
+  padding: 0;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+}
+
 .meetings-action-controls {
   display: flex;
   flex-wrap: wrap;
