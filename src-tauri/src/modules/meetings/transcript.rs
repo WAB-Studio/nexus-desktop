@@ -1,4 +1,4 @@
-//! The final transcription (RF-30): each channel's chunks joined into one WAV and transcribed
+//! The final transcription (RF-30): each channel's chunks joined into one FLAC file and transcribed
 //! once, its result kept beside the recording so a retry never pays twice (RNF-18). The turns go to
 //! the meetings store (`utterances`); the transcript stays only on the PC (RF-32).
 
@@ -6,8 +6,9 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use hound::{WavReader, WavSpec, WavWriter};
+use hound::{WavReader, WavSpec};
 
+use super::flac;
 use super::manifest;
 use super::model::{ME, MIC, OTHERS, speaker_label};
 use super::recorder::Channel;
@@ -130,20 +131,20 @@ pub fn disk(e: io::Error) -> PortError {
     PortError::Failed(format!("disk: {e}"))
 }
 
-/// The channel's chunks in order, joined into one WAV file beside them (`app.upload.wav`), a chunk at a time so a
+/// The channel's chunks in order, joined into one FLAC file beside them (`app.upload.flac`), a chunk at a time so a
 /// long meeting never sits whole in memory; `None` if the channel recorded nothing.
 fn join_chunks(dir: &Path, channel: Channel) -> io::Result<Option<PathBuf>> {
     let (Some(spec), samples) = stream(dir, channel)? else {
         return Ok(None);
     };
-    let path = dir.join(format!("{}.upload.wav", channel.name()));
-    let mut writer = WavWriter::create(&path, spec).map_err(io::Error::other)?;
-    for sample in samples {
-        writer.write_sample(sample).map_err(io::Error::other)?;
-    }
-    let empty = writer.len() == 0;
-    writer.finalize().map_err(io::Error::other)?;
-    if empty {
+    let path = dir.join(format!("{}.upload.flac", channel.name()));
+    let written = flac::write(
+        &path,
+        usize::from(spec.channels),
+        spec.sample_rate as usize,
+        samples,
+    )?;
+    if written == 0 {
         fs::remove_file(&path)?;
         return Ok(None);
     }

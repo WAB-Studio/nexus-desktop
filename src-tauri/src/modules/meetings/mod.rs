@@ -15,6 +15,7 @@ pub mod directory;
 pub mod discord;
 pub mod edit;
 pub mod export;
+pub mod flac;
 pub mod forget;
 pub mod import;
 pub mod live;

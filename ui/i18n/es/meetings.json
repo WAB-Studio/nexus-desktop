@@ -276,6 +276,8 @@
     "stop": "Detener",
     "tooShort": "Menos de 5 segundos: no se guardó.",
     "startFailed": "No se pudo empezar a grabar.",
+    "noKey": "Sin clave de Deepgram: la reunión se graba, pero sin subtítulos en vivo ni transcripción hasta que la agregues.",
+    "addKey": "Agregar la clave de Deepgram",
     "meterOthers": "Nivel de los demás",
     "meterMe": "Nivel de tu micrófono",
     "allAudio": "Todo el audio del sistema",

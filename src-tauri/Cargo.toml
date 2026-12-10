@@ -52,6 +52,7 @@ gethostname = "1"
 axum = "0.8"
 whisper-rs = { version = "0.16", features = ["log_backend"] }
 sha2 = "0.11"
+flacenc = { version = "0.5.1", default-features = false }
 
 [dev-dependencies]
 # `tauri::test`: a mock app for the test MCP flow.

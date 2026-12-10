@@ -98,7 +98,8 @@ their folders kept.
 1. Close Nexus and Meeting Transcriber.
 2. Copy each meeting's folder, `<MT corpus>\meetings\<id>\` (its `audio.wav` and `deepgram.json`), into
    `%APPDATA%\com.wabstudio.nexus\meetings\<id>\`.
-3. Open Nexus's database with the `sqlcipher` shell. Its key is the 64-hex-digit secret `store-key` that Nexus keeps
+3. Open Nexus's database with the `sqlcipher` shell (or put the SQL below in a file and run it with
+   `tools/mt-migration`'s `nexus-sql`, which reads the key itself). Its key is the 64-hex-digit secret `store-key` that Nexus keeps
    in Windows Credential Manager (service `com.wabstudio.nexus`):
 
 ```sql

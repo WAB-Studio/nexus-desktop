@@ -24,6 +24,7 @@ import { Picker } from "./Picker";
 import { clock, elapsed, useCaptions, useClock } from "./live";
 import { useDevices, useLevels, type Reading } from "./meter";
 import { RecorderNotices } from "./RecorderNotices";
+import { openMeetingsSettings } from "./settingsLink";
 
 const LANGUAGES = ["multi", "es", "en"] as const;
 
@@ -40,6 +41,8 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
   const [micChoice, setMic] = useState<string | null>(null);
   // Deepgram's language is Settings › Meetings' one; this picker reads and writes it.
   const [prefs, setPrefs] = useState<MeetingsPrefs | null>(null);
+  // Said before Start: without a key the meeting records but gets no captions or transcript.
+  const [hasKey, setHasKey] = useState(true);
   const [failed, setFailed] = useState(false);
   const [switching, setSwitching] = useState(false);
   // From the click until the core answers: a second click must not start a second recording (R5-17).
@@ -48,7 +51,10 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
   const [notice, setNotice] = useState<{ key: string; name?: string } | null>(null);
   useEffect(() => {
     meetingRecordingDefaults().then(setDefaults, () => {});
-    meetingsSettings().then((view) => setPrefs(view.settings), () => {});
+    meetingsSettings().then((view) => {
+      setPrefs(view.settings);
+      setHasKey(view.hasDeepgramKey);
+    }, () => {});
   }, []);
 
   const recording = now.find((m) => m.stage.kind === "recording");
@@ -185,6 +191,15 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
       {recording && <Captions id={recording.id} />}
       {recording && stage && (
         <RecorderNotices id={recording.id} stage={stage} time={time} onChange={() => othersSelect.current?.focus()} />
+      )}
+
+      {!recording && !hasKey && (
+        <div className="recorder-ask">
+          <p className="meetings-status attention">{t("meetings.recorder.noKey")}</p>
+          <button className="meetings-button" onClick={() => openMeetingsSettings("deepgram")}>
+            {t("meetings.recorder.addKey")}
+          </button>
+        </div>
       )}
 
       <footer className="recorder-actions">
