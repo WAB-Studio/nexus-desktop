@@ -10,6 +10,8 @@
     "allow-meetings-settings",
     "allow-set-meetings-settings",
     "allow-meeting-cost",
-    "allow-approve-meeting"
+    "allow-approve-meeting",
+    "allow-meeting-notes",
+    "allow-send-meeting-note"
   ]
 }

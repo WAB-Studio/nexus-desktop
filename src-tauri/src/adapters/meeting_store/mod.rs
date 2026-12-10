@@ -6,6 +6,7 @@ mod corrections;
 mod edit;
 mod labels;
 mod library;
+mod notes;
 mod read;
 mod search;
 mod write;

@@ -103,7 +103,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | --- | --- | --- | --- | --- |
 | Deepgram (key, language, model, cost) | done | Settings › Meetings › Deepgram: the key (credential store only, RNF-05; kept or not, remove), the language of detected meetings (`Meetings::language`), the model (Nova-3, shown) and an hour's estimated cost (`core/cost.rs`) | | |
 | General (theme, language) | done | Nexus rule: language and theme are Nexus's own General; Settings › Meetings › General points there and shows the read-only MCP address (RF-33). "You" (your name) is People's | | |
-| Nodex (server, key, sync state, sync past meetings) | partial | Nexus rule: one sign-in for every app. Missing: per-meeting sync state list and "sync past meetings" (`nodex_notes`) | M | D6 |
+| Nodex (server, key, sync state, sync past meetings) | done | Nexus rule: one sign-in for every app (server and key are Nexus's). Settings › Meetings › Nodex lists each meeting's note (in Nodex / not written with Nodex's reason / waiting / not sent), "Send again" per meeting and "Send the past meetings not in Nodex" (`sync::resend` through the outbox, corrections applied; MT meetings without a folder get their app from `context`) | – | – |
 | Summaries (model, effort, after a meeting) | done | `ui/meetings/settings/Summaries.tsx`; with cost approval | – | – |
 | Storage (move the meetings folder, export audio/transcripts/summaries) | missing | Nexus keeps meetings in app data; export would be `core/export.rs`, `cmd`, `ui/MeetingsSettings.tsx` | M | D7 |
 

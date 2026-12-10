@@ -126,7 +126,7 @@ fn transcription(job: &Job, lines: &[Line]) -> Result<Transcription, PortError> 
 /// A note Nodex's checks refuse, or with Nodex off, isn't written: the meeting is still ready and
 /// its transcript stays on the PC. Only a Nodex that doesn't answer is an error, to try again later.
 /// Logs never carry the note's text (RNF-11).
-async fn send(id: Uuid, command: Command, ports: &Ports<'_>) -> Result<(), PortError> {
+pub(super) async fn send(id: Uuid, command: Command, ports: &Ports<'_>) -> Result<(), PortError> {
     let checked = ports
         .registry
         .read()

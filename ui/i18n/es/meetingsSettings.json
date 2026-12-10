@@ -91,5 +91,21 @@
     "help": "Transcribirla y resumirla cuesta unos {{cost}} con Deepgram. No se paga nada hasta que lo apruebes.",
     "helpUnknown": "No se paga nada con Deepgram hasta que lo apruebes.",
     "approve": "Transcribir y resumir"
+  },
+  "nodex": {
+    "title": "Notas en Nodex",
+    "help": "Cada reunión resumida se convierte en una nota de Nodex (resumen, decisiones, tareas; la transcripción se queda en este PC). La dirección y el inicio de sesión de Nodex son los de Nexus (Ajustes › Cuenta).",
+    "empty": "Todavía no hay reuniones.",
+    "sendPast": "Enviar las reuniones pasadas que no están en Nodex ({{count}})",
+    "send": "Enviar",
+    "retry": "Enviar de nuevo",
+    "sending": "Enviando…",
+    "status": {
+      "synced": "En Nodex {{when}}",
+      "refused": "No se escribió",
+      "pending": "Esperando para enviarse",
+      "unsent": "No está en Nodex",
+      "unsummarised": "Todavía sin resumir"
+    }
   }
 }

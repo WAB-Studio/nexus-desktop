@@ -6,10 +6,11 @@ import "./MeetingsDialogs.css";
 import { Corrections } from "./settings/Corrections";
 import { Deepgram } from "./settings/Deepgram";
 import { General } from "./settings/General";
+import { Nodex } from "./settings/Nodex";
 import "./settings/pages.css";
 import { Summaries } from "./settings/Summaries";
 
-const PAGES = ["general", "deepgram", "summaries", "corrections", "labels"] as const;
+const PAGES = ["general", "deepgram", "summaries", "nodex", "corrections", "labels"] as const;
 type Page = (typeof PAGES)[number];
 
 /** Settings › Meetings, as Meeting Transcriber's settings: one page at a time. */
@@ -29,6 +30,8 @@ export function MeetingsSettings() {
         return <Deepgram />;
       case "summaries":
         return <Summaries />;
+      case "nodex":
+        return <Nodex />;
       case "corrections":
         return <Corrections past={past} />;
       case "labels":

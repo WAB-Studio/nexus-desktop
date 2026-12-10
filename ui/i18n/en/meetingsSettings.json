@@ -91,5 +91,21 @@
     "help": "Transcribing and summarising it costs about {{cost}} with Deepgram. Nothing is paid until you approve it.",
     "helpUnknown": "Nothing is paid with Deepgram until you approve it.",
     "approve": "Transcribe and summarise"
+  },
+  "nodex": {
+    "title": "Notes in Nodex",
+    "help": "Each summarised meeting becomes a note in Nodex (summary, decisions, tasks; the transcript stays on this PC). Nodex's address and sign-in are Nexus's own (Settings › Account).",
+    "empty": "No meetings yet.",
+    "sendPast": "Send the past meetings not in Nodex ({{count}})",
+    "send": "Send",
+    "retry": "Send again",
+    "sending": "Sending…",
+    "status": {
+      "synced": "In Nodex {{when}}",
+      "refused": "Not written",
+      "pending": "Waiting to send",
+      "unsent": "Not in Nodex",
+      "unsummarised": "Not summarised yet"
+    }
   }
 }

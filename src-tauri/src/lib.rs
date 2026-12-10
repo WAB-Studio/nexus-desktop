@@ -91,6 +91,8 @@ pub fn run() {
             commands::meetings_settings::set_meetings_settings,
             commands::meetings_settings::meeting_cost,
             commands::meetings_settings::approve_meeting,
+            commands::meetings_settings::meeting_notes,
+            commands::meetings_settings::send_meeting_note,
             commands::interpret::interpret,
             commands::interpret::card_options,
             commands::session::send_login_code,

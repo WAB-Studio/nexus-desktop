@@ -1,5 +1,5 @@
-//! Meetings' settings pages and search, as Meeting Transcriber has them: General, Deepgram and Summaries,
-//! terminology corrections and full-text search.
+//! Meetings' settings pages and search, as Meeting Transcriber has them: General, Deepgram, Summaries
+//! (with RF-30's approval), Nodex, terminology corrections and full-text search.
 
 use std::sync::Arc;
 
@@ -8,18 +8,23 @@ use tauri::{AppHandle, Manager, State};
 use uuid::Uuid;
 
 use crate::adapters::claude::{self, ClaudeInterpreter};
-use crate::adapters::deepgram;
+use crate::adapters::deepgram::{self, Deepgram};
+use crate::commands::modules::Registry;
+use crate::core::outbox::Outbox;
 use crate::core::settings::MeetingsSettings;
 use crate::modules::meetings::corrections::Correction;
 use crate::modules::meetings::cost;
+use crate::modules::meetings::processing::Ports;
 use crate::modules::meetings::runtime::{self, MeetingsState, Root};
 use crate::modules::meetings::search::{self, Match};
 use crate::modules::meetings::service::MeetingError;
 use crate::modules::meetings::service::start::LANGUAGES;
+use crate::modules::meetings::sync::{self, NoteState};
 use crate::modules::meetings::{manifest, mcp};
 use crate::ports::PortError;
 use crate::ports::SecretStore;
 use crate::ports::meeting_library::MeetingLibrary;
+use crate::ports::meeting_store::MeetingStore;
 use crate::settings::{SettingsError, SettingsState};
 
 /// What the General, Deepgram and Summaries pages show.
@@ -150,4 +155,31 @@ pub async fn approve_meeting(app: AppHandle, id: Uuid) -> Result<(), MeetingErro
     app.state::<MeetingsState>().lock().unwrap().approve(id)?;
     let _ = runtime::refresh(&app);
     Ok(())
+}
+
+/// Every meeting's Nodex note state (Settings › Meetings › Nodex).
+#[tauri::command]
+pub async fn meeting_notes(
+    library: State<'_, Arc<dyn MeetingLibrary>>,
+) -> Result<Vec<NoteState>, PortError> {
+    library.notes()
+}
+
+/// Sends a summarised meeting's note to Nodex again, or for the first time (RF-32).
+#[tauri::command]
+pub async fn send_meeting_note(app: AppHandle, id: Uuid) -> Result<(), PortError> {
+    let not_ready = || PortError::Unavailable("meetings are not set up".into());
+    let transcriber = app.try_state::<Deepgram>().ok_or_else(not_ready)?;
+    let extractor = app.try_state::<ClaudeInterpreter>().ok_or_else(not_ready)?;
+    let outbox = app.try_state::<Arc<Outbox>>().ok_or_else(not_ready)?;
+    let store = app.state::<Arc<dyn MeetingStore>>();
+    let ports = Ports {
+        transcriber: transcriber.inner(),
+        extractor: extractor.inner(),
+        registry: app.state::<Registry>().inner(),
+        outbox: outbox.as_ref(),
+        store: store.inner().as_ref(),
+    };
+    let all = app.state::<Arc<dyn MeetingLibrary>>().corrections()?;
+    sync::resend(id, &app.state::<Root>().0, &ports, &all).await
 }

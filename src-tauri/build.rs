@@ -40,6 +40,8 @@ const COMMANDS: &[&str] = &[
     "set_meetings_settings",
     "meeting_cost",
     "approve_meeting",
+    "meeting_notes",
+    "send_meeting_note",
     "set_deepgram_key",
     "interpret",
     "card_options",

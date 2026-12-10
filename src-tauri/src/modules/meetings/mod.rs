@@ -27,6 +27,7 @@ pub mod search;
 pub mod service;
 pub mod state;
 pub mod summary;
+pub mod sync;
 pub mod transcript;
 
 use crate::core::module::{ModuleSpec, ModuleView};

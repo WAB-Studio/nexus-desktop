@@ -69,3 +69,18 @@ export const meetingCost = (id: string) => invoke<number>("meeting_cost", { id }
 
 /** RF-30: pay for it (and the meetings held with it); processing goes on. */
 export const approveMeeting = (id: string) => invoke<void>("approve_meeting", { id });
+
+/** A meeting's note in Nodex (`sync::NoteState`, MT's `nodex_notes`). */
+export type NoteState = {
+  id: string;
+  title: string | null;
+  synced_at_ms: number | null;
+  /** Why Nodex refused it the last time. */
+  last_error: string | null;
+  tries: number;
+};
+
+export const meetingNotes = () => invoke<NoteState[]>("meeting_notes");
+
+/** RF-32: a summarised meeting's note to Nodex, again or for the first time; never written twice. */
+export const sendMeetingNote = (id: string) => invoke<void>("send_meeting_note", { id });
