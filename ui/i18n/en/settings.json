@@ -14,6 +14,7 @@
     "meetings": "Meetings"
   },
   "modules": "Modules",
+  "modulesHint": "A module turned off leaves the sidebar, and the bar no longer sends phrases to it.",
   "general": "General",
   "shortcut": "Shortcut that opens the bar",
   "shortcutHint": "Select the box (click it or reach it with Tab) and press the new combination, with Ctrl, Alt, Shift or Windows.",
@@ -35,7 +36,7 @@
     "claude-sonnet-5-5": "Sonnet 5.5",
     "claude-opus-5-5": "Opus 5.5 (most capable)"
   },
-  "autostart": "Start with Windows, in the tray",
+  "autostart": "Start with Windows, in the system tray",
   "rules": "Rules for Claude",
   "rulesHint": "Each module's rules are text files you can edit. Nexus passes them to Claude with every phrase.",
   "rulesEmpty": "No rules files yet.",
@@ -55,7 +56,7 @@
   "export": "Export…",
   "exported": "Exported.",
   "delete": "Delete…",
-  "confirmDelete": "Delete the history in these dates?",
+  "confirmDelete": "Delete the history between these dates?",
   "deleteYes": "Delete",
   "cancel": "Cancel",
   "deleted_one": "{{count}} command deleted.",
@@ -86,7 +87,7 @@
   "keys": {
     "panes": {
       "key": "F6",
-      "does": "Move between the sections and the content, also from inside a website"
+      "does": "Move between the sidebar and the content, also from inside a website"
     },
     "sidebar": {
       "key": "Ctrl+B",

@@ -1,10 +1,11 @@
 .inbox {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
-.inbox-title {
-  margin: 0;
+/* The grid's gap already spaces the title, as in every other view. */
+.inbox > .view-header {
+  margin-block-end: 0;
 }
 
 .inbox-list {
@@ -18,11 +19,10 @@
 .delivery {
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
 }
 
 .delivery-summary {
@@ -61,17 +61,18 @@
   cursor: pointer;
 }
 
-.inbox-button:hover {
+.inbox-button:hover:enabled {
   background: var(--color-control-hover);
 }
 
-.inbox-button-primary {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+.inbox-button:disabled {
+  cursor: default;
+  color: var(--color-text-muted);
 }
 
 .inbox-field {
+  box-sizing: border-box;
+  min-height: var(--control-height);
   padding: var(--space-1) var(--space-2);
   border: var(--border-width) solid var(--color-control-border);
   border-radius: var(--radius-sm);

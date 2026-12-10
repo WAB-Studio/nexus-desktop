@@ -14,9 +14,10 @@
     "meetings": "Reuniones"
   },
   "modules": "Módulos",
+  "modulesHint": "Un módulo apagado sale de la barra lateral y la barra rápida ya no le envía frases.",
   "general": "General",
   "shortcut": "Atajo que abre la barra",
-  "shortcutHint": "Selecciona la casilla (con un clic o llegando con Tab) y pulsa la nueva combinación, con Ctrl, Alt, Mayús o Windows.",
+  "shortcutHint": "Selecciona el campo (con un clic o con Tab) y pulsa la nueva combinación, con Ctrl, Alt, Mayús o Windows.",
   "language": "Idioma",
   "languages": {
     "system": "El de Windows",
@@ -35,7 +36,7 @@
     "claude-sonnet-5-5": "Sonnet 5.5",
     "claude-opus-5-5": "Opus 5.5 (el más capaz)"
   },
-  "autostart": "Iniciar con Windows, en la bandeja",
+  "autostart": "Iniciar con Windows, en la bandeja del sistema",
   "rules": "Reglas para Claude",
   "rulesHint": "Las reglas de cada módulo son archivos de texto que puedes editar. Nexus se las pasa a Claude con cada frase.",
   "rulesEmpty": "Todavía no hay archivos de reglas.",
@@ -67,7 +68,7 @@
   "version": "Versión {{version}}",
   "checking": "Buscando actualizaciones…",
   "upToDate": "Nexus está al día.",
-  "checkFailed": "No se pudo buscar actualizaciones. Nexus lo intenta de nuevo solo.",
+  "checkFailed": "No se pudieron buscar actualizaciones. Nexus lo volverá a intentar por su cuenta.",
   "updateTo": "Actualizar a {{version}}",
   "installing": "Instalando {{version}}…",
   "errors": {
@@ -86,7 +87,7 @@
   "keys": {
     "panes": {
       "key": "F6",
-      "does": "Pasar entre las secciones y el contenido, también desde dentro de un sitio web"
+      "does": "Pasar entre la barra lateral y el contenido, también desde dentro de un sitio web"
     },
     "sidebar": {
       "key": "Ctrl+B",
@@ -97,7 +98,7 @@
       "does": "Moverse dentro de las secciones y las listas"
     },
     "dictate": {
-      "key": "Ctrl+Space",
+      "key": "Ctrl+Espacio",
       "does": "En la barra: mantener para dictar la frase"
     },
     "enter": {

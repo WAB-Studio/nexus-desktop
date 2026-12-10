@@ -8,6 +8,7 @@
   "address": "Address",
   "key": "Key (shown only now)",
   "copy": "Copy",
+  "copied": "Copied",
   "errors": {
     "failed": "Couldn't turn on the test MCP."
   }

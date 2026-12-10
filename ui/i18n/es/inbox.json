@@ -1,15 +1,17 @@
 {
   "title": "Bandeja",
-  "empty": "Nada por revisar.",
+  "empty": "Nada por revisar. Aquí llegan los comprobantes que recibe HomeFund para que los aceptes.",
+  "loading": "Leyendo la Bandeja de HomeFund…",
   "refresh": "Actualizar",
   "accept": "Aceptar",
   "edit": "Editar",
   "reject": "Rechazar",
+  "editTitle": "Editar antes de aceptar",
   "close": "Cerrar",
   "message": "Mensaje",
   "place": "Dónde",
   "notDetected": "Falta: {{fields}}",
-  "alreadyRecorded": "Parece ya registrado",
+  "alreadyRecorded": "Parece que ya está registrado",
   "correction": "Escribe una corrección o pulsa Enter para guardar",
   "thinking": "Pensando…",
   "kinds": {
@@ -32,7 +34,7 @@
   "toast": {
     "title": "Nuevo en la Bandeja",
     "failedTitle": "No se pudo aceptar",
-    "failed": "Abre la Bandeja en Nexus y edítala.",
+    "failed": "Abre la Bandeja en Nexus y edita el movimiento.",
     "unavailable": "HomeFund no responde. Abre la Bandeja en Nexus para reintentar."
   },
   "alerts": {
@@ -44,7 +46,7 @@
   "errors": {
     "unavailable": "HomeFund no responde.",
     "sign_in_required": "Vuelve a iniciar sesión para ver la Bandeja.",
-    "failed": "HomeFund lo rechazó. Edita la entrega e inténtalo de nuevo."
+    "failed": "HomeFund lo rechazó. Edítalo e inténtalo de nuevo."
   },
   "retry": "Reintentar"
 }

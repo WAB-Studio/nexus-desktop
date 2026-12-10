@@ -17,6 +17,7 @@ import "./App.css";
 
 /** RNF-05: signed out, the window is only the sign-in; it becomes the app as soon as the session exists. */
 export function App() {
+  const { t } = useTranslation();
   // `undefined` while the first status is read.
   const [signedIn, setSignedIn] = useState<boolean | undefined>(undefined);
 
@@ -40,6 +41,7 @@ export function App() {
     <Shell />
   ) : (
     <main className="sign-in">
+      <h1>{t("app.name")}</h1>
       <Account />
     </main>
   );

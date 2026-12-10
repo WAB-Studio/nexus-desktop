@@ -169,7 +169,7 @@ function Update({ version, onError }: { version: string; onError: (code: string)
         </p>
       )}
       {newer && (
-        <button type="button" className="settings-button" disabled={installing} onClick={install}>
+        <button type="button" className="settings-button button-primary" disabled={installing} onClick={install}>
           {t(installing ? "settings.installing" : "settings.updateTo", { version: newer })}
         </button>
       )}

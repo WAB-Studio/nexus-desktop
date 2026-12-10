@@ -57,6 +57,9 @@ export function DeliveryEditor({ card: first, onClose }: Props) {
         if (event.key === "Escape") onClose();
       }}
     >
+      <header className="view-header">
+        <h1>{t("inbox.editTitle")}</h1>
+      </header>
       <input
         className="inbox-field"
         autoFocus
@@ -88,7 +91,7 @@ export function DeliveryEditor({ card: first, onClose }: Props) {
         </p>
       )}
       <div className="inbox-actions">
-        <button type="button" className="inbox-button inbox-button-primary" onClick={save}>
+        <button type="button" className="inbox-button button-primary" onClick={save}>
           {t("inbox.accept")}
         </button>
         <button type="button" className="inbox-button" onClick={onClose}>

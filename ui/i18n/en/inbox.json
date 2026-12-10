@@ -1,10 +1,12 @@
 {
   "title": "Inbox",
-  "empty": "Nothing waiting for review.",
+  "empty": "Nothing waiting for review. Receipts HomeFund receives land here for you to accept.",
+  "loading": "Reading the Inbox from HomeFund…",
   "refresh": "Refresh",
   "accept": "Accept",
   "edit": "Edit",
   "reject": "Reject",
+  "editTitle": "Edit before accepting",
   "close": "Close",
   "message": "Message",
   "place": "Where",
@@ -44,7 +46,7 @@
   "errors": {
     "unavailable": "HomeFund isn't answering.",
     "sign_in_required": "Sign in again to see the Inbox.",
-    "failed": "HomeFund refused it. Edit the delivery and try again."
+    "failed": "HomeFund refused it. Edit it and try again."
   },
   "retry": "Retry"
 }

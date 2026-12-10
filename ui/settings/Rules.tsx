@@ -101,7 +101,7 @@ export function Rules({ onError }: { onError: (code: string) => void }) {
             <button type="button" className="settings-button" disabled={!unsaved} onClick={() => setText(loaded)}>
               {t("settings.cancel")}
             </button>
-            <button type="button" className="settings-button" disabled={!unsaved} onClick={write}>
+            <button type="button" className="settings-button button-primary" disabled={!unsaved} onClick={write}>
               {t("settings.save")}
             </button>
             {/* Last, so the buttons don't move when it appears. */}

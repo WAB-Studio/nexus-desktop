@@ -31,7 +31,8 @@ function takeRequestedEdit() {
 // RF-12: the pending deliveries, each accepted as proposed, edited as a card or rejected.
 export function Inbox() {
   const { t } = useTranslation();
-  const [items, setItems] = useState<InboxItem[]>([]);
+  // `null` until the first read answers.
+  const [items, setItems] = useState<InboxItem[] | null>(null);
   const [card, setCard] = useState<Card | null>(null);
   // Edit pressed on a notification: opened once the list has that delivery.
   const [wanted, setWanted] = useState(takeRequestedEdit);
@@ -77,7 +78,7 @@ export function Inbox() {
   }, [load]);
 
   useEffect(() => {
-    const item = wanted && items.find((candidate) => candidate.id === wanted);
+    const item = wanted && items?.find((candidate) => candidate.id === wanted);
     if (item) {
       setWanted(null);
       edit(item);
@@ -97,9 +98,9 @@ export function Inbox() {
   }
 
   return (
-    <section className="view inbox" aria-labelledby="inbox-title">
+    <section className="view view-wide inbox" aria-labelledby="inbox-title">
       <header className="view-header">
-        <h1 id="inbox-title" className="inbox-title">
+        <h1 id="inbox-title">
           {t("inbox.title")}
         </h1>
         <button type="button" className="inbox-button" onClick={() => run(async () => {})}>
@@ -116,8 +117,16 @@ export function Inbox() {
           )}
         </p>
       )}
-      {items.length === 0 ? (
-        <p>{t("inbox.empty")}</p>
+      {items === null ? (
+        // HomeFund is across the network: say it's being read rather than show nothing.
+        !listError && (
+          <p className="view-message" role="status">
+            {t("inbox.loading")}
+          </p>
+        )
+      ) : items.length === 0 ? (
+        // A list that couldn't be read isn't an empty one.
+        !listError && <p className="view-message">{t("inbox.empty")}</p>
       ) : (
         <ul className="inbox-list">
           {items.map((item) => (
@@ -126,10 +135,11 @@ export function Inbox() {
               {item.extractedNumber && !item.recipientName && (
                 <RecipientForm number={item.extractedNumber} onSave={run} />
               )}
-              <div className="inbox-actions">
+              {/* Every delivery has the same three buttons: the group names which one they act on. */}
+              <div className="inbox-actions" role="group" aria-labelledby={`delivery-${item.id}`}>
                 <button
                   type="button"
-                  className="inbox-button inbox-button-primary"
+                  className="inbox-button button-primary"
                   onClick={() => run(() => acceptDelivery(item.id))}
                 >
                   {t("inbox.accept")}
@@ -170,7 +180,7 @@ function Summary({ item }: { item: InboxItem }) {
   ].filter(Boolean);
   return (
     <>
-      <p className="delivery-summary">
+      <p id={`delivery-${item.id}`} className="delivery-summary">
         {parts.map((part) => (
           <span key={part}>{part}</span>
         ))}

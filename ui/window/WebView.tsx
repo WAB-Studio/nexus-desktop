@@ -14,6 +14,8 @@ export function WebView({ module, local, focus }: { module: string; local: boole
   const [error, setError] = useState<string | null>(null);
   // `null` while the first page loads.
   const [loaded, setLoaded] = useState<boolean | null>(null);
+  // "Try again" asks for the website once more; the core loads a failed one again.
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const element = area.current!;
@@ -45,22 +47,23 @@ export function WebView({ module, local, focus }: { module: string; local: boole
       window.removeEventListener("resize", replace);
       stop.then((unlisten) => unlisten());
     };
-  }, [module, focus]);
+  }, [module, focus, attempt]);
 
   const name = t(`${module}.name`, { defaultValue: module });
   return (
     <div ref={area} className="web-view">
-      {error ? (
-        <p className="view view-message" role="alert">
-          {t([`${module}.errors.${error}`, "window.webFailed"])}
-        </p>
-      ) : loaded === false ? (
-        <p className="view view-message" role="alert">
-          {t("window.webNotLoaded", { name })}
-        </p>
+      {error || loaded === false ? (
+        <div className="web-state" role="alert">
+          <span>
+            {error ? t([`${module}.errors.${error}`, "window.webFailed"]) : t("window.webNotLoaded", { name })}
+          </span>
+          <button type="button" className="row-button" onClick={() => setAttempt((count) => count + 1)}>
+            {t("window.webRetry")}
+          </button>
+        </div>
       ) : (
         loaded === null && (
-          <div className="web-loading" role="status">
+          <div className="web-state" role="status">
             <span className="spinner" aria-hidden />
             {local ? t(`${module}.starting`) : t("window.webLoading", { name })}
           </div>

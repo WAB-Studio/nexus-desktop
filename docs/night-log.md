@@ -1,0 +1,40 @@
+# Night log: UI polish (branch `polish/ui-r1`)
+
+One line per commit, so each change can be reviewed and reverted on its own.
+
+| Commit | Area | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| d165f20 | Window shell | `.view` had a 640 px max width and no auto margins: at 1920 px every view hugged the sidebar with ~1000 px empty on the right | Views are a centered column (`box-sizing: border-box`, `margin-inline: auto`); History, Sync and Inbox use `view-wide` (1120 px token), Settings keeps its 880 px column | The known "stuck to the left" issue; reading views stay readable, lists use the room |
+| ccac9fa | Inbox | "Nothing waiting for review" showed while loading and under a read error | Empty text only once the list was read and without an error; muted like other views | A failed read isn't an empty inbox |
+| ec0a349 | Inbox edit | The edit view had no title, only an input | "Edit before accepting" / "Editar antes de aceptar" heading | Same header as every view; tells where you are |
+| 2badab4 | Settings | Gmail's and Deepgram's lone buttons stretched across the whole group; Gmail's paragraphs had browser margins | Lone buttons keep their width; paragraphs follow the group's gap | Looked broken next to the other groups |
+| 23b3e78 | Settings › Connections | Deepgram key: Enter did nothing; "saved" and errors in plain text; Gmail errors not red | Key box + button in a form (Enter saves); saved is a hint, errors are `settings-error` | Keyboard (RNF-16) and errors that read as errors |
+| 0f66f99 | Settings › Data | "Delete…" vanished under keyboard focus; the confirmation had no Esc | Cancel takes focus, Esc cancels, focus returns to "Delete…" | RNF-16; the safe answer takes the keyboard for an irreversible delete |
+| 7477764 | Sign-in | Only an "Account" box, no app name | "Nexus" heading above, both centered as one block | First run says what you sign in to |
+| 75d327f | Inbox | Hovering Accept turned it grey with white text (unreadable); disabled "Save number" looked enabled | Accept hover uses new token `--color-accent-hover`; disabled buttons muted | Contrast (RNF-16) |
+| f47c7ef | Discard (window) | `.row-danger` was used but never defined | Danger color on the confirming button | The class's intent was lost |
+| e1a1b10 | Copy | es keyboard list said "Ctrl+Space"; F6 said "sections" (Settings also has sections); bar sent signed-out users to Settings, which they can't reach | "Ctrl+Espacio"; F6 names the sidebar; "Open Nexus to sign in"; "between these dates" | Confusing copy (en and es) |
+| dae63ca | Settings, Inbox | 32 px (Settings) and 28 px (Inbox) under the title vs 16 px in History/Sync | 16 px everywhere | Consistent headings |
+| 159dfc2 | Embedded sites | Loading was centered in the site's area, its error was a top-left paragraph | Both use `.web-state`, centered | Same place for the same state |
+| 53cc003 | History, Sync | A read failure was a muted paragraph, not announced; messages had extra paragraph margins | `role="alert"` on failure; messages at the view's spacing | Screen readers hear the failure (RNF-16) |
+| 4636eb9 | Window shell | The spinner used a raw `50%` radius | `var(--radius-round)` | RNF-13: no hand-written radius |
+| f409896 | History, Sync | `1fr` columns and no wrapping: a long word (a URL in a sync error) pushed the row past the view | `minmax(0, 1fr)` + `overflow-wrap: anywhere` | Overflowing text |
+| e480f1f | Sync | Pending, error, last and next try lines alternated between the row's two columns | They run under the whole row (`row-full`) | Read top to bottom, not zigzag |
+| 1009f67 | Sync | Every row's button read just "Retry now" | Accessible name "Retry now: <job>" (en, es) | Buttons with clear labels (RNF-16) |
+| d2041d9 | Settings › Testing | Copying the test MCP key gave no feedback | Button reads "Copied" / "Copiada" after it worked | The key is shown only once; you need to know it got copied |
+| 05324a2 | Inbox | Each delivery's Accept/Edit/Reject had no context for a screen reader | The buttons are a group labelled by the delivery's summary | Buttons with clear labels (RNF-16) |
+| d254900 | Embedded sites | A site that failed to load only said "open it again" | "Try again" button re-asks `show_web_view`, which already reloads a failed site | Coordinator's call; a dead end needs a way out |
+| 83e09df | Sync | The view showed what it read when opened, never again | Reads the jobs every 10 s while the window is visible (no sync events exist); a good read clears an old failure | Coordinator's call; status that goes stale misleads |
+| 48e4985 | Window shell | The sidebar auto-collapsed to icons only below 720 px | Below 900 px | **Choice:** simpler than collapsing Settings' own nav (a one-number change, no new component). At 760 px Settings got ~280 px for its section; now ~450 px. Default window (1200 px) unaffected |
+| f2dc535 | All views | Only Inbox's Accept was a filled accent button; Send code, Sign in, Save rules and Update looked like any other button | Shared `button.button-primary` in `base.css` (accent, accent hover, muted when disabled) on each form's main action | Visual hierarchy: one clear main action |
+| cd8f7fc | Buttons | Settings buttons had 8 px side padding, others 12 px; the bar's choices were taller than other buttons; list buttons had no disabled look | Same height and padding everywhere; `row-button` gets hover-only-when-enabled and a disabled look | Consistent button sizes |
+| 3a8ca37 | Inbox | Deliveries had a shadow and 12 px padding, unlike History/Sync rows and Settings groups | Flat, 12/16 px padding like the rows | One card style |
+| 8b38380 | Empty states | "Nothing saved yet", "No background sync is on", "Nothing waiting for review" | Each adds what shows up there and how (bar saves; turn on TimeLog/Meetings or connect Gmail; HomeFund's receipts) | Empty states hint what to do |
+| 82b4f9c | Copy (es mostly) | "entrega" (literal "delivery"), "Bandeja" for both the Inbox and the system tray, "Parece ya registrado", "Falla, se reintenta sola", "casilla" for a text field, "a las 6 horas" | "movimiento", "bandeja del sistema", "Parece que ya está registrado", "Con errores; se reintenta sola", "campo", "después de 6 horas"; en "Inbox item", "system tray" | Natural Spanish, no jargon |
+| d60247c | Inbox | Nothing at all while HomeFund's list loaded over the network | "Reading the Inbox from HomeFund…" status | Loading state |
+| f5f24a9 | Sync | "Retry now" also on jobs paused by the test MCP | Hidden while paused | A button that can't do anything |
+| a2a9cd7 | Settings › Connections | Gmail/Deepgram titles were h3 straight under the h1, bolder than the other groups' legends | h2, same weight as legends | Heading order (RNF-16) and hierarchy |
+| 309a7b0 | Settings › Modules | Just checkboxes | Hint: turned off, a module leaves the sidebar and gets no phrases from the bar | Say what a switch does |
+| 941ecb1 | Inputs | Browser-default placeholder grey (below AA on some layers) | `::placeholder` uses `--color-text-muted` (AA, both themes) | Contrast (RNF-16), dark/light parity |
+| 15084af | Inbox | Text boxes and selects were shorter than the buttons beside them | `min-height: var(--control-height)` | Alignment |
+| dd7db5c | Settings | Inputs were content-box: ~42 px tall next to 32 px buttons (Deepgram row) | `box-sizing: border-box` | Alignment |
