@@ -1,6 +1,7 @@
 //! Implementations of the `ports` traits, one file (or folder) per concern.
 
 pub mod activity_store;
+pub mod bearer;
 pub mod browser_history;
 pub mod claude;
 pub mod deepgram;

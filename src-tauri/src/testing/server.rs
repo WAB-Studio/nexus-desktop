@@ -2,7 +2,6 @@
 
 use axum::Router;
 use axum::extract::{Request, State};
-use axum::http::{StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use rmcp::transport::streamable_http_server::{
@@ -14,6 +13,7 @@ use tokio::net::TcpListener;
 
 use super::TestMcp;
 use super::tools::Tester;
+use crate::adapters::bearer;
 
 /// Serves on `port` (any free one if 0 or taken); returns the port and the task serving it.
 pub async fn serve<R: Runtime>(
@@ -44,23 +44,14 @@ pub async fn serve<R: Runtime>(
     Ok((port, task))
 }
 
-/// RNF-08: a web page (an embedded site included) always sends `Origin`, so any request with one is refused; the
-/// rest need `Authorization: Bearer <key>` of the current activation.
+/// RNF-08: only `Authorization: Bearer <key>` of the current activation, never from a web page.
 async fn guard<R: Runtime>(
     State(app): State<AppHandle<R>>,
     request: Request,
     next: Next,
 ) -> Response {
-    if request.headers().contains_key(header::ORIGIN) {
-        return StatusCode::FORBIDDEN.into_response();
+    match bearer::check(request.headers(), |key| app.state::<TestMcp>().accepts(key)) {
+        Ok(()) => next.run(request).await,
+        Err(status) => status.into_response(),
     }
-    let bearer = request
-        .headers()
-        .get(header::AUTHORIZATION)
-        .and_then(|h| h.to_str().ok())
-        .and_then(|h| h.strip_prefix("Bearer "));
-    if !bearer.is_some_and(|key| app.state::<TestMcp>().accepts(key)) {
-        return StatusCode::UNAUTHORIZED.into_response();
-    }
-    next.run(request).await
 }

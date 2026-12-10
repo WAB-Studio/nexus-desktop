@@ -22,6 +22,7 @@ use serde::Serialize;
 use tauri::async_runtime::JoinHandle;
 use tauri::{App, AppHandle, Emitter, Manager, Runtime};
 
+use crate::adapters::bearer::{new_key, same};
 use crate::adapters::claude::ClaudeInterpreter;
 use crate::adapters::session::Session;
 use crate::adapters::store::SqlCipherStore;
@@ -408,21 +409,6 @@ fn changed<R: Runtime>(app: &AppHandle<R>) {
     let status = app.state::<TestMcp>().status();
     tray::set_testing(app, status.on);
     let _ = app.emit(TEST_MCP_CHANGED, status);
-}
-
-fn new_key() -> Result<String, PortError> {
-    let mut bytes = [0u8; 32];
-    getrandom::fill(&mut bytes).map_err(failed)?;
-    Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
-}
-
-/// Compares in constant time, so the key can't be guessed one character at a time.
-fn same(a: &str, b: &str) -> bool {
-    a.len() == b.len()
-        && a.bytes()
-            .zip(b.bytes())
-            .fold(0, |acc, (x, y)| acc | (x ^ y))
-            == 0
 }
 
 fn off() -> PortError {

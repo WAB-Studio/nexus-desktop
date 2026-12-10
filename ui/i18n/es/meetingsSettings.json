@@ -19,7 +19,8 @@
   "untitled": "Reunión sin título",
   "errors": {
     "failed": "No se pudo hacer.",
-    "unavailable": "No se puede contactar ahora. Inténtalo de nuevo en un momento."
+    "unavailable": "No se puede contactar ahora. Inténtalo de nuevo en un momento.",
+    "mcp_key": "No se pudo leer la clave del almacén de credenciales de Windows."
   },
   "corrections": {
     "title": "Palabras que salen mal",
@@ -56,8 +57,11 @@
     "title": "General",
     "app": "Reuniones sigue el idioma y el tema de Nexus (Configuración › General). Enciende o apaga Reuniones en Configuración › Módulos.",
     "mcp": "MCP de Reuniones (solo lectura)",
-    "mcpHelp": "Claude y otras apps de este PC leen tus reuniones desde esta dirección mientras Reuniones está encendido. No se puede acceder desde fuera del PC.",
+    "mcpKey": "Clave",
+    "mcpHelp": "Claude y otras apps de este PC leen tus reuniones desde esta dirección mientras Reuniones está encendido, enviando la clave como \"Authorization: Bearer <clave>\". Sin ella no responde nada, y no se puede acceder desde fuera del PC.",
     "copy": "Copiar",
+    "copy_url": "Copiar la dirección",
+    "copy_key": "Copiar la clave",
     "copied": "Copiado"
   },
   "deepgram": {

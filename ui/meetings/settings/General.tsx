@@ -8,7 +8,20 @@ import { usePrefs } from "./usePrefs";
 export function General() {
   const { t } = useTranslation();
   const { view, error } = usePrefs();
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"url" | "key" | null>(null);
+  const copyRow = (which: "url" | "key", text: string) => (
+    <div className="settings-row">
+      <code>{text}</code>
+      <button
+        type="button"
+        className="settings-button"
+        aria-label={t(`meetingsSettings.general.copy_${which}`)}
+        onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(which))}
+      >
+        {t(copied === which ? "meetingsSettings.general.copied" : "meetingsSettings.general.copy")}
+      </button>
+    </div>
+  );
   return (
     <section className="settings-group" aria-label={t("meetingsSettings.pages.general")}>
       <h2>{t("meetingsSettings.general.title")}</h2>
@@ -17,16 +30,9 @@ export function General() {
       {view && (
         <div className="settings-field">
           {t("meetingsSettings.general.mcp")}
-          <div className="settings-row">
-            <code>{view.mcpUrl}</code>
-            <button
-              type="button"
-              className="settings-button"
-              onClick={() => navigator.clipboard.writeText(view.mcpUrl).then(() => setCopied(true))}
-            >
-              {t(copied ? "meetingsSettings.general.copied" : "meetingsSettings.general.copy")}
-            </button>
-          </div>
+          {copyRow("url", view.mcpUrl)}
+          {t("meetingsSettings.general.mcpKey")}
+          {view.mcpKey ? copyRow("key", view.mcpKey) : <PageError code="mcp_key" />}
           <p className="settings-hint">{t("meetingsSettings.general.mcpHelp")}</p>
         </div>
       )}
