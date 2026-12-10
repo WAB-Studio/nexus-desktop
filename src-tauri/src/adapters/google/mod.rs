@@ -243,7 +243,20 @@ async fn send(request: RequestBuilder) -> Result<Value, PortError> {
         .await
         .map_err(|e| PortError::Unavailable(format!("google: {e}")))?;
     let status = response.status();
-    let body: Value = response.json().await.unwrap_or(Value::Null);
+    // A success whose body was cut (the connection dropped) is no answer: it waits instead of reading as empty.
+    let body: Value = match response.bytes().await {
+        Ok(bytes) if bytes.is_empty() => Value::Null,
+        Ok(bytes) => match serde_json::from_slice(&bytes) {
+            Ok(body) => body,
+            Err(e) if status.is_success() => {
+                return Err(PortError::Unavailable(format!(
+                    "google: unreadable answer: {e}"
+                )));
+            }
+            Err(_) => Value::Null,
+        },
+        Err(e) => return Err(PortError::Unavailable(format!("google: {e}"))),
+    };
     let reason = body["error"]["errors"][0]["reason"].as_str().unwrap_or("");
     let quota =
         status.as_u16() == 403 && (reason.contains("ateLimitExceeded") || reason.contains("uota"));

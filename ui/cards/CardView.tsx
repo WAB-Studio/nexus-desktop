@@ -16,10 +16,12 @@ interface Props {
   onRecovered?: () => void;
   /** The bar's own Cancel and Save buttons under the card; the Inbox's editor has its own. */
   onCancel?: () => void;
+  /** RF-39: the app didn't answer, so it may have applied the command: only Retry or Cancel, never a change. */
+  locked?: boolean;
 }
 
 // Each module names its texts in `<module>.json`: `name`, `actions.<action>`, `fields.<field>`.
-export function CardView({ card, onEdit, onSave, onRecovered, onCancel }: Props) {
+export function CardView({ card, onEdit, onSave, onRecovered, onCancel, locked = false }: Props) {
   const { t, i18n } = useTranslation();
   const { module, action } = card.command;
   const gap = splitsGap(card);
@@ -44,11 +46,11 @@ export function CardView({ card, onEdit, onSave, onRecovered, onCancel }: Props)
         </span>
         <span className="card-review">{t("bar.review")}</span>
       </h2>
-      <div className="card-fields">
+      <fieldset className="card-fields" disabled={locked}>
         {card.fields.map(({ name, value }) => (
           <Field key={name} card={shown} path={`/${name}`} name={name} value={value} onEdit={onEdit} onSave={onSave} onRecovered={onRecovered} />
         ))}
-      </div>
+      </fieldset>
       {/* Stays in view while a long card scrolls: what blocks Save and how to save. */}
       <div className="card-footer">
         {missing.length > 0 && (
@@ -70,7 +72,7 @@ export function CardView({ card, onEdit, onSave, onRecovered, onCancel }: Props)
         )}
         <div className="card-actions">
           <p className="card-hint">{t("bar.hint")}</p>
-          {onCancel && (
+          {onCancel && !locked && (
             <>
               <button type="button" className="card-button" onClick={onCancel}>
                 {t("bar.send.cancel")}

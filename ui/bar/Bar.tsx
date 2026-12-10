@@ -237,9 +237,14 @@ export function Bar() {
     ask(phrase, card && { command: card.command, labels: card.labels }, null, previous);
   };
 
+  // RF-39: the app didn't answer, so it may already have applied the command under this id: a change now would be
+  // dropped as a repeat. The card only allows Retry (Enter) or Cancel (Esc).
+  const unanswered = card !== null && sendError?.code === "unavailable";
+
   const submit = () => {
     // One interpretation at a time: Enter again while thinking would only queue the same phrase behind it.
     if (thinking) return;
+    if (unanswered && card) return save(card);
     const phrase = text.trim();
     if (phrase) {
       sendPhrase(phrase);
@@ -264,7 +269,7 @@ export function Bar() {
   // R4-08: the app answers again: the last card, with what the phrase gave, is read again against its lists, so
   // "en efectivo" finds the cash account and the notes from while it was down go.
   const recover = () => {
-    if (card && arrived.current) ask(asked, withGuesses(card, arrived.current), card.command.module);
+    if (card && arrived.current && !unanswered) ask(asked, withGuesses(card, arrived.current), card.command.module);
   };
 
   const edit: Edit = (path, value, label, currency) => {
@@ -325,6 +330,7 @@ export function Bar() {
           // Phrases mix Spanish and English: the dictionary's red marks only distract.
           spellCheck={false}
           value={text}
+          readOnly={unanswered}
           onChange={(event) => {
             window.clearTimeout(hideTimer.current);
             // A pasted line break would only split the phrase.
@@ -355,7 +361,7 @@ export function Bar() {
       <DictationLine dictation={dictation} onDismiss={dismissDictation} />
       {thinking && <Thinking />}
       {!thinking && card && (
-        <CardView key={replyCount} card={card} onEdit={edit} onSave={() => save(card)} onRecovered={recover} onCancel={back} />
+        <CardView key={replyCount} card={card} onEdit={edit} onSave={() => save(card)} onRecovered={recover} onCancel={back} locked={unanswered} />
       )}
       {!thinking && card && sendError && (
         <div className="bar-line bar-notice bar-send" role="alert">

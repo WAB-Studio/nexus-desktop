@@ -17,7 +17,7 @@ const FIRST_CHECK: Duration = Duration::from_secs(30);
 const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 /// A check that takes longer fails, so Settings never stays on "Looking for updates…".
 const CHECK_LIMIT: Duration = Duration::from_secs(30);
-/// While a meeting records, the install waits and tries again this often.
+/// While a meeting records or a command is being sent, the install waits and tries again this often.
 const BUSY_RETRY: Duration = Duration::from_secs(10 * 60);
 /// After a failed install the update stays pending and is tried again this soon.
 const FAILED_RETRY: Duration = Duration::from_secs(15 * 60);
@@ -79,7 +79,7 @@ pub fn setup(app: &App) {
             let unsigned = app.state::<Pending>().unsigned.lock().await.clone();
             let wait = match found {
                 Ok(Some(version)) if unsigned.as_ref() == Some(&version) => EVERY,
-                Ok(Some(_)) if recording(&app) => BUSY_RETRY,
+                Ok(Some(_)) if recording(&app) || sending(&app) => BUSY_RETRY,
                 Ok(Some(_)) => match install(&app).await {
                     Ok(()) => EVERY,
                     Err(UpdateError::DiskFull) => {
@@ -112,6 +112,13 @@ fn recording(app: &AppHandle) -> bool {
         && runtime::current(app)
             .iter()
             .any(|m| matches!(m.stage, Stage::Recording { .. }))
+}
+
+/// RF-39: a restart while a confirmed command is being sent would leave it failed although the app may have
+/// applied it, with its card and Retry gone (a restart can't be held for it, see `lib.rs`).
+fn sending(app: &AppHandle) -> bool {
+    app.try_state::<std::sync::Arc<crate::core::outbox::Outbox>>()
+        .is_some_and(|outbox| outbox.sending())
 }
 
 /// The newer version, if there is one.

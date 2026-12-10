@@ -31,6 +31,9 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
     setInvalid(errorDetail(error)?.match(/^\/(\w+)/)?.[1] ?? null);
   };
 
+  // RF-39: HomeFund didn't answer, so it may have accepted it under this id: only Retry or Close, never a change.
+  const unanswered = notice === "unavailable";
+
   // While a correction is being read there is no card to accept yet.
   const save = () => {
     if (!thinking && canSave(card)) deliver();
@@ -80,18 +83,19 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
         aria-label={t("inbox.correction")}
         placeholder={t("inbox.correction")}
         value={text}
+        readOnly={unanswered}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
           if (event.key !== "Enter") return;
           event.preventDefault();
-          if (text.trim()) correct(text.trim());
+          if (text.trim() && !unanswered) correct(text.trim());
           else save();
         }}
       />
       {thinking ? (
         <p role="status">{t("inbox.thinking")}</p>
       ) : (
-        <CardView key={version} card={card} onEdit={edit} onSave={save} />
+        <CardView key={version} card={card} locked={unanswered} onEdit={edit} onSave={save} />
       )}
       {notice && (
         <p className="inbox-notice" role="alert">
