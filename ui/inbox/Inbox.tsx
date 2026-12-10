@@ -128,7 +128,8 @@ export function Inbox() {
               {item.extractedNumber && !item.recipientName && (
                 <RecipientForm number={item.extractedNumber} onSave={run} />
               )}
-              <div className="inbox-actions">
+              {/* Every delivery has the same three buttons: the group names which one they act on. */}
+              <div className="inbox-actions" role="group" aria-labelledby={`delivery-${item.id}`}>
                 <button
                   type="button"
                   className="inbox-button inbox-button-primary"
@@ -172,7 +173,7 @@ function Summary({ item }: { item: InboxItem }) {
   ].filter(Boolean);
   return (
     <>
-      <p className="delivery-summary">
+      <p id={`delivery-${item.id}`} className="delivery-summary">
         {parts.map((part) => (
           <span key={part}>{part}</span>
         ))}
