@@ -39,6 +39,7 @@ const fake = (signedIn: boolean) =>
   mockIPC(
     (cmd) => {
       if (cmd === "session_status") return { signedIn, email: "a@b.co" };
+      if (cmd === "settings") return { shortcut: "Ctrl+Space" };
       if (cmd === "list_modules") return [{ id: "meetings", enabled: true, view: { kind: "native" } }];
       if (cmd === "meetings_settings")
         return { settings: { language: null, summaryModel: null, summaryEffort: "high", afterMeeting: "automatic", suggestLabels: true } };
