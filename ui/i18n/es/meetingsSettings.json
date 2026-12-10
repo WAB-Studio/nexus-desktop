@@ -25,7 +25,7 @@
     "title": "Palabras que salen mal",
     "help": "Deepgram puede escribir mal un nombre o un término. Indica cómo sale y cómo se escribe: las transcripciones, los resúmenes y los títulos lo muestran corregido, y el original queda guardado.",
     "empty": "Todavía no hay correcciones.",
-    "add": "Añadir una corrección",
+    "add": "Agregar una corrección",
     "wrong": "Cómo sale",
     "right": "Cómo se escribe",
     "where": "Dónde",
@@ -54,9 +54,9 @@
   },
   "general": {
     "title": "General",
-    "app": "Reuniones sigue el idioma y el tema de Nexus (Configuración › General). Activa o desactiva Reuniones en Configuración › Módulos.",
+    "app": "Reuniones sigue el idioma y el tema de Nexus (Configuración › General). Enciende o apaga Reuniones en Configuración › Módulos.",
     "mcp": "MCP de Reuniones (solo lectura)",
-    "mcpHelp": "Claude y otras apps de este PC leen tus reuniones desde esta dirección mientras Reuniones está activo. No se puede acceder desde fuera del PC.",
+    "mcpHelp": "Claude y otras apps de este PC leen tus reuniones desde esta dirección mientras Reuniones está encendido. No se puede acceder desde fuera del PC.",
     "copy": "Copiar",
     "copied": "Copiado"
   },

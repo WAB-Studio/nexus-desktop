@@ -132,7 +132,7 @@
     "transcribing": "Transcribiendo…",
     "summarizing": "Resumiendo…",
     "failed": "El procesamiento falló",
-    "paused": "En espera: el MCP de pruebas está activo",
+    "paused": "En espera: el MCP de prueba está encendido",
     "unreachable": "En espera: Deepgram, Claude o Nodex no respondieron"
   },
   "noKey": {
@@ -160,7 +160,7 @@
     "failedHelp": "El procesamiento se detuvo por un error. Inténtalo de nuevo; si sigue fallando, el registro de Nexus dice por qué.",
     "retry": "Intentar de nuevo",
     "serverHelp": "Respóndelo en la ventana de la reunión, abajo a la derecha.",
-    "pausedHelp": "Con el MCP de pruebas activo solo se procesan sus propias grabaciones. Esta sigue sola cuando se apague.",
+    "pausedHelp": "Con el MCP de prueba encendido solo se procesan sus propias grabaciones. Esta sigue sola cuando se apague.",
     "unreachableHelp": "Lo vuelve a intentar sola, esperando más cada vez. Inténtalo ahora o elimínala.",
     "workingHelp": "No tienes que hacer nada: el resumen, las tareas y la nota de Nodex aparecen aquí al terminar.",
     "delete": "Borrar reunión",
@@ -304,10 +304,10 @@
     "search": "Busca una etiqueta o escribe una nueva",
     "count_one": "{{count}} reunión",
     "count_other": "{{count}} reuniones",
-    "create": "Añadir la etiqueta «{{name}}»",
+    "create": "Agregar la etiqueta «{{name}}»",
     "close": "Cerrar",
     "empty": "Aún no hay etiquetas.",
-    "add": "Añadir una etiqueta",
+    "add": "Agregar una etiqueta",
     "remove": "Quitar {{label}}"
   },
   "who": {
@@ -326,7 +326,7 @@
     "recording": "Grabación",
     "recordingHelp": "Con qué empieza “Grabar una reunión”. Cada grabación que inicias también recuerda sus opciones para la siguiente, y “¿Grabar esta reunión?” usa este micrófono e idioma.",
     "recordingFailed": "No se pudieron guardar las opciones de grabación.",
-    "labelsHelp": "Las etiquetas son los #tags anidados de las reuniones. Se añaden o quitan desde cada reunión."
+    "labelsHelp": "Las etiquetas son los #tags anidados de las reuniones. Se agregan o quitan desde cada reunión."
   },
   "action": {
     "state": "Estado",

@@ -3,7 +3,7 @@
   "history": "Historial",
   "sync": {
     "title": "Sincronización",
-    "empty": "No hay ninguna sincronización en segundo plano. Empieza al activar TimeLog o Reuniones, o al conectar Gmail en Configuración.",
+    "empty": "No hay ninguna sincronización en segundo plano. Empieza al encender TimeLog o Reuniones, o al conectar Gmail en Configuración.",
     "jobs": {
       "timelog": "Subida diaria a TimeLog",
       "meetings": "Notas de reuniones a Nodex",
