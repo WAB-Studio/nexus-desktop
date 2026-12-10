@@ -60,7 +60,7 @@ fn sizes(dir: &Path) -> io::Result<(u64, u64)> {
 }
 
 /// Deletes the audio of transcribed meetings started more than `days` ago, keeping their transcript and
-/// summary (MT's rule: one half stays). `dry_run` only counts.
+/// summary (MT's rule: one half stays). Never one still processing. `dry_run` only counts.
 pub fn free_audio(
     store: &dyn MeetingStore,
     root: &Path,
@@ -73,6 +73,7 @@ pub fn free_audio(
         if meeting.audio_removed
             || meeting.started_at_ms >= before
             || !store.is_transcribed(meeting.id)?
+            || edit::processing(store, root, meeting.id)?
         {
             continue;
         }

@@ -9,6 +9,7 @@ use std::path::Path;
 use uuid::Uuid;
 
 use super::artifacts::MT_AUDIO;
+use super::manifest;
 use super::model::{Artifact, Removable};
 use super::recorder::Channel;
 use super::service::MeetingError;
@@ -17,7 +18,7 @@ use crate::ports::meeting_store::MeetingStore;
 
 /// `root` is the meetings folder; artifact paths start from the folder above it (`meetings/<id>/…`).
 pub fn delete_audio(store: &dyn MeetingStore, root: &Path, id: Uuid) -> Result<(), MeetingError> {
-    refuse(store, id, |r| r.audio)?;
+    refuse(store, root, id, |r| r.audio)?;
     remove(root, &store.remove_audio(id)?)
 }
 
@@ -27,20 +28,35 @@ pub fn delete_transcript(
     root: &Path,
     id: Uuid,
 ) -> Result<(), MeetingError> {
-    refuse(store, id, |r| r.transcript)?;
+    refuse(store, root, id, |r| r.transcript)?;
     remove(root, &store.remove_transcript(id)?)
 }
 
 /// Told apart from a disk failure, so the detail can say why (MT's "the other half is gone").
 fn refuse(
     store: &dyn MeetingStore,
+    root: &Path,
     id: Uuid,
     half: impl Fn(&Removable) -> bool,
 ) -> Result<(), MeetingError> {
+    if processing(store, root, id)? {
+        return Err(MeetingError::NotRemovable(id));
+    }
     match store.detail(id)? {
         Some(detail) if half(&detail.removable) => Ok(()),
         _ => Err(MeetingError::NotRemovable(id)),
     }
+}
+
+/// A recording of Nexus's own not yet summarised: processing reads its files, and losing them would pay Deepgram
+/// again. One moved over from Meeting Transcriber has no manifest and is never processed here.
+pub(super) fn processing(
+    store: &dyn MeetingStore,
+    root: &Path,
+    id: Uuid,
+) -> Result<bool, MeetingError> {
+    let recorded_here = manifest::read(&root.join(id.to_string())).is_ok();
+    Ok(recorded_here && store.pending(id)?)
 }
 
 fn remove(root: &Path, gone: &[Artifact]) -> Result<(), MeetingError> {
