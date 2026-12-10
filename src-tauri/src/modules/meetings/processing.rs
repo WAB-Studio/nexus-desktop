@@ -181,11 +181,13 @@ pub(super) async fn send(
         .unwrap_or_default()
         .to_string();
     let (answer, error) = match ports.outbox.confirm_answer(&command).await {
-        Err(unavailable @ PortError::Unavailable(_)) => return Err(unavailable),
+        Err(wait @ (PortError::Unavailable(_) | PortError::SignInRequired(_))) => return Err(wait),
         Err(e) => {
             log::warn!("meeting {id}: Nodex rejected its note");
             (None, Some(e.to_string()))
         }
+        // Sent before (its id is the meeting's): this body never reached Nodex, so the note's state stays as it is.
+        Ok(None) => return Ok(()),
         Ok(answer) => (answer, None),
     };
     // The note's state is bookkeeping: failing to write it never undoes a sent note. Edits go to the id Nodex

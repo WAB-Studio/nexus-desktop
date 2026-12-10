@@ -63,7 +63,8 @@ pub async fn run(app: AppHandle) {
                 continue;
             }
             match replace(&app, id).await {
-                Err(e @ PortError::Unavailable(_)) => {
+                // Signed out: the note waits for the next sign-in instead of being dropped.
+                Err(e @ (PortError::Unavailable(_) | PortError::SignInRequired(_))) => {
                     failure = Some(e);
                     break;
                 }

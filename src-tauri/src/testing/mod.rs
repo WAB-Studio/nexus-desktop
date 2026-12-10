@@ -106,7 +106,10 @@ impl TestMcp {
     /// from an earlier one gets nothing.
     fn accepts(&self, key: &str) -> bool {
         let running = self.running.lock().unwrap();
-        running.as_ref().is_some_and(|r| same(&r.key, key))
+        // RNF-07: the 6 hours are wall-clock time; the turn-off timer may not count a PC's sleep.
+        running
+            .as_ref()
+            .is_some_and(|r| r.expires_at_ms > now_ms() && same(&r.key, key))
     }
 
     /// Whether the fakes stand in for the apps now.

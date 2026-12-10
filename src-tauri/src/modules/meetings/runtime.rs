@@ -285,7 +285,8 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
                 background.attempted_with(BackgroundJob::Meetings, None, None);
                 break;
             }
-            Err(e @ PortError::Unavailable(_)) => {
+            // RF-39: background sync retries by itself; signed out, it goes on after the next sign-in.
+            Err(e @ (PortError::Unavailable(_) | PortError::SignInRequired(_))) => {
                 // Once per reason, not on every retry.
                 let wait = e.to_string();
                 if wait != last_wait {
@@ -361,7 +362,8 @@ pub(super) fn log_refresh(app: &AppHandle) {
 
 /// The meetings followed now, as the view and the tray show them.
 pub fn current(app: &AppHandle) -> Vec<Current> {
-    let has_key = app.state::<Deepgram>().key().is_ok();
+    // The watch thread can run before `modules::connect` manages Deepgram: `state` would panic (abort in release).
+    let has_key = app.try_state::<Deepgram>().is_some_and(|d| d.key().is_ok());
     overview::now(&lock(&app.state::<MeetingsState>()), has_key)
 }
 

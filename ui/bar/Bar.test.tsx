@@ -289,9 +289,10 @@ test("app down: the card stays with Retry, which sends the same command and then
   fireEvent.keyDown(input, { key: "Enter" });
 
   await screen.findByText(i18n.t("bar.send.unavailable", { module: i18n.t("homefund.name") }));
-  expect(screen.getByDisplayValue("lunch")).toBeTruthy();
+  // The app may have applied it: the card can't change under the same id, Enter retries it as it is.
+  expect(screen.getByDisplayValue("lunch").matches(":disabled")).toBe(true);
   expect(hideBar).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: i18n.t("bar.send.retry") }));
+  fireEvent.keyDown(input, { key: "Enter" });
 
   await waitFor(() => expect(hideBar).toHaveBeenCalled());
   expect(confirmed).toEqual([{ command, labels: {} }, { command, labels: {} }]);
