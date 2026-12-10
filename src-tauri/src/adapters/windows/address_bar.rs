@@ -64,6 +64,15 @@ impl AddressBarReader for UiaAddressBar {
             .automation
             .element_from_handle(Handle::from(window.handle))
             .map_err(failed)?;
+        // Chrome's accessible window name can say «Incognito» although its window title doesn't.
+        let private = AddressBar {
+            text: String::new(),
+            editing: false,
+            private: true,
+        };
+        if rules::is_private(&root.get_name().map_err(failed)?) {
+            return Ok(Some(private));
+        }
         let mut found = None;
         for toolbar in self.all(&root, &self.toolbars, MAX_TOOLBARS) {
             // Chromium's profile button reads «Incognito» / «InPrivate» even when the title doesn't.
@@ -72,11 +81,7 @@ impl AddressBarReader for UiaAddressBar {
                 .iter()
                 .any(|button| rules::is_private(&button.get_name().unwrap_or_default()))
             {
-                return Ok(Some(AddressBar {
-                    text: String::new(),
-                    editing: false,
-                    private: true,
-                }));
+                return Ok(Some(private));
             }
             if found.is_some() {
                 continue;
