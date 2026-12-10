@@ -14,7 +14,7 @@ use tauri::{
 };
 use uuid::Uuid;
 
-use super::detect::{MeetingApp, detect};
+use super::detect::{DiscordGate, MeetingApp, detect};
 use super::live::{self, Caption};
 use super::manifest;
 use super::overview::{self, Current, Stage};
@@ -87,6 +87,7 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
     log_refresh(app);
     let mut serving = false;
     let mut last = Vec::new();
+    let mut discord = DiscordGate::default();
     loop {
         thread::sleep(TICK);
         let on = enabled(app);
@@ -108,6 +109,7 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
         } else {
             Vec::new() // turning the module off ends what it was following
         };
+        discord.apply(&mut seen);
         if let Some(test) = app.try_state::<TestMcp>() {
             seen.extend(test.meetings());
         }

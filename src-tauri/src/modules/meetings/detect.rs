@@ -86,6 +86,33 @@ pub fn detect(snapshot: &AppSnapshot) -> Vec<DetectedMeeting> {
     found
 }
 
+/// Ticks in a row Discord must hold the microphone before it counts as a call.
+const DISCORD_STEADY_TICKS: u32 = 3;
+
+/// RF-27: Discord opens the microphone outside calls too, so it starts a meeting only after holding it for several
+/// ticks in a row, and never from a text channel's window: a missed call is better than a false "Record?".
+/// Like a browser without Meet, an unconfirmed Discord still keeps a call it already had alive.
+#[derive(Default)]
+pub struct DiscordGate(HashMap<u32, u32>);
+
+impl DiscordGate {
+    pub fn apply(&mut self, seen: &mut [DetectedMeeting]) {
+        let mut streaks = HashMap::new();
+        for meeting in seen.iter_mut().filter(|m| m.app == MeetingApp::Discord) {
+            let streak = self.0.get(&meeting.process_id).copied().unwrap_or(0) + 1;
+            streaks.insert(meeting.process_id, streak);
+            meeting.recognized &=
+                streak >= DISCORD_STEADY_TICKS && !is_text_channel(&meeting.title);
+        }
+        self.0 = streaks;
+    }
+}
+
+/// Discord titles a text channel's window "#channel | Server - Discord" (or "Discord | #channel | Server").
+fn is_text_channel(title: &str) -> bool {
+    title.starts_with('#') || title.contains("| #")
+}
+
 /// In a call, Meet titles its tab "Meet - abc-defg-hij" (or with an en dash).
 fn is_meet_call(title: &str) -> bool {
     title.starts_with("Meet - ") || title.starts_with("Meet – ")
