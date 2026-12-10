@@ -255,6 +255,12 @@ body,
   color: var(--color-text-muted);
 }
 
+/* Under a view's title, or as the whole view: the view's own spacing, no paragraph margins on top. */
+.view > .view-message,
+.view.view-message {
+  margin-block: 0;
+}
+
 .rows {
   display: grid;
   gap: var(--space-2);

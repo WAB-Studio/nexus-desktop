@@ -25,7 +25,11 @@ export function List<T>({ title, empty, items, failed, render, actions, keyOf }:
         <h1>{title}</h1>
         {actions}
       </header>
-      {message && <p className="view-message">{message}</p>}
+      {message && (
+        <p className="view-message" role={failed ? "alert" : undefined}>
+          {message}
+        </p>
+      )}
       {items && items.length > 0 && (
         <ol className="rows" aria-label={title} onKeyDown={moveFocus}>
           {items.map((item, index) => (
