@@ -213,6 +213,7 @@
     "stale": "This summary is older than the transcript: it was transcribed again since. Summarise again to bring it up to date.",
     "transcribeAgain": "Transcribe again",
     "transcribeAgainAsk": "Deepgram is paid again for the whole recording. The new transcript replaces this one; the summary stays until you summarise again.",
+    "transcribeAgainLater": "Nothing changed: try Transcribe again later.",
     "transcribeAgainCost": "Transcribe again (≈ {{cost}})",
     "transcribing": "Transcribing…",
     "mended": "Meeting Transcriber would have refused this summary; Nexus mended it instead:"

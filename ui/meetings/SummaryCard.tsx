@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   showMeetingSummary,
@@ -31,16 +31,20 @@ export function SummaryCard({ meeting, transcribed, run, onChanged, onTranscribe
   const [summarising, setSummarising] = useState(false);
   const by = (done: Run | null) =>
     done ? `${[done.provider, done.model].filter(Boolean).join(" ")} · ${stamp(done.at_ms)}` : t("meetings.detail.notYet");
+  // Why the last "Transcribe again" failed; it goes with the next action, another meeting or the audio (R4-03).
   const [trouble, setTrouble] = useState<DeepgramTrouble | null>(null);
+  useEffect(() => setTrouble(null), [meeting.id, meeting.audio_removed]);
   const stale = isStale(meeting);
   const shown = meeting.summaries.find((summary) => summary.shown)?.run ?? "";
   const after = (call: () => Promise<Renoted>) =>
     run(async () => {
       setRenoted(null);
+      setTrouble(null);
       setRenoted(await call());
     }, onChanged);
   const again = () => {
     setSummarising(true);
+    setTrouble(null);
     run(
       () => summariseMeetingAgain(meeting.id).then(setRenoted).finally(() => setSummarising(false)),
       onChanged,
@@ -98,7 +102,8 @@ export function SummaryCard({ meeting, transcribed, run, onChanged, onTranscribe
       )}
       {trouble && (
         <p className="meetings-status attention" role="alert">
-          {t(`meetings.deepgram.${trouble}.said`)} {t(`meetings.deepgram.${trouble}.todo`)}
+          {/* Not the processing job's "todo": nothing retries a re-transcription by itself. */}
+          {t(`meetings.deepgram.${trouble}.said`)} {t("meetings.detail.transcribeAgainLater")}
         </p>
       )}
       {transcribed && (

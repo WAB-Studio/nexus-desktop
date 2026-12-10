@@ -213,6 +213,7 @@
     "stale": "Este resumen es anterior a la transcripción: se volvió a transcribir después. Pulsa Resumir otra vez para ponerlo al día.",
     "transcribeAgain": "Transcribir otra vez",
     "transcribeAgainAsk": "Se vuelve a pagar a Deepgram por toda la grabación. La nueva transcripción reemplaza a esta; el resumen se queda hasta que vuelvas a resumir.",
+    "transcribeAgainLater": "No cambió nada: prueba Transcribir otra vez más tarde.",
     "transcribeAgainCost": "Transcribir otra vez (≈ {{cost}})",
     "transcribing": "Transcribiendo…",
     "mended": "Meeting Transcriber habría rechazado este resumen; Nexus lo arregló:"
