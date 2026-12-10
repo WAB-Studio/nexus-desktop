@@ -189,10 +189,18 @@ body,
   height: 100%;
 }
 
-/* Every native view (Inbox, History, Sync, Settings): the same page with a header row of title and actions. */
+/* Every native view (Inbox, History, Sync, Settings): the same page with a header row of title and actions, in a
+   column centered in the content so a wide window doesn't leave it against the sidebar. Lists take a wider column
+   (`view-wide`) than reading views. */
 .view {
+  box-sizing: border-box;
   max-width: var(--content-max-width);
+  margin-inline: auto;
   padding: var(--space-6) var(--space-8);
+}
+
+.view-wide {
+  max-width: var(--content-wide-max-width);
 }
 
 .view-header {

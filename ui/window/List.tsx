@@ -20,7 +20,7 @@ export function List<T>({ title, empty, items, failed, render, actions, keyOf }:
   const { t } = useTranslation();
   const message = failed ? t("window.loadFailed") : items?.length === 0 ? empty : null;
   return (
-    <section className="view">
+    <section className="view view-wide">
       <header className="view-header">
         <h1>{title}</h1>
         {actions}
