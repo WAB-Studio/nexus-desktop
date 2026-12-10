@@ -11,6 +11,7 @@ pub mod inbox;
 pub mod interpret;
 pub mod meetings;
 pub mod meetings_settings;
+pub mod meetings_storage;
 pub mod modules;
 pub mod outbox;
 pub mod session;

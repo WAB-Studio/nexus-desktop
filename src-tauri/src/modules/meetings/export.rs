@@ -1,0 +1,183 @@
+//! Settings › Meetings › Storage › Export, as Meeting Transcriber's: one folder per meeting with what was
+//! ticked (audio, transcript, summary) and the corrections at the root, written under a `.partial` name
+//! and renamed once whole, so a half export never looks finished. Texts go out as they are read, corrected.
+
+use std::collections::HashSet;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use chrono::{DateTime, Local};
+use serde::{Deserialize, Serialize};
+
+use super::corrections::{self, Correction};
+use super::edit;
+use super::model::{Detail, ME};
+use super::service::MeetingError;
+use crate::i18n::text;
+use crate::ports::meeting_store::MeetingStore;
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct Kinds {
+    pub audio: bool,
+    pub transcripts: bool,
+    pub summaries: bool,
+    pub corrections: bool,
+}
+
+#[derive(Serialize)]
+struct About<'a> {
+    id: String,
+    title: Option<&'a str>,
+    context: &'a str,
+    started_at: String,
+    duration_ms: Option<u64>,
+    language: &'a str,
+    labels: &'a [String],
+}
+
+/// Writes the export into a new folder inside `into`; returns it and how many meetings it holds.
+pub fn write(
+    store: &dyn MeetingStore,
+    all: &[Correction],
+    root: &Path,
+    into: &Path,
+    kinds: Kinds,
+) -> Result<(PathBuf, usize), MeetingError> {
+    let name = format!("nexus-meetings-{}", Local::now().format("%Y%m%d-%H%M%S"));
+    let done = into.join(&name);
+    let partial = into.join(format!("{name}.partial"));
+    fs::create_dir_all(&partial)?;
+    let mut used = HashSet::new();
+    let mut index = format!("# {name}\n\n");
+    let listed = store.list()?;
+    for meeting in &listed {
+        let Some(mut detail) = store.detail(meeting.id)? else {
+            continue;
+        };
+        corrections::correct_detail(&mut detail, all);
+        let folder = unused(&mut used, folder_name(&detail));
+        let dir = partial.join(&folder);
+        fs::create_dir_all(&dir)?;
+        index += &format!("- [{folder}](<{folder}/>)\n");
+        let l = &detail.listed;
+        let about = About {
+            id: l.id.to_string(),
+            title: l.title.as_deref(),
+            context: &l.context,
+            started_at: local(l.started_at_ms).to_rfc3339(),
+            duration_ms: l.duration_ms,
+            language: &l.language,
+            labels: &l.labels,
+        };
+        fs::write(dir.join("meeting.json"), json(&about))?;
+        if kinds.audio
+            && let Some(audio) = edit::audio(root, l.id)?
+        {
+            fs::write(dir.join("audio.wav"), audio)?;
+        }
+        if kinds.transcripts {
+            let chosen = corrections::for_meeting(all, l.id, &l.labels);
+            let mut turns = store.turns(l.id)?;
+            corrections::correct_turns(&mut turns, &chosen);
+            if !turns.is_empty() {
+                let lines: String = turns
+                    .iter()
+                    .map(|t| {
+                        let who = name(&detail, &t.speaker_label);
+                        format!("**{who}** [{}] {}\n\n", clock(t.start_ms), t.text)
+                    })
+                    .collect();
+                fs::write(dir.join("transcript.md"), lines)?;
+            }
+        }
+        if kinds.summaries && detail.summary.is_some() {
+            fs::write(dir.join("summary.md"), summary(&detail))?;
+        }
+    }
+    if kinds.corrections {
+        fs::write(partial.join("corrections.json"), json(&all))?;
+    }
+    fs::write(partial.join("index.md"), index)?;
+    fs::rename(&partial, &done)?;
+    Ok((done, listed.len()))
+}
+
+fn json(value: &impl Serialize) -> String {
+    serde_json::to_string_pretty(value).expect("export rows always serialize")
+}
+
+fn local(ms: u64) -> DateTime<Local> {
+    DateTime::from_timestamp_millis(ms as i64)
+        .unwrap_or_default()
+        .with_timezone(&Local)
+}
+
+/// `2026-12-03 1401 Weekly sync`, without what Windows refuses in a name.
+fn folder_name(detail: &Detail) -> String {
+    let l = &detail.listed;
+    let title: String = l
+        .title
+        .as_deref()
+        .unwrap_or(&l.context)
+        .chars()
+        .map(|c| if "\/:*?\"<>|".contains(c) || c.is_control() { ' ' } else { c })
+        .take(80)
+        .collect();
+    let stamp = local(l.started_at_ms).format("%Y-%m-%d %H%M");
+    format!("{stamp} {}", title.trim()).trim().to_string()
+}
+
+fn unused(used: &mut HashSet<String>, name: String) -> String {
+    let mut candidate = name.clone();
+    let mut n = 2;
+    while !used.insert(candidate.to_lowercase()) {
+        candidate = format!("{name} ({n})");
+        n += 1;
+    }
+    candidate
+}
+
+fn name(detail: &Detail, label: &str) -> String {
+    match detail.voices.get(label) {
+        Some(name) => name.clone(),
+        None if label == ME => text("meetings.detail.me"),
+        None => label.to_string(),
+    }
+}
+
+fn clock(ms: u64) -> String {
+    let s = ms / 1000;
+    format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
+}
+
+fn summary(detail: &Detail) -> String {
+    let title = detail.listed.title.as_deref().unwrap_or(&detail.listed.context);
+    let mut out = format!("# {title}\n\n");
+    if let Some(abstract_text) = &detail.listed.abstract_text {
+        out += &format!("> {abstract_text}\n\n");
+    }
+    out += detail.summary.as_deref().unwrap_or_default();
+    out += "\n";
+    let section = |out: &mut String, key: &str, items: Vec<String>| {
+        if !items.is_empty() {
+            *out += &format!("\n## {}\n\n", text(&format!("meetings.note.{key}")));
+            for item in items {
+                *out += &format!("- {item}\n");
+            }
+        }
+    };
+    let decisions = detail.decisions.iter().map(|d| d.statement.clone()).collect();
+    section(&mut out, "decisions", decisions);
+    let tasks = detail
+        .actions
+        .iter()
+        .map(|a| match &a.due_date {
+            Some(due) => format!("{} ({due})", a.statement),
+            None => a.statement.clone(),
+        })
+        .collect();
+    section(&mut out, "tasks", tasks);
+    let questions = detail.open_questions.iter().map(|q| q.question.clone()).collect();
+    section(&mut out, "questions", questions);
+    out
+}

@@ -1,0 +1,141 @@
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { errorCode } from "../../api/errors";
+import {
+  exportMeetings,
+  freeMeetingsAudio,
+  meetingsStorage,
+  openMeetingsFolder,
+  type ExportKinds,
+  type Freed,
+  type MeetingsUsage,
+} from "../../api/meetingsSettings";
+import { PageError } from "./Error";
+
+const KINDS = ["audio", "transcripts", "summaries", "corrections"] as const;
+const AGES = [30, 90, 180, 365];
+
+/** Settings › Meetings › Storage, as Meeting Transcriber's: where the meetings are and how much they take, an
+ * export to a folder, and freeing space by deleting old recordings (their transcript and summary stay). */
+export function Storage() {
+  const { t, i18n } = useTranslation();
+  const [usage, setUsage] = useState<MeetingsUsage | null>(null);
+  const [kinds, setKinds] = useState<ExportKinds>({ audio: true, transcripts: true, summaries: true, corrections: true });
+  const [exported, setExported] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [days, setDays] = useState(AGES[1]);
+  const [preview, setPreview] = useState<Freed | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const size = (bytes: number) =>
+    t("meetingsSettings.storage.mb", { mb: (bytes / 1_048_576).toLocaleString(i18n.language, { maximumFractionDigits: 1 }) });
+  const load = () => meetingsStorage().then(setUsage, (e) => setError(errorCode(e)));
+  useEffect(() => {
+    load();
+  }, []);
+  useEffect(() => {
+    setPreview(null);
+    freeMeetingsAudio(days, true).then(setPreview, () => {});
+  }, [days]);
+  const run = <T,>(call: () => Promise<T>, then: (value: T) => void) => {
+    setBusy(true);
+    call()
+      .then(
+        (value) => {
+          setError(null);
+          then(value);
+        },
+        (e) => setError(errorCode(e)),
+      )
+      .finally(() => setBusy(false));
+  };
+
+  return (
+    <>
+      <section className="settings-group" aria-label={t("meetingsSettings.pages.storage")}>
+        <h3>{t("meetingsSettings.storage.title")}</h3>
+        <PageError code={error} />
+        {usage && (
+          <>
+            <code>{usage.folder}</code>
+            <p className="settings-hint">
+              {t("meetingsSettings.storage.usage", {
+                count: usage.meetings,
+                size: size(usage.bytes),
+                audio: size(usage.audioBytes),
+              })}
+            </p>
+            <p className="settings-hint">{t("meetingsSettings.storage.fixed")}</p>
+          </>
+        )}
+        <div className="settings-row">
+          <button type="button" className="settings-button" onClick={() => openMeetingsFolder().catch((e) => setError(errorCode(e)))}>
+            {t("meetingsSettings.storage.open")}
+          </button>
+        </div>
+      </section>
+      <section className="settings-group" aria-label={t("meetingsSettings.storage.export")}>
+        <h3>{t("meetingsSettings.storage.export")}</h3>
+        {KINDS.map((kind) => (
+          <label key={kind} className="settings-check">
+            <input
+              type="checkbox"
+              checked={kinds[kind]}
+              onChange={(e) => setKinds({ ...kinds, [kind]: e.target.checked })}
+            />
+            {t(`meetingsSettings.storage.kinds.${kind}`)}
+          </label>
+        ))}
+        <div className="settings-row">
+          <button
+            type="button"
+            className="settings-button"
+            disabled={busy || !KINDS.some((kind) => kinds[kind])}
+            onClick={() => run(() => exportMeetings(kinds), (folder) => folder && setExported(folder))}
+          >
+            {t("meetingsSettings.storage.exportTo")}
+          </button>
+        </div>
+        {exported && (
+          <p role="status" className="settings-hint">
+            {t("meetingsSettings.storage.exported", { folder: exported })}
+          </p>
+        )}
+      </section>
+      <section className="settings-group" aria-label={t("meetingsSettings.storage.free")}>
+        <h3>{t("meetingsSettings.storage.free")}</h3>
+        <p className="settings-hint">{t("meetingsSettings.storage.freeHelp")}</p>
+        <label className="settings-field">
+          {t("meetingsSettings.storage.olderThan")}
+          <select className="settings-input" value={days} onChange={(e) => setDays(Number(e.target.value))}>
+            {AGES.map((age) => (
+              <option key={age} value={age}>
+                {t("meetingsSettings.storage.days", { count: age })}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="settings-row">
+          <span className="settings-hint">
+            {preview && t("meetingsSettings.storage.wouldFree", { count: preview.meetings, size: size(preview.bytes) })}
+          </span>
+          <button
+            type="button"
+            className="settings-button settings-danger"
+            disabled={busy || !preview || preview.meetings === 0}
+            onClick={() =>
+              run(
+                () => freeMeetingsAudio(days, false),
+                () => {
+                  load();
+                  freeMeetingsAudio(days, true).then(setPreview, () => {});
+                },
+              )
+            }
+          >
+            {t("meetingsSettings.storage.deleteAudio")}
+          </button>
+        </div>
+      </section>
+    </>
+  );
+}

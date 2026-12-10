@@ -107,5 +107,30 @@
       "unsent": "No está en Nodex",
       "unsummarised": "Todavía sin resumir"
     }
+  },
+  "storage": {
+    "title": "Dónde están las reuniones",
+    "usage_one": "{{count}} reunión, {{size}} ({{audio}} de grabaciones).",
+    "usage_other": "{{count}} reuniones, {{size}} ({{audio}} de grabaciones).",
+    "mb": "{{mb}} MB",
+    "fixed": "Nexus guarda las grabaciones en su propia carpeta de datos, y las transcripciones y los resúmenes en su base de datos cifrada.",
+    "open": "Abrir la carpeta",
+    "export": "Exportar",
+    "kinds": {
+      "audio": "Grabaciones",
+      "transcripts": "Transcripciones",
+      "summaries": "Resúmenes",
+      "corrections": "Correcciones"
+    },
+    "exportTo": "Exportar a una carpeta…",
+    "exported": "Exportado en {{folder}}",
+    "free": "Liberar espacio",
+    "freeHelp": "Elimina las grabaciones de las reuniones transcritas; su transcripción, su resumen y su nota de Nodex se quedan.",
+    "olderThan": "Grabaciones de hace más de",
+    "days_one": "{{count}} día",
+    "days_other": "{{count}} días",
+    "wouldFree_one": "{{count}} reunión, {{size}}",
+    "wouldFree_other": "{{count}} reuniones, {{size}}",
+    "deleteAudio": "Eliminar esas grabaciones"
   }
 }

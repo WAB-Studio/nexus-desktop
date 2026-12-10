@@ -107,5 +107,30 @@
       "unsent": "Not in Nodex",
       "unsummarised": "Not summarised yet"
     }
+  },
+  "storage": {
+    "title": "Where the meetings are",
+    "usage_one": "{{count}} meeting, {{size}} ({{audio}} of recordings).",
+    "usage_other": "{{count}} meetings, {{size}} ({{audio}} of recordings).",
+    "mb": "{{mb}} MB",
+    "fixed": "Nexus keeps the recordings in its own data folder, and the transcripts and summaries in its encrypted database.",
+    "open": "Open the folder",
+    "export": "Export",
+    "kinds": {
+      "audio": "Recordings",
+      "transcripts": "Transcripts",
+      "summaries": "Summaries",
+      "corrections": "Corrections"
+    },
+    "exportTo": "Export to a folder…",
+    "exported": "Exported to {{folder}}",
+    "free": "Free space",
+    "freeHelp": "Deletes the recordings of transcribed meetings; their transcript, summary and Nodex note stay.",
+    "olderThan": "Recordings older than",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "wouldFree_one": "{{count}} meeting, {{size}}",
+    "wouldFree_other": "{{count}} meetings, {{size}}",
+    "deleteAudio": "Delete those recordings"
   }
 }

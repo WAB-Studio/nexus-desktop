@@ -84,3 +84,19 @@ export const meetingNotes = () => invoke<NoteState[]>("meeting_notes");
 
 /** RF-32: a summarised meeting's note to Nodex, again or for the first time; never written twice. */
 export const sendMeetingNote = (id: string) => invoke<void>("send_meeting_note", { id });
+
+/** The meetings folder (`storage::Usage`), sizes in bytes. */
+export type MeetingsUsage = { folder: string; bytes: number; audioBytes: number; meetings: number };
+
+export type ExportKinds = { audio: boolean; transcripts: boolean; summaries: boolean; corrections: boolean };
+
+/** What freeing space removed, or would remove (`storage::Freed`). */
+export type Freed = { meetings: number; bytes: number };
+
+export const meetingsStorage = () => invoke<MeetingsUsage>("meetings_storage");
+export const openMeetingsFolder = () => invoke<void>("open_meetings_folder");
+/** Into a folder the person picks; `null` if the dialog was closed, else the export's folder. */
+export const exportMeetings = (kinds: ExportKinds) => invoke<string | null>("export_meetings", { kinds });
+/** The audio of transcribed meetings older than `days`; `dryRun` only counts. */
+export const freeMeetingsAudio = (days: number, dryRun: boolean) =>
+  invoke<Freed>("free_meetings_audio", { days, dryRun });
