@@ -36,8 +36,17 @@ pub struct Settings {
 
 impl Settings {
     /// `None` when the file doesn't exist yet: the first start. A broken file is logged and replaced by the defaults.
+    /// One that exists but can't be read now (an antivirus holding it) isn't a first start: that would save the
+    /// defaults over it and turn start with Windows back on.
     pub fn load(path: &Path) -> Option<Self> {
-        let text = std::fs::read_to_string(path).ok()?;
+        let text = match std::fs::read_to_string(path) {
+            Ok(text) => text,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
+            Err(e) => {
+                log::warn!("settings file not read, using the defaults: {e}");
+                return Some(Self::default());
+            }
+        };
         Some(serde_json::from_str(&text).unwrap_or_else(|e| {
             log::warn!("settings file unreadable, using the defaults: {e}");
             Self::default()
