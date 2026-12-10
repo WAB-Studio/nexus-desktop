@@ -17,8 +17,8 @@ use crate::ports::{PortError, SecretStore};
 
 /// `SecretStore` entry of the key.
 pub const KEY: &str = "deepgram.key";
-/// Nova-3 with Spanish and English mixed; punctuation and numbers formatted.
-const OPTIONS: &str = "model=nova-3&language=multi&smart_format=true";
+/// Nova-3, punctuation and numbers formatted; the language is added per request.
+const OPTIONS: &str = "model=nova-3&smart_format=true";
 /// Uploading and transcribing a long meeting takes minutes.
 const TIMEOUT: Duration = Duration::from_secs(30 * 60);
 
@@ -86,14 +86,23 @@ struct Raw {
 
 #[async_trait]
 impl Transcriber for Deepgram {
-    async fn transcribe(&self, wav: Vec<u8>, diarize: bool) -> Result<Vec<Utterance>, PortError> {
+    async fn transcribe(
+        &self,
+        wav: Vec<u8>,
+        diarize: bool,
+        language: Option<&str>,
+    ) -> Result<Vec<Utterance>, PortError> {
         let key = self.key()?;
+        // Only codes the view offers reach here (`start::LANGUAGES`); anything else mixes Spanish and English.
+        let language = language.unwrap_or("multi");
         // `diarize_model`, as the app this replaces: the `diarize` boolean is deprecated.
         let diarize = if diarize { "&diarize_model=v2" } else { "" };
         let listen = self.listen_url(false)?;
         let response = self
             .http
-            .post(format!("{listen}?{OPTIONS}&utterances=true{diarize}"))
+            .post(format!(
+                "{listen}?{OPTIONS}&language={language}&utterances=true{diarize}"
+            ))
             .header("Authorization", format!("Token {key}"))
             .header("Content-Type", "audio/wav")
             .body(wav)

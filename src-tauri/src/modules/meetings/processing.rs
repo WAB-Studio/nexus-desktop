@@ -42,8 +42,9 @@ pub struct Ports<'a> {
 pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
     let mut heard = Vec::with_capacity(jobs.len());
     for job in jobs {
-        let app = transcript::heard(&job.dir, Channel::App, ports.transcriber).await?;
-        let mic = transcript::heard(&job.dir, Channel::Mic, ports.transcriber).await?;
+        let language = job.manifest.language.as_deref();
+        let app = transcript::heard(&job.dir, Channel::App, ports.transcriber, language).await?;
+        let mic = transcript::heard(&job.dir, Channel::Mic, ports.transcriber, language).await?;
         heard.push((app, mic));
     }
     let meetings: Vec<Meeting> = jobs

@@ -20,6 +20,7 @@ use super::summary;
 use crate::ports::audio::AudioCapture;
 
 mod manage;
+pub mod start;
 
 /// Detection ticks a call may go unseen before it counts as ended (a reconnect, a brief mic
 /// release). With the 3 s tick, 15 s.
@@ -149,7 +150,7 @@ impl Meetings {
         let is_seen = |app, pid| seen.iter().any(|m| m.app == app && m.process_id == pid);
         let mut ended = Vec::new();
         for mut session in mem::take(&mut self.sessions) {
-            if session.is_live() {
+            if session.is_live() && !session.manual {
                 let seen_now = is_seen(session.app, session.process_id);
                 session.missing = if seen_now { 0 } else { session.missing + 1 };
             }
@@ -177,11 +178,11 @@ impl Meetings {
 
         for meeting in seen.iter().filter(|m| m.recognized) {
             let followed = |app, pid| app == meeting.app && pid == meeting.process_id;
-            let known = self
-                .sessions
-                .iter()
-                .any(|s| s.is_live() && followed(s.app, s.process_id))
-                || self.declined.iter().any(|d| followed(d.app, d.process_id));
+            let known = self.sessions.iter().any(|s| {
+                s.is_live()
+                    && (followed(s.app, s.process_id)
+                        || (s.manual && s.process_id == meeting.process_id))
+            }) || self.declined.iter().any(|d| followed(d.app, d.process_id));
             if !known {
                 let mut session = Session::detected(meeting);
                 if session.ask().is_ok() {
@@ -360,7 +361,7 @@ impl Meetings {
             .position(|s| s.id == id && matches!(s.state, MeetingState::Asking))
             .ok_or(MeetingError::UnknownPrompt(id))?;
         match answer {
-            Answer::Record => self.record(index),
+            Answer::Record => self.record(index, None, None),
             Answer::NotNow => {
                 let session = self.sessions.remove(index);
                 self.declined.push(Declined {
@@ -374,7 +375,13 @@ impl Meetings {
         }
     }
 
-    fn record(&mut self, index: usize) -> Result<(), MeetingError> {
+    /// `mic`: a device id, `None` the default one; `language`: Deepgram's, `None` mixed.
+    fn record(
+        &mut self,
+        index: usize,
+        mic: Option<String>,
+        language: Option<String>,
+    ) -> Result<(), MeetingError> {
         let session = &mut self.sessions[index];
         let dir = self.root.join(session.id.to_string());
         fs::create_dir_all(&dir)?;
@@ -388,13 +395,14 @@ impl Meetings {
                 started_at_ms: manifest::now_ms(),
                 ended_at_ms: None,
                 server: None,
+                language,
             },
         )?;
         let tap = self
             .live
             .as_ref()
             .and_then(|live| live(session.id, session.app));
-        let recording = Recording::start(dir, &self.capture, session.process_id, tap);
+        let recording = Recording::start(dir, &self.capture, session.process_id, mic, tap);
         Ok(session.record(recording)?)
     }
 

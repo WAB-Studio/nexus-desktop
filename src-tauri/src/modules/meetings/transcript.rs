@@ -6,7 +6,7 @@ use std::fs;
 use std::io::{self, Cursor};
 use std::path::{Path, PathBuf};
 
-use hound::{WavReader, WavWriter};
+use hound::{WavReader, WavSpec, WavWriter};
 
 use super::recorder::Channel;
 use crate::ports::PortError;
@@ -31,6 +31,7 @@ pub async fn heard(
     dir: &Path,
     channel: Channel,
     transcriber: &dyn Transcriber,
+    language: Option<&str>,
 ) -> Result<Vec<Utterance>, PortError> {
     let cache = cache(dir, channel);
     if let Ok(bytes) = fs::read(&cache)
@@ -46,7 +47,11 @@ pub async fn heard(
             .map_err(disk)?
     };
     let utterances = match joined {
-        Some(wav) => transcriber.transcribe(wav, channel == Channel::App).await?,
+        Some(wav) => {
+            transcriber
+                .transcribe(wav, channel == Channel::App, language)
+                .await?
+        }
         None => Vec::new(),
     };
     let json = serde_json::to_vec(&utterances).expect("utterances always serialize");
@@ -95,6 +100,13 @@ pub fn disk(e: io::Error) -> PortError {
 
 /// The channel's chunks in order, as one WAV in memory; `None` if the channel recorded nothing.
 fn join_chunks(dir: &Path, channel: Channel) -> io::Result<Option<Vec<u8>>> {
+    samples(dir, channel)?
+        .map(|(spec, samples)| wav(spec, &samples))
+        .transpose()
+}
+
+/// The channel's samples, chunk after chunk; `None` if the channel recorded nothing.
+pub fn samples(dir: &Path, channel: Channel) -> io::Result<Option<(WavSpec, Vec<i16>)>> {
     let prefix = format!("{}-", channel.name());
     let mut chunks: Vec<_> = fs::read_dir(dir)?
         .filter_map(|e| Some(e.ok()?.path()))
@@ -113,14 +125,18 @@ fn join_chunks(dir: &Path, channel: Channel) -> io::Result<Option<Vec<u8>>> {
             samples.push(sample.map_err(io::Error::other)?);
         }
     }
-    let Some(spec) = spec.filter(|_| !samples.is_empty()) else {
-        return Ok(None);
-    };
+    Ok(spec
+        .filter(|_| !samples.is_empty())
+        .map(|spec| (spec, samples)))
+}
+
+/// One WAV file in memory.
+pub fn wav(spec: WavSpec, samples: &[i16]) -> io::Result<Vec<u8>> {
     let mut out = Cursor::new(Vec::new());
     let mut writer = WavWriter::new(&mut out, spec).map_err(io::Error::other)?;
-    for sample in samples {
+    for &sample in samples {
         writer.write_sample(sample).map_err(io::Error::other)?;
     }
     writer.finalize().map_err(io::Error::other)?;
-    Ok(Some(out.into_inner()))
+    Ok(out.into_inner())
 }

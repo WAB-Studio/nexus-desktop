@@ -8,6 +8,7 @@ use uuid::Uuid;
 
 use super::archive::{self, Meeting};
 use super::detect::MeetingApp;
+use super::edit;
 use super::manifest;
 use super::note;
 use super::recorder::Channel;
@@ -33,6 +34,7 @@ pub enum Stage {
         started_at_ms: u64,
         /// Another meeting records at the same time: both get the same mic (RF-29, by design).
         shares_mic: bool,
+        paused: bool,
     },
     Processing {
         step: Step,
@@ -64,6 +66,8 @@ pub struct Past {
     pub meeting: Meeting,
     /// `None`: no note was sent (Nodex off, or its privacy check refused it).
     pub note: Option<Note>,
+    /// Who each voice is, as named in the detail.
+    pub names: edit::Names,
 }
 
 #[derive(Debug, Serialize)]
@@ -91,6 +95,7 @@ pub fn now(meetings: &Meetings, has_key: bool) -> Vec<Current> {
                 MeetingState::Recording(r) => Stage::Recording {
                     started_at_ms: started(r.dir()),
                     shares_mic: recording > 1,
+                    paused: r.is_paused(),
                 },
                 MeetingState::Processing { dir } => Stage::Processing {
                     step: step(meetings, s.id, dir, has_key),
@@ -150,7 +155,12 @@ pub fn history(root: &Path, sent: &[HistoryEntry]) -> Vec<Past> {
                     status: entry.status,
                 }
             });
-            Past { meeting, note }
+            let names = edit::names(root, meeting.id);
+            Past {
+                meeting,
+                note,
+                names,
+            }
         })
         .collect()
 }

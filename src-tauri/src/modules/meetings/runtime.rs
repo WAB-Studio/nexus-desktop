@@ -40,6 +40,8 @@ use crate::tray;
 
 pub type MeetingsState = Mutex<Meetings>;
 pub type CaptionsState = Mutex<Vec<Caption>>;
+/// The Meetings view's level meters (`meter`).
+pub type MeterState = Mutex<super::meter::Meter>;
 
 /// Where every recording's folder is.
 pub struct Root(pub PathBuf);
@@ -51,6 +53,8 @@ pub const MEETINGS_CHANGED: &str = "meetings-changed";
 pub const CAPTIONS_CHANGED: &str = "meeting-captions-changed";
 /// Event with the meetings followed now (`overview::now`), for the Meetings view and the prompt window.
 pub const NOW_CHANGED: &str = "meetings-now-changed";
+/// Event with one level of the view's meters (`meter::Level`).
+pub const LEVEL_CHANGED: &str = "meeting-level";
 /// How long the prompt window shows "Saved, processing" after a recording ends.
 const SAVED_SHOWN_MS: u64 = 5_000;
 
@@ -73,6 +77,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     }));
     app.manage(Mutex::new(meetings));
     app.manage(CaptionsState::default());
+    app.manage(MeterState::default());
     app.manage(Root(root));
     notice::setup(app);
     let handle = app.handle().clone();

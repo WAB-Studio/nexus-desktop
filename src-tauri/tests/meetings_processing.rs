@@ -68,7 +68,12 @@ struct FakeDeepgram(AtomicUsize);
 
 #[async_trait]
 impl Transcriber for FakeDeepgram {
-    async fn transcribe(&self, wav: Vec<u8>, diarize: bool) -> Result<Vec<Utterance>, PortError> {
+    async fn transcribe(
+        &self,
+        wav: Vec<u8>,
+        diarize: bool,
+        _language: Option<&str>,
+    ) -> Result<Vec<Utterance>, PortError> {
         assert!(hound::WavReader::new(wav.as_slice()).unwrap().duration() == 300);
         self.0.fetch_add(1, Ordering::SeqCst);
         let (start_ms, speaker, text) = if diarize {

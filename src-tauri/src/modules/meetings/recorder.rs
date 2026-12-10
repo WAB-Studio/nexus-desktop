@@ -38,34 +38,52 @@ pub type Tap = Arc<dyn Fn(Channel, &[i16]) + Send + Sync>;
 pub struct Recording {
     dir: PathBuf,
     stop: Arc<AtomicBool>,
+    /// While set, both channels keep reading and drop what they hear: nothing is written.
+    paused: Arc<AtomicBool>,
     channels: Vec<JoinHandle<()>>,
 }
 
 impl Recording {
-    /// `dir` must exist and already hold the manifest. The `tap` is dropped when both channels end.
+    /// `dir` must exist and already hold the manifest; `mic` is a device id (`None`: the default
+    /// one). The `tap` is dropped when both channels end.
     pub fn start(
         dir: PathBuf,
         capture: &Arc<dyn AudioCapture>,
         process_id: u32,
+        mic: Option<String>,
         tap: Option<Tap>,
     ) -> Self {
         let stop = Arc::new(AtomicBool::new(false));
+        let paused = Arc::new(AtomicBool::new(false));
         let channels = [
             (AudioSource::Process(process_id), Channel::App),
-            (AudioSource::Microphone, Channel::Mic),
+            (AudioSource::Microphone(mic), Channel::Mic),
         ]
         .into_iter()
         .map(|(source, channel)| {
-            let (capture, stop, dir) = (capture.clone(), stop.clone(), dir.clone());
+            let (capture, dir) = (capture.clone(), dir.clone());
+            let flags = Flags {
+                stop: stop.clone(),
+                paused: paused.clone(),
+            };
             let tap = tap.clone();
-            thread::spawn(move || record_channel(&*capture, source, &dir, channel, &stop, tap))
+            thread::spawn(move || record_channel(&*capture, source, &dir, channel, &flags, tap))
         })
         .collect();
         Self {
             dir,
             stop,
+            paused,
             channels,
         }
+    }
+
+    pub fn set_paused(&self, paused: bool) {
+        self.paused.store(paused, Ordering::Relaxed);
+    }
+
+    pub fn is_paused(&self) -> bool {
+        self.paused.load(Ordering::Relaxed)
     }
 
     pub fn dir(&self) -> &Path {
@@ -81,23 +99,31 @@ impl Recording {
     }
 }
 
+struct Flags {
+    stop: Arc<AtomicBool>,
+    paused: Arc<AtomicBool>,
+}
+
 /// A channel that can't open, or fails midway, just ends: the other one keeps recording.
 fn record_channel(
     capture: &dyn AudioCapture,
     source: AudioSource,
     dir: &Path,
     channel: Channel,
-    stop: &AtomicBool,
+    flags: &Flags,
     tap: Option<Tap>,
 ) {
     let Ok(mut stream) = capture.open(source) else {
         return;
     };
     let mut chunks = Chunks::new(dir, channel.name(), stream.sample_rate());
-    while !stop.load(Ordering::Relaxed) {
+    while !flags.stop.load(Ordering::Relaxed) {
         let Ok(samples) = stream.read() else {
             return;
         };
+        if flags.paused.load(Ordering::Relaxed) {
+            continue;
+        }
         if chunks.write(&samples).is_err() {
             return;
         }
