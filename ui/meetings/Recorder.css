@@ -1,6 +1,7 @@
-/* "Record a meeting", as Meeting Transcriber's main window: the others and me side by side, each with a long meter
-   of thin bars, and the buttons bottom right. */
-/* MT's card: 20 px all round, 16 px between its rows (R6-01, R6-08). */
+/* The recording area, in the owl's navy and pink: the card to start a recording, and one column per meeting
+   recording now, side by side, the same height, their rows lined up. */
+
+/* The card to start one. */
 .recorder {
   display: grid;
   gap: var(--space-4);
@@ -27,63 +28,32 @@
   min-height: var(--control-height);
   padding: 0 var(--space-3);
   border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-item);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
 }
 
-/* Equal columns side by side from a ~900 px window on, as Meeting Transcriber's row (R5-03); one under the other
-   only when a meter would get too short to read. */
 .recorder-channels {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--recorder-channel-min-width)), 1fr));
   gap: var(--space-5);
-  container-type: inline-size;
 }
 
 .recorder-channel {
   display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-/* Side by side (two columns of --recorder-channel-min-width and the gap), MT's 1 px divider 20 px from each (R6-07). */
-@container (min-width: 580px) {
-  .recorder-channel + .recorder-channel {
-    padding-inline-start: var(--space-5);
-    border-inline-start: var(--border-width) solid var(--color-border);
-  }
-}
-
-.recorder-choice {
-  display: flex;
   gap: var(--space-3);
-  align-items: center;
+  justify-items: center;
   min-width: 0;
 }
 
-/* As wide as its choice, as MT's combos, not stretched across the column. */
-.recorder-choice .picker {
-  flex: 0 1 auto;
-  min-width: min(100%, var(--picker-min-width));
+.recorder-channel .picker {
+  justify-self: stretch;
+  min-width: 0;
 }
 
 .recorder-name {
+  justify-self: start;
   font-weight: var(--font-weight-strong);
-  white-space: nowrap;
-}
-
-/* MT's readings: mono 11, the level in ink, the peak in the hot tone (R6-06). */
-.recorder-reading {
-  display: flex;
-  justify-content: space-between;
-  margin: var(--space-2) 0 0;
-  color: var(--color-text);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs);
-  font-variant-numeric: tabular-nums;
-}
-
-.recorder-peak {
-  color: var(--color-warning);
 }
 
 .recorder-ask {
@@ -105,131 +75,290 @@
 }
 
 .recorder-actions .meetings-status {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
   margin-inline-end: auto;
 }
 
-/* Meeting Transcriber's stopwatch: big, monospace, tight. */
+/* Recording now: the red dot, the heading and how many at once. */
+.recorder-now {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.recorder-now-head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.recorder-now-head .meeting-dot {
+  background: var(--color-recording);
+}
+
+.recorder-badge {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-rec-chip);
+  color: var(--color-rec-chip-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.recording-head .recorder-badge {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-md);
+}
+
+/* Each column spans the grid's rows through a subgrid, so the timers, cones and buttons of two columns line up. */
+.recorder-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--recorder-channel-min-width)), 1fr));
+  gap: 0 var(--space-4);
+}
+
+.recording {
+  display: grid;
+  grid-row: span 7;
+  grid-template-rows: subgrid;
+  row-gap: var(--space-4);
+  min-width: 0;
+  margin-bottom: var(--space-4);
+  padding: var(--space-5);
+  border: var(--border-width) solid var(--color-rec-border);
+  border-radius: var(--radius-card);
+  background: var(--color-rec-surface);
+}
+
+/* The one in a meeting's detail stands alone: plain rows. */
+.meetings-main > .recording {
+  grid-row: auto;
+  grid-template-rows: none;
+  margin: 0;
+}
+
+.recording-head {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+}
+
+.recording-title {
+  overflow: hidden;
+  font-size: var(--font-size-input);
+  font-weight: var(--font-weight-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The microphone and audio-source line: the pickers read as text until pressed. */
+.recording-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  min-width: 0;
+  color: var(--color-rec-text-soft);
+  font-size: var(--font-size-label);
+}
+
+.recording-source {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-width: 0;
+}
+
+.recording-source .picker-button {
+  min-height: auto;
+  padding: 0 var(--space-1);
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--font-size-label);
+}
+
+.recording-source .picker-button:hover:not(:disabled) {
+  background: var(--color-rec-chip);
+}
+
+/* The amber ⚠ and its popover. */
+.recording-warning {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-warning);
+  cursor: pointer;
+}
+
+.recording-warning svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: currentColor;
+}
+
+.recording-popover {
+  max-width: var(--popover-max-width);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-rec-control-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-rec-chip);
+  color: var(--color-text);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height);
+}
+
+.recording-popover p {
+  margin: 0 0 var(--space-2);
+}
+
+.recording-popover-action {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-warning);
+  font: inherit;
+  font-weight: var(--font-weight-strong);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .recorder-stopwatch {
   margin: 0;
   font-family: var(--font-family-mono);
-  font-size: var(--font-size-stopwatch);
+  font-size: var(--font-size-timer);
   font-variant-numeric: tabular-nums;
-  font-weight: var(--font-weight-medium);
-  letter-spacing: var(--letter-spacing-stopwatch);
+  letter-spacing: var(--letter-spacing-tight);
   line-height: var(--line-height-tight);
 }
 
-/* MT's Pause and Stop: 42 px inset squares. */
-.recorder-actions .meetings-square {
-  width: var(--button-square-size);
-  min-height: var(--button-square-size);
-}
-
-
-.meetings-captions {
-  padding-top: var(--space-3);
-  border-top: var(--border-width) solid var(--color-border);
-}
-
-/* The card's captions keep their height, the last lines at the bottom, so nothing under the pointer moves (R7-01). */
-.recorder .meetings-captions {
+/* The two cones, spread across the column. */
+.recording-meters {
   display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  height: calc(var(--captions-lines) * var(--line-height-loose) * 1em + var(--space-3));
-  overflow: hidden;
+  justify-content: space-evenly;
 }
 
-.meetings-captions p {
-  margin: 0;
-  line-height: var(--line-height-loose);
-}
-
-.meetings-captions .partial {
-  color: var(--color-text-muted);
-}
-
-/* Meter */
-
-.meter {
+.recorder-level {
   display: grid;
   gap: var(--space-2);
+  justify-items: center;
 }
 
-/* MT's bar: thin segments over the whole scale, idle under the level, lit up to it; the hot zone in the warning tone. */
-.meter-bar {
-  position: relative;
-  height: var(--meter-height);
+.recorder-reading {
+  color: var(--color-rec-text-soft);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
 }
 
-.meter-track,
-.meter-level {
-  position: absolute;
-  inset: 0;
-  mask: repeating-linear-gradient(
-    to right,
-    var(--color-text) 0 var(--meter-segment),
-    transparent var(--meter-segment) calc(var(--meter-segment) + var(--meter-gap))
-  );
+.recorder-db {
+  color: var(--color-text);
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
 }
 
-.meter-track {
-  background: linear-gradient(
-    to right,
-    var(--color-meter-idle) 0 var(--meter-hot-at),
-    var(--color-meter-hot-idle) var(--meter-hot-at) 100%
-  );
-}
-
-.meter-level {
-  background: linear-gradient(
-    to right,
-    var(--color-meter-active) 0 var(--meter-hot-at),
-    var(--color-meter-hot) var(--meter-hot-at) 100%
-  );
-  clip-path: inset(0 calc(100% - var(--meter-at, 0%)) 0 0);
-}
-
-.meter-peak {
-  position: absolute;
-  top: calc(-1 * var(--space-1));
-  bottom: calc(-1 * var(--space-1));
-  width: var(--meter-peak-width);
-  background: var(--color-meter-hot);
-  transform: translateX(-50%);
-}
-
-.meter-scale {
-  position: relative;
-  height: var(--font-size-md);
+.recorder-peak {
   color: var(--color-text-faint);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
 }
 
-.meter-scale span {
-  position: absolute;
-  transform: translateX(-50%);
+/* The speaker cone: a thick ring from 7 to 5 o'clock lit up to the level, a pink cone, a navy centre. */
+.cone {
+  --cone-lit: var(--color-meter-pink);
+  display: grid;
+  place-items: center;
+  width: var(--cone-size);
+  height: var(--cone-size);
+  border-radius: var(--radius-round);
+  background: conic-gradient(
+    from 210deg,
+    var(--cone-lit) 0deg var(--meter-turn, 0deg),
+    var(--color-meter-track) var(--meter-turn, 0deg) 300deg,
+    transparent 300deg 360deg
+  );
 }
 
-.meter-scale span:first-child {
-  transform: none;
+.cone[data-zone="amber"] {
+  --cone-lit: var(--color-meter-amber);
 }
 
-.meter-scale span:last-child {
-  transform: translateX(-100%);
+.cone[data-zone="coral"] {
+  --cone-lit: var(--color-meter-coral);
 }
 
-.meter-scale .hot {
-  color: var(--color-warning);
+.cone-body {
+  display: grid;
+  place-items: center;
+  width: calc(var(--cone-size) - 2 * var(--cone-ring));
+  height: calc(var(--cone-size) - 2 * var(--cone-ring));
+  border-radius: var(--radius-round);
+  background: var(--color-meter-cone);
 }
 
-/* MT's "0" is in ink: only -12 marks the hot zone. */
-.meter-scale span:last-child {
+.cone-core {
+  width: var(--cone-core);
+  height: var(--cone-core);
+  border-radius: var(--radius-round);
+  background: var(--color-meter-core);
+}
+
+.recording-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+/* The owl's buttons: the principal act filled (navy in light, pink in dark), the other outlined. */
+.owl-button {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+  min-height: var(--row-control-height);
+  padding: 0 var(--space-4);
+  border: var(--border-width) solid var(--color-owl-cta);
+  border-radius: var(--radius-item);
+  background: var(--color-owl-cta);
+  color: var(--color-on-owl-cta);
+  font: inherit;
+  font-weight: var(--font-weight-strong);
+  cursor: pointer;
+}
+
+.owl-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-owl-cta) 88%, var(--color-text));
+}
+
+.owl-button:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.owl-button.outline {
+  border-color: var(--color-rec-control-border);
+  background: transparent;
   color: var(--color-text);
+  font-weight: var(--font-weight-normal);
+}
+
+.owl-button.outline:hover:not(:disabled) {
+  background: var(--color-rec-chip);
+}
+
+.owl-button svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: currentColor;
+}
+
+.recording-notices {
+  display: grid;
+  gap: var(--space-2);
 }
 
 /* What the recorder tells while recording, and the ways out under it. */
@@ -247,6 +376,48 @@
   flex-wrap: wrap;
   gap: var(--space-3);
   align-items: center;
+}
+
+/* The live captions: an inset box of fixed height, newest line at the bottom, so nothing above it moves (R7-01). */
+.recording-live {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-rec-inset);
+}
+
+.recording-live-head {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--color-rec-text-soft);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--letter-spacing-caps);
+  text-transform: uppercase;
+}
+
+.recording-live-head .meeting-dot {
+  background: var(--color-recording);
+}
+
+.recording-live .meetings-captions {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: calc(var(--captions-lines) * var(--line-height-loose) * 1em);
+  overflow: hidden;
+  font-size: var(--font-size-label);
+}
+
+.meetings-captions p {
+  margin: 0;
+  line-height: var(--line-height-loose);
+}
+
+.meetings-captions .partial {
+  color: var(--color-rec-partial);
 }
 
 /* Live captions that won't run, and why (RF-30). */
