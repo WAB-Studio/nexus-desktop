@@ -23,3 +23,4 @@ after it.
 | 573620f | F31 | studyAid's entry showed a broken image in release builds | Vite emits every asset as a file (assetsInlineLimit 0) | studyaid.svg is under Vite's 4 KB inline limit, so it became a data: URL that default-src 'self' refuses |
 | 06cfff2 | F25 | Settings › Updates could stay on 'Looking for updates…' with no way to retry | The check times out at 30 s (download untouched); a failed check shows the error and a Check again button | The updater's check had no time limit |
 | f799290 | F22 | 'Next try' shown in the past while paused; error 'unavailable: no session yet' | Next try only when it is ahead and sync isn't paused; 'The app or the connection isn't available yet.' | Paused jobs have no next try; internal detail is for the log |
+| fbff101 | F06 | Name stayed 'What do you want to do?' with a card open; Spanish words got red squiggles | Name and placeholder match; no spellcheck | Screen readers read the wrong prompt; phrases mix languages |

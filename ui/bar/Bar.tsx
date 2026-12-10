@@ -89,7 +89,9 @@ export function Bar() {
     setThinking(false);
     setReply(next);
     setReplyCount((count) => count + 1);
-    setText("");
+    // An answer or the choices keep the phrase on view, selected: typing replaces it, a small edit fixes a typo.
+    if (next.kind === "card") setText("");
+    else window.requestAnimationFrame(() => input.current?.select());
   };
 
   // RF-01: like a launcher, a click outside (the main window too) or Alt+Tab hides it, keeping what it shows for
