@@ -15,6 +15,7 @@ import {
 } from "../api/meetingsSettings";
 import "./Detail.css";
 import { isoStamp } from "./live";
+import { Picker } from "./Picker";
 
 /** How long typing rests before the meetings are searched. */
 const TYPING_MS = 300;
@@ -118,20 +119,16 @@ export function WordReview({ meeting, onDone }: Props) {
                 <span className="meetings-label">{t("meetings.review.asItShouldBe")}</span>
                 <input className="meetings-select" autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} />
               </label>
-              <select
-                className="meetings-select"
-                aria-label={t("meetingsSettings.corrections.where")}
+              <Picker
+                label={t("meetingsSettings.corrections.where")}
                 value={where}
-                onChange={(e) => setWhere(e.target.value)}
-              >
-                <option value="everywhere">{t("meetingsSettings.corrections.everywhere")}</option>
-                <option value="meeting">{t("meetings.correct.thisMeeting")}</option>
-                {meeting.labels.map((path) => (
-                  <option key={path} value={`label:${path}`}>
-                    {t("meetings.review.onlyUnder", { path })}
-                  </option>
-                ))}
-              </select>
+                onChange={setWhere}
+                choices={[
+                  { value: "everywhere", label: t("meetingsSettings.corrections.everywhere") },
+                  { value: "meeting", label: t("meetings.correct.thisMeeting") },
+                  ...meeting.labels.map((path) => ({ value: `label:${path}`, label: t("meetings.review.onlyUnder", { path }) })),
+                ]}
+              />
             </div>
             <h2 className="meetings-label">{t("meetings.review.cameOut")}</h2>
             {forms?.length === 0 && <p className="meetings-data">{t("meetings.review.noMatches")}</p>}

@@ -11,6 +11,7 @@ import {
 import { Discard } from "../window/Discard";
 import "./Directory.css";
 import { useRefusal } from "./refusal";
+import { Picker } from "./Picker";
 
 type Run = (call: () => Promise<unknown>) => void;
 
@@ -156,20 +157,20 @@ function LabelRow({ label, tree, run }: { label: LabelNode; tree: LabelNode[]; r
       )}
       {mode === "move" && (
         <div className="settings-row">
-          <select
-            className="settings-input"
-            aria-label={t("meetingsDirectory.labels.moveTo", { name: label.name })}
+          <Picker
+            label={t("meetingsDirectory.labels.moveTo", { name: label.name })}
             value={to}
-            onChange={(event) => setTo(event.target.value)}
-          >
-            {label.parent_id && <option value="">{t("meetingsDirectory.labels.top")}</option>}
-            {!label.parent_id && <option value="">{t("meetingsDirectory.labels.moveTo", { name: label.name })}</option>}
-            {places.map((place) => (
-              <option key={place.id} value={place.id}>
-                {place.path.split("/").join(" › ")}
-              </option>
-            ))}
-          </select>
+            onChange={setTo}
+            choices={[
+              {
+                value: "",
+                label: label.parent_id
+                  ? t("meetingsDirectory.labels.top")
+                  : t("meetingsDirectory.labels.moveTo", { name: label.name }),
+              },
+              ...places.map((place) => ({ value: place.id, label: place.path.split("/").join(" › ") })),
+            ]}
+          />
           <button
             type="button"
             className="settings-button"

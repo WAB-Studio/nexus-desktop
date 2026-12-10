@@ -18,6 +18,8 @@ export function Picker(props: {
   /** Before the list shows: read the choices again. */
   onOpen?: () => void;
   buttonRef?: Ref<HTMLButtonElement>;
+  /** The id of a hint that describes the choice. */
+  describedBy?: string;
 }) {
   const { label, value, choices, onChange } = props;
   const [open, setOpen] = useState(false);
@@ -72,6 +74,7 @@ export function Picker(props: {
         type="button"
         className="picker-button"
         aria-label={label}
+        aria-describedby={props.describedBy}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? id : undefined}

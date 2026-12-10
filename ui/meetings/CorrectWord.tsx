@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import type { PastMeeting } from "../api/meetings";
 import { saveMeetingCorrection, type CorrectionScope, type MatchMode } from "../api/meetingsSettings";
+import { Picker } from "./Picker";
 
 interface Props {
   meeting: PastMeeting;
@@ -55,22 +56,25 @@ export function CorrectWord({ meeting, wrong: selected, onDone }: Props) {
       </label>
       <label className="meetings-field">
         <span className="meetings-label">{t("meetingsSettings.corrections.where")}</span>
-        <select className="meetings-select" value={where} onChange={(e) => setWhere(e.target.value)}>
-          <option value="meeting">{t("meetings.correct.thisMeeting")}</option>
-          {meeting.labels.map((path) => (
-            <option key={path} value={`label:${path}`}>
-              #{path.split("/").join(" › ")}
-            </option>
-          ))}
-          <option value="everywhere">{t("meetingsSettings.corrections.everywhere")}</option>
-        </select>
+        <Picker
+          label={t("meetingsSettings.corrections.where")}
+          value={where}
+          onChange={setWhere}
+          choices={[
+            { value: "meeting", label: t("meetings.correct.thisMeeting") },
+            ...meeting.labels.map((path) => ({ value: `label:${path}`, label: `#${path.split("/").join(" › ")}` })),
+            { value: "everywhere", label: t("meetingsSettings.corrections.everywhere") },
+          ]}
+        />
       </label>
       <label className="meetings-field">
         <span className="meetings-label">{t("meetingsSettings.corrections.match")}</span>
-        <select className="meetings-select" value={mode} onChange={(e) => setMode(e.target.value as MatchMode)}>
-          <option value="ignore_case">{t("meetingsSettings.corrections.modes.ignore_case")}</option>
-          <option value="exact">{t("meetingsSettings.corrections.modes.exact")}</option>
-        </select>
+        <Picker
+          label={t("meetingsSettings.corrections.match")}
+          value={mode}
+          onChange={(value) => setMode(value as MatchMode)}
+          choices={(["ignore_case", "exact"] as const).map((m) => ({ value: m, label: t(`meetingsSettings.corrections.modes.${m}`) }))}
+        />
       </label>
       {error && (
         <p className="meetings-status attention" role="alert">

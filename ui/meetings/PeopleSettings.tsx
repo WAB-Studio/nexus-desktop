@@ -14,6 +14,7 @@ import { Discard } from "../window/Discard";
 import "./Directory.css";
 import { LabelsDialog } from "./LabelsPicker";
 import { useRefusal } from "./refusal";
+import { Picker } from "./Picker";
 
 type Run = (call: () => Promise<unknown>) => void;
 
@@ -163,19 +164,15 @@ function PersonRow({ person, others, run, reload }: { person: Person; others: Pe
       )}
       {mode === "merge" && (
         <div className="settings-row">
-          <select
-            className="settings-input"
-            aria-label={t("meetingsDirectory.people.mergeInto", { name: person.name })}
+          <Picker
+            label={t("meetingsDirectory.people.mergeInto", { name: person.name })}
             value={into}
-            onChange={(event) => setInto(event.target.value)}
-          >
-            <option value="">{t("meetingsDirectory.people.mergeInto", { name: person.name })}</option>
-            {others.map((other) => (
-              <option key={other.id} value={other.id}>
-                {other.name}
-              </option>
-            ))}
-          </select>
+            onChange={setInto}
+            choices={[
+              { value: "", label: t("meetingsDirectory.people.mergeInto", { name: person.name }) },
+              ...others.map((other) => ({ value: other.id, label: other.name })),
+            ]}
+          />
           <button
             type="button"
             className="settings-button"
