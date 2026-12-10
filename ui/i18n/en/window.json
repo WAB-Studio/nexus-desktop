@@ -13,7 +13,8 @@
       "ok": "Up to date",
       "waiting": "Waiting",
       "failing": "Failing, retries by itself",
-      "paused": "Paused while the test MCP is on"
+      "paused": "Paused while the test MCP is on",
+      "paused_meetings": "Real meetings wait while the test MCP is on; the test run’s own go to the fake Nodex"
     },
     "pending": "{{count}} waiting",
     "lastAttempt": "Last try: {{time}}",

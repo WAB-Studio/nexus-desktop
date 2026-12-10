@@ -13,7 +13,8 @@
       "ok": "Al día",
       "waiting": "Esperando",
       "failing": "Con errores; se reintenta sola",
-      "paused": "En pausa mientras el MCP de prueba está encendido"
+      "paused": "En pausa mientras el MCP de prueba está encendido",
+      "paused_meetings": "Las reuniones reales esperan mientras el MCP de prueba está encendido; las de la prueba van al Nodex de prueba"
     },
     "pending": "{{count}} en espera",
     "lastAttempt": "Último intento: {{time}}",

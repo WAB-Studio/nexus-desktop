@@ -179,6 +179,13 @@ pub fn setup<R: Runtime>(app: &App<R>) -> Result<(), Box<dyn std::error::Error>>
         }
         fs::remove_file(&marker)?;
     }
+    // A run that comes back at the end of this start (`resume`) pauses sync from now, so no job tries in between
+    // (R3-14: TimeLog uploaded while the Sync view said paused).
+    if saved::load(app.handle()).is_some_and(|s| s.expires_at_ms > now_ms())
+        && let Some(jobs) = app.try_state::<BackgroundJobs>()
+    {
+        *tauri::async_runtime::block_on(jobs.pause_lock()) = true;
+    }
     Ok(())
 }
 
@@ -214,15 +221,20 @@ pub fn resume<R: Runtime>(app: &AppHandle<R>) {
     let Some(saved) = saved::load(app) else {
         return;
     };
-    if saved.expires_at_ms <= now_ms() {
-        saved::clear(app);
-        return;
-    }
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        if let Err(e) = activate(&app, saved).await {
+        if saved.expires_at_ms <= now_ms() {
+            saved::clear(&app);
+        } else if let Err(e) = activate(&app, saved).await {
             log::warn!("test MCP not resumed: {e}");
             saved::clear(&app);
+        } else {
+            return;
+        }
+        // Not resumed: the sync `setup` paused goes on.
+        if let Some(jobs) = app.try_state::<BackgroundJobs>() {
+            *jobs.pause_lock().await = false;
+            JOBS.into_iter().for_each(|job| jobs.retry_now(job));
         }
     });
 }
