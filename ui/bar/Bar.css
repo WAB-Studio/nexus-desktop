@@ -25,6 +25,9 @@ html.bar-clamped {
   color: inherit;
   font: inherit;
   font-size: var(--font-size-lg);
+  field-sizing: content;
+  max-height: calc(4 * var(--line-height) * 1em + 2 * var(--space-2));
+  resize: none;
 }
 
 .bar-line,
