@@ -8,9 +8,11 @@ export function TestMcpBadge() {
   const status = useTestMcp();
   if (!status?.on || status.expiresAtMs === null) return null;
   const time = new Intl.DateTimeFormat(i18n.language, { timeStyle: "short" }).format(status.expiresAtMs);
+  const text = t("testing.on", { time });
+  // With the sidebar as icons only, its text hides like the entries' labels and the pill stays as a tooltip.
   return (
-    <p className="test-mcp-badge" role="status">
-      {t("testing.on", { time })}
+    <p className="test-mcp-badge" role="status" title={text}>
+      <span className="sidebar-label">{text}</span>
     </p>
   );
 }

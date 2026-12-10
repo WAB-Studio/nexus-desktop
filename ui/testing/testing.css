@@ -5,8 +5,12 @@
   background: var(--color-danger);
   color: var(--color-on-danger);
   font-size: var(--font-size-sm);
-  /* Icons only, the sidebar is narrower than a word. */
-  overflow-wrap: anywhere;
+}
+
+/* Icons only: a small pill with no text, the text in its tooltip. */
+.window[data-sidebar="icons"] .test-mcp-badge {
+  min-height: var(--indicator-height);
+  padding: 0;
 }
 
 .test-mcp-access {
