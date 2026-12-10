@@ -15,6 +15,8 @@ const FIRST_CHECK: Duration = Duration::from_secs(30);
 const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 /// While a meeting records, the install waits and tries again this often.
 const BUSY_RETRY: Duration = Duration::from_secs(10 * 60);
+/// A stalled connection fails the check or the download instead of stopping every later check until a restart.
+const STALL: Duration = Duration::from_secs(30);
 
 /// The update found by the last check, waiting for the click.
 struct Pending(Mutex<Option<Update>>);
@@ -72,7 +74,12 @@ fn recording(app: &AppHandle) -> bool {
 
 /// The newer version, if there is one.
 pub async fn check(app: &AppHandle) -> Result<Option<String>, UpdateError> {
-    let update = app.updater()?.check().await?;
+    let update = app
+        .updater_builder()
+        .configure_client(|client| client.connect_timeout(STALL).read_timeout(STALL))
+        .build()?
+        .check()
+        .await?;
     let version = update.as_ref().map(|u| u.version.clone());
     *app.state::<Pending>().0.lock().await = update;
     tray::refresh(app);
