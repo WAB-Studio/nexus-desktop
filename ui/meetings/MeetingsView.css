@@ -269,7 +269,8 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: var(--space-3) var(--space-4);
+  /* Meeting Transcriber's dense rows: a short padding above and below, the card's own at the sides. */
+  padding: var(--space-2) var(--space-4);
   color: inherit;
   font: inherit;
   text-align: start;
@@ -286,7 +287,7 @@ button.meetings-row:hover {
 
 .meetings-row-text {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-width: 0;
 }
 

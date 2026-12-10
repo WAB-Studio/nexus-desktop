@@ -108,7 +108,7 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen }: P
           <VirtualRows
             count={shown.length}
             scroller={scroller}
-            estimate={70}
+            estimate={56}
             label={t("meetings.view.list")}
             row={(index) => <Row entry={shown[index]} onOpen={onOpen} />}
           />
