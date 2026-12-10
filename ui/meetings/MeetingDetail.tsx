@@ -35,7 +35,7 @@ export default function MeetingDetail({ entry, past, scroller, onBack, onDeleted
   const [who, setWho] = useState(false);
   const [reread, setReread] = useState(0);
   const lines = useTranscript(entry.id, reread);
-  const audio = useAudio(entry.id);
+  const audio = useAudio(entry.id, entry.kind === "past" && entry.meeting.audio_removed);
   const run = (call: () => Promise<unknown>, then?: () => void) =>
     call().then(
       () => {
@@ -126,7 +126,10 @@ export default function MeetingDetail({ entry, past, scroller, onBack, onDeleted
           onWho={() => setWho(true)}
           onChanged={onChanged}
           onDeleted={onDeleted}
-          onTranscriptDeleted={() => setReread((n) => n + 1)}
+          onTranscriptDeleted={() => {
+            setReread((n) => n + 1);
+            onChanged();
+          }}
         />
       </div>
       {done && <Player audio={audio} length={done.duration_ms ?? 0} marks={marks(done)} />}

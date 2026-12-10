@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 use super::{key, labels, ms, uuid};
 use crate::modules::meetings::model::{
-    Action, Decision, Detail, Evidence, Hit, Listed, Question, Run, Turn,
+    Action, Decision, Detail, Evidence, Hit, Listed, Question, Removable, Run, Turn,
 };
 
 /// Lines a search returns per meeting.
@@ -142,6 +142,7 @@ pub fn detail(conn: &Connection, id: Uuid) -> rusqlite::Result<Option<Detail>> {
         .collect::<Result<_, _>>()?;
     let transcribed = last_run(conn, "transcription_runs", "finished_at", &meeting)?;
     let summarised = last_run(conn, "extraction_runs", "accepted_at", &meeting)?;
+    let removable = removable(conn, &meeting)?;
     Ok(Some(Detail {
         listed,
         summary,
@@ -151,7 +152,26 @@ pub fn detail(conn: &Connection, id: Uuid) -> rusqlite::Result<Option<Detail>> {
         voices,
         transcribed,
         summarised,
+        removable,
     }))
+}
+
+/// MT's `MeetingRemoval.WhyNot`: each half goes only while the other one stays.
+fn removable(conn: &Connection, meeting: &str) -> rusqlite::Result<Removable> {
+    let (audio, transcript): (bool, bool) = conn.query_row(
+        "SELECT
+            (SELECT audio_removed_at IS NULL FROM meetings WHERE upper(id) = ?1)
+                AND EXISTS (SELECT 1 FROM artifacts WHERE upper(meeting_id) = ?1 AND kind = 'audio'),
+            EXISTS (SELECT 1 FROM utterances WHERE upper(meeting_id) = ?1)
+                OR EXISTS (SELECT 1 FROM artifacts WHERE upper(meeting_id) = ?1
+                    AND kind IN ('deepgram_response', 'extraction', 'transcript', 'utterances', 'summary'))",
+        params![meeting],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    Ok(Removable {
+        audio: audio && transcript,
+        transcript: transcript && audio,
+    })
 }
 
 /// The run the meeting shows: the chosen one, else the newest accepted.

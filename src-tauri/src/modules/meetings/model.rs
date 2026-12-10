@@ -158,6 +158,15 @@ pub struct Detail {
     pub voices: BTreeMap<String, String>,
     pub transcribed: Option<Run>,
     pub summarised: Option<Run>,
+    /// MT's rule: a half may be deleted only while the other one stays.
+    pub removable: Removable,
+}
+
+/// Which half of the meeting may be deleted now.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct Removable {
+    pub audio: bool,
+    pub transcript: bool,
 }
 
 /// A transcript line that matched a search.

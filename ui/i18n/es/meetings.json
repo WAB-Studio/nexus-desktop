@@ -133,7 +133,7 @@
     "deleteAudioAsk": "¿Borrar la grabación de esta reunión? La transcripción y el resumen se quedan.",
     "deleteAudioYes": "Sí, borrar el audio",
     "deleteTranscript": "Borrar la transcripción",
-    "deleteTranscriptAsk": "¿Borrar la transcripción de esta reunión de este PC? El resumen se queda.",
+    "deleteTranscriptAsk": "¿Borrar la transcripción y el resumen de esta reunión de este PC? Transcribirla otra vez se paga otra vez. La nota de Nodex se queda.",
     "deleteTranscriptYes": "Sí, borrar la transcripción",
     "play": "Reproducir",
     "pause": "Pausar",
@@ -152,7 +152,8 @@
     "wrong_answer": "Ahora no: la reunión se está grabando o procesando.",
     "unknown_prompt": "Esa reunión ya no está.",
     "disk": "No se pudo cambiar su carpeta en el disco.",
-    "failed": "Algo salió mal."
+    "failed": "Algo salió mal.",
+    "not_removable": "Ahora no: una reunión conserva su audio o su transcripción, y la otra parte ya no está."
   },
   "recorder": {
     "title": "Grabar una reunión",

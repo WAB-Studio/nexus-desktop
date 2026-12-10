@@ -11,19 +11,21 @@ import { longClock } from "./live";
  * A meeting's audio (both channels mixed by the core), loaded the first time it plays: a long meeting is
  * tens of megabytes. `null` once it turned out there is no audio on this PC.
  */
-export function useAudio(id: string) {
+export function useAudio(id: string, removed = false) {
   const audio = useRef<HTMLAudioElement | null>(null);
   const [available, setAvailable] = useState<boolean | undefined>(undefined);
   const [playing, setPlaying] = useState(false);
   const [at, setAt] = useState(0);
   const until = useRef<number | null>(null);
 
+  // Another meeting, or this one's audio deleted: what was loaded goes.
   useEffect(
     () => () => {
       audio.current?.pause();
       if (audio.current) URL.revokeObjectURL(audio.current.src);
+      audio.current = null;
     },
-    [id],
+    [id, removed],
   );
 
   const load = async () => {
@@ -62,7 +64,7 @@ export function useAudio(id: string) {
   const setVolume = (volume: number) => {
     if (audio.current) audio.current.volume = volume;
   };
-  return { available, playing, at, play, pause, seek, setVolume };
+  return { available: removed ? false : available, playing, at, play, pause, seek, setVolume };
 }
 
 /** The bar under the detail, as Meeting Transcriber's: play, time, a seek track with a tick at each cited moment,

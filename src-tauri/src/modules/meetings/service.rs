@@ -71,6 +71,9 @@ pub enum MeetingError {
     NotRecording(Uuid),
     #[error("disk: {0}")]
     Disk(String),
+    /// MT's rule: a meeting keeps its audio or its transcript; this half can't go now.
+    #[error("meeting {0} must keep this half")]
+    NotRemovable(Uuid),
 }
 
 impl From<WrongState> for MeetingError {

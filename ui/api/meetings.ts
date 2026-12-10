@@ -62,6 +62,8 @@ export type PastMeeting = {
   voices: Record<string, string>;
   transcribed: Run | null;
   summarised: Run | null;
+  /** MT's rule: a half may be deleted only while the other one stays. */
+  removable: { audio: boolean; transcript: boolean };
   note: { title: string; folder: string; status: CommandStatus } | null;
 };
 

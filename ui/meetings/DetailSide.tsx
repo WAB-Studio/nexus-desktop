@@ -110,18 +110,22 @@ export function DetailSide({ entry, lines, run, onLabels, onWho, onChanged, onDe
               >
                 {t(meeting.archived ? "meetings.detail.unarchive" : "meetings.detail.archive")}
               </button>
-              <Discard
-                label={t("meetings.detail.deleteAudio")}
-                ask={t("meetings.detail.deleteAudioAsk")}
-                yes={t("meetings.detail.deleteAudioYes")}
-                onYes={() => run(() => deleteMeetingAudio(meeting.id), onChanged)}
-              />
-              <Discard
-                label={t("meetings.detail.deleteTranscript")}
-                ask={t("meetings.detail.deleteTranscriptAsk")}
-                yes={t("meetings.detail.deleteTranscriptYes")}
-                onYes={() => run(() => deleteMeetingTranscript(meeting.id), onTranscriptDeleted)}
-              />
+              {meeting.removable.audio && (
+                <Discard
+                  label={t("meetings.detail.deleteAudio")}
+                  ask={t("meetings.detail.deleteAudioAsk")}
+                  yes={t("meetings.detail.deleteAudioYes")}
+                  onYes={() => run(() => deleteMeetingAudio(meeting.id), onChanged)}
+                />
+              )}
+              {meeting.removable.transcript && (
+                <Discard
+                  label={t("meetings.detail.deleteTranscript")}
+                  ask={t("meetings.detail.deleteTranscriptAsk")}
+                  yes={t("meetings.detail.deleteTranscriptYes")}
+                  onYes={() => run(() => deleteMeetingTranscript(meeting.id), onTranscriptDeleted)}
+                />
+              )}
             </>
           )}
           <Discard
