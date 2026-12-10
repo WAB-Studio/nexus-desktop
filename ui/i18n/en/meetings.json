@@ -96,7 +96,9 @@
     "approval": "Waiting for you: approve Deepgram's cost to transcribe",
     "transcribing": "Transcribing…",
     "summarizing": "Summarizing…",
-    "failed": "Processing failed"
+    "failed": "Processing failed",
+    "paused": "Waiting: the test MCP is on",
+    "unreachable": "Waiting: Deepgram, Claude or Nodex didn't answer"
   },
   "noKey": {
     "body": "A recording is waiting: add a Deepgram key to transcribe it.",
@@ -122,6 +124,8 @@
     "failedHelp": "Processing stopped on an error. Try again; if it keeps failing, Nexus's log says why.",
     "retry": "Try again",
     "serverHelp": "Answer it in the meeting window at the bottom right.",
+    "pausedHelp": "While the test MCP is on, only its own recordings are processed. This one goes on by itself when it is turned off.",
+    "unreachableHelp": "It tries again by itself, waiting longer each time. Try again now, or delete it.",
     "workingHelp": "Nothing to do: the summary, the tasks and the Nodex note show here when it's done.",
     "delete": "Delete meeting",
     "deleteAsk": "Delete its recording, transcript and summary from this PC? The Nodex note stays.",
@@ -240,6 +244,8 @@
     "transcribing": "Processing",
     "summarizing": "Processing",
     "failed": "Failed",
+    "paused": "Paused while testing",
+    "unreachable": "Waiting to retry",
     "interrupted": "Cut short",
     "archived": "Show archived meetings",
     "isArchived": "Archived"

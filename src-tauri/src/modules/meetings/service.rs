@@ -23,7 +23,7 @@ use crate::ports::meeting_store::MeetingStore;
 
 mod approval;
 pub mod change;
-mod manage;
+pub mod manage;
 pub mod start;
 
 /// Detection ticks a call may go unseen before it counts as ended (a reconnect, a brief mic
@@ -123,6 +123,8 @@ pub struct Meetings {
     pub(super) taken: Vec<Uuid>,
     /// Handed out, and processing stopped on an error that waits for a retry from the view.
     failed: Vec<Uuid>,
+    /// Handed out, and waiting to try again by itself, with why.
+    waiting: Vec<(Uuid, manage::Wait)>,
     live: Option<LiveCaptions>,
     /// Deepgram's language for every recording (Settings › Meetings › Deepgram); `None` mixes.
     pub language: Option<String>,
@@ -153,6 +155,7 @@ impl Meetings {
             servers: Vec::new(),
             taken: Vec::new(),
             failed: Vec::new(),
+            waiting: Vec::new(),
             live: None,
             language: None,
             awaiting: Vec::new(),

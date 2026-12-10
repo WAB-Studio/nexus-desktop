@@ -191,6 +191,8 @@ function State({ meeting, onRetry }: { meeting: CurrentMeeting; onRetry: () => v
   const help = {
     deepgram_key: "meetings.detail.keyHelp",
     approval: null,
+    paused: "meetings.detail.pausedHelp",
+    unreachable: "meetings.detail.unreachableHelp",
     failed: "meetings.detail.failedHelp",
     server: "meetings.detail.serverHelp",
     transcribing: "meetings.detail.workingHelp",
@@ -205,7 +207,7 @@ function State({ meeting, onRetry }: { meeting: CurrentMeeting; onRetry: () => v
           {t("meetings.detail.openConnections")}
         </button>
       )}
-      {step === "failed" && (
+      {(step === "failed" || step === "paused" || step === "unreachable") && (
         <button className="meetings-button primary" onClick={onRetry}>
           {t("meetings.detail.retry")}
         </button>

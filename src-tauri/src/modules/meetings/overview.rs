@@ -11,6 +11,7 @@ use super::manifest;
 use super::model::Detail;
 use super::recorder::{Channel, ChannelNow};
 use super::service::Meetings;
+use super::service::manage::Wait;
 use super::sources::{Mic, Others};
 use super::state::MeetingState;
 use super::transcript;
@@ -69,6 +70,10 @@ pub enum Step {
     Summarizing,
     /// RF-30: waits for the person to approve Deepgram's estimated cost.
     Approval,
+    /// The test MCP is on: a real recording waits until it is turned off (RNF-07).
+    Paused,
+    /// Deepgram, Claude or Nodex didn't answer: it tries again by itself.
+    Unreachable,
     /// Stopped on an error that isn't retried by itself: the view offers a retry.
     Failed,
 }
@@ -152,12 +157,17 @@ fn step(meetings: &Meetings, id: Uuid, dir: &Path, has_key: bool) -> Step {
         Step::Server
     } else if meetings.is_awaiting(id) {
         Step::Approval
+    } else if !transcribed && !has_key {
+        Step::DeepgramKey
+    } else if let Some(why) = meetings.waits(id) {
+        match why {
+            Wait::Paused => Step::Paused,
+            Wait::Unreachable => Step::Unreachable,
+        }
     } else if transcribed {
         Step::Summarizing
-    } else if has_key {
-        Step::Transcribing
     } else {
-        Step::DeepgramKey
+        Step::Transcribing
     }
 }
 

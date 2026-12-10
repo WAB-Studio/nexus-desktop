@@ -28,7 +28,15 @@ export type Caption = {
 };
 
 /** What processing does now, or what it waits for; `failed` waits for `retryMeeting`, `approval` for `approveMeeting`. */
-export type ProcessingStep = "server" | "deepgram_key" | "approval" | "transcribing" | "summarizing" | "failed";
+export type ProcessingStep =
+  | "server"
+  | "deepgram_key"
+  | "approval"
+  | "paused"
+  | "unreachable"
+  | "transcribing"
+  | "summarizing"
+  | "failed";
 
 /** What one channel of a recording does now (`recorder::ChannelNow`). */
 export type ChannelNow = {

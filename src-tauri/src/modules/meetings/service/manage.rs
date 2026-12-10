@@ -1,5 +1,5 @@
-//! What the Meetings view does to a meeting: retry one whose processing failed, and delete a past
-//! meeting or one stuck in processing, with its rows and its folder.
+//! What the Meetings view does to a meeting: retry one whose processing failed or waits, and delete a past
+//! meeting or one stuck or waiting in processing, with its rows and its folder.
 
 use std::fs;
 use std::io::ErrorKind;
@@ -9,7 +9,36 @@ use uuid::Uuid;
 use super::{MeetingError, Meetings};
 use crate::modules::meetings::state::MeetingState;
 
+/// Why a handed-out meeting isn't being processed now; it tries again by itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Wait {
+    /// The test MCP is on and this isn't one of its recordings: it goes on when the test ends.
+    Paused,
+    /// Deepgram, Claude or Nodex didn't answer.
+    Unreachable,
+}
+
 impl Meetings {
+    /// `ids` wait for `why`, or (`None`) are being processed now.
+    pub fn wait(&mut self, ids: &[Uuid], why: Option<Wait>) {
+        self.waiting.retain(|(id, _)| !ids.contains(id));
+        if let Some(why) = why {
+            self.waiting.extend(ids.iter().map(|&id| (id, why)));
+        }
+    }
+
+    pub fn waits(&self, id: Uuid) -> Option<Wait> {
+        self.waiting
+            .iter()
+            .find(|(w, _)| *w == id)
+            .map(|(_, why)| *why)
+    }
+
+    /// Still followed: not deleted meanwhile.
+    pub fn has(&self, id: Uuid) -> bool {
+        self.sessions.iter().any(|s| s.id == id)
+    }
+
     /// Processing stopped on an error that isn't retried by itself.
     pub fn failed(&mut self, ids: &[Uuid]) {
         self.failed.extend(ids);
@@ -19,8 +48,12 @@ impl Meetings {
         self.failed.contains(&id)
     }
 
-    /// Every failed meeting goes back together, so the next tick groups the overlapping ones again (RF-29).
+    /// Every failed meeting goes back together, so the next tick groups the overlapping ones again (RF-29). A
+    /// waiting one is only woken (the caller wakes the background job).
     pub fn retry(&mut self, id: Uuid) -> Result<(), MeetingError> {
+        if self.waits(id).is_some() {
+            return Ok(());
+        }
         if !self.is_failed(id) {
             return Err(MeetingError::WrongAnswer(id));
         }
@@ -38,7 +71,10 @@ impl Meetings {
             let busy = match self.sessions[index].state {
                 MeetingState::Ready { .. } => false,
                 MeetingState::Processing { .. } => {
-                    self.taken.contains(&id) && !self.is_failed(id) && !self.is_awaiting(id)
+                    self.taken.contains(&id)
+                        && !self.is_failed(id)
+                        && !self.is_awaiting(id)
+                        && self.waits(id).is_none()
                 }
                 _ => true,
             };
@@ -49,6 +85,7 @@ impl Meetings {
         }
         self.taken.retain(|t| *t != id);
         self.failed.retain(|t| *t != id);
+        self.waiting.retain(|(t, _)| *t != id);
         self.forget_approval(id);
         self.servers.retain(|(s, _)| *s != id);
         self.store.delete(id)?;

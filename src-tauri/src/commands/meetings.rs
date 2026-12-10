@@ -6,6 +6,7 @@ use tauri::{AppHandle, Manager, State};
 use uuid::Uuid;
 
 use crate::adapters::deepgram;
+use crate::core::background::{BackgroundJobs, Job as BackgroundJob};
 use crate::modules::meetings::live::Caption;
 use crate::modules::meetings::model::Turn;
 use crate::modules::meetings::overview::{self, Current, Past};
@@ -113,6 +114,10 @@ pub async fn stop_meeting(app: AppHandle, id: Uuid) -> Result<(), MeetingError> 
 #[tauri::command]
 pub async fn retry_meeting(app: AppHandle, id: Uuid) -> Result<(), MeetingError> {
     app.state::<MeetingsState>().lock().unwrap().retry(id)?;
+    // A meeting that waits tries again now.
+    if let Some(jobs) = app.try_state::<BackgroundJobs>() {
+        jobs.retry_now(BackgroundJob::Meetings);
+    }
     let _ = runtime::refresh(&app);
     Ok(())
 }

@@ -96,7 +96,9 @@
     "approval": "Esperándote: aprueba el coste de Deepgram para transcribir",
     "transcribing": "Transcribiendo…",
     "summarizing": "Resumiendo…",
-    "failed": "El procesamiento falló"
+    "failed": "El procesamiento falló",
+    "paused": "En espera: el MCP de pruebas está activo",
+    "unreachable": "En espera: Deepgram, Claude o Nodex no respondieron"
   },
   "noKey": {
     "body": "Una grabación está esperando: agrega una clave de Deepgram para transcribirla.",
@@ -122,6 +124,8 @@
     "failedHelp": "El procesamiento se detuvo por un error. Inténtalo de nuevo; si sigue fallando, el registro de Nexus dice por qué.",
     "retry": "Intentar de nuevo",
     "serverHelp": "Respóndelo en la ventana de la reunión, abajo a la derecha.",
+    "pausedHelp": "Con el MCP de pruebas activo solo se procesan sus propias grabaciones. Esta sigue sola cuando se apague.",
+    "unreachableHelp": "Lo vuelve a intentar sola, esperando más cada vez. Inténtalo ahora o elimínala.",
     "workingHelp": "No tienes que hacer nada: el resumen, las tareas y la nota de Nodex aparecen aquí al terminar.",
     "delete": "Borrar reunión",
     "deleteAsk": "¿Borrar su grabación, transcripción y resumen de este PC? La nota de Nodex se queda.",
@@ -240,6 +244,8 @@
     "transcribing": "Procesando",
     "summarizing": "Procesando",
     "failed": "Falló",
+    "paused": "En pausa por pruebas",
+    "unreachable": "Esperando para reintentar",
     "interrupted": "Cortada",
     "archived": "Mostrar reuniones archivadas",
     "isArchived": "Archivada"
