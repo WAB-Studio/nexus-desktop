@@ -26,6 +26,9 @@ const NOTICE_MS = 2500;
 // RF-01, RF-03: hidden by a click outside, the bar comes back as it was for this long (a follow-up question keeps
 // its context); later it starts empty.
 const KEEP_MS = 2 * 60_000;
+// The longest phrase the bar takes; the core refuses longer ones too. The counter shows from `COUNT_FROM`.
+const MAX_PHRASE = 4000;
+const COUNT_FROM = 3500;
 
 // Why the card's app didn't take it (RF-39); the card stays open.
 type SendError = { code: "unavailable" } | { code: "failed"; detail: string };
@@ -37,6 +40,8 @@ type SendError = { code: "unavailable" } | { code: "failed"; detail: string };
 export function Bar() {
   const { t } = useTranslation();
   const [text, setText] = useState("");
+  // A paste or a dictation was cut to `MAX_PHRASE`.
+  const [cut, setCut] = useState(false);
   const [asked, setAsked] = useState("");
   const [reply, setReply] = useState<BarReply | null>(null);
   // Remounts the card on every reply, so its fields start from the new values.
@@ -191,8 +196,10 @@ export function Bar() {
   };
 
   const [dictation, dismissDictation] = useDictation((spoken) => {
-    setText(spoken);
-    send(spoken);
+    const phrase = spoken.slice(0, MAX_PHRASE);
+    setCut(spoken.length > MAX_PHRASE);
+    setText(phrase);
+    send(phrase);
   });
 
   const edit: Edit = (path, value, label) => {
@@ -235,7 +242,9 @@ export function Bar() {
         value={text}
         onChange={(event) => {
           window.clearTimeout(hideTimer.current);
-          setText(event.target.value);
+          const value = event.target.value;
+          setCut(value.length > MAX_PHRASE);
+          setText(value.slice(0, MAX_PHRASE));
         }}
         onKeyDown={(event) => {
           if (event.key === "Enter") {
@@ -244,6 +253,11 @@ export function Bar() {
           }
         }}
       />
+      {text.length >= COUNT_FROM && (
+        <p className="bar-line" aria-live="polite">
+          {t(cut ? "bar.tooLong" : "bar.count", { count: text.length, max: MAX_PHRASE })}
+        </p>
+      )}
       {info && (
         <p className="bar-line" role="status">
           {info}
