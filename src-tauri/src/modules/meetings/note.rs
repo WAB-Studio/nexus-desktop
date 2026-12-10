@@ -115,7 +115,7 @@ pub fn unique(
         .as_str()
         .unwrap_or_default()
         .to_owned();
-    if !taken(&title)? {
+    if !taken(title.as_str())? {
         return Ok(());
     }
     // `:` is refused in a Nodex title.
@@ -125,7 +125,7 @@ pub fn unique(
     let timed = clean(&format!("{title} · {}", start.format("%Hh%M")));
     let mut candidate = timed.clone();
     let mut n = 2;
-    while taken(&candidate)? {
+    while taken(candidate.as_str())? {
         candidate = clean(&format!("{timed} ({n})"));
         n += 1;
     }
