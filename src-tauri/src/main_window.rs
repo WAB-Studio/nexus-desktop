@@ -292,6 +292,12 @@ async fn place(
             .into(),
     };
     let webview = match app.get_webview(&label) {
+        // Opened again after it failed: it loads again, from the address it has now (studyAid's may be new).
+        Some(webview) if app.state::<Loads>().0.lock().unwrap().get(module) == Some(&false) => {
+            app.state::<Loads>().0.lock().unwrap().remove(module);
+            webview.navigate(site.clone())?;
+            webview
+        }
         Some(webview) => webview,
         None => {
             let builder = WebviewBuilder::new(&label, WebviewUrl::External(site.clone()));
@@ -319,7 +325,7 @@ async fn place(
                 ShellKey::CtrlB => toggle_sidebar(&handle),
             })?;
             let (handle, module) = (app.clone(), module.to_string());
-            webview_load::on_loaded(&webview, move |ok| loaded(&handle, &module, ok))?;
+            webview_load::on_loaded(&webview, move |load| loaded(&handle, &module, load))?;
             webview
         }
     };
@@ -336,9 +342,25 @@ async fn place(
     Ok(state)
 }
 
-fn loaded(app: &AppHandle, module: &str, ok: bool) {
+fn loaded(app: &AppHandle, module: &str, load: webview_load::Load) {
+    let ok = load.ok;
     if !ok {
-        log::warn!("{module}'s website did not load");
+        log::warn!(
+            "{module}'s website did not load: HTTP {} at {}",
+            load.status,
+            load.path
+        );
+        // An older studyAid has no unlock address, or refuses the key: its root once instead (RF-34).
+        if load.path == studyaid::server::UNLOCK_PATH
+            && let Some(webview) = app.get_webview(&format!("{WEB}{module}"))
+            && let Ok(mut root) = webview.url()
+        {
+            root.set_path("/");
+            root.set_query(None);
+            if webview.navigate(root).is_ok() {
+                return;
+            }
+        }
     }
     app.state::<Loads>()
         .0

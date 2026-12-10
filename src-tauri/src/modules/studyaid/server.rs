@@ -33,6 +33,9 @@ tr -dc 0-9a-f < "${STUDYAID_TOKEN_FILE:-${XDG_STATE_HOME:-$HOME/.local/state}/st
 echo
 "#;
 
+/// The address that gives the webview the API key.
+pub const UNLOCK_PATH: &str = "/api/unlock";
+
 /// Reaches the UI as `{ code, detail }`.
 #[derive(Debug, Serialize, thiserror::Error)]
 #[serde(tag = "code", content = "detail", rename_all = "snake_case")]
@@ -57,6 +60,8 @@ struct State {
 struct Running {
     /// What the webview opens: the address that gives it the API key, then the app.
     url: Url,
+    /// Its web's root, to check it still answers.
+    web: Url,
     /// Started by Nexus. One started from its own shortcut is left running.
     owned: bool,
     install: Install,
@@ -76,8 +81,19 @@ pub async fn start(app: &AppHandle) -> Result<Url, StudyAidError> {
     let server = app.state::<Server>();
     let mut state = server.0.lock().await;
     state.left_at = None;
+    // Kept only while it still answers: WSL or Docker may have stopped it since, owned or not.
     if let Some(running) = &state.running {
-        return Ok(running.url.clone());
+        if answers(&running.web).await {
+            return Ok(running.url.clone());
+        }
+        log::info!("studyAid stopped answering: starting it again");
+        if let Some(running) = state.running.take()
+            && running.owned
+        {
+            // Waited for, so it can't stop the start below.
+            let stop = running.install.wsl(&["bash", "scripts/stop.sh"]);
+            let _ = tokio::process::Command::from(stop).status().await;
+        }
     }
     let install = Install::find()?;
     let (port, _) = install.settings().await?;
@@ -106,13 +122,14 @@ pub async fn start(app: &AppHandle) -> Result<Url, StudyAidError> {
     let (_, key) = install.settings().await?;
     let url = match key.len() {
         64 => web
-            .join(&format!("api/unlock?token={key}"))
+            .join(&format!("{}?token={key}", &UNLOCK_PATH[1..]))
             .expect("valid path"),
-        _ => web,
+        _ => web.clone(),
     };
     log::info!("studyAid running (started by Nexus: {owned})");
     state.running = Some(Running {
         url: url.clone(),
+        web,
         owned,
         install,
     });
