@@ -6,9 +6,10 @@ import { onSessionChanged, sessionStatus } from "../api/session";
 import { Account } from "../settings/Account";
 import "../settings/settings.css";
 import { requestEdit } from "../inbox/Inbox";
-import { hideWebViews, onFocusSidebar } from "../api/window";
+import { hideWebViews, onFocusSidebar, onToggleSidebar } from "../api/window";
 import { nativeEntries } from "./entries";
 import { Sidebar } from "./Sidebar";
+import { nextMode, saveMode, savedMode, type SidebarMode } from "./sidebarMode";
 import { WebView } from "./WebView";
 import "./App.css";
 
@@ -56,6 +57,8 @@ function Shell() {
   const [opened, setOpened] = useState(0);
   // Asks the website on screen to take the keyboard again.
   const [webFocus, setWebFocus] = useState(0);
+  const [sidebarMode, setSidebarMode] = useState<SidebarMode>(savedMode);
+  const toggleSidebar = () => setSidebarMode(nextMode);
   const sidebar = useRef<HTMLElement>(null);
   const content = useRef<HTMLElement>(null);
 
@@ -72,6 +75,22 @@ function Shell() {
     return () => stops.forEach((stop) => stop.then((unlisten) => unlisten()));
   }, []);
 
+  useEffect(() => saveMode(sidebarMode), [sidebarMode]);
+  // RF-07: Ctrl+B here, or inside a website where the core catches it and sends `toggle-sidebar`.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!event.ctrlKey || event.altKey || event.shiftKey || event.key.toLowerCase() !== "b") return;
+      event.preventDefault();
+      toggleSidebar();
+    };
+    window.addEventListener("keydown", onKey);
+    const stop = onToggleSidebar(toggleSidebar);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      stop.then((unlisten) => unlisten());
+    };
+  }, []);
+
   const enabled = modules.filter((module) => module.enabled);
   const module = enabled.find((m) => m.id === selected);
   const native = nativeEntries.find((entry) => entry.id === selected);
@@ -86,7 +105,9 @@ function Shell() {
   // RNF-16: F6 moves between the sidebar and the content, like Windows' panes; inside a website the core
   // catches it and sends `focus-sidebar`.
   useEffect(() => {
-    const toSidebar = () => sidebar.current?.querySelector<HTMLElement>("[aria-current=page]")?.focus();
+    // Hidden, the sidebar is only its handle.
+    const toSidebar = () =>
+      (sidebar.current?.querySelector<HTMLElement>("[aria-current=page]") ?? sidebar.current?.querySelector("button"))?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "F6") return;
       event.preventDefault();
@@ -103,15 +124,18 @@ function Shell() {
   }, [web]);
 
   return (
-    <div className="window">
+    // The website's bounds follow the sidebar's width through WebView's ResizeObserver.
+    <div className="window" data-sidebar={sidebarMode}>
       <Sidebar
         modules={enabled.map(({ id }) => ({ id, label: t(`${id}.name`) }))}
         native={nativeEntries.map(({ id, label }) => ({ id, label: t(label) }))}
         selected={current.id}
         onSelect={setSelected}
+        mode={sidebarMode}
+        onToggle={toggleSidebar}
         ref={sidebar}
       />
-      <main ref={content} className="content" tabIndex={-1}>
+      <main ref={content} className={web ? "content content-web" : "content"} tabIndex={-1}>
         {"View" in current ? (
           <current.View key={opened} />
         ) : web ? (

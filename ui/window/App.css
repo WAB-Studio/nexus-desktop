@@ -1,4 +1,12 @@
-/* The window never scrolls as a whole: a wide view scrolls inside the content, so the sidebar always stays. */
+/* The window never scrolls as a whole: a native view scrolls inside the content, so the sidebar always stays,
+   and a website scrolls only in its own webview, never with a second scrollbar from the shell. */
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+}
+
 .window {
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
@@ -9,13 +17,30 @@
   overflow: hidden;
 }
 
-/* A narrow window keeps the sidebar as icons only. */
+/* RF-07: the sidebar as icons only, chosen or because the window is narrow, or hidden behind an edge handle. */
+.window[data-sidebar="icons"] {
+  grid-template-columns: var(--sidebar-icons-width) minmax(0, 1fr);
+}
+
+.window[data-sidebar="hidden"] {
+  grid-template-columns: var(--sidebar-handle-width) minmax(0, 1fr);
+}
+
+.window[data-sidebar="icons"] .sidebar-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 @media (max-width: 720px) {
-  .window {
-    grid-template-columns: calc(var(--icon-size) + 4 * var(--space-3)) minmax(0, 1fr);
+  .window[data-sidebar="expanded"] {
+    grid-template-columns: var(--sidebar-icons-width) minmax(0, 1fr);
   }
 
-  .sidebar-label {
+  .window[data-sidebar="expanded"] .sidebar-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -29,7 +54,8 @@
 .sign-in {
   display: grid;
   place-items: center;
-  min-height: 100vh;
+  height: 100%;
+  overflow: auto;
   padding: var(--space-6);
   box-sizing: border-box;
 }
@@ -44,6 +70,29 @@
   flex-direction: column;
   justify-content: space-between;
   padding: var(--space-2);
+}
+
+.sidebar-top {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.sidebar-hidden {
+  padding: 0;
+}
+
+.sidebar-handle {
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transition: background var(--duration-fast);
+}
+
+.sidebar-handle:hover,
+.sidebar-handle:focus-visible {
+  background: var(--color-subtle-hover);
 }
 
 .sidebar-list {
@@ -110,6 +159,11 @@
   border-left: var(--border-width) solid var(--color-border);
   border-top-left-radius: var(--radius-md);
   background: var(--color-layer);
+}
+
+/* The website's own webview scrolls; the shell under it never does. */
+.content-web {
+  overflow: hidden;
 }
 
 .content:focus-visible {

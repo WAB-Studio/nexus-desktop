@@ -83,6 +83,10 @@
       "key": "F6",
       "does": "Move between the sections and the content, also from inside a website"
     },
+    "sidebar": {
+      "key": "Ctrl+B",
+      "does": "Cycle the sidebar: full, icons only, hidden; also from inside a website"
+    },
     "lists": {
       "key": "↑ ↓ Home End",
       "does": "Move within the sections and the lists"

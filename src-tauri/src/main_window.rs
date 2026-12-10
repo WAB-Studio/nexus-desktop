@@ -18,7 +18,8 @@ use tokio::sync::Mutex;
 
 use crate::adapters::session::Session;
 use crate::adapters::supabase::session_cookies;
-use crate::adapters::windows::{webview_keys, webview_load};
+use crate::adapters::windows::webview_keys::{self, ShellKey};
+use crate::adapters::windows::webview_load;
 use crate::commands::modules::Registry;
 use crate::core::module::ModuleView;
 use crate::modules::studyaid::{self, server::StudyAidError, voice};
@@ -26,6 +27,8 @@ use crate::modules::studyaid::{self, server::StudyAidError, voice};
 pub const LABEL: &str = "main";
 /// F6 inside a website: the shell puts the keyboard on the sidebar (RNF-16).
 const FOCUS_SIDEBAR: &str = "focus-sidebar";
+/// Ctrl+B inside a website: the shell collapses or shows its sidebar (RF-07).
+const TOGGLE_SIDEBAR: &str = "toggle-sidebar";
 /// `Loaded`: the window shows the website once it loaded, or says it couldn't.
 const WEB_LOADED: &str = "web-loaded";
 /// To the window, with `true` when signed in (RNF-05): signed out it shows only the sign-in.
@@ -264,7 +267,10 @@ async fn place(
             let webview = window.add_child(builder, rect.position, rect.size)?;
             webview.hide()?;
             let handle = app.clone();
-            webview_keys::on_f6(&webview, move || focus_sidebar(&handle))?;
+            webview_keys::on_shell_keys(&webview, move |key| match key {
+                ShellKey::F6 => focus_sidebar(&handle),
+                ShellKey::CtrlB => toggle_sidebar(&handle),
+            })?;
             let (handle, module) = (app.clone(), module.to_string());
             webview_load::on_loaded(&webview, move |ok| loaded(&handle, &module, ok))?;
             webview
@@ -311,6 +317,13 @@ fn focus_sidebar(app: &AppHandle) {
             log::warn!("focus not moved to the sidebar: {e}");
         }
     });
+}
+
+fn toggle_sidebar(app: &AppHandle) {
+    // The keyboard stays in the website.
+    if let Err(e) = app.emit_to(LABEL, TOGGLE_SIDEBAR, ()) {
+        log::warn!("sidebar toggle not sent to the window: {e}");
+    }
 }
 
 fn webs(app: &AppHandle) -> Vec<Webview> {

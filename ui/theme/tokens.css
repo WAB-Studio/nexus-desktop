@@ -49,6 +49,8 @@
   --space-8: 32px;
 
   --sidebar-width: 240px;
+  --sidebar-icons-width: calc(var(--icon-size) + 4 * var(--space-3));
+  --sidebar-handle-width: 6px;
   --content-max-width: 640px;
   --icon-size: 20px;
   --control-height: 32px;

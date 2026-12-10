@@ -23,5 +23,10 @@
   "cancel": "Cancelar",
   "waitingForModule": "Esperando a que la app responda.",
   "webLoading": "Abriendo {{name}}…",
-  "webNotLoaded": "{{name}} no cargó. Revisa la conexión y ábrelo de nuevo."
+  "webNotLoaded": "{{name}} no cargó. Revisa la conexión y ábrelo de nuevo.",
+  "sidebarToggle": {
+    "expanded": "Mostrar solo íconos (Ctrl+B)",
+    "icons": "Ocultar la barra lateral (Ctrl+B)",
+    "hidden": "Mostrar la barra lateral (Ctrl+B)"
+  }
 }

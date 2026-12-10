@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { emit } from "@tauri-apps/api/event";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { afterEach, expect, test, vi } from "vitest";
@@ -8,7 +8,10 @@ import i18n from "../i18n";
 import { App } from "./App";
 import { nativeEntries } from "./entries";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 vi.stubGlobal(
   "ResizeObserver",
@@ -37,7 +40,7 @@ test("the sidebar shows the enabled modules, then the native views, and follows 
   render(<App />);
   const sidebar = await screen.findByRole("navigation", { name: i18n.t("window.sidebar") });
   const natives = () => nativeEntries.map(({ label }) => i18n.t(label));
-  const entries = () => within(sidebar).getAllByRole("button").map((button) => button.textContent);
+  const entries = () => [...sidebar.querySelectorAll("[data-item]")].map((button) => button.textContent);
 
   await waitFor(() =>
     expect(entries()).toEqual([i18n.t("nodex.name"), ...natives()]),
@@ -75,7 +78,7 @@ test("turning a module off and on keeps the native entries, and picking it shows
   render(<App />);
   const sidebar = await screen.findByRole("navigation", { name: i18n.t("window.sidebar") });
   const natives = nativeEntries.map(({ label }) => i18n.t(label));
-  const entries = () => within(sidebar).getAllByRole("button").map((button) => button.textContent);
+  const entries = () => [...sidebar.querySelectorAll("[data-item]")].map((button) => button.textContent);
   await waitFor(() => expect(entries()).toEqual([i18n.t("nodex.name"), ...natives]));
 
   // Off while it is on screen: another entry takes over, never an empty content.
@@ -98,4 +101,35 @@ test("signed out, the window is only the sign-in (RNF-05)", async () => {
   render(<App />);
   expect(await screen.findByRole("textbox")).toBeTruthy();
   expect(screen.queryByRole("navigation", { name: i18n.t("window.sidebar") })).toBeNull();
+});
+
+test("the sidebar cycles expanded, icons only, hidden with its button and Ctrl+B, and keeps the choice (RF-07)", async () => {
+  mockIPC(
+    (cmd) => {
+      if (cmd === "list_modules") return [nodex(true)];
+      if (cmd === "session_status") return { signedIn: true, email: "a@b.co" };
+      if (cmd.startsWith("inbox_")) return [];
+    },
+    { shouldMockEvents: true },
+  );
+  const { container } = render(<App />);
+  await screen.findByRole("navigation", { name: i18n.t("window.sidebar") });
+  const mode = () => container.querySelector(".window")?.getAttribute("data-sidebar");
+  expect(mode()).toBe("expanded");
+
+  await act(async () => screen.getByRole("button", { name: i18n.t("window.sidebarToggle.expanded") }).click());
+  expect(mode()).toBe("icons");
+  fireEvent.keyDown(window, { key: "b", ctrlKey: true });
+  expect(mode()).toBe("hidden");
+  // Hidden, the edge handle brings it back.
+  await act(async () => screen.getByRole("button", { name: i18n.t("window.sidebarToggle.hidden") }).click());
+  expect(mode()).toBe("expanded");
+  // From inside a website, the core sends the shortcut as an event.
+  await act(() => emit("toggle-sidebar"));
+  expect(mode()).toBe("icons");
+
+  cleanup();
+  const again = render(<App />);
+  await screen.findByRole("navigation", { name: i18n.t("window.sidebar") });
+  expect(again.container.querySelector(".window")?.getAttribute("data-sidebar")).toBe("icons");
 });

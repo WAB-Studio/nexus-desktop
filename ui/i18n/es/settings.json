@@ -83,6 +83,10 @@
       "key": "F6",
       "does": "Pasar entre las secciones y el contenido, también desde dentro de un sitio web"
     },
+    "sidebar": {
+      "key": "Ctrl+B",
+      "does": "Alternar la barra lateral: completa, solo íconos, oculta; también desde dentro de un sitio web"
+    },
     "lists": {
       "key": "↑ ↓ Inicio Fin",
       "does": "Moverse dentro de las secciones y las listas"

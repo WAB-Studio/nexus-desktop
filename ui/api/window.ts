@@ -22,3 +22,6 @@ export const hideWebViews = () => invoke<void>("hide_web_views");
 
 /** F6 inside a website: the core gave the keyboard back to this webview (`main_window::FOCUS_SIDEBAR`). */
 export const onFocusSidebar = (handler: () => void) => listen("focus-sidebar", handler);
+
+/** Ctrl+B inside a website (`main_window::TOGGLE_SIDEBAR`). */
+export const onToggleSidebar = (handler: () => void) => listen("toggle-sidebar", handler);

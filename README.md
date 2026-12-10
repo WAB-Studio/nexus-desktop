@@ -44,6 +44,7 @@ tray menu and Settings offer **Update** with one click.
 | Hold `Ctrl+Space` with the bar open | Dictate instead of typing (the voice model downloads the first time, ~470 MB). |
 | `Ctrl+Alt+W` | Save the selected word, with its sentence, to WordBook. |
 | `F6` in the main window | Move between the sidebar and the content, including out of an embedded website. |
+| `Ctrl+B` in the main window | Cycle the sidebar: full, icons only, hidden (a slim edge handle brings it back). Works inside an embedded website too. |
 
 The main window (tray › **Open Nexus**) has each app's website, the Inbox, History, Queue and Settings. If you're
 offline or Claude isn't available, what you type is kept in the Queue and comes back as a card later; nothing is
