@@ -11,16 +11,20 @@ use crate::core::outbox::Outbox;
 use crate::core::propose::{BarReply, Exchange, ProposeError, propose};
 use crate::core::registry::CommandError;
 use crate::modules::nodex;
-use crate::ports::PortError;
+use crate::ports::{Image, PortError};
 use crate::testing::TestMcp;
 
 /// Mirrors the bar's `MAX_PHRASE`.
 const MAX_PHRASE: usize = 4000;
+/// RF-45: what the bar sends; it scales a bigger image down first. Base64 of about 5 MB.
+const IMAGE_TYPES: &[&str] = &["image/png", "image/jpeg", "image/webp", "application/pdf"];
+const MAX_IMAGE_BASE64: usize = 5 * 1024 * 1024 * 4 / 3 + 4;
 
 /// RF-02, RF-03, RF-04, RF-05, RF-38. The bar shows that Claude is thinking until this returns (RNF-04). Without
 /// internet or Claude it answers `unavailable` and nothing is saved: the bar keeps the phrase to try again.
 /// `previous`: the phrase and text answer just before, while the bar stayed open (RF-03). `as_secret`: the person
-/// pressed "Save as a secret" on Nodex's refusal (RNF-09).
+/// pressed "Save as a secret" on Nodex's refusal (RNF-09). `image`: a receipt's photo pasted or dropped with the
+/// phrase (RF-45), never written to disk or logged (RNF-11).
 #[tauri::command]
 pub async fn interpret(
     interpreter: State<'_, ClaudeInterpreter>,
@@ -30,8 +34,9 @@ pub async fn interpret(
     current: Option<Draft>,
     module: Option<String>,
     as_secret: Option<bool>,
+    image: Option<Image>,
 ) -> Result<BarReply, ProposeError> {
-    // Read from `app`, not taken as one more argument: the command already has the bar's six.
+    // Read from `app`, not taken as one more argument: the command already has the bar's seven.
     let registry = app.state::<Registry>();
     // RNF-05: signed out, nothing is interpreted; the bar says so and opens the sign-in.
     if !signed_in(&app.state::<Session>()) {
@@ -43,6 +48,9 @@ pub async fn interpret(
             code: "bar.errors.too_long",
             detail: format!("{} characters", text.chars().count()),
         }));
+    }
+    if let Some(image) = &image {
+        check_image(image)?;
     }
     let phrase = match previous {
         Some(previous) => previous.follow_up(&text),
@@ -58,6 +66,7 @@ pub async fn interpret(
     };
     let reply = propose(
         &phrase,
+        image.as_ref(),
         current,
         module.as_deref(),
         interpreter.inner(),
@@ -73,6 +82,22 @@ pub async fn interpret(
         test.notices.bar("claude_unavailable");
     }
     reply
+}
+
+fn check_image(image: &Image) -> Result<(), ProposeError> {
+    let refused = |code| {
+        Err(ProposeError::Invalid(CommandError::Refused {
+            code,
+            detail: format!("{image:?}"),
+        }))
+    };
+    if !IMAGE_TYPES.contains(&image.media_type.as_str()) {
+        return refused("bar.errors.image_type");
+    }
+    if image.data.len() > MAX_IMAGE_BASE64 {
+        return refused("bar.errors.image_too_big");
+    }
+    Ok(())
 }
 
 /// An unreadable session counts as signed out.

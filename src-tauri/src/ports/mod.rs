@@ -49,15 +49,33 @@ pub enum Interpretation {
     Answer(String),
 }
 
+/// A photo, screenshot or PDF page pasted or dropped into the bar with the phrase (a receipt, RF-45). Only ever kept
+/// in memory and sent to Claude: never written to disk or logged (RNF-11), so `Debug` shows only its type and size.
+#[derive(Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Image {
+    /// `image/png`, `image/jpeg`, `image/webp` or `application/pdf`.
+    pub media_type: String,
+    /// Base64, without a `data:` prefix.
+    pub data: String,
+}
+
+impl std::fmt::Debug for Image {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Image({}, {} bytes)", self.media_type, self.data.len())
+    }
+}
+
 /// Claude: turns a phrase into a command for one of `modules`, or answers it.
 #[async_trait]
 pub trait Interpreter: Send + Sync {
     /// `current`: the card being corrected by text (RF-03). `picked`: the person chose `modules` (one) from the
     /// choices (RF-04): the app is decided, so only its schemas and read tools are offered and no "choices" can
-    /// come back; an answer may still ask for missing data.
+    /// come back; an answer may still ask for missing data. `image`: read together with the phrase (RF-45).
     async fn interpret(
         &self,
         text: &str,
+        image: Option<&Image>,
         current: Option<&Draft>,
         modules: &[ModuleSpec],
         picked: bool,

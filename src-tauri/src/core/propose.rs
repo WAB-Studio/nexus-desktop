@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use super::command::{Card, Draft};
 use super::registry::{CommandError, ModuleRegistry};
-use crate::ports::{Interpretation, Interpreter, PortError};
+use crate::ports::{Image, Interpretation, Interpreter, PortError};
 
 /// What the bar shows after a phrase.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -90,9 +90,11 @@ fn context(text: &str, off: &[&str]) -> String {
 }
 
 /// RF-02, RF-03: phrase → typed command (Claude) → schema validation → card. `current` is the
-/// card being corrected by text; `module` is the one the user picked from the choices.
+/// card being corrected by text; `module` is the one the user picked from the choices. RF-45: `image`, a receipt's
+/// photo, is read with the phrase.
 pub async fn propose(
     text: &str,
+    image: Option<&Image>,
     current: Option<Draft>,
     module: Option<&str>,
     interpreter: &dyn Interpreter,
@@ -116,7 +118,7 @@ pub async fn propose(
     // RF-04: a pick is the decision; the same "which app?" can't come back (only that module is offered).
     let picked = current.is_none().then_some(module).flatten();
     let interpretation = interpreter
-        .interpret(&text, current.as_ref(), &modules, picked.is_some())
+        .interpret(&text, image, current.as_ref(), &modules, picked.is_some())
         .await?;
     // RF-04: a pick is the decision. Claude going back on it (another app's command, the same question again)
     // would save the phrase where the person said not to, or loop; it is told as not understood instead.

@@ -29,6 +29,18 @@ Money model, which overrides any other guide:
    only when the phrase says that person owes it or will pay it back.
 7. Income to a fund account needs `contributedByMemberId` (from whom), an id from `list_members`.
 
+A photo, screenshot or PDF of a receipt or invoice (RF-45):
+
+- It is ONE `expense` following rules 4 and 5: a split per printed product line, with its printed name and cents;
+  `amountCents` is the total actually paid (after discounts, with the tip if one is printed and paid).
+- `description` is the merchant's name as printed (its trade name, not the legal one): never the payment method, the
+  time, a receipt or invoice number, a tax id or a card's digits.
+- `occurredAt` is the receipt's date, not today's.
+- `fromAccountId` comes from the phrase ("I paid it with the Visa") or the payment method printed on the receipt
+  ("VISA ****1234" is the Visa card in `list_accounts`). If neither tells which account, leave `fromAccountId` out:
+  the card asks the person to pick it from the list. Never guess it.
+- An image that is not a receipt or an invoice (a photo, a chart, a document) is an answer saying so, briefly.
+
 Scheduled payments and reminders:
 
 - "I paid the rent", when a pending payment in `list_planned_payments` matches, is `settle_payment` with its id.

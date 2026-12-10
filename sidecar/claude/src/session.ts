@@ -1,7 +1,15 @@
-import { type McpServerConfig, type Options, type Query, query, startup, type WarmQuery } from "@anthropic-ai/claude-agent-sdk";
+import {
+  type McpServerConfig,
+  type Options,
+  type Query,
+  query,
+  type SDKUserMessage,
+  startup,
+  type WarmQuery,
+} from "@anthropic-ai/claude-agent-sdk";
 
 import { replySchema, systemPrompt } from "./prompt.js";
-import type { Request } from "./protocol.js";
+import type { Image, Request } from "./protocol.js";
 
 // Starting Claude Code takes 1-3 s, so after each phrase one more process is started with the same
 // options and waits for the next phrase (RNF-04). It is used only if the options did not change
@@ -41,7 +49,28 @@ export function options(request: Request, claude: string): Options {
   };
 }
 
-export async function run(prompt: string, options: Options): Promise<Query> {
+/**
+ * RF-45: the SDK takes an image only inside a user message's content, so a phrase with one is sent as a stream of
+ * that single message. The image stays in memory: never a file, never logged (RNF-11).
+ */
+export function withImage(text: string, image: Image | null | undefined): string | AsyncIterable<SDKUserMessage> {
+  if (!image) return text;
+  const source = { type: "base64" as const, media_type: image.mediaType, data: image.data };
+  const attached =
+    image.mediaType === "application/pdf"
+      ? { type: "document" as const, source: { ...source, media_type: "application/pdf" as const } }
+      : { type: "image" as const, source: { ...source, media_type: image.mediaType } };
+  const message: SDKUserMessage = {
+    type: "user",
+    message: { role: "user", content: [attached, { type: "text", text }] },
+    parent_tool_use_id: null,
+  };
+  return (async function* () {
+    yield message;
+  })();
+}
+
+export async function run(prompt: string | AsyncIterable<SDKUserMessage>, options: Options): Promise<Query> {
   const reuse =
     spare?.key === JSON.stringify(options) ? await spare.warm.catch(() => undefined) : undefined;
   if (reuse) spare = undefined;

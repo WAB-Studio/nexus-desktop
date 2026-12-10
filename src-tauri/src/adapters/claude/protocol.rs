@@ -6,13 +6,15 @@ use serde_json::Value;
 
 use crate::core::command::{Command, Draft, Labels};
 use crate::core::module::ModuleSpec;
-use crate::ports::{Interpretation, PortError};
+use crate::ports::{Image, Interpretation, PortError};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Request<'a> {
     pub id: u64,
     pub text: &'a str,
+    /// A receipt's photo read with the phrase (RF-45).
+    pub image: Option<&'a Image>,
     pub model: &'a str,
     pub modules: Vec<Module<'a>>,
     pub current: Option<&'a Draft>,

@@ -49,6 +49,7 @@ Each requirement has a code (RF-xx) so the code, the tests and Claude Desktop's 
 - **RF-13** Mark a scheduled payment as done, create reminders and see how each budget is going.
 - **RF-14** Gmail reader: the same one that is in the uploader today (receipt searches, including Bold), and it sends what it finds to the Inbox.
 - **RF-15** New Inbox deliveries arrive in real time through Supabase Realtime.
+- **RF-45** Expenses from a photo: a photo, screenshot or PDF page of a receipt or invoice pasted (Ctrl+V) or dropped into the bar, with or without a phrase ("I paid it with the Visa"), becomes one HomeFund expense card with one split per product, the receipt's total, date and merchant; when the account can't be told the card asks for it, and an image that isn't a receipt is answered as such. Images over about 5 MB are scaled down first; the image only goes to Claude, never to disk or the log.
 
 ### Nodex
 

@@ -3,7 +3,7 @@ import type { SDKResultMessage } from "@anthropic-ai/claude-agent-sdk";
 import { findClaude } from "./claude-path.js";
 import { userPrompt } from "./prompt.js";
 import type { Failure, Reply, Request } from "./protocol.js";
-import { options, prepare, run } from "./session.js";
+import { options, prepare, run, withImage } from "./session.js";
 
 export class InterpretError extends Error {
   constructor(readonly failure: Failure) {
@@ -22,7 +22,7 @@ export async function interpret(request: Request): Promise<Reply> {
 
   let result;
   try {
-    for await (const message of await run(userPrompt(request), settings)) {
+    for await (const message of await run(withImage(userPrompt(request), request.image), settings)) {
       if (message.type === "result") result = message;
     }
   } catch (error) {
