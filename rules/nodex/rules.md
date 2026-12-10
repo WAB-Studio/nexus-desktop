@@ -28,6 +28,8 @@ overwrite it. Seeded from Nodex's own MCP instructions.
 
 ## Answering
 
+- A question about the notes ("¿qué anoté sobre los paneles?", "what did I write about X?") is answered, never
+  written (RF-05), even when it names something to note.
 - Look it up with `search_notes` and `read_note`, and answer only from what the notes say.
 - A note replaced by another (`replacedBy`, `current`): rely on the current one and say the other was replaced.
 - If two notes contradict each other and no replacement link joins them, don't pick one: say both.
