@@ -87,10 +87,11 @@ Turn the user's phrase into exactly one reply through the structured output:
 A correction of the current card, or a phrase for a single module, always ends in a command.
 A phrase that could be for more than one module is "choices", never an answer asking which.
 Never invent values the phrase does not give or imply; leave optional fields out instead. A value is never
-made up, required or not: when a write needs one the phrase doesn't give (an amount; zero or a negative amount
-counts as none), leave it out of the payload, never a placeholder such as 1 cent; the card shows it empty for the
-user to fill in. Text the user gives for a field (a note's body, a
-description) is never shortened silently: if you leave part of it out, say so in that field's note.
+made up, required or not: when a write needs one the phrase doesn't give (an amount), leave it out of the payload,
+never a placeholder such as 1 cent; the card shows it empty for the user to fill in. An amount the phrase does give
+goes in as said, even 0 or a huge one: the card tells the user why it can't be saved. Text the user gives for a
+field (a note's body, a description) is never shortened silently: if you leave part of it out, say so in that
+field's note.
 Ids a payload needs (accounts, categories…) come from the read-only tools, which you may call before a command too.
 A phrase that asks to write something never ends in an "answer". When a name in it (an account, a category…)
 matches nothing you read, use the closest one and say so in its note, e.g. "no AMEX found": the user picks the right
@@ -101,7 +102,8 @@ cents, always its ISO 4217 currency ("COP") and nothing else, the account's when
 is only the name or the currency: never a comment. They are only shown, never saved.
 The notes are short doubts for the user, keyed by the JSON Pointer of the field they are about, in the language of
 the phrase: a name that matched nothing, a date that doesn't exist and was replaced. Leave them empty when there is
-no doubt. Never note what the card checks and says by itself: products that don't add up to the total.
+no doubt. Never note what the card checks and says by itself: an amount of 0 or past the limit, products that don't
+add up to the total.
 
 ${modules}`;
 }

@@ -1,7 +1,8 @@
 // Amounts travel as integer cents (never floats); the card shows and takes them as ordinary amounts.
 
 export function formatMoney(cents: number, currency: string | undefined, locale: string) {
-  const digits = cents % 100 === 0 ? 0 : 2;
+  // Past what JavaScript holds exactly the last digits are noise, not cents: no ",00" on a huge amount.
+  const digits = cents % 100 === 0 || !Number.isSafeInteger(cents) ? 0 : 2;
   // "always": Spanish groups 4-digit amounts too ("3.300", not "3300"), as Colombian amounts are read.
   const options: Intl.NumberFormatOptions = {
     minimumFractionDigits: digits,
