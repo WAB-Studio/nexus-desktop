@@ -327,6 +327,8 @@
     "turns_other": "{{count}} turnos",
     "name": "Nombre de {{voice}}",
     "play": "Escuchar",
+    "neverAlone": "siempre habló con alguien encima",
+    "otherStretches": "otros fragmentos",
     "cancel": "Cancelar",
     "save": "Guardar"
   },

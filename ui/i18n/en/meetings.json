@@ -327,6 +327,8 @@
     "turns_other": "{{count}} turns",
     "name": "Name of {{voice}}",
     "play": "Play",
+    "neverAlone": "somebody always spoke over this voice",
+    "otherStretches": "other stretches",
     "cancel": "Cancel",
     "save": "Save"
   },

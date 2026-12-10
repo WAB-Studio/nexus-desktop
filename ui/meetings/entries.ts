@@ -81,13 +81,22 @@ export function toggleTag(query: string, tag: string): string {
 }
 
 /** One transcript line as the views show it; `speaker` is the voice label (`ch0:speaker_1`, `ch1:speaker_0`). */
-export type Line = { ordinal: number; at: string; ms: number; speaker: string; text: string; doubtful: boolean };
+export type Line = {
+  ordinal: number;
+  at: string;
+  ms: number;
+  endMs: number;
+  speaker: string;
+  text: string;
+  doubtful: boolean;
+};
 
 export const toLines = (turns: Turn[]): Line[] =>
   turns.map((turn) => ({
     ordinal: turn.ordinal,
     at: clock(turn.start_ms),
     ms: turn.start_ms,
+    endMs: turn.end_ms,
     speaker: turn.speaker_label,
     text: turn.text,
     doubtful: turn.confidence === 0,
