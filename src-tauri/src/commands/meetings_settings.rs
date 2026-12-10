@@ -40,8 +40,10 @@ pub struct MeetingsSettingsView {
     /// An hour of meeting, both channels, in millionths of a dollar: one language, and mixed.
     hour_micros: u64,
     hour_mixed_micros: u64,
-    /// RF-33: where the read-only meetings MCP listens.
+    /// RF-33: where the read-only meetings MCP listens, and the key it asks for (`None` if the credential store
+    /// failed).
     mcp_url: String,
+    mcp_key: Option<String>,
 }
 
 #[tauri::command]
@@ -59,6 +61,9 @@ pub fn meetings_settings(
         hour_micros: cost::estimate_micros(HOUR_MS, Some("es")),
         hour_mixed_micros: cost::estimate_micros(HOUR_MS, None),
         mcp_url: format!("http://127.0.0.1:{}/mcp", mcp::PORT),
+        mcp_key: mcp::key(secrets.inner().as_ref())
+            .inspect_err(|e| log::warn!("meetings MCP key: {e}"))
+            .ok(),
     }
 }
 

@@ -45,7 +45,7 @@ use crate::ports::app_probe::AppProbe;
 use crate::ports::meeting_directory::MeetingDirectory;
 use crate::ports::meeting_library::MeetingLibrary;
 use crate::ports::meeting_store::MeetingStore;
-use crate::ports::{NoticeMemory, Notifier};
+use crate::ports::{NoticeMemory, Notifier, SecretStore};
 use crate::settings::SettingsState;
 use crate::testing::{self, TestMcp};
 use crate::tray;
@@ -128,13 +128,18 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
         let on = enabled(app);
         if on && !serving.swap(true, Ordering::SeqCst) {
             let store = app.state::<Arc<dyn MeetingStore>>().inner().clone();
-            let serving = serving.clone();
-            tauri::async_runtime::spawn(async move {
-                if let Err(e) = mcp::serve(store).await {
-                    log::warn!("meetings MCP not served on port {}: {e}", mcp::PORT);
-                    serving.store(false, Ordering::SeqCst);
+            match mcp::key(app.state::<Arc<dyn SecretStore>>().inner().as_ref()) {
+                Ok(key) => {
+                    let serving = serving.clone();
+                    tauri::async_runtime::spawn(async move {
+                        if let Err(e) = mcp::serve(store, key).await {
+                            log::warn!("meetings MCP not served on port {}: {e}", mcp::PORT);
+                            serving.store(false, Ordering::SeqCst);
+                        }
+                    });
                 }
-            });
+                Err(e) => log::warn!("meetings MCP not served, no key: {e}"),
+            }
         }
         // Test mode: only the scenario's meetings, never the calls really running on this PC.
         let testing = app

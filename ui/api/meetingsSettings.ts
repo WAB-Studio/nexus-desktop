@@ -69,6 +69,8 @@ export type MeetingsSettingsView = {
   hourMicros: number;
   hourMixedMicros: number;
   mcpUrl: string;
+  /** Sent as `Authorization: Bearer <key>`; null if the credential store failed. */
+  mcpKey: string | null;
 };
 
 export const meetingsSettings = () => invoke<MeetingsSettingsView>("meetings_settings");
