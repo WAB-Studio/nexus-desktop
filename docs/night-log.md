@@ -349,3 +349,4 @@ Branch `polish/ui-r4`, from 0.1.12. Read against the tester's `r3-*.png` (2560 p
 | 4fe7585 | Settings › Meetings (Deepgram, Summaries) | Help text inside the `<label>`, so it became part of the list's name | Help under the field, linked with `aria-describedby` | Screen readers name the list briefly |
 | 6031fc3 | Settings | A field's help sat a full group gap (12 px) below it | 4 px, like the label above | Help reads as part of its field |
 | 957a88b | Settings › Keyboard | Didn't mention the new keys | Esc leaves a meeting; ← → move between tabs (en, es) | The keyboard list stays true |
+| a956985 | Settings › Meetings (Recording, Deepgram, Summaries) | A change saved silently; Recording's failure was a muted hint | "Saved." status after a change, failure as `settings-error` alert (reused `PageError`, new key `settings.saved`) | Same save/feedback pattern as the rest of Settings |
