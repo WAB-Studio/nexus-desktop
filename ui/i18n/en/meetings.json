@@ -90,6 +90,7 @@
     "empty": "No meetings yet. A recorded meeting shows here while it's processed and after.",
     "noMatch": "No meeting matches the search."
   },
+  "untitled": "Meeting {{when}}",
   "step": {
     "server": "Waiting for the Discord server: answer it in the meeting window",
     "deepgram_key": "Waiting: add a Deepgram key to transcribe",
@@ -218,7 +219,7 @@
     "startFailed": "Couldn't start recording.",
     "meterOthers": "Level of the others",
     "meterMe": "Level of your microphone",
-    "allAudio": "All audio",
+    "allAudio": "All system audio",
     "noMic": "No microphone",
     "programFailed": "{{name}} could not be followed; nothing changed.",
     "allFailed": "Recording all audio could not start; nothing changed.",

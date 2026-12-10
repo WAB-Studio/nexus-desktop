@@ -141,11 +141,11 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
           >
             <option value={ALL}>{t("meetings.recorder.allAudio")}</option>
             {recorded && !sources.some((s) => s.process_id === recorded.process_id) && (
-              <option value={othersPicked}>{recorded.name}</option>
+              <option value={othersPicked}>{recorded.title || recorded.name}</option>
             )}
             {sources.map((s) => (
               <option key={`${s.process_id}|${s.title}`} value={s.process_id}>
-                {`${s.name} · ${s.title}`}
+                {s.title}
               </option>
             ))}
           </select>
@@ -174,7 +174,7 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
       {asking.map((meeting) => (
         <div key={meeting.id} className="recorder-ask">
           <span>
-            {t("meetings.question.record")} <span className="meetings-data">{meeting.title || t(`meetings.apps.${meeting.app}`)}</span>
+            {t("meetings.question.record")} <span className="meetings-data">{t(`meetings.apps.${meeting.app}`)}</span>
           </span>
           <button className="meetings-button" onClick={() => answerMeetingPrompt(meeting.id, "not_now").catch(failedAction)}>
             {t("meetings.answer.not_now")}

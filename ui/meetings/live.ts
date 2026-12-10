@@ -70,11 +70,10 @@ export function useClock(running: boolean): number {
   return time;
 }
 
-/** "Zoom · window title". */
+/** The call app's name ("Zoom"): never its window's or tab's title. */
 export function useMeetingName() {
   const { t } = useTranslation();
-  return (meeting: { app: string; title: string }) =>
-    `${t(`meetings.apps.${meeting.app}`)}${meeting.title && ` · ${meeting.title}`}`;
+  return (meeting: { app: string }) => t(`meetings.apps.${meeting.app}`);
 }
 
 export const isRecording = (meeting: CurrentMeeting) => meeting.stage.kind === "recording";

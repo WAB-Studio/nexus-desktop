@@ -28,7 +28,7 @@ test("the list shows a meeting being processed, and opening it shows it waits fo
   );
   render(<MeetingsView />);
 
-  fireEvent.click(await screen.findByRole("button", { name: /Weekly sync/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /Zoom/ }));
   const state = await screen.findByRole("status");
   expect(state.textContent).toContain(i18n.t("meetings.step.deepgram_key"));
   expect(screen.getByRole("button", { name: i18n.t("meetings.detail.openConnections") })).toBeTruthy();

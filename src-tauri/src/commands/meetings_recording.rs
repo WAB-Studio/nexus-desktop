@@ -7,7 +7,7 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, State};
 use uuid::Uuid;
 
-use crate::adapters::windows::app_probe::WindowsAppProbe;
+use crate::adapters::windows::app_probe::{self, WindowsAppProbe};
 use crate::adapters::windows::audio_capture::{Microphone, WasapiCapture};
 use crate::main_window;
 use crate::modules::meetings::defaults::{self, Defaults};
@@ -19,12 +19,14 @@ use crate::modules::meetings::sources::{self, Mic, Others, Source};
 use crate::ports::PortError;
 use crate::ports::app_probe::AppProbe;
 
-/// Every window whose app's audio can be recorded, for "The others".
+/// Every program playing audio now, for "The others" (after "All system audio").
 #[tauri::command]
 pub async fn meeting_sources() -> Result<Vec<Source>, PortError> {
     Ok(sources::sources(
         &WindowsAppProbe.snapshot()?,
         std::process::id(),
+        &app_probe::players()?,
+        app_probe::description,
     ))
 }
 

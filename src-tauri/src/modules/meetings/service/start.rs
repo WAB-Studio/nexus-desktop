@@ -22,11 +22,12 @@ pub const LANGUAGES: [&str; 2] = ["es", "en"];
 impl Meetings {
     /// Starts recording `others` with `mic` (`None`: no microphone), remembered for the next time.
     pub fn start(&mut self, others: Others, mic: Option<Mic>) -> Result<Uuid, MeetingError> {
+        // No title: never a window's or a tab's. The view names it after its app or "Meeting <when>" until renamed.
         let (app, title) = match &others {
             Others::All => (MeetingApp::Other, String::new()),
             Others::Program(s) => (
                 MeetingApp::of(&s.name).unwrap_or(MeetingApp::Other),
-                s.title.clone(),
+                String::new(),
             ),
         };
         let mut session = Session::detected(&DetectedMeeting {

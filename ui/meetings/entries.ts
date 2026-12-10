@@ -1,5 +1,7 @@
 // The meeting list's model: what the core still follows (processing, cut short) and what is processed.
+import type { TFunction } from "i18next";
 import type { CurrentMeeting, MeetingApp, PastMeeting, Turn } from "../api/meetings";
+import { stamp } from "./live";
 
 export type Entry =
   | { kind: "past"; id: string; meeting: PastMeeting }
@@ -14,6 +16,17 @@ export function entries(now: CurrentMeeting[], past: PastMeeting[]): Entry[] {
     ...current.map((meeting): Entry => ({ kind: "current", id: meeting.id, meeting })),
     ...past.filter((m) => !ids.has(m.id)).map((meeting): Entry => ({ kind: "past", id: meeting.id, meeting })),
   ];
+}
+
+/**
+ * What a meeting is called: its own title once it has one (the summary's or a rename); before that its call app's
+ * name, or "Meeting <when>" for one recorded by hand from all audio. Never a window's or a tab's title.
+ */
+export function titleOf(entry: Entry, t: TFunction, startedMs: number | null): string {
+  if (entry.kind === "past" && entry.meeting.title) return entry.meeting.title;
+  const { app } = entry.meeting;
+  if (app !== "other") return t(`meetings.apps.${app}`);
+  return startedMs ? t("meetings.untitled", { when: stamp(startedMs) }) : t("meetings.apps.other");
 }
 
 /** Every label and type used, labels first, each sorted. */

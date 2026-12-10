@@ -90,6 +90,7 @@
     "empty": "Aún no hay reuniones. Una reunión grabada aparece aquí mientras se procesa y después.",
     "noMatch": "Ninguna reunión coincide con la búsqueda."
   },
+  "untitled": "Reunión {{when}}",
   "step": {
     "server": "Esperando el servidor de Discord: respóndelo en la ventana de la reunión",
     "deepgram_key": "En espera: agrega una clave de Deepgram para transcribir",
@@ -218,7 +219,7 @@
     "startFailed": "No se pudo empezar a grabar.",
     "meterOthers": "Nivel de los demás",
     "meterMe": "Nivel de tu micrófono",
-    "allAudio": "Todo el audio",
+    "allAudio": "Todo el audio del sistema",
     "noMic": "Sin micrófono",
     "programFailed": "No se pudo seguir a {{name}}; no cambió nada.",
     "allFailed": "No se pudo empezar a grabar todo el audio; no cambió nada.",

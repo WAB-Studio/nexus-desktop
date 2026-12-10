@@ -9,10 +9,10 @@ import { Approval } from "./Approval";
 import { DetailSide } from "./DetailSide";
 import { FoundAt } from "./Found";
 import { Insights, marks } from "./Insights";
-import type { Entry } from "./entries";
+import { titleOf, type Entry } from "./entries";
 import { LabelsPicker } from "./LabelsPicker";
 import { LiveRecording } from "./LiveRecording";
-import { tone, useStatus, when } from "./MeetingList";
+import { startOf, tone, useStatus, when } from "./MeetingList";
 import { Player, useAudio } from "./Player";
 import { Transcript, useTranscript } from "./Transcript";
 import { WhoIsWho } from "./WhoIsWho";
@@ -68,7 +68,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
       />
     );
 
-  const title = meeting.title || t(`meetings.apps.${meeting.app}`);
+  const title = titleOf(entry, t, startOf(entry));
   return (
     <article className="meetings-detail">
       <header className="meetings-detail-head">
