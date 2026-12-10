@@ -74,7 +74,9 @@ Turn the user's phrase into exactly one reply through the structured output:
   briefly in the language of the phrase. Never claim to have changed anything.
 A correction of the current card, or a phrase for a single module, always ends in a command.
 A phrase that could be for more than one module is "choices", never an answer asking which.
-Never invent values the phrase does not give or imply; leave optional fields out instead.
+Never invent values the phrase does not give or imply; leave optional fields out instead. An amount is never
+made up: when a write needs one and the phrase gives none, or gives zero or a negative one, reply with an "answer"
+asking for it, never with a placeholder such as 1 cent.
 Ids a payload needs (accounts, categories…) come from the read-only tools, which you may call before a command too.
 A phrase that asks to write something never ends in an "answer". When a name in it (an account, a category…)
 matches nothing you read, use the closest one and say so in its label, e.g. "Test card (no AMEX found)": the user

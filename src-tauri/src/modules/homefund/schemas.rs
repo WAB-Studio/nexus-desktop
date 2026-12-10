@@ -26,10 +26,20 @@ fn person(description: &str) -> Value {
     pick(description, "list_persons", "name")
 }
 
-/// Integer cents, never floats.
+/// Integer cents, never floats: above zero and below a cap no household amount reaches, so a typo or a number past
+/// what JavaScript holds exactly never reaches HomeFund.
 fn cents(description: &str) -> Value {
-    json!({ "type": "integer", "minimum": 1, "description": description, "x-card": { "kind": "money" } })
+    json!({
+        "type": "integer",
+        "minimum": 1,
+        "maximum": MAX_CENTS,
+        "description": description,
+        "x-card": { "kind": "money" }
+    })
 }
+
+/// 10^12 cents: ten thousand million in the account's currency. The card has the same cap (`ui/cards/money.ts`).
+const MAX_CENTS: i64 = 1_000_000_000_000;
 
 /// A date the card always shows, so the person sees it before Enter.
 const ON_CARD: &str = "YYYY-MM-DD, never in the future; today unless the phrase says otherwise";
