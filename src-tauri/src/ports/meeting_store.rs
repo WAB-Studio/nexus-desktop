@@ -8,6 +8,7 @@ use crate::modules::meetings::model::{
     Transcription, Turn,
 };
 use crate::modules::meetings::sources::SourceChange;
+use crate::modules::meetings::sync::{NoteSent, SentNote};
 
 /// The meetings, in Meeting Transcriber's tables (RF-28 to RF-33). Synchronous: SQLite calls are
 /// short, and the meetings service holds its state under a plain mutex.
@@ -53,16 +54,12 @@ pub trait MeetingStore: Send + Sync {
     fn remove_transcript(&self, id: Uuid) -> Result<Vec<Artifact>, PortError>;
     /// The meeting's rows, all of them.
     fn delete(&self, id: Uuid) -> Result<(), PortError>;
-    /// RF-32: the Nodex note's state (`nodex_notes`); `body` is what Nodex now has under `title` when it took it.
-    fn note_sent(
-        &self,
-        id: Uuid,
-        title: &str,
-        body: Option<&str>,
-        error: Option<&str>,
-    ) -> Result<(), PortError>;
-    /// The note Nodex has: its title and, when kept, its body.
-    fn sent_note(&self, id: Uuid) -> Result<Option<(String, Option<String>)>, PortError>;
+    /// RF-32: the Nodex note's state (`nodex_notes`), and what Nodex now has when it took it.
+    fn note_sent(&self, id: Uuid, sent: &NoteSent<'_>) -> Result<(), PortError>;
+    /// The note Nodex has: its title, its Nodex id and, when kept, its body.
+    fn sent_note(&self, id: Uuid) -> Result<Option<SentNote>, PortError>;
+    /// Another meeting's note has this title (R4-10).
+    fn note_title_taken(&self, id: Uuid, title: &str) -> Result<bool, PortError>;
 
     // The meeting detail (archive, summaries, action items).
     /// Archived meetings stay in `list`, marked, for the list to hide.

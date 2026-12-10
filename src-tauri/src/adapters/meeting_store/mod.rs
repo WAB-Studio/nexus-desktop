@@ -29,6 +29,7 @@ use crate::modules::meetings::model::{
     Transcription, Turn,
 };
 use crate::modules::meetings::sources::SourceChange;
+use crate::modules::meetings::sync::{NoteSent, SentNote};
 use crate::ports::PortError;
 use crate::ports::meeting_store::MeetingStore;
 
@@ -148,23 +149,27 @@ impl MeetingStore for SqlCipherStore {
         Ok(edit::delete(&mut self.conn(), id)?)
     }
 
-    fn note_sent(
-        &self,
-        id: Uuid,
-        title: &str,
-        body: Option<&str>,
-        error: Option<&str>,
-    ) -> Result<(), PortError> {
+    fn note_sent(&self, id: Uuid, sent: &NoteSent<'_>) -> Result<(), PortError> {
+        let NoteSent {
+            title,
+            note_id,
+            body,
+            error,
+        } = *sent;
         let conn = self.conn();
-        write::note(&conn, id, title, error)?;
+        write::note(&conn, id, title, note_id, error)?;
         if let Some(body) = body.filter(|_| error.is_none()) {
             notes::written(&conn, id, title, body)?;
         }
         Ok(())
     }
 
-    fn sent_note(&self, id: Uuid) -> Result<Option<(String, Option<String>)>, PortError> {
+    fn sent_note(&self, id: Uuid) -> Result<Option<SentNote>, PortError> {
         Ok(notes::sent(&self.conn(), id)?)
+    }
+
+    fn note_title_taken(&self, id: Uuid, title: &str) -> Result<bool, PortError> {
+        Ok(notes::title_taken(&self.conn(), id, title)?)
     }
 
     fn archive(&self, id: Uuid, archived: bool) -> Result<(), PortError> {

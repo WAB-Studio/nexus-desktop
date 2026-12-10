@@ -25,6 +25,29 @@ pub struct NoteState {
     pub tries: u32,
 }
 
+/// What Nodex answered for a meeting's note (`MeetingStore::note_sent`).
+#[derive(Debug, Clone, Copy)]
+pub struct NoteSent<'a> {
+    /// The title the note has in Nodex.
+    pub title: &'a str,
+    /// The id Nodex gave the note when it wrote it; `None` on an edit or when Nodex answered none.
+    pub note_id: Option<&'a str>,
+    /// What Nodex now has, when it took it.
+    pub body: Option<&'a str>,
+    /// Why Nodex refused it.
+    pub error: Option<&'a str>,
+}
+
+/// The note Nodex has for a meeting.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SentNote {
+    pub title: String,
+    /// Edits go to this id when Nodex gave one; else to the title, which is the meeting's alone (R4-10).
+    pub note_id: Option<String>,
+    /// `None`: sent before Nexus kept it.
+    pub body: Option<String>,
+}
+
 /// Sends the summarised meeting's note, with its corrections. A meeting from Meeting Transcriber has no
 /// recording folder: its app and title come from its row.
 pub async fn resend(

@@ -11,6 +11,7 @@ use super::model::Detail;
 use crate::core::command::Command;
 use crate::i18n::{language, text_in};
 use crate::modules::nodex;
+use crate::ports::PortError;
 
 /// Nodex refuses these in a title, as Windows does in a file name.
 const FORBIDDEN: &[char] = &[
@@ -101,6 +102,35 @@ pub fn command(manifest: &Manifest, meeting: &Detail) -> Command {
     );
     command.id = listed.id;
     command
+}
+
+/// R4-10: Nodex keeps one note per title, so a meeting whose title another meeting's note already has (a daily
+/// standup, a recurring review) gets its start time after it, then a number: two meetings never share a note.
+pub fn unique(
+    command: &mut Command,
+    started_at_ms: u64,
+    taken: impl Fn(&str) -> Result<bool, PortError>,
+) -> Result<(), PortError> {
+    let title = command.payload["title"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    if !taken(&title)? {
+        return Ok(());
+    }
+    // `:` is refused in a Nodex title.
+    let start = DateTime::from_timestamp_millis(started_at_ms as i64)
+        .unwrap_or_default()
+        .with_timezone(&Local);
+    let timed = clean(&format!("{title} · {}", start.format("%Hh%M")));
+    let mut candidate = timed.clone();
+    let mut n = 2;
+    while taken(&candidate)? {
+        candidate = clean(&format!("{timed} ({n})"));
+        n += 1;
+    }
+    command.payload["title"] = candidate.into();
+    Ok(())
 }
 
 /// The meeting's project labels, plus the Discord server under `discord/`.
