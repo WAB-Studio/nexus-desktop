@@ -31,7 +31,12 @@ export type ModuleSpec = {
  */
 export type Labels = Record<string, string>;
 
-export type Draft = { command: { module: string; action: string; payload: unknown }; labels: Labels };
+/** `notes`: Claude's doubts about a field, by the same JSON Pointer; shown under it. */
+export type Draft = {
+  command: { module: string; action: string; payload: unknown };
+  labels: Labels;
+  notes?: Labels;
+};
 
 export type McpServer = {
   name: string;
@@ -42,7 +47,7 @@ export type McpServer = {
 };
 
 export type Reply =
-  | { kind: "command"; module: string; action: string; payload: unknown; labels: Labels }
+  | { kind: "command"; module: string; action: string; payload: unknown; labels: Labels; notes: Labels }
   | { kind: "choices"; modules: string[] }
   | { kind: "answer"; text: string };
 

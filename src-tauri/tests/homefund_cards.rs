@@ -68,7 +68,11 @@ fn homefund_phrases_become_cards() {
             text,
             None,
             None,
-            &FakeInterpreter(Draft { command, labels }),
+            &FakeInterpreter(Draft {
+                command,
+                labels,
+                notes: Labels::new(),
+            }),
             &registry,
         ))
     };

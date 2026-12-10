@@ -4,7 +4,7 @@ use jsonschema::Validator;
 use serde::Serialize;
 use serde_json::Value;
 
-use super::command::{Card, CardField, Draft};
+use super::command::{Card, CardField, Draft, Labels};
 use super::module::{FieldFormat, ModuleSpec, ModuleView};
 
 /// Errors reach the UI as `{ code, detail }`; the UI translates the `code`.
@@ -128,6 +128,7 @@ impl ModuleRegistry {
         let Draft {
             command,
             mut labels,
+            mut notes,
         } = draft;
         let (entry, index) = self.action(&command.module, &command.action)?;
         entry.validators[index]
@@ -150,9 +151,12 @@ impl ModuleRegistry {
             })
             .collect();
         labels.retain(|path, _| command.payload.pointer(path).is_some());
+        notes.retain(|path, _| command.payload.pointer(path).is_some());
+        split_notes(&mut labels, &mut notes);
         Ok(Card {
             command,
             labels,
+            notes,
             fields,
             formats: entry.formats[index].clone(),
         })
@@ -186,6 +190,22 @@ impl ModuleRegistry {
             .iter()
             .position(|e| e.spec.id == id)
             .ok_or_else(|| CommandError::UnknownModule(id.to_string()))
+    }
+}
+
+/// A rules file written before notes existed has Claude put its doubt in the label ("Test card (no AMEX found)"):
+/// the trailing parenthesis moves to the field's note, so lists and the history show only the name.
+fn split_notes(labels: &mut Labels, notes: &mut Labels) {
+    for (path, label) in labels.iter_mut() {
+        let Some(open) = label.rfind(" (") else {
+            continue;
+        };
+        if !label.ends_with(')') || notes.contains_key(path) {
+            continue;
+        }
+        let note = label[open + 2..label.len() - 1].to_string();
+        label.truncate(open);
+        notes.insert(path.clone(), note);
     }
 }
 

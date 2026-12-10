@@ -100,6 +100,8 @@ pub enum Reply {
         payload: Value,
         #[serde(default)]
         labels: Labels,
+        #[serde(default)]
+        notes: Labels,
     },
     Choices {
         modules: Vec<String>,
@@ -149,9 +151,11 @@ impl Outcome {
                 action,
                 payload,
                 labels,
+                notes,
             }) => Ok(Interpretation::Command(Draft {
                 command: Command::new(module, action, payload),
                 labels,
+                notes,
             })),
             Outcome::Reply(Reply::Choices { modules }) => Ok(Interpretation::Choices(modules)),
             Outcome::Reply(Reply::Answer { text }) => Ok(Interpretation::Answer(text)),

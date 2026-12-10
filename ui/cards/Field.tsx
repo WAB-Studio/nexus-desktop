@@ -102,12 +102,20 @@ export function Field({ card, path, name, value, onEdit, onSave }: Props) {
     );
   }
 
+  const note = card.notes?.[path];
   return (
     <>
       <label className="card-label" htmlFor={id}>
         {t(`${card.command.module}.fields.${name}`, { defaultValue: name })}
       </label>
-      {control}
+      {note ? (
+        <span className="card-stack">
+          {control}
+          <span className="card-hint">{note}</span>
+        </span>
+      ) : (
+        control
+      )}
     </>
   );
 }
