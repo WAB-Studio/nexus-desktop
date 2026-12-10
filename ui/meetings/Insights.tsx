@@ -44,7 +44,14 @@ export function Insights({ meeting, lines, onSeek, action }: Props) {
             </h2>
             <ul className="meetings-items">
               {section.items.map((item, index) => (
-                <Item key={index} evidence={item.evidence} lines={lines} onSeek={onSeek} speaker={speaker}>
+                <Item
+                  key={index}
+                  evidence={item.evidence}
+                  lines={lines}
+                  onSeek={onSeek}
+                  speaker={speaker}
+                  settled={section.key === "pending" && (meeting.action_progress[index]?.state ?? "open") !== "open"}
+                >
                   <span className="meetings-said">{item.says}</span>
                   <span className="meetings-data">
                     {speaker(item.evidence.speaker_label)}
@@ -65,6 +72,8 @@ function Item(props: {
   lines: Line[] | null | undefined;
   onSeek: (ms: number) => void;
   speaker: (voice: string) => string;
+  /** A done or dropped action item. */
+  settled?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -72,7 +81,7 @@ function Item(props: {
   const { evidence, lines } = props;
   const around = (lines ?? []).filter((line) => Math.abs(line.ordinal - evidence.utterance_ordinal) <= AROUND);
   return (
-    <li>
+    <li className={props.settled ? "settled" : undefined}>
       <span className="meetings-item-head">
         <span className="meetings-item-text">{props.children}</span>
         <button

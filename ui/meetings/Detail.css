@@ -77,3 +77,14 @@
   display: grid;
   gap: var(--space-1);
 }
+
+.meetings-items li.settled .meetings-item-text > .meetings-said {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.meetings-action-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

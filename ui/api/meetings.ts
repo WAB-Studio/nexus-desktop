@@ -39,6 +39,12 @@ export type Evidence = {
 /** One run of Deepgram or Claude (`model::Run`). */
 export type Run = { provider: string; model: string | null; at_ms: number };
 
+/** What became of an action item (`model::ActionState`). */
+export type ActionState = "open" | "done" | "dropped";
+
+/** An action item's state and owner's name, by its ordinal in the run (`model::ActionProgress`). */
+export type ActionProgress = { ordinal: number; state: ActionState; owner: string | null };
+
 /** One accepted summary of a meeting (`model::SummaryVersion`). */
 export type SummaryVersion = { run: string; written_by: string; accepted_at_ms: number; shown: boolean };
 
@@ -68,6 +74,8 @@ export type PastMeeting = {
   voices: Record<string, string>;
   transcribed: Run | null;
   summarised: Run | null;
+  /** One per item of `actions`, in the same order. */
+  action_progress: ActionProgress[];
   /** Every accepted summary, newest first; one is `shown`. */
   summaries: SummaryVersion[];
   /** MT's rule: a half may be deleted only while the other one stays. */
@@ -172,6 +180,13 @@ export const showMeetingSummary = (id: string, run: string) =>
 
 /** MT's "Summarise again": a new summary from the transcript, shown over the earlier ones. */
 export const summariseMeetingAgain = (id: string) => invoke<Renoted>("summarise_meeting_again", { id });
+
+/** An action item of the summary shown; an empty owner or date clears it. */
+export const setMeetingAction = (
+  id: string,
+  ordinal: number,
+  change: { state: ActionState; owner: string | null; due_date: string | null },
+) => invoke<void>("set_meeting_action", { id, ordinal, change });
 
 export const deleteMeetingAudio = (id: string) => invoke<void>("delete_meeting_audio", { id });
 

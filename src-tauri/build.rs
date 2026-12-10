@@ -35,6 +35,7 @@ const COMMANDS: &[&str] = &[
     "archive_meeting",
     "show_meeting_summary",
     "summarise_meeting_again",
+    "set_meeting_action",
     "set_deepgram_key",
     "interpret",
     "card_options",

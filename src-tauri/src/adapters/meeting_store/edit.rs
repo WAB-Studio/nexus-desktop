@@ -83,7 +83,7 @@ pub fn voices(
 }
 
 /// The person called `name`, made if nobody is.
-fn person(tx: &Transaction, name: &str, now: &str) -> rusqlite::Result<String> {
+pub(super) fn person(tx: &Transaction, name: &str, now: &str) -> rusqlite::Result<String> {
     let found = tx
         .query_row(
             "SELECT id FROM people WHERE display_name = ?1 COLLATE NOCASE",

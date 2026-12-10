@@ -45,7 +45,8 @@
         "allow-meeting-audio",
         "allow-archive-meeting",
         "allow-show-meeting-summary",
-        "allow-summarise-meeting-again"
+        "allow-summarise-meeting-again",
+        "allow-set-meeting-action"
       ]
     }
   ]

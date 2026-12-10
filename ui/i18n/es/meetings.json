@@ -231,5 +231,14 @@
   },
   "settings": {
     "labelsHelp": "Las etiquetas son los #tags anidados de las reuniones. Se añaden o quitan desde cada reunión."
+  },
+  "action": {
+    "state": "Estado",
+    "open": "Abierta",
+    "done": "Hecha",
+    "dropped": "Descartada",
+    "owner": "Responsable",
+    "nobody": "Nadie",
+    "due": "Fecha límite"
   }
 }

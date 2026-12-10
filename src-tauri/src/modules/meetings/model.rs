@@ -158,10 +158,40 @@ pub struct Detail {
     pub voices: BTreeMap<String, String>,
     pub transcribed: Option<Run>,
     pub summarised: Option<Run>,
+    /// One per item of `actions`, in the same order.
+    pub action_progress: Vec<ActionProgress>,
     /// Every accepted summary, newest first; one is `shown`.
     pub summaries: Vec<SummaryVersion>,
     /// MT's rule: a half may be deleted only while the other one stays.
     pub removable: Removable,
+}
+
+/// What became of an action item (MT's `ActionItemState`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ActionState {
+    #[default]
+    Open,
+    Done,
+    Dropped,
+}
+
+/// An action item's state and owner (`action_item_progress`), by its `ordinal` in the run.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ActionProgress {
+    pub ordinal: u32,
+    pub state: ActionState,
+    /// The person's name.
+    pub owner: Option<String>,
+}
+
+/// What the person sets on an action item; an empty owner or date clears it.
+#[derive(Debug, Clone, Deserialize)]
+pub struct ActionChange {
+    pub state: ActionState,
+    pub owner: Option<String>,
+    /// `YYYY-MM-DD`.
+    pub due_date: Option<String>,
 }
 
 /// One accepted summary of the meeting (MT's `SummaryVersion`).

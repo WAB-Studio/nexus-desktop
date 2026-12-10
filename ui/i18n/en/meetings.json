@@ -231,5 +231,14 @@
   },
   "settings": {
     "labelsHelp": "Labels are the meetings' nested #tags. Add or remove them from a meeting."
+  },
+  "action": {
+    "state": "State",
+    "open": "Open",
+    "done": "Done",
+    "dropped": "Dropped",
+    "owner": "Owner",
+    "nobody": "Nobody",
+    "due": "Due date"
   }
 }

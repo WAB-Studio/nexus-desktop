@@ -11,6 +11,7 @@ use crate::commands::modules::Registry;
 use crate::core::background::BackgroundJobs;
 use crate::core::outbox::Outbox;
 use crate::modules::meetings::again;
+use crate::modules::meetings::model::ActionChange;
 use crate::modules::meetings::renote::{self, NotePorts, Renoted};
 use crate::modules::meetings::runtime::{self, Root};
 use crate::ports::meeting_store::MeetingStore;
@@ -24,6 +25,17 @@ pub async fn archive_meeting(
     archived: bool,
 ) -> Result<(), PortError> {
     meetings.archive(id, archived)
+}
+
+/// An action item of the summary shown: open, done or dropped, whose it is and by when.
+#[tauri::command]
+pub async fn set_meeting_action(
+    meetings: State<'_, Arc<dyn MeetingStore>>,
+    id: Uuid,
+    ordinal: u32,
+    change: ActionChange,
+) -> Result<(), PortError> {
+    meetings.set_action(id, ordinal, &change)
 }
 
 /// MT's "Summaries": shows an earlier summary; its Nodex note follows.

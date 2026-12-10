@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use uuid::Uuid;
 
-use super::{key, labels, ms, runs, uuid};
+use super::{actions, key, labels, ms, runs, uuid};
 use crate::modules::meetings::model::{
     Action, Decision, Detail, Evidence, Hit, Listed, Question, Removable, Run, Turn,
 };
@@ -151,6 +151,7 @@ pub fn detail(conn: &Connection, id: Uuid) -> rusqlite::Result<Option<Detail>> {
     // Who wrote the summary shown, as MT says it.
     let summarised = last_run(conn, "extraction_runs", "accepted_at", "id", &run)?;
     let summaries = runs::versions(conn, &meeting)?;
+    let action_progress = actions::progress(conn, &run)?;
     let removable = removable(conn, &meeting)?;
     Ok(Some(Detail {
         listed,
@@ -161,6 +162,7 @@ pub fn detail(conn: &Connection, id: Uuid) -> rusqlite::Result<Option<Detail>> {
         voices,
         transcribed,
         summarised,
+        action_progress,
         summaries,
         removable,
     }))

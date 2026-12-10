@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { renameMeeting, retryMeeting, type CurrentMeeting, type PastMeeting } from "../api/meetings";
 import { openSettingsAt } from "../settings/Settings";
+import { ActionControls } from "./ActionControls";
 import { DetailSide } from "./DetailSide";
 import { Insights, marks } from "./Insights";
 import type { Entry } from "./entries";
@@ -113,7 +114,14 @@ export default function MeetingDetail({ entry, past, scroller, onBack, onDeleted
       <div className="meetings-columns">
         <div className="meetings-main">
           {done ? (
-            <Processed meeting={done} lines={lines} scroller={scroller} onSeek={audio.seek} />
+            <Processed
+              meeting={done}
+              lines={lines}
+              scroller={scroller}
+              onSeek={audio.seek}
+              run={run}
+              onChanged={onChanged}
+            />
           ) : (
             <State meeting={entry.meeting as CurrentMeeting} onRetry={() => run(() => retryMeeting(meeting.id))} />
           )}
@@ -145,6 +153,8 @@ function Processed(props: {
   lines: ReturnType<typeof useTranscript>;
   scroller: RefObject<HTMLElement | null>;
   onSeek: (ms: number) => void;
+  run: (call: () => Promise<unknown>, then?: () => void) => void;
+  onChanged: () => void;
 }) {
   const { meeting } = props;
   return (
@@ -154,7 +164,14 @@ function Processed(props: {
           <p className="meetings-said">{meeting.summary}</p>
         </section>
       )}
-      <Insights meeting={meeting} lines={props.lines} onSeek={props.onSeek} />
+      <Insights
+        meeting={meeting}
+        lines={props.lines}
+        onSeek={props.onSeek}
+        action={(index) => (
+          <ActionControls meeting={meeting} index={index} run={props.run} onChanged={props.onChanged} />
+        )}
+      />
       <Transcript lines={props.lines} names={meeting.voices} scroller={props.scroller} onSeek={props.onSeek} />
     </>
   );
