@@ -137,8 +137,10 @@ impl ModuleRegistry {
         let mut missing = Vec::new();
         for e in entry.validators[index].iter_errors(&command.payload) {
             match e.kind() {
+                // Only the action's own `required`: a `dependentRequired` (a sentence without its translation)
+                // stays an error.
                 ValidationErrorKind::Required { property }
-                    if e.instance_path().to_string().is_empty() =>
+                    if e.schema_path().to_string() == "/required" =>
                 {
                     missing.extend(property.as_str().map(str::to_string));
                 }
