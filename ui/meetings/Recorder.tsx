@@ -189,6 +189,7 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
       )}
 
       <footer className="recorder-actions">
+        {stage && <State paused={Boolean(stage.paused)} />}
         {failed && <p className="meetings-status attention">{t("meetings.recorder.startFailed")}</p>}
         {notice && (
           <p className="meetings-status attention" role="alert">
@@ -215,20 +216,32 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
         >
           <span aria-hidden dangerouslySetInnerHTML={{ __html: stopIcon }} />
         </button>
-        {stage ? (
-          <span className="meetings-button primary recording" role="timer">
-            <span className="meeting-dot" aria-hidden />
-            {t(stage.paused ? "meetings.recorder.paused" : "meetings.recorder.recording", {
-              time: clock(elapsed(stage, time)),
-            })}
-          </span>
-        ) : (
-          <button className="meetings-button primary" disabled={!others} onClick={start}>
-            {t("meetings.recorder.start")}
-          </button>
-        )}
+        <button className="meetings-button primary" disabled={!others || Boolean(stage)} onClick={start}>
+          {t("meetings.recorder.start")}
+        </button>
       </footer>
+      {stage && <Stopwatch ms={elapsed(stage, time)} />}
     </section>
+  );
+}
+
+/** "Recording" or "Paused", as Meeting Transcriber says it beside the buttons. */
+export function State({ paused }: { paused: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <p className={`meetings-status ${paused ? "waiting" : "working"}`} role="status">
+      {!paused && <span className="meeting-dot" aria-hidden />} {t(paused ? "meetings.recorder.isPaused" : "meetings.recorder.isRecording")}
+    </p>
+  );
+}
+
+/** How long it has recorded, in Meeting Transcriber's big monospace stopwatch (R5-30). */
+export function Stopwatch({ ms }: { ms: number }) {
+  const { t } = useTranslation();
+  return (
+    <p className="recorder-stopwatch" role="timer" aria-label={t("meetings.recorder.elapsed")}>
+      {clock(ms)}
+    </p>
   );
 }
 

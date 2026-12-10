@@ -77,8 +77,6 @@
   --color-backdrop: rgb(0 0 0 / 0.4);
   /* Buttons that can't be used now. */
   --opacity-disabled: 0.5;
-  /* The recorder's stopwatch and its Start button share this width, so nothing beside them moves as it counts. */
-  --recorder-timer-width: 22ch;
   --radius-round: 50%;
 
   --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.14);
@@ -122,8 +120,11 @@
   /* Meetings: a card's or the list's heading, and the transcript's lines, as Meeting Transcriber sizes them. */
   --font-size-section: 17px;
   --font-size-transcript: 15px;
-  --font-size-stopwatch: 40px;
+  /* Meeting Transcriber's stopwatch: 62 px, Medium, letters drawn a little together. */
+  --font-size-stopwatch: 62px;
+  --letter-spacing-stopwatch: -0.03em;
   --font-weight-normal: 400;
+  --font-weight-medium: 500;
   --font-weight-strong: 600;
   --line-height: 1.43;
   --line-height-tight: 1.29;

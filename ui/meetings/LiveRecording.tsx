@@ -2,9 +2,9 @@ import { useTranslation } from "react-i18next";
 import { answerMeetingPrompt, pauseMeeting, stopMeeting, type CurrentMeeting } from "../api/meetings";
 import { CaptionText } from "./CaptionText";
 import "./dot.css";
-import { clock, elapsed, stamp, useCaptions, useClock } from "./live";
+import { elapsed, stamp, useCaptions, useClock } from "./live";
 import { useLevels } from "./meter";
-import { Channel } from "./Recorder";
+import { Channel, State, Stopwatch } from "./Recorder";
 import "./Recorder.css";
 import { RecorderNotices } from "./RecorderNotices";
 
@@ -37,12 +37,7 @@ function Live({ id, stage, run, onDiscarded }: { id: string; stage: Recording; r
     <>
       <section className="meetings-card recorder" aria-label={t("meetings.live.title")}>
         <header className="recorder-head">
-          <p className="meetings-status working" role="timer">
-            <span className="meeting-dot" aria-hidden />{" "}
-            {t(stage.paused ? "meetings.recorder.paused" : "meetings.recorder.recording", {
-              time: clock(elapsed(stage, time)),
-            })}
-          </p>
+          <State paused={Boolean(stage.paused)} />
           <div className="recorder-tools">
             <button className="meetings-button" onClick={() => run(() => pauseMeeting(id, !stage.paused))}>
               {t(stage.paused ? "meetings.recorder.resume" : "meetings.recorder.pause")}
@@ -52,6 +47,7 @@ function Live({ id, stage, run, onDiscarded }: { id: string; stage: Recording; r
             </button>
           </div>
         </header>
+        <Stopwatch ms={elapsed(stage, time)} />
         <div className="recorder-channels">
           <Channel name={`${t("meetings.recorder.others")} · ${others}`} reading={readings.app} meter={t("meetings.recorder.meterOthers")} />
           <Channel name={t("meetings.recorder.me")} reading={readings.mic} meter={t("meetings.recorder.meterMe")} />

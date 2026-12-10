@@ -93,14 +93,27 @@
 }
 
 .recorder-actions .meetings-status {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
   margin-inline-end: auto;
 }
 
 .recorder-actions .meetings-button.primary {
   justify-content: center;
-  min-width: var(--recorder-timer-width);
   min-height: calc(var(--control-height) + var(--space-3));
   padding: var(--space-2) var(--space-6);
+}
+
+/* Meeting Transcriber's stopwatch: big, monospace, tight. */
+.recorder-stopwatch {
+  margin: 0;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-stopwatch);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-stopwatch);
+  line-height: var(--line-height-tight);
 }
 
 .recorder-actions .meetings-square {
@@ -108,9 +121,6 @@
   min-height: calc(var(--control-height) + var(--space-3));
 }
 
-.recorder-actions .recording {
-  font-variant-numeric: tabular-nums;
-}
 
 .meetings-captions {
   padding-top: var(--space-3);
