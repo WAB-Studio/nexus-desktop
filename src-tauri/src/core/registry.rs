@@ -45,6 +45,8 @@ struct Entry {
 #[derive(Default)]
 pub struct ModuleRegistry {
     entries: Vec<Entry>,
+    /// The person's sidebar order (RF-07); modules missing from it follow at the end, in registration order.
+    order: Vec<String>,
 }
 
 impl ModuleRegistry {
@@ -95,15 +97,54 @@ impl ModuleRegistry {
         Ok(())
     }
 
+    /// In the person's order. Only what the UI lists: Claude still sees the modules in registration order.
     pub fn list(&self) -> Vec<ModuleInfo> {
-        self.entries
+        let mut list: Vec<_> = self
+            .entries
             .iter()
             .map(|e| ModuleInfo {
                 id: e.spec.id,
                 enabled: e.enabled,
                 view: e.spec.view.clone(),
             })
-            .collect()
+            .collect();
+        // Stable: a new module, not in the saved order, goes to the end.
+        list.sort_by_key(|m| {
+            self.order
+                .iter()
+                .position(|id| id == m.id)
+                .unwrap_or(usize::MAX)
+        });
+        list
+    }
+
+    /// Ids the registry doesn't know (a module removed since) are ignored. Empty: registration order.
+    pub fn set_order(&mut self, order: Vec<String>) {
+        self.order = order;
+    }
+
+    /// The enabled modules take `enabled`'s order; each disabled one keeps its slot. Returns the full new order.
+    pub fn reorder_enabled(&mut self, enabled: &[String]) -> Result<Vec<String>, CommandError> {
+        let list = self.list();
+        let mut on: Vec<_> = list.iter().filter(|m| m.enabled).map(|m| m.id).collect();
+        let mut given: Vec<_> = enabled.iter().map(String::as_str).collect();
+        on.sort_unstable();
+        given.sort_unstable();
+        if on != given {
+            return Err(CommandError::InvalidPayload(format!(
+                "not the enabled modules: {enabled:?}"
+            )));
+        }
+        let mut moved = enabled.iter();
+        let order: Vec<String> = list
+            .iter()
+            .map(|m| match m.enabled {
+                true => moved.next().expect("same count").clone(),
+                false => m.id.to_string(),
+            })
+            .collect();
+        self.order = order.clone();
+        Ok(order)
     }
 
     /// The enabled modules: the only ones Claude can choose.

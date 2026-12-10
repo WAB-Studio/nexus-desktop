@@ -151,5 +151,7 @@
   "whisperSize": "Whisper {{model}} · {{size}} MB",
   "whisperInstalled": "Installed",
   "whisperDownload": "Download",
-  "whisperDownloading": "Downloading… {{percent}}%"
+  "whisperDownloading": "Downloading… {{percent}}%",
+  "resetOrder": "Reset order",
+  "resetOrderHint": "Puts the apps back in their original order in the sidebar and every list. Drag an app, or press Alt+Up or Alt+Down on it, to move it."
 }

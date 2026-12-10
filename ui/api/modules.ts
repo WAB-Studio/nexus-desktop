@@ -11,7 +11,11 @@ export interface ModuleInfo {
   view: ModuleView;
 }
 
+/** In the person's order (RF-07), the same for every list of apps. */
 export const listModules = () => invoke<ModuleInfo[]>("list_modules");
+/** `order`: the enabled apps; each one turned off keeps its slot. */
+export const setModuleOrder = (order: string[]) => invoke<void>("set_module_order", { order });
+export const resetModuleOrder = () => invoke<void>("reset_module_order");
 
 export const onModulesChanged = (handler: (modules: ModuleInfo[]) => void) =>
   listen<ModuleInfo[]>("modules-changed", (event) => handler(event.payload));

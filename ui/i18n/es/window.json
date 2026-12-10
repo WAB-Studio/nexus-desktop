@@ -107,5 +107,6 @@
     "lead": "Escribe o di lo que pasó y Nexus lo guarda donde va: gastos, notas, palabras, reuniones y tu tiempo.",
     "note": "Una sola sesión abre HomeFund, Nodex, TimeLog y WordBook. Tus claves se guardan en el almacén seguro de Windows."
   },
-  "webNotLoadedTitle": "{{name}} no cargó"
+  "webNotLoadedTitle": "{{name}} no cargó",
+  "moved": "{{name}} movida a la posición {{position}} de {{count}}"
 }

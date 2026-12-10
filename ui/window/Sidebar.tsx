@@ -1,10 +1,11 @@
-import type { Ref } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { isRecording, useNow } from "../meetings/live";
 import { TestMcpBadge } from "../testing/TestMcpBadge";
 import { brandLogo, expandIcon, iconFor, logoFor, toggleIcon } from "./icons";
 import { moveFocus } from "./keys";
 import type { SidebarMode } from "./sidebarMode";
+import { useReorder } from "./useReorder";
 import "./sidebar.css";
 
 export interface SidebarItem {
@@ -21,13 +22,33 @@ interface Props {
   counts: Record<string, number>;
   selected: string;
   onSelect: (id: string) => void;
+  /** The apps' new order, after a drag or Alt+Up/Down. */
+  onReorder: (order: string[]) => void;
   mode: SidebarMode;
   onToggle: () => void;
   ref: Ref<HTMLElement>;
 }
 
-export function Sidebar({ top, modules, foot, counts, selected, onSelect, mode, onToggle, ref }: Props) {
+export function Sidebar({ top, modules, foot, counts, selected, onSelect, onReorder, mode, onToggle, ref }: Props) {
   const { t } = useTranslation();
+  const ids = modules.map(({ id }) => id);
+  const [announcement, setAnnouncement] = useState("");
+  // The app moved with the keyboard keeps the focus once the new order arrives.
+  const keepFocus = useRef<string | null>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const reorder = useReorder(ids, (order, id) => {
+    keepFocus.current = id;
+    onReorder(order);
+  });
+  useEffect(() => {
+    const id = keepFocus.current;
+    const at = ids.indexOf(id ?? "");
+    if (!id || at === -1) return;
+    keepFocus.current = null;
+    list.current?.querySelector<HTMLElement>(`[data-id="${id}"]`)?.focus();
+    const name = modules[at].label;
+    setAnnouncement(t("window.moved", { name, position: at + 1, count: ids.length }));
+  }, [ids.join()]);
   const recording = useNow().some(isRecording);
   const rail = mode === "rail";
   const toggle = t(`window.sidebarToggle.${mode}`);
@@ -43,14 +64,19 @@ export function Sidebar({ top, modules, foot, counts, selected, onSelect, mode, 
       <span className="sidebar-icon" aria-hidden dangerouslySetInnerHTML={{ __html: rail ? expandIcon : toggleIcon }} />
     </button>
   );
-  const item = ({ id, label }: SidebarItem) => {
+  const item = ({ id, label }: SidebarItem, index?: number) => {
     const logo = logoFor(id);
     const count = counts[id] ?? 0;
+    const app = index !== undefined;
     return (
-      <li key={id}>
+      <li key={id} data-drop={app ? reorder.dropAt(index) : undefined}>
         <button
           type="button"
           data-item
+          data-id={id}
+          {...(app && reorder.itemProps(id))}
+          aria-keyshortcuts={app ? "Alt+ArrowUp Alt+ArrowDown" : undefined}
+          data-dragging={reorder.dragging === id || undefined}
           className="sidebar-item"
           aria-current={id === selected ? "page" : undefined}
           // The native tooltip, not a styled one: the OS draws it over the website's webview, which covers any HTML.
@@ -88,7 +114,7 @@ export function Sidebar({ top, modules, foot, counts, selected, onSelect, mode, 
         )}
         {toggleButton}
       </div>
-      <ul className="sidebar-list">{top.map(item)}</ul>
+      <ul className="sidebar-list">{top.map((entry) => item(entry))}</ul>
       {modules.length > 0 && (
         <>
           {!rail && (
@@ -96,12 +122,17 @@ export function Sidebar({ top, modules, foot, counts, selected, onSelect, mode, 
               <span className="sidebar-label">{t("window.apps")}</span>
             </h2>
           )}
-          <ul className="sidebar-list">{modules.map(item)}</ul>
+          <ul ref={list} className="sidebar-list" {...reorder.listProps}>
+            {modules.map((module, index) => item(module, index))}
+          </ul>
+          <p className="sidebar-announce" aria-live="polite">
+            {announcement}
+          </p>
         </>
       )}
       <div className="sidebar-foot">
         <TestMcpBadge />
-        <ul className="sidebar-list">{foot.map(item)}</ul>
+        <ul className="sidebar-list">{foot.map((entry) => item(entry))}</ul>
       </div>
     </nav>
   );
