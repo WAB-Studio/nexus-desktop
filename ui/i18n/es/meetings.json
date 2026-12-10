@@ -222,12 +222,12 @@
     "unknown_prompt": "Esa reunión ya no está.",
     "source": "No se pudo abrir esa fuente; la grabación sigue como estaba.",
     "disk": "No se pudo cambiar su carpeta en el disco.",
-    "failed": "Algo salió mal.",
+    "failed": "Algo salió mal. Si se repite, el registro de Nexus dice por qué.",
     "gone": "Esta reunión ya no existe: se borró.",
     "not_removable": "Ahora no: una reunión conserva su audio o su transcripción, y la otra parte ya no está.",
-    "unavailable": "No se pudo hacer ahora. Inténtalo más tarde.",
-    "dismiss": "Descartar",
-    "reason": "Motivo: {{detail}}"
+    "unavailable": "No se pudo contactar a Deepgram, Claude o Nodex (sin internet, o no respondió). Inténtalo más tarde.",
+    "sign_in_required": "Vuelve a iniciar sesión en Configuración › Conexiones e inténtalo otra vez.",
+    "dismiss": "Descartar"
   },
   "live": {
     "title": "Grabando ahora",

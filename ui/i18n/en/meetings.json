@@ -222,12 +222,12 @@
     "unknown_prompt": "That meeting is no longer here.",
     "source": "That source couldn't be opened; the recording goes on as it was.",
     "disk": "Couldn't change its folder on disk.",
-    "failed": "Something went wrong.",
+    "failed": "Something went wrong. If it keeps happening, Nexus’s log says why.",
     "gone": "This meeting no longer exists: it was deleted.",
     "not_removable": "Not now: a meeting keeps its audio or its transcript, and the other one is already gone.",
-    "unavailable": "Couldn’t do it now. Try again later.",
-    "dismiss": "Dismiss",
-    "reason": "Why: {{detail}}"
+    "unavailable": "Couldn’t reach Deepgram, Claude or Nodex (no internet, or it didn’t answer). Try again later.",
+    "sign_in_required": "Sign in again in Settings › Connections, then try again.",
+    "dismiss": "Dismiss"
   },
   "live": {
     "title": "Recording now",

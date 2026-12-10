@@ -130,12 +130,9 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
       </header>
       {error && (
         <p className="meetings-status attention" role="alert">
-          <span>
+          {/* A sentence from the code; the core's own words only as a tooltip, for a bug report (R4-01). */}
+          <span title={error.detail ?? undefined}>
             {t(`meetings.errors.${error.code}`, { defaultValue: t("meetings.errors.failed") })}
-            {/* The core's own reason, for the failures whose code doesn't say it (R3-05). */}
-            {(error.code === "unavailable" || error.code === "failed") && error.detail && (
-              <> {t("meetings.errors.reason", { detail: error.detail })}</>
-            )}
           </span>
           <button className="meetings-chip-remove" aria-label={t("meetings.errors.dismiss")} onClick={() => setError(null)}>
             <span aria-hidden dangerouslySetInnerHTML={{ __html: dismissIcon }} />
