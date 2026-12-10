@@ -29,6 +29,7 @@
   "textHint": "Enter agrega una línea · Ctrl+Enter guarda",
   "sending": "Guardando en {{module}}…",
   "saved": "Guardado en {{module}}.",
+  "warnings": "{{module}} avisa que esto probablemente no sigue su modelo del dinero: {{warnings}} Corrígelo en {{module}}.",
   "missing": "Completa {{fields}} para guardar.",
   "calendar": "Calendario",
   "dateParts": {

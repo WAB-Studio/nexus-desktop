@@ -90,6 +90,10 @@ html.bar-clamped {
   font-size: var(--font-size-md);
 }
 
+.bar-warning {
+  color: var(--color-warning);
+}
+
 .bar-answer {
   font-size: var(--font-size-input);
   line-height: var(--line-height-loose);

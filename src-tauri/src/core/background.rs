@@ -62,7 +62,7 @@ impl From<&PortError> for JobError {
     fn from(error: &PortError) -> Self {
         let (code, detail) = match error {
             PortError::Unavailable(detail) => ("unavailable", detail),
-            PortError::Failed(detail) => ("failed", detail),
+            PortError::Failed(detail) | PortError::Refused { detail, .. } => ("failed", detail),
             PortError::SignInRequired(detail) => ("sign_in_required", detail),
         };
         Self {

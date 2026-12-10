@@ -18,6 +18,8 @@ use super::contracts::{CONTRACTS, contract, validator};
 use super::{FIXTURES, Fakes, now_ms};
 
 const COMMAND_ID: &str = "nexus/commandId";
+/// The fixture's "Debts" category, which HomeFund's debt guard warns about.
+const DEBTS_CATEGORY: &str = "c0000000-0000-4000-8000-000000000004";
 
 #[derive(Clone)]
 pub struct FakeApp {
@@ -120,7 +122,27 @@ impl FakeApp {
                 return self.not_found();
             }
         }
+        let created = || {
+            let calls = self.fakes.received().remove(self.app).unwrap_or_default();
+            let persons = calls.into_iter().filter(|call| call["tool"] == "create_person");
+            persons.map(|call| call["arguments"].clone()).collect::<Vec<_>>()
+        };
         match tool {
+            // Like HomeFund: no check of repeated names, so every new command adds one.
+            "create_person" => self.success(json!({ "labelId": format!("per-new-{}", created().len()) })),
+            "list_persons" => {
+                let added = created().into_iter().enumerate().map(|(n, person)| {
+                    json!({ "id": format!("per-new-{}", n + 1), "name": person["name"], "alreadyOwed": person["alreadyOwed"] })
+                });
+                let canned = canned.as_array().into_iter().flatten().cloned();
+                self.success(Value::Array(canned.chain(added).collect()))
+            }
+            // Like HomeFund's debt guard (RF-11): written, with a warning.
+            "record_movement" if arguments["categoryId"] == DEBTS_CATEGORY => {
+                let mut canned = canned;
+                canned["warnings"] = json!([{ "code": "debtLikeCategory", "message": "This category reads like a debt payment" }]);
+                self.success(canned)
+            }
             "list_inbox" => self.success(Value::Array(self.pending())),
             "accept_deliveries" | "reject_deliveries" => self.decide(tool, arguments),
             // A day answers for the day asked, not the fixture's.

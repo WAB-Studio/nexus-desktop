@@ -36,6 +36,7 @@
     },
     "note": "Offline, Nexus tells you and doesn't queue phrases. Only background work waits here."
   },
+  "warnings": "Warned: {{warnings}} Fix it in the app.",
   "historyEmpty": "Nothing saved from Nexus yet. What you save from the bar shows up here.",
   "loadFailed": "Couldn't read the local database.",
   "noView": "This module has no view.",

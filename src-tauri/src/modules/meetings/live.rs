@@ -79,7 +79,10 @@ impl Trouble {
     pub fn of(error: &PortError) -> Option<Self> {
         let (PortError::Unavailable(message)
         | PortError::Failed(message)
-        | PortError::SignInRequired(message)) = error;
+        | PortError::SignInRequired(message)
+        | PortError::Refused {
+            detail: message, ..
+        }) = error;
         let code = message.strip_prefix("Deepgram ")?.split(':').next()?;
         Self::ALL.into_iter().find(|t| t.code() == code)
     }

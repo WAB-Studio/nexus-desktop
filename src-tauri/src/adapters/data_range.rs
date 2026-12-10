@@ -75,7 +75,7 @@ impl SqlCipherStore {
 
 fn commands(conn: &Connection, from: i64, to: i64) -> rusqlite::Result<Vec<HistoryEntry>> {
     let mut stmt = conn.prepare(
-        "SELECT id, module, action, payload, status, saved_at, labels FROM commands
+        "SELECT id, module, action, payload, status, saved_at, labels, warnings FROM commands
          WHERE saved_at BETWEEN ?1 AND ?2 ORDER BY rowid",
     )?;
     stmt.query_map([from, to], history_entry)?.collect()

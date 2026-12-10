@@ -45,6 +45,7 @@
     "disbursement": "Un préstamo que recibiste es una transferencia desde el crédito, nunca un ingreso. Lo que alguien te devuelve es un ingreso con «Te lo devolvió».",
     "ownTransfer": "Mover dinero entre tus cuentas (un retiro, un ahorro) es una transferencia, nunca un gasto ni un ingreso.",
     "owed": "Lo que alguien te debe nunca es una cuenta ni una transferencia: un préstamo nuevo es un gasto con «Para», lo que te devuelve es un ingreso con «Te lo devolvió» y una deuda vieja es «Ya te debía».",
-    "description": "La descripción dice qué y dónde: sin el medio de pago, la hora ni el número de comprobante."
+    "description": "La descripción dice qué y dónde: sin el medio de pago, la hora ni el número de comprobante.",
+    "personExists": "Esa persona ya está en HomeFund: cambia allá lo que te debe."
   }
 }

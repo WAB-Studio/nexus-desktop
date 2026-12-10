@@ -29,6 +29,7 @@
   "textHint": "Enter adds a line · Ctrl+Enter saves",
   "sending": "Saving to {{module}}…",
   "saved": "Saved to {{module}}.",
+  "warnings": "{{module}} warns this probably doesn't follow its money model: {{warnings}} Fix it in {{module}}.",
   "missing": "Fill in {{fields}} to save.",
   "calendar": "Calendar",
   "dateParts": {

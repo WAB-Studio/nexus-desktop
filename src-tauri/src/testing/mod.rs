@@ -5,7 +5,7 @@
 
 mod audio;
 mod bar_state;
-mod fakes;
+pub mod fakes;
 mod keys;
 mod notices;
 mod saved;

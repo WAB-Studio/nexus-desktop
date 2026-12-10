@@ -126,6 +126,9 @@ function Row({ entry, text, meta }: { entry: HistoryEntry; text: string; meta: s
       <div className="item-text">
         <div className="item-title">{text}</div>
         <div className="item-meta">{meta}</div>
+        {entry.warnings.length > 0 && (
+          <div className="item-meta row-warning">{t("window.warnings", { warnings: entry.warnings.join(" ") })}</div>
+        )}
       </div>
       <span className={`chip chip-${statusTone[entry.status]}`}>{t(`window.status.${entry.status}`)}</span>
     </li>

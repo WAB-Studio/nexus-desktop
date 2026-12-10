@@ -36,6 +36,7 @@
     },
     "note": "Sin conexión, Nexus te avisa y no encola frases. Solo esperan aquí los trabajos de fondo."
   },
+  "warnings": "Con aviso: {{warnings}} Corrígelo en la app.",
   "historyEmpty": "Todavía no has guardado nada desde Nexus. Lo que guardes desde la barra aparecerá aquí.",
   "loadFailed": "No se pudo leer la base de datos local.",
   "noView": "Este módulo no tiene vista.",

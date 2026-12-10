@@ -34,6 +34,11 @@ pub enum PortError {
     /// A failure too, not retried: the apps refused the session even after refreshing it.
     #[error("sign in again: {0}")]
     SignInRequired(String),
+    /// A connector refused it before the app saw it; `code` is the i18n key of the text, e.g.
+    /// `homefund.errors.personExists`.
+    #[serde(untagged)]
+    #[error("refused: {code}: {detail}")]
+    Refused { code: &'static str, detail: String },
 }
 
 /// What Claude made of a phrase (RF-02, RF-04, RF-05).
@@ -88,7 +93,8 @@ pub trait Store: Send + Sync {
     /// Saves a confirmed command as pending, or sets one saved before back to pending with this payload (a retry or
     /// a corrected card). Returns `false` if that `id` was already sent: it must not be sent again.
     async fn push_outbox(&self, command: &Command) -> Result<bool, PortError>;
-    async fn mark_sent(&self, id: Uuid) -> Result<(), PortError>;
+    /// With the app's warnings on what it wrote (RF-11), kept for the history.
+    async fn mark_sent(&self, id: Uuid, warnings: &[String]) -> Result<(), PortError>;
     /// The module refused it or didn't answer.
     async fn mark_failed(&self, id: Uuid) -> Result<(), PortError>;
     /// What the card showed for its ids and amounts, for the history only (RF-09).

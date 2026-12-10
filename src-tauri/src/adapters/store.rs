@@ -62,6 +62,8 @@ const MIGRATIONS: &[&str] = &[
         kind TEXT PRIMARY KEY,
         at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000 AS INTEGER))
     );",
+    // RF-11: the app's warnings on what it wrote, as a JSON list of messages.
+    "ALTER TABLE commands ADD COLUMN warnings TEXT NOT NULL DEFAULT '[]';",
 ];
 
 pub struct SqlCipherStore {
@@ -167,8 +169,11 @@ impl Store for SqlCipherStore {
         Ok(changed > 0)
     }
 
-    async fn mark_sent(&self, id: Uuid) -> Result<(), PortError> {
-        self.set_status(id, "sent")
+    async fn mark_sent(&self, id: Uuid, warnings: &[String]) -> Result<(), PortError> {
+        let warnings = serde_json::to_string(warnings).map_err(failed)?;
+        let sql = "UPDATE commands SET status = 'sent', warnings = ?1 WHERE id = ?2";
+        self.conn().execute(sql, params![warnings, id])?;
+        Ok(())
     }
 
     async fn mark_failed(&self, id: Uuid) -> Result<(), PortError> {
@@ -185,7 +190,7 @@ impl Store for SqlCipherStore {
     async fn history(&self) -> Result<Vec<HistoryEntry>, PortError> {
         let conn = self.conn();
         let mut stmt = conn.prepare(
-            "SELECT id, module, action, payload, status, saved_at, labels FROM commands ORDER BY rowid DESC",
+            "SELECT id, module, action, payload, status, saved_at, labels, warnings FROM commands ORDER BY rowid DESC",
         )?;
         let rows = stmt.query_map([], history_entry)?;
         Ok(rows.collect::<Result<_, _>>()?)
@@ -221,6 +226,7 @@ pub(super) fn history_entry(row: &Row) -> rusqlite::Result<HistoryEntry> {
         },
         saved_at: row.get(5)?,
         labels: serde_json::from_str(row.get_ref(6)?.as_str()?).unwrap_or_default(),
+        warnings: serde_json::from_str(row.get_ref(7)?.as_str()?).unwrap_or_default(),
     })
 }
 
