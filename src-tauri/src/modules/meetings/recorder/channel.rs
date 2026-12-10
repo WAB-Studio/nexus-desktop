@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use super::chunks::Chunks;
 use super::{Channel, ChannelNow, Levels, Tap};
-use crate::modules::meetings::manifest::now_ms;
+use crate::modules::meetings::manifest::{add_pause, now_ms};
 use crate::modules::meetings::meter::levels;
 use crate::ports::PortError;
 use crate::ports::audio::{AudioCapture, AudioSource, AudioStream};
@@ -21,6 +21,9 @@ const IDLE: Duration = Duration::from_millis(100);
 /// Behind the meeting's clock by more than this (seconds), a channel writes the missing time as silence:
 /// a loopback gives nothing while nothing plays, and a source opened late starts behind.
 const SLACK: f64 = 0.2;
+/// A channel's loop comes round every ~100 ms: a longer gap between two rounds, on the monotonic or the wall clock,
+/// is the PC asleep (or the clock moved), never recorded time.
+const ASLEEP: Duration = Duration::from_secs(30);
 /// A block peaking above this (dBFS) counts as heard.
 const HEARD_DBFS: f32 = -60.0;
 
@@ -89,7 +92,7 @@ pub(super) fn run(run: &Run) {
         let paused = run.paused.load(Ordering::Relaxed);
         let Some(live) = stream.as_mut() else {
             thread::sleep(IDLE);
-            clock.tick(paused);
+            tick(run, &mut clock, paused);
             continue;
         };
         let rate = live.sample_rate().max(1);
@@ -98,7 +101,7 @@ pub(super) fn run(run: &Run) {
             stream = None;
             continue;
         };
-        clock.tick(paused);
+        tick(run, &mut clock, paused);
         let (rms, peak) = levels(&samples);
         if let Some(levels) = &run.levels {
             levels(run.channel, rms, peak);
@@ -131,9 +134,26 @@ fn stopped(run: &Run, chunks: &mut Chunks) {
     lock(&run.line.now).stopped_at_ms = Some(now_ms());
 }
 
+/// Counts the time since the last round; a sleep is left out of both channels' clocks, and "the others" channel
+/// writes it to the manifest as a pause, so the meeting's length leaves it out too (a pause already running
+/// counts it).
+fn tick(run: &Run, clock: &mut Clock, paused: bool) {
+    let Some(asleep_ms) = clock.tick(paused) else {
+        return;
+    };
+    log::info!("recording resumed after {} s asleep", asleep_ms / 1000);
+    if run.channel == Channel::App
+        && !paused
+        && let Err(e) = add_pause(&run.dir, asleep_ms)
+    {
+        log::warn!("a sleep not written to the manifest: {:?}", e.kind());
+    }
+}
+
 /// The meeting's clock as one channel counts it: time recorded, pauses left out, against audio written.
 struct Clock {
     last: Instant,
+    last_wall_ms: u64,
     active: f64,
     written: f64,
 }
@@ -142,17 +162,28 @@ impl Clock {
     fn new() -> Self {
         Self {
             last: Instant::now(),
+            last_wall_ms: now_ms(),
             active: 0.0,
             written: 0.0,
         }
     }
 
-    fn tick(&mut self, paused: bool) {
-        let now = Instant::now();
-        if !paused {
-            self.active += (now - self.last).as_secs_f64();
-        }
+    /// `Some(ms)` when the gap since the last tick was a sleep: not counted, so no silence is written for it.
+    fn tick(&mut self, paused: bool) -> Option<u64> {
+        let (now, wall_ms) = (Instant::now(), now_ms());
+        let gap = now - self.last;
+        // The manifest's length runs on the wall clock: what it moved forward is the pause to leave out.
+        let forward_ms = wall_ms.saturating_sub(self.last_wall_ms);
+        let wall_gap = Duration::from_millis(wall_ms.abs_diff(self.last_wall_ms));
         self.last = now;
+        self.last_wall_ms = wall_ms;
+        if gap.max(wall_gap) > ASLEEP {
+            return Some(forward_ms);
+        }
+        if !paused {
+            self.active += gap.as_secs_f64();
+        }
+        None
     }
 
     /// Seconds of silence to write before a block `block` seconds long; both count as written.
