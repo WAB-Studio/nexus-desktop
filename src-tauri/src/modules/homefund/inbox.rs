@@ -132,7 +132,14 @@ pub fn edit(item: &Value) -> Command {
     command
 }
 
-/// RF-12: a number a message names, saved with what it is (`save_recipient`'s input, checked by HomeFund).
+/// RF-12: a number a message names, saved with what it is (`save_recipient`'s input, checked by HomeFund). The id
+/// comes from the number, so a Retry after a save whose answer was lost never saves it twice (RF-39).
 pub fn save_recipient(recipient: Value) -> Command {
-    Command::new(ID, "save_recipient", recipient)
+    let number = recipient["identifier"].to_string();
+    let mut command = Command::new(ID, "save_recipient", recipient);
+    command.id = Uuid::new_v5(
+        &Uuid::NAMESPACE_OID,
+        format!("{ID}.save_recipient:{number}").as_bytes(),
+    );
+    command
 }
