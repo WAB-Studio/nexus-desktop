@@ -26,6 +26,8 @@ const MAX_IMAGE_BASE64: usize = 5 * 1024 * 1024 * 4 / 3 + 4;
 /// pressed "Save as a secret" on Nodex's refusal (RNF-09). `image`: a receipt's photo pasted or dropped with the
 /// phrase (RF-45), never written to disk or logged (RNF-11).
 #[tauri::command]
+// The bar's arguments are the IPC contract; grouping them in a struct would only rename them.
+#[allow(clippy::too_many_arguments)]
 pub async fn interpret(
     interpreter: State<'_, ClaudeInterpreter>,
     app: AppHandle,
