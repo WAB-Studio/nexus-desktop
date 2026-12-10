@@ -1,8 +1,9 @@
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 
 use super::error::ErrorDto;
 use crate::adapters::windows::desktop;
 use crate::bar;
+use crate::modules::meetings::runtime::PROMPT_WINDOW;
 use crate::settings::SettingsState;
 
 /// Settings calls it with the accelerator the person picks, e.g. `"Ctrl+Shift+K"`; it is kept for the next start.
@@ -26,9 +27,14 @@ pub fn open_main_window(app: AppHandle, view: Option<String>) {
     }
 }
 
-/// RF-01: the bar lost the focus; it hides only if the focus left Nexus (another app, the desktop). A Nexus window
-/// taking it (the meeting prompt, the main window) or none in front yet leaves the bar open.
+/// RF-01: the bar lost the focus; like a launcher it hides on a click anywhere else, Nexus's main window included.
+/// Only the meeting prompt taking it, or no window in front yet, leaves the bar open.
 #[tauri::command]
-pub fn bar_focus_left_nexus() -> bool {
-    desktop::foreground_window() != 0 && desktop::foreground_process() != std::process::id()
+pub fn bar_focus_left_nexus(app: AppHandle) -> bool {
+    let front = desktop::foreground_window();
+    let prompt = app
+        .get_webview_window(PROMPT_WINDOW)
+        .and_then(|window| window.hwnd().ok())
+        .map(|hwnd| hwnd.0 as isize);
+    front != 0 && Some(front) != prompt
 }

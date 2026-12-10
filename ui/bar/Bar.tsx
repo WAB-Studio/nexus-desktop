@@ -91,8 +91,8 @@ export function Bar() {
     setText("");
   };
 
-  // RF-01: like a launcher, a click outside or Alt+Tab hides it, keeping what it shows for `KEEP_MS`. A Nexus window
-  // taking the focus (the meeting prompt) leaves it open.
+  // RF-01: like a launcher, a click outside (the main window too) or Alt+Tab hides it, keeping what it shows for
+  // `KEEP_MS`. The meeting prompt taking the focus leaves it open.
   useEffect(() => {
     const stop = onBarBlur(() =>
       barFocusLeftNexus().then((left) => {
