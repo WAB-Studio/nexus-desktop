@@ -6,9 +6,9 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
 
-use hound::WavWriter;
 use uuid::Uuid;
 
+use super::manifest;
 use super::model::{Artifact, Removable};
 use super::service::MeetingError;
 use crate::ports::meeting_store::MeetingStore;
