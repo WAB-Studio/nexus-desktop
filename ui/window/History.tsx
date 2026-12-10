@@ -12,8 +12,21 @@ export function History() {
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null);
   const [failed, setFailed] = useState(false);
 
+  // A save sends no event: while the view is on screen it reads the history again every few seconds.
   useEffect(() => {
-    history().then(setEntries, () => setFailed(true));
+    const load = () =>
+      history().then(
+        (entries) => {
+          setEntries(entries);
+          setFailed(false);
+        },
+        () => setFailed(true),
+      );
+    load();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") load();
+    }, REFRESH_MS);
+    return () => window.clearInterval(timer);
   }, []);
 
   const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium", timeStyle: "short" });
@@ -40,6 +53,7 @@ export function History() {
   );
 }
 
+const REFRESH_MS = 5_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -52,9 +66,9 @@ const summary = (module: string, payload: Record<string, unknown>, labels: Label
   Object.entries(payload)
     .map(([key, value]) => {
       const label = labels[`/${key}`];
-      // Amounts travel as cents; their label is the currency.
+      // Amounts travel as cents; their label is the currency, else the total's.
       if (typeof value === "number" && (key.endsWith("Cents") || /^[A-Z]{3}$/.test(label ?? ""))) {
-        return formatMoney(value, label, locale);
+        return formatMoney(value, label ?? labels["/amountCents"], locale);
       }
       if (label) return label;
       if (value === true) return t(`${module}.fields.${key}`, { defaultValue: key });
