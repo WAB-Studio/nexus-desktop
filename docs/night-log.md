@@ -143,7 +143,13 @@ Branch `harden/r1`: ways the app could hang, lose data or misbehave.
 
 | Commit | Area | Before | After | Why |
 | --- | --- | --- | --- | --- |
-| (this one) | Meetings language | Two languages: Settings › Meetings › Deepgram's for detected calls and the recorder's remembered one in `recording.json` (record card and Settings › Recording) | One: Settings › Meetings › Deepgram's language is the only stored one; the record card's picker reads and writes it; every recording, detected or started by hand, uses it. `recording.json` keeps program and mic only (an old `language` in it is ignored); Settings › Recording no longer shows a language | Coordinator's decision: one setting, no rule about which wins |
+| 2f0eaf2 | Meetings language | Two languages: Settings › Meetings › Deepgram's for detected calls and the recorder's remembered one in `recording.json` (record card and Settings › Recording) | One: Settings › Meetings › Deepgram's language is the only stored one; the record card's picker reads and writes it; every recording, detected or started by hand, uses it. `recording.json` keeps program and mic only (an old `language` in it is ignored); Settings › Recording no longer shows a language | Coordinator's decision: one setting, no rule about which wins |
+| e8bdcca | Merge of `fix/r1-findings` | Polish, hardening and findings each changed the bar, Inbox, Sync, embedded sites and the update check | Kept all: the bar keeps the phrase selected after an answer but clears only the answered phrase on a card, shows "Saved to <app>" and the 4,000-character counter, and ignores a late save; Inbox loads/empty states plus decided items leaving at once; Sync uses hardening's coded errors (findings' text parsing dropped); sites hidden in test mode, with Try again and the slow notice; the update check has both the stall timeouts and the 30 s limit | Every lane's intent, one way to do each thing |
+| 623b01a | Meetings | Didn't compile: two stand-in manifests lacked `paused_ms`; the re-note read the title after moving the command | Stand-ins start unpaused; the title is read first | First build of the lanes |
+| 5b09872 | Meetings export | Didn't compile: the export folder's `name` shadowed the speaker-name helper | The folder is `export` | First build of the lanes |
+| 20af7ab | Clippy | `sort_by` with a reversed compare, a nested `if`, two large enum variants | `sort_by_key(Reverse)`, one `if`; `BarReply` and `Stage` allowed unboxed (made once, serialized at once) | `-D warnings` |
+| 29fafab | Bar test | The choices test's third phrase got no reply: an error after the test | It answers | Clean run |
+| 5590b79 | Meetings view test | No mock for the recorder's new settings read; the lazy detail sometimes took over 1 s in a full run (the known flaky test) | Settings mocked; 5 s for the detail | Clean, steady run |
 
 ## Tester round 1
 
