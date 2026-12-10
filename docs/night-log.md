@@ -252,3 +252,10 @@ Branch `mt/parity-r3`, from 0.1.11. Reference: Meeting Transcriber (`meeting-tra
 | 66d2487 | Player memory | `meeting_audio` mixed both channels into one WAV in memory and sent it whole to the webview (a 3 h meeting ≈ 345 MB, twice) | `meeting-audio://localhost/<id>` answers byte ranges of at most 2 MB, mixing the chunks as each range is read; only meetings' folders reachable; the export streams `audio.wav` the same way. The commit cites RNF-18; the requirement is RNF-02 (RAM) | Memory (RNF-02) |
 | 75b1dac | Default device moved mid-meeting | An unplugged default mic stopped ("Try again" opened the new default); a new default output was followed silently | Polled every detection tick through the audio port (`default_device`); "all audio" says MT's "Now recording ‘X’ instead of ‘Y’.", the default mic switches to the new default and says it; both kept as `capture_source_changes` rows | MT's notice; polling instead of `IMMNotificationClient`, which needs a COM object and new `windows` features |
 | 3eb1459 | Stale summary after Transcribe again | Its time chips, unfolded turns, voices and player ticks pointed at the old transcript's turns; the replace relied on SQLite not checking foreign keys | While stale, the summary shows its text only (with the stale notice) until "Summarise again"; the replace defers foreign keys and re-points each stale item to a turn that exists (dropped when no turn is left) | Nothing seeks to a wrong place; correct with foreign keys on |
+
+## Tester round 3: Meetings
+
+Branch `fix/r3-meetings`, from `mt/parity-r3`. Nothing was compiled: `cargo fmt`, `tsc --noEmit` and `npm test` only.
+
+| Commit | Finding | Before | After | Why |
+| --- | --- | --- | --- | --- |

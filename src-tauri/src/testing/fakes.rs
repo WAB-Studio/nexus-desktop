@@ -7,7 +7,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 
 use axum::Router;
 use axum::body::Bytes;
-use axum::extract::{Request, State};
+use axum::extract::{RawQuery, Request, State};
 use axum::http::StatusCode;
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
@@ -124,11 +124,18 @@ async fn ingest(State(fakes): State<Arc<Fakes>>, body: axum::Json<Value>) -> axu
     axum::Json(json!({ "written": count, "days": days }))
 }
 
-/// Deepgram's pre-recorded transcription: one channel, one fixed sentence.
-async fn listen(State(fakes): State<Arc<Fakes>>, body: Bytes) -> axum::Json<Value> {
+/// Deepgram's pre-recorded transcription: one channel, one fixed sentence. A meeting sends two requests, one per
+/// channel (the app's, diarized, and the microphone's), so each is recorded with its channel.
+async fn listen(
+    State(fakes): State<Arc<Fakes>>,
+    RawQuery(query): RawQuery,
+    body: Bytes,
+) -> axum::Json<Value> {
+    let diarized = query.is_some_and(|q| q.contains("diarize_model="));
+    let channel = if diarized { "app" } else { "mic" };
     fakes.record(
         "deepgram",
-        json!({ "audioBytes": body.len(), "atMs": now_ms() }),
+        json!({ "channel": channel, "audioBytes": body.len(), "atMs": now_ms() }),
     );
     let transcript = "This is the fake Deepgram transcript.";
     axum::Json(json!({
