@@ -299,6 +299,12 @@ body,
   font-size: var(--font-size-sm);
 }
 
+/* A moment on its own: mono, as Meetings' data lines (R7-16). */
+.row-time {
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}
+
 /* A detail line under the whole row, not one cell of its two columns (Sync's lines). */
 .row-full {
   grid-column: 1 / -1;
