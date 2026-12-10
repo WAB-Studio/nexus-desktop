@@ -56,6 +56,8 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
     );
   const { meeting } = entry;
   const done = entry.kind === "past" ? entry.meeting : null;
+  // No audio on this PC: times are shown, not offered to play (R3-08).
+  const seek = audio.available === false ? undefined : audio.seek;
 
   if (who && done && lines)
     return (
@@ -123,7 +125,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
           )}
         </p>
       )}
-      {done && atMs != null && <FoundAt atMs={atMs} onPlay={() => audio.play(atMs)} />}
+      {done && atMs != null && <FoundAt atMs={atMs} onPlay={seek && (() => audio.play(atMs))} />}
       <div className="meetings-columns">
         <div className="meetings-main">
           {done ? (
@@ -131,7 +133,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
               meeting={done}
               lines={lines}
               scroller={scroller}
-              onSeek={audio.seek}
+              onSeek={seek}
               run={run}
               onChanged={onChanged}
               onCorrected={() => {
@@ -172,7 +174,7 @@ function Processed(props: {
   meeting: PastMeeting;
   lines: ReturnType<typeof useTranscript>;
   scroller: RefObject<HTMLElement | null>;
-  onSeek: (ms: number) => void;
+  onSeek?: (ms: number) => void;
   run: (call: () => Promise<unknown>, then?: () => void) => void;
   onChanged: () => void;
   onCorrected: () => void;

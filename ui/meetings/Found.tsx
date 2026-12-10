@@ -78,14 +78,16 @@ export function Found({ found, onOpen }: { found: SearchMatch[]; onOpen: (id: st
 }
 
 /** Opened from a search hit said at `atMs`: play from there. */
-export function FoundAt({ atMs, onPlay }: { atMs: number; onPlay: () => void }) {
+export function FoundAt({ atMs, onPlay }: { atMs: number; onPlay?: () => void }) {
   const { t } = useTranslation();
   return (
     <p className="meetings-card calm settings-row" role="status">
       <span>{t("meetingsSettings.search.openedAt", { at: clock(atMs) })}</span>
-      <button className="meetings-button primary" onClick={onPlay}>
-        {t("meetingsSettings.search.playFrom")}
-      </button>
+      {onPlay && (
+        <button className="meetings-button primary" onClick={onPlay}>
+          {t("meetingsSettings.search.playFrom")}
+        </button>
+      )}
     </p>
   );
 }

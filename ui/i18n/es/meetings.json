@@ -190,6 +190,7 @@
     "noAudio": "No hay audio en este PC.",
     "questions": "Preguntas abiertas",
     "whereSaid": "Dónde se dijo ({{at}})",
+    "halfStays": "Lo que queda de esta reunión se conserva: guarda su audio o su transcripción. Elimina la reunión para quitarlo todo.",
     "goTo": "Reproducir desde {{at}}",
     "mute": "Silenciar",
     "unmute": "Activar sonido",

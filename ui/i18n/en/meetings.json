@@ -190,6 +190,7 @@
     "noAudio": "No audio on this PC.",
     "questions": "Open questions",
     "whereSaid": "Where this was said ({{at}})",
+    "halfStays": "What is left of this meeting stays: it keeps its audio or its transcript. Delete the meeting to remove everything.",
     "goTo": "Play from {{at}}",
     "mute": "Mute",
     "unmute": "Unmute",
