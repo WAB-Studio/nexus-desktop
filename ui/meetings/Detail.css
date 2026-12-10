@@ -12,29 +12,23 @@
   min-width: 0;
 }
 
-.meetings-time-chip,
-.meetings-time-link {
+/* MT's time button on an item and on every transcript turn: 30 px inset, mono 11 in ink (R6-20, R6-22). */
+.meetings-time-chip {
   flex: none;
   min-height: var(--row-button-height);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
   border: var(--border-width) solid var(--color-control-border);
   border-radius: var(--radius-sm);
   background: var(--color-control);
-  color: var(--color-text-muted);
+  color: var(--color-text);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-strong);
   cursor: pointer;
 }
 
-.meetings-time-link {
-  border-color: transparent;
-  background: transparent;
-}
-
-.meetings-time-chip:hover,
-.meetings-time-link:hover {
-  background: var(--color-subtle-hover);
-  color: var(--color-text);
+.meetings-time-chip:hover {
+  background: var(--color-control-hover);
 }
 
 .meetings-around {
