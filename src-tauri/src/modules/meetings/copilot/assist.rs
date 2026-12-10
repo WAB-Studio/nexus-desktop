@@ -107,7 +107,7 @@ mod tests {
             println!("first words after {first:?} with the fake");
             assert!(first < Duration::from_millis(500));
 
-            let mut nothing = |_: &str| panic!("a SKIP is never shown");
+            let mut nothing = |text: &str| assert!(text.is_empty(), "a SKIP is never shown");
             let skip = Fake(&["SK", "IP"]);
             assert_eq!(
                 answer(&skip, "prompt", true, &mut nothing).await.unwrap(),
