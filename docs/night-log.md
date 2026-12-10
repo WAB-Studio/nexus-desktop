@@ -407,3 +407,18 @@ compiled: `cargo fmt`, `tsc --noEmit` and `npm test` only.
 | 1413cde | R4-14 | "1.234,56 €" on a COP card saved 123456 cents as pesos | Account lists carry each account's currency; an amount whose currency isn't the one it would be recorded in shows "Esta cuenta es en COP; el monto está en EUR…" in the field and Save waits; typing the amount again takes it in the account's currency, picking another account re-checks | A euro amount must never be saved as pesos |
 | 3c52774 | R4-16 | A double click on Accept accepted the next delivery too (the row vanished, the list moved up under the pointer) | The click is bound to the delivery id; its row's controls turn off at once and the row stays in place as "Accepted"/"Rejected" for 1.5 s with the same size | A decision must only touch the delivery that was looked at |
 | 9973975 | R4-17 | History: "Accept Inbox item" with no detail, a note's whole Markdown body, "Dec 10, 2026, 2:59 AM" here vs "2026-12-10 02:57" in Meetings and Sync | Accept/Reject save the row's name ("45.900 COP · Market") as the History label; bodies of several lines are left out and long texts cut at 80 characters; Meetings, Sync, the meeting prompt and History share one `stamp` in the UI language's format | Each row says what it was; one date format everywhere |
+
+## Nodex secrets
+
+Branch `feat/nodex-secrets`, from main (0.1.13). By Wilson's decision phrases with passwords are allowed; Nodex keeps
+them encrypted with its `save_secret` tool. Nothing was compiled: `cargo fmt`, `tsc --noEmit` and `npm test` only.
+
+| Commit | Finding | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| 3c4c314 | Passwords allowed | A phrase with a password, a key or a card number was refused before Claude ("bar.errors.secret") | It goes to Claude like any other; Nodex's own check stays | Nodex can now keep the password safely |
+| ff9290d | `nodex.save_secret` | No way to save a password from the bar | Card with the value masked behind an eye, the label and the note; confirm reads the note, creates it empty when missing (its own derived command id), then calls `save_secret`; the rules teach «guarda la clave del wifi: abc123» → note «Wifi», label «Contraseña» | RF-18: one confirmed card, encrypted in Nodex |
+| c9e9dde | Value kept by Nexus | The confirmed payload went whole into the history, its labels, the export and the bar state the test MCP reads | `ModuleConnector::secret_fields`: the outbox stores the command without the value; labels on it are dropped; the bar state shows `••••••`; the input keeps it out of `ui_tree` | RNF-09, RNF-11: the value reaches only Nodex; the history never resends, so it never needs it |
+| a022dce | Note refusal dead end | "Eso parece una contraseña… Guárdalo en la web de Nodex" with nothing to do | The refusal says to save it as a secret and offers "Guardar como clave": the same phrase (or card) asked again with a hint, for `save_secret` | RNF-09: the right place is one click away |
+| 30e30a3 | Hint wrap | The hint for Claude had a run of spaces mid-sentence | One sentence | Clean prompt text |
+| 46605d0 | Fake Nodex | The fake had no `save_secret` | `save_secret` is a fake write, recorded in `fakesReceived` | RNF-07: the tester can drive it (the fake's `read_note` always finds the note, so the create-first path needs real Nodex) |
+| 6d7bac1 | Docs | SPEC said nothing of secrets | RF-18, RF-41 and RNF-09 name `save_secret` and where the value may go; one decisions row | `SPEC.md` is the source of truth |
