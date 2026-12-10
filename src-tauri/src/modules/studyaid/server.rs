@@ -23,6 +23,8 @@ use crate::ports::app_probe::AppProbe;
 const WEBVIEW: &str = "web-studyaid";
 /// A first start builds the web and the runners' images: minutes.
 const START_TIMEOUT: Duration = Duration::from_secs(600);
+/// A cold WSL boot takes seconds; a stuck `wsl.exe` must not hold the server's lock forever.
+const WSL_TIMEOUT: Duration = Duration::from_secs(90);
 /// How long studyAid keeps running with its view left.
 const IDLE: Duration = Duration::from_secs(600);
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -92,7 +94,8 @@ pub async fn start(app: &AppHandle) -> Result<Url, StudyAidError> {
         {
             // Waited for, so it can't stop the start below.
             let stop = running.install.wsl(&["bash", "scripts/stop.sh"]);
-            let _ = tokio::process::Command::from(stop).status().await;
+            let mut stop = tokio::process::Command::from(stop);
+            let _ = tokio::time::timeout(WSL_TIMEOUT, stop.kill_on_drop(true).status()).await;
         }
     }
     let install = Install::find()?;
@@ -235,6 +238,7 @@ impl Install {
         let mut command = self.wsl(&["bash", "-s"]);
         command.stdin(Stdio::piped()).stdout(Stdio::piped());
         let mut child = tokio::process::Command::from(command)
+            .kill_on_drop(true)
             .spawn()
             .map_err(|e| missing(e.to_string()))?;
         let mut stdin = child.stdin.take().expect("piped stdin");
@@ -243,9 +247,9 @@ impl Install {
             .await
             .map_err(|e| missing(e.to_string()))?;
         drop(stdin);
-        let output = child
-            .wait_with_output()
+        let output = tokio::time::timeout(WSL_TIMEOUT, child.wait_with_output())
             .await
+            .map_err(|_| missing("wsl.exe did not answer".into()))?
             .map_err(|e| missing(e.to_string()))?;
         let text = String::from_utf8_lossy(&output.stdout);
         let mut lines = text.lines();
