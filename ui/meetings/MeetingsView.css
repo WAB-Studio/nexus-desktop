@@ -7,11 +7,16 @@
   height: 100%;
   max-width: none;
   overflow: auto;
+  /* Meeting Transcriber's paper, face and ink (R5-31): .theme-meetings sets them, the view paints them. */
+  border-top-left-radius: var(--radius-md);
+  background: var(--color-layer);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-weight: var(--font-weight-normal);
 }
 
-/* Centered like the other views, so a wide window doesn't leave the meetings against the sidebar. */
+/* The whole width, as Meeting Transcriber fills its window (R5-06): the record card and the list grow with it. */
 .meetings > * {
-  max-width: var(--content-wide-max-width);
   margin-inline: auto;
 }
 
@@ -22,9 +27,10 @@
   font-weight: var(--font-weight-strong);
 }
 
+/* Meeting Transcriber's section heading: a card's title, the list's. */
 .meetings h2 {
   margin: 0;
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-section);
   font-weight: var(--font-weight-strong);
 }
 
@@ -52,12 +58,19 @@
   white-space: nowrap;
 }
 
-/* One font for the whole view; only times (chips, the player, transcript lines) are monospace. */
+/* A meeting nobody named yet. */
+.meetings-title.unnamed {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-normal);
+}
+
+/* Meeting Transcriber's data lines: dates, lengths, counts, who spoke, small and monospace. */
 .meetings-data,
 .meetings-count,
 .meetings-label {
   margin: 0;
   color: var(--color-text-muted);
+  font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-normal);
   font-variant-numeric: tabular-nums;
@@ -86,6 +99,15 @@
 
 .meetings-status.attention {
   color: var(--color-danger);
+}
+
+/* Waiting on the person's decision: plain ink on a calm card, as Meeting Transcriber's, not an alarm. */
+.meetings-status.decision {
+  color: var(--color-text);
+}
+
+.meetings-card.decision {
+  background: var(--color-tint-calm);
 }
 
 .meetings-actions {
@@ -164,6 +186,13 @@
   background: var(--color-text-muted);
 }
 
+/* Meeting Transcriber's principal act until it can be pressed: a grey fill, not a faded ink one. */
+.meetings-button.primary:disabled {
+  border-color: var(--color-border);
+  background: var(--color-border);
+  opacity: 1;
+}
+
 .meetings-button.danger {
   border-color: var(--color-danger);
   background: var(--color-danger);
@@ -207,6 +236,11 @@
   margin-top: var(--space-8);
 }
 
+/* Searching, the list is the view's first thing. */
+.meetings > .meetings-list:first-child {
+  margin-top: 0;
+}
+
 .meetings-list-head {
   display: flex;
   gap: var(--space-3);
@@ -216,7 +250,7 @@
 }
 
 .meetings-list-head h2 {
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-section);
 }
 
 .meetings-list-tools {
@@ -240,7 +274,7 @@
 .meetings-tag {
   padding: 0 var(--space-2);
   border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background: var(--color-control);
   color: var(--color-text);
   font: inherit;
@@ -347,12 +381,10 @@ button.meetings-row:hover {
   font-size: var(--font-size-sm);
 }
 
-/* A card's heading reads like the Transcript's. */
+/* The side cards' headings are data lines, as Meeting Transcriber's "Labels" and "Participants". */
 h2.meetings-label {
-  margin-bottom: var(--space-2);
-  color: var(--color-text);
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-strong);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
 }
 
 .meetings-detail-head .meetings-data {
@@ -376,14 +408,14 @@ h2.meetings-label {
 .meetings-main {
   display: grid;
   flex: 999 1 var(--main-column-min-width);
-  gap: var(--space-4);
+  gap: var(--space-3);
   min-width: 0;
 }
 
 .meetings-side {
   display: grid;
   flex: 1 1 var(--side-column-width);
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .meetings-main .meetings-card,
@@ -418,6 +450,11 @@ h2.meetings-label {
 .meetings-line {
   display: grid;
   gap: var(--space-1);
+}
+
+/* What was said, a step larger than the rest, as Meeting Transcriber's transcript. */
+.meetings-line .meetings-said {
+  font-size: var(--font-size-transcript);
 }
 
 .meetings-line .meetings-data {
@@ -470,6 +507,41 @@ h2.meetings-label {
   background: var(--color-control);
 }
 
+/* The chip's name opens its label's page (R5-15). */
+.meetings-chip-open {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button.meetings-chip:hover,
+.meetings-chip-open:hover {
+  text-decoration: underline;
+}
+
+button.meetings-chip {
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.meetings-label-page {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.meetings-label-rows {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .meetings-chip-remove {
   display: flex;
   padding: 0;
@@ -511,15 +583,16 @@ h2.meetings-label {
   background: var(--color-surface);
 }
 
-/* The audio along the bottom of the view. */
+/* The audio along the bottom of the view. It reaches down over the view's bottom padding, so nothing scrolled under
+   it shows below it (R5-16); the padding is .view's. */
 .meetings-player {
   position: sticky;
-  bottom: 0;
+  bottom: calc(-1 * var(--space-6));
   display: flex;
   gap: var(--space-3);
   align-items: center;
-  margin: 0;
-  padding: var(--space-3) 0;
+  margin: 0 0 calc(-1 * var(--space-6));
+  padding: var(--space-3) 0 calc(var(--space-3) + var(--space-6));
   background: var(--color-layer);
 }
 

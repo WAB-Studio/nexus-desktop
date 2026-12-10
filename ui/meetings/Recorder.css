@@ -2,7 +2,7 @@
    of thin bars, and the buttons bottom right. */
 .recorder {
   display: grid;
-  gap: var(--space-6);
+  gap: var(--space-4);
   padding: var(--space-6);
 }
 
@@ -29,10 +29,11 @@
   border-radius: var(--radius-sm);
 }
 
-/* Equal columns side by side while both fit, else one under the other: the meters are always as wide. */
+/* Equal columns side by side from a ~900 px window on, as Meeting Transcriber's row (R5-03); one under the other
+   only when a meter would get too short to read. */
 .recorder-channels {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--main-column-min-width)), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--recorder-channel-min-width)), 1fr));
   gap: var(--space-6);
 }
 
@@ -86,14 +87,27 @@
 }
 
 .recorder-actions .meetings-status {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
   margin-inline-end: auto;
 }
 
 .recorder-actions .meetings-button.primary {
   justify-content: center;
-  min-width: var(--recorder-timer-width);
   min-height: calc(var(--control-height) + var(--space-3));
   padding: var(--space-2) var(--space-6);
+}
+
+/* Meeting Transcriber's stopwatch: big, monospace, tight. */
+.recorder-stopwatch {
+  margin: 0;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-stopwatch);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-stopwatch);
+  line-height: var(--line-height-tight);
 }
 
 .recorder-actions .meetings-square {
@@ -101,9 +115,6 @@
   min-height: calc(var(--control-height) + var(--space-3));
 }
 
-.recorder-actions .recording {
-  font-variant-numeric: tabular-nums;
-}
 
 .meetings-captions {
   padding-top: var(--space-3);

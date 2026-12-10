@@ -5,7 +5,7 @@ import mutedIcon from "@fluentui/svg-icons/icons/speaker_mute_20_regular.svg?raw
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { longClock } from "./live";
+import { clock } from "./live";
 
 /**
  * A meeting's audio (both channels mixed by the core), streamed from `meeting-audio://` a range at a time when it
@@ -93,7 +93,7 @@ export function Player(props: { audio: ReturnType<typeof useAudio>; length: numb
       >
         <span aria-hidden dangerouslySetInnerHTML={{ __html: audio.playing ? pauseIcon : playIcon }} />
       </button>
-      <span className="meetings-data">{longClock(audio.at)}</span>
+      <span className="meetings-data">{clock(audio.at)}</span>
       <span className="meetings-track">
         <input
           type="range"
@@ -115,7 +115,7 @@ export function Player(props: { audio: ReturnType<typeof useAudio>; length: numb
             />
           ))}
       </span>
-      <span className="meetings-data">{longClock(length)}</span>
+      <span className="meetings-data">{clock(length)}</span>
       <span
         className="meetings-volume"
         // Esc closes the pop-up only, back on its button; the meeting stays open (R5-11).

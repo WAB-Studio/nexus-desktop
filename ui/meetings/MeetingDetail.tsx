@@ -10,7 +10,7 @@ import { Approval } from "./Approval";
 import { DetailSide } from "./DetailSide";
 import { FoundAt } from "./Found";
 import { Insights, marks } from "./Insights";
-import { startOf, titleOf, type Entry } from "./entries";
+import { titleOf, type Entry } from "./entries";
 import { LabelsPicker } from "./LabelsPicker";
 import { LiveRecording } from "./LiveRecording";
 import { tone, troubleOf, useStatus, when } from "./MeetingList";
@@ -25,6 +25,8 @@ interface Props {
   atMs?: number | null;
   scroller: RefObject<HTMLElement | null>;
   onBack: () => void;
+  /** A label opened from its chip. */
+  onTag: (tag: string) => void;
   onDeleted: () => void;
   /** Stopped under 5 s: discarded, not kept. */
   onDiscarded: () => void;
@@ -34,7 +36,7 @@ interface Props {
 
 /** One meeting, as Meeting Transcriber lays it out: the summary and what came of it on the left, its facts,
  * labels, participants and actions on the right, and its audio along the bottom. */
-export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted, onDiscarded, onChanged }: Props) {
+export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, onDeleted, onDiscarded, onChanged }: Props) {
   const { t } = useTranslation();
   const status = useStatus();
   const [error, setError] = useState<{ code: string; detail: string | null } | null>(null);
@@ -90,7 +92,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
       />
     );
 
-  const title = titleOf(entry, t, startOf(entry));
+  const title = titleOf(entry, t);
   return (
     <article
       className="meetings-detail"
@@ -186,6 +188,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
           lines={lines}
           run={run}
           onLabels={() => setLabels(true)}
+          onTag={onTag}
           onWho={() => setWho(true)}
           onCorrections={() => setReviewing(true)}
           onChanged={onChanged}
@@ -268,7 +271,9 @@ function State({
   const trouble = troubleOf(meeting.stage);
   return (
     <section className={`meetings-card ${tone(step) === "attention" ? "attention" : "calm"}`} role="status">
-      <h2 className={`meetings-status ${tone(step)}`}>{t(`meetings.step.${step}`)}</h2>
+      <h2 className={`meetings-status ${tone(step)}`}>
+        {t(meeting.stage.short && step === "approval" ? "meetings.step.short" : `meetings.step.${step}`)}
+      </h2>
       {step === "failed" && meeting.stage.refused ? (
         <p className="meetings-said">
           {t("meetings.detail.refused", {

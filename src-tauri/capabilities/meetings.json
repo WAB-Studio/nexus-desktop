@@ -2,7 +2,7 @@
   "capabilities": [
     {
       "identifier": "meetings",
-      "description": "Meeting prompt window: ask before recording, show and stop the recordings, recover cut recordings, confirm the Discord server and show live captions",
+      "description": "Meeting prompt window: ask before recording, show and stop the recordings, recover cut recordings, resume a paused one, process or discard a too-short one, confirm the Discord server and show live captions",
       "windows": ["meeting-prompt"],
       "permissions": [
         "allow-meeting-prompts",
@@ -12,6 +12,12 @@
         "allow-meeting-captions",
         "allow-meetings-now",
         "allow-stop-meeting",
+        "allow-pause-meeting",
+        "allow-approve-meeting",
+        "allow-delete-meeting",
+        "allow-meeting-recording-defaults",
+        "allow-meeting-microphones",
+        "allow-meetings-settings",
         "allow-open-main-window",
         "core:event:allow-listen",
         "core:event:allow-unlisten"

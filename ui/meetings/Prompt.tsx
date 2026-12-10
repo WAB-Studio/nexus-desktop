@@ -4,11 +4,14 @@ import { useTranslation } from "react-i18next";
 import {
   answerMeetingPrompt,
   fitMeetingPrompt,
+  meetingMicrophones,
   meetingPrompts,
+  meetingRecordingDefaults,
   onMeetingsChanged,
   type MeetingAnswer,
   type MeetingPrompt,
 } from "../api/meetings";
+import { meetingsSettings } from "../api/meetingsSettings";
 import { Captions } from "./Captions";
 import { stamp } from "./live";
 import "./Prompt.css";
@@ -48,7 +51,7 @@ export function Prompt() {
   }, []);
 
   return (
-    <main className="meeting-prompts">
+    <main className="meeting-prompts theme-meetings">
       <div ref={list} className="meeting-prompts-list">
         {prompts.map((prompt) => {
           if (prompt.kind === "server") return <ServerPrompt key={prompt.id} prompt={prompt} />;
@@ -72,6 +75,7 @@ function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record"
     return () => clearTimeout(timer);
   }, [asking, prompt.id]);
 
+  const uses = useWhatItUses(asking);
   return (
     <section className="meeting-prompt">
       <p className="meeting-prompt-question">
@@ -91,6 +95,7 @@ function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record"
         {t(`meetings.apps.${prompt.app}`)}
         {prompt.kind === "recover" && ` · ${stamp(prompt.started_at_ms)}`}
       </p>
+      {uses && <p className="meeting-prompt-detail">{uses}</p>}
       <div className="meeting-prompt-actions">
         <button className="primary" onClick={() => answerMeetingPrompt(prompt.id, main)}>
           {t(`meetings.answer.${main}`)}
@@ -99,4 +104,26 @@ function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record"
       </div>
     </section>
   );
+}
+
+/** R5-27: the microphone and language "Record" uses (the remembered ones), so it's known before the click. */
+function useWhatItUses(asking: boolean): string | null {
+  const { t } = useTranslation();
+  const [uses, setUses] = useState<string | null>(null);
+  useEffect(() => {
+    if (!asking) return;
+    Promise.all([meetingRecordingDefaults(), meetingMicrophones(), meetingsSettings()]).then(([defaults, mics, view]) => {
+      const fallback = mics.find((mic) => mic.default);
+      const mic =
+        defaults.mic.kind === "none"
+          ? t("meetings.recorder.noMic")
+          : defaults.mic.kind === "device"
+            ? defaults.mic.name
+            : fallback
+              ? t("meetings.recorder.defaultMic", { name: fallback.name })
+              : t("meetings.recorder.defaultOnly");
+      setUses(`${mic} · ${t(`meetings.recorder.languages.${view.settings.language ?? "multi"}`)}`);
+    }, () => {});
+  }, [asking, t]);
+  return uses;
 }

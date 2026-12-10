@@ -1,5 +1,19 @@
 /* The only place with design values (RNF-13). Components only use var(--…).
    Windows 11 Fluent: values follow WinUI's light and dark theme resources. tokens.test.ts checks AA contrast. */
+/* Meeting Transcriber's faces, bundled with their OFL licences (ui/assets/fonts): variable fonts, every weight in one
+   file. Only Meetings uses them (`.theme-meetings` below), so the browser loads them only there. */
+@font-face {
+  font-family: "Space Grotesk";
+  font-weight: 300 700;
+  src: url("../assets/fonts/SpaceGrotesk.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-weight: 100 800;
+  src: url("../assets/fonts/JetBrainsMono.ttf") format("truetype");
+}
+
 :root {
   color-scheme: light dark;
 
@@ -64,8 +78,6 @@
   --color-backdrop: rgb(0 0 0 / 0.4);
   /* Buttons that can't be used now. */
   --opacity-disabled: 0.5;
-  /* The recorder's stopwatch and its Start button share this width, so nothing beside them moves as it counts. */
-  --recorder-timer-width: 22ch;
   --radius-round: 50%;
 
   --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.14);
@@ -85,8 +97,10 @@
   --content-wide-max-width: 1120px;
   /* A meeting's detail: two columns that use a wide window, without lines too long to read. */
   --content-detail-max-width: 1680px;
-  --side-column-width: 300px;
+  --side-column-width: 320px;
   --main-column-min-width: 420px;
+  /* The narrowest a recorder channel (picker and meter) gets before the two stack. */
+  --recorder-channel-min-width: 280px;
   /* A meetings row's start and length (`2026-12-10 01:13 · 0:01:11`), so the statuses after it line up. */
   --meetings-when-width: 26ch;
   /* The prompt window's live captions: about four lines, scrolled inside, so the window never changes height and its
@@ -94,6 +108,8 @@
   --meeting-captions-height: 88px;
   --icon-size: 20px;
   --control-height: 32px;
+  /* A button inside a row or a card's line (a time chip), as Meeting Transcriber's row buttons. */
+  --row-button-height: 28px;
 
   --font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-family-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
@@ -104,8 +120,14 @@
   --font-size-md: 14px;
   --font-size-lg: 20px;
   --font-size-xl: 28px;
-  --font-size-stopwatch: 40px;
+  /* Meetings: a card's or the list's heading, and the transcript's lines, as Meeting Transcriber sizes them. */
+  --font-size-section: 17px;
+  --font-size-transcript: 15px;
+  /* Meeting Transcriber's stopwatch: 62 px, Medium, letters drawn a little together. */
+  --font-size-stopwatch: 62px;
+  --letter-spacing-stopwatch: -0.03em;
   --font-weight-normal: 400;
+  --font-weight-medium: 500;
   --font-weight-strong: 600;
   --line-height: 1.43;
   --line-height-tight: 1.29;
@@ -147,5 +169,63 @@
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-fast: 0ms;
+  }
+}
+
+/* Meetings wears Meeting Transcriber's look (R5-31): its faces, its warm greys, its sage accent instead of the Windows
+   one and its type sizes, from MT's Styles/Theme.xaml. Scoped to the Meetings view and the meeting prompt window: the
+   other views keep Windows 11's look. Derived tokens are declared again, as a var() resolves where it is declared.
+   MT's peak orange is under AA as text, so danger and warning text use a step lighter (darker in light). */
+.theme-meetings {
+  --font-family: "Space Grotesk", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-family-display: var(--font-family);
+  --font-family-mono: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --font-weight-normal: 300;
+  --font-weight-strong: 600;
+  --font-size-xl: 26px;
+
+  --color-layer: #fcfcfb;
+  --color-surface: #f4f3ef;
+  --color-control: #fcfcfb;
+  --color-control-hover: #f4f3ef;
+  --color-text: #1c1b19;
+  --color-text-muted: #6e6c66;
+  --color-border: #e6e4de;
+  --color-control-border: #e1ded7;
+  --color-accent: #4f7561;
+  --color-on-accent: #fcfcfb;
+  --color-accent-hover: color-mix(in srgb, var(--color-accent) 90%, var(--color-text));
+  --color-danger: #a85530;
+  --color-on-danger: #fcfcfb;
+  --color-warning: #a85530;
+  --color-focus: var(--color-text);
+  --color-tint-calm: #eef2ef;
+  --color-tint-attention: #f8ede6;
+  --color-meter-idle: #e1ded7;
+  --color-meter-active: #4f7561;
+  --color-meter-hot-idle: #edd5c7;
+}
+
+@media (prefers-color-scheme: dark) {
+  .theme-meetings {
+    --color-layer: #1b1a18;
+    --color-surface: #22211f;
+    --color-control: #1b1a18;
+    --color-control-hover: #262523;
+    --color-subtle-hover: rgb(236 234 229 / 0.06);
+    --color-text: #eceae5;
+    --color-text-muted: #8e8b85;
+    --color-border: #2d2c29;
+    --color-control-border: #3e3c38;
+    --color-accent: #6a947f;
+    --color-on-accent: #1b1a18;
+    --color-danger: #d9805a;
+    --color-on-danger: #1b1a18;
+    --color-warning: #d9805a;
+    --color-tint-calm: #1e2521;
+    --color-tint-attention: #2a211c;
+    --color-meter-idle: #302f2c;
+    --color-meter-active: #6a947f;
+    --color-meter-hot-idle: #402d24;
   }
 }

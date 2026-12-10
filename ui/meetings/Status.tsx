@@ -1,7 +1,11 @@
 import { useTranslation } from "react-i18next";
-import { stopMeeting } from "../api/meetings";
+import { deleteMeeting, pauseMeeting, stopMeeting } from "../api/meetings";
+import { approveMeeting } from "../api/meetingsSettings";
 import "./dot.css";
 import { clock, elapsed, SAVED_SHOWN_MS, useClock, useMeetingName, useNow } from "./live";
+
+/** A recording too short to process unasked keeps its question this long. */
+const SHORT_SHOWN_MS = 30_000;
 
 /**
  * After "Record" the prompt turns into "Recording… Stop" with the elapsed time, and when the
@@ -20,27 +24,48 @@ export function Status() {
       return (
         <section key={meeting.id} className="meeting-prompt" aria-live="polite">
           <p className="meeting-prompt-question">
-            <span className="meeting-dot" aria-hidden /> {t("meetings.status.recording")}
+            {/* R5-29: paused says so here too, with the way to carry on. */}
+            {!stage.paused && <span className="meeting-dot" aria-hidden />}{" "}
+            {t(stage.paused ? "meetings.status.paused" : "meetings.status.recording")}
             {stage.started_at_ms > 0 && (
               <span className="meeting-prompt-time">{clock(elapsed(stage, time))}</span>
             )}
           </p>
-          <p className="meeting-prompt-detail">{detail}</p>
+          {detail && <p className="meeting-prompt-detail">{detail}</p>}
           <div className="meeting-prompt-actions">
+            {stage.paused && (
+              <button className="primary" onClick={() => pauseMeeting(meeting.id, false).catch(() => {})}>
+                {t("meetings.recorder.resume")}
+              </button>
+            )}
             <button className="danger" onClick={() => stopMeeting(meeting.id).catch(() => {})}>
               {t("meetings.stop")}
             </button>
           </div>
         </section>
       );
-    const saved = stage.kind === "processing" && stage.ended_at_ms && time - stage.ended_at_ms < SAVED_SHOWN_MS;
-    if (saved)
-      return (
-        <section key={meeting.id} className="meeting-prompt" role="status">
-          <p className="meeting-prompt-question">{t("meetings.status.saved")}</p>
-          <p className="meeting-prompt-detail">{detail}</p>
-        </section>
-      );
+    if (stage.kind !== "processing" || !stage.ended_at_ms) return null;
+    // R5-18: too short to process unasked, it waits for the person: ask here, for longer, instead of "processing".
+    const short = stage.short && stage.step === "approval";
+    if (time - stage.ended_at_ms >= (short ? SHORT_SHOWN_MS : SAVED_SHOWN_MS)) return null;
+    return (
+      <section key={meeting.id} className="meeting-prompt" role="status">
+        <p className="meeting-prompt-question">
+          {short
+            ? t("meetings.status.short", { seconds: Math.round(stage.duration_ms / 1000) })
+            : t("meetings.status.saved")}
+        </p>
+        {detail && <p className="meeting-prompt-detail">{detail}</p>}
+        {short && (
+          <div className="meeting-prompt-actions">
+            <button className="primary" onClick={() => approveMeeting(meeting.id).catch(() => {})}>
+              {t("meetingsSettings.approval.process")}
+            </button>
+            <button onClick={() => deleteMeeting(meeting.id).catch(() => {})}>{t("meetingsSettings.approval.discard")}</button>
+          </div>
+        )}
+      </section>
+    );
     return null;
   });
 }

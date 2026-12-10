@@ -2,12 +2,12 @@ import archiveIcon from "@fluentui/svg-icons/icons/archive_20_regular.svg?raw";
 import collapseIcon from "@fluentui/svg-icons/icons/chevron_up_20_regular.svg?raw";
 import expandIcon from "@fluentui/svg-icons/icons/chevron_down_20_regular.svg?raw";
 import searchIcon from "@fluentui/svg-icons/icons/search_20_regular.svg?raw";
-import { useMemo, useState, type RefObject } from "react";
+import { useEffect, useMemo, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { answerMeetingPrompt, type DeepgramTrouble, type MeetingApp, type PastMeeting } from "../api/meetings";
-import { allTags, matches, startOf, titleOf, toggleTag, type Entry } from "./entries";
+import { allTags, isNamed, matches, startOf, titleOf, toggleTag, type Entry } from "./entries";
 import { Found, useFound } from "./Found";
-import { longClock, stamp } from "./live";
+import { clock, stamp } from "./live";
 import { VirtualRows } from "./VirtualRows";
 
 interface Props {
@@ -18,16 +18,20 @@ interface Props {
   scroller: RefObject<HTMLElement | null>;
   /** `atMs`: opened from a search hit said then. */
   onOpen: (id: string, atMs?: number) => void;
+  /** Search opened or closed: the record card gives it the window (R5-19). */
+  onSearching: (on: boolean) => void;
 }
 
 /** Every meeting, processing ones first, as Meeting Transcriber lists them; search (with #tags) opens on demand. */
-export function MeetingList({ list, past, loading, failed, scroller, onOpen }: Props) {
+export function MeetingList({ list, past, loading, failed, scroller, onOpen, onSearching }: Props) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   // MT hides archived meetings; here they can be shown, to open one and unarchive it.
   const [archived, setArchived] = useState(false);
+  // Its search closes with it (a meeting opened): the record card comes back.
+  useEffect(() => () => onSearching(false), []);
   const appName = (app: MeetingApp) => t(`meetings.apps.${app}`);
   // With words typed, past meetings come from the full-text search; the ones still processing match by name.
   const found = useFound(searching ? query : "");
@@ -51,6 +55,7 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen }: P
             aria-pressed={searching}
             onClick={() => {
               setSearching(!searching);
+              onSearching(!searching);
               setQuery("");
             }}
           >
@@ -134,10 +139,11 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen }: P
   );
 }
 
-function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => void }) {
+export function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => void }) {
   const { t } = useTranslation();
   const { meeting } = entry;
-  const title = titleOf(entry, t, startOf(entry));
+  const title = titleOf(entry, t);
+  const titleClass = isNamed(entry) ? "meetings-title" : "meetings-title unnamed";
   const status = useStatus();
 
   // Cut short: answered here, nothing to open yet.
@@ -145,7 +151,7 @@ function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => void }) 
     return (
       <article className="meetings-card meetings-row attention">
         <span className="meetings-row-text">
-          <span className="meetings-title">{title}</span>
+          <span className={titleClass}>{title}</span>
           <span className="meetings-row-data">
             <span className="meetings-data">{when(entry)}</span>
             <span className="meetings-status attention">{t("meetings.question.recover")}</span>
@@ -166,9 +172,12 @@ function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => void }) 
   const tags = entry.kind === "past" ? tagsOf(entry.meeting) : "";
   return (
     // A meeting that needs the person is tinted, as Meeting Transcriber's cards waiting on a decision.
-    <button className={`meetings-card meetings-row${tone === "attention" ? " attention" : ""}`} onClick={() => onOpen(entry.id)}>
+    <button
+      className={`meetings-card meetings-row${tone === "attention" || tone === "decision" ? ` ${tone}` : ""}`}
+      onClick={() => onOpen(entry.id)}
+    >
       <span className="meetings-row-text">
-        <span className="meetings-title">{title}</span>
+        <span className={titleClass}>{title}</span>
         <span className="meetings-row-data">
           <span className="meetings-data">{when(entry)}</span>
           <span className={`meetings-status ${tone}`}>{text}</span>
@@ -184,13 +193,12 @@ const isArchived = (entry: Entry) => entry.kind === "past" && entry.meeting.arch
 const tagsOf = (meeting: PastMeeting) =>
   [...meeting.labels.map((path) => `#${path.split("/").join(" › ")}`), ...meeting.types.map((type) => `#${type}`)].join(" ");
 
-/** How a processing step reads: working (accent), waiting on the person, or failed. */
-export const tone = (step: string) =>
-  step === "failed" || step === "deepgram_key" || step === "approval"
-    ? "attention"
-    : step === "server" || step === "paused" || step === "unreachable"
-      ? "waiting"
-      : "working";
+/** How a processing step reads: working (accent), waiting, waiting on the person's decision, or failed. */
+export const tone = (step: string) => {
+  if (step === "failed") return "attention";
+  if (step === "deepgram_key" || step === "approval") return "decision";
+  return step === "server" || step === "paused" || step === "unreachable" ? "waiting" : "working";
+};
 
 /** Why Deepgram failed, while the meeting waits for a retry or failed. */
 export const troubleOf = (stage: { step: string; trouble?: DeepgramTrouble | null }) =>
@@ -205,7 +213,7 @@ export function when(entry: Entry): string {
       : entry.meeting.stage.kind === "processing"
         ? entry.meeting.stage.duration_ms
         : null;
-  return [start ? stamp(start) : null, length ? longClock(length) : null].filter(Boolean).join(" · ");
+  return [start ? stamp(start) : null, length ? clock(length) : null].filter(Boolean).join(" · ");
 }
 
 /** The short status of a list row: "Summarised", "Processing", "Missing Deepgram key"… and its tone. */

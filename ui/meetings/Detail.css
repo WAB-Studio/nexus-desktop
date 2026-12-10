@@ -15,6 +15,7 @@
 .meetings-time-chip,
 .meetings-time-link {
   flex: none;
+  min-height: var(--row-button-height);
   padding: 0 var(--space-2);
   border: var(--border-width) solid var(--color-control-border);
   border-radius: var(--radius-sm);
@@ -47,6 +48,7 @@
   display: grid;
   margin: 0;
   color: var(--color-text-muted);
+  font-size: var(--font-size-transcript);
 }
 
 .meetings-around p.cited {
@@ -81,6 +83,14 @@
 .meetings-items li.settled .meetings-item-text > .meetings-said {
   color: var(--color-text-muted);
   text-decoration: line-through;
+}
+
+/* An action item's state, owner and date as one data line; pressed, the pickers. */
+.meetings-action-line {
+  justify-self: start;
+  padding: 0;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
 }
 
 .meetings-action-controls {

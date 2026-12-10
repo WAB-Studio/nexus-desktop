@@ -129,7 +129,7 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
       </header>
 
       <div className="recorder-channels">
-        <Channel name={t("meetings.recorder.others")} reading={readings.app} meter={t("meetings.recorder.meterOthers")}>
+        <Channel name={t("meetings.recorder.others")} reading={readings.app} paused={stage?.paused} meter={t("meetings.recorder.meterOthers")}>
           <Picker
             buttonRef={othersSelect}
             label={t("meetings.recorder.others")}
@@ -149,7 +149,7 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
             ]}
           />
         </Channel>
-        <Channel name={t("meetings.recorder.me")} reading={readings.mic} meter={t("meetings.recorder.meterMe")}>
+        <Channel name={t("meetings.recorder.me")} reading={readings.mic} paused={stage?.paused} meter={t("meetings.recorder.meterMe")}>
           <Picker
             label={t("meetings.recorder.me")}
             value={micValue(mic)}
@@ -187,6 +187,7 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
       )}
 
       <footer className="recorder-actions">
+        {stage && <State paused={Boolean(stage.paused)} />}
         {failed && <p className="meetings-status attention">{t("meetings.recorder.startFailed")}</p>}
         {notice && (
           <p className="meetings-status attention" role="alert">
@@ -213,20 +214,32 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
         >
           <span aria-hidden dangerouslySetInnerHTML={{ __html: stopIcon }} />
         </button>
-        {stage ? (
-          <span className="meetings-button primary recording" role="timer">
-            <span className="meeting-dot" aria-hidden />
-            {t(stage.paused ? "meetings.recorder.paused" : "meetings.recorder.recording", {
-              time: clock(elapsed(stage, time)),
-            })}
-          </span>
-        ) : (
-          <button className="meetings-button primary" disabled={!others || starting} onClick={start}>
-            {t("meetings.recorder.start")}
-          </button>
-        )}
+        <button className="meetings-button primary" disabled={!others || Boolean(stage) || starting} onClick={start}>
+          {t("meetings.recorder.start")}
+        </button>
       </footer>
+      {stage && <Stopwatch ms={elapsed(stage, time)} />}
     </section>
+  );
+}
+
+/** "Recording" or "Paused", as Meeting Transcriber says it beside the buttons. */
+export function State({ paused }: { paused: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <p className={`meetings-status ${paused ? "waiting" : "working"}`} role="status">
+      {!paused && <span className="meeting-dot" aria-hidden />} {t(paused ? "meetings.recorder.isPaused" : "meetings.recorder.isRecording")}
+    </p>
+  );
+}
+
+/** How long it has recorded, in Meeting Transcriber's big monospace stopwatch (R5-30). */
+export function Stopwatch({ ms }: { ms: number }) {
+  const { t } = useTranslation();
+  return (
+    <p className="recorder-stopwatch" role="timer" aria-label={t("meetings.recorder.elapsed")}>
+      {clock(ms)}
+    </p>
   );
 }
 
@@ -236,9 +249,10 @@ const NOTHING = -100;
 const BELOW_THE_FLOOR = "–";
 
 /** One side of the card: its name and choice, its meter with the loudest peak, and the readings under it. */
-export function Channel(props: { name: string; reading: Reading; meter: string; children?: ReactNode }) {
+export function Channel(props: { name: string; reading: Reading; meter: string; paused?: boolean; children?: ReactNode }) {
   const { t } = useTranslation();
-  const { level, loudest, said } = props.reading;
+  // Paused, nothing is heard (R5-29).
+  const { level, loudest, said } = props.paused ? { level: null, loudest: null, said: null } : props.reading;
   const words = (db: number) => (db < SILENCE ? BELOW_THE_FLOOR : db.toFixed(1));
   return (
     <div className="recorder-channel">
@@ -249,11 +263,13 @@ export function Channel(props: { name: string; reading: Reading; meter: string; 
       <LevelMeter level={level} loudest={loudest} label={props.meter} />
       <p className="recorder-reading">
         <span>
-          {said === null || said <= NOTHING
-            ? t("meetings.recorder.nothing")
-            : said < SILENCE
-              ? BELOW_THE_FLOOR
-              : t("meetings.recorder.dbfs", { value: words(said) })}
+          {props.paused
+            ? t("meetings.recorder.isPaused")
+            : said === null || said <= NOTHING
+              ? t("meetings.recorder.nothing")
+              : said < SILENCE
+                ? BELOW_THE_FLOOR
+                : t("meetings.recorder.dbfs", { value: words(said) })}
         </span>
         {loudest !== null && loudest > NOTHING && (
           <span className="recorder-peak">{t("meetings.recorder.peak", { value: words(loudest) })}</span>

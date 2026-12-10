@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Evidence, PastMeeting } from "../api/meetings";
 import type { Line } from "./entries";
-import { longClock } from "./live";
+import { clock } from "./live";
 import { useSpeaker } from "./Transcript";
 import "./Detail.css";
 
@@ -100,14 +100,14 @@ function Item(props: {
         {!props.stale && (
           <button
             className="meetings-time-chip"
-            aria-label={t("meetings.detail.whereSaid", { at: longClock(evidence.start_ms) })}
+            aria-label={t("meetings.detail.whereSaid", { at: clock(evidence.start_ms) })}
             aria-expanded={open}
             onClick={() => {
               props.onSeek?.(evidence.start_ms);
               setOpen(!open);
             }}
           >
-            {longClock(evidence.start_ms)}
+            {clock(evidence.start_ms)}
           </button>
         )}
       </span>

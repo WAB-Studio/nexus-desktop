@@ -1,7 +1,7 @@
 // The meeting list's model: what the core still follows (processing, cut short) and what is processed.
 import type { TFunction } from "i18next";
 import type { CurrentMeeting, MeetingApp, PastMeeting, Turn } from "../api/meetings";
-import { stamp } from "./live";
+import { clock } from "./live";
 
 export type Entry =
   | { kind: "past"; id: string; meeting: PastMeeting }
@@ -28,14 +28,17 @@ export function startOf(entry: Entry): number | null {
 
 /**
  * What a meeting is called: its own title once it has one (the summary's or a rename); before that its call app's
- * name, or "Meeting <when>" for one recorded by hand from all audio. Never a window's or a tab's title.
+ * name, or "Untitled meeting" for one recorded by hand, as Meeting Transcriber's "Unnamed" (R5-09: the date is on
+ * the line under it already). Never a window's or a tab's title.
  */
-export function titleOf(entry: Entry, t: TFunction, startedMs: number | null): string {
+export function titleOf(entry: Entry, t: TFunction): string {
   if (entry.kind === "past" && entry.meeting.title) return entry.meeting.title;
   const { app } = entry.meeting;
-  if (app !== "other") return t(`meetings.apps.${app}`);
-  return startedMs ? t("meetings.untitled", { when: stamp(startedMs) }) : t("meetings.apps.other");
+  return app !== "other" ? t(`meetings.apps.${app}`) : t("meetings.untitled");
 }
+
+/** It has a title of its own; unnamed ones are drawn muted, as Meeting Transcriber's. */
+export const isNamed = (entry: Entry) => entry.kind === "past" && !!entry.meeting.title;
 
 /** Every label and type used, labels first, each sorted. */
 export const allTags = (past: PastMeeting[]) => [
@@ -56,8 +59,6 @@ export function matches(entry: Entry, query: string, appName: (app: MeetingApp) 
   if (words.length === 0) return true;
   const { meeting } = entry;
   const past = entry.kind === "past" ? entry.meeting : null;
-  const tags = past ? past.labels.map((tag) => tag.toLowerCase()) : [];
-  const types = past ? past.types.map((type) => type.toLowerCase()) : [];
   const text = [
     meeting.title,
     appName(meeting.app),
@@ -67,9 +68,18 @@ export function matches(entry: Entry, query: string, appName: (app: MeetingApp) 
     .toLowerCase();
   return words.every((word) => {
     if (!word.startsWith("#")) return text.includes(word);
-    const tag = word.slice(1);
-    return types.includes(tag) || tags.some((t) => t === tag || t.startsWith(`${tag}/`));
+    return isUnder(entry, word.slice(1));
   });
+}
+
+/** Has this type, or this label or one nested under it (`work` keeps `work/nexus`); case ignored. */
+export function isUnder(entry: Entry, tag: string): boolean {
+  if (entry.kind !== "past") return false;
+  const wanted = tag.toLowerCase();
+  return (
+    entry.meeting.types.some((type) => type.toLowerCase() === wanted) ||
+    entry.meeting.labels.some((label) => label.toLowerCase() === wanted || label.toLowerCase().startsWith(`${wanted}/`))
+  );
 }
 
 /** Adds `#tag` to the query, or takes it out if it is there. */
@@ -81,14 +91,14 @@ export function toggleTag(query: string, tag: string): string {
 }
 
 /** One transcript line as the views show it; `speaker` is the voice label (`ch0:speaker_1`, `ch1:speaker_0`). */
-export type Line = { ordinal: number; at: string; ms: number; speaker: string; text: string; doubtful: boolean };
-
-/** `mm:ss`, or `h:mm:ss` from an hour on. */
-const clock = (ms: number) => {
-  const s = Math.floor(ms / 1000);
-  const two = (n: number) => String(n).padStart(2, "0");
-  const h = Math.floor(s / 3600);
-  return h ? `${h}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${two(Math.floor(s / 60))}:${two(s % 60)}`;
+export type Line = {
+  ordinal: number;
+  at: string;
+  ms: number;
+  endMs: number;
+  speaker: string;
+  text: string;
+  doubtful: boolean;
 };
 
 export const toLines = (turns: Turn[]): Line[] =>
@@ -96,6 +106,7 @@ export const toLines = (turns: Turn[]): Line[] =>
     ordinal: turn.ordinal,
     at: clock(turn.start_ms),
     ms: turn.start_ms,
+    endMs: turn.end_ms,
     speaker: turn.speaker_label,
     text: turn.text,
     doubtful: turn.confidence === 0,

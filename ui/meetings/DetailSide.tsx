@@ -23,6 +23,8 @@ interface Props {
   lines: Line[] | null | undefined;
   run: (call: () => Promise<unknown>, then?: () => void) => void;
   onLabels: () => void;
+  /** A label or type chip pressed: its page (R5-15). */
+  onTag: (tag: string) => void;
   onWho: () => void;
   onCorrections: () => void;
   onChanged: () => void;
@@ -33,7 +35,7 @@ interface Props {
 
 /** The detail's right column: how it was processed, its labels, who spoke, its Nodex note and what can be deleted. */
 export function DetailSide(props: Props) {
-  const { entry, lines, run, onLabels, onWho, onCorrections, onChanged, onDeleted, onTranscriptDeleted } = props;
+  const { entry, lines, run, onLabels, onTag, onWho, onCorrections, onChanged, onDeleted, onTranscriptDeleted } = props;
   const { t } = useTranslation();
   const meeting = entry.kind === "past" ? entry.meeting : null;
   const speaker = useSpeaker(meeting?.voices ?? {});
@@ -56,7 +58,9 @@ export function DetailSide(props: Props) {
             <div className="meetings-chips">
               {meeting.labels.map((tag) => (
                 <span key={tag} className="meetings-chip">
-                  {tag.split("/").join(" › ")}
+                  <button className="meetings-chip-open" onClick={() => onTag(tag)}>
+                    {tag.split("/").join(" › ")}
+                  </button>
                   <button
                     className="meetings-chip-remove"
                     aria-label={t("meetings.labels.remove", { label: tag })}
@@ -68,7 +72,9 @@ export function DetailSide(props: Props) {
               ))}
               {meeting.types.map((type) => (
                 <span key={type} className="meetings-chip">
-                  {`#${type}`}
+                  <button className="meetings-chip-open" onClick={() => onTag(type)}>
+                    {`#${type}`}
+                  </button>
                   <button
                     className="meetings-chip-remove"
                     aria-label={t("meetings.labels.remove", { label: `#${type}` })}
@@ -167,8 +173,10 @@ export function DetailSide(props: Props) {
   );
 }
 
-/** Not while Deepgram or Claude work on it: the core refuses that too. Anything that waits can go. */
+/** Not while Deepgram or Claude work on it: the core refuses that too. Anything that waits can go; a recording too
+ * short to process unasked has its Discard beside Process already (R5-18). */
 const deletable = (entry: Entry) =>
   entry.kind === "past" ||
   (entry.meeting.stage.kind === "processing" &&
+    !(entry.meeting.stage.short && entry.meeting.stage.step === "approval") &&
     ["deepgram_key", "approval", "failed", "server", "paused", "unreachable"].includes(entry.meeting.stage.step));

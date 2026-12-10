@@ -71,10 +71,16 @@ export function useClock(running: boolean): number {
   return time;
 }
 
-/** The call app's name ("Zoom"): never its window's or tab's title. */
+/** The call app's name ("Zoom"), never its window's or tab's title; recorded by hand, what it records ("All system
+ * audio", the program's name), and nothing once it stopped (R5-08: never "Other app"). */
 export function useMeetingName() {
   const { t } = useTranslation();
-  return (meeting: { app: string }) => t(`meetings.apps.${meeting.app}`);
+  return (meeting: Pick<CurrentMeeting, "app"> & { stage?: CurrentMeeting["stage"] }): string | null => {
+    if (meeting.app !== "other") return t(`meetings.apps.${meeting.app}`);
+    const { stage } = meeting;
+    if (stage?.kind !== "recording") return null;
+    return stage.others.kind === "all" ? t("meetings.recorder.allAudio") : stage.others.name;
+  };
 }
 
 export const isRecording = (meeting: CurrentMeeting) => meeting.stage.kind === "recording";
@@ -85,19 +91,12 @@ type Recording = Extract<CurrentMeeting["stage"], { kind: "recording" }>;
 export const elapsed = (stage: Recording, now: number) =>
   (stage.paused_at_ms ?? now) - stage.started_at_ms - stage.paused_ms;
 
-/** `m:ss`, or `h:mm:ss` from an hour on, as the tray shows it. */
+/** `m:ss`, or `h:mm:ss` from an hour on: the one way Meetings writes a moment or a length (R5-13). */
 export function clock(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
   const pad = (n: number) => String(n).padStart(2, "0");
   const [h, m] = [Math.floor(s / 3600), Math.floor(s / 60) % 60];
   return h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${Math.floor(s / 60)}:${pad(s % 60)}`;
-}
-
-/** `h:mm:ss` always, as Meeting Transcriber's list and player show durations. */
-export function longClock(ms: number): string {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
 }
 
 /**

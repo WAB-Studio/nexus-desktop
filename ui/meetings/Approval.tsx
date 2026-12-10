@@ -37,17 +37,19 @@ export function Approval({ id, short }: Props) {
           {t(`meetingsSettings.errors.${error}`, { defaultValue: t("meetingsSettings.errors.failed") })}
         </p>
       )}
-      <button className="meetings-button primary" onClick={() => approveMeeting(id).catch((e) => setError(errorCode(e)))}>
-        {t(short ? "meetingsSettings.approval.process" : "meetingsSettings.approval.approve")}
-      </button>
-      {short && (
-        <button
-          className="meetings-button"
-          onClick={() => deleteMeeting(id).then(short.onDiscarded, (e) => setError(errorCode(e)))}
-        >
-          {t("meetingsSettings.approval.discard")}
+      <span className="meetings-actions">
+        <button className="meetings-button primary" onClick={() => approveMeeting(id).catch((e) => setError(errorCode(e)))}>
+          {t(short ? "meetingsSettings.approval.process" : "meetingsSettings.approval.approve")}
         </button>
-      )}
+        {short && (
+          <button
+            className="meetings-button"
+            onClick={() => deleteMeeting(id).then(short.onDiscarded, (e) => setError(errorCode(e)))}
+          >
+            {t("meetingsSettings.approval.discard")}
+          </button>
+        )}
+      </span>
     </>
   );
 }

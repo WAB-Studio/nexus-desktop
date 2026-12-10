@@ -93,7 +93,9 @@
   "channels": "Audio de la app + micrófono",
   "status": {
     "recording": "Grabando…",
-    "saved": "Guardada, procesando"
+    "paused": "En pausa",
+    "saved": "Guardada, procesando",
+    "short": "Guardada: solo {{seconds}} s. ¿La proceso?"
   },
   "tray": {
     "recording": "Grabando: {{meetings}}",
@@ -125,8 +127,41 @@
     "allArchived": "Las reuniones archivadas están ocultas: el botón de archivo las muestra.",
     "noMatch": "Ninguna reunión coincide con la búsqueda."
   },
-  "untitled": "Reunión {{when}}",
+  "untitled": "Reunión sin título",
+  "deepgram": {
+    "no_key": {
+      "short": "Falta la clave de Deepgram",
+      "said": "No se envió: falta la clave de Deepgram. No se cobró nada.",
+      "todo": "Agrega la clave en Configuración › Conexiones y se envía sola."
+    },
+    "refused": {
+      "short": "Deepgram no aceptó la clave",
+      "said": "Deepgram no aceptó la clave. No se cobró nada.",
+      "todo": "Revisa o cambia la clave en Configuración › Conexiones y vuelve a intentarlo."
+    },
+    "no_credit": {
+      "short": "Deepgram sin crédito",
+      "said": "Deepgram rechazó la cuenta: sin crédito. No se transcribió nada.",
+      "todo": "Agrega crédito a la cuenta de Deepgram y vuelve a intentarlo. También lo reintenta solo."
+    },
+    "rate_limited": {
+      "short": "Deepgram pidió esperar",
+      "said": "Deepgram pidió esperar: demasiados pedidos. No se transcribió nada.",
+      "todo": "Lo reintenta solo, esperando más cada vez, o vuelve a intentarlo ahora."
+    },
+    "unreachable": {
+      "short": "No se llegó a Deepgram",
+      "said": "No se pudo llegar a Deepgram. No se envió ni se cobró nada.",
+      "todo": "Revisa la conexión a internet. Lo reintenta solo, o vuelve a intentarlo ahora."
+    },
+    "other": {
+      "short": "Deepgram rechazó el pedido",
+      "said": "Deepgram rechazó el pedido. No se transcribió nada.",
+      "todo": "Vuelve a intentarlo; si sigue fallando, el registro de Nexus tiene la respuesta de Deepgram."
+    }
+  },
   "step": {
+    "short": "Te espera: una grabación muy corta",
     "server": "Esperando el servidor de Discord: respóndelo en la ventana de la reunión",
     "deepgram_key": "En espera: agrega una clave de Deepgram para transcribir",
     "approval": "Esperándote: aprueba el coste de Deepgram para transcribir",
@@ -269,8 +304,9 @@
     "dbfs": "{{value}} dBFS",
     "peak": "pico {{value}}",
     "start": "Empezar a grabar",
-    "recording": "Grabando · {{time}}",
-    "paused": "En pausa · {{time}}",
+    "isRecording": "Grabando",
+    "isPaused": "En pausa",
+    "elapsed": "Tiempo grabado",
     "pause": "Pausar",
     "resume": "Seguir",
     "stop": "Detener",
@@ -327,6 +363,12 @@
     "add": "Agregar una etiqueta",
     "remove": "Quitar {{label}}"
   },
+  "labelPage": {
+    "back": "Volver",
+    "path": "Etiqueta",
+    "meetings": "Reuniones",
+    "empty": "Todavía no hay ninguna reunión bajo esta etiqueta."
+  },
   "who": {
     "title": "Quién es quién",
     "mic": "Tu micrófono",
@@ -336,6 +378,8 @@
     "turns_other": "{{count}} turnos",
     "name": "Nombre de {{voice}}",
     "play": "Escuchar",
+    "neverAlone": "siempre habló con alguien encima",
+    "otherStretches": "otros fragmentos",
     "cancel": "Cancelar",
     "save": "Guardar"
   },
@@ -346,6 +390,8 @@
     "labelsHelp": "Las etiquetas son los #tags anidados de las reuniones. Se agregan o quitan desde cada reunión."
   },
   "action": {
+    "edit": "Cambiar su estado, responsable o fecha",
+    "noDate": "Sin fecha",
     "state": "Estado",
     "open": "Abierta",
     "done": "Hecha",
