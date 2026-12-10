@@ -350,9 +350,9 @@
   --color-on-owl-cta: #ffffff;
   /* The speaker meter: its pink cone, navy dust cap, and the translucent halo behind it that grows with the level
      (tinted amber near clipping). */
-  --color-meter-cone: #efc4c6;
-  --color-meter-core: #3b5ba5;
-  --color-meter-halo: color-mix(in srgb, color-mix(in srgb, var(--color-meter-cone) 45%, white) 20%, transparent);
+  --color-meter-cone: #ecb3b7;
+  --color-meter-core: #2c3e66;
+  --color-meter-halo: color-mix(in srgb, #2c3e66 12%, transparent);
   --color-meter-halo-hot: color-mix(in srgb, #e3b46a 22%, transparent);
   /* A list row's state chip while it works. */
   --color-chip-work: #e3e8f3;
@@ -415,7 +415,9 @@
     --color-rec-partial: #a9b1c9;
     --color-owl-cta: #efc4c6;
     --color-on-owl-cta: #1d2438;
-    --color-meter-core: #1d2438;
+    --color-meter-cone: #efc4c6;
+    --color-meter-core: #3b5ba5;
+    --color-meter-halo: color-mix(in srgb, color-mix(in srgb, #efc4c6 45%, white) 20%, transparent);
     --color-chip-work: #2a3250;
     --color-chip-work-text: #c7cde0;
     --color-summary-bg: #1f1e1b;
