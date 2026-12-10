@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use tauri::{AppHandle, Manager, State};
+use tokio::sync::RwLockReadGuard;
 use uuid::Uuid;
 
 use crate::adapters::claude::ClaudeInterpreter;
@@ -45,6 +46,7 @@ pub async fn show_meeting_summary(
     id: Uuid,
     run: Uuid,
 ) -> Result<Renoted, PortError> {
+    let _gate = gate(&app).await?;
     app.state::<Arc<dyn MeetingStore>>().show_summary(id, run)?;
     replace_note(&app, id).await
 }
@@ -62,7 +64,7 @@ pub async fn summarise_meeting_again(
             "meeting {id} is being processed"
         )));
     }
-    paused(&app).await?;
+    let _gate = gate(&app).await?;
     let store = app.state::<Arc<dyn MeetingStore>>();
     let claude = app.state::<ClaudeInterpreter>();
     if !again::summarise(id, store.inner().as_ref(), claude.inner()).await? {
@@ -71,26 +73,20 @@ pub async fn summarise_meeting_again(
     replace_note(&app, id).await.map(Some)
 }
 
-/// Not during a test run: Nodex then points to its fake.
-async fn paused(app: &AppHandle) -> Result<(), PortError> {
-    if *app.state::<BackgroundJobs>().gate().await {
-        return Err(PortError::Unavailable(
-            "sync is paused for a test run".into(),
-        ));
-    }
-    Ok(())
-}
-
-/// The note as the meeting shows it now.
-async fn replace_note(app: &AppHandle, id: Uuid) -> Result<Renoted, PortError> {
-    // Held while the note goes, so a test run doesn't start meanwhile.
-    let background = app.state::<BackgroundJobs>();
-    let gate = background.gate().await;
+/// Held while Claude and Nodex work, as processing does; refused during a test run, when Nodex points to
+/// its fake.
+async fn gate(app: &AppHandle) -> Result<RwLockReadGuard<'_, bool>, PortError> {
+    let gate = app.state::<BackgroundJobs>().inner().gate().await;
     if *gate {
         return Err(PortError::Unavailable(
             "sync is paused for a test run".into(),
         ));
     }
+    Ok(gate)
+}
+
+/// The note as the meeting shows it now.
+async fn replace_note(app: &AppHandle, id: Uuid) -> Result<Renoted, PortError> {
     let sent = app.state::<Arc<dyn Store>>().history().await?;
     let store = app.state::<Arc<dyn MeetingStore>>();
     let outbox = app.state::<Arc<Outbox>>();
