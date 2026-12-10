@@ -48,6 +48,8 @@ test("phrase → thinking → card → Enter confirms the command and closes the
 
   const input = typeAndEnter("41000 lunch");
   await screen.findByText(i18n.t("bar.thinking"));
+  // Enter while thinking is ignored: the phrase isn't queued again.
+  fireEvent.keyDown(input, { key: "Enter" });
   answer({
     kind: "card",
     card: {

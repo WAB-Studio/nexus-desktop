@@ -202,6 +202,8 @@ export function Bar() {
   };
 
   const submit = () => {
+    // One interpretation at a time: Enter again while thinking would only queue the same phrase behind it.
+    if (thinking) return;
     const phrase = text.trim();
     if (phrase) {
       sendPhrase(phrase);
