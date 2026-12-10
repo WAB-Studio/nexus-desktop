@@ -1,5 +1,5 @@
 import dismissIcon from "@fluentui/svg-icons/icons/dismiss_16_regular.svg?raw";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import {
   answerMeetingPrompt,
@@ -102,6 +102,12 @@ function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record"
         </button>
         <button onClick={() => answerMeetingPrompt(prompt.id, other)}>{t(`meetings.answer.${other}`)}</button>
       </div>
+      {/* The time left before it closes on its own as "Not now". */}
+      {asking && (
+        <div className="meeting-prompt-timer" aria-hidden>
+          <span style={{ "--ask-for": `${ASK_FOR_MS}ms` } as CSSProperties} />
+        </div>
+      )}
     </section>
   );
 }
