@@ -22,12 +22,21 @@ const SHIPPED: &[&str] = &[
 /// unedited. Unreadable → the default. Best effort throughout: without the copy the default still applies.
 pub fn load(path: &Path, default: &str) -> String {
     let new = digest(default);
-    let Ok(current) = fs::read_to_string(path) else {
-        if let Some(dir) = path.parent() {
-            let _ = fs::create_dir_all(dir);
+    // Only a missing copy is created: one that can't be read now (locked) is never overwritten, and one saved in
+    // another encoding by an outside editor is read as well as it can be.
+    let current = match fs::read(path) {
+        Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            if let Some(dir) = path.parent() {
+                let _ = fs::create_dir_all(dir);
+            }
+            copy(path, default, &new);
+            return default.into();
         }
-        copy(path, default, &new);
-        return default.into();
+        Err(e) => {
+            log::warn!("{} not read, using the default: {e}", path.display());
+            return default.into();
+        }
     };
     let hash = digest(&current);
     if hash == new {
