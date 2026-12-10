@@ -4,7 +4,7 @@ import { CaptionText } from "./CaptionText";
 import "./dot.css";
 import { elapsed, stamp, useCaptions, useClock } from "./live";
 import { useLevels } from "./meter";
-import { Channel, State, Stopwatch } from "./Recorder";
+import { Channel, Stopwatch } from "./Recorder";
 import "./Recorder.css";
 import { RecorderNotices } from "./RecorderNotices";
 
@@ -37,8 +37,7 @@ function Live({ id, stage, run, onDiscarded }: { id: string; stage: Recording; r
     <>
       <section className="meetings-card recorder" aria-label={t("meetings.live.title")}>
         <header className="recorder-head">
-          <State paused={Boolean(stage.paused)} />
-          <div className="recorder-tools">
+            <div className="recorder-tools">
             <button className="meetings-button" onClick={() => run(() => pauseMeeting(id, !stage.paused))}>
               {t(stage.paused ? "meetings.recorder.resume" : "meetings.recorder.pause")}
             </button>

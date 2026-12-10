@@ -1,4 +1,5 @@
 import pauseIcon from "@fluentui/svg-icons/icons/pause_20_regular.svg?raw";
+import playIcon from "@fluentui/svg-icons/icons/play_20_regular.svg?raw";
 import stopIcon from "@fluentui/svg-icons/icons/stop_20_regular.svg?raw";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -187,7 +188,6 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
       )}
 
       <footer className="recorder-actions">
-        {stage && <State paused={Boolean(stage.paused)} />}
         {failed && <p className="meetings-status attention">{t("meetings.recorder.startFailed")}</p>}
         {notice && (
           <p className="meetings-status attention" role="alert">
@@ -197,11 +197,11 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
         <button
           className="meetings-square"
           aria-label={t(stage?.paused ? "meetings.recorder.resume" : "meetings.recorder.pause")}
-          aria-pressed={Boolean(stage?.paused)}
           disabled={!recording}
           onClick={() => recording && pauseMeeting(recording.id, !stage?.paused).catch(failedAction)}
         >
-          <span aria-hidden dangerouslySetInnerHTML={{ __html: pauseIcon }} />
+          {/* Paused, the same square carries on: MT's ▷, no fill (R6-11). */}
+          <span aria-hidden dangerouslySetInnerHTML={{ __html: stage?.paused ? playIcon : pauseIcon }} />
         </button>
         <button
           className="meetings-square"
@@ -220,16 +220,6 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
       </footer>
       {stage && <Stopwatch ms={elapsed(stage, time)} />}
     </section>
-  );
-}
-
-/** "Recording" or "Paused", as Meeting Transcriber says it beside the buttons. */
-export function State({ paused }: { paused: boolean }) {
-  const { t } = useTranslation();
-  return (
-    <p className={`meetings-status ${paused ? "waiting" : "working"}`} role="status">
-      {!paused && <span className="meeting-dot" aria-hidden />} {t(paused ? "meetings.recorder.isPaused" : "meetings.recorder.isRecording")}
-    </p>
   );
 }
 
@@ -263,13 +253,12 @@ export function Channel(props: { name: string; reading: Reading; meter: string; 
       <LevelMeter level={level} loudest={loudest} label={props.meter} />
       <p className="recorder-reading">
         <span>
-          {props.paused
-            ? t("meetings.recorder.isPaused")
-            : said === null || said <= NOTHING
-              ? t("meetings.recorder.nothing")
-              : said < SILENCE
-                ? BELOW_THE_FLOOR
-                : t("meetings.recorder.dbfs", { value: words(said) })}
+          {/* Paused, nothing is heard: MT's "nothing", no word of its own (R6-11). */}
+          {props.paused || (said !== null && said <= NOTHING)
+            ? t("meetings.recorder.nothing")
+            : said === null || said < SILENCE
+              ? BELOW_THE_FLOOR
+              : t("meetings.recorder.dbfs", { value: words(said) })}
         </span>
         {loudest !== null && loudest > NOTHING && (
           <span className="recorder-peak">{t("meetings.recorder.peak", { value: words(loudest) })}</span>

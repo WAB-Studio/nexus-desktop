@@ -91,12 +91,11 @@ type Recording = Extract<CurrentMeeting["stage"], { kind: "recording" }>;
 export const elapsed = (stage: Recording, now: number) =>
   (stage.paused_at_ms ?? now) - stage.started_at_ms - stage.paused_ms;
 
-/** `m:ss`, or `h:mm:ss` from an hour on: the one way Meetings writes a moment or a length (R5-13). */
+/** `h:mm:ss` always, as Meeting Transcriber writes every moment and length: the one way Meetings does (R6-10). */
 export function clock(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
   const pad = (n: number) => String(n).padStart(2, "0");
-  const [h, m] = [Math.floor(s / 3600), Math.floor(s / 60) % 60];
-  return h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${Math.floor(s / 60)}:${pad(s % 60)}`;
+  return `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
 }
 
 /**

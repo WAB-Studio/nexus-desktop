@@ -304,8 +304,6 @@
     "dbfs": "{{value}} dBFS",
     "peak": "peak {{value}}",
     "start": "Start recording",
-    "isRecording": "Recording",
-    "isPaused": "Paused",
     "elapsed": "Time recorded",
     "pause": "Pause",
     "resume": "Resume",
