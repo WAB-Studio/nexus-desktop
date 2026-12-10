@@ -267,7 +267,6 @@
     "nothing": "nada",
     "noSources": "No hay ventanas abiertas",
     "defaultMic": "{{name}} (predeterminado)",
-    "dbfs": "{{value}} dBFS",
     "peak": "pico {{value}}",
     "start": "Empezar a grabar",
     "elapsed": "Tiempo grabado",

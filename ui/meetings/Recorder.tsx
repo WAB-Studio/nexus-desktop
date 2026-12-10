@@ -241,8 +241,9 @@ const BELOW_THE_FLOOR = "–";
 /** One side of the card: its name and choice, its meter with the loudest peak, and the readings under it. */
 export function Channel(props: { name: string; reading: Reading; meter: string; paused?: boolean; children?: ReactNode }) {
   const { t } = useTranslation();
-  // Paused, nothing is heard (R5-29).
-  const { level, loudest, said } = props.paused ? { level: null, loudest: null, said: null } : props.reading;
+  // Paused, nothing is heard (R5-29), but the peak so far stays written, as MT's does (R7-04).
+  const { level, said } = props.paused ? { level: null, said: null } : props.reading;
+  const { loudest } = props.reading;
   const words = (db: number) => (db < SILENCE ? BELOW_THE_FLOOR : db.toFixed(1));
   return (
     <div className="recorder-channel">
@@ -250,7 +251,7 @@ export function Channel(props: { name: string; reading: Reading; meter: string; 
         <span className="recorder-name">{props.name}</span>
         {props.children}
       </div>
-      <LevelMeter level={level} loudest={loudest} label={props.meter} />
+      <LevelMeter level={level} loudest={props.paused ? null : loudest} label={props.meter} />
       <p className="recorder-reading">
         <span>
           {/* Paused, nothing is heard: MT's "nothing", no word of its own (R6-11). */}
@@ -258,7 +259,7 @@ export function Channel(props: { name: string; reading: Reading; meter: string; 
             ? t("meetings.recorder.nothing")
             : said === null || said < SILENCE
               ? BELOW_THE_FLOOR
-              : t("meetings.recorder.dbfs", { value: words(said) })}
+              : words(said)}
         </span>
         {loudest !== null && loudest > NOTHING && (
           <span className="recorder-peak">{t("meetings.recorder.peak", { value: words(loudest) })}</span>
