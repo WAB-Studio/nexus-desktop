@@ -5,7 +5,7 @@ import { interpret, type Card } from "../api/interpret";
 import { confirm } from "../api/outbox";
 import { CardView } from "../cards/CardView";
 import { editCard } from "../cards/edit";
-import { canSave } from "../cards/splits";
+import { canSave } from "../cards/canSave";
 import type { Edit } from "../cards/Field";
 
 interface Props {
@@ -62,7 +62,7 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
     setThinking(false);
   };
 
-  const edit: Edit = (path, value, label) => setCard(editCard(card, path, value, label));
+  const edit: Edit = (path, value, label) => setCard((card) => editCard(card, path, value, label));
 
   return (
     <section

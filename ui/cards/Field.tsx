@@ -1,8 +1,9 @@
 import { useId, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { cardOptions, type Card, type FieldOption } from "../api/interpret";
+import type { Card } from "../api/interpret";
 import { amountProblem, formatMoney, MAX_CENTS, parseMoney } from "./money";
 import { DateField } from "./DateField";
+import { Options } from "./Options";
 import { child } from "./pointer";
 
 /** `label`: what the card shows for the new value, when it isn't the value itself. */
@@ -208,50 +209,6 @@ function Money({ id, path, cents, currency, locale, onEdit, onSave }: MoneyProps
         </span>
       )}
     </span>
-  );
-}
-
-interface OptionsProps {
-  card: Card;
-  id: string;
-  path: string;
-  name: string;
-  value: string;
-  label: string | undefined;
-  onEdit: Edit;
-  onKeyDown: (event: KeyboardEvent) => void;
-}
-
-// The list is read from the app the first time the field gets focus; until then only the current value shows.
-function Options({ card, id, path, name, value, label, onEdit, onKeyDown }: OptionsProps) {
-  const [options, setOptions] = useState<FieldOption[] | null>(null);
-  const load = () => {
-    if (options) return;
-    setOptions([]);
-    cardOptions(card.command.module, card.command.action, name).then(setOptions, () => {});
-  };
-  const shown = options?.some((option) => option.id === value)
-    ? options
-    : // The root folder is the empty value.
-      [{ id: value, label: label ?? (value || "/") }, ...(options ?? [])];
-  return (
-    <select
-      id={id}
-      className="card-input"
-      value={value}
-      onFocus={load}
-      onKeyDown={onKeyDown}
-      onChange={(event) => {
-        const picked = shown.find((option) => option.id === event.target.value)!;
-        onEdit(path, picked.id, picked.label);
-      }}
-    >
-      {shown.map((option) => (
-        <option key={option.id} value={option.id}>
-          {option.label}
-        </option>
-      ))}
-    </select>
   );
 }
 

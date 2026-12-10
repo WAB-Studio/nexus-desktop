@@ -16,7 +16,7 @@ import { CardView } from "../cards/CardView";
 import { Choices } from "../cards/Choices";
 import type { Edit } from "../cards/Field";
 import { editCard } from "../cards/edit";
-import { canSave } from "../cards/splits";
+import { canSave } from "../cards/canSave";
 import { Markdown } from "../markdown/Markdown";
 import { DictationLine } from "./DictationLine";
 import { useDictation } from "./useDictation";
@@ -222,7 +222,8 @@ export function Bar() {
 
   const edit: Edit = (path, value, label) => {
     setSendError(null);
-    if (card) setReply({ kind: "card", card: editCard(card, path, value, label) });
+    // From the latest card: two fields can change in the same tick (two lists that failed to load).
+    setReply((reply) => (reply?.kind === "card" ? { kind: "card", card: editCard(reply.card, path, value, label) } : reply));
   };
 
   // RNF-07: what the bar shows, for the test MCP.

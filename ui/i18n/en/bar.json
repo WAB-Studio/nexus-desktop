@@ -37,5 +37,18 @@
     "year": "yyyy"
   },
   "splitsSum": "The products add up to {{sum}}.",
-  "useSum": "Use {{sum}} as total"
+  "useSum": "Use {{sum}} as total",
+  "options": {
+    "pick": "Pick one…",
+    "failed": "Couldn't load the {{list}} from {{module}}.",
+    "unknown": "“{{value}}” isn't in {{module}}: pick one.",
+    "lists": {
+      "list_accounts": "accounts",
+      "list_categories": "categories",
+      "list_persons": "people",
+      "list_members": "members",
+      "list_planned_payments": "scheduled payments",
+      "read_index": "folders"
+    }
+  }
 }
