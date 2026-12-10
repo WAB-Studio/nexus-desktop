@@ -82,6 +82,7 @@
     "unavailable": "La base de datos no está disponible ahora.",
     "no_update": "No hay ninguna actualización para instalar.",
     "recording": "Hay una reunión grabándose: actualiza cuando termine.",
+    "installing": "La actualización ya se está instalando.",
     "unknown_module": "Ese módulo no existe."
   },
   "keyboard": "Teclado",

@@ -82,6 +82,7 @@
     "unavailable": "The database isn't available right now.",
     "no_update": "There is no update to install.",
     "recording": "A meeting is recording: update when it ends.",
+    "installing": "The update is already installing.",
     "unknown_module": "That module doesn't exist."
   },
   "keyboard": "Keyboard",

@@ -27,6 +27,8 @@ struct Pending {
     update: Mutex<Option<Update>>,
     /// The last install failed (Settings › Updates says so until one works).
     failed: AtomicBool,
+    /// One install at a time: the tray, Settings and the loop could otherwise run two installers.
+    installing: AtomicBool,
 }
 
 /// Reaches the UI as `{ code, detail }`.
@@ -38,6 +40,8 @@ pub enum UpdateError {
     /// A meeting is recording: the install would cut it short (RF-28).
     #[error("a meeting is recording")]
     Recording,
+    #[error("the update is already installing")]
+    Installing,
     #[error("update: {0}")]
     Failed(String),
 }
@@ -117,9 +121,13 @@ pub async fn install(app: &AppHandle) -> Result<(), UpdateError> {
     let pending = app.state::<Pending>();
     let update = pending.update.lock().await.clone();
     let update = update.ok_or(UpdateError::NoUpdate)?;
+    if pending.installing.swap(true, Ordering::SeqCst) {
+        return Err(UpdateError::Installing);
+    }
     log::info!("installing an update");
     let installed = update.download_and_install(|_, _| {}, || {}).await;
     pending.failed.store(installed.is_err(), Ordering::Relaxed);
+    pending.installing.store(false, Ordering::SeqCst);
     installed?;
     app.restart()
 }
