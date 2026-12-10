@@ -549,3 +549,15 @@ runs under load and passes alone: a timing flake in that test, not in these chan
 | Commit | Area | Before | After | Why |
 | --- | --- | --- | --- | --- |
 | 1013571 | Merge of `fix/r6-look` | Its `meetings.json` (en, es) brought back the second `deepgram` object that `feat/meetings-gear` had removed (the R5-20 regression), and both changed `untitled` | One `deepgram` object (the full one: key page and failure reasons); `untitled` is r6's "Unnamed" / "Sin nombre"; every i18n file checked for duplicate keys | A duplicate key silently drops the first object's strings |
+
+## Tester round 7: bar
+
+| Commit | Finding | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| 7c42f4a | R7-07 | The fake Deepgram answered 413 to any upload over axum's 2 MB default (a recording over ~1 min) | `/deepgram/v1/listen` takes a body of any size (`DefaultBodyLimit::disable()`) | Long recordings must be testable end to end; real Deepgram was never affected |
+| 5594bf1 | R7-17 | English amount hint "like 41000 or 12,50" | "like 41000 or 12.50" (Spanish keeps 12,50) | The example follows the UI language. The commit cites RNF-13 by mistake: the requirement is RNF-12 (languages) |
+| 151f666 | R7-15 | A bar hidden by focus loss kept its card for 2 min; the next phrase after reopening rewrote that old card as a correction (a café card became Taxi) | Hiding drops an unconfirmed card (and a card still on its way then; its phrase stays in the input); answers and choices still come back for follow-ups. Vitest: hide → reopen → the new phrase goes with `current: null` | Only typing while the card is on screen is a correction. Esc's handler already cancelled any `reply` (a card included): the tester's "Esc closed it" was the bar hiding by focus loss, which never ran `cancel()` |
+| 7875a8d | R7-16 (R4-17) | History "Dec 10, 2026, 9:54 AM" | "2026-12-10 09:54" in mono, Meetings' `isoStamp` | One date format for a moment on its own; `stamp` stays for sentences (Sync's "Last attempt …") |
+
+R7-16's other remark, Inbox amounts without currency ("45,900"), is left open: the fake delivery carries no currency, and
+`amountOf` already shows one when the proposal has it.
