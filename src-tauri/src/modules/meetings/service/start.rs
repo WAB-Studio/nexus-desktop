@@ -1,6 +1,5 @@
 //! Where every recording starts (RF-27: only from the user's click). From the Meetings view: "the others" as
-//! a program or all audio, "me" as a microphone or none, and Deepgram's language; detection doesn't end it,
-//! only Stop does. From a detected call: its app's audio. Also pausing a recording.
+//! a program or all audio, "me" as a microphone or none; detection doesn't end it, only Stop does. From a detected call: its app's audio. Also pausing a recording.
 
 use std::fs;
 use std::sync::Arc;
@@ -21,12 +20,7 @@ pub const LANGUAGES: [&str; 2] = ["es", "en"];
 
 impl Meetings {
     /// Starts recording `others` with `mic` (`None`: no microphone), remembered for the next time.
-    pub fn start(
-        &mut self,
-        others: Others,
-        mic: Option<Mic>,
-        language: Option<String>,
-    ) -> Result<Uuid, MeetingError> {
+    pub fn start(&mut self, others: Others, mic: Option<Mic>) -> Result<Uuid, MeetingError> {
         let (app, title) = match &others {
             Others::All => (MeetingApp::Other, String::new()),
             Others::Program(s) => (
@@ -41,13 +35,12 @@ impl Meetings {
             recognized: true,
         });
         session.manual = true;
-        let language = language.filter(|l| LANGUAGES.contains(&l.as_str()));
         session.ask()?;
         let id = session.id;
         self.sessions.push(session);
         let index = self.sessions.len() - 1;
-        let chosen = Defaults::chosen(&others, mic.as_ref(), language.clone());
-        if let Err(e) = self.record(index, others, mic, language) {
+        let chosen = Defaults::chosen(&others, mic.as_ref());
+        if let Err(e) = self.record(index, others, mic) {
             self.sessions.pop();
             return Err(e);
         }
@@ -81,24 +74,20 @@ impl Meetings {
             name: app.as_str().unwrap_or_default().to_string(),
             title: session.title.clone(),
         });
-        let remembered = defaults::load(&self.root);
-        // Settings › Meetings › Deepgram's language wins; else the recorder's last one.
-        let language = self
-            .language
-            .clone()
-            .or(remembered.language)
-            .filter(|l| LANGUAGES.contains(&l.as_str()));
-        self.record(index, others, remembered.mic(), language)
+        self.record(index, others, defaults::load(&self.root).mic())
     }
 
-    /// `language`: Deepgram's, `None` mixed.
+    /// In Settings › Meetings › Deepgram's language, the only one (`None` mixed).
     fn record(
         &mut self,
         index: usize,
         others: Others,
         mic: Option<Mic>,
-        language: Option<String>,
     ) -> Result<(), MeetingError> {
+        let language = self
+            .language
+            .clone()
+            .filter(|l| LANGUAGES.contains(&l.as_str()));
         let session = &mut self.sessions[index];
         let dir = self.root.join(session.id.to_string());
         fs::create_dir_all(&dir)?;

@@ -124,7 +124,7 @@ pub struct Meetings {
     /// Handed out, and processing stopped on an error that waits for a retry from the view.
     failed: Vec<Uuid>,
     live: Option<LiveCaptions>,
-    /// Deepgram's language for a detected meeting (Settings › Meetings › Deepgram); `None` mixes.
+    /// Deepgram's language for every recording (Settings › Meetings › Deepgram); `None` mixes.
     pub language: Option<String>,
     /// RF-30: groups handed out but waiting for the person to approve paying Deepgram.
     awaiting: Vec<Vec<Uuid>>,

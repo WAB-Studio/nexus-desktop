@@ -1,6 +1,7 @@
 //! The recorder's choices remembered for the next meeting, as Meeting Transcriber remembers the last ones:
 //! every Start keeps what it recorded, and Settings › Meetings edits them. A detected call's "Record" takes the
-//! microphone and the language from here. Kept as `recording.json` beside the recordings' folders.
+//! microphone from here. The language is Settings › Meetings › Deepgram's, the only one: one an older version
+//! left in the file is ignored. Kept as `recording.json` beside the recordings' folders.
 
 use std::fs;
 use std::io;
@@ -20,8 +21,6 @@ pub struct Defaults {
     pub program: Option<String>,
     /// "Me".
     pub mic: MicChoice,
-    /// Deepgram's language (`es`, `en`); `None` mixes Spanish and English.
-    pub language: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -38,7 +37,7 @@ pub enum MicChoice {
 }
 
 impl Defaults {
-    pub fn chosen(others: &Others, mic: Option<&Mic>, language: Option<String>) -> Self {
+    pub fn chosen(others: &Others, mic: Option<&Mic>) -> Self {
         Self {
             program: match others {
                 Others::All => None,
@@ -52,7 +51,6 @@ impl Defaults {
                     name: name.clone(),
                 },
             },
-            language,
         }
     }
 

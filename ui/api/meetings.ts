@@ -196,15 +196,13 @@ export const meetingSources = () => invoke<Source[]>("meeting_sources");
 
 export const meetingMicrophones = () => invoke<Microphone[]>("meeting_microphones");
 
-/** RF-27: recording from the view's Start; `mic` `null` records no microphone, `language` `null` mixes es + en. */
-export const startMeeting = (others: Others, mic: Mic | null, language: string | null) =>
-  invoke<string>("start_meeting", { others, mic, language });
+/** RF-27: recording from the view's Start; `mic` `null` records no microphone. The language is the Meetings setting. */
+export const startMeeting = (others: Others, mic: Mic | null) => invoke<string>("start_meeting", { others, mic });
 
 /** The recorder's choices remembered for the next meeting (`defaults::Defaults`); `program` `null` is all audio. */
 export type RecordingDefaults = {
   program: string | null;
   mic: { kind: "default" } | { kind: "device"; id: string; name: string } | { kind: "none" };
-  language: string | null;
 };
 
 export const meetingRecordingDefaults = () => invoke<RecordingDefaults>("meeting_recording_defaults");

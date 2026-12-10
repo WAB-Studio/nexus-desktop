@@ -13,6 +13,7 @@ import {
   type CurrentMeeting,
   type RecordingDefaults,
 } from "../api/meetings";
+import { meetingsSettings, setMeetingsSettings, type MeetingsPrefs } from "../api/meetingsSettings";
 import { CaptionText } from "./CaptionText";
 import { ALL, DEFAULT_MIC, micOf, micValue, NO_MIC, othersOf, othersValue, rememberedMic, rememberedOthers } from "./choice";
 import "./dot.css";
@@ -35,13 +36,15 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
   const [defaults, setDefaults] = useState<RecordingDefaults | null>(null);
   const [othersChoice, setOthers] = useState<string | null>(null);
   const [micChoice, setMic] = useState<string | null>(null);
-  const [languageChoice, setLanguage] = useState<string | null>(null);
+  // Deepgram's language is Settings › Meetings' one; this picker reads and writes it.
+  const [prefs, setPrefs] = useState<MeetingsPrefs | null>(null);
   const [failed, setFailed] = useState(false);
   const [switching, setSwitching] = useState(false);
   const othersSelect = useRef<HTMLSelectElement>(null);
   const [notice, setNotice] = useState<{ key: string; name?: string } | null>(null);
   useEffect(() => {
     meetingRecordingDefaults().then(setDefaults, () => {});
+    meetingsSettings().then((view) => setPrefs(view.settings), () => {});
   }, []);
 
   const recording = now.find((m) => m.stage.kind === "recording");
@@ -50,7 +53,7 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
   const othersPicked = stage ? othersValue(stage.others) : (othersChoice ?? rememberedOthers(defaults, sources));
   const others = stage ? stage.others : othersOf(othersPicked, sources);
   const mic = stage ? stage.mic : micOf(micChoice ?? rememberedMic(defaults), mics);
-  const language = languageChoice ?? defaults?.language ?? "multi";
+  const language = prefs?.language ?? "multi";
   const readings = useLevels(recording?.id ?? null, others, mic);
   const time = useClock(Boolean(stage));
   const recorded = stage?.others.kind === "program" ? stage.others : null;
@@ -83,11 +86,18 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
     change(changeMeetingMic(recording.id, micOf(value, mics)), { key: "meetings.recorder.micFailed" });
   };
 
+  const pickLanguage = (value: string) => {
+    if (!prefs) return;
+    const next = { ...prefs, language: value === "multi" ? null : value };
+    setPrefs(next);
+    setMeetingsSettings(next).catch(() => setFailed(true));
+  };
+
   const start = () => {
     if (!others) return;
     setFailed(false);
     setNotice(null);
-    startMeeting(others, mic, language !== "multi" ? language : null).then(
+    startMeeting(others, mic).then(
       () => meetingRecordingDefaults().then(setDefaults, () => {}),
       () => setFailed(true),
     );
@@ -102,8 +112,8 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
             className="meetings-select"
             aria-label={t("meetings.recorder.language")}
             value={language}
-            disabled={Boolean(stage)}
-            onChange={(event) => setLanguage(event.target.value)}
+            disabled={Boolean(stage) || !prefs}
+            onChange={(event) => pickLanguage(event.target.value)}
           >
             {LANGUAGES.map((code) => (
               <option key={code} value={code}>

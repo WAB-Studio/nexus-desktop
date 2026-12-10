@@ -37,12 +37,11 @@ export function rememberedMic(defaults: RecordingDefaults | null): string {
 }
 
 /** The defaults Settings › Meetings saves from its pickers. */
-export function toDefaults(program: string | null, mic: string, mics: Microphone[], language: string | null) {
+export function toDefaults(program: string | null, mic: string, mics: Microphone[]) {
   const chosen = micOf(mic, mics);
   const defaults: RecordingDefaults = {
     program,
     mic: chosen === null ? { kind: "none" } : chosen.id ? { kind: "device", id: chosen.id, name: chosen.name } : { kind: "default" },
-    language,
   };
   return defaults;
 }

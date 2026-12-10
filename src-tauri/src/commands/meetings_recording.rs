@@ -49,20 +49,19 @@ pub fn set_meeting_recording_defaults(
     Ok(defaults::save(&root.0, &defaults)?)
 }
 
-/// RF-27: recording from the view's Start button; `mic` `None` records no microphone, `language` `None` mixes
-/// Spanish and English.
+/// RF-27: recording from the view's Start button; `mic` `None` records no microphone. Deepgram's language is the
+/// Meetings setting.
 #[tauri::command]
 pub async fn start_meeting(
     app: AppHandle,
     others: Others,
     mic: Option<Mic>,
-    language: Option<String>,
 ) -> Result<Uuid, MeetingError> {
     let id = app
         .state::<MeetingsState>()
         .lock()
         .unwrap()
-        .start(others, mic, language)?;
+        .start(others, mic)?;
     let _ = runtime::refresh(&app);
     Ok(id)
 }

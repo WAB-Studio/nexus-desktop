@@ -38,7 +38,7 @@ export type Effort = "high" | "medium" | "low";
 
 /** Settings › Meetings as saved (`core::settings::MeetingsSettings`). */
 export type MeetingsPrefs = {
-  /** Deepgram's language for a detected meeting (`es`, `en`); `null` mixes them. */
+  /** Deepgram's language for every recording (`es`, `en`); `null` mixes them. The recorder's picker edits it too. */
   language: string | null;
   /** `null`: `defaultSummaryModel`. */
   summaryModel: string | null;

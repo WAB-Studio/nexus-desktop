@@ -138,3 +138,9 @@ Branch `harden/r1`: ways the app could hang, lose data or misbehave.
 | 17d44ea | Bar | It opened on the monitor it was last on, even if unplugged or another screen | Centered on the monitor under the cursor, with that monitor's scale | RF-01, RNF-08 |
 | b61d12a | Embedded sites | A stalled load showed a spinner forever with no explanation | After 20 s it says the connection may be slow and how to start over | RF-08 |
 | 4cb2189 | Outbox | Quitting mid-send left the command pending, marked failed at the next start though the app may have taken it | The quit waits up to 10 s, once, for the answer | RF-09 |
+
+## Integration (`rc/0.1.10`)
+
+| Commit | Area | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| (this one) | Meetings language | Two languages: Settings › Meetings › Deepgram's for detected calls and the recorder's remembered one in `recording.json` (record card and Settings › Recording) | One: Settings › Meetings › Deepgram's language is the only stored one; the record card's picker reads and writes it; every recording, detected or started by hand, uses it. `recording.json` keeps program and mic only (an old `language` in it is ignored); Settings › Recording no longer shows a language | Coordinator's decision: one setting, no rule about which wins |

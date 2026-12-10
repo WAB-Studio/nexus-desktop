@@ -5,7 +5,6 @@ import { DEFAULT_MIC, NO_MIC, rememberedMic, toDefaults } from "./choice";
 import { useDevices } from "./meter";
 
 const ALL = "";
-const LANGUAGES = ["multi", "es", "en"] as const;
 
 /** Settings › Meetings › Recording: what "Record a meeting" starts with (each Start also remembers its choices). */
 export function RecordingSettings() {
@@ -49,7 +48,7 @@ export function RecordingSettings() {
         <select
           className="settings-input"
           value={mic}
-          onChange={(event) => save(toDefaults(defaults.program, event.target.value, mics, defaults.language))}
+          onChange={(event) => save(toDefaults(defaults.program, event.target.value, mics))}
         >
           <option value={NO_MIC}>{t("meetings.recorder.noMic")}</option>
           <option value={DEFAULT_MIC}>{t("meetings.recorder.defaultOnly")}</option>
@@ -63,22 +62,6 @@ export function RecordingSettings() {
                 {m.name}
               </option>
             ))}
-        </select>
-      </label>
-      <label className="settings-field">
-        {t("meetings.recorder.language")}
-        <select
-          className="settings-input"
-          value={defaults.language ?? "multi"}
-          onChange={(event) =>
-            save({ ...defaults, language: event.target.value === "multi" ? null : event.target.value })
-          }
-        >
-          {LANGUAGES.map((code) => (
-            <option key={code} value={code}>
-              {t(`meetings.recorder.languages.${code}`)}
-            </option>
-          ))}
         </select>
       </label>
       {failed && <p className="settings-hint">{t("meetings.settings.recordingFailed")}</p>}
