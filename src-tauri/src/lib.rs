@@ -166,6 +166,14 @@ pub fn run() {
             commands::settings::set_claude_model,
             commands::settings::set_autostart,
             commands::settings::set_wake_word,
+            commands::settings::set_wake_learn,
+            commands::wake::wake_training_state,
+            commands::wake::record_wake_take,
+            commands::wake::save_wake_take,
+            commands::wake::cancel_wake_take,
+            commands::wake::train_wake_verifier,
+            commands::wake::forget_wake_voice,
+            commands::wake::import_wake_recordings,
             commands::settings::rules_files,
             commands::settings::read_rules_file,
             commands::settings::write_rules_file,
@@ -256,7 +264,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     dictation::setup(app)?;
     modules::timelog::setup(app)?;
     modules::meetings::runtime::setup(app)?;
-    wake::setup(app);
+    wake::setup(app)?;
     adapters::claude::setup(app, saved.claude_model)?;
     commands::meetings_settings::apply(app.handle(), &saved.meetings);
     adapters::session::setup(app);
