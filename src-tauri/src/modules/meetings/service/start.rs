@@ -56,6 +56,22 @@ impl Meetings {
     /// goes back to the real devices.
     pub fn set_test_capture(&mut self, fake: Option<Arc<dyn AudioCapture>>) {
         self.test_capture = fake;
+        self.real_meters = false;
+    }
+
+    /// Test mode: the view's meters hear the PC's real microphone and audio, so a tester can see them move;
+    /// recordings keep hearing the fake audio. The meters only measure: nothing is kept or sent.
+    pub fn set_real_meters(&mut self, real: bool) {
+        self.real_meters = real;
+    }
+
+    /// What the view's meters open now.
+    pub fn meter_capture(&self) -> Arc<dyn AudioCapture> {
+        if self.real_meters {
+            self.capture.clone()
+        } else {
+            self.capture()
+        }
     }
 
     /// What a recording or a meter opens now.

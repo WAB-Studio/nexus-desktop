@@ -127,8 +127,8 @@ pub(crate) async fn change(app: &AppHandle, id: Uuid, change: Change) -> Result<
 /// `stop_meeting_meter` or the main window closes.
 #[tauri::command]
 pub async fn meeting_meter(app: AppHandle, others: Option<Others>, mic: Option<Mic>) {
-    // Test mode: the fake audio, never the PC's (RNF-07).
-    let capture = app.state::<MeetingsState>().lock().unwrap().capture();
+    // Test mode: the fake audio, unless the test MCP's `real_meters` asked for the PC's.
+    let capture = app.state::<MeetingsState>().lock().unwrap().meter_capture();
     let handle = app.clone();
     let on_level: OnLevel = Arc::new(move |level: Level| {
         let _ = handle.emit(LEVEL_CHANGED, level);
