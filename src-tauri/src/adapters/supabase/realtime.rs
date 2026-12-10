@@ -49,8 +49,12 @@ pub async fn listen(auth: &SupabaseAuth, subscription: &Subscription, mut on: im
             }
             delay = FIRST_RETRY;
         }
+        let started = tokio::time::Instant::now();
         match connect(auth, subscription, &mut on).await {
-            Ok(()) => delay = FIRST_RETRY,
+            // Only a socket that lasted resets the backoff: one the server closes right after the join would
+            // otherwise reconnect (and make the Inbox read HomeFund again) every 5 s for good.
+            Ok(()) if started.elapsed() > MAX_RETRY => delay = FIRST_RETRY,
+            Ok(()) => delay = (delay * 2).min(MAX_RETRY),
             Err(e) => {
                 log::warn!("realtime: {e}");
                 delay = (delay * 2).min(MAX_RETRY);
