@@ -16,6 +16,8 @@ export interface Settings {
   whisperModels: { name: string; sizeMb: number; downloaded: boolean }[];
   autostart: boolean;
   version: string;
+  /** RF-45: the reminder after `reminderDays` without a studyAid session. */
+  study: { reminder: boolean; reminderDays: number };
 }
 
 export interface Appearance {
@@ -42,6 +44,8 @@ export const setAccent = (accent: string | null) => invoke<void>("set_accent", {
 export const setClaudeModel = (model: string) => invoke<void>("set_claude_model", { model });
 export const setWhisperModel = (model: string) => invoke<void>("set_whisper_model", { model });
 export const setAutostart = (enabled: boolean) => invoke<void>("set_autostart", { enabled });
+export const setStudyReminder = (enabled: boolean, days: number) =>
+  invoke<void>("set_study_reminder", { enabled, days });
 
 export const rulesFiles = () => invoke<RulesFile[]>("rules_files");
 export const readRulesFile = (file: RulesFile) => invoke<string>("read_rules_file", { ...file });

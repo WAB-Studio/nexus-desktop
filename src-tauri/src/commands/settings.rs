@@ -12,7 +12,7 @@ use tauri_plugin_opener::OpenerExt;
 use super::modules::Registry;
 use crate::adapters::claude::{self, ClaudeInterpreter};
 use crate::adapters::whisper::model;
-use crate::core::settings::Language;
+use crate::core::settings::{Language, StudySettings};
 use crate::settings::{self, Appearance, SettingsError, SettingsState};
 use crate::{bar, dictation, i18n, logging, modules, tray};
 
@@ -28,6 +28,7 @@ pub struct SettingsView {
     whisper_models: Vec<dictation::ModelInfo>,
     autostart: bool,
     version: String,
+    study: StudySettings,
 }
 
 /// The extension of a rules file being saved, before it takes the real name.
@@ -61,6 +62,7 @@ pub fn settings(app: AppHandle, state: State<SettingsState>) -> SettingsView {
         whisper_models: dictation::models(&app),
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
         version: app.package_info().version.to_string(),
+        study: current.study,
     }
 }
 
@@ -112,6 +114,24 @@ pub fn set_claude_model(
     }
     interpreter.set_model(&model);
     state.update(|s| s.claude_model = Some(model))
+}
+
+/// RF-45: the reminder after `days` without a studyAid session (1 to 30), or none.
+#[tauri::command]
+pub fn set_study_reminder(
+    state: State<SettingsState>,
+    enabled: bool,
+    days: u32,
+) -> Result<(), SettingsError> {
+    if !(1..=30).contains(&days) {
+        return Err(SettingsError::InvalidValue(days.to_string()));
+    }
+    state.update(|s| {
+        s.study = StudySettings {
+            reminder: enabled,
+            reminder_days: days,
+        }
+    })
 }
 
 /// Kept by Windows (the Run key), not in the settings file.

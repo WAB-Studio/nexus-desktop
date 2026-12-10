@@ -62,6 +62,14 @@ const MIGRATIONS: &[&str] = &[
         kind TEXT PRIMARY KEY,
         at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000 AS INTEGER))
     );",
+    // RF-45: studyAid's sessions, which go up with TimeLog's day they started on.
+    "CREATE TABLE study_sessions (
+        id TEXT PRIMARY KEY,
+        course TEXT NOT NULL,
+        start_ms INTEGER NOT NULL,
+        end_ms INTEGER NOT NULL,
+        seconds INTEGER NOT NULL
+    );",
 ];
 
 pub struct SqlCipherStore(Mutex<Connection>);

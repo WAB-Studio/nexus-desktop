@@ -49,7 +49,7 @@ fn day(text: &str) -> NaiveDate {
 
 /// `on`'s summary in the upload body.
 fn summary_of(on: &str, events: Vec<ActivityEvent>, skip: &str) -> Value {
-    let body = summary::payload("PC", &[(day(on), events)], &Exclusions::parse(skip));
+    let body = summary::payload("PC", &[(day(on), events)], &[], &Exclusions::parse(skip));
     body["days"][0].clone()
 }
 
@@ -69,7 +69,7 @@ fn the_summary_has_the_uploaders_shape_and_never_an_event_or_a_query() {
         at(4101.0, 20.0, window("Slack.exe", "general | Slack", None)),
         at(4121.0, 0.4, window("idle.exe", "x", None)),
     ];
-    let body = summary::payload("PC", &[(day(ON), events)], &Exclusions::parse(""));
+    let body = summary::payload("PC", &[(day(ON), events)], &[], &Exclusions::parse(""));
     assert_eq!(
         body,
         json!({ "device": "PC", "days": [{

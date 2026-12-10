@@ -24,3 +24,16 @@ pub struct ActivityEvent {
     pub end: SystemTime,
     pub activity: Activity,
 }
+
+/// A studyAid sitting on one course (RF-45): only its course and its time, never what was studied. It labels time
+/// the tracker already has (studyAid's window), so TimeLog never adds it to a total.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StudySession {
+    /// studyAid's id; the same while the session grows, so recording it again replaces it.
+    pub id: String,
+    pub course: String,
+    pub start: SystemTime,
+    pub end: SystemTime,
+    /// Active seconds, as studyAid counted them.
+    pub seconds: u64,
+}

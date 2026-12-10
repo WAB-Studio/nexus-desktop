@@ -4,5 +4,16 @@
   "errors": {
     "not_installed": "studyAid no está instalado en este PC. Instálalo desde su repositorio (su acceso directo de Windows) y ábrelo de nuevo.",
     "start_failed": "studyAid no arrancó. Su registro está en WSL, en ~/.local/state/studyaid/start.log."
+  },
+  "reminder": {
+    "title": "studyAid",
+    "body": "Hace {{days}} días que no estudias. ¿Una sesión corta hoy?",
+    "open": "Abrir studyAid"
+  },
+  "settings": {
+    "legend": "Estudio",
+    "reminder": "Recordarme estudiar",
+    "reminderHint": "Un aviso suave al día cuando pasan esos días sin una sesión de studyAid; nunca mientras grabas una reunión. Tus sesiones cuentan como horas de estudio en TimeLog.",
+    "days": "Días sin estudiar"
   }
 }
