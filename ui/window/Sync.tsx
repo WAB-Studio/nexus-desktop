@@ -1,11 +1,28 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { retrySync, syncJobs, type SyncStatus } from "../api/sync";
+import arrow from "@fluentui/svg-icons/icons/arrow_right_20_regular.svg?raw";
+import info from "@fluentui/svg-icons/icons/info_20_regular.svg?raw";
+import { retrySync, syncJobs, type SyncJob, type SyncStatus } from "../api/sync";
 // One date format across the window, the UI language's (R3-14, R4-17).
 import { stamp } from "../meetings/live";
-import { List } from "./List";
+import { brandLogo, logoFor } from "./icons";
+import "./sync.css";
 
 const REFRESH_MS = 10_000;
+
+// Where each job takes things from and to, as two logos.
+const ENDS: Record<SyncJob, [string | undefined, string | undefined]> = {
+  gmail: [brandLogo, logoFor("homefund")],
+  meetings: [logoFor("meetings"), logoFor("nodex")],
+  timelog: [logoFor("timelog"), logoFor("timelog")],
+};
+
+const TONES: Record<SyncStatus["state"], "ok" | "wait" | "fail"> = {
+  ok: "ok",
+  waiting: "wait",
+  paused: "wait",
+  failing: "fail",
+};
 
 /**
  * Background sync no one waits on (RF-39): TimeLog's upload, meeting notes and Gmail receipts. Each retries by
@@ -19,7 +36,7 @@ export function Sync() {
   const load = () =>
     syncJobs().then(
       (jobs) => {
-        setJobs(jobs);
+        setJobs(jobs ?? []);
         setFailed(false);
       },
       () => setFailed(true),
@@ -33,52 +50,91 @@ export function Sync() {
     return () => window.clearInterval(timer);
   }, []);
 
+  const count = (tone: string) => (jobs ?? []).filter((job) => TONES[job.state] === tone).length;
+
   return (
-    <List
-      title={t("window.sync.title")}
-      empty={t("window.sync.empty")}
-      items={jobs}
-      failed={failed}
-      keyOf={(job) => job.job}
-      render={(job) => (
+    <section className="view" aria-labelledby="sync-title">
+      <header>
+        <h1 id="sync-title">{t("window.sync.title")}</h1>
+        <p className="view-lead">{t("window.sync.lead")}</p>
+      </header>
+      {failed && (
+        <p className="view-message" role="alert">
+          {t("window.loadFailed")}
+        </p>
+      )}
+      {jobs?.length === 0 && <p className="view-message">{t("window.sync.empty")}</p>}
+      {jobs && jobs.length > 0 && (
         <>
-          <span className="row-title">{t(`window.sync.jobs.${job.job}`)}</span>
-          <span className="row-actions">
-            {/* A test run's own meetings still go to the fake Nodex while sync is paused: the meetings row says so. */}
-            <span className={`row-status row-status-${job.state}`}>
-              {t([`window.sync.state.${job.state}_${job.job}`, `window.sync.state.${job.state}`])}
-            </span>
-            {/* Paused by the test MCP, a retry would only wait again. */}
-            {job.state !== "paused" && (
-              <button
-                type="button"
-                className="row-button"
-                // Each row has one: the label says which job.
-                aria-label={t("window.sync.retryNowLabel", { job: t(`window.sync.jobs.${job.job}`) })}
-                onClick={() => retrySync(job.job).then(load, load)}
-              >
-                {t("window.sync.retryNow")}
-              </button>
-            )}
-          </span>
-          {job.pending > 0 && <span className="row-detail row-full">{t("window.sync.pending", { count: job.pending })}</span>}
-          {job.error && (
-            <span className="row-detail row-full" title={job.error.detail}>
-              {t([
-                `window.sync.errors.${job.error.code}_${job.job}`,
-                `window.sync.errors.${job.error.code}`,
-                "window.sync.errors.unknown",
-              ])}
-            </span>
-          )}
-          {job.lastAttemptMs !== null && (
-            <span className="row-detail row-full">{t("window.sync.lastAttempt", { time: stamp(job.lastAttemptMs) })}</span>
-          )}
-          {job.nextRetryMs !== null && (
-            <span className="row-detail row-full">{t("window.sync.nextRetry", { time: stamp(job.nextRetryMs) })}</span>
-          )}
+          <dl className="sync-stats">
+            {(["ok", "wait", "fail"] as const).map((tone) => (
+              <div key={tone} className="sync-stat">
+                <dt>{t(`window.sync.count.${tone}`)}</dt>
+                <dd className={`mono sync-stat-${tone}`}>{count(tone)}</dd>
+              </div>
+            ))}
+          </dl>
+          <ul className="sync-jobs">
+            {jobs.map((job) => (
+              <Job key={job.job} job={job} onRetry={() => retrySync(job.job).then(load, load)} />
+            ))}
+          </ul>
         </>
       )}
-    />
+      <p className="sync-note">
+        <span className="sync-note-icon" aria-hidden dangerouslySetInnerHTML={{ __html: info }} />
+        {t("window.sync.note")}
+      </p>
+    </section>
+  );
+}
+
+function Job({ job, onRetry }: { job: SyncStatus; onRetry: () => void }) {
+  const { t } = useTranslation();
+  const name = t(`window.sync.jobs.${job.job}`);
+  const [from, to] = ENDS[job.job] ?? [];
+  const details = [
+    job.pending > 0 && t("window.sync.pending", { count: job.pending }),
+    job.error &&
+      t([
+        `window.sync.errors.${job.error.code}_${job.job}`,
+        `window.sync.errors.${job.error.code}`,
+        "window.sync.errors.unknown",
+      ]),
+    job.lastAttemptMs !== null && t("window.sync.lastAttempt", { time: stamp(job.lastAttemptMs) }),
+    job.nextRetryMs !== null && t("window.sync.nextRetry", { time: stamp(job.nextRetryMs) }),
+  ].filter(Boolean);
+  return (
+    <li className="panel sync-job">
+      <span className="sync-ends" aria-hidden>
+        <img className="logo sync-logo" src={from} alt="" />
+        <span className="sync-arrow" dangerouslySetInnerHTML={{ __html: arrow }} />
+        <img className="logo sync-logo" src={to} alt="" />
+      </span>
+      <div className="item-text sync-text">
+        <div className="sync-name">{name}</div>
+        {details.length > 0 && (
+          <div className="item-meta" title={job.error?.detail}>
+            {details.join(" · ")}
+          </div>
+        )}
+      </div>
+      {/* A test run's own meetings still go to the fake Nodex while sync is paused: the meetings row says so. */}
+      <span className={`chip chip-${TONES[job.state]}`}>
+        {t([`window.sync.state.${job.state}_${job.job}`, `window.sync.state.${job.state}`])}
+      </span>
+      {/* Paused by the test MCP, a retry would only wait again. */}
+      {job.state !== "paused" && (
+        <button
+          type="button"
+          className="button"
+          // Each job has one: the label says which.
+          aria-label={t("window.sync.retryNowLabel", { job: name })}
+          onClick={onRetry}
+        >
+          {t("window.sync.retryNow")}
+        </button>
+      )}
+    </li>
   );
 }
