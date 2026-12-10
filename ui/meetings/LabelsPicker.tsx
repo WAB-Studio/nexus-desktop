@@ -138,7 +138,7 @@ export function LabelsDialog({ title, chosen, save, types, onChanged, onClose }:
           {t("meetingsDirectory.types.create", { name: asType })}
         </button>
       )}
-      <h3 className="meetings-label">{t("meetings.labels.projects")}</h3>
+      <h3 className="meetings-label">{t("meetings.labels.title")}</h3>
       {tree.length === 0 && <p className="meetings-data">{t("meetings.labels.empty")}</p>}
       <ul className="meetings-tree">
         {shown.map((label) => {

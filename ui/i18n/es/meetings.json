@@ -257,7 +257,6 @@
   "labels": {
     "title": "Etiquetas",
     "search": "Busca una etiqueta o escribe una nueva",
-    "projects": "Proyectos",
     "count_one": "{{count}} reunión",
     "count_other": "{{count}} reuniones",
     "create": "Añadir «{{name}}»",
