@@ -124,12 +124,12 @@ fn homefund_phrases_become_cards() {
     let payment = card(ask(
         "pagué 500 mil a la AMEX desde Bancolombia",
         "debt_payment",
-        json!({ "amountCents": 50_000_000, "fromAccountId": "acc-bank", "toAccountId": "acc-amex" }),
+        json!({ "amountCents": 50_000_000, "fromAccountId": "acc-bank", "toAccountId": "acc-amex", "occurredOn": "2026-12-09" }),
         Labels::new(),
     ));
     assert_eq!(
         names(&payment),
-        ["amountCents", "fromAccountId", "toAccountId"]
+        ["amountCents", "fromAccountId", "toAccountId", "occurredOn"]
     );
 
     // RF-11: an expense never names a destination account, and it always has a category.

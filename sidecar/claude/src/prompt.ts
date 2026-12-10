@@ -78,7 +78,8 @@ Never invent values the phrase does not give or imply; leave optional fields out
 Ids a payload needs (accounts, categories…) come from the read-only tools, which you may call before a command too.
 The labels are what the card shows the user instead of raw values, keyed by JSON Pointer into the payload
 ("/fromAccountId", "/splits/0/categoryId"): for every id, the name you read for it; for every amount in integer
-cents, its ISO 4217 currency ("COP"). They are only shown, never saved.
+cents, always its ISO 4217 currency ("COP"), the account's when the phrase doesn't say it. They are only shown,
+never saved.
 
 ${modules}`;
 }
