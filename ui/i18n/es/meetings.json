@@ -372,5 +372,25 @@
     "quote_not_in_the_turn": "Cita palabras que ese turno no dice.",
     "cited_again_elsewhere": "Volvió a traer una afirmación que se le pidió quitar, citando otra cosa.",
     "other": "La respuesta de Claude no se pudo usar."
+  },
+  "review": {
+    "card": "Correcciones",
+    "noneSeen": "Nada corregido en esta transcripción.",
+    "title": "Palabras que salen mal",
+    "asItShouldBe": "La palabra como debe ser",
+    "onlyUnder": "Solo bajo #{{path}}",
+    "cameOut": "Cómo salió escrita",
+    "noMatches": "Sin coincidencias",
+    "times_one": "una vez",
+    "times_other": "{{count}} veces",
+    "save_one": "Guardar {{count}}",
+    "save_other": "Guardar {{count}}",
+    "possible": "Posibles errores",
+    "looksLike": "{{times}} · se parece a «{{like}}» ({{likeTimes}})",
+    "no": "No",
+    "yes": "Sí, esa",
+    "nothing": "Nada que revisar",
+    "fixed": "Ya corregidas",
+    "noneFixed": "Ninguna corrección llega a esta reunión todavía."
   }
 }

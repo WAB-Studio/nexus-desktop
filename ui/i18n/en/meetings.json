@@ -372,5 +372,25 @@
     "quote_not_in_the_turn": "It quotes words that turn does not say.",
     "cited_again_elsewhere": "It brought back a statement it was asked to remove, citing something else.",
     "other": "Claude's answer could not be used."
+  },
+  "review": {
+    "card": "Corrections",
+    "noneSeen": "Nothing corrected in this transcript.",
+    "title": "Words that come out wrong",
+    "asItShouldBe": "The word as it should be",
+    "onlyUnder": "Only under #{{path}}",
+    "cameOut": "How it came out written",
+    "noMatches": "No matches",
+    "times_one": "once",
+    "times_other": "{{count}} times",
+    "save_one": "Save {{count}}",
+    "save_other": "Save {{count}}",
+    "possible": "Possible mistakes",
+    "looksLike": "{{times}} · looks like “{{like}}” ({{likeTimes}})",
+    "no": "No",
+    "yes": "Yes, that one",
+    "nothing": "Nothing to review",
+    "fixed": "Already fixed",
+    "noneFixed": "No correction reaches this meeting yet."
   }
 }

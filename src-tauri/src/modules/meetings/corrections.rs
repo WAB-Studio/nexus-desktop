@@ -138,6 +138,21 @@ fn whole_word(chars: &[char], start: usize, end: usize) -> bool {
     open && close
 }
 
+/// How many times the correction finds its wrong text in `text`, as whole words: MT's card on the meeting.
+pub fn times(text: &str, correction: &Correction) -> usize {
+    let chars: Vec<char> = text.chars().collect();
+    let wrong: Vec<char> = correction.wrong.chars().collect();
+    if wrong.is_empty() || wrong.len() > chars.len() {
+        return 0;
+    }
+    (0..=chars.len() - wrong.len())
+        .filter(|&at| {
+            let end = at + wrong.len();
+            same(&chars[at..end], &wrong, correction.match_mode) && whole_word(&chars, at, end)
+        })
+        .count()
+}
+
 /// The detail as it is read: title, abstract, summary and items corrected.
 pub fn correct_detail(detail: &mut Detail, all: &[Correction]) {
     let chosen = for_meeting(all, detail.listed.id, &detail.listed.labels);

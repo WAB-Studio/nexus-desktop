@@ -114,3 +114,22 @@ export const exportMeetings = (kinds: ExportKinds) => invoke<string | null>("exp
 /** The audio of transcribed meetings older than `days`; `dryRun` only counts. */
 export const freeMeetingsAudio = (days: number, dryRun: boolean) =>
   invoke<Freed>("free_meetings_audio", { days, dryRun });
+
+/** How a word came out written (`mistakes::Form`): how often and in how many meetings. */
+export type WrittenForm = { text: string; times: number; meetings: number };
+
+/** A word of the meeting that may have come out wrong (`mistakes::Suspect`). */
+export type Suspect = { word: string; times: number; looks_like: string; looks_like_times: number };
+
+/** A meeting's corrections view, as MT's: the corrections that reach it and its possible mistakes. */
+export type WordReview = { fixed: Correction[]; suspects: Suspect[] };
+
+export const meetingWordReview = (id: string) => invoke<WordReview>("meeting_word_review", { id });
+
+/** How `typed` came out written in every meeting, most alike first. */
+export const meetingWordForms = (typed: string) => invoke<WrittenForm[]>("meeting_word_forms", { typed });
+
+/** A correction seen in a meeting's transcript, and how often (MT's Corrections card). */
+export type SeenCorrection = { wrong: string; right: string; times: number };
+
+export const meetingCorrectionsSeen = (id: string) => invoke<SeenCorrection[]>("meeting_corrections_seen", { id });

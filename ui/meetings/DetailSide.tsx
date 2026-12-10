@@ -12,6 +12,7 @@ import {
 import { setMeetingTypes } from "../api/meetingDirectory";
 import { Discard } from "../window/Discard";
 import { navigate } from "../window/navigate";
+import { CorrectionsCard } from "./CorrectionsCard";
 import { SummaryCard } from "./SummaryCard";
 import type { Entry, Line } from "./entries";
 import { useSpeaker } from "./Transcript";
@@ -23,6 +24,7 @@ interface Props {
   run: (call: () => Promise<unknown>, then?: () => void) => void;
   onLabels: () => void;
   onWho: () => void;
+  onCorrections: () => void;
   onChanged: () => void;
   onDeleted: () => void;
   /** The transcript was deleted or replaced: read it again. */
@@ -30,7 +32,8 @@ interface Props {
 }
 
 /** The detail's right column: how it was processed, its labels, who spoke, its Nodex note and what can be deleted. */
-export function DetailSide({ entry, lines, run, onLabels, onWho, onChanged, onDeleted, onTranscriptDeleted }: Props) {
+export function DetailSide(props: Props) {
+  const { entry, lines, run, onLabels, onWho, onCorrections, onChanged, onDeleted, onTranscriptDeleted } = props;
   const { t } = useTranslation();
   const meeting = entry.kind === "past" ? entry.meeting : null;
   const speaker = useSpeaker(meeting?.voices ?? {});
@@ -95,6 +98,7 @@ export function DetailSide({ entry, lines, run, onLabels, onWho, onChanged, onDe
               </button>
             </section>
           )}
+          {lines && <CorrectionsCard id={meeting.id} lines={lines} onEdit={onCorrections} />}
           <section className="meetings-card">
             <h2 className="meetings-label">{t("meetings.detail.note")}</h2>
             {meeting.note || meeting.note_waiting ? (

@@ -122,3 +122,52 @@
   gap: var(--space-2);
   align-items: center;
 }
+
+/* "Words that come out wrong", as Meeting Transcriber's: the word and where on one row, the forms to tick, the
+   possible mistakes in a card of their own (R5-10). */
+.meetings > .meetings-review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: var(--content-detail-max-width);
+}
+
+.meetings-review-word {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-end;
+  justify-self: stretch;
+}
+
+.meetings-review-word .meetings-field {
+  flex: 1;
+}
+
+.meetings-review-form {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.meetings-review-suspects {
+  display: grid;
+  gap: var(--space-3);
+  justify-self: stretch;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-tint-calm);
+}
+
+.meetings-review-suspect {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.meetings-review-suspect > div {
+  flex: 1;
+}
+
+.meetings-review-suspect p {
+  margin: 0;
+}
