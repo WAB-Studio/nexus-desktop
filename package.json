@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@fluentui/svg-icons": "^1.1.348",
+    "@tanstack/react-virtual": "^3.14.33",
     "@tauri-apps/api": "^2.13.0",
     "i18next": "^27.2.11",
     "react": "^19.3.1",

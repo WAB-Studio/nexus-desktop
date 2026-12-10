@@ -67,6 +67,8 @@ pub fn run() {
             commands::meetings::meetings_history,
             commands::meetings::meeting_transcript,
             commands::meetings::stop_meeting,
+            commands::meetings::retry_meeting,
+            commands::meetings::delete_meeting,
             commands::meetings::set_deepgram_key,
             commands::interpret::interpret,
             commands::interpret::card_options,

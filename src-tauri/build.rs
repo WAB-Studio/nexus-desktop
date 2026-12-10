@@ -19,6 +19,8 @@ const COMMANDS: &[&str] = &[
     "meetings_history",
     "meeting_transcript",
     "stop_meeting",
+    "retry_meeting",
+    "delete_meeting",
     "set_deepgram_key",
     "interpret",
     "card_options",

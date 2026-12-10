@@ -13,8 +13,8 @@ export type MeetingPrompt =
 /** Live captions of one recording (RF-30): the last final lines and the one being heard. */
 export type Caption = { id: string; app: MeetingApp; lines: string[]; partial: string };
 
-/** What processing does now, or what it waits for. */
-export type ProcessingStep = "server" | "deepgram_key" | "transcribing" | "summarizing";
+/** What processing does now, or what it waits for; `failed` waits for `retryMeeting`. */
+export type ProcessingStep = "server" | "deepgram_key" | "transcribing" | "summarizing" | "failed";
 
 export type MeetingStage =
   | { kind: "asking" }
@@ -72,6 +72,12 @@ export const meetingsHistory = () => invoke<PastMeeting[]>("meetings_history");
 export const meetingTranscript = (id: string) => invoke<string | null>("meeting_transcript", { id });
 
 export const stopMeeting = (id: string) => invoke<void>("stop_meeting", { id });
+
+/** Back to processing after `failed`. */
+export const retryMeeting = (id: string) => invoke<void>("retry_meeting", { id });
+
+/** A past meeting, or one stuck in processing, with its recording and transcript; its Nodex note stays. */
+export const deleteMeeting = (id: string) => invoke<void>("delete_meeting", { id });
 
 /** RF-30: the Deepgram key; empty removes it. */
 export const setDeepgramKey = (key: string) => invoke<void>("set_deepgram_key", { key });

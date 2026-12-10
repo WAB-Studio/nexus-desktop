@@ -186,6 +186,9 @@ async fn process(app: AppHandle, jobs: Vec<Job>) {
             }
             Err(e) => {
                 log::warn!("meeting processing failed: {e}");
+                let ids: Vec<Uuid> = jobs.iter().map(|job| job.manifest.id).collect();
+                lock(&app.state::<MeetingsState>()).failed(&ids);
+                log_refresh(&app);
                 return;
             }
         }

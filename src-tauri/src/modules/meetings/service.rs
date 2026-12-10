@@ -19,6 +19,8 @@ use super::state::{MeetingState, Session, WrongState};
 use super::summary;
 use crate::ports::audio::AudioCapture;
 
+mod manage;
+
 /// Detection ticks a call may go unseen before it counts as ended (a reconnect, a brief mic
 /// release). With the 3 s tick, 15 s.
 const GRACE_TICKS: u32 = 5;
@@ -101,6 +103,8 @@ pub struct Meetings {
     pub(super) servers: Vec<(Uuid, String)>,
     /// Handed out to process: not handed out again.
     taken: Vec<Uuid>,
+    /// Handed out, and processing stopped on an error that waits for a retry from the view.
+    failed: Vec<Uuid>,
     live: Option<LiveCaptions>,
 }
 
@@ -116,6 +120,7 @@ impl Meetings {
             declined: Vec::new(),
             servers: Vec::new(),
             taken: Vec::new(),
+            failed: Vec::new(),
             live: None,
         };
         for (dir, m) in manifest::all(&meetings.root) {

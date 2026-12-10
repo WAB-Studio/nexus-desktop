@@ -1,33 +1,35 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { emit } from "@tauri-apps/api/event";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { mockIPC } from "@tauri-apps/api/mocks";
-import { expect, test } from "vitest";
+import { beforeAll, expect, test } from "vitest";
 import type { CurrentMeeting } from "../api/meetings";
 import i18n from "../i18n";
 import { MeetingsView } from "./MeetingsView";
 
-test("the view lists a recording meeting from the core's event, and Stop stops it (RF-28)", async () => {
-  const calls: [string, unknown][] = [];
+// jsdom lays nothing out: give the view a size so the virtual list renders its rows.
+beforeAll(() => {
+  for (const size of ["clientHeight", "clientWidth"])
+    Object.defineProperty(HTMLElement.prototype, size, { configurable: true, value: 800 });
+});
+
+test("the list shows a meeting being processed, and opening it shows it waits for a Deepgram key (RF-30)", async () => {
+  const waiting: CurrentMeeting = {
+    id: "7d6c8a52-1f3e-4b7a-9a51-0c2d4e5f6a7b",
+    app: "zoom",
+    title: "Weekly sync",
+    stage: { kind: "processing", step: "deepgram_key", ended_at_ms: Date.now() },
+  };
   mockIPC(
-    (cmd, args) => {
-      calls.push([cmd, args]);
-      if (cmd === "meetings_now" || cmd === "meeting_captions" || cmd === "meetings_history") return [];
+    (cmd) => {
+      if (cmd === "meetings_now") return [waiting];
+      if (cmd === "meeting_captions" || cmd === "meetings_history") return [];
     },
     { shouldMockEvents: true },
   );
   render(<MeetingsView />);
-  expect(await screen.findByText(i18n.t("meetings.view.nowEmpty"))).toBeTruthy();
 
-  const zoom: CurrentMeeting = {
-    id: "7d6c8a52-1f3e-4b7a-9a51-0c2d4e5f6a7b",
-    app: "zoom",
-    title: "Weekly sync",
-    stage: { kind: "recording", started_at_ms: Date.now() - 65_000 },
-  };
-  await act(() => emit("meetings-now-changed", [zoom]));
-  expect(screen.getByText(`${i18n.t("meetings.apps.zoom")} · Weekly sync`)).toBeTruthy();
-
-  fireEvent.click(screen.getByRole("button", { name: i18n.t("meetings.stop") }));
-  expect(calls).toContainEqual(["stop_meeting", { id: zoom.id }]);
+  fireEvent.click(await screen.findByRole("button", { name: /Weekly sync/ }));
+  const state = await screen.findByRole("status");
+  expect(state.textContent).toContain(i18n.t("meetings.step.deepgram_key"));
+  expect(screen.getByRole("button", { name: i18n.t("meetings.detail.openConnections") })).toBeTruthy();
 });

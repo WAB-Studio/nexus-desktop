@@ -3,11 +3,13 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   meetingCaptions,
+  meetingsHistory,
   meetingsNow,
   onCaptionsChanged,
   onMeetingsNowChanged,
   type Caption,
   type CurrentMeeting,
+  type PastMeeting,
 } from "../api/meetings";
 
 /** As long as the prompt window says "Saved, processing" after a recording ends (`SAVED_SHOWN_MS`). */
@@ -35,6 +37,22 @@ export function useCaptions(): Caption[] {
     };
   }, []);
   return captions;
+}
+
+/** The processed meetings, read again whenever `reload` changes; `null` while the first read runs. */
+export function useHistory(reload: string): { past: PastMeeting[] | null; failed: boolean } {
+  const [past, setPast] = useState<PastMeeting[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    meetingsHistory().then(
+      (list) => {
+        setPast(list ?? []);
+        setFailed(false);
+      },
+      () => setFailed(true),
+    );
+  }, [reload]);
+  return { past, failed };
 }
 
 /** The time now, once a second while `running`, for elapsed times. */
