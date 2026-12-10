@@ -578,3 +578,10 @@ needs the integrator's build.
 | 54e54c6 | R7-09 | Native selects: summary versions, who-is-who names, corrections "Where"/"Match", action state/owner, every settings combo | All are the themed `Picker` (new `describedBy` for the hints) | MT's combos are all themed |
 | 7881219 | R7-11 | "General" (and Summaries, People, Labels, Types, Recording) twice: page title and card title; text-only rail; no "Your name" | One heading per page; Fluent icons in the rail (pencil, mic, chat, note…); General › You › Your name renames the "me" person (or makes one) | MT's General has "Your name": the mic voice's name in transcripts and Who is who |
 | d3af2cb | R7-12 | "2 meetings, 8.4 MB" with 6 in the list | The count is every meeting in the store; sizes stay the folder's | It counted only folders on disk (recordings made here) |
+
+## Integration (`rc/0.1.16`)
+
+| Commit | Area | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| b237142 | Merges | `fix/r7-bar` merged clean; `fix/r7-meetings` overlapped only in the night log | Both sections kept; no duplicate keys in any i18n file | – |
+| 50bb0cb | Recorder test | The idle-meter test failed once in a full run (`-60` instead of `-12.5`): the level was emitted before the card had subscribed | The test emits until the level lands | The known timing flake, fixed |
