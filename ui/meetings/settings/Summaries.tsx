@@ -9,13 +9,13 @@ const EFFORTS: Effort[] = ["high", "medium", "low"];
  * summarises and how hard it thinks. */
 export function Summaries() {
   const { t } = useTranslation();
-  const { view, error, change } = usePrefs();
+  const { view, error, saved, change } = usePrefs();
   if (!view) return <PageError code={error} />;
   const model = (id: string) => t(`settings.models.${id}`, { defaultValue: id });
   return (
     <section className="settings-group" aria-label={t("meetingsSettings.pages.summaries")}>
       <h2>{t("meetingsSettings.summaries.title")}</h2>
-      <PageError code={error} />
+      <PageError code={error} saved={saved} />
       <fieldset className="settings-field">
         <legend>{t("meetingsSettings.summaries.after")}</legend>
         {(["automatic", "ask"] as const).map((after) => (

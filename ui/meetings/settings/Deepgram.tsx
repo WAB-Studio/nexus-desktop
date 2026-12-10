@@ -9,7 +9,7 @@ import { useDollars, usePrefs } from "./usePrefs";
  * detected meetings, the model and what an hour costs. */
 export function Deepgram() {
   const { t } = useTranslation();
-  const { view, error, change, reload } = usePrefs();
+  const { view, error, saved, change, reload } = usePrefs();
   const dollars = useDollars();
   // A test run's meetings go to the fake Deepgram, key or not (R3-11).
   const testing = useTestMcp()?.on ?? false;
@@ -34,7 +34,7 @@ export function Deepgram() {
               </button>
             )}
           </div>
-          <PageError code={error} />
+          <PageError code={error} saved={saved} />
           <label className="settings-field">
             {t("meetingsSettings.deepgram.language")}
             <select

@@ -12,6 +12,7 @@ export function RecordingSettings() {
   const { sources, mics } = useDevices();
   const [defaults, setDefaults] = useState<RecordingDefaults | null>(null);
   const [failed, setFailed] = useState(false);
+  const [saved, setSaved] = useState(false);
   useEffect(() => {
     meetingRecordingDefaults().then(setDefaults, () => setFailed(true));
   }, []);
@@ -21,7 +22,14 @@ export function RecordingSettings() {
   const mic = rememberedMic(defaults);
   const save = (next: RecordingDefaults) => {
     setDefaults(next);
-    setMeetingRecordingDefaults(next).then(() => setFailed(false), () => setFailed(true));
+    setSaved(false);
+    setMeetingRecordingDefaults(next).then(
+      () => {
+        setFailed(false);
+        setSaved(true);
+      },
+      () => setFailed(true),
+    );
   };
 
   return (
@@ -64,7 +72,18 @@ export function RecordingSettings() {
             ))}
         </select>
       </label>
-      {failed && <p className="settings-hint">{t("meetings.settings.recordingFailed")}</p>}
+      {/* The same lines as the rest of Settings: a failure in the error color, else "Saved." after a change. */}
+      {failed ? (
+        <p role="alert" className="settings-error">
+          {t("meetings.settings.recordingFailed")}
+        </p>
+      ) : (
+        saved && (
+          <p role="status" className="settings-hint">
+            {t("settings.saved")}
+          </p>
+        )
+      )}
     </fieldset>
   );
 }
