@@ -318,6 +318,12 @@
     "add": "Add a label",
     "remove": "Remove {{label}}"
   },
+  "labelPage": {
+    "back": "Back",
+    "path": "Label",
+    "meetings": "Meetings",
+    "empty": "No meeting is under this label yet."
+  },
   "who": {
     "title": "Who is who",
     "mic": "Your microphone",

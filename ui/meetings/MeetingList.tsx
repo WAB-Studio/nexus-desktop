@@ -134,7 +134,7 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen }: P
   );
 }
 
-function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => void }) {
+export function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => void }) {
   const { t } = useTranslation();
   const { meeting } = entry;
   const title = titleOf(entry, t, startOf(entry));

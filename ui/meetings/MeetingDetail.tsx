@@ -24,6 +24,8 @@ interface Props {
   atMs?: number | null;
   scroller: RefObject<HTMLElement | null>;
   onBack: () => void;
+  /** A label opened from its chip. */
+  onTag: (tag: string) => void;
   onDeleted: () => void;
   /** Stopped under 5 s: discarded, not kept. */
   onDiscarded: () => void;
@@ -33,7 +35,7 @@ interface Props {
 
 /** One meeting, as Meeting Transcriber lays it out: the summary and what came of it on the left, its facts,
  * labels, participants and actions on the right, and its audio along the bottom. */
-export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted, onDiscarded, onChanged }: Props) {
+export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, onDeleted, onDiscarded, onChanged }: Props) {
   const { t } = useTranslation();
   const status = useStatus();
   const [error, setError] = useState<{ code: string; detail: string | null } | null>(null);
@@ -171,6 +173,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
           lines={lines}
           run={run}
           onLabels={() => setLabels(true)}
+          onTag={onTag}
           onWho={() => setWho(true)}
           onChanged={onChanged}
           onDeleted={onDeleted}

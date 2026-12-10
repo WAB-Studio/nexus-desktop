@@ -56,8 +56,6 @@ export function matches(entry: Entry, query: string, appName: (app: MeetingApp) 
   if (words.length === 0) return true;
   const { meeting } = entry;
   const past = entry.kind === "past" ? entry.meeting : null;
-  const tags = past ? past.labels.map((tag) => tag.toLowerCase()) : [];
-  const types = past ? past.types.map((type) => type.toLowerCase()) : [];
   const text = [
     meeting.title,
     appName(meeting.app),
@@ -67,9 +65,18 @@ export function matches(entry: Entry, query: string, appName: (app: MeetingApp) 
     .toLowerCase();
   return words.every((word) => {
     if (!word.startsWith("#")) return text.includes(word);
-    const tag = word.slice(1);
-    return types.includes(tag) || tags.some((t) => t === tag || t.startsWith(`${tag}/`));
+    return isUnder(entry, word.slice(1));
   });
+}
+
+/** Has this type, or this label or one nested under it (`work` keeps `work/nexus`); case ignored. */
+export function isUnder(entry: Entry, tag: string): boolean {
+  if (entry.kind !== "past") return false;
+  const wanted = tag.toLowerCase();
+  return (
+    entry.meeting.types.some((type) => type.toLowerCase() === wanted) ||
+    entry.meeting.labels.some((label) => label.toLowerCase() === wanted || label.toLowerCase().startsWith(`${wanted}/`))
+  );
 }
 
 /** Adds `#tag` to the query, or takes it out if it is there. */

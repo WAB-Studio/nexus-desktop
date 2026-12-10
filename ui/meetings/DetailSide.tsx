@@ -22,6 +22,8 @@ interface Props {
   lines: Line[] | null | undefined;
   run: (call: () => Promise<unknown>, then?: () => void) => void;
   onLabels: () => void;
+  /** A label or type chip pressed: its page (R5-15). */
+  onTag: (tag: string) => void;
   onWho: () => void;
   onChanged: () => void;
   onDeleted: () => void;
@@ -30,7 +32,7 @@ interface Props {
 }
 
 /** The detail's right column: how it was processed, its labels, who spoke, its Nodex note and what can be deleted. */
-export function DetailSide({ entry, lines, run, onLabels, onWho, onChanged, onDeleted, onTranscriptDeleted }: Props) {
+export function DetailSide({ entry, lines, run, onLabels, onTag, onWho, onChanged, onDeleted, onTranscriptDeleted }: Props) {
   const { t } = useTranslation();
   const meeting = entry.kind === "past" ? entry.meeting : null;
   const speaker = useSpeaker(meeting?.voices ?? {});
@@ -53,7 +55,9 @@ export function DetailSide({ entry, lines, run, onLabels, onWho, onChanged, onDe
             <div className="meetings-chips">
               {meeting.labels.map((tag) => (
                 <span key={tag} className="meetings-chip">
-                  {tag.split("/").join(" › ")}
+                  <button className="meetings-chip-open" onClick={() => onTag(tag)}>
+                    {tag.split("/").join(" › ")}
+                  </button>
                   <button
                     className="meetings-chip-remove"
                     aria-label={t("meetings.labels.remove", { label: tag })}
@@ -65,7 +69,9 @@ export function DetailSide({ entry, lines, run, onLabels, onWho, onChanged, onDe
               ))}
               {meeting.types.map((type) => (
                 <span key={type} className="meetings-chip">
-                  {`#${type}`}
+                  <button className="meetings-chip-open" onClick={() => onTag(type)}>
+                    {`#${type}`}
+                  </button>
                   <button
                     className="meetings-chip-remove"
                     aria-label={t("meetings.labels.remove", { label: `#${type}` })}

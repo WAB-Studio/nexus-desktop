@@ -318,6 +318,12 @@
     "add": "Agregar una etiqueta",
     "remove": "Quitar {{label}}"
   },
+  "labelPage": {
+    "back": "Volver",
+    "path": "Etiqueta",
+    "meetings": "Reuniones",
+    "empty": "Todavía no hay ninguna reunión bajo esta etiqueta."
+  },
   "who": {
     "title": "Quién es quién",
     "mic": "Tu micrófono",

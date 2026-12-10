@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { onMeetingsHistoryChanged } from "../api/meetings";
 import { onNavigateTo } from "../api/window";
 import { entries, type Entry } from "./entries";
+import { LabelPage } from "./LabelPage";
 import { useHistory, useNow } from "./live";
 import { MeetingList } from "./MeetingList";
 import "./MeetingsView.css";
@@ -20,6 +21,8 @@ export function MeetingsView() {
   // Opened from a search hit: the moment it was said.
   const [openedAt, setOpenedAt] = useState<number | null>(null);
   const [changed, setChanged] = useState(0);
+  // A label's page, and the meeting it was opened from (back returns there).
+  const [tag, setTag] = useState<{ path: string; from: string | null } | null>(null);
   // History is read again when a meeting leaves processing, or one is changed or deleted.
   const processing = now.filter((m) => m.stage.kind === "processing").map((m) => m.id);
   const reload = `${processing.join()}|${changed}`;
@@ -33,6 +36,14 @@ export function MeetingsView() {
   const close = () => {
     last.current = null;
     setOpened(null);
+    setTag(null);
+  };
+  const open = (id: string, atMs?: number) => {
+    setNotice(null);
+    setTag(null);
+    setOpened(id);
+    setOpenedAt(atMs ?? null);
+    scroller.current?.scrollTo?.({ top: 0 });
   };
   // R3-13: meetings removed elsewhere (a test reset) are read again, so an open one that went closes below; and
   // being sent to Meetings (`open_main_window`) shows its list.
@@ -55,13 +66,26 @@ export function MeetingsView() {
 
   return (
     <section ref={scroller} className="view meetings">
-      {found ? (
+      {tag && !found ? (
+        <LabelPage
+          tag={tag.path}
+          list={list}
+          onTag={(path) => setTag({ ...tag, path })}
+          onOpen={(id) => open(id)}
+          onBack={() => (tag.from ? open(tag.from) : setTag(null))}
+        />
+      ) : found ? (
         <Suspense fallback={null}>
           <MeetingDetail
             entry={found}
             atMs={openedAt}
             scroller={scroller}
             onBack={close}
+            onTag={(path) => {
+              setTag({ path, from: opened });
+              setOpened(null);
+              scroller.current?.scrollTo?.({ top: 0 });
+            }}
             onChanged={() => setChanged((n) => n + 1)}
             onDeleted={() => {
               close();
@@ -87,12 +111,7 @@ export function MeetingsView() {
             loading={history.past === null}
             failed={history.failed}
             scroller={scroller}
-            onOpen={(id, atMs) => {
-              setNotice(null);
-              setOpened(id);
-              setOpenedAt(atMs ?? null);
-              scroller.current?.scrollTo?.({ top: 0 });
-            }}
+            onOpen={open}
           />
         </>
       )}

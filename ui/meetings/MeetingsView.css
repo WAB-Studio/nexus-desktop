@@ -464,6 +464,41 @@ h2.meetings-label {
   background: var(--color-control);
 }
 
+/* The chip's name opens its label's page (R5-15). */
+.meetings-chip-open {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button.meetings-chip:hover,
+.meetings-chip-open:hover {
+  text-decoration: underline;
+}
+
+button.meetings-chip {
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.meetings-label-page {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.meetings-label-rows {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .meetings-chip-remove {
   display: flex;
   padding: 0;
