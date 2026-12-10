@@ -480,12 +480,14 @@ h2.meetings-label {
   margin-inline-start: 0;
 }
 
+/* Who transcribed and summarised it, with which model and when: MT's two columns of faint mono data (R6-23). */
 .meetings-facts {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-1) var(--space-3);
   margin: 0;
-  color: var(--color-text-muted);
+  color: var(--color-text-faint);
+  font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
 }
 
@@ -566,6 +568,22 @@ button.meetings-chip {
 
 .meetings-end {
   justify-self: end;
+}
+
+/* Archive and the deletes: MT's plain muted text rows, no borders; the words go to ink under the pointer (R6-26). */
+.meetings-text-actions > .row-button {
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  text-align: start;
+}
+
+.meetings-text-actions > .row-button:hover {
+  background: transparent;
+  color: var(--color-text);
 }
 
 .meetings-side .meetings-text-actions {

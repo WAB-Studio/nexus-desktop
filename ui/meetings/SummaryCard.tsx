@@ -22,14 +22,20 @@ interface Props {
   onChanged: () => void;
   /** A new transcript replaced the old one: read it again. */
   onTranscribed: () => void;
+  /** Claude started or ended summarising it again: the deletes step aside meanwhile, as MT's (R6-24). */
+  onSummarising: (on: boolean) => void;
 }
 
 /** How the meeting was processed, as Meeting Transcriber's card: who transcribed and summarised it, and which of
  * its summaries is shown. */
-export function SummaryCard({ meeting, transcribed, run, onChanged, onTranscribed }: Props) {
+export function SummaryCard({ meeting, transcribed, run, onChanged, onTranscribed, onSummarising }: Props) {
   const { t } = useTranslation();
   const [renoted, setRenoted] = useState<Renoted | null>(null);
-  const [summarising, setSummarising] = useState(false);
+  const [summarising, setWorking] = useState(false);
+  const setSummarising = (on: boolean) => {
+    setWorking(on);
+    onSummarising(on);
+  };
   // A processed meeting with no transcript had it deleted, and its summary with it (R4-19).
   const by = (done: Run | null) =>
     done
@@ -128,20 +134,21 @@ export function SummaryCard({ meeting, transcribed, run, onChanged, onTranscribe
       )}
       {summarising ? (
         // As Meeting Transcriber's card while Claude works: what runs, and Stop.
-        <div className="meetings-working meetings-end" role="status">
-          <span className="meetings-data">{t("meetings.detail.summarising")}</span>
+        <div className="meetings-working" role="status">
+          <span className="meetings-spinner" aria-hidden />
+          <span className="meetings-status working">{t("meetings.detail.summarising")}</span>
           <button className="meetings-button" onClick={stop}>
             {t("meetings.detail.stopSummary")}
           </button>
         </div>
       ) : (
         transcribed && (
-          <button className={`meetings-button meetings-end${stale ? " primary" : ""}`} onClick={again}>
+          <button className={`meetings-button${stale ? " primary" : ""}`} onClick={again}>
             {t("meetings.detail.summariseAgain")}
           </button>
         )
       )}
-      {!meeting.audio_removed && (
+      {!meeting.audio_removed && !summarising && (
         <TranscribeAgain
           id={meeting.id}
           run={run}

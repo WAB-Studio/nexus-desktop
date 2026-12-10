@@ -127,6 +127,29 @@
   align-items: center;
 }
 
+/* MT's 20 px ring while Claude works; still when motion is reduced (the words say it). */
+.meetings-spinner {
+  box-sizing: border-box;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  border: var(--focus-width) solid var(--color-border);
+  border-top-color: var(--color-accent);
+  border-radius: var(--radius-round);
+  animation: meetings-spin var(--duration-spin) linear infinite;
+}
+
+@keyframes meetings-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meetings-spinner {
+    animation: none;
+  }
+}
+
 /* "Words that come out wrong", as Meeting Transcriber's: the word and where on one row, the forms to tick, the
    possible mistakes in a card of their own (R5-10). */
 .meetings > .meetings-review {

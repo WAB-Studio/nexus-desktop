@@ -35,7 +35,7 @@ export function TranscribeAgain({ id, run, onDone }: Props) {
 
   if (cost === undefined)
     return (
-      <button className="meetings-button meetings-end" onClick={ask}>
+      <button className="meetings-button" onClick={ask}>
         {t("meetings.detail.transcribeAgain")}
       </button>
     );

@@ -149,6 +149,8 @@
   --line-height-loose: 1.6;
 
   --duration-fast: 83ms;
+  /* One turn of a busy spinner. */
+  --duration-spin: 900ms;
 }
 
 @media (prefers-color-scheme: dark) {
