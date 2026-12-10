@@ -100,16 +100,16 @@ The labels are what the card shows the user instead of raw values, keyed by JSON
 ("/fromAccountId", "/splits/0/categoryId"): for every id, the name you read for it; for every amount in integer
 cents, always its ISO 4217 currency ("COP") and nothing else, the account's when the phrase doesn't say it. A label
 is only the name or the currency: never a comment. They are only shown, never saved.
-The notes are short doubts for the user, keyed by the JSON Pointer of the field they are about, in the language of
-the phrase: a name that matched nothing, a date that doesn't exist and was replaced. Leave them empty when there is
-no doubt. Never note what the card checks and says by itself: an amount of 0 or past the limit, products that don't
-add up to the total.
+The notes are short doubts for the user, keyed by the JSON Pointer of the field they are about, in the app's language
+(given with the phrase) whatever the phrase's: a name that matched nothing, a date that doesn't exist and was
+replaced. Leave them empty when there is no doubt. Never note what the card checks and says by itself: an amount of
+0 or past the limit, products that don't add up to the total.
 
 ${modules}`;
 }
 
 export function userPrompt(request: Request): string {
-  const now = `Now is ${new Date().toString()}.`;
+  const now = `Now is ${new Date().toString()}. The app's language is ${request.language === "es" ? "Spanish" : "English"}.`;
   // RF-04: the only module offered is the one picked, so there is no "choices"; an answer may still ask for data.
   const picked = request.picked
     ? `
