@@ -94,8 +94,8 @@ pub async fn lines(
     }
 
     let answer = extractor.extract(INSTRUCTIONS, &text, &schema()).await?;
-    let verdicts: Verdicts =
-        serde_json::from_value(answer).map_err(|e| PortError::Failed(e.to_string()))?;
+    let verdicts: Verdicts = serde_json::from_value(answer)
+        .map_err(|e| PortError::Failed(super::summary::shape_error(&e)))?;
     let mut elsewhere = vec![false; lines.len()];
     for &i in &contested {
         // A line Claude left out is doubtful too.

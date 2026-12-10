@@ -61,7 +61,10 @@ pub async fn summarise(
     match summary::extract_checked(&turns, labels, extractor).await? {
         (run, Ok(extraction)) => store.save_extraction(id, &run, &extraction).map(|()| true),
         (run, Err(e)) => {
-            log::warn!("meeting {id}: its new summary was refused: {e}");
+            log::warn!(
+                "meeting {id}: its new summary was refused: {}",
+                summary::shape_error(&e)
+            );
             store.refuse_extraction(id, &run, summary::NOT_THE_SCHEMA)?;
             Ok(false)
         }
