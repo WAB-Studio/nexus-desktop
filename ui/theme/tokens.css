@@ -107,6 +107,8 @@
   --meeting-captions-height: 88px;
   --icon-size: 20px;
   --control-height: 32px;
+  /* A button inside a row or a card's line (a time chip), as Meeting Transcriber's row buttons. */
+  --row-button-height: 28px;
 
   --font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-family-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;

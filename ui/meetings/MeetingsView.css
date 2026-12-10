@@ -78,7 +78,6 @@
 
 .meetings-said {
   margin: 0;
-  font-size: var(--font-size-transcript);
   line-height: var(--line-height-loose);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -100,6 +99,15 @@
 
 .meetings-status.attention {
   color: var(--color-danger);
+}
+
+/* Waiting on the person's decision: plain ink on a calm card, as Meeting Transcriber's, not an alarm. */
+.meetings-status.decision {
+  color: var(--color-text);
+}
+
+.meetings-card.decision {
+  background: var(--color-tint-calm);
 }
 
 .meetings-actions {
@@ -266,7 +274,7 @@
 .meetings-tag {
   padding: 0 var(--space-2);
   border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background: var(--color-control);
   color: var(--color-text);
   font: inherit;
@@ -437,6 +445,11 @@ h2.meetings-label {
 .meetings-line {
   display: grid;
   gap: var(--space-1);
+}
+
+/* What was said, a step larger than the rest, as Meeting Transcriber's transcript. */
+.meetings-line .meetings-said {
+  font-size: var(--font-size-transcript);
 }
 
 .meetings-line .meetings-data {

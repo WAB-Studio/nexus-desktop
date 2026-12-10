@@ -172,7 +172,10 @@ export function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => v
   const tags = entry.kind === "past" ? tagsOf(entry.meeting) : "";
   return (
     // A meeting that needs the person is tinted, as Meeting Transcriber's cards waiting on a decision.
-    <button className={`meetings-card meetings-row${tone === "attention" ? " attention" : ""}`} onClick={() => onOpen(entry.id)}>
+    <button
+      className={`meetings-card meetings-row${tone === "attention" || tone === "decision" ? ` ${tone}` : ""}`}
+      onClick={() => onOpen(entry.id)}
+    >
       <span className="meetings-row-text">
         <span className={titleClass}>{title}</span>
         <span className="meetings-row-data">
@@ -190,13 +193,12 @@ const isArchived = (entry: Entry) => entry.kind === "past" && entry.meeting.arch
 const tagsOf = (meeting: PastMeeting) =>
   [...meeting.labels.map((path) => `#${path.split("/").join(" › ")}`), ...meeting.types.map((type) => `#${type}`)].join(" ");
 
-/** How a processing step reads: working (accent), waiting on the person, or failed. */
-export const tone = (step: string) =>
-  step === "failed" || step === "deepgram_key" || step === "approval"
-    ? "attention"
-    : step === "server" || step === "paused" || step === "unreachable"
-      ? "waiting"
-      : "working";
+/** How a processing step reads: working (accent), waiting, waiting on the person's decision, or failed. */
+export const tone = (step: string) => {
+  if (step === "failed") return "attention";
+  if (step === "deepgram_key" || step === "approval") return "decision";
+  return step === "server" || step === "paused" || step === "unreachable" ? "waiting" : "working";
+};
 
 /** Why Deepgram failed, while the meeting waits for a retry or failed. */
 export const troubleOf = (stage: { step: string; trouble?: DeepgramTrouble | null }) =>
