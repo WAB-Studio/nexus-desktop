@@ -69,6 +69,7 @@
   "checkFailed": "Couldn't check for updates. Nexus tries again by itself.",
   "updateTo": "Update to {{version}}",
   "installing": "Installing {{version}}…",
+  "installFailed": "The update didn't install. Nexus tries again in a few minutes.",
   "errors": {
     "failed": "Couldn't apply the change.",
     "not_saved": "The change works now but wasn't saved for the next start.",

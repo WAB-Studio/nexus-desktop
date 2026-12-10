@@ -1,6 +1,7 @@
 //! Updates (RNF-14): signed releases from GitHub, checked shortly after startup and every few hours. A new
 //! version installs by itself (download, verify, restart), except while a meeting records: then it waits.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use serde::Serialize;
@@ -15,11 +16,18 @@ const FIRST_CHECK: Duration = Duration::from_secs(30);
 const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 /// While a meeting records, the install waits and tries again this often.
 const BUSY_RETRY: Duration = Duration::from_secs(10 * 60);
+/// After a failed install the update stays pending and is tried again this soon.
+const FAILED_RETRY: Duration = Duration::from_secs(15 * 60);
 /// A stalled connection fails the check or the download instead of stopping every later check until a restart.
 const STALL: Duration = Duration::from_secs(30);
 
-/// The update found by the last check, waiting for the click.
-struct Pending(Mutex<Option<Update>>);
+/// The update found by the last check, waiting for the click; kept after a failed install.
+#[derive(Default)]
+struct Pending {
+    update: Mutex<Option<Update>>,
+    /// The last install failed (Settings › Updates says so until one works).
+    failed: AtomicBool,
+}
 
 /// Reaches the UI as `{ code, detail }`.
 #[derive(Debug, Serialize, thiserror::Error)]
@@ -41,7 +49,7 @@ impl From<tauri_plugin_updater::Error> for UpdateError {
 }
 
 pub fn setup(app: &App) {
-    app.manage(Pending(Mutex::new(None)));
+    app.manage(Pending::default());
     let app = app.handle().clone();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(FIRST_CHECK).await;
@@ -52,7 +60,7 @@ pub fn setup(app: &App) {
                     Ok(()) => EVERY,
                     Err(e) => {
                         log::warn!("{e}");
-                        EVERY
+                        FAILED_RETRY
                     }
                 },
                 Ok(None) => EVERY,
@@ -84,15 +92,20 @@ pub async fn check(app: &AppHandle) -> Result<Option<String>, UpdateError> {
         .check()
         .await?;
     let version = update.as_ref().map(|u| u.version.clone());
-    *app.state::<Pending>().0.lock().await = update;
+    *app.state::<Pending>().update.lock().await = update;
     tray::refresh(app);
     Ok(version)
+}
+
+/// Whether the last install of the pending update failed.
+pub fn install_failed(app: &AppHandle) -> bool {
+    app.state::<Pending>().failed.load(Ordering::Relaxed)
 }
 
 /// The version waiting to be installed, for the tray menu.
 pub fn pending_version(app: &AppHandle) -> Option<String> {
     let pending = app.try_state::<Pending>()?;
-    let update = pending.0.try_lock().ok()?;
+    let update = pending.update.try_lock().ok()?;
     update.as_ref().map(|u| u.version.clone())
 }
 
@@ -101,10 +114,13 @@ pub async fn install(app: &AppHandle) -> Result<(), UpdateError> {
     if recording(app) {
         return Err(UpdateError::Recording);
     }
-    let update = app.state::<Pending>().0.lock().await.take();
+    let pending = app.state::<Pending>();
+    let update = pending.update.lock().await.clone();
     let update = update.ok_or(UpdateError::NoUpdate)?;
     log::info!("installing an update");
-    update.download_and_install(|_, _| {}, || {}).await?;
+    let installed = update.download_and_install(|_, _| {}, || {}).await;
+    pending.failed.store(installed.is_err(), Ordering::Relaxed);
+    installed?;
     app.restart()
 }
 

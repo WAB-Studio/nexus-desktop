@@ -1,11 +1,24 @@
+use serde::Serialize;
 use tauri::AppHandle;
 
 use crate::updater::{self, UpdateError};
 
-/// The newer version on GitHub Releases, if any (RNF-14).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateCheck {
+    /// The newer version on GitHub Releases, if any.
+    version: Option<String>,
+    /// Installing it failed last time; Nexus tries again by itself.
+    install_failed: bool,
+}
+
+/// RNF-14.
 #[tauri::command]
-pub async fn check_update(app: AppHandle) -> Result<Option<String>, UpdateError> {
-    updater::check(&app).await
+pub async fn check_update(app: AppHandle) -> Result<UpdateCheck, UpdateError> {
+    Ok(UpdateCheck {
+        version: updater::check(&app).await?,
+        install_failed: updater::install_failed(&app),
+    })
 }
 
 #[tauri::command]

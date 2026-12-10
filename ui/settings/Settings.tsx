@@ -140,16 +140,27 @@ function Update({ version, onError }: { version: string; onError: (code: string)
   // `undefined` while checking, `false` if GitHub couldn't be reached.
   const [newer, setNewer] = useState<string | null | false | undefined>(undefined);
   const [installing, setInstalling] = useState(false);
+  // The last install didn't work (here or in the background); Nexus tries again by itself.
+  const [installFailed, setInstallFailed] = useState(false);
 
   useEffect(() => {
-    checkUpdate().then(setNewer, () => setNewer(false));
+    checkUpdate().then(
+      (check) => {
+        setNewer(check.version);
+        setInstallFailed(check.installFailed);
+      },
+      () => setNewer(false),
+    );
   }, []);
 
   const install = () => {
     setInstalling(true);
+    setInstallFailed(false);
     installUpdate().catch((e) => {
       setInstalling(false);
-      onError(errorCode(e));
+      const code = errorCode(e);
+      if (code === "failed") setInstallFailed(true);
+      else onError(code);
     });
   };
 
@@ -162,6 +173,11 @@ function Update({ version, onError }: { version: string; onError: (code: string)
       {newer === false && (
         <p role="alert" className="settings-error">
           {t("settings.checkFailed")}
+        </p>
+      )}
+      {installFailed && (
+        <p role="alert" className="settings-error">
+          {t("settings.installFailed")}
         </p>
       )}
       {newer && (
