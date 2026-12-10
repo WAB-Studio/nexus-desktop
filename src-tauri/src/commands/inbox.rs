@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use super::error::ErrorDto;
 use super::modules::Registry;
-use crate::core::command::Card;
+use crate::core::command::{Card, Draft, Labels};
 use crate::core::outbox::Outbox;
 use crate::modules::homefund::{HomeFundConnector, inbox};
 use crate::ports::{ModuleConnector, PortError};
@@ -45,10 +45,50 @@ pub async fn inbox_reject(outbox: State<'_, Arc<Outbox>>, id: Uuid) -> Result<()
     outbox.confirm(&inbox::reject(id)).await
 }
 
-/// Edit: the delivery (a `list_inbox` item) as a card, saved with `confirm` like any other.
+/// Edit: the delivery (a `list_inbox` item) as a card, saved with `confirm` like any other. It reads like the bar's:
+/// accounts and categories by name, the amount in its account's currency, and no `id` or `kind` to type over.
 #[tauri::command]
-pub fn inbox_card(registry: State<Registry>, item: Value) -> Result<Card, ErrorDto> {
-    Ok(registry.read().unwrap().card(inbox::edit(&item).into())?)
+pub async fn inbox_card(
+    registry: State<'_, Registry>,
+    homefund: State<'_, Arc<HomeFundConnector>>,
+    item: Value,
+) -> Result<Card, ErrorDto> {
+    let command = inbox::edit(&item);
+    // Names only help: without them the card still shows, with its ids.
+    let accounts = homefund
+        .query("list_accounts", json!({}))
+        .await
+        .unwrap_or_default();
+    let categories = homefund
+        .query("list_categories", json!({}))
+        .await
+        .unwrap_or_default();
+    let row = |rows: &Value, id: &str| {
+        rows.as_array()
+            .and_then(|rows| rows.iter().find(|row| row["id"] == id))
+            .cloned()
+    };
+    let mut labels = Labels::new();
+    for (field, value) in command.payload.as_object().into_iter().flatten() {
+        let Some(id) = value.as_str() else { continue };
+        let found = match field.as_str() {
+            "categoryId" => row(&categories, id),
+            "accountId" | "fromAccountId" | "toAccountId" => row(&accounts, id),
+            _ => None,
+        };
+        let Some(found) = found else { continue };
+        if let Some(name) = found["name"].as_str() {
+            labels.insert(format!("/{field}"), name.to_string());
+        }
+        if field != "toAccountId"
+            && let Some(currency) = found["currency"].as_str()
+        {
+            labels.insert("/amountCents".into(), currency.to_string());
+        }
+    }
+    let mut card = registry.read().unwrap().card(Draft { command, labels })?;
+    card.fields.retain(|f| f.name != "id" && f.name != "kind");
+    Ok(card)
 }
 
 #[tauri::command]

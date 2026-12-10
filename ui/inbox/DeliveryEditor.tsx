@@ -52,7 +52,7 @@ export function DeliveryEditor({ card: first, onClose }: Props) {
 
   return (
     <section
-      className="inbox"
+      className="view inbox"
       onKeyDown={(event) => {
         if (event.key === "Escape") onClose();
       }}
