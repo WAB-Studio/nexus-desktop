@@ -216,7 +216,8 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
         let gate = background.gate().await;
         // A meeting deleted while it waited leaves the group; the rest are worked on now.
         {
-            let mut meetings = lock(&app.state::<MeetingsState>());
+            let state = app.state::<MeetingsState>();
+            let mut meetings = lock(&state);
             jobs.retain(|job| meetings.has(job.manifest.id));
             meetings.wait(&ids(&jobs), None);
         }
