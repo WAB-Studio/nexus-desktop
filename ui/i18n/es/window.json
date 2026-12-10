@@ -10,7 +10,18 @@
   "status": {
     "pending": "Pendiente",
     "sent": "Enviado",
-    "failed": "Falló"
+    "failed": "Falló",
+    "discarded": "Descartado"
   },
-  "settings": "Configuración"
+  "settings": "Configuración",
+  "retry": "Reintentar",
+  "discard": "Descartar",
+  "discardAsk": "¿Descartarlo?",
+  "discardYes": "Sí, descartar",
+  "discardAll": "Descartar todo",
+  "discardAllAsk": "¿Descartar todo lo que espera?",
+  "cancel": "Cancelar",
+  "waitingForModule": "Esperando a que la app responda.",
+  "webLoading": "Abriendo {{name}}…",
+  "webNotLoaded": "{{name}} no cargó. Revisa la conexión y ábrelo de nuevo."
 }

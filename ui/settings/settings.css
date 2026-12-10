@@ -1,7 +1,27 @@
-.settings {
+.view.settings {
   display: grid;
   gap: var(--space-4);
-  max-width: var(--content-max-width);
+  max-width: calc(var(--sidebar-width) + var(--content-max-width));
+}
+
+/* The section list on the left (the window sidebar's items), the chosen section on the right. */
+.settings-layout {
+  display: grid;
+  grid-template-columns: max-content minmax(0, var(--content-max-width));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.settings-section {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.settings-editor {
+  min-height: calc(var(--control-height) * 10);
+  resize: vertical;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: var(--font-size-sm);
 }
 
 .settings h1 {

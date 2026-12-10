@@ -3,10 +3,11 @@
 //! that asks before recording and shows the live captions.
 
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
 
+use tauri::webview::PageLoadEvent;
 use tauri::{App, AppHandle, Emitter, Manager, Runtime, WebviewUrl, WebviewWindowBuilder};
 use uuid::Uuid;
 
@@ -65,9 +66,12 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Runs on its own thread for the app's life; nothing here may panic (`panic = "abort"`).
 fn watch(app: &AppHandle, probe: &dyn AppProbe) {
-    // Recordings cut short last time are asked about right away.
-    let _ = refresh(app);
+    // Recordings cut short last time are asked about after one tick, once setup is over and the
+    // event loop runs: the window is never created while the app is still starting.
+    thread::sleep(TICK);
+    log_refresh(app);
     let mut serving = false;
     loop {
         thread::sleep(TICK);
@@ -86,16 +90,18 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
         } else {
             Vec::new() // turning the module off ends what it was following
         };
-        seen.extend(app.state::<TestMcp>().meetings());
+        if let Some(test) = app.try_state::<TestMcp>() {
+            seen.extend(test.meetings());
+        }
         let (changed, jobs) = {
             let state = app.state::<MeetingsState>();
-            let mut meetings = state.lock().unwrap();
+            let mut meetings = lock(&state);
             let before = meetings.prompts();
             meetings.observe(&seen);
             (meetings.prompts() != before, meetings.take_jobs())
         };
         if changed {
-            let _ = refresh(app);
+            log_refresh(app);
         } else {
             hold_notifications(app);
         }
@@ -118,10 +124,7 @@ fn hold_notifications(app: &AppHandle) {
     let Some(held) = app.try_state::<Arc<HeldNotifier>>() else {
         return;
     };
-    let recording = app
-        .state::<MeetingsState>()
-        .lock()
-        .unwrap()
+    let recording = lock(&app.state::<MeetingsState>())
         .sessions()
         .iter()
         .any(|s| matches!(s.state, MeetingState::Recording(_)));
@@ -133,16 +136,24 @@ fn hold_notifications(app: &AppHandle) {
 /// Processes a group until it is done; without Deepgram, Claude or internet it waits and retries.
 /// Another failure leaves it in processing until Nexus starts again.
 async fn process(app: AppHandle, jobs: Vec<Job>) {
+    let (Some(transcriber), Some(extractor), Some(registry), Some(outbox)) = (
+        app.try_state::<Deepgram>(),
+        app.try_state::<ClaudeInterpreter>(),
+        app.try_state::<Registry>(),
+        app.try_state::<Arc<Outbox>>(),
+    ) else {
+        log::error!("meeting processing skipped: Deepgram, Claude or the outbox is not set up");
+        return;
+    };
+    let ports = Ports {
+        transcriber: transcriber.inner(),
+        extractor: extractor.inner(),
+        registry: registry.inner(),
+        outbox: outbox.as_ref(),
+        root: &app.state::<Root>().inner().0,
+    };
     let mut delay = FIRST_RETRY;
     loop {
-        let outbox = app.state::<Arc<Outbox>>();
-        let ports = Ports {
-            transcriber: app.state::<Deepgram>().inner(),
-            extractor: app.state::<ClaudeInterpreter>().inner(),
-            registry: app.state::<Registry>().inner(),
-            outbox: outbox.as_ref(),
-            root: &app.state::<Root>().inner().0,
-        };
         match processing::process(&jobs, &ports).await {
             Ok(()) => break,
             Err(PortError::Unavailable(e)) => {
@@ -157,7 +168,7 @@ async fn process(app: AppHandle, jobs: Vec<Job>) {
         }
     }
     let state = app.state::<MeetingsState>();
-    let mut meetings = state.lock().unwrap();
+    let mut meetings = lock(&state);
     for job in &jobs {
         let _ = meetings.processed(job.manifest.id);
     }
@@ -165,19 +176,16 @@ async fn process(app: AppHandle, jobs: Vec<Job>) {
 
 /// RF-30: live captions only with a Deepgram key; they end with the recording.
 fn start_captions(app: &AppHandle, id: Uuid, meeting: MeetingApp) -> Option<Tap> {
-    let deepgram = app.state::<Deepgram>();
+    let deepgram = app.try_state::<Deepgram>()?;
     let (key, listen) = (deepgram.key().ok()?, deepgram.listen_url(true).ok()?);
     let (tap, audio) = live::tap();
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        app.state::<CaptionsState>()
-            .lock()
-            .unwrap()
-            .push(Caption::new(id, meeting));
-        let _ = refresh(&app);
+        lock(&app.state::<CaptionsState>()).push(Caption::new(id, meeting));
+        log_refresh(&app);
         let heard = |text: &str, is_final: bool| {
             let state = app.state::<CaptionsState>();
-            let mut captions = state.lock().unwrap();
+            let mut captions = lock(&state);
             if let Some(caption) = captions.iter_mut().find(|c| c.id == id) {
                 caption.heard(text, is_final);
             }
@@ -186,37 +194,67 @@ fn start_captions(app: &AppHandle, id: Uuid, meeting: MeetingApp) -> Option<Tap>
         if let Err(e) = deepgram::live::stream(&listen, &key, audio, heard).await {
             log::warn!("live captions stopped: {e}");
         }
-        app.state::<CaptionsState>()
-            .lock()
-            .unwrap()
-            .retain(|c| c.id != id);
-        let _ = refresh(&app);
+        lock(&app.state::<CaptionsState>()).retain(|c| c.id != id);
+        log_refresh(&app);
     });
     Some(tap)
 }
 
 fn enabled(app: &AppHandle) -> bool {
-    let registry = app.state::<Registry>();
-    let modules = registry.read().unwrap().list();
+    let Some(registry) = app.try_state::<Registry>() else {
+        return false;
+    };
+    let modules = registry
+        .read()
+        .unwrap_or_else(PoisonError::into_inner)
+        .list();
     modules.iter().any(|m| m.id == ID && m.enabled)
+}
+
+/// Quitting (`RunEvent::ExitRequested`) stops every recording and writes its end, so the next start
+/// processes it instead of asking to recover it. Quick, and never panics.
+pub fn end_on_exit(app: &AppHandle) {
+    if let Some(state) = app.try_state::<MeetingsState>() {
+        lock(&state).end_recordings();
+    }
+}
+
+/// A panic elsewhere must not take the meetings down with it: the data under a poisoned lock is
+/// still whole (every change to it is a single assignment or push).
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn log_refresh(app: &AppHandle) {
+    if let Err(e) = refresh(app) {
+        log::warn!("meeting prompt not updated: {e}");
+    }
 }
 
 /// Sends the prompts and captions to the window, open while there is something to ask or show.
 pub fn refresh(app: &AppHandle) -> tauri::Result<()> {
     hold_notifications(app);
-    let prompts: Vec<Prompt> = app.state::<MeetingsState>().lock().unwrap().prompts();
-    let captions = app.state::<CaptionsState>().lock().unwrap().clone();
+    let prompts: Vec<Prompt> = lock(&app.state::<MeetingsState>()).prompts();
+    let captions = lock(&app.state::<CaptionsState>()).clone();
     let empty = prompts.is_empty() && captions.is_empty();
-    match app.get_webview_window(PROMPT_WINDOW) {
-        Some(window) if empty => window.destroy()?,
-        None if !empty => open_prompt(app)?,
-        _ => {}
-    }
+    // Windows are created and destroyed on the main thread: this runs on the watch thread too.
+    let handle = app.clone();
+    app.run_on_main_thread(move || {
+        let changed = match handle.get_webview_window(PROMPT_WINDOW) {
+            Some(window) if empty => window.destroy(),
+            None if !empty => open_prompt(&handle),
+            _ => Ok(()),
+        };
+        if let Err(e) = changed {
+            log::warn!("meeting prompt window not updated: {e}");
+        }
+    })?;
     app.emit(MEETINGS_CHANGED, prompts)?;
     app.emit(CAPTIONS_CHANGED, captions)
 }
 
-/// Bottom right, like a notification, and without taking the focus from the call.
+/// Bottom right, like a notification, and without taking the focus from the call. Opaque, and
+/// hidden until its page has loaded, so it never shows as a blank window.
 fn open_prompt(app: &AppHandle) -> tauri::Result<()> {
     let mut builder = WebviewWindowBuilder::new(
         app,
@@ -229,7 +267,15 @@ fn open_prompt(app: &AppHandle) -> tauri::Result<()> {
     .decorations(false)
     .always_on_top(true)
     .skip_taskbar(true)
-    .focused(false);
+    .focused(false)
+    .visible(false)
+    .on_page_load(|window, payload| {
+        if payload.event() == PageLoadEvent::Finished
+            && let Err(e) = window.show()
+        {
+            log::warn!("meeting prompt not shown: {e}");
+        }
+    });
     if let Some(monitor) = app.primary_monitor()? {
         let area = monitor.work_area();
         let scale = monitor.scale_factor();

@@ -3,12 +3,6 @@
   gap: var(--space-3);
 }
 
-.inbox-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
 .inbox-title {
   margin: 0;
 }

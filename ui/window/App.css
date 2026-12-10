@@ -1,8 +1,41 @@
+/* The window never scrolls as a whole: a wide view scrolls inside the content, so the sidebar always stays. */
 .window {
   display: grid;
-  grid-template-columns: var(--sidebar-width) 1fr;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  width: 100vw;
   height: 100vh;
   padding-top: var(--space-2);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* A narrow window keeps the sidebar as icons only. */
+@media (max-width: 720px) {
+  .window {
+    grid-template-columns: calc(var(--icon-size) + 4 * var(--space-3)) minmax(0, 1fr);
+  }
+
+  .sidebar-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* RNF-05: signed out, the window is only the sign-in form, centered. */
+.sign-in {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: var(--space-6);
+  box-sizing: border-box;
+}
+
+.sign-in > * {
+  width: min(100%, var(--content-max-width));
   box-sizing: border-box;
 }
 
@@ -88,8 +121,48 @@
   height: 100%;
 }
 
+/* Every native view (Inbox, History, Queue, Settings): the same page with a header row of title and actions. */
 .view {
+  max-width: var(--content-max-width);
   padding: var(--space-6) var(--space-8);
+}
+
+.view-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  margin-block-end: var(--space-4);
+}
+
+.view-header h1 {
+  margin: 0;
+}
+
+/* RF-08: until the website's first page loaded. */
+.web-loading {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--color-text-muted);
+}
+
+.spinner {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  border: var(--focus-width) solid var(--color-border);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: spin calc(var(--duration-fast) * 12) linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
 }
 
 .view-message {
@@ -124,5 +197,32 @@
 }
 
 .row-status-failed {
+  color: var(--color-danger);
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.row-button {
+  min-height: var(--control-height);
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-control);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.row-button:hover {
+  background: var(--color-control-hover);
+}
+
+.row-danger,
+.row-status-discarded {
   color: var(--color-danger);
 }

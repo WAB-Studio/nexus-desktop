@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { onInboxEdit } from "../api/inbox";
 import { listModules, onModulesChanged, type ModuleInfo } from "../api/modules";
-import { sessionStatus } from "../api/session";
+import { onSessionChanged, sessionStatus } from "../api/session";
+import { Account } from "../settings/Account";
+import "../settings/settings.css";
 import { requestEdit } from "../inbox/Inbox";
 import { hideWebViews, onFocusSidebar } from "../api/window";
 import { nativeEntries } from "./entries";
@@ -10,8 +12,38 @@ import { Sidebar } from "./Sidebar";
 import { WebView } from "./WebView";
 import "./App.css";
 
-/** The full window (RF-07): one entry per enabled module, then the native views. */
+/** RNF-05: signed out, the window is only the sign-in; it becomes the app as soon as the session exists. */
 export function App() {
+  // `undefined` while the first status is read.
+  const [signedIn, setSignedIn] = useState<boolean | undefined>(undefined);
+
+  useEffect(() => {
+    sessionStatus().then(
+      (status) => setSignedIn(status.signedIn),
+      () => setSignedIn(false),
+    );
+    const stop = onSessionChanged(setSignedIn);
+    return () => {
+      stop.then((unlisten) => unlisten());
+    };
+  }, []);
+
+  useEffect(() => {
+    if (signedIn === false) hideWebViews().catch(() => {});
+  }, [signedIn]);
+
+  if (signedIn === undefined) return null;
+  return signedIn ? (
+    <Shell />
+  ) : (
+    <main className="sign-in">
+      <Account />
+    </main>
+  );
+}
+
+/** The full window (RF-07): one entry per enabled module, then the native views. */
+function Shell() {
   const { t } = useTranslation();
   const [modules, setModules] = useState<ModuleInfo[]>([]);
   // Opened by a notification's Edit: the window starts on the Inbox with that delivery (RF-12).
@@ -28,13 +60,7 @@ export function App() {
   const content = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    listModules().then(setModules);
-    // First run (RNF-05): signed out, the window opens on Settings, where the Account section waits.
-    sessionStatus()
-      .then((status) => {
-        if (!status.signedIn) setSelected((chosen) => chosen ?? "settings");
-      })
-      .catch(() => {});
+    listModules().then(setModules, () => {});
     const stops = [
       onModulesChanged(setModules),
       onInboxEdit((id) => {

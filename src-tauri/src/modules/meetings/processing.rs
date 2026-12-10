@@ -5,7 +5,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::RwLock;
+use std::sync::{PoisonError, RwLock};
 
 use super::archive;
 use super::attribution::{self, Meeting};
@@ -79,7 +79,7 @@ async fn send(command: Command, ports: &Ports<'_>) {
     let checked = ports
         .registry
         .read()
-        .unwrap()
+        .unwrap_or_else(PoisonError::into_inner)
         .card(command.clone().into())
         .is_ok();
     if !checked {

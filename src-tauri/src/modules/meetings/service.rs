@@ -181,8 +181,26 @@ impl Meetings {
                 || self.declined.iter().any(|d| followed(d.app, d.process_id));
             if !known {
                 let mut session = Session::detected(meeting);
-                session.ask().expect("a new session is detected");
-                self.sessions.push(session);
+                if session.ask().is_ok() {
+                    self.sessions.push(session);
+                }
+            }
+        }
+    }
+
+    /// Quitting: every recording stops and its manifest gets its end, so the next start processes
+    /// it instead of asking to recover it.
+    pub fn end_recordings(&mut self) {
+        for session in &mut self.sessions {
+            let Ok(dir) = session.stop() else {
+                continue; // not recording
+            };
+            if let Err(e) = manifest::end(&dir, manifest::now_ms()) {
+                log::warn!(
+                    "meeting {}: its end not written: {:?}",
+                    session.id,
+                    e.kind()
+                );
             }
         }
     }

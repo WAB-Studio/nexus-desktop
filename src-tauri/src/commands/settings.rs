@@ -9,11 +9,12 @@ use tauri::{AppHandle, Manager, State};
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_opener::OpenerExt;
 
+use super::modules::Registry;
 use crate::adapters::claude::{self, ClaudeInterpreter};
 use crate::adapters::whisper::model;
 use crate::core::settings::Language;
 use crate::settings::{self, Appearance, SettingsError, SettingsState};
-use crate::{bar, i18n, logging, tray};
+use crate::{bar, i18n, logging, modules, tray};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -133,17 +134,56 @@ pub fn rules_files(app: AppHandle) -> Result<Vec<RulesFile>, SettingsError> {
     Ok(files)
 }
 
-/// Opens it in the default editor. Only a file `rules_files` lists: the UI can't name any other path.
+/// The person's copy of a rules file (RF-41). Only a file `rules_files` lists: the UI can't name any other path.
 #[tauri::command]
-pub fn open_rules_file(app: AppHandle, module: String, file: String) -> Result<(), SettingsError> {
+pub fn read_rules_file(
+    app: AppHandle,
+    module: String,
+    file: String,
+) -> Result<String, SettingsError> {
+    fs::read_to_string(listed(&app, module, file)?)
+        .map_err(|e| SettingsError::NotOpened(e.to_string()))
+}
+
+/// The rules shipped with Nexus, for "Restore default".
+#[tauri::command]
+pub fn default_rules_file(module: String, file: String) -> Result<String, SettingsError> {
+    modules::default_rules(&module, &file)
+        .map(Into::into)
+        .ok_or(SettingsError::InvalidValue(file))
+}
+
+/// Saves through a temporary file, so a failed write never leaves half a file; the next phrase already uses
+/// the new rules. TimeLog's exclusions are read again on every upload.
+#[tauri::command]
+pub fn write_rules_file(
+    app: AppHandle,
+    registry: State<Registry>,
+    module: String,
+    file: String,
+    text: String,
+) -> Result<(), SettingsError> {
+    let path = listed(&app, module.clone(), file.clone())?;
+    let temporary = path.with_extension("tmp");
+    fs::write(&temporary, &text)
+        .and_then(|()| fs::rename(&temporary, &path))
+        .map_err(|e| SettingsError::NotSaved(e.to_string()))?;
+    if file == modules::RULES_FILE {
+        registry
+            .write()
+            .unwrap()
+            .set_rules(&module, text)
+            .map_err(|e| SettingsError::InvalidValue(e.to_string()))?;
+    }
+    Ok(())
+}
+
+fn listed(app: &AppHandle, module: String, file: String) -> Result<PathBuf, SettingsError> {
     let wanted = RulesFile { module, file };
     if !rules_files(app.clone())?.contains(&wanted) {
         return Err(SettingsError::InvalidValue(wanted.file));
     }
-    open(
-        &app,
-        &rules_dir(&app)?.join(&wanted.module).join(&wanted.file),
-    )
+    Ok(rules_dir(app)?.join(&wanted.module).join(&wanted.file))
 }
 
 #[tauri::command]

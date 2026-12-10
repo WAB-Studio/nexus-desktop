@@ -2,14 +2,15 @@ use tauri::AppHandle;
 
 use crate::main_window::{self, Bounds, ViewError};
 
-/// `focus` moves the keyboard into the website: on a selection, not on a resize.
+/// `focus` moves the keyboard into the website: on a selection, not on a resize. `None` while its first page
+/// loads, else whether it loaded.
 #[tauri::command]
 pub async fn show_web_view(
     app: AppHandle,
     module: String,
     bounds: Bounds,
     focus: bool,
-) -> Result<(), ViewError> {
+) -> Result<Option<bool>, ViewError> {
     main_window::show_web(&app, &module, bounds, focus).await
 }
 

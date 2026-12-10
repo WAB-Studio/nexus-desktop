@@ -21,6 +21,21 @@ use crate::core::outbox::Outbox;
 use crate::core::registry::ModuleRegistry;
 use crate::ports::SecretStore;
 
+/// The rules file each app module passes to Claude, in `rules/<module>/`.
+pub const RULES_FILE: &str = "rules.md";
+
+/// The rules shipped with Nexus for `<module>/<file>` (RF-41: "Restore default").
+pub fn default_rules(module: &str, file: &str) -> Option<&'static str> {
+    Some(match (module, file) {
+        (homefund::ID, RULES_FILE) => homefund::DEFAULT_RULES,
+        (nodex::ID, RULES_FILE) => nodex::DEFAULT_RULES,
+        (timelog::ID, RULES_FILE) => timelog::DEFAULT_RULES,
+        (timelog::ID, "exclude.txt") => timelog::rules::DEFAULT_EXCLUSIONS,
+        (wordbook::ID, RULES_FILE) => wordbook::DEFAULT_RULES,
+        _ => return None,
+    })
+}
+
 /// `config_dir` holds the person's editable rules files, `rules/<module>/`.
 pub fn registry(config_dir: &Path) -> ModuleRegistry {
     let mut registry = ModuleRegistry::default();

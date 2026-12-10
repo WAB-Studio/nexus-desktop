@@ -42,7 +42,7 @@ fn on_shortcut(app: &AppHandle, _: &Shortcut, event: ShortcutEvent) {
         let phrase = read().as_ref().and_then(lookup::phrase);
         READING.store(false, Ordering::SeqCst);
         match phrase {
-            Some(phrase) => bar::ask(&app, &phrase, ID),
+            Some(phrase) => bar::ask(&app, &phrase, Some(ID)),
             None => bar::show(&app),
         }
     });

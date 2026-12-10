@@ -2,7 +2,7 @@
   "capabilities": [
     {
       "identifier": "settings-main",
-      "description": "Main window: the Settings view (modules, shortcut, language, accent, model, start with Windows, rules, database, log, updates)",
+      "description": "Main window: the Settings view (modules, shortcut, language, accent, model, start with Windows, rules editor, database, log, updates)",
       "webviews": ["main"],
       "permissions": [
         "allow-settings",
@@ -14,7 +14,9 @@
         "allow-set-autostart",
         "allow-set-bar-shortcut",
         "allow-rules-files",
-        "allow-open-rules-file",
+        "allow-read-rules-file",
+        "allow-write-rules-file",
+        "allow-default-rules-file",
         "allow-open-log",
         "allow-database-size",
         "allow-export-data",

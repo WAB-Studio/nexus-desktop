@@ -29,12 +29,13 @@ test("the sidebar shows the enabled modules, then the native views, and follows 
   mockIPC(
     (cmd) => {
       if (cmd === "list_modules") return [meetings(false), nodex(true)];
-      if (cmd === "history" || cmd === "queue") return [];
+      if (cmd === "session_status") return { signedIn: true, email: "a@b.co" };
+      if (cmd === "history") return [];
     },
     { shouldMockEvents: true },
   );
   render(<App />);
-  const sidebar = screen.getByRole("navigation", { name: i18n.t("window.sidebar") });
+  const sidebar = await screen.findByRole("navigation", { name: i18n.t("window.sidebar") });
   const natives = () => nativeEntries.map(({ label }) => i18n.t(label));
   const entries = () => within(sidebar).getAllByRole("button").map((button) => button.textContent);
 
@@ -50,8 +51,51 @@ test("studyAid's view says when it can't start (RF-34)", async () => {
   mockIPC((cmd) => {
     if (cmd === "list_modules") return [{ id: "studyaid", enabled: true, view: { kind: "local" } }];
     if (cmd === "show_web_view") throw { code: "not_installed", detail: "no shortcut script" };
-    if (cmd === "history" || cmd === "queue") return [];
+    if (cmd === "session_status") return { signedIn: true, email: "a@b.co" };
+    if (cmd === "history") return [];
   });
   render(<App />);
   expect(await screen.findByText(i18n.t("studyaid.errors.not_installed"))).toBeTruthy();
+});
+
+test("turning a module off and on keeps the native entries, and picking it shows its website (RF-07, RF-08)", async () => {
+  const shown: unknown[] = [];
+  mockIPC(
+    (cmd, args) => {
+      if (cmd === "list_modules") return [nodex(true)];
+      if (cmd === "session_status") return { signedIn: true, email: "a@b.co" };
+      if (cmd === "show_web_view") {
+        shown.push((args as { module: string }).module);
+        return null;
+      }
+      if (cmd.startsWith("inbox_")) return [];
+    },
+    { shouldMockEvents: true },
+  );
+  render(<App />);
+  const sidebar = await screen.findByRole("navigation", { name: i18n.t("window.sidebar") });
+  const natives = nativeEntries.map(({ label }) => i18n.t(label));
+  const entries = () => within(sidebar).getAllByRole("button").map((button) => button.textContent);
+  await waitFor(() => expect(entries()).toEqual([i18n.t("nodex.name"), ...natives]));
+
+  // Off while it is on screen: another entry takes over, never an empty content.
+  await act(() => emit("modules-changed", [nodex(false)]));
+  expect(entries()).toEqual(natives);
+  shown.length = 0;
+  await act(() => emit("modules-changed", [nodex(true)]));
+  expect(entries()).toEqual([i18n.t("nodex.name"), ...natives]);
+
+  await act(async () => within(sidebar).getByRole("button", { name: i18n.t("nodex.name") }).click());
+  await waitFor(() => expect(shown).toContain("nodex"));
+  expect(screen.getByRole("status").textContent).toContain(i18n.t("window.webLoading", { name: i18n.t("nodex.name") }));
+});
+
+test("signed out, the window is only the sign-in (RNF-05)", async () => {
+  mockIPC((cmd) => {
+    if (cmd === "session_status") return { signedIn: false, email: null };
+    if (cmd === "list_modules") return [nodex(true)];
+  });
+  render(<App />);
+  expect(await screen.findByRole("textbox")).toBeTruthy();
+  expect(screen.queryByRole("navigation", { name: i18n.t("window.sidebar") })).toBeNull();
 });

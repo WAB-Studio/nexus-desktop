@@ -85,8 +85,8 @@ export function Inbox() {
   }
 
   return (
-    <section className="inbox" aria-labelledby="inbox-title">
-      <header className="inbox-header">
+    <section className="view inbox" aria-labelledby="inbox-title">
+      <header className="view-header">
         <h1 id="inbox-title" className="inbox-title">
           {t("inbox.title")}
         </h1>

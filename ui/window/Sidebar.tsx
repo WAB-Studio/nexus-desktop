@@ -26,11 +26,12 @@ export function Sidebar({ modules, native, selected, onSelect, ref }: Props) {
         data-item
         className="sidebar-item"
         aria-current={id === selected ? "page" : undefined}
+        title={label}
         onClick={() => onSelect(id)}
       >
         {/* Bundled Fluent SVGs, never outside markup. */}
         <span className="sidebar-icon" aria-hidden dangerouslySetInnerHTML={{ __html: iconFor(id) }} />
-        {label}
+        <span className="sidebar-label">{label}</span>
       </button>
     </li>
   );

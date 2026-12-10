@@ -4,6 +4,7 @@ use tauri::{App, AppHandle, Manager, State};
 
 use super::modules::Registry;
 use crate::adapters::claude::ClaudeInterpreter;
+use crate::adapters::session::Session;
 use crate::core::command::Draft;
 use crate::core::options::{FieldOption, field_options};
 use crate::core::outbox::Outbox;
@@ -19,11 +20,15 @@ pub async fn interpret(
     interpreter: State<'_, ClaudeInterpreter>,
     registry: State<'_, Registry>,
     queue: State<'_, Arc<PhraseQueue>>,
-    test: State<'_, TestMcp>,
+    app: AppHandle,
     text: String,
     current: Option<Draft>,
     module: Option<String>,
 ) -> Result<BarReply, ProposeError> {
+    // RNF-05: signed out, nothing is interpreted or queued; the bar says so and opens the sign-in.
+    if !signed_in(&app.state::<Session>()) {
+        return Err(ProposeError::SignInRequired);
+    }
     let reply = queue
         .ask(
             &text,
@@ -34,7 +39,7 @@ pub async fn interpret(
         )
         .await;
     if let Ok(BarReply::Queued) = reply {
-        test.notices.bar("queued");
+        app.state::<TestMcp>().notices.bar("queued");
     }
     reply
 }
@@ -43,8 +48,20 @@ pub async fn interpret(
 #[tauri::command]
 pub async fn next_queued(
     queue: State<'_, Arc<PhraseQueue>>,
+    session: State<'_, Session>,
 ) -> Result<Option<QueuedPhrase>, PortError> {
+    if !signed_in(&session) {
+        return Err(PortError::SignInRequired("signed out of Nexus".into()));
+    }
     queue.next().await
+}
+
+/// An unreadable session counts as signed out.
+fn signed_in(session: &Session) -> bool {
+    session
+        .supabase
+        .status()
+        .is_ok_and(|status| status.signed_in)
 }
 
 /// After the store and the interpreter: starts interpreting the queue whenever Claude is back.

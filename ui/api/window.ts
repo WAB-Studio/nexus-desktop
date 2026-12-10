@@ -10,9 +10,13 @@ export interface Bounds {
   height: number;
 }
 
-/** `focus` moves the keyboard into the website. */
+/** `focus` moves the keyboard into the website. `null` while its first page loads, else whether it loaded. */
 export const showWebView = (module: string, bounds: Bounds, focus: boolean) =>
-  invoke<void>("show_web_view", { module, bounds, focus });
+  invoke<boolean | null>("show_web_view", { module, bounds, focus });
+
+/** A website finished loading a page (`main_window::WEB_LOADED`). */
+export const onWebLoaded = (handler: (module: string, ok: boolean) => void) =>
+  listen<{ module: string; ok: boolean }>("web-loaded", (event) => handler(event.payload.module, event.payload.ok));
 
 export const hideWebViews = () => invoke<void>("hide_web_views");
 

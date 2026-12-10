@@ -15,7 +15,7 @@ pub const DEFAULT_SHORTCUT: &str = "Ctrl+Alt+Space";
 const WIDTH: f64 = 640.0;
 /// Only the input; the UI resizes the window to fit the card.
 const HEIGHT: f64 = 56.0;
-/// Hands the bar a phrase to interpret as if typed, for one module: `{ text, module }`.
+/// Hands the bar a phrase to interpret as if typed: `{ text, module }`, `module` null for any.
 pub const PHRASE: &str = "bar-phrase";
 
 /// The shortcut that opens the bar, if the OS accepted it.
@@ -94,11 +94,12 @@ fn on_shortcut(app: &AppHandle, _: &Shortcut, event: ShortcutEvent) {
 #[derive(Clone, Serialize)]
 struct Phrase<'a> {
     text: &'a str,
-    module: &'a str,
+    module: Option<&'a str>,
 }
 
-/// Shows the bar and has it interpret `text` for `module` (RF-26: the word selected in another app).
-pub fn ask(app: &AppHandle, text: &str, module: &str) {
+/// Shows the bar and has it interpret `text`, for `module` if given (RF-26: the word selected in another app;
+/// RF-38: Retry on a queued text).
+pub fn ask(app: &AppHandle, text: &str, module: Option<&str>) {
     show(app);
     if let Err(e) = app.emit_to(LABEL, PHRASE, Phrase { text, module }) {
         log::warn!("phrase not sent to the bar: {e}");

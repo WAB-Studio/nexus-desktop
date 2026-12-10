@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
@@ -5,12 +6,11 @@ import { delimiter, join } from "node:path";
 /**
  * The PC's Claude Code, which holds the subscription session. The SDK's own copy of Claude Code
  * (~360 MB) is not shipped. Native installs leave `claude.exe` on the PATH; npm installs leave a
- * `claude.cmd` shim next to `node_modules/@anthropic-ai/claude-code/bin/claude.exe`.
+ * `claude.cmd` shim (and a bash one) next to `node_modules/@anthropic-ai/claude-code/bin/claude.exe`,
+ * which is used directly: the shims need a shell.
  */
 export function findClaude(): string | undefined {
-  const dirs = (process.env.PATH ?? "").split(delimiter).filter(Boolean);
-  dirs.push(join(homedir(), ".local", "bin"));
-  for (const dir of dirs) {
+  for (const dir of searchDirs()) {
     for (const candidate of [
       join(dir, "claude.exe"),
       join(dir, "node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe"),
@@ -19,4 +19,38 @@ export function findClaude(): string | undefined {
     }
   }
   return undefined;
+}
+
+/**
+ * The process PATH first. Started from a shortcut, Nexus may carry an older PATH than a new terminal, so the
+ * user's and the machine's PATH as saved in the registry follow, then the usual install folders.
+ */
+function searchDirs(): string[] {
+  const home = homedir();
+  const env = process.env;
+  return [
+    ...(env.PATH ?? "").split(delimiter),
+    ...registryPath("HKCU\\Environment"),
+    ...registryPath("HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment"),
+    join(home, ".local", "bin"),
+    join(home, ".npm-global"),
+    env.APPDATA ? join(env.APPDATA, "npm") : "",
+    env.LOCALAPPDATA ? join(env.LOCALAPPDATA, "Programs", "claude") : "",
+  ].filter(Boolean);
+}
+
+function registryPath(key: string): string[] {
+  if (process.platform !== "win32") return [];
+  try {
+    const output = execFileSync("reg", ["query", key, "/v", "Path"], {
+      encoding: "utf8",
+      windowsHide: true,
+    });
+    const value = /\sPath\s+REG_(?:EXPAND_)?SZ\s+(.*)/i.exec(output)?.[1] ?? "";
+    // `%USERPROFILE%\…` and the like, as Windows expands them.
+    const expanded = value.replace(/%([^%]+)%/g, (whole, name: string) => process.env[name] ?? whole);
+    return expanded.split(";").map((dir) => dir.trim());
+  } catch {
+    return [];
+  }
 }

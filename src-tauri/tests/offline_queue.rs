@@ -12,7 +12,7 @@ use nexus_lib::core::held_notifier::HeldNotifier;
 use nexus_lib::core::module::{ActionSpec, ModuleSpec, ModuleView};
 use nexus_lib::core::outbox::Outbox;
 use nexus_lib::core::propose::{BarReply, ProposeError};
-use nexus_lib::core::queue::PhraseQueue;
+use nexus_lib::core::queue::{PhraseQueue, QueuedText};
 use nexus_lib::core::registry::ModuleRegistry;
 use nexus_lib::ports::{
     Interpretation, Interpreter, ModuleConnector, Notification, Notifier, PortError, Store,
@@ -109,7 +109,8 @@ fn offline_phrase_is_queued_then_waits_for_enter() {
             .ask("41000 lunch", None, None, &claude, &registry)
             .await;
         assert_eq!(reply.unwrap(), BarReply::Queued);
-        assert_eq!(store.queue().await.unwrap(), ["41000 lunch"]);
+        let texts = |queue: Vec<QueuedText>| queue.into_iter().map(|q| q.text).collect::<Vec<_>>();
+        assert_eq!(texts(store.queue().await.unwrap()), ["41000 lunch"]);
         let still_away = queue.interpret_queued(&claude, &registry).await;
         assert!(matches!(still_away, Err(ProposeError::Unavailable(_))));
         assert_eq!(queue.next().await.unwrap(), None);
@@ -128,6 +129,18 @@ fn offline_phrase_is_queued_then_waits_for_enter() {
 
         outbox.confirm(&card.command).await.unwrap();
         assert_eq!(*app.0.lock().unwrap(), [card.command.id]);
+
+        // Discard: a queued text the person gave up on never becomes a card.
+        claude.online.store(false, Ordering::SeqCst);
+        queue
+            .ask("typo", None, None, &claude, &registry)
+            .await
+            .unwrap();
+        let id = store.queue().await.unwrap()[0].id;
+        assert_eq!(queue.take(id).await.unwrap().as_deref(), Some("typo"));
+        claude.online.store(true, Ordering::SeqCst);
+        assert_eq!(queue.interpret_queued(&claude, &registry).await.unwrap(), 0);
+        assert_eq!(queue.next().await.unwrap(), None);
     });
 }
 

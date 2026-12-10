@@ -10,7 +10,18 @@
   "status": {
     "pending": "Pending",
     "sent": "Sent",
-    "failed": "Failed"
+    "failed": "Failed",
+    "discarded": "Discarded"
   },
-  "settings": "Settings"
+  "settings": "Settings",
+  "retry": "Retry",
+  "discard": "Discard",
+  "discardAsk": "Discard it?",
+  "discardYes": "Yes, discard",
+  "discardAll": "Discard all",
+  "discardAllAsk": "Discard everything waiting?",
+  "cancel": "Cancel",
+  "waitingForModule": "Waiting for the app to answer.",
+  "webLoading": "Opening {{name}}…",
+  "webNotLoaded": "{{name}} couldn't load. Check the connection and open it again."
 }

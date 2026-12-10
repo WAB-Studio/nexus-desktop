@@ -92,16 +92,17 @@ impl Session {
 
     /// Stops the recording and returns its folder. T15 starts transcription from here.
     pub fn stop(&mut self) -> Result<PathBuf, WrongState> {
-        let MeetingState::Recording(recording) = &self.state else {
-            return Err(WrongState(self.id));
-        };
-        let dir = recording.dir().to_path_buf();
-        let MeetingState::Recording(recording) =
-            mem::replace(&mut self.state, MeetingState::Processing { dir })
-        else {
-            unreachable!("checked above");
-        };
-        Ok(recording.stop())
+        match mem::replace(&mut self.state, MeetingState::Detected) {
+            MeetingState::Recording(recording) => {
+                let dir = recording.stop();
+                self.state = MeetingState::Processing { dir: dir.clone() };
+                Ok(dir)
+            }
+            other => {
+                self.state = other;
+                Err(WrongState(self.id))
+            }
+        }
     }
 
     /// Transcription and note done (T15).

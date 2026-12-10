@@ -12,6 +12,8 @@ vi.mock("../api/bar", () => ({
   hideBar: vi.fn(),
   fitBarTo: () => () => {},
   onPhrase: () => Promise.resolve(() => {}),
+  onBarBlur: () => Promise.resolve(() => {}),
+  openMainWindow: () => Promise.resolve(),
 }));
 
 afterEach(() => {

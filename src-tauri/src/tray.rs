@@ -1,4 +1,4 @@
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 use tauri::image::Image;
 use tauri::menu::PredefinedMenuItem;
 use tauri::menu::{Menu, MenuItem};
@@ -16,8 +16,12 @@ const QUIT: &str = "quit";
 /// Left click opens the bar (RF-01); the menu is on the right click.
 pub fn create(app: &App) -> tauri::Result<()> {
     app.manage(StatusLines::default());
-    TrayIconBuilder::with_id(ID)
-        .icon(app.default_window_icon().expect("missing icon").clone())
+    let mut builder = TrayIconBuilder::with_id(ID);
+    match app.default_window_icon() {
+        Some(icon) => builder = builder.icon(icon.clone()),
+        None => log::error!("tray icon missing from the bundle"),
+    }
+    builder
         .tooltip(text("app.name"))
         .menu(&menu(app.handle())?)
         .show_menu_on_left_click(false)
@@ -54,7 +58,7 @@ pub fn add_status_lines(app: &AppHandle, lines: &[&MenuItem<Wry>]) {
     state
         .0
         .lock()
-        .unwrap()
+        .unwrap_or_else(PoisonError::into_inner)
         .extend(lines.iter().map(|&line| line.clone()));
     refresh(app);
 }
@@ -74,7 +78,12 @@ pub fn refresh(app: &AppHandle) {
 
 fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let menu = Menu::new(app)?;
-    let lines = app.state::<StatusLines>().0.lock().unwrap().clone();
+    let lines = app
+        .state::<StatusLines>()
+        .0
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clone();
     if !lines.is_empty() {
         for line in &lines {
             menu.append(line)?;

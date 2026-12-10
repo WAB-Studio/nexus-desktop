@@ -16,5 +16,6 @@
     "from": "From the queue: {{text}}",
     "ready_title": "Claude is back",
     "ready": "Your queued phrases are ready. Open the bar to review them."
-  }
+  },
+  "signInFirst": "Sign in to Nexus first."
 }

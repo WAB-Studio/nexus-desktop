@@ -103,8 +103,8 @@ pub async fn lines(
             Some(Place::Doubtful) | None => lines[i].doubtful = true,
         }
     }
-    let mut index = 0..;
-    lines.retain(|_| !elsewhere[index.next().expect("endless")]);
+    let mut elsewhere = elsewhere.into_iter();
+    lines.retain(|_| !elsewhere.next().unwrap_or(false));
     Ok(lines)
 }
 

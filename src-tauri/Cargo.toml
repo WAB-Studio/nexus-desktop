@@ -46,6 +46,7 @@ tauri-plugin-autostart = "2"
 tauri-plugin-log = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-dialog = "2"
+tauri-plugin-single-instance = "2"
 gethostname = "1"
 axum = "0.8"
 whisper-rs = { version = "0.16", features = ["log_backend"] }

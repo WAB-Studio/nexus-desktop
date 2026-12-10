@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { fitBarTo, hideBar, onPhrase } from "../api/bar";
+import { fitBarTo, hideBar, onBarBlur, onPhrase, openMainWindow } from "../api/bar";
 import { errorCode } from "../api/errors";
 import {
   interpret,
@@ -46,7 +46,7 @@ export function Bar() {
   useEffect(() => {
     const focus = () => {
       input.current?.focus();
-      if (idle) nextQueued().then(showQueued, (error) => setNotice(errorCode(error)));
+      if (idle) nextQueued().then(showQueued, failed);
     };
     window.addEventListener("focus", focus);
     return () => window.removeEventListener("focus", focus);
@@ -65,7 +65,7 @@ export function Bar() {
     } catch (error) {
       if (id === request.current) {
         setThinking(false);
-        setNotice(errorCode(error));
+        failed(error);
       }
       return;
     }
@@ -81,7 +81,15 @@ export function Bar() {
     setText("");
   };
 
-  // RF-26: the word selected in another app arrives as a phrase for its module.
+  // RF-01: like a launcher, a click outside or Alt+Tab closes it as Esc does.
+  useEffect(() => {
+    const stop = onBarBlur(close);
+    return () => {
+      stop.then((unlisten) => unlisten());
+    };
+  }, []);
+
+  // RF-26: the word selected in another app arrives as a phrase for its module; RF-38: a retried queued text.
   useEffect(() => {
     const stop = onPhrase((phrase, module) => {
       setText("");
@@ -106,6 +114,19 @@ export function Bar() {
     cancel();
     setText("");
     hideBar();
+  };
+
+  // RNF-05: signed out, the bar says so and then opens the main window, which shows only the sign-in.
+  const failed = (error: unknown) => {
+    const code = errorCode(error);
+    if (code !== "sign_in_required") return setNotice(code);
+    setText("");
+    setReply(null);
+    setInfo(t("bar.signInFirst"));
+    hideTimer.current = window.setTimeout(() => {
+      close();
+      openMainWindow().catch(() => {});
+    }, NOTICE_MS);
   };
 
   const closeSoon = (line: string) => {
