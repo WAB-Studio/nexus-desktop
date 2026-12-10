@@ -98,10 +98,21 @@ pub async fn stream(
         }
         Ok::<(), Error>(())
     };
-    // The first failure on either side ends both, so the caller goes on draining the audio.
-    tokio::try_join!(send, receive)
-        .map(|_| ())
-        .map_err(|e| (Trouble::Stopped, format!("Deepgram live: {e}")))
+    tokio::pin!(receive);
+    // The first failure on either side ends both, so the caller goes on draining the audio. Once the audio is all
+    // sent, Deepgram gets `SEND_TIMEOUT` to close: a connection that died as the meeting ended never closes, and
+    // would hold its socket and the caption for as long as the app runs.
+    let ended = tokio::select! {
+        sent = send => match sent {
+            Ok(()) => timeout(SEND_TIMEOUT, &mut receive)
+                .await
+                .unwrap_or_else(|_| Err(Error::Io(io::ErrorKind::TimedOut.into()))),
+            Err(e) => Err(e),
+        },
+        // Closed while the meeting still records: the captions stopped.
+        received = &mut receive => received.and(Err(Error::ConnectionClosed)),
+    };
+    ended.map_err(|e| (Trouble::Stopped, format!("Deepgram live: {e}")))
 }
 
 /// Why Deepgram didn't open the stream, from its HTTP answer to the upgrade.
