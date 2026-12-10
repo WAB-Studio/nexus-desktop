@@ -1,0 +1,10 @@
+{
+  "identifier": "meetings-settings",
+  "description": "Main window: Meetings' settings pages (corrections) and its full-text search",
+  "webviews": ["main"],
+  "permissions": [
+    "allow-meeting-corrections",
+    "allow-save-meeting-correction",
+    "allow-delete-meeting-correction"
+  ]
+}

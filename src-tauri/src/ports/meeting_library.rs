@@ -1,0 +1,14 @@
+use uuid::Uuid;
+
+use super::PortError;
+use crate::modules::meetings::corrections::Correction;
+
+/// What Meetings' settings and search keep and read beside the meetings themselves (MT's
+/// `terminology_corrections` and its FTS5 index), over the same store as `MeetingStore`.
+pub trait MeetingLibrary: Send + Sync {
+    /// Every correction, oldest first, meeting-scoped ones with their meeting's title.
+    fn corrections(&self) -> Result<Vec<Correction>, PortError>;
+    /// Adds it, or changes the one with its id. A label scope names a label that must exist.
+    fn save_correction(&self, correction: &Correction) -> Result<(), PortError>;
+    fn delete_correction(&self, id: Uuid) -> Result<(), PortError>;
+}

@@ -36,6 +36,7 @@ use crate::i18n::text;
 use crate::ports::Notifier;
 use crate::ports::PortError;
 use crate::ports::app_probe::AppProbe;
+use crate::ports::meeting_library::MeetingLibrary;
 use crate::ports::meeting_store::MeetingStore;
 use crate::testing::{self, TestMcp};
 use crate::tray;
@@ -85,6 +86,8 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     app.manage(MeterState::default());
     app.manage(Root(root));
     app.manage(store);
+    let library: Arc<dyn MeetingLibrary> = app.state::<Arc<SqlCipherStore>>().inner().clone();
+    app.manage(library);
     notice::setup(app);
     let handle = app.handle().clone();
     thread::spawn(move || watch(&handle, &WindowsAppProbe));

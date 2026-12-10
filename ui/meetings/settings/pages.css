@@ -1,0 +1,55 @@
+/* Settings › Meetings: one page at a time, chosen from a row of tabs as Meeting Transcriber's settings. */
+.meetings-settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meetings-settings-tabs button {
+  min-height: var(--control-height);
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.meetings-settings-tabs button:hover {
+  background: var(--color-subtle-hover);
+}
+
+.meetings-settings-tabs button[aria-selected="true"] {
+  border-color: var(--color-control-border);
+  background: var(--color-control);
+  font-weight: var(--font-weight-strong);
+}
+
+.meetings-settings-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meetings-settings-form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.meetings-settings-form .settings-check input {
+  margin: 0;
+}
+
+/* A search hit's matched words. */
+.meetings-found mark {
+  border-radius: var(--radius-sm);
+  background: var(--color-tint-calm);
+  color: inherit;
+  font-weight: var(--font-weight-strong);
+}

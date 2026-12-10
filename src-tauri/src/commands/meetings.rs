@@ -9,7 +9,6 @@ use crate::adapters::deepgram;
 use crate::adapters::windows::app_probe::WindowsAppProbe;
 use crate::adapters::windows::audio_capture::{Microphone, WasapiCapture};
 use crate::main_window;
-use crate::modules::meetings::edit;
 use crate::modules::meetings::live::Caption;
 use crate::modules::meetings::meter::{Level, OnLevel};
 use crate::modules::meetings::model::Turn;
@@ -19,8 +18,10 @@ use crate::modules::meetings::runtime::{
 };
 use crate::modules::meetings::service::start::{self, Source};
 use crate::modules::meetings::service::{Answer, MeetingError, Prompt};
+use crate::modules::meetings::{corrections, edit};
 use crate::ports::app_probe::AppProbe;
 use crate::ports::audio::AudioCapture;
+use crate::ports::meeting_library::MeetingLibrary;
 use crate::ports::meeting_store::MeetingStore;
 use crate::ports::{PortError, SecretStore, Store};
 
@@ -79,23 +80,34 @@ pub fn meetings_now(app: AppHandle) -> Vec<Current> {
     runtime::current(&app)
 }
 
-/// Every meeting in the store, newest first, with its summary and its Nodex note.
+/// Every meeting in the store, newest first, with its summary and its Nodex note, as corrected.
 #[tauri::command]
 pub async fn meetings_history(
     meetings: State<'_, Arc<dyn MeetingStore>>,
+    library: State<'_, Arc<dyn MeetingLibrary>>,
     store: State<'_, Arc<dyn Store>>,
 ) -> Result<Vec<Past>, PortError> {
     let sent = store.history().await?;
-    overview::history(meetings.inner().as_ref(), &sent)
+    let mut past = overview::history(meetings.inner().as_ref(), &sent)?;
+    let all = library.corrections()?;
+    for meeting in &mut past {
+        corrections::correct_detail(&mut meeting.meeting, &all);
+    }
+    Ok(past)
 }
 
-/// The meeting's turns; empty until it is transcribed, or once its transcript is deleted.
+/// The meeting's turns, as corrected; empty until it is transcribed, or once its transcript is deleted.
 #[tauri::command]
 pub async fn meeting_transcript(
     meetings: State<'_, Arc<dyn MeetingStore>>,
+    library: State<'_, Arc<dyn MeetingLibrary>>,
     id: Uuid,
 ) -> Result<Vec<Turn>, PortError> {
-    meetings.turns(id)
+    let mut turns = meetings.turns(id)?;
+    let labels = meetings.detail(id)?.map(|d| d.listed.labels);
+    let chosen = corrections::for_meeting(&library.corrections()?, id, &labels.unwrap_or_default());
+    corrections::correct_turns(&mut turns, &chosen);
+    Ok(turns)
 }
 
 /// Async for the same reason as answering: it may close the prompt window.

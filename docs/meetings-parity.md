@@ -74,7 +74,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | Types on a meeting (#Demo) | missing | `store/` (meeting_types, links), `cmd`, `ui/LabelsPicker.tsx`, i18n | M | D7 |
 | Delete audio / transcript / meeting with MT's rules (one half must stay) | done | `store/edit.rs`, `core/edit.rs`; the refusal shows as the generic error (a clear message is S) | | |
 | Archive / unarchive; archived hidden from the list | missing | `store/edit.rs`, `cmd`, `ui/DetailSide.tsx`, `ui/MeetingList.tsx`, i18n | S | D7 |
-| Corrections card: wrong → right, this meeting / a label / everywhere, applied when shown | missing | new `store/corrections.rs`, `core/` (apply), `cmd`, new `ui/Corrections.tsx`, i18n | M | D7 |
+| Corrections: wrong → right, this meeting / a label / everywhere, exact or any case, applied when shown | done | Settings › Meetings › Corrections (list, add, edit, delete; `ui/meetings/settings/Corrections.tsx`); `core/corrections.rs` applies them as MT (whole words, longest first, narrowest scope) to titles, abstracts, summaries, items and turns when read (`meetings_history`, `meeting_transcript`); port `MeetingLibrary`, `store/corrections.rs`. Not applied to the Nodex note nor the MCP; no card inside the detail | – | – |
 | Correct a word from the transcript (select → Correct) | missing | `ui/Transcript.tsx` | S | Corrections |
 | Participants card (people in the meeting) | partial (names only) | `ui/DetailSide.tsx` | S | People |
 | Mute button | missing | `ui/Player.tsx` | S | – |

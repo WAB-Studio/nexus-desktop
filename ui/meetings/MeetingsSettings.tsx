@@ -4,19 +4,54 @@ import { meetingsHistory, type PastMeeting } from "../api/meetings";
 import { DeepgramKey } from "../settings/DeepgramKey";
 import { labelTree } from "./labels";
 import "./MeetingsDialogs.css";
+import { Corrections } from "./settings/Corrections";
+import "./settings/pages.css";
 
-/** Settings › Meetings, as Meeting Transcriber's settings: the Deepgram key and the label tree with its counts. */
+const PAGES = ["deepgram", "corrections", "labels"] as const;
+type Page = (typeof PAGES)[number];
+
+/** Settings › Meetings, as Meeting Transcriber's settings: one page at a time. */
 export function MeetingsSettings() {
   const { t } = useTranslation();
   const [past, setPast] = useState<PastMeeting[]>([]);
+  const [page, setPage] = useState<Page>(PAGES[0]);
   useEffect(() => {
     meetingsHistory().then((list) => setPast(list ?? []), () => {});
   }, []);
-  const tree = labelTree(past);
+
+  const body = () => {
+    switch (page) {
+      case "deepgram":
+        return <DeepgramKey />;
+      case "corrections":
+        return <Corrections past={past} />;
+      case "labels":
+        return <Labels past={past} />;
+    }
+  };
 
   return (
     <>
-      <DeepgramKey />
+      <ul className="meetings-settings-tabs" role="tablist" aria-label={t("meetingsSettings.pagesLabel")}>
+        {PAGES.map((id) => (
+          <li key={id}>
+            <button type="button" role="tab" aria-selected={id === page} onClick={() => setPage(id)}>
+              {t(`meetingsSettings.pages.${id}`)}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {body()}
+    </>
+  );
+}
+
+/** The label tree with its counts. */
+function Labels({ past }: { past: PastMeeting[] }) {
+  const { t } = useTranslation();
+  const tree = labelTree(past);
+  return (
+    <>
       <section className="settings-group" aria-label={t("meetings.labels.title")}>
         <h3>{t("meetings.labels.projects")}</h3>
         <p className="settings-hint">{t("meetings.settings.labelsHelp")}</p>

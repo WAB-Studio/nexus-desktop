@@ -1,0 +1,37 @@
+{
+  "pagesLabel": "Páginas de ajustes de Reuniones",
+  "pages": {
+    "general": "General",
+    "deepgram": "Deepgram",
+    "summaries": "Resúmenes",
+    "nodex": "Nodex",
+    "storage": "Almacenamiento",
+    "corrections": "Correcciones",
+    "labels": "Etiquetas"
+  },
+  "save": "Guardar",
+  "cancel": "Cancelar",
+  "edit": "Editar",
+  "delete": "Eliminar",
+  "untitled": "Reunión sin título",
+  "errors": {
+    "failed": "No se pudo hacer.",
+    "unavailable": "No se puede contactar ahora. Inténtalo de nuevo en un momento."
+  },
+  "corrections": {
+    "title": "Palabras que salen mal",
+    "help": "Deepgram puede escribir mal un nombre o un término. Indica cómo sale y cómo se escribe: las transcripciones, los resúmenes y los títulos lo muestran corregido, y el original queda guardado.",
+    "empty": "Todavía no hay correcciones.",
+    "add": "Añadir una corrección",
+    "wrong": "Cómo sale",
+    "right": "Cómo se escribe",
+    "where": "Dónde",
+    "everywhere": "En todas las reuniones",
+    "inMeeting": "Solo en «{{title}}»",
+    "match": "Coincidencia",
+    "modes": {
+      "ignore_case": "Mayúsculas o minúsculas",
+      "exact": "Exactamente como se escribe"
+    }
+  }
+}

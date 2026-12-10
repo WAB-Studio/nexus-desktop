@@ -1,0 +1,37 @@
+{
+  "pagesLabel": "Meetings settings pages",
+  "pages": {
+    "general": "General",
+    "deepgram": "Deepgram",
+    "summaries": "Summaries",
+    "nodex": "Nodex",
+    "storage": "Storage",
+    "corrections": "Corrections",
+    "labels": "Labels"
+  },
+  "save": "Save",
+  "cancel": "Cancel",
+  "edit": "Edit",
+  "delete": "Delete",
+  "untitled": "Untitled meeting",
+  "errors": {
+    "failed": "That didn't go through.",
+    "unavailable": "Not reachable right now. Try again in a moment."
+  },
+  "corrections": {
+    "title": "Words that come out wrong",
+    "help": "Deepgram may write a name or a term wrongly. Say how it comes out and how it is written: transcripts, summaries and titles show it corrected, and the original stays saved.",
+    "empty": "No corrections yet.",
+    "add": "Add a correction",
+    "wrong": "How it comes out",
+    "right": "How it is written",
+    "where": "Where",
+    "everywhere": "In every meeting",
+    "inMeeting": "Only in “{{title}}”",
+    "match": "Match",
+    "modes": {
+      "ignore_case": "Upper or lower case",
+      "exact": "Exactly as typed"
+    }
+  }
+}
