@@ -163,6 +163,11 @@ select.settings-input {
   font-size: var(--font-size-sm);
 }
 
+/* A field's help right under it: as close as its label is above, not a whole group gap away. */
+.settings-group > .settings-field + .settings-hint {
+  margin-block-start: calc(var(--space-1) - var(--space-3));
+}
+
 .settings-keys {
   display: grid;
   grid-template-columns: max-content 1fr;
