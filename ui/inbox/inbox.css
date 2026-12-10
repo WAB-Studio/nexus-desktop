@@ -201,3 +201,28 @@
   font-size: var(--font-size-sm);
   overflow-wrap: anywhere;
 }
+
+/* RF-44: Nexus' own notices, above the deliveries. */
+.inbox-notes {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-5);
+  padding: var(--space-2);
+  list-style: none;
+}
+
+.inbox-note {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3);
+}
+
+.inbox-note .item-text {
+  flex: 1;
+}
+
+.inbox-note .item-title,
+.inbox-note .item-meta {
+  display: block;
+}

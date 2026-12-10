@@ -506,6 +506,14 @@
         }
       }
     },
+    "list_subscriptions": {
+      "readOnly": true,
+      "inputSchema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {}
+      }
+    },
     "movement_totals": {
       "readOnly": true,
       "inputSchema": {

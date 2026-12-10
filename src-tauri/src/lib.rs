@@ -156,6 +156,8 @@ pub fn run() {
             commands::inbox::inbox_reject,
             commands::inbox::inbox_card,
             commands::inbox::save_recipient,
+            commands::inbox::inbox_notes,
+            commands::inbox::dismiss_inbox_note,
             commands::gmail::gmail_status,
             commands::gmail::gmail_connect,
             commands::gmail::gmail_disconnect,

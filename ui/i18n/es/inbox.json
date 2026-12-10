@@ -64,5 +64,25 @@
     "category": "Categoría",
     "date": "Fecha",
     "description": "Descripción"
+  },
+  "subscriptions": {
+    "title": "Suscripción por renovarse",
+    "raisedTitle": "Una suscripción subió de precio",
+    "renews": "{{name}} se renueva {{when}}: {{amount}}",
+    "before": " (antes {{amount}})",
+    "many": "{{count}} avisos de suscripciones en la Bandeja",
+    "today": "hoy",
+    "on": "el {{day}}",
+    "weekdays": [
+      "lunes",
+      "martes",
+      "miércoles",
+      "jueves",
+      "viernes",
+      "sábado",
+      "domingo"
+    ],
+    "notes": "Avisos",
+    "dismiss": "Descartar"
   }
 }
