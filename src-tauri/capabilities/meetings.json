@@ -8,6 +8,7 @@
         "allow-meeting-prompts",
         "allow-answer-meeting-prompt",
         "allow-answer-meeting-server",
+        "allow-fit-meeting-prompt",
         "allow-meeting-captions",
         "allow-meetings-now",
         "allow-stop-meeting",
