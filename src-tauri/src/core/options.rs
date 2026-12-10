@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::sync::RwLock;
 
 use serde::Serialize;
@@ -50,7 +51,10 @@ pub async fn field_options(
             Some(FieldOption {
                 id: row["id"].as_str()?.to_owned(),
                 label: row[label.as_str()].as_str()?.to_owned(),
-                currency: row["currency"].as_str().map(str::to_owned),
+                // HomeFund's accounts name it `settlementCurrency`.
+                currency: (row["settlementCurrency"].as_str())
+                    .or(row["currency"].as_str())
+                    .map(str::to_owned),
             })
         })
         .collect())
@@ -68,52 +72,26 @@ pub fn list_rows(value: &Value) -> &[Value] {
         .unwrap_or_default()
 }
 
-/// The root (`""`, shown as `/`) and every folder path in a Markdown index, or in a list of paths.
+/// The root (`""`, shown as `/`) and every folder Nodex's `read_index` names (`{ notes: [{ folder }] }`), with the
+/// folders above them.
 fn folders(index: &Value) -> Vec<FieldOption> {
-    let paths: Vec<String> = match index {
-        Value::String(markdown) => markdown_folders(markdown),
-        Value::Array(paths) => paths
-            .iter()
-            .filter_map(|path| Some(path.as_str()?.trim_end_matches('/').to_owned()))
-            .collect(),
-        _ => Vec::new(),
-    };
+    let mut paths = BTreeSet::new();
+    for folder in list_rows(index)
+        .iter()
+        .filter_map(|note| note["folder"].as_str())
+    {
+        let parts: Vec<&str> = folder.split('/').filter(|part| !part.is_empty()).collect();
+        paths.extend((1..=parts.len()).map(|n| parts[..n].join("/")));
+    }
     let root = FieldOption {
         id: String::new(),
         label: "/".into(),
         currency: None,
     };
-    let found = paths
-        .into_iter()
-        .filter(|path| !path.is_empty())
-        .map(|path| FieldOption {
-            id: path.clone(),
-            label: path,
-            currency: None,
-        });
+    let found = paths.into_iter().map(|path| FieldOption {
+        id: path.clone(),
+        label: path,
+        currency: None,
+    });
     std::iter::once(root).chain(found).collect()
-}
-
-/// `- Name/` items are folders; an item indented under another folder is inside it.
-fn markdown_folders(markdown: &str) -> Vec<String> {
-    let mut open: Vec<(usize, String)> = Vec::new();
-    let mut paths = Vec::new();
-    for line in markdown.lines() {
-        let item = line.trim_start();
-        let indent = line.len() - item.len();
-        let Some(name) = item
-            .strip_prefix("- ")
-            .or_else(|| item.strip_prefix("* "))
-            .and_then(|item| item.trim().strip_suffix('/'))
-        else {
-            continue;
-        };
-        while open.last().is_some_and(|(depth, _)| *depth >= indent) {
-            open.pop();
-        }
-        open.push((indent, name.to_owned()));
-        let names: Vec<&str> = open.iter().map(|(_, name)| name.as_str()).collect();
-        paths.push(names.join("/"));
-    }
-    paths
 }
