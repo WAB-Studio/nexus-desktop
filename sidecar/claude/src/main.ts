@@ -4,21 +4,23 @@
 import { createInterface } from "node:readline";
 
 import { extract } from "./extract.js";
-import { InterpretError, interpret } from "./interpret.js";
-import type { ExtractRequest, Request, Response } from "./protocol.js";
+import { InterpretError, cancel, interpret } from "./interpret.js";
+import type { CancelRequest, ExtractRequest, Request, Response } from "./protocol.js";
 import { close } from "./session.js";
 
 const send = (response: Response) => process.stdout.write(`${JSON.stringify(response)}\n`);
 
 const lines = createInterface({ input: process.stdin });
 lines.on("line", async (line) => {
-  const request = JSON.parse(line) as Request | ExtractRequest;
+  const request = JSON.parse(line) as Request | ExtractRequest | CancelRequest;
+  // Esc in the bar: the phrase's own line answers with an error, which the core no longer waits for.
+  if ("cancel" in request) return cancel(request.cancel);
   try {
-    send(
-      "extract" in request
-        ? { id: request.id, output: await extract(request) }
-        : { id: request.id, reply: await interpret(request) },
-    );
+    if ("extract" in request) send({ id: request.id, output: await extract(request) });
+    else {
+      const piece = (text: string) => send({ id: request.id, chunk: text });
+      send({ id: request.id, reply: await interpret(request, piece) });
+    }
   } catch (error) {
     const failure =
       error instanceof InterpretError

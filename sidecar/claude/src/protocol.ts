@@ -17,6 +17,9 @@ export type Request = {
   language: "es" | "en";
 };
 
+/** Stops the phrase with that request id (Esc in the bar); nothing is answered for it. */
+export type CancelRequest = { cancel: number };
+
 /** Read `text` following `instructions` and answer with JSON matching `schema` (meetings). */
 export type ExtractRequest = {
   id: number;
@@ -44,18 +47,23 @@ export type Draft = {
   notes?: Labels;
 };
 
+/**
+ * A module's read-only tools, served by Nexus itself on 127.0.0.1 (RF-05): it lists and runs only the tools the app
+ * marks read-only, so every tool of the server may be called. `token` is Nexus's local key, not the session's.
+ */
 export type McpServer = {
   name: string;
   url: string;
   token: string;
-  /** Only these tools may be called: the server's read-only ones. */
-  readTools: string[];
 };
+
+/** Where an answer's data came from: the module and the item, shown as a link that opens the module. */
+export type Source = { module: string; label: string };
 
 export type Reply =
   | { kind: "command"; module: string; action: string; payload: unknown; labels: Labels; notes: Labels }
   | { kind: "choices"; modules: string[] }
-  | { kind: "answer"; text: string };
+  | { kind: "answer"; text: string; sources: Source[] };
 
 /** `unavailable`: no session, no internet or no Claude Code; the bar keeps the phrase to retry. */
 export type Failure = { kind: "unavailable" | "failed"; message: string };
@@ -63,4 +71,6 @@ export type Failure = { kind: "unavailable" | "failed"; message: string };
 export type Response =
   | { id: number; reply: Reply }
   | { id: number; output: unknown }
+  /** A piece of an answer's text, before its reply. */
+  | { id: number; chunk: string }
   | { id: number; error: Failure };

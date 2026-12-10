@@ -10,33 +10,35 @@ let spare: { key: string; warm: Promise<WarmQuery> } | undefined;
 
 export function options(request: Request, claude: string): Options {
   const mcpServers: Record<string, McpServerConfig> = {};
-  const readTools: string[] = [];
   for (const server of request.mcpServers) {
     mcpServers[server.name] = {
       type: "http",
       url: server.url,
       headers: { Authorization: `Bearer ${server.token}` },
     };
-    readTools.push(...server.readTools.map((tool) => `mcp__${server.name}__${tool}`));
   }
+  // Nexus serves only the read-only tools and refuses any other call (RF-05), so each server is allowed whole.
+  const readServers = Object.keys(mcpServers).map((name) => `mcp__${name}`);
   return {
     pathToClaudeCodeExecutable: claude,
     model: request.model,
     systemPrompt: systemPrompt(request),
     outputFormat: { type: "json_schema", schema: replySchema(request) },
+    // An answer's text as it is written, so the bar shows its first words early (RF-05).
+    includePartialMessages: true,
     // No built-in tools (files, shell, web) and none of the user's settings, hooks or MCP
     // servers: only the apps' read-only tools, and anything not listed is denied (RF-05).
     tools: [],
     settingSources: [],
     strictMcpConfig: true,
     mcpServers,
-    allowedTools: readTools,
+    allowedTools: readServers,
     permissionMode: "dontAsk",
     persistSession: false,
     // The bar is waiting (RNF-04); the eval (T20) may revisit it together with the model.
     effort: "low",
     // Room for a few lookups in a question plus one structured-output retry.
-    maxTurns: readTools.length ? 10 : 3,
+    maxTurns: readServers.length ? 10 : 3,
     stderr: (data) => process.stderr.write(data),
   };
 }

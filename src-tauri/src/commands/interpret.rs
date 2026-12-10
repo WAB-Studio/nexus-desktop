@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
 
 use super::modules::Registry;
@@ -20,8 +21,10 @@ const MAX_PHRASE: usize = 4000;
 /// RF-02, RF-03, RF-04, RF-05, RF-38. The bar shows that Claude is thinking until this returns (RNF-04). Without
 /// internet or Claude it answers `unavailable` and nothing is saved: the bar keeps the phrase to try again.
 /// `previous`: the phrase and text answer just before, while the bar stayed open (RF-03). `as_secret`: the person
-/// pressed "Save as a secret" on Nodex's refusal (RNF-09).
+/// pressed "Save as a secret" on Nodex's refusal (RNF-09). `on_text` gets a question's answer as Claude writes it
+/// (RF-05); it never goes to the log (RNF-11).
 #[tauri::command]
+#[allow(clippy::too_many_arguments)] // The bar's six, plus the answer's stream.
 pub async fn interpret(
     interpreter: State<'_, ClaudeInterpreter>,
     app: AppHandle,
@@ -30,6 +33,7 @@ pub async fn interpret(
     current: Option<Draft>,
     module: Option<String>,
     as_secret: Option<bool>,
+    on_text: Channel<String>,
 ) -> Result<BarReply, ProposeError> {
     // Read from `app`, not taken as one more argument: the command already has the bar's six.
     let registry = app.state::<Registry>();
@@ -56,12 +60,17 @@ pub async fn interpret(
         ),
         _ => phrase,
     };
+    // A bar closed meanwhile can't take the piece: the final reply is dropped the same way.
+    let piece = |text: &str| {
+        let _ = on_text.send(text.to_string());
+    };
     let reply = propose(
         &phrase,
         current,
         module.as_deref(),
         interpreter.inner(),
         &registry,
+        &piece,
     )
     .await;
     if let Err(ProposeError::Unavailable(_)) = &reply {
@@ -73,6 +82,12 @@ pub async fn interpret(
         test.notices.bar("claude_unavailable");
     }
     reply
+}
+
+/// RF-05: Esc stops the answer being written; the bar no longer waits for it.
+#[tauri::command]
+pub fn cancel_interpret(interpreter: State<'_, ClaudeInterpreter>) {
+    interpreter.cancel();
 }
 
 /// An unreadable session counts as signed out.

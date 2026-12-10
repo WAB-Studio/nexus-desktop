@@ -32,14 +32,19 @@ struct Archive {
 
 /// Serves until Nexus closes; fails only if the port can't be taken.
 pub async fn serve(store: Arc<dyn MeetingStore>) -> std::io::Result<()> {
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, PORT)).await?;
+    axum::serve(listener, router(store)).await
+}
+
+/// `/mcp`; the bar's questions read it in process too (`adapters::mcp::reads`, RF-05).
+pub fn router(store: Arc<dyn MeetingStore>) -> Router {
     let archive = Archive { store };
     let service = StreamableHttpService::new(
         move || Ok(archive.clone()),
         LocalSessionManager::default().into(),
         StreamableHttpServerConfig::default().enforce_origin_validation(),
     );
-    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, PORT)).await?;
-    axum::serve(listener, Router::new().route_service("/mcp", service)).await
+    Router::new().route_service("/mcp", service)
 }
 
 fn tools() -> Vec<Tool> {

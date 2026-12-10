@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use crate::core::command::{Command, Draft, Labels};
 use crate::core::module::ModuleSpec;
-use crate::ports::{Interpretation, PortError};
+use crate::ports::{Answer, Interpretation, PortError};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -70,15 +70,19 @@ pub struct Extract<'a> {
     pub schema: &'a Value,
 }
 
-/// An app's MCP server that Claude may read from to answer questions (RF-05). Only the tools in
-/// `read_tools` can be called; the sidecar denies the rest.
+/// A module's read-only tools, served by Nexus on 127.0.0.1 (`adapters::mcp::reads`), that Claude may call to
+/// answer questions (RF-05). `token` is that local server's key, never the session's.
 #[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
 pub struct McpServer {
     pub name: String,
     pub url: String,
     pub token: String,
-    pub read_tools: Vec<String>,
+}
+
+/// Stops the phrase with that request id (Esc in the bar).
+#[derive(Serialize)]
+pub struct Cancel {
+    pub cancel: u64,
 }
 
 #[derive(Deserialize)]
@@ -94,6 +98,8 @@ pub enum Outcome {
     Reply(Reply),
     /// The answer to an `ExtractRequest`.
     Output(Value),
+    /// A piece of an answer's text; the reply still follows.
+    Chunk(String),
     Error(Failure),
 }
 
@@ -112,9 +118,7 @@ pub enum Reply {
     Choices {
         modules: Vec<String>,
     },
-    Answer {
-        text: String,
-    },
+    Answer(Answer),
 }
 
 #[derive(Deserialize)]
@@ -164,8 +168,10 @@ impl Outcome {
                 notes,
             })),
             Outcome::Reply(Reply::Choices { modules }) => Ok(Interpretation::Choices(modules)),
-            Outcome::Reply(Reply::Answer { text }) => Ok(Interpretation::Answer(text)),
-            Outcome::Output(_) => Err(PortError::Failed("an output instead of a reply".into())),
+            Outcome::Reply(Reply::Answer(answer)) => Ok(Interpretation::Answer(answer)),
+            Outcome::Output(_) | Outcome::Chunk(_) => {
+                Err(PortError::Failed("an output instead of a reply".into()))
+            }
             Outcome::Error(failure) => Err(failure.into()),
         }
     }
@@ -173,7 +179,9 @@ impl Outcome {
     pub fn into_output(self) -> Result<Value, PortError> {
         match self {
             Outcome::Output(output) => Ok(output),
-            Outcome::Reply(_) => Err(PortError::Failed("a reply instead of an output".into())),
+            Outcome::Reply(_) | Outcome::Chunk(_) => {
+                Err(PortError::Failed("a reply instead of an output".into()))
+            }
             Outcome::Error(failure) => Err(failure.into()),
         }
     }

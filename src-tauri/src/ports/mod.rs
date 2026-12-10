@@ -46,7 +46,23 @@ pub enum Interpretation {
     /// Unsure which module: the 2 or 3 most likely, most likely first.
     Choices(Vec<String>),
     /// A question, answered by reading the apps' data.
-    Answer(String),
+    Answer(Answer),
+}
+
+/// RF-05: a question's answer, read from the apps and never written to them.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Answer {
+    pub text: String,
+    /// Where its data came from, shown as links to each module's view.
+    #[serde(default)]
+    pub sources: Vec<Source>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Source {
+    pub module: String,
+    /// The item, as a person names it ("Movements, November 2026", a note's title).
+    pub label: String,
 }
 
 /// Claude: turns a phrase into a command for one of `modules`, or answers it.
@@ -54,13 +70,15 @@ pub enum Interpretation {
 pub trait Interpreter: Send + Sync {
     /// `current`: the card being corrected by text (RF-03). `picked`: the person chose `modules` (one) from the
     /// choices (RF-04): the app is decided, so only its schemas and read tools are offered and no "choices" can
-    /// come back; an answer may still ask for missing data.
+    /// come back; an answer may still ask for missing data. `piece` gets an answer's text as it is written (RF-05),
+    /// never a command's.
     async fn interpret(
         &self,
         text: &str,
         current: Option<&Draft>,
         modules: &[ModuleSpec],
         picked: bool,
+        piece: &(dyn for<'a> Fn(&'a str) + Send + Sync),
     ) -> Result<Interpretation, PortError>;
 }
 

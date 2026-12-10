@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use super::command::{Card, Draft};
 use super::registry::{CommandError, ModuleRegistry};
-use crate::ports::{Interpretation, Interpreter, PortError};
+use crate::ports::{Answer, Interpretation, Interpreter, PortError};
 
 /// What the bar shows after a phrase.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -19,10 +19,8 @@ pub enum BarReply {
     Choices {
         modules: Vec<String>,
     },
-    /// RF-05: a read-only answer.
-    Answer {
-        text: String,
-    },
+    /// RF-05: a read-only answer, never a card.
+    Answer(Answer),
 }
 
 /// RF-03: the bar's last phrase and the text answer it got, so a follow-up keeps its context.
@@ -89,14 +87,16 @@ fn context(text: &str, off: &[&str]) -> String {
     text
 }
 
-/// RF-02, RF-03: phrase → typed command (Claude) → schema validation → card. `current` is the
-/// card being corrected by text; `module` is the one the user picked from the choices.
+/// RF-02, RF-03, RF-05: phrase → typed command (Claude) → schema validation → card, or a question's answer, whose
+/// text `piece` gets as it is written. `current` is the card being corrected by text; `module` is the one the user
+/// picked from the choices.
 pub async fn propose(
     text: &str,
     current: Option<Draft>,
     module: Option<&str>,
     interpreter: &dyn Interpreter,
     registry: &RwLock<ModuleRegistry>,
+    piece: &(dyn Fn(&str) + Send + Sync),
 ) -> Result<BarReply, ProposeError> {
     // Cloned so the registry is never locked while Claude thinks.
     let (modules, off) = {
@@ -116,7 +116,7 @@ pub async fn propose(
     // RF-04: a pick is the decision; the same "which app?" can't come back (only that module is offered).
     let picked = current.is_none().then_some(module).flatten();
     let interpretation = interpreter
-        .interpret(&text, current.as_ref(), &modules, picked.is_some())
+        .interpret(&text, current.as_ref(), &modules, picked.is_some(), piece)
         .await?;
     // RF-04: a pick is the decision. Claude going back on it (another app's command, the same question again)
     // would save the phrase where the person said not to, or loop; it is told as not understood instead.
@@ -150,6 +150,12 @@ pub async fn propose(
             }
         }
         Interpretation::Choices(modules) => BarReply::Choices { modules },
-        Interpretation::Answer(text) => BarReply::Answer { text },
+        Interpretation::Answer(mut answer) => {
+            // A link only to a module that was offered: one that is off has no view to open.
+            answer
+                .sources
+                .retain(|s| modules.iter().any(|m| m.id == s.module));
+            BarReply::Answer(answer)
+        }
     })
 }

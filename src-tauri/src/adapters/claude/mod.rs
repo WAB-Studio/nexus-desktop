@@ -13,6 +13,7 @@ use async_trait::async_trait;
 use serde_json::Value;
 use tauri::path::BaseDirectory;
 use tauri::{App, Manager, Runtime};
+use tokio::sync::Notify;
 
 pub use protocol::McpServer;
 
@@ -50,6 +51,8 @@ pub struct ClaudeInterpreter {
     /// A second process for background work, so the bar never waits behind a meeting summary.
     extractor: process::Slot,
     next_id: AtomicU64,
+    /// Esc in the bar stops the phrase being answered (RF-05).
+    cancel: Notify,
     /// Off only in the test MCP's `offline` and `no_claude_session` scenarios (RNF-07).
     reachable: AtomicBool,
     /// The `offline` scenario: the PC itself is online, so the bar can't tell from `navigator.onLine`.
@@ -87,6 +90,11 @@ impl ClaudeInterpreter {
     pub fn offline(&self) -> bool {
         self.offline.load(Ordering::Relaxed)
     }
+
+    /// Esc in the bar: the phrase being answered stops and its reply never comes.
+    pub fn cancel(&self) {
+        self.cancel.notify_waiters();
+    }
 }
 
 #[async_trait]
@@ -97,6 +105,7 @@ impl Interpreter for ClaudeInterpreter {
         current: Option<&Draft>,
         modules: &[ModuleSpec],
         picked: bool,
+        piece: &(dyn for<'a> Fn(&'a str) + Send + Sync),
     ) -> Result<Interpretation, PortError> {
         if !self.reachable.load(Ordering::Relaxed) {
             return Err(PortError::Unavailable(
@@ -125,9 +134,28 @@ impl Interpreter for ClaudeInterpreter {
             language: crate::i18n::language(),
         };
         let slot = &self.sidecar;
-        process::ask(slot, &self.node, &self.script, id, &request, REPLY_TIMEOUT)
-            .await?
-            .into_result()
+        // Made before the phrase goes, so an Esc right away isn't missed.
+        let cancelled = self.cancel.notified();
+        let ask = process::ask(
+            slot,
+            &self.node,
+            &self.script,
+            id,
+            &request,
+            REPLY_TIMEOUT,
+            piece,
+        );
+        let outcome = tokio::select! {
+            outcome = ask => Some(outcome),
+            () = cancelled => None,
+        };
+        match outcome {
+            Some(outcome) => outcome?.into_result(),
+            None => {
+                process::cancel(slot, id).await;
+                Err(PortError::Failed("cancelled with Esc".into()))
+            }
+        }
     }
 }
 
@@ -159,6 +187,7 @@ impl Extractor for ClaudeInterpreter {
             id,
             &request,
             EXTRACT_TIMEOUT,
+            &|_| {},
         )
         .await?
         .into_output()
@@ -187,6 +216,7 @@ pub fn setup<R: Runtime>(app: &App<R>, model: Option<String>) -> tauri::Result<(
         sidecar: process::Slot::default(),
         extractor: process::Slot::default(),
         next_id: AtomicU64::default(),
+        cancel: Notify::new(),
         reachable: AtomicBool::new(true),
         offline: AtomicBool::default(),
     });

@@ -28,6 +28,7 @@ impl Interpreter for FakeInterpreter {
         _: Option<&Draft>,
         modules: &[ModuleSpec],
         _: bool,
+        _: &(dyn for<'a> Fn(&'a str) + Send + Sync),
     ) -> Result<Interpretation, PortError> {
         assert!(text.contains(self.expects), "{text}");
         assert!(modules[0].rules.contains("dictionary form"));
@@ -49,6 +50,7 @@ fn wordbook_lookups_become_cards() {
             Some(wordbook::ID),
             &FakeInterpreter { expects, payload },
             &registry,
+            &|_| {},
         ))
     };
 

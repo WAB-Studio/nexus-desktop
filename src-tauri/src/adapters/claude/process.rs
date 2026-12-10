@@ -110,14 +110,22 @@ impl Sidecar {
         })
     }
 
-    async fn ask(&mut self, id: u64, request: &impl Serialize) -> Result<Outcome, PortError> {
-        let broken = |e: String| PortError::Unavailable(format!("sidecar: {e}"));
-        let mut line = serde_json::to_string(request).expect("requests always serialize");
+    async fn write(&mut self, message: &impl Serialize) -> Result<(), PortError> {
+        let mut line = serde_json::to_string(message).expect("requests always serialize");
         line.push('\n');
-        self.stdin
-            .write_all(line.as_bytes())
-            .await
-            .map_err(|e| broken(e.to_string()))?;
+        let written = self.stdin.write_all(line.as_bytes()).await;
+        written.map_err(|e| PortError::Unavailable(format!("sidecar: {e}")))
+    }
+
+    /// `piece` sees an answer's text as it comes, before the outcome.
+    async fn ask(
+        &mut self,
+        id: u64,
+        request: &impl Serialize,
+        piece: &(dyn Fn(&str) + Send + Sync),
+    ) -> Result<Outcome, PortError> {
+        let broken = |e: String| PortError::Unavailable(format!("sidecar: {e}"));
+        self.write(request).await?;
         // A reply to an earlier request (one whose caller stopped waiting) is skipped, never taken for this one.
         loop {
             let reply = self
@@ -135,7 +143,15 @@ impl Sidecar {
                 }
             };
             if response.id == id {
-                return Ok(response.outcome);
+                match response.outcome {
+                    Outcome::Chunk(text) => piece(&text),
+                    outcome => return Ok(outcome),
+                }
+                continue;
+            }
+            // The rest of an answer cancelled with Esc.
+            if matches!(response.outcome, Outcome::Chunk(_)) {
+                continue;
             }
             if response.id > id {
                 return Err(PortError::Failed("reply to another request".into()));
@@ -160,6 +176,15 @@ impl Sidecar {
     }
 }
 
+/// Esc in the bar: the sidecar stops request `id`, whose caller no longer waits for it.
+pub async fn cancel(slot: &Slot, id: u64) {
+    if let Some(sidecar) = slot.lock().await.as_mut()
+        && let Err(e) = sidecar.write(&super::protocol::Cancel { cancel: id }).await
+    {
+        log::warn!("Claude: a cancelled phrase may run on: {e}");
+    }
+}
+
 /// One request at a time per slot; past `limit`, Claude is treated as unavailable.
 pub async fn ask(
     slot: &Slot,
@@ -168,6 +193,7 @@ pub async fn ask(
     id: u64,
     request: &(impl Serialize + Sync),
     limit: Duration,
+    piece: &(dyn Fn(&str) + Send + Sync),
 ) -> Result<Outcome, PortError> {
     let mut guard = slot.lock().await;
     let stale = guard
@@ -187,7 +213,7 @@ pub async fn ask(
         }
     }
     let sidecar = guard.as_mut().expect("started above");
-    let result = match timeout(limit, sidecar.ask(id, request)).await {
+    let result = match timeout(limit, sidecar.ask(id, request, piece)).await {
         Ok(result) => result,
         Err(_) => Err(PortError::Unavailable("Claude took too long".into())),
     };
