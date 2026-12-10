@@ -117,7 +117,14 @@ export function Inbox() {
           )}
         </p>
       )}
-      {items === null ? null : items.length === 0 ? (
+      {items === null ? (
+        // HomeFund is across the network: say it's being read rather than show nothing.
+        !listError && (
+          <p className="view-message" role="status">
+            {t("inbox.loading")}
+          </p>
+        )
+      ) : items.length === 0 ? (
         // A list that couldn't be read isn't an empty one.
         !listError && <p className="view-message">{t("inbox.empty")}</p>
       ) : (
