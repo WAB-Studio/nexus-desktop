@@ -1,6 +1,6 @@
 //! The test MCP (RNF-07, RF-43): Claude Desktop drives the real app through it before each version. Off by default.
 //! While on it listens only on 127.0.0.1, takes only the key made when it was turned on, points every app to the
-//! fake servers, shows an indicator in the tray and the window, and turns itself off after 60 minutes.
+//! fake servers, shows an indicator in the tray and the window, and turns itself off after 6 hours.
 
 mod bar_state;
 mod fakes;
@@ -37,7 +37,7 @@ pub use scenario::Scenario;
 
 /// `TestMcpStatus`, whenever it turns on or off.
 pub const TEST_MCP_CHANGED: &str = "test-mcp-changed";
-const LIFETIME: Duration = Duration::from_secs(60 * 60);
+const LIFETIME: Duration = Duration::from_secs(6 * 60 * 60);
 
 #[derive(Debug, Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]

@@ -113,7 +113,7 @@ Performance targets are measured in the automated tests; if one is not met, the 
 | RNF-04 | Performance | Interpreting a phrase with Claude takes about 2–5 s (Agent SDK); meanwhile the card shows it is thinking |
 | RNF-05 | Security | Keys and tokens in the Windows credential store (`keyring` crate, which uses Keychain and Secret Service on Mac and Linux). Never in text files |
 | RNF-06 | Security | Encrypted local SQLite database (SQLCipher), with the key in the credential store |
-| RNF-07 | Security | The test MCP ships in the real app but off: it only listens on 127.0.0.1, asks for a new key each time it is turned on, turns itself off after 60 minutes and shows a visible indicator while on |
+| RNF-07 | Security | The test MCP ships in the real app but off: it only listens on 127.0.0.1, asks for a new key each time it is turned on, turns itself off after 6 hours and shows a visible indicator while on |
 | RNF-08 | Security | Minimal Tauri 2 capabilities: each embedded web view only sees the commands it needs, and third-party websites see none |
 | RNF-09 | Privacy | The TimeLog rules (RF-22) and the Nodex rules (RF-41) are enforced before anything leaves the PC |
 | RNF-10 | Data | History and transcriptions are kept forever; deletion and export are manual (RF-42) |

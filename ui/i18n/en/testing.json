@@ -1,7 +1,7 @@
 {
   "tray": "Nexus — test MCP on",
   "title": "Test MCP",
-  "description": "Lets Claude Desktop drive Nexus to test it. Every app points to fake servers, so your data is never touched. It turns itself off after 60 minutes.",
+  "description": "Lets Claude Desktop drive Nexus to test it. Every app points to fake servers, so your data is never touched. It turns itself off after 6 hours.",
   "turnOn": "Turn on",
   "turnOff": "Turn off",
   "on": "Test MCP on until {{time}}",
