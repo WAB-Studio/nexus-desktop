@@ -56,7 +56,7 @@
   },
   "view": {
     "now": "Ahora",
-    "nowEmpty": "No hay ninguna llamada ahora.",
+    "nowEmpty": "No hay ninguna llamada ahora. Cuando empiece una, Nexus pregunta antes de grabar.",
     "asking": "Preguntando si grabar",
     "recording": "Grabando",
     "processing": "Procesando",
@@ -71,16 +71,56 @@
     "showTranscript": "Ver transcripción",
     "hideTranscript": "Ocultar transcripción",
     "noTranscript": "No hay transcripción en este PC.",
-    "openConnections": "Abrir Configuración › Conexiones"
+    "openConnections": "Abrir Configuración › Conexiones",
+    "list": "Reuniones",
+    "search": "Buscar reuniones o #etiquetas",
+    "tags": "Filtrar por etiqueta",
+    "empty": "Aún no hay reuniones. Una reunión grabada aparece aquí mientras se procesa y después.",
+    "noMatch": "Ninguna reunión coincide con la búsqueda."
   },
   "step": {
     "server": "Esperando el servidor de Discord: respóndelo en la ventana de la reunión",
     "deepgram_key": "En espera: agrega una clave de Deepgram para transcribir",
     "transcribing": "Transcribiendo…",
-    "summarizing": "Resumiendo…"
+    "summarizing": "Resumiendo…",
+    "failed": "El procesamiento falló"
   },
   "noKey": {
     "body": "Una grabación está esperando: agrega una clave de Deepgram para transcribirla.",
     "open": "Abrir Ajustes"
+  },
+  "detail": {
+    "back": "Volver a las reuniones",
+    "summary": "Resumen",
+    "transcript": "Transcripción",
+    "transcriptLoading": "Cargando la transcripción…",
+    "noTranscript": "No hay transcripción en este PC.",
+    "me": "Tú",
+    "speaker": "Persona {{n}}",
+    "doubtful": "quizá de otra reunión",
+    "note": "Nota en Nodex",
+    "noNote": "Sin nota en Nodex: Nodex estaba apagado o su revisión de privacidad la rechazó.",
+    "openNodex": "Abrir Nodex",
+    "status": "Estado",
+    "processed": "Procesada",
+    "by": "para {{when}}",
+    "keyHelp": "Deepgram transcribe las reuniones grabadas. Agrega su clave en Configuración › Conexiones y esta reunión se transcribe sola.",
+    "openConnections": "Abrir Configuración › Conexiones",
+    "failedHelp": "El procesamiento se detuvo por un error. Inténtalo de nuevo; si sigue fallando, el registro de Nexus dice por qué.",
+    "retry": "Intentar de nuevo",
+    "serverHelp": "Respóndelo en la ventana de la reunión, abajo a la derecha.",
+    "workingHelp": "No tienes que hacer nada: el resumen, las tareas y la nota de Nodex aparecen aquí al terminar.",
+    "delete": "Borrar reunión",
+    "deleteAsk": "¿Borrar su grabación, transcripción y resumen de este PC? La nota de Nodex se queda.",
+    "deleteYes": "Sí, borrar",
+    "discard": "Descartar grabación",
+    "discardAsk": "¿Descartar esta grabación sin transcribirla?",
+    "discardYes": "Sí, descartar"
+  },
+  "errors": {
+    "wrong_answer": "Ahora no: la reunión se está grabando o procesando.",
+    "unknown_prompt": "Esa reunión ya no está.",
+    "disk": "No se pudo cambiar su carpeta en el disco.",
+    "failed": "Algo salió mal."
   }
 }

@@ -20,12 +20,16 @@ export function Status() {
       return (
         <section key={meeting.id} className="meeting-prompt" aria-live="polite">
           <p className="meeting-prompt-question">
-            <span className="meeting-dot" aria-hidden /> {t("meetings.status.recording")}{" "}
-            {stage.started_at_ms > 0 && clock(time - stage.started_at_ms)}
+            <span className="meeting-dot" aria-hidden /> {t("meetings.status.recording")}
+            {stage.started_at_ms > 0 && (
+              <span className="meeting-prompt-time">{clock(time - stage.started_at_ms)}</span>
+            )}
           </p>
           <p className="meeting-prompt-detail">{detail}</p>
           <div className="meeting-prompt-actions">
-            <button onClick={() => stopMeeting(meeting.id).catch(() => {})}>{t("meetings.stop")}</button>
+            <button className="danger" onClick={() => stopMeeting(meeting.id).catch(() => {})}>
+              {t("meetings.stop")}
+            </button>
           </div>
         </section>
       );

@@ -28,7 +28,9 @@
         "allow-meeting-transcript",
         "allow-stop-meeting",
         "allow-answer-meeting-prompt",
-        "allow-meeting-captions"
+        "allow-meeting-captions",
+        "allow-retry-meeting",
+        "allow-delete-meeting"
       ]
     }
   ]

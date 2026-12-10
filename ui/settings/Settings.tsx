@@ -4,6 +4,7 @@ import { errorCode } from "../api/errors";
 import { checkUpdate, installUpdate, settings, type Settings as Saved } from "../api/settings";
 import { TestMcpSwitch } from "../testing/TestMcpSwitch";
 import { moveFocus } from "../window/keys";
+import { navigate } from "../window/navigate";
 import { Account } from "./Account";
 import { Data } from "./Data";
 import { DeepgramKey } from "./DeepgramKey";
@@ -35,6 +36,12 @@ const lastSection = (): Section => {
   const stored = localStorage.getItem(STORAGE_KEY);
   return SECTIONS.find((section) => section === stored) ?? SECTIONS[0];
 };
+
+/** Opens Settings on one section, as a link from another view does. */
+export function openSettingsAt(section: Section) {
+  localStorage.setItem(STORAGE_KEY, section);
+  navigate("settings");
+}
 
 /** Settings (RF-40 to RF-43, RNF-05, RNF-14), one section at a time. */
 export function Settings() {

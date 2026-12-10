@@ -36,5 +36,7 @@
     "expanded": "Mostrar solo íconos (Ctrl+B)",
     "icons": "Ocultar la barra lateral (Ctrl+B)",
     "hidden": "Mostrar la barra lateral (Ctrl+B)"
-  }
+  },
+  "discardYes": "Sí, descartar",
+  "cancel": "Cancelar"
 }

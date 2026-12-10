@@ -90,6 +90,22 @@ pub async fn stop_meeting(app: AppHandle, id: Uuid) -> Result<(), MeetingError> 
     Ok(())
 }
 
+/// A meeting whose processing failed goes back to processing (with the others that failed).
+#[tauri::command]
+pub async fn retry_meeting(app: AppHandle, id: Uuid) -> Result<(), MeetingError> {
+    app.state::<MeetingsState>().lock().unwrap().retry(id)?;
+    let _ = runtime::refresh(&app);
+    Ok(())
+}
+
+/// Deletes a past meeting, or one stuck in processing, with its folder; its Nodex note stays.
+#[tauri::command]
+pub async fn delete_meeting(app: AppHandle, id: Uuid) -> Result<(), MeetingError> {
+    app.state::<MeetingsState>().lock().unwrap().delete(id)?;
+    let _ = runtime::refresh(&app);
+    Ok(())
+}
+
 /// The Deepgram key, kept only in the credential store (RNF-05); empty removes it.
 #[tauri::command]
 pub fn set_deepgram_key(

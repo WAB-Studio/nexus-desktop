@@ -53,6 +53,8 @@ pub enum Step {
     DeepgramKey,
     Transcribing,
     Summarizing,
+    /// Stopped on an error that isn't retried by itself: the view offers a retry.
+    Failed,
 }
 
 /// A processed meeting, with where its note is in Nodex.
@@ -119,7 +121,9 @@ fn step(meetings: &Meetings, id: Uuid, dir: &Path, has_key: bool) -> Step {
     let transcribed = [Channel::App, Channel::Mic]
         .into_iter()
         .all(|channel| transcript::cache(dir, channel).exists());
-    if meetings.servers.iter().any(|(s, _)| *s == id) {
+    if meetings.is_failed(id) {
+        Step::Failed
+    } else if meetings.servers.iter().any(|(s, _)| *s == id) {
         Step::Server
     } else if transcribed {
         Step::Summarizing
