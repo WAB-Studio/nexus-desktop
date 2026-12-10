@@ -25,4 +25,5 @@ pub mod studyaid;
 pub mod sync;
 pub mod test_mcp;
 pub mod updater;
+pub mod wake;
 pub mod window;

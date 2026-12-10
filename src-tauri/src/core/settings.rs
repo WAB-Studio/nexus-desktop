@@ -34,6 +34,8 @@ pub struct Settings {
     pub whisper_model: Option<String>,
     /// "Hey Nexus" (RF-44): off until the person switches it on.
     pub wake_word: bool,
+    /// "Learn my voice" (RF-55); `None` is on.
+    pub wake_learn: Option<bool>,
     pub meetings: MeetingsSettings,
 }
 

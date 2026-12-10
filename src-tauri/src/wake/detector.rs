@@ -4,9 +4,12 @@
 
 use std::collections::VecDeque;
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, PoisonError};
 
 use tract_onnx::prelude::*;
+
+use super::personal::{CLIP, SharedVerifier};
+use super::verifier::PASS;
 
 /// The classifier's score from which "Hey Nexus" counts as heard.
 pub const THRESHOLD: f32 = 0.5;
@@ -31,6 +34,10 @@ pub trait WakeDetector {
     fn push(&mut self, samples: &[i16]) -> Option<f32>;
     /// Forgets the audio so far, as for a microphone just opened.
     fn reset(&mut self);
+    /// The last 2 s heard, to learn from a detection (RF-55).
+    fn clip(&self) -> Vec<i16> {
+        Vec::new()
+    }
 }
 
 type Plan = Arc<TypedRunnableModel>;
@@ -46,6 +53,10 @@ pub struct OnnxDetector {
     features: VecDeque<Vec<f32>>,
     steps: u32,
     quiet_until: u32,
+    /// The last 2 s of samples.
+    recent: VecDeque<i16>,
+    /// The person's verifier (RF-55), when one has been trained.
+    verifier: Option<SharedVerifier>,
 }
 
 impl OnnxDetector {
@@ -64,16 +75,60 @@ impl OnnxDetector {
             features: VecDeque::with_capacity(FEATURES + 1),
             steps: 0,
             quiet_until: 0,
+            recent: VecDeque::with_capacity(CLIP + 1),
+            verifier: None,
         };
         detector.reset();
         Ok(detector)
     }
 
+    pub fn with_verifier(mut self, verifier: SharedVerifier) -> Self {
+        self.verifier = Some(verifier);
+        self
+    }
+
+    /// Every classifier window of `clip` (after 1 s of silence, as a clip starts mid-sound) with its score: what
+    /// the personal verifier is trained on. Leaves the detector reset.
+    pub fn windows(&mut self, clip: &[i16]) -> TractResult<Vec<(Vec<f32>, f32)>> {
+        self.reset();
+        let mut out = Vec::new();
+        let padded = std::iter::repeat_n(0, 16_000)
+            .chain(clip.iter().copied())
+            .chain(std::iter::repeat_n(0, 8_000));
+        for (i, sample) in padded.enumerate() {
+            self.audio.push_back(sample);
+            if self.audio.len() > MEL_INPUT {
+                self.audio.pop_front();
+            }
+            if (i + 1) % CHUNK == 0
+                && let Some(window) = self.score()?
+            {
+                out.push(window);
+            }
+        }
+        self.reset();
+        Ok(out)
+    }
+
+    /// The personal verifier agrees, or there is none yet.
+    fn verified(&self, window: &[f32]) -> bool {
+        self.verifier.as_ref().is_none_or(|shared| {
+            shared
+                .read()
+                .unwrap_or_else(PoisonError::into_inner)
+                .as_ref()
+                .is_none_or(|v| v.probability(window) >= PASS)
+        })
+    }
+
     fn step(&mut self) -> Option<f32> {
         self.steps += 1;
         match self.score() {
-            Ok(Some(score))
-                if score >= THRESHOLD && self.steps >= WARMUP && self.steps >= self.quiet_until =>
+            Ok(Some((window, score)))
+                if score >= THRESHOLD
+                    && self.steps >= WARMUP
+                    && self.steps >= self.quiet_until
+                    && self.verified(&window) =>
             {
                 self.quiet_until = self.steps + REFRACTORY;
                 Some(score)
@@ -86,7 +141,8 @@ impl OnnxDetector {
         }
     }
 
-    fn score(&mut self) -> TractResult<Option<f32>> {
+    /// The current classifier window and its score, once there are enough embeddings.
+    fn score(&mut self) -> TractResult<Option<(Vec<f32>, f32)>> {
         if self.audio.len() < MEL_INPUT {
             return Ok(None);
         }
@@ -110,9 +166,13 @@ impl OnnxDetector {
         if self.features.len() < FEATURES {
             return Ok(None);
         }
-        let features = self.features.iter().flatten().copied().collect();
-        let score = run(&self.classifier, &[1, FEATURES, EMBEDDING], features)?;
-        Ok(score.first().copied())
+        let features: Vec<f32> = self.features.iter().flatten().copied().collect();
+        let score = run(
+            &self.classifier,
+            &[1, FEATURES, EMBEDDING],
+            features.clone(),
+        )?;
+        Ok(score.first().map(|&s| (features, s)))
     }
 }
 
@@ -120,6 +180,10 @@ impl WakeDetector for OnnxDetector {
     fn push(&mut self, samples: &[i16]) -> Option<f32> {
         let mut heard = None;
         for &sample in samples {
+            self.recent.push_back(sample);
+            if self.recent.len() > CLIP {
+                self.recent.pop_front();
+            }
             self.audio.push_back(sample);
             if self.audio.len() > MEL_INPUT {
                 self.audio.pop_front();
@@ -141,6 +205,11 @@ impl WakeDetector for OnnxDetector {
         self.features.clear();
         self.steps = 0;
         self.quiet_until = 0;
+        self.recent.clear();
+    }
+
+    fn clip(&self) -> Vec<i16> {
+        self.recent.iter().copied().collect()
     }
 }
 

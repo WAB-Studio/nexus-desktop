@@ -1,8 +1,13 @@
 //! "Hey Nexus" (RF-44): while switched on in Settings, the default microphone is listened to on this PC only;
 //! hearing the wake word opens the bar and starts a dictation that ends by itself. Nothing is recorded or sent
-//! before that, and the log keeps only how many detections there were and their score.
+//! before that, and the log keeps only how many detections there were and their score. RF-55: with "Learn my
+//! voice" on, a detection the person keeps or cancels becomes one of their examples, and a verifier trained on
+//! them must agree too.
 
 pub mod detector;
+pub mod personal;
+pub mod takes;
+pub mod verifier;
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -13,9 +18,13 @@ use serde::Serialize;
 use tauri::{App, AppHandle, Emitter, Manager};
 
 use self::detector::{OnnxDetector, WakeDetector};
+use self::personal::{ModelFeaturizer, Personal};
+use self::takes::Takes;
+use crate::adapters::store::SqlCipherStore;
 use crate::adapters::windows::audio_capture::WasapiCapture;
 use crate::modules::meetings::runtime::MeetingsState;
 use crate::ports::audio::{AudioCapture, AudioSource, AudioStream};
+use crate::ports::wake::{Label, Source};
 use crate::settings::SettingsState;
 use crate::{bar, dictation};
 
@@ -27,12 +36,19 @@ const MODELS: &str = "resources/wake";
 const BUSY_CHECK: Duration = Duration::from_secs(1);
 /// After the microphone fails to open or read.
 const RETRY: Duration = Duration::from_secs(5);
+/// A detection cancelled this soon was a false one (RF-55)...
+const CANCEL_WINDOW: Duration = Duration::from_secs(2);
+/// ...and one whose dictation ends in text this soon was right.
+const KEEP_WINDOW: Duration = Duration::from_secs(15);
 
-#[derive(Default)]
 pub struct Wake {
     /// The running listener's switch; `None` while off.
     running: Mutex<Option<Arc<AtomicBool>>>,
     heard: AtomicU32,
+    /// The last detection's 2 s, until its dictation says whether it was right.
+    last_hit: Mutex<Option<(Instant, Vec<i16>)>>,
+    pub personal: Arc<Personal>,
+    pub takes: Takes,
 }
 
 #[derive(Clone, Serialize)]
@@ -40,11 +56,22 @@ struct Heard {
     score: f32,
 }
 
-pub fn setup(app: &App) {
-    app.manage(Wake::default());
+pub fn setup(app: &App) -> tauri::Result<()> {
+    let store = app.state::<Arc<SqlCipherStore>>().inner().clone();
+    let featurizer = Arc::new(ModelFeaturizer::new(
+        app.path().resource_dir()?.join(MODELS),
+    ));
+    app.manage(Wake {
+        running: Mutex::new(None),
+        heard: AtomicU32::new(0),
+        last_hit: Mutex::new(None),
+        personal: Arc::new(Personal::new(store, featurizer)),
+        takes: Takes::default(),
+    });
     if app.state::<SettingsState>().get().wake_word {
         set_enabled(app.handle(), true);
     }
+    Ok(())
 }
 
 /// Starts or stops the listener (Settings' switch).
@@ -66,10 +93,11 @@ pub fn set_enabled(app: &AppHandle, enabled: bool) {
     };
     let flag = Arc::new(AtomicBool::new(true));
     *running = Some(flag.clone());
+    let verifier = wake.personal.verifier.clone();
     let app = app.clone();
     thread::spawn(move || {
         let mut detector = match OnnxDetector::load(&dir) {
-            Ok(detector) => detector,
+            Ok(detector) => detector.with_verifier(verifier),
             Err(e) => {
                 log::warn!("wake word off: models not loaded: {e}");
                 return;
@@ -80,7 +108,7 @@ pub fn set_enabled(app: &AppHandle, enabled: bool) {
             &mut detector,
             &flag,
             &|| busy(&app),
-            &|score| heard(&app, score),
+            &|score, clip| heard(&app, score, clip),
         );
     });
 }
@@ -92,7 +120,7 @@ fn listen(
     detector: &mut dyn WakeDetector,
     running: &AtomicBool,
     busy: &dyn Fn() -> bool,
-    heard: &dyn Fn(f32),
+    heard: &dyn Fn(f32, Vec<i16>),
 ) {
     let mut stream: Option<Box<dyn AudioStream>> = None;
     let mut checked: Option<Instant> = None;
@@ -120,7 +148,7 @@ fn listen(
         match open.read() {
             Ok(samples) => {
                 if let Some(score) = detector.push(&samples) {
-                    heard(score);
+                    heard(score, detector.clip());
                     // The dictation it starts takes the microphone: check now, not in a second.
                     checked = None;
                 }
@@ -151,17 +179,52 @@ fn busy(app: &AppHandle) -> bool {
             .recording()
             .is_empty()
     });
-    meeting || !dictation::is_idle(app)
+    meeting || !dictation::is_idle(app) || app.state::<Wake>().takes.is_recording()
 }
 
 /// The bar opens listening, as the shortcut plus Ctrl+Space would, and shows that it heard.
-fn heard(app: &AppHandle, score: f32) {
-    let count = app.state::<Wake>().heard.fetch_add(1, Ordering::Relaxed) + 1;
+fn heard(app: &AppHandle, score: f32, clip: Vec<i16>) {
+    let wake = app.state::<Wake>();
+    let count = wake.heard.fetch_add(1, Ordering::Relaxed) + 1;
     log::info!("wake word heard #{count} score={score:.2}");
+    let learn = app
+        .state::<SettingsState>()
+        .get()
+        .wake_learn
+        .unwrap_or(true);
+    *wake.last_hit.lock().unwrap_or_else(PoisonError::into_inner) =
+        (learn && !clip.is_empty()).then(|| (Instant::now(), clip));
     bar::show(app);
     dictation::start_hands_free(app);
     if let Err(e) = app.emit_to(bar::LABEL, HEARD, Heard { score }) {
         log::warn!("wake word not told to the bar: {e}");
+    }
+}
+
+/// The dictation a detection started ended in text: the detection was right (RF-55).
+pub fn confirmed(app: &AppHandle) {
+    learn(app, Label::Pos, KEEP_WINDOW);
+}
+
+/// The person cancelled the dictation: a detection just before it was a false one (RF-55).
+pub fn cancelled(app: &AppHandle) {
+    learn(app, Label::Neg, CANCEL_WINDOW);
+}
+
+fn learn(app: &AppHandle, label: Label, within: Duration) {
+    let Some(wake) = app.try_state::<Wake>() else {
+        return;
+    };
+    let hit = wake
+        .last_hit
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .take();
+    if let Some((at, clip)) = hit
+        && at.elapsed() <= within
+        && let Err(e) = wake.personal.add(label, Source::Use, &clip)
+    {
+        log::warn!("wake example not kept: {e}");
     }
 }
 
@@ -208,7 +271,7 @@ mod tests {
     fn a_detection_opens_the_bar() {
         let running = AtomicBool::new(true);
         let opened = Cell::new(None);
-        listen(&Mic, &mut Fake(0), &running, &|| false, &|score| {
+        listen(&Mic, &mut Fake(0), &running, &|| false, &|score, _| {
             opened.set(Some(score));
             running.store(false, Ordering::Relaxed);
         });

@@ -208,7 +208,10 @@ fn release(app: &AppHandle) {
     thread::spawn(move || {
         let update = match transcribe(recorder, &*stt) {
             Ok(text) if text.is_empty() => Update::Idle,
-            Ok(text) => Update::Text { text },
+            Ok(text) => {
+                crate::wake::confirmed(&app);
+                Update::Text { text }
+            }
             Err(error) => Update::Failed { error },
         };
         *app.state::<Dictation>().phase.lock().unwrap() = Phase::Idle;
@@ -241,6 +244,7 @@ fn cancel(app: &AppHandle) {
     };
     if let Some(recorder) = recorder {
         let _ = recorder.stop();
+        crate::wake::cancelled(app);
     }
     send(app, Update::Idle);
 }

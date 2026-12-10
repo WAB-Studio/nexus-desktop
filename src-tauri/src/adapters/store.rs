@@ -62,6 +62,8 @@ const MIGRATIONS: &[&str] = &[
         kind TEXT PRIMARY KEY,
         at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000 AS INTEGER))
     );",
+    // RF-55: the person's own "Hey Nexus" clips and the verifier trained on them.
+    super::wake_store::SCHEMA,
 ];
 
 pub struct SqlCipherStore(Mutex<Connection>);

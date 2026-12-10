@@ -27,6 +27,7 @@ pub struct SettingsView {
     whisper_model: String,
     whisper_models: Vec<dictation::ModelInfo>,
     wake_word: bool,
+    wake_learn: bool,
     autostart: bool,
     version: String,
 }
@@ -61,6 +62,7 @@ pub fn settings(app: AppHandle, state: State<SettingsState>) -> SettingsView {
             .unwrap_or_else(|| model::DEFAULT_MODEL.name().into()),
         whisper_models: dictation::models(&app),
         wake_word: current.wake_word,
+        wake_learn: current.wake_learn.unwrap_or(true),
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
         version: app.package_info().version.to_string(),
     }
@@ -126,6 +128,12 @@ pub fn set_wake_word(
     state.update(|s| s.wake_word = enabled)?;
     wake::set_enabled(&app, enabled);
     Ok(())
+}
+
+/// RF-55: whether detections the person keeps or cancels teach the verifier.
+#[tauri::command]
+pub fn set_wake_learn(state: State<SettingsState>, enabled: bool) -> Result<(), SettingsError> {
+    state.update(|s| s.wake_learn = Some(enabled))
 }
 
 /// Kept by Windows (the Run key), not in the settings file.
