@@ -231,6 +231,8 @@ pub fn reminder() -> Value {
         &["description", "amountCents", "dueDate"],
     );
     schema["anyOf"] = json!([{ "required": ["fromAccountId"] }, { "required": ["toAccountId"] }]);
+    // The card asks for the account a meeting's payment didn't say (RF-45).
+    schema["x-any-of-missing"] = json!("fromAccountId");
     schema
 }
 
