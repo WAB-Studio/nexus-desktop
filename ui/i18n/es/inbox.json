@@ -54,5 +54,15 @@
   },
   "retry": "Reintentar",
   "accepted": "Aceptado",
-  "rejected": "Rechazado"
+  "rejected": "Rechazado",
+  "lead": "Lo que llega solo (los comprobantes que recibe HomeFund) espera tu visto bueno antes de guardarse.",
+  "detailTitle": "{{kind}} en HomeFund",
+  "delivery": "Movimiento",
+  "received": "Llegó el {{time}}",
+  "fields": {
+    "account": "Cuenta",
+    "category": "Categoría",
+    "date": "Fecha",
+    "description": "Descripción"
+  }
 }
