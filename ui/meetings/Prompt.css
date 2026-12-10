@@ -132,6 +132,15 @@ body {
   font: inherit;
 }
 
+/* A fixed height, the newest line kept in view: column-reverse starts scrolled to the end. */
+.meeting-captions {
+  display: flex;
+  flex-direction: column-reverse;
+  height: var(--meeting-captions-height);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
 .meeting-caption {
   margin: 0;
   font-size: var(--font-size-sm);

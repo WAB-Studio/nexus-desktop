@@ -88,6 +88,9 @@
   --main-column-min-width: 420px;
   /* A meetings row's start and length (`2026-12-10 01:13 · 0:01:11`), so the statuses after it line up. */
   --meetings-when-width: 26ch;
+  /* The prompt window's live captions: about four lines, scrolled inside, so the window never changes height and its
+     Stop button never moves as they come (R3-12). */
+  --meeting-captions-height: 88px;
   --icon-size: 20px;
   --control-height: 32px;
 
