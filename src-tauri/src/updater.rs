@@ -13,6 +13,8 @@ use crate::tray;
 /// Late enough not to slow the start (RNF-03).
 const FIRST_CHECK: Duration = Duration::from_secs(30);
 const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
+/// A check that takes longer fails, so Settings never stays on "Looking for updates…".
+const CHECK_LIMIT: Duration = Duration::from_secs(30);
 /// While a meeting records, the install waits and tries again this often.
 const BUSY_RETRY: Duration = Duration::from_secs(10 * 60);
 
@@ -72,7 +74,9 @@ fn recording(app: &AppHandle) -> bool {
 
 /// The newer version, if there is one.
 pub async fn check(app: &AppHandle) -> Result<Option<String>, UpdateError> {
-    let update = app.updater()?.check().await?;
+    let update = tokio::time::timeout(CHECK_LIMIT, app.updater()?.check())
+        .await
+        .map_err(|_| UpdateError::Failed("the update check took over 30 s".into()))??;
     let version = update.as_ref().map(|u| u.version.clone());
     *app.state::<Pending>().0.lock().await = update;
     tray::refresh(app);

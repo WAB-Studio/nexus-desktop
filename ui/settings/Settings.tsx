@@ -145,9 +145,11 @@ function Update({ version, onError }: { version: string; onError: (code: string)
   const [newer, setNewer] = useState<string | null | false | undefined>(undefined);
   const [installing, setInstalling] = useState(false);
 
-  useEffect(() => {
+  const check = () => {
+    setNewer(undefined);
     checkUpdate().then(setNewer, () => setNewer(false));
-  }, []);
+  };
+  useEffect(check, []);
 
   const install = () => {
     setInstalling(true);
@@ -164,9 +166,14 @@ function Update({ version, onError }: { version: string; onError: (code: string)
       {newer === undefined && <p className="settings-hint">{t("settings.checking")}</p>}
       {newer === null && <p className="settings-hint">{t("settings.upToDate")}</p>}
       {newer === false && (
-        <p role="alert" className="settings-error">
-          {t("settings.checkFailed")}
-        </p>
+        <>
+          <p role="alert" className="settings-error">
+            {t("settings.checkFailed")}
+          </p>
+          <button type="button" className="settings-button" onClick={check}>
+            {t("settings.checkAgain")}
+          </button>
+        </>
       )}
       {newer && (
         <button type="button" className="settings-button" disabled={installing} onClick={install}>
