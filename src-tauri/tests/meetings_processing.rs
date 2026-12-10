@@ -328,6 +328,6 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
         MeetingState::Ready { .. }
     ));
 
-    drop((outbox, store)); // closes the database before its folder goes
+    drop((meetings, outbox, store)); // closes the database before its folder goes
     std::fs::remove_dir_all(root).unwrap();
 }
