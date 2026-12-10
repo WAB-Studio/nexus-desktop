@@ -39,7 +39,7 @@ pub async fn confirm(
             return Err(e.into());
         }
     };
-    let result = match unknown_id(&registry, &outbox, &card).await {
+    let result = match unknown_id(&registry, &outbox, store.inner().as_ref(), &card).await {
         Ok(()) => outbox.confirm(&command).await,
         Err(e) => Err(e),
     };
@@ -59,10 +59,23 @@ pub async fn confirm(
 
 /// An id picked from a list must be one of the list: a card made while the app was down can carry Claude's guess
 /// ("tarjeta"), which must never reach the app (RF-10). Unread lists fail like the app would (`unavailable`).
-async fn unknown_id(registry: &Registry, outbox: &Outbox, card: &Card) -> Result<(), PortError> {
+/// A retry keeps the ids already checked on its first try: an Inbox delivery the app took before its answer was
+/// lost has left `list_inbox`, and resending the same command is harmless.
+async fn unknown_id(
+    registry: &Registry,
+    outbox: &Outbox,
+    store: &dyn Store,
+    card: &Card,
+) -> Result<(), PortError> {
     let Some(connector) = outbox.connector(&card.command.module) else {
         return Ok(());
     };
+    let tried = store
+        .history()
+        .await?
+        .into_iter()
+        .find(|entry| entry.command.id == card.command.id)
+        .map(|entry| entry.command.payload);
     // Every top-level field, the hidden ones (an Inbox delivery's id) too.
     for (name, value) in card.command.payload.as_object().into_iter().flatten() {
         let (Some(FieldFormat::Options { .. }), Some(id)) =
@@ -70,6 +83,12 @@ async fn unknown_id(registry: &Registry, outbox: &Outbox, card: &Card) -> Result
         else {
             continue;
         };
+        if tried
+            .as_ref()
+            .is_some_and(|payload| payload.get(name) == Some(value))
+        {
+            continue;
+        }
         let options =
             field_options(registry, connector.as_ref(), &card.command.action, name).await?;
         // An empty list is one this side couldn't read as a list: the app checks the id itself.
