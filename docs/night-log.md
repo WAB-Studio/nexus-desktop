@@ -186,3 +186,19 @@ after it.
 | aa9cd17 | F37 (layout) | 'Products' label vertically centered beside three product boxes | Fields align on the baseline | A centered label reads as belonging to the middle item |
 | 82d8b27 | R2-10, R2-11 | After a correction the card showed the delivery UUID and Kind as editable boxes; 'invented-delivery-1' was sent and marked sent | Schema marks id/kind x-hidden; propose keeps the current id; the id is a list_inbox pick checked on confirm (wrapped MCP lists unwrapped) | The 0.1.9 fix only filtered the first card; nothing checked the delivery id |
 | d798686 | R2-12 | History open during a save stayed empty; '5000' with no currency | Re-read every 5 s while visible; amounts fall back to /amountCents' currency (notes, 'true' and grouping were fixed in F02, F21, F33) | Saves send no event to the window |
+
+## Hardening round 5
+
+| Commit | Area | Before | After | Why |
+|---|---|---|---|---|
+| 462a27d | Meetings transcription | One chunk cut short or unreadable (Nexus killed, disk full) failed the meeting on every try | Unreadable chunks are skipped, a cut one gives what it holds | RF-28, RF-30 |
+| 6529ff0 | Meetings storage | Deleting audio/transcript or freeing space could hit a meeting still processing, which then paid Deepgram again | Refused while a Nexus recording isn't summarised yet | RF-32, RF-33 |
+| 6b5153f | Meetings export | A failed export left its `.partial` folder, possibly gigabytes of audio | The half folder is removed | RF-33 |
+| 566b4ca | Meetings export | A title ending in a dot: Windows drops it, two meetings could share one folder | Trailing dots and spaces trimmed before the name is reserved | RF-33 |
+| 72a2e47 | Deepgram | A connection cut while reading the answer left the meeting failed | Retried by itself like any unreachable Deepgram | RF-30, RF-39 |
+| 3703ff1 | Meetings processing | A silent recording went to Claude (paid) and got a Nodex note about nothing | No summary and no note when nothing was heard | RF-32, RNF-18 |
+| 2f1fbca | Live captions | A pause or silence over 10 s let Deepgram close the stream; a stuck send piled audio up for hours | KeepAlive every 5 s; a send stuck 10 s ends the captions | RF-30 |
+| 816ccd8 | Live captions | A handshake that never completed held the meeting's audio in memory | Gives up after 30 s | RF-30 |
+| 815b231 | Meeting labels | A path of only slashes (Claude) linked the meeting to an empty label id; any depth kept | Blank paths skipped, three levels at most | RF-33 |
+| 5e1e0df | Meetings recording | A start failing on the manifest or the store left a folder offered for recovery later | The folder is removed | RF-28 |
+| d5ed906 | Meetings storage | A file or meeting deleted during the scan failed Settings' storage figures | Not counted, the rest shows | RF-33 |
