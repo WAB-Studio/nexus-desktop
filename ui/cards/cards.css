@@ -84,7 +84,7 @@
 }
 
 .card-money,
-.card-date {
+.card-stack {
   display: grid;
   gap: var(--space-1);
 }

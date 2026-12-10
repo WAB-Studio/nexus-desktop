@@ -32,7 +32,7 @@ export function Field({ card, path, name, value, onEdit, onSave }: Props) {
   };
 
   let control;
-  // A note's text, or any text too long for one line: several lines, Shift+Enter for a new one.
+  // A note's text, or any text too long for one line: several lines.
   const long =
     typeof value === "string" && (format?.kind === "longText" || value.includes("\n") || value.length > LONG);
   if (Array.isArray(value) && value.every(isObject)) {
@@ -66,16 +66,23 @@ export function Field({ card, path, name, value, onEdit, onSave }: Props) {
   } else if (format?.kind === "date" && typeof value === "string") {
     control = <DateInput id={id} path={path} value={value} onEdit={onEdit} onSave={onSave} />;
   } else if (label === undefined && long) {
+    // Enter is a new line here; Ctrl+Enter saves.
     control = (
-      <textarea
-        id={id}
-        className="card-input card-textarea"
-        defaultValue={value}
-        onChange={(event) => onEdit(path, event.target.value)}
-        onKeyDown={(event) => {
-          if (!event.shiftKey) saveOnEnter(event);
-        }}
-      />
+      <span className="card-stack">
+        <textarea
+          id={id}
+          className="card-input card-textarea"
+          defaultValue={value}
+          aria-describedby={`${id}-hint`}
+          onChange={(event) => onEdit(path, event.target.value)}
+          onKeyDown={(event) => {
+            if (event.ctrlKey) saveOnEnter(event);
+          }}
+        />
+        <span id={`${id}-hint`} className="card-hint">
+          {t("bar.textHint")}
+        </span>
+      </span>
     );
   } else if (label === undefined && (typeof value === "string" || typeof value === "number")) {
     control = (
@@ -162,7 +169,7 @@ function DateInput({ id, path, value, onEdit, onSave }: DateProps) {
   const [invalid, setInvalid] = useState(false);
   const errorId = `${id}-error`;
   return (
-    <span className="card-date">
+    <span className="card-stack">
       <input
         id={id}
         type="date"

@@ -21,5 +21,6 @@
     "cancel": "Cancelar"
   },
   "signInFirst": "Primero inicia sesión en Nexus.",
-  "splitsGap": "Los productos suman {{sum}}, pero el total es {{total}}. Corrige una línea, o presiona Enter otra vez para guardarlo así."
+  "splitsGap": "Los productos suman {{sum}}, pero el total es {{total}}. Corrige una línea, o presiona Enter otra vez para guardarlo así.",
+  "textHint": "Enter agrega una línea · Ctrl+Enter guarda"
 }
