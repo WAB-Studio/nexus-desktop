@@ -17,6 +17,7 @@ const JOIN_REF: &str = "1";
 /// The server drops a socket without a heartbeat for 60 s.
 const HEARTBEAT: Duration = Duration::from_secs(25);
 const FIRST_RETRY: Duration = Duration::from_secs(5);
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_RETRY: Duration = Duration::from_secs(60);
 
 /// The inserts of one table that pass `filter` (`column=eq.value`).
@@ -72,7 +73,11 @@ async fn connect(
         config.url.replacen("http", "ws", 1),
         config.publishable_key
     );
-    let (mut socket, _) = connect_async(url).await.map_err(unavailable)?;
+    // A handshake that never completes (a middlebox) would leave the Inbox without live updates until a restart.
+    let (mut socket, _) = tokio::time::timeout(CONNECT_TIMEOUT, connect_async(url))
+        .await
+        .map_err(|_| PortError::Unavailable("connecting timed out".into()))?
+        .map_err(unavailable)?;
     let join = json!({
         "topic": TOPIC,
         "event": "phx_join",
