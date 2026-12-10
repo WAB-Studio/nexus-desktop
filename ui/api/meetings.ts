@@ -12,7 +12,8 @@ export type MeetingPrompt =
   | { kind: "server"; id: string; app: MeetingApp; guess: string };
 
 /** Why live captions don't run (`live::Trouble`). */
-export type CaptionTrouble = "no_key" | "refused" | "no_credit" | "rate_limited" | "unreachable" | "stopped";
+/** Why Deepgram doesn't caption or transcribe (`live::Trouble`); `stopped` only for captions, `other` only for transcription. */
+export type DeepgramTrouble = "no_key" | "refused" | "no_credit" | "rate_limited" | "unreachable" | "stopped" | "other";
 
 /**
  * Live captions of one recording (RF-30): the last final lines and the one being heard; `live` once Deepgram has
@@ -24,7 +25,7 @@ export type Caption = {
   lines: string[];
   partial: string;
   live: boolean;
-  trouble: CaptionTrouble | null;
+  trouble: DeepgramTrouble | null;
 };
 
 /** What processing does now, or what it waits for; `failed` waits for `retryMeeting`, `approval` for `approveMeeting`. */
@@ -75,6 +76,8 @@ export type MeetingStage =
       ended_at_ms: number | null;
       /** How long it recorded, pauses left out. */
       duration_ms: number;
+      /** Why Deepgram failed on the last try, while it waits or failed. */
+      trouble?: DeepgramTrouble | null;
     }
   | { kind: "interrupted"; started_at_ms: number };
 

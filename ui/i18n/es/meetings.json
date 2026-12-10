@@ -92,6 +92,38 @@
     "noMatch": "Ninguna reunión coincide con la búsqueda."
   },
   "untitled": "Reunión {{when}}",
+  "deepgram": {
+    "no_key": {
+      "short": "Falta la clave de Deepgram",
+      "said": "No se envió: falta la clave de Deepgram. No se cobró nada.",
+      "todo": "Agrega la clave en Ajustes › Conexiones y se envía sola."
+    },
+    "refused": {
+      "short": "Deepgram no aceptó la clave",
+      "said": "Deepgram no aceptó la clave. No se cobró nada.",
+      "todo": "Revisa o cambia la clave en Ajustes › Conexiones y vuelve a intentarlo."
+    },
+    "no_credit": {
+      "short": "Deepgram sin crédito",
+      "said": "Deepgram rechazó la cuenta: sin crédito. No se transcribió nada.",
+      "todo": "Agrega crédito a la cuenta de Deepgram y vuelve a intentarlo. También lo reintenta solo."
+    },
+    "rate_limited": {
+      "short": "Deepgram pidió esperar",
+      "said": "Deepgram pidió esperar: demasiados pedidos. No se transcribió nada.",
+      "todo": "Lo reintenta solo, esperando más cada vez, o vuelve a intentarlo ahora."
+    },
+    "unreachable": {
+      "short": "No se llegó a Deepgram",
+      "said": "No se pudo llegar a Deepgram. No se envió ni se cobró nada.",
+      "todo": "Revisa la conexión a internet. Lo reintenta solo, o vuelve a intentarlo ahora."
+    },
+    "other": {
+      "short": "Deepgram rechazó el pedido",
+      "said": "Deepgram rechazó el pedido. No se transcribió nada.",
+      "todo": "Vuelve a intentarlo; si sigue fallando, el registro de Nexus tiene la respuesta de Deepgram."
+    }
+  },
   "step": {
     "server": "Esperando el servidor de Discord: respóndelo en la ventana de la reunión",
     "deepgram_key": "En espera: agrega una clave de Deepgram para transcribir",

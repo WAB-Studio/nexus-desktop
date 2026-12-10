@@ -4,7 +4,7 @@ import expandIcon from "@fluentui/svg-icons/icons/chevron_down_20_regular.svg?ra
 import searchIcon from "@fluentui/svg-icons/icons/search_20_regular.svg?raw";
 import { useMemo, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { answerMeetingPrompt, type MeetingApp, type PastMeeting } from "../api/meetings";
+import { answerMeetingPrompt, type DeepgramTrouble, type MeetingApp, type PastMeeting } from "../api/meetings";
 import { allTags, matches, startOf, titleOf, toggleTag, type Entry } from "./entries";
 import { Found, useFound } from "./Found";
 import { longClock, stamp } from "./live";
@@ -186,6 +186,10 @@ export const tone = (step: string) =>
       ? "waiting"
       : "working";
 
+/** Why Deepgram failed, while the meeting waits for a retry or failed. */
+export const troubleOf = (stage: { step: string; trouble?: DeepgramTrouble | null }) =>
+  stage.step === "failed" || stage.step === "unreachable" ? (stage.trouble ?? null) : null;
+
 /** `2026-12-03 14:01 · 0:22:55`: when it started and how long it was, as far as known. */
 export function when(entry: Entry): string {
   const start = startOf(entry);
@@ -205,7 +209,10 @@ export function useStatus() {
     if (isArchived(entry)) return [t("meetings.list.isArchived"), "waiting"];
     if (entry.kind === "past") return [t("meetings.list.summarised"), "waiting"];
     const { stage } = entry.meeting;
-    if (stage.kind === "processing") return [t(`meetings.list.${stage.step}`), tone(stage.step)];
+    if (stage.kind === "processing") {
+      const trouble = troubleOf(stage);
+      return [t(trouble ? `meetings.deepgram.${trouble}.short` : `meetings.list.${stage.step}`), tone(stage.step)];
+    }
     if (stage.kind === "recording") return [t("meetings.view.recording"), "working"];
     return [t("meetings.list.interrupted"), "attention"];
   };

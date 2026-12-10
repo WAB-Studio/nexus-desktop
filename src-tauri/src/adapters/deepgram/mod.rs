@@ -12,6 +12,7 @@ use reqwest::StatusCode;
 use serde::Deserialize;
 
 use super::mcp::McpServers;
+use crate::modules::meetings::live::Trouble;
 use crate::ports::transcription::{Transcriber, Utterance};
 use crate::ports::{PortError, SecretStore};
 
@@ -63,7 +64,20 @@ impl Deepgram {
         self.secrets
             .get(KEY)?
             .filter(|key| !key.is_empty())
-            .ok_or_else(|| PortError::Unavailable("no Deepgram key".into()))
+            .ok_or_else(|| Trouble::NoKey.error("no key set"))
+    }
+}
+
+/// MT's reasons: a bad key, no credit, too many requests or Deepgram down can be fixed and retried; anything
+/// else is our request, refused.
+fn trouble(status: StatusCode) -> Trouble {
+    match status {
+        StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => Trouble::Refused,
+        StatusCode::PAYMENT_REQUIRED => Trouble::NoCredit,
+        StatusCode::TOO_MANY_REQUESTS => Trouble::RateLimited,
+        StatusCode::REQUEST_TIMEOUT => Trouble::Unreachable,
+        s if s.is_server_error() => Trouble::Unreachable,
+        _ => Trouble::Other,
     }
 }
 
@@ -110,30 +124,15 @@ impl Transcriber for Deepgram {
             .body(wav)
             .send()
             .await
-            .map_err(|e| PortError::Unavailable(format!("Deepgram: {}", e.without_url())))?;
+            .map_err(|e| Trouble::Unreachable.error(e.without_url()))?;
         let status = response.status();
         if !status.is_success() {
-            // A bad key, no credit or Deepgram down can be fixed and retried; anything else is our request.
-            let retry = status.is_server_error()
-                || matches!(
-                    status,
-                    StatusCode::UNAUTHORIZED
-                        | StatusCode::PAYMENT_REQUIRED
-                        | StatusCode::FORBIDDEN
-                        | StatusCode::REQUEST_TIMEOUT
-                        | StatusCode::TOO_MANY_REQUESTS
-                );
-            let error = format!("Deepgram answered {status}");
-            return Err(if retry {
-                PortError::Unavailable(error)
-            } else {
-                PortError::Failed(error)
-            });
+            return Err(trouble(status).error(format!("answered {status}")));
         }
         let body: Response = response
             .json()
             .await
-            .map_err(|e| PortError::Failed(format!("Deepgram: {}", e.without_url())))?;
+            .map_err(|e| Trouble::Other.error(e.without_url()))?;
         Ok(body
             .results
             .utterances

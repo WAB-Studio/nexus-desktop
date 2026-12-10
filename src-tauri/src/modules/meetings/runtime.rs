@@ -15,7 +15,7 @@ use tauri::{
 use uuid::Uuid;
 
 use super::detect::{DiscordGate, detect};
-use super::live::Caption;
+use super::live::{Caption, Trouble};
 use super::manifest;
 use super::overview::{self, Current, Stage};
 use super::processing::{self, Job, Ports};
@@ -238,6 +238,8 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
         log_refresh(&app);
         let result = processing::process(&jobs, &ports).await;
         drop(gate);
+        let trouble = result.as_ref().err().and_then(Trouble::of);
+        lock(&app.state::<MeetingsState>()).troubled(&ids(&jobs), trouble);
         match result {
             Ok(()) => {
                 background.attempted_with(BackgroundJob::Meetings, None, None);

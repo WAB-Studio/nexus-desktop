@@ -7,6 +7,7 @@ use serde::Serialize;
 use uuid::Uuid;
 
 use super::detect::MeetingApp;
+use super::live::Trouble;
 use super::manifest;
 use super::model::Detail;
 use super::recorder::{Channel, ChannelNow};
@@ -57,6 +58,8 @@ pub enum Stage {
         ended_at_ms: Option<u64>,
         /// How long it recorded, pauses left out.
         duration_ms: u64,
+        /// Why Deepgram failed on the last try, while it waits or failed.
+        trouble: Option<Trouble>,
     },
     /// Cut short (RF-28): waits for Keep or Discard.
     Interrupted {
@@ -134,6 +137,7 @@ pub fn now(meetings: &Meetings, has_key: bool) -> Vec<Current> {
                         started_at_ms: read.as_ref().map_or(0, |m| m.started_at_ms),
                         ended_at_ms: read.as_ref().and_then(|m| m.ended_at_ms),
                         duration_ms: read.as_ref().map_or(0, manifest::length),
+                        trouble: meetings.trouble(s.id),
                     }
                 }
             };

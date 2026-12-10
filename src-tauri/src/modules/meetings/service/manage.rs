@@ -7,6 +7,7 @@ use std::io::ErrorKind;
 use uuid::Uuid;
 
 use super::{MeetingError, Meetings};
+use crate::modules::meetings::live::Trouble;
 use crate::modules::meetings::state::MeetingState;
 
 /// Why a handed-out meeting isn't being processed now; it tries again by itself.
@@ -25,6 +26,21 @@ impl Meetings {
         if let Some(why) = why {
             self.waiting.extend(ids.iter().map(|&id| (id, why)));
         }
+    }
+
+    /// Why Deepgram failed on `ids`' last try; `None` when it didn't (or the try succeeded).
+    pub fn troubled(&mut self, ids: &[Uuid], why: Option<Trouble>) {
+        self.troubles.retain(|(id, _)| !ids.contains(id));
+        if let Some(why) = why {
+            self.troubles.extend(ids.iter().map(|&id| (id, why)));
+        }
+    }
+
+    pub fn trouble(&self, id: Uuid) -> Option<Trouble> {
+        self.troubles
+            .iter()
+            .find(|(t, _)| *t == id)
+            .map(|(_, why)| *why)
     }
 
     pub fn waits(&self, id: Uuid) -> Option<Wait> {
@@ -89,6 +105,7 @@ impl Meetings {
         self.taken.retain(|t| *t != id);
         self.failed.retain(|t| *t != id);
         self.waiting.retain(|(t, _)| *t != id);
+        self.troubles.retain(|(t, _)| *t != id);
         self.forget_approval(id);
         self.servers.retain(|(s, _)| *s != id);
         self.store.delete(id)?;

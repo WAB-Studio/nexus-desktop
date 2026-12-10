@@ -12,6 +12,7 @@ use uuid::Uuid;
 
 use super::detect::{DetectedMeeting, MeetingApp};
 use super::discord::guess_server;
+use super::live::Trouble;
 use super::manifest::{self, Manifest};
 use super::meter::OnLevel;
 use super::processing::Job;
@@ -130,6 +131,8 @@ pub struct Meetings {
     failed: Vec<Uuid>,
     /// Handed out, and waiting to try again by itself, with why.
     waiting: Vec<(Uuid, manage::Wait)>,
+    /// Why Deepgram failed on the last try of a waiting or failed meeting.
+    troubles: Vec<(Uuid, Trouble)>,
     live: Option<LiveCaptions>,
     /// Deepgram's language for every recording (Settings › Meetings › Deepgram); `None` mixes.
     pub language: Option<String>,
@@ -161,6 +164,7 @@ impl Meetings {
             taken: Vec::new(),
             failed: Vec::new(),
             waiting: Vec::new(),
+            troubles: Vec::new(),
             live: None,
             language: None,
             awaiting: Vec::new(),

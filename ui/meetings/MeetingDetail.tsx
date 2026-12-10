@@ -12,7 +12,7 @@ import { Insights, marks } from "./Insights";
 import { startOf, titleOf, type Entry } from "./entries";
 import { LabelsPicker } from "./LabelsPicker";
 import { LiveRecording } from "./LiveRecording";
-import { tone, useStatus, when } from "./MeetingList";
+import { tone, troubleOf, useStatus, when } from "./MeetingList";
 import { Player, useAudio } from "./Player";
 import { Transcript, useTranscript } from "./Transcript";
 import { WhoIsWho } from "./WhoIsWho";
@@ -204,11 +204,21 @@ function State({ meeting, onRetry }: { meeting: CurrentMeeting; onRetry: () => v
     transcribing: "meetings.detail.workingHelp",
     summarizing: "meetings.detail.workingHelp",
   }[step];
+  const trouble = troubleOf(meeting.stage);
   return (
     <section className={`meetings-card ${tone(step) === "attention" ? "attention" : "calm"}`} role="status">
       <h2 className={`meetings-status ${tone(step)}`}>{t(`meetings.step.${step}`)}</h2>
-      {help ? <p className="meetings-said">{t(help)}</p> : <Approval id={meeting.id} />}
-      {step === "deepgram_key" && (
+      {trouble ? (
+        <>
+          <p className="meetings-said">{t(`meetings.deepgram.${trouble}.said`)}</p>
+          <p className="meetings-said">{t(`meetings.deepgram.${trouble}.todo`)}</p>
+        </>
+      ) : help ? (
+        <p className="meetings-said">{t(help)}</p>
+      ) : (
+        <Approval id={meeting.id} />
+      )}
+      {(step === "deepgram_key" || trouble === "refused" || trouble === "no_key") && (
         <button className="meetings-button primary" onClick={() => openSettingsAt("connections")}>
           {t("meetings.detail.openConnections")}
         </button>
