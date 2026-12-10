@@ -202,3 +202,14 @@ after it.
 | 815b231 | Meeting labels | A path of only slashes (Claude) linked the meeting to an empty label id; any depth kept | Blank paths skipped, three levels at most | RF-33 |
 | 5e1e0df | Meetings recording | A start failing on the manifest or the store left a folder offered for recovery later | The folder is removed | RF-28 |
 | d5ed906 | Meetings storage | A file or meeting deleted during the scan failed Settings' storage figures | Not counted, the rest shows | RF-33 |
+
+## Hardening round 6
+
+| Commit | Area | Before | After | Why |
+|---|---|---|---|---|
+| b08be76 | Meetings transcription | Each channel was joined in memory (samples plus a WAV copy) and uploaded from memory: 3 h ≈ 700 MB | Joined on disk a chunk at a time and streamed to Deepgram from the file; the file is removed after each try | RF-30, RNF-02 |
+| a175617 | Deepgram | A timed out upload (maybe already charged) was retried with backoff without limit | Sent once more only; the second timeout stops it, and Sync's detail says it may have been charged | RF-30, RNF-18 |
+| 7e02312 | Meetings recording | Waking from sleep mid-recording wrote the whole sleep as silence (paid at Deepgram) | A gap over 30 s on the monotonic or wall clock is kept as a pause in the manifest | RF-28, RNF-18 |
+| 68f14db | Meetings player | Each channel, the mix and the WAV were all in memory | Channels mixed a chunk at a time; only the mixed WAV is held | RF-33, RNF-02 |
+| c4af942 | Bar | After a pick, Claude could answer with another app's command or ask "which app?" again | Refused as not understood | RF-04 |
+| 6cd86f7 | Inbox / cards | Retrying an Accept HomeFund already took was refused as an unknown delivery | A retry keeps the ids checked on its first try | RF-12, RF-39 |
