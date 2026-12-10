@@ -73,11 +73,14 @@ struct FakeDeepgram(Mutex<Vec<bool>>);
 impl Transcriber for FakeDeepgram {
     async fn transcribe(
         &self,
-        wav: &Path,
+        audio: &Path,
         diarize: bool,
         _language: Option<&str>,
     ) -> Result<Vec<Utterance>, PortError> {
-        assert!(hound::WavReader::open(wav).unwrap().duration() == 300);
+        // FLAC's STREAMINFO: after the rate, channels and bits, the last 36 bits of these 8 bytes are the samples.
+        let flac = std::fs::read(audio).unwrap();
+        let samples = u64::from_be_bytes(flac[18..26].try_into().unwrap()) & ((1 << 36) - 1);
+        assert!(flac.starts_with(b"fLaC") && samples == 300);
         self.0.lock().unwrap().push(diarize);
         let (start_ms, speaker, text) = if diarize {
             (1_000, Some(0), "We launch the campaign on Friday.")
