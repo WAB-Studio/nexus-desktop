@@ -97,8 +97,8 @@ npm test
 ```
 
 Tests cover only the fundamental flows of the `SPEC.md` test plan, with a fake interpreter (never real Claude). The
-performance check (bar < 100 ms, idle RAM < 100 MB) is an ignored test run against a release build; see
-`src-tauri/tests/performance.rs`. The model eval lives in `eval/` (`eval/results.md`).
+performance benchmark (bar < 100 ms, idle RAM < 100 MB, start < 2 s) runs against a release build on every PR and
+before each release; see `perf/src/main.rs`. The model eval lives in `eval/` (`eval/results.md`).
 
 ### Optional services for local builds
 
