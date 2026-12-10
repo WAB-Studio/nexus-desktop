@@ -39,5 +39,6 @@
     "hidden": "Show the sidebar (Ctrl+B)"
   },
   "discardYes": "Yes, discard",
-  "cancel": "Cancel"
+  "cancel": "Cancel",
+  "webHiddenTesting": "Hidden while the test MCP is on: these sites use your real data."
 }

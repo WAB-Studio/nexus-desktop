@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
-import { onWebLoaded, showWebView } from "../api/window";
+import { hideWebViews, onWebLoaded, showWebView } from "../api/window";
+import { useTestMcp } from "../testing/useTestMcp";
 
 /**
  * The area the module's website covers; the website itself is a separate webview drawn on top of it once its first
  * page loaded (RF-08). Until then this area shows the loading state, and an error line if the page couldn't load.
  * A `local` app (studyAid) is started first. A new `focus` value gives the website the keyboard again.
+ * While the test MCP is on no website shows: they hold the person's real data (RNF-07).
  */
 export function WebView({ module, local, focus }: { module: string; local: boolean; focus: number }) {
   const { t } = useTranslation();
@@ -14,8 +16,13 @@ export function WebView({ module, local, focus }: { module: string; local: boole
   const [error, setError] = useState<string | null>(null);
   // `null` while the first page loads.
   const [loaded, setLoaded] = useState<boolean | null>(null);
+  const testing = useTestMcp()?.on ?? false;
 
   useEffect(() => {
+    if (testing) {
+      hideWebViews().catch(() => {});
+      return;
+    }
     const element = area.current!;
     // A load event or resize arriving after another app was chosen must not bring this website back over it.
     let current = true;
@@ -45,12 +52,16 @@ export function WebView({ module, local, focus }: { module: string; local: boole
       window.removeEventListener("resize", replace);
       stop.then((unlisten) => unlisten());
     };
-  }, [module, focus]);
+  }, [module, focus, testing]);
 
   const name = t(`${module}.name`, { defaultValue: module });
   return (
     <div ref={area} className="web-view">
-      {error ? (
+      {testing ? (
+        <p className="view view-message" role="status">
+          {t("window.webHiddenTesting")}
+        </p>
+      ) : error ? (
         <p className="view view-message" role="alert">
           {t([`${module}.errors.${error}`, "window.webFailed"])}
         </p>
