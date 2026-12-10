@@ -86,6 +86,8 @@
       "style": "sdk"
     },
     "answers": {
+      "log_block": {"id": "30000000-0000-4000-8000-000000000001"},
+      "list_projects": [{"id": "p-1", "name": "Cálculo 1"}],
       "get_day": {"day": "2026-12-09", "apps": [{"app": "Code", "seconds": 7920, "text": "2 h 12 min"}, {"app": "Chrome", "seconds": 3720, "text": "1 h 2 min"}], "total": {"seconds": 11640, "text": "3 h 14 min"}},
       "get_week": {"from": "2026-12-07", "to": "2026-12-13", "days": [{"day": "2026-12-07", "seconds": 0, "text": "0 min"}, {"day": "2026-12-08", "seconds": 0, "text": "0 min"}, {"day": "2026-12-09", "seconds": 11640, "text": "3 h 14 min"}, {"day": "2026-12-10", "seconds": 0, "text": "0 min"}, {"day": "2026-12-11", "seconds": 0, "text": "0 min"}, {"day": "2026-12-12", "seconds": 0, "text": "0 min"}, {"day": "2026-12-13", "seconds": 0, "text": "0 min"}], "apps": [{"app": "Code", "seconds": 7920, "text": "2 h 12 min"}, {"app": "Chrome", "seconds": 3720, "text": "1 h 2 min"}], "total": {"seconds": 11640, "text": "3 h 14 min"}},
       "get_range": {"from": "2026-12-09", "to": "2026-12-09", "days": [{"day": "2026-12-09", "seconds": 11640, "text": "3 h 14 min"}], "apps": [{"app": "Code", "seconds": 7920, "text": "2 h 12 min"}, {"app": "Chrome", "seconds": 3720, "text": "1 h 2 min"}], "total": {"seconds": 11640, "text": "3 h 14 min"}},

@@ -15,6 +15,7 @@ use tauri::{App, AppHandle, Manager, Url};
 use tokio::io::AsyncWriteExt;
 use tokio::sync::Mutex;
 
+use super::study_time;
 use super::voice::Voice;
 use crate::adapters::windows::app_probe::WindowsAppProbe;
 use crate::ports::app_probe::AppProbe;
@@ -66,6 +67,8 @@ struct Running {
     url: Url,
     /// Its web's root, to check it still answers.
     web: Url,
+    /// Its API key, to read its study sessions (RF-45); empty before its first start.
+    key: String,
     install: Install,
 }
 
@@ -76,6 +79,16 @@ struct Install {
 
 pub fn setup(app: &App) {
     app.manage(Server::default());
+}
+
+/// Its web's root and API key while it runs, to read its study sessions (RF-45).
+pub async fn api(app: &AppHandle) -> Option<(Url, String)> {
+    let server = app.state::<Server>();
+    let state = server.0.lock().await;
+    state
+        .running
+        .as_ref()
+        .map(|r| (r.web.clone(), r.key.clone()))
 }
 
 /// studyAid's address, starting it first if it isn't running.
@@ -131,9 +144,15 @@ pub async fn start(app: &AppHandle) -> Result<Url, StudyAidError> {
         _ => web.clone(),
     };
     log::info!("studyAid running");
+    // What was studied while Nexus wasn't reading (its own shortcut, a stop before a session ended).
+    let (handle, read_web, read_key) = (app.clone(), web.clone(), key.clone());
+    tauri::async_runtime::spawn(
+        async move { study_time::sync(&handle, &read_web, &read_key).await },
+    );
     state.running = Some(Running {
         url: url.clone(),
         web,
+        key,
         install,
     });
     Ok(url)
@@ -177,6 +196,8 @@ pub async fn stop(app: &AppHandle) {
     if let Some(voice) = app.try_state::<Voice>() {
         voice.cancel();
     }
+    // The last session so far, before studyAid goes; one still open is read again next time, under the same id.
+    study_time::sync(app, &running.web, &running.key).await;
     running.install.stop();
 }
 

@@ -143,6 +143,7 @@ Transcriber's id of it then point to nothing: move into an empty Nexus, or renam
 
 - **RF-34** studyAid is embedded in the window. Nexus starts it when its view opens, and it has no actions in the bar.
 - **RF-35** Nexus offers local speech to text to the embedded page. studyAid detects it is running inside Nexus and uses it instead of Google's; in the browser it stays the same (small change in the studyAid repo).
+- **RF-45** studyAid's study sessions count as study hours in TimeLog: each finished session (a sitting on one course, from studyAid's `GET /api/study-sessions`) becomes one TimeLog study block (`log_block`, kind `study`, the course as its title and as its project when one has that name), only course and time (never a question or an answer), sent through the outbox under an id derived from the session's so a retry or a restart never logs it twice, waiting on the PC while TimeLog is down. The tracker's time in studyAid's window during the session goes as `trackedSeconds`, relabelled rather than added. After N days without a session (3 by default, Settings › Modules › Study), one gentle notification a day ("Hace 3 días que no estudias. ¿Una sesión corta hoy?") opens studyAid; never during a meeting recording, and it can be turned off.
 
 ### Notifications, sync and failures
 
@@ -243,6 +244,7 @@ They run on GitHub Actions on Windows with every change. They only cover what, i
 2. Enter → outbox → send to the module → history; a retry doesn't duplicate (idempotency in the outbox and, through the command id, in the app).
 3. Offline → a clear message, nothing stored; app down → the card stays with Retry, and the retry doesn't duplicate.
 4. TimeLog: events → daily summary, with incognito and the exclusion list left out (the `timelog-sync` cases are ported).
+   A studyAid session becomes one TimeLog study block and a retry doesn't duplicate it; the study reminder comes after N days, once a day.
 5. Meetings: recording in chunks → cut → recover.
 6. Performance: time to show the bar (< 100 ms) and idle RAM (< 100 MB).
 

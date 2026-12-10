@@ -36,6 +36,24 @@ pub struct Settings {
     pub meetings: MeetingsSettings,
     /// RF-44: the notification kinds switched off and the tray's mute.
     pub notifications: NotificationSettings,
+    pub study: StudySettings,
+}
+
+/// RF-45: the reminder after days without a studyAid session.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct StudySettings {
+    pub reminder: bool,
+    pub reminder_days: u32,
+}
+
+impl Default for StudySettings {
+    fn default() -> Self {
+        Self {
+            reminder: true,
+            reminder_days: 3,
+        }
+    }
 }
 
 /// Settings › Meetings, as Meeting Transcriber's settings pages.

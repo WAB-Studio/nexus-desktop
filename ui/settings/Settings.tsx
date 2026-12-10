@@ -11,6 +11,7 @@ import { DeepgramKey } from "./DeepgramKey";
 import { Notifications } from "./Notifications";
 import { General, Models, Modules, Shortcut } from "./Preferences";
 import { Rules } from "./Rules";
+import { StudyReminder } from "./StudyReminder";
 import { Voice } from "./Voice";
 import "./settings.css";
 
@@ -73,7 +74,12 @@ export function Settings() {
       case "account":
         return <Account />;
       case "modules":
-        return <Modules save={save} />;
+        return (
+          <>
+            <Modules save={save} />
+            {current && <StudyReminder settings={current} save={save} />}
+          </>
+        );
       case "general":
         return current && <General settings={current} save={save} />;
       case "notifications":

@@ -25,10 +25,15 @@ impl Notifier for ToastNotifier {
             toast = toast.add_button(&action.label, &action.id);
         }
         let app = self.app.clone();
+        // A click on the body carries no action: it does what a notification's only button does (open studyAid,
+        // Meetings' settings), and nothing when there are several to choose from.
+        let only = match notification.actions.as_slice() {
+            [action] => Some(action.id.clone()),
+            _ => None,
+        };
         toast
             .on_activated(move |action| {
-                // A click on the body, not a button, carries no action.
-                if let Some(action) = action {
+                if let Some(action) = action.or_else(|| only.clone()) {
                     let _ = app.emit(NOTIFICATION_ACTION, action);
                 }
                 Ok(())
