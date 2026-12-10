@@ -2,7 +2,12 @@
 
 export function formatMoney(cents: number, currency: string | undefined, locale: string) {
   const digits = cents % 100 === 0 ? 0 : 2;
-  const options = { minimumFractionDigits: digits, maximumFractionDigits: 2 };
+  // "always": Spanish groups 4-digit amounts too ("3.300", not "3300"), as Colombian amounts are read.
+  const options: Intl.NumberFormatOptions = {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: 2,
+    useGrouping: "always",
+  };
   try {
     if (currency) return new Intl.NumberFormat(locale, { ...options, style: "currency", currency }).format(cents / 100);
   } catch {
