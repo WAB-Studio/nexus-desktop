@@ -153,6 +153,12 @@ body,
   margin-inline-start: auto;
 }
 
+/* An app's logo: a tile already rounded and colored, the same size as an icon in both themes. */
+.sidebar-logo {
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
 .sidebar-icon svg {
   width: var(--icon-size);
   height: var(--icon-size);

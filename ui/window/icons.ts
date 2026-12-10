@@ -10,8 +10,23 @@ import timelog from "@fluentui/svg-icons/icons/timer_20_regular.svg?raw";
 import meetings from "@fluentui/svg-icons/icons/video_20_regular.svg?raw";
 import homefund from "@fluentui/svg-icons/icons/wallet_20_regular.svg?raw";
 import panel from "@fluentui/svg-icons/icons/panel_left_20_regular.svg?raw";
+import homefundLogo from "../assets/logos/homefund.svg";
+import nodexLogo from "../assets/logos/nodex.svg";
+import studyaidLogo from "../assets/logos/studyaid.svg";
+import timelogLogo from "../assets/logos/timelog.svg";
 
 const icons: Record<string, string> = { homefund, nodex, timelog, wordbook, meetings, inbox, history, sync, settings };
+
+// An app's own logo, by module id: it replaces the icon. A module missing here keeps its icon.
+const logos: Record<string, string> = {
+  homefund: homefundLogo,
+  nodex: nodexLogo,
+  timelog: timelogLogo,
+  studyaid: studyaidLogo,
+};
+
+/** The URL of the app's logo, if it has one. */
+export const logoFor = (id: string): string | undefined => logos[id];
 
 /** The sidebar's own collapse button. */
 export const toggleIcon = panel;
