@@ -8,7 +8,8 @@ use super::module::FieldFormat;
 
 /// What the card shows instead of a raw value (RF-03), keyed by JSON Pointer into the payload: an id's name
 /// (`/fromAccountId` → `Bancolombia`) or an amount's ISO currency (`/amountCents` → `COP`). Display only: it is
-/// never validated or sent (the history keeps it to show the command as its card did), and a wrong label can't change what reaches the app.
+/// never validated or sent (the history keeps it to show the command as its card did), and a wrong label can't
+/// change what reaches the app.
 pub type Labels = BTreeMap<String, String>;
 
 /// What Claude proposes to do in a module: `module` + `action` form the typed name,

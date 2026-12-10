@@ -36,14 +36,20 @@ export function Inbox() {
   // Edit pressed on a notification: opened once the list has that delivery.
   const [wanted, setWanted] = useState(takeRequestedEdit);
   const [notice, setNotice] = useState<string | null>(null);
+  // Why the list couldn't be read; cleared by the next read that works, whatever started it.
+  const [listError, setListError] = useState<string | null>(null);
   // RF-39: an action HomeFund didn't answer, for Retry; nothing retries it in the background.
   const [retry, setRetry] = useState<(() => Promise<unknown>) | null>(null);
 
   const load = useCallback(
     () =>
-      listInbox()
-        .then(setItems)
-        .catch((error) => setNotice(errorCode(error))),
+      listInbox().then(
+        (items) => {
+          setItems(items);
+          setListError(null);
+        },
+        (error) => setListError(errorCode(error)),
+      ),
     [],
   );
 
@@ -100,9 +106,9 @@ export function Inbox() {
           {t("inbox.refresh")}
         </button>
       </header>
-      {notice && (
+      {(notice ?? listError) && (
         <p className="inbox-notice" role="alert">
-          {t(`inbox.errors.${notice}`, { defaultValue: t("inbox.errors.failed") })}{" "}
+          {t(`inbox.errors.${notice ?? listError}`, { defaultValue: t("inbox.errors.failed") })}{" "}
           {retry && (
             <button type="button" className="inbox-button" onClick={() => run(retry)}>
               {t("inbox.retry")}
