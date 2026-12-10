@@ -14,6 +14,7 @@ mod main_window;
 mod settings;
 mod tray;
 mod updater;
+mod wake;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
@@ -164,6 +165,7 @@ pub fn run() {
             commands::settings::set_accent,
             commands::settings::set_claude_model,
             commands::settings::set_autostart,
+            commands::settings::set_wake_word,
             commands::settings::rules_files,
             commands::settings::read_rules_file,
             commands::settings::write_rules_file,
@@ -254,6 +256,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     dictation::setup(app)?;
     modules::timelog::setup(app)?;
     modules::meetings::runtime::setup(app)?;
+    wake::setup(app);
     adapters::claude::setup(app, saved.claude_model)?;
     commands::meetings_settings::apply(app.handle(), &saved.meetings);
     adapters::session::setup(app);
