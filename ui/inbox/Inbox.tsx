@@ -10,6 +10,7 @@ import {
   type InboxItem,
 } from "../api/inbox";
 import type { Card } from "../api/interpret";
+import { formatMoney } from "../cards/money";
 import { DeliveryEditor } from "./DeliveryEditor";
 import { RecipientForm } from "./RecipientForm";
 import "./inbox.css";
@@ -134,14 +135,14 @@ export function Inbox() {
 
 function Summary({ item }: { item: InboxItem }) {
   const { t, i18n } = useTranslation();
-  const { proposal } = item;
+  // A field HomeFund leaves out reads as empty.
+  const proposal: Partial<InboxItem["proposal"]> = item.proposal ?? {};
+  const notDetected = item.notDetected ?? [];
+  // An unknown currency code shows the amount alone instead of throwing.
   const amount =
-    proposal.amountCents === null
-      ? null
-      : new Intl.NumberFormat(i18n.language, {
-          style: proposal.currency ? "currency" : "decimal",
-          currency: proposal.currency ?? undefined,
-        }).format(proposal.amountCents / 100);
+    typeof proposal.amountCents === "number"
+      ? formatMoney(proposal.amountCents, proposal.currency ?? undefined, i18n.language)
+      : null;
   const account = [proposal.accountName, proposal.toAccountName].filter(Boolean).join(" → ");
   const parts = [
     proposal.date,
@@ -166,10 +167,10 @@ function Summary({ item }: { item: InboxItem }) {
           {t("inbox.place")}: {item.place}
         </p>
       )}
-      {item.notDetected.length > 0 && (
+      {notDetected.length > 0 && (
         <p className="delivery-line delivery-warning">
           {t("inbox.notDetected", {
-            fields: item.notDetected
+            fields: notDetected
               .map((field) => t(`homefund.fields.${field}`, { defaultValue: field }))
               .join(", "),
           })}

@@ -38,9 +38,7 @@ export function Prompt() {
 
   useEffect(() => {
     const element = list.current!;
-    const observer = new ResizeObserver(() =>
-      fitMeetingPrompt(element.offsetHeight).catch(() => {}),
-    );
+    const observer = new ResizeObserver(() => fitMeetingPrompt(element.offsetHeight).catch(() => {}));
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
@@ -49,30 +47,21 @@ export function Prompt() {
     <main className="meeting-prompts">
       <div ref={list} className="meeting-prompts-list">
         {prompts.map((prompt) => {
-          if (prompt.kind === "server")
-            return <ServerPrompt key={prompt.id} prompt={prompt} />;
+          if (prompt.kind === "server") return <ServerPrompt key={prompt.id} prompt={prompt} />;
           const [main, other] = answers[prompt.kind];
           return (
             <section key={prompt.id} className="meeting-prompt">
-              <p className="meeting-prompt-question">
-                {t(`meetings.question.${prompt.kind}`)}
-              </p>
+              <p className="meeting-prompt-question">{t(`meetings.question.${prompt.kind}`)}</p>
               <p className="meeting-prompt-detail">
                 {t(`meetings.apps.${prompt.app}`)}
-                {prompt.kind === "recover" &&
-                  ` · ${new Date(prompt.started_at_ms).toLocaleString(i18n.language)}`}
+                {prompt.kind === "recover" && ` · ${new Date(prompt.started_at_ms).toLocaleString(i18n.language)}`}
                 {prompt.title && ` · ${prompt.title}`}
               </p>
               <div className="meeting-prompt-actions">
-                <button
-                  className="primary"
-                  onClick={() => answerMeetingPrompt(prompt.id, main)}
-                >
+                <button className="primary" onClick={() => answerMeetingPrompt(prompt.id, main)}>
                   {t(`meetings.answer.${main}`)}
                 </button>
-                <button onClick={() => answerMeetingPrompt(prompt.id, other)}>
-                  {t(`meetings.answer.${other}`)}
-                </button>
+                <button onClick={() => answerMeetingPrompt(prompt.id, other)}>{t(`meetings.answer.${other}`)}</button>
               </div>
             </section>
           );

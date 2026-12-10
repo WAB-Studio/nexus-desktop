@@ -15,7 +15,15 @@ use crate::ports::{ModuleConnector, PortError};
 /// RF-12: the pending deliveries as HomeFund's `list_inbox` answers them.
 #[tauri::command]
 pub async fn inbox_list(homefund: State<'_, Arc<HomeFundConnector>>) -> Result<Value, PortError> {
-    homefund.query("list_inbox", json!({})).await
+    // MCP's structured content is an object, so the list may come wrapped (`{ "items": [...] }`): the UI gets the list.
+    Ok(match homefund.query("list_inbox", json!({})).await? {
+        Value::Array(items) => Value::Array(items),
+        Value::Object(fields) => fields
+            .into_iter()
+            .find_map(|(_, value)| value.is_array().then_some(value))
+            .unwrap_or_else(|| json!([])),
+        _ => json!([]),
+    })
 }
 
 /// For saving a number as one of the person's accounts.
