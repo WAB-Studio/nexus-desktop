@@ -32,6 +32,9 @@ pub mod start;
 const GRACE_TICKS: u32 = 5;
 /// Shorter than this it was a Start then Stop, not a meeting: nothing is kept.
 const MIN_LENGTH_MS: u64 = 5_000;
+/// RF-27: ticks an unanswered "Record this meeting?" stays before it goes as "Not now". With the 3 s tick, 30 s;
+/// counted here, so a prompt window closed or reloaded can't leave it asking.
+const ASK_TICKS: u32 = 10;
 
 /// What the prompt window asks. Never anything recorded without the user's answer.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -218,6 +221,13 @@ impl Meetings {
         let is_seen = |app, pid| seen.iter().any(|m| m.app == app && m.process_id == pid);
         let mut ended = Vec::new();
         for mut session in mem::take(&mut self.sessions) {
+            if matches!(session.state, MeetingState::Asking) {
+                session.asked += 1;
+                if session.asked >= ASK_TICKS {
+                    self.decline(&session);
+                    continue;
+                }
+            }
             if session.is_live() && !session.manual {
                 let seen_now = is_seen(session.app, session.process_id);
                 session.missing = if seen_now { 0 } else { session.missing + 1 };
@@ -327,11 +337,7 @@ impl Meetings {
             .ok_or(MeetingError::NotRecording(id))?;
         let mut session = self.sessions.remove(index);
         let dir = session.stop()?;
-        self.declined.push(Declined {
-            app: session.app,
-            process_id: session.process_id,
-            missing: 0,
-        });
+        self.decline(&session);
         Ok(self.ended(session, dir))
     }
 
@@ -462,15 +468,20 @@ impl Meetings {
             Answer::Record => self.record_detected(index),
             Answer::NotNow => {
                 let session = self.sessions.remove(index);
-                self.declined.push(Declined {
-                    app: session.app,
-                    process_id: session.process_id,
-                    missing: 0,
-                });
+                self.decline(&session);
                 Ok(())
             }
             Answer::Keep | Answer::Discard => Err(WrongState(id).into()),
         }
+    }
+
+    /// "Not now": the call isn't asked about again until it ends.
+    fn decline(&mut self, session: &Session) {
+        self.declined.push(Declined {
+            app: session.app,
+            process_id: session.process_id,
+            missing: 0,
+        });
     }
 
     fn recover(&mut self, index: usize, answer: Answer) -> Result<(), MeetingError> {

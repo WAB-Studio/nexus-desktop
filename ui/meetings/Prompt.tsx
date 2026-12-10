@@ -18,9 +18,6 @@ import "./Prompt.css";
 import { ServerPrompt } from "./ServerPrompt";
 import { Status } from "./Status";
 
-/** RF-27: an unanswered "Record this meeting?" goes by itself, as "Not now". */
-const ASK_FOR_MS = 30_000;
-
 const answers: Record<"record" | "recover", [MeetingAnswer, MeetingAnswer]> = {
   record: ["record", "not_now"],
   recover: ["keep", "discard"],
@@ -64,16 +61,12 @@ export function Prompt() {
   );
 }
 
-/** One "Record this meeting?" or "Keep this recording?"; the first has a close button and a timeout, both "Not now". */
+/** One "Record this meeting?" or "Keep this recording?"; the first has a close button, "Not now". */
 function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record" | "recover" }> }) {
   const { t } = useTranslation();
   const [main, other] = answers[prompt.kind];
+  // RF-27: an unanswered "Record this meeting?" goes by itself after 30 s; the core times it.
   const asking = prompt.kind === "record";
-  useEffect(() => {
-    if (!asking) return;
-    const timer = setTimeout(() => answerMeetingPrompt(prompt.id, "not_now").catch(() => {}), ASK_FOR_MS);
-    return () => clearTimeout(timer);
-  }, [asking, prompt.id]);
 
   const uses = useWhatItUses(asking);
   return (
