@@ -113,6 +113,8 @@ impl Meetings {
             process_id: session.process_id,
             name: app.as_str().unwrap_or_default().to_string(),
             title: session.title.clone(),
+            window: String::new(),
+            playing: true,
         });
         self.record(index, others, defaults::load(&self.root).mic())
     }

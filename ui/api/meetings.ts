@@ -165,8 +165,11 @@ export type Turn = {
   confidence: number | null;
 };
 
-/** A window whose app's audio can be recorded (`sources::Source`). */
-export type Source = { process_id: number; name: string; title: string };
+/**
+ * A program whose audio can be recorded (`sources::Source`): `title` its own name, `window` one of its windows' titles
+ * (empty when it plays without a window), `playing` whether it plays audio now.
+ */
+export type Source = { process_id: number; name: string; title: string; window: string; playing: boolean };
 
 /** "The others": everything the machine plays, or one program (`sources::Others`). */
 export type Others = { kind: "all" } | ({ kind: "program" } & Source);

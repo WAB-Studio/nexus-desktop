@@ -10,6 +10,9 @@ export const othersValue = (others: Others) => (others.kind === "all" ? ALL : St
 
 export const micValue = (mic: Mic | null) => (mic === null ? NO_MIC : (mic.id ?? DEFAULT_MIC));
 
+/** As Meeting Transcriber's picker names a program: "Google Chrome · Standup". */
+export const sourceLabel = (source: Source) => (source.window ? `${source.title} · ${source.window}` : source.title);
+
 export function othersOf(value: string, sources: Source[]): Others | null {
   if (value === ALL) return { kind: "all" };
   const source = sources.find((s) => String(s.process_id) === value);

@@ -285,7 +285,8 @@
     "tryAgain": "Try again",
     "micBack": "Microphone back",
     "micAgainFailed": "The microphone could not be opened again; the rest is still recording.",
-    "defaultOnly": "Default microphone"
+    "defaultOnly": "Default microphone",
+    "playing": "{{name}} · playing"
   },
   "list": {
     "search": "Search",

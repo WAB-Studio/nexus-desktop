@@ -10,19 +10,29 @@ use crate::ports::audio::AudioSource;
 /// Meeting Transcriber's name for the whole machine's loopback (`capture_source_changes.heard`).
 pub const WHOLE_MACHINE: &str = "everything this machine plays";
 
+/// Never offered: the desktop shell and the frame host of Store apps (their own process is listed instead).
+const NEVER: [&str; 2] = ["explorer.exe", "applicationframehost.exe"];
+
 /// A program whose audio can be recorded.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Source {
     pub process_id: u32,
     /// The executable without `.exe` (`brave`).
     pub name: String,
-    /// What the picker shows: the program's own name for itself (`Google Chrome`), else `name`. Never a window
-    /// or tab title.
+    /// The program's own name for itself (`Google Chrome`), else `name`.
     pub title: String,
+    /// The title of one of its windows, only for the picker to tell two windows apart ("Google Chrome · Standup");
+    /// never kept with a meeting. Empty for a program playing without a window.
+    #[serde(default)]
+    pub window: String,
+    /// It plays audio now.
+    #[serde(default)]
+    pub playing: bool,
 }
 
-/// Every program playing audio now (`playing`: the processes with an active output session) but Nexus, once, by
-/// the name `describe` finds for it. A helper process counts as its program (Chrome plays from a child of the
+/// As Meeting Transcriber's "Program" picker: every program with a window (by its first window's title), then those
+/// playing audio without one (`playing`: the processes with an active output session), each once and never Nexus,
+/// by the name `describe` finds for it. A helper process counts as its program (Chrome plays from a child of the
 /// browser's own process): the program's first process is followed, and its loopback records the whole tree.
 pub fn sources(
     snapshot: &AppSnapshot,
@@ -31,11 +41,9 @@ pub fn sources(
     describe: impl Fn(u32) -> Option<String>,
 ) -> Vec<Source> {
     let find = |pid: u32| snapshot.processes.iter().find(|p| p.pid == pid);
-    let mut sources: Vec<Source> = Vec::new();
-    for &pid in playing {
-        let Some(mut process) = find(pid) else {
-            continue;
-        };
+    // The program a process belongs to, `None` for Nexus's own and the ones never offered.
+    let program = |pid: u32| {
+        let mut process = find(pid)?;
         let mut ours = process.pid == own_pid;
         // Bounded: a reused process id can make the parents loop.
         for _ in 0..32 {
@@ -48,7 +56,17 @@ pub fn sources(
             }
             process = parent;
         }
-        if ours || sources.iter().any(|s| s.process_id == process.pid) {
+        let never = NEVER.contains(&process.name.to_lowercase().as_str());
+        (!ours && !never).then_some(process)
+    };
+    let windowed = snapshot.windows.iter().map(|w| (w.pid, w.title.as_str()));
+    let alone = playing.iter().map(|&pid| (pid, ""));
+    let mut sources: Vec<Source> = Vec::new();
+    for (pid, window) in windowed.chain(alone) {
+        let Some(process) = program(pid) else {
+            continue;
+        };
+        if sources.iter().any(|s| s.process_id == process.pid) {
             continue;
         }
         let name = process
@@ -56,17 +74,20 @@ pub fn sources(
             .trim_end_matches(".exe")
             .trim_end_matches(".EXE")
             .to_string();
-        let title = describe(process.pid).unwrap_or_else(|| name.clone());
-        if sources.iter().any(|s| s.title.eq_ignore_ascii_case(&title)) {
-            continue;
-        }
         sources.push(Source {
             process_id: process.pid,
+            title: describe(process.pid).unwrap_or_else(|| name.clone()),
             name,
-            title,
+            window: window.to_string(),
+            playing: false,
         });
     }
-    sources.sort_by_key(|s| s.title.to_lowercase());
+    for source in &mut sources {
+        source.playing = playing
+            .iter()
+            .any(|&pid| program(pid).is_some_and(|p| p.pid == source.process_id));
+    }
+    sources.sort_by_key(|s| (s.title.to_lowercase(), s.window.to_lowercase()));
     sources
 }
 

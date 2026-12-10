@@ -285,7 +285,8 @@
     "tryAgain": "Reintentar",
     "micBack": "Micrófono de vuelta",
     "micAgainFailed": "No se pudo volver a abrir el micrófono; el resto sigue grabando.",
-    "defaultOnly": "Micrófono predeterminado"
+    "defaultOnly": "Micrófono predeterminado",
+    "playing": "{{name}} · sonando"
   },
   "list": {
     "search": "Buscar",

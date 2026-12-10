@@ -15,7 +15,7 @@ import {
 } from "../api/meetings";
 import { meetingsSettings, setMeetingsSettings, type MeetingsPrefs } from "../api/meetingsSettings";
 import { CaptionText } from "./CaptionText";
-import { ALL, DEFAULT_MIC, micOf, micValue, NO_MIC, othersOf, othersValue, rememberedMic, rememberedOthers } from "./choice";
+import { ALL, DEFAULT_MIC, sourceLabel, micOf, micValue, NO_MIC, othersOf, othersValue, rememberedMic, rememberedOthers } from "./choice";
 import "./dot.css";
 import "./Recorder.css";
 import { LevelMeter, SILENCE } from "./LevelMeter";
@@ -149,8 +149,8 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
               <option value={othersPicked}>{recorded.title || recorded.name}</option>
             )}
             {sources.map((s) => (
-              <option key={`${s.process_id}|${s.title}`} value={s.process_id}>
-                {s.title}
+              <option key={s.process_id} value={s.process_id}>
+                {s.playing ? t("meetings.recorder.playing", { name: sourceLabel(s) }) : sourceLabel(s)}
               </option>
             ))}
           </select>
