@@ -5,7 +5,7 @@ use std::sync::Arc;
 use tauri::State;
 use uuid::Uuid;
 
-use crate::modules::meetings::directory::{DirectoryError, LabelNode, Person};
+use crate::modules::meetings::directory::{DirectoryError, LabelNode, MeetingType, Person};
 use crate::ports::meeting_directory::MeetingDirectory;
 
 type Directory<'a> = State<'a, Arc<dyn MeetingDirectory>>;
@@ -104,4 +104,42 @@ pub async fn delete_meeting_label(
     id: Uuid,
 ) -> Result<(), DirectoryError> {
     directory.delete_label(id)
+}
+
+#[tauri::command]
+pub async fn meeting_types(directory: Directory<'_>) -> Result<Vec<MeetingType>, DirectoryError> {
+    directory.types()
+}
+
+#[tauri::command]
+pub async fn add_meeting_type(
+    directory: Directory<'_>,
+    name: String,
+) -> Result<Uuid, DirectoryError> {
+    directory.add_type(&name)
+}
+
+/// Renamed to another type's name, the two merge.
+#[tauri::command]
+pub async fn rename_meeting_type(
+    directory: Directory<'_>,
+    id: Uuid,
+    name: String,
+) -> Result<(), DirectoryError> {
+    directory.rename_type(id, &name)
+}
+
+#[tauri::command]
+pub async fn delete_meeting_type(directory: Directory<'_>, id: Uuid) -> Result<(), DirectoryError> {
+    directory.delete_type(id)
+}
+
+/// The meeting's types, by name; missing ones are created.
+#[tauri::command]
+pub async fn set_meeting_types(
+    directory: Directory<'_>,
+    id: Uuid,
+    types: Vec<String>,
+) -> Result<(), DirectoryError> {
+    directory.set_meeting_types(id, &types)
 }

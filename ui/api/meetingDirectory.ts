@@ -59,3 +59,18 @@ export const moveMeetingLabel = (id: string, parent: string | null) =>
   invoke<void>("move_meeting_label", { id, parent });
 
 export const deleteMeetingLabel = (id: string) => invoke<void>("delete_meeting_label", { id });
+
+/** A meeting type (`#Demo`), with how many meetings have it. */
+export type MeetingType = { id: string; name: string; meetings: number };
+
+export const meetingTypes = () => invoke<MeetingType[]>("meeting_types");
+
+export const addMeetingType = (name: string) => invoke<string>("add_meeting_type", { name });
+
+/** Renamed to another type's name, the two merge. */
+export const renameMeetingType = (id: string, name: string) => invoke<void>("rename_meeting_type", { id, name });
+
+export const deleteMeetingType = (id: string) => invoke<void>("delete_meeting_type", { id });
+
+/** The meeting's types, by name; missing ones are created. */
+export const setMeetingTypes = (id: string, types: string[]) => invoke<void>("set_meeting_types", { id, types });

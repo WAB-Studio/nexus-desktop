@@ -135,6 +135,8 @@ pub struct Listed {
     pub abstract_text: Option<String>,
     /// Label paths (`techsed/corresur`).
     pub labels: Vec<String>,
+    /// Type names (`Demo`), by name.
+    pub types: Vec<String>,
 }
 
 /// One run's provider, model and when it finished.

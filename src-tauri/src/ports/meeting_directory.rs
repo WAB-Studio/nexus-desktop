@@ -1,6 +1,6 @@
 use uuid::Uuid;
 
-use crate::modules::meetings::directory::{DirectoryError, LabelNode, Person};
+use crate::modules::meetings::directory::{DirectoryError, LabelNode, MeetingType, Person};
 
 /// The meetings' people, labels tree and types, in Meeting Transcriber's tables (RF-33). Kept apart
 /// from `MeetingStore`: Settings edits them, the recording never does.
@@ -27,4 +27,13 @@ pub trait MeetingDirectory: Send + Sync {
     fn move_label(&self, id: Uuid, parent: Option<Uuid>) -> Result<(), DirectoryError>;
     /// With what is inside it; the meetings stay.
     fn delete_label(&self, id: Uuid) -> Result<(), DirectoryError>;
+
+    /// By name, with how many meetings have each.
+    fn types(&self) -> Result<Vec<MeetingType>, DirectoryError>;
+    fn add_type(&self, name: &str) -> Result<Uuid, DirectoryError>;
+    /// Renamed to another type's name, the two merge.
+    fn rename_type(&self, id: Uuid, name: &str) -> Result<(), DirectoryError>;
+    fn delete_type(&self, id: Uuid) -> Result<(), DirectoryError>;
+    /// The meeting's types become exactly `names`; missing ones are created.
+    fn set_meeting_types(&self, meeting: Uuid, names: &[String]) -> Result<(), DirectoryError>;
 }

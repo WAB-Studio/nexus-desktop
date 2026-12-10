@@ -8,6 +8,7 @@ mod labels;
 mod people;
 mod read;
 mod tree;
+mod types;
 mod write;
 
 use std::collections::BTreeMap;

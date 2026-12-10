@@ -48,6 +48,17 @@
     "new": "Nueva…",
     "newName": "Nombre de alguien nuevo"
   },
+  "types": {
+    "title": "Tipos",
+    "help": "Qué clase de reunión fue (#Demo, #1:1), aparte de los proyectos. Renombrar un tipo con el nombre de otro los une.",
+    "name": "Nombre de un tipo nuevo",
+    "add": "Agregar",
+    "empty": "Todavía no hay tipos.",
+    "newName": "Nuevo nombre para {{name}}",
+    "create": "Crear «#{{name}}» como tipo",
+    "mergeAsk": "#{{name}} ya existe: los dos se unen y {{meetings}} pasan a él.",
+    "deleteAsk": "¿Eliminar #{{name}}? Se quita de {{meetings}}."
+  },
   "refused": {
     "name_taken": "Ya hay uno llamado {{name}}.",
     "too_deep": "Las etiquetas llegan a tres niveles como máximo.",

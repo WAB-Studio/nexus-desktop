@@ -2,9 +2,9 @@
 
 use uuid::Uuid;
 
-use super::{people, tree};
+use super::{people, tree, types};
 use crate::adapters::store::SqlCipherStore;
-use crate::modules::meetings::directory::{DirectoryError, LabelNode, Person};
+use crate::modules::meetings::directory::{DirectoryError, LabelNode, MeetingType, Person};
 use crate::ports::meeting_directory::MeetingDirectory;
 
 impl From<rusqlite::Error> for DirectoryError {
@@ -60,5 +60,25 @@ impl MeetingDirectory for SqlCipherStore {
 
     fn delete_label(&self, id: Uuid) -> Result<(), DirectoryError> {
         Ok(tree::delete(&mut self.conn(), id)?)
+    }
+
+    fn types(&self) -> Result<Vec<MeetingType>, DirectoryError> {
+        Ok(types::list(&self.conn())?)
+    }
+
+    fn add_type(&self, name: &str) -> Result<Uuid, DirectoryError> {
+        types::add(&self.conn(), name)
+    }
+
+    fn rename_type(&self, id: Uuid, name: &str) -> Result<(), DirectoryError> {
+        types::rename(&mut self.conn(), id, name)
+    }
+
+    fn delete_type(&self, id: Uuid) -> Result<(), DirectoryError> {
+        Ok(types::delete(&mut self.conn(), id)?)
+    }
+
+    fn set_meeting_types(&self, meeting: Uuid, names: &[String]) -> Result<(), DirectoryError> {
+        Ok(types::set(&mut self.conn(), meeting, names)?)
     }
 }

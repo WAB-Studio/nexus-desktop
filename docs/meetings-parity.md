@@ -71,7 +71,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | Rename, transcript with names and times, player (play, seek, volume) | done | | | |
 | "Who is who": voice → name, listen to a sample | done | A dropdown of people ("Nobody yet", everybody with me marked, "New…" to type somebody new, who becomes a person on Save); the mic starts as me | – | – |
 | Labels picker (projects tree) | done | `meeting_labels` over the `labels` tree | | |
-| Types on a meeting (#Demo) | missing | `store/` (meeting_types, links), `cmd`, `ui/LabelsPicker.tsx`, i18n | M | D7 |
+| Types on a meeting (#Demo) | done | In the labels picker ("Create «#X» as a type", ticks with counts) and as chips on the detail; `types` on each listed meeting. Not yet a tag on the Nodex note (MT adds it there) | – | – |
 | Delete audio / transcript / meeting with MT's rules (one half must stay) | done | `store/edit.rs`, `core/edit.rs`; the refusal shows as the generic error (a clear message is S) | | |
 | Archive / unarchive; archived hidden from the list | missing | `store/edit.rs`, `cmd`, `ui/DetailSide.tsx`, `ui/MeetingList.tsx`, i18n | S | D7 |
 | Corrections card: wrong → right, this meeting / a label / everywhere, applied when shown | missing | new `store/corrections.rs`, `core/` (apply), `cmd`, new `ui/Corrections.tsx`, i18n | M | D7 |
@@ -95,7 +95,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | Labels on people (`person_labels`) | done | Set by hand from Settings › People (the same picker as a meeting's); the ones learned from their meetings show apart, none for me | – | – |
 | Projects tree (3 deep): add, rename, delete | done | `store/tree.rs`, `ui/LabelsSettings.tsx`; names told apart regardless of case; a meeting or person keeps only the deepest label of a path; the picker reads the whole tree with its counts | – | – |
 | Projects: move and merge | done | Moving onto a label of the same name merges the two, sub-labels too (MT's rule); refused too deep or inside itself | – | – |
-| Types: add, rename, delete, merge | missing | new `store/types.rs`, `cmd`, `ui/MeetingsSettings.tsx`, i18n | M | D7 |
+| Types: add, rename, delete, merge | done | `store/types.rs`, `ui/TypesSettings.tsx`; renamed to another type's name, the two merge (MT's rule); case ignored | – | – |
 
 ## Settings pages
 

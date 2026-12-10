@@ -18,7 +18,12 @@
         "allow-add-meeting-label",
         "allow-rename-meeting-label",
         "allow-move-meeting-label",
-        "allow-delete-meeting-label"
+        "allow-delete-meeting-label",
+        "allow-meeting-types",
+        "allow-add-meeting-type",
+        "allow-rename-meeting-type",
+        "allow-delete-meeting-type",
+        "allow-set-meeting-types"
       ]
     }
   ]

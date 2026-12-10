@@ -48,6 +48,17 @@
     "new": "New…",
     "newName": "Name of somebody new"
   },
+  "types": {
+    "title": "Types",
+    "help": "What kind of meeting it was (#Demo, #1:1), beside the projects. Renaming one to another type's name merges the two.",
+    "name": "Name of a new type",
+    "add": "Add",
+    "empty": "No types yet.",
+    "newName": "New name for {{name}}",
+    "create": "Create “#{{name}}” as a type",
+    "mergeAsk": "#{{name}} already exists: the two merge, and {{meetings}} move to it.",
+    "deleteAsk": "Delete #{{name}}? It is taken off {{meetings}}."
+  },
   "refused": {
     "name_taken": "There is already one called {{name}}.",
     "too_deep": "Labels go three levels deep at most.",

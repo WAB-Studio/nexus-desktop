@@ -8,6 +8,7 @@ import {
   setMeetingLabels,
   type PastMeeting,
 } from "../api/meetings";
+import { setMeetingTypes } from "../api/meetingDirectory";
 import { Discard } from "../window/Discard";
 import { navigate } from "../window/navigate";
 import type { Entry, Line } from "./entries";
@@ -56,6 +57,18 @@ export function DetailSide({ entry, lines, run, onLabels, onWho, onChanged, onDe
                     className="meetings-chip-remove"
                     aria-label={t("meetings.labels.remove", { label: tag })}
                     onClick={() => removeTag(meeting, tag)}
+                  >
+                    <span aria-hidden dangerouslySetInnerHTML={{ __html: dismissIcon }} />
+                  </button>
+                </span>
+              ))}
+              {meeting.types.map((type) => (
+                <span key={type} className="meetings-chip">
+                  {`#${type}`}
+                  <button
+                    className="meetings-chip-remove"
+                    aria-label={t("meetings.labels.remove", { label: `#${type}` })}
+                    onClick={() => run(() => setMeetingTypes(meeting.id, meeting.types.filter((other) => other !== type)), onChanged)}
                   >
                     <span aria-hidden dangerouslySetInnerHTML={{ __html: dismissIcon }} />
                   </button>
