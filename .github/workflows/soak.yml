@@ -1,12 +1,18 @@
 name: Soak
 
 # A simulated 8-hour day (RNF-02): memory, handles, threads, CPU and the database over time, with growth flagged.
-# See src-tauri/tests/soak/main.rs. Runs when the soak changes, or by hand.
+# See src-tauri/tests/soak/main.rs. Runs when the soak or what it runs all day changes, or by hand.
 on:
   pull_request:
     paths:
       - src-tauri/tests/soak/**
       - .github/workflows/soak.yml
+      # What it keeps running all day.
+      - src-tauri/src/adapters/supabase/realtime.rs
+      - src-tauri/src/adapters/deepgram/live.rs
+      - src-tauri/src/adapters/whisper/**
+      - src-tauri/src/modules/meetings/recorder/**
+      - src-tauri/src/modules/timelog/**
   workflow_dispatch:
 
 concurrency:
