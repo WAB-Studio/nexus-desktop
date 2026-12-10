@@ -8,6 +8,7 @@ import "../settings/settings.css";
 import { requestEdit } from "../inbox/Inbox";
 import { hideWebViews, onFocusSidebar, onNavigateTo, onToggleSidebar } from "../api/window";
 import { moduleViews, nativeEntries } from "./entries";
+import { routed } from "../meetings/settingsLink";
 import { onNavigate } from "./navigate";
 import { Sidebar } from "./Sidebar";
 import { nextMode, saveMode, savedMode, type SidebarMode } from "./sidebarMode";
@@ -57,7 +58,7 @@ function Shell() {
     const params = new URLSearchParams(window.location.search);
     const edit = params.get("edit");
     if (edit) requestEdit(edit);
-    return edit ? "inbox" : params.get("view");
+    return edit ? "inbox" : routed(params.get("view"));
   });
   // Remounts the native view, so an Inbox already on screen also opens the delivery Edit asked for.
   const [opened, setOpened] = useState(0);
@@ -77,7 +78,7 @@ function Shell() {
         setSelected("inbox");
         setOpened((count) => count + 1);
       }),
-      onNavigateTo(setSelected),
+      onNavigateTo((view) => setSelected(routed(view))),
     ];
     return () => stops.forEach((stop) => stop.then((unlisten) => unlisten()));
   }, []);

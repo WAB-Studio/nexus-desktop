@@ -10,8 +10,7 @@
     "data": "Data",
     "updates": "Updates",
     "keyboard": "Keyboard",
-    "testing": "Testing",
-    "meetings": "Meetings"
+    "testing": "Testing"
   },
   "modules": "Modules",
   "modulesHint": "A module turned off leaves the sidebar, and the bar no longer sends phrases to it.",
@@ -135,5 +134,6 @@
       "failed": "Something went wrong. Try again."
     }
   },
-  "checkAgain": "Check again"
+  "checkAgain": "Check again",
+  "meetingsMoved": "Meetings settings are in Meetings ⚙"
 }

@@ -506,3 +506,13 @@ start: the other lane). R5-06's "more columns at wide widths" was left out: MT's
 | 15e72c9 | Recorder | Audio's pickers, meter readings and double-click guard vs B's stopwatch, Recording/Paused state and paused meters | B's layout (Start beside Pause/Stop, stopwatch, state) with audio's `Picker`s, readings (`said`/`loudest`, "–" under the floor) and `starting` guard; a paused channel reads "Paused" | Coordinator's call: B's layout, audio's meter and pickers |
 | 15e72c9 | Meetings detail and player | A kept `longClock` and Esc on the volume pop-up; B made every time `m:ss` (R5-13) and added label chips (`onTag`) | B's `clock` with A's Esc handling; DetailSide takes both `onTag` and `onCorrections`; "Untitled meeting" and B's Deepgram texts | R5-11, R5-13 |
 | 5519e4c | Clippy | `interpret` grew an eighth argument (`as_secret`) | The registry is read from the app inside it | `-D warnings` |
+
+## Meetings settings in Meetings
+
+Branch `feat/meetings-gear`, from `rc/0.1.14`. Nothing was compiled: `cargo fmt`, `tsc --noEmit` and `npm test` only.
+
+| Commit | Finding | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| ddadf9e | Owner: settings inside Meetings | Meeting Transcriber's pages were a "Meetings" tab of the app Settings, ten tabs in a row | A gear at the top right of the Meetings home opens Meetings ⚙ in the view (Back, the ten pages in a left rail, the page's title over its cards, Esc = Back); the app Settings lost the tab and keeps one line in Connections, "Meetings settings are in Meetings ⚙" | MT keeps its settings behind its own gear |
+| ddadf9e | Owner: deep links | The key banner and the detail's "Open Settings" went to Settings › Meetings › Deepgram or › Connections; the no-key notification opened Settings | All open Meetings ⚙ › Deepgram (`ui/meetings/settingsLink.ts`; the core's view id `meetings-settings-deepgram`) | The key card is on that page |
+| ddadf9e | rc/0.1.14 i18n | The merge brought back the second `deepgram` object in `meetings.json` (R5-20's raw keys) | One object again (en, es) | A repeated JSON key keeps only the last one |

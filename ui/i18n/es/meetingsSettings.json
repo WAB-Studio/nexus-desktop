@@ -147,5 +147,6 @@
     "wouldFree_one": "{{count}} reunión, {{size}}",
     "wouldFree_other": "{{count}} reuniones, {{size}}",
     "deleteAudio": "Borrar esas grabaciones"
-  }
+  },
+  "title": "Configuración de Reuniones"
 }

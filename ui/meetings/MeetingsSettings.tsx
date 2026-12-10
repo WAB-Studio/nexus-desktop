@@ -1,7 +1,9 @@
+import back from "@fluentui/svg-icons/icons/arrow_left_20_regular.svg?raw";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { meetingsHistory, type PastMeeting } from "../api/meetings";
-import { takeSettingsPage } from "../settings/Settings";
+import "../settings/settings.css";
+import { moveFocus } from "../window/keys";
 import { LabelsSettings } from "./LabelsSettings";
 import "./MeetingsDialogs.css";
 import { PeopleSettings } from "./PeopleSettings";
@@ -16,20 +18,25 @@ import { Summaries } from "./settings/Summaries";
 import { TypesSettings } from "./TypesSettings";
 
 const PAGES = ["general", "recording", "deepgram", "summaries", "nodex", "storage", "corrections", "people", "labels", "types"] as const;
-type Page = (typeof PAGES)[number];
+export type Page = (typeof PAGES)[number];
 
-/** Settings › Meetings, as Meeting Transcriber's settings: one page at a time. */
-export function MeetingsSettings() {
+/** A page id from a link, or the first page. */
+export const pageOf = (asked: string | null | undefined): Page => PAGES.find((id) => id === asked) ?? PAGES[0];
+
+interface Props {
+  page: Page;
+  onPage: (page: Page) => void;
+  /** Back to the Meetings home. */
+  onBack: () => void;
+}
+
+/** Meetings ⚙, as Meeting Transcriber's settings: Back, the pages in a rail on the left, one page at a time. */
+export function MeetingsSettings({ page, onPage, onBack }: Props) {
   const { t } = useTranslation();
   const [past, setPast] = useState<PastMeeting[]>([]);
-  const [page, setPage] = useState<Page>(() => {
-    const asked = takeSettingsPage();
-    return PAGES.find((id) => id === asked) ?? PAGES[0];
-  });
   useEffect(() => {
     meetingsHistory().then((list) => setPast(list ?? []), () => {});
   }, []);
-
   const body = () => {
     switch (page) {
       case "general":
@@ -56,42 +63,44 @@ export function MeetingsSettings() {
   };
 
   return (
-    <>
-      {/* RNF-16, as Windows' tabs: Tab reaches the chosen one, Left/Right (Home/End) choose another. */}
-      <ul
-        className="meetings-settings-tabs"
-        role="tablist"
-        aria-label={t("meetingsSettings.pagesLabel")}
-        onKeyDown={(event) => {
-          const at = PAGES.indexOf(page);
-          const next = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: PAGES.length - 1 }[event.key];
-          if (next === undefined) return;
-          event.preventDefault();
-          const id = PAGES[(next + PAGES.length) % PAGES.length];
-          setPage(id);
-          event.currentTarget.querySelector<HTMLElement>(`#meetings-tab-${id}`)?.focus();
-        }}
-      >
-        {PAGES.map((id) => (
-          <li key={id} role="presentation">
-            <button
-              type="button"
-              role="tab"
-              id={`meetings-tab-${id}`}
-              aria-selected={id === page}
-              aria-controls="meetings-tab-panel"
-              tabIndex={id === page ? 0 : -1}
-              onClick={() => setPage(id)}
-            >
-              {t(`meetingsSettings.pages.${id}`)}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div id="meetings-tab-panel" role="tabpanel" aria-labelledby={`meetings-tab-${page}`} className="settings-section">
-        {body()}
+    <article
+      className="meetings-settings"
+      // RNF-16: Esc goes back to the Meetings home, unless a box or a dialog has it.
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || event.defaultPrevented) return;
+        if ((event.target as HTMLElement).closest("input, textarea, select, dialog")) return;
+        onBack();
+      }}
+    >
+      <header className="meetings-detail-head">
+        <button className="meetings-icon-button" aria-label={t("meetings.detail.back")} onClick={onBack}>
+          <span aria-hidden dangerouslySetInnerHTML={{ __html: back }} />
+        </button>
+        <h1>{t("meetingsSettings.title")}</h1>
+      </header>
+      <div className="settings-layout">
+        <nav aria-label={t("meetingsSettings.pagesLabel")} onKeyDown={moveFocus}>
+          <ul className="sidebar-list">
+            {PAGES.map((id) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  data-item
+                  className="sidebar-item"
+                  aria-current={id === page ? "page" : undefined}
+                  onClick={() => onPage(id)}
+                >
+                  {t(`meetingsSettings.pages.${id}`)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="settings-section">
+          <h2 className="meetings-settings-title">{t(`meetingsSettings.pages.${page}`)}</h2>
+          {body()}
+        </div>
       </div>
-    </>
+    </article>
   );
 }
-

@@ -27,7 +27,8 @@ pub fn setup(app: &App) {
         if serde_json::from_str::<String>(event.payload())
             .is_ok_and(|action| action == OPEN_SETTINGS)
         {
-            main_window::open_view(&handle, "settings");
+            // Meetings ⚙ › Deepgram, where the key goes (`ui/meetings/settingsLink.ts`).
+            main_window::open_view(&handle, "meetings-settings-deepgram");
         }
     });
 }

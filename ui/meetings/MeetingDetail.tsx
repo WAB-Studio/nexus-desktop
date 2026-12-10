@@ -4,7 +4,7 @@ import { useEffect, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode, errorDetail } from "../api/errors";
 import { renameMeeting, retryMeeting, type CurrentMeeting, type PastMeeting } from "../api/meetings";
-import { openSettingsAt } from "../settings/Settings";
+import { openMeetingsSettings } from "./settingsLink";
 import { ActionControls } from "./ActionControls";
 import { Approval } from "./Approval";
 import { DetailSide } from "./DetailSide";
@@ -294,7 +294,7 @@ function State({
         />
       )}
       {(step === "deepgram_key" || trouble === "refused" || trouble === "no_key") && (
-        <button className="meetings-button primary" onClick={() => openSettingsAt("connections")}>
+        <button className="meetings-button primary" onClick={() => openMeetingsSettings("deepgram")}>
           {t("meetings.detail.openConnections")}
         </button>
       )}

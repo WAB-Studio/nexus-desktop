@@ -639,3 +639,9 @@ button.meetings-chip {
   flex: none;
   min-width: var(--meetings-when-width);
 }
+
+/* Meeting Transcriber's settings gear, alone at the top right of the home. */
+.meetings > .meetings-gear-row {
+  display: flex;
+  justify-content: flex-end;
+}
