@@ -3,7 +3,7 @@
   "history": "Historial",
   "sync": {
     "title": "Sincronización",
-    "empty": "No hay ninguna sincronización en segundo plano activa.",
+    "empty": "No hay ninguna sincronización en segundo plano. Empieza al activar TimeLog o Reuniones, o al conectar Gmail en Configuración.",
     "jobs": {
       "timelog": "Subida diaria a TimeLog",
       "meetings": "Notas de reuniones a Nodex",
@@ -21,7 +21,7 @@
     "retryNow": "Reintentar ahora",
     "retryNowLabel": "Reintentar ahora: {{job}}"
   },
-  "historyEmpty": "Todavía no se ha guardado nada desde Nexus.",
+  "historyEmpty": "Todavía no has guardado nada desde Nexus. Lo que guardes desde la barra aparecerá aquí.",
   "loadFailed": "No se pudo leer la base de datos local.",
   "noView": "Este módulo no tiene vista.",
   "webFailed": "No se pudo abrir esta vista.",

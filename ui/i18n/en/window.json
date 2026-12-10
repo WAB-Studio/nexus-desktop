@@ -3,7 +3,7 @@
   "history": "History",
   "sync": {
     "title": "Sync",
-    "empty": "No background sync is on.",
+    "empty": "No background sync is on. It starts when TimeLog or Meetings is turned on, or Gmail is connected in Settings.",
     "jobs": {
       "timelog": "TimeLog daily upload",
       "meetings": "Meeting notes to Nodex",
@@ -21,7 +21,7 @@
     "retryNow": "Retry now",
     "retryNowLabel": "Retry now: {{job}}"
   },
-  "historyEmpty": "Nothing saved from Nexus yet.",
+  "historyEmpty": "Nothing saved from Nexus yet. What you save from the bar shows up here.",
   "loadFailed": "Couldn't read the local database.",
   "noView": "This module has no view.",
   "webFailed": "This view couldn't open.",
