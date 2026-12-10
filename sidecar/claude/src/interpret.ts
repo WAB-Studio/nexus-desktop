@@ -21,8 +21,10 @@ export async function interpret(request: Request): Promise<Reply> {
   const settings = options(request, claude);
 
   let result;
+  const down = new AppsDown();
   try {
     for await (const message of await run(userPrompt(request), settings)) {
+      down.watch(message);
       if (message.type === "result") result = message;
     }
   } catch (error) {
@@ -31,7 +33,38 @@ export async function interpret(request: Request): Promise<Reply> {
     prepare(settings);
   }
 
-  return (structuredOutput(result) as { reply: Reply }).reply;
+  const { reply } = structuredOutput(result) as { reply: Reply };
+  // RF-39: an app's read tools didn't respond, so the ids a command needs couldn't be read; whatever Claude
+  // said instead, the phrase waits in the queue and is interpreted again once the app is back.
+  if (reply.kind !== "command" && down.names.size)
+    throw unavailable(`${[...down.names].join(", ")} did not respond`);
+  return reply;
+}
+
+/** The MCP servers (apps) that failed to connect or whose tools failed during a run. */
+class AppsDown {
+  readonly names = new Set<string>();
+  // A tool call's id → its server, to name the server of a failed result.
+  private calls = new Map<string, string>();
+
+  watch(message: unknown) {
+    const m = message as {
+      type: string;
+      subtype?: string;
+      mcp_servers?: { name: string; status: string }[];
+      message?: { content?: unknown };
+    };
+    if (m.type === "system" && m.subtype === "init")
+      for (const server of m.mcp_servers ?? []) if (server.status === "failed") this.names.add(server.name);
+    const content = m.message?.content;
+    const blocks = Array.isArray(content) ? (content as Record<string, unknown>[]) : [];
+    for (const block of blocks) {
+      if (block.type === "tool_use" && typeof block.name === "string" && block.name.startsWith("mcp__"))
+        this.calls.set(String(block.id), block.name.split("__")[1]);
+      const server = this.calls.get(String(block.tool_use_id));
+      if (block.type === "tool_result" && block.is_error === true && server) this.names.add(server);
+    }
+  }
 }
 
 /** The structured output of a finished run, or why there is none. */
