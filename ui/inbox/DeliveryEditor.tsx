@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { errorCode } from "../api/errors";
+import { errorCode, errorDetail } from "../api/errors";
 import { interpret, type Card } from "../api/interpret";
 import { confirm } from "../api/outbox";
 import { CardView } from "../cards/CardView";
@@ -23,6 +23,13 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
   const [text, setText] = useState("");
   const [thinking, setThinking] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // The field Nexus's own check refused, named in the notice (nothing reached HomeFund).
+  const [invalid, setInvalid] = useState<string | null>(null);
+  const fail = (error: unknown) => {
+    setNotice(errorCode(error));
+    // `invalid_payload` comes as "/field: reason".
+    setInvalid(errorDetail(error)?.match(/^\/(\w+)/)?.[1] ?? null);
+  };
 
   const guardSplits = useSplitsGuard();
   const save = () => guardSplits(card, deliver);
@@ -33,7 +40,7 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
       onAccepted();
       onClose();
     } catch (error) {
-      setNotice(errorCode(error));
+      fail(error);
     }
   };
 
@@ -48,7 +55,7 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
         setText("");
       }
     } catch (error) {
-      setNotice(errorCode(error));
+      fail(error);
     }
     setThinking(false);
   };
@@ -83,7 +90,11 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
       )}
       {notice && (
         <p className="inbox-notice" role="alert">
-          {t(`inbox.errors.${notice}`, { defaultValue: t("inbox.errors.failed") })}{" "}
+          {notice === "invalid_payload"
+            ? t("inbox.errors.invalid_payload", {
+                field: invalid ? t(`homefund.fields.${invalid}`, { defaultValue: invalid }) : "—",
+              })
+            : t(`inbox.errors.${notice}`, { defaultValue: t("inbox.errors.failed") })}{" "}
           {/* RF-39: HomeFund didn't answer; Retry sends the same command. */}
           {notice === "unavailable" && (
             <button type="button" className="inbox-button" onClick={save}>

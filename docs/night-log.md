@@ -13,3 +13,4 @@ after it.
 | 1f8c3dd | F07, F08, F10, F38 | '0 pesos' and reminders with no amount became 0.01; 10^19 cents was sent; '-5' saved as 5 | Schema max 10^12 cents and card refuses <=0, over the cap or a minus; Claude answers asking for the amount | HomeFund's create_planned_payment requires amountCents, so the amount is asked for rather than left out |
 | 8706ef9 | F11 | Date was free text; 2026-02-31 was sent to HomeFund | A date picker on the card (field error while incomplete); schema validation checks format date | The pattern alone let impossible days through |
 | 0bde6db | F04, F12 | Expense card had no Date row; a dropped date was only mentioned inside the account option | occurredAt is required for expense and income, shown as a date picker like the transfer's | The person must see the day before it is saved |
+| 88288b7 | F35 | Enter in a note's Text saved the note at once | Enter adds a line; Ctrl+Enter saves; a hint says so | A note's body needs line breaks |
