@@ -222,14 +222,18 @@ body,
   margin: 0;
 }
 
-/* RF-08: until the website's first page loaded. */
-.web-loading {
+/* RF-08: until the website's first page loaded, or why it couldn't: in the middle of the area the site will cover. */
+.web-state {
   display: flex;
   gap: var(--space-3);
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
   height: 100%;
+  margin: 0;
+  padding: var(--space-6) var(--space-8);
   color: var(--color-text-muted);
+  text-align: center;
 }
 
 .spinner {

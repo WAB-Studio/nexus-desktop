@@ -51,16 +51,16 @@ export function WebView({ module, local, focus }: { module: string; local: boole
   return (
     <div ref={area} className="web-view">
       {error ? (
-        <p className="view view-message" role="alert">
+        <p className="web-state" role="alert">
           {t([`${module}.errors.${error}`, "window.webFailed"])}
         </p>
       ) : loaded === false ? (
-        <p className="view view-message" role="alert">
+        <p className="web-state" role="alert">
           {t("window.webNotLoaded", { name })}
         </p>
       ) : (
         loaded === null && (
-          <div className="web-loading" role="status">
+          <div className="web-state" role="status">
             <span className="spinner" aria-hidden />
             {local ? t(`${module}.starting`) : t("window.webLoading", { name })}
           </div>
