@@ -289,3 +289,17 @@ Branch `mt/parity-r3`, from 0.1.11. Reference: Meeting Transcriber (`meeting-tra
 | a2b4118 | Deepgram | Didn't compile: the error was read after being moved | Timeout read first | First build of the batch |
 | 8dd88ad | Meetings edit | Didn't compile: `manifest` not imported, `WavWriter` unused | Imports fixed | First build of the batch |
 | d0aa7e0 | Clippy | `MeetingState::Recording` grew past the large-variant limit | Allowed unboxed, like `BarReply` and `Stage` | `-D warnings` |
+
+## Tester round 3: bar
+
+Branch `fix/r3-bar`, from 0.1.11. Findings in `E:/nexus-build/findings-r3.md`.
+
+| Commit | Finding | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| bde487c | R3-20 | Enter while thinking sent the phrase again; the card took ~25 s behind the queued copies | Enter is ignored while thinking | The sidecar answers one phrase at a time |
+| 5cd539e | R3-16 | The date showed WebView2's US order ("12/03/2026" for 3 Dec) in the Spanish UI | Text box in the UI language's order (dd/mm/aaaa), any separator, calendar button, ISO stored | A Spanish reader took 12/03 for March |
+| 02494d7 | R3-17 | Splits summing 120.000 against a 100.000 total dropped the total; a second Enter saved a gap; the card ran past the screen's bottom | Total kept, "Los productos suman 120.000; el total es 100.000" + "Usar 120.000 como total", Save blocked; window up to the work area (moves up first), sticky footer | Never lose what the phrase said; never save a gap silently |
+| 055375f | R3-18 | A 0 or huge amount in the phrase vanished; a typed huge one said "mayor que 0" and left the old cents in the payload | Shown with "mayor que 0" or "demasiado grande: el máximo es…"; an invalid edit leaves no amount; `confirm` refuses out-of-range ones | The person must see why, and a stale value must not be saved |
+| 81297e2 | R3-19 | HomeFund down: "Desde" offered a literal "/", "Transporte" sat in categoryId | Lists read as the card opens; unreadable: empty field, "No pude cargar las cuentas de HomeFund." + Retry; a name becomes its id, an unknown value is cleared; Save waits | Never show or send an invented id |
+| aaa7ec3 | F24 | The Spanish test pill wrapped onto two lines | "MCP de prueba hasta las 6:43" on one line, ellipsis if narrower, full text as tooltip | RNF-07 indicator, tidy |
+| 9bb81a0 | R3-16 (Settings) | Settings › Data's From/To showed WebView2's US order (mm/dd/yyyy) in Spanish | The bar's `DateField` (dd/mm/aaaa in Spanish), empty still means no limit | Every date in the app follows the UI language |

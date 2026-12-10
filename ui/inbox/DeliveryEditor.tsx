@@ -5,7 +5,7 @@ import { interpret, type Card } from "../api/interpret";
 import { confirm } from "../api/outbox";
 import { CardView } from "../cards/CardView";
 import { editCard } from "../cards/edit";
-import { useSplitsGuard } from "../cards/splits";
+import { canSave } from "../cards/canSave";
 import type { Edit } from "../cards/Field";
 
 interface Props {
@@ -31,10 +31,9 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
     setInvalid(errorDetail(error)?.match(/^\/(\w+)/)?.[1] ?? null);
   };
 
-  const guardSplits = useSplitsGuard();
   // While a correction is being read there is no card to accept yet.
   const save = () => {
-    if (!thinking) guardSplits(card, deliver);
+    if (!thinking && canSave(card)) deliver();
   };
   const deliver = async () => {
     setNotice(null);
@@ -63,7 +62,7 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
     setThinking(false);
   };
 
-  const edit: Edit = (path, value, label) => setCard(editCard(card, path, value, label));
+  const edit: Edit = (path, value, label) => setCard((card) => editCard(card, path, value, label));
 
   return (
     <section

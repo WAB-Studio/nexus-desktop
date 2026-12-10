@@ -16,7 +16,8 @@
     "amount": "Type an amount above 0, like 41000 or 12,50.",
     "failed": "Something went wrong. Try again.",
     "invalid_payload": "Claude proposed something that can't be saved. Say it another way.",
-    "date": "Pick a real date."
+    "date": "Pick a real date, as {{format}}.",
+    "amountTooLarge": "That amount is too large: at most {{max}}."
   },
   "send": {
     "unavailable": "{{module}} isn't answering.",
@@ -25,8 +26,29 @@
     "cancel": "Cancel"
   },
   "signInFirst": "Sign in to Nexus first.",
-  "splitsGap": "The products add up to {{sum}}, but the total is {{total}}. Fix a line, or press Enter again to save it anyway.",
+  "splitsGap": "The products add up to {{sum}}; the total is {{total}}.",
   "textHint": "Enter adds a line · Ctrl+Enter saves",
   "saved": "Saved to {{module}}.",
-  "missing": "Fill in {{fields}} to save."
+  "missing": "Fill in {{fields}} to save.",
+  "calendar": "Calendar",
+  "dateParts": {
+    "day": "dd",
+    "month": "mm",
+    "year": "yyyy"
+  },
+  "splitsSum": "The products add up to {{sum}}.",
+  "useSum": "Use {{sum}} as total",
+  "options": {
+    "pick": "Pick one…",
+    "failed": "Couldn't load the {{list}} from {{module}}.",
+    "unknown": "“{{value}}” isn't in {{module}}: pick one.",
+    "lists": {
+      "list_accounts": "accounts",
+      "list_categories": "categories",
+      "list_persons": "people",
+      "list_members": "members",
+      "list_planned_payments": "scheduled payments",
+      "read_index": "folders"
+    }
+  }
 }

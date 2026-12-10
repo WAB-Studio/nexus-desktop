@@ -1,12 +1,16 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "bar",
-  "description": "Quick bar: fit its window to the content, hide it (only when the focus left Nexus) and receive phrases from the core",
+  "description": "Quick bar: fit its window to the content and the screen's work area, hide it (only when the focus left Nexus) and receive phrases from the core",
   "windows": ["bar"],
   "permissions": [
     "allow-bar-focus-left-nexus",
     "core:window:allow-hide",
     "core:window:allow-set-size",
+    "core:window:allow-set-position",
+    "core:window:allow-outer-position",
+    "core:window:allow-scale-factor",
+    "core:window:allow-current-monitor",
     "core:event:allow-listen",
     "core:event:allow-unlisten"
   ]

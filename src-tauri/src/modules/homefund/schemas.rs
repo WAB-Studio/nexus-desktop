@@ -33,13 +33,14 @@ fn person(description: &str) -> Value {
 }
 
 /// Integer cents, never floats: above zero and below a cap no household amount reaches, so a typo or a number past
-/// what JavaScript holds exactly never reaches HomeFund.
+/// what JavaScript holds exactly never reaches HomeFund. Claude still writes the amount the phrase says, out of
+/// range too: the card shows it with the reason (the sidecar leaves the range out of Claude's schema).
 fn cents(description: &str) -> Value {
     json!({
         "type": "integer",
         "minimum": 1,
         "maximum": MAX_CENTS,
-        "description": description,
+        "description": format!("{description}; the amount the phrase says, even 0 or a huge one (the card tells the person)"),
         "x-card": { "kind": "money" }
     })
 }
@@ -80,7 +81,7 @@ fn splits() -> Value {
     json!({
         "type": "array",
         "minItems": 1,
-        "description": "One line per product; the amounts add up exactly to amountCents",
+        "description": "One line per product, each with the amount the phrase gives it; amountCents keeps the total the phrase says even when the lines don't add up to it (the card shows the gap to the person)",
         "items": {
             "type": "object",
             "properties": {

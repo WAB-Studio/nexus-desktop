@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { Card } from "../api/interpret";
 import { Field, type Edit } from "./Field";
@@ -21,8 +22,14 @@ export function CardView({ card, onEdit, onSave }: Props) {
   const missing = stillMissing(card).map((name) => t(`${module}.fields.${name}`, { defaultValue: name }));
   const logo = logoFor(module);
   const money = (cents: number) => formatMoney(cents, card.labels["/amountCents"], i18n.language);
+  const root = useRef<HTMLElement>(null);
+  // RF-10: the products' sum becomes the total; the keyboard goes on to the amount, where Enter saves.
+  const takeSum = (sum: number) => {
+    onEdit("/amountCents", sum);
+    root.current?.querySelector<HTMLInputElement>('input[name="/amountCents"]')?.focus();
+  };
   return (
-    <section className="card" aria-label={t(`${module}.name`, { defaultValue: module })}>
+    <section ref={root} className="card" aria-label={t(`${module}.name`, { defaultValue: module })}>
       <h2 className="card-title">
         {logo && <img className="card-logo" src={logo} alt="" />}
         {t(`${module}.name`, { defaultValue: module })} ·{" "}
@@ -33,17 +40,27 @@ export function CardView({ card, onEdit, onSave }: Props) {
           <Field key={name} card={card} path={`/${name}`} name={name} value={value} onEdit={onEdit} onSave={onSave} />
         ))}
       </div>
-      {missing.length > 0 && (
-        <p className="card-error" role="alert">
-          {t("bar.missing", { fields: missing.join(", ") })}
-        </p>
-      )}
-      {gap && (
-        <p className="card-error" role="alert">
-          {t("bar.splitsGap", { sum: money(gap.sum), total: money(gap.total) })}
-        </p>
-      )}
-      <p className="card-hint">{t("bar.hint")}</p>
+      {/* Stays in view while a long card scrolls: what blocks Save and how to save. */}
+      <div className="card-footer">
+        {missing.length > 0 && (
+          <p className="card-error" role="alert">
+            {t("bar.missing", { fields: missing.join(", ") })}
+          </p>
+        )}
+        {gap && (
+          <p className="card-error card-gap" role="alert">
+            <span>
+              {gap.total === null
+                ? t("bar.splitsSum", { sum: money(gap.sum) })
+                : t("bar.splitsGap", { sum: money(gap.sum), total: money(gap.total) })}
+            </span>
+            <button type="button" className="card-button" onClick={() => takeSum(gap.sum)}>
+              {t("bar.useSum", { sum: money(gap.sum) })}
+            </button>
+          </p>
+        )}
+        <p className="card-hint">{t("bar.hint")}</p>
+      </div>
     </section>
   );
 }

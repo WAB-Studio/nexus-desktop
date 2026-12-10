@@ -16,7 +16,8 @@
     "amount": "Escribe un monto mayor que 0, como 41000 o 12,50.",
     "failed": "Algo salió mal. Inténtalo de nuevo.",
     "invalid_payload": "Claude propuso algo que no se puede guardar. Dilo de otra forma.",
-    "date": "Elige una fecha que exista."
+    "date": "Escribe una fecha que exista, como {{format}}.",
+    "amountTooLarge": "Ese monto es demasiado grande: el máximo es {{max}}."
   },
   "send": {
     "unavailable": "{{module}} no responde.",
@@ -25,8 +26,29 @@
     "cancel": "Cancelar"
   },
   "signInFirst": "Primero inicia sesión en Nexus.",
-  "splitsGap": "Los productos suman {{sum}}, pero el total es {{total}}. Corrige una línea, o pulsa Enter otra vez para guardarlo así.",
+  "splitsGap": "Los productos suman {{sum}}; el total es {{total}}.",
   "textHint": "Enter agrega una línea · Ctrl+Enter guarda",
   "saved": "Guardado en {{module}}.",
-  "missing": "Completa {{fields}} para guardar."
+  "missing": "Completa {{fields}} para guardar.",
+  "calendar": "Calendario",
+  "dateParts": {
+    "day": "dd",
+    "month": "mm",
+    "year": "aaaa"
+  },
+  "splitsSum": "Los productos suman {{sum}}.",
+  "useSum": "Usar {{sum}} como total",
+  "options": {
+    "pick": "Elige…",
+    "failed": "No pude cargar {{list}} de {{module}}.",
+    "unknown": "«{{value}}» no está en {{module}}: elige otra opción.",
+    "lists": {
+      "list_accounts": "las cuentas",
+      "list_categories": "las categorías",
+      "list_persons": "las personas",
+      "list_members": "los miembros",
+      "list_planned_payments": "los pagos programados",
+      "read_index": "las carpetas"
+    }
+  }
 }

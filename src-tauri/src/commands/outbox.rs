@@ -40,6 +40,11 @@ pub async fn confirm(
             log::warn!("confirm {action} refused: missing {missing}");
             return Err(CommandError::InvalidPayload(format!("/{missing}: missing")).into());
         }
+        Ok(card) if !card.out_of_range.is_empty() => {
+            let paths = card.out_of_range.join(", ");
+            log::warn!("confirm {action} refused: out of range {paths}");
+            return Err(CommandError::InvalidPayload(format!("{paths}: out of range")).into());
+        }
         Ok(card) => card,
         Err(e) => {
             log::warn!("confirm {action} refused: {e}");

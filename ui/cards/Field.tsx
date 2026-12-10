@@ -1,7 +1,9 @@
 import { useId, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { cardOptions, type Card, type FieldOption } from "../api/interpret";
-import { formatMoney, parseMoney } from "./money";
+import type { Card } from "../api/interpret";
+import { amountProblem, formatMoney, MAX_CENTS, parseMoney } from "./money";
+import { DateField } from "./DateField";
+import { Options } from "./Options";
 import { child } from "./pointer";
 
 /** `label`: what the card shows for the new value, when it isn't the value itself. */
@@ -95,7 +97,7 @@ export function Field({ card, path, name, value, onEdit, onSave }: Props) {
       />
     );
   } else if (format?.kind === "date" && (typeof value === "string" || empty)) {
-    control = <DateInput id={id} path={path} value={value ?? ""} onEdit={onEdit} onSave={onSave} />;
+    control = <DateField id={id} path={path} value={value ?? ""} onEdit={onEdit} onSave={onSave} />;
   } else if (label === undefined && long) {
     // Enter is a new line here; Ctrl+Enter saves.
     control = (
@@ -162,123 +164,51 @@ interface MoneyProps {
   onSave: () => void;
 }
 
-// Only an amount reaches the card: while the text isn't one, the field says so and Enter doesn't save.
+// Only an amount in range reaches the card: otherwise the field says why (not a number or 0, or too large), the
+// payload holds no amount (never the one before the edit) and Enter doesn't save. An out-of-range amount from the
+// phrase shows the same way.
 function Money({ id, path, cents, currency, locale, onEdit, onSave }: MoneyProps) {
   const { t } = useTranslation();
-  const [invalid, setInvalid] = useState(false);
+  const [text, setText] = useState(cents === null ? "" : formatMoney(cents, currency, locale));
+  const [shown, setShown] = useState(cents);
+  const [problem, setProblem] = useState(cents === null ? null : amountProblem(cents));
+  // A change from outside the field (the products' sum taken as the total) shows in it.
+  if (cents !== shown) {
+    setShown(cents);
+    if (cents !== null) setText(formatMoney(cents, currency, locale));
+    setProblem(cents === null ? null : amountProblem(cents));
+  }
   const errorId = `${id}-error`;
   return (
     <span className="card-money">
       <input
         id={id}
+        name={path}
         className="card-input"
-        defaultValue={cents === null ? "" : formatMoney(cents, currency, locale)}
-        aria-invalid={invalid}
-        aria-describedby={invalid ? errorId : undefined}
+        value={text}
+        aria-invalid={problem !== null}
+        aria-describedby={problem ? errorId : undefined}
         onChange={(event) => {
+          setText(event.target.value);
           const parsed = parseMoney(event.target.value);
-          setInvalid(parsed === null);
-          if (parsed !== null) onEdit(path, parsed);
+          const wrong = amountProblem(parsed);
+          setProblem(wrong);
+          const value = wrong ? null : parsed;
+          setShown(value);
+          onEdit(path, value);
         }}
         onKeyDown={(event) => {
           if (event.key !== "Enter") return;
           event.preventDefault();
-          if (!invalid) onSave();
+          if (!problem) onSave();
         }}
       />
-      {invalid && (
+      {problem && (
         <span id={errorId} className="card-error" role="alert">
-          {t("bar.errors.amount")}
+          {t(`bar.errors.${problem}`, { max: formatMoney(MAX_CENTS, currency, locale) })}
         </span>
       )}
     </span>
-  );
-}
-
-interface DateProps {
-  id: string;
-  path: string;
-  value: string;
-  onEdit: Edit;
-  onSave: () => void;
-}
-
-// RF-03: a date picker gives only real days; while it is incomplete the field says so and Enter doesn't save.
-function DateInput({ id, path, value, onEdit, onSave }: DateProps) {
-  const { t } = useTranslation();
-  const [invalid, setInvalid] = useState(false);
-  const errorId = `${id}-error`;
-  return (
-    <span className="card-stack">
-      <input
-        id={id}
-        type="date"
-        className="card-input"
-        defaultValue={value}
-        aria-invalid={invalid}
-        aria-describedby={invalid ? errorId : undefined}
-        onChange={(event) => {
-          // Empty while the picker holds an incomplete or impossible day.
-          const day = event.target.value;
-          setInvalid(day === "");
-          if (day) onEdit(path, day);
-        }}
-        onKeyDown={(event) => {
-          if (event.key !== "Enter") return;
-          event.preventDefault();
-          if (!invalid) onSave();
-        }}
-      />
-      {invalid && (
-        <span id={errorId} className="card-error" role="alert">
-          {t("bar.errors.date")}
-        </span>
-      )}
-    </span>
-  );
-}
-
-interface OptionsProps {
-  card: Card;
-  id: string;
-  path: string;
-  name: string;
-  value: string;
-  label: string | undefined;
-  onEdit: Edit;
-  onKeyDown: (event: KeyboardEvent) => void;
-}
-
-// The list is read from the app the first time the field gets focus; until then only the current value shows.
-function Options({ card, id, path, name, value, label, onEdit, onKeyDown }: OptionsProps) {
-  const [options, setOptions] = useState<FieldOption[] | null>(null);
-  const load = () => {
-    if (options) return;
-    setOptions([]);
-    cardOptions(card.command.module, card.command.action, name).then(setOptions, () => {});
-  };
-  const shown = options?.some((option) => option.id === value)
-    ? options
-    : // The root folder is the empty value.
-      [{ id: value, label: label ?? (value || "/") }, ...(options ?? [])];
-  return (
-    <select
-      id={id}
-      className="card-input"
-      value={value}
-      onFocus={load}
-      onKeyDown={onKeyDown}
-      onChange={(event) => {
-        const picked = shown.find((option) => option.id === event.target.value)!;
-        onEdit(path, picked.id, picked.label);
-      }}
-    >
-      {shown.map((option) => (
-        <option key={option.id} value={option.id}>
-          {option.label}
-        </option>
-      ))}
-    </select>
   );
 }
 

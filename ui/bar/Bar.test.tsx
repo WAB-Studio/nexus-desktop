@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { emit } from "@tauri-apps/api/event";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { afterEach, expect, test, vi } from "vitest";
@@ -48,6 +48,8 @@ test("phrase → thinking → card → Enter confirms the command and closes the
 
   const input = typeAndEnter("41000 lunch");
   await screen.findByText(i18n.t("bar.thinking"));
+  // Enter while thinking is ignored: the phrase isn't queued again.
+  fireEvent.keyDown(input, { key: "Enter" });
   answer({
     kind: "card",
     card: {
@@ -126,20 +128,21 @@ test("card: ids show their names and are picked from a list, amounts show as mon
       return [
         { id: "acc-bank", label: "Bancolombia" },
         { id: "acc-nu", label: "Nu" },
+        { id: "acc-amex", label: "AMEX" },
       ];
   });
   render(<Bar />);
 
   const input = typeAndEnter("pagué 500 mil a la AMEX desde Bancolombia");
   const from = await screen.findByRole("combobox", { name: i18n.t("homefund.fields.fromAccountId") });
-  expect(screen.getByRole("option", { name: "Bancolombia" })).toHaveProperty("selected", true);
+  expect(within(from).getByRole("option", { name: "Bancolombia" })).toHaveProperty("selected", true);
   const amount = screen.getByRole("textbox", { name: i18n.t("homefund.fields.amountCents") });
   expect((amount as HTMLInputElement).value).toBe(
     new Intl.NumberFormat(i18n.language, { style: "currency", currency: "COP", minimumFractionDigits: 0 }).format(500_000),
   );
 
   fireEvent.focus(from);
-  fireEvent.change(from, { target: { value: (await screen.findByRole("option", { name: "Nu" })).getAttribute("value") } });
+  fireEvent.change(from, { target: { value: (await within(from).findByRole("option", { name: "Nu" })).getAttribute("value") } });
   fireEvent.change(amount, { target: { value: "450.000,5" } });
   fireEvent.keyDown(input, { key: "Enter" });
 
@@ -153,6 +156,41 @@ test("card: ids show their names and are picked from a list, amounts show as mon
     command: { ...payment, payload: { ...payment.payload, amountCents: 45_000_050, fromAccountId: "acc-nu" } },
     labels: { "/amountCents": "COP", "/fromAccountId": "Nu", "/toAccountId": "AMEX" },
   });
+});
+
+test("app down: a picker says its list couldn't load, Claude's guess is never sent and Save waits", async () => {
+  const taxi: Command = {
+    ...command,
+    id: "0b6f3c2a-8d4e-4f1a-b2c3-7e9d1a2b3c4d",
+    payload: { amountCents: 1_200_000, fromAccountId: "efectivo", categoryId: "Transporte", description: "Taxi" },
+  };
+  const calls: string[] = [];
+  mockIPC((cmd) => {
+    calls.push(cmd);
+    if (cmd === "interpret")
+      return {
+        kind: "card",
+        card: {
+          command: taxi,
+          labels: {},
+          fields: Object.entries(taxi.payload).map(([name, value]) => ({ name, value })),
+          formats: {
+            amountCents: { kind: "money" },
+            fromAccountId: { kind: "options", tool: "list_accounts", label: "name" },
+            categoryId: { kind: "options", tool: "list_categories", label: "name" },
+          },
+        },
+      } satisfies BarReply;
+    if (cmd === "card_options") return Promise.reject({ code: "unavailable", detail: "503" });
+  });
+  render(<Bar />);
+
+  const input = typeAndEnter("gasté 12000 en taxi en efectivo");
+  await waitFor(() => expect(screen.getAllByRole("button", { name: i18n.t("bar.send.retry") })).toHaveLength(2));
+  const category = screen.getByRole("combobox", { name: i18n.t("homefund.fields.categoryId") });
+  expect((category as HTMLSelectElement).value).toBe("");
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(calls).not.toContain("confirm");
 });
 
 test("offline: a clear line, the phrase stays to try again and nothing else is called", async () => {

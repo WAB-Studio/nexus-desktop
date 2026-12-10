@@ -1,38 +1,50 @@
 // The bar's own window: it fits its content and hides instead of closing (RNF-01).
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
+import { currentMonitor, getCurrentWindow, LogicalSize, PhysicalPosition } from "@tauri-apps/api/window";
 
 export const hideBar = () => getCurrentWindow().hide();
 
 /** Mirror `bar::WIDTH` and `bar::HEIGHT`: the design width and the input alone. */
 const WIDTH = 640;
 const MIN_HEIGHT = 56;
-/** Past this share of the screen's work area the bar stops growing and scrolls. */
-const MAX_SHARE = 0.7;
 
 /**
- * Keeps the window as tall as `element`, at most 70 % of the work area; returns the cleanup. One resize per frame,
- * and only when the height really changed: resizing on every observation made the bar oscillate.
+ * Keeps the window as tall as `element`, at most the screen's work area: a taller window first moves up, and past
+ * the whole work area the page scrolls. Returns the cleanup. One resize per frame, and only when the height really
+ * changed: resizing on every observation made the bar oscillate.
  */
 export function fitBarTo(element: HTMLElement) {
   const window = getCurrentWindow();
   let shown = 0;
   let frame = 0;
-  const fit = () => {
-    frame = 0;
-    const max = Math.floor(screen.availHeight * MAX_SHARE);
+  let fitting = Promise.resolve();
+  const fit = async () => {
+    const area = (await currentMonitor())?.workArea;
+    const scale = await window.scaleFactor();
+    const max = area ? Math.floor(area.size.height / scale) : screen.availHeight;
     const content = Math.max(Math.ceil(element.offsetHeight), MIN_HEIGHT);
     const height = Math.min(content, max);
     // Clamped, the page scrolls; otherwise no scrollbar takes the width while the window catches up.
     document.documentElement.classList.toggle("bar-clamped", content > max);
     if (height === shown) return;
     shown = height;
+    // Centered when shown, the bar would grow past the screen's bottom (over the taskbar, cut off): it moves up.
+    if (area) {
+      const position = await window.outerPosition();
+      const bottom = area.position.y + area.size.height;
+      const top = Math.max(area.position.y, Math.min(position.y, bottom - Math.ceil(height * scale)));
+      if (top !== position.y) await window.setPosition(new PhysicalPosition(position.x, top));
+    }
     // The width is fixed: measuring it fed the window's own frame back in and shrank the bar on every resize.
-    window.setSize(new LogicalSize(WIDTH, height)).catch(() => {});
+    await window.setSize(new LogicalSize(WIDTH, height));
   };
   const observer = new ResizeObserver(() => {
-    if (!frame) frame = requestAnimationFrame(fit);
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      fitting = fitting.then(fit).catch(() => {});
+    });
   });
   observer.observe(element);
   return () => {

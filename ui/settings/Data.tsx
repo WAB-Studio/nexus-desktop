@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { databaseSize, deleteData, exportData, openLog } from "../api/settings";
+import { DateField } from "../cards/DateField";
 
 /** An empty date means no limit on that side. */
 const range = (from: string, to: string): [number, number] => [
@@ -15,6 +16,8 @@ export function Data({ onError }: { onError: (code: string) => void }) {
   const [size, setSize] = useState<number | null>(null);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const fromId = useId();
+  const toId = useId();
   // `null` until Delete… is first pressed; back to `false`, Delete… takes the keyboard again (RNF-16).
   const [confirming, setConfirming] = useState<boolean | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -51,14 +54,15 @@ export function Data({ onError }: { onError: (code: string) => void }) {
           <p className="settings-hint">{t("settings.size", { size: megabytes.format(size / 1e6) })}</p>
         )}
         <div className="settings-row">
-          <label className="settings-field">
-            {t("settings.from")}
-            <input type="date" className="settings-input" value={from} onChange={(e) => setFrom(e.target.value)} />
-          </label>
-          <label className="settings-field">
-            {t("settings.to")}
-            <input type="date" className="settings-input" value={to} onChange={(e) => setTo(e.target.value)} />
-          </label>
+          {/* The UI language's date order, never WebView2's (R3-16). */}
+          <span className="settings-field">
+            <label htmlFor={fromId}>{t("settings.from")}</label>
+            <DateField id={fromId} path="" value={from} optional onEdit={(_, day) => setFrom(day as string)} onSave={() => {}} />
+          </span>
+          <span className="settings-field">
+            <label htmlFor={toId}>{t("settings.to")}</label>
+            <DateField id={toId} path="" value={to} optional onEdit={(_, day) => setTo(day as string)} onSave={() => {}} />
+          </span>
         </div>
         <p className="settings-hint">{t("settings.rangeHint")}</p>
         <div className="settings-row">

@@ -70,6 +70,10 @@ pub struct Card {
     pub formats: BTreeMap<String, FieldFormat>,
     /// Required fields the phrase didn't give: on the card empty (`null`), to be filled before it can be saved.
     pub missing: Vec<String>,
+    /// Amounts below or above their schema's range, by JSON Pointer: shown with the reason, never sent. The UI tells
+    /// them from the values themselves.
+    #[serde(skip)]
+    pub out_of_range: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

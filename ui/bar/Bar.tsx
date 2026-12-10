@@ -16,7 +16,7 @@ import { CardView } from "../cards/CardView";
 import { Choices } from "../cards/Choices";
 import type { Edit } from "../cards/Field";
 import { editCard } from "../cards/edit";
-import { useSplitsGuard } from "../cards/splits";
+import { canSave } from "../cards/canSave";
 import { Markdown } from "../markdown/Markdown";
 import { DictationLine } from "./DictationLine";
 import { useDictation } from "./useDictation";
@@ -169,9 +169,10 @@ export function Bar() {
     }, NOTICE_MS);
   };
 
-  const guardSplits = useSplitsGuard();
   // Enter and Retry send the same command (same id), so the app never applies it twice.
-  const save = (card: Card) => guardSplits(card, () => deliver(card));
+  const save = (card: Card) => {
+    if (canSave(card)) deliver(card);
+  };
   const deliver = async (card: Card) => {
     // Esc or a new phrase while the app answers: its late answer must not close the bar or show over the new one.
     const id = ++request.current;
@@ -202,6 +203,8 @@ export function Bar() {
   };
 
   const submit = () => {
+    // One interpretation at a time: Enter again while thinking would only queue the same phrase behind it.
+    if (thinking) return;
     const phrase = text.trim();
     if (phrase) {
       sendPhrase(phrase);
@@ -219,7 +222,8 @@ export function Bar() {
 
   const edit: Edit = (path, value, label) => {
     setSendError(null);
-    if (card) setReply({ kind: "card", card: editCard(card, path, value, label) });
+    // From the latest card: two fields can change in the same tick (two lists that failed to load).
+    setReply((reply) => (reply?.kind === "card" ? { kind: "card", card: editCard(reply.card, path, value, label) } : reply));
   };
 
   // RNF-07: what the bar shows, for the test MCP.
