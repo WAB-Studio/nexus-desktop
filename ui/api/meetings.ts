@@ -78,6 +78,8 @@ export type MeetingStage =
       ended_at_ms: number | null;
       /** How long it recorded, pauses left out. */
       duration_ms: number;
+      /** Too short to process without asking: its approval asks whether to process it at all (R4-18). */
+      short: boolean;
       /** Why Deepgram failed on the last try, while it waits or failed. */
       trouble?: DeepgramTrouble | null;
       /** Failed because Claude's summary was refused: MT's condition (`not_the_schema`). */

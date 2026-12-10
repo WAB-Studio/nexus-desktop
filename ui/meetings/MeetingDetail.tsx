@@ -158,7 +158,11 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
           ) : (
             <>
               <LiveRecording meeting={entry.meeting as CurrentMeeting} run={(call) => run(call)} onDiscarded={onDiscarded} />
-              <State meeting={entry.meeting as CurrentMeeting} onRetry={() => run(() => retryMeeting(meeting.id))} />
+              <State
+                meeting={entry.meeting as CurrentMeeting}
+                onRetry={() => run(() => retryMeeting(meeting.id))}
+                onDiscarded={onDiscarded}
+              />
             </>
           )}
         </div>
@@ -223,7 +227,15 @@ function Processed(props: {
 }
 
 /** Processing, or waiting on something: what, and the one thing that moves it on. */
-function State({ meeting, onRetry }: { meeting: CurrentMeeting; onRetry: () => void }) {
+function State({
+  meeting,
+  onRetry,
+  onDiscarded,
+}: {
+  meeting: CurrentMeeting;
+  onRetry: () => void;
+  onDiscarded: () => void;
+}) {
   const { t } = useTranslation();
   if (meeting.stage.kind !== "processing") return null;
   const { step } = meeting.stage;
@@ -255,7 +267,10 @@ function State({ meeting, onRetry }: { meeting: CurrentMeeting; onRetry: () => v
       ) : help ? (
         <p className="meetings-said">{t(help)}</p>
       ) : (
-        <Approval id={meeting.id} />
+        <Approval
+          id={meeting.id}
+          short={meeting.stage.short ? { durationMs: meeting.stage.duration_ms, onDiscarded } : undefined}
+        />
       )}
       {(step === "deepgram_key" || trouble === "refused" || trouble === "no_key") && (
         <button className="meetings-button primary" onClick={() => openSettingsAt("connections")}>

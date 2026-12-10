@@ -6,6 +6,7 @@ use std::path::Path;
 use serde::Serialize;
 use uuid::Uuid;
 
+use super::approval;
 use super::detect::MeetingApp;
 use super::live::Trouble;
 use super::manifest;
@@ -60,6 +61,8 @@ pub enum Stage {
         ended_at_ms: Option<u64>,
         /// How long it recorded, pauses left out.
         duration_ms: u64,
+        /// Shorter than `approval::SHORT_MS`: its approval asks whether to process it at all (R4-18).
+        short: bool,
         /// Why Deepgram failed on the last try, while it waits or failed.
         trouble: Option<Trouble>,
         /// Failed because Claude's summary was refused: MT's condition (`not_the_schema`).
@@ -145,6 +148,9 @@ pub fn now(meetings: &Meetings, has_key: bool) -> Vec<Current> {
                         started_at_ms: read.as_ref().map_or(0, |m| m.started_at_ms),
                         ended_at_ms: read.as_ref().and_then(|m| m.ended_at_ms),
                         duration_ms: read.as_ref().map_or(0, manifest::length),
+                        short: read
+                            .as_ref()
+                            .is_some_and(|m| manifest::length(m) < approval::SHORT_MS),
                         trouble: meetings.trouble(s.id),
                         refused: (step == Step::Failed)
                             .then(|| refused(meetings.store.as_ref(), s.id))

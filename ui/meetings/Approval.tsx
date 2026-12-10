@@ -1,11 +1,18 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
+import { deleteMeeting } from "../api/meetings";
 import { approveMeeting, meetingCost } from "../api/meetingsSettings";
 import { useDollars } from "./settings/usePrefs";
 
+interface Props {
+  id: string;
+  /** Under 30 s: asks whether to process it at all, with Discard beside (R4-18). */
+  short?: { durationMs: number; onDiscarded: () => void };
+}
+
 /** RF-30 "ask me first": what Deepgram will charge for this meeting, and the one click that pays for it. */
-export function Approval({ id }: { id: string }) {
+export function Approval({ id, short }: Props) {
   const { t } = useTranslation();
   const dollars = useDollars();
   const [cost, setCost] = useState<number | null>(null);
@@ -15,6 +22,11 @@ export function Approval({ id }: { id: string }) {
   }, [id]);
   return (
     <>
+      {short && (
+        <p className="meetings-said">
+          {t("meetingsSettings.approval.short", { seconds: Math.round(short.durationMs / 1000) })}
+        </p>
+      )}
       <p className="meetings-said">
         {cost === null
           ? t("meetingsSettings.approval.helpUnknown")
@@ -26,8 +38,16 @@ export function Approval({ id }: { id: string }) {
         </p>
       )}
       <button className="meetings-button primary" onClick={() => approveMeeting(id).catch((e) => setError(errorCode(e)))}>
-        {t("meetingsSettings.approval.approve")}
+        {t(short ? "meetingsSettings.approval.process" : "meetingsSettings.approval.approve")}
       </button>
+      {short && (
+        <button
+          className="meetings-button"
+          onClick={() => deleteMeeting(id).then(short.onDiscarded, (e) => setError(errorCode(e)))}
+        >
+          {t("meetingsSettings.approval.discard")}
+        </button>
+      )}
     </>
   );
 }

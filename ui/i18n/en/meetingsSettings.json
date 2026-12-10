@@ -92,6 +92,9 @@
     }
   },
   "approval": {
+    "short": "This recording is only {{seconds}} s. Process it anyway?",
+    "process": "Process",
+    "discard": "Discard",
     "help": "Transcribing and summarising it costs about {{cost}} with Deepgram. Nothing is paid until you approve it.",
     "helpUnknown": "Nothing is paid with Deepgram until you approve it.",
     "approve": "Transcribe and summarise"
