@@ -41,8 +41,10 @@
   "alerts": {
     "budgetTitle": "Presupuesto",
     "budget": "{{name}} pasó el {{pct}} % de su límite",
+    "budgetMany": "{{count}} presupuestos pasaron su límite",
     "dueTitle": "Pago por vencer",
-    "due": "{{description}} vence el {{date}}"
+    "due": "{{description}} vence el {{date}}",
+    "dueMany": "{{count}} pagos por vencer"
   },
   "errors": {
     "unavailable": "HomeFund no responde.",
