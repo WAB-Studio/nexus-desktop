@@ -50,5 +50,7 @@
     "failed": "HomeFund refused it. Edit it and try again.",
     "invalid_payload": "“{{field}}” isn't valid, so nothing was sent to HomeFund. Fix it and try again."
   },
-  "retry": "Retry"
+  "retry": "Retry",
+  "accepted": "Accepted",
+  "rejected": "Rejected"
 }
