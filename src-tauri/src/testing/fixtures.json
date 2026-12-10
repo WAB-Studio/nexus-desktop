@@ -26,7 +26,7 @@
       "list_labels": [{ "id": "lab-1", "name": "Trip" }],
       "list_members": [{ "id": "mem-1", "name": "Test member" }],
       "list_planned_payments": [
-        { "id": "pp-1", "description": "Test rent", "amountCents": 150000000, "currency": "COP", "dueOn": "2026-12-15" }
+        { "id": "pp-1", "description": "Test rent", "amountCents": 150000000, "currency": "COP", "dueDate": "2026-12-15", "status": "pending" }
       ],
       "list_budgets": [{ "id": "bud-1", "categoryId": "cat-food", "limitCents": 80000000, "spentCents": 52000000 }],
       "list_movements": [],
