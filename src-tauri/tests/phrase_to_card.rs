@@ -22,6 +22,7 @@ impl Interpreter for FakeInterpreter {
         _: &str,
         _: Option<&Draft>,
         _: &[ModuleSpec],
+        _: bool,
     ) -> Result<Interpretation, PortError> {
         Ok(self.0.clone())
     }

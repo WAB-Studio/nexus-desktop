@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { Card } from "../api/interpret";
 import { Field, type Edit } from "./Field";
 import { formatMoney } from "./money";
+import { stillMissing } from "./missing";
 import { splitsGap } from "./splits";
 import "./cards.css";
 
@@ -16,6 +17,7 @@ export function CardView({ card, onEdit, onSave }: Props) {
   const { t, i18n } = useTranslation();
   const { module, action } = card.command;
   const gap = splitsGap(card);
+  const missing = stillMissing(card).map((name) => t(`${module}.fields.${name}`, { defaultValue: name }));
   const money = (cents: number) => formatMoney(cents, card.labels["/amountCents"], i18n.language);
   return (
     <section className="card" aria-label={t(`${module}.name`, { defaultValue: module })}>
@@ -28,6 +30,11 @@ export function CardView({ card, onEdit, onSave }: Props) {
           <Field key={name} card={card} path={`/${name}`} name={name} value={value} onEdit={onEdit} onSave={onSave} />
         ))}
       </div>
+      {missing.length > 0 && (
+        <p className="card-error" role="alert">
+          {t("bar.missing", { fields: missing.join(", ") })}
+        </p>
+      )}
       {gap && (
         <p className="card-error" role="alert">
           {t("bar.splitsGap", { sum: money(gap.sum), total: money(gap.total) })}

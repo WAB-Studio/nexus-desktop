@@ -34,6 +34,8 @@ export interface Card extends Draft {
   fields: CardField[];
   /** By property name, at any depth. */
   formats: Record<string, FieldFormat>;
+  /** Required fields the phrase didn't give: empty on the card, filled before it can be saved. */
+  missing?: string[];
 }
 
 export interface FieldOption {

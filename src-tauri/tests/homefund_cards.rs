@@ -24,6 +24,7 @@ impl Interpreter for FakeInterpreter {
         _: &str,
         _: Option<&Draft>,
         modules: &[ModuleSpec],
+        _: bool,
     ) -> Result<Interpretation, PortError> {
         assert!(modules[0].rules.contains("debt_payment"));
         Ok(Interpretation::Command(self.0.clone()))

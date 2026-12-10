@@ -186,6 +186,8 @@ after it.
 | aa9cd17 | F37 (layout) | 'Products' label vertically centered beside three product boxes | Fields align on the baseline | A centered label reads as belonging to the middle item |
 | 82d8b27 | R2-10, R2-11 | After a correction the card showed the delivery UUID and Kind as editable boxes; 'invented-delivery-1' was sent and marked sent | Schema marks id/kind x-hidden; propose keeps the current id; the id is a list_inbox pick checked on confirm (wrapped MCP lists unwrapped) | The 0.1.9 fix only filtered the first card; nothing checked the delivery id |
 | d798686 | R2-12 | History open during a save stayed empty; '5000' with no currency | Re-read every 5 s while visible; amounts fall back to /amountCents' currency (notes, 'true' and grouping were fixed in F02, F21, F33) | Saves send no event to the window |
+| 175ffc9 | R2-13 | Picking WordBook from the choices brought the same question back (relied on a prompt hint) | propose passes picked; the interpreter offers only that module's MCP tools and the sidecar drops the answer variant | A pick must not depend on Claude following a prompt line |
+| 96848ce | R2-13 (adjust) | With a pick the answer variant was removed, so a phrase with no amount could only become a command with an invented amount | Answer kept on a pick (only choices are gone, and the app is stated as decided); payload 'required' is optional for Claude; missing required fields show empty with 'Fill in …', Save and confirm refuse them | A made-up amount must never reach HomeFund |
 
 ## Tester round 2: Meetings
 

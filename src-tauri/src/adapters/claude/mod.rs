@@ -89,13 +89,22 @@ impl Interpreter for ClaudeInterpreter {
         text: &str,
         current: Option<&Draft>,
         modules: &[ModuleSpec],
+        picked: bool,
     ) -> Result<Interpretation, PortError> {
         if !self.reachable.load(Ordering::Relaxed) {
             return Err(PortError::Unavailable(
                 "Claude is unreachable (test scenario)".into(),
             ));
         }
-        let mcp_servers = self.mcp_servers.read().unwrap().clone();
+        // Only the offered modules' read tools: a module that is off, or not the one picked, can't be consulted.
+        let mcp_servers: Vec<_> = self
+            .mcp_servers
+            .read()
+            .unwrap()
+            .iter()
+            .filter(|server| modules.iter().any(|m| m.id == server.name))
+            .cloned()
+            .collect();
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let model = self.model.read().unwrap().clone();
         let request = protocol::Request {
@@ -105,6 +114,7 @@ impl Interpreter for ClaudeInterpreter {
             modules: modules.iter().map(Into::into).collect(),
             current,
             mcp_servers: &mcp_servers,
+            picked,
         };
         let slot = &self.sidecar;
         process::ask(slot, &self.node, &self.script, id, &request, REPLY_TIMEOUT)

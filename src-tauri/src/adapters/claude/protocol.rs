@@ -17,6 +17,8 @@ pub struct Request<'a> {
     pub modules: Vec<Module<'a>>,
     pub current: Option<&'a Draft>,
     pub mcp_servers: &'a [McpServer],
+    /// The module was picked from the choices (RF-04): it is the only one offered.
+    pub picked: bool,
 }
 
 #[derive(Serialize)]

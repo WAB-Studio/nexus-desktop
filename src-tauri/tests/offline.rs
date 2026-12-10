@@ -34,6 +34,7 @@ impl Interpreter for FakeInterpreter {
         _: &str,
         _: Option<&Draft>,
         _: &[ModuleSpec],
+        _: bool,
     ) -> Result<Interpretation, PortError> {
         if !self.online.load(Ordering::SeqCst) {
             return Err(PortError::Unavailable("offline".into()));

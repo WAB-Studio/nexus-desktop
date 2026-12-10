@@ -52,12 +52,15 @@ pub enum Interpretation {
 /// Claude: turns a phrase into a command for one of `modules`, or answers it.
 #[async_trait]
 pub trait Interpreter: Send + Sync {
-    /// `current`: the card being corrected by text (RF-03).
+    /// `current`: the card being corrected by text (RF-03). `picked`: the person chose `modules` (one) from the
+    /// choices (RF-04): the app is decided, so only its schemas and read tools are offered and no "choices" can
+    /// come back; an answer may still ask for missing data.
     async fn interpret(
         &self,
         text: &str,
         current: Option<&Draft>,
         modules: &[ModuleSpec],
+        picked: bool,
     ) -> Result<Interpretation, PortError>;
 }
 
