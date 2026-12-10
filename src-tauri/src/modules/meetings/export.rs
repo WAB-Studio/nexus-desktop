@@ -50,6 +50,27 @@ pub fn write(
     let done = into.join(&export);
     let partial = into.join(format!("{export}.partial"));
     fs::create_dir_all(&partial)?;
+    // A failed export (a full disk, a removed drive) takes its half folder away: it can hold gigabytes of audio.
+    let count = fill(store, all, root, &partial, kinds).inspect_err(|_| {
+        if let Err(e) = fs::remove_dir_all(&partial) {
+            log::warn!(
+                "a failed meeting export's folder not removed: {:?}",
+                e.kind()
+            );
+        }
+    })?;
+    fs::rename(&partial, &done)?;
+    Ok((done, count))
+}
+
+fn fill(
+    store: &dyn MeetingStore,
+    all: &[Correction],
+    root: &Path,
+    partial: &Path,
+    kinds: Kinds,
+) -> Result<usize, MeetingError> {
+    let export = partial.file_stem().unwrap_or_default().to_string_lossy();
     let mut used = HashSet::new();
     let mut index = format!("# {export}\n\n");
     let listed = store.list()?;
@@ -101,8 +122,7 @@ pub fn write(
         fs::write(partial.join("corrections.json"), json(&all))?;
     }
     fs::write(partial.join("index.md"), index)?;
-    fs::rename(&partial, &done)?;
-    Ok((done, listed.len()))
+    Ok(listed.len())
 }
 
 fn json(value: &impl Serialize) -> String {
