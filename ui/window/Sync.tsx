@@ -34,13 +34,13 @@ export function Sync() {
               {t("window.sync.retryNow")}
             </button>
           </span>
-          {job.pending > 0 && <span className="row-detail">{t("window.sync.pending", { count: job.pending })}</span>}
-          {job.error && <span className="row-detail">{job.error}</span>}
+          {job.pending > 0 && <span className="row-detail row-full">{t("window.sync.pending", { count: job.pending })}</span>}
+          {job.error && <span className="row-detail row-full">{job.error}</span>}
           {job.lastAttemptMs !== null && (
-            <span className="row-detail">{t("window.sync.lastAttempt", { time: time.format(job.lastAttemptMs) })}</span>
+            <span className="row-detail row-full">{t("window.sync.lastAttempt", { time: time.format(job.lastAttemptMs) })}</span>
           )}
           {job.nextRetryMs !== null && (
-            <span className="row-detail">{t("window.sync.nextRetry", { time: time.format(job.nextRetryMs) })}</span>
+            <span className="row-detail row-full">{t("window.sync.nextRetry", { time: time.format(job.nextRetryMs) })}</span>
           )}
         </>
       )}
