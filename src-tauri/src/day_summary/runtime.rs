@@ -7,17 +7,18 @@ use chrono::{Local, NaiveDate, TimeZone};
 use serde_json::json;
 use tauri::{App, AppHandle, Emitter, Listener, Manager};
 
-use super::{DaySummary, MeetingDay, Part, Spent, Work};
+use super::{DUE_LIMIT, DaySummary, Due, MeetingDay, Part, Spent, Work};
 use crate::adapters::store::SqlCipherStore;
 use crate::adapters::windows::toast::NOTIFICATION_ACTION;
 use crate::commands::modules::Registry;
 use crate::core::held_notifier::HeldNotifier;
 use crate::core::notices::Notices;
+use crate::core::outbox::Outbox;
 use crate::i18n::text;
 use crate::modules::homefund::{self, HomeFundConnector};
 use crate::modules::timelog::rules::Exclusions;
 use crate::modules::timelog::summary;
-use crate::modules::{meetings, timelog};
+use crate::modules::{meetings, timelog, wordbook};
 use crate::ports::activity::ActivityStore;
 use crate::ports::meeting_store::MeetingStore;
 use crate::ports::{ModuleConnector, Notification, NotificationAction, PortError};
@@ -90,6 +91,17 @@ pub async fn read(app: &AppHandle) -> DaySummary {
             true => part(meetings::ID, meetings(app, today)),
             false => Part::Off,
         },
+        words: match on(app, wordbook::ID) {
+            // A WordBook without `due_words` yet refuses the tool: the section stays hidden, as if off.
+            true => match due(app).await {
+                Err(PortError::Failed(e)) => {
+                    log::debug!("day summary, wordbook: {e}");
+                    Part::Off
+                }
+                read => part(wordbook::ID, read),
+            },
+            false => Part::Off,
+        },
     }
 }
 
@@ -118,6 +130,17 @@ async fn money(app: &AppHandle, today: NaiveDate) -> Result<Vec<Spent>, PortErro
         )
         .await?;
     Ok(super::spent(&totals))
+}
+
+async fn due(app: &AppHandle) -> Result<Due, PortError> {
+    let connector = app
+        .state::<Arc<Outbox>>()
+        .connector(wordbook::ID)
+        .ok_or_else(|| PortError::Unavailable("no WordBook connector".into()))?;
+    let answer = connector
+        .query("due_words", json!({ "limit": DUE_LIMIT }))
+        .await?;
+    Ok(super::due(&answer))
 }
 
 fn work(app: &AppHandle, today: NaiveDate) -> Result<Work, PortError> {

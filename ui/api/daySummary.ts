@@ -10,6 +10,8 @@ export interface DaySummary {
   money: Part<{ currency: string; cents: number }[]>;
   work: Part<{ seconds: number; apps: { app: string; seconds: number }[] }>;
   meetings: Part<{ title: string | null; startedAtMs: number; pending: string[] }[]>;
+  /** `more`: WordBook returned its maximum, there may be more. */
+  words: Part<{ words: string[]; more: boolean }>;
 }
 
 export const daySummary = () => invoke<DaySummary>("day_summary");

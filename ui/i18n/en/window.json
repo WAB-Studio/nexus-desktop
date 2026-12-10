@@ -103,6 +103,9 @@
       "noMeetings": "No meetings today",
       "pending": "Pending items",
       "duration": "{{hours}} h {{minutes}} min",
+      "words": "Words to review",
+      "noWords": "Nothing to review today",
+      "wordsMore": "{{count}}+",
       "untitled": "Untitled meeting",
       "down": "{{name}} isn't answering"
     }

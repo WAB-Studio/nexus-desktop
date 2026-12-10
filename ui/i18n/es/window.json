@@ -103,6 +103,9 @@
       "noMeetings": "Sin reuniones hoy",
       "pending": "Pendientes",
       "duration": "{{hours}} h {{minutes}} min",
+      "words": "Palabras por repasar",
+      "noWords": "Nada por repasar hoy",
+      "wordsMore": "{{count}}+",
       "untitled": "Reunión sin título",
       "down": "{{name}} no respondió"
     }

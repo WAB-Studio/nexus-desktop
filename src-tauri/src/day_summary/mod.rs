@@ -1,5 +1,6 @@
 //! RF-44: "Your day", the evening card on Home and its one notification. Built only from what the modules already
-//! read: HomeFund's `movement_totals`, TimeLog's local events and the local meetings. Nothing is written anywhere.
+//! read: HomeFund's `movement_totals`, TimeLog's local events, the local meetings and WordBook's `due_words`.
+//! Nothing is written anywhere.
 
 pub mod runtime;
 
@@ -17,6 +18,8 @@ use crate::ports::Notification;
 
 /// The apps named under the hours; the rest only count in the total.
 const TOP_APPS: usize = 3;
+/// `due_words`' own maximum: past it the card says there are more.
+pub const DUE_LIMIT: usize = 20;
 
 /// A section: its module is off (left out), its app didn't answer, or what it read.
 #[derive(Debug, PartialEq, Serialize)]
@@ -57,6 +60,15 @@ pub struct MeetingDay {
     pub pending: Vec<String>,
 }
 
+/// WordBook's words due for review, most overdue first.
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Due {
+    pub words: Vec<String>,
+    /// `due_words` returned its maximum: there may be more.
+    pub more: bool,
+}
+
 #[derive(Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DaySummary {
@@ -65,6 +77,7 @@ pub struct DaySummary {
     pub money: Part<Vec<Spent>>,
     pub work: Part<Work>,
     pub meetings: Part<Vec<MeetingDay>>,
+    pub words: Part<Due>,
 }
 
 /// The settings' hour, or the default one when it doesn't read as `HH:MM`.
@@ -94,6 +107,21 @@ pub fn spent(totals: &Value) -> Vec<Spent> {
             })
         })
         .collect()
+}
+
+/// `due_words`' answer (`{ words: [{ word, … }] }`).
+pub fn due(answer: &Value) -> Due {
+    let words: Vec<String> = answer["words"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|row| row["word"].as_str().map(str::to_string))
+        .collect();
+    Due {
+        more: words.len() >= DUE_LIMIT,
+        words,
+    }
 }
 
 /// The day's time per app, with TimeLog's own rules (private windows and the exclusion list left out).

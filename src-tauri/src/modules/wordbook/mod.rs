@@ -1,6 +1,7 @@
 //! WordBook (RF-25, RF-26): a word looked up in the bar, or selected in any app with its sentence, is saved through
 //! WordBook's MCP `save_word`; questions read it with `search_words` and `get_word`. The action's schema mirrors
-//! `save_word`'s input in `WAB-Studio/shelf` (`apps/wordbook/lib/mcp/tools.ts`).
+//! `save_word`'s input in `WAB-Studio/shelf` (`apps/wordbook/lib/mcp/tools.ts`). "Your day" (RF-44) reads
+//! `due_words`.
 
 pub mod lookup;
 pub mod shortcut;
@@ -17,7 +18,7 @@ pub const DEFAULT_RULES: &str = include_str!("../../../../rules/wordbook/rules.m
 
 pub const TOOLS: McpTools = McpTools {
     actions: &[("save", "save_word")],
-    queries: &["search_words", "get_word"],
+    queries: &["search_words", "get_word", "due_words"],
 };
 
 /// `rules`: the person's copy of `DEFAULT_RULES`.

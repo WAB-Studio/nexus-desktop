@@ -83,6 +83,20 @@ export function DaySummary() {
             )
           }
         </Section>
+        <Section module="wordbook" label={t("window.home.day.words")} part={summary.words}>
+          {({ words, more }) =>
+            words.length === 0 ? (
+              <p className="item-meta">{t("window.home.day.noWords")}</p>
+            ) : (
+              <>
+                <div className="home-day-value mono">
+                  {more ? t("window.home.day.wordsMore", { count: words.length }) : words.length}
+                </div>
+                <p className="item-meta">{words.join(" · ")}</p>
+              </>
+            )
+          }
+        </Section>
       </div>
     </section>
   );

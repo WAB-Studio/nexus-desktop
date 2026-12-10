@@ -10,7 +10,7 @@ use std::time::Duration;
 use chrono::{NaiveDate, NaiveDateTime};
 use nexus_lib::core::notices::Notices;
 use nexus_lib::core::settings::DaySummarySettings;
-use nexus_lib::day_summary::{self, AppTime, Spent};
+use nexus_lib::day_summary::{self, AppTime, Due, Spent};
 use nexus_lib::modules::timelog::event::{Activity, ActivityEvent};
 use nexus_lib::modules::timelog::rules::Exclusions;
 use nexus_lib::modules::timelog::summary::period_of;
@@ -80,7 +80,7 @@ fn the_notification_comes_once_per_evening_and_never_while_recording_or_off() {
 }
 
 #[test]
-fn the_sections_read_homefund_totals_and_timelog_events() {
+fn the_sections_read_homefund_wordbook_and_timelog() {
     // `movement_totals` with `kind: expense`: the net is negative, sent as text; a zero currency is left out.
     let totals = json!({ "count": 3, "nets": [
         { "currency": "COP", "netCents": "-4590000" },
@@ -94,6 +94,16 @@ fn the_sections_read_homefund_totals_and_timelog_events() {
         }]
     );
     assert!(day_summary::spent(&json!({})).is_empty());
+
+    // WordBook's `due_words`, as the fake WordBook answers it.
+    let due = json!({ "words": [{ "word": "grudge", "translation": "rencor" }] });
+    assert_eq!(
+        day_summary::due(&due),
+        Due {
+            words: vec!["grudge".into()],
+            more: false
+        }
+    );
 
     let day = NaiveDate::from_ymd_opt(2026, 12, 10).unwrap();
     let midnight = period_of(day).0;
