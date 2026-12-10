@@ -1,5 +1,5 @@
 //! Test plan, flow 5: meetings recording in chunks → cut → recover. Two calls at once (RF-29),
-//! each recorded only after its click (RF-27), and both answers to a cut recording (RF-28).
+//! each recorded only after its click (RF-27), both answers to a cut recording (RF-28), and one recording per Start.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -11,6 +11,7 @@ use nexus_lib::modules::meetings::detect::{MeetingApp, detect};
 use nexus_lib::modules::meetings::manifest;
 use nexus_lib::modules::meetings::recorder::CHUNK_SECONDS;
 use nexus_lib::modules::meetings::service::{Answer, Meetings, Prompt};
+use nexus_lib::modules::meetings::sources::Others;
 use nexus_lib::modules::meetings::state::MeetingState;
 use nexus_lib::ports::PortError;
 use nexus_lib::ports::app_probe::{AppSnapshot, ProcessInfo, WindowInfo};
@@ -232,4 +233,24 @@ fn recording_in_chunks_survives_a_cut() {
     assert!(manifest::unfinished(&root).is_empty());
 
     std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn one_start_click_makes_one_recording() {
+    let root = std::env::temp_dir().join(format!("nexus-meetings-{}", Uuid::new_v4()));
+    let power = Arc::new(Power::default());
+    let capture: Arc<dyn AudioCapture> = Arc::new(FakeCapture(power.clone()));
+    let mut meetings = Meetings::new(root.clone(), capture, common::temp_store());
+
+    // Two starts 82 ms apart, as one click once sent them (R5-17).
+    let first = meetings.start(Others::All, None).unwrap();
+    let second = meetings.start(Others::All, None).unwrap();
+
+    assert_eq!(first, second);
+    let [session] = meetings.sessions() else {
+        panic!("one recording");
+    };
+    assert!(matches!(session.state, MeetingState::Recording(_)));
+    meetings.stop(first).unwrap();
+    let _ = std::fs::remove_dir_all(root);
 }

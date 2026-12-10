@@ -22,6 +22,15 @@ pub const LANGUAGES: [&str; 2] = ["es", "en"];
 impl Meetings {
     /// Starts recording `others` with `mic` (`None`: no microphone), remembered for the next time.
     pub fn start(&mut self, others: Others, mic: Option<Mic>) -> Result<Uuid, MeetingError> {
+        // One click, one recording (R5-17): a start that arrives while a recording started from the view runs (a
+        // double click, a second click before the card shows it recording) is that recording.
+        if let Some(running) = self
+            .sessions
+            .iter()
+            .find(|s| s.manual && matches!(s.state, MeetingState::Recording(_)))
+        {
+            return Ok(running.id);
+        }
         // No title: never a window's or a tab's. The view names it after its app or "Meeting <when>" until renamed.
         let (app, title) = match &others {
             Others::All => (MeetingApp::Other, String::new()),

@@ -40,6 +40,8 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
   const [prefs, setPrefs] = useState<MeetingsPrefs | null>(null);
   const [failed, setFailed] = useState(false);
   const [switching, setSwitching] = useState(false);
+  // From the click until the core answers: a second click must not start a second recording (R5-17).
+  const [starting, setStarting] = useState(false);
   const othersSelect = useRef<HTMLSelectElement>(null);
   const [notice, setNotice] = useState<{ key: string; name?: string } | null>(null);
   useEffect(() => {
@@ -95,13 +97,16 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
   };
 
   const start = () => {
-    if (!others) return;
+    if (!others || starting) return;
+    setStarting(true);
     setFailed(false);
     setNotice(null);
-    startMeeting(others, mic).then(
-      () => meetingRecordingDefaults().then(setDefaults, () => {}),
-      () => setFailed(true),
-    );
+    startMeeting(others, mic)
+      .then(
+        () => meetingRecordingDefaults().then(setDefaults, () => {}),
+        () => setFailed(true),
+      )
+      .finally(() => setStarting(false));
   };
 
   return (
@@ -223,7 +228,7 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
             })}
           </span>
         ) : (
-          <button className="meetings-button primary" disabled={!others} onClick={start}>
+          <button className="meetings-button primary" disabled={!others || starting} onClick={start}>
             {t("meetings.recorder.start")}
           </button>
         )}
