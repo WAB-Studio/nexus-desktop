@@ -59,8 +59,10 @@ pub async fn stream(
         )
     })?;
     request.headers_mut().insert("Authorization", token);
-    let (socket, _) = tokio_tungstenite::connect_async(request)
+    // Meanwhile the audio waits in memory: a handshake that never ends must not hold it for the whole meeting.
+    let (socket, _) = timeout(SEND_TIMEOUT * 3, tokio_tungstenite::connect_async(request))
         .await
+        .map_err(|_| (Trouble::Unreachable, "Deepgram live: no handshake".into()))?
         .map_err(|e| (refusal(&e), format!("Deepgram live: {e}")))?;
     let (mut sink, mut results) = socket.split();
 
