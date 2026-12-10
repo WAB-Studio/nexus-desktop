@@ -22,10 +22,10 @@ use crate::modules::meetings::service::start::LANGUAGES;
 use crate::modules::meetings::sync::{self, NoteState};
 use crate::modules::meetings::{manifest, mcp};
 use crate::ports::PortError;
-use crate::ports::SecretStore;
 use crate::ports::extractor::Extractor;
 use crate::ports::meeting_library::MeetingLibrary;
 use crate::ports::meeting_store::MeetingStore;
+use crate::ports::{SecretStore, Store};
 use crate::settings::{SettingsError, SettingsState};
 
 /// What the General, Deepgram and Summaries pages show.
@@ -207,5 +207,6 @@ pub async fn send_meeting_note(app: AppHandle, id: Uuid) -> Result<(), PortError
         suggest_labels: false,
     };
     let all = ports.library.corrections()?;
-    sync::resend(id, &app.state::<Root>().0, &ports, &all).await
+    let sent = app.state::<Arc<dyn Store>>().history().await?;
+    sync::resend(id, &app.state::<Root>().0, &ports, &all, &sent).await
 }
