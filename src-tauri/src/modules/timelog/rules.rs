@@ -218,15 +218,50 @@ pub fn page_of(url: &str) -> Option<(String, String)> {
 }
 
 /// The title kept for a window that is not a browser's. A title naming a private window is dropped (the app's
-/// time stays), and Claude Code's terminal title, which carries a summary of the conversation, is never kept.
-pub fn window_title(title: &str) -> String {
+/// time stays). Claude Code's terminal title carries a summary of the conversation, and a terminal's title the
+/// command it runs (cmd.exe shows the whole command line), so neither is ever kept: Claude Code becomes
+/// «Claude Code» and any other terminal title is dropped.
+pub fn window_title(app: &str, title: &str) -> String {
     if is_private(title) {
         return String::new();
     }
-    // Claude Code titles its terminal «✳ <topic>» when idle and a Braille spinner while working.
-    let first = title.trim_start().chars().next();
-    if first.is_some_and(|c| c == '✳' || ('\u{2800}'..='\u{28FF}').contains(&c)) {
+    // Claude Code titles its terminal «✳ <topic>» when idle and a Braille spinner while working; an elevated
+    // Windows Terminal puts «Administrator: » before it.
+    if title
+        .chars()
+        .any(|c| c == '✳' || ('\u{2800}'..='\u{28FF}').contains(&c))
+    {
         return "Claude Code".into();
     }
+    if is_terminal(app) {
+        return String::new();
+    }
     printable(title, MAX_TITLE)
+}
+
+/// Windows' terminals and shells, whose window title is whatever runs in them.
+const TERMINALS: &[&str] = &[
+    "windowsterminal",
+    "openconsole",
+    "conhost",
+    "cmd",
+    "powershell",
+    "pwsh",
+    "powershell_ise",
+    "wsl",
+    "wslhost",
+    "bash",
+    "mintty",
+    "alacritty",
+    "wezterm-gui",
+    "hyper",
+    "tabby",
+    "warp",
+    "kitty",
+    "putty",
+    "mobaxterm",
+];
+
+fn is_terminal(app: &str) -> bool {
+    TERMINALS.contains(&bare(app).as_str())
 }
