@@ -37,7 +37,6 @@ export function MeetingsView() {
           <MeetingDetail
             entry={found}
             atMs={openedAt}
-            past={history.past ?? []}
             scroller={scroller}
             onBack={close}
             onChanged={() => setChanged((n) => n + 1)}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../../api/errors";
+import { meetingLabels, type LabelNode } from "../../api/meetingDirectory";
 import type { PastMeeting } from "../../api/meetings";
 import {
   deleteMeetingCorrection,
@@ -9,7 +10,6 @@ import {
   type Correction,
   type CorrectionScope,
 } from "../../api/meetingsSettings";
-import { labelTree } from "../labels";
 
 const blank = (): Correction => ({
   id: crypto.randomUUID(),
@@ -112,6 +112,11 @@ function Editor(props: {
 }) {
   const { t } = useTranslation();
   const { correction: c, onChange } = props;
+  // The labels tree of Settings › Meetings › Labels, so a label no meeting has yet can be chosen.
+  const [labels, setLabels] = useState<LabelNode[]>([]);
+  useEffect(() => {
+    meetingLabels().then(setLabels, () => {});
+  }, []);
   const ready = c.wrong.trim() !== "" && c.right.trim() !== "";
   return (
     <form
@@ -142,7 +147,7 @@ function Editor(props: {
           onChange={(e) => onChange({ ...c, scope: scopeOf(e.target.value) })}
         >
           <option value="everywhere">{t("meetingsSettings.corrections.everywhere")}</option>
-          {labelTree(props.past).map((label) => (
+          {labels.map((label) => (
             <option key={label.path} value={`label:${label.path}`}>
               #{label.path}
             </option>

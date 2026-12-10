@@ -21,8 +21,6 @@ interface Props {
   entry: Entry;
   /** Opened from a search hit said at this moment. */
   atMs?: number | null;
-  /** Every processed meeting, for the label tree and the names already used. */
-  past: PastMeeting[];
   scroller: RefObject<HTMLElement | null>;
   onBack: () => void;
   onDeleted: () => void;
@@ -32,7 +30,7 @@ interface Props {
 
 /** One meeting, as Meeting Transcriber lays it out: the summary and what came of it on the left, its facts,
  * labels, participants and actions on the right, and its audio along the bottom. */
-export default function MeetingDetail({ entry, atMs, past, scroller, onBack, onDeleted, onChanged }: Props) {
+export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted, onChanged }: Props) {
   const { t } = useTranslation();
   const status = useStatus();
   const [error, setError] = useState<string | null>(null);
