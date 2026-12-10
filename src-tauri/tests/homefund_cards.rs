@@ -275,7 +275,11 @@ fn the_core_says_what_keeps_an_edited_card_from_saving() {
 
     // R4-14: a euro amount on a peso account.
     let euros = Labels::from([("/amountCents".into(), "EUR".into())]);
-    let mismatch = check(receipt(json!(1_270_000), 420_000), euros.clone(), peso.clone());
+    let mismatch = check(
+        receipt(json!(1_270_000), 420_000),
+        euros.clone(),
+        peso.clone(),
+    );
     assert!(!mismatch.can_save);
     assert_eq!(
         mismatch.currency,

@@ -163,7 +163,10 @@ fn test_mcp_answers_only_with_its_key() {
         store.push_outbox(&pending).await.unwrap();
         testing::stop(app.handle()).await.unwrap();
         let left = store.history().await.unwrap();
-        assert_eq!(left.iter().map(|e| e.command.id).collect::<Vec<_>>(), [own.id]);
+        assert_eq!(
+            left.iter().map(|e| e.command.id).collect::<Vec<_>>(),
+            [own.id]
+        );
         assert_eq!(mcp.app_url("homefund").unwrap(), REAL_HOMEFUND);
         // The open session dies with the activation.
         let params = CallToolRequestParams::new("read_state".to_string());

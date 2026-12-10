@@ -254,7 +254,10 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     modules::wordbook::shortcut::setup(app, || {
         Ok(Box::new(adapters::windows::selection::UiaSelection::new()?))
     });
-    dictation::setup(app, Arc::new(adapters::windows::audio_capture::WasapiCapture))?;
+    dictation::setup(
+        app,
+        Arc::new(adapters::windows::audio_capture::WasapiCapture),
+    )?;
     modules::timelog::setup(app)?;
     modules::meetings::runtime::setup(app)?;
     adapters::claude::setup(app, saved.claude_model)?;
