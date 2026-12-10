@@ -25,7 +25,7 @@ export function FollowUps({ items, run, onEdit }: Props) {
   // A card missing something the meeting didn't say (a payment's account) opens to be filled in.
   const send = async (item: FollowUp, edit: boolean) => {
     const card = await followUpCard(item.id);
-    if (edit || card.missing.length > 0) return onEdit(card, item.id);
+    if (edit || (card.missing?.length ?? 0) > 0) return onEdit(card, item.id);
     await confirm(card.command, card.labels);
     await settleFollowUp(item.id, true);
   };
