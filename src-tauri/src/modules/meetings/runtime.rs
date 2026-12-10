@@ -225,10 +225,10 @@ async fn process(app: AppHandle, jobs: Vec<Job>) {
         drop(gate);
         match result {
             Ok(()) => {
-                background.attempted(BackgroundJob::Meetings, None, None);
+                background.attempted_with(BackgroundJob::Meetings, None, None);
                 break;
             }
-            Err(PortError::Unavailable(e)) => {
+            Err(e @ PortError::Unavailable(_)) => {
                 // Once per reason, not on every retry.
                 let wait = e.to_string();
                 if wait != last_wait {
@@ -239,13 +239,13 @@ async fn process(app: AppHandle, jobs: Vec<Job>) {
                     told = true;
                     notice::no_key(&app);
                 }
-                background.attempted(BackgroundJob::Meetings, Some(e), Some(delay));
+                background.attempted_with(BackgroundJob::Meetings, Some(&e), Some(delay));
                 background.wait(BackgroundJob::Meetings, delay).await;
                 delay = (delay * 2).min(MAX_RETRY);
             }
             Err(e) => {
                 log::warn!("meeting processing failed: {e}");
-                background.attempted(BackgroundJob::Meetings, Some(e.to_string()), None);
+                background.attempted_with(BackgroundJob::Meetings, Some(&e), None);
                 let ids: Vec<Uuid> = jobs.iter().map(|job| job.manifest.id).collect();
                 lock(&app.state::<MeetingsState>()).failed(&ids);
                 log_refresh(&app);

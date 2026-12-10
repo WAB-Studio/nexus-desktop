@@ -89,17 +89,8 @@ pub struct BackgroundJobs {
 }
 
 impl BackgroundJobs {
-    /// A try ended: `error` is why it failed; `next` is when it runs again, if it does. A message alone reaches the
-    /// UI as `unknown`: `attempted_with` keeps the kind of failure.
-    pub fn attempted(&self, job: Job, error: Option<String>, next: Option<Duration>) {
-        let error = error.map(|detail| JobError {
-            code: "unknown",
-            detail,
-        });
-        self.record(job, error, next);
-    }
-
-    /// `attempted` with the port's error, so the Sync view can say what kind of failure it was.
+    /// A try ended: `error` is why it failed, kept with its kind for the Sync view; `next` is when it runs
+    /// again, if it does.
     pub fn attempted_with(&self, job: Job, error: Option<&PortError>, next: Option<Duration>) {
         self.record(job, error.map(JobError::from), next);
     }
