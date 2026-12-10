@@ -269,21 +269,28 @@ mod tests {
         String::from_utf8_lossy(&list.stdout).contains(pid)
     }
 
-    /// A sidecar that ignores stdin closing and has a child of its own, as when a phrase is cut
-    /// short by the timeout: stopping it must not leave that child behind (RNF-02).
+    /// A sidecar that ignores stdin closing and has a child outside Node's own job (Node kills only the
+    /// children it spawned itself, not theirs): stopping it must not leave that child behind (RNF-02).
     #[test]
     fn stopping_the_sidecar_kills_its_children() {
         let script = std::env::temp_dir().join("nexus-sidecar-tree.cjs");
         std::fs::write(
             &script,
-            r#"const child = require("node:child_process").spawn(process.execPath, ["-e", "setInterval(() => {}, 1e6)"], { stdio: "ignore" });
+            r#"const child = require("node:child_process").spawn(process.execPath, ["-e", "setInterval(() => {}, 1e6)"], { stdio: "ignore", detached: true });
 console.log(child.pid);
 setInterval(() => {}, 1e6);"#,
         )
         .unwrap();
         let pid = tauri::async_runtime::block_on(async {
             let mut sidecar = Sidecar::start(Path::new("node"), &script).unwrap();
-            let pid = sidecar.stdout.next_line().await.unwrap().unwrap();
+            let pid = sidecar
+                .stdout
+                .next_line()
+                .await
+                .unwrap()
+                .unwrap()
+                .trim()
+                .to_string();
             sidecar.stop().await;
             pid
         });
