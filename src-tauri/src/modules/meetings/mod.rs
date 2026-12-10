@@ -1,12 +1,22 @@
-//! Meetings (RF-27, RF-28, RF-29): detects calls, asks before recording, records each app's
-//! audio and the mic in chunks, and recovers recordings cut short. Off by default.
+//! Meetings (RF-27 to RF-33): detects calls, asks before recording, records each app's audio and
+//! the mic in chunks, recovers recordings cut short, transcribes them, writes their note in Nodex
+//! and serves them read-only over a local MCP. Off by default.
 
+pub mod archive;
+pub mod attribution;
 pub mod detect;
+pub mod discord;
+pub mod live;
 pub mod manifest;
+pub mod mcp;
+pub mod note;
+pub mod processing;
 pub mod recorder;
 pub mod runtime;
 pub mod service;
 pub mod state;
+pub mod summary;
+pub mod transcript;
 
 use crate::core::module::{ModuleSpec, ModuleView};
 

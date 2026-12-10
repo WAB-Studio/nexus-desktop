@@ -149,7 +149,7 @@ fn record_ids(prompts: &[Prompt]) -> Vec<(Uuid, MeetingApp)> {
         .iter()
         .map(|p| match p {
             Prompt::Record { id, app, .. } => (*id, *app),
-            Prompt::Recover { .. } => panic!("unexpected recovery: {p:?}"),
+            Prompt::Recover { .. } | Prompt::Server { .. } => panic!("unexpected prompt: {p:?}"),
         })
         .collect()
 }
@@ -190,7 +190,9 @@ fn recording_in_chunks_survives_a_cut() {
         .iter()
         .map(|p| match p {
             Prompt::Recover { id, .. } => *id,
-            Prompt::Record { .. } => panic!("nothing is live after a restart"),
+            Prompt::Record { .. } | Prompt::Server { .. } => {
+                panic!("nothing is live after a restart")
+            }
         })
         .collect();
     assert_eq!(recovered.len(), 2);

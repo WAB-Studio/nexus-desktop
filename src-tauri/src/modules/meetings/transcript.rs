@@ -1,0 +1,121 @@
+//! The final transcription (RF-30): each channel's chunks joined into one WAV and transcribed
+//! once, its result kept beside the recording so a retry never pays twice (RNF-18). The readable
+//! transcript, `transcript.md`, stays only on the PC (RF-32).
+
+use std::fs;
+use std::io::{self, Cursor};
+use std::path::Path;
+
+use hound::{WavReader, WavWriter};
+
+use super::recorder::Channel;
+use crate::ports::PortError;
+use crate::ports::transcription::{Transcriber, Utterance};
+
+pub const FILE: &str = "transcript.md";
+/// The speaker of the microphone channel: the user.
+pub const ME: &str = "me";
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Line {
+    /// From the start of the recording.
+    pub at_ms: u64,
+    pub speaker: String,
+    pub text: String,
+    /// RF-29: maybe said in another meeting held at the same time.
+    pub doubtful: bool,
+}
+
+/// What Deepgram heard on one channel: from the cache, or transcribed now and cached.
+pub async fn heard(
+    dir: &Path,
+    channel: Channel,
+    transcriber: &dyn Transcriber,
+) -> Result<Vec<Utterance>, PortError> {
+    let cache = dir.join(format!("{}.json", channel.name()));
+    if let Ok(bytes) = fs::read(&cache)
+        && let Ok(utterances) = serde_json::from_slice(&bytes)
+    {
+        return Ok(utterances);
+    }
+    let joined = {
+        let dir = dir.to_path_buf();
+        tauri::async_runtime::spawn_blocking(move || join_chunks(&dir, channel))
+            .await
+            .map_err(|e| PortError::Failed(e.to_string()))?
+            .map_err(disk)?
+    };
+    let utterances = match joined {
+        Some(wav) => transcriber.transcribe(wav, channel == Channel::App).await?,
+        None => Vec::new(),
+    };
+    let json = serde_json::to_vec(&utterances).expect("utterances always serialize");
+    fs::write(cache, json).map_err(disk)?;
+    Ok(utterances)
+}
+
+/// Both channels as one conversation, in time order. The app's voices are `speaker N`.
+pub fn lines(app: &[Utterance], mic: &[Utterance]) -> Vec<Line> {
+    let line = |u: &Utterance, speaker: String| Line {
+        at_ms: u.start_ms,
+        speaker,
+        text: u.text.clone(),
+        doubtful: false,
+    };
+    let mut lines: Vec<Line> = app
+        .iter()
+        .map(|u| line(u, format!("speaker {}", u.speaker.map_or(1, |s| s + 1))))
+        .chain(mic.iter().map(|u| line(u, ME.into())))
+        .collect();
+    lines.sort_by_key(|l| l.at_ms);
+    lines
+}
+
+/// `[hh:mm:ss] speaker: text`, with `(?)` on the doubtful lines.
+pub fn render(lines: &[Line]) -> String {
+    lines
+        .iter()
+        .map(|l| {
+            let s = l.at_ms / 1000;
+            let doubt = if l.doubtful { " (?)" } else { "" };
+            let (h, m, s) = (s / 3600, s / 60 % 60, s % 60);
+            format!("[{h:02}:{m:02}:{s:02}] {}: {}{doubt}\n", l.speaker, l.text)
+        })
+        .collect()
+}
+
+pub fn disk(e: io::Error) -> PortError {
+    PortError::Failed(format!("disk: {e}"))
+}
+
+/// The channel's chunks in order, as one WAV in memory; `None` if the channel recorded nothing.
+fn join_chunks(dir: &Path, channel: Channel) -> io::Result<Option<Vec<u8>>> {
+    let prefix = format!("{}-", channel.name());
+    let mut chunks: Vec<_> = fs::read_dir(dir)?
+        .filter_map(|e| Some(e.ok()?.path()))
+        .filter(|p| {
+            let name = p.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+            name.starts_with(&prefix) && name.ends_with(".wav")
+        })
+        .collect();
+    chunks.sort();
+    let mut spec = None;
+    let mut samples: Vec<i16> = Vec::new();
+    for chunk in chunks {
+        let mut reader = WavReader::open(chunk).map_err(io::Error::other)?;
+        spec.get_or_insert(reader.spec());
+        for sample in reader.samples::<i16>() {
+            samples.push(sample.map_err(io::Error::other)?);
+        }
+    }
+    let Some(spec) = spec.filter(|_| !samples.is_empty()) else {
+        return Ok(None);
+    };
+    let mut out = Cursor::new(Vec::new());
+    let mut writer = WavWriter::new(&mut out, spec).map_err(io::Error::other)?;
+    for sample in samples {
+        writer.write_sample(sample).map_err(io::Error::other)?;
+    }
+    writer.finalize().map_err(io::Error::other)?;
+    Ok(Some(out.into_inner()))
+}

@@ -13,6 +13,13 @@ export type Request = {
   mcpServers: McpServer[];
 };
 
+/** Read `text` following `instructions` and answer with JSON matching `schema` (meetings). */
+export type ExtractRequest = {
+  id: number;
+  model: string;
+  extract: { instructions: string; text: string; schema: Record<string, unknown> };
+};
+
 export type ModuleSpec = {
   id: string;
   rules: string;
@@ -42,4 +49,7 @@ export type Reply =
 /** `unavailable`: no session, no internet or no Claude Code; the phrase goes to the queue. */
 export type Failure = { kind: "unavailable" | "failed"; message: string };
 
-export type Response = { id: number; reply: Reply } | { id: number; error: Failure };
+export type Response =
+  | { id: number; reply: Reply }
+  | { id: number; output: unknown }
+  | { id: number; error: Failure };

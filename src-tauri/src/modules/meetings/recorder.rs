@@ -15,6 +15,25 @@ use crate::ports::audio::{AudioCapture, AudioSource};
 
 pub const CHUNK_SECONDS: u32 = 60;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Channel {
+    App,
+    Mic,
+}
+
+impl Channel {
+    /// The chunk files' prefix: `app-0000.wav`, `mic-0000.wav`.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::App => "app",
+            Self::Mic => "mic",
+        }
+    }
+}
+
+/// Sees every block of samples as it is written: the live captions (RF-30).
+pub type Tap = Arc<dyn Fn(Channel, &[i16]) + Send + Sync>;
+
 /// A recording in progress. Only exists while recording: stopping consumes it.
 pub struct Recording {
     dir: PathBuf,
@@ -23,17 +42,23 @@ pub struct Recording {
 }
 
 impl Recording {
-    /// `dir` must exist and already hold the manifest.
-    pub fn start(dir: PathBuf, capture: &Arc<dyn AudioCapture>, process_id: u32) -> Self {
+    /// `dir` must exist and already hold the manifest. The `tap` is dropped when both channels end.
+    pub fn start(
+        dir: PathBuf,
+        capture: &Arc<dyn AudioCapture>,
+        process_id: u32,
+        tap: Option<Tap>,
+    ) -> Self {
         let stop = Arc::new(AtomicBool::new(false));
         let channels = [
-            (AudioSource::Process(process_id), "app"),
-            (AudioSource::Microphone, "mic"),
+            (AudioSource::Process(process_id), Channel::App),
+            (AudioSource::Microphone, Channel::Mic),
         ]
         .into_iter()
-        .map(|(source, name)| {
+        .map(|(source, channel)| {
             let (capture, stop, dir) = (capture.clone(), stop.clone(), dir.clone());
-            thread::spawn(move || record_channel(&*capture, source, &dir, name, &stop))
+            let tap = tap.clone();
+            thread::spawn(move || record_channel(&*capture, source, &dir, channel, &stop, tap))
         })
         .collect();
         Self {
@@ -61,20 +86,23 @@ fn record_channel(
     capture: &dyn AudioCapture,
     source: AudioSource,
     dir: &Path,
-    name: &str,
+    channel: Channel,
     stop: &AtomicBool,
+    tap: Option<Tap>,
 ) {
     let Ok(mut stream) = capture.open(source) else {
         return;
     };
-    let mut chunks = Chunks::new(dir, name, stream.sample_rate());
+    let mut chunks = Chunks::new(dir, channel.name(), stream.sample_rate());
     while !stop.load(Ordering::Relaxed) {
-        let written = stream
-            .read()
-            .ok()
-            .and_then(|samples| chunks.write(&samples).ok());
-        if written.is_none() {
+        let Ok(samples) = stream.read() else {
             return;
+        };
+        if chunks.write(&samples).is_err() {
+            return;
+        }
+        if let Some(tap) = &tap {
+            tap(channel, &samples);
         }
     }
 }

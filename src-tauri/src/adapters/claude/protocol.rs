@@ -49,6 +49,21 @@ impl<'a> From<&'a ModuleSpec> for Module<'a> {
     }
 }
 
+/// A text for Claude to read and answer in the shape of `schema` (meetings, RF-29, RF-32).
+#[derive(Serialize)]
+pub struct ExtractRequest<'a> {
+    pub id: u64,
+    pub model: &'a str,
+    pub extract: Extract<'a>,
+}
+
+#[derive(Serialize)]
+pub struct Extract<'a> {
+    pub instructions: &'a str,
+    pub text: &'a str,
+    pub schema: &'a Value,
+}
+
 /// An app's MCP server that Claude may read from to answer questions (RF-05). Only the tools in
 /// `read_tools` can be called; the sidecar denies the rest.
 #[derive(Debug, Clone, Serialize)]
@@ -71,6 +86,8 @@ pub struct Response {
 #[serde(rename_all = "camelCase")]
 pub enum Outcome {
     Reply(Reply),
+    /// The answer to an `ExtractRequest`.
+    Output(Value),
     Error(Failure),
 }
 
@@ -106,6 +123,17 @@ enum FailureKind {
 }
 
 impl Outcome {
+    /// The sidecar itself says Claude can't be reached: the process is restarted next time.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(
+            self,
+            Outcome::Error(Failure {
+                kind: FailureKind::Unavailable,
+                ..
+            })
+        )
+    }
+
     pub fn into_result(self) -> Result<Interpretation, PortError> {
         match self {
             Outcome::Reply(Reply::Command {
@@ -119,14 +147,25 @@ impl Outcome {
             })),
             Outcome::Reply(Reply::Choices { modules }) => Ok(Interpretation::Choices(modules)),
             Outcome::Reply(Reply::Answer { text }) => Ok(Interpretation::Answer(text)),
-            Outcome::Error(Failure {
-                kind: FailureKind::Unavailable,
-                message,
-            }) => Err(PortError::Unavailable(message)),
-            Outcome::Error(Failure {
-                kind: FailureKind::Failed,
-                message,
-            }) => Err(PortError::Failed(message)),
+            Outcome::Output(_) => Err(PortError::Failed("an output instead of a reply".into())),
+            Outcome::Error(failure) => Err(failure.into()),
+        }
+    }
+
+    pub fn into_output(self) -> Result<Value, PortError> {
+        match self {
+            Outcome::Output(output) => Ok(output),
+            Outcome::Reply(_) => Err(PortError::Failed("a reply instead of an output".into())),
+            Outcome::Error(failure) => Err(failure.into()),
+        }
+    }
+}
+
+impl From<Failure> for PortError {
+    fn from(failure: Failure) -> Self {
+        match failure.kind {
+            FailureKind::Unavailable => PortError::Unavailable(failure.message),
+            FailureKind::Failed => PortError::Failed(failure.message),
         }
     }
 }

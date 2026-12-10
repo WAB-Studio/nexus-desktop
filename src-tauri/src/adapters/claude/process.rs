@@ -11,12 +11,12 @@ use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 use tokio::sync::Mutex;
 use tokio::time::{Instant, sleep, timeout};
 
-use super::protocol::{Request, Response};
-use crate::ports::{Interpretation, PortError};
+use serde::Serialize;
+
+use super::protocol::{Outcome, Response};
+use crate::ports::PortError;
 
 const IDLE: Duration = Duration::from_secs(5 * 60);
-/// A question can take several lookups in the apps; past this, Claude is treated as unavailable.
-const REPLY_TIMEOUT: Duration = Duration::from_secs(90);
 /// Time for the sidecar to close its waiting Claude Code process before it is killed.
 const STOP_GRACE: Duration = Duration::from_secs(5);
 
@@ -49,7 +49,7 @@ impl Sidecar {
         })
     }
 
-    async fn ask(&mut self, request: &Request<'_>) -> Result<Interpretation, PortError> {
+    async fn ask(&mut self, id: u64, request: &impl Serialize) -> Result<Outcome, PortError> {
         let broken = |e: String| PortError::Unavailable(format!("sidecar: {e}"));
         let mut line = serde_json::to_string(request).expect("requests always serialize");
         line.push('\n');
@@ -65,10 +65,10 @@ impl Sidecar {
             .ok_or_else(|| broken("exited".into()))?;
         let response: Response =
             serde_json::from_str(&reply).map_err(|e| PortError::Failed(e.to_string()))?;
-        if response.id != request.id {
+        if response.id != id {
             return Err(PortError::Failed("reply to another request".into()));
         }
-        response.outcome.into_result()
+        Ok(response.outcome)
     }
 
     /// Closing stdin lets the sidecar close its waiting Claude Code process and exit; killing it
@@ -84,23 +84,29 @@ impl Sidecar {
     }
 }
 
-/// One phrase at a time: the bar never sends two at once.
+/// One request at a time per slot; past `limit`, Claude is treated as unavailable.
 pub async fn ask(
     slot: &Slot,
     node: &Path,
     script: &Path,
-    request: &Request<'_>,
-) -> Result<Interpretation, PortError> {
+    id: u64,
+    request: &(impl Serialize + Sync),
+    limit: Duration,
+) -> Result<Outcome, PortError> {
     let mut guard = slot.lock().await;
     if guard.is_none() {
         *guard = Some(Sidecar::start(node, script)?);
     }
     let sidecar = guard.as_mut().expect("started above");
-    let result = match timeout(REPLY_TIMEOUT, sidecar.ask(request)).await {
+    let result = match timeout(limit, sidecar.ask(id, request)).await {
         Ok(result) => result,
         Err(_) => Err(PortError::Unavailable("Claude took too long".into())),
     };
-    if matches!(result, Err(PortError::Unavailable(_))) {
+    let unavailable = match &result {
+        Ok(outcome) => outcome.is_unavailable(),
+        Err(e) => matches!(e, PortError::Unavailable(_)),
+    };
+    if unavailable {
         // The process may be stuck or gone: the next phrase starts a fresh one.
         if let Some(sidecar) = guard.take() {
             tauri::async_runtime::spawn(sidecar.stop());

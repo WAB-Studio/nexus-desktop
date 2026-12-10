@@ -30,7 +30,7 @@ Statuses: `free` · `in progress` · `to integrate` · `integrated` · `returned
 | T12 | Settings: modules, shortcut, language, accent, models, start with Windows, database (size, export, delete), logs; signed updater | RF-40, RF-42, RF-43, RNF-03, RNF-11, RNF-14 | T11 | integrated |
 | T13 | Dictation with whisper.cpp (`whisper-rs`): Ctrl+Space, downloadable and configurable model, on-demand load and release | RF-06, RNF-02 | T02 | free |
 | T14 | Meetings: app detection, ask before recording, state machine, chunked recording with per-process WASAPI and microphone, recovery after a crash, several at once | RF-27, RF-28, RF-29 | F0 | integrated |
-| T15 | Meetings: live Deepgram, final transcription, Discord by title, note in Nodex, #tags, read-only MCP | RF-30, RF-31, RF-32, RF-33 | T14, T07 | free |
+| T15 | Meetings: live Deepgram, final transcription, Discord by title, note in Nodex, #tags, read-only MCP | RF-30, RF-31, RF-32, RF-33 | T14, T07 | integrated |
 | T16 | Gmail reader that sends receipts to the Inbox | RF-14 | T06 | integrated |
 | T17 | Embedded studyAid with on-demand start and local voice offered to the page (plus the PR in `WAB-Studio/studyAid`) | RF-34, RF-35 | T11, T13 | free |
 | T18 | Notifications held during a meeting; end-to-end flow with no internet or no Claude session; `confirm` returns `sent` or `queued` and when queued the bar shows the one-line notice briefly before hiding | RF-37, RF-38, RF-39 | T01, T03, T14 | integrated |

@@ -1,12 +1,23 @@
 {
-  "$schema": "../gen/schemas/desktop-schema.json",
-  "identifier": "meetings",
-  "description": "Meeting prompt window: ask before recording and recover cut recordings",
-  "windows": ["meeting-prompt"],
-  "permissions": [
-    "allow-meeting-prompts",
-    "allow-answer-meeting-prompt",
-    "core:event:allow-listen",
-    "core:event:allow-unlisten"
+  "capabilities": [
+    {
+      "identifier": "meetings",
+      "description": "Meeting prompt window: ask before recording, recover cut recordings, confirm the Discord server and show live captions",
+      "windows": ["meeting-prompt"],
+      "permissions": [
+        "allow-meeting-prompts",
+        "allow-answer-meeting-prompt",
+        "allow-answer-meeting-server",
+        "allow-meeting-captions",
+        "core:event:allow-listen",
+        "core:event:allow-unlisten"
+      ]
+    },
+    {
+      "identifier": "meetings-main",
+      "description": "Main window: set the Deepgram key (Settings)",
+      "webviews": ["main"],
+      "permissions": ["allow-set-deepgram-key"]
+    }
   ]
 }

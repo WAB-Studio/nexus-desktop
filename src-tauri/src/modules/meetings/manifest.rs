@@ -21,6 +21,10 @@ pub struct Manifest {
     pub process_id: u32,
     pub started_at_ms: u64,
     pub ended_at_ms: Option<u64>,
+    /// RF-31: the Discord server as confirmed or corrected when the call ended, empty if cleared;
+    /// `None` until answered. The guess itself comes from `title`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub server: Option<String>,
 }
 
 pub fn now_ms() -> u64 {
@@ -40,8 +44,8 @@ pub fn read(dir: &Path) -> io::Result<Manifest> {
     Ok(serde_json::from_slice(&fs::read(dir.join(FILE))?)?)
 }
 
-/// Recordings under `root` that never ended.
-pub fn unfinished(root: &Path) -> Vec<(PathBuf, Manifest)> {
+/// Every recording under `root`, with its folder.
+pub fn all(root: &Path) -> Vec<(PathBuf, Manifest)> {
     let Ok(entries) = fs::read_dir(root) else {
         return Vec::new();
     };
@@ -49,9 +53,16 @@ pub fn unfinished(root: &Path) -> Vec<(PathBuf, Manifest)> {
         .filter_map(|entry| {
             let dir = entry.ok()?.path();
             let manifest = read(&dir).ok()?;
-            manifest.ended_at_ms.is_none().then_some((dir, manifest))
+            Some((dir, manifest))
         })
         .collect()
+}
+
+/// Recordings under `root` that never ended.
+pub fn unfinished(root: &Path) -> Vec<(PathBuf, Manifest)> {
+    let mut all = all(root);
+    all.retain(|(_, m)| m.ended_at_ms.is_none());
+    all
 }
 
 pub fn end(dir: &Path, at_ms: u64) -> io::Result<()> {

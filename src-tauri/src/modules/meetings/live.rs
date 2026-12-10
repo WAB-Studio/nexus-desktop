@@ -1,0 +1,94 @@
+//! RF-30: live captions while a meeting records, only to look at (the final transcription comes
+//! from the files). Both channels are mixed into one mono stream, so it is one paid stream, not
+//! two (RNF-18), and it runs only while the recording does: the stream ends with the recording.
+
+use std::collections::VecDeque;
+use std::sync::{Arc, Mutex};
+
+use serde::Serialize;
+use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
+use uuid::Uuid;
+
+use super::detect::MeetingApp;
+use super::recorder::{Channel, Tap};
+
+/// The recorder's rate (decision: 16 kHz mono).
+const SAMPLE_RATE: usize = 16_000;
+/// 100 ms per frame sent.
+const FRAME: usize = SAMPLE_RATE / 10;
+/// A channel a second behind (it failed or went quiet) no longer holds the other one back.
+const MAX_LAG: usize = SAMPLE_RATE;
+const SHOWN_LINES: usize = 3;
+
+/// What the live view shows of one recording: the last final lines and the one being heard.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Caption {
+    pub id: Uuid,
+    pub app: MeetingApp,
+    pub lines: Vec<String>,
+    pub partial: String,
+}
+
+impl Caption {
+    pub fn new(id: Uuid, app: MeetingApp) -> Self {
+        Self {
+            id,
+            app,
+            lines: Vec::new(),
+            partial: String::new(),
+        }
+    }
+
+    pub fn heard(&mut self, text: &str, is_final: bool) {
+        if !is_final {
+            self.partial = text.to_string();
+            return;
+        }
+        self.partial.clear();
+        if !text.is_empty() {
+            self.lines.push(text.to_string());
+            let extra = self.lines.len().saturating_sub(SHOWN_LINES);
+            self.lines.drain(..extra);
+        }
+    }
+}
+
+/// The recorder's tap and the mixed stream it feeds; the stream ends when the tap is dropped.
+pub fn tap() -> (Tap, UnboundedReceiver<Vec<i16>>) {
+    let (frames, mixed) = unbounded_channel();
+    let mixer = Mutex::new(Mixer::default());
+    let tap: Tap = Arc::new(move |channel, samples| {
+        for frame in mixer.lock().unwrap().push(channel, samples) {
+            let _ = frames.send(frame); // the stream ended: the recording goes on
+        }
+    });
+    (tap, mixed)
+}
+
+#[derive(Default)]
+struct Mixer {
+    app: VecDeque<i16>,
+    mic: VecDeque<i16>,
+}
+
+impl Mixer {
+    fn push(&mut self, channel: Channel, samples: &[i16]) -> Vec<Vec<i16>> {
+        match channel {
+            Channel::App => self.app.extend(samples),
+            Channel::Mic => self.mic.extend(samples),
+        }
+        let mut frames = Vec::new();
+        while (self.app.len() >= FRAME && self.mic.len() >= FRAME)
+            || self.app.len().max(self.mic.len()) >= MAX_LAG
+        {
+            let frame = (0..FRAME)
+                .map(|_| {
+                    let app = self.app.pop_front().unwrap_or(0);
+                    app.saturating_add(self.mic.pop_front().unwrap_or(0))
+                })
+                .collect();
+            frames.push(frame);
+        }
+        frames
+    }
+}

@@ -28,8 +28,13 @@ pub fn language() -> &'static str {
 
 /// Dotted `key`, as in the UI: `app.quit`.
 pub fn text(key: &str) -> String {
-    let all: Value = serde_json::from_str(if language() == "es" { ES } else { EN })
-        .expect("invalid translation file");
+    text_in(language() == "es", key)
+}
+
+/// In a given language, for what follows another language than the person's (a meeting's note).
+pub fn text_in(spanish: bool, key: &str) -> String {
+    let all: Value =
+        serde_json::from_str(if spanish { ES } else { EN }).expect("invalid translation file");
     all.pointer(&format!("/{}", key.replace('.', "/")))
         .and_then(Value::as_str)
         .unwrap_or(key)

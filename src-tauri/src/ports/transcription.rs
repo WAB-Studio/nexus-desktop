@@ -1,0 +1,21 @@
+use async_trait::async_trait;
+use serde::{Deserialize, Serialize};
+
+use super::PortError;
+
+/// One stretch of speech, in milliseconds from the start of the audio that was sent.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Utterance {
+    pub start_ms: u64,
+    pub end_ms: u64,
+    /// The voice, numbered from 0, when diarization was asked for.
+    pub speaker: Option<u32>,
+    pub text: String,
+}
+
+/// Speech to text of a whole recording (RF-30's final transcription): Deepgram in the app.
+#[async_trait]
+pub trait Transcriber: Send + Sync {
+    /// `wav`: a 16-bit mono WAV. `diarize`: tell the voices apart (the meeting app's channel).
+    async fn transcribe(&self, wav: Vec<u8>, diarize: bool) -> Result<Vec<Utterance>, PortError>;
+}

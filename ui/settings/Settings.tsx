@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { checkUpdate, installUpdate, settings, type Settings as Saved } from "../api/settings";
 import { Data } from "./Data";
+import { DeepgramKey } from "./DeepgramKey";
 import { GmailAccount } from "./GmailAccount";
 import { Preferences } from "./Preferences";
 import "./settings.css";
@@ -41,6 +42,7 @@ export function Settings() {
       )}
       {current && <Preferences settings={current} save={save} />}
       <GmailAccount />
+      <DeepgramKey />
       <Data onError={setError} />
       {current && <Update version={current.version} onError={setError} />}
     </section>

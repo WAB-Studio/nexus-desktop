@@ -2,13 +2,15 @@
   "name": "Reuniones",
   "question": {
     "record": "¿Grabar esta reunión?",
-    "recover": "Una grabación quedó cortada. ¿Conservarla?"
+    "recover": "Una grabación quedó cortada. ¿Conservarla?",
+    "server": "¿En qué servidor de Discord fue esta llamada?"
   },
   "answer": {
     "record": "Grabar",
     "not_now": "Ahora no",
     "keep": "Conservar",
-    "discard": "Descartar"
+    "discard": "Descartar",
+    "save": "Guardar"
   },
   "apps": {
     "meet": "Google Meet",
@@ -16,5 +18,30 @@
     "zoom": "Zoom",
     "slack": "Slack",
     "discord": "Discord"
+  },
+  "server": {
+    "label": "Servidor",
+    "guess": "Adivinado del título de la ventana"
+  },
+  "captions": {
+    "title": "Subtítulos en vivo"
+  },
+  "note": {
+    "date": "Fecha",
+    "duration": "Duración",
+    "app": "App",
+    "server": "Servidor",
+    "tags": "Etiquetas",
+    "transcript": "Transcripción (en este PC)",
+    "decisions": "Decisiones",
+    "tasks": "Tareas",
+    "review": "por revisar"
+  },
+  "deepgram": {
+    "title": "Llave de Deepgram",
+    "help": "Transcribe las reuniones grabadas. Déjala vacía y guarda para quitarla.",
+    "save": "Guardar llave",
+    "saved": "Guardada.",
+    "failed": "No se pudo guardar la llave."
   }
 }
