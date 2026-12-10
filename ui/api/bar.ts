@@ -5,11 +5,16 @@ import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
 
 export const hideBar = () => getCurrentWindow().hide();
 
+/** Mirror `bar::WIDTH` and `bar::HEIGHT`: the design width and the input alone. */
+const WIDTH = 640;
+const MIN_HEIGHT = 56;
+
 /** Keeps the window as tall as `element`; returns the cleanup. */
 export function fitBarTo(element: HTMLElement) {
   const window = getCurrentWindow();
+  // The width is fixed: measuring it fed the window's own frame back in and shrank the bar on every resize.
   const observer = new ResizeObserver(() =>
-    window.setSize(new LogicalSize(element.offsetWidth, element.offsetHeight)),
+    window.setSize(new LogicalSize(WIDTH, Math.max(element.offsetHeight, MIN_HEIGHT))),
   );
   observer.observe(element);
   return () => observer.disconnect();
