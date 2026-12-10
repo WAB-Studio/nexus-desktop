@@ -10,6 +10,8 @@ use uuid::Uuid;
 use super::detect::{DetectedMeeting, MeetingApp};
 use super::recorder::Recording;
 
+// One per meeting being followed, a handful at most: boxing the recording would save nothing.
+#[allow(clippy::large_enum_variant)]
 pub enum MeetingState {
     Detected,
     Asking,
