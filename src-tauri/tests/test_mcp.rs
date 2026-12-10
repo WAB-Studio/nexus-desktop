@@ -105,6 +105,10 @@ fn test_mcp_answers_only_with_its_key() {
     let run = async {
         // Outside a test run nothing is recorded.
         notify(&app, "before");
+        // The person's own History, from before the run: read_state never shows it.
+        let own = Command::new("homefund", "expense", json!({}));
+        store.push_outbox(&own).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(5)).await;
         let started = testing::start(app.handle()).await.unwrap();
         assert!(started.url.starts_with("http://127.0.0.1:"));
 
@@ -133,6 +137,7 @@ fn test_mcp_answers_only_with_its_key() {
         let state: Value =
             serde_json::from_str(&call(&client, "read_state", json!({})).await).unwrap();
         assert_eq!(state["scenario"], "fake");
+        assert_eq!(state["history"], json!([]));
         for (module, url) in state["servers"].as_object().unwrap() {
             let fake = url.as_str().unwrap();
             assert!(
@@ -157,7 +162,8 @@ fn test_mcp_answers_only_with_its_key() {
         let pending = Command::new("homefund", "expense", json!({}));
         store.push_outbox(&pending).await.unwrap();
         testing::stop(app.handle()).await.unwrap();
-        assert!(store.history().await.unwrap().is_empty());
+        let left = store.history().await.unwrap();
+        assert_eq!(left.iter().map(|e| e.command.id).collect::<Vec<_>>(), [own.id]);
         assert_eq!(mcp.app_url("homefund").unwrap(), REAL_HOMEFUND);
         // The open session dies with the activation.
         let params = CallToolRequestParams::new("read_state".to_string());

@@ -303,7 +303,10 @@ impl<R: Runtime> Tester<R> {
         let test = app.state::<TestMcp>();
         let (fakes, scenario) = test.fakes().ok_or_else(super::off)?;
         let store = app.state::<Arc<dyn Store>>();
+        // Only this run's: the person's own History before `start` is none of the test's business (RNF-07).
+        let since = test.started_at_ms().ok_or_else(super::off)? as i64;
         let mut history = store.history().await?;
+        history.retain(|entry| entry.saved_at >= since);
         history.truncate(HISTORY_ROWS);
         let modules = app.state::<Registry>().read().unwrap().list();
         // Every meeting followed now (asking, recording, processing), and what the prompt window asks.
