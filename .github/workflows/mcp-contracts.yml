@@ -1,0 +1,32 @@
+name: MCP contracts
+
+# The fakes stand in for HomeFund, Nodex, WordBook and TimeLog (RNF-07): this fails when shelf's real MCP no longer
+# matches `src-tauri/src/testing/contracts.json`. Daily as well, since shelf changes without a Nexus commit.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 11 * * *"
+  workflow_dispatch:
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: WAB-Studio/shelf
+          ref: integracion
+          path: shelf
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: shelf/package-lock.json
+      - name: shelf dependencies
+        working-directory: shelf
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Real tools/list against contracts.json
+        run: node scripts/mcp-contracts/refresh.mjs shelf --check

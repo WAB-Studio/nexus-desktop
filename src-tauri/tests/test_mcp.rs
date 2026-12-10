@@ -116,14 +116,30 @@ fn test_mcp_answers_only_with_its_key() {
         call(&client, "set_scenario", json!({ "name": "fake" })).await;
         // A command as the outbox sends it: it reaches the fake, signed in or not.
         let id = Uuid::new_v4();
-        mcp.call(
-            "homefund",
-            "record_movement",
-            json!({ "amountCents": 4100000 }),
-            Some(id),
-        )
-        .await
-        .unwrap();
+        let movement = json!({
+            "fromAccountId": "a0000000-0000-4000-8000-000000000001",
+            "toAccountId": null,
+            "amountCents": 4100000,
+            "description": "Test market",
+            "categoryId": "c0000000-0000-4000-8000-000000000001",
+            "requestRef": id,
+        });
+        let answer = mcp
+            .call("homefund", "record_movement", movement.clone(), Some(id))
+            .await;
+        // Like HomeFund: a retry with the same command id gets the same answer; an input it can't take is refused.
+        assert_eq!(
+            mcp.call("homefund", "record_movement", movement, Some(id))
+                .await
+                .unwrap(),
+            answer.unwrap()
+        );
+        let refused = mcp
+            .call("homefund", "record_movement", json!({}), None)
+            .await;
+        assert!(
+            matches!(refused, Err(PortError::Failed(e)) if e.contains("requestRef es obligatorio"))
+        );
 
         let held = app.state::<Arc<HeldNotifier>>();
         held.set_recording(true).unwrap();
