@@ -11,8 +11,21 @@ export type MeetingPrompt =
   | { kind: "recover"; id: string; app: MeetingApp; title: string; started_at_ms: number }
   | { kind: "server"; id: string; app: MeetingApp; guess: string };
 
-/** Live captions of one recording (RF-30): the last final lines and the one being heard. */
-export type Caption = { id: string; app: MeetingApp; lines: string[]; partial: string };
+/** Why live captions don't run (`live::Trouble`). */
+export type CaptionTrouble = "no_key" | "refused" | "no_credit" | "rate_limited" | "unreachable" | "stopped";
+
+/**
+ * Live captions of one recording (RF-30): the last final lines and the one being heard; `live` once Deepgram has
+ * answered, `trouble` why it won't (kept while the recording lasts).
+ */
+export type Caption = {
+  id: string;
+  app: MeetingApp;
+  lines: string[];
+  partial: string;
+  live: boolean;
+  trouble: CaptionTrouble | null;
+};
 
 /** What processing does now, or what it waits for; `failed` waits for `retryMeeting`. */
 export type ProcessingStep = "server" | "deepgram_key" | "transcribing" | "summarizing" | "failed";

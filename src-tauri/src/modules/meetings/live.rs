@@ -20,13 +20,35 @@ const FRAME: usize = SAMPLE_RATE / 10;
 const MAX_LAG: usize = SAMPLE_RATE;
 const SHOWN_LINES: usize = 3;
 
-/// What the live view shows of one recording: the last final lines and the one being heard.
+/// Why the live captions don't run, as the view says it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Trouble {
+    /// No Deepgram key in Settings › Connections.
+    NoKey,
+    /// Deepgram refused the key.
+    Refused,
+    /// The Deepgram account has no credit left.
+    NoCredit,
+    /// Too many requests at once.
+    RateLimited,
+    /// Deepgram couldn't be reached (no internet, or it answered something else).
+    Unreachable,
+    /// The stream was working and broke.
+    Stopped,
+}
+
+/// What the live view shows of one recording: the last final lines and the one being heard, or why there
+/// are none. It stays for as long as the recording does, so a failure stays visible.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Caption {
     pub id: Uuid,
     pub app: MeetingApp,
     pub lines: Vec<String>,
     pub partial: String,
+    /// Deepgram has answered at least once.
+    pub live: bool,
+    pub trouble: Option<Trouble>,
 }
 
 impl Caption {
@@ -36,10 +58,13 @@ impl Caption {
             app,
             lines: Vec::new(),
             partial: String::new(),
+            live: false,
+            trouble: None,
         }
     }
 
     pub fn heard(&mut self, text: &str, is_final: bool) {
+        self.live = true;
         if !is_final {
             self.partial = text.to_string();
             return;

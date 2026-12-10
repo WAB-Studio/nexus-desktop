@@ -10,10 +10,10 @@ import {
   pauseMeeting,
   startMeeting,
   stopMeeting,
-  type Caption,
   type CurrentMeeting,
   type RecordingDefaults,
 } from "../api/meetings";
+import { CaptionText } from "./CaptionText";
 import { ALL, DEFAULT_MIC, micOf, micValue, NO_MIC, othersOf, othersValue, rememberedMic, rememberedOthers } from "./choice";
 import "./dot.css";
 import "./Recorder.css";
@@ -243,14 +243,11 @@ export function Channel(props: { name: string; reading: Reading; meter: string; 
 
 function Captions({ id }: { id: string }) {
   const { t } = useTranslation();
-  const caption: Caption | undefined = useCaptions().find((c) => c.id === id);
-  if (!caption || (caption.lines.length === 0 && !caption.partial)) return null;
+  const caption = useCaptions().find((c) => c.id === id);
+  if (!caption) return null;
   return (
     <div className="meetings-captions" aria-live="polite" aria-label={t("meetings.captions.title")}>
-      {caption.lines.map((line, index) => (
-        <p key={index}>{line}</p>
-      ))}
-      {caption.partial && <p className="partial">{caption.partial}</p>}
+      <CaptionText caption={caption} />
     </div>
   );
 }

@@ -209,3 +209,8 @@
   gap: var(--space-3);
   align-items: center;
 }
+
+/* Live captions that won't run, and why (RF-30). */
+.meetings-captions .trouble {
+  color: var(--color-danger);
+}

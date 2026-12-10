@@ -26,7 +26,17 @@
     "guess": "Guessed from the window title"
   },
   "captions": {
-    "title": "Live captions"
+    "title": "Live captions",
+    "connecting": "Connecting live captions…",
+    "listening": "Listening…",
+    "trouble": {
+      "no_key": "No live captions: Deepgram needs a key in Settings › Connections. The recording goes on.",
+      "refused": "No live captions: Deepgram refused the key. The recording goes on.",
+      "no_credit": "No live captions: the Deepgram account has no credit left. The recording goes on.",
+      "rate_limited": "No live captions: Deepgram is taking too many requests right now. The recording goes on.",
+      "unreachable": "No live captions: Deepgram can't be reached. The recording goes on.",
+      "stopped": "Live captions stopped. The recording goes on."
+    }
   },
   "note": {
     "date": "Date",

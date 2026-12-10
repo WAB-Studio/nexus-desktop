@@ -4,6 +4,7 @@
 
 pub mod artifacts;
 pub mod attribution;
+pub mod captions;
 pub mod defaults;
 pub mod detect;
 pub mod discord;

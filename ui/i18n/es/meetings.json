@@ -26,7 +26,17 @@
     "guess": "Adivinado del título de la ventana"
   },
   "captions": {
-    "title": "Subtítulos en vivo"
+    "title": "Subtítulos en vivo",
+    "connecting": "Conectando los subtítulos en vivo…",
+    "listening": "Escuchando…",
+    "trouble": {
+      "no_key": "Sin subtítulos en vivo: Deepgram necesita una clave en Ajustes › Conexiones. La grabación sigue.",
+      "refused": "Sin subtítulos en vivo: Deepgram rechazó la clave. La grabación sigue.",
+      "no_credit": "Sin subtítulos en vivo: la cuenta de Deepgram no tiene crédito. La grabación sigue.",
+      "rate_limited": "Sin subtítulos en vivo: Deepgram está recibiendo demasiadas peticiones ahora. La grabación sigue.",
+      "unreachable": "Sin subtítulos en vivo: no se puede llegar a Deepgram. La grabación sigue.",
+      "stopped": "Los subtítulos en vivo se detuvieron. La grabación sigue."
+    }
   },
   "note": {
     "date": "Fecha",

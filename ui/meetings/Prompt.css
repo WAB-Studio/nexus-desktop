@@ -142,3 +142,8 @@ body {
 .meeting-caption.partial {
   color: var(--color-text-muted);
 }
+
+/* Live captions that won't run, and why (RF-30). */
+.meeting-caption.trouble {
+  color: var(--color-danger);
+}

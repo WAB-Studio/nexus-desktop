@@ -14,17 +14,16 @@ use tauri::{
 };
 use uuid::Uuid;
 
-use super::detect::{DiscordGate, MeetingApp, detect};
-use super::live::{self, Caption};
+use super::detect::{DiscordGate, detect};
+use super::live::Caption;
 use super::manifest;
 use super::overview::{self, Current, Stage};
 use super::processing::{self, Job, Ports};
-use super::recorder::Tap;
 use super::service::{Meetings, Prompt};
 use super::state::MeetingState;
-use super::{ID, import, mcp, notice};
+use super::{ID, captions, import, mcp, notice};
 use crate::adapters::claude::ClaudeInterpreter;
-use crate::adapters::deepgram::{self, Deepgram};
+use crate::adapters::deepgram::Deepgram;
 use crate::adapters::store::SqlCipherStore;
 use crate::adapters::windows::app_probe::WindowsAppProbe;
 use crate::adapters::windows::audio_capture::WasapiCapture;
@@ -78,7 +77,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     let mut meetings = Meetings::new(root.clone(), Arc::new(WasapiCapture), store.clone());
     let handle = app.handle().clone();
     meetings.set_live_captions(Box::new(move |id, meeting| {
-        start_captions(&handle, id, meeting)
+        captions::start(&handle, id, meeting)
     }));
     let handle = app.handle().clone();
     meetings.set_levels(Arc::new(move |level: super::meter::Level| {
@@ -251,32 +250,6 @@ async fn process(app: AppHandle, jobs: Vec<Job>) {
     }
 }
 
-/// RF-30: live captions only with a Deepgram key; they end with the recording.
-fn start_captions(app: &AppHandle, id: Uuid, meeting: MeetingApp) -> Option<Tap> {
-    let deepgram = app.try_state::<Deepgram>()?;
-    let (key, listen) = (deepgram.key().ok()?, deepgram.listen_url(true).ok()?);
-    let (tap, audio) = live::tap();
-    let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        lock(&app.state::<CaptionsState>()).push(Caption::new(id, meeting));
-        log_refresh(&app);
-        let heard = |text: &str, is_final: bool| {
-            let state = app.state::<CaptionsState>();
-            let mut captions = lock(&state);
-            if let Some(caption) = captions.iter_mut().find(|c| c.id == id) {
-                caption.heard(text, is_final);
-            }
-            let _ = app.emit(CAPTIONS_CHANGED, captions.clone());
-        };
-        if let Err(e) = deepgram::live::stream(&listen, &key, audio, heard).await {
-            log::warn!("live captions stopped: {e}");
-        }
-        lock(&app.state::<CaptionsState>()).retain(|c| c.id != id);
-        log_refresh(&app);
-    });
-    Some(tap)
-}
-
 fn enabled(app: &AppHandle) -> bool {
     let Some(registry) = app.try_state::<Registry>() else {
         return false;
@@ -298,11 +271,11 @@ pub fn end_on_exit(app: &AppHandle) {
 
 /// A panic elsewhere must not take the meetings down with it: the data under a poisoned lock is
 /// still whole (every change to it is a single assignment or push).
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(super) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn log_refresh(app: &AppHandle) {
+pub(super) fn log_refresh(app: &AppHandle) {
     if let Err(e) = refresh(app) {
         log::warn!("meeting prompt not updated: {e}");
     }

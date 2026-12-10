@@ -25,6 +25,8 @@ use serde_json::{Map, Value, json};
 use tokio::net::TcpListener;
 use uuid::Uuid;
 
+mod live;
+
 static FIXTURES: LazyLock<Value> = LazyLock::new(|| {
     serde_json::from_str(include_str!("fixtures.json")).expect("invalid testing/fixtures.json")
 });
@@ -92,9 +94,11 @@ pub async fn serve(
         .route("/timelog/api/ingest", post(ingest))
         .route("/deepgram/v1/listen", post(listen))
         .with_state(fakes.clone())
-        .layer(middleware::from_fn_with_state(fakes, down));
+        .layer(middleware::from_fn_with_state(fakes.clone(), down));
     let listener = TcpListener::bind("127.0.0.1:0").await?;
     let base = format!("http://{}", listener.local_addr()?);
+    // Deepgram's live websocket is answered before axum sees the connection.
+    let listener = live::Listener::new(listener, fakes)?;
     let task = tauri::async_runtime::spawn(async move {
         if let Err(e) = axum::serve(listener, router).await {
             log::warn!("test fakes stopped: {e}");
