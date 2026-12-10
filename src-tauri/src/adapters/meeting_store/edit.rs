@@ -164,7 +164,7 @@ pub fn delete_rows(tx: &Transaction, id: Uuid) -> rusqlite::Result<()> {
         params![meeting],
     )?;
     for table in MEETING_TABLES {
-        clear(&tx, table, &meeting)?;
+        clear(tx, table, &meeting)?;
     }
     tx.execute(
         "DELETE FROM meetings WHERE upper(id) = ?1",
