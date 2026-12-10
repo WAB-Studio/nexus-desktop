@@ -1,10 +1,12 @@
 //! Test plan, flow 1 for HomeFund: an expense with splits and a debt payment through the fake interpreter become
 //! valid HomeFund cards, and a debt payment can't pass as an expense (RF-10, RF-11). The card shows names and
-//! amounts instead of raw ids and cents, and an id field lists what it can be changed to (RF-03).
+//! amounts instead of raw ids and cents, and an id field lists what it can be changed to (RF-03). The core, not the
+//! card, says what keeps an edited card from being saved (RF-10, R4-14).
 
 use std::sync::RwLock;
 
 use async_trait::async_trait;
+use nexus_lib::core::card_check::{AmountProblem, CardState, CurrencyMismatch, SplitsGap};
 use nexus_lib::core::command::{Command, Draft, Labels};
 use nexus_lib::core::module::{FieldFormat, ModuleSpec};
 use nexus_lib::core::options::{FieldOption, field_options};
@@ -204,4 +206,81 @@ fn id_fields_offer_the_apps_own_list() {
             }
         }
     }
+}
+
+#[test]
+fn the_core_says_what_keeps_an_edited_card_from_saving() {
+    let registry = registry();
+    let registry = registry.read().unwrap();
+    let check = |payload: Value, labels: Labels, currencies: Labels| {
+        let card = CardState {
+            command: Command::new(homefund::ID, "expense", payload),
+            labels,
+            missing: vec!["amountCents".into()],
+            currencies,
+        };
+        registry.problems(&card).unwrap()
+    };
+    let receipt = |total: Value, line: i64| {
+        json!({
+            "description": "Ara",
+            "amountCents": total,
+            "fromAccountId": "acc-bank",
+            "splits": [
+                { "amountCents": 850_000, "categoryId": "cat-vegetables" },
+                { "amountCents": line, "categoryId": "cat-dairy" }
+            ]
+        })
+    };
+    let peso = Labels::from([("/fromAccountId".into(), "COP".into())]);
+
+    let fine = check(
+        receipt(json!(1_270_000), 420_000),
+        Labels::new(),
+        peso.clone(),
+    );
+    assert!(fine.can_save, "{fine:?}");
+
+    // RF-10: the products don't add up to the total.
+    let gap = check(
+        receipt(json!(1_000_000), 420_000),
+        Labels::new(),
+        peso.clone(),
+    );
+    assert!(!gap.can_save);
+    assert_eq!(
+        gap.splits_gap,
+        Some(SplitsGap {
+            sum: 1_270_000,
+            total: Some(1_000_000)
+        })
+    );
+
+    // A required amount still empty, and a line past the schema's cap.
+    let wrong = check(
+        receipt(Value::Null, 2_000_000_000_000),
+        Labels::new(),
+        peso.clone(),
+    );
+    assert!(!wrong.can_save);
+    assert_eq!(wrong.missing, ["amountCents"]);
+    assert_eq!(
+        wrong.amounts.get("/splits/1/amountCents"),
+        Some(&AmountProblem::AmountTooLarge {
+            max: 1_000_000_000_000
+        })
+    );
+
+    // R4-14: a euro amount on a peso account.
+    let euros = Labels::from([("/amountCents".into(), "EUR".into())]);
+    let mismatch = check(receipt(json!(1_270_000), 420_000), euros, peso);
+    assert!(!mismatch.can_save);
+    assert_eq!(
+        mismatch.currency,
+        Some(CurrencyMismatch {
+            amount: "EUR".into(),
+            account: "COP".into(),
+            sent: "COP".into()
+        })
+    );
 }

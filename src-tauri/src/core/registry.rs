@@ -5,6 +5,7 @@ use jsonschema::error::ValidationErrorKind;
 use serde::Serialize;
 use serde_json::Value;
 
+use super::card_check::{self, AmountProblem, CardProblems, CardState};
 use super::command::{Card, CardField, Draft, Labels};
 use super::module::{FieldFormat, ModuleSpec, ModuleView};
 
@@ -206,6 +207,27 @@ impl ModuleRegistry {
     ) -> Result<Option<&FieldFormat>, CommandError> {
         let (entry, index) = self.action(module, action)?;
         Ok(entry.formats[index].get(field))
+    }
+
+    /// What keeps the card, as the person left it, from being saved; the amounts' range is the action's schema.
+    pub fn problems(&self, card: &CardState) -> Result<CardProblems, CommandError> {
+        let (entry, index) = self.action(&card.command.module, &card.command.action)?;
+        let formats = &entry.formats[index];
+        let mut range = BTreeMap::new();
+        for e in entry.validators[index].iter_errors(&card.command.payload) {
+            let problem = match e.kind() {
+                ValidationErrorKind::Minimum { .. } => AmountProblem::Amount,
+                ValidationErrorKind::Maximum { limit } => AmountProblem::AmountTooLarge {
+                    max: limit.as_i64().unwrap_or(i64::MAX),
+                },
+                _ => continue,
+            };
+            let path = e.instance_path().to_string();
+            if is_money(formats, &path) {
+                range.insert(path, problem);
+            }
+        }
+        Ok(card_check::problems(card, formats, range))
     }
 
     fn action(&self, module: &str, action: &str) -> Result<(&Entry, usize), CommandError> {

@@ -5,7 +5,7 @@ import { interpret, type Card } from "../api/interpret";
 import { confirm } from "../api/outbox";
 import { CardView } from "../cards/CardView";
 import { editCard } from "../cards/edit";
-import { canSave } from "../cards/canSave";
+import { canSave } from "../cards/problems";
 import type { Edit } from "../cards/Field";
 
 interface Props {
@@ -32,8 +32,8 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
   };
 
   // While a correction is being read there is no card to accept yet.
-  const save = () => {
-    if (!thinking && canSave(card)) deliver();
+  const save = async () => {
+    if (!thinking && (await canSave(card))) deliver();
   };
   const deliver = async () => {
     setNotice(null);

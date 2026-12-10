@@ -5,6 +5,7 @@ use tauri::{AppHandle, Manager, State};
 use super::modules::Registry;
 use crate::adapters::claude::ClaudeInterpreter;
 use crate::adapters::session::Session;
+use crate::core::card_check::{CardProblems, CardState};
 use crate::core::command::Draft;
 use crate::core::options::{FieldOption, field_options};
 use crate::core::outbox::Outbox;
@@ -96,4 +97,13 @@ pub async fn card_options(
         .connector(&module)
         .ok_or_else(|| PortError::Unavailable(format!("no connector for {module}")))?;
     field_options(&registry, connector.as_ref(), &action, &field).await
+}
+
+/// What keeps the card from being saved, after each change the person makes: the core decides, the card shows it.
+#[tauri::command]
+pub fn card_problems(
+    registry: State<'_, Registry>,
+    card: CardState,
+) -> Result<CardProblems, CommandError> {
+    registry.read().unwrap().problems(&card)
 }

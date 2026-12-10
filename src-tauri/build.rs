@@ -79,6 +79,7 @@ const COMMANDS: &[&str] = &[
     "set_deepgram_key",
     "interpret",
     "card_options",
+    "card_problems",
     "send_login_code",
     "login",
     "logout",

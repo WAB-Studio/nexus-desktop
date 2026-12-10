@@ -3,8 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Card } from "../api/interpret";
 import { Field, type Edit } from "./Field";
 import { formatMoney } from "./money";
-import { stillMissing } from "./missing";
-import { splitsGap } from "./splits";
+import { useCardProblems } from "./problems";
 import { logoFor } from "../window/icons";
 import "./cards.css";
 
@@ -20,10 +19,11 @@ interface Props {
 export function CardView({ card, onEdit, onSave, onRecovered }: Props) {
   const { t, i18n } = useTranslation();
   const { module, action } = card.command;
-  const gap = splitsGap(card);
+  const problems = useCardProblems(card);
+  const gap = problems?.splitsGap ?? null;
   // RF-10: the footer says it when the products don't add up; Claude's own wording of the same gap would repeat it.
   const shown = gap ? withoutTotalNotes(card) : card;
-  const missing = stillMissing(card).map((name) => t(`${module}.fields.${name}`, { defaultValue: name }));
+  const missing = (problems?.missing ?? []).map((name) => t(`${module}.fields.${name}`, { defaultValue: name }));
   const logo = logoFor(module);
   const money = (cents: number) => formatMoney(cents, card.labels["/amountCents"], i18n.language);
   const root = useRef<HTMLElement>(null);
@@ -41,7 +41,7 @@ export function CardView({ card, onEdit, onSave, onRecovered }: Props) {
       </h2>
       <div className="card-fields">
         {card.fields.map(({ name, value }) => (
-          <Field key={name} card={shown} path={`/${name}`} name={name} value={value} onEdit={onEdit} onSave={onSave} onRecovered={onRecovered} />
+          <Field key={name} card={shown} problems={problems} path={`/${name}`} name={name} value={value} onEdit={onEdit} onSave={onSave} onRecovered={onRecovered} />
         ))}
       </div>
       {/* Stays in view while a long card scrolls: what blocks Save and how to save. */}

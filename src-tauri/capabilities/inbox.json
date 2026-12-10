@@ -12,6 +12,7 @@
     "allow-save-recipient",
     "allow-interpret",
     "allow-confirm",
+    "allow-card-problems",
     "core:event:allow-listen",
     "core:event:allow-unlisten"
   ]

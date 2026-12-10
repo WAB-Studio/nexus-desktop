@@ -1,8 +1,7 @@
 import { useId, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { Card } from "../api/interpret";
-import { currencyProblem } from "./currency";
-import { amountProblem, formatMoney, MAX_CENTS, parseMoney } from "./money";
+import type { Card, CardProblems } from "../api/interpret";
+import { formatMoney, parseMoney } from "./money";
 import { DateField } from "./DateField";
 import { Options } from "./Options";
 import { SecretField } from "./SecretField";
@@ -16,6 +15,8 @@ export type Edit = (path: string, value: unknown, label?: string, currency?: str
 
 interface Props {
   card: Card;
+  /** The core's answer for the card (null until it comes). */
+  problems: CardProblems | null;
   /** JSON Pointer of the value in the payload. */
   path: string;
   name: string;
@@ -28,7 +29,7 @@ interface Props {
 
 // RF-03: Tab walks the fields. An id shows its label and offers a list, an amount shows as money, text and
 // numbers are edited in place, and a list of objects (splits) shows each item's fields.
-export function Field({ card, path, name, value, onEdit, onSave, onRecovered }: Props) {
+export function Field({ card, problems, path, name, value, onEdit, onSave, onRecovered }: Props) {
   const { t, i18n } = useTranslation();
   const id = useId();
   const format = card.formats[name];
@@ -55,6 +56,7 @@ export function Field({ card, path, name, value, onEdit, onSave, onRecovered }: 
               <Field
                 key={key}
                 card={card}
+                problems={problems}
                 path={child(child(path, index), key)}
                 name={key}
                 value={inner}
@@ -90,7 +92,8 @@ export function Field({ card, path, name, value, onEdit, onSave, onRecovered }: 
         path={path}
         cents={value ?? null}
         currency={label}
-        mismatch={path === "/amountCents" ? currencyProblem(card) : null}
+        problem={problems?.amounts[path] ?? null}
+        mismatch={path === "/amountCents" ? (problems?.currency ?? null) : null}
         locale={i18n.language}
         onEdit={onEdit}
         onSave={onSave}
@@ -171,28 +174,30 @@ interface MoneyProps {
   /** `null`: a required amount the phrase didn't give, empty until the person types it. */
   cents: number | null;
   currency: string | undefined;
+  /** The core's reason the amount can't be saved (out of range). */
+  problem: CardProblems["amounts"][string] | null;
   /** The amount is in another currency than the app would record it in (R4-14). */
-  mismatch: ReturnType<typeof currencyProblem>;
+  mismatch: CardProblems["currency"];
   locale: string;
   onEdit: Edit;
   onSave: () => void;
 }
 
-// Only an amount in range reaches the card: otherwise the field says why (not a number or 0, or too large), the
-// payload holds no amount (never the one before the edit) and Enter doesn't save. An out-of-range amount from the
-// phrase shows the same way. An amount in another currency than the account's says so and blocks Save too; typing
-// the amount again takes it in the currency it will be recorded in.
-function Money({ id, path, cents, currency, mismatch, locale, onEdit, onSave }: MoneyProps) {
+// Text that isn't a number leaves no amount in the payload (never the one before the edit) and the field says so.
+// The core says when an amount, typed or from the phrase, is out of range or in another currency than the
+// account's; either blocks Save, and typing the amount again takes it in the currency it will be recorded in.
+function Money({ id, path, cents, currency, problem: outOfRange, mismatch, locale, onEdit, onSave }: MoneyProps) {
   const { t } = useTranslation();
   const [text, setText] = useState(cents === null ? "" : formatMoney(cents, currency, locale));
   const [shown, setShown] = useState(cents);
-  const [problem, setProblem] = useState(cents === null ? null : amountProblem(cents));
+  const [unreadable, setUnreadable] = useState(false);
   // A change from outside the field (the products' sum taken as the total) shows in it.
   if (cents !== shown) {
     setShown(cents);
     if (cents !== null) setText(formatMoney(cents, currency, locale));
-    setProblem(cents === null ? null : amountProblem(cents));
+    setUnreadable(false);
   }
+  const problem = unreadable ? ({ kind: "amount" } as const) : outOfRange;
   const errorId = `${id}-error`;
   const wrong = problem !== null || mismatch !== null;
   return (
@@ -207,11 +212,9 @@ function Money({ id, path, cents, currency, mismatch, locale, onEdit, onSave }: 
         onChange={(event) => {
           setText(event.target.value);
           const parsed = parseMoney(event.target.value);
-          const wrong = amountProblem(parsed);
-          setProblem(wrong);
-          const value = wrong ? null : parsed;
-          setShown(value);
-          onEdit(path, value, mismatch?.sent);
+          setUnreadable(parsed === null);
+          setShown(parsed);
+          onEdit(path, parsed, mismatch?.sent);
         }}
         onKeyDown={(event) => {
           if (event.key !== "Enter") return;
@@ -221,7 +224,9 @@ function Money({ id, path, cents, currency, mismatch, locale, onEdit, onSave }: 
       />
       {problem ? (
         <span id={errorId} className="card-error" role="alert">
-          {t(`bar.errors.${problem}`, { max: formatMoney(MAX_CENTS, currency, locale) })}
+          {problem.kind === "amountTooLarge"
+            ? t("bar.errors.amountTooLarge", { max: formatMoney(problem.max, currency, locale) })
+            : t("bar.errors.amount")}
         </span>
       ) : (
         mismatch && (

@@ -17,19 +17,10 @@ export function formatMoney(cents: number, currency: string | undefined, locale:
   return new Intl.NumberFormat(locale, options).format(cents / 100);
 }
 
-/** The schemas' cap (`MAX_CENTS` in `modules/homefund/schemas.rs`): 10^12 cents. */
-export const MAX_CENTS = 1_000_000_000_000;
-
-/** Why an amount can't be saved (an i18n key under `bar.errors`), or null when it can. */
-export function amountProblem(cents: number | null): "amount" | "amountTooLarge" | null {
-  if (cents === null || !Number.isInteger(cents) || cents <= 0) return "amount";
-  return cents > MAX_CENTS ? "amountTooLarge" : null;
-}
-
 /**
  * Cents from what the person typed, in any locale: the last `.` or `,` is the decimal point only when one or two
  * digits follow it ("12,5", "1.234,56"); otherwise separators group thousands ("8.500", "1,234"). Null if it isn't
- * a number; a minus sign is refused rather than dropped. The range is `amountProblem`'s.
+ * a number; a minus sign is refused rather than dropped. The range is the core's (`card_problems`).
  */
 export function parseMoney(text: string): number | null {
   if (text.includes("-")) return null;

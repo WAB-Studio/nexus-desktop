@@ -17,7 +17,7 @@ import { CardView } from "../cards/CardView";
 import { Choices } from "../cards/Choices";
 import type { Edit } from "../cards/Field";
 import { editCard, withGuesses } from "../cards/edit";
-import { canSave } from "../cards/canSave";
+import { canSave } from "../cards/problems";
 import { maskSecrets } from "../cards/SecretField";
 import { Markdown } from "../markdown/Markdown";
 import { DictationLine } from "./DictationLine";
@@ -189,8 +189,10 @@ export function Bar() {
   };
 
   // Enter and Retry send the same command (same id), so the app never applies it twice.
-  const save = (card: Card) => {
-    if (canSave(card)) deliver(card);
+  const save = async (card: Card) => {
+    // Esc or a new phrase while the core checks the card: nothing is sent.
+    const id = request.current;
+    if ((await canSave(card)) && id === request.current) deliver(card);
   };
   const deliver = async (card: Card) => {
     // Esc or a new phrase while the app answers: its late answer must not close the bar or show over the new one.
