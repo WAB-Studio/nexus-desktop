@@ -29,6 +29,7 @@
   "whisperModel": "Modelo de dictado (Whisper)",
   "whisperDownloaded": "{{model}} · {{size}} MB · descargado",
   "whisperToDownload": "{{model}} · {{size}} MB",
+  "whisperUnknown": "{{model}} · no instalado: elige un modelo",
   "models": {
     "claude-haiku-5-5": "Haiku 5.5 (el más rápido)",
     "claude-sonnet-5-5": "Sonnet 5.5",
