@@ -156,12 +156,15 @@ export function Bar() {
 
   // Enter and Retry send the same command (same id), so the app never applies it twice.
   const save = async (card: Card) => {
+    // Esc or a new phrase while the app answers: its late answer must not close the bar or show over the new one.
+    const id = ++request.current;
     setNotice(null);
     setSendError(null);
     try {
       await confirm(card.command, card.labels);
-      close();
+      if (id === request.current) close();
     } catch (error) {
+      if (id !== request.current) return;
       const code = errorCode(error);
       const detail = errorDetail(error);
       if (code === "unavailable") setSendError({ code });
