@@ -38,8 +38,10 @@ html.bar-clamped {
   font-size: var(--font-size-sm);
 }
 
+/* What went wrong reads at body size, like the answer, not as a small status line over the backdrop. */
 .bar-notice {
   color: var(--color-danger);
+  font-size: var(--font-size-md);
 }
 
 .bar-answer {
