@@ -234,6 +234,20 @@ pub fn reminder() -> Value {
     schema
 }
 
+/// RF-10, `create_person` with `alreadyOwed`: an old debt to the person that left no account and moves no money
+/// today. Flat on the card; the connector nests it as the tool takes it.
+pub fn already_owed() -> Value {
+    object(
+        json!({
+            "name": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Who owes it" },
+            "amountCents": cents("What they owe, in integer cents"),
+            "currency": { "enum": ["COP", "USD"], "description": "The debt's currency" },
+            "since": date("YYYY-MM-DD since when it is owed, never in the future; today if the phrase doesn't say")
+        }),
+        &["name", "amountCents", "currency", "since"],
+    )
+}
+
 /// RF-12, one item of `accept_deliveries`: the Inbox delivery's proposal, with what the person corrected. Every
 /// field but `id` overrides the proposal; whatever is left out keeps what the message gave.
 pub fn accept_delivery() -> Value {

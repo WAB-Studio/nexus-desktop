@@ -7,6 +7,7 @@ mod alerts;
 mod connector;
 pub mod gmail;
 pub mod inbox;
+mod money;
 pub mod runtime;
 mod schemas;
 
@@ -28,6 +29,7 @@ pub const TOOLS: McpTools = McpTools {
         ("debt_payment", "record_debt_payment"),
         ("settle_payment", "settle_planned_payment"),
         ("reminder", "create_planned_payment"),
+        ("already_owed", "create_person"),
         // The Inbox (RF-12): the card's Edit is an `accept_delivery`; reject and save come from the Inbox view.
         ("accept_delivery", "accept_deliveries"),
         ("reject_delivery", "reject_deliveries"),
@@ -68,6 +70,7 @@ pub fn spec(rules: String) -> ModuleSpec {
             action("debt_payment", schemas::debt_payment()),
             action("settle_payment", schemas::settle_payment()),
             action("reminder", schemas::reminder()),
+            action("already_owed", schemas::already_owed()),
             action("accept_delivery", schemas::accept_delivery()),
         ],
         rules,
@@ -75,6 +78,6 @@ pub fn spec(rules: String) -> ModuleSpec {
             url: "https://homefundapp.vercel.app",
         },
         enabled_by_default: true,
-        check: None,
+        check: Some(money::check),
     }
 }

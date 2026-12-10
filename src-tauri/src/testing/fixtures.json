@@ -5,6 +5,7 @@
       "record_debt_payment",
       "settle_planned_payment",
       "create_planned_payment",
+      "create_person",
       "accept_deliveries",
       "reject_deliveries",
       "save_recipient"
