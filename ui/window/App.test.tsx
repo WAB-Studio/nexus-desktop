@@ -35,9 +35,8 @@ test("the sidebar shows the enabled modules, then the native views, and follows 
   );
   render(<App />);
   const sidebar = screen.getByRole("navigation", { name: i18n.t("window.sidebar") });
-  // Each name without its icon letter.
   const natives = () => nativeEntries.map(({ label }) => i18n.t(label));
-  const entries = () => within(sidebar).getAllByRole("button").map((button) => button.textContent?.slice(1));
+  const entries = () => within(sidebar).getAllByRole("button").map((button) => button.textContent);
 
   await waitFor(() =>
     expect(entries()).toEqual([i18n.t("nodex.name"), ...natives()]),

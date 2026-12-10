@@ -2,6 +2,8 @@
   display: grid;
   grid-template-columns: var(--sidebar-width) 1fr;
   height: 100vh;
+  padding-top: var(--space-2);
+  box-sizing: border-box;
 }
 
 .sidebar {
@@ -9,7 +11,6 @@
   flex-direction: column;
   justify-content: space-between;
   padding: var(--space-2);
-  border-right: var(--border-width) solid var(--color-border);
 }
 
 .sidebar-list {
@@ -21,43 +22,65 @@
 }
 
 .sidebar-item {
+  position: relative;
   display: flex;
   gap: var(--space-3);
   align-items: center;
   width: 100%;
-  padding: var(--space-2);
+  min-height: var(--control-height);
+  padding: var(--space-1) var(--space-3);
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: start;
   cursor: pointer;
+  transition: background var(--duration-fast);
 }
 
 .sidebar-item:hover,
 .sidebar-item[aria-current="page"] {
-  background: var(--color-surface);
+  background: var(--color-subtle-hover);
 }
 
-.sidebar-item[aria-current="page"] {
-  font-weight: var(--font-weight-strong);
+.sidebar-item:active {
+  background: var(--color-subtle-pressed);
+}
+
+/* Fluent's selection pill. */
+.sidebar-item[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  width: var(--indicator-width);
+  height: var(--indicator-height);
+  border-radius: var(--indicator-width);
+  background: var(--color-accent);
 }
 
 .sidebar-icon {
-  display: grid;
-  place-items: center;
-  width: var(--space-6);
-  height: var(--space-6);
-  border-radius: var(--radius-sm);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font-size: var(--font-size-sm);
+  display: flex;
 }
 
+.sidebar-icon svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: currentColor;
+}
+
+/* The content is a layer over the window's backdrop, rounded where it meets the sidebar. */
 .content {
   min-width: 0;
   overflow: auto;
+  border-top: var(--border-width) solid var(--color-border);
+  border-left: var(--border-width) solid var(--color-border);
+  border-top-left-radius: var(--radius-md);
+  background: var(--color-layer);
+}
+
+.content:focus-visible {
+  outline-offset: calc(-1 * var(--focus-width));
 }
 
 /* The website's webview is drawn over this area by the core. */
@@ -66,7 +89,7 @@
 }
 
 .view {
-  padding: var(--space-6);
+  padding: var(--space-6) var(--space-8);
 }
 
 .view-message {
@@ -85,7 +108,8 @@
   display: grid;
   grid-template-columns: 1fr auto;
   gap: var(--space-1) var(--space-3);
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
 }

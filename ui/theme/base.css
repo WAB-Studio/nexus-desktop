@@ -1,6 +1,6 @@
 body {
   margin: 0;
-  background: var(--color-bg);
+  background: var(--color-window);
   color: var(--color-text);
   font-family: var(--font-family);
   font-size: var(--font-size-md);
@@ -9,11 +9,19 @@ body {
 }
 
 h1 {
-  font-size: var(--font-size-lg);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-xl);
   font-weight: var(--font-weight-strong);
+  line-height: var(--line-height-tight);
 }
 
 :focus-visible {
-  outline: var(--focus-width) solid var(--color-accent);
-  outline-offset: var(--focus-width);
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--border-width);
+}
+
+/* Native checkboxes, radios and selects take the accent, like Windows' own. */
+input,
+select {
+  accent-color: var(--color-accent);
 }

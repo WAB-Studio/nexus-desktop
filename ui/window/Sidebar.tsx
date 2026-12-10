@@ -1,5 +1,7 @@
+import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { TestMcpBadge } from "../testing/TestMcpBadge";
+import { iconFor } from "./icons";
 import { moveFocus } from "./keys";
 
 export interface SidebarItem {
@@ -12,9 +14,10 @@ interface Props {
   native: SidebarItem[];
   selected: string;
   onSelect: (id: string) => void;
+  ref: Ref<HTMLElement>;
 }
 
-export function Sidebar({ modules, native, selected, onSelect }: Props) {
+export function Sidebar({ modules, native, selected, onSelect, ref }: Props) {
   const { t } = useTranslation();
   const item = ({ id, label }: SidebarItem) => (
     <li key={id}>
@@ -25,15 +28,14 @@ export function Sidebar({ modules, native, selected, onSelect }: Props) {
         aria-current={id === selected ? "page" : undefined}
         onClick={() => onSelect(id)}
       >
-        <span className="sidebar-icon" aria-hidden>
-          {label.charAt(0)}
-        </span>
+        {/* Bundled Fluent SVGs, never outside markup. */}
+        <span className="sidebar-icon" aria-hidden dangerouslySetInnerHTML={{ __html: iconFor(id) }} />
         {label}
       </button>
     </li>
   );
   return (
-    <nav className="sidebar" aria-label={t("window.sidebar")} onKeyDown={moveFocus}>
+    <nav ref={ref} className="sidebar" aria-label={t("window.sidebar")} aria-keyshortcuts="F6" onKeyDown={moveFocus}>
       <ul className="sidebar-list">{modules.map(item)}</ul>
       <div>
         <TestMcpBadge />

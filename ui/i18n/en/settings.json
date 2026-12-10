@@ -2,7 +2,7 @@
   "modules": "Modules",
   "general": "General",
   "shortcut": "Shortcut that opens the bar",
-  "shortcutHint": "Click the box and press the new combination, with Ctrl, Alt, Shift or Windows.",
+  "shortcutHint": "Select the box (click it or reach it with Tab) and press the new combination, with Ctrl, Alt, Shift or Windows.",
   "language": "Language",
   "languages": {
     "system": "Same as Windows",
@@ -56,5 +56,24 @@
     "unavailable": "The database isn't available right now.",
     "no_update": "There is no update to install.",
     "unknown_module": "That module doesn't exist."
+  },
+  "keyboard": "Keyboard",
+  "keys": {
+    "panes": {
+      "key": "F6",
+      "does": "Move between the sections and the content, also from inside a website"
+    },
+    "lists": {
+      "key": "↑ ↓ Home End",
+      "does": "Move within the sections and the lists"
+    },
+    "enter": {
+      "key": "Enter",
+      "does": "In the bar: interpret the phrase or save the card"
+    },
+    "escape": {
+      "key": "Esc",
+      "does": "In the bar: discard the card or close the bar"
+    }
   }
 }

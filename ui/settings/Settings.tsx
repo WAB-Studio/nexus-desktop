@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { checkUpdate, installUpdate, settings, type Settings as Saved } from "../api/settings";
@@ -47,6 +47,7 @@ export function Settings() {
       <Data onError={setError} />
       <TestMcpSwitch />
       {current && <Update version={current.version} onError={setError} />}
+      <Keys />
     </section>
   );
 }
@@ -80,6 +81,28 @@ function Update({ version, onError }: { version: string; onError: (code: string)
           {t(installing ? "settings.installing" : "settings.updateTo", { version: newer })}
         </button>
       )}
+    </fieldset>
+  );
+}
+
+// RNF-16: the keys that work everywhere in Nexus.
+const KEYS = ["panes", "lists", "enter", "escape"];
+
+function Keys() {
+  const { t } = useTranslation();
+  return (
+    <fieldset className="settings-group">
+      <legend>{t("settings.keyboard")}</legend>
+      <dl className="settings-keys">
+        {KEYS.map((key) => (
+          <Fragment key={key}>
+            <dt>
+              <kbd>{t(`settings.keys.${key}.key`)}</kbd>
+            </dt>
+            <dd>{t(`settings.keys.${key}.does`)}</dd>
+          </Fragment>
+        ))}
+      </dl>
     </fieldset>
   );
 }

@@ -8,17 +8,20 @@ use serde::{Deserialize, Serialize};
 use tauri::webview::cookie::{SameSite, time};
 use tauri::webview::{Cookie, WebviewBuilder};
 use tauri::{
-    App, AppHandle, LogicalPosition, LogicalSize, Manager, Rect, Url, Webview, WebviewUrl,
+    App, AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Rect, Url, Webview, WebviewUrl,
     WindowEvent,
 };
 use tokio::sync::Mutex;
 
 use crate::adapters::session::Session;
 use crate::adapters::supabase::session_cookies;
+use crate::adapters::windows::webview_keys;
 use crate::commands::modules::Registry;
 use crate::core::module::ModuleView;
 
 pub const LABEL: &str = "main";
+/// F6 inside a website: the shell puts the keyboard on the sidebar (RNF-16).
+const FOCUS_SIDEBAR: &str = "focus-sidebar";
 const WEB: &str = "web-";
 /// How often to look for open websites while none is.
 const IDLE_CHECK: Duration = Duration::from_secs(60);
@@ -143,7 +146,10 @@ async fn place(
             let window = app
                 .get_window(LABEL)
                 .expect("the main window lives as long as the app");
-            window.add_child(builder, rect.position, rect.size)?
+            let webview = window.add_child(builder, rect.position, rect.size)?;
+            let app = app.clone();
+            webview_keys::on_f6(&webview, move || focus_sidebar(&app))?;
+            webview
         }
     };
     webview.set_bounds(rect)?;
@@ -153,6 +159,18 @@ async fn place(
     }
     *shown = Some((module.to_string(), bounds));
     Ok(())
+}
+
+fn focus_sidebar(app: &AppHandle) {
+    // Off WebView2's key callback, so the focus change doesn't run inside it.
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Some(shell) = app.get_webview(LABEL)
+            && let Err(e) = shell.set_focus().and(app.emit_to(LABEL, FOCUS_SIDEBAR, ()))
+        {
+            log::warn!("focus not moved to the sidebar: {e}");
+        }
+    });
 }
 
 fn hide(app: &AppHandle) {

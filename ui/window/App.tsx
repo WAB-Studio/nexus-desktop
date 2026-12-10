@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { onInboxEdit } from "../api/inbox";
 import { listModules, onModulesChanged, type ModuleInfo } from "../api/modules";
 import { requestEdit } from "../inbox/Inbox";
-import { hideWebViews } from "../api/window";
+import { hideWebViews, onFocusSidebar } from "../api/window";
 import { nativeEntries } from "./entries";
 import { Sidebar } from "./Sidebar";
 import { WebView } from "./WebView";
@@ -16,6 +16,10 @@ export function App() {
   const [selected, setSelected] = useState<string | null>(null);
   // Remounts the native view, so an Inbox already on screen also opens the delivery Edit asked for.
   const [opened, setOpened] = useState(0);
+  // Asks the website on screen to take the keyboard again.
+  const [webFocus, setWebFocus] = useState(0);
+  const sidebar = useRef<HTMLElement>(null);
+  const content = useRef<HTMLElement>(null);
 
   useEffect(() => {
     listModules().then(setModules);
@@ -41,6 +45,25 @@ export function App() {
     if (!web) hideWebViews().catch(() => {});
   }, [web]);
 
+  // RNF-16: F6 moves between the sidebar and the content, like Windows' panes; inside a website the core
+  // catches it and sends `focus-sidebar`.
+  useEffect(() => {
+    const toSidebar = () => sidebar.current?.querySelector<HTMLElement>("[aria-current=page]")?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "F6") return;
+      event.preventDefault();
+      if (!sidebar.current?.contains(document.activeElement)) toSidebar();
+      else if (web) setWebFocus((count) => count + 1);
+      else content.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    const stop = onFocusSidebar(toSidebar);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      stop.then((unlisten) => unlisten());
+    };
+  }, [web]);
+
   return (
     <div className="window">
       <Sidebar
@@ -48,12 +71,13 @@ export function App() {
         native={nativeEntries.map(({ id, label }) => ({ id, label: t(label) }))}
         selected={current.id}
         onSelect={setSelected}
+        ref={sidebar}
       />
-      <main className="content">
+      <main ref={content} className="content" tabIndex={-1}>
         {"View" in current ? (
           <current.View key={opened} />
         ) : web ? (
-          <WebView key={current.id} module={current.id} />
+          <WebView key={current.id} module={current.id} focus={webFocus} />
         ) : (
           <p className="view view-message">{t("window.noView")}</p>
         )}

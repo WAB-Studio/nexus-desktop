@@ -2,7 +2,7 @@
   "modules": "Módulos",
   "general": "General",
   "shortcut": "Atajo que abre la barra",
-  "shortcutHint": "Haz clic en la casilla y pulsa la nueva combinación, con Ctrl, Alt, Mayús o Windows.",
+  "shortcutHint": "Selecciona la casilla (con un clic o llegando con Tab) y pulsa la nueva combinación, con Ctrl, Alt, Mayús o Windows.",
   "language": "Idioma",
   "languages": {
     "system": "El de Windows",
@@ -56,5 +56,24 @@
     "unavailable": "La base de datos no está disponible ahora.",
     "no_update": "No hay ninguna actualización para instalar.",
     "unknown_module": "Ese módulo no existe."
+  },
+  "keyboard": "Teclado",
+  "keys": {
+    "panes": {
+      "key": "F6",
+      "does": "Pasar entre las secciones y el contenido, también desde dentro de un sitio web"
+    },
+    "lists": {
+      "key": "↑ ↓ Inicio Fin",
+      "does": "Moverse dentro de las secciones y las listas"
+    },
+    "enter": {
+      "key": "Enter",
+      "does": "En la barra: interpretar la frase o guardar la tarjeta"
+    },
+    "escape": {
+      "key": "Esc",
+      "does": "En la barra: descartar la tarjeta o cerrar la barra"
+    }
   }
 }

@@ -2850,6 +2850,8 @@ dependencies = [
  "url",
  "uuid",
  "wasapi",
+ "webview2-com",
+ "window-vibrancy",
  "windows",
 ]
 

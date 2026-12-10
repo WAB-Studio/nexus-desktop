@@ -6,7 +6,7 @@ import "../i18n";
 import { followAppearance } from "../theme/appearance";
 import { Bar } from "./Bar";
 
-followAppearance();
+followAppearance(true);
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Bar />
