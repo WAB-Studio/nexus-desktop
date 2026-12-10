@@ -75,7 +75,7 @@ mod tests {
         async fn stream(
             &self,
             _prompt: &str,
-            chunk: &mut (dyn FnMut(&str) + Send),
+            chunk: &mut (dyn for<'a> FnMut(&'a str) + Send),
         ) -> Result<String, PortError> {
             for piece in self.0 {
                 tokio::time::sleep(Duration::from_millis(5)).await;

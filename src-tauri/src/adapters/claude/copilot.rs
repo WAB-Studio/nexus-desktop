@@ -52,7 +52,7 @@ impl Assistant for ClaudeInterpreter {
     async fn stream(
         &self,
         prompt: &str,
-        chunk: &mut (dyn FnMut(&str) + Send),
+        chunk: &mut (dyn for<'a> FnMut(&'a str) + Send),
     ) -> Result<String, PortError> {
         let output = self
             .copilot(Copilot::Ask { prompt }, chunk)
