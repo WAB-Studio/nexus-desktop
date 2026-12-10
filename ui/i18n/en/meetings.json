@@ -89,6 +89,7 @@
     "search": "Search meetings or #tags",
     "tags": "Filter by tag",
     "empty": "No meetings yet. Press Start recording above, or Record when Nexus asks during a call: the meeting shows here while it's processed and after.",
+    "allArchived": "Archived meetings are hidden: the archive button shows them.",
     "noMatch": "No meeting matches the search."
   },
   "untitled": "Meeting {{when}}",

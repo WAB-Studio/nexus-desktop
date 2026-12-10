@@ -89,6 +89,7 @@
     "search": "Buscar reuniones o #etiquetas",
     "tags": "Filtrar por etiqueta",
     "empty": "Aún no hay reuniones. Pulsa «Empezar a grabar» arriba, o «Grabar» cuando Nexus pregunte en una llamada: la reunión aparece aquí mientras se procesa y después.",
+    "allArchived": "Las reuniones archivadas están ocultas: el botón de archivo las muestra.",
     "noMatch": "Ninguna reunión coincide con la búsqueda."
   },
   "untitled": "Reunión {{when}}",

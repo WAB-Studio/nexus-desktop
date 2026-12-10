@@ -47,6 +47,10 @@
 }
 
 /* A search hit's matched words. */
+.meetings-found-card {
+  cursor: pointer;
+}
+
 .meetings-found mark {
   border-radius: var(--radius-sm);
   background: var(--color-tint-calm);
