@@ -3,17 +3,18 @@
 
 use std::path::Path;
 use std::process::Stdio;
-use std::sync::{Arc, Mutex as StdMutex};
+use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines};
-use tokio::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command};
+use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 use tokio::sync::Mutex;
 use tokio::time::{Instant, sleep, timeout};
 
 use serde::Serialize;
 
 use super::protocol::{Outcome, Response};
+use super::stderr::{Stderr, failure_line};
 use crate::ports::PortError;
 
 const IDLE: Duration = Duration::from_secs(5 * 60);
@@ -31,54 +32,6 @@ pub struct Sidecar {
     /// The wall clock at `last_used`: after the PC slept, the idle stop may not have run (its timer can stand
     /// still while asleep) and the process holds a connection that died with the network.
     last_used_at: SystemTime,
-}
-
-/// The first line, the first line naming an error, and the latest line the sidecar (or Claude Code through it)
-/// wrote to stderr, for the log (RNF-11). It is always read: a full pipe would block the process.
-#[derive(Clone, Default)]
-struct Stderr(Arc<StdMutex<StderrLines>>);
-
-/// First line, first error line, latest line.
-type StderrLines = (Option<String>, Option<String>, Option<String>);
-
-impl Stderr {
-    fn follow(&self, pipe: ChildStderr) {
-        let lines = self.0.clone();
-        tauri::async_runtime::spawn(async move {
-            let mut pipe = BufReader::new(pipe).lines();
-            while let Ok(Some(line)) = pipe.next_line().await {
-                let line = line.trim().to_string();
-                if line.is_empty() {
-                    continue;
-                }
-                let mut lines = lines.lock().unwrap();
-                if lines.0.is_none() {
-                    lines.0 = Some(line);
-                } else {
-                    if lines.1.is_none() && line.contains("Error") {
-                        lines.1 = Some(line.clone());
-                    }
-                    lines.2 = Some(line);
-                }
-            }
-        });
-    }
-
-    fn summary(&self) -> String {
-        let lines = self.0.lock().unwrap();
-        let parts: Vec<&String> = [&lines.0, &lines.1, &lines.2]
-            .into_iter()
-            .flatten()
-            .collect();
-        match parts.is_empty() {
-            true => "none".into(),
-            false => parts
-                .iter()
-                .map(|l| l.as_str())
-                .collect::<Vec<_>>()
-                .join(" … "),
-        }
-    }
 }
 
 impl Sidecar {
@@ -206,9 +159,8 @@ pub async fn ask(
             _ => "running".into(),
         };
         log::warn!(
-            "Claude {}: {cause}; sidecar {exit}; stderr: {}",
-            if unavailable { "unavailable" } else { "failed" },
-            sidecar.stderr.summary()
+            "{}",
+            failure_line(unavailable, &cause, &exit, &sidecar.stderr)
         );
     }
     if unavailable {
