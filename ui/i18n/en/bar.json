@@ -16,7 +16,7 @@
     "amount": "Type an amount above 0, like 41000 or 12,50.",
     "failed": "Something went wrong. Try again.",
     "invalid_payload": "Claude proposed something that can't be saved. Say it another way.",
-    "date": "Pick a real date."
+    "date": "Pick a real date, as {{format}}."
   },
   "send": {
     "unavailable": "{{module}} isn't answering.",
@@ -28,5 +28,11 @@
   "splitsGap": "The products add up to {{sum}}, but the total is {{total}}. Fix a line, or press Enter again to save it anyway.",
   "textHint": "Enter adds a line · Ctrl+Enter saves",
   "saved": "Saved to {{module}}.",
-  "missing": "Fill in {{fields}} to save."
+  "missing": "Fill in {{fields}} to save.",
+  "calendar": "Calendar",
+  "dateParts": {
+    "day": "dd",
+    "month": "mm",
+    "year": "yyyy"
+  }
 }

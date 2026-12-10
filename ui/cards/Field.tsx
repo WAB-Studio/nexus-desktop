@@ -2,6 +2,7 @@ import { useId, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { cardOptions, type Card, type FieldOption } from "../api/interpret";
 import { formatMoney, parseMoney } from "./money";
+import { DateField } from "./DateField";
 import { child } from "./pointer";
 
 /** `label`: what the card shows for the new value, when it isn't the value itself. */
@@ -95,7 +96,7 @@ export function Field({ card, path, name, value, onEdit, onSave }: Props) {
       />
     );
   } else if (format?.kind === "date" && (typeof value === "string" || empty)) {
-    control = <DateInput id={id} path={path} value={value ?? ""} onEdit={onEdit} onSave={onSave} />;
+    control = <DateField id={id} path={path} value={value ?? ""} onEdit={onEdit} onSave={onSave} />;
   } else if (label === undefined && long) {
     // Enter is a new line here; Ctrl+Enter saves.
     control = (
@@ -189,49 +190,6 @@ function Money({ id, path, cents, currency, locale, onEdit, onSave }: MoneyProps
       {invalid && (
         <span id={errorId} className="card-error" role="alert">
           {t("bar.errors.amount")}
-        </span>
-      )}
-    </span>
-  );
-}
-
-interface DateProps {
-  id: string;
-  path: string;
-  value: string;
-  onEdit: Edit;
-  onSave: () => void;
-}
-
-// RF-03: a date picker gives only real days; while it is incomplete the field says so and Enter doesn't save.
-function DateInput({ id, path, value, onEdit, onSave }: DateProps) {
-  const { t } = useTranslation();
-  const [invalid, setInvalid] = useState(false);
-  const errorId = `${id}-error`;
-  return (
-    <span className="card-stack">
-      <input
-        id={id}
-        type="date"
-        className="card-input"
-        defaultValue={value}
-        aria-invalid={invalid}
-        aria-describedby={invalid ? errorId : undefined}
-        onChange={(event) => {
-          // Empty while the picker holds an incomplete or impossible day.
-          const day = event.target.value;
-          setInvalid(day === "");
-          if (day) onEdit(path, day);
-        }}
-        onKeyDown={(event) => {
-          if (event.key !== "Enter") return;
-          event.preventDefault();
-          if (!invalid) onSave();
-        }}
-      />
-      {invalid && (
-        <span id={errorId} className="card-error" role="alert">
-          {t("bar.errors.date")}
         </span>
       )}
     </span>

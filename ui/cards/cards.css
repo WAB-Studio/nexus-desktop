@@ -120,3 +120,48 @@
   color: var(--color-danger);
   font-size: var(--font-size-sm);
 }
+
+/* The date's text box and its calendar button; the browser's own date input only anchors the picker under it. */
+.card-date {
+  position: relative;
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.card-date .card-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.card-date-button {
+  display: flex;
+  padding: var(--space-1);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.card-date-button:hover {
+  background: var(--color-control-hover);
+}
+
+.card-date-button svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: currentColor;
+}
+
+.card-date-picker {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--icon-size);
+  height: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
