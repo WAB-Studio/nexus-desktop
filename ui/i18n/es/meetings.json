@@ -201,7 +201,7 @@
     "languages": {
       "multi": "Español + inglés",
       "es": "Español",
-      "en": "English"
+      "en": "Inglés"
     },
     "model": "Deepgram nova-3",
     "modelLabel": "Modelo de transcripción",

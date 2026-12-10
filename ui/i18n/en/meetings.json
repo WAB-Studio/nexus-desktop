@@ -200,7 +200,7 @@
     "language": "Transcription language",
     "languages": {
       "multi": "Spanish + English",
-      "es": "Español",
+      "es": "Spanish",
       "en": "English"
     },
     "model": "Deepgram nova-3",
