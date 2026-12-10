@@ -40,7 +40,7 @@ export function LabelsSettings() {
 
   return (
     <section className="settings-group" aria-label={t("meetings.labels.title")}>
-      <h3>{t("meetings.labels.title")}</h3>
+      <h2>{t("meetings.labels.title")}</h2>
       <p className="settings-hint">{t("meetingsDirectory.labels.help")}</p>
       <form
         className="settings-row"

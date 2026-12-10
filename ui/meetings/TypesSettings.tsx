@@ -36,7 +36,7 @@ export function TypesSettings() {
 
   return (
     <section className="settings-group" aria-label={t("meetingsDirectory.types.title")}>
-      <h3>{t("meetingsDirectory.types.title")}</h3>
+      <h2>{t("meetingsDirectory.types.title")}</h2>
       <p className="settings-hint">{t("meetingsDirectory.types.help")}</p>
       <form
         className="settings-row"

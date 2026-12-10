@@ -14,7 +14,7 @@ export function Summaries() {
   const model = (id: string) => t(`settings.models.${id}`, { defaultValue: id });
   return (
     <section className="settings-group" aria-label={t("meetingsSettings.pages.summaries")}>
-      <h3>{t("meetingsSettings.summaries.title")}</h3>
+      <h2>{t("meetingsSettings.summaries.title")}</h2>
       <PageError code={error} />
       <fieldset className="settings-field">
         <legend>{t("meetingsSettings.summaries.after")}</legend>

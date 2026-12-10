@@ -11,7 +11,7 @@ export function General() {
   const [copied, setCopied] = useState(false);
   return (
     <section className="settings-group" aria-label={t("meetingsSettings.pages.general")}>
-      <h3>{t("meetingsSettings.general.title")}</h3>
+      <h2>{t("meetingsSettings.general.title")}</h2>
       <p className="settings-hint">{t("meetingsSettings.general.app")}</p>
       <PageError code={error} />
       {view && (
