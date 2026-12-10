@@ -13,7 +13,7 @@ mod look;
 mod main_window;
 mod settings;
 mod tray;
-mod updater;
+pub mod updater;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
