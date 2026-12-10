@@ -78,7 +78,8 @@ A correction of the current card, or a phrase for a single module, always ends i
 A phrase that could be for more than one module is "choices", never an answer asking which.
 Never invent values the phrase does not give or imply; leave optional fields out instead. An amount is never
 made up: when a write needs one and the phrase gives none, or gives zero or a negative one, reply with an "answer"
-asking for it, never with a placeholder such as 1 cent.
+asking for it, never with a placeholder such as 1 cent. Text the user gives for a field (a note's body, a
+description) is never shortened silently: if you leave part of it out, say so in that field's note.
 Ids a payload needs (accounts, categories…) come from the read-only tools, which you may call before a command too.
 A phrase that asks to write something never ends in an "answer". When a name in it (an account, a category…)
 matches nothing you read, use the closest one and say so in its note, e.g. "no AMEX found": the user picks the right

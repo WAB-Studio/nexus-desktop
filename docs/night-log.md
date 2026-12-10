@@ -26,3 +26,4 @@ after it.
 | fbff101 | F06 | Name stayed 'What do you want to do?' with a card open; Spanish words got red squiggles | Name and placeholder match; no spellcheck | Screen readers read the wrong prompt; phrases mix languages |
 | 6a01ee1 | F14 | The input emptied when an answer or choices appeared | The phrase stays, selected: typing replaces it | The person couldn't see what was asked or fix a typo |
 | d4a878c | F05 | The bar closed at once on Enter; a save looked like a dismissal | 'Saved to HomeFund.' for 0.7 s, then it closes (read_state reports 'saved') | The person couldn't tell saved from dismissed |
+| e4e5612 | F13, F40 | Picking WordBook from the choices got 'not sure what you want'; with WordBook off, 'guarda la palabra' became a Nodex note | A pick adds 'the user picked <module>: reply with its command'; off modules are listed so Claude answers that one is off | Claude only saw the same phrase again, and never knew a module was off |
