@@ -304,4 +304,4 @@ The report is handed to Claude Code in the repo, which fixes each failure and as
 - [ ] **Change in studyAid:** needs a small PR in `WAB-Studio/studyAid` to use Nexus's voice.
 - [x] **A single session for everything:** resolved. HomeFund, Nodex, TimeLog and WordBook share the Supabase project `FinancesApp`. Their MCPs didn't accept its JWT (HomeFund and Nodex have their own OAuth, TimeLog a `tl_` key); by Wilson's decision shelf changes so every MCP, and TimeLog's upload, accepts the Supabase user JWT: one real sign-in.
 - [ ] **Installer signing:** without a code-signing certificate, Windows shows SmartScreen on install. We can live with it or buy one.
-- [ ] **Whisper model size:** ships with `small` (~470 MB, downloaded the first time); `medium` and `large-v3-turbo` are chosen in Settings.
+- [ ] **Whisper model size:** ships with `small` (~250 MB, 8-bit quantized, downloaded the first time); `medium` and `large-v3-turbo` are chosen in Settings.

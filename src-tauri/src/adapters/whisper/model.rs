@@ -23,7 +23,7 @@ pub enum WhisperModel {
     LargeV3Turbo,
 }
 
-/// SPEC: ships with `small` (~470 MB); Settings picks another with `set_whisper_model` (RF-40).
+/// SPEC: ships with `small` (~250 MB); Settings picks another with `set_whisper_model` (RF-40).
 pub const DEFAULT_MODEL: WhisperModel = WhisperModel::Small;
 /// What Settings offers, smallest first; the same names `WhisperModel` deserializes from.
 pub const MODELS: &[&str] = &["small", "medium", "large-v3-turbo"];
@@ -41,11 +41,12 @@ impl WhisperModel {
         serde_json::from_value(serde_json::Value::from(name)).ok()
     }
 
+    /// 8-bit quantized: about half the RAM of the full-precision files, with the same transcriptions.
     fn file(self) -> &'static str {
         match self {
-            Self::Small => "ggml-small.bin",
-            Self::Medium => "ggml-medium.bin",
-            Self::LargeV3Turbo => "ggml-large-v3-turbo.bin",
+            Self::Small => "ggml-small-q8_0.bin",
+            Self::Medium => "ggml-medium-q8_0.bin",
+            Self::LargeV3Turbo => "ggml-large-v3-turbo-q8_0.bin",
         }
     }
 
@@ -53,16 +54,16 @@ impl WhisperModel {
     fn expected(self) -> (u64, &'static str) {
         match self {
             Self::Small => (
-                487_601_967,
-                "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b",
+                264_464_607,
+                "49c8fb02b65e6049d5fa6c04f81f53b867b5ec9540406812c643f177317f779f",
             ),
             Self::Medium => (
-                1_533_763_059,
-                "6c14d5adee5f86394037b4e4e8b59f1673b6cee10e3cf0b11bbdbee79c156208",
+                823_369_779,
+                "42a1ffcbe4167d224232443396968db4d02d4e8e87e213d3ee2e03095dea6502",
             ),
             Self::LargeV3Turbo => (
-                1_624_555_275,
-                "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69",
+                874_188_075,
+                "317eb69c11673c9de1e1f0d459b253999804ec71ac4c23c17ecf5fbe24e259a1",
             ),
         }
     }
@@ -127,6 +128,8 @@ pub async fn download(
         )));
     }
     fs::rename(&part, &path).map_err(failed)?;
+    // The full-precision file earlier versions downloaded, now unused.
+    let _ = fs::remove_file(dir.join(model.file().replace("-q8_0", "")));
     Ok(path)
 }
 
