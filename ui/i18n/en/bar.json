@@ -17,7 +17,8 @@
     "failed": "Something went wrong. Try again.",
     "invalid_payload": "Claude proposed something that can't be saved. Say it another way.",
     "date": "Pick a real date, as {{format}}.",
-    "amountTooLarge": "That amount is too large: at most {{max}}."
+    "amountTooLarge": "That amount is too large: at most {{max}}.",
+    "dateShape": "Type the date as {{format}}."
   },
   "send": {
     "unavailable": "{{module}} isn't answering.",

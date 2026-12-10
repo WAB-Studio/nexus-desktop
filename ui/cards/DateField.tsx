@@ -23,18 +23,29 @@ function formatDay(iso: string, locale: string) {
   return order.map((part) => ({ day, month, year })[part]).join(separator);
 }
 
-/** The ISO day typed in the UI language's order with any separator; null unless it is a real day. */
-function parseDay(text: string, locale: string): string | null {
+/**
+ * The ISO day typed in the UI language's order with any separator, short forms too (`5/12/26`: a two-digit year is
+ * this century's). `shape`: it isn't three numbers like a date; `missing`: it reads as a date that doesn't exist.
+ */
+function parseDay(text: string, locale: string): string | "shape" | "missing" {
   const numbers = text.split(/\D+/).filter(Boolean);
-  if (numbers.length !== 3) return null;
   const { order } = datePattern(locale);
-  const value = (part: Part) => numbers[order.indexOf(part)];
+  const value = (part: Part) => numbers[order.indexOf(part)] ?? "";
   const [day, month, year] = [Number(value("day")), Number(value("month")), value("year")];
-  if (!/^\d{4}$/.test(year)) return null;
-  const date = new Date(Date.UTC(Number(year), month - 1, day));
-  if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
-  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  if (numbers.length !== 3 || !/^(\d{2}|\d{4})$/.test(year) || value("day").length > 2 || value("month").length > 2) {
+    return "shape";
+  }
+  const fullYear = year.length === 2 ? 2000 + Number(year) : Number(year);
+  const date = new Date(Date.UTC(fullYear, month - 1, day));
+  if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return "missing";
+  return `${fullYear}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
+
+/** The ISO day, or null while the text isn't one. */
+const isoDay = (text: string, locale: string) => {
+  const day = parseDay(text, locale);
+  return day === "shape" || day === "missing" ? null : day;
+};
 
 interface Props {
   id: string;
@@ -53,20 +64,22 @@ export function DateField({ id, path, value, onEdit, onSave, optional = false }:
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const [text, setText] = useState(value && formatDay(value, locale));
-  const [invalid, setInvalid] = useState(false);
+  // Why the text isn't a day yet: not shaped like a date, or a date that doesn't exist.
+  const [invalid, setInvalid] = useState<"shape" | "missing" | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const errorId = `${id}-error`;
   const { order, separator } = datePattern(locale);
   const placeholder = order.map((part) => t(`bar.dateParts.${part}`)).join(separator);
 
-  const take = (day: string | null, shown: string) => {
+  const take = (day: string, shown: string) => {
     setText(shown);
     if (optional && shown.trim() === "") {
-      setInvalid(false);
+      setInvalid(null);
       return onEdit(path, "");
     }
-    setInvalid(day === null);
-    if (day) onEdit(path, day);
+    const wrong = day === "shape" || day === "missing" ? day : null;
+    setInvalid(wrong);
+    if (!wrong) onEdit(path, day);
   };
 
   return (
@@ -78,17 +91,17 @@ export function DateField({ id, path, value, onEdit, onSave, optional = false }:
           value={text}
           placeholder={placeholder}
           inputMode="numeric"
-          aria-invalid={invalid}
+          aria-invalid={invalid !== null}
           aria-describedby={invalid ? errorId : undefined}
           onChange={(event) => take(parseDay(event.target.value, locale), event.target.value)}
           onBlur={() => {
-            const day = parseDay(text, locale);
+            const day = isoDay(text, locale);
             if (day) setText(formatDay(day, locale));
           }}
           onKeyDown={(event) => {
             if (event.key !== "Enter") return;
             event.preventDefault();
-            if (!invalid) onSave();
+            if (invalid === null) onSave();
           }}
         />
         <button
@@ -106,7 +119,7 @@ export function DateField({ id, path, value, onEdit, onSave, optional = false }:
           className="card-date-picker"
           tabIndex={-1}
           aria-hidden
-          value={parseDay(text, locale) ?? ""}
+          value={isoDay(text, locale) ?? ""}
           onChange={(event) => {
             const day = event.target.value;
             if (day) take(day, formatDay(day, locale));
@@ -115,7 +128,7 @@ export function DateField({ id, path, value, onEdit, onSave, optional = false }:
       </span>
       {invalid && (
         <span id={errorId} className="card-error" role="alert">
-          {t("bar.errors.date", { format: placeholder })}
+          {t(invalid === "shape" ? "bar.errors.dateShape" : "bar.errors.date", { format: placeholder })}
         </span>
       )}
     </span>
