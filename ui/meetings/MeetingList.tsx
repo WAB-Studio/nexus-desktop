@@ -4,6 +4,7 @@ import expandIcon from "@fluentui/svg-icons/icons/chevron_down_20_regular.svg?ra
 import searchIcon from "@fluentui/svg-icons/icons/search_20_regular.svg?raw";
 import { useEffect, useMemo, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
+import { errorCode } from "../api/errors";
 import { answerMeetingPrompt, type DeepgramTrouble, type MeetingApp, type PastMeeting } from "../api/meetings";
 import { allTags, isNamed, matches, startOf, titleOf, toggleTag, type Entry } from "./entries";
 import { Found, useFound } from "./Found";
@@ -152,6 +153,11 @@ export function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => v
   const titleClass = isNamed(entry) ? "meetings-title" : "meetings-title unnamed";
   const status = useStatus();
   const meta = [t(`meetings.apps.${meeting.app}`), when(entry)].filter(Boolean).join(" · ");
+  const [error, setError] = useState<string | null>(null);
+  const answer = (choice: "keep" | "discard") => {
+    setError(null);
+    answerMeetingPrompt(meeting.id, choice).catch((e) => setError(errorCode(e)));
+  };
 
   // Cut short: answered here, nothing to open yet.
   if (entry.kind === "current" && entry.meeting.stage.kind === "interrupted")
@@ -161,13 +167,18 @@ export function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => v
         <span className="meetings-row-text">
           <span className={titleClass}>{title}</span>
           <span className="meetings-data">{meta}</span>
+          {error && (
+            <span className="meetings-data" role="alert">
+              {t(`meetings.errors.${error}`, { defaultValue: t("meetings.errors.failed") })}
+            </span>
+          )}
         </span>
         <span className="meetings-chip-state attention">{t("meetings.question.recover")}</span>
         <span className="meetings-actions">
-          <button className="meetings-button" onClick={() => answerMeetingPrompt(meeting.id, "discard")}>
+          <button className="meetings-button" onClick={() => answer("discard")}>
             {t("meetings.answer.discard")}
           </button>
-          <button className="meetings-button primary" onClick={() => answerMeetingPrompt(meeting.id, "keep")}>
+          <button className="meetings-button primary" onClick={() => answer("keep")}>
             {t("meetings.answer.keep")}
           </button>
         </span>

@@ -27,6 +27,7 @@
   "signInFirst": "Sign in to Nexus first.",
   "splitsGap": "The products add up to {{sum}}; the total is {{total}}.",
   "textHint": "Enter adds a line · Ctrl+Enter saves",
+  "sending": "Saving to {{module}}…",
   "saved": "Saved to {{module}}.",
   "missing": "Fill in {{fields}} to save.",
   "calendar": "Calendar",

@@ -22,6 +22,7 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
   const [version, setVersion] = useState(0);
   const [text, setText] = useState("");
   const [thinking, setThinking] = useState(false);
+  const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   // The field Nexus's own check refused, named in the notice (nothing reached HomeFund).
   const [invalid, setInvalid] = useState<string | null>(null);
@@ -36,9 +37,10 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
 
   // While a correction is being read there is no card to accept yet.
   const save = () => {
-    if (!thinking && canSave(card)) deliver();
+    if (!thinking && !sending && canSave(card)) deliver();
   };
   const deliver = async () => {
+    setSending(true);
     setNotice(null);
     try {
       await confirm(card.command, card.labels);
@@ -47,6 +49,7 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
     } catch (error) {
       fail(error);
     }
+    setSending(false);
   };
 
   const correct = async (phrase: string) => {
@@ -88,6 +91,8 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
         onKeyDown={(event) => {
           if (event.key !== "Enter") return;
           event.preventDefault();
+          // One interpretation at a time: a second one could finish first and be overwritten by the older.
+          if (thinking) return;
           if (text.trim() && !unanswered) correct(text.trim());
           else save();
         }}
@@ -113,7 +118,7 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
         </p>
       )}
       <div className="inbox-actions">
-        <button type="button" className="inbox-button button-primary" disabled={thinking} onClick={save}>
+        <button type="button" className="inbox-button button-primary" disabled={thinking || sending} onClick={save}>
           {t("inbox.accept")}
         </button>
         <button type="button" className="inbox-button" onClick={onClose}>

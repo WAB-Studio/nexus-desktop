@@ -1,6 +1,7 @@
 import dismissIcon from "@fluentui/svg-icons/icons/dismiss_16_regular.svg?raw";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
+import { errorCode } from "../api/errors";
 import {
   answerMeetingPrompt,
   fitMeetingPrompt,
@@ -32,11 +33,13 @@ const answers: Record<"record" | "recover", [MeetingAnswer, MeetingAnswer]> = {
  * and shows the live captions (RF-30).
  */
 export function Prompt() {
+  const { t } = useTranslation();
   const [prompts, setPrompts] = useState<MeetingPrompt[]>([]);
+  const [failed, setFailed] = useState(false);
   const list = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    meetingPrompts().then(setPrompts);
+    meetingPrompts().then(setPrompts, () => setFailed(true));
     const unlisten = onMeetingsChanged(setPrompts);
     return () => {
       unlisten.then((stop) => stop());
@@ -53,6 +56,11 @@ export function Prompt() {
   return (
     <main className="meeting-prompts theme-meetings">
       <div ref={list} className="meeting-prompts-list">
+        {failed && (
+          <p className="meeting-prompt-detail" role="alert">
+            {t("meetings.errors.failed")}
+          </p>
+        )}
         {prompts.map((prompt) => {
           if (prompt.kind === "server") return <ServerPrompt key={prompt.id} prompt={prompt} />;
           return <AskPrompt key={prompt.id} prompt={prompt} />;
@@ -69,6 +77,12 @@ function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record"
   const { t } = useTranslation();
   const [main, other] = answers[prompt.kind];
   const asking = prompt.kind === "record";
+  // RF-27, RF-28: a Record that fails (the source or the disk) must say so, or it looks like it records.
+  const [error, setError] = useState<string | null>(null);
+  const answer = (choice: MeetingAnswer) => {
+    setError(null);
+    answerMeetingPrompt(prompt.id, choice).catch((e) => setError(errorCode(e)));
+  };
   useEffect(() => {
     if (!asking) return;
     const timer = setTimeout(() => answerMeetingPrompt(prompt.id, "not_now").catch(() => {}), ASK_FOR_MS);
@@ -85,7 +99,7 @@ function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record"
             className="meeting-prompt-close"
             aria-label={t("meetings.answer.close")}
             title={t("meetings.answer.close")}
-            onClick={() => answerMeetingPrompt(prompt.id, "not_now")}
+            onClick={() => answer("not_now")}
           >
             <span aria-hidden dangerouslySetInnerHTML={{ __html: dismissIcon }} />
           </button>
@@ -96,11 +110,16 @@ function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record"
         {prompt.kind === "recover" && ` · ${isoStamp(prompt.started_at_ms)}`}
       </p>
       {uses && <p className="meeting-prompt-detail">{uses}</p>}
+      {error && (
+        <p className="meeting-prompt-detail" role="alert">
+          {t(`meetings.errors.${error}`, { defaultValue: t("meetings.errors.failed") })}
+        </p>
+      )}
       <div className="meeting-prompt-actions">
-        <button className="primary" onClick={() => answerMeetingPrompt(prompt.id, main)}>
+        <button className="primary" onClick={() => answer(main)}>
           {t(`meetings.answer.${main}`)}
         </button>
-        <button onClick={() => answerMeetingPrompt(prompt.id, other)}>{t(`meetings.answer.${other}`)}</button>
+        <button onClick={() => answer(other)}>{t(`meetings.answer.${other}`)}</button>
       </div>
       {/* The time left before it closes on its own as "Not now". */}
       {asking && (

@@ -351,3 +351,31 @@ test("dictation: the transcribed text takes the same path as a typed phrase", as
   await screen.findByText("ok");
   expect(interpreted).toEqual([{ text: "41000 almuerzo", previous: null, current: null, module: null, asSecret: false }]);
 });
+
+test("Esc while a card is being saved doesn't hide it: the bar says it is saving, then saved (RF-03, RF-39)", async () => {
+  const card = { command, labels: {}, fields: [{ name: "description", value: "lunch" }], formats: {} };
+  let delivered: () => void = () => {};
+  const confirmed: unknown[] = [];
+  mockIPC((cmd, args) => {
+    if (cmd === "interpret") return { kind: "card", card } satisfies BarReply;
+    if (cmd === "confirm") {
+      confirmed.push(args);
+      return new Promise<void>((resolve) => (delivered = resolve));
+    }
+  }, { shouldMockEvents: true });
+  render(<Bar />);
+
+  const input = typeAndEnter("41000 lunch");
+  await screen.findByDisplayValue("lunch");
+  fireEvent.keyDown(input, { key: "Enter" });
+  const module = i18n.t("homefund.name");
+  await screen.findByText(i18n.t("bar.sending", { module }));
+  fireEvent.keyDown(input, { key: "Escape" });
+  // Enter again doesn't send it twice.
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(screen.getByDisplayValue("lunch")).toBeTruthy();
+
+  delivered();
+  await screen.findByText(i18n.t("bar.saved", { module }));
+  expect(confirmed).toHaveLength(1);
+});
