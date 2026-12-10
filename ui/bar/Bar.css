@@ -1,8 +1,9 @@
 /* The window is exactly as tall as .bar (see fitBarTo): while it catches up, no scrollbar takes the width. Past its
-   maximum height (`bar-clamped`) the page scrolls. */
+   maximum height (`bar-clamped`) the page scrolls. The bar paints the design's frame color itself. */
 html,
 body {
   overflow: hidden;
+  background: var(--color-sidebar);
 }
 
 html.bar-clamped {
@@ -11,29 +12,66 @@ html.bar-clamped {
 
 .bar {
   display: grid;
-  gap: var(--space-2);
-  padding: var(--space-2);
+  gap: var(--space-3);
+  padding-block-end: var(--space-4);
+}
+
+/* Only the input row: no padding under it. */
+.bar:has(> .bar-ask:only-child) {
+  padding-block-end: 0;
+}
+
+/* Nexus's logo, the phrase and the Esc hint; a line under it when something follows. */
+.bar-ask {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--ask-height);
+  padding: 0 var(--space-4);
+}
+
+.bar-ask:not(:only-child) {
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.bar-brand {
+  flex: none;
+  width: var(--logo-size-md);
+  height: var(--logo-size-md);
+  border-radius: var(--radius-logo);
+}
+
+.bar-esc {
+  flex: none;
+  border: none;
+  color: var(--color-text-faint);
+  font-size: var(--font-size-xs);
 }
 
 .bar-input {
+  flex: 1;
   box-sizing: border-box;
-  width: 100%;
-  padding: var(--space-2) var(--space-3);
+  min-width: 0;
+  padding: var(--space-2) 0;
   border: none;
-  border-radius: var(--radius-md);
+  outline: none;
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-bar);
   field-sizing: content;
   max-height: calc(4 * var(--line-height) * 1em + 2 * var(--space-2));
   resize: none;
 }
 
+/* Everything under the input row keeps the frame's margins. */
+.bar > :not(.bar-ask) {
+  margin-inline: var(--space-4);
+}
+
 .bar-line,
 .bar-answer {
-  margin: 0;
-  padding: 0 var(--space-3);
+  margin-block: 0;
 }
 
 .bar-line {
@@ -41,7 +79,7 @@ html.bar-clamped {
   font-size: var(--font-size-sm);
 }
 
-/* What went wrong reads at body size, like the answer, not as a small status line over the backdrop. */
+/* What went wrong reads at body size, like the answer, not as a small status line. */
 .bar-notice {
   color: var(--color-danger);
   font-size: var(--font-size-md);
@@ -64,16 +102,17 @@ html.bar-clamped {
 }
 
 .bar-button {
-  min-height: var(--control-height);
-  padding: var(--space-1) var(--space-3);
+  min-height: var(--button-height);
+  padding: 0 var(--space-4);
   border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-control);
+  border-radius: var(--radius-lg);
+  background: transparent;
   color: var(--color-text);
   font: inherit;
+  font-size: var(--font-size-label);
   cursor: pointer;
 }
 
 .bar-button:hover {
-  background: var(--color-control-hover);
+  background: var(--color-subtle-hover);
 }

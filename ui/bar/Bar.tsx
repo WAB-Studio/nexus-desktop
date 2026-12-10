@@ -14,6 +14,7 @@ import { errorCode, errorDetail } from "../api/errors";
 import { interpret, type BarReply, type Card, type Draft, type Exchange } from "../api/interpret";
 import { confirm } from "../api/outbox";
 import { CardView } from "../cards/CardView";
+import { brandLogo } from "../window/icons";
 import { Choices } from "../cards/Choices";
 import type { Edit } from "../cards/Field";
 import { editCard, withGuesses } from "../cards/edit";
@@ -174,6 +175,12 @@ export function Bar() {
     setSaved(null);
   };
 
+  // Esc or Cancel with something on screen: back to the phrase.
+  const back = () => {
+    cancel();
+    input.current?.focus();
+  };
+
   const close = () => {
     cancel();
     setText("");
@@ -285,41 +292,41 @@ export function Bar() {
     if (event.altKey && event.key === " ") return event.preventDefault();
     if (event.key !== "Escape") return;
     event.preventDefault();
-    if (reply || thinking || notice || sendError || info) {
-      cancel();
-      input.current?.focus();
-    } else {
-      close();
-    }
+    if (reply || thinking || notice || sendError || info) back();
+    else close();
   };
 
   return (
     <div className="bar" ref={root}>
-      {/* One line that grows with a long phrase instead of scrolling it out of sight; Enter still sends it. */}
-      <textarea
-        ref={input}
-        rows={1}
-        className="bar-input"
-        autoFocus
-        aria-label={t(card ? "bar.correction" : "bar.input")}
-        placeholder={t(card ? "bar.correction" : "bar.input")}
-        // Phrases mix Spanish and English: the dictionary's red marks only distract.
-        spellCheck={false}
-        value={text}
-        onChange={(event) => {
-          window.clearTimeout(hideTimer.current);
-          // A pasted line break would only split the phrase.
-          const value = event.target.value.replace(/\r?\n/g, " ");
-          setCut(value.length > MAX_PHRASE);
-          setText(value.slice(0, MAX_PHRASE));
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            submit();
-          }
-        }}
-      />
+      <div className="bar-ask">
+        <img className="bar-brand" src={brandLogo} alt="" />
+        {/* One line that grows with a long phrase instead of scrolling it out of sight; Enter still sends it. */}
+        <textarea
+          ref={input}
+          rows={1}
+          className="bar-input"
+          autoFocus
+          aria-label={t(card ? "bar.correction" : "bar.input")}
+          placeholder={t(card ? "bar.correction" : "bar.input")}
+          // Phrases mix Spanish and English: the dictionary's red marks only distract.
+          spellCheck={false}
+          value={text}
+          onChange={(event) => {
+            window.clearTimeout(hideTimer.current);
+            // A pasted line break would only split the phrase.
+            const value = event.target.value.replace(/\r?\n/g, " ");
+            setCut(value.length > MAX_PHRASE);
+            setText(value.slice(0, MAX_PHRASE));
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              submit();
+            }
+          }}
+        />
+        <kbd className="bar-esc">{t("bar.esc")}</kbd>
+      </div>
       {saved && (
         <p className="bar-line" role="status">
           {t("bar.saved", { module: moduleName(saved) })}
@@ -342,7 +349,7 @@ export function Bar() {
         </p>
       )}
       {!thinking && card && (
-        <CardView key={replyCount} card={card} onEdit={edit} onSave={() => save(card)} onRecovered={recover} />
+        <CardView key={replyCount} card={card} onEdit={edit} onSave={() => save(card)} onRecovered={recover} onCancel={back} />
       )}
       {!thinking && card && sendError && (
         <div className="bar-line bar-notice bar-send" role="alert">

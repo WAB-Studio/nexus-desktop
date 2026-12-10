@@ -148,8 +148,9 @@ export function Field({ card, path, name, value, onEdit, onSave, onRecovered }: 
   }
 
   const note = card.notes?.[path];
+  // A tile: the field's name over its value.
   return (
-    <>
+    <div className="card-field">
       <label className="card-label" htmlFor={id}>
         {t(`${card.command.module}.fields.${name}`, { defaultValue: name })}
       </label>
@@ -161,7 +162,7 @@ export function Field({ card, path, name, value, onEdit, onSave, onRecovered }: 
       ) : (
         control
       )}
-    </>
+    </div>
   );
 }
 

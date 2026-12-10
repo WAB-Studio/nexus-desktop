@@ -52,5 +52,8 @@
       "read_index": "folders"
     }
   },
-  "showSecret": "Show the secret"
+  "showSecret": "Show the secret",
+  "review": "Review and confirm",
+  "save": "Save",
+  "esc": "Esc"
 }

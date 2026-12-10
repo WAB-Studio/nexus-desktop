@@ -1,42 +1,97 @@
+/* A card: in the bar it sits right on the bar's frame; in a view (the Inbox's editor) it is a panel. */
 .card {
   display: grid;
-  gap: var(--space-3);
-  padding: var(--space-3);
+  gap: var(--space-4);
+}
+
+.view .card {
+  padding: var(--space-5);
   border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-layer);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
 }
 
 .card-title {
   display: flex;
-  gap: var(--space-2);
+  gap: var(--space-3);
   align-items: center;
   margin: 0;
+  font-family: var(--font-family);
   font-size: var(--font-size-md);
-  font-weight: var(--font-weight-strong);
+  font-weight: var(--font-weight-medium);
 }
 
-/* Baseline: a label lines up with its value's first line, also beside a list of products. */
+/* "Review and confirm", at the title's end. */
+.card-review {
+  margin-inline-start: auto;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+}
+
+/* The fields as tiles, two to a row; a date or a yes/no takes half a tile, a list or a long text a whole row. */
 .card-fields {
   display: grid;
-  grid-template-columns: max-content 1fr;
-  align-items: baseline;
-  gap: var(--space-2) var(--space-3);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.card-field {
+  display: grid;
+  grid-column: span 2;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-control);
+}
+
+.card-field:focus-within {
+  border-color: var(--color-accent);
+}
+
+.card-field:has([aria-invalid="true"]) {
+  border-color: var(--color-danger);
+}
+
+.card-field:has(> .card-date, > .card-stack > .card-date, > .card-check) {
+  grid-column: span 1;
+}
+
+.card-field:has(.card-items, .card-textarea) {
+  grid-column: 1 / -1;
+}
+
+/* Inside a list of products, the tiles of one product sit on a plain row. */
+.card-item .card-field {
+  background: transparent;
 }
 
 .card-label {
   color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
 }
 
+/* A value inside its tile: the tile is the box. */
 .card-input {
   box-sizing: border-box;
+  width: 100%;
   min-height: var(--control-height);
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-control);
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
   color: inherit;
   font: inherit;
+}
+
+/* The amount: mono and large, as the figure it is. */
+.card-money .card-input {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-figure);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Grows with its text up to a few lines, then scrolls. */
@@ -54,9 +109,6 @@
 }
 
 .card-value {
-  /* The same box as an input's, border included, so a read-only value starts where a typed one does. */
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid transparent;
   overflow-wrap: anywhere;
 }
 
@@ -76,10 +128,10 @@
   display: inline-flex;
   gap: var(--space-2);
   align-items: center;
-  min-height: var(--control-height);
-  padding: var(--space-1) var(--space-3);
+  min-height: var(--button-height);
+  padding: 0 var(--space-4);
   border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-lg);
   background: var(--color-control);
   color: inherit;
   font: inherit;
@@ -93,6 +145,7 @@
 .card-logo {
   width: var(--icon-size);
   height: var(--icon-size);
+  border-radius: var(--radius-logo);
 }
 
 .card-items {
@@ -103,17 +156,13 @@
 .card-item {
   padding: var(--space-2);
   border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-lg);
 }
 
 .card-money,
 .card-stack {
   display: grid;
   gap: var(--space-1);
-}
-
-.card-input[aria-invalid="true"] {
-  border-color: var(--color-danger);
 }
 
 .card-error {
@@ -173,7 +222,24 @@
   display: grid;
   gap: var(--space-2);
   padding-block: var(--space-2);
-  background: var(--color-layer);
+  background: var(--color-sidebar);
+}
+
+.view .card-footer {
+  background: var(--color-surface);
+}
+
+/* The keys' hint, then Cancel and Save. */
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.card-actions > .card-hint {
+  flex: 1;
+  color: var(--color-text-faint);
 }
 
 .card-footer > p {
@@ -188,16 +254,17 @@
 }
 
 .card-button {
-  min-height: var(--control-height);
-  padding: var(--space-1) var(--space-3);
+  min-height: var(--button-height);
+  padding: 0 var(--space-4);
   border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-control);
+  border-radius: var(--radius-lg);
+  background: transparent;
   color: var(--color-text);
   font: inherit;
+  font-size: var(--font-size-label);
   cursor: pointer;
 }
 
 .card-button:hover {
-  background: var(--color-control-hover);
+  background: var(--color-subtle-hover);
 }

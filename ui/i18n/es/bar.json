@@ -52,5 +52,8 @@
       "read_index": "las carpetas"
     }
   },
-  "showSecret": "Mostrar la clave"
+  "showSecret": "Mostrar la clave",
+  "review": "Revisa y confirma",
+  "save": "Guardar",
+  "esc": "Esc"
 }
