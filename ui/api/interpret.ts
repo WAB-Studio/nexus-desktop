@@ -28,7 +28,8 @@ export type FieldFormat =
   | { kind: "options"; tool: string; label: string }
   | { kind: "folders"; tool: string }
   | { kind: "longText" }
-  | { kind: "date" };
+  | { kind: "date" }
+  | { kind: "secret" };
 
 export interface Card extends Draft {
   fields: CardField[];
@@ -59,15 +60,17 @@ export interface Exchange {
 }
 
 /**
- * `current`: the card being corrected by text; `module`: the one picked from the choices. Without internet or Claude
- * it fails with `unavailable` and nothing is saved (RF-38).
+ * `current`: the card being corrected by text; `module`: the one picked from the choices; `asSecret`: "Save as a
+ * secret" on Nodex's refusal (RNF-09). Without internet or Claude it fails with `unavailable` and nothing is saved
+ * (RF-38).
  */
 export const interpret = (
   text: string,
   current: Draft | null,
   module: string | null,
   previous: Exchange | null = null,
-) => invoke<BarReply>("interpret", { text, previous, current, module });
+  asSecret = false,
+) => invoke<BarReply>("interpret", { text, previous, current, module, asSecret });
 
 /** RF-03: what an id field of the card can be changed to. */
 export const cardOptions = (module: string, action: string, field: string) =>

@@ -104,6 +104,8 @@ The notes are short doubts for the user, keyed by the JSON Pointer of the field 
 (given with the phrase) whatever the phrase's: a name that matched nothing, a date that doesn't exist and was
 replaced. Leave them empty when there is no doubt. Never note what the card checks and says by itself: an amount of
 0 or past the limit, products that don't add up to the total.
+A password, PIN or key the user gives goes only in the field made for it (Nodex's save_secret "value"): never in a
+label, a note, an answer or any other field.
 
 ${modules}`;
 }

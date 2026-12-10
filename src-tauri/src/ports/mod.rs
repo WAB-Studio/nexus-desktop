@@ -70,6 +70,11 @@ pub trait ModuleConnector: Send + Sync {
     fn module(&self) -> &'static str;
     async fn execute(&self, command: &Command) -> Result<Value, PortError>;
 
+    /// RNF-09: the top-level fields of `action` that carry a password or a key: sent to the app, never kept by Nexus.
+    fn secret_fields(&self, _action: &str) -> &'static [&'static str] {
+        &[]
+    }
+
     /// Calls one of the app's read-only tools (the card's option lists, RF-03).
     async fn query(&self, tool: &str, _arguments: Value) -> Result<Value, PortError> {
         Err(PortError::Failed(format!(

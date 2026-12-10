@@ -18,6 +18,7 @@ import { Choices } from "../cards/Choices";
 import type { Edit } from "../cards/Field";
 import { editCard, withGuesses } from "../cards/edit";
 import { canSave } from "../cards/canSave";
+import { maskSecrets } from "../cards/SecretField";
 import { Markdown } from "../markdown/Markdown";
 import { DictationLine } from "./DictationLine";
 import { useDictation } from "./useDictation";
@@ -33,6 +34,8 @@ const KEEP_MS = 2 * 60_000;
 // The longest phrase the bar takes; the core refuses longer ones too. The counter shows from `COUNT_FROM`.
 const MAX_PHRASE = 4000;
 const COUNT_FROM = 3500;
+// Nodex's check refused a password in a note's text (RNF-09).
+const SECRET_REFUSED = "nodex.errors.secret";
 
 // Why the card's app didn't take it (RF-39); the card stays open.
 type SendError = { code: "unavailable" } | { code: "failed"; detail: string };
@@ -85,7 +88,13 @@ export function Bar() {
   const card = reply?.kind === "card" ? reply.card : null;
   const moduleName = (module: string) => t(`${module}.name`, { defaultValue: module });
 
-  const ask = async (phrase: string, current: Draft | null, module: string | null, previous: Exchange | null = null) => {
+  const ask = async (
+    phrase: string,
+    current: Draft | null,
+    module: string | null,
+    previous: Exchange | null = null,
+    asSecret = false,
+  ) => {
     const id = ++request.current;
     setThinking(true);
     setNotice(null);
@@ -94,7 +103,7 @@ export function Bar() {
     setSaved(null);
     let next: BarReply;
     try {
-      next = await interpret(phrase, current, module, previous);
+      next = await interpret(phrase, current, module, previous, asSecret);
     } catch (error) {
       if (id === request.current) {
         setThinking(false);
@@ -250,7 +259,7 @@ export function Bar() {
     else if (saved) reportBarState({ state: "saved", module: saved });
     else if (sendError) reportBarState({ state: "error", ...sendError });
     else if (notice) reportBarState({ state: "error", code: notice });
-    else if (card) reportBarState({ state: "card", ...card.command });
+    else if (card) reportBarState({ state: "card", ...maskSecrets(card) });
     else if (reply?.kind === "answer") reportBarState({ state: "answer", text: reply.text });
     else if (reply?.kind === "choices") reportBarState({ state: "choices", modules: reply.modules });
     else reportBarState({ state: "idle" });
@@ -358,9 +367,19 @@ export function Bar() {
       )}
       {!thinking && reply?.kind === "answer" && <Markdown text={reply.text} className="bar-answer" />}
       {notice && (
-        <p className="bar-line bar-notice" role="alert">
+        <p className="bar-line bar-notice bar-send" role="alert">
           {/* A module's refusal comes with its own i18n key as the code (e.g. `nodex.errors.secret`). */}
-          {t([`bar.errors.${notice}`, notice, "bar.errors.failed"])}
+          <span>{t([`bar.errors.${notice}`, notice, "bar.errors.failed"])}</span>
+          {/* RNF-09: a password refused in a note's text goes to Nodex's save_secret instead. */}
+          {notice === SECRET_REFUSED && (
+            <button
+              type="button"
+              className="bar-button button-primary"
+              onClick={() => ask(asked, card && { command: card.command, labels: card.labels }, "nodex", null, true)}
+            >
+              {t("nodex.saveAsSecret")}
+            </button>
+          )}
         </p>
       )}
     </div>

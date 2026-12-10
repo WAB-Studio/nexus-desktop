@@ -55,6 +55,13 @@ pub async fn confirm(
         Ok(()) => outbox.confirm(&command).await,
         Err(e) => Err(e),
     };
+    // RNF-09: a label on a secret's field (Claude's slip) would put the value in the history.
+    let labels = labels.map(|mut labels| {
+        labels.retain(|path, _| {
+            card.formats.get(path.trim_start_matches('/')) != Some(&FieldFormat::Secret)
+        });
+        labels
+    });
     if let Some(labels) = labels
         && let Err(e) = store.save_labels(command.id, &labels).await
     {

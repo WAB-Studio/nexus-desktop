@@ -9,7 +9,6 @@
   "errors": {
     "offline": "No connection. Your phrase is still here to try again.",
     "too_long": "That phrase is too long. Keep it under 4,000 characters.",
-    "secret": "That looks like a password, a card number or a key, so Nexus doesn't send it to Claude. Keep it in the app's own website.",
     "unavailable": "Claude isn't available. Your phrase is still here to try again.",
     "interpreter_failed": "Claude couldn't make sense of that. Try saying it another way.",
     "sign_in_required": "You aren't signed in. Open Nexus to sign in.",
@@ -52,5 +51,6 @@
       "list_planned_payments": "scheduled payments",
       "read_index": "folders"
     }
-  }
+  },
+  "showSecret": "Show the secret"
 }

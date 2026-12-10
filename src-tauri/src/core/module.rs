@@ -42,6 +42,8 @@ pub enum FieldFormat {
     LongText,
     /// A `YYYY-MM-DD` day: a date picker on the card, so an impossible date can't be typed.
     Date,
+    /// A password or a key (RNF-09): masked on the card until the person shows it.
+    Secret,
 }
 
 /// What the full window shows when the module is selected (RF-08).

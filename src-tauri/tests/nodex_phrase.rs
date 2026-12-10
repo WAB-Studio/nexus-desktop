@@ -1,11 +1,11 @@
 //! Test plan, flow 1 for Nodex: a phrase through the fake interpreter becomes a valid Nodex card, and every action
-//! reaches a Nodex tool (RF-16, RF-17, RF-18); a secret never becomes a card (RNF-09).
+//! reaches a Nodex tool (RF-16, RF-17, RF-18); a secret becomes a `save_secret` card, never a note (RNF-09).
 
 use std::sync::RwLock;
 
 use async_trait::async_trait;
 use nexus_lib::core::command::{Command, Draft};
-use nexus_lib::core::module::ModuleSpec;
+use nexus_lib::core::module::{FieldFormat, ModuleSpec};
 use nexus_lib::core::propose::{BarReply, propose};
 use nexus_lib::core::registry::ModuleRegistry;
 use nexus_lib::modules::nodex;
@@ -75,6 +75,21 @@ fn nodex_phrases_become_cards() {
     }
     // A journal entry is one line.
     assert!(ask("diario", "journal", json!({ "text": "uno\ndos" })).is_err());
+
+    // RNF-09: a password goes to `save_secret`, value first and masked on the card; only its value may look like one.
+    let reply = ask(
+        "guarda la clave del wifi: abc123",
+        "save_secret",
+        json!({ "note": "Wifi", "label": "Contraseña", "value": "clave: abc123" }),
+    );
+    let Ok(BarReply::Card { card }) = reply else {
+        panic!("expected a card: {reply:?}");
+    };
+    let fields: Vec<_> = card.fields.iter().map(|f| f.name.as_str()).collect();
+    assert_eq!(fields, ["value", "label", "note"]);
+    assert_eq!(card.formats["value"], FieldFormat::Secret);
+    let label = json!({ "note": "Wifi", "label": "clave: abc123", "value": "abc123" });
+    assert!(ask("guarda", "save_secret", label).is_err());
 
     for action in nodex::spec(String::new()).actions {
         assert!(nodex::TOOLS.actions.iter().any(|(a, _)| *a == action.name));

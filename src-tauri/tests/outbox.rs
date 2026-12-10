@@ -1,4 +1,5 @@
-//! Test plan, flow 2: Enter → outbox → send to the module → history; a retry does not duplicate.
+//! Test plan, flow 2: Enter → outbox → send to the module → history; a retry does not duplicate, and a secret
+//! reaches the module but never the history (RNF-09).
 
 use common::FakeSecrets;
 mod common;
@@ -20,7 +21,7 @@ use uuid::Uuid;
 #[derive(Default)]
 struct FlakyConnector {
     calls: AtomicUsize,
-    delivered: Mutex<Vec<Uuid>>,
+    delivered: Mutex<Vec<(Uuid, Value)>>,
 }
 
 #[async_trait]
@@ -33,8 +34,13 @@ impl ModuleConnector for FlakyConnector {
         if self.calls.fetch_add(1, Ordering::SeqCst) == 0 {
             return Err(PortError::Unavailable("down".into()));
         }
-        self.delivered.lock().unwrap().push(command.id);
+        let pin = command.payload["pin"].clone();
+        self.delivered.lock().unwrap().push((command.id, pin));
         Ok(Value::Null)
+    }
+
+    fn secret_fields(&self, _action: &str) -> &'static [&'static str] {
+        &["pin"]
     }
 }
 
@@ -47,7 +53,7 @@ fn confirmed_command_reaches_module_once() {
     let connector = Arc::new(FlakyConnector::default());
     let outbox = Outbox::new(store.clone());
     outbox.connect(connector.clone());
-    let command = Command::new("test", "expense", json!({ "amount": 41000 }));
+    let command = Command::new("test", "expense", json!({ "amount": 41000, "pin": "4821" }));
 
     block_on(async {
         // The module is down: the error comes back and the history says failed.
@@ -62,10 +68,13 @@ fn confirmed_command_reaches_module_once() {
         outbox.confirm(&command).await.unwrap();
         outbox.confirm(&command).await.unwrap();
 
-        assert_eq!(*connector.delivered.lock().unwrap(), [command.id]);
+        assert_eq!(
+            *connector.delivered.lock().unwrap(),
+            [(command.id, json!("4821"))]
+        );
         let history = store.history().await.unwrap();
         assert_eq!(history.len(), 1);
-        assert_eq!(history[0].command, command);
+        assert_eq!(history[0].command.payload, json!({ "amount": 41000 }));
         assert_eq!(history[0].status, CommandStatus::Sent);
     });
 
