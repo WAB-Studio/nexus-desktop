@@ -56,11 +56,12 @@
   align-items: center;
 }
 
+/* Each decision, pending item and open question: a 2x8 px sage tick 10 px above the track, as MT's. */
 .meetings-mark {
   position: absolute;
-  top: 0;
+  bottom: calc(50% + var(--player-mark-lift));
   width: var(--meter-peak-width);
-  height: var(--space-1);
+  height: var(--player-mark-height);
   background: var(--color-accent);
   pointer-events: none;
 }

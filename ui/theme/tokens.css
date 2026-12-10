@@ -38,6 +38,8 @@
   /* A drop-down's fill and edge; Meetings gives them MT's combo colours. */
   --color-select: var(--color-control);
   --color-select-border: var(--color-control-border);
+  /* Who is who's outline round a voice's card, and the player thumb's ring. */
+  --color-voice-border: var(--color-control-border);
   /* The level meter's lit hot zone and its peak marker (not text). */
   --color-meter-hot: var(--color-warning);
   /* The Windows accent (set by appearance.ts) in the shade Fluent uses for this theme; a custom one overrides it. */
@@ -125,6 +127,11 @@
   --picker-min-width: 260px;
   --button-principal-height: 46px;
   --button-square-size: 42px;
+  /* A meeting's player, as MT's: the track, its thumb, and the item ticks above it. */
+  --player-track-height: 4px;
+  --player-thumb-size: 10px;
+  --player-mark-height: 8px;
+  --player-mark-lift: 10px;
 
   --font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-family-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;

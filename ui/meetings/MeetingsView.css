@@ -619,9 +619,35 @@ button.meetings-chip {
   background: var(--color-layer);
 }
 
+/* MT's track: 4 px, sage up to the playhead, a 10 px sage thumb ringed in the line colour (R6-27). */
 .meetings-seek {
   flex: 1;
-  accent-color: var(--color-meter-active);
+  height: var(--player-thumb-size);
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+
+.meetings-seek::-webkit-slider-runnable-track {
+  height: var(--player-track-height);
+  border-radius: var(--player-track-height);
+  background: linear-gradient(
+    to right,
+    var(--color-accent) 0 var(--played, 0%),
+    var(--color-text-muted) var(--played, 0%) 100%
+  );
+}
+
+.meetings-seek::-webkit-slider-thumb {
+  box-sizing: border-box;
+  width: var(--player-thumb-size);
+  height: var(--player-thumb-size);
+  margin-top: calc((var(--player-track-height) - var(--player-thumb-size)) / 2);
+  border: var(--border-width) solid var(--color-voice-border);
+  border-radius: var(--radius-round);
+  background: var(--color-accent);
+  appearance: none;
 }
 
 .meetings-volume {

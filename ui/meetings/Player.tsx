@@ -2,7 +2,7 @@ import pauseIcon from "@fluentui/svg-icons/icons/pause_20_regular.svg?raw";
 import playIcon from "@fluentui/svg-icons/icons/play_20_regular.svg?raw";
 import volumeIcon from "@fluentui/svg-icons/icons/speaker_2_20_regular.svg?raw";
 import mutedIcon from "@fluentui/svg-icons/icons/speaker_mute_20_regular.svg?raw";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { clock } from "./live";
@@ -72,12 +72,9 @@ export function Player(props: { audio: ReturnType<typeof useAudio>; length: numb
   const { audio, length } = props;
   const { t } = useTranslation();
   const [volume, setVolume] = useState(1);
-  // What mute gives back, as Meeting Transcriber keeps it.
-  const [before, setBefore] = useState(1);
   const [showVolume, setShowVolume] = useState(false);
   const volumeButton = useRef<HTMLButtonElement>(null);
   const change = (value: number) => {
-    if (value > 0) setBefore(value);
     setVolume(value);
     audio.setVolume(value);
   };
@@ -98,6 +95,8 @@ export function Player(props: { audio: ReturnType<typeof useAudio>; length: numb
         <input
           type="range"
           className="meetings-seek"
+          // The played part is drawn sage up to here (R6-27).
+          style={{ "--played": `${length > 0 ? (Math.min(audio.at, length) / length) * 100 : 0}%` } as CSSProperties}
           aria-label={t("meetings.detail.seek")}
           min={0}
           max={Math.max(1, length)}
@@ -149,14 +148,6 @@ export function Player(props: { audio: ReturnType<typeof useAudio>; length: numb
           />
         )}
       </span>
-      <button
-        className="meetings-square"
-        aria-label={t(volume > 0 ? "meetings.detail.mute" : "meetings.detail.unmute")}
-        aria-pressed={volume === 0}
-        onClick={() => change(volume > 0 ? 0 : before)}
-      >
-        <span aria-hidden dangerouslySetInnerHTML={{ __html: volume > 0 ? mutedIcon : volumeIcon }} />
-      </button>
     </div>
   );
 }
