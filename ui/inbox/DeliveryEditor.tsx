@@ -25,7 +25,7 @@ export function DeliveryEditor({ card: first, onClose }: Props) {
   const save = async () => {
     setNotice(null);
     try {
-      await confirm(card.command);
+      await confirm(card.command, card.labels);
       onClose();
     } catch (error) {
       setNotice(errorCode(error));

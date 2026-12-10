@@ -66,7 +66,7 @@ test("phrase → thinking → card → Enter confirms the command and closes the
   await waitFor(() => expect(hideBar).toHaveBeenCalled());
   expect(calls).toEqual([
     { cmd: "interpret", args: { text: "41000 lunch", previous: null, current: null, module: null } },
-    { cmd: "confirm", args: { command } },
+    { cmd: "confirm", args: { command, labels: {} } },
   ]);
 });
 
@@ -147,9 +147,10 @@ test("card: ids show their names and are picked from a list, amounts show as mon
     cmd: "card_options",
     args: { module: "homefund", action: "debt_payment", field: "fromAccountId" },
   });
-  // The labels never travel: only the command, with the picked id and the amount in integer cents.
+  // The app gets the picked id and the amount in integer cents; the labels are only kept for the history.
   expect(calls.at(-1)?.args).toEqual({
     command: { ...payment, payload: { ...payment.payload, amountCents: 45_000_050, fromAccountId: "acc-nu" } },
+    labels: { "/amountCents": "COP", "/fromAccountId": "Nu", "/toAccountId": "AMEX" },
   });
 });
 
@@ -192,7 +193,7 @@ test("app down: the card stays with Retry, which sends the same command and then
   fireEvent.click(screen.getByRole("button", { name: i18n.t("bar.send.retry") }));
 
   await waitFor(() => expect(hideBar).toHaveBeenCalled());
-  expect(confirmed).toEqual([{ command }, { command }]);
+  expect(confirmed).toEqual([{ command, labels: {} }, { command, labels: {} }]);
 });
 
 test("dictation: the transcribed text takes the same path as a typed phrase", async () => {

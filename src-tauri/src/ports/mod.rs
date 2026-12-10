@@ -16,7 +16,7 @@ use async_trait::async_trait;
 use serde_json::Value;
 use uuid::Uuid;
 
-use crate::core::command::{Command, Draft};
+use crate::core::command::{Command, Draft, Labels};
 use crate::core::module::ModuleSpec;
 use crate::core::outbox::HistoryEntry;
 
@@ -82,6 +82,10 @@ pub trait Store: Send + Sync {
     async fn mark_sent(&self, id: Uuid) -> Result<(), PortError>;
     /// The module refused it or didn't answer.
     async fn mark_failed(&self, id: Uuid) -> Result<(), PortError>;
+    /// What the card showed for its ids and amounts, for the history only (RF-09).
+    async fn save_labels(&self, _id: Uuid, _labels: &Labels) -> Result<(), PortError> {
+        Ok(())
+    }
     /// Every saved command with its status, newest first; kept forever (RF-09, RNF-10).
     async fn history(&self) -> Result<Vec<HistoryEntry>, PortError>;
 }

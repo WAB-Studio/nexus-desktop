@@ -10,7 +10,7 @@ import {
   reportBarState,
 } from "../api/bar";
 import { errorCode, errorDetail } from "../api/errors";
-import { interpret, type BarReply, type Command, type Draft, type Exchange } from "../api/interpret";
+import { interpret, type BarReply, type Card, type Draft, type Exchange } from "../api/interpret";
 import { confirm } from "../api/outbox";
 import { CardView } from "../cards/CardView";
 import { Choices } from "../cards/Choices";
@@ -154,11 +154,11 @@ export function Bar() {
   };
 
   // Enter and Retry send the same command (same id), so the app never applies it twice.
-  const save = async (command: Command) => {
+  const save = async (card: Card) => {
     setNotice(null);
     setSendError(null);
     try {
-      await confirm(command);
+      await confirm(card.command, card.labels);
       close();
     } catch (error) {
       const code = errorCode(error);
@@ -181,7 +181,7 @@ export function Bar() {
     if (phrase) {
       send(phrase);
     } else if (card) {
-      save(card.command);
+      save(card);
     }
   };
 
@@ -251,7 +251,7 @@ export function Bar() {
         </p>
       )}
       {!thinking && card && (
-        <CardView key={replyCount} card={card} onEdit={edit} onSave={() => save(card.command)} />
+        <CardView key={replyCount} card={card} onEdit={edit} onSave={() => save(card)} />
       )}
       {!thinking && card && sendError && (
         <div className="bar-line bar-notice bar-send" role="alert">
@@ -262,7 +262,7 @@ export function Bar() {
           </span>
           {sendError.code === "unavailable" && (
             <>
-              <button type="button" className="bar-button" onClick={() => save(card.command)}>
+              <button type="button" className="bar-button" onClick={() => save(card)}>
                 {t("bar.send.retry")}
               </button>
               <button type="button" className="bar-button" onClick={cancel}>

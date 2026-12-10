@@ -10,7 +10,7 @@ use rusqlite_migration::{M, Migrations};
 use serde::Serialize;
 use uuid::Uuid;
 
-use crate::core::command::Command;
+use crate::core::command::{Command, Labels};
 use crate::core::outbox::{CommandStatus, HistoryEntry};
 use crate::ports::{PortError, SecretStore, Store};
 
@@ -49,6 +49,8 @@ const MIGRATIONS: &[&str] = &[
     // an older version left waiting was never sent, so the history says failed.
     "DROP TABLE queue;
     UPDATE commands SET status = 'failed' WHERE status IN ('pending', 'discarded');",
+    // RF-09: the names and currencies the card showed, for the history.
+    "ALTER TABLE commands ADD COLUMN labels TEXT NOT NULL DEFAULT '{}';",
 ];
 
 pub struct SqlCipherStore(Mutex<Connection>);
@@ -94,7 +96,7 @@ impl SqlCipherStore {
     pub fn export(&self, from: i64, to: i64) -> Result<Export, PortError> {
         let conn = self.conn();
         let mut stmt = conn.prepare(
-            "SELECT id, module, action, payload, status, saved_at FROM commands
+            "SELECT id, module, action, payload, status, saved_at, labels FROM commands
              WHERE saved_at BETWEEN ?1 AND ?2 ORDER BY rowid",
         )?;
         let commands = stmt
@@ -150,10 +152,17 @@ impl Store for SqlCipherStore {
         self.set_status(id, "failed")
     }
 
+    async fn save_labels(&self, id: Uuid, labels: &Labels) -> Result<(), PortError> {
+        let labels = serde_json::to_string(labels).map_err(failed)?;
+        let sql = "UPDATE commands SET labels = ?1 WHERE id = ?2";
+        self.conn().execute(sql, params![labels, id])?;
+        Ok(())
+    }
+
     async fn history(&self) -> Result<Vec<HistoryEntry>, PortError> {
         let conn = self.conn();
         let mut stmt = conn.prepare(
-            "SELECT id, module, action, payload, status, saved_at FROM commands ORDER BY rowid DESC",
+            "SELECT id, module, action, payload, status, saved_at, labels FROM commands ORDER BY rowid DESC",
         )?;
         let rows = stmt.query_map([], history_entry)?;
         Ok(rows.collect::<Result<_, _>>()?)
@@ -175,6 +184,7 @@ fn history_entry(row: &Row) -> rusqlite::Result<HistoryEntry> {
             _ => CommandStatus::Pending,
         },
         saved_at: row.get(5)?,
+        labels: serde_json::from_str(row.get_ref(6)?.as_str()?).unwrap_or_default(),
     })
 }
 

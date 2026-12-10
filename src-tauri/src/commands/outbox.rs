@@ -7,7 +7,7 @@ use tauri::{App, Manager, State};
 use super::error::ErrorDto;
 use super::modules::Registry;
 use crate::adapters::store::SqlCipherStore;
-use crate::core::command::Command;
+use crate::core::command::{Command, Labels};
 use crate::core::outbox::{HistoryEntry, Outbox};
 use crate::ports::{PortError, SecretStore, Store};
 use crate::testing::TestMcp;
@@ -22,7 +22,9 @@ pub async fn confirm(
     registry: State<'_, Registry>,
     outbox: State<'_, Arc<Outbox>>,
     test: State<'_, TestMcp>,
+    store: State<'_, Arc<dyn Store>>,
     command: Command,
+    labels: Option<Labels>,
 ) -> Result<(), ErrorDto> {
     // One line per failure, naming the action, never its payload (RNF-11; `logging` redacts it again).
     let action = format!("{}.{}", command.module, command.action);
@@ -33,6 +35,11 @@ pub async fn confirm(
         return Err(e.into());
     }
     let result = outbox.confirm(&command).await;
+    if let Some(labels) = labels
+        && let Err(e) = store.save_labels(command.id, &labels).await
+    {
+        log::warn!("labels of {action} not saved: {e}");
+    }
     if let Err(e) = &result {
         log::warn!("confirm {action} failed: {e}");
     }

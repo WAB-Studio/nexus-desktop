@@ -8,7 +8,7 @@ use std::sync::{Arc, RwLock};
 use serde::Serialize;
 use tokio::sync::Mutex;
 
-use super::command::Command;
+use super::command::{Command, Labels};
 use crate::ports::{ModuleConnector, PortError, Store};
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -28,6 +28,8 @@ pub struct HistoryEntry {
     pub status: CommandStatus,
     /// Unix time in milliseconds.
     pub saved_at: i64,
+    /// What its card showed for ids and amounts, so the history reads like it (RF-09).
+    pub labels: Labels,
 }
 
 pub struct Outbox {
