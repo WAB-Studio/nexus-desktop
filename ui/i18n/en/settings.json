@@ -27,6 +27,8 @@
   "accentDefault": "Sage (default)",
   "accentCustom": "My own color",
   "claudeModel": "Claude model",
+  "wakeWord": "\"Hey Nexus\" opens the bar listening",
+  "wakeWordHint": "The microphone is listened to on this PC only; nothing is recorded or sent until you say \"Hey Nexus\". Off by default and paused while a meeting is recorded.",
   "whisperModel": "Dictation model (Whisper)",
   "whisperUnknown": "{{model}} · not installed: pick a model",
   "models": {

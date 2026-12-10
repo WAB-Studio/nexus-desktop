@@ -350,3 +350,16 @@ test("dictation: the transcribed text takes the same path as a typed phrase", as
   await screen.findByText("ok");
   expect(interpreted).toEqual([{ text: "41000 almuerzo", previous: null, current: null, module: null, asSecret: false }]);
 });
+
+test("RF-44: 'Hey Nexus' shows 'I heard you' and a dictation that ends by itself", async () => {
+  mockIPC(() => undefined, { shouldMockEvents: true });
+  render(<Bar />);
+
+  // What the wake-word listener sends from Rust, then the hands-free dictation it started.
+  await waitFor(async () => {
+    await emit("wake-word-heard", { score: 0.93 });
+    screen.getByText(i18n.t("dictation.heard"));
+  });
+  await emit("dictation-changed", { state: "recording" });
+  await screen.findByText(i18n.t("dictation.recordingHandsFree"));
+});

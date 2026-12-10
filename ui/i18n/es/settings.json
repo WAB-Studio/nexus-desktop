@@ -27,6 +27,8 @@
   "accentDefault": "Salvia (predeterminado)",
   "accentCustom": "Mi propio color",
   "claudeModel": "Modelo de Claude",
+  "wakeWord": "\"Hey Nexus\" abre la barra escuchando",
+  "wakeWordHint": "El micrófono se escucha solo en este PC; no se graba ni se envía nada hasta que dices \"Hey Nexus\". Apagado por defecto y en pausa mientras se graba una reunión.",
   "whisperModel": "Modelo de dictado (Whisper)",
   "whisperUnknown": "{{model}} · no instalado: elige un modelo",
   "models": {

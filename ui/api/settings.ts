@@ -14,6 +14,8 @@ export interface Settings {
   whisperModel: string;
   /** Each dictation model with its download size and whether it is on this PC already. */
   whisperModels: { name: string; sizeMb: number; downloaded: boolean }[];
+  /** RF-44: "Hey Nexus" listens on the microphone; off by default. */
+  wakeWord: boolean;
   autostart: boolean;
   version: string;
 }
@@ -41,6 +43,7 @@ export const setLanguage = (language: Language) => invoke<void>("set_language", 
 export const setAccent = (accent: string | null) => invoke<void>("set_accent", { accent });
 export const setClaudeModel = (model: string) => invoke<void>("set_claude_model", { model });
 export const setWhisperModel = (model: string) => invoke<void>("set_whisper_model", { model });
+export const setWakeWord = (enabled: boolean) => invoke<void>("set_wake_word", { enabled });
 export const setAutostart = (enabled: boolean) => invoke<void>("set_autostart", { enabled });
 
 export const rulesFiles = () => invoke<RulesFile[]>("rules_files");
