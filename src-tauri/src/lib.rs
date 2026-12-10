@@ -32,8 +32,11 @@ pub fn run() {
     }));
     let app = tauri::Builder::default()
         // First, as the plugin requires: a second launch exits and the running Nexus shows its window (RF-07).
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
-            main_window::open(app)
+        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            // Windows' own start (RF-07) finding Nexus already running leaves it in the tray, as a first start would.
+            if !args.iter().any(|arg| arg == settings::AUTOSTART_ARG) {
+                main_window::open(app)
+            }
         }))
         // Right after: everything below can log.
         .plugin(logging::plugin())
