@@ -35,6 +35,8 @@ export function Inbox() {
   // Edit pressed on a notification: opened once the list has that delivery.
   const [wanted, setWanted] = useState(takeRequestedEdit);
   const [notice, setNotice] = useState<string | null>(null);
+  // RF-39: an action HomeFund didn't answer, for Retry; nothing retries it in the background.
+  const [retry, setRetry] = useState<(() => Promise<unknown>) | null>(null);
 
   const load = useCallback(
     () =>
@@ -46,10 +48,13 @@ export function Inbox() {
 
   const run = async (action: () => Promise<unknown>) => {
     setNotice(null);
+    setRetry(null);
     try {
       await action();
     } catch (error) {
-      setNotice(errorCode(error));
+      const code = errorCode(error);
+      setNotice(code);
+      if (code === "unavailable") setRetry(() => action);
     }
     await load();
   };
@@ -96,7 +101,12 @@ export function Inbox() {
       </header>
       {notice && (
         <p className="inbox-notice" role="alert">
-          {t(`inbox.errors.${notice}`, { defaultValue: t("inbox.errors.failed") })}
+          {t(`inbox.errors.${notice}`, { defaultValue: t("inbox.errors.failed") })}{" "}
+          {retry && (
+            <button type="button" className="inbox-button" onClick={() => run(retry)}>
+              {t("inbox.retry")}
+            </button>
+          )}
         </p>
       )}
       {items.length === 0 ? (

@@ -97,8 +97,8 @@ struct Phrase<'a> {
     module: Option<&'a str>,
 }
 
-/// Shows the bar and has it interpret `text`, for `module` if given (RF-26: the word selected in another app;
-/// RF-38: Retry on a queued text).
+/// Shows the bar and has it interpret `text`, for `module` if given (RF-26: the word selected in another
+/// app).
 pub fn ask(app: &AppHandle, text: &str, module: Option<&str>) {
     show(app);
     if let Err(e) = app.emit_to(LABEL, PHRASE, Phrase { text, module }) {

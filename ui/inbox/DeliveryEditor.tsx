@@ -23,6 +23,7 @@ export function DeliveryEditor({ card: first, onClose }: Props) {
   const [notice, setNotice] = useState<string | null>(null);
 
   const save = async () => {
+    setNotice(null);
     try {
       await confirm(card.command);
       onClose();
@@ -77,7 +78,13 @@ export function DeliveryEditor({ card: first, onClose }: Props) {
       )}
       {notice && (
         <p className="inbox-notice" role="alert">
-          {t(`inbox.errors.${notice}`, { defaultValue: t("inbox.errors.failed") })}
+          {t(`inbox.errors.${notice}`, { defaultValue: t("inbox.errors.failed") })}{" "}
+          {/* RF-39: HomeFund didn't answer; Retry sends the same command. */}
+          {notice === "unavailable" && (
+            <button type="button" className="inbox-button" onClick={save}>
+              {t("inbox.retry")}
+            </button>
+          )}
         </p>
       )}
       <div className="inbox-actions">

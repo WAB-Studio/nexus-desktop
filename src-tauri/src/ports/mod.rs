@@ -19,13 +19,13 @@ use uuid::Uuid;
 use crate::core::command::{Command, Draft};
 use crate::core::module::ModuleSpec;
 use crate::core::outbox::HistoryEntry;
-use crate::core::queue::QueuedText;
 
 /// Reaches the UI as `{ code, detail }` (`unavailable` / `failed` / `sign_in_required`).
 #[derive(Debug, serde::Serialize, thiserror::Error)]
 #[serde(tag = "code", content = "detail", rename_all = "snake_case")]
 pub enum PortError {
-    /// No internet, no session or the app does not respond: pending work goes to the queue (RF-38, RF-39).
+    /// No internet, no session or the app does not respond: the person retries, or a background job does (RF-38,
+    /// RF-39).
     #[error("unavailable: {0}")]
     Unavailable(String),
     #[error("{0}")]
@@ -73,25 +73,17 @@ pub trait ModuleConnector: Send + Sync {
     }
 }
 
-/// Local storage: outbox (confirmed commands), history and queue of uninterpreted text.
+/// Local storage: the outbox and history of confirmed commands (RF-09).
 #[async_trait]
 pub trait Store: Send + Sync {
-    /// Saves a confirmed command as pending; saving the same `id` again changes nothing.
-    async fn push_outbox(&self, command: &Command) -> Result<(), PortError>;
-    async fn pending_outbox(&self) -> Result<Vec<Command>, PortError>;
-    /// Leaves the outbox and stays in the history.
+    /// Saves a confirmed command as pending, or sets one saved before back to pending with this payload (a retry or
+    /// a corrected card). Returns `false` if that `id` was already sent: it must not be sent again.
+    async fn push_outbox(&self, command: &Command) -> Result<bool, PortError>;
     async fn mark_sent(&self, id: Uuid) -> Result<(), PortError>;
-    /// The module rejected it: leaves the outbox and stays in the history as failed.
+    /// The module refused it or didn't answer.
     async fn mark_failed(&self, id: Uuid) -> Result<(), PortError>;
     /// Every saved command with its status, newest first; kept forever (RF-09, RNF-10).
     async fn history(&self) -> Result<Vec<HistoryEntry>, PortError>;
-    async fn push_queue(&self, text: &str) -> Result<(), PortError>;
-    /// The queued texts, oldest first, without taking them.
-    async fn queue(&self) -> Result<Vec<QueuedText>, PortError>;
-    /// Removes that queued text; `false` if it was already gone.
-    async fn remove_queue(&self, id: i64) -> Result<bool, PortError>;
-    /// The person gave up on a pending command: it leaves the outbox and stays in the history as discarded.
-    async fn mark_discarded(&self, id: Uuid) -> Result<(), PortError>;
 }
 
 pub trait SecretStore: Send + Sync {

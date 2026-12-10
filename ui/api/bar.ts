@@ -15,10 +15,7 @@ export function fitBarTo(element: HTMLElement) {
   return () => observer.disconnect();
 }
 
-/**
- * A phrase the core hands the bar, for one module or any (RF-26: the word selected in another app; RF-38: Retry
- * on a queued text). Mirrors `bar::PHRASE`.
- */
+/** A phrase the core hands the bar, for one module or any (RF-26: the word selected in another app). Mirrors `bar::PHRASE`. */
 export const onPhrase = (handler: (text: string, module: string | null) => void) =>
   listen<{ text: string; module: string | null }>("bar-phrase", (event) =>
     handler(event.payload.text, event.payload.module),

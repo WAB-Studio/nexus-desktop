@@ -5,17 +5,17 @@
   "hint": "Enter saves · Esc cancels · Tab edits the fields",
   "choices": "Which app is it for?",
   "errors": {
-    "unavailable": "Claude isn't available right now. Try again later.",
+    "offline": "No connection. Your phrase is still here to try again.",
+    "unavailable": "Claude isn't available. Your phrase is still here to try again.",
     "interpreter_failed": "Claude couldn't make sense of that. Try saying it another way.",
     "sign_in_required": "You aren't signed in. Open Nexus › Settings to sign in.",
     "failed": "Something went wrong. Try again."
   },
-  "queue": {
-    "phrase": "Claude isn't available: your phrase is saved and its card will show here when Claude is back.",
-    "command": "Saved. {{module}} didn't answer; it will be sent when it's back.",
-    "from": "From the queue: {{text}}",
-    "ready_title": "Claude is back",
-    "ready": "Your queued phrases are ready. Open the bar to review them."
+  "send": {
+    "unavailable": "{{module}} isn't answering.",
+    "failed": "{{module}} didn't take it: {{detail}}",
+    "retry": "Retry",
+    "cancel": "Cancel"
   },
   "signInFirst": "Sign in to Nexus first."
 }

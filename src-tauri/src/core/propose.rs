@@ -1,6 +1,6 @@
 use std::sync::RwLock;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::command::{Card, Draft};
 use super::registry::{CommandError, ModuleRegistry};
@@ -21,15 +21,32 @@ pub enum BarReply {
     Answer {
         text: String,
     },
-    /// RF-38: Claude isn't reachable; the phrase was saved as typed and its card comes later.
-    Queued,
+}
+
+/// RF-03: the bar's last phrase and the text answer it got, so a follow-up keeps its context.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Exchange {
+    pub phrase: String,
+    pub answer: String,
+}
+
+impl Exchange {
+    /// What Claude reads for `text`, said right after this exchange.
+    pub fn follow_up(&self, text: &str) -> String {
+        format!(
+            "Earlier the user said: {}
+You answered: {}
+Now the user says: {text}",
+            self.phrase, self.answer
+        )
+    }
 }
 
 /// Reaches the UI as `{ code, detail }`; the UI translates the `code`.
 #[derive(Debug, Serialize, thiserror::Error)]
 #[serde(tag = "code", content = "detail", rename_all = "snake_case")]
 pub enum ProposeError {
-    /// No Claude session or no internet: the phrase goes to the queue (RF-38).
+    /// No Claude session or no internet: the bar says so and keeps the phrase; nothing is saved (RF-38).
     #[error("unavailable: {0}")]
     Unavailable(String),
     #[error("interpreter failed: {0}")]

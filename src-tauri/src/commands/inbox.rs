@@ -6,7 +6,6 @@ use uuid::Uuid;
 
 use super::error::ErrorDto;
 use super::modules::Registry;
-use super::outbox::{Delivery, deliver};
 use crate::core::command::Card;
 use crate::core::outbox::Outbox;
 use crate::modules::homefund::{HomeFundConnector, inbox};
@@ -26,14 +25,16 @@ pub async fn inbox_accounts(
     homefund.query("list_accounts", json!({})).await
 }
 
+/// Accept, Reject and Save number are sent now, like Enter on a card: an error comes back for the view to show
+/// with Retry (RF-39).
 #[tauri::command]
-pub async fn inbox_accept(outbox: State<'_, Arc<Outbox>>, id: Uuid) -> Result<Delivery, PortError> {
-    deliver(&outbox, &inbox::accept(id)).await
+pub async fn inbox_accept(outbox: State<'_, Arc<Outbox>>, id: Uuid) -> Result<(), PortError> {
+    outbox.confirm(&inbox::accept(id)).await
 }
 
 #[tauri::command]
-pub async fn inbox_reject(outbox: State<'_, Arc<Outbox>>, id: Uuid) -> Result<Delivery, PortError> {
-    deliver(&outbox, &inbox::reject(id)).await
+pub async fn inbox_reject(outbox: State<'_, Arc<Outbox>>, id: Uuid) -> Result<(), PortError> {
+    outbox.confirm(&inbox::reject(id)).await
 }
 
 /// Edit: the delivery (a `list_inbox` item) as a card, saved with `confirm` like any other.
@@ -46,6 +47,6 @@ pub fn inbox_card(registry: State<Registry>, item: Value) -> Result<Card, ErrorD
 pub async fn save_recipient(
     outbox: State<'_, Arc<Outbox>>,
     recipient: Value,
-) -> Result<Delivery, PortError> {
-    deliver(&outbox, &inbox::save_recipient(recipient)).await
+) -> Result<(), PortError> {
+    outbox.confirm(&inbox::save_recipient(recipient)).await
 }

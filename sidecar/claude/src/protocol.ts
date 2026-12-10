@@ -46,7 +46,7 @@ export type Reply =
   | { kind: "choices"; modules: string[] }
   | { kind: "answer"; text: string };
 
-/** `unavailable`: no session, no internet or no Claude Code; the phrase goes to the queue. */
+/** `unavailable`: no session, no internet or no Claude Code; the bar keeps the phrase to retry. */
 export type Failure = { kind: "unavailable" | "failed"; message: string };
 
 export type Response =

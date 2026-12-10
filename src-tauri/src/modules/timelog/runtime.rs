@@ -22,6 +22,7 @@ use crate::adapters::timelog_ingest;
 use crate::adapters::windows::address_bar::UiaAddressBar;
 use crate::adapters::windows::foreground::Win32Foreground;
 use crate::commands::modules::{MODULES_CHANGED, Registry};
+use crate::core::background::{BackgroundJobs, Job};
 use crate::i18n::text;
 use crate::ports::PortError;
 use crate::ports::activity::ActivityStore;
@@ -83,27 +84,32 @@ fn follow_switch(app: &AppHandle) {
     show_status(app);
 }
 
-/// Like the uploader: right away, then every hour while it works and every five minutes while it doesn't.
+/// Like the uploader: right away, then every hour while it works and every five minutes while it doesn't. A
+/// background job (RF-39): "Retry now" in the Sync view wakes it.
 async fn uploads(app: AppHandle, store: Arc<dyn ActivityStore>, rules: PathBuf) {
     let http = Client::new();
     let device = gethostname::gethostname().to_string_lossy().into_owned();
+    let jobs = app.state::<BackgroundJobs>();
     loop {
         let wait = if enabled(&app) {
-            match upload_now(&app, &http, store.as_ref(), &rules, &device).await {
+            let (wait, error) = match upload_now(&app, &http, store.as_ref(), &rules, &device).await
+            {
                 Ok(days) => {
                     log::info!("TimeLog: uploaded {days} days");
-                    INTERVAL
+                    (INTERVAL, None)
                 }
                 Err(error) => {
                     log::warn!("TimeLog upload failed, trying again in 5 min: {error}");
-                    RETRY
+                    (RETRY, Some(error.to_string()))
                 }
-            }
+            };
+            jobs.attempted(Job::Timelog, error, Some(wait));
+            wait
         } else {
             RETRY
         };
         show_status(&app);
-        tokio::time::sleep(wait).await;
+        jobs.wait(Job::Timelog, wait).await;
     }
 }
 

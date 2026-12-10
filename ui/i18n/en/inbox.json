@@ -32,7 +32,8 @@
   "toast": {
     "title": "New in the Inbox",
     "failedTitle": "Couldn't accept it",
-    "failed": "Open the Inbox in Nexus and edit it."
+    "failed": "Open the Inbox in Nexus and edit it.",
+    "unavailable": "HomeFund isn't answering. Open the Inbox in Nexus to retry."
   },
   "alerts": {
     "budgetTitle": "Budget",
@@ -41,8 +42,9 @@
     "due": "{{description}} is due on {{date}}"
   },
   "errors": {
-    "unavailable": "HomeFund isn't available right now. Try again later.",
+    "unavailable": "HomeFund isn't answering.",
     "sign_in_required": "Sign in again to see the Inbox.",
     "failed": "HomeFund refused it. Edit the delivery and try again."
-  }
+  },
+  "retry": "Retry"
 }

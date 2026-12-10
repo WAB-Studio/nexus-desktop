@@ -1,4 +1,5 @@
-//! Test plan, flow 3: offline → queue → when back, it is interpreted and waits for Enter.
+//! Test plan, flow 3 (RF-38, RF-39): offline → a clear `unavailable`, nothing stored; an app that doesn't answer →
+//! the error comes back for the card's Retry, which sends the same command once.
 //! Plus RF-37: notifications held while a meeting records.
 
 mod common;
@@ -10,9 +11,8 @@ use async_trait::async_trait;
 use nexus_lib::core::command::{Command, Draft};
 use nexus_lib::core::held_notifier::HeldNotifier;
 use nexus_lib::core::module::{ActionSpec, ModuleSpec, ModuleView};
-use nexus_lib::core::outbox::Outbox;
-use nexus_lib::core::propose::{BarReply, ProposeError};
-use nexus_lib::core::queue::{PhraseQueue, QueuedText};
+use nexus_lib::core::outbox::{CommandStatus, Outbox};
+use nexus_lib::core::propose::{BarReply, ProposeError, propose};
 use nexus_lib::core::registry::ModuleRegistry;
 use nexus_lib::ports::{
     Interpretation, Interpreter, ModuleConnector, Notification, Notifier, PortError, Store,
@@ -45,8 +45,12 @@ impl Interpreter for FakeInterpreter {
     }
 }
 
+/// Fake app: doesn't answer until `up`; keeps the ids it applied.
 #[derive(Default)]
-struct FakeApp(Mutex<Vec<Uuid>>);
+struct FakeApp {
+    up: AtomicBool,
+    applied: Mutex<Vec<Uuid>>,
+}
 
 #[async_trait]
 impl ModuleConnector for FakeApp {
@@ -55,7 +59,10 @@ impl ModuleConnector for FakeApp {
     }
 
     async fn execute(&self, command: &Command) -> Result<Value, PortError> {
-        self.0.lock().unwrap().push(command.id);
+        if !self.up.load(Ordering::SeqCst) {
+            return Err(PortError::Unavailable("down".into()));
+        }
+        self.applied.lock().unwrap().push(command.id);
         Ok(Value::Null)
     }
 }
@@ -94,53 +101,43 @@ fn registry() -> RwLock<ModuleRegistry> {
 }
 
 #[test]
-fn offline_phrase_is_queued_then_waits_for_enter() {
+fn offline_stores_nothing_and_an_app_down_waits_for_retry() {
     let store: Arc<dyn Store> = common::temp_store();
     let claude = FakeInterpreter::default();
     let registry = registry();
-    let queue = PhraseQueue::new(store.clone());
     let app = Arc::new(FakeApp::default());
     let outbox = Outbox::new(store.clone());
     outbox.connect(app.clone());
 
     block_on(async {
-        // Offline: the phrase is saved as typed.
-        let reply = queue
-            .ask("41000 lunch", None, None, &claude, &registry)
-            .await;
-        assert_eq!(reply.unwrap(), BarReply::Queued);
-        let texts = |queue: Vec<QueuedText>| queue.into_iter().map(|q| q.text).collect::<Vec<_>>();
-        assert_eq!(texts(store.queue().await.unwrap()), ["41000 lunch"]);
-        let still_away = queue.interpret_queued(&claude, &registry).await;
-        assert!(matches!(still_away, Err(ProposeError::Unavailable(_))));
-        assert_eq!(queue.next().await.unwrap(), None);
-
-        // Back: the card is ready, but nothing reaches the app before Enter.
-        claude.online.store(true, Ordering::SeqCst);
-        assert_eq!(queue.interpret_queued(&claude, &registry).await.unwrap(), 1);
-        let phrase = queue.next().await.unwrap().unwrap();
-        assert_eq!(phrase.text, "41000 lunch");
-        let Some(BarReply::Card { card }) = phrase.reply else {
-            panic!("expected a card, got {:?}", phrase.reply);
-        };
-        assert!(store.queue().await.unwrap().is_empty());
-        assert!(app.0.lock().unwrap().is_empty());
+        // Offline: a clear `unavailable` for the bar, which keeps the phrase; nothing is stored.
+        let reply = propose("41000 lunch", None, None, &claude, &registry).await;
+        assert!(matches!(reply, Err(ProposeError::Unavailable(_))));
         assert!(store.history().await.unwrap().is_empty());
 
-        outbox.confirm(&card.command).await.unwrap();
-        assert_eq!(*app.0.lock().unwrap(), [card.command.id]);
-
-        // Discard: a queued text the person gave up on never becomes a card.
-        claude.online.store(false, Ordering::SeqCst);
-        queue
-            .ask("typo", None, None, &claude, &registry)
-            .await
-            .unwrap();
-        let id = store.queue().await.unwrap()[0].id;
-        assert_eq!(queue.take(id).await.unwrap().as_deref(), Some("typo"));
+        // Back: the same phrase, typed again, makes the card.
         claude.online.store(true, Ordering::SeqCst);
-        assert_eq!(queue.interpret_queued(&claude, &registry).await.unwrap(), 0);
-        assert_eq!(queue.next().await.unwrap(), None);
+        let reply = propose("41000 lunch", None, None, &claude, &registry).await;
+        let Ok(BarReply::Card { card }) = reply else {
+            panic!("expected a card, got {reply:?}");
+        };
+
+        // The app is down: Enter gets the error back and the history says failed; nothing retries it.
+        let first = outbox.confirm(&card.command).await;
+        assert!(matches!(first, Err(PortError::Unavailable(_))));
+        assert!(app.applied.lock().unwrap().is_empty());
+        let history = store.history().await.unwrap();
+        assert_eq!(history.len(), 1);
+        assert_eq!(history[0].status, CommandStatus::Failed);
+
+        // Retry on the card sends the same command id once; a second press applies nothing more.
+        app.up.store(true, Ordering::SeqCst);
+        outbox.confirm(&card.command).await.unwrap();
+        outbox.confirm(&card.command).await.unwrap();
+        assert_eq!(*app.applied.lock().unwrap(), [card.command.id]);
+        let history = store.history().await.unwrap();
+        assert_eq!(history.len(), 1);
+        assert_eq!(history[0].status, CommandStatus::Sent);
     });
 }
 

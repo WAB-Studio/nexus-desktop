@@ -51,7 +51,7 @@
   "export": "Exportar…",
   "exported": "Exportado.",
   "delete": "Borrar…",
-  "confirmDelete": "¿Borrar el historial de estas fechas? Los comandos pendientes y la cola se quedan.",
+  "confirmDelete": "¿Borrar el historial de estas fechas?",
   "deleteYes": "Borrar",
   "cancel": "Cancelar",
   "deleted_one": "{{count}} comando borrado.",

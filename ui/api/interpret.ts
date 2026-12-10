@@ -37,20 +37,25 @@ export interface FieldOption {
 export type BarReply =
   | { kind: "card"; card: Card }
   | { kind: "choices"; modules: string[] }
-  | { kind: "answer"; text: string }
-  | { kind: "queued" };
+  | { kind: "answer"; text: string };
 
-/** A phrase typed while Claude was away (RF-38); `reply` is null when Claude couldn't make a card. */
-export interface QueuedPhrase {
-  text: string;
-  reply: BarReply | null;
+/** RF-03: the phrase and text answer just before; a follow-up is read in their context. */
+export interface Exchange {
+  phrase: string;
+  answer: string;
 }
 
-/** `current`: the card being corrected by text; `module`: the one picked from the choices. */
-export const interpret = (text: string, current: Draft | null, module: string | null) =>
-  invoke<BarReply>("interpret", { text, current, module });
+/**
+ * `current`: the card being corrected by text; `module`: the one picked from the choices. Without internet or Claude
+ * it fails with `unavailable` and nothing is saved (RF-38).
+ */
+export const interpret = (
+  text: string,
+  current: Draft | null,
+  module: string | null,
+  previous: Exchange | null = null,
+) => invoke<BarReply>("interpret", { text, previous, current, module });
 
 /** RF-03: what an id field of the card can be changed to. */
 export const cardOptions = (module: string, action: string, field: string) =>
   invoke<FieldOption[]>("card_options", { module, action, field });
-export const nextQueued = () => invoke<QueuedPhrase | null>("next_queued");

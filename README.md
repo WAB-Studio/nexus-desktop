@@ -47,9 +47,11 @@ tray menu and Settings offer **Update** with one click.
 | `F6` in the main window | Move between the sidebar and the content, including out of an embedded website. |
 | `Ctrl+B` in the main window | Cycle the sidebar: full, icons only, hidden (a slim edge handle brings it back). Works inside an embedded website too. |
 
-The main window (the Nexus shortcut, or a click on the tray icon) has each app's website, the Inbox, History, Queue
-and Settings. If you're offline or Claude isn't available, what you type is kept in the Queue and comes back as a
-card later; nothing is saved without Enter.
+The main window (the Nexus shortcut, or a click on the tray icon) has each app's website, the Inbox, History, Sync
+and Settings. If you're offline or Claude isn't available, the bar says so and keeps what you typed so you can try
+again; nothing is saved. If an app doesn't answer when you press Enter, the card stays open with Retry and Cancel.
+Sync shows the background work that retries by itself (TimeLog's upload, meeting notes, Gmail receipts), with
+"Retry now".
 
 ## Develop
 

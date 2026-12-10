@@ -5,11 +5,8 @@ use crate::testing::{self, TestMcp, TestMcpError, TestMcpStarted, TestMcpStatus}
 
 /// RF-43: Settings' switch. The key comes only in this answer.
 #[tauri::command]
-pub async fn test_mcp_start(
-    app: AppHandle,
-    discard_pending: Option<bool>,
-) -> Result<TestMcpStarted, TestMcpError> {
-    testing::start(&app, discard_pending.unwrap_or(false)).await
+pub async fn test_mcp_start(app: AppHandle) -> Result<TestMcpStarted, TestMcpError> {
+    testing::start(&app).await
 }
 
 #[tauri::command]

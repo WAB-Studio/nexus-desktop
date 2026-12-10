@@ -17,7 +17,7 @@ Nexus Desktop is a single desktop app that brings together HomeFund, Nodex, Time
 | Connection to the apps | Their MCP servers, one code module per app |
 | Modules | HomeFund, Nodex, TimeLog, WordBook, Meetings, studyAid; all included. HomeFund, Nodex, TimeLog and WordBook start on; Meetings and studyAid start off until turned on in Settings |
 | Window | Quick bar (click the icon or Ctrl+Alt+Space) + full window with a sidebar per module |
-| Each app's screens | Their websites embedded with the session already signed in; native are the bar, cards, notifications, Inbox, History, Queue and Settings |
+| Each app's screens | Their websites embedded with the session already signed in; native are the bar, cards, notifications, Inbox, History, Sync and Settings |
 | Session | A single sign-in: the shared Supabase project (`FinancesApp`). Every app MCP, and TimeLog's upload, accepts the Supabase user JWT (shelf changes for it; today HomeFund and Nodex use their own OAuth and TimeLog a `tl_` key) |
 | Style | Windows 11 (Fluent, Mica) with all colors, radii and shadows as editable tokens; Windows accent or a custom one |
 | Languages | Spanish and English; light or dark theme following Windows |
@@ -37,7 +37,7 @@ Each requirement has a code (RF-xx) so the code, the tests and Claude Desktop's 
 - **RF-04** If Claude doesn't know which module it is, the card offers the 2 or 3 most likely options.
 - **RF-05** Questions ("how much have I spent at Rappi?", "what did I note about the panels?") are answered in the bar, read-only.
 - **RF-06** Dictation: with the bar open, holding Ctrl+Space records; on release, Whisper turns it into text and it follows the RF-02 flow.
-- **RF-07** The full window has a sidebar with one icon per enabled module. Below go Inbox, History, Queue and Settings.
+- **RF-07** The full window has a sidebar with one icon per enabled module. Below go Inbox, History, Sync and Settings.
 - **RF-08** Each module's view shows its embedded website (HomeFund, Nodex, TimeLog, WordBook) or the local app (studyAid), with the session already signed in.
 - **RF-09** History: everything saved from Nexus, with its status, forever.
 
@@ -87,12 +87,12 @@ WordBook has no remote MCP today: shelf adds a remote WordBook MCP with write to
 - **RF-34** studyAid is embedded in the window. Nexus starts it when its view opens, and it has no actions in the bar.
 - **RF-35** Nexus offers local speech to text to the embedded page. studyAid detects it is running inside Nexus and uses it instead of Google's; in the browser it stays the same (small change in the studyAid repo).
 
-### Notifications, queue and failures
+### Notifications, sync and failures
 
 - **RF-36** Desktop notifications for the Inbox (with Accept, Edit and Reject), budgets that pass their threshold, scheduled payments coming due and detected meetings.
 - **RF-37** While a meeting is being recorded, notifications are held and come out together at the end.
-- **RF-38** With no internet or no Claude session, what was typed or dictated is saved as-is in the queue. When back, Claude interprets it and shows the card; nothing is saved without Enter.
-- **RF-39** If a module doesn't respond, a light one-line notice appears and pending work goes to the queue, which retries by itself.
+- **RF-38** By Wilson's decision: with no internet or no Claude, the bar says so in one line ("No connection" / "Claude isn't available"), keeps what was typed or dictated in the input to try again, and saves nothing. There is no queue of free text.
+- **RF-39** By Wilson's decision: a confirmed command is sent while the person waits; there is no hidden retry. If its app doesn't answer, the card stays open with a one-line "HomeFund isn't answering", Retry and Cancel; Retry sends the same command id, so nothing is duplicated. If the app refuses it, its reason shows on the card to correct and send again. The Inbox actions behave the same (inline error and Retry). Only background sync no one waits on retries by itself: TimeLog's daily upload, a meeting's transcript processing and Nodex note, and Gmail receipts to the Inbox. The Sync view shows one row per job (ok / waiting / failing, last try, next try) with "Retry now".
 
 ### Settings
 
@@ -116,7 +116,7 @@ Performance targets are measured in the automated tests; if one is not met, the 
 | RNF-07 | Security | The test MCP ships in the real app but off: it only listens on 127.0.0.1, asks for a new key each time it is turned on, turns itself off after 60 minutes and shows a visible indicator while on |
 | RNF-08 | Security | Minimal Tauri 2 capabilities: each embedded web view only sees the commands it needs, and third-party websites see none |
 | RNF-09 | Privacy | The TimeLog rules (RF-22) and the Nodex rules (RF-41) are enforced before anything leaves the PC |
-| RNF-10 | Data | History, queue and transcriptions are kept forever; deletion and export are manual (RF-42) |
+| RNF-10 | Data | History and transcriptions are kept forever; deletion and export are manual (RF-42) |
 | RNF-11 | Logs | Local rotating file, with no amounts, notes, transcriptions or keys |
 | RNF-12 | Languages | The whole UI in Spanish and English from the start (translation files); no text written directly in a component |
 | RNF-13 | Theme | Light or dark following Windows. All colors, radii, shadows, spacing and typography are tokens in `theme/tokens.css`; components carry no hand-written values |
@@ -138,8 +138,8 @@ To add Mac or Linux only the Windows box changes; for a new app, a module and it
 
 ### Layers
 
-1. **UI (React + TypeScript):** the bar, the cards, the window, the Inbox, the History, the Queue and the Settings. It only displays and sends commands; it has no business logic.
-2. **Core (Rust):** the command bus, the module registry, the queue, the history, the notifications and the scheduler. Each use case lives here.
+1. **UI (React + TypeScript):** the bar, the cards, the window, the Inbox, the History, the Sync view and the Settings. It only displays and sends commands; it has no business logic.
+2. **Core (Rust):** the command bus, the module registry, the outbox, the history, the background jobs, the notifications and the scheduler. Each use case lives here.
 3. **Interfaces (Rust traits), only where the implementation changes:** `ModuleConnector` (each app), `Interpreter` (Claude), `SpeechToText`, `Store`, `SecretStore`, `ForegroundWatcher`, `AddressBarReader`, `AudioCapture`, `Notifier`, `Clock`.
 4. **Adapters:** MCP per app (`rmcp`), Supabase Realtime, Agent SDK (Node process alongside), whisper.cpp (`whisper-rs`), Deepgram, SQLCipher, `keyring`, Win32 and UI Automation, WASAPI with per-process capture, and Windows toasts.
 
@@ -150,7 +150,7 @@ To add Mac or Linux only the Windows box changes; for a new app, a module and it
 | Traits where the implementation changes | System, apps, Claude, speech, storage | Change the system, an app or a provider without touching the logic, without extra layers |
 | Command + card | Bar | Claude returns a typed command (for example `homefund.expense`) that is validated against its schema before showing the card. Nothing reaches an app without going through a schema and through Enter |
 | Module registry | Core | Each module declares its actions, its schemas, its rules and its view; turning one on or off is a switch |
-| Outbox | Queue | Each confirmed command is first saved in SQLite and then sent, with retries and idempotency (one id per command), so nothing is duplicated. The apps honor it too: the write tools of HomeFund, Nodex and WordBook accept the command id and apply it once (contract from shelf task S03) |
+| Outbox | Confirm | Each confirmed command is first saved in SQLite and then sent while the person waits, with idempotency (one id per command), so a Retry never duplicates it; the same table is the history (RF-09). No background retries for user commands (RF-39, by Wilson's decision). The apps honor it too: the write tools of HomeFund, Nodex and WordBook accept the command id and apply it once (contract from shelf task S03) |
 | Event bus | Core → UI | Inbox, meetings and module status reach the UI as Tauri events |
 | State machine | Meetings | detected → asking → recording → processing → ready, with no impossible states |
 | Design tokens | UI | A single CSS variables file for the theme |
@@ -160,7 +160,7 @@ To add Mac or Linux only the Windows box changes; for a new app, a module and it
 ```
 nexus-desktop/
   src-tauri/            Rust core
-    core/               use cases, queue, history, notifications (no system dependencies)
+    core/               use cases, outbox, history, background jobs, notifications (no system dependencies)
     ports/              traits
     adapters/           windows/, mcp/, supabase/, claude/, whisper/, deepgram/, store/
     modules/            homefund/, nodex/, timelog/, wordbook/, meetings/, studyaid/
@@ -183,7 +183,7 @@ They run on GitHub Actions on Windows with every change. They only cover what, i
 
 1. Phrase → typed command → schema validation → card (with a fake interpreter, without Claude).
 2. Enter → outbox → send to the module → history; a retry doesn't duplicate (idempotency in the outbox and, through the command id, in the app).
-3. Offline → queue → when back, it is interpreted and waits for Enter.
+3. Offline → a clear message, nothing stored; app down → the card stays with Retry, and the retry doesn't duplicate.
 4. TimeLog: events → daily summary, with incognito and the exclusion list left out (the `timelog-sync` cases are ported).
 5. Meetings: recording in chunks → cut → recover.
 6. Performance: time to show the bar (< 100 ms) and idle RAM (< 100 MB).
@@ -193,7 +193,7 @@ Tools: `cargo test` for the core and Vitest for the UI. There are no tests per c
 ### 2. Test with Claude and the test MCP (extensive)
 
 - The test MCP ships inside the app and is turned on in Settings, with the RNF-07 protections.
-- Tools it exposes: `screenshot`, `ui_tree` (the UI tree with roles and texts), `click`, `type`, `press`, `hotkey`, `read_state` (queue, history, modules, notifications), `read_logs`, `set_scenario` and `reset`.
+- Tools it exposes: `screenshot`, `ui_tree` (the UI tree with roles and texts), `click`, `type`, `press`, `hotkey`, `read_state` (sync jobs, history, modules, notifications), `read_logs`, `set_scenario` and `reset`.
 - **Fake servers:** in test mode, HomeFund, Nodex, TimeLog, WordBook and Deepgram point to fake versions that respond like the real ones. The interpreter is real Claude, because what is tested most is that it understands the phrases well; the fake interpreter is only for the code tests and the no-Claude-session scenario. `set_scenario` puts them in a state (Inbox with 3 deliveries, HomeFund down, no internet, no Claude session, two meetings at once). Your data is never touched.
 - Claude Desktop goes through all the RF and RNF, tests both themes and both languages, measures times and delivers a report with each failure citing its code.
 
@@ -217,7 +217,7 @@ Rules:
 
 What to test, in this order:
 1. Each requirement RF-01 to RF-43 of the "Nexus Desktop — requirements" document: do the flow, check the card, save and verify with `read_state` that it reached the fake server with the right data.
-2. The failure scenarios: `offline`, `homefund_down`, `no_claude_session`, `two_meetings`. Check the queue, the light notices and that nothing is duplicated when back.
+2. The failure scenarios: `offline`, `homefund_down`, `no_claude_session`, `two_meetings`. Check the one-line messages, that nothing is stored offline, that the card's Retry works and that nothing is duplicated.
 3. Performance: measure the bar 20 times (RNF-01) and read the idle RAM (RNF-02).
 4. Design: light and dark theme, Spanish and English, window at 100 % and 150 % scale. Look for cut-off texts, low contrast, invisible focus, colors outside the tokens and untranslated texts.
 5. Keyboard: go through everything without a mouse (RNF-16).

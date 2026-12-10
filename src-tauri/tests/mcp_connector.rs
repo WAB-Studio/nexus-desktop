@@ -1,6 +1,6 @@
 //! A command reaches its app as an MCP tool call signed with the Supabase access token (command id
 //! included). A 401 refreshes the session once; a second one asks to sign in again. A tool error is
-//! `Failed` and an app that doesn't answer or answers 503 is `Unavailable` (queue). Against an in-process
+//! `Failed` and an app that doesn't answer or answers 503 is `Unavailable` (retried). Against an in-process
 //! rmcp server and a fake Supabase Auth.
 
 mod common;
