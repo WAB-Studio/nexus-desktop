@@ -2,10 +2,9 @@ import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { checkUpdate, installUpdate, settings, type Settings as Saved } from "../api/settings";
-import { MeetingsSettings } from "../meetings/MeetingsSettings";
+import { openMeetingsSettings } from "../meetings/settingsLink";
 import { TestMcpSwitch } from "../testing/TestMcpSwitch";
 import { moveFocus } from "../window/keys";
-import { navigate } from "../window/navigate";
 import { Account } from "./Account";
 import { Data } from "./Data";
 import { DeepgramKey } from "./DeepgramKey";
@@ -23,7 +22,6 @@ const SECTIONS = [
   "general",
   "claude",
   "connections",
-  "meetings",
   "rules",
   "data",
   "updates",
@@ -39,21 +37,6 @@ const lastSection = (): Section => {
   return SECTIONS.find((section) => section === stored) ?? SECTIONS[0];
 };
 
-/** Opens Settings on one section (and one of its pages, read once by that section), as a link from another view does. */
-export function openSettingsAt(section: Section, page?: string) {
-  localStorage.setItem(STORAGE_KEY, section);
-  if (page) localStorage.setItem(PAGE_KEY, page);
-  navigate("settings");
-}
-
-const PAGE_KEY = "settings.page";
-
-/** The page a link asked for, once. */
-export function takeSettingsPage(): string | null {
-  const page = localStorage.getItem(PAGE_KEY);
-  localStorage.removeItem(PAGE_KEY);
-  return page;
-}
 
 /** Settings (RF-40 to RF-43, RNF-05, RNF-14), one section at a time. */
 export function Settings() {
@@ -98,10 +81,14 @@ export function Settings() {
           <>
             <GmailAccount />
             <DeepgramKey />
+            {/* Meetings' own settings moved to the Meetings view's gear, as Meeting Transcriber's. */}
+            <p className="settings-hint">
+              <button type="button" className="row-button" onClick={() => openMeetingsSettings()}>
+                {t("settings.meetingsMoved")}
+              </button>
+            </p>
           </>
         );
-      case "meetings":
-        return <MeetingsSettings />;
       case "rules":
         return <Rules onError={setError} />;
       case "data":
@@ -116,8 +103,7 @@ export function Settings() {
   };
 
   return (
-    // Meetings' ten tabs need the wide column to fit on one row (R3-11).
-    <section className={`view settings${section === "meetings" ? " wide" : ""}`}>
+    <section className="view settings">
       <header className="view-header">
         <h1>{t("window.settings")}</h1>
       </header>

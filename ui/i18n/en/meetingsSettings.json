@@ -147,5 +147,6 @@
     "wouldFree_one": "{{count}} meeting, {{size}}",
     "wouldFree_other": "{{count}} meetings, {{size}}",
     "deleteAudio": "Delete those recordings"
-  }
+  },
+  "title": "Meetings settings"
 }

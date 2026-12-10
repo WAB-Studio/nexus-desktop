@@ -1,32 +1,13 @@
-/* Settings › Meetings: one page at a time, chosen from a row of tabs as Meeting Transcriber's settings. */
-.meetings-settings-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* Meetings ⚙, as Meeting Transcriber's settings: Back and the title, the pages in a rail, the page's title over its
+   cards. */
+.meetings > .meetings-settings {
+  display: grid;
+  gap: var(--space-4);
+  max-width: calc(var(--sidebar-width) + var(--content-wide-max-width));
 }
 
-.meetings-settings-tabs button {
-  min-height: var(--control-height);
-  padding: var(--space-1) var(--space-3);
-  border: var(--border-width) solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.meetings-settings-tabs button:hover {
-  background: var(--color-subtle-hover);
-}
-
-.meetings-settings-tabs button[aria-selected="true"] {
-  border-color: var(--color-control-border);
-  background: var(--color-control);
-  font-weight: var(--font-weight-strong);
+.meetings-settings-title {
+  font-size: var(--font-size-lg);
 }
 
 .meetings-settings-list {

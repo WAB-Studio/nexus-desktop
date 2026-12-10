@@ -10,8 +10,7 @@
     "data": "Datos",
     "updates": "Actualizaciones",
     "keyboard": "Teclado",
-    "testing": "Pruebas",
-    "meetings": "Reuniones"
+    "testing": "Pruebas"
   },
   "modules": "Módulos",
   "modulesHint": "Un módulo apagado sale de la barra lateral y la barra rápida ya no le envía frases.",
@@ -135,5 +134,6 @@
       "failed": "Algo salió mal. Inténtalo de nuevo."
     }
   },
-  "checkAgain": "Buscar de nuevo"
+  "checkAgain": "Buscar de nuevo",
+  "meetingsMoved": "La configuración de Reuniones está en Reuniones ⚙"
 }

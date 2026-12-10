@@ -128,38 +128,6 @@
     "noMatch": "No meeting matches the search."
   },
   "untitled": "Untitled meeting",
-  "deepgram": {
-    "no_key": {
-      "short": "Missing Deepgram key",
-      "said": "Not sent: the Deepgram key is missing. Nothing was charged.",
-      "todo": "Add the key in Settings › Connections and it is sent by itself."
-    },
-    "refused": {
-      "short": "Deepgram refused the key",
-      "said": "Deepgram refused the key. Nothing was charged.",
-      "todo": "Check or replace the key in Settings › Connections, then try again."
-    },
-    "no_credit": {
-      "short": "Deepgram out of credit",
-      "said": "Deepgram refused the account: out of credit. Nothing was transcribed.",
-      "todo": "Add credit to the Deepgram account, then try again. It also tries again by itself."
-    },
-    "rate_limited": {
-      "short": "Deepgram asked to wait",
-      "said": "Deepgram asked to wait: too many requests. Nothing was transcribed.",
-      "todo": "It tries again by itself, waiting longer each time, or try again now."
-    },
-    "unreachable": {
-      "short": "Deepgram not reached",
-      "said": "Deepgram could not be reached. Nothing was sent or charged.",
-      "todo": "Check the internet connection. It tries again by itself, or try again now."
-    },
-    "other": {
-      "short": "Deepgram refused the request",
-      "said": "Deepgram refused the request. Nothing was transcribed.",
-      "todo": "Try again; if it keeps failing, Nexus's log has Deepgram's answer."
-    }
-  },
   "step": {
     "short": "Waiting for you: a very short recording",
     "server": "Waiting for the Discord server: answer it in the meeting window",
@@ -198,7 +166,7 @@
     "processed": "Processed",
     "by": "by {{when}}",
     "keyHelp": "Deepgram transcribes recorded meetings. Add its key in Settings › Connections and this meeting is transcribed by itself.",
-    "openConnections": "Open Settings › Connections",
+    "openConnections": "Open Meetings settings › Deepgram",
     "failedHelp": "Processing stopped on an error. Try again; if it keeps failing, Nexus's log says why.",
     "retry": "Try again",
     "serverHelp": "Answer it in the meeting window at the bottom right.",
@@ -445,5 +413,6 @@
     "nothing": "Nothing to review",
     "fixed": "Already fixed",
     "noneFixed": "No correction reaches this meeting yet."
-  }
+  },
+  "gear": "Meetings settings"
 }

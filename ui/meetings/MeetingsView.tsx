@@ -1,14 +1,16 @@
+import gear from "@fluentui/svg-icons/icons/settings_20_regular.svg?raw";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { onMeetingsHistoryChanged, type CurrentMeeting } from "../api/meetings";
 import { onNavigateTo } from "../api/window";
-import { openSettingsAt } from "../settings/Settings";
 import { entries, type Entry } from "./entries";
 import { LabelPage } from "./LabelPage";
 import { useHistory, useNow } from "./live";
 import { MeetingList } from "./MeetingList";
+import { MeetingsSettings, pageOf, type Page } from "./MeetingsSettings";
 import "./MeetingsView.css";
 import { Recorder } from "./Recorder";
+import { onMeetingsSettings, openMeetingsSettings, takeMeetingsSettings } from "./settingsLink";
 
 // The detail's code loads the first time a meeting opens.
 const MeetingDetail = lazy(() => import("./MeetingDetail"));
@@ -25,6 +27,11 @@ export function MeetingsView() {
   const [searching, setSearching] = useState(false);
   // A label's page, and the meeting it was opened from (back returns there).
   const [tag, setTag] = useState<{ path: string; from: string | null } | null>(null);
+  // Meetings ⚙ open on this page, as Meeting Transcriber's gear; a link may have asked for it before this mounted.
+  const [settingsPage, setSettingsPage] = useState<Page | null>(() => {
+    const asked = takeMeetingsSettings();
+    return asked === undefined ? null : pageOf(asked);
+  });
   // History is read again when a meeting leaves processing, or one is changed or deleted.
   const processing = now.filter((m) => m.stage.kind === "processing").map((m) => m.id);
   const reload = `${processing.join()}|${changed}`;
@@ -39,6 +46,7 @@ export function MeetingsView() {
     last.current = null;
     setOpened(null);
     setTag(null);
+    setSettingsPage(null);
   };
   const open = (id: string, atMs?: number) => {
     setNotice(null);
@@ -54,7 +62,16 @@ export function MeetingsView() {
       onMeetingsHistoryChanged(() => setChanged((n) => n + 1)),
       onNavigateTo((view) => view === "meetings" && close()),
     ];
-    return () => stops.forEach((stop) => stop.then((unlisten) => unlisten()));
+    const stopSettings = onMeetingsSettings(() => {
+      const asked = takeMeetingsSettings();
+      close();
+      setSettingsPage(pageOf(asked));
+      scroller.current?.scrollTo?.({ top: 0 });
+    });
+    return () => {
+      stopSettings();
+      stops.forEach((stop) => stop.then((unlisten) => unlisten()));
+    };
   }, []);
   // The opened meeting was deleted elsewhere (another window, a test reset): back to the list, saying so.
   const [notice, setNotice] = useState<string | null>(null);
@@ -68,7 +85,9 @@ export function MeetingsView() {
 
   return (
     <section ref={scroller} className="view meetings theme-meetings">
-      {tag && !found ? (
+      {settingsPage ? (
+        <MeetingsSettings page={settingsPage} onPage={setSettingsPage} onBack={() => setSettingsPage(null)} />
+      ) : tag && !found ? (
         <LabelPage
           tag={tag.path}
           list={list}
@@ -101,6 +120,17 @@ export function MeetingsView() {
         </Suspense>
       ) : (
         <>
+          {/* Meeting Transcriber's gear, top right: Meetings' own settings. */}
+          <div className="meetings-gear-row">
+            <button
+              className="meetings-icon-button"
+              aria-label={t("meetings.gear")}
+              title={t("meetings.gear")}
+              onClick={() => setSettingsPage(pageOf(null))}
+            >
+              <span aria-hidden dangerouslySetInnerHTML={{ __html: gear }} />
+            </button>
+          </div>
           {notice && (
             <p className="meetings-status attention" role="alert">
               {t(notice)}
@@ -132,7 +162,7 @@ function KeyWaiting({ now }: { now: CurrentMeeting[] }) {
   return (
     <section className="meetings-card attention" aria-label={t("meetings.keyWaiting.label")}>
       <p className="meetings-status attention">{t("meetings.keyWaiting.count", { count })}</p>
-      <button className="meetings-button primary" onClick={() => openSettingsAt("meetings", "deepgram")}>
+      <button className="meetings-button primary" onClick={() => openMeetingsSettings("deepgram")}>
         {t("meetings.keyWaiting.open")}
       </button>
     </section>
