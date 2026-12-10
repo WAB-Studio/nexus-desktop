@@ -407,3 +407,15 @@ compiled: `cargo fmt`, `tsc --noEmit` and `npm test` only.
 | 1413cde | R4-14 | "1.234,56 €" on a COP card saved 123456 cents as pesos | Account lists carry each account's currency; an amount whose currency isn't the one it would be recorded in shows "Esta cuenta es en COP; el monto está en EUR…" in the field and Save waits; typing the amount again takes it in the account's currency, picking another account re-checks | A euro amount must never be saved as pesos |
 | 3c52774 | R4-16 | A double click on Accept accepted the next delivery too (the row vanished, the list moved up under the pointer) | The click is bound to the delivery id; its row's controls turn off at once and the row stays in place as "Accepted"/"Rejected" for 1.5 s with the same size | A decision must only touch the delivery that was looked at |
 | 9973975 | R4-17 | History: "Accept Inbox item" with no detail, a note's whole Markdown body, "Dec 10, 2026, 2:59 AM" here vs "2026-12-10 02:57" in Meetings and Sync | Accept/Reject save the row's name ("45.900 COP · Market") as the History label; bodies of several lines are left out and long texts cut at 80 characters; Meetings, Sync, the meeting prompt and History share one `stamp` in the UI language's format | Each row says what it was; one date format everywhere |
+
+## Meetings notifications
+
+Branch `fix/meetings-notify`, from main (0.1.13). Nothing was compiled: `cargo fmt`, `tsc --noEmit` and `npm test` only.
+The new `notified` table is migration 8: another lane adding one must go after it.
+
+| Commit | Finding | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| f410e95 | R5-32 (generic) | Each loop decided alone when to notify, remembered nothing across restarts | `core::notices::Notices` notifies a condition once per kind, remembered in the store (`notified`, migration 8) until `resolved`; retries stay quiet | One rule for every background loop |
+| 6491672 | R5-32 | `runtime::process` kept "already told" per meeting group: every start or update sent one "add a Deepgram key" notification per waiting meeting | Only a recording that ended in this run may notify, once (`notice::missing_key`); meetings waiting from before never do; saving a key resolves it. Flow test `tests/meetings_notifications.rs`: 5 waiting + restart → 0, a new recording → 1, its retries and an update → still 1 | A missing key is one fact, not one per meeting |
+| 9b6c613 | Same class in HomeFund | Budget and due-payment alerts were remembered in memory only: every start repeated them, one notification each | Each budget/payment notified once across restarts, several in one check grouped ("N budgets…", "N payments…"); every notification shown logs `notification shown: <kind> (count n)` | Testers count notifications from nexus.log |
+| e4c8bbd | R5-32 (view) | Waiting meetings were only visible one by one | The Meetings view shows one banner "N meetings waiting for the Deepgram key" with a button to Settings › Meetings › Deepgram | The view, not notifications, shows what waits |
