@@ -1,18 +1,29 @@
-// Every window follows the language and the accent chosen in Settings (RF-40). The accent overrides the
-// `--color-accent` token; T22 makes the default follow the real Windows accent.
+// Every window follows the language and the accent (RF-40, RNF-13): a custom accent overrides `--color-accent`;
+// otherwise the Windows accent fills the per-theme `--windows-accent-*` that tokens.css reads.
 import i18n from "../i18n";
 import { appearance, onAppearanceChanged, type Appearance } from "../api/settings";
 
-function apply({ language, accent }: Appearance) {
+const THEMES = ["light", "dark"] as const;
+
+function apply({ language, accent, windowsAccent, backdrop }: Appearance, hasBackdrop: boolean) {
   i18n.changeLanguage(language);
-  document.documentElement.lang = language;
+  const root = document.documentElement;
+  root.lang = language;
+  root.toggleAttribute("data-backdrop", hasBackdrop && backdrop);
+  setColor("--color-accent", accent);
+  for (const theme of THEMES) setColor(`--windows-accent-${theme}`, windowsAccent?.[theme] ?? null);
+}
+
+/** Sets `name` and the text token that reads on it (`--color-on-accent`, `--windows-on-accent-light`…). */
+function setColor(name: string, hex: string | null) {
   const style = document.documentElement.style;
-  if (accent) {
-    style.setProperty("--color-accent", accent);
-    style.setProperty("--color-on-accent", readableOn(accent));
+  const on = name.replace("accent", "on-accent");
+  if (hex) {
+    style.setProperty(name, hex);
+    style.setProperty(on, readableOn(hex));
   } else {
-    style.removeProperty("--color-accent");
-    style.removeProperty("--color-on-accent");
+    style.removeProperty(name);
+    style.removeProperty(on);
   }
 }
 
@@ -27,7 +38,9 @@ function readableOn(hex: string) {
     : "var(--color-on-dark-accent)";
 }
 
-export function followAppearance() {
-  appearance().then(apply, () => {});
-  onAppearanceChanged(apply);
+/** `hasBackdrop`: this window is one the core gives Mica or Acrylic, so its page lets it show through. */
+export function followAppearance(hasBackdrop = false) {
+  const follow = (current: Appearance) => apply(current, hasBackdrop);
+  appearance().then(follow, () => {});
+  onAppearanceChanged(follow);
 }

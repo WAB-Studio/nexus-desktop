@@ -1,58 +1,100 @@
-/* The only place with design values (RNF-13). Components only use var(--…). */
+/* The only place with design values (RNF-13). Components only use var(--…).
+   Windows 11 Fluent: values follow WinUI's light and dark theme resources. tokens.test.ts checks AA contrast. */
 :root {
   color-scheme: light dark;
 
+  /* The window: Mica (or Acrylic in the bar) shows through when the core applied one (`data-backdrop`). */
+  --color-window: var(--color-bg);
   --color-bg: #f3f3f3;
+  /* The content area laid over the window, and the cards on it. */
+  --color-layer: #f9f9f9;
   --color-surface: #ffffff;
+  /* Inputs and buttons. */
+  --color-control: #fdfdfd;
+  --color-control-hover: #f6f6f6;
+  /* Transparent items (sidebar, list rows) on hover and pressed. */
+  --color-subtle-hover: rgb(0 0 0 / 0.04);
+  --color-subtle-pressed: rgb(0 0 0 / 0.02);
   --color-text: #1a1a1a;
   --color-text-muted: #5c5c5c;
   --color-border: #e5e5e5;
-  --color-accent: #005fb8;
-  --color-on-accent: #ffffff;
+  --color-control-border: #d1d1d1;
+  /* The Windows accent (set by appearance.ts) in the shade Fluent uses for this theme; a custom one overrides it. */
+  --color-accent: var(--windows-accent-light, #005fb8);
+  --color-on-accent: var(--windows-on-accent-light, #ffffff);
   --color-danger: #c42b1c;
+  --color-on-danger: #ffffff;
+  /* Fluent's focus ring is the text color, so it shows on any accent. */
+  --color-focus: var(--color-text);
   /* Text on a custom accent from Settings: whichever reads better on it. */
   --color-on-light-accent: #000000;
   --color-on-dark-accent: #ffffff;
 
   --radius-sm: 4px;
   --radius-md: 8px;
-  --radius-lg: 12px;
 
   --focus-width: 2px;
   --border-width: 1px;
+  /* The accent pill beside the selected sidebar entry. */
+  --indicator-width: 3px;
+  --indicator-height: 16px;
 
   --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.14);
-  --shadow-lg: 0 8px 16px rgb(0 0 0 / 0.14);
 
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-6: 24px;
+  --space-8: 32px;
 
-  --sidebar-width: 200px;
+  --sidebar-width: 240px;
+  --content-max-width: 640px;
+  --icon-size: 20px;
+  --control-height: 32px;
 
   --font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-family-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
   --font-size-sm: 12px;
   --font-size-md: 14px;
   --font-size-lg: 20px;
+  --font-size-xl: 28px;
   --font-weight-normal: 400;
   --font-weight-strong: 600;
   --line-height: 1.43;
+  --line-height-tight: 1.29;
+
+  --duration-fast: 83ms;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --color-bg: #202020;
-    --color-surface: #2b2b2b;
+    --color-layer: #282828;
+    --color-surface: #2d2d2d;
+    --color-control: #2d2d2d;
+    --color-control-hover: #323232;
+    --color-subtle-hover: rgb(255 255 255 / 0.06);
+    --color-subtle-pressed: rgb(255 255 255 / 0.04);
     --color-text: #ffffff;
     --color-text-muted: #c5c5c5;
     --color-border: #3a3a3a;
-    --color-accent: #60cdff;
-    --color-on-accent: #000000;
+    --color-control-border: #454545;
+    --color-accent: var(--windows-accent-dark, #60cdff);
+    --color-on-accent: var(--windows-on-accent-dark, #000000);
     --color-danger: #ff99a4;
+    --color-on-danger: #000000;
 
     --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.26);
-    --shadow-lg: 0 8px 16px rgb(0 0 0 / 0.26);
+  }
+}
+
+:root[data-backdrop] {
+  --color-window: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
   }
 }

@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
 import { showWebView } from "../api/window";
 
-/** The area the module's website covers; the website itself is a separate webview drawn on top of it. */
-export function WebView({ module }: { module: string }) {
+/** The area the module's website covers; the website itself is a separate webview drawn on top of it.
+ * A new `focus` value gives the website the keyboard again. */
+export function WebView({ module, focus }: { module: string; focus: number }) {
   const area = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -15,7 +16,7 @@ export function WebView({ module }: { module: string }) {
     const observer = new ResizeObserver(() => place(false));
     observer.observe(element);
     return () => observer.disconnect();
-  }, [module]);
+  }, [module, focus]);
 
   return <div ref={area} className="web-view" />;
 }

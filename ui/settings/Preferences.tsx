@@ -37,7 +37,8 @@ export function Preferences({ settings, save }: { settings: Settings; save: Save
       event.shiftKey && "Shift",
       event.metaKey && "Super",
     ].filter(Boolean);
-    if (modifiers.length === 0 || MODIFIERS.includes(event.key)) return;
+    // Shift+Tab too must still leave the box.
+    if (modifiers.length === 0 || MODIFIERS.includes(event.key) || event.key === "Tab") return;
     event.preventDefault();
     const shortcut = [...modifiers, event.code.replace(/^(Key|Digit)/, "")].join("+");
     save({ shortcut }, () => setBarShortcut(shortcut));

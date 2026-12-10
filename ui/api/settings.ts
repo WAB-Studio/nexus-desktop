@@ -17,7 +17,12 @@ export interface Settings {
 
 export interface Appearance {
   language: "es" | "en";
+  /** The custom accent, or `null`. */
   accent: string | null;
+  /** `#rrggbb` per theme; `null` if Windows couldn't be read. */
+  windowsAccent: { light: string; dark: string } | null;
+  /** The main window and the bar have Mica and Acrylic (Windows 11). */
+  backdrop: boolean;
 }
 
 export interface RulesFile {

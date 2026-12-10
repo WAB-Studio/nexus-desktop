@@ -9,17 +9,20 @@ use serde::{Deserialize, Serialize};
 use tauri::webview::cookie::{SameSite, time};
 use tauri::webview::{Cookie, WebviewBuilder};
 use tauri::{
-    App, AppHandle, LogicalPosition, LogicalSize, Manager, Rect, Url, Webview, WebviewUrl,
+    App, AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Rect, Url, Webview, WebviewUrl,
     WebviewWindowBuilder,
 };
 use tokio::sync::Mutex;
 
 use crate::adapters::session::Session;
 use crate::adapters::supabase::session_cookies;
+use crate::adapters::windows::webview_keys;
 use crate::commands::modules::Registry;
 use crate::core::module::ModuleView;
 
 pub const LABEL: &str = "main";
+/// F6 inside a website: the shell puts the keyboard on the sidebar (RNF-16).
+const FOCUS_SIDEBAR: &str = "focus-sidebar";
 const WEB: &str = "web-";
 /// How often to look for open websites while none is.
 const IDLE_CHECK: Duration = Duration::from_secs(60);
@@ -92,7 +95,10 @@ fn create(app: &AppHandle, page: &str) -> tauri::Result<()> {
     let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App(page.into()))
         .title(crate::i18n::text("app.name"))
         .inner_size(WIDTH, HEIGHT)
+        // Mica shows through where there is one (`look.rs`); otherwise the page paints its own background.
+        .transparent(true)
         .build()?;
+    crate::look::dress_main(app, &window);
     window.set_focus()
 }
 
@@ -142,7 +148,10 @@ async fn place(
             let window = app
                 .get_window(LABEL)
                 .ok_or_else(|| ViewError::Webview("the main window is closed".into()))?;
-            window.add_child(builder, rect.position, rect.size)?
+            let webview = window.add_child(builder, rect.position, rect.size)?;
+            let app = app.clone();
+            webview_keys::on_f6(&webview, move || focus_sidebar(&app))?;
+            webview
         }
     };
     webview.set_bounds(rect)?;
@@ -151,6 +160,18 @@ async fn place(
         webview.set_focus()?;
     }
     Ok(())
+}
+
+fn focus_sidebar(app: &AppHandle) {
+    // Off WebView2's key callback, so the focus change doesn't run inside it.
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Some(shell) = app.get_webview(LABEL)
+            && let Err(e) = shell.set_focus().and(app.emit_to(LABEL, FOCUS_SIDEBAR, ()))
+        {
+            log::warn!("focus not moved to the sidebar: {e}");
+        }
+    });
 }
 
 fn webs(app: &AppHandle) -> Vec<Webview> {

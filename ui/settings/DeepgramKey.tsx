@@ -20,16 +20,17 @@ export function DeepgramKey() {
   };
 
   return (
-    <section aria-label={t("meetings.deepgram.title")}>
+    <section className="settings-group" aria-label={t("meetings.deepgram.title")}>
       <h3>{t("meetings.deepgram.title")}</h3>
-      <p>{t("meetings.deepgram.help")}</p>
+      <p className="settings-hint">{t("meetings.deepgram.help")}</p>
       <input
         type="password"
+        className="settings-input"
         aria-label={t("meetings.deepgram.title")}
         value={key}
         onChange={(event) => setKey(event.target.value)}
       />
-      <button type="button" onClick={save}>
+      <button type="button" className="settings-button" onClick={save}>
         {t("meetings.deepgram.save")}
       </button>
       {notice && (

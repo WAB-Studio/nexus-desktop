@@ -1,7 +1,7 @@
 .settings {
   display: grid;
   gap: var(--space-4);
-  max-width: calc(var(--sidebar-width) * 3);
+  max-width: var(--content-max-width);
 }
 
 .settings h1 {
@@ -13,9 +13,14 @@
   gap: var(--space-3);
   margin: 0;
   padding: var(--space-4);
-  border: none;
+  border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
+}
+
+.settings-group h3 {
+  margin: 0;
+  font-size: var(--font-size-md);
 }
 
 .settings-group legend {
@@ -47,16 +52,21 @@
 
 .settings-input,
 .settings-button {
+  min-height: var(--control-height);
   padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-border);
+  border: var(--border-width) solid var(--color-control-border);
   border-radius: var(--radius-sm);
-  background: var(--color-bg);
+  background: var(--color-control);
   color: inherit;
   font: inherit;
 }
 
 .settings-button {
   cursor: pointer;
+}
+
+.settings-button:hover:enabled {
+  background: var(--color-control-hover);
 }
 
 .settings-button:disabled {
@@ -73,4 +83,23 @@
   margin: 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
+}
+
+.settings-keys {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.settings-keys dd {
+  margin: 0;
+}
+
+kbd {
+  padding: 0 var(--space-1);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-control);
+  font: inherit;
 }

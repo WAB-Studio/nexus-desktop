@@ -41,6 +41,8 @@ pub fn setup(app: &App, shortcut: Option<&str>) -> Result<(), Box<dyn std::error
         .always_on_top(true)
         .skip_taskbar(true)
         .resizable(false)
+        // Acrylic shows through (`look.rs`).
+        .transparent(true)
         .visible(false)
         .build()?;
     app.manage(Registered(Mutex::new(None)));

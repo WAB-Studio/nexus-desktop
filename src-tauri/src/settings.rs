@@ -7,9 +7,11 @@ use serde::Serialize;
 use tauri::{App, AppHandle, Emitter, Manager};
 use tauri_plugin_autostart::ManagerExt;
 
+use crate::adapters::windows::look::{self, Accent};
 use crate::commands::modules::Registry;
 use crate::core::settings::Settings;
 use crate::i18n;
+use crate::look::Look;
 
 /// Event with the new `Appearance`, for every window.
 pub const APPEARANCE_CHANGED: &str = "appearance-changed";
@@ -19,11 +21,15 @@ pub struct SettingsState {
     current: Mutex<Settings>,
 }
 
-/// What every window needs to look right: its language and the accent override.
+/// What every window needs to look right: its language, the accent (the one chosen, else Windows') and
+/// whether the main window and the bar have a backdrop.
 #[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Appearance {
     language: &'static str,
     accent: Option<String>,
+    windows_accent: Option<Accent>,
+    backdrop: bool,
 }
 
 /// Reaches the UI as `{ code, detail }`.
@@ -83,6 +89,8 @@ pub fn appearance(app: &AppHandle) -> Appearance {
     Appearance {
         language: i18n::language(),
         accent: app.state::<SettingsState>().get().accent,
+        windows_accent: look::accent(),
+        backdrop: app.try_state::<Look>().is_some_and(|look| look.backdrop),
     }
 }
 

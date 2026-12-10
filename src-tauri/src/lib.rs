@@ -8,6 +8,7 @@ mod bar;
 mod commands;
 mod i18n;
 mod logging;
+mod look;
 mod main_window;
 mod settings;
 mod tray;
@@ -38,6 +39,7 @@ pub fn run() {
             commands::outbox::setup(app)?;
             testing::setup(app)?;
             bar::setup(app, saved.shortcut.as_deref())?;
+            look::setup(app);
             modules::wordbook::shortcut::setup(app);
             modules::timelog::setup(app)?;
             modules::meetings::runtime::setup(app)?;

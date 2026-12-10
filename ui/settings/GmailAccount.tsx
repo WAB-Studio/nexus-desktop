@@ -28,15 +28,15 @@ export function GmailAccount() {
   };
 
   return (
-    <section aria-label={t("gmail.title")}>
+    <section className="settings-group" aria-label={t("gmail.title")}>
       <h3>{t("gmail.title")}</h3>
       <p>{address ? t("gmail.connected", { address }) : t("gmail.notConnected")}</p>
       {address ? (
-        <button type="button" disabled={busy} onClick={() => run(() => gmailDisconnect().then(() => null))}>
+        <button type="button" className="settings-button" disabled={busy} onClick={() => run(() => gmailDisconnect().then(() => null))}>
           {t("gmail.disconnect")}
         </button>
       ) : (
-        <button type="button" disabled={busy} onClick={() => run(gmailConnect)}>
+        <button type="button" className="settings-button" disabled={busy} onClick={() => run(gmailConnect)}>
           {busy ? t("gmail.waiting") : t("gmail.connect")}
         </button>
       )}

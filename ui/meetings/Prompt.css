@@ -35,10 +35,11 @@
 }
 
 .meeting-prompt-actions button {
+  min-height: var(--control-height);
   padding: var(--space-1) var(--space-3);
-  border: var(--border-width) solid var(--color-border);
+  border: var(--border-width) solid var(--color-control-border);
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  background: var(--color-control);
   color: var(--color-text);
   font: inherit;
 }
@@ -62,9 +63,9 @@
   box-sizing: border-box;
   margin-top: var(--space-1);
   padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-border);
+  border: var(--border-width) solid var(--color-control-border);
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  background: var(--color-control);
   color: var(--color-text);
   font: inherit;
 }
