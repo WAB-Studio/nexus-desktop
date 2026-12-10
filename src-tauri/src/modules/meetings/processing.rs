@@ -76,7 +76,12 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
 /// A note Nodex's checks refuse, or with Nodex off, isn't written: the meeting is still ready and
 /// its transcript stays on the PC. Logs never carry the note's text (RNF-11).
 async fn send(command: Command, ports: &Ports<'_>) {
-    let checked = ports.registry.read().unwrap().card(command.clone().into()).is_ok();
+    let checked = ports
+        .registry
+        .read()
+        .unwrap()
+        .card(command.clone().into())
+        .is_ok();
     if !checked {
         log::warn!("meeting {}: Nodex refused its note", command.id);
         return;

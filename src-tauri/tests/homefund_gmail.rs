@@ -100,10 +100,12 @@ fn receipt_reaches_the_inbox_once() {
 
         assert_eq!(
             *received.lock().unwrap(),
-            vec![(
-                "Bearer jwt-1".to_string(),
-                serde_json::to_value(bold_receipt()).unwrap()
-            )]
+            vec![("Bearer jwt-1".to_string(), {
+                // The Gmail message id, so HomeFund drops a message it already has (shelf S05).
+                let mut body = serde_json::to_value(bold_receipt()).unwrap();
+                body["external_ref"] = json!("18c0bold");
+                body
+            })]
         );
         assert_eq!(
             gmail.searches.lock().unwrap()[0],

@@ -85,7 +85,7 @@ pub async fn forward_new(
     let mut stopped = None;
     for id in new {
         let delivered = match mailbox.read(&id).await {
-            Ok(email) => inbox.deliver(&email).await,
+            Ok(email) => inbox.deliver(&email, &id).await,
             Err(e) => Err(e),
         };
         match delivered {

@@ -1,16 +1,25 @@
 //! HomeFund's email webhook, the one the uploader posts to: `POST <homefund>/api/webhooks/email` with
-//! `{ subject, text, html }`; HomeFund cuts it into one Inbox delivery (RF-14).
+//! `{ subject, text, html, external_ref }`; HomeFund cuts it into one Inbox delivery (RF-14) and drops a second one
+//! with the same `external_ref` (the Gmail message id, shelf S05).
 
 use std::sync::Arc;
 use std::time::Duration;
 
 use reqwest::{Client, StatusCode};
+use serde::Serialize;
 
 use super::supabase::SupabaseAuth;
 use crate::ports::PortError;
 use crate::ports::mail::Email;
 
 const TIMEOUT: Duration = Duration::from_secs(30);
+
+#[derive(Serialize)]
+struct Body<'a> {
+    #[serde(flatten)]
+    email: &'a Email,
+    external_ref: &'a str,
+}
 
 pub struct EmailWebhook {
     url: String,
@@ -29,14 +38,19 @@ impl EmailWebhook {
     }
 
     /// Signed with the session's access token; a 401 refreshes it once, a second one is `SignInRequired`.
-    /// 422 (HomeFund will never take this message) is `Failed`; anything else that isn't 2xx waits
-    /// (`Unavailable`), as in the uploader.
-    pub async fn deliver(&self, email: &Email) -> Result<(), PortError> {
+    /// 422 (HomeFund will never take this message) is `Failed`. 403 `no_account` (the person never opened
+    /// HomeFund) and anything else that isn't 2xx wait (`Unavailable`): nothing is lost, the next round tries
+    /// again. `message_id` (Gmail's) lets HomeFund drop a message it already has.
+    pub async fn deliver(&self, email: &Email, message_id: &str) -> Result<(), PortError> {
+        let body = Body {
+            email,
+            external_ref: message_id,
+        };
         let token = self.auth.access_token().await?;
-        match self.post(&token, email).await? {
+        match self.post(&token, &body).await? {
             StatusCode::UNAUTHORIZED => {
                 let token = self.auth.refresh(&token).await?;
-                match self.post(&token, email).await? {
+                match self.post(&token, &body).await? {
                     StatusCode::UNAUTHORIZED => {
                         Err(PortError::SignInRequired("homefund email webhook".into()))
                     }
@@ -47,11 +61,11 @@ impl EmailWebhook {
         }
     }
 
-    async fn post(&self, token: &str, email: &Email) -> Result<StatusCode, PortError> {
+    async fn post(&self, token: &str, body: &Body<'_>) -> Result<StatusCode, PortError> {
         self.http
             .post(&self.url)
             .bearer_auth(token)
-            .json(email)
+            .json(body)
             .timeout(TIMEOUT)
             .send()
             .await
@@ -64,6 +78,9 @@ fn outcome(status: StatusCode) -> Result<(), PortError> {
     match status {
         status if status.is_success() => Ok(()),
         StatusCode::UNPROCESSABLE_ENTITY => Err(PortError::Failed("homefund: 422".into())),
+        StatusCode::FORBIDDEN => Err(PortError::Unavailable(
+            "homefund: no account yet; open HomeFund once".into(),
+        )),
         status => Err(PortError::Unavailable(format!("homefund: {status}"))),
     }
 }
