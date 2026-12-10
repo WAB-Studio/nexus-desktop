@@ -15,10 +15,9 @@ use crate::ports::PortError;
 use crate::ports::audio::{AudioCapture, AudioSource, AudioStream, Device};
 
 const SAMPLE_RATE: u32 = 16_000;
-const READ: Duration = Duration::from_millis(100);
-/// Events, not polling: the process loopback ignores the requested buffer and keeps only
-/// ~30 ms, so a 100 ms poll lost two thirds of the audio.
-const EVENT_TIMEOUT_MS: u32 = 500;
+/// One read: 20 a second, as often as Meeting Transcriber's meters move. Events, not polling: the process
+/// loopback ignores the requested buffer and keeps only ~30 ms, so a 100 ms poll lost two thirds of the audio.
+const READ: Duration = Duration::from_millis(50);
 
 pub struct WasapiCapture;
 
@@ -124,9 +123,15 @@ impl AudioStream for WasapiStream {
 
     fn read(&mut self) -> Result<Vec<i16>, PortError> {
         let start = Instant::now();
-        while start.elapsed() < READ {
-            // A timeout (nothing playing on some devices) just ends this read.
-            if self.event.wait_for_event(EVENT_TIMEOUT_MS).is_err() {
+        loop {
+            let left = READ.saturating_sub(start.elapsed());
+            if left.is_zero() {
+                break;
+            }
+            // A loopback gets no events while nothing plays: the read still ends on time (it waited up to 500 ms,
+            // which froze the meters at two readings a second).
+            let wait = u32::try_from(left.as_millis()).unwrap_or(u32::MAX).max(1);
+            if self.event.wait_for_event(wait).is_err() {
                 break;
             }
             while self.capture.get_next_packet_size().map_err(failed)? > Some(0) {

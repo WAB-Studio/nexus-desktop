@@ -176,7 +176,7 @@ export type Mic = { id: string | null; name: string };
 
 export type Microphone = { id: string; name: string; default: boolean };
 
-/** One ~100 ms reading of a meter, in dBFS (`meter::Level`); `meeting` `null` before recording. */
+/** One ~50 ms reading of a meter, in dBFS (`meter::Level`); `meeting` `null` before recording. */
 export type Level = { meeting: string | null; channel: "app" | "mic"; rms: number; peak: number };
 
 export type MeetingAnswer = "record" | "not_now" | "keep" | "discard";
