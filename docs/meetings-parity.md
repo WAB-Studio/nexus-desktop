@@ -33,7 +33,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | Live meters with dBFS, "nothing", peak, on both channels, before and while recording (a recording meters what it writes) | done | `core/meter.rs`, `core/recorder/channel.rs`, `ui/meter.ts` | | |
 | Pause / carry on, stop, elapsed time (pauses left out of the clock, the tray and the stored length, also after a cut: `manifest.paused_ms`) | done | `core/recorder.rs`, `core/manifest.rs`, `ui/live.ts` | | |
 | Detection of a call and "Record this meeting?" | done | Nexus rule (RF-27): never records without a click; closes with X or after 30 s as "Not now" | | |
-| Recovery after a crash: keep or discard | done | Chunks + `manifest.json` instead of MT's spool | | |
+| Recovery after a crash: keep or discard | done | Chunks + `manifest.json` (written all or nothing) instead of MT's spool; offered in the prompt window and on the meeting's page in the list ("Cut short"); a kept one stores its length (last chunk write, pauses left out) | | |
 | Live captions while recording | done | Nexus only (RF-30); a failure stays on screen with its reason | | |
 | "All audio" (whole-machine loopback) as the others' source | done | `AudioSource::System` (default output's loopback, followed when Windows changes it); a channel behind the meeting's clock (a loopback while nothing plays, a source opened late) writes the gap as silence so both channels stay aligned | | |
 | Change the others' program (or all audio) or the mic (or none) mid-meeting | done | The card's pickers stay on while recording (`change_meeting_others`, `change_meeting_mic`); the channel opens the new source before letting the old one go, a refusal keeps the old one and says so; each change is a `capture_source_changes` row (MT's table, migration 6) | | |
@@ -131,5 +131,5 @@ ticks, mute, archive, delete rules; (b) people + who-is-who dropdown + participa
 | After Stop, "Summarizing…" / "Nothing to do" forever while waiting for a Deepgram key | done | v2: the step is `deepgram_key` until a key exists; the list says "Missing Deepgram key" and the detail links to Settings › Connections | – |
 | Meeting details (date, app, sources) in monospace | done | Prompt details in the text font; mono stays for clocks and meters | – |
 | Pink Stop button with dark text, low contrast | partial | Dark theme's `--color-on-danger` on `--color-danger` measures about 10:1; the look (MT's red with white text) is a token change for the UI lane | S |
-| No transcript, level meter or per-meeting mic indicator while recording | missing | `ui/meetings/MeetingDetail.tsx` (recording state: captions + `LevelMeter`), `core/meter.rs` reuse | M |
+| No transcript, level meter or per-meeting mic indicator while recording | done | `ui/meetings/LiveRecording.tsx` in the detail: elapsed time, pause/stop, both meters with peak (the recording's own levels), which microphone this meeting gets (none, stopped, or shared with another recording, RF-29), the channel notices and the live captions or why there are none | – |
 

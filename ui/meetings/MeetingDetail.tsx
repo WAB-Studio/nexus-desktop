@@ -7,6 +7,7 @@ import { openSettingsAt } from "../settings/Settings";
 import { DetailSide } from "./DetailSide";
 import type { Entry } from "./entries";
 import { LabelsPicker } from "./LabelsPicker";
+import { LiveRecording } from "./LiveRecording";
 import { tone, useStatus, when } from "./MeetingList";
 import { Player, useAudio } from "./Player";
 import { Transcript, useSpeaker, useTranscript } from "./Transcript";
@@ -114,7 +115,10 @@ export default function MeetingDetail({ entry, past, scroller, onBack, onDeleted
           {done ? (
             <Processed meeting={done} lines={lines} scroller={scroller} />
           ) : (
-            <State meeting={entry.meeting as CurrentMeeting} onRetry={() => run(() => retryMeeting(meeting.id))} />
+            <>
+              <LiveRecording meeting={entry.meeting as CurrentMeeting} />
+              <State meeting={entry.meeting as CurrentMeeting} onRetry={() => run(() => retryMeeting(meeting.id))} />
+            </>
           )}
         </div>
         <DetailSide

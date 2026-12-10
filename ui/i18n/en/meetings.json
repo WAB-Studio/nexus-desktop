@@ -159,6 +159,15 @@
     "disk": "Couldn't change its folder on disk.",
     "failed": "Something went wrong."
   },
+  "live": {
+    "title": "Recording now",
+    "mic": "Microphone: {{name}}",
+    "micShared": "Microphone: {{name}}, shared with another meeting recording now",
+    "micStopped": "Microphone: {{name}} stopped",
+    "noMic": "No microphone: only the others are recorded",
+    "cut": "Cut short",
+    "cutHelp": "Recording since {{when}} was cut off (the PC shut down or Nexus closed). Nothing recorded is lost: keep it to process it, or discard it."
+  },
   "recorder": {
     "title": "Record a meeting",
     "others": "The others",

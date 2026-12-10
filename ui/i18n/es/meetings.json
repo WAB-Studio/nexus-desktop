@@ -159,6 +159,15 @@
     "disk": "No se pudo cambiar su carpeta en el disco.",
     "failed": "Algo salió mal."
   },
+  "live": {
+    "title": "Grabando ahora",
+    "mic": "Micrófono: {{name}}",
+    "micShared": "Micrófono: {{name}}, compartido con otra reunión que se graba ahora",
+    "micStopped": "Micrófono: {{name}} detenido",
+    "noMic": "Sin micrófono: solo se graba a los demás",
+    "cut": "Interrumpida",
+    "cutHelp": "La grabación desde {{when}} se cortó (el PC se apagó o Nexus se cerró). No se perdió nada de lo grabado: consérvala para procesarla o descártala."
+  },
   "recorder": {
     "title": "Grabar una reunión",
     "others": "Los demás",

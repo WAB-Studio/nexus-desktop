@@ -20,7 +20,7 @@ const hour = (ms: number) => {
  * (unplugged, refused) and that the other one goes on; the followed program gone, or silent from the start; with
  * the ways out: another program, all audio, or the microphone tried again.
  */
-export function RecorderNotices(props: { id: string; stage: Recording; time: number; onChange: () => void }) {
+export function RecorderNotices(props: { id: string; stage: Recording; time: number; onChange?: () => void }) {
   const { t } = useTranslation();
   const { id, stage, time } = props;
   const [busy, setBusy] = useState(false);
@@ -63,9 +63,11 @@ export function RecorderNotices(props: { id: string; stage: Recording; time: num
       )}
       {stuck && !stage.paused && (
         <div className="recorder-ways">
-          <button className="meetings-text-button" disabled={busy} onClick={props.onChange}>
-            {t("meetings.recorder.change")}
-          </button>
+          {props.onChange && (
+            <button className="meetings-text-button" disabled={busy} onClick={props.onChange}>
+              {t("meetings.recorder.change")}
+            </button>
+          )}
           {program && (
             <button
               className="meetings-button"
