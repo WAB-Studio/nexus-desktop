@@ -31,6 +31,8 @@ pub const DICTATIONS: [u64; 3] = [25, 215, 335];
 pub const MEETING: (u64, u64) = (95, 155);
 const INSERT_EVERY: u64 = 12;
 const DROP_EVERY: u64 = 90;
+/// The idle time starts once a dictation is transcribed, which takes up to ~30 s of wall time on the runner.
+const WHISPER_TAIL: u64 = 40;
 const MB: f64 = 1024.0 * 1024.0;
 
 pub type Checks = Vec<(String, bool)>;
@@ -74,14 +76,14 @@ pub async fn inbox_over_realtime(clock: Arc<SimClock>, held: Arc<HeldNotifier>) 
     let pushes = thread::spawn(move || {
         let (mut inserts, mut drops) = (0, 0);
         for minute in 1..DAY {
-            if minute % INSERT_EVERY == 0 || minute % DROP_EVERY == 0 {
+            if minute.is_multiple_of(INSERT_EVERY) || minute.is_multiple_of(DROP_EVERY) {
                 clock.until(minute);
             }
-            if minute % INSERT_EVERY == 0 {
+            if minute.is_multiple_of(INSERT_EVERY) {
                 inserts += 1;
                 let _ = pusher.send(Push::Insert(minute));
             }
-            if minute % DROP_EVERY == 0 {
+            if minute.is_multiple_of(DROP_EVERY) {
                 drops += 1;
                 let _ = pusher.send(Push::Drop);
             }
@@ -168,12 +170,14 @@ pub fn whisper_checks(samples: &[Sample], texts: Option<Vec<String>>, idle_minut
     let mut checks = Vec::new();
     for (minute, text) in DICTATIONS.into_iter().zip(texts) {
         let at = |from: u64| samples.iter().find(|s| s.minute >= from).map(private);
-        let (Some(before), Some(after)) = (at(minute - 5), at(minute + idle_minutes + 5)) else {
+        let (Some(before), Some(after)) =
+            (at(minute - 5), at(minute + idle_minutes + WHISPER_TAIL))
+        else {
             continue;
         };
         let loaded = samples
             .iter()
-            .filter(|s| (minute..minute + idle_minutes).contains(&s.minute))
+            .filter(|s| (minute..minute + idle_minutes + WHISPER_TAIL).contains(&s.minute))
             .map(private)
             .fold(before, f64::max);
         checks.push((
@@ -228,7 +232,7 @@ pub fn record_a_meeting(clock: &SimClock, dir: PathBuf, held: &HeldNotifier) -> 
     clock.until(MEETING.1);
     recording.stop();
     held.set_recording(false).unwrap();
-    let ended = block_on(tokio::time::timeout(Duration::from_secs(30), captions));
+    let ended = block_on(async { tokio::time::timeout(Duration::from_secs(30), captions).await });
     let wav: u64 = std::fs::read_dir(&dir)
         .unwrap()
         .filter_map(|entry| entry.ok()?.metadata().ok())
@@ -267,7 +271,7 @@ pub fn going_on(minute: u64, whisper_idle_minutes: u64) -> String {
     }
     if DICTATIONS
         .iter()
-        .any(|d| (*d..d + whisper_idle_minutes + SAMPLE_EVERY).contains(&minute))
+        .any(|d| (*d..d + whisper_idle_minutes + WHISPER_TAIL).contains(&minute))
     {
         going_on.push("whisper");
     }

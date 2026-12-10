@@ -37,6 +37,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          # The soak fails when it finds growth: the build is still worth keeping.
+          cache-on-failure: true
       - name: Claude sidecar build
         run: |
           npm ci

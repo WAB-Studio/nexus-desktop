@@ -259,7 +259,9 @@ pub async fn deepgram(sockets: Arc<Sockets>) -> String {
                     match message {
                         Message::Binary(_) => {
                             let n = sockets.messages.fetch_add(1, Ordering::SeqCst) + 1;
-                            if n % 20 == 0 && ws.send(result(n % 100 == 0)).await.is_err() {
+                            if n.is_multiple_of(20)
+                                && ws.send(result(n.is_multiple_of(100))).await.is_err()
+                            {
                                 break;
                             }
                         }
