@@ -18,7 +18,7 @@ pub trait MeetingStore: Send + Sync {
     /// A recording ended (or was kept after a cut).
     fn end(&self, id: Uuid, duration_ms: u64) -> Result<(), PortError>;
     fn exists(&self, id: Uuid) -> Result<bool, PortError>;
-    /// Still to process: not summarised, and its transcript not deleted on purpose.
+    /// Still to process: not summarised, and its transcript not deleted on purpose; or its note never reached Nodex.
     fn pending(&self, id: Uuid) -> Result<bool, PortError>;
 
     fn is_transcribed(&self, id: Uuid) -> Result<bool, PortError>;
