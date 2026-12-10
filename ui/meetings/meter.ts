@@ -13,10 +13,16 @@ import {
   type Source,
 } from "../api/meetings";
 
-/** The last level and the highest peak since the meter (re)started; `null` before any reading. */
-export type Reading = { level: number | null; peak: number | null };
-const EMPTY: Reading = { level: null, peak: null };
+/**
+ * One channel as Meeting Transcriber's meters show it, in dBFS of each block's peak: `level` the last block (the
+ * bar), `loudest` the loudest since the meter (re)started (the marker), `said` the loudest of the last quarter
+ * second (the words, which a single block would make flicker). `null` before any reading.
+ */
+export type Reading = { level: number | null; loudest: number | null; said: number | null };
+const EMPTY: Reading = { level: null, loudest: null, said: null };
 type Readings = Record<Level["channel"], Reading>;
+/** How often the words under a meter change. */
+const SAID_EVERY_MS = 250;
 
 /**
  * Both channels' levels. While `meeting` records, what its channels write; before recording, `others` and `mic`
@@ -28,16 +34,28 @@ export function useLevels(meeting: string | null, others: Others | null, mic: Mi
   useEffect(() => {
     setReadings({ app: EMPTY, mic: EMPTY });
     let live = true;
+    // The loudest block of the quarter second running now, per channel, and when it began.
+    const heard: Record<string, { loudest: number; since: number }> = {};
     const stop = onLevel((level) => {
       if (level.meeting !== meeting) return;
-      const { channel, rms, peak } = level;
-      setReadings((now) => ({
-        ...now,
-        [channel]: { level: rms, peak: Math.max(now[channel].peak ?? peak, peak) },
+      const { channel, peak } = level;
+      const now = Date.now();
+      const window = heard[channel] ?? { loudest: peak, since: now };
+      window.loudest = Math.max(window.loudest, peak);
+      heard[channel] = window;
+      const said = now - window.since >= SAID_EVERY_MS ? window.loudest : null;
+      if (said !== null) delete heard[channel];
+      setReadings((was) => ({
+        ...was,
+        [channel]: {
+          level: peak,
+          loudest: Math.max(was[channel].loudest ?? peak, peak),
+          said: said ?? was[channel].said ?? peak,
+        },
       }));
     });
     // Listening first: the first levels aren't lost before the listener is in place.
-    if (!meeting) stop.then(() => live && meetingMeter(others, mic).catch(() => {}));
+    if (!meeting) stop.then(() => void (live && meetingMeter(others, mic).catch(() => {})));
     return () => {
       live = false;
       stop.then((unlisten) => unlisten());

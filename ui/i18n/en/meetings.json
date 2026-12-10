@@ -255,7 +255,7 @@
     },
     "model": "Deepgram nova-3",
     "modelLabel": "Transcription model",
-    "nothing": "No sound",
+    "nothing": "nothing",
     "noSources": "No windows open",
     "defaultMic": "{{name}} (default)",
     "dbfs": "{{value}} dBFS",

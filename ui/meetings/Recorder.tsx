@@ -232,22 +232,33 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
   );
 }
 
-/** One side of the card: its name and choice, its meter with the peak, and the reading under it. */
+/** As the core reports silence (or nothing read). */
+const NOTHING = -100;
+/** MT's words for a level under the meter's floor: a number there means nothing. */
+const BELOW_THE_FLOOR = "–";
+
+/** One side of the card: its name and choice, its meter with the loudest peak, and the readings under it. */
 export function Channel(props: { name: string; reading: Reading; meter: string; children?: ReactNode }) {
   const { t } = useTranslation();
-  const { level, peak } = props.reading;
-  const heard = level !== null && level > SILENCE;
+  const { level, loudest, said } = props.reading;
+  const words = (db: number) => (db < SILENCE ? BELOW_THE_FLOOR : db.toFixed(1));
   return (
     <div className="recorder-channel">
       <div className="recorder-choice">
         <span className="recorder-name">{props.name}</span>
         {props.children}
       </div>
-      <LevelMeter level={level} peak={peak} label={props.meter} />
+      <LevelMeter level={level} loudest={loudest} label={props.meter} />
       <p className="recorder-reading">
-        <span>{heard ? t("meetings.recorder.dbfs", { value: level.toFixed(1) }) : t("meetings.recorder.nothing")}</span>
-        {peak !== null && peak > SILENCE && (
-          <span className="recorder-peak">{t("meetings.recorder.peak", { value: peak.toFixed(1) })}</span>
+        <span>
+          {said === null || said <= NOTHING
+            ? t("meetings.recorder.nothing")
+            : said < SILENCE
+              ? BELOW_THE_FLOOR
+              : t("meetings.recorder.dbfs", { value: words(said) })}
+        </span>
+        {loudest !== null && loudest > NOTHING && (
+          <span className="recorder-peak">{t("meetings.recorder.peak", { value: words(loudest) })}</span>
         )}
       </p>
     </div>

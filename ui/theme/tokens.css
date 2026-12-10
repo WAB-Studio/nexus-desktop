@@ -55,9 +55,10 @@
   --indicator-height: 16px;
   /* The red dot of a meeting that records. */
   --dot-size: 8px;
-  /* Level meters: thin vertical bars, and the peak marker. */
-  --meter-height: 24px;
-  --meter-gap: 2px;
+  /* Level meters: Meeting Transcriber's 20 px bar of 3 px segments 3 px apart, and the peak marker. */
+  --meter-height: 20px;
+  --meter-segment: 3px;
+  --meter-gap: 3px;
   --meter-peak-width: 2px;
   /* Behind a modal dialog: the page dims. */
   --color-backdrop: rgb(0 0 0 / 0.4);
