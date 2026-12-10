@@ -10,6 +10,7 @@ import { Data } from "./Data";
 import { DeepgramKey } from "./DeepgramKey";
 import { General, Models, Modules, Shortcut } from "./Preferences";
 import { Rules } from "./Rules";
+import { HeyNexus } from "./HeyNexus";
 import { Voice } from "./Voice";
 import "./settings.css";
 
@@ -83,7 +84,14 @@ export function Settings() {
           </>
         );
       case "voice":
-        return current && <Voice settings={current} save={save} reload={reload} />;
+        return (
+          current && (
+            <>
+              <HeyNexus settings={current} save={save} />
+              <Voice settings={current} save={save} reload={reload} />
+            </>
+          )
+        );
       case "connections":
         return (
           <>

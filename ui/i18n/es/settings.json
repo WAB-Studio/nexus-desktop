@@ -152,5 +152,51 @@
   "whisperSize": "Whisper {{model}} · {{size}} MB",
   "whisperInstalled": "Instalado",
   "whisperDownload": "Descargar",
-  "whisperDownloading": "Descargando… {{percent}}%"
+  "whisperDownloading": "Descargando… {{percent}}%",
+  "heyNexus": {
+    "title": "Hey Nexus",
+    "learn": "Aprender de mi voz",
+    "learnHint": "Cuando conservas lo que Hey Nexus oyó, o lo cancelas en menos de 2 s, ese momento le enseña tu voz. Tu voz se guarda cifrada solo en este PC y nunca se envía.",
+    "train": "Entrenar mi voz",
+    "import": "Importar grabaciones",
+    "imported": "Importadas {{pos}} tomas con la palabra, {{neg}} sin ella y {{room}} de ruido de la habitación.",
+    "forget": "Borrar mi voz",
+    "forgetConfirm": "Sí, borrarla toda",
+    "forgetCancel": "Cancelar",
+    "forgotten": "Tu voz se borró de este PC.",
+    "failed": "No funcionó. Inténtalo de nuevo."
+  },
+  "train": {
+    "title": "Entrenar mi voz",
+    "close": "Cerrar",
+    "progress": "{{n}} de {{total}}",
+    "steps": {
+      "pos": "Con la palabra",
+      "neg": "Sin la palabra",
+      "room": "Ruido de la habitación"
+    },
+    "kinds": {
+      "en": "pronunciación en inglés",
+      "es": "pronunciación en español",
+      "command": "con una orden después",
+      "near": "suena parecido: no digas Hey Nexus"
+    },
+    "styles": {
+      "normal": "normal",
+      "fast": "rápido",
+      "quiet": "en voz baja",
+      "far": "a 1 m del micrófono",
+      "typing": "mientras escribes en el teclado"
+    },
+    "roomPrompt": "Quédate en silencio {{seconds}} s: teclear o música de fondo está bien.",
+    "record": "Grabar (Enter)",
+    "recording": "Escuchando… se detiene sola.",
+    "notHeard": "No oí una voz: grábala otra vez.",
+    "save": "Guardar (Enter)",
+    "redo": "Repetir",
+    "skip": "Saltar",
+    "training": "Aprendiendo tu voz…",
+    "done": "Listo: Hey Nexus ya conoce tu voz.",
+    "failed": "No se pudo grabar o guardar la toma. Revisa el micrófono e inténtalo de nuevo."
+  }
 }

@@ -16,6 +16,8 @@ export interface Settings {
   whisperModels: { name: string; sizeMb: number; downloaded: boolean }[];
   /** RF-44: "Hey Nexus" listens on the microphone; off by default. */
   wakeWord: boolean;
+  /** RF-55: what Hey Nexus hears and the person keeps or cancels teaches it their voice; on by default. */
+  wakeLearn: boolean;
   autostart: boolean;
   version: string;
 }
@@ -44,6 +46,7 @@ export const setAccent = (accent: string | null) => invoke<void>("set_accent", {
 export const setClaudeModel = (model: string) => invoke<void>("set_claude_model", { model });
 export const setWhisperModel = (model: string) => invoke<void>("set_whisper_model", { model });
 export const setWakeWord = (enabled: boolean) => invoke<void>("set_wake_word", { enabled });
+export const setWakeLearn = (enabled: boolean) => invoke<void>("set_wake_learn", { enabled });
 export const setAutostart = (enabled: boolean) => invoke<void>("set_autostart", { enabled });
 
 export const rulesFiles = () => invoke<RulesFile[]>("rules_files");
