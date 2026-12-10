@@ -61,6 +61,8 @@
   --meter-peak-width: 2px;
   /* Buttons that can't be used now. */
   --opacity-disabled: 0.5;
+  /* The recorder's stopwatch and its Start button share this width, so nothing beside them moves as it counts. */
+  --recorder-timer-width: 22ch;
   --radius-round: 50%;
 
   --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.14);

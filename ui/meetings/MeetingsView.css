@@ -136,6 +136,9 @@
 
 .meetings-square:disabled,
 .meetings-button:disabled {
+  border-color: var(--color-border);
+  background: transparent;
+  color: var(--color-text-muted);
   cursor: default;
   opacity: var(--opacity-disabled);
 }
@@ -451,7 +454,23 @@ button.meetings-row:hover {
 }
 
 .meetings-side .meetings-text-actions {
+  position: relative;
   gap: var(--space-1);
+}
+
+/* A delete's question covers its card instead of growing it, so nothing under it moves. */
+.meetings-text-actions .row-actions {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-content: center;
+  padding: var(--space-3);
+  overflow: auto;
+  border-radius: inherit;
+  background: var(--color-surface);
 }
 
 /* The audio along the bottom of the view. */

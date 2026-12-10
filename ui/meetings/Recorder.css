@@ -29,22 +29,17 @@
   border-radius: var(--radius-sm);
 }
 
+/* Equal columns side by side while both fit, else one under the other: the meters are always as wide. */
 .recorder-channels {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--main-column-min-width)), 1fr));
   gap: var(--space-6);
 }
 
 .recorder-channel {
   display: grid;
-  flex: 1 1 var(--main-column-min-width);
   gap: var(--space-3);
   min-width: 0;
-}
-
-.recorder-divider {
-  align-self: stretch;
-  border-inline-start: var(--border-width) solid var(--color-border);
 }
 
 .recorder-choice {
@@ -60,7 +55,7 @@
 }
 
 .recorder-choice .meetings-select {
-  max-width: 100%;
+  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -69,8 +64,9 @@
   display: flex;
   justify-content: space-between;
   margin: 0;
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .recorder-peak {
@@ -100,6 +96,8 @@
 }
 
 .recorder-actions .meetings-button.primary {
+  justify-content: center;
+  min-width: var(--recorder-timer-width);
   min-height: calc(var(--control-height) + var(--space-3));
   padding: var(--space-2) var(--space-6);
 }
@@ -110,7 +108,6 @@
 }
 
 .recorder-actions .recording {
-  font-family: var(--font-family-mono);
   font-variant-numeric: tabular-nums;
 }
 

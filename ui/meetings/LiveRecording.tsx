@@ -54,7 +54,6 @@ function Live({ id, stage, run, onDiscarded }: { id: string; stage: Recording; r
         </header>
         <div className="recorder-channels">
           <Channel name={`${t("meetings.recorder.others")} · ${others}`} reading={readings.app} meter={t("meetings.recorder.meterOthers")} />
-          <span className="recorder-divider" aria-hidden />
           <Channel name={t("meetings.recorder.me")} reading={readings.mic} meter={t("meetings.recorder.meterMe")} />
         </div>
         <MicIndicator stage={stage} />

@@ -150,7 +150,6 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
             ))}
           </select>
         </Channel>
-        <span className="recorder-divider" aria-hidden />
         <Channel name={t("meetings.recorder.me")} reading={readings.mic} meter={t("meetings.recorder.meterMe")}>
           <select
             className="meetings-select"
