@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { onDictation, type Dictation } from "../api/dictation";
 
-/** Follows dictation for the bar: the dictated text goes to `onText`, the rest is returned to show. */
+/**
+ * Follows dictation for the bar: the dictated text goes to `onText`, the rest is returned to show, with a way to
+ * dismiss it ("Not now" on the model download).
+ */
 export function useDictation(onText: (text: string) => void) {
   const [dictation, setDictation] = useState<Dictation>({ state: "idle" });
   // The listener lives for the whole bar; the ref keeps it calling the latest `onText`.
@@ -22,5 +25,5 @@ export function useDictation(onText: (text: string) => void) {
     };
   }, []);
 
-  return dictation;
+  return [dictation, () => setDictation({ state: "idle" })] as const;
 }

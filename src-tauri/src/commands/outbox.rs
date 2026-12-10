@@ -24,9 +24,18 @@ pub async fn confirm(
     test: State<'_, TestMcp>,
     command: Command,
 ) -> Result<(), ErrorDto> {
+    // One line per failure, naming the action, never its payload (RNF-11; `logging` redacts it again).
+    let action = format!("{}.{}", command.module, command.action);
     // The card may have been edited by hand after it was validated.
-    registry.read().unwrap().card(command.clone().into())?;
+    let checked = registry.read().unwrap().card(command.clone().into());
+    if let Err(e) = checked {
+        log::warn!("confirm {action} refused: {e}");
+        return Err(e.into());
+    }
     let result = outbox.confirm(&command).await;
+    if let Err(e) = &result {
+        log::warn!("confirm {action} failed: {e}");
+    }
     if let Err(PortError::Unavailable(_)) = result {
         test.notices.bar("module_unavailable");
     }

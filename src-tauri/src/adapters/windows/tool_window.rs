@@ -1,0 +1,28 @@
+//! The bar as a tool window with no system menu (RF-01): Alt+Space opened Windows' Move/Maximize/Close menu over
+//! it, and Maximize broke its size. Without `WS_SYSMENU` there is no such menu, and without the maximize and
+//! minimize boxes nothing can change its size but Nexus.
+
+use tauri::WebviewWindow;
+use windows::Win32::Foundation::HWND;
+use windows::Win32::UI::WindowsAndMessaging::{
+    GWL_EXSTYLE, GWL_STYLE, GetWindowLongPtrW, SetWindowLongPtrW, WS_EX_TOOLWINDOW, WS_MAXIMIZEBOX,
+    WS_MINIMIZEBOX, WS_SYSMENU,
+};
+
+pub fn without_system_menu(window: &WebviewWindow) {
+    let hwnd = match window.hwnd() {
+        Ok(hwnd) => HWND(hwnd.0),
+        Err(e) => {
+            log::warn!("bar style not changed: {e}");
+            return;
+        }
+    };
+    let dropped = (WS_SYSMENU.0 | WS_MAXIMIZEBOX.0 | WS_MINIMIZEBOX.0) as isize;
+    // SAFETY: plain Win32 calls on a window this process owns.
+    unsafe {
+        let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+        SetWindowLongPtrW(hwnd, GWL_STYLE, style & !dropped);
+        let extended = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, extended | WS_EX_TOOLWINDOW.0 as isize);
+    }
+}

@@ -1,6 +1,7 @@
 use tauri::{AppHandle, State};
 
 use super::error::ErrorDto;
+use crate::adapters::windows::desktop;
 use crate::bar;
 use crate::settings::SettingsState;
 
@@ -23,4 +24,11 @@ pub fn open_main_window(app: AppHandle, view: Option<String>) {
         Some(view) => crate::main_window::open_view(&app, &view),
         None => crate::main_window::open(&app),
     }
+}
+
+/// RF-01: the bar lost the focus; it hides only if the focus left Nexus (another app, the desktop). A Nexus window
+/// taking it (the meeting prompt, the main window) or none in front yet leaves the bar open.
+#[tauri::command]
+pub fn bar_focus_left_nexus() -> bool {
+    desktop::foreground_window() != 0 && desktop::foreground_process() != std::process::id()
 }

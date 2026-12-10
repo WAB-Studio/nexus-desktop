@@ -82,3 +82,17 @@
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-sm);
 }
+
+.card-money {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.card-input[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+.card-error {
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}

@@ -8,16 +8,37 @@ export const hideBar = () => getCurrentWindow().hide();
 /** Mirror `bar::WIDTH` and `bar::HEIGHT`: the design width and the input alone. */
 const WIDTH = 640;
 const MIN_HEIGHT = 56;
+/** Past this share of the screen's work area the bar stops growing and scrolls. */
+const MAX_SHARE = 0.7;
 
-/** Keeps the window as tall as `element`; returns the cleanup. */
+/**
+ * Keeps the window as tall as `element`, at most 70 % of the work area; returns the cleanup. One resize per frame,
+ * and only when the height really changed: resizing on every observation made the bar oscillate.
+ */
 export function fitBarTo(element: HTMLElement) {
   const window = getCurrentWindow();
-  // The width is fixed: measuring it fed the window's own frame back in and shrank the bar on every resize.
-  const observer = new ResizeObserver(() =>
-    window.setSize(new LogicalSize(WIDTH, Math.max(element.offsetHeight, MIN_HEIGHT))),
-  );
+  let shown = 0;
+  let frame = 0;
+  const fit = () => {
+    frame = 0;
+    const max = Math.floor(screen.availHeight * MAX_SHARE);
+    const content = Math.max(Math.ceil(element.offsetHeight), MIN_HEIGHT);
+    const height = Math.min(content, max);
+    // Clamped, the page scrolls; otherwise no scrollbar takes the width while the window catches up.
+    document.documentElement.classList.toggle("bar-clamped", content > max);
+    if (height === shown) return;
+    shown = height;
+    // The width is fixed: measuring it fed the window's own frame back in and shrank the bar on every resize.
+    window.setSize(new LogicalSize(WIDTH, height)).catch(() => {});
+  };
+  const observer = new ResizeObserver(() => {
+    if (!frame) frame = requestAnimationFrame(fit);
+  });
   observer.observe(element);
-  return () => observer.disconnect();
+  return () => {
+    observer.disconnect();
+    cancelAnimationFrame(frame);
+  };
 }
 
 /** A phrase the core hands the bar, for one module or any (RF-26: the word selected in another app). Mirrors `bar::PHRASE`. */
@@ -25,6 +46,13 @@ export const onPhrase = (handler: (text: string, module: string | null) => void)
   listen<{ text: string; module: string | null }>("bar-phrase", (event) =>
     handler(event.payload.text, event.payload.module),
   );
+
+/** RF-01: whether the focus went outside Nexus; a Nexus window taking it leaves the bar open. */
+export const barFocusLeftNexus = () => invoke<boolean>("bar_focus_left_nexus");
+
+/** RNF-07: what the bar shows, for the test MCP's `read_state` and `wait_bar`; the core keeps it only in a test run. */
+export const reportBarState = (state: Record<string, unknown>) =>
+  invoke<void>("report_bar_state", { state }).catch(() => {});
 
 /** RF-01: the bar lost the focus (a click outside, Alt+Tab). */
 export const onBarBlur = (handler: () => void) =>

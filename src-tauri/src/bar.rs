@@ -7,6 +7,7 @@ use serde::Serialize;
 use tauri::{App, AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutEvent, ShortcutState};
 
+use crate::adapters::windows::tool_window;
 use crate::i18n::text;
 
 pub const LABEL: &str = "bar";
@@ -34,17 +35,20 @@ pub enum ShortcutError {
 
 /// `shortcut`: the one saved in Settings, if any.
 pub fn setup(app: &App, shortcut: Option<&str>) -> Result<(), Box<dyn std::error::Error>> {
-    WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("bar.html".into()))
+    let bar = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("bar.html".into()))
         .title(text("app.name"))
         .inner_size(WIDTH, HEIGHT)
         .decorations(false)
         .always_on_top(true)
         .skip_taskbar(true)
         .resizable(false)
+        .maximizable(false)
+        .minimizable(false)
         // Acrylic shows through (`look.rs`).
         .transparent(true)
         .visible(false)
         .build()?;
+    tool_window::without_system_menu(&bar);
     app.manage(Registered(Mutex::new(None)));
     let shortcut = shortcut.unwrap_or(DEFAULT_SHORTCUT);
     if let Err(e) = set_shortcut(app.handle(), shortcut) {

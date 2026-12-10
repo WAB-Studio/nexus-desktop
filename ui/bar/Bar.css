@@ -1,7 +1,12 @@
-/* The window is exactly as tall as .bar (see fitBarTo): while it catches up, no scrollbar takes the width. */
+/* The window is exactly as tall as .bar (see fitBarTo): while it catches up, no scrollbar takes the width. Past its
+   maximum height (`bar-clamped`) the page scrolls. */
 html,
 body {
   overflow: hidden;
+}
+
+html.bar-clamped {
+  overflow-y: auto;
 }
 
 .bar {
@@ -38,7 +43,7 @@ body {
 }
 
 .bar-answer {
-  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .bar-recording {

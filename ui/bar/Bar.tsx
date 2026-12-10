@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { fitBarTo, hideBar, onBarBlur, onPhrase, openMainWindow } from "../api/bar";
+import {
+  barFocusLeftNexus,
+  fitBarTo,
+  hideBar,
+  onBarBlur,
+  onPhrase,
+  openMainWindow,
+  reportBarState,
+} from "../api/bar";
 import { errorCode, errorDetail } from "../api/errors";
 import { interpret, type BarReply, type Command, type Draft, type Exchange } from "../api/interpret";
 import { confirm } from "../api/outbox";
@@ -8,11 +16,16 @@ import { CardView } from "../cards/CardView";
 import { Choices } from "../cards/Choices";
 import type { Edit } from "../cards/Field";
 import { editCard } from "../cards/edit";
+import { Markdown } from "../markdown/Markdown";
+import { DictationLine } from "./DictationLine";
 import { useDictation } from "./useDictation";
 import "./Bar.css";
 
 // How long the sign-in line stays before the main window opens (RNF-05).
 const NOTICE_MS = 2500;
+// RF-01, RF-03: hidden by a click outside, the bar comes back as it was for this long (a follow-up question keeps
+// its context); later it starts empty.
+const KEEP_MS = 2 * 60_000;
 
 // Why the card's app didn't take it (RF-39); the card stays open.
 type SendError = { code: "unavailable" } | { code: "failed"; detail: string };
@@ -34,6 +47,7 @@ export function Bar() {
   // A translated status line: signed out.
   const [info, setInfo] = useState<string | null>(null);
   const hideTimer = useRef<number | undefined>(undefined);
+  const forgetTimer = useRef<number | undefined>(undefined);
   // Esc or a newer phrase discards the reply still on its way.
   const request = useRef(0);
   const root = useRef<HTMLDivElement>(null);
@@ -41,7 +55,10 @@ export function Bar() {
 
   useEffect(() => fitBarTo(root.current!), []);
   useEffect(() => {
-    const focus = () => input.current?.focus();
+    const focus = () => {
+      window.clearTimeout(forgetTimer.current);
+      input.current?.focus();
+    };
     window.addEventListener("focus", focus);
     return () => window.removeEventListener("focus", focus);
   }, []);
@@ -74,9 +91,20 @@ export function Bar() {
     setText("");
   };
 
-  // RF-01: like a launcher, a click outside or Alt+Tab closes it as Esc does.
+  // RF-01: like a launcher, a click outside or Alt+Tab hides it, keeping what it shows for `KEEP_MS`. A Nexus window
+  // taking the focus (the meeting prompt) leaves it open.
   useEffect(() => {
-    const stop = onBarBlur(close);
+    const stop = onBarBlur(() =>
+      barFocusLeftNexus().then((left) => {
+        if (!left) return;
+        window.clearTimeout(forgetTimer.current);
+        forgetTimer.current = window.setTimeout(() => {
+          cancel();
+          setText("");
+        }, KEEP_MS);
+        hideBar();
+      }, () => {}),
+    );
     return () => {
       stop.then((unlisten) => unlisten());
     };
@@ -157,7 +185,7 @@ export function Bar() {
     }
   };
 
-  const dictation = useDictation((spoken) => {
+  const [dictation, dismissDictation] = useDictation((spoken) => {
     setText(spoken);
     send(spoken);
   });
@@ -167,7 +195,20 @@ export function Bar() {
     if (card) setReply({ kind: "card", card: editCard(card, path, value, label) });
   };
 
+  // RNF-07: what the bar shows, for the test MCP.
+  useEffect(() => {
+    if (thinking) reportBarState({ state: "thinking" });
+    else if (sendError) reportBarState({ state: "error", ...sendError });
+    else if (notice) reportBarState({ state: "error", code: notice });
+    else if (card) reportBarState({ state: "card", ...card.command });
+    else if (reply?.kind === "answer") reportBarState({ state: "answer", text: reply.text });
+    else if (reply?.kind === "choices") reportBarState({ state: "choices", modules: reply.modules });
+    else reportBarState({ state: "idle" });
+  }, [thinking, reply, notice, sendError]);
+
   const onKeyDown = (event: KeyboardEvent) => {
+    // Alt+Space is Windows' window menu: never over the bar.
+    if (event.altKey && event.key === " ") return event.preventDefault();
     if (event.key !== "Escape") return;
     event.preventDefault();
     if (reply || thinking || notice || sendError || info) {
@@ -203,20 +244,7 @@ export function Bar() {
           {info}
         </p>
       )}
-      {dictation.state === "failed" ? (
-        <p className="bar-line bar-notice" role="alert">
-          {t(`dictation.errors.${dictation.error.code}`, { defaultValue: t("bar.errors.failed") })}
-        </p>
-      ) : (
-        dictation.state !== "idle" &&
-        dictation.state !== "text" && (
-          <p className={`bar-line bar-${dictation.state}`} role="status">
-            {t(`dictation.${dictation.state}`, {
-              percent: dictation.state === "downloading" ? dictation.percent : 0,
-            })}
-          </p>
-        )
-      )}
+      <DictationLine dictation={dictation} onDismiss={dismissDictation} />
       {thinking && (
         <p className="bar-line" role="status">
           {t("bar.thinking")}
@@ -247,7 +275,7 @@ export function Bar() {
       {!thinking && reply?.kind === "choices" && (
         <Choices modules={reply.modules} onPick={(module) => ask(asked, null, module)} />
       )}
-      {!thinking && reply?.kind === "answer" && <p className="bar-answer">{reply.text}</p>}
+      {!thinking && reply?.kind === "answer" && <Markdown text={reply.text} className="bar-answer" />}
       {notice && (
         <p className="bar-line bar-notice" role="alert">
           {/* A module's refusal comes with its own i18n key as the code (e.g. `nodex.errors.secret`). */}

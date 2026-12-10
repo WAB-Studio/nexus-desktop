@@ -8,6 +8,7 @@ const COMMANDS: &[&str] = &[
     "set_module_enabled",
     "set_bar_shortcut",
     "open_main_window",
+    "bar_focus_left_nexus",
     "meeting_prompts",
     "answer_meeting_prompt",
     "answer_meeting_server",
