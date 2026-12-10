@@ -90,6 +90,7 @@ fn gather(app: &AppHandle, notification: Notification) {
                 "homefund.inbox",
                 count,
                 Notification {
+                    kind: "homefund.inbox".into(),
                     title: text("inbox.toast.title"),
                     body: text("inbox.toast.many").replace("{{count}}", &count.to_string()),
                     actions: Vec::new(),
@@ -137,6 +138,7 @@ async fn chosen(app: &AppHandle, choice: Choice) {
         "homefund.inbox_failed",
         1,
         Notification {
+            kind: "homefund.inbox_failed".into(),
             title: text("inbox.toast.failedTitle"),
             body: text(body),
             actions: Vec::new(),

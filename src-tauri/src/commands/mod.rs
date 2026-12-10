@@ -19,6 +19,7 @@ pub mod meetings_recording;
 pub mod meetings_settings;
 pub mod meetings_storage;
 pub mod modules;
+pub mod notifications;
 pub mod outbox;
 pub mod session;
 pub mod settings;

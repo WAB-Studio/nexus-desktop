@@ -6,6 +6,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
+use super::notifications::NotificationSettings;
 use super::registry::ModuleRegistry;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
@@ -33,6 +34,8 @@ pub struct Settings {
     /// `None`: dictation's default Whisper model.
     pub whisper_model: Option<String>,
     pub meetings: MeetingsSettings,
+    /// RF-44: the notification kinds switched off and the tray's mute.
+    pub notifications: NotificationSettings,
 }
 
 /// Settings › Meetings, as Meeting Transcriber's settings pages.

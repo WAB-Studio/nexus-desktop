@@ -148,6 +148,7 @@ fn notifications_wait_for_the_recording_to_end() {
     let held = HeldNotifier::new(toasts.clone());
     held.set_recording(true).unwrap();
     held.notify(Notification {
+        kind: "homefund.inbox".into(),
         title: "inbox".into(),
         body: String::new(),
         actions: Vec::new(),

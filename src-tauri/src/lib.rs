@@ -11,6 +11,7 @@ mod dictation;
 mod i18n;
 mod look;
 mod main_window;
+mod notifications;
 mod settings;
 mod tray;
 pub mod updater;
@@ -174,6 +175,8 @@ pub fn run() {
             commands::settings::write_rules_file,
             commands::settings::default_rules_file,
             commands::settings::open_log,
+            commands::notifications::notification_settings,
+            commands::notifications::set_notification_kind,
             commands::data::database_size,
             commands::data::export_data,
             commands::data::delete_data,
@@ -247,7 +250,9 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     // Then the person's settings, applied before anything shows text or reads one.
     settings::setup(app)?;
     let saved = app.state::<settings::SettingsState>().get();
+    notifications::setup(app);
     tray::create(app)?;
+    tray::set_muted(app.handle(), notifications::muted(app.handle()));
     adapters::keyring::setup(app);
     commands::outbox::setup(app)?;
     // Before the runtimes whose background jobs report to it (RF-39).

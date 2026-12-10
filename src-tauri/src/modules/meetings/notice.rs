@@ -59,6 +59,7 @@ pub fn missing_key(
     notices.once(
         NO_KEY,
         Notification {
+            kind: NO_KEY.into(),
             title: text("meetings.name"),
             body: text("meetings.noKey.body"),
             actions: vec![NotificationAction {

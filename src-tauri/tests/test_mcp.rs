@@ -37,6 +37,7 @@ impl Notifier for SilentNotifier {
 
 fn notify(app: &tauri::App<tauri::test::MockRuntime>, title: &str) {
     let notification = Notification {
+        kind: "homefund.inbox".into(),
         title: title.into(),
         body: String::new(),
         actions: Vec::new(),
