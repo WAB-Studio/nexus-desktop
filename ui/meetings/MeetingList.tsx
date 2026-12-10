@@ -152,7 +152,12 @@ export function when(entry: Entry): string {
     return [stamp(start), length ? longClock(length) : null].filter(Boolean).join(" · ");
   }
   const { stage } = entry.meeting;
-  const at = stage.kind === "interrupted" ? stage.started_at_ms : stage.kind === "processing" ? stage.ended_at_ms : null;
+  const at =
+    stage.kind === "interrupted" || stage.kind === "recording"
+      ? stage.started_at_ms
+      : stage.kind === "processing"
+        ? stage.ended_at_ms
+        : null;
   return at ? stamp(at) : "";
 }
 
@@ -163,6 +168,7 @@ export function useStatus() {
     if (entry.kind === "past") return [t("meetings.list.summarised"), "waiting"];
     const { stage } = entry.meeting;
     if (stage.kind === "processing") return [t(`meetings.list.${stage.step}`), tone(stage.step)];
+    if (stage.kind === "recording") return [t("meetings.view.recording"), "working"];
     return [t("meetings.list.interrupted"), "attention"];
   };
 }

@@ -9,20 +9,20 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 `ui/meetings/`, `cmd` is `src-tauri/src/commands/meetings.rs` (plus `ui/api/meetings.ts`, `build.rs`, `lib.rs`,
 `capabilities/meetings.json` for each new command), `i18n` is `ui/i18n/{en,es}`.
 
-## The base: MT's data model (in progress)
+## The base: MT's data model (round 1, done)
 
 | # | Item | Status | Files | Size | Needs |
 | --- | --- | --- | --- | --- | --- |
 | D1 | MT's 19 meeting tables + FTS5 in the encrypted store (migration) | done | `store/schema.sql`, `adapters/store.rs` | – | – |
 | D2 | `MeetingStore` port and SQLCipher adapter (begin/end, transcription, extraction, list, detail, search, rename, labels, voices, delete halves, Nodex note) | done | `ports/meeting_store.rs`, `store/*.rs`, `core/model.rs` | – | D1 |
-| D3 | Recording writes the `meetings` row at start and `duration_ms` at the end; the service holds `Arc<dyn MeetingStore>` | missing | `core/service.rs`, `core/service/start.rs`, `core/runtime.rs`, `commands/outbox.rs` (manage the store) | M | D2 |
-| D4 | Processing writes `utterances`, `transcription_runs`, `artifacts` (audio chunks, `app.json`/`mic.json`, `manifest.json`) instead of `transcript.md` | missing | `core/processing.rs`, `core/transcript.rs`, `core/attribution.rs` | M | D3 |
-| D5 | Extraction in MT's shape (abstract, title, summary, decisions/actions/open questions with `utterance_ordinal`, `start_ms`, `end_ms`, `speaker_label`, `quoted_text`; items citing a missing turn dropped) written as an `extraction_run` instead of `summary.json` | missing | `core/summary.rs` (prompt + parse into `model::Extraction`), `core/processing.rs` | M | D4 |
-| D6 | Nodex note built from the tables; `nodex_notes` kept | missing | `core/note.rs`, `core/processing.rs` | S | D5 |
-| D7 | Views and MCP read the tables (`meetings_history`, `meeting_transcript`, detail, `mcp.rs`) instead of `archive.rs`/`overview.rs` folder reads; `edit.rs` edits rows | missing | `core/overview.rs`, `core/archive.rs`, `core/edit.rs`, `core/mcp.rs`, `cmd`, `ui/api/meetings.ts`, `ui/MeetingDetail.tsx`, `ui/DetailSide.tsx`, `ui/Transcript.tsx` | L | D5 |
-| D8 | One-time move of existing folder meetings into the tables on first start (folders kept) | missing | new `core/import.rs`, `core/runtime.rs` | M | D4, D5 |
-| D9 | `tests/meetings_processing.rs` asserts rows instead of `transcript.md`; `forget.rs` (RNF-07 test runs) also deletes rows | missing | `tests/meetings_processing.rs`, `core/forget.rs` | S | D7 |
-| D10 | Manual move of MT meetings: SQL (ATTACH + INSERT…SELECT per table) and where the audio goes, in `SPEC.md` › Meetings and `docs/decisions.md` | missing | `SPEC.md`, `docs/decisions.md` | S | D1 |
+| D3 | Recording writes the `meetings` row at start and `duration_ms` at the end; the service holds `Arc<dyn MeetingStore>` | done | `core/service.rs`, `core/service/start.rs`, `core/runtime.rs`, `commands/outbox.rs` (manage the store) | M | D2 |
+| D4 | Processing writes `utterances`, `transcription_runs`, `artifacts` (audio chunks, `app.json`/`mic.json`, `manifest.json`) instead of `transcript.md` | done | `core/processing.rs`, `core/transcript.rs`, `core/attribution.rs` | M | D3 |
+| D5 | Extraction in MT's shape (abstract, title, summary, decisions/actions/open questions with `utterance_ordinal`, `start_ms`, `end_ms`, `speaker_label`, `quoted_text`; items citing a missing turn dropped) written as an `extraction_run` instead of `summary.json` | done | `core/summary.rs` (prompt + parse into `model::Extraction`), `core/processing.rs` | M | D4 |
+| D6 | Nodex note built from the tables; `nodex_notes` kept | done | `core/note.rs`, `core/processing.rs` | S | D5 |
+| D7 | Views and MCP read the tables (`meetings_history`, `meeting_transcript`, detail, `mcp.rs`) instead of `archive.rs`/`overview.rs` folder reads; `edit.rs` edits rows | done | `core/overview.rs`, `core/archive.rs`, `core/edit.rs`, `core/mcp.rs`, `cmd`, `ui/api/meetings.ts`, `ui/MeetingDetail.tsx`, `ui/DetailSide.tsx`, `ui/Transcript.tsx` | L | D5 |
+| D8 | One-time move of existing folder meetings into the tables on first start (folders kept) | done | new `core/import.rs`, `core/runtime.rs` | M | D4, D5 |
+| D9 | `tests/meetings_processing.rs` asserts rows instead of `transcript.md`; `forget.rs` (RNF-07 test runs) also deletes rows | done | `tests/meetings_processing.rs`, `core/forget.rs` | S | D7 |
+| D10 | Manual move of MT meetings: SQL (ATTACH + INSERT…SELECT per table) and where the audio goes, in `SPEC.md` › Meetings and `docs/decisions.md` | done | `SPEC.md`, `docs/decisions.md` | S | D1 |
 
 ## Recording
 
@@ -44,7 +44,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | Feature | Status | Files | Size | Needs |
 | --- | --- | --- | --- | --- |
 | Deepgram nova-3, speakers as `chN:speaker_M`, language passed (`multi` default) | done | | | |
-| The paid response kept, never re-bought | done (files) | becomes `deepgram_response` artifacts in D4 | | D4 |
+| The paid response kept, never re-bought | done | `app.json`/`mic.json` as `deepgram_response` artifacts | | |
 | Several meetings at once: mic lines placed in the right one | done | Nexus only (RF-29); doubtful line → `confidence = 0` in D4 | | |
 | Cost estimate and approval before paying; "After recording: transcribe / summarise / nothing" | missing | Unblocked: RF-30 now makes it a setting (default automatic). `core/processing.rs`, `core/service.rs` (wait for approval), `cmd`, `ui/MeetingsSettings.tsx`, `ui/DetailSide.tsx`, i18n | M | D4 |
 | Clear reasons: no key, no credit, rate limit, refused key, not reached | partial (only missing key) | `adapters/deepgram.rs` (classify), `core/processing.rs`, `ui/MeetingList.tsx`, i18n | S | – |
@@ -54,14 +54,14 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 
 | Feature | Status | Files | Size | Needs |
 | --- | --- | --- | --- | --- |
-| Abstract, title, summary prose | done (JSON today) | moves to tables in D5 | | D5 |
-| Decisions, actions (due date), open questions citing turn, times and quote | missing | D5 | | D5 |
+| Abstract, title, summary prose | done | `summaries`, `meetings.title` | | |
+| Decisions, actions (due date), open questions citing turn, times and quote | done | Shown in the detail; chips that seek are a separate row | | |
 | Timestamp chips that seek the player; tick marks on the player | missing | `ui/DetailSide.tsx`, `ui/Player.tsx`, `ui/MeetingsView.css` | S | D7 |
 | Summarise again (new extraction run, replaces the Nodex note) | missing | `core/processing.rs`, `cmd`, `ui/DetailSide.tsx`, i18n | S | D5, D6 |
 | Choose among earlier summaries ("Summaries" select, latest marked) | missing | `store/read.rs` (runs list, choose), `cmd`, `ui/DetailSide.tsx`, i18n | M | D7 |
 | Action item state (open/done/dropped) and owner (`action_item_progress`) | missing | `store/edit.rs`, `cmd`, `ui/DetailSide.tsx`, i18n | M | D7, People |
 | Refusal reasons when a summary is rejected (no evidence, no such turn, quote not in turn…) | missing | `core/summary.rs` (checks), `ui/DetailSide.tsx`, i18n | M | D5 |
-| Label suggestions after a summary | partial (Claude proposes tags) | becomes `labels` in D5 | S | D5 |
+| Label suggestions after a summary | done | The extraction proposes project labels, reusing existing ones | | |
 | Summary model / effort setting | partial | Nexus rule: Nexus's own Claude model setting | – | |
 
 ## Meeting detail
@@ -69,10 +69,10 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | Feature | Status | Files | Size | Needs |
 | --- | --- | --- | --- | --- |
 | Rename, transcript with names and times, player (play, seek, volume) | done | | | |
-| "Who is who": voice → name, listen to a sample | done (names in `speakers.json`) | moves to `speaker_assignments` in D7; dropdown from `people` | S | D7 |
-| Labels picker (projects tree) | done (tags in `manifest.json`) | moves to `meeting_labels` in D7 | S | D7 |
+| "Who is who": voice → name, listen to a sample | partial | In `speaker_assignments` (names become `people`); missing: the dropdown of people | S | – |
+| Labels picker (projects tree) | done | `meeting_labels` over the `labels` tree | | |
 | Types on a meeting (#Demo) | missing | `store/` (meeting_types, links), `cmd`, `ui/LabelsPicker.tsx`, i18n | M | D7 |
-| Delete audio / transcript / meeting with MT's rules (one half must stay) | partial (folder files, no rule) | rules done in `store/edit.rs`; wire in `core/edit.rs`, `ui/DetailSide.tsx` | S | D7 |
+| Delete audio / transcript / meeting with MT's rules (one half must stay) | done | `store/edit.rs`, `core/edit.rs`; the refusal shows as the generic error (a clear message is S) | | |
 | Archive / unarchive; archived hidden from the list | missing | `store/edit.rs`, `cmd`, `ui/DetailSide.tsx`, `ui/MeetingList.tsx`, i18n | S | D7 |
 | Corrections card: wrong → right, this meeting / a label / everywhere, applied when shown | missing | new `store/corrections.rs`, `core/` (apply), `cmd`, new `ui/Corrections.tsx`, i18n | M | D7 |
 | Correct a word from the transcript (select → Correct) | missing | `ui/Transcript.tsx` | S | Corrections |
@@ -85,7 +85,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | --- | --- | --- | --- | --- |
 | List with date, length and state; show less / show all | done | | | |
 | Search titles and tags | done (in the UI) | | | |
-| Full-text search over transcripts, summaries, people, labels (FTS5), with where it was found (Title / Summary / Labels) | partial (`store/read.rs::search` over turns) | `store/read.rs` (summaries_fts, meetings_fts, labels_fts), `cmd`, `ui/MeetingList.tsx`, i18n | M | D7 |
+| Full-text search over transcripts, summaries, people, labels (FTS5), with where it was found (Title / Summary / Labels) | partial (`store/read.rs::search` over turns, used by the MCP; the list still filters in the UI) | `store/read.rs` (summaries_fts, meetings_fts, labels_fts), `cmd`, `ui/MeetingList.tsx`, i18n | M | D7 |
 
 ## People, labels, types (Settings)
 
@@ -111,7 +111,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Read-only MCP over the meetings | done (folders) | Nexus rule (RF-33): local HTTP, not stdio; moves to tables in D7 |
+| Read-only MCP over the meetings | done | Nexus rule (RF-33): local HTTP, not stdio; `list_meetings`, `get_meeting`, `get_transcript`, `search_meetings` over the tables |
 | Command line | missing | Not in the SPEC; not planned |
 
 ## Order
@@ -120,3 +120,16 @@ D3 → D4 → D5 → (D6, D7, D8) → D9; D10 any time. After D7 the rest splits
 ticks, mute, archive, delete rules; (b) people + who-is-who dropdown + participants; (c) labels CRUD + types;
 (d) corrections; (e) FTS search; (f) summarise again + summary choice + refusal reasons; (g) recording extras
 (all audio, source change, channel notices). Cost approval and the Summaries page go to lane 2 (RF-30 amended).
+
+## Tester findings (v0.1.5 build)
+
+| Finding | Status | Files | Size |
+| --- | --- | --- | --- |
+| Page heading and list heading both "Meetings" | done | The v2 view has "Record a meeting" and "Meetings" only | – |
+| Recording meetings missing from the list ("No meetings yet" while two recorded) | done | `ui/meetings/entries.ts`, `ui/meetings/MeetingList.tsx` (recording rows with "Recording" and their start) | – |
+| Live captions fail silently (`Deepgram live: HTTP error: 405`); the fake Deepgram refuses the live websocket in test mode | missing | `core/runtime.rs` (`start_captions`: an error event), `ui/meetings/Captions.tsx`, i18n; the test fakes' Deepgram (`src-tauri/src/testing/fakes.rs`, `server.rs`) accepting `/v1/listen` websockets | M |
+| After Stop, "Summarizing…" / "Nothing to do" forever while waiting for a Deepgram key | done | v2: the step is `deepgram_key` until a key exists; the list says "Missing Deepgram key" and the detail links to Settings › Connections | – |
+| Meeting details (date, app, sources) in monospace | done | Prompt details in the text font; mono stays for clocks and meters | – |
+| Pink Stop button with dark text, low contrast | partial | Dark theme's `--color-on-danger` on `--color-danger` measures about 10:1; the look (MT's red with white text) is a token change for the UI lane | S |
+| No transcript, level meter or per-meeting mic indicator while recording | missing | `ui/meetings/MeetingDetail.tsx` (recording state: captions + `LevelMeter`), `core/meter.rs` reuse | M |
+
