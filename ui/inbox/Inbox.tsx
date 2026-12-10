@@ -31,7 +31,8 @@ function takeRequestedEdit() {
 // RF-12: the pending deliveries, each accepted as proposed, edited as a card or rejected.
 export function Inbox() {
   const { t } = useTranslation();
-  const [items, setItems] = useState<InboxItem[]>([]);
+  // `null` until the first read answers.
+  const [items, setItems] = useState<InboxItem[] | null>(null);
   const [card, setCard] = useState<Card | null>(null);
   // Edit pressed on a notification: opened once the list has that delivery.
   const [wanted, setWanted] = useState(takeRequestedEdit);
@@ -77,7 +78,7 @@ export function Inbox() {
   }, [load]);
 
   useEffect(() => {
-    const item = wanted && items.find((candidate) => candidate.id === wanted);
+    const item = wanted && items?.find((candidate) => candidate.id === wanted);
     if (item) {
       setWanted(null);
       edit(item);
@@ -116,8 +117,9 @@ export function Inbox() {
           )}
         </p>
       )}
-      {items.length === 0 ? (
-        <p>{t("inbox.empty")}</p>
+      {items === null ? null : items.length === 0 ? (
+        // A list that couldn't be read isn't an empty one.
+        !listError && <p className="view-message">{t("inbox.empty")}</p>
       ) : (
         <ul className="inbox-list">
           {items.map((item) => (
