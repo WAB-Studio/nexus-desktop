@@ -39,6 +39,7 @@ export function Deepgram() {
             {t("meetingsSettings.deepgram.language")}
             <select
               className="settings-input"
+              aria-describedby="deepgram-language-help"
               value={view.settings.language ?? ""}
               onChange={(e) => change({ language: e.target.value || null })}
             >
@@ -46,8 +47,11 @@ export function Deepgram() {
               <option value="es">{t("meetingsSettings.deepgram.languages.es")}</option>
               <option value="en">{t("meetingsSettings.deepgram.languages.en")}</option>
             </select>
-            <span className="settings-hint">{t("meetingsSettings.deepgram.languageHelp")}</span>
           </label>
+          {/* Outside the label, so the list's name stays short; read as its description. */}
+          <p id="deepgram-language-help" className="settings-hint">
+            {t("meetingsSettings.deepgram.languageHelp")}
+          </p>
           <p className="settings-hint">{t("meetingsSettings.deepgram.model", { model: view.deepgramModel })}</p>
           <p className="settings-hint">
             {t("meetingsSettings.deepgram.cost", {

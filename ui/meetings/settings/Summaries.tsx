@@ -34,6 +34,7 @@ export function Summaries() {
         {t("meetingsSettings.summaries.model")}
         <select
           className="settings-input"
+          aria-describedby="summary-model-help"
           value={view.settings.summaryModel ?? view.defaultSummaryModel}
           onChange={(e) =>
             change({ summaryModel: e.target.value === view.defaultSummaryModel ? null : e.target.value })
@@ -45,8 +46,11 @@ export function Summaries() {
             </option>
           ))}
         </select>
-        <span className="settings-hint">{t("meetingsSettings.summaries.modelHelp")}</span>
       </label>
+      {/* Outside the label, so the list's name stays short; read as its description. */}
+      <p id="summary-model-help" className="settings-hint">
+        {t("meetingsSettings.summaries.modelHelp")}
+      </p>
       <label className="settings-field">
         {t("meetingsSettings.summaries.effort")}
         <select
