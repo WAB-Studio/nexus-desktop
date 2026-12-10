@@ -21,6 +21,7 @@ export function MeetingsView() {
   // Opened from a search hit: the moment it was said.
   const [openedAt, setOpenedAt] = useState<number | null>(null);
   const [changed, setChanged] = useState(0);
+  const [searching, setSearching] = useState(false);
   // A label's page, and the meeting it was opened from (back returns there).
   const [tag, setTag] = useState<{ path: string; from: string | null } | null>(null);
   // History is read again when a meeting leaves processing, or one is changed or deleted.
@@ -104,7 +105,8 @@ export function MeetingsView() {
               {t(notice)}
             </p>
           )}
-          <Recorder now={now} />
+          {/* While searching, results get the window, as Meeting Transcriber's; never while something records. */}
+          {(!searching || now.some((m) => m.stage.kind === "recording")) && <Recorder now={now} />}
           <MeetingList
             list={list}
             past={history.past ?? []}
@@ -112,6 +114,7 @@ export function MeetingsView() {
             failed={history.failed}
             scroller={scroller}
             onOpen={open}
+            onSearching={setSearching}
           />
         </>
       )}

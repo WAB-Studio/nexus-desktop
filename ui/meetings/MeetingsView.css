@@ -228,6 +228,11 @@
   margin-top: var(--space-8);
 }
 
+/* Searching, the list is the view's first thing. */
+.meetings > .meetings-list:first-child {
+  margin-top: 0;
+}
+
 .meetings-list-head {
   display: flex;
   gap: var(--space-3);

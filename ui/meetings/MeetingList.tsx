@@ -2,7 +2,7 @@ import archiveIcon from "@fluentui/svg-icons/icons/archive_20_regular.svg?raw";
 import collapseIcon from "@fluentui/svg-icons/icons/chevron_up_20_regular.svg?raw";
 import expandIcon from "@fluentui/svg-icons/icons/chevron_down_20_regular.svg?raw";
 import searchIcon from "@fluentui/svg-icons/icons/search_20_regular.svg?raw";
-import { useMemo, useState, type RefObject } from "react";
+import { useEffect, useMemo, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { answerMeetingPrompt, type DeepgramTrouble, type MeetingApp, type PastMeeting } from "../api/meetings";
 import { allTags, isNamed, matches, startOf, titleOf, toggleTag, type Entry } from "./entries";
@@ -18,16 +18,20 @@ interface Props {
   scroller: RefObject<HTMLElement | null>;
   /** `atMs`: opened from a search hit said then. */
   onOpen: (id: string, atMs?: number) => void;
+  /** Search opened or closed: the record card gives it the window (R5-19). */
+  onSearching: (on: boolean) => void;
 }
 
 /** Every meeting, processing ones first, as Meeting Transcriber lists them; search (with #tags) opens on demand. */
-export function MeetingList({ list, past, loading, failed, scroller, onOpen }: Props) {
+export function MeetingList({ list, past, loading, failed, scroller, onOpen, onSearching }: Props) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   // MT hides archived meetings; here they can be shown, to open one and unarchive it.
   const [archived, setArchived] = useState(false);
+  // Its search closes with it (a meeting opened): the record card comes back.
+  useEffect(() => () => onSearching(false), []);
   const appName = (app: MeetingApp) => t(`meetings.apps.${app}`);
   // With words typed, past meetings come from the full-text search; the ones still processing match by name.
   const found = useFound(searching ? query : "");
@@ -51,6 +55,7 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen }: P
             aria-pressed={searching}
             onClick={() => {
               setSearching(!searching);
+              onSearching(!searching);
               setQuery("");
             }}
           >
