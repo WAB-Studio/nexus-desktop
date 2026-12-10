@@ -14,3 +14,4 @@ after it.
 | 8706ef9 | F11 | Date was free text; 2026-02-31 was sent to HomeFund | A date picker on the card (field error while incomplete); schema validation checks format date | The pattern alone let impossible days through |
 | 0bde6db | F04, F12 | Expense card had no Date row; a dropped date was only mentioned inside the account option | occurredAt is required for expense and income, shown as a date picker like the transfer's | The person must see the day before it is saved |
 | 88288b7 | F35 | Enter in a note's Text saved the note at once | Enter adds a line; Ctrl+Enter saves; a hint says so | A note's body needs line breaks |
+| 8bade76 | F36 | Invalid Kind 'foo' showed 'HomeFund refused it' though nothing was sent | '"Kind" isn't valid, so nothing was sent to HomeFund' | The refusal was local schema validation |

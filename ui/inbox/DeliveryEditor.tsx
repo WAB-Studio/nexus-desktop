@@ -32,7 +32,10 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
   };
 
   const guardSplits = useSplitsGuard();
-  const save = () => guardSplits(card, deliver);
+  // While a correction is being read there is no card to accept yet.
+  const save = () => {
+    if (!thinking) guardSplits(card, deliver);
+  };
   const deliver = async () => {
     setNotice(null);
     try {
@@ -104,7 +107,7 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
         </p>
       )}
       <div className="inbox-actions">
-        <button type="button" className="inbox-button inbox-button-primary" onClick={save}>
+        <button type="button" className="inbox-button inbox-button-primary" disabled={thinking} onClick={save}>
           {t("inbox.accept")}
         </button>
         <button type="button" className="inbox-button" onClick={onClose}>
