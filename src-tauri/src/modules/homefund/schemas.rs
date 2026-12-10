@@ -123,11 +123,12 @@ pub fn expense() -> Value {
             "splits": splits(),
             "forPerson": person("Who it was for: id or name from list_persons; still the payer's expense"),
             "labels": labels(),
-            "occurredAt": date("YYYY-MM-DD, never in the future; today if left out"),
+            "occurredAt": date(ON_CARD),
             "forHousehold": flag("A household expense paid from a personal account"),
             "awaitingCounterparty": flag("The account it was paid from is unknown")
         }),
-        &["description", "amountCents", "fromAccountId"],
+        // The date is required so the card always shows it ("yesterday" can be fixed there).
+        &["description", "amountCents", "fromAccountId", "occurredAt"],
     ))
 }
 
@@ -148,10 +149,10 @@ pub fn income() -> Value {
                 "name"
             ),
             "labels": labels(),
-            "occurredAt": date("YYYY-MM-DD, never in the future; today if left out"),
+            "occurredAt": date(ON_CARD),
             "awaitingCounterparty": flag("The account it came from is unknown")
         }),
-        &["description", "amountCents", "toAccountId"],
+        &["description", "amountCents", "toAccountId", "occurredAt"],
     ))
 }
 
