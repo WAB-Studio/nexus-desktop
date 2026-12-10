@@ -12,12 +12,11 @@ jobs:
   windows:
     runs-on: windows-latest
     env:
-      # Same as ci.yml: SQLCipher's vendored OpenSSL needs a Windows Perl.
-      OPENSSL_SRC_PERL: C:\Strawberry\perl\bin\perl.exe
       # whisper-rs's bindgen needs libclang; the runner ships LLVM here.
       LIBCLANG_PATH: C:\Program Files\LLVM\bin
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/openssl
       - name: Tag matches the version in Cargo.toml
         if: github.ref_type == 'tag'
         shell: bash

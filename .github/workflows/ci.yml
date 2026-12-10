@@ -16,10 +16,11 @@ jobs:
   windows:
     runs-on: windows-latest
     env:
-      # SQLCipher's vendored OpenSSL needs a Windows Perl; Git's MSYS Perl can't configure it.
-      OPENSSL_SRC_PERL: C:\Strawberry\perl\bin\perl.exe
+      # whisper-rs's bindgen needs libclang; the runner ships LLVM here.
+      LIBCLANG_PATH: C:\Program Files\LLVM\bin
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/openssl
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
