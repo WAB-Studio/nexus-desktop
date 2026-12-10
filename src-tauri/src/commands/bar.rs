@@ -28,13 +28,15 @@ pub fn open_main_window(app: AppHandle, view: Option<String>) {
 }
 
 /// RF-01: the bar lost the focus; like a launcher it hides on a click anywhere else, Nexus's main window included.
-/// Only the meeting prompt taking it, or no window in front yet, leaves the bar open.
+/// The meeting prompt taking it, the bar itself still in front (a blur inside its own window) or no window in front
+/// yet leave the bar open.
 #[tauri::command]
 pub fn bar_focus_left_nexus(app: AppHandle) -> bool {
     let front = desktop::foreground_window();
-    let prompt = app
-        .get_webview_window(PROMPT_WINDOW)
-        .and_then(|window| window.hwnd().ok())
-        .map(|hwnd| hwnd.0 as isize);
-    front != 0 && Some(front) != prompt
+    let stays = [PROMPT_WINDOW, bar::LABEL].iter().any(|label| {
+        app.get_webview_window(label)
+            .and_then(|window| window.hwnd().ok())
+            .is_some_and(|hwnd| hwnd.0 as isize == front)
+    });
+    front != 0 && !stays
 }

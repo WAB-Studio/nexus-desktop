@@ -7,7 +7,9 @@ use tauri::{App, Manager, State};
 use super::error::ErrorDto;
 use super::modules::Registry;
 use crate::adapters::store::SqlCipherStore;
-use crate::core::command::{Command, Labels};
+use crate::core::command::{Card, Command, Labels};
+use crate::core::module::FieldFormat;
+use crate::core::options::field_options;
 use crate::core::outbox::{HistoryEntry, Outbox};
 use crate::ports::{PortError, SecretStore, Store};
 use crate::testing::TestMcp;
@@ -30,11 +32,17 @@ pub async fn confirm(
     let action = format!("{}.{}", command.module, command.action);
     // The card may have been edited by hand after it was validated.
     let checked = registry.read().unwrap().card(command.clone().into());
-    if let Err(e) = checked {
-        log::warn!("confirm {action} refused: {e}");
-        return Err(e.into());
-    }
-    let result = outbox.confirm(&command).await;
+    let card = match checked {
+        Ok(card) => card,
+        Err(e) => {
+            log::warn!("confirm {action} refused: {e}");
+            return Err(e.into());
+        }
+    };
+    let result = match unknown_id(&registry, &outbox, &card).await {
+        Ok(()) => outbox.confirm(&command).await,
+        Err(e) => Err(e),
+    };
     if let Some(labels) = labels
         && let Err(e) = store.save_labels(command.id, &labels).await
     {
@@ -47,6 +55,36 @@ pub async fn confirm(
         test.notices.bar("module_unavailable");
     }
     Ok(result?)
+}
+
+/// An id picked from a list must be one of the list: a card made while the app was down can carry Claude's guess
+/// ("tarjeta"), which must never reach the app (RF-10). Unread lists fail like the app would (`unavailable`).
+async fn unknown_id(registry: &Registry, outbox: &Outbox, card: &Card) -> Result<(), PortError> {
+    let Some(connector) = outbox.connector(&card.command.module) else {
+        return Ok(());
+    };
+    for field in &card.fields {
+        let (Some(FieldFormat::Options { .. }), Some(id)) =
+            (card.formats.get(&field.name), field.value.as_str())
+        else {
+            continue;
+        };
+        let options = field_options(
+            registry,
+            connector.as_ref(),
+            &card.command.action,
+            &field.name,
+        )
+        .await?;
+        // An empty list is one this side couldn't read as a list: the app checks the id itself.
+        if !options.is_empty() && !options.iter().any(|option| option.id == id) {
+            return Err(PortError::Failed(format!(
+                "\"{id}\" isn't one of its {}; pick one from the list",
+                field.name
+            )));
+        }
+    }
+    Ok(())
 }
 
 #[tauri::command]

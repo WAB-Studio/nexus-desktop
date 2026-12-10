@@ -143,6 +143,7 @@ export function Bar() {
   const failed = (error: unknown) => {
     const code = errorCode(error);
     if (code === "unavailable") return setNotice(navigator.onLine ? "unavailable" : "offline");
+    if (code === "offline") return setNotice("offline");
     if (code !== "sign_in_required") return setNotice(code);
     setText("");
     setReply(null);
@@ -273,7 +274,14 @@ export function Bar() {
         </div>
       )}
       {!thinking && reply?.kind === "choices" && (
-        <Choices modules={reply.modules} onPick={(module) => ask(asked, null, module)} />
+        <Choices
+          modules={reply.modules}
+          onPick={(module) => {
+            // The picked button goes away with the choices: the keyboard stays in the bar (RNF-16).
+            input.current?.focus();
+            ask(asked, null, module);
+          }}
+        />
       )}
       {!thinking && reply?.kind === "answer" && <Markdown text={reply.text} className="bar-answer" />}
       {notice && (

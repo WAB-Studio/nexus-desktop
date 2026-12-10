@@ -10,6 +10,8 @@ the sentences where they read them.
 
 - A phrase that names a word to look up ("look up serendipity", "save the word 'gist'", "¿qué significa
   'eerie'?, guárdala") saves it. A word alone, in English, is a word to look up and save.
+- A question about a word with no ask to save it ("¿qué significa serendipity?", "what does 'gist' mean?") is
+  answered, never saved (RF-05): give its meaning and say whether WordBook already has it.
 - `word`: the English word or expression in its dictionary form (run, not ran; give up, not gave up), up to 5
   words; never a whole sentence. The form that appeared in the text stays in the sentence.
 - `translations`: its Spanish translations, the main one first; only the senses that fit, and the sense used in

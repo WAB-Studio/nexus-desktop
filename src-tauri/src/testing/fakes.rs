@@ -151,14 +151,38 @@ impl FakeApp {
         writes.is_some_and(|w| w.iter().any(|t| t == tool))
     }
 
-    fn answer(&self, tool: &str) -> Option<Value> {
+    fn answer(&self, tool: &str, arguments: &Value) -> Option<Value> {
         if self.is_write(tool) {
             return Some(json!({ "ok": true, "id": Uuid::new_v4() }));
         }
-        if tool == "list_inbox" && self.fakes.0.lock().unwrap().inbox {
-            return Some(self.fixture()["inbox"].clone());
+        let state = self.fakes.0.lock().unwrap();
+        if tool == "list_inbox" && state.inbox {
+            // Like HomeFund: a delivery accepted or rejected leaves the Inbox.
+            let decided: Vec<String> = state
+                .received
+                .get(self.app)
+                .into_iter()
+                .flatten()
+                .filter(|call| {
+                    call["tool"] == "accept_deliveries" || call["tool"] == "reject_deliveries"
+                })
+                .map(|call| call["arguments"].to_string())
+                .collect();
+            let items = self.fixture()["inbox"].as_array().into_iter().flatten();
+            let pending = items.filter(|item| {
+                let id = item["id"].as_str().unwrap_or_default();
+                !decided.iter().any(|arguments| arguments.contains(id))
+            });
+            return Some(Value::Array(pending.cloned().collect()));
         }
-        self.fixture()["reads"].get(tool).cloned()
+        let mut answer = self.fixture()["reads"].get(tool).cloned()?;
+        // A day answers for the day asked, not the fixture's.
+        if tool == "get_day"
+            && let Some(date) = arguments.get("date")
+        {
+            answer["date"] = date.clone();
+        }
+        Some(answer)
     }
 }
 
@@ -193,12 +217,13 @@ impl ServerHandler for FakeApp {
             self.app,
             json!({
                 "tool": request.name,
-                "arguments": request.arguments,
+                "arguments": request.arguments.clone(),
                 "commandId": context.meta.get("nexus/commandId"),
                 "atMs": now_ms(),
             }),
         );
-        Ok(match self.answer(&request.name) {
+        let arguments = Value::Object(request.arguments.unwrap_or_default());
+        Ok(match self.answer(&request.name, &arguments) {
             Some(value) => CallToolResult::success(vec![ContentBlock::text(value.to_string())]),
             None => {
                 let refusal = json!({ "error": "No such tool in the fake", "code": "otherTool" });
