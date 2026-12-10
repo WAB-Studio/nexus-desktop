@@ -89,7 +89,12 @@ async fn live(stream: TcpStream, fakes: &Fakes) {
     let (mut frames, mut bytes) = (0, 0);
     while let Some(Ok(message)) = incoming.next().await {
         let Message::Binary(audio) = message else {
-            if matches!(message, Message::Text(_) | Message::Close(_)) {
+            // A `KeepAlive` goes on; `CloseStream` ends it, as Deepgram does.
+            let close = match &message {
+                Message::Text(text) => text.contains("CloseStream"),
+                other => matches!(other, Message::Close(_)),
+            };
+            if close {
                 break;
             }
             continue;

@@ -1,9 +1,13 @@
 //! Deepgram's streaming API for the live captions (RF-30): mono 16-bit PCM at 16 kHz in, text
 //! out. Only for looking at while recording: nothing it hears is kept.
 
+use std::io;
+use std::time::Duration;
+
 use futures_util::{SinkExt, StreamExt};
 use serde::Deserialize;
 use tokio::sync::mpsc::UnboundedReceiver;
+use tokio::time::timeout;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::http::HeaderValue;
 use tokio_tungstenite::tungstenite::{Error, Message};
@@ -13,6 +17,11 @@ use crate::modules::meetings::live::Trouble;
 /// No diarization: captions don't need to tell voices apart, and it would cost more (RNF-18).
 const OPTIONS: &str = "model=nova-3&language=multi&smart_format=true\
 &interim_results=true&encoding=linear16&sample_rate=16000&channels=1";
+
+/// Deepgram closes a stream that gets no audio for 10 s (a pause; nothing playing and no microphone).
+const KEEP_ALIVE: Duration = Duration::from_secs(5);
+/// A send stuck this long is a dead connection: the captions stop instead of the audio piling up for hours.
+const SEND_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Deserialize)]
 struct Heard {
@@ -56,9 +65,18 @@ pub async fn stream(
     let (mut sink, mut results) = socket.split();
 
     let send = async move {
-        while let Some(samples) = audio.recv().await {
-            let bytes: Vec<u8> = samples.iter().flat_map(|s| s.to_le_bytes()).collect();
-            sink.send(Message::Binary(bytes.into())).await?;
+        loop {
+            let message = match timeout(KEEP_ALIVE, audio.recv()).await {
+                Ok(Some(samples)) => {
+                    let bytes: Vec<u8> = samples.iter().flat_map(|s| s.to_le_bytes()).collect();
+                    Message::Binary(bytes.into())
+                }
+                Ok(None) => break,
+                Err(_) => Message::Text(r#"{"type":"KeepAlive"}"#.into()),
+            };
+            timeout(SEND_TIMEOUT, sink.send(message))
+                .await
+                .map_err(|_| Error::Io(io::ErrorKind::TimedOut.into()))??;
         }
         // Deepgram sends what it still holds and closes.
         sink.send(Message::Text(r#"{"type":"CloseStream"}"#.into()))
@@ -78,8 +96,9 @@ pub async fn stream(
         }
         Ok::<(), Error>(())
     };
-    let (sent, received) = tokio::join!(send, receive);
-    sent.and(received)
+    // The first failure on either side ends both, so the caller goes on draining the audio.
+    tokio::try_join!(send, receive)
+        .map(|_| ())
         .map_err(|e| (Trouble::Stopped, format!("Deepgram live: {e}")))
 }
 
