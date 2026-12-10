@@ -497,3 +497,14 @@ button.meetings-row:hover {
 .meetings-list > .view-message {
   margin: 0;
 }
+
+/* A toggle that is on (search open, archived shown) is filled, so the list says why it looks as it does. */
+.meetings-square[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.meetings-square[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
