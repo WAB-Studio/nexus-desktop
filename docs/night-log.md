@@ -186,3 +186,26 @@ after it.
 | aa9cd17 | F37 (layout) | 'Products' label vertically centered beside three product boxes | Fields align on the baseline | A centered label reads as belonging to the middle item |
 | 82d8b27 | R2-10, R2-11 | After a correction the card showed the delivery UUID and Kind as editable boxes; 'invented-delivery-1' was sent and marked sent | Schema marks id/kind x-hidden; propose keeps the current id; the id is a list_inbox pick checked on confirm (wrapped MCP lists unwrapped) | The 0.1.9 fix only filtered the first card; nothing checked the delivery id |
 | d798686 | R2-12 | History open during a save stayed empty; '5000' with no currency | Re-read every 5 s while visible; amounts fall back to /amountCents' currency (notes, 'true' and grouping were fixed in F02, F21, F33) | Saves send no event to the window |
+
+## UI polish round 3
+
+Branch `polish/ui-r3`, from 0.1.10. Reference: Meeting Transcriber's `Theme.xaml` and `MeetingListView.xaml` (row padding 13/8, 6 px between rows, body 14 / data 11, statuses at body size, decision cards tinted). Nothing here touches what `fix/r2-meetings` fixed: the recorder's layout, the detail fonts and head, Rename, the delete overlay and the dialog backdrop.
+
+| Commit | Area | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| 158e6aa | Meetings | The column (max 1120 px) hugged the sidebar on a wide window | `margin-inline: auto`, centered like the other views | Same fix as round 1's `.view` |
+| 0bf3d4e | Meetings list | Rows 12 px above and below, 8 px between title and data | 8 px and 4 px (MT's `RowPadding` 13,8 and 4 px spacing) | MT's density |
+| 3ffd64e | Meetings list | Nothing while the history loaded; a read failure wasn't announced | "Reading the meetings…" status; failure is `role="alert"` | Loading state, RNF-16 |
+| 00b2de7 | Meetings cards | "No transcript on this PC." and list messages sat a paragraph margin under their title | `margin: 0`; the card's gap spaces them | Alignment |
+| 6b52586 | Meetings list | A cut-short or stuck meeting (missing key, approval, failed) looked like any other row | Tinted with `--color-tint-attention`, as MT's `WaitingOnADecisionCard` | Clear statuses |
+| f0ee63e | Meetings | Statuses and errors at 12 px | Body size (14), as MT's status lines | One type scale; errors must read easily |
+| b2005e7 | Meeting detail | Label chips were bold outlines | Plain body text on the control fill, as MT's pills | Calmer; chips no longer outweigh card titles |
+| ddfc7ea | Meetings list | Search and Archived toggles looked the same on and off | On: accent fill | You can tell why the list shows archived meetings |
+| 7eba6f5 | Meetings copy | Empty: "A recorded meeting shows here…"; failure: "Couldn't read the meetings." | Empty says to press Start recording or Record when asked; failure says to reopen Meetings (en, es) | Empty states hint what to do |
+| 7262a39 | Meetings list | Statuses started wherever each row's date ended | Start-and-length column takes one width (new token `--meetings-when-width: 26ch`) | Aligned columns |
+| e55a99d | Bar card | Inputs were content-box and shorter than selects; read-only values started 1 px left of typed ones | Every field `--control-height`, border-box; values get a transparent border | Field alignment |
+| b4b81ef | Bar choices | Names only | Each app's logo beside its name | Faster to pick, matches the sidebar |
+| 1450b1a | Bar | Errors at 12 px over the acrylic | Body size | Readability (RNF-16) |
+| 65d7b76 | Bar copy (es) | "presiona Enter" once, "pulsa" everywhere else | "pulsa" | Consistent tone |
+| fe9d58c | Bar | Retry/Cancel and Yes/Not now looked alike | Retry and Yes use `button-primary` | Hierarchy: the main action stands out |
+| 7a2b257 | Bar card | Title was text only | App logo before "HomeFund · Expense" (shares `.card-logo` with the choices) | Whose card it is shows at a glance |
