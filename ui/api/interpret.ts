@@ -47,9 +47,19 @@ export interface QueuedPhrase {
   reply: BarReply | null;
 }
 
+/** RF-03: the phrase and text answer just before; a follow-up is read in their context. */
+export interface Exchange {
+  phrase: string;
+  answer: string;
+}
+
 /** `current`: the card being corrected by text; `module`: the one picked from the choices. */
-export const interpret = (text: string, current: Draft | null, module: string | null) =>
-  invoke<BarReply>("interpret", { text, current, module });
+export const interpret = (
+  text: string,
+  current: Draft | null,
+  module: string | null,
+  previous: Exchange | null = null,
+) => invoke<BarReply>("interpret", { text, previous, current, module });
 
 /** RF-03: what an id field of the card can be changed to. */
 export const cardOptions = (module: string, action: string, field: string) =>

@@ -8,6 +8,7 @@ import {
   type BarReply,
   type Command,
   type Draft,
+  type Exchange,
   type QueuedPhrase,
 } from "../api/interpret";
 import { confirm, discardPending } from "../api/outbox";
@@ -56,14 +57,14 @@ export function Bar() {
 
   const card = reply?.kind === "card" ? reply.card : null;
 
-  const ask = async (phrase: string, current: Draft | null, module: string | null) => {
+  const ask = async (phrase: string, current: Draft | null, module: string | null, previous: Exchange | null = null) => {
     const id = ++request.current;
     setThinking(true);
     setNotice(null);
     setInfo(null);
     let next: BarReply;
     try {
-      next = await interpret(phrase, current, module);
+      next = await interpret(phrase, current, module, previous);
     } catch (error) {
       if (id === request.current) {
         setThinking(false);
@@ -177,8 +178,10 @@ export function Bar() {
   };
 
   const send = (phrase: string) => {
+    // RF-03: a phrase after a text answer follows up on it ("yes, with Test card").
+    const previous = reply?.kind === "answer" ? { phrase: asked, answer: reply.text } : null;
     setAsked(phrase);
-    ask(phrase, card && { command: card.command, labels: card.labels }, null);
+    ask(phrase, card && { command: card.command, labels: card.labels }, null, previous);
   };
 
   const submit = () => {

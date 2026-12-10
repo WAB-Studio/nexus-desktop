@@ -10,7 +10,7 @@ use serde::Serialize;
 use tokio::sync::{Mutex, Notify};
 
 use super::command::Draft;
-use super::propose::{BarReply, ProposeError, propose};
+use super::propose::{BarReply, Exchange, ProposeError, propose};
 use super::registry::ModuleRegistry;
 use crate::ports::{Interpreter, PortError, Store};
 
@@ -52,17 +52,19 @@ impl PhraseQueue {
     }
 
     /// The bar's phrase. A new phrase Claude can't take goes to the queue; a correction of a card
-    /// doesn't, since it means nothing without the card.
+    /// doesn't, since it means nothing without the card. `previous` is only context: the queue keeps `text`.
     pub async fn ask(
         &self,
         text: &str,
+        previous: Option<&Exchange>,
         current: Option<Draft>,
         module: Option<&str>,
         interpreter: &dyn Interpreter,
         registry: &RwLock<ModuleRegistry>,
     ) -> Result<BarReply, ProposeError> {
         let correcting = current.is_some();
-        let result = match propose(text, current, module, interpreter, registry).await {
+        let phrase = previous.map_or_else(|| text.to_string(), |p| p.follow_up(text));
+        let result = match propose(&phrase, current, module, interpreter, registry).await {
             Err(ProposeError::Unavailable(_)) if !correcting => {
                 self.store.push_queue(text).await?;
                 Ok(BarReply::Queued)

@@ -8,13 +8,14 @@ use crate::adapters::session::Session;
 use crate::core::command::Draft;
 use crate::core::options::{FieldOption, field_options};
 use crate::core::outbox::Outbox;
-use crate::core::propose::{BarReply, ProposeError};
+use crate::core::propose::{BarReply, Exchange, ProposeError};
 use crate::core::queue::{PhraseQueue, QueuedPhrase};
 use crate::i18n::text;
 use crate::ports::{Notification, Notifier, PortError, Store};
 use crate::testing::TestMcp;
 
 /// RF-02, RF-03, RF-04, RF-05, RF-38. The bar shows that Claude is thinking until this returns (RNF-04).
+/// `previous`: the phrase and text answer just before, while the bar stayed open (RF-03).
 #[tauri::command]
 pub async fn interpret(
     interpreter: State<'_, ClaudeInterpreter>,
@@ -22,6 +23,7 @@ pub async fn interpret(
     queue: State<'_, Arc<PhraseQueue>>,
     app: AppHandle,
     text: String,
+    previous: Option<Exchange>,
     current: Option<Draft>,
     module: Option<String>,
 ) -> Result<BarReply, ProposeError> {
@@ -32,6 +34,7 @@ pub async fn interpret(
     let reply = queue
         .ask(
             &text,
+            previous.as_ref(),
             current,
             module.as_deref(),
             interpreter.inner(),

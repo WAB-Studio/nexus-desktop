@@ -106,7 +106,7 @@ fn offline_phrase_is_queued_then_waits_for_enter() {
     block_on(async {
         // Offline: the phrase is saved as typed.
         let reply = queue
-            .ask("41000 lunch", None, None, &claude, &registry)
+            .ask("41000 lunch", None, None, None, &claude, &registry)
             .await;
         assert_eq!(reply.unwrap(), BarReply::Queued);
         let texts = |queue: Vec<QueuedText>| queue.into_iter().map(|q| q.text).collect::<Vec<_>>();
@@ -137,7 +137,7 @@ fn offline_phrase_is_queued_then_waits_for_enter() {
         // Discard: a queued text the person gave up on never becomes a card.
         claude.online.store(false, Ordering::SeqCst);
         queue
-            .ask("typo", None, None, &claude, &registry)
+            .ask("typo", None, None, None, &claude, &registry)
             .await
             .unwrap();
         let id = store.queue().await.unwrap()[0].id;
