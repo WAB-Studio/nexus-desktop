@@ -118,6 +118,11 @@ impl Board {
         self.meetings.retain(|m| m.meeting != meeting);
     }
 
+    /// The live meetings, in the order they began.
+    pub fn meetings(&self) -> Vec<Uuid> {
+        self.meetings.iter().map(|m| m.meeting).collect()
+    }
+
     pub fn get(&self, meeting: Uuid) -> Option<&Live> {
         self.meetings.iter().find(|m| m.meeting == meeting)
     }
