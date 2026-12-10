@@ -3,6 +3,7 @@
 
 mod client;
 mod connector;
+pub mod reads;
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
@@ -11,10 +12,10 @@ use serde_json::Value;
 use tokio::sync::Notify;
 use uuid::Uuid;
 
-use client::call_tool;
+use client::{call_tool, list_tools};
 pub use connector::{McpConnector, McpTools};
+use rmcp::model::Tool;
 
-use super::claude::McpServer;
 use super::supabase::SupabaseAuth;
 use crate::ports::PortError;
 
@@ -30,8 +31,7 @@ pub struct McpServers {
     fakes: RwLock<Option<String>>,
     /// Read-only tools each connector declared, which Claude may call to answer questions (RF-05).
     queries: RwLock<BTreeMap<&'static str, &'static [&'static str]>>,
-    /// Woken when a connector declares its queries or test mode switches the apps, so Claude gets them
-    /// without waiting for a new token.
+    /// Woken when a connector declares its queries or test mode switches the apps, so Claude gets them.
     pub(crate) declared: Notify,
 }
 
@@ -106,34 +106,22 @@ impl McpServers {
         }
     }
 
-    /// What Claude needs to read from the apps that `enabled` lets through, signed with `token` (the session's;
-    /// signed out, `None` reads nothing outside test mode).
-    pub fn for_claude(
-        &self,
-        token: Option<String>,
-        enabled: impl Fn(&str) -> bool,
-    ) -> Vec<McpServer> {
-        let fake = self.fakes.read().unwrap().is_some();
-        let Some(token) = (if fake { Some(FAKE_TOKEN.into()) } else { token }) else {
-            return Vec::new();
-        };
+    /// The app's tools as its `tools/list` gives them, read-only flags included (RF-05).
+    pub async fn tools(&self, module: &str) -> Result<Vec<Tool>, PortError> {
+        let url = format!("{}/mcp", self.app_url(module)?);
+        let token = self.token().await?;
+        match list_tools(&url, &token).await {
+            Err(PortError::SignInRequired(_)) if token != FAKE_TOKEN => {
+                list_tools(&url, &self.auth.refresh(&token).await?).await
+            }
+            result => result,
+        }
+    }
+
+    /// The read-only tools `module`'s connector declared for questions and the card's lists (RF-03, RF-05).
+    pub fn queries(&self, module: &str) -> &'static [&'static str] {
         let queries = self.queries.read().unwrap();
-        self.apps
-            .keys()
-            .filter(|module| enabled(module))
-            .filter_map(|module| {
-                Some(McpServer {
-                    name: module.clone(),
-                    url: format!("{}/mcp", self.app_url(module).ok()?),
-                    token: token.clone(),
-                    read_tools: queries
-                        .get(module.as_str())?
-                        .iter()
-                        .map(|t| t.to_string())
-                        .collect(),
-                })
-            })
-            .collect()
+        queries.get(module).copied().unwrap_or_default()
     }
 
     fn declare(&self, module: &'static str, queries: &'static [&'static str]) {

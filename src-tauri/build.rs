@@ -83,6 +83,7 @@ const COMMANDS: &[&str] = &[
     "interpret",
     "card_options",
     "card_problems",
+    "cancel_interpret",
     "send_login_code",
     "login",
     "logout",

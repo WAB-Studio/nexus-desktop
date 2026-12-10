@@ -42,6 +42,11 @@ const clear: CardProblems = { canSave: true, missing: [], amounts: {}, splitsGap
 const withoutChecks = (calls: { cmd: string; args: unknown }[]) => calls.filter(({ cmd }) => cmd !== "card_problems");
 const checks = (calls: (string | { cmd: string })[]) =>
   calls.filter((call) => (typeof call === "string" ? call : call.cmd) === "card_problems").length;
+// The interpret args without the answer's text channel (RF-05).
+function phraseArgs(args: unknown) {
+  const { onText: _, ...rest } = args as Record<string, unknown>;
+  return rest;
+}
 
 function typeAndEnter(text: string) {
   const input = screen.getByRole("textbox", { name: i18n.t("bar.input") });
@@ -54,7 +59,7 @@ test("phrase → thinking → card → Enter confirms the command and closes the
   let answer: (reply: BarReply) => void = () => {};
   const calls: { cmd: string; args: unknown }[] = [];
   mockIPC((cmd, args) => {
-    calls.push({ cmd, args });
+    calls.push({ cmd, args: cmd === "interpret" ? phraseArgs(args) : args });
     if (cmd === "interpret") return new Promise((resolve) => (answer = resolve));
     if (cmd === "card_problems") return clear;
   }, { shouldMockEvents: true });
@@ -90,7 +95,7 @@ test("R7-15: hidden with a card, the bar reopens without it and the next phrase 
   const interpreted: unknown[] = [];
   mockIPC((cmd, args) => {
     if (cmd !== "interpret") return;
-    interpreted.push(args);
+    interpreted.push(phraseArgs(args));
     return {
       kind: "card",
       card: { command, labels: {}, fields: [{ name: "description", value: "lunch" }], formats: {} },
@@ -113,13 +118,13 @@ test("R7-15: hidden with a card, the bar reopens without it and the next phrase 
 test("choices: picking a module interprets the phrase again for that module; a follow-up keeps the answer", async () => {
   const replies: BarReply[] = [
     { kind: "choices", modules: ["nodex", "wordbook"] },
-    { kind: "answer", text: "Saved notes: 3" },
-    { kind: "answer", text: "The last one: Panels" },
+    { kind: "answer", text: "Saved notes: 3", sources: [] },
+    { kind: "answer", text: "The last one: Panels", sources: [] },
   ];
   const interpreted: unknown[] = [];
   mockIPC((cmd, args) => {
     if (cmd === "interpret") {
-      interpreted.push(args);
+      interpreted.push(phraseArgs(args));
       return replies.shift();
     }
   }, { shouldMockEvents: true });
@@ -258,7 +263,7 @@ test("app down: a picker says its list couldn't load, Claude's guess is never se
   let down = true;
   mockIPC((cmd, args) => {
     calls.push(cmd);
-    if (cmd === "interpret") interpreted.push(args);
+    if (cmd === "interpret") interpreted.push(phraseArgs(args));
     if (cmd === "interpret")
       return {
         kind: "card",
@@ -394,8 +399,8 @@ test("dictation: the transcribed text takes the same path as a typed phrase", as
   mockIPC(
     (cmd, args) => {
       if (cmd === "interpret") {
-        interpreted.push(args);
-        return { kind: "answer", text: "ok" } satisfies BarReply;
+        interpreted.push(phraseArgs(args));
+        return { kind: "answer", text: "ok", sources: [] } satisfies BarReply;
       }
     },
     { shouldMockEvents: true },

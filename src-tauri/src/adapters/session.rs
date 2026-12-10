@@ -9,8 +9,10 @@ use tauri::{App, AppHandle, Listener, Manager};
 
 use super::claude::ClaudeInterpreter;
 use super::mcp::McpServers;
+use super::mcp::reads::Reads;
 use super::supabase::{SupabaseAuth, SupabaseConfig};
 use crate::commands::modules::{MODULES_CHANGED, Registry};
+use crate::ports::meeting_store::MeetingStore;
 use crate::ports::{PortError, SecretStore};
 
 /// Non-secret addresses: the Supabase project and each module's app.
@@ -43,7 +45,7 @@ impl Session {
     }
 }
 
-/// Needs the `SecretStore` already managed (`adapters::keyring::setup`).
+/// Needs the `SecretStore` and the meetings' store already managed (`adapters::keyring::setup`, meetings' runtime).
 pub fn setup(app: &App) {
     let secrets = app.state::<Arc<dyn SecretStore>>();
     let connections: Connections = serde_json::from_str(include_str!("../../connections.json"))
@@ -57,37 +59,42 @@ pub fn setup(app: &App) {
         supabase: supabase.clone(),
         mcp: mcp.clone(),
     });
+    let meetings = app
+        .try_state::<Arc<dyn MeetingStore>>()
+        .map(|s| s.inner().clone());
+    match Reads::new(mcp.clone(), meetings) {
+        Ok((reads, listener)) => {
+            app.manage(reads.clone());
+            tauri::async_runtime::spawn(async move {
+                if let Err(e) = reads.serve(listener).await {
+                    log::warn!("Claude can't read the apps: {e}");
+                }
+            });
+        }
+        Err(e) => log::warn!("Claude can't read the apps: {e}"),
+    }
 
-    let mut tokens = supabase.tokens();
     tauri::async_runtime::spawn(async move { supabase.keep_fresh().await });
     let handle = app.handle().clone();
     tauri::async_runtime::spawn(async move {
         loop {
             feed_claude(&handle);
-            tokio::select! {
-                changed = tokens.changed() => if changed.is_err() { return },
-                () = mcp.declared.notified() => {}
-            }
+            mcp.declared.notified().await;
         }
     });
     let handle = app.handle().clone();
     app.listen(MODULES_CHANGED, move |_| feed_claude(&handle));
 }
 
-/// Claude answers questions (RF-05) by reading the enabled apps with the current token; signed out, it
-/// reads nothing.
+/// Claude answers questions (RF-05) by reading the enabled modules through `Reads`.
 fn feed_claude(app: &AppHandle) {
-    let (Some(session), Some(claude)) = (
-        app.try_state::<Session>(),
+    let (Some(reads), Some(claude)) = (
+        app.try_state::<Arc<Reads>>(),
         app.try_state::<ClaudeInterpreter>(),
     ) else {
         return;
     };
-    let token = session.supabase.tokens().borrow().clone();
     let registry = app.state::<Registry>();
     let registry = registry.read().unwrap();
-    let servers = session
-        .mcp
-        .for_claude(token, |module| registry.enabled_module(module).is_ok());
-    claude.set_mcp_servers(servers);
+    claude.set_mcp_servers(reads.for_claude(|module| registry.enabled_module(module).is_ok()));
 }

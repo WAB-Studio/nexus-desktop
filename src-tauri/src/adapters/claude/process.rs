@@ -75,7 +75,15 @@ impl Sidecar {
         })
     }
 
-    /// `chunk` sees the pieces of a streamed answer (the copilot's) before its outcome.
+    async fn write(&mut self, message: &impl Serialize) -> Result<(), PortError> {
+        let mut line = serde_json::to_string(message).expect("requests always serialize");
+        line.push('
+');
+        let written = self.stdin.write_all(line.as_bytes()).await;
+        written.map_err(|_| PortError::Unavailable("sidecar_io".into()))
+    }
+
+    /// `chunk` sees an answer's text as it comes (the bar's or the copilot's), before the outcome.
     async fn ask(
         &mut self,
         id: u64,
@@ -83,12 +91,7 @@ impl Sidecar {
         chunk: &mut (dyn FnMut(&str) + Send),
     ) -> Result<Outcome, PortError> {
         let broken = |code: &str| PortError::Unavailable(code.into());
-        let mut line = serde_json::to_string(request).expect("requests always serialize");
-        line.push('\n');
-        self.stdin
-            .write_all(line.as_bytes())
-            .await
-            .map_err(|_| broken("sidecar_io"))?;
+        self.write(request).await?;
         // A reply to an earlier request (one whose caller stopped waiting) is skipped, never taken for this one.
         loop {
             let reply = self
@@ -107,12 +110,14 @@ impl Sidecar {
             };
             if response.id == id {
                 match response.outcome {
-                    Outcome::Chunk(text) => {
-                        chunk(&text);
-                        continue;
-                    }
+                    Outcome::Chunk(text) => chunk(&text),
                     outcome => return Ok(outcome),
                 }
+                continue;
+            }
+            // The rest of an answer cancelled with Esc.
+            if matches!(response.outcome, Outcome::Chunk(_)) {
+                continue;
             }
             if response.id > id {
                 return Err(PortError::Failed("reply_out_of_order".into()));
@@ -140,6 +145,15 @@ impl Sidecar {
         }
         #[cfg(windows)]
         drop(job);
+    }
+}
+
+/// Esc in the bar: the sidecar stops request `id`, whose caller no longer waits for it.
+pub async fn cancel(slot: &Slot, id: u64) {
+    if let Some(sidecar) = slot.lock().await.as_mut()
+        && let Err(e) = sidecar.write(&super::protocol::Cancel { cancel: id }).await
+    {
+        log::warn!("Claude: a cancelled phrase may run on: {e}");
     }
 }
 

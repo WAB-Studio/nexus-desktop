@@ -1,0 +1,148 @@
+//! Test plan, RF-05: a question is answered from the apps, streamed, with its sources and never as a card; while
+//! answering, Claude reaches the apps only through Nexus's read server, which lists and runs only the tools the
+//! app marks read-only, so a write is refused before it reaches the app. Fake interpreter, fake apps.
+
+mod common;
+
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex, RwLock};
+
+use async_trait::async_trait;
+use common::{FakeSecrets, temp_store};
+use nexus_lib::adapters::claude::McpServer;
+use nexus_lib::adapters::mcp::reads::Reads;
+use nexus_lib::adapters::mcp::{McpConnector, McpServers};
+use nexus_lib::adapters::supabase::{SupabaseAuth, SupabaseConfig};
+use nexus_lib::core::command::Draft;
+use nexus_lib::core::module::ModuleSpec;
+use nexus_lib::core::propose::{BarReply, propose};
+use nexus_lib::core::registry::ModuleRegistry;
+use nexus_lib::modules::{homefund, meetings};
+use nexus_lib::ports::{Answer, Interpretation, Interpreter, PortError, Source};
+use nexus_lib::testing::fakes::{self, Fakes};
+use rmcp::RoleClient;
+use rmcp::model::{CallToolRequestParams, CallToolResult, ClientConfig};
+use rmcp::service::{RunningService, ServiceExt};
+use rmcp::transport::StreamableHttpClientTransport;
+use rmcp::transport::streamable_http_client::StreamableHttpClientTransportConfig;
+use serde_json::{Map, json};
+use tauri::async_runtime::{block_on, spawn};
+
+async fn connect(server: &McpServer) -> RunningService<RoleClient, ClientConfig> {
+    let config = StreamableHttpClientTransportConfig::with_uri(server.url.as_str())
+        .auth_header(server.token.as_str());
+    let transport = StreamableHttpClientTransport::from_config(config);
+    ClientConfig::default().serve(transport).await.unwrap()
+}
+
+async fn call(client: &RunningService<RoleClient, ClientConfig>, tool: &str) -> CallToolResult {
+    let params = CallToolRequestParams::new(tool.to_string()).with_arguments(Map::new());
+    client.call_tool(params).await.unwrap()
+}
+
+/// Claude answering a question: it tries a write, then reads, and writes its answer in two pieces.
+struct Asker {
+    servers: Vec<McpServer>,
+    /// Whether the write was refused, and the tools it was offered.
+    seen: Mutex<Option<(bool, Vec<String>)>>,
+}
+
+#[async_trait]
+impl Interpreter for Asker {
+    async fn interpret(
+        &self,
+        _: &str,
+        _: Option<&Draft>,
+        _: &[ModuleSpec],
+        _: bool,
+        piece: &(dyn for<'a> Fn(&'a str) + Send + Sync),
+    ) -> Result<Interpretation, PortError> {
+        let homefund = self.servers.iter().find(|s| s.name == homefund::ID);
+        let client = connect(homefund.unwrap()).await;
+        let tools = client.list_all_tools().await.unwrap();
+        let tools = tools.into_iter().map(|t| t.name.to_string()).collect();
+        let refused = call(&client, "record_movement").await.is_error == Some(true);
+        *self.seen.lock().unwrap() = Some((refused, tools));
+        let read = call(&client, "list_movements").await;
+        assert_ne!(read.is_error, Some(true), "a read is answered");
+        piece("Gastaste ");
+        piece("$45.900 COP.");
+        Ok(Interpretation::Answer(Answer {
+            text: "Gastaste $45.900 COP.".into(),
+            sources: vec![Source {
+                module: homefund::ID.into(),
+                label: "Movimientos de diciembre".into(),
+            }],
+        }))
+    }
+}
+
+#[test]
+fn a_question_is_answered_by_reading_only() {
+    block_on(async {
+        let fakes = Arc::new(Fakes::default());
+        let (base, _fakes) = fakes::serve(fakes.clone()).await.unwrap();
+        let config = SupabaseConfig {
+            url: "http://127.0.0.1:9".into(),
+            publishable_key: "sb_publishable_test".into(),
+        };
+        let auth = Arc::new(SupabaseAuth::new(config, Arc::new(FakeSecrets::default())));
+        let apps = BTreeMap::from([(homefund::ID.to_string(), "http://127.0.0.1:9".to_string())]);
+        let servers = Arc::new(McpServers::new(apps, auth));
+        servers.use_fakes(Some(base));
+        // Declares HomeFund's queries, as `modules::connect` does.
+        let _connector = McpConnector::new(homefund::ID, homefund::TOOLS, servers.clone());
+        let (reads, listener) = Reads::new(servers, Some(temp_store())).unwrap();
+        spawn(reads.clone().serve(listener));
+
+        let mut registry = ModuleRegistry::default();
+        registry.register(homefund::spec(String::new()));
+        registry.register(meetings::spec());
+        let registry = RwLock::new(registry);
+        let asker = Asker {
+            servers: reads.for_claude(|_| true),
+            seen: Mutex::default(),
+        };
+        let pieces = Mutex::new(String::new());
+        let piece = |text: &str| pieces.lock().unwrap().push_str(text);
+        let question = "¿cuánto gasté en el mercado?";
+        let reply = propose(question, None, None, &asker, &registry, &piece).await;
+
+        // An answer with its source, streamed, and no card.
+        let Ok(BarReply::Answer(answer)) = reply else {
+            panic!("expected an answer, got {reply:?}");
+        };
+        assert_eq!(*pieces.lock().unwrap(), answer.text);
+        assert_eq!(answer.sources[0].module, homefund::ID);
+
+        // Only read-only tools were offered and the write was refused before reaching the app.
+        let (refused, tools) = asker.seen.lock().unwrap().clone().unwrap();
+        assert!(refused, "the write was refused");
+        assert!(tools.contains(&"list_movements".to_string()));
+        assert!(!tools.iter().any(|t| t == "record_movement"));
+        let received = fakes.received();
+        let called: Vec<&str> = received[homefund::ID]
+            .iter()
+            .filter_map(|call| call["tool"].as_str())
+            .collect();
+        assert!(called.contains(&"list_movements"));
+        assert!(!called.contains(&"record_movement"), "{called:?}");
+
+        // The meetings are read in process, through the same local server and key.
+        let servers = reads.for_claude(|_| true);
+        let meetings = servers.iter().find(|s| s.name == meetings::ID).unwrap();
+        let listed = call(&connect(meetings).await, "list_meetings").await;
+        assert_ne!(listed.is_error, Some(true));
+        assert_eq!(listed.structured_content, Some(json!({ "meetings": [] })));
+
+        // Without the key, nothing is read.
+        let stranger = McpServer {
+            token: "wrong".into(),
+            ..meetings.clone()
+        };
+        let config = StreamableHttpClientTransportConfig::with_uri(stranger.url.as_str())
+            .auth_header(stranger.token.as_str());
+        let transport = StreamableHttpClientTransport::from_config(config);
+        assert!(ClientConfig::default().serve(transport).await.is_err());
+    });
+}

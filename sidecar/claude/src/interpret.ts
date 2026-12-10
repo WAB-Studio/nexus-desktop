@@ -1,5 +1,6 @@
 import type { SDKResultMessage } from "@anthropic-ai/claude-agent-sdk";
 
+import { AnswerStream } from "./answer-stream.js";
 import { findClaude } from "./claude-path.js";
 import { userPrompt } from "./prompt.js";
 import type { Failure, Reply, Request } from "./protocol.js";
@@ -15,19 +16,32 @@ export class InterpretError extends Error {
 export const unavailable = (code: string) => new InterpretError({ kind: "unavailable", code });
 const failed = (code: string) => new InterpretError({ kind: "failed", code });
 
-export async function interpret(request: Request): Promise<Reply> {
+/** The phrases being answered, by request id, so Esc in the bar can stop one (`cancel`). */
+const running = new Map<number, { close(): void }>();
+
+export function cancel(id: number) {
+  running.get(id)?.close();
+}
+
+/** `piece`: each new bit of an answer's text, as Claude writes it. */
+export async function interpret(request: Request, piece: (text: string) => void): Promise<Reply> {
   const claude = findClaude();
   if (!claude) throw unavailable("not_installed");
   const settings = options(request, claude);
+  const stream = new AnswerStream(piece);
 
   let result;
   try {
-    for await (const message of await run(userPrompt(request), settings)) {
+    const query = await run(userPrompt(request), settings);
+    running.set(request.id, query);
+    for await (const message of query) {
+      stream.see(message);
       if (message.type === "result") result = message;
     }
   } catch (error) {
     throw unavailable(classify(error, "sdk_error"));
   } finally {
+    running.delete(request.id);
     prepare(settings);
   }
 

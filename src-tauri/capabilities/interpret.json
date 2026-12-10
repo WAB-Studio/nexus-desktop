@@ -3,5 +3,5 @@
   "identifier": "interpret",
   "description": "Bar: turn a phrase into a card, options or an answer, list what a card field can be changed to, say what keeps a card from being saved, open the main window to sign in, and say what it shows for the test MCP",
   "windows": ["bar"],
-  "permissions": ["allow-interpret", "allow-card-options", "allow-card-problems", "allow-open-main-window", "allow-report-bar-state"]
+  "permissions": ["allow-interpret", "allow-card-options", "allow-card-problems", "allow-cancel-interpret", "allow-open-main-window", "allow-report-bar-state"]
 }

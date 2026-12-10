@@ -23,6 +23,7 @@ impl Interpreter for FakeInterpreter {
         _: Option<&Draft>,
         modules: &[ModuleSpec],
         _: bool,
+        _: &(dyn for<'a> Fn(&'a str) + Send + Sync),
     ) -> Result<Interpretation, PortError> {
         assert!(modules[0].rules.contains("Card numbers"));
         Ok(Interpretation::Command(self.0.clone().into()))
@@ -42,6 +43,7 @@ fn nodex_phrases_become_cards() {
             None,
             &FakeInterpreter(command),
             &registry,
+            &|_| {},
         ))
     };
 

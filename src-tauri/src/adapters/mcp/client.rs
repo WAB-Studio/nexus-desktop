@@ -1,8 +1,9 @@
 use std::error::Error;
 use std::time::Duration;
 
-use rmcp::model::{CallToolRequestParams, ClientConfig, RequestMetaObject};
-use rmcp::service::{ClientInitializeError, ServiceError, ServiceExt};
+use rmcp::RoleClient;
+use rmcp::model::{CallToolRequestParams, ClientConfig, RequestMetaObject, Tool};
+use rmcp::service::{ClientInitializeError, RunningService, ServiceError, ServiceExt};
 use rmcp::transport::StreamableHttpClientTransport;
 use rmcp::transport::streamable_http_client::{
     StreamableHttpClientTransportConfig, StreamableHttpError,
@@ -34,16 +35,9 @@ pub async fn call_tool(
     let mut params = CallToolRequestParams::new(tool.to_string()).with_arguments(arguments);
     params.meta = command_id
         .map(|id| RequestMetaObject::from(Map::from_iter([(COMMAND_ID_META.into(), json!(id))])));
-    let config = StreamableHttpClientTransportConfig::with_uri(url).auth_header(token);
 
     let call = async {
-        let client = ClientConfig::default()
-            .serve(StreamableHttpClientTransport::from_config(config))
-            .await
-            .map_err(|e| match &e {
-                ClientInitializeError::TransportError { error, .. } => transport_error(error),
-                e => PortError::Unavailable(e.to_string()),
-            })?;
+        let client = connect(url, token).await?;
         let result = client.call_tool(params).await;
         // Closing is best effort: the result is already in hand.
         let _ = client.cancel().await;
@@ -75,6 +69,36 @@ pub async fn call_tool(
     Ok(result
         .structured_content
         .unwrap_or_else(|| serde_json::from_str(&text).unwrap_or(Value::String(text))))
+}
+
+/// The app's tools as its `tools/list` gives them, read-only flags included (RF-05).
+pub async fn list_tools(url: &str, token: &str) -> Result<Vec<Tool>, PortError> {
+    let list = async {
+        let client = connect(url, token).await?;
+        let tools = client.list_all_tools().await;
+        let _ = client.cancel().await;
+        tools.map_err(|e| match e {
+            ServiceError::McpError(e) => PortError::Failed(e.message.to_string()),
+            e => transport_error(&e),
+        })
+    };
+    tokio::time::timeout(TIMEOUT, list)
+        .await
+        .map_err(|_| PortError::Unavailable("tools/list: timed out".into()))?
+}
+
+async fn connect(
+    url: &str,
+    token: &str,
+) -> Result<RunningService<RoleClient, ClientConfig>, PortError> {
+    let config = StreamableHttpClientTransportConfig::with_uri(url).auth_header(token);
+    ClientConfig::default()
+        .serve(StreamableHttpClientTransport::from_config(config))
+        .await
+        .map_err(|e| match &e {
+            ClientInitializeError::TransportError { error, .. } => transport_error(error),
+            e => PortError::Unavailable(e.to_string()),
+        })
 }
 
 /// rmcp hides the HTTP status inside its error chain: a 401 with a challenge is `AuthRequired`, one

@@ -143,6 +143,7 @@ pub fn run() {
             commands::interpret::interpret,
             commands::interpret::card_options,
             commands::interpret::card_problems,
+            commands::interpret::cancel_interpret,
             commands::session::send_login_code,
             commands::session::login,
             commands::session::logout,

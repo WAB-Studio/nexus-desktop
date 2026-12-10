@@ -29,7 +29,18 @@ export function replySchema(request: Request): Record<string, unknown> {
       }),
     );
   }
-  variants.push(variant({ kind: { const: "answer" }, text: { type: "string" } }));
+  // `text` before `sources`, so the answer's words come first and stream (answer-stream.ts).
+  variants.push(
+    variant({
+      kind: { const: "answer" },
+      text: { type: "string" },
+      sources: {
+        type: "array",
+        maxItems: 4,
+        items: variant({ module: { enum: request.modules.map((m) => m.id) }, label: { type: "string" } }),
+      },
+    }),
+  );
   return {
     type: "object",
     properties: { reply: { anyOf: variants } },
@@ -83,8 +94,13 @@ Turn the user's phrase into exactly one reply through the structured output:
 - "command": the module and action it asks for, with the payload filled from the phrase, and its labels.
 - "choices": only when you cannot tell which module it is for; the 2 or 3 most likely, most likely first.
 - "answer": when it is a question. Look the data up with the available tools, which only read, and answer
-  briefly in the language of the phrase (an English question gets an English answer whatever the app's language).
-  Never claim to have changed anything.
+  in the language of the phrase (an English question gets an English answer whatever the app's language): short, the figure first, one to three sentences or a short list, plain text.
+  Never claim to have changed anything. The apps give money in integer cents: write it in units with thousands
+  separators and its currency, "$1.234.567 COP" in Spanish, "COP 1,234,567" in English, no decimals for COP.
+  "sources" are the items the answer comes from, at most 4: their module and a short name a person recognizes (a
+  note's or a meeting's title, "Movements, November 2026"); none when nothing was read.
+When you can't tell whether the phrase asks about data or asks to write, reply "answer" with one short question
+asking which, with no sources. A question never becomes a "command".
 A correction of the current card, or a phrase for a single module, always ends in a command.
 A phrase that could be for more than one module is "choices", never an answer asking which. A few words with no
 verb and no account ("bici 15.000", "regalo Carlos"), with or without an amount, whose words match a note

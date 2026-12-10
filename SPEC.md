@@ -36,6 +36,7 @@ Each requirement has a code (RF-xx) so the code, the tests and Claude Desktop's 
 - **RF-03** Enter saves the card and Esc cancels it. To correct it, you type ("no, with the AMEX") and the card updates, or you jump between fields with Tab and pick from a list.
 - **RF-04** If Claude doesn't know which module it is, the card offers the 2 or 3 most likely options.
 - **RF-05** Questions ("how much have I spent at Rappi?", "what did I note about the panels?") are answered in the bar, read-only.
+- **RF-45** Ask Nexus about everything: a question in the bar ("¿cuánto gasté en Rappi en noviembre?", "¿qué dijo Marta del lanzamiento?", "¿cuántas horas le metí a Avícola esta semana?", "¿qué palabras tengo para repasar?", "¿qué tengo pendiente de la reunión con el proveedor?") is answered from the enabled apps (HomeFund, Nodex, TimeLog, WordBook and the local meetings) and never becomes a card; an order still does, and a phrase that could be either is answered with a short question asking which. While answering, Claude can only call tools the app marks read-only, enforced by Nexus's own read server, not by the prompt. The answer streams into the bar (first words in about 2 s), short, with amounts formatted (COP with thousands separators), and cites its sources as small links (app and item) that open that app's view in Nexus. The bar stays open while it shows; Esc stops an answer being written. Answers never reach the logs (RNF-11).
 - **RF-06** Dictation: with the bar open, holding Ctrl+Space records; on release, Whisper turns it into text and it follows the RF-02 flow.
 - **RF-07** The full window has a sidebar with one icon per enabled module. Below go Inbox, History, Sync and Settings.
 - **RF-08** Each module's view shows its embedded website (HomeFund, Nodex, TimeLog, WordBook) or the local app (studyAid), with the session already signed in.
@@ -247,6 +248,7 @@ They run on GitHub Actions on Windows with every change. They only cover what, i
    A studyAid session becomes one TimeLog study block and a retry doesn't duplicate it; the study reminder comes after N days, once a day.
 5. Meetings: recording in chunks → cut → recover.
 6. Performance: time to show the bar (< 100 ms) and idle RAM (< 100 MB).
+7. Questions (RF-45): a question → a streamed answer with its sources and no card; a write tool is refused while answering (fake interpreter, fake apps).
 
 Tools: `cargo test` for the core and Vitest for the UI. There are no tests per component or per function.
 

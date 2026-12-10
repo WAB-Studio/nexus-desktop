@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use crate::core::command::{Command, Draft, Labels};
 use crate::core::module::ModuleSpec;
-use crate::ports::{Interpretation, PortError};
+use crate::ports::{Answer, Interpretation, PortError};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -86,15 +86,19 @@ pub enum Copilot<'a> {
     Warm,
 }
 
-/// An app's MCP server that Claude may read from to answer questions (RF-05). Only the tools in
-/// `read_tools` can be called; the sidecar denies the rest.
+/// A module's read-only tools, served by Nexus on 127.0.0.1 (`adapters::mcp::reads`), that Claude may call to
+/// answer questions (RF-05). `token` is that local server's key, never the session's.
 #[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
 pub struct McpServer {
     pub name: String,
     pub url: String,
     pub token: String,
-    pub read_tools: Vec<String>,
+}
+
+/// Stops the phrase with that request id (Esc in the bar).
+#[derive(Serialize)]
+pub struct Cancel {
+    pub cancel: u64,
 }
 
 #[derive(Deserialize)]
@@ -110,7 +114,7 @@ pub enum Outcome {
     Reply(Reply),
     /// The answer to an `ExtractRequest`, or the copilot's whole text.
     Output(Value),
-    /// A piece of the copilot's answer; the outcome still follows.
+    /// A piece of an answer's text (the bar's or the copilot's); the outcome still follows.
     Chunk(String),
     Error(Failure),
 }
@@ -130,9 +134,7 @@ pub enum Reply {
     Choices {
         modules: Vec<String>,
     },
-    Answer {
-        text: String,
-    },
+    Answer(Answer),
 }
 
 #[derive(Deserialize)]
@@ -183,7 +185,7 @@ impl Outcome {
                 notes,
             })),
             Outcome::Reply(Reply::Choices { modules }) => Ok(Interpretation::Choices(modules)),
-            Outcome::Reply(Reply::Answer { text }) => Ok(Interpretation::Answer(text)),
+            Outcome::Reply(Reply::Answer(answer)) => Ok(Interpretation::Answer(answer)),
             Outcome::Output(_) | Outcome::Chunk(_) => {
                 Err(PortError::Failed("an output instead of a reply".into()))
             }

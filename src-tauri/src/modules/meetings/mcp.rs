@@ -61,15 +61,18 @@ pub async fn serve(store: Arc<dyn MeetingStore>, key: String) -> std::io::Result
 
 /// `/mcp`, answering only requests with `key`.
 pub fn router(store: Arc<dyn MeetingStore>, key: String) -> Router {
+    archive(store).layer(middleware::from_fn_with_state(Arc::new(key), guard))
+}
+
+/// `/mcp` without the key: the bar's questions read it in process behind their own (`adapters::mcp::reads`, RF-05).
+pub fn archive(store: Arc<dyn MeetingStore>) -> Router {
     let archive = Archive { store };
     let service = StreamableHttpService::new(
         move || Ok(archive.clone()),
         LocalSessionManager::default().into(),
         StreamableHttpServerConfig::default().enforce_origin_validation(),
     );
-    Router::new()
-        .route_service("/mcp", service)
-        .layer(middleware::from_fn_with_state(Arc::new(key), guard))
+    Router::new().route_service("/mcp", service)
 }
 
 async fn guard(State(key): State<Arc<String>>, request: Request, next: Next) -> Response {

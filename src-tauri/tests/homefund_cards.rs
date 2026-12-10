@@ -29,6 +29,7 @@ impl Interpreter for FakeInterpreter {
         _: Option<&Draft>,
         modules: &[ModuleSpec],
         _: bool,
+        _: &(dyn for<'a> Fn(&'a str) + Send + Sync),
     ) -> Result<Interpretation, PortError> {
         assert!(modules[0].rules.contains("debt_payment"));
         Ok(Interpretation::Command(self.0.clone()))
@@ -79,6 +80,7 @@ fn homefund_phrases_become_cards() {
                 notes: Labels::new(),
             }),
             &registry,
+            &|_| {},
         ))
     };
     let card = |reply: Result<BarReply, ProposeError>| {
