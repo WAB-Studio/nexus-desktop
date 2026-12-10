@@ -159,6 +159,7 @@ impl<R: Runtime> Tester<R> {
                 ok(&text)
             }
             "click" => {
+                self.nexus_in_front()?;
                 let target = args["ref"]
                     .as_u64()
                     .and_then(|r| test.targets.lock().unwrap().get(r as usize).copied());
@@ -292,7 +293,7 @@ impl<R: Runtime> Tester<R> {
 
     fn nexus_in_front(&self) -> Result<(), PortError> {
         if desktop::foreground_process() != std::process::id() {
-            return Err(failed("no Nexus window is in front: click one first"));
+            return Err(failed("no Nexus window is in front: open one first"));
         }
         Ok(())
     }
