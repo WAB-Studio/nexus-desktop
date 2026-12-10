@@ -74,6 +74,7 @@ test("choices: picking a module interprets the phrase again for that module; a f
   const replies: BarReply[] = [
     { kind: "choices", modules: ["nodex", "wordbook"] },
     { kind: "answer", text: "Saved notes: 3" },
+    { kind: "answer", text: "The last one: Panels" },
   ];
   const interpreted: unknown[] = [];
   mockIPC((cmd, args) => {
