@@ -23,13 +23,16 @@ test("the list shows a meeting being processed, and opening it shows it waits fo
     (cmd) => {
       if (cmd === "meetings_now") return [waiting];
       if (cmd === "meeting_captions" || cmd === "meetings_history" || cmd === "meeting_transcript") return [];
+      if (cmd === "meetings_settings")
+        return { settings: { language: null, summaryModel: null, summaryEffort: "high", afterMeeting: "automatic" } };
     },
     { shouldMockEvents: true },
   );
   render(<MeetingsView />);
 
   fireEvent.click(await screen.findByRole("button", { name: /Weekly sync/ }));
-  const state = await screen.findByRole("status");
+  // The detail's code loads lazily: slow while the other test files run beside this one.
+  const state = await screen.findByRole("status", {}, { timeout: 5000 });
   expect(state.textContent).toContain(i18n.t("meetings.step.deepgram_key"));
   expect(screen.getByRole("button", { name: i18n.t("meetings.detail.openConnections") })).toBeTruthy();
 });
