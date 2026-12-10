@@ -19,7 +19,7 @@ export function Choices({ modules, onPick }: Props) {
           return (
             <button key={module} type="button" className="choice" onClick={() => onPick(module)}>
               {/* The app's logo, as in the sidebar; its name beside it names the button. */}
-              {logo && <img className="choice-logo" src={logo} alt="" />}
+              {logo && <img className="card-logo" src={logo} alt="" />}
               {t(`${module}.name`, { defaultValue: module })}
             </button>
           );
