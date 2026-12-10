@@ -41,6 +41,12 @@
   resize: none;
 }
 
+.card-check {
+  justify-self: start;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
 .card-value {
   padding: var(--space-1) var(--space-2);
   overflow-wrap: anywhere;

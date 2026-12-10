@@ -63,6 +63,18 @@ export function Field({ card, path, name, value, onEdit, onSave }: Props) {
     control = (
       <Money id={id} path={path} cents={value} currency={label} locale={i18n.language} onEdit={onEdit} onSave={onSave} />
     );
+  } else if (typeof value === "boolean") {
+    // A yes/no flag is a checkbox, never the word "true".
+    control = (
+      <input
+        id={id}
+        type="checkbox"
+        className="card-check"
+        defaultChecked={value}
+        onChange={(event) => onEdit(path, event.target.checked)}
+        onKeyDown={saveOnEnter}
+      />
+    );
   } else if (format?.kind === "date" && typeof value === "string") {
     control = <DateInput id={id} path={path} value={value} onEdit={onEdit} onSave={onSave} />;
   } else if (label === undefined && long) {
