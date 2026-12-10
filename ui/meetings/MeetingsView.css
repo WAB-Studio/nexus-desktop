@@ -565,15 +565,16 @@ button.meetings-chip {
   background: var(--color-surface);
 }
 
-/* The audio along the bottom of the view. */
+/* The audio along the bottom of the view. It reaches down over the view's bottom padding, so nothing scrolled under
+   it shows below it (R5-16); the padding is .view's. */
 .meetings-player {
   position: sticky;
-  bottom: 0;
+  bottom: calc(-1 * var(--space-6));
   display: flex;
   gap: var(--space-3);
   align-items: center;
-  margin: 0;
-  padding: var(--space-3) 0;
+  margin: 0 0 calc(-1 * var(--space-6));
+  padding: var(--space-3) 0 calc(var(--space-3) + var(--space-6));
   background: var(--color-layer);
 }
 
