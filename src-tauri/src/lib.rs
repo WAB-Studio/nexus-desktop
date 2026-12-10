@@ -165,6 +165,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     adapters::windows::toast::setup(app);
     modules::homefund::runtime::setup(app);
     updater::setup(app);
+    // Last: a test run from before a restart comes back once everything it drives is set up.
+    testing::resume(app.handle());
     // RF-07: launched by the person, the window opens; started with Windows, Nexus stays in the tray.
     if !std::env::args().any(|arg| arg == settings::AUTOSTART_ARG) {
         main_window::open(app.handle());

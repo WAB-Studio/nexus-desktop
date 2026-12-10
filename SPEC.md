@@ -113,7 +113,7 @@ Performance targets are measured in the automated tests; if one is not met, the 
 | RNF-04 | Performance | Interpreting a phrase with Claude takes about 2–5 s (Agent SDK); meanwhile the card shows it is thinking |
 | RNF-05 | Security | Keys and tokens in the Windows credential store (`keyring` crate, which uses Keychain and Secret Service on Mac and Linux). Never in text files |
 | RNF-06 | Security | Encrypted local SQLite database (SQLCipher), with the key in the credential store |
-| RNF-07 | Security | The test MCP ships in the real app but off: it only listens on 127.0.0.1, asks for a new key each time it is turned on, turns itself off after 6 hours and shows a visible indicator while on |
+| RNF-07 | Security | The test MCP ships in the real app but off: it only listens on 127.0.0.1, asks for a new key each time it is turned on, turns itself off after 6 hours and shows a visible indicator while on. An activation survives a restart of the app (a new version installed during a test round) until it expires, with the same key and scenario; it is kept only in the operating system's credential store |
 | RNF-08 | Security | Minimal Tauri 2 capabilities: each embedded web view only sees the commands it needs, and third-party websites see none |
 | RNF-09 | Privacy | The TimeLog rules (RF-22) and the Nodex rules (RF-41) are enforced before anything leaves the PC |
 | RNF-10 | Data | History and transcriptions are kept forever; deletion and export are manual (RF-42) |
@@ -193,7 +193,7 @@ Tools: `cargo test` for the core and Vitest for the UI. There are no tests per c
 ### 2. Test with Claude and the test MCP (extensive)
 
 - The test MCP ships inside the app and is turned on in Settings, with the RNF-07 protections.
-- Tools it exposes: `screenshot`, `ui_tree` (the UI tree with roles and texts), `click`, `type`, `press`, `hotkey`, `read_state` (sync jobs, history, modules, notifications), `read_logs`, `set_scenario` and `reset`.
+- Tools it exposes: `screenshot`, `ui_tree` (the UI tree with roles and texts), `click`, `type`, `press`, `hotkey`, `read_state` (sync jobs, history, modules, notifications), `read_logs`, `set_scenario`, `reset`, `app_version` and `install_update` (checks for a newer signed version and, if there is one, installs it and restarts).
 - **Fake servers:** in test mode, HomeFund, Nodex, TimeLog, WordBook and Deepgram point to fake versions that respond like the real ones. The interpreter is real Claude, because what is tested most is that it understands the phrases well; the fake interpreter is only for the code tests and the no-Claude-session scenario. `set_scenario` puts them in a state (Inbox with 3 deliveries, HomeFund down, no internet, no Claude session, two meetings at once). Your data is never touched: while test mode is on, background sync (meeting processing and its Nodex note, TimeLog's upload, Gmail receipts) is paused, and what is pending stays as it is and goes on when test mode turns off; it is never sent to the fake servers. The meetings a test run records are always deleted when it ends.
 - Claude Desktop goes through all the RF and RNF, tests both themes and both languages, measures times and delivers a report with each failure citing its code.
 

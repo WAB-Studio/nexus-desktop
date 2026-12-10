@@ -7,6 +7,7 @@ mod bar_state;
 mod fakes;
 mod keys;
 mod notices;
+mod saved;
 mod scenario;
 mod server;
 mod tools;
@@ -34,6 +35,7 @@ use bar_state::BarState;
 use fakes::{Fakes, now_ms};
 pub use notices::Notices;
 use notices::RecordingNotifier;
+use saved::Saved;
 pub use scenario::{Scenario, recorded};
 
 /// `TestMcpStatus`, whenever it turns on or off.
@@ -50,7 +52,7 @@ pub struct TestMcpStatus {
     pub expires_at_ms: Option<u64>,
 }
 
-/// Shown once: the key is never stored nor shown again.
+/// Shown once: the key is never shown again, and kept only in the credential store so a restart doesn't end the run.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TestMcpStarted {
@@ -62,6 +64,7 @@ pub struct TestMcpStarted {
 struct Running {
     key: String,
     url: String,
+    port: u16,
     started_at_ms: u64,
     expires_at_ms: u64,
     fakes: Arc<Fakes>,
@@ -124,6 +127,16 @@ impl TestMcp {
         let running = running.as_mut().ok_or_else(off)?;
         *self.meetings.lock().unwrap() = scenario::apply(app, &running.fakes, scenario);
         running.scenario = scenario;
+        // A restart brings back this scenario too.
+        saved::save(
+            app,
+            &Saved {
+                key: running.key.clone(),
+                port: running.port,
+                expires_at_ms: running.expires_at_ms,
+                scenario,
+            },
+        );
         Ok(())
     }
 
@@ -178,11 +191,48 @@ fn marker<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<PathBuf> {
 /// Turns it on with a new key and the `fake` scenario; on already, it starts over with a new key.
 /// Only background sync can send what is pending (RF-39: nothing else waits to be sent), and it pauses first.
 pub async fn start<R: Runtime>(app: &AppHandle<R>) -> Result<TestMcpStarted, PortError> {
+    let saved = Saved {
+        key: new_key()?,
+        port: 0,
+        expires_at_ms: now_ms() + LIFETIME.as_millis() as u64,
+        scenario: Scenario::Fake,
+    };
+    activate(app, saved).await
+}
+
+/// At the end of the app's setup: an activation saved before a restart comes back with its key, port (a new one if
+/// taken) and scenario, unless it expired.
+pub fn resume<R: Runtime>(app: &AppHandle<R>) {
+    let Some(saved) = saved::load(app) else {
+        return;
+    };
+    if saved.expires_at_ms <= now_ms() {
+        saved::clear(app);
+        return;
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Err(e) = activate(&app, saved).await {
+            log::warn!("test MCP not resumed: {e}");
+            saved::clear(&app);
+        }
+    });
+}
+
+async fn activate<R: Runtime>(
+    app: &AppHandle<R>,
+    saved: Saved,
+) -> Result<TestMcpStarted, PortError> {
     stop(app).await?;
-    let key = new_key()?;
+    let Saved {
+        key,
+        port,
+        expires_at_ms,
+        scenario,
+    } = saved;
     let fakes = Arc::new(Fakes::default());
     let (fakes_url, fakes_task) = fakes::serve(fakes.clone()).await.map_err(failed)?;
-    let (url, server_task) = match server::serve(app.clone()).await {
+    let (port, server_task) = match server::serve(app.clone(), port).await {
         Ok(served) => served,
         Err(e) => {
             fakes_task.abort();
@@ -190,8 +240,10 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>) -> Result<TestMcpStarted, Por
         }
     };
     let handle = app.clone();
+    let url = format!("http://127.0.0.1:{port}/mcp");
+    let lifetime = Duration::from_millis(expires_at_ms.saturating_sub(now_ms()));
     let timer = tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(LIFETIME).await;
+        tokio::time::sleep(lifetime).await;
         if let Err(e) = stop(&handle).await {
             log::warn!("test MCP timeout: {e}");
         }
@@ -203,7 +255,6 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>) -> Result<TestMcpStarted, Por
         None => None,
     };
     let started_at_ms = now_ms();
-    let expires_at_ms = started_at_ms + LIFETIME.as_millis() as u64;
     if let Err(e) = write_marker(app, started_at_ms) {
         [server_task, fakes_task, timer]
             .iter()
@@ -218,15 +269,16 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>) -> Result<TestMcpStarted, Por
     *app.state::<TestMcp>().running.lock().unwrap() = Some(Running {
         key: key.clone(),
         url: url.clone(),
+        port,
         started_at_ms,
         expires_at_ms,
         fakes,
-        scenario: Scenario::Fake,
+        scenario,
         tasks: vec![server_task, fakes_task, timer],
     });
     app.state::<TestMcp>().notices.start();
     app.state::<TestMcp>()
-        .set_scenario(app, Scenario::Fake)
+        .set_scenario(app, scenario)
         .expect("just turned on");
     changed(app);
     Ok(TestMcpStarted {
@@ -244,6 +296,7 @@ pub async fn stop<R: Runtime>(app: &AppHandle<R>) -> Result<(), PortError> {
     let Some(running) = test.running.lock().unwrap().take() else {
         return Ok(());
     };
+    saved::clear(app);
     test.meetings.lock().unwrap().clear();
     test.notices.stop();
     test.bar.clear();

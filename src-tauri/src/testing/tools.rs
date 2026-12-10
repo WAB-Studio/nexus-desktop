@@ -15,6 +15,7 @@ use rmcp::{ErrorData, ServerHandler};
 use serde_json::{Map, Value, json};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tauri_plugin_global_shortcut::GlobalShortcutExt;
+use tauri_plugin_updater::UpdaterExt;
 
 use super::keys::{self, Keys};
 use super::{Scenario, TestMcp, reset};
@@ -103,6 +104,12 @@ fn tools() -> Vec<Tool> {
             "set_scenario",
             "Puts the fakes, Claude and the meetings in a state",
             json!({ "name": { "type": "string", "enum": ["fake", "inbox_3", "homefund_down", "offline", "no_claude_session", "two_meetings"] } }),
+        ),
+        tool("app_version", "The version of Nexus running", json!({})),
+        tool(
+            "install_update",
+            "Checks for a newer signed version now; if there is one it downloads, installs and restarts Nexus (the test MCP comes back on with the same key and scenario, on the address in test-mcp-address.txt if the port changed). Returns what it found",
+            json!({}),
         ),
         tool(
             "reset",
@@ -205,6 +212,30 @@ impl<R: Runtime> Tester<R> {
                 reset(app, since)?;
                 test.set_scenario(app, Scenario::Fake)?;
                 ok("reset")
+            }
+            "app_version" => ok(&app.package_info().version.to_string()),
+            "install_update" => {
+                let update = app
+                    .updater()
+                    .map_err(failed)?
+                    .check()
+                    .await
+                    .map_err(failed)?;
+                let Some(update) = update else {
+                    return ok("no newer version");
+                };
+                let found = format!("installing {}; Nexus restarts", update.version);
+                // After this answer is sent: the installer closes Nexus.
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    tokio::time::sleep(Duration::from_secs(1)).await;
+                    log::info!("installing an update from the test MCP");
+                    match update.download_and_install(|_, _| {}, || {}).await {
+                        Ok(()) => app.restart(),
+                        Err(e) => log::warn!("update not installed: {e}"),
+                    }
+                });
+                ok(&found)
             }
             _ => Err(failed(format!("no tool {tool}"))),
         }
