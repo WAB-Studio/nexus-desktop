@@ -69,14 +69,14 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | Feature | Status | Files | Size | Needs |
 | --- | --- | --- | --- | --- |
 | Rename, transcript with names and times, player (play, seek, volume) | done | | | |
-| "Who is who": voice → name, listen to a sample | partial | In `speaker_assignments` (names become `people`); missing: the dropdown of people | S | – |
+| "Who is who": voice → name, listen to a sample | done | A dropdown of people ("Nobody yet", everybody with me marked, "New…" to type somebody new, who becomes a person on Save); the mic starts as me | – | – |
 | Labels picker (projects tree) | done | `meeting_labels` over the `labels` tree | | |
-| Types on a meeting (#Demo) | missing | `store/` (meeting_types, links), `cmd`, `ui/LabelsPicker.tsx`, i18n | M | D7 |
+| Types on a meeting (#Demo) | done | In the labels picker ("Create «#X» as a type", ticks with counts) and as chips on the detail; `types` on each listed meeting. Not yet a tag on the Nodex note (MT adds it there) | – | – |
 | Delete audio / transcript / meeting with MT's rules (one half must stay) | done | `store/read.rs` (`removable`, MT's `WhyNot`), `core/edit.rs` (`not_removable` refusal), `ui/DetailSide.tsx` (a half's button shows only while it may go, as MT); deleting the audio stops the player | | |
 | Archive / unarchive; archived hidden from the list | done | `store/edit.rs`, `commands/meeting_detail.rs` (`archive_meeting`), `ui/DetailSide.tsx` (archiving goes back to the list, as MT), `ui/MeetingList.tsx` (Nexus addition: a "show archived" toggle, since MT has no way back to an archived meeting but search) | – | |
 | Corrections card: wrong → right, this meeting / a label / everywhere, applied when shown | missing | new `store/corrections.rs`, `core/` (apply), `cmd`, new `ui/Corrections.tsx`, i18n | M | D7 |
 | Correct a word from the transcript (select → Correct) | missing | `ui/Transcript.tsx` | S | Corrections |
-| Participants card (people in the meeting) | partial (names only) | `ui/DetailSide.tsx` | S | People |
+| Participants card (people in the meeting) | done | Voices put on the same person are one row, with their turns | – | – |
 | Mute button | done | `ui/Player.tsx` (gives back the volume it had, as MT); MT has no speed control, so neither does Nexus | – | |
 
 ## List and search
@@ -85,17 +85,18 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | --- | --- | --- | --- | --- |
 | List with date, length and state; show less / show all | done | | | |
 | Search titles and tags | done (in the UI) | | | |
+| Labels, types and people in the list: each row shows its labels and types; `#name` keeps a label (and what is under it) or a type, chips for both while searching; other words also find labels, types and who spoke | done | `ui/entries.ts`, `ui/MeetingList.tsx`. MT opens a label's own page from the search instead; Nexus filters the list | – | – |
 | Full-text search over transcripts, summaries, people, labels (FTS5), with where it was found (Title / Summary / Labels) | partial (`store/read.rs::search` over turns, used by the MCP; the list still filters in the UI) | `store/read.rs` (summaries_fts, meetings_fts, labels_fts), `cmd`, `ui/MeetingList.tsx`, i18n | M | D7 |
 
 ## People, labels, types (Settings)
 
 | Feature | Status | Files | Size | Needs |
 | --- | --- | --- | --- | --- |
-| People: list, rename, delete, "me" (your name) | missing | new `store/people.rs`, `cmd`, new `ui/PeopleSettings.tsx`, `ui/MeetingsSettings.tsx`, i18n | M | D7 |
-| Labels on people (`person_labels`) | missing | `store/people.rs`, `ui/PeopleSettings.tsx` | S | People |
-| Projects tree (3 deep): add, rename, delete | partial (read-only tree from tags) | `store/labels.rs`, `cmd`, `ui/MeetingsSettings.tsx`, i18n | M | D7 |
-| Projects: move and merge | missing | `store/labels.rs`, new `ui/LabelMove.tsx`, i18n | M | Projects CRUD |
-| Types: add, rename, delete, merge | missing | new `store/types.rs`, `cmd`, `ui/MeetingsSettings.tsx`, i18n | M | D7 |
+| People: list, add, rename, merge, delete, "me" (your name) | done | Port `ports/meeting_directory.rs` (kept apart from `MeetingStore`), `store/people.rs`, `commands/meeting_directory.rs`, `ui/PeopleSettings.tsx`; names are unique (case ignored) because "Who is who" names voices by name; merge is Nexus only (MT has none) | – | – |
+| Labels on people (`person_labels`) | done | Set by hand from Settings › People (the same picker as a meeting's); the ones learned from their meetings show apart, none for me | – | – |
+| Projects tree (3 deep): add, rename, delete | done | `store/tree.rs`, `ui/LabelsSettings.tsx`; names told apart regardless of case; a meeting or person keeps only the deepest label of a path; the picker reads the whole tree with its counts | – | – |
+| Projects: move and merge | done | Moving onto a label of the same name merges the two, sub-labels too (MT's rule); refused too deep or inside itself | – | – |
+| Types: add, rename, delete, merge | done | `store/types.rs`, `ui/TypesSettings.tsx`; renamed to another type's name, the two merge (MT's rule); case ignored | – | – |
 
 ## Settings pages
 

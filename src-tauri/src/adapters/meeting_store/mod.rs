@@ -3,10 +3,14 @@
 //! copied from an MT corpus read the same as Nexus's own.
 
 mod actions;
+mod directory;
 mod edit;
 mod labels;
+mod people;
 mod read;
 mod runs;
+mod tree;
+mod types;
 mod write;
 
 use std::collections::BTreeMap;

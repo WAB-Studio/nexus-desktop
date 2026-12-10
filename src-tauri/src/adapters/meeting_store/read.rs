@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use uuid::Uuid;
 
-use super::{actions, key, labels, ms, runs, uuid};
+use super::{actions, key, labels, ms, runs, types, uuid};
 use crate::modules::meetings::model::{
     Action, Decision, Detail, Evidence, Hit, Listed, Question, Removable, Run, Turn,
 };
@@ -56,6 +56,7 @@ pub fn turns(conn: &Connection, id: Uuid) -> rusqlite::Result<Vec<Turn>> {
 /// Every active meeting, newest first; `only`: just that one.
 pub fn list(conn: &Connection, only: Option<Uuid>) -> rusqlite::Result<Vec<Listed>> {
     let names = labels::paths(conn)?;
+    let typed = types::by_meeting(conn)?;
     let mut tagged: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut stmt = conn.prepare("SELECT meeting_id, label_id FROM meeting_labels")?;
     for row in stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
@@ -90,6 +91,7 @@ pub fn list(conn: &Connection, only: Option<Uuid>) -> rusqlite::Result<Vec<Liste
             audio_removed: r.get(7)?,
             abstract_text: r.get(8)?,
             labels: tagged.get(&id.to_uppercase()).cloned().unwrap_or_default(),
+            types: typed.get(&id.to_uppercase()).cloned().unwrap_or_default(),
         })
     })?
     .collect()

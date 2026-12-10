@@ -6,6 +6,7 @@ pub mod again;
 pub mod artifacts;
 pub mod attribution;
 pub mod detect;
+pub mod directory;
 pub mod discord;
 pub mod edit;
 pub mod forget;

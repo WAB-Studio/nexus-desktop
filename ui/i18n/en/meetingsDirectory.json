@@ -1,0 +1,69 @@
+{
+  "meetings_one": "{{count}} meeting",
+  "meetings_other": "{{count}} meetings",
+  "rename": "Rename",
+  "merge": "Merge",
+  "delete": "Delete",
+  "save": "Save",
+  "cancel": "Cancel",
+  "people": {
+    "title": "People",
+    "help": "Everybody named in a meeting's \"Who is who\". Me is the microphone's voice.",
+    "empty": "Nobody has been named yet. People are added here or from a meeting's \"Who is who\".",
+    "name": "Name",
+    "add": "Add",
+    "me": "me",
+    "setMe": "This is me",
+    "labels_one": "{{count}} label",
+    "labels_other": "{{count}} labels",
+    "showLabels": "Show labels",
+    "hideLabels": "Hide labels",
+    "fromMeetings": "from meetings",
+    "newName": "New name for {{name}}",
+    "mergeInto": "Merge {{name}} into…",
+    "mergeHelp": "The voices and labels of {{name}} go to the one chosen, and {{name}} goes.",
+    "deleteAsk": "Delete {{name}}? Their voices in {{meetings}} go back to unnamed.",
+    "editLabels": "Labels",
+    "labelsOf": "Labels of {{name}}"
+  },
+  "labels": {
+    "help": "The meetings' nested #tags, three levels deep at most. Moving a label onto one of the same name merges the two.",
+    "name": "Name of a new label",
+    "addTop": "Add at the top",
+    "addInside": "Add inside",
+    "add": "Add",
+    "move": "Move",
+    "top": "At the top",
+    "nameInside": "Name of a new label inside {{name}}",
+    "newName": "New name for {{name}}",
+    "moveTo": "Move {{name}} to…",
+    "mergeAsk": "{{name}} already exists in {{where}}: the two merge, and {{meetings}} move.",
+    "deleteAsk": "Delete {{name}}? It is taken off {{meetings}}.",
+    "deleteWithInside_one": "Delete {{name}} and the label inside it? They are taken off {{meetings}}.",
+    "deleteWithInside_other": "Delete {{name}} and the {{count}} labels inside it? They are taken off {{meetings}}."
+  },
+  "who": {
+    "nobody": "Nobody yet",
+    "isMe": "{{name}} (me)",
+    "new": "New…",
+    "newName": "Name of somebody new"
+  },
+  "types": {
+    "title": "Types",
+    "help": "What kind of meeting it was (#Demo, #1:1), beside the projects. Renaming one to another type's name merges the two.",
+    "name": "Name of a new type",
+    "add": "Add",
+    "empty": "No types yet.",
+    "newName": "New name for {{name}}",
+    "create": "Create “#{{name}}” as a type",
+    "mergeAsk": "#{{name}} already exists: the two merge, and {{meetings}} move to it.",
+    "deleteAsk": "Delete #{{name}}? It is taken off {{meetings}}."
+  },
+  "refused": {
+    "name_taken": "There is already one called {{name}}.",
+    "too_deep": "Labels go three levels deep at most.",
+    "inside_itself": "A label can't go inside itself.",
+    "is_me": "The microphone's voice is named after you: rename yourself instead.",
+    "failed": "That didn't go through. Try again."
+  }
+}

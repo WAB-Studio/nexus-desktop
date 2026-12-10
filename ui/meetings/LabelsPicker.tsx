@@ -1,40 +1,97 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { meetingLabels, meetingTypes, setMeetingTypes, type LabelNode, type MeetingType } from "../api/meetingDirectory";
 import { setMeetingLabels, type PastMeeting } from "../api/meetings";
 import "./MeetingsDialogs.css";
-import { labelState, labelTree, normalize } from "./labels";
+import { labelState, normalize } from "./labels";
 
 interface Props {
   meeting: PastMeeting;
-  past: PastMeeting[];
+  onChanged: () => void;
+  onClose: () => void;
+}
+
+/** A meeting's labels and types. */
+export function LabelsPicker({ meeting, onChanged, onClose }: Props) {
+  const { t } = useTranslation();
+  return (
+    <LabelsDialog
+      title={t("meetings.labels.title")}
+      chosen={meeting.labels}
+      save={(labels) => setMeetingLabels(meeting.id, labels)}
+      types={{ chosen: meeting.types, save: (types) => setMeetingTypes(meeting.id, types) }}
+      onChanged={onChanged}
+      onClose={onClose}
+    />
+  );
+}
+
+interface DialogProps {
+  title: string;
+  /** Label paths held now. */
+  chosen: string[];
+  save: (labels: string[]) => Promise<unknown>;
+  /** Meetings also have types (#Demo); people don't. */
+  types?: { chosen: string[]; save: (types: string[]) => Promise<unknown> };
   onChanged: () => void;
   onClose: () => void;
 }
 
 /** Meeting Transcriber's label picker: find or name a label, tick it in the project tree. */
-export function LabelsPicker({ meeting, past, onChanged, onClose }: Props) {
+export function LabelsDialog({ title, chosen, save, types, onChanged, onClose }: DialogProps) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [tags, setTags] = useState(meeting.labels);
+  const [tags, setTags] = useState(chosen);
+  const [tree, setTree] = useState<LabelNode[]>([]);
+  const [kinds, setKinds] = useState(types?.chosen ?? []);
+  const [allKinds, setAllKinds] = useState<MeetingType[]>([]);
   const [query, setQuery] = useState("");
-  // The tree includes this meeting's labels as they are now, before the history is read again.
-  const tree = labelTree(past.map((m) => (m.id === meeting.id ? { ...m, tags } : m)));
   const typed = normalize(query);
-  const shown = tree.filter((label) => !typed || label.path.includes(typed));
+  const shown = tree.filter((label) => !typed || label.path.toLowerCase().includes(typed));
 
+  const load = () => {
+    meetingLabels().then(setTree, () => {});
+    if (types) meetingTypes().then(setAllKinds, () => {});
+  };
   useEffect(() => {
     dialog.current?.showModal?.();
+    load();
   }, []);
 
-  const save = (next: string[]) => {
+  const keep = (next: string[]) => {
     setTags(next);
-    setMeetingLabels(meeting.id, next).then(onChanged, () => setTags(tags));
+    save(next).then(
+      () => {
+        load();
+        onChanged();
+      },
+      () => setTags(tags),
+    );
   };
-  const toggle = (path: string) => save(tags.includes(path) ? tags.filter((tag) => tag !== path) : [...tags, path]);
+  const keepKinds = (next: string[]) => {
+    if (!types) return;
+    setKinds(next);
+    types.save(next).then(
+      () => {
+        load();
+        onChanged();
+      },
+      () => setKinds(kinds),
+    );
+  };
+  const asType = query.trim().replace(/^#/, "");
+  const toggleKind = (name: string) =>
+    keepKinds(kinds.includes(name) ? kinds.filter((kind) => kind !== name) : [...kinds, name]);
+  const toggle = (path: string) => keep(tags.includes(path) ? tags.filter((tag) => tag !== path) : [...tags, path]);
+  const add = () => {
+    const path = tree.find((label) => label.path.toLowerCase() === typed)?.path ?? typed;
+    if (path && !tags.includes(path)) keep([...tags, path]);
+    setQuery("");
+  };
 
   return (
-    <dialog ref={dialog} className="meetings-dialog" aria-label={t("meetings.labels.title")} onClose={onClose}>
-      <h2>{t("meetings.labels.title")}</h2>
+    <dialog ref={dialog} className="meetings-dialog" aria-label={title} onClose={onClose}>
+      <h2>{title}</h2>
       <input
         type="search"
         className="meetings-search"
@@ -43,21 +100,23 @@ export function LabelsPicker({ meeting, past, onChanged, onClose }: Props) {
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === "Enter" && typed && !tags.includes(typed)) {
-            save([...tags, typed]);
-            setQuery("");
-          }
+          if (event.key === "Enter") add();
         }}
       />
-      {typed && !tree.some((label) => label.path === typed) && (
+      {typed && !tree.some((label) => label.path.toLowerCase() === typed) && (
+        <button className="meetings-text-button" onClick={add}>
+          {t("meetings.labels.create", { name: `#${typed}` })}
+        </button>
+      )}
+      {types && asType && !allKinds.some((kind) => kind.name.toLowerCase() === asType.toLowerCase()) && (
         <button
           className="meetings-text-button"
           onClick={() => {
-            save([...tags, typed]);
+            keepKinds([...kinds, asType]);
             setQuery("");
           }}
         >
-          {t("meetings.labels.create", { name: `#${typed}` })}
+          {t("meetingsDirectory.types.create", { name: asType })}
         </button>
       )}
       <h3 className="meetings-label">{t("meetings.labels.projects")}</h3>
@@ -66,7 +125,7 @@ export function LabelsPicker({ meeting, past, onChanged, onClose }: Props) {
         {shown.map((label) => {
           const state = labelState(tags, label.path);
           return (
-            <li key={label.path} className="meetings-tree-row" data-depth={Math.min(label.depth, 2)}>
+            <li key={label.id} className="meetings-tree-row" data-depth={Math.min(label.depth, 2)}>
               <label>
                 <input
                   type="checkbox"
@@ -78,11 +137,36 @@ export function LabelsPicker({ meeting, past, onChanged, onClose }: Props) {
                 />
                 {label.name}
               </label>
-              <span className="meetings-data">{t("meetings.labels.count", { count: label.count })}</span>
+              <span className="meetings-data">{t("meetings.labels.count", { count: label.meetings })}</span>
             </li>
           );
         })}
       </ul>
+      {types && (
+        <>
+          <h3 className="meetings-label">{t("meetingsDirectory.types.title")}</h3>
+          {allKinds.length === 0 && <p className="meetings-data">{t("meetingsDirectory.types.empty")}</p>}
+          <ul className="meetings-tree">
+            {allKinds
+              .filter((kind) => !asType || kind.name.toLowerCase().includes(asType.toLowerCase()))
+              .map((kind) => (
+                <li key={kind.id} className="meetings-tree-row">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={kinds.some((name) => name.toLowerCase() === kind.name.toLowerCase())}
+                      onChange={() =>
+                        toggleKind(kinds.find((name) => name.toLowerCase() === kind.name.toLowerCase()) ?? kind.name)
+                      }
+                    />
+                    {`#${kind.name}`}
+                  </label>
+                  <span className="meetings-data">{t("meetings.labels.count", { count: kind.meetings })}</span>
+                </li>
+              ))}
+          </ul>
+        </>
+      )}
       <button className="meetings-text-button" onClick={() => (dialog.current?.close ? dialog.current.close() : onClose())}>
         {t("meetings.labels.close")}
       </button>

@@ -66,6 +66,8 @@ export type PastMeeting = {
   abstract: string | null;
   /** Paths of the labels tree (`project/subproject`). */
   labels: string[];
+  /** Type names (`Demo`), by name. */
+  types: string[];
   summary: string | null;
   decisions: { statement: string; evidence: Evidence }[];
   actions: { statement: string; due_date: string | null; evidence: Evidence }[];

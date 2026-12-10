@@ -1,0 +1,39 @@
+/* Settings › People and Labels for the meetings. */
+.directory-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.directory-row {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.directory-badge {
+  margin-inline-start: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-meter-active);
+  color: var(--color-on-light-accent);
+  font-size: var(--font-size-sm);
+}
+
+.directory-labels {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline-start: var(--space-6);
+}
+
+.directory-row[data-depth="1"] {
+  padding-inline-start: var(--space-6);
+}
+
+.directory-row[data-depth="2"] {
+  padding-inline-start: var(--space-8);
+}

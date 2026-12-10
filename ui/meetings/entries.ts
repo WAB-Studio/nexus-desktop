@@ -16,29 +16,38 @@ export function entries(now: CurrentMeeting[], past: PastMeeting[]): Entry[] {
   ];
 }
 
-/** Every label used, sorted. */
-export const allTags = (past: PastMeeting[]) => [...new Set(past.flatMap((m) => m.labels))].sort();
+/** Every label and type used, labels first, each sorted. */
+export const allTags = (past: PastMeeting[]) => [
+  ...[...new Set(past.flatMap((m) => m.labels))].sort(),
+  ...[...new Set(past.flatMap((m) => m.types))].sort(),
+];
+
+/** Who spoke in a meeting, as named in "Who is who". */
+export const peopleIn = (meeting: PastMeeting) => [...new Set(Object.values(meeting.voices))];
 
 /**
- * Each word of `query` must match, ignoring case: a `#tag` word keeps meetings with that tag or one nested under it
- * (`#work` keeps `work/nexus`); any other word looks in the title, summary, app and what it was recorded from.
+ * Each word of `query` must match, ignoring case: a `#tag` word keeps meetings with that label or one nested under
+ * it (`#work` keeps `work/nexus`), or with that type (`#demo`); any other word looks in the title, summary, app,
+ * what it was recorded from, its labels, types and the people who spoke.
  */
 export function matches(entry: Entry, query: string, appName: (app: MeetingApp) => string): boolean {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return true;
   const { meeting } = entry;
-  const tags = entry.kind === "past" ? entry.meeting.labels.map((tag) => tag.toLowerCase()) : [];
+  const past = entry.kind === "past" ? entry.meeting : null;
+  const tags = past ? past.labels.map((tag) => tag.toLowerCase()) : [];
+  const types = past ? past.types.map((type) => type.toLowerCase()) : [];
   const text = [
     meeting.title,
     appName(meeting.app),
-    entry.kind === "past" ? `${entry.meeting.summary ?? ""} ${entry.meeting.context}` : "",
+    past ? [past.summary ?? "", past.context, ...past.labels, ...past.types, ...peopleIn(past)].join(" ") : "",
   ]
     .join(" ")
     .toLowerCase();
   return words.every((word) => {
     if (!word.startsWith("#")) return text.includes(word);
     const tag = word.slice(1);
-    return tags.some((t) => t === tag || t.startsWith(`${tag}/`));
+    return types.includes(tag) || tags.some((t) => t === tag || t.startsWith(`${tag}/`));
   });
 }
 
