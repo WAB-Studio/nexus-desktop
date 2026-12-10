@@ -202,3 +202,31 @@ html.bar-clamped {
 .bar-button:hover {
   background: var(--color-subtle-hover);
 }
+
+/* RF-05: the answer while Claude writes it, with Esc's hint under it. */
+.bar-streaming {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* RF-05: the items an answer was read from, as small links to their app. */
+.bar-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+
+.bar-source {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-link);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.bar-source:hover {
+  color: var(--color-link-hover);
+  text-decoration: underline;
+}

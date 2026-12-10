@@ -60,5 +60,7 @@
     "unavailable": "Claude no está disponible",
     "kept": "Tu frase sigue aquí. Inténtalo cuando vuelva."
   },
+  "sources": "Fuentes",
+  "source": "{{module}} · {{label}}",
   "choicesHint": "Pulsa un número o di la frase de otra forma"
 }

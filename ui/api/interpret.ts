@@ -1,5 +1,5 @@
 // Interpreter commands (T03 implements them in Rust). Types mirror `core::command`, `BarReply` and `core::options`.
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 
 export interface Command {
   id: string;
@@ -51,7 +51,13 @@ export interface FieldOption {
 export type BarReply =
   | { kind: "card"; card: Card }
   | { kind: "choices"; modules: string[] }
-  | { kind: "answer"; text: string };
+  | { kind: "answer"; text: string; sources: Source[] };
+
+/** RF-05: an item an answer was read from; `module` is its app's id, which opens its view. */
+export interface Source {
+  module: string;
+  label: string;
+}
 
 /** RF-03: the phrase and text answer just before; a follow-up is read in their context. */
 export interface Exchange {
@@ -62,7 +68,7 @@ export interface Exchange {
 /**
  * `current`: the card being corrected by text; `module`: the one picked from the choices; `asSecret`: "Save as a
  * secret" on Nodex's refusal (RNF-09). Without internet or Claude it fails with `unavailable` and nothing is saved
- * (RF-38).
+ * (RF-38). RF-05: while Claude writes an answer, `onText` gets each new piece to append; the reply's text replaces them.
  */
 export const interpret = (
   text: string,
@@ -70,7 +76,11 @@ export const interpret = (
   module: string | null,
   previous: Exchange | null = null,
   asSecret = false,
-) => invoke<BarReply>("interpret", { text, previous, current, module, asSecret });
+  onText?: (piece: string) => void,
+) => invoke<BarReply>("interpret", { text, previous, current, module, asSecret, onText: new Channel<string>(onText) });
+
+/** RF-05: stops the answer being written. */
+export const cancelInterpret = () => invoke<void>("cancel_interpret");
 
 /** RF-03: what an id field of the card can be changed to. */
 export const cardOptions = (module: string, action: string, field: string) =>
