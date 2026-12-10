@@ -12,7 +12,7 @@
     "state": {
       "ok": "Al día",
       "waiting": "Esperando",
-      "failing": "Falla, se reintenta sola",
+      "failing": "Con errores; se reintenta sola",
       "paused": "En pausa mientras el MCP de prueba está encendido"
     },
     "pending": "{{count}} en espera",

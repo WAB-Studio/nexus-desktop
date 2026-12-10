@@ -34,7 +34,7 @@
     "claude-sonnet-5-5": "Sonnet 5.5",
     "claude-opus-5-5": "Opus 5.5 (most capable)"
   },
-  "autostart": "Start with Windows, in the tray",
+  "autostart": "Start with Windows, in the system tray",
   "rules": "Rules for Claude",
   "rulesHint": "Each module's rules are text files you can edit. Nexus passes them to Claude with every phrase.",
   "rulesEmpty": "No rules files yet.",

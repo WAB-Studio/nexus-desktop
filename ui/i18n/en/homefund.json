@@ -7,8 +7,8 @@
     "debt_payment": "Debt payment",
     "settle_payment": "Scheduled payment done",
     "reminder": "Reminder",
-    "accept_delivery": "Inbox delivery",
-    "reject_delivery": "Reject Inbox delivery",
+    "accept_delivery": "Inbox item",
+    "reject_delivery": "Reject Inbox item",
     "save_recipient": "Save recipient"
   },
   "fields": {
@@ -32,7 +32,7 @@
     "plannedPaymentId": "Scheduled payment",
     "dueDate": "Due",
     "remindOn": "Remind on",
-    "id": "Delivery",
+    "id": "Inbox item",
     "kind": "Kind",
     "accountId": "Account",
     "date": "Date"

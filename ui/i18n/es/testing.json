@@ -1,7 +1,7 @@
 {
   "tray": "Nexus — MCP de prueba encendido",
   "title": "MCP de prueba",
-  "description": "Deja que Claude Desktop maneje Nexus para probarlo. Cada app apunta a servidores falsos, así que tus datos nunca se tocan. Se apaga solo a las 6 horas.",
+  "description": "Deja que Claude Desktop maneje Nexus para probarlo. Cada app apunta a servidores falsos, así que tus datos nunca se tocan. Se apaga solo después de 6 horas.",
   "turnOn": "Encender",
   "turnOff": "Apagar",
   "on": "MCP de prueba encendido hasta las {{time}}",

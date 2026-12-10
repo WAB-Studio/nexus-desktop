@@ -45,7 +45,7 @@
   "errors": {
     "unavailable": "HomeFund isn't answering.",
     "sign_in_required": "Sign in again to see the Inbox.",
-    "failed": "HomeFund refused it. Edit the delivery and try again."
+    "failed": "HomeFund refused it. Edit it and try again."
   },
   "retry": "Retry"
 }

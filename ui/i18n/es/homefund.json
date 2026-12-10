@@ -7,8 +7,8 @@
     "debt_payment": "Abono a deuda",
     "settle_payment": "Pago programado hecho",
     "reminder": "Recordatorio",
-    "accept_delivery": "Entrega de la Bandeja",
-    "reject_delivery": "Rechazar entrega de la Bandeja",
+    "accept_delivery": "Movimiento de la Bandeja",
+    "reject_delivery": "Rechazar movimiento de la Bandeja",
     "save_recipient": "Guardar destinatario"
   },
   "fields": {
@@ -32,7 +32,7 @@
     "plannedPaymentId": "Pago programado",
     "dueDate": "Vence",
     "remindOn": "Recordar el",
-    "id": "Entrega",
+    "id": "Movimiento de la Bandeja",
     "kind": "Tipo",
     "accountId": "Cuenta",
     "date": "Fecha"
