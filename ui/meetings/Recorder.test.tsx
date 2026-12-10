@@ -11,10 +11,10 @@ afterEach(cleanup);
 const SETTINGS = { settings: { language: null, summaryModel: null, summaryEffort: "high", afterMeeting: "automatic" } };
 
 test("before recording, the meters measure the chosen sources and their levels reach the card (RF-28)", async () => {
-  const calls: string[] = [];
+  const meters: unknown[] = [];
   mockIPC(
-    (cmd) => {
-      calls.push(cmd);
+    (cmd, args) => {
+      if (cmd === "meeting_meter") meters.push(args);
       if (cmd === "meeting_sources") return [];
       if (cmd === "meeting_microphones") return [{ id: "headset", name: "Headset", default: true }];
       if (cmd === "meeting_recording_defaults") return { program: null, mic: { kind: "default" } };
@@ -24,8 +24,12 @@ test("before recording, the meters measure the chosen sources and their levels r
   );
   render(<Recorder now={[]} />);
 
-  // Live before Start: the card opens the meters itself.
-  await waitFor(() => expect(calls).toContain("meeting_meter"));
+  // Live before Start: the card opens the meters itself. A meter opened before the microphones arrive is restarted
+  // (and its readings cleared) once they do, so the level is sent only after the meter on the chosen headset.
+  const chosen = { others: { kind: "all" }, mic: { id: null, name: "Headset" } };
+  await waitFor(() => expect(meters).toContainEqual(chosen));
+  await emit("meeting-level", { meeting: null, channel: "mic", rms: -20, peak: -12.5 });
+
   const meter = await screen.findByRole("meter", { name: i18n.t("meetings.recorder.meterMe") });
   // Sent until it lands: under a loaded run the card may still be subscribing when the first level comes.
   await waitFor(async () => {

@@ -92,6 +92,9 @@ export function Bar() {
     return () => {
       window.removeEventListener("focus", focus);
       stop.then((unlisten) => unlisten());
+      // A close still pending must not hide the bar once it's gone.
+      window.clearTimeout(hideTimer.current);
+      window.clearTimeout(forgetTimer.current);
     };
   }, []);
 
