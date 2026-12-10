@@ -24,6 +24,8 @@ import "./Bar.css";
 
 // How long the sign-in line stays before the main window opens (RNF-05).
 const NOTICE_MS = 2500;
+// RF-03: how long "Saved to <app>" shows before the bar closes, so a save is told apart from Esc.
+const SAVED_MS = 700;
 // RF-01, RF-03: hidden by a click outside, the bar comes back as it was for this long (a follow-up question keeps
 // its context); later it starts empty.
 const KEEP_MS = 2 * 60_000;
@@ -47,6 +49,8 @@ export function Bar() {
   const [sendError, setSendError] = useState<SendError | null>(null);
   // A translated status line: signed out.
   const [info, setInfo] = useState<string | null>(null);
+  // The module a card was just saved to, while the bar says so.
+  const [saved, setSaved] = useState<string | null>(null);
   const hideTimer = useRef<number | undefined>(undefined);
   const forgetTimer = useRef<number | undefined>(undefined);
   // Esc or a newer phrase discards the reply still on its way.
@@ -73,6 +77,7 @@ export function Bar() {
     setNotice(null);
     setSendError(null);
     setInfo(null);
+    setSaved(null);
     let next: BarReply;
     try {
       next = await interpret(phrase, current, module, previous);
@@ -133,6 +138,7 @@ export function Bar() {
     setNotice(null);
     setSendError(null);
     setInfo(null);
+    setSaved(null);
   };
 
   const close = () => {
@@ -165,7 +171,10 @@ export function Bar() {
     setSendError(null);
     try {
       await confirm(card.command, card.labels);
-      close();
+      setReply(null);
+      setText("");
+      setSaved(card.command.module);
+      hideTimer.current = window.setTimeout(close, SAVED_MS);
     } catch (error) {
       const code = errorCode(error);
       const detail = errorDetail(error);
@@ -204,13 +213,14 @@ export function Bar() {
   // RNF-07: what the bar shows, for the test MCP.
   useEffect(() => {
     if (thinking) reportBarState({ state: "thinking" });
+    else if (saved) reportBarState({ state: "saved", module: saved });
     else if (sendError) reportBarState({ state: "error", ...sendError });
     else if (notice) reportBarState({ state: "error", code: notice });
     else if (card) reportBarState({ state: "card", ...card.command });
     else if (reply?.kind === "answer") reportBarState({ state: "answer", text: reply.text });
     else if (reply?.kind === "choices") reportBarState({ state: "choices", modules: reply.modules });
     else reportBarState({ state: "idle" });
-  }, [thinking, reply, notice, sendError]);
+  }, [thinking, reply, notice, sendError, saved]);
 
   const onKeyDown = (event: KeyboardEvent) => {
     // Alt+Space is Windows' window menu: never over the bar.
@@ -247,6 +257,11 @@ export function Bar() {
           }
         }}
       />
+      {saved && (
+        <p className="bar-line" role="status">
+          {t("bar.saved", { module: moduleName(saved) })}
+        </p>
+      )}
       {info && (
         <p className="bar-line" role="status">
           {info}
