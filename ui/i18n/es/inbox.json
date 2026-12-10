@@ -33,6 +33,7 @@
   },
   "toast": {
     "title": "Nuevo en la Bandeja",
+    "many": "{{count}} movimientos nuevos en la Bandeja",
     "failedTitle": "No se pudo aceptar",
     "failed": "Abre la Bandeja en Nexus y edita el movimiento.",
     "unavailable": "HomeFund no responde. Abre la Bandeja en Nexus para reintentar."
