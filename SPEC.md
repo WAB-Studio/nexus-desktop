@@ -54,7 +54,7 @@ Each requirement has a code (RF-xx) so the code, the tests and Claude Desktop's 
 
 - **RF-16** Create a new note in the folder Claude proposes.
 - **RF-17** Add a line to today's journal.
-- **RF-18** Add or change something in an existing note.
+- **RF-18** Add or change something in an existing note, or keep a password, PIN or key encrypted beside a note (Nodex's `save_secret`; the note is created first when it doesn't exist), shown masked on its card.
 - **RF-19** Search and answer with the notes.
 
 ### TimeLog
@@ -151,7 +151,7 @@ Transcriber's id of it then point to nothing: move into an empty Nexus, or renam
 ### Settings
 
 - **RF-40** Turn modules on and off, change the shortcut, the language, the accent, the Claude model and the Whisper model, and start with Windows (on by default, in the tray).
-- **RF-41** Per-module rules in editable text files, which Nexus passes to Claude. They come with today's rules: what is not noted in Nodex, transfers never as an expense and descriptions without the payment method.
+- **RF-41** Per-module rules in editable text files, which Nexus passes to Claude. They come with today's rules: what is not noted in Nodex (a password goes to `save_secret`, never into a note's text or the journal), transfers never as an expense and descriptions without the payment method.
 - **RF-42** See how much space the database takes, export and delete by hand by date range.
 - **RF-43** Open the log file and turn on the test MCP (see Test plan).
 
@@ -169,7 +169,7 @@ Performance targets are measured in the automated tests; if one is not met, the 
 | RNF-06 | Security | Encrypted local SQLite database (SQLCipher), with the key in the credential store |
 | RNF-07 | Security | The test MCP ships in the real app but off: it only listens on 127.0.0.1, asks for a new key each time it is turned on, turns itself off after 6 hours and shows a visible indicator while on. An activation survives a restart of the app (a new version installed during a test round) until it expires, with the same key and scenario; it is kept only in the operating system's credential store |
 | RNF-08 | Security | Minimal Tauri 2 capabilities: each embedded web view only sees the commands it needs, and third-party websites see none |
-| RNF-09 | Privacy | The TimeLog rules (RF-22) and the Nodex rules (RF-41) are enforced before anything leaves the PC |
+| RNF-09 | Privacy | The TimeLog rules (RF-22) and the Nodex rules (RF-41) are enforced before anything leaves the PC. A phrase with a password or a key goes to Claude like any other; its value then reaches only Nodex's encrypted secrets (RF-18): never a note's text, the History, the logs or the test MCP |
 | RNF-10 | Data | History and transcriptions are kept forever; deletion and export are manual (RF-42) |
 | RNF-11 | Logs | Local rotating file, with no amounts, notes, transcriptions or keys |
 | RNF-12 | Languages | The whole UI in Spanish and English from the start (translation files); no text written directly in a component |
