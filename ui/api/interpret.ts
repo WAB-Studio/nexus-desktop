@@ -42,7 +42,6 @@ export type BarReply =
 
 /** A phrase typed while Claude was away (RF-38); `reply` is null when Claude couldn't make a card. */
 export interface QueuedPhrase {
-  id: number;
   text: string;
   reply: BarReply | null;
 }

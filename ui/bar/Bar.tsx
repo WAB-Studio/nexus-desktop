@@ -11,7 +11,7 @@ import {
   type Exchange,
   type QueuedPhrase,
 } from "../api/interpret";
-import { confirm, discardPending } from "../api/outbox";
+import { confirm } from "../api/outbox";
 import { CardView } from "../cards/CardView";
 import { Choices } from "../cards/Choices";
 import type { Edit } from "../cards/Field";
@@ -41,8 +41,6 @@ export function Bar() {
   const request = useRef(0);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  // RF-38: the queued text on screen; it leaves the queue only once its card is saved or dismissed.
-  const queued = useRef<number | null>(null);
 
   const idle = !text && !reply && !thinking && !notice && !info;
   useEffect(() => fitBarTo(root.current!), []);
@@ -75,8 +73,6 @@ export function Bar() {
     if (id !== request.current) return;
     setThinking(false);
     if (next.kind === "queued") {
-      // Queued again as the new text.
-      settleQueued();
       setText("");
       closeSoon(t("bar.queue.phrase"));
       return;
@@ -115,9 +111,7 @@ export function Bar() {
     setInfo(null);
   };
 
-  // A bar closed by a click outside keeps it queued, so it shows again next time.
   const close = () => {
-    queued.current = null;
     cancel();
     setText("");
     hideBar();
@@ -142,16 +136,9 @@ export function Bar() {
     hideTimer.current = window.setTimeout(close, NOTICE_MS);
   };
 
-  const settleQueued = () => {
-    if (queued.current !== null) discardPending({ text: queued.current }).catch(() => {});
-    queued.current = null;
-  };
-
   const save = async (command: Command) => {
     try {
-      const delivery = await confirm(command);
-      settleQueued();
-      if (delivery === "queued") {
+      if ((await confirm(command)) === "queued") {
         const module = t(`${command.module}.name`, { defaultValue: command.module });
         closeSoon(t("bar.queue.command", { module }));
       } else {
@@ -162,10 +149,9 @@ export function Bar() {
     }
   };
 
-  // From here it is like a phrase just typed; its text stays queued until the card is saved or dismissed.
+  // Its text already left the queue: from here it is like a phrase just typed.
   const showQueued = (phrase: QueuedPhrase | null) => {
     if (!phrase) return;
-    queued.current = phrase.id;
     setAsked(phrase.text);
     if (!phrase.reply) {
       setText(phrase.text);
@@ -206,7 +192,6 @@ export function Bar() {
     if (event.key !== "Escape") return;
     event.preventDefault();
     if (reply || thinking || notice || info) {
-      settleQueued();
       cancel();
       input.current?.focus();
     } else {

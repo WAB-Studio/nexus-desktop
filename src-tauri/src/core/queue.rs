@@ -26,7 +26,7 @@ pub struct QueuedText {
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct QueuedPhrase {
-    /// The bar discards it by this id once its card is saved or dismissed.
+    #[serde(skip)]
     pub id: i64,
     pub text: String,
     /// `None`: Claude answered but couldn't make a card; the bar gives the text back to edit.
@@ -35,9 +35,8 @@ pub struct QueuedPhrase {
 
 pub struct PhraseQueue {
     store: Arc<dyn Store>,
-    /// Interpretations of the oldest queued texts, in the same order. The text leaves the store only
-    /// when the person saves or dismisses its card in the bar (`take`): a bar that closed before that,
-    /// or a restart, shows it again instead of losing it.
+    /// Interpretations of the oldest queued texts, in the same order. The text leaves the store
+    /// only when the bar takes its card, so a restart interprets it again instead of losing it.
     ready: Mutex<VecDeque<QueuedPhrase>>,
     wake: Notify,
 }
@@ -110,17 +109,18 @@ impl PhraseQueue {
         }
     }
 
-    /// The next ready card for the bar; its text stays queued until `take`.
+    /// The next ready card for the bar; its text leaves the queue.
     pub async fn next(&self) -> Result<Option<QueuedPhrase>, PortError> {
         let mut ready = self.ready.lock().await;
-        let queued = self.store.queue().await?;
-        // Gone from the store (discarded, or a test run forgotten): never shown.
-        ready.retain(|phrase| queued.iter().any(|q| q.id == phrase.id));
-        Ok(ready.front().cloned())
+        while let Some(phrase) = ready.pop_front() {
+            if self.store.remove_queue(phrase.id).await? {
+                return Ok(Some(phrase));
+            }
+        }
+        Ok(None)
     }
 
-    /// Takes a queued text out (its card saved or dismissed, Discard, or Retry before the bar interprets it
-    /// again) and returns it.
+    /// Takes a queued text out (Discard, or Retry before the bar interprets it again) and returns it.
     pub async fn take(&self, id: i64) -> Result<Option<String>, PortError> {
         let mut ready = self.ready.lock().await;
         ready.retain(|phrase| phrase.id != id);
