@@ -58,6 +58,11 @@ export function prepare(options: Options) {
   spare = { key: JSON.stringify(options), warm };
 }
 
+/** A spare with these options, unless one is already waiting. */
+export function warm(options: Options) {
+  if (spare?.key !== JSON.stringify(options)) prepare(options);
+}
+
 export function close() {
   spare?.warm.then(
     (warm) => warm.close(),

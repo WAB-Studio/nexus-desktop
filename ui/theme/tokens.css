@@ -169,6 +169,8 @@
   --recorder-channel-min-width: 280px;
   /* Live captions the recorder card shows at once: a fixed box, so new lines never move its buttons. */
   --captions-lines: 3;
+  /* The live transcript a recording card shows at once (RF-44); older lines scroll inside it. */
+  --copilot-lines: 8;
   /* A meetings row's start and length (`2026-12-10 01:13 · 0:01:11`), so the statuses after it line up. */
   --meetings-when-width: 26ch;
   /* Meeting Transcriber's list rows: 64 px tall, 6 px apart. */

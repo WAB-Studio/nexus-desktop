@@ -1,0 +1,6 @@
+{
+  "identifier": "meeting-copilot",
+  "description": "Main window: a live meeting's transcript, question alerts and Claude's answers (RF-44)",
+  "webviews": ["main"],
+  "permissions": ["allow-meeting-live", "allow-ask-meeting"]
+}

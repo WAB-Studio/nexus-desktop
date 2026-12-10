@@ -54,6 +54,8 @@ export type MeetingsPrefs = {
   afterMeeting: AfterMeeting;
   /** MT's "Suggest labels": the summary puts the labels Claude finds on the meeting. */
   suggestLabels: boolean;
+  /** RF-44: a short chime when someone in a meeting asks me something. */
+  questionChime: boolean;
 };
 
 export type AfterMeeting = "automatic" | "transcribe_only" | "ask" | "nothing";

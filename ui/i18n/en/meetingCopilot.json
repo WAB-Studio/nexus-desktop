@@ -1,0 +1,20 @@
+{
+  "speaker": {
+    "others": "Others",
+    "me": "You"
+  },
+  "copy": "Copy the line",
+  "copied": "Line copied",
+  "asked": "Asked you",
+  "suggested": "Suggested answer",
+  "answer": "Claude",
+  "thinking": "Writing…",
+  "failed": "Claude couldn't answer now.",
+  "ask": "Ask",
+  "askPlaceholder": "Ask Claude about this meeting…",
+  "settings": {
+    "title": "Live",
+    "chime": "Chime when someone asks me something",
+    "chimeHelp": "Two short tones, different for each meeting, and a suggested answer under the live transcript. At most one every 10 seconds per meeting."
+  }
+}

@@ -81,6 +81,7 @@ WordBook has no remote MCP today: shelf adds a remote WordBook MCP with write to
 - **RF-31** Discord: the server is guessed from the window title, marked as a guess and corrected at the end.
 - **RF-32** When done, creates a note in Nodex with a short summary, the decisions (and who said them), the tasks (who, what, when) and how to open the transcription. The full transcription stays only on the PC.
 - **RF-33** Nested tags (#tags), as today, and a read-only MCP for the meetings.
+- **RF-44** Meeting copilot, while a meeting records: its live transcript in its own card (both channels, the others' and mine as "You", each line with its time and speaker, the line being said shown as it changes; with several meetings at once each card only its own); when someone else asks me something (by my name, as "you" or with an explicit request; a tag like "¿no?" doesn't count) a short two-tone chime, different per meeting, at most one every ~10 s per meeting and switchable in Meetings' settings (on by default), the line marked and a suggested answer from Claude streamed under it within about 1–2 s; and a field to ask Claude about the meeting from its transcript so far. Nothing of it is kept: the final transcript is still RF-30's.
 
 #### Meetings data: Meeting Transcriber's tables
 

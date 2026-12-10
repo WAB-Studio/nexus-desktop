@@ -70,6 +70,22 @@ pub struct Extract<'a> {
     pub schema: &'a Value,
 }
 
+/// The meeting copilot (RF-44): a prompt answered as a stream of `Chunk`s and then the whole text, or `warm`,
+/// which starts Claude ahead of the first question and answers at once.
+#[derive(Serialize)]
+pub struct CopilotRequest<'a> {
+    pub id: u64,
+    pub model: &'a str,
+    pub copilot: Copilot<'a>,
+}
+
+#[derive(Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum Copilot<'a> {
+    Ask { prompt: &'a str },
+    Warm,
+}
+
 /// An app's MCP server that Claude may read from to answer questions (RF-05). Only the tools in
 /// `read_tools` can be called; the sidecar denies the rest.
 #[derive(Debug, Clone, Serialize)]
@@ -92,8 +108,10 @@ pub struct Response {
 #[serde(rename_all = "camelCase")]
 pub enum Outcome {
     Reply(Reply),
-    /// The answer to an `ExtractRequest`.
+    /// The answer to an `ExtractRequest`, or the copilot's whole text.
     Output(Value),
+    /// A piece of the copilot's answer; the outcome still follows.
+    Chunk(String),
     Error(Failure),
 }
 
@@ -165,7 +183,9 @@ impl Outcome {
             })),
             Outcome::Reply(Reply::Choices { modules }) => Ok(Interpretation::Choices(modules)),
             Outcome::Reply(Reply::Answer { text }) => Ok(Interpretation::Answer(text)),
-            Outcome::Output(_) => Err(PortError::Failed("an output instead of a reply".into())),
+            Outcome::Output(_) | Outcome::Chunk(_) => {
+                Err(PortError::Failed("an output instead of a reply".into()))
+            }
             Outcome::Error(failure) => Err(failure.into()),
         }
     }
@@ -173,7 +193,9 @@ impl Outcome {
     pub fn into_output(self) -> Result<Value, PortError> {
         match self {
             Outcome::Output(output) => Ok(output),
-            Outcome::Reply(_) => Err(PortError::Failed("a reply instead of an output".into())),
+            Outcome::Reply(_) | Outcome::Chunk(_) => {
+                Err(PortError::Failed("a reply instead of an output".into()))
+            }
             Outcome::Error(failure) => Err(failure.into()),
         }
     }

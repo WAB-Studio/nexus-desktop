@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Copilot } from "./Copilot";
 import { PageError } from "./Error";
 import { usePrefs } from "./usePrefs";
 import { YourName } from "./YourName";
@@ -13,6 +14,7 @@ export function General() {
   return (
     <>
       <YourName />
+      <Copilot />
       <section className="settings-group" aria-label={t("meetingsSettings.general.mcp")}>
         <p className="settings-hint">{t("meetingsSettings.general.app")}</p>
         <PageError code={error} />

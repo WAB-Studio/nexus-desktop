@@ -7,6 +7,7 @@ pub mod approval;
 pub mod artifacts;
 pub mod attribution;
 pub mod captions;
+pub mod copilot;
 pub mod corrections;
 pub mod cost;
 pub mod defaults;
