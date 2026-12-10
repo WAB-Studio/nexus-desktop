@@ -50,11 +50,11 @@
     "questions": "Preguntas abiertas"
   },
   "deepgram": {
-    "title": "Llave de Deepgram",
+    "title": "Clave de Deepgram",
     "help": "Transcribe las reuniones grabadas. Déjala vacía y guarda para quitarla.",
-    "save": "Guardar llave",
+    "save": "Guardar clave",
     "saved": "Guardada.",
-    "failed": "No se pudo guardar la llave."
+    "failed": "No se pudo guardar la clave."
   },
   "stop": "Detener",
   "channels": "Audio de la app + micrófono",
