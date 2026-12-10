@@ -543,3 +543,9 @@ compiled: `tsc --noEmit` and `npm test` only.
 R6-09: the language picker was already locked while recording; the device pickers stay live, as MT's are in
 r6-mt-recording2.png (changing source mid-meeting is a feature). `Recorder.test.tsx`'s meter test failed once in four full
 runs under load and passes alone: a timing flake in that test, not in these changes.
+
+## Integration (`rc/0.1.15`)
+
+| Commit | Area | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| 1013571 | Merge of `fix/r6-look` | Its `meetings.json` (en, es) brought back the second `deepgram` object that `feat/meetings-gear` had removed (the R5-20 regression), and both changed `untitled` | One `deepgram` object (the full one: key page and failure reasons); `untitled` is r6's "Unnamed" / "Sin nombre"; every i18n file checked for duplicate keys | A duplicate key silently drops the first object's strings |
