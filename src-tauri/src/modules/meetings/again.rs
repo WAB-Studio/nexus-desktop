@@ -45,18 +45,20 @@ pub async fn transcribe(
     store.save_transcription(manifest.id, &processing::transcription(&job, &lines)?)
 }
 
-/// `false`: Claude's answer was refused and kept as such; the summary shown stays.
+/// `false`: Claude's answer was refused and kept as such; the summary shown stays. `suggest_labels`: MT's switch.
 pub async fn summarise(
     id: Uuid,
     store: &dyn MeetingStore,
     extractor: &dyn Extractor,
+    suggest_labels: bool,
 ) -> Result<bool, PortError> {
     let turns = store.turns(id)?;
     if turns.is_empty() {
         return Err(PortError::Failed(format!("meeting {id} has no transcript")));
     }
     let labels = store.label_paths()?;
-    match summary::extract_checked(&turns, &labels, extractor).await? {
+    let labels = suggest_labels.then_some(labels.as_slice());
+    match summary::extract_checked(&turns, labels, extractor).await? {
         (run, Ok(extraction)) => store.save_extraction(id, &run, &extraction).map(|()| true),
         (run, Err(e)) => {
             log::warn!("meeting {id}: its new summary was refused: {e}");

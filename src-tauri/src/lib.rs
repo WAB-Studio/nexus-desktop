@@ -124,6 +124,7 @@ pub fn run() {
             commands::meetings_settings::find_meetings,
             commands::meetings_settings::meetings_settings,
             commands::meetings_settings::set_meetings_settings,
+            commands::meetings_settings::test_meeting_summaries,
             commands::meetings_settings::meeting_cost,
             commands::meetings_settings::approve_meeting,
             commands::meetings_settings::meeting_notes,

@@ -49,9 +49,14 @@ export type MeetingsPrefs = {
   /** `null`: `defaultSummaryModel`. */
   summaryModel: string | null;
   summaryEffort: Effort;
-  /** RF-30: transcribe and summarise at once, or wait for approval of Deepgram's cost. */
-  afterMeeting: "automatic" | "ask";
+  /** RF-30, as MT's choices: transcribe and summarise at once, transcribe only, wait for approval of Deepgram's
+   * cost, or do nothing until the person processes it. */
+  afterMeeting: AfterMeeting;
+  /** MT's "Suggest labels": the summary puts the labels Claude finds on the meeting. */
+  suggestLabels: boolean;
 };
+
+export type AfterMeeting = "automatic" | "transcribe_only" | "ask" | "nothing";
 
 /** What the General, Deepgram and Summaries pages show (`MeetingsSettingsView`). */
 export type MeetingsSettingsView = {
@@ -69,6 +74,9 @@ export type MeetingsSettingsView = {
 export const meetingsSettings = () => invoke<MeetingsSettingsView>("meetings_settings");
 
 export const setMeetingsSettings = (settings: MeetingsPrefs) => invoke<void>("set_meetings_settings", { settings });
+
+/** MT's "Test": the summaries' Claude answers, or why not. */
+export const testMeetingSummaries = () => invoke<void>("test_meeting_summaries");
 
 /** RF-30: Deepgram's estimated cost of a meeting waiting for approval, in millionths of a dollar. */
 export const meetingCost = (id: string) => invoke<number>("meeting_cost", { id });

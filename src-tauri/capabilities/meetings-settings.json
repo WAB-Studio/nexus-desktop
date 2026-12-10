@@ -9,6 +9,7 @@
     "allow-find-meetings",
     "allow-meetings-settings",
     "allow-set-meetings-settings",
+    "allow-test-meeting-summaries",
     "allow-meeting-cost",
     "allow-approve-meeting",
     "allow-meeting-notes",

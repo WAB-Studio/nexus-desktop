@@ -64,6 +64,7 @@ const COMMANDS: &[&str] = &[
     "find_meetings",
     "meetings_settings",
     "set_meetings_settings",
+    "test_meeting_summaries",
     "meeting_cost",
     "approve_meeting",
     "meeting_notes",

@@ -25,6 +25,13 @@ use crate::ports::{Interpretation, Interpreter, PortError};
 pub const DEFAULT_MODEL: &str = "claude-sonnet-5-5";
 /// The models Settings offers, fastest first.
 pub const MODELS: &[&str] = &["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"];
+/// The models a meeting's summary can use, as Meeting Transcriber offers them: the bar's and Fable.
+pub const SUMMARY_MODELS: &[&str] = &[
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5",
+    "claude-opus-5-5",
+    "claude-fable-5-2",
+];
 /// Meetings are summarized in the background, so quality beats speed (RF-29, RF-32); Settings › Meetings changes it.
 pub const EXTRACT_MODEL: &str = "claude-opus-5-5";
 /// A question can take several lookups in the apps; past this, Claude is treated as unavailable.

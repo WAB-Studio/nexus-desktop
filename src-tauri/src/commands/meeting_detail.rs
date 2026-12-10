@@ -21,6 +21,7 @@ use crate::modules::meetings::service::MeetingError;
 use crate::modules::meetings::{again, manifest};
 use crate::ports::PortError;
 use crate::ports::meeting_store::MeetingStore;
+use crate::settings::SettingsState;
 use crate::testing;
 
 /// MT's Archive / Unarchive: an archived meeting leaves the list until the list shows the archived ones.
@@ -80,11 +81,12 @@ pub async fn summarise_meeting_again(
         let _gate = gate(&app, id).await?;
         let store = app.state::<Arc<dyn MeetingStore>>();
         let claude = app.state::<ClaudeInterpreter>();
+        let suggest_labels = app.state::<SettingsState>().get().meetings.suggest_labels;
         let stop = Arc::new(Notify::new());
         stops().insert(id, stop.clone());
         // R5-26: Stop drops Claude's run before anything is saved; the summary shown stays.
         let summarised = tokio::select! {
-            done = again::summarise(id, store.inner().as_ref(), claude.inner()) => done,
+            done = again::summarise(id, store.inner().as_ref(), claude.inner(), suggest_labels) => done,
             () = stop.notified() => Err(PortError::Failed(STOPPED.into())),
         };
         stops().remove(&id);

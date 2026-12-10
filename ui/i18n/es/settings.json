@@ -35,7 +35,8 @@
   "models": {
     "claude-haiku-5-5": "Haiku 5.5 (el más rápido)",
     "claude-sonnet-5-5": "Sonnet 5.5",
-    "claude-opus-5-5": "Opus 5.5 (el más capaz)"
+    "claude-opus-5-5": "Opus 5.5 (el más capaz)",
+    "claude-fable-5-2": "Fable 5.2"
   },
   "autostart": "Iniciar con Windows, en la bandeja del sistema",
   "rules": "Reglas para Claude",

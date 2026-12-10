@@ -85,8 +85,19 @@
     "after": "Después de una reunión",
     "afterOptions": {
       "automatic": "Transcribirla y resumirla automáticamente",
-      "ask": "Preguntarme antes, con el coste estimado de Deepgram"
-    }
+      "transcribe_only": "Solo transcribir (sin resumen, sin gasto en Claude)",
+      "ask": "Preguntarme antes, con el coste estimado de Deepgram",
+      "nothing": "No hacer nada: guardar la grabación hasta que la procese"
+    },
+    "test": "Probar",
+    "tested": {
+      "testing": "Preguntando a Claude…",
+      "ok": "Claude respondió: los resúmenes funcionarán.",
+      "unavailable": "Claude no respondió: comprueba que Claude Code tiene la sesión iniciada.",
+      "failed": "Claude respondió con un error: mira el registro de Nexus."
+    },
+    "suggestLabels": "Sugerir etiquetas",
+    "suggestLabelsHelp": "El resumen también pone en la reunión las etiquetas que Claude encuentra para ella."
   },
   "approval": {
     "short": "Esta grabación dura solo {{seconds}} s. ¿Procesarla de todos modos?",

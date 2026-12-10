@@ -23,6 +23,7 @@ use crate::modules::meetings::sync::{self, NoteState};
 use crate::modules::meetings::{manifest, mcp};
 use crate::ports::PortError;
 use crate::ports::SecretStore;
+use crate::ports::extractor::Extractor;
 use crate::ports::meeting_library::MeetingLibrary;
 use crate::ports::meeting_store::MeetingStore;
 use crate::settings::{SettingsError, SettingsState};
@@ -51,7 +52,7 @@ pub fn meetings_settings(
     const HOUR_MS: u64 = 3_600_000;
     MeetingsSettingsView {
         settings: state.get().meetings,
-        summary_models: claude::MODELS,
+        summary_models: claude::SUMMARY_MODELS,
         default_summary_model: claude::EXTRACT_MODEL,
         deepgram_model: deepgram::MODEL,
         has_deepgram_key: secrets.get(deepgram::KEY).is_ok_and(|key| key.is_some()),
@@ -78,12 +79,28 @@ pub fn set_meetings_settings(
     if let Some(model) = settings
         .summary_model
         .as_deref()
-        .filter(|m| !claude::MODELS.contains(m))
+        .filter(|m| !claude::SUMMARY_MODELS.contains(m))
     {
         return Err(SettingsError::InvalidValue(model.into()));
     }
     apply(&app, &settings);
     state.update(|s| s.meetings = settings)
+}
+
+/// MT's "Test" by the Claude Code path: a tiny answer from the summaries' model and effort, so a session that
+/// doesn't answer shows here and not when a meeting ends.
+#[tauri::command]
+pub async fn test_meeting_summaries(claude: State<'_, ClaudeInterpreter>) -> Result<(), PortError> {
+    let schema = serde_json::json!({
+        "type": "object",
+        "properties": { "ok": { "type": "boolean" } },
+        "required": ["ok"],
+    });
+    claude
+        .extract("Answer with ok set to true.", "Test.", &schema)
+        .await
+        .map(|_| ())
+        .inspect_err(|e| log::warn!("summaries' Claude test failed: {e}"))
 }
 
 /// At start and on every change.
@@ -180,6 +197,9 @@ pub async fn send_meeting_note(app: AppHandle, id: Uuid) -> Result<(), PortError
         outbox: outbox.as_ref(),
         store: store.inner().as_ref(),
         library: app.state::<Arc<dyn MeetingLibrary>>().inner().as_ref(),
+        // Only the note is sent again.
+        summarise: false,
+        suggest_labels: false,
     };
     let all = ports.library.corrections()?;
     sync::resend(id, &app.state::<Root>().0, &ports, &all).await

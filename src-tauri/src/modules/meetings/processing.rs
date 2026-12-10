@@ -45,6 +45,10 @@ pub struct Ports<'a> {
     pub store: &'a dyn MeetingStore,
     /// The corrections, applied to the note as the meeting shows them (R4-11).
     pub library: &'a dyn MeetingLibrary,
+    /// `false`: MT's "Transcribe only", no summary and no note.
+    pub summarise: bool,
+    /// MT's "Suggest labels".
+    pub suggest_labels: bool,
 }
 
 /// `Unavailable` (no key, no internet, no Claude, Nodex not answering) means try the whole group again later.
@@ -94,7 +98,12 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
                 log::info!("meeting {id}: nothing was heard, so nothing is summarised");
                 continue;
             }
-            match summary::extract_checked(&turns, &labels, ports.extractor).await? {
+            if !ports.summarise {
+                log::info!("meeting {id}: transcribed only, as Settings › Meetings says");
+                continue;
+            }
+            let labels = ports.suggest_labels.then_some(labels.as_slice());
+            match summary::extract_checked(&turns, labels, ports.extractor).await? {
                 (run, Ok(extraction)) => store.save_extraction(id, &run, &extraction)?,
                 // Kept refused, so the failed meeting says why; Retry asks Claude again.
                 (run, Err(e)) => {

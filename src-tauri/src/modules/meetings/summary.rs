@@ -63,15 +63,16 @@ const NO_SUCH_TURN: &str = "no_such_turn";
 const NOT_THE_TURN_CITED: &str = "not_the_turn_cited";
 const QUOTE_NOT_IN_THE_TURN: &str = "quote_not_in_the_turn";
 
-/// An answer that can't be read comes back refused with its run, for the detail to say why.
+/// An answer that can't be read comes back refused with its run, for the detail to say why. `labels`: the
+/// existing ones to reuse, or `None` when the person turned "Suggest labels" off: none are put on the meeting.
 pub async fn extract_checked(
     turns: &[Turn],
-    labels: &[String],
+    labels: Option<&[String]>,
     extractor: &dyn Extractor,
 ) -> Result<(ExtractionRun, Result<Extraction, serde_json::Error>), PortError> {
     let text = format!(
         "Existing labels: {}\n\nTranscript:\n{}",
-        labels.join(", "),
+        labels.unwrap_or_default().join(", "),
         render(turns)
     );
     let answer = extractor.extract(INSTRUCTIONS, &text, &schema()).await?;
@@ -85,6 +86,9 @@ pub async fn extract_checked(
         Ok(extraction) => extraction,
         Err(e) => return Ok((run, Err(e))),
     };
+    if labels.is_none() {
+        extraction.labels.clear();
+    }
     let mut counts = [0u32; 3];
     let mut cited = |evidence: &mut Evidence| {
         let mend = cite(turns, evidence);
