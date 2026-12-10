@@ -3,6 +3,7 @@
   "starting": "Iniciando studyAid… La primera vez tarda unos minutos.",
   "errors": {
     "not_installed": "studyAid no está instalado en este PC. Instálalo desde su repositorio (su acceso directo de Windows) y ábrelo de nuevo.",
-    "start_failed": "studyAid no arrancó. Su registro está en WSL, en ~/.local/state/studyaid/start.log."
+    "start_failed": "studyAid no arrancó. Su registro está en WSL, en ~/.local/state/studyaid/start.log.",
+    "port_taken": "Otro programa está usando el puerto de studyAid, así que Nexus no lo abre ahí. Cierra ese programa y abre studyAid de nuevo."
   }
 }
