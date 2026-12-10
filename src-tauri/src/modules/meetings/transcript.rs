@@ -3,7 +3,7 @@
 //! the meetings store (`utterances`); the transcript stays only on the PC (RF-32).
 
 use std::fs;
-use std::io::{self, Cursor};
+use std::io;
 use std::path::{Path, PathBuf};
 
 use hound::{WavReader, WavSpec, WavWriter};
@@ -115,25 +115,14 @@ pub fn disk(e: io::Error) -> PortError {
 /// The channel's chunks in order, joined into one WAV file beside them (`app.upload.wav`), a chunk at a time so a
 /// long meeting never sits whole in memory; `None` if the channel recorded nothing.
 fn join_chunks(dir: &Path, channel: Channel) -> io::Result<Option<PathBuf>> {
-    let path = dir.join(format!("{}.upload.wav", channel.name()));
-    let mut writer: Option<WavWriter<_>> = None;
-    for chunk in chunks(dir, channel)? {
-        let Some(mut reader) = open(&chunk) else {
-            continue;
-        };
-        if writer.is_none() {
-            writer = Some(WavWriter::create(&path, reader.spec()).map_err(io::Error::other)?);
-        }
-        let Some(writer) = writer.as_mut() else {
-            continue;
-        };
-        for sample in reader.samples::<i16>().map_while(Result::ok) {
-            writer.write_sample(sample).map_err(io::Error::other)?;
-        }
-    }
-    let Some(writer) = writer else {
+    let (Some(spec), samples) = stream(dir, channel)? else {
         return Ok(None);
     };
+    let path = dir.join(format!("{}.upload.wav", channel.name()));
+    let mut writer = WavWriter::create(&path, spec).map_err(io::Error::other)?;
+    for sample in samples {
+        writer.write_sample(sample).map_err(io::Error::other)?;
+    }
     let empty = writer.len() == 0;
     writer.finalize().map_err(io::Error::other)?;
     if empty {
@@ -141,6 +130,23 @@ fn join_chunks(dir: &Path, channel: Channel) -> io::Result<Option<PathBuf>> {
         return Ok(None);
     }
     Ok(Some(path))
+}
+
+/// The channel's format and its samples, read a chunk at a time; no format if it recorded nothing.
+pub fn stream(
+    dir: &Path,
+    channel: Channel,
+) -> io::Result<(Option<WavSpec>, impl Iterator<Item = i16>)> {
+    let chunks = chunks(dir, channel)?;
+    let spec = chunks
+        .iter()
+        .find_map(|chunk| open(chunk))
+        .map(|r| r.spec());
+    let samples = chunks
+        .into_iter()
+        .filter_map(|chunk| open(&chunk))
+        .flat_map(|reader| reader.into_samples::<i16>().map_while(Result::ok));
+    Ok((spec, samples))
 }
 
 /// A channel's chunk files, in order.
@@ -168,31 +174,4 @@ fn open(chunk: &Path) -> Option<WavReader<io::BufReader<fs::File>>> {
             None
         }
     }
-}
-
-/// The channel's samples, chunk after chunk; `None` if the channel recorded nothing.
-pub fn samples(dir: &Path, channel: Channel) -> io::Result<Option<(WavSpec, Vec<i16>)>> {
-    let mut spec = None;
-    let mut samples: Vec<i16> = Vec::new();
-    for chunk in chunks(dir, channel)? {
-        let Some(mut reader) = open(&chunk) else {
-            continue;
-        };
-        spec.get_or_insert(reader.spec());
-        samples.extend(reader.samples::<i16>().map_while(Result::ok));
-    }
-    Ok(spec
-        .filter(|_| !samples.is_empty())
-        .map(|spec| (spec, samples)))
-}
-
-/// One WAV file in memory.
-pub fn wav(spec: WavSpec, samples: &[i16]) -> io::Result<Vec<u8>> {
-    let mut out = Cursor::new(Vec::new());
-    let mut writer = WavWriter::new(&mut out, spec).map_err(io::Error::other)?;
-    for &sample in samples {
-        writer.write_sample(sample).map_err(io::Error::other)?;
-    }
-    writer.finalize().map_err(io::Error::other)?;
-    Ok(out.into_inner())
 }

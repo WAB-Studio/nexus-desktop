@@ -3,9 +3,10 @@
 //! player plays. Title, labels and voices are plain store calls. Its Nodex note keeps what it was sent with.
 
 use std::fs;
-use std::io::{self, ErrorKind};
+use std::io::{self, Cursor, ErrorKind};
 use std::path::Path;
 
+use hound::WavWriter;
 use uuid::Uuid;
 
 use super::artifacts::MT_AUDIO;
@@ -88,22 +89,24 @@ pub fn audio(root: &Path, id: Uuid) -> io::Result<Option<Vec<u8>>> {
     if !dir.exists() {
         return Ok(None);
     }
-    let app = transcript::samples(&dir, Channel::App)?;
-    let mic = transcript::samples(&dir, Channel::Mic)?;
-    let spec = match (&app, &mic) {
-        (Some((spec, _)), _) | (None, Some((spec, _))) => *spec,
-        (None, None) => return Ok(None),
+    // Read a chunk at a time: only the mixed WAV is held, not each channel and the mix as well.
+    let (app_spec, app) = transcript::stream(&dir, Channel::App)?;
+    let (mic_spec, mic) = transcript::stream(&dir, Channel::Mic)?;
+    let Some(spec) = app_spec.or(mic_spec) else {
+        return Ok(None);
     };
-    let (app, mic) = (
-        app.map(|(_, s)| s).unwrap_or_default(),
-        mic.map(|(_, s)| s).unwrap_or_default(),
-    );
-    let mixed: Vec<i16> = (0..app.len().max(mic.len()))
-        .map(|i| {
-            let sum = i32::from(app.get(i).copied().unwrap_or(0))
-                + i32::from(mic.get(i).copied().unwrap_or(0));
-            sum.clamp(i32::from(i16::MIN), i32::from(i16::MAX)) as i16
-        })
-        .collect();
-    transcript::wav(spec, &mixed).map(Some)
+    let mut out = Cursor::new(Vec::new());
+    let mut writer = WavWriter::new(&mut out, spec).map_err(io::Error::other)?;
+    let (mut app, mut mic) = (app.fuse(), mic.fuse());
+    loop {
+        let (a, m) = (app.next(), mic.next());
+        if a.is_none() && m.is_none() {
+            break;
+        }
+        let sum = i32::from(a.unwrap_or(0)) + i32::from(m.unwrap_or(0));
+        let mixed = sum.clamp(i32::from(i16::MIN), i32::from(i16::MAX)) as i16;
+        writer.write_sample(mixed).map_err(io::Error::other)?;
+    }
+    writer.finalize().map_err(io::Error::other)?;
+    Ok(Some(out.into_inner()))
 }
