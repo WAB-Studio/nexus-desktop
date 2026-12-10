@@ -132,6 +132,12 @@ fieldset.settings-field > legend {
   font: inherit;
 }
 
+/* In Meetings' wide pages a box or list stays a readable width instead of crossing the whole column. */
+input.settings-input,
+select.settings-input {
+  max-width: var(--content-max-width);
+}
+
 .settings-button {
   padding-inline: var(--space-3);
   cursor: pointer;
