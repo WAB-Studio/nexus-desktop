@@ -116,7 +116,7 @@ fn money(cents: i64, currency: &str, spanish: bool) -> String {
     let digits = (cents.abs() / 100).to_string();
     let mut amount = String::from(if cents < 0 { "-" } else { "" });
     for (i, digit) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i) % 3 == 0 {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
             amount.push(group);
         }
         amount.push(digit);
