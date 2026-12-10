@@ -187,11 +187,13 @@ function Processed(props: {
   onChanged: () => void;
   onCorrected: () => void;
 }) {
+  const { t } = useTranslation();
   const { meeting } = props;
   return (
     <>
       {meeting.summary && (
-        <section className="meetings-card meetings-summary">
+        // First and tinted, as Meeting Transcriber's abstract: the one thing to read before the rest.
+        <section className="meetings-card calm meetings-summary" aria-label={t("meetings.detail.summary")}>
           <p className="meetings-said">{meeting.summary}</p>
         </section>
       )}
