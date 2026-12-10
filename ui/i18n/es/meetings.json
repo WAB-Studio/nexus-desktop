@@ -223,6 +223,7 @@
     "gone": "Esta reunión ya no existe: se eliminó.",
     "not_removable": "Ahora no: una reunión conserva su audio o su transcripción, y la otra parte ya no está.",
     "unavailable": "No se pudo hacer ahora. Inténtalo más tarde.",
+    "dismiss": "Descartar",
     "reason": "Motivo: {{detail}}"
   },
   "live": {

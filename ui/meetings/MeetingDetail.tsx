@@ -1,5 +1,6 @@
 import back from "@fluentui/svg-icons/icons/arrow_left_20_regular.svg?raw";
-import { useState, type RefObject } from "react";
+import dismissIcon from "@fluentui/svg-icons/icons/dismiss_16_regular.svg?raw";
+import { useEffect, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode, errorDetail } from "../api/errors";
 import { renameMeeting, retryMeeting, type CurrentMeeting, type PastMeeting } from "../api/meetings";
@@ -42,6 +43,8 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
   const [reread, setReread] = useState(0);
   const lines = useTranscript(entry.id, reread);
   const audio = useAudio(entry.id, entry.kind === "past" && entry.meeting.audio_removed);
+  // An error belongs to the meeting it happened on.
+  useEffect(() => setError(null), [entry.id]);
   const run = (call: () => Promise<unknown>, then?: () => void) =>
     call().then(
       () => {
@@ -118,11 +121,16 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
       </header>
       {error && (
         <p className="meetings-status attention" role="alert">
-          {t(`meetings.errors.${error.code}`, { defaultValue: t("meetings.errors.failed") })}
-          {/* The core's own reason, for the failures whose code doesn't say it (R3-05). */}
-          {(error.code === "unavailable" || error.code === "failed") && error.detail && (
-            <> {t("meetings.errors.reason", { detail: error.detail })}</>
-          )}
+          <span>
+            {t(`meetings.errors.${error.code}`, { defaultValue: t("meetings.errors.failed") })}
+            {/* The core's own reason, for the failures whose code doesn't say it (R3-05). */}
+            {(error.code === "unavailable" || error.code === "failed") && error.detail && (
+              <> {t("meetings.errors.reason", { detail: error.detail })}</>
+            )}
+          </span>
+          <button className="meetings-chip-remove" aria-label={t("meetings.errors.dismiss")} onClick={() => setError(null)}>
+            <span aria-hidden dangerouslySetInnerHTML={{ __html: dismissIcon }} />
+          </button>
         </p>
       )}
       {done && atMs != null && <FoundAt atMs={atMs} onPlay={seek && (() => audio.play(atMs))} />}

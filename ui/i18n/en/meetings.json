@@ -223,6 +223,7 @@
     "gone": "This meeting no longer exists: it was deleted.",
     "not_removable": "Not now: a meeting keeps its audio or its transcript, and the other one is already gone.",
     "unavailable": "Couldn’t do it now. Try again later.",
+    "dismiss": "Dismiss",
     "reason": "Why: {{detail}}"
   },
   "live": {
