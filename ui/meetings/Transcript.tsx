@@ -4,25 +4,40 @@ import { meetingTranscript } from "../api/meetings";
 import { parseTranscript, type Line } from "./entries";
 import { VirtualRows } from "./VirtualRows";
 
-/** The local transcript (RF-32), read when the meeting opens: who spoke, when, and what they said. */
-export function Transcript({ id, scroller }: { id: string; scroller: RefObject<HTMLElement | null> }) {
-  const { t } = useTranslation();
-  // `undefined` while it loads; `null` when there is none on this PC.
+/** The local transcript (RF-32), read when the meeting opens (and again with `reload`); `undefined` while it
+ * loads, `null` when there is none on this PC. */
+export function useTranscript(id: string, reload = 0): Line[] | null | undefined {
   const [lines, setLines] = useState<Line[] | null | undefined>(undefined);
-
   useEffect(() => {
     setLines(undefined);
     meetingTranscript(id).then(
       (text) => setLines(text ? parseTranscript(text) : null),
       () => setLines(null),
     );
-  }, [id]);
+  }, [id, reload]);
+  return lines;
+}
 
-  const speaker = (name: string) => {
-    if (name === "me") return t("meetings.detail.me");
-    const voice = name.match(/^speaker (\d+)$/);
-    return voice ? t("meetings.detail.speaker", { n: voice[1] }) : name;
+/** A voice's name: the one given in "Who is who", or "You" / "Speaker N". */
+export function useSpeaker(names: Record<string, string>) {
+  const { t } = useTranslation();
+  return (voice: string) => {
+    if (names[voice]) return names[voice];
+    if (voice === "me") return t("meetings.detail.me");
+    const n = voice.match(/^speaker (\d+)$/);
+    return n ? t("meetings.detail.speaker", { n: n[1] }) : voice;
   };
+}
+
+/** Who spoke, when, and what they said. */
+export function Transcript(props: {
+  lines: Line[] | null | undefined;
+  names: Record<string, string>;
+  scroller: RefObject<HTMLElement | null>;
+}) {
+  const { t } = useTranslation();
+  const { lines, scroller } = props;
+  const speaker = useSpeaker(props.names);
 
   return (
     <section className="meetings-card meetings-transcript">

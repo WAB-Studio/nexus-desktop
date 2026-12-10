@@ -1,5 +1,4 @@
 import { lazy, Suspense, useMemo, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { entries, type Entry } from "./entries";
 import { useHistory, useNow } from "./live";
 import { MeetingList } from "./MeetingList";
@@ -11,14 +10,13 @@ const MeetingDetail = lazy(() => import("./MeetingDetail"));
 
 /** The Meetings view (RF-27 to RF-33): what records now, every meeting, and one meeting opened. */
 export function MeetingsView() {
-  const { t } = useTranslation();
   const now = useNow();
   const scroller = useRef<HTMLElement>(null);
   const [opened, setOpened] = useState<string | null>(null);
-  const [deleted, setDeleted] = useState(0);
-  // History is read again when a meeting leaves processing or one is deleted.
+  const [changed, setChanged] = useState(0);
+  // History is read again when a meeting leaves processing, or one is changed or deleted.
   const processing = now.filter((m) => m.stage.kind === "processing").map((m) => m.id);
-  const history = useHistory(`${processing.join()}|${deleted}`);
+  const history = useHistory(`${processing.join()}|${changed}`);
   const list = useMemo(() => entries(now, history.past ?? []), [now, history.past]);
 
   // Between leaving processing and the history's reread, the opened meeting is briefly in neither: keep showing it.
@@ -36,17 +34,18 @@ export function MeetingsView() {
         <Suspense fallback={null}>
           <MeetingDetail
             entry={found}
+            past={history.past ?? []}
             scroller={scroller}
             onBack={close}
+            onChanged={() => setChanged((n) => n + 1)}
             onDeleted={() => {
               close();
-              setDeleted((n) => n + 1);
+              setChanged((n) => n + 1);
             }}
           />
         </Suspense>
       ) : (
         <>
-          <h1>{t("meetings.name")}</h1>
           <Recorder now={now} />
           <MeetingList
             list={list}

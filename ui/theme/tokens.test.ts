@@ -35,7 +35,7 @@ function contrast(a: string, b: string) {
 }
 
 const backgrounds = ["--color-bg", "--color-layer", "--color-surface", "--color-control", "--color-control-hover"];
-const text = ["--color-text", "--color-text-muted", "--color-danger"].flatMap((fg) =>
+const text = ["--color-text", "--color-text-muted", "--color-danger", "--color-warning"].flatMap((fg) =>
   backgrounds.map((bg) => [fg, bg]),
 );
 const onFills = [

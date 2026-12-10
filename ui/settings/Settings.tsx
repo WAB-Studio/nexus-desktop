@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { checkUpdate, installUpdate, settings, type Settings as Saved } from "../api/settings";
+import { MeetingsSettings } from "../meetings/MeetingsSettings";
 import { TestMcpSwitch } from "../testing/TestMcpSwitch";
 import { moveFocus } from "../window/keys";
 import { navigate } from "../window/navigate";
@@ -22,6 +23,7 @@ const SECTIONS = [
   "general",
   "claude",
   "connections",
+  "meetings",
   "rules",
   "data",
   "updates",
@@ -88,6 +90,8 @@ export function Settings() {
             <DeepgramKey />
           </>
         );
+      case "meetings":
+        return <MeetingsSettings />;
       case "rules":
         return <Rules onError={setError} />;
       case "data":

@@ -33,6 +33,13 @@
      person (no Deepgram key, a failure) with the danger color; both follow the theme through their base colors. */
   --color-tint-calm: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface));
   --color-tint-attention: color-mix(in srgb, var(--color-danger) 10%, var(--color-surface));
+  /* Meetings cards sit on the background without an outline in the dark theme, as in Meeting Transcriber. */
+  --color-card-border: var(--color-border);
+  /* Level meters: idle bars, bars lit by sound, and the -12..0 dBFS zone (also its labels and the peak). */
+  --color-meter-idle: color-mix(in srgb, var(--color-text) 16%, transparent);
+  --color-meter-active: #2f8a57;
+  --color-warning: #b04a17;
+  --color-meter-hot-idle: color-mix(in srgb, var(--color-warning) 40%, transparent);
 
   --radius-sm: 4px;
   --radius-md: 8px;
@@ -46,6 +53,12 @@
   --indicator-height: 16px;
   /* The red dot of a meeting that records. */
   --dot-size: 8px;
+  /* Level meters: thin vertical bars, and the peak marker. */
+  --meter-height: 24px;
+  --meter-gap: 2px;
+  --meter-peak-width: 2px;
+  /* Buttons that can't be used now. */
+  --opacity-disabled: 0.5;
   --radius-round: 50%;
 
   --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.14);
@@ -104,6 +117,9 @@
     --color-on-accent: var(--windows-on-accent-dark, #000000);
     --color-danger: #ff99a4;
     --color-on-danger: #000000;
+    --color-card-border: transparent;
+    --color-meter-active: #6fc49a;
+    --color-warning: #f0875a;
 
     --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.26);
   }

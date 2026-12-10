@@ -1,0 +1,134 @@
+import addIcon from "@fluentui/svg-icons/icons/add_20_regular.svg?raw";
+import dismissIcon from "@fluentui/svg-icons/icons/dismiss_16_regular.svg?raw";
+import { useTranslation } from "react-i18next";
+import {
+  deleteMeeting,
+  deleteMeetingAudio,
+  deleteMeetingTranscript,
+  setMeetingTags,
+  type PastMeeting,
+} from "../api/meetings";
+import { Discard } from "../window/Discard";
+import { navigate } from "../window/navigate";
+import type { Entry, Line } from "./entries";
+import { useSpeaker } from "./Transcript";
+import { voices } from "./WhoIsWho";
+
+interface Props {
+  entry: Entry;
+  lines: Line[] | null | undefined;
+  run: (call: () => Promise<unknown>, then?: () => void) => void;
+  onLabels: () => void;
+  onWho: () => void;
+  onChanged: () => void;
+  onDeleted: () => void;
+  onTranscriptDeleted: () => void;
+}
+
+/** The detail's right column: how it was processed, its labels, who spoke, its Nodex note and what can be deleted. */
+export function DetailSide({ entry, lines, run, onLabels, onWho, onChanged, onDeleted, onTranscriptDeleted }: Props) {
+  const { t } = useTranslation();
+  const meeting = entry.kind === "past" ? entry.meeting : null;
+  const speaker = useSpeaker(meeting?.names ?? {});
+  const removeTag = (m: PastMeeting, tag: string) =>
+    run(() => setMeetingTags(m.id, m.tags.filter((other) => other !== tag)), onChanged);
+
+  return (
+    <aside className="meetings-side">
+      {meeting && (
+        <>
+          <section className="meetings-card">
+            <dl className="meetings-facts">
+              <dt>{t("meetings.detail.transcribed")}</dt>
+              <dd>{t("meetings.detail.transcribedBy")}</dd>
+              <dt>{t("meetings.detail.summarised")}</dt>
+              <dd>{t("meetings.detail.summarisedBy")}</dd>
+            </dl>
+            {/* TODO(RF-32): "Summarise again" needs the core to queue a processed meeting again and replace its Nodex note. */}
+          </section>
+          <section className="meetings-card">
+            <h2 className="meetings-label">{t("meetings.labels.title")}</h2>
+            <div className="meetings-chips">
+              {meeting.tags.map((tag) => (
+                <span key={tag} className="meetings-chip">
+                  {tag.split("/").join(" › ")}
+                  <button
+                    className="meetings-chip-remove"
+                    aria-label={t("meetings.labels.remove", { label: tag })}
+                    onClick={() => removeTag(meeting, tag)}
+                  >
+                    <span aria-hidden dangerouslySetInnerHTML={{ __html: dismissIcon }} />
+                  </button>
+                </span>
+              ))}
+              <button className="meetings-square" aria-label={t("meetings.labels.add")} onClick={onLabels}>
+                <span aria-hidden dangerouslySetInnerHTML={{ __html: addIcon }} />
+              </button>
+            </div>
+          </section>
+          {lines && (
+            <section className="meetings-card">
+              <h2 className="meetings-label">{t("meetings.detail.participants")}</h2>
+              <ul className="meetings-participants">
+                {voices(lines).map(({ voice, turns }) => (
+                  <li key={voice} className="meetings-data">
+                    {`${speaker(voice)} · ${t("meetings.who.turns", { count: turns })}`}
+                  </li>
+                ))}
+              </ul>
+              <button className="meetings-button meetings-end" onClick={onWho}>
+                {t("meetings.detail.edit")}
+              </button>
+            </section>
+          )}
+          <section className="meetings-card">
+            <h2 className="meetings-label">{t("meetings.detail.note")}</h2>
+            {meeting.note ? (
+              <>
+                <p className="meetings-said">{[meeting.note.folder, meeting.note.title].filter(Boolean).join("/")}</p>
+                <p className="meetings-data">{t(`window.status.${meeting.note.status}`)}</p>
+                <button className="meetings-button" onClick={() => navigate("nodex")}>
+                  {t("meetings.detail.openNodex")}
+                </button>
+              </>
+            ) : (
+              <p className="meetings-data">{t("meetings.detail.noNote")}</p>
+            )}
+          </section>
+        </>
+      )}
+      {deletable(entry) && (
+        <section className="meetings-card meetings-text-actions">
+          {/* TODO: "Archive" has no place in Nexus's meetings yet (no archived state on disk). */}
+          {meeting && (
+            <>
+              <Discard
+                label={t("meetings.detail.deleteAudio")}
+                ask={t("meetings.detail.deleteAudioAsk")}
+                yes={t("meetings.detail.deleteAudioYes")}
+                onYes={() => run(() => deleteMeetingAudio(meeting.id), onChanged)}
+              />
+              <Discard
+                label={t("meetings.detail.deleteTranscript")}
+                ask={t("meetings.detail.deleteTranscriptAsk")}
+                yes={t("meetings.detail.deleteTranscriptYes")}
+                onYes={() => run(() => deleteMeetingTranscript(meeting.id), onTranscriptDeleted)}
+              />
+            </>
+          )}
+          <Discard
+            label={t(meeting ? "meetings.detail.delete" : "meetings.detail.discard")}
+            ask={t(meeting ? "meetings.detail.deleteAsk" : "meetings.detail.discardAsk")}
+            yes={t(meeting ? "meetings.detail.deleteYes" : "meetings.detail.discardYes")}
+            onYes={() => run(() => deleteMeeting(entry.id), onDeleted)}
+          />
+        </section>
+      )}
+    </aside>
+  );
+}
+
+/** Not while Deepgram or Claude work on it: the core refuses that too. */
+const deletable = (entry: Entry) =>
+  entry.kind === "past" ||
+  (entry.meeting.stage.kind === "processing" && ["deepgram_key", "failed", "server"].includes(entry.meeting.stage.step));

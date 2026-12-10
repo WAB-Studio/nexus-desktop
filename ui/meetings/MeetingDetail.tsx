@@ -1,27 +1,40 @@
 import back from "@fluentui/svg-icons/icons/arrow_left_20_regular.svg?raw";
 import { useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { deleteMeeting, retryMeeting, type CurrentMeeting, type PastMeeting } from "../api/meetings";
 import { errorCode } from "../api/errors";
+import { renameMeeting, retryMeeting, type CurrentMeeting, type PastMeeting } from "../api/meetings";
 import { openSettingsAt } from "../settings/Settings";
-import { Discard } from "../window/Discard";
-import { navigate } from "../window/navigate";
+import { DetailSide } from "./DetailSide";
 import type { Entry } from "./entries";
-import { tone, useFacts } from "./MeetingList";
-import { Transcript } from "./Transcript";
+import { LabelsPicker } from "./LabelsPicker";
+import { tone, useStatus, when } from "./MeetingList";
+import { Player, useAudio } from "./Player";
+import { Transcript, useSpeaker, useTranscript } from "./Transcript";
+import { WhoIsWho } from "./WhoIsWho";
 
 interface Props {
   entry: Entry;
+  /** Every processed meeting, for the label tree and the names already used. */
+  past: PastMeeting[];
   scroller: RefObject<HTMLElement | null>;
   onBack: () => void;
   onDeleted: () => void;
+  /** Something of it changed on disk: read the history again. */
+  onChanged: () => void;
 }
 
-/** One meeting, as Meeting Transcriber lays it out: what was said on the left, its state and note on the right. */
-export default function MeetingDetail({ entry, scroller, onBack, onDeleted }: Props) {
+/** One meeting, as Meeting Transcriber lays it out: the summary and what came of it on the left, its facts,
+ * labels, participants and actions on the right, and its audio along the bottom. */
+export default function MeetingDetail({ entry, past, scroller, onBack, onDeleted, onChanged }: Props) {
   const { t } = useTranslation();
-  const facts = useFacts();
+  const status = useStatus();
   const [error, setError] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [labels, setLabels] = useState(false);
+  const [who, setWho] = useState(false);
+  const [reread, setReread] = useState(0);
+  const lines = useTranscript(entry.id, reread);
+  const audio = useAudio(entry.id);
   const run = (call: () => Promise<unknown>, then?: () => void) =>
     call().then(
       () => {
@@ -31,7 +44,23 @@ export default function MeetingDetail({ entry, scroller, onBack, onDeleted }: Pr
       (e) => setError(errorCode(e)),
     );
   const { meeting } = entry;
+  const done = entry.kind === "past" ? entry.meeting : null;
 
+  if (who && done && lines)
+    return (
+      <WhoIsWho
+        meeting={done}
+        lines={lines}
+        past={past}
+        audio={audio}
+        onDone={(saved) => {
+          setWho(false);
+          if (saved) onChanged();
+        }}
+      />
+    );
+
+  const title = meeting.title || t(`meetings.apps.${meeting.app}`);
   return (
     <article className="meetings-detail">
       <header className="meetings-detail-head">
@@ -39,8 +68,40 @@ export default function MeetingDetail({ entry, scroller, onBack, onDeleted }: Pr
           <span aria-hidden dangerouslySetInnerHTML={{ __html: back }} />
         </button>
         <div>
-          <h1>{meeting.title || t(`meetings.apps.${meeting.app}`)}</h1>
-          <p className="meetings-data">{facts(entry)}</p>
+          {renaming === null ? (
+            <h1>
+              {title}
+              {done && (
+                <button className="meetings-text-button" onClick={() => setRenaming(title)}>
+                  {t("meetings.detail.rename")}
+                </button>
+              )}
+            </h1>
+          ) : (
+            <form
+              className="meetings-rename"
+              onSubmit={(event) => {
+                event.preventDefault();
+                run(() => renameMeeting(meeting.id, renaming), () => {
+                  setRenaming(null);
+                  onChanged();
+                });
+              }}
+            >
+              <input
+                className="meetings-select"
+                aria-label={t("meetings.detail.rename")}
+                autoFocus
+                value={renaming}
+                onChange={(event) => setRenaming(event.target.value)}
+              />
+              <button className="meetings-button primary">{t("meetings.detail.renameSave")}</button>
+              <button type="button" className="meetings-text-button" onClick={() => setRenaming(null)}>
+                {t("meetings.detail.renameCancel")}
+              </button>
+            </form>
+          )}
+          <p className="meetings-data">{[when(entry), status(entry)[0]].filter(Boolean).join(" · ")}</p>
         </div>
       </header>
       {error && (
@@ -50,56 +111,57 @@ export default function MeetingDetail({ entry, scroller, onBack, onDeleted }: Pr
       )}
       <div className="meetings-columns">
         <div className="meetings-main">
-          {entry.kind === "past" ? (
-            <Processed meeting={entry.meeting} scroller={scroller} />
+          {done ? (
+            <Processed meeting={done} lines={lines} scroller={scroller} />
           ) : (
-            <State meeting={entry.meeting} onRetry={() => run(() => retryMeeting(meeting.id))} />
+            <State meeting={entry.meeting as CurrentMeeting} onRetry={() => run(() => retryMeeting(meeting.id))} />
           )}
         </div>
-        <aside className="meetings-side">
-          {entry.kind === "past" && <Note meeting={entry.meeting} />}
-          {deletable(entry) && (
-            <section className="meetings-card">
-              <Discard
-                label={t(entry.kind === "past" ? "meetings.detail.delete" : "meetings.detail.discard")}
-                ask={t(entry.kind === "past" ? "meetings.detail.deleteAsk" : "meetings.detail.discardAsk")}
-                yes={t(entry.kind === "past" ? "meetings.detail.deleteYes" : "meetings.detail.discardYes")}
-                onYes={() => run(() => deleteMeeting(meeting.id), onDeleted)}
-              />
-            </section>
-          )}
-        </aside>
+        <DetailSide
+          entry={entry}
+          lines={lines}
+          run={run}
+          onLabels={() => setLabels(true)}
+          onWho={() => setWho(true)}
+          onChanged={onChanged}
+          onDeleted={onDeleted}
+          onTranscriptDeleted={() => setReread((n) => n + 1)}
+        />
       </div>
+      {done && <Player audio={audio} length={done.ended_at_ms ? done.ended_at_ms - done.started_at_ms : 0} />}
+      {labels && done && (
+        <LabelsPicker meeting={done} past={past} onChanged={onChanged} onClose={() => setLabels(false)} />
+      )}
     </article>
   );
 }
 
-/** Not while Deepgram or Claude work on it: the core refuses that too. */
-const deletable = (entry: Entry) =>
-  entry.kind === "past" ||
-  (entry.meeting.stage.kind === "processing" && ["deepgram_key", "failed", "server"].includes(entry.meeting.stage.step));
-
-function Processed({ meeting, scroller }: { meeting: PastMeeting; scroller: RefObject<HTMLElement | null> }) {
+function Processed(props: {
+  meeting: PastMeeting;
+  lines: ReturnType<typeof useTranscript>;
+  scroller: RefObject<HTMLElement | null>;
+}) {
   const { t } = useTranslation();
+  const { meeting } = props;
+  const speaker = useSpeaker(meeting.names ?? {});
   return (
     <>
       {meeting.summary && (
-        <section className="meetings-card calm">
-          <h2>{t("meetings.detail.summary")}</h2>
+        <section className="meetings-card meetings-summary">
           <p className="meetings-said">{meeting.summary}</p>
         </section>
       )}
       {meeting.decisions.length > 0 && (
         <section className="meetings-card">
           <h2>
-            {t("meetings.note.decisions")} <span className="meetings-count">{meeting.decisions.length}</span>
+            {t("meetings.detail.decided")} <span className="meetings-count">{meeting.decisions.length}</span>
           </h2>
           <ul className="meetings-items">
             {meeting.decisions.map((decision, index) => (
               <li key={index}>
                 <span className="meetings-said">{decision.what}</span>
                 <span className="meetings-data">
-                  {decision.who}
+                  {speaker(decision.who)}
                   {decision.review && <span className="meetings-doubt">{t("meetings.note.review")}</span>}
                 </span>
               </li>
@@ -110,14 +172,14 @@ function Processed({ meeting, scroller }: { meeting: PastMeeting; scroller: RefO
       {meeting.tasks.length > 0 && (
         <section className="meetings-card">
           <h2>
-            {t("meetings.note.tasks")} <span className="meetings-count">{meeting.tasks.length}</span>
+            {t("meetings.detail.pending")} <span className="meetings-count">{meeting.tasks.length}</span>
           </h2>
           <ul className="meetings-items">
             {meeting.tasks.map((task, index) => (
               <li key={index}>
                 <span className="meetings-said">{task.what}</span>
                 <span className="meetings-data">
-                  {task.who}
+                  {speaker(task.who)}
                   {task.when && ` · ${t("meetings.detail.by", { when: task.when })}`}
                 </span>
               </li>
@@ -125,7 +187,7 @@ function Processed({ meeting, scroller }: { meeting: PastMeeting; scroller: RefO
           </ul>
         </section>
       )}
-      <Transcript id={meeting.id} scroller={scroller} />
+      <Transcript lines={props.lines} names={meeting.names ?? {}} scroller={props.scroller} />
     </>
   );
 }
@@ -157,38 +219,5 @@ function State({ meeting, onRetry }: { meeting: CurrentMeeting; onRetry: () => v
         </button>
       )}
     </section>
-  );
-}
-
-function Note({ meeting }: { meeting: PastMeeting }) {
-  const { t } = useTranslation();
-  const { note } = meeting;
-  return (
-    <>
-      <section className="meetings-card">
-        <h2 className="meetings-label">{t("meetings.detail.status")}</h2>
-        <p className="meetings-status working">{t("meetings.detail.processed")}</p>
-      </section>
-      <section className="meetings-card">
-        <h2 className="meetings-label">{t("meetings.detail.note")}</h2>
-        {note ? (
-          <>
-            <p className="meetings-said">{[note.folder, note.title].filter(Boolean).join("/")}</p>
-            <p className="meetings-data">{t(`window.status.${note.status}`)}</p>
-            <button className="meetings-button" onClick={() => navigate("nodex")}>
-              {t("meetings.detail.openNodex")}
-            </button>
-          </>
-        ) : (
-          <p className="meetings-data">{t("meetings.detail.noNote")}</p>
-        )}
-      </section>
-      {meeting.tags.length > 0 && (
-        <section className="meetings-card">
-          <h2 className="meetings-label">{t("meetings.note.tags")}</h2>
-          <p className="meetings-row-tags">{meeting.tags.map((tag) => `#${tag}`).join("  ")}</p>
-        </section>
-      )}
-    </>
   );
 }
