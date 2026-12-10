@@ -77,7 +77,16 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
 
   const title = titleOf(entry, t, startOf(entry));
   return (
-    <article className="meetings-detail">
+    <article
+      className="meetings-detail"
+      // RNF-16: Esc goes back to the list, unless a box, a question or the labels dialog has it.
+      onKeyDown={(event) => {
+        const target = event.target as HTMLElement;
+        if (event.key !== "Escape" || event.defaultPrevented || labels || renaming !== null) return;
+        if (target.closest("input, textarea, select, [role=group], dialog")) return;
+        onBack();
+      }}
+    >
       <header className="meetings-detail-head">
         <button className="meetings-icon-button" aria-label={t("meetings.detail.back")} onClick={onBack}>
           <span aria-hidden dangerouslySetInnerHTML={{ __html: back }} />
