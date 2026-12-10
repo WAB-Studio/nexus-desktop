@@ -14,6 +14,7 @@ use super::runtime::Root;
 use crate::commands::modules::Registry;
 use crate::core::background::{BackgroundJobs, Job};
 use crate::core::outbox::Outbox;
+use crate::ports::meeting_library::MeetingLibrary;
 use crate::ports::meeting_store::MeetingStore;
 use crate::ports::{PortError, Store};
 use crate::testing;
@@ -102,6 +103,7 @@ pub async fn replace(app: &AppHandle, id: Uuid) -> Result<Renoted, PortError> {
         registry: app.state::<Registry>().inner(),
         outbox: outbox.as_ref(),
         sent: &sent,
+        library: app.state::<Arc<dyn MeetingLibrary>>().inner().as_ref(),
     };
     renote::replace(&app.state::<Root>().0, id, &ports).await
 }

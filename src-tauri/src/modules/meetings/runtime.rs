@@ -234,6 +234,7 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
         registry: registry.inner(),
         outbox: outbox.as_ref(),
         store: app.state::<Arc<dyn MeetingStore>>().inner().as_ref(),
+        library: app.state::<Arc<dyn MeetingLibrary>>().inner().as_ref(),
     };
     let mut delay = FIRST_RETRY;
     let (mut told, mut last_wait) = (false, String::new());

@@ -10,6 +10,7 @@ use serde::Serialize;
 use serde_json::json;
 use uuid::Uuid;
 
+use super::corrections;
 use super::manifest::{self, Manifest};
 use super::model::Detail;
 use super::note;
@@ -19,10 +20,13 @@ use crate::core::outbox::{CommandStatus, HistoryEntry, Outbox};
 use crate::core::registry::ModuleRegistry;
 use crate::modules::nodex;
 use crate::ports::PortError;
+use crate::ports::meeting_library::MeetingLibrary;
 use crate::ports::meeting_store::MeetingStore;
 
 pub struct NotePorts<'a> {
     pub store: &'a dyn MeetingStore,
+    /// The corrections, applied to the note as the meeting shows them (R4-11).
+    pub library: &'a dyn MeetingLibrary,
     pub registry: &'a RwLock<ModuleRegistry>,
     pub outbox: &'a Outbox,
     /// The outbox history: where the note's last body is.
@@ -45,10 +49,11 @@ pub enum Renoted {
 
 /// `root` is the meetings folder. `Unavailable` when Nodex doesn't answer: the summary stays chosen.
 pub async fn replace(root: &Path, id: Uuid, ports: &NotePorts<'_>) -> Result<Renoted, PortError> {
-    let meeting = ports
+    let mut meeting = ports
         .store
         .detail(id)?
         .ok_or_else(|| PortError::Failed(format!("meeting {id} is not in the store")))?;
+    corrections::correct_detail(&mut meeting, &ports.library.corrections()?);
     let manifest =
         manifest::read(&root.join(id.to_string())).unwrap_or_else(|_| from_store(&meeting));
     let fresh = note::command(&manifest, &meeting);

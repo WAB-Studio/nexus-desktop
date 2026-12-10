@@ -179,7 +179,8 @@ pub async fn send_meeting_note(app: AppHandle, id: Uuid) -> Result<(), PortError
         registry: app.state::<Registry>().inner(),
         outbox: outbox.as_ref(),
         store: store.inner().as_ref(),
+        library: app.state::<Arc<dyn MeetingLibrary>>().inner().as_ref(),
     };
-    let all = app.state::<Arc<dyn MeetingLibrary>>().corrections()?;
+    let all = ports.library.corrections()?;
     sync::resend(id, &app.state::<Root>().0, &ports, &all).await
 }

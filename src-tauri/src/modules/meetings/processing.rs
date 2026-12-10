@@ -12,6 +12,7 @@ use uuid::Uuid;
 
 use super::artifacts;
 use super::attribution::{self, Meeting};
+use super::corrections;
 use super::manifest::{self, Manifest};
 use super::model::{Transcription, Turn};
 use super::note;
@@ -25,6 +26,7 @@ use crate::core::outbox::Outbox;
 use crate::core::registry::ModuleRegistry;
 use crate::ports::PortError;
 use crate::ports::extractor::Extractor;
+use crate::ports::meeting_library::MeetingLibrary;
 use crate::ports::meeting_store::MeetingStore;
 use crate::ports::transcription::Transcriber;
 
@@ -41,6 +43,8 @@ pub struct Ports<'a> {
     pub registry: &'a RwLock<ModuleRegistry>,
     pub outbox: &'a Outbox,
     pub store: &'a dyn MeetingStore,
+    /// The corrections, applied to the note as the meeting shows them (R4-11).
+    pub library: &'a dyn MeetingLibrary,
 }
 
 /// `Unavailable` (no key, no internet, no Claude, Nodex not answering) means try the whole group again later.
@@ -101,9 +105,10 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
                 }
             }
         }
-        let meeting = store
+        let mut meeting = store
             .detail(id)?
             .ok_or_else(|| PortError::Failed(format!("meeting {id} is not in the store")))?;
+        corrections::correct_detail(&mut meeting, &ports.library.corrections()?);
         send(id, note::command(&job.manifest, &meeting), ports).await?;
     }
     Ok(())
