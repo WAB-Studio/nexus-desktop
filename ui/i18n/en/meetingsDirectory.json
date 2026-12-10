@@ -5,7 +5,6 @@
   "merge": "Merge",
   "delete": "Delete",
   "save": "Save",
-  "cancel": "Cancel",
   "people": {
     "title": "People",
     "help": "Everybody named in a meeting's \"Who is who\". Me is the microphone's voice.",

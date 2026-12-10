@@ -3,7 +3,6 @@
 //! extraction (fake Claude) → a Nodex note command that passed Nodex's checks; Nodex down → the group
 //! waits and its retry sends the note once, transcribing and summarizing nothing again → `Ready`.
 
-use std::collections::HashMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
@@ -25,10 +24,13 @@ use nexus_lib::ports::audio::{AudioCapture, AudioSource, AudioStream};
 use nexus_lib::ports::extractor::Extractor;
 use nexus_lib::ports::meeting_store::MeetingStore;
 use nexus_lib::ports::transcription::{Transcriber, Utterance};
-use nexus_lib::ports::{ModuleConnector, PortError, SecretStore, Store};
+use nexus_lib::ports::{ModuleConnector, PortError, Store};
 use serde_json::{Value, json};
 use tauri::async_runtime::block_on;
 use uuid::Uuid;
+
+use common::FakeSecrets;
+mod common;
 
 /// A few blocks per channel, then silence until the recording stops.
 struct FakeCapture(Arc<AtomicUsize>);
@@ -146,23 +148,6 @@ impl ModuleConnector for FakeNodex {
     async fn execute(&self, command: &Command) -> Result<Value, PortError> {
         self.0.lock().unwrap().push(command.clone());
         Ok(Value::Null)
-    }
-}
-
-#[derive(Default)]
-struct FakeSecrets(Mutex<HashMap<String, String>>);
-
-impl SecretStore for FakeSecrets {
-    fn get(&self, key: &str) -> Result<Option<String>, PortError> {
-        Ok(self.0.lock().unwrap().get(key).cloned())
-    }
-    fn set(&self, key: &str, value: &str) -> Result<(), PortError> {
-        self.0.lock().unwrap().insert(key.into(), value.into());
-        Ok(())
-    }
-    fn delete(&self, key: &str) -> Result<(), PortError> {
-        self.0.lock().unwrap().remove(key);
-        Ok(())
     }
 }
 

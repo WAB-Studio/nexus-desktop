@@ -90,7 +90,6 @@
     "removeLong": "Remove the Deepgram key from this machine"
   },
   "stop": "Stop",
-  "channels": "App audio + microphone",
   "status": {
     "recording": "Recording…",
     "paused": "Paused",
@@ -103,23 +102,8 @@
   },
   "view": {
     "loading": "Reading the meetings…",
-    "now": "Now",
-    "nowEmpty": "No call right now. When one starts, Nexus asks before recording.",
-    "asking": "Asking whether to record",
     "recording": "Recording…",
-    "processing": "Processing",
-    "history": "History",
-    "historyEmpty": "No processed meetings yet.",
     "loadFailed": "Couldn't read the meetings. Open Meetings again in a moment.",
-    "interrupted": "Cut short",
-    "duration": "{{minutes}} min",
-    "note": "Nodex note",
-    "noNote": "No note in Nodex: Nodex was off or its privacy check refused it.",
-    "openNodex": "Open Nodex",
-    "showTranscript": "Show transcript",
-    "hideTranscript": "Hide transcript",
-    "noTranscript": "No transcript on this PC.",
-    "openConnections": "Open Settings › Connections",
     "list": "Meetings",
     "search": "Search meetings or #tags",
     "tags": "Filter by tag",
@@ -280,7 +264,6 @@
     "model": "Deepgram nova-3",
     "modelLabel": "Transcription model",
     "nothing": "nothing",
-    "noSources": "No windows open",
     "defaultMic": "{{name}} (default)",
     "peak": "peak {{value}}",
     "start": "Start recording",
@@ -382,8 +365,7 @@
   "settings": {
     "recording": "Recording",
     "recordingHelp": "What “Record a meeting” starts with. Each recording you start also remembers its choices for the next one, and “Record this meeting?” uses this microphone and language.",
-    "recordingFailed": "Couldn't save the recording choices.",
-    "labelsHelp": "Labels are the meetings' nested #tags. Add or remove them from a meeting."
+    "recordingFailed": "Couldn't save the recording choices."
   },
   "action": {
     "edit": "Change its state, owner or due date",
