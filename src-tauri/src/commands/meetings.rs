@@ -1,7 +1,6 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use tauri::ipc::Response;
 use tauri::{AppHandle, Manager, State};
 use uuid::Uuid;
 
@@ -200,10 +199,4 @@ pub async fn delete_meeting_transcript(
     id: Uuid,
 ) -> Result<(), MeetingError> {
     edit::delete_transcript(meetings.inner().as_ref(), &root.0, id)
-}
-
-/// Both channels mixed as one WAV, raw bytes; empty when its audio was deleted.
-#[tauri::command]
-pub async fn meeting_audio(root: State<'_, Root>, id: Uuid) -> Result<Response, MeetingError> {
-    Ok(Response::new(edit::audio(&root.0, id)?.unwrap_or_default()))
 }

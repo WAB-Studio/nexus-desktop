@@ -92,6 +92,38 @@
     "noMatch": "Ninguna reunión coincide con la búsqueda."
   },
   "untitled": "Reunión {{when}}",
+  "deepgram": {
+    "no_key": {
+      "short": "Falta la clave de Deepgram",
+      "said": "No se envió: falta la clave de Deepgram. No se cobró nada.",
+      "todo": "Agrega la clave en Ajustes › Conexiones y se envía sola."
+    },
+    "refused": {
+      "short": "Deepgram no aceptó la clave",
+      "said": "Deepgram no aceptó la clave. No se cobró nada.",
+      "todo": "Revisa o cambia la clave en Ajustes › Conexiones y vuelve a intentarlo."
+    },
+    "no_credit": {
+      "short": "Deepgram sin crédito",
+      "said": "Deepgram rechazó la cuenta: sin crédito. No se transcribió nada.",
+      "todo": "Agrega crédito a la cuenta de Deepgram y vuelve a intentarlo. También lo reintenta solo."
+    },
+    "rate_limited": {
+      "short": "Deepgram pidió esperar",
+      "said": "Deepgram pidió esperar: demasiados pedidos. No se transcribió nada.",
+      "todo": "Lo reintenta solo, esperando más cada vez, o vuelve a intentarlo ahora."
+    },
+    "unreachable": {
+      "short": "No se llegó a Deepgram",
+      "said": "No se pudo llegar a Deepgram. No se envió ni se cobró nada.",
+      "todo": "Revisa la conexión a internet. Lo reintenta solo, o vuelve a intentarlo ahora."
+    },
+    "other": {
+      "short": "Deepgram rechazó el pedido",
+      "said": "Deepgram rechazó el pedido. No se transcribió nada.",
+      "todo": "Vuelve a intentarlo; si sigue fallando, el registro de Nexus tiene la respuesta de Deepgram."
+    }
+  },
   "step": {
     "server": "Esperando el servidor de Discord: respóndelo en la ventana de la reunión",
     "deepgram_key": "En espera: agrega una clave de Deepgram para transcribir",
@@ -173,7 +205,13 @@
     "summariseAgain": "Resumir otra vez",
     "summarising": "Resumiendo…",
     "refused": "Resumen rechazado. {{why}}",
-    "lastRefused": "El último fue rechazado. {{why}}"
+    "lastRefused": "El último fue rechazado. {{why}}",
+    "stale": "Este resumen es anterior a la transcripción: se volvió a transcribir después. Pulsa Resumir otra vez para ponerlo al día.",
+    "transcribeAgain": "Transcribir otra vez",
+    "transcribeAgainAsk": "Se vuelve a pagar a Deepgram por toda la grabación. La nueva transcripción reemplaza a esta; el resumen se queda hasta que vuelvas a resumir.",
+    "transcribeAgainCost": "Transcribir otra vez (≈ {{cost}})",
+    "transcribing": "Transcribiendo…",
+    "mended": "Meeting Transcriber habría rechazado este resumen; Nexus lo arregló:"
   },
   "errors": {
     "wrong_answer": "Ahora no: la reunión se está grabando o procesando.",
@@ -195,6 +233,7 @@
     "cutHelp": "La grabación desde {{when}} se cortó (el PC se apagó o Nexus se cerró). No se perdió nada de lo grabado: consérvala para procesarla o descártala."
   },
   "recorder": {
+    "moved": "Ahora graba «{{to}}» en lugar de «{{from}}».",
     "title": "Grabar una reunión",
     "others": "Los demás",
     "me": "Yo",
@@ -292,6 +331,20 @@
     "owner": "Responsable",
     "nobody": "Nadie",
     "due": "Fecha límite"
+  },
+  "mended": {
+    "no_such_turn_one": "{{count}} punto citaba un turno que esta reunión no tiene: se dejó fuera.",
+    "no_such_turn_other": "{{count}} puntos citaban un turno que esta reunión no tiene: se dejaron fuera.",
+    "not_the_turn_cited_one": "{{count}} cita tenía un momento o una voz que no es la de su turno: se tomaron del turno.",
+    "not_the_turn_cited_other": "{{count}} citas tenían un momento o una voz que no es la de su turno: se tomaron del turno.",
+    "quote_not_in_the_turn_one": "{{count}} cita textual no estaba en su turno: se muestran las palabras del turno.",
+    "quote_not_in_the_turn_other": "{{count}} citas textuales no estaban en su turno: se muestran las palabras del turno."
+  },
+  "correct": {
+    "open": "Corregir «{{words}}»…",
+    "title": "Corregir una palabra",
+    "thisMeeting": "Solo en esta reunión",
+    "save": "Agregar la corrección"
   },
   "refused": {
     "not_the_schema": "Lo que volvió no tiene la forma de un resumen.",

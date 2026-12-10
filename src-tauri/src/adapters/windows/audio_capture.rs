@@ -12,7 +12,7 @@ use wasapi::{
 };
 
 use crate::ports::PortError;
-use crate::ports::audio::{AudioCapture, AudioSource, AudioStream};
+use crate::ports::audio::{AudioCapture, AudioSource, AudioStream, Device};
 
 const SAMPLE_RATE: u32 = 16_000;
 const READ: Duration = Duration::from_millis(100);
@@ -91,6 +91,22 @@ impl AudioCapture for WasapiCapture {
             capture,
             bytes: VecDeque::new(),
         }))
+    }
+
+    fn default_device(&self, microphone: bool) -> Option<Device> {
+        let _ = wasapi::initialize_mta();
+        let (direction, role) = if microphone {
+            (Direction::Capture, Role::Communications)
+        } else {
+            (Direction::Render, Role::Console)
+        };
+        let device = DeviceEnumerator::new()
+            .and_then(|e| e.get_default_device_for_role(direction, role))
+            .ok()?;
+        Some(Device {
+            id: device.get_id().ok()?,
+            name: device.get_friendlyname().unwrap_or_default(),
+        })
     }
 }
 

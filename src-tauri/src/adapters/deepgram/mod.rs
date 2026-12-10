@@ -15,6 +15,7 @@ use reqwest::header::CONTENT_LENGTH;
 use serde::Deserialize;
 
 use super::mcp::McpServers;
+use crate::modules::meetings::live::Trouble;
 use crate::ports::transcription::{Transcriber, Utterance};
 use crate::ports::{PortError, SecretStore};
 
@@ -66,7 +67,20 @@ impl Deepgram {
         self.secrets
             .get(KEY)?
             .filter(|key| !key.is_empty())
-            .ok_or_else(|| PortError::Unavailable("no Deepgram key".into()))
+            .ok_or_else(|| Trouble::NoKey.error("no key set"))
+    }
+}
+
+/// MT's reasons: a bad key, no credit, too many requests or Deepgram down can be fixed and retried; anything
+/// else is our request, refused.
+fn trouble(status: StatusCode) -> Trouble {
+    match status {
+        StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => Trouble::Refused,
+        StatusCode::PAYMENT_REQUIRED => Trouble::NoCredit,
+        StatusCode::TOO_MANY_REQUESTS => Trouble::RateLimited,
+        StatusCode::REQUEST_TIMEOUT => Trouble::Unreachable,
+        s if s.is_server_error() => Trouble::Unreachable,
+        _ => Trouble::Other,
     }
 }
 
@@ -74,20 +88,20 @@ impl Deepgram {
 /// and without its answer there is no request id to fetch the result by, so a timed out upload is sent once more
 /// only; the Sync view's detail says it may have been charged.
 fn unanswered(wav: &Path, e: reqwest::Error) -> PortError {
-    let error = format!("Deepgram: {}", e.without_url());
+    let error = e.without_url();
     if !e.is_timeout() {
-        return PortError::Unavailable(error);
+        return Trouble::Unreachable.error(error);
     }
     let marker = timed_out(wav);
     if marker.exists() {
-        return PortError::Failed(format!(
+        return Trouble::Other.error(format!(
             "{error}. It timed out twice and may have charged both uploads, so it isn't sent again by itself"
         ));
     }
     if let Err(e) = fs::write(&marker, b"") {
         log::warn!("a Deepgram timeout not remembered: {:?}", e.kind());
     }
-    PortError::Unavailable(format!(
+    Trouble::Unreachable.error(format!(
         "{error}. Deepgram may have charged this upload already; it is sent once more only"
     ))
 }
@@ -153,27 +167,12 @@ impl Transcriber for Deepgram {
             .map_err(|e| unanswered(wav, e))?;
         let status = response.status();
         if !status.is_success() {
-            // A bad key, no credit or Deepgram down can be fixed and retried; anything else is our request.
-            let retry = status.is_server_error()
-                || matches!(
-                    status,
-                    StatusCode::UNAUTHORIZED
-                        | StatusCode::PAYMENT_REQUIRED
-                        | StatusCode::FORBIDDEN
-                        | StatusCode::REQUEST_TIMEOUT
-                        | StatusCode::TOO_MANY_REQUESTS
-                );
-            let error = format!("Deepgram answered {status}");
-            return Err(if retry {
-                PortError::Unavailable(error)
-            } else {
-                PortError::Failed(error)
-            });
+            return Err(trouble(status).error(format!("answered {status}")));
         }
         // A connection cut while the answer arrives is retried like one that never connected; only an answer that
         // isn't Deepgram's JSON is a failure.
         let body: Response = response.json().await.map_err(|e| match e.is_decode() {
-            true => PortError::Failed(format!("Deepgram: {}", e.without_url())),
+            true => Trouble::Other.error(e.without_url()),
             false => unanswered(wav, e),
         })?;
         // Answered: a later upload of this meeting starts with its one retry again.

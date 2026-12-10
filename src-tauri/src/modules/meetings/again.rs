@@ -1,12 +1,49 @@
 //! Meeting Transcriber's "Summarise again": Claude reads the transcript as it stands now and its answer is a
-//! new extraction run, shown over the earlier ones, which stay to be chosen again.
+//! new extraction run, shown over the earlier ones, which stay to be chosen again. And "Transcribe again": a new
+//! Deepgram run over the kept audio, which the person approved paying for; its turns replace the old ones and
+//! the summary shown stays, older than the transcript, until it is summarised again.
+
+use std::path::Path;
 
 use uuid::Uuid;
 
+use super::manifest;
+use super::processing::{self, Job};
+use super::recorder::Channel;
 use super::summary;
+use super::transcript::{self, disk};
 use crate::ports::PortError;
 use crate::ports::extractor::Extractor;
 use crate::ports::meeting_store::MeetingStore;
+use crate::ports::transcription::Transcriber;
+
+/// `dir`: the meeting's folder. Both answers are kept only once both came, so a failure halfway changes nothing.
+/// The meetings held at the same time aren't looked at again: no line is marked doubtful (RF-29).
+pub async fn transcribe(
+    dir: &Path,
+    store: &dyn MeetingStore,
+    transcriber: &dyn Transcriber,
+) -> Result<(), PortError> {
+    let manifest = manifest::read(dir).map_err(disk)?;
+    let language = manifest.language.as_deref();
+    let app = transcript::transcribe(dir, Channel::App, transcriber, language).await?;
+    let mic = transcript::transcribe(dir, Channel::Mic, transcriber, language).await?;
+    if app.is_none() && mic.is_none() {
+        return Err(PortError::Failed(format!(
+            "meeting {} has no audio to transcribe",
+            manifest.id
+        )));
+    }
+    let (app, mic) = (app.unwrap_or_default(), mic.unwrap_or_default());
+    transcript::keep(dir, Channel::App, &app)?;
+    transcript::keep(dir, Channel::Mic, &mic)?;
+    let lines = transcript::lines(&app, &mic);
+    let job = Job {
+        dir: dir.to_path_buf(),
+        manifest: manifest.clone(),
+    };
+    store.save_transcription(manifest.id, &processing::transcription(&job, &lines)?)
+}
 
 /// `false`: Claude's answer was refused and kept as such; the summary shown stays.
 pub async fn summarise(

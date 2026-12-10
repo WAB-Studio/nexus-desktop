@@ -92,6 +92,38 @@
     "noMatch": "No meeting matches the search."
   },
   "untitled": "Meeting {{when}}",
+  "deepgram": {
+    "no_key": {
+      "short": "Missing Deepgram key",
+      "said": "Not sent: the Deepgram key is missing. Nothing was charged.",
+      "todo": "Add the key in Settings › Connections and it is sent by itself."
+    },
+    "refused": {
+      "short": "Deepgram refused the key",
+      "said": "Deepgram refused the key. Nothing was charged.",
+      "todo": "Check or replace the key in Settings › Connections, then try again."
+    },
+    "no_credit": {
+      "short": "Deepgram out of credit",
+      "said": "Deepgram refused the account: out of credit. Nothing was transcribed.",
+      "todo": "Add credit to the Deepgram account, then try again. It also tries again by itself."
+    },
+    "rate_limited": {
+      "short": "Deepgram asked to wait",
+      "said": "Deepgram asked to wait: too many requests. Nothing was transcribed.",
+      "todo": "It tries again by itself, waiting longer each time, or try again now."
+    },
+    "unreachable": {
+      "short": "Deepgram not reached",
+      "said": "Deepgram could not be reached. Nothing was sent or charged.",
+      "todo": "Check the internet connection. It tries again by itself, or try again now."
+    },
+    "other": {
+      "short": "Deepgram refused the request",
+      "said": "Deepgram refused the request. Nothing was transcribed.",
+      "todo": "Try again; if it keeps failing, Nexus's log has Deepgram's answer."
+    }
+  },
   "step": {
     "server": "Waiting for the Discord server: answer it in the meeting window",
     "deepgram_key": "Waiting: add a Deepgram key to transcribe",
@@ -173,7 +205,13 @@
     "summariseAgain": "Summarise again",
     "summarising": "Summarising…",
     "refused": "Summary refused. {{why}}",
-    "lastRefused": "The last one was refused. {{why}}"
+    "lastRefused": "The last one was refused. {{why}}",
+    "stale": "This summary is older than the transcript: it was transcribed again since. Summarise again to bring it up to date.",
+    "transcribeAgain": "Transcribe again",
+    "transcribeAgainAsk": "Deepgram is paid again for the whole recording. The new transcript replaces this one; the summary stays until you summarise again.",
+    "transcribeAgainCost": "Transcribe again (≈ {{cost}})",
+    "transcribing": "Transcribing…",
+    "mended": "Meeting Transcriber would have refused this summary; Nexus mended it instead:"
   },
   "errors": {
     "wrong_answer": "Not now: the meeting is recording or being processed.",
@@ -195,6 +233,7 @@
     "cutHelp": "Recording since {{when}} was cut off (the PC shut down or Nexus closed). Nothing recorded is lost: keep it to process it, or discard it."
   },
   "recorder": {
+    "moved": "Now recording ‘{{to}}’ instead of ‘{{from}}’.",
     "title": "Record a meeting",
     "others": "The others",
     "me": "Me",
@@ -292,6 +331,20 @@
     "owner": "Owner",
     "nobody": "Nobody",
     "due": "Due date"
+  },
+  "mended": {
+    "no_such_turn_one": "{{count}} item cited a turn this meeting does not have: left out.",
+    "no_such_turn_other": "{{count}} items cited a turn this meeting does not have: left out.",
+    "not_the_turn_cited_one": "{{count}} citation had a moment or voice that is not its turn's: taken from the turn.",
+    "not_the_turn_cited_other": "{{count}} citations had a moment or voice that is not their turn's: taken from the turn.",
+    "quote_not_in_the_turn_one": "{{count}} quote was not in its turn: the turn's own words are shown.",
+    "quote_not_in_the_turn_other": "{{count}} quotes were not in their turn: the turn's own words are shown."
+  },
+  "correct": {
+    "open": "Correct “{{words}}”…",
+    "title": "Correct a word",
+    "thisMeeting": "Only in this meeting",
+    "save": "Add the correction"
   },
   "refused": {
     "not_the_schema": "What came back is not in the shape of a summary.",

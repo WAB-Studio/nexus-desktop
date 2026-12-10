@@ -1,8 +1,10 @@
 //! Changing what a recording hears mid-meeting, as Meeting Transcriber's card does while it records: "the
 //! others" to another program or all audio, "me" to another microphone or none. The channel's thread opens
 //! the new source and only then lets the old one go, so nothing is lost if it can't; each change is kept as
-//! a `capture_source_changes` row. Also noticing that the followed program is gone.
+//! a `capture_source_changes` row. Also noticing that the followed program is gone, and that Windows moved the
+//! default output or microphone.
 
+use std::mem;
 use std::sync::mpsc::Receiver;
 
 use uuid::Uuid;
@@ -10,9 +12,10 @@ use uuid::Uuid;
 use super::{MeetingError, Meetings};
 use crate::modules::meetings::manifest;
 use crate::modules::meetings::recorder::{Channel, Recording};
-use crate::modules::meetings::sources::{Mic, Others, SourceChange};
+use crate::modules::meetings::sources::{Mic, Moved, Others, SourceChange};
 use crate::modules::meetings::state::MeetingState;
 use crate::ports::PortError;
+use crate::ports::audio::Device;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Change {
@@ -74,6 +77,65 @@ impl Meetings {
                 && let Others::Program(program) = &r.others
             {
                 r.program_gone = !running.contains(&program.process_id);
+            }
+        }
+    }
+
+    /// One detection tick's default devices (`AudioCapture::default_device`). A recording of all audio is told
+    /// Windows moved it (the loopback follows the default output by itself); a recording on the default
+    /// microphone, opened once, comes back with the move, to be switched to the new one (`Change::Mic`) and
+    /// then told (`moved`). The first tick only learns them.
+    pub fn defaults_now(
+        &mut self,
+        output: Option<Device>,
+        mic: Option<Device>,
+    ) -> Vec<(Uuid, Moved)> {
+        let at_ms = manifest::now_ms();
+        let [was_output, was_mic] = mem::replace(&mut self.defaults, [output.clone(), mic.clone()]);
+        let change = |channel: u8, was: Option<Device>, now: Option<Device>| match (was, now) {
+            (Some(was), Some(now)) if was.id != now.id => Some(Moved {
+                channel,
+                from: was.name,
+                to: now.name,
+                at_ms,
+            }),
+            _ => None,
+        };
+        let output = change(0, was_output, output);
+        let mic = change(1, was_mic, mic);
+        let mut switch = Vec::new();
+        for session in &mut self.sessions {
+            let MeetingState::Recording(r) = &mut session.state else {
+                continue;
+            };
+            if let (Others::All, Some(moved)) = (&r.others, &output) {
+                let row = SourceChange {
+                    at_ms,
+                    channel: 0,
+                    heard: moved.to.clone(),
+                    was_hearing: moved.from.clone(),
+                    device_id: None,
+                    mode: Some(r.others.mode()),
+                };
+                if let Err(e) = self.store.source_changed(session.id, &row) {
+                    log::warn!("meeting {}: its device change not stored: {e}", session.id);
+                }
+                r.moved = Some(moved.clone());
+            }
+            if let (Some(Mic { id: None, .. }), Some(moved)) = (&r.mic, &mic) {
+                switch.push((session.id, moved.clone()));
+            }
+        }
+        switch
+    }
+
+    /// The recording now hears the device Windows moved it to: the view says so.
+    pub fn moved(&mut self, id: Uuid, moved: Moved) {
+        for session in &mut self.sessions {
+            if let MeetingState::Recording(r) = &mut session.state
+                && session.id == id
+            {
+                r.moved = Some(moved.clone());
             }
         }
     }

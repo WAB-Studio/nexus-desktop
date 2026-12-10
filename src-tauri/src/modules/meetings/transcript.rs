@@ -41,6 +41,21 @@ pub async fn heard(
     {
         return Ok(utterances);
     }
+    let utterances = transcribe(dir, channel, transcriber, language)
+        .await?
+        .unwrap_or_default();
+    keep(dir, channel, &utterances)?;
+    Ok(utterances)
+}
+
+/// Sends the channel's audio to Deepgram, paying for it, without looking at the cache; `None` if the channel
+/// recorded nothing (or its audio is gone).
+pub async fn transcribe(
+    dir: &Path,
+    channel: Channel,
+    transcriber: &dyn Transcriber,
+    language: Option<&str>,
+) -> Result<Option<Vec<Utterance>>, PortError> {
     let joined = {
         let dir = dir.to_path_buf();
         tauri::async_runtime::spawn_blocking(move || join_chunks(&dir, channel))
@@ -48,23 +63,26 @@ pub async fn heard(
             .map_err(|e| PortError::Failed(e.to_string()))?
             .map_err(disk)?
     };
-    let utterances = match &joined {
+    match joined {
         Some(wav) => {
             let heard = transcriber
-                .transcribe(wav, channel == Channel::App, language)
+                .transcribe(&wav, channel == Channel::App, language)
                 .await;
             // Made again for each try: only the chunks are kept.
-            if let Err(e) = fs::remove_file(wav) {
+            if let Err(e) = fs::remove_file(&wav) {
                 log::warn!("a joined meeting channel not removed: {:?}", e.kind());
             }
-            heard?
+            Ok(Some(heard?))
         }
-        None => Vec::new(),
-    };
-    let json = serde_json::to_vec(&utterances).expect("utterances always serialize");
+        None => Ok(None),
+    }
+}
+
+/// Keeps Deepgram's answer beside the recording, so it is never paid for again by mistake.
+pub fn keep(dir: &Path, channel: Channel, utterances: &[Utterance]) -> Result<(), PortError> {
+    let json = serde_json::to_vec(utterances).expect("utterances always serialize");
     // All or nothing: a truncated cache would be read as no cache and paid for again.
-    manifest::write_whole(&cache, &json).map_err(disk)?;
-    Ok(utterances)
+    manifest::write_whole(&cache(dir, channel), &json).map_err(disk)
 }
 
 /// Where a channel's Deepgram result is kept; both there means the meeting is transcribed.
@@ -133,7 +151,7 @@ fn join_chunks(dir: &Path, channel: Channel) -> io::Result<Option<PathBuf>> {
 }
 
 /// The channel's format and its samples, read a chunk at a time; no format if it recorded nothing.
-pub fn stream(
+fn stream(
     dir: &Path,
     channel: Channel,
 ) -> io::Result<(Option<WavSpec>, impl Iterator<Item = i16>)> {

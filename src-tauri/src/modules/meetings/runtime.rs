@@ -15,12 +15,14 @@ use tauri::{
 use uuid::Uuid;
 
 use super::detect::{DiscordGate, detect};
-use super::live::Caption;
+use super::live::{Caption, Trouble};
 use super::manifest;
 use super::overview::{self, Current, Stage};
 use super::processing::{self, Job, Ports};
+use super::service::change::Change;
 use super::service::manage::Wait;
 use super::service::{Meetings, Prompt};
+use super::sources::{Mic, Moved};
 use super::state::MeetingState;
 use super::{ID, approval, captions, import, mcp, notice};
 use crate::adapters::claude::ClaudeInterpreter;
@@ -29,6 +31,7 @@ use crate::adapters::store::SqlCipherStore;
 use crate::adapters::windows::app_probe::WindowsAppProbe;
 use crate::adapters::windows::audio_capture::WasapiCapture;
 use crate::adapters::windows::tool_window;
+use crate::commands::meetings_recording;
 use crate::commands::modules::Registry;
 use crate::core::background::{BackgroundJobs, Job as BackgroundJob};
 use crate::core::held_notifier::HeldNotifier;
@@ -135,7 +138,7 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
         if let Some(test) = app.try_state::<TestMcp>() {
             seen.extend(test.meetings());
         }
-        let (changed, jobs) = {
+        let (changed, jobs, moves) = {
             let state = app.state::<MeetingsState>();
             let mut meetings = lock(&state);
             let before = meetings.prompts();
@@ -144,8 +147,14 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
                 let running: Vec<u32> = snapshot.processes.iter().map(|p| p.pid).collect();
                 meetings.programs_running(&running);
             }
-            (meetings.prompts() != before, meetings.take_jobs())
+            let capture = meetings.capture();
+            let moves =
+                meetings.defaults_now(capture.default_device(false), capture.default_device(true));
+            (meetings.prompts() != before, meetings.take_jobs(), moves)
         };
+        for (id, moved) in moves {
+            tauri::async_runtime::spawn(follow_default_mic(app.clone(), id, moved));
+        }
         let now = current(app);
         let shown = app.get_webview_window(PROMPT_WINDOW).is_some();
         if changed || now != last || window_wanted(app, &now) != shown {
@@ -158,6 +167,21 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
         for group in jobs {
             tauri::async_runtime::spawn(process(app.clone(), group));
         }
+    }
+}
+
+/// The default microphone a recording opened is no longer Windows' default: it records the new one, and says so.
+async fn follow_default_mic(app: AppHandle, id: Uuid, moved: Moved) {
+    let mic = Mic {
+        id: None,
+        name: moved.to.clone(),
+    };
+    match meetings_recording::change(&app, id, Change::Mic(Some(mic))).await {
+        Ok(()) => {
+            lock(&app.state::<MeetingsState>()).moved(id, moved);
+            log_refresh(&app);
+        }
+        Err(e) => log::warn!("meeting {id}: not moved to the new default microphone: {e}"),
     }
 }
 
@@ -238,6 +262,8 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
         log_refresh(&app);
         let result = processing::process(&jobs, &ports).await;
         drop(gate);
+        let trouble = result.as_ref().err().and_then(Trouble::of);
+        lock(&app.state::<MeetingsState>()).troubled(&ids(&jobs), trouble);
         match result {
             Ok(()) => {
                 background.attempted_with(BackgroundJob::Meetings, None, None);

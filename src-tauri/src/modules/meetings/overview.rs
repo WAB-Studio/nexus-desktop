@@ -7,12 +7,13 @@ use serde::Serialize;
 use uuid::Uuid;
 
 use super::detect::MeetingApp;
+use super::live::Trouble;
 use super::manifest;
 use super::model::Detail;
 use super::recorder::{Channel, ChannelNow};
 use super::service::Meetings;
 use super::service::manage::Wait;
-use super::sources::{Mic, Others};
+use super::sources::{Mic, Moved, Others};
 use super::state::MeetingState;
 use super::transcript;
 use crate::core::outbox::{CommandStatus, HistoryEntry};
@@ -50,6 +51,8 @@ pub enum Stage {
         mic_now: ChannelNow,
         /// The program the others follow is no longer running.
         program_gone: bool,
+        /// The last time Windows moved a channel to another default device.
+        moved: Option<Moved>,
     },
     Processing {
         step: Step,
@@ -57,6 +60,10 @@ pub enum Stage {
         ended_at_ms: Option<u64>,
         /// How long it recorded, pauses left out.
         duration_ms: u64,
+        /// Why Deepgram failed on the last try, while it waits or failed.
+        trouble: Option<Trouble>,
+        /// Failed because Claude's summary was refused: MT's condition (`not_the_schema`).
+        refused: Option<String>,
     },
     /// Cut short (RF-28): waits for Keep or Discard.
     Interrupted {
@@ -126,14 +133,20 @@ pub fn now(meetings: &Meetings, has_key: bool) -> Vec<Current> {
                     others_now: r.now(Channel::App),
                     mic_now: r.now(Channel::Mic),
                     program_gone: r.program_gone,
+                    moved: r.moved.clone(),
                 },
                 MeetingState::Processing { dir } => {
                     let read = manifest::read(dir).ok();
+                    let step = step(meetings, s.id, dir, has_key);
                     Stage::Processing {
-                        step: step(meetings, s.id, dir, has_key),
+                        step,
                         started_at_ms: read.as_ref().map_or(0, |m| m.started_at_ms),
                         ended_at_ms: read.as_ref().and_then(|m| m.ended_at_ms),
                         duration_ms: read.as_ref().map_or(0, manifest::length),
+                        trouble: meetings.trouble(s.id),
+                        refused: (step == Step::Failed)
+                            .then(|| refused(meetings.store.as_ref(), s.id))
+                            .flatten(),
                     }
                 }
             };
@@ -154,6 +167,12 @@ pub fn now(meetings: &Meetings, has_key: bool) -> Vec<Current> {
         },
     }));
     now
+}
+
+/// The refusal of the meeting's newest summary, if it was refused.
+fn refused(store: &dyn MeetingStore, id: Uuid) -> Option<String> {
+    let detail = store.detail(id).ok()??;
+    Some(detail.refusal?.condition)
 }
 
 /// From what is already on disk: both channels' results mean transcription is done.

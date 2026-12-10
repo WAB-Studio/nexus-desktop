@@ -12,7 +12,7 @@ import { Insights, marks } from "./Insights";
 import { startOf, titleOf, type Entry } from "./entries";
 import { LabelsPicker } from "./LabelsPicker";
 import { LiveRecording } from "./LiveRecording";
-import { tone, useStatus, when } from "./MeetingList";
+import { tone, troubleOf, useStatus, when } from "./MeetingList";
 import { Player, useAudio } from "./Player";
 import { Transcript, useTranscript } from "./Transcript";
 import { WhoIsWho } from "./WhoIsWho";
@@ -130,6 +130,10 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onDeleted
               onSeek={audio.seek}
               run={run}
               onChanged={onChanged}
+              onCorrected={() => {
+                setReread((n) => n + 1);
+                onChanged();
+              }}
             />
           ) : (
             <>
@@ -167,6 +171,7 @@ function Processed(props: {
   onSeek: (ms: number) => void;
   run: (call: () => Promise<unknown>, then?: () => void) => void;
   onChanged: () => void;
+  onCorrected: () => void;
 }) {
   const { meeting } = props;
   return (
@@ -184,7 +189,13 @@ function Processed(props: {
           <ActionControls meeting={meeting} index={index} run={props.run} onChanged={props.onChanged} />
         )}
       />
-      <Transcript lines={props.lines} names={meeting.voices} scroller={props.scroller} onSeek={props.onSeek} />
+      <Transcript
+        lines={props.lines}
+        names={meeting.voices}
+        scroller={props.scroller}
+        onSeek={props.onSeek}
+        correct={{ meeting, onCorrected: props.onCorrected }}
+      />
     </>
   );
 }
@@ -204,11 +215,27 @@ function State({ meeting, onRetry }: { meeting: CurrentMeeting; onRetry: () => v
     transcribing: "meetings.detail.workingHelp",
     summarizing: "meetings.detail.workingHelp",
   }[step];
+  const trouble = troubleOf(meeting.stage);
   return (
     <section className={`meetings-card ${tone(step) === "attention" ? "attention" : "calm"}`} role="status">
       <h2 className={`meetings-status ${tone(step)}`}>{t(`meetings.step.${step}`)}</h2>
-      {help ? <p className="meetings-said">{t(help)}</p> : <Approval id={meeting.id} />}
-      {step === "deepgram_key" && (
+      {step === "failed" && meeting.stage.refused ? (
+        <p className="meetings-said">
+          {t("meetings.detail.refused", {
+            why: t(`meetings.refused.${meeting.stage.refused}`, { defaultValue: t("meetings.refused.other") }),
+          })}
+        </p>
+      ) : trouble ? (
+        <>
+          <p className="meetings-said">{t(`meetings.deepgram.${trouble}.said`)}</p>
+          <p className="meetings-said">{t(`meetings.deepgram.${trouble}.todo`)}</p>
+        </>
+      ) : help ? (
+        <p className="meetings-said">{t(help)}</p>
+      ) : (
+        <Approval id={meeting.id} />
+      )}
+      {(step === "deepgram_key" || trouble === "refused" || trouble === "no_key") && (
         <button className="meetings-button primary" onClick={() => openSettingsAt("connections")}>
           {t("meetings.detail.openConnections")}
         </button>

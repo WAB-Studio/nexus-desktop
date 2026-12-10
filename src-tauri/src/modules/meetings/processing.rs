@@ -88,8 +88,16 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
                 log::info!("meeting {id}: nothing was heard, so nothing is summarised");
                 continue;
             }
-            let (run, extraction) = summary::extract(&turns, &labels, ports.extractor).await?;
-            store.save_extraction(id, &run, &extraction)?;
+            match summary::extract_checked(&turns, &labels, ports.extractor).await? {
+                (run, Ok(extraction)) => store.save_extraction(id, &run, &extraction)?,
+                // Kept refused, so the failed meeting says why; Retry asks Claude again.
+                (run, Err(e)) => {
+                    store.refuse_extraction(id, &run, summary::NOT_THE_SCHEMA)?;
+                    return Err(PortError::Failed(format!(
+                        "meeting {id}: its summary was refused: {e}"
+                    )));
+                }
+            }
         }
         let meeting = store
             .detail(id)?
@@ -100,7 +108,7 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
 }
 
 /// The turns, numbered, with the files they come from. RF-29: a doubtful line keeps `confidence` 0.
-fn transcription(job: &Job, lines: &[Line]) -> Result<Transcription, PortError> {
+pub(super) fn transcription(job: &Job, lines: &[Line]) -> Result<Transcription, PortError> {
     let artifacts = artifacts::of(&job.dir).map_err(disk)?;
     let turns = lines
         .iter()

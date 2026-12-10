@@ -3,21 +3,24 @@
 //! and renamed once whole, so a half export never looks finished. Texts go out as they are read, corrected.
 
 use std::collections::HashSet;
-use std::fs;
+use std::fs::{self, File};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Local};
 use serde::{Deserialize, Serialize};
 
 use super::corrections::{self, Correction};
-use super::edit;
 use super::model::{Detail, ME};
+use super::player;
 use super::service::MeetingError;
 use crate::i18n::text;
 use crate::ports::meeting_store::MeetingStore;
 
 /// What Windows refuses in a folder name.
 const FORBIDDEN: [char; 9] = ['\\', '/', ':', '*', '?', '"', '<', '>', '|'];
+/// How much audio is read and written at a time.
+const PIECE: u64 = 8 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct Kinds {
@@ -95,9 +98,16 @@ fn fill(
         };
         fs::write(dir.join("meeting.json"), json(&about))?;
         if kinds.audio
-            && let Some(audio) = edit::audio(root, l.id)?
+            && let Some(audio) = player::open(root, l.id)?
         {
-            fs::write(dir.join("audio.wav"), audio)?;
+            // A piece at a time, as the player reads it: a long meeting never sits in memory whole.
+            let mut file = File::create(dir.join("audio.wav"))?;
+            let mut at = 0;
+            while at < audio.size() {
+                let end = audio.size().min(at + PIECE);
+                file.write_all(&audio.read(at, end)?)?;
+                at = end;
+            }
         }
         if kinds.transcripts {
             let chosen = corrections::for_meeting(all, l.id, &l.labels);

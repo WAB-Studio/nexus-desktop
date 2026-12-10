@@ -3,6 +3,7 @@
 //! two (RNF-18), and it runs only while the recording does: the stream ends with the recording.
 
 use std::collections::VecDeque;
+use std::fmt::Display;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use serde::Serialize;
@@ -11,6 +12,7 @@ use uuid::Uuid;
 
 use super::detect::MeetingApp;
 use super::recorder::{Channel, Tap};
+use crate::ports::PortError;
 
 /// The recorder's rate (decision: 16 kHz mono).
 const SAMPLE_RATE: usize = 16_000;
@@ -20,7 +22,7 @@ const FRAME: usize = SAMPLE_RATE / 10;
 const MAX_LAG: usize = SAMPLE_RATE;
 const SHOWN_LINES: usize = 3;
 
-/// Why the live captions don't run, as the view says it.
+/// Why Deepgram doesn't caption a recording or transcribe a meeting, as the view says it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Trouble {
@@ -36,6 +38,51 @@ pub enum Trouble {
     Unreachable,
     /// The stream was working and broke.
     Stopped,
+    /// Deepgram refused the request itself (MT's `RequestRefused`): not retried by itself.
+    Other,
+}
+
+impl Trouble {
+    const ALL: [Trouble; 7] = [
+        Trouble::NoKey,
+        Trouble::Refused,
+        Trouble::NoCredit,
+        Trouble::RateLimited,
+        Trouble::Unreachable,
+        Trouble::Stopped,
+        Trouble::Other,
+    ];
+
+    fn code(self) -> &'static str {
+        match self {
+            Trouble::NoKey => "no_key",
+            Trouble::Refused => "refused",
+            Trouble::NoCredit => "no_credit",
+            Trouble::RateLimited => "rate_limited",
+            Trouble::Unreachable => "unreachable",
+            Trouble::Stopped => "stopped",
+            Trouble::Other => "other",
+        }
+    }
+
+    /// The error a Deepgram transcription returns for this reason. The reason travels in the message, so
+    /// `of` reads it back where processing fails, without a Deepgram-only error type in the port.
+    pub fn error(self, detail: impl Display) -> PortError {
+        let message = format!("Deepgram {}: {detail}", self.code());
+        match self {
+            Trouble::Other => PortError::Failed(message),
+            _ => PortError::Unavailable(message),
+        }
+    }
+
+    /// Why Deepgram failed, if `error` is one of `error`'s.
+    pub fn of(error: &PortError) -> Option<Self> {
+        let (PortError::Unavailable(message)
+        | PortError::Failed(message)
+        | PortError::SignInRequired(message)) = error;
+        let code = message.strip_prefix("Deepgram ")?.split(':').next()?;
+        Self::ALL.into_iter().find(|t| t.code() == code)
+    }
 }
 
 /// What the live view shows of one recording: the last final lines and the one being heard, or why there

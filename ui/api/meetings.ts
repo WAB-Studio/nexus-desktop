@@ -12,7 +12,8 @@ export type MeetingPrompt =
   | { kind: "server"; id: string; app: MeetingApp; guess: string };
 
 /** Why live captions don't run (`live::Trouble`). */
-export type CaptionTrouble = "no_key" | "refused" | "no_credit" | "rate_limited" | "unreachable" | "stopped";
+/** Why Deepgram doesn't caption or transcribe (`live::Trouble`); `stopped` only for captions, `other` only for transcription. */
+export type DeepgramTrouble = "no_key" | "refused" | "no_credit" | "rate_limited" | "unreachable" | "stopped" | "other";
 
 /**
  * Live captions of one recording (RF-30): the last final lines and the one being heard; `live` once Deepgram has
@@ -24,7 +25,7 @@ export type Caption = {
   lines: string[];
   partial: string;
   live: boolean;
-  trouble: CaptionTrouble | null;
+  trouble: DeepgramTrouble | null;
 };
 
 /** What processing does now, or what it waits for; `failed` waits for `retryMeeting`, `approval` for `approveMeeting`. */
@@ -67,6 +68,8 @@ export type MeetingStage =
       mic_now: ChannelNow;
       /** The program the others follow is no longer running. */
       program_gone: boolean;
+      /** The last time Windows moved a channel (0 the others, 1 the mic) to another default device. */
+      moved?: { channel: number; from: string; to: string; at_ms: number } | null;
     }
   | {
       kind: "processing";
@@ -75,6 +78,10 @@ export type MeetingStage =
       ended_at_ms: number | null;
       /** How long it recorded, pauses left out. */
       duration_ms: number;
+      /** Why Deepgram failed on the last try, while it waits or failed. */
+      trouble?: DeepgramTrouble | null;
+      /** Failed because Claude's summary was refused: MT's condition (`not_the_schema`). */
+      refused?: string | null;
     }
   | { kind: "interrupted"; started_at_ms: number };
 
@@ -136,6 +143,8 @@ export type PastMeeting = {
   summaries: SummaryVersion[];
   /** The newest summary was refused: MT's condition (`not_the_schema`…); `last`: an earlier one is still shown. */
   refusal: { condition: string; last: boolean } | null;
+  /** What Nexus mended in the summary shown instead of refusing it, as MT would have (`no_such_turn`…). */
+  mended: { condition: string; count: number }[];
   /** MT's rule: a half may be deleted only while the other one stays. */
   removable: { audio: boolean; transcript: boolean };
   note: { title: string; folder: string; status: CommandStatus } | null;
@@ -263,6 +272,11 @@ export const showMeetingSummary = (id: string, run: string) =>
  * refused (the meeting's `refusal` says why). */
 export const summariseMeetingAgain = (id: string) => invoke<Renoted | null>("summarise_meeting_again", { id });
 
+/** "Transcribe again": pays Deepgram again (after the person confirmed `meetingCost`); the new transcript replaces
+ * the old one and the summary shown stays until summarised again. A trouble: why Deepgram didn't, nothing changed. */
+export const transcribeMeetingAgain = (id: string) =>
+  invoke<DeepgramTrouble | null>("transcribe_meeting_again", { id });
+
 /** An action item of the summary shown; an empty owner or date clears it. */
 export const setMeetingAction = (
   id: string,
@@ -273,6 +287,3 @@ export const setMeetingAction = (
 export const deleteMeetingAudio = (id: string) => invoke<void>("delete_meeting_audio", { id });
 
 export const deleteMeetingTranscript = (id: string) => invoke<void>("delete_meeting_transcript", { id });
-
-/** Both channels as one WAV; empty when there is no audio. */
-export const meetingAudio = (id: string) => invoke<ArrayBuffer>("meeting_audio", { id });

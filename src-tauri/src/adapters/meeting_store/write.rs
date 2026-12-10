@@ -4,7 +4,7 @@
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use uuid::Uuid;
 
-use super::{iso, key, labels, new_key, now};
+use super::{iso, key, labels, new_key, now, runs};
 use crate::modules::meetings::artifacts::hex;
 use crate::modules::meetings::model::{
     Evidence, Extraction, ExtractionRun, NewMeeting, Transcription,
@@ -36,9 +36,20 @@ pub fn end(conn: &Connection, id: Uuid, duration_ms: u64) -> rusqlite::Result<()
     Ok(())
 }
 
+/// The items that cite a turn (`utterance_ordinal`, a foreign key to `utterances`).
+const CITING: [&str; 3] = ["decisions", "action_items", "open_questions"];
+
+/// A new run's turns replace the earlier ones ("Transcribe again"); the summaries stay until the meeting is
+/// summarised again (the view hides their citations meanwhile).
 pub fn transcription(conn: &mut Connection, id: Uuid, t: &Transcription) -> rusqlite::Result<()> {
     let tx = conn.transaction()?;
     let (meeting, now) = (key(id), now());
+    // Checked at commit, if SQLite checks them at all: the old turns go before the new ones come.
+    tx.execute_batch("PRAGMA defer_foreign_keys = ON")?;
+    tx.execute(
+        "DELETE FROM utterances WHERE upper(meeting_id) = upper(?1)",
+        params![meeting],
+    )?;
     let mut response = None;
     for a in &t.artifacts {
         tx.execute(
@@ -94,6 +105,26 @@ pub fn transcription(conn: &mut Connection, id: Uuid, t: &Transcription) -> rusq
             ],
         )?;
     }
+    // A stale item keeps citing a turn that exists (the last one, where its number is gone), or goes when no
+    // turn is left: the foreign keys hold whether they are checked or not.
+    for table in CITING {
+        tx.execute(
+            &format!(
+                "DELETE FROM {table} WHERE upper(meeting_id) = upper(?1)
+                 AND NOT EXISTS (SELECT 1 FROM utterances u WHERE u.meeting_id = {table}.meeting_id)"
+            ),
+            params![meeting],
+        )?;
+        tx.execute(
+            &format!(
+                "UPDATE {table} SET utterance_ordinal =
+                    (SELECT max(u.ordinal) FROM utterances u WHERE u.meeting_id = {table}.meeting_id)
+                 WHERE upper(meeting_id) = upper(?1) AND NOT EXISTS (SELECT 1 FROM utterances u
+                    WHERE u.meeting_id = {table}.meeting_id AND u.ordinal = {table}.utterance_ordinal)"
+            ),
+            params![meeting],
+        )?;
+    }
     tx.commit()
 }
 
@@ -112,8 +143,8 @@ pub fn extraction(
     )?;
     tx.execute(
         "INSERT INTO extraction_runs (id, accepted_at, chosen_at, created_at, input_hash, job_id, meeting_id,
-            model, prompt_version, provider, schema_version)
-         VALUES (?1, ?2, ?2, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+            model, prompt_version, provider, schema_version, last_error)
+         VALUES (?1, ?2, ?2, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
         params![
             run_id,
             now,
@@ -123,7 +154,8 @@ pub fn extraction(
             run.model,
             run.prompt_version,
             PROVIDER_CLAUDE,
-            SCHEMA_VERSION
+            SCHEMA_VERSION,
+            runs::mended_text(&run.mended)
         ],
     )?;
     tx.execute(
