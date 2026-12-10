@@ -56,7 +56,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | --- | --- | --- | --- | --- |
 | Abstract, title, summary prose | done | `summaries`, `meetings.title` | | |
 | Decisions, actions (due date), open questions citing turn, times and quote | done | Shown in the detail; chips that seek are a separate row | | |
-| Timestamp chips that seek the player; tick marks on the player | missing | `ui/DetailSide.tsx`, `ui/Player.tsx`, `ui/MeetingsView.css` | S | D7 |
+| Timestamp chips that seek the player; tick marks on the player | done | `ui/Insights.tsx` (chip seeks and unfolds the cited turn ±2, as MT), `ui/Player.tsx` (ticks), `ui/Transcript.tsx` (a line's time seeks), `ui/Detail.css` | – | |
 | Summarise again (new extraction run, replaces the Nodex note) | missing | `core/processing.rs`, `cmd`, `ui/DetailSide.tsx`, i18n | S | D5, D6 |
 | Choose among earlier summaries ("Summaries" select, latest marked) | missing | `store/read.rs` (runs list, choose), `cmd`, `ui/DetailSide.tsx`, i18n | M | D7 |
 | Action item state (open/done/dropped) and owner (`action_item_progress`) | missing | `store/edit.rs`, `cmd`, `ui/DetailSide.tsx`, i18n | M | D7, People |
@@ -77,7 +77,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | Corrections card: wrong → right, this meeting / a label / everywhere, applied when shown | missing | new `store/corrections.rs`, `core/` (apply), `cmd`, new `ui/Corrections.tsx`, i18n | M | D7 |
 | Correct a word from the transcript (select → Correct) | missing | `ui/Transcript.tsx` | S | Corrections |
 | Participants card (people in the meeting) | partial (names only) | `ui/DetailSide.tsx` | S | People |
-| Mute button | missing | `ui/Player.tsx` | S | – |
+| Mute button | done | `ui/Player.tsx` (gives back the volume it had, as MT); MT has no speed control, so neither does Nexus | – | |
 
 ## List and search
 

@@ -140,7 +140,11 @@
     "volume": "Volumen",
     "seek": "Posición",
     "noAudio": "No hay audio en este PC.",
-    "questions": "Preguntas abiertas"
+    "questions": "Preguntas abiertas",
+    "whereSaid": "Dónde se dijo ({{at}})",
+    "goTo": "Reproducir desde {{at}}",
+    "mute": "Silenciar",
+    "unmute": "Activar sonido"
   },
   "errors": {
     "wrong_answer": "Ahora no: la reunión se está grabando o procesando.",

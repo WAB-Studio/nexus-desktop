@@ -140,7 +140,11 @@
     "volume": "Volume",
     "seek": "Position",
     "noAudio": "No audio on this PC.",
-    "questions": "Open questions"
+    "questions": "Open questions",
+    "whereSaid": "Where this was said ({{at}})",
+    "goTo": "Play from {{at}}",
+    "mute": "Mute",
+    "unmute": "Unmute"
   },
   "errors": {
     "wrong_answer": "Not now: the meeting is recording or being processed.",

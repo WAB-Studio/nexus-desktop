@@ -1,6 +1,7 @@
 import pauseIcon from "@fluentui/svg-icons/icons/pause_20_regular.svg?raw";
 import playIcon from "@fluentui/svg-icons/icons/play_20_regular.svg?raw";
 import volumeIcon from "@fluentui/svg-icons/icons/speaker_2_20_regular.svg?raw";
+import mutedIcon from "@fluentui/svg-icons/icons/speaker_mute_20_regular.svg?raw";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { meetingAudio } from "../api/meetings";
@@ -64,11 +65,20 @@ export function useAudio(id: string) {
   return { available, playing, at, play, pause, seek, setVolume };
 }
 
-/** The bar under the detail, as Meeting Transcriber's: play, time, a seek track, length and volume. */
-export function Player({ audio, length }: { audio: ReturnType<typeof useAudio>; length: number }) {
+/** The bar under the detail, as Meeting Transcriber's: play, time, a seek track with a tick at each cited moment,
+ * length, volume and mute. */
+export function Player(props: { audio: ReturnType<typeof useAudio>; length: number; marks?: number[] }) {
+  const { audio, length } = props;
   const { t } = useTranslation();
   const [volume, setVolume] = useState(1);
+  // What mute gives back, as Meeting Transcriber keeps it.
+  const [before, setBefore] = useState(1);
   const [showVolume, setShowVolume] = useState(false);
+  const change = (value: number) => {
+    if (value > 0) setBefore(value);
+    setVolume(value);
+    audio.setVolume(value);
+  };
 
   if (audio.available === false) return <p className="meetings-player meetings-data">{t("meetings.detail.noAudio")}</p>;
   return (
@@ -81,16 +91,27 @@ export function Player({ audio, length }: { audio: ReturnType<typeof useAudio>; 
         <span aria-hidden dangerouslySetInnerHTML={{ __html: audio.playing ? pauseIcon : playIcon }} />
       </button>
       <span className="meetings-data">{longClock(audio.at)}</span>
-      <input
-        type="range"
-        className="meetings-seek"
-        aria-label={t("meetings.detail.seek")}
-        min={0}
-        max={Math.max(1, length)}
-        step={1000}
-        value={Math.min(audio.at, length)}
-        onChange={(event) => audio.seek(Number(event.target.value))}
-      />
+      <span className="meetings-track">
+        <input
+          type="range"
+          className="meetings-seek"
+          aria-label={t("meetings.detail.seek")}
+          min={0}
+          max={Math.max(1, length)}
+          step={1000}
+          value={Math.min(audio.at, length)}
+          onChange={(event) => audio.seek(Number(event.target.value))}
+        />
+        {length > 0 &&
+          (props.marks ?? []).map((at, index) => (
+            <span
+              key={index}
+              aria-hidden
+              className="meetings-mark"
+              style={{ left: `${Math.min(100, Math.max(0, (at / length) * 100))}%` }}
+            />
+          ))}
+      </span>
       <span className="meetings-data">{longClock(length)}</span>
       <span className="meetings-volume">
         <button
@@ -99,7 +120,7 @@ export function Player({ audio, length }: { audio: ReturnType<typeof useAudio>; 
           aria-expanded={showVolume}
           onClick={() => setShowVolume(!showVolume)}
         >
-          <span aria-hidden dangerouslySetInnerHTML={{ __html: volumeIcon }} />
+          <span aria-hidden dangerouslySetInnerHTML={{ __html: volume > 0 ? volumeIcon : mutedIcon }} />
         </button>
         {showVolume && (
           <input
@@ -110,13 +131,18 @@ export function Player({ audio, length }: { audio: ReturnType<typeof useAudio>; 
             max={1}
             step={0.05}
             value={volume}
-            onChange={(event) => {
-              setVolume(Number(event.target.value));
-              audio.setVolume(Number(event.target.value));
-            }}
+            onChange={(event) => change(Number(event.target.value))}
           />
         )}
       </span>
+      <button
+        className="meetings-square"
+        aria-label={t(volume > 0 ? "meetings.detail.mute" : "meetings.detail.unmute")}
+        aria-pressed={volume === 0}
+        onClick={() => change(volume > 0 ? 0 : before)}
+      >
+        <span aria-hidden dangerouslySetInnerHTML={{ __html: volume > 0 ? mutedIcon : volumeIcon }} />
+      </button>
     </div>
   );
 }

@@ -43,6 +43,8 @@ export function Transcript(props: {
   lines: Line[] | null | undefined;
   names: Record<string, string>;
   scroller: RefObject<HTMLElement | null>;
+  /** Moves the player to a line, as Meeting Transcriber's lines do. */
+  onSeek?: (ms: number) => void;
 }) {
   const { t } = useTranslation();
   const { lines, scroller } = props;
@@ -65,7 +67,18 @@ export function Transcript(props: {
               <div className="meetings-line">
                 <p className="meetings-data">
                   <span className={line.speaker === ME ? "meetings-me" : undefined}>{speaker(line.speaker)}</span>
-                  {line.at && <span className="meetings-time">{line.at}</span>}
+                  {line.at &&
+                    (props.onSeek ? (
+                      <button
+                        className="meetings-time meetings-time-link"
+                        aria-label={t("meetings.detail.goTo", { at: line.at })}
+                        onClick={() => props.onSeek?.(line.ms)}
+                      >
+                        {line.at}
+                      </button>
+                    ) : (
+                      <span className="meetings-time">{line.at}</span>
+                    ))}
                   {line.doubtful && <span className="meetings-doubt">{t("meetings.detail.doubtful")}</span>}
                 </p>
                 <p className="meetings-said">{line.text}</p>

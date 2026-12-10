@@ -1,0 +1,74 @@
+/* The meeting detail's moments: an item's time chip and the turns around it, and the player's tick marks. */
+.meetings-item-head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.meetings-item-text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.meetings-time-chip,
+.meetings-time-link {
+  flex: none;
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-control);
+  color: var(--color-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+}
+
+.meetings-time-link {
+  border-color: transparent;
+  background: transparent;
+}
+
+.meetings-time-chip:hover,
+.meetings-time-link:hover {
+  background: var(--color-subtle-hover);
+  color: var(--color-text);
+}
+
+.meetings-around {
+  display: grid;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-3);
+  border-inline-start: var(--indicator-width) solid var(--color-border);
+}
+
+.meetings-around p {
+  display: grid;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.meetings-around p.cited {
+  color: var(--color-text);
+}
+
+.meetings-track {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+}
+
+.meetings-mark {
+  position: absolute;
+  top: 0;
+  width: var(--meter-peak-width);
+  height: var(--space-1);
+  background: var(--color-accent);
+  pointer-events: none;
+}
+
+.meetings-track .meetings-seek {
+  width: 100%;
+}

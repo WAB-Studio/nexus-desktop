@@ -5,11 +5,12 @@ import { errorCode } from "../api/errors";
 import { renameMeeting, retryMeeting, type CurrentMeeting, type PastMeeting } from "../api/meetings";
 import { openSettingsAt } from "../settings/Settings";
 import { DetailSide } from "./DetailSide";
+import { Insights, marks } from "./Insights";
 import type { Entry } from "./entries";
 import { LabelsPicker } from "./LabelsPicker";
 import { tone, useStatus, when } from "./MeetingList";
 import { Player, useAudio } from "./Player";
-import { Transcript, useSpeaker, useTranscript } from "./Transcript";
+import { Transcript, useTranscript } from "./Transcript";
 import { WhoIsWho } from "./WhoIsWho";
 
 interface Props {
@@ -112,7 +113,7 @@ export default function MeetingDetail({ entry, past, scroller, onBack, onDeleted
       <div className="meetings-columns">
         <div className="meetings-main">
           {done ? (
-            <Processed meeting={done} lines={lines} scroller={scroller} />
+            <Processed meeting={done} lines={lines} scroller={scroller} onSeek={audio.seek} />
           ) : (
             <State meeting={entry.meeting as CurrentMeeting} onRetry={() => run(() => retryMeeting(meeting.id))} />
           )}
@@ -128,7 +129,7 @@ export default function MeetingDetail({ entry, past, scroller, onBack, onDeleted
           onTranscriptDeleted={() => setReread((n) => n + 1)}
         />
       </div>
-      {done && <Player audio={audio} length={done.duration_ms ?? 0} />}
+      {done && <Player audio={audio} length={done.duration_ms ?? 0} marks={marks(done)} />}
       {labels && done && (
         <LabelsPicker meeting={done} past={past} onChanged={onChanged} onClose={() => setLabels(false)} />
       )}
@@ -140,10 +141,9 @@ function Processed(props: {
   meeting: PastMeeting;
   lines: ReturnType<typeof useTranscript>;
   scroller: RefObject<HTMLElement | null>;
+  onSeek: (ms: number) => void;
 }) {
-  const { t } = useTranslation();
   const { meeting } = props;
-  const speaker = useSpeaker(meeting.voices);
   return (
     <>
       {meeting.summary && (
@@ -151,55 +151,8 @@ function Processed(props: {
           <p className="meetings-said">{meeting.summary}</p>
         </section>
       )}
-      {meeting.decisions.length > 0 && (
-        <section className="meetings-card">
-          <h2>
-            {t("meetings.detail.decided")} <span className="meetings-count">{meeting.decisions.length}</span>
-          </h2>
-          <ul className="meetings-items">
-            {meeting.decisions.map((decision, index) => (
-              <li key={index}>
-                <span className="meetings-said">{decision.statement}</span>
-                <span className="meetings-data">{speaker(decision.evidence.speaker_label)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {meeting.actions.length > 0 && (
-        <section className="meetings-card">
-          <h2>
-            {t("meetings.detail.pending")} <span className="meetings-count">{meeting.actions.length}</span>
-          </h2>
-          <ul className="meetings-items">
-            {meeting.actions.map((action, index) => (
-              <li key={index}>
-                <span className="meetings-said">{action.statement}</span>
-                <span className="meetings-data">
-                  {speaker(action.evidence.speaker_label)}
-                  {action.due_date && ` · ${t("meetings.detail.by", { when: action.due_date })}`}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {meeting.open_questions.length > 0 && (
-        <section className="meetings-card">
-          <h2>
-            {t("meetings.detail.questions")} <span className="meetings-count">{meeting.open_questions.length}</span>
-          </h2>
-          <ul className="meetings-items">
-            {meeting.open_questions.map((question, index) => (
-              <li key={index}>
-                <span className="meetings-said">{question.question}</span>
-                <span className="meetings-data">{speaker(question.evidence.speaker_label)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <Transcript lines={props.lines} names={meeting.voices} scroller={props.scroller} />
+      <Insights meeting={meeting} lines={props.lines} onSeek={props.onSeek} />
+      <Transcript lines={props.lines} names={meeting.voices} scroller={props.scroller} onSeek={props.onSeek} />
     </>
   );
 }
