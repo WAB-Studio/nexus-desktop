@@ -122,8 +122,14 @@ impl Sidecar {
                 .await
                 .map_err(|e| broken(e.to_string()))?
                 .ok_or_else(|| broken("exited".into()))?;
-            let response: Response =
-                serde_json::from_str(&reply).map_err(|e| PortError::Failed(e.to_string()))?;
+            // A stray line (a library printing to stdout) isn't the reply: the real one still comes, within `limit`.
+            let response: Response = match serde_json::from_str(&reply) {
+                Ok(response) => response,
+                Err(e) => {
+                    log::warn!("Claude: skipped a line that isn't a reply: {e}");
+                    continue;
+                }
+            };
             if response.id == id {
                 return Ok(response.outcome);
             }
