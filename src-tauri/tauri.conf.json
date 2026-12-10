@@ -31,6 +31,7 @@
   },
   "plugins": {
     "updater": {
+      "requireSignedVersion": true,
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEYxMjMyOUYwRUMyQUZDRjMKUldUei9DcnM4Q2tqOFZCNE5IRUN4bC9mOGNOVEQzZWduMXZtU1QxdUNSTDUyMXZPWCsrUDhmMlYK",
       "endpoints": [
         "https://github.com/WAB-Studio/nexus-desktop/releases/latest/download/latest.json"
