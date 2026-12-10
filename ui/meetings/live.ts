@@ -71,10 +71,16 @@ export function useClock(running: boolean): number {
   return time;
 }
 
-/** The call app's name ("Zoom"): never its window's or tab's title. */
+/** The call app's name ("Zoom"), never its window's or tab's title; recorded by hand, what it records ("All system
+ * audio", the program's name), and nothing once it stopped (R5-08: never "Other app"). */
 export function useMeetingName() {
   const { t } = useTranslation();
-  return (meeting: { app: string }) => t(`meetings.apps.${meeting.app}`);
+  return (meeting: Pick<CurrentMeeting, "app"> & { stage?: CurrentMeeting["stage"] }): string | null => {
+    if (meeting.app !== "other") return t(`meetings.apps.${meeting.app}`);
+    const { stage } = meeting;
+    if (stage?.kind !== "recording") return null;
+    return stage.others.kind === "all" ? t("meetings.recorder.allAudio") : stage.others.name;
+  };
 }
 
 export const isRecording = (meeting: CurrentMeeting) => meeting.stage.kind === "recording";

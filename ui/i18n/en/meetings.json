@@ -61,7 +61,8 @@
   "status": {
     "recording": "Recording…",
     "paused": "Paused",
-    "saved": "Saved, processing"
+    "saved": "Saved, processing",
+    "short": "Saved: only {{seconds}} s. Process it?"
   },
   "tray": {
     "recording": "Recording: {{meetings}}",
@@ -127,6 +128,7 @@
     }
   },
   "step": {
+    "short": "Waiting for you: a very short recording",
     "server": "Waiting for the Discord server: answer it in the meeting window",
     "deepgram_key": "Waiting: add a Deepgram key to transcribe",
     "approval": "Waiting for you: approve Deepgram's cost to transcribe",

@@ -61,7 +61,8 @@
   "status": {
     "recording": "Grabando…",
     "paused": "En pausa",
-    "saved": "Guardada, procesando"
+    "saved": "Guardada, procesando",
+    "short": "Guardada: solo {{seconds}} s. ¿La proceso?"
   },
   "tray": {
     "recording": "Grabando: {{meetings}}",
@@ -127,6 +128,7 @@
     }
   },
   "step": {
+    "short": "Te espera: una grabación muy corta",
     "server": "Esperando el servidor de Discord: respóndelo en la ventana de la reunión",
     "deepgram_key": "En espera: agrega una clave de Deepgram para transcribir",
     "approval": "Esperándote: aprueba el coste de Deepgram para transcribir",

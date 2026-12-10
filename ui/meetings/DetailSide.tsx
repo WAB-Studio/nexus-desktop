@@ -169,8 +169,10 @@ export function DetailSide({ entry, lines, run, onLabels, onTag, onWho, onChange
   );
 }
 
-/** Not while Deepgram or Claude work on it: the core refuses that too. Anything that waits can go. */
+/** Not while Deepgram or Claude work on it: the core refuses that too. Anything that waits can go; a recording too
+ * short to process unasked has its Discard beside Process already (R5-18). */
 const deletable = (entry: Entry) =>
   entry.kind === "past" ||
   (entry.meeting.stage.kind === "processing" &&
+    !(entry.meeting.stage.short && entry.meeting.stage.step === "approval") &&
     ["deepgram_key", "approval", "failed", "server", "paused", "unreachable"].includes(entry.meeting.stage.step));

@@ -255,7 +255,9 @@ function State({
   const trouble = troubleOf(meeting.stage);
   return (
     <section className={`meetings-card ${tone(step) === "attention" ? "attention" : "calm"}`} role="status">
-      <h2 className={`meetings-status ${tone(step)}`}>{t(`meetings.step.${step}`)}</h2>
+      <h2 className={`meetings-status ${tone(step)}`}>
+        {t(meeting.stage.short && step === "approval" ? "meetings.step.short" : `meetings.step.${step}`)}
+      </h2>
       {step === "failed" && meeting.stage.refused ? (
         <p className="meetings-said">
           {t("meetings.detail.refused", {
