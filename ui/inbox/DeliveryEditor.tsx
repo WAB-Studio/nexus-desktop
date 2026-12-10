@@ -5,6 +5,7 @@ import { interpret, type Card } from "../api/interpret";
 import { confirm } from "../api/outbox";
 import { CardView } from "../cards/CardView";
 import { editCard } from "../cards/edit";
+import { useSplitsGuard } from "../cards/splits";
 import type { Edit } from "../cards/Field";
 
 interface Props {
@@ -23,7 +24,9 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
   const [thinking, setThinking] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const save = async () => {
+  const guardSplits = useSplitsGuard();
+  const save = () => guardSplits(card, deliver);
+  const deliver = async () => {
     setNotice(null);
     try {
       await confirm(card.command, card.labels);

@@ -8,3 +8,4 @@ after it.
 | Commit | Finding | Before | After | Why |
 | --- | --- | --- | --- | --- |
 | 98fbdf8 | F01 | HomeFund, Nodex, TimeLog, WordBook and studyAid views showed the owner's real data during a test run | Each view shows 'Hidden while the test MCP is on'; the core refuses to show a website in test mode | The websites are signed in to real accounts; the fakes only cover the MCPs |
+| 271cf63 | F19 | Accepted delivery stayed listed; a second Accept after Edit sent a new command id | Decided items leave the list; Edit and Accept of one delivery share one id (sent once) | The outbox dedupes by id; Edit used a random id |

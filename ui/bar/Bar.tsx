@@ -16,6 +16,7 @@ import { CardView } from "../cards/CardView";
 import { Choices } from "../cards/Choices";
 import type { Edit } from "../cards/Field";
 import { editCard } from "../cards/edit";
+import { useSplitsGuard } from "../cards/splits";
 import { Markdown } from "../markdown/Markdown";
 import { DictationLine } from "./DictationLine";
 import { useDictation } from "./useDictation";
@@ -154,8 +155,10 @@ export function Bar() {
     }, NOTICE_MS);
   };
 
+  const guardSplits = useSplitsGuard();
   // Enter and Retry send the same command (same id), so the app never applies it twice.
-  const save = async (card: Card) => {
+  const save = (card: Card) => guardSplits(card, () => deliver(card));
+  const deliver = async (card: Card) => {
     setNotice(null);
     setSendError(null);
     try {
@@ -170,7 +173,7 @@ export function Bar() {
     }
   };
 
-  const send = (phrase: string) => {
+  const sendPhrase = (phrase: string) => {
     // RF-03: a phrase after a text answer follows up on it ("yes, with Test card").
     const previous = reply?.kind === "answer" ? { phrase: asked, answer: reply.text } : null;
     setAsked(phrase);
@@ -180,7 +183,7 @@ export function Bar() {
   const submit = () => {
     const phrase = text.trim();
     if (phrase) {
-      send(phrase);
+      sendPhrase(phrase);
     } else if (card) {
       save(card);
     }
@@ -188,7 +191,7 @@ export function Bar() {
 
   const [dictation, dismissDictation] = useDictation((spoken) => {
     setText(spoken);
-    send(spoken);
+    sendPhrase(spoken);
   });
 
   const edit: Edit = (path, value, label) => {

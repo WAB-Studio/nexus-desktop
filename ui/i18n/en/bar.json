@@ -18,5 +18,6 @@
     "retry": "Retry",
     "cancel": "Cancel"
   },
-  "signInFirst": "Sign in to Nexus first."
+  "signInFirst": "Sign in to Nexus first.",
+  "splitsGap": "The products add up to {{sum}}, but the total is {{total}}. Fix a line, or press Enter again to save it anyway."
 }
