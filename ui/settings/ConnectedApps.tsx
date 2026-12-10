@@ -9,7 +9,7 @@ export function ConnectedApps() {
   const { t } = useTranslation();
   const [modules, setModules] = useState<ModuleInfo[]>([]);
   useEffect(() => {
-    listModules().then(setModules, () => {});
+    listModules().then((all) => setModules(all ?? []), () => {});
   }, []);
   const apps = modules.filter(({ enabled, view }) => enabled && view.kind === "web");
   return (
