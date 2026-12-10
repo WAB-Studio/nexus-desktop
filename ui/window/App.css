@@ -271,7 +271,7 @@ body,
 
 .row {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-1) var(--space-3);
   padding: var(--space-3) var(--space-4);
   border: var(--border-width) solid var(--color-border);
@@ -281,6 +281,12 @@ body,
 
 .row-title {
   white-space: pre-wrap;
+}
+
+/* A long word (an address in a sync error, an id) wraps instead of pushing the row past the view. */
+.row-title,
+.row-detail {
+  overflow-wrap: anywhere;
 }
 
 .row-detail {
