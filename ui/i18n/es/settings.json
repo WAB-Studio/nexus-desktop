@@ -73,6 +73,7 @@
   "updateTo": "Actualizar a {{version}}",
   "installing": "Instalando {{version}}…",
   "installFailed": "La actualización no se instaló. Nexus lo intenta de nuevo en unos minutos.",
+  "diskFull": "No hay suficiente espacio en disco para la actualización. Libera espacio; Nexus lo intenta de nuevo en una hora.",
   "errors": {
     "failed": "No se pudo aplicar el cambio.",
     "not_saved": "El cambio ya funciona, pero no se guardó para el próximo inicio.",

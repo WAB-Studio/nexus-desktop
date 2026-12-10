@@ -55,6 +55,8 @@ const MIGRATIONS: &[&str] = &[
     super::meeting_store::SCHEMA,
     // RF-28: what a recording's channels moved to mid-meeting, in Meeting Transcriber's table.
     super::meeting_store::SOURCE_CHANGES,
+    // RF-32: what each meeting's Nodex note says now, so a new summary edits it even after the history is deleted.
+    super::meeting_store::NOTE_BODIES,
 ];
 
 pub struct SqlCipherStore(Mutex<Connection>);
@@ -139,8 +141,11 @@ impl SqlCipherStore {
             "DELETE FROM commands WHERE status != 'pending' AND saved_at BETWEEN ?1 AND ?2",
             [from, to],
         )?;
-        // Gives the freed pages back, so the size shown goes down.
-        conn.execute_batch("VACUUM")?;
+        // Gives the freed pages back, so the size shown goes down. It needs as much free disk as the database: when
+        // it can't, the rows are still deleted, so that is what the person is told.
+        if let Err(e) = conn.execute_batch("VACUUM") {
+            log::warn!("database not compacted after a delete: {e}");
+        }
         Ok(deleted)
     }
 

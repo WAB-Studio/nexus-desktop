@@ -49,11 +49,33 @@ pub async fn replace(root: &Path, id: Uuid, ports: &NotePorts<'_>) -> Result<Ren
     let manifest =
         manifest::read(&root.join(id.to_string())).unwrap_or_else(|_| from_store(&meeting));
     let fresh = note::command(&manifest, &meeting);
-    let title = fresh.payload["title"]
+    let fresh_body = fresh.payload["body"]
         .as_str()
         .unwrap_or_default()
         .to_owned();
-    let command = match last_note(id, ports.sent) {
+    // What Nodex has: kept in the meetings store, else (a note sent before it was kept there) in the history.
+    let previous = match ports.store.sent_note(id)? {
+        Some((title, Some(body))) => Some((title, body)),
+        known => match (last_note(id, ports.sent), known) {
+            (Some(note), _) => Some(note),
+            (None, None) => None,
+            // Nodex has a note whose body is nowhere (its history was deleted): a fresh note would be dropped as a
+            // repeat while this said "replaced", so Nodex keeps the earlier summary and the detail says so.
+            (None, Some(_)) => {
+                log::warn!("meeting {id}: its note's text is no longer known, so it isn't edited");
+                return Ok(Renoted::Kept);
+            }
+        },
+    };
+    // The title the note has in Nodex: an edit keeps the old one.
+    let title = match &previous {
+        Some((title, _)) => title.clone(),
+        None => fresh.payload["title"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned(),
+    };
+    let command = match previous {
         Some((title, body)) => {
             if body == fresh.payload["body"].as_str().unwrap_or_default() {
                 return Ok(Renoted::Replaced);
@@ -81,7 +103,10 @@ pub async fn replace(root: &Path, id: Uuid, ports: &NotePorts<'_>) -> Result<Ren
         Err(e) => Some(e.to_string()),
         Ok(()) => None,
     };
-    if let Err(e) = ports.store.note_sent(id, &title, error.as_deref()) {
+    if let Err(e) = ports
+        .store
+        .note_sent(id, &title, Some(&fresh_body), error.as_deref())
+    {
         log::warn!("meeting {id}: its note's state not saved: {e}");
     }
     Ok(if error.is_some() {

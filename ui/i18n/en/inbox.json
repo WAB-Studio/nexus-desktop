@@ -33,6 +33,7 @@
   },
   "toast": {
     "title": "New in the Inbox",
+    "many": "{{count}} new items in the Inbox",
     "failedTitle": "Couldn't accept it",
     "failed": "Open the Inbox in Nexus and edit it.",
     "unavailable": "HomeFund isn't answering. Open the Inbox in Nexus to retry."

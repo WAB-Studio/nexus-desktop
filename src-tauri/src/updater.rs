@@ -1,7 +1,8 @@
 //! Updates (RNF-14): signed releases from GitHub, checked shortly after startup and every few hours. A new
 //! version installs by itself (download, verify, restart), except while a meeting records: then it waits.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::io;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::Duration;
 
 use serde::Serialize;
@@ -20,6 +21,10 @@ const CHECK_LIMIT: Duration = Duration::from_secs(30);
 const BUSY_RETRY: Duration = Duration::from_secs(10 * 60);
 /// After a failed install the update stays pending and is tried again this soon.
 const FAILED_RETRY: Duration = Duration::from_secs(15 * 60);
+/// A download that found the disk full waits this long, then `DISK_FULL_AGAIN` for every later one: the
+/// installer is downloaded whole each time, so trying every 15 minutes would only fill the disk again.
+const DISK_FULL_RETRY: Duration = Duration::from_secs(60 * 60);
+const DISK_FULL_AGAIN: Duration = Duration::from_secs(6 * 60 * 60);
 /// A stalled connection fails the check or the download instead of stopping every later check until a restart.
 const STALL: Duration = Duration::from_secs(30);
 
@@ -31,6 +36,11 @@ struct Pending {
     failed: AtomicBool,
     /// One install at a time: the tray, Settings and the loop could otherwise run two installers.
     installing: AtomicBool,
+    /// A version whose download didn't verify against the signing key: it never will, so the loop doesn't
+    /// download it again every 15 minutes; only another version (or a click in Settings) is tried.
+    unsigned: Mutex<Option<String>>,
+    /// Installs in a row that failed on a full disk (Settings › Updates says so while it isn't 0).
+    disk_full: AtomicU32,
 }
 
 /// Reaches the UI as `{ code, detail }`.
@@ -44,6 +54,8 @@ pub enum UpdateError {
     Recording,
     #[error("the update is already installing")]
     Installing,
+    #[error("not enough disk space for the update")]
+    DiskFull,
     #[error("update: {0}")]
     Failed(String),
 }
@@ -60,10 +72,20 @@ pub fn setup(app: &App) {
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(FIRST_CHECK).await;
         loop {
-            let wait = match check(&app).await {
+            let found = check(&app).await;
+            let unsigned = app.state::<Pending>().unsigned.lock().await.clone();
+            let wait = match found {
+                Ok(Some(version)) if unsigned.as_ref() == Some(&version) => EVERY,
                 Ok(Some(_)) if recording(&app) => BUSY_RETRY,
                 Ok(Some(_)) => match install(&app).await {
                     Ok(()) => EVERY,
+                    Err(UpdateError::DiskFull) => {
+                        log::warn!("update: not enough disk space");
+                        match app.state::<Pending>().disk_full.load(Ordering::Relaxed) {
+                            0 | 1 => DISK_FULL_RETRY,
+                            _ => DISK_FULL_AGAIN,
+                        }
+                    }
                     Err(e) => {
                         log::warn!("{e}");
                         FAILED_RETRY
@@ -109,6 +131,11 @@ pub fn install_failed(app: &AppHandle) -> bool {
     app.state::<Pending>().failed.load(Ordering::Relaxed)
 }
 
+/// Whether the last install failed on a full disk.
+pub fn disk_full(app: &AppHandle) -> bool {
+    app.state::<Pending>().disk_full.load(Ordering::Relaxed) > 0
+}
+
 /// The version waiting to be installed, for the tray menu.
 pub fn pending_version(app: &AppHandle) -> Option<String> {
     let pending = app.try_state::<Pending>()?;
@@ -130,9 +157,27 @@ pub async fn install(app: &AppHandle) -> Result<(), UpdateError> {
     log::info!("installing an update");
     let installed = update.download_and_install(|_, _| {}, || {}).await;
     pending.failed.store(installed.is_err(), Ordering::Relaxed);
+    if let Err(
+        tauri_plugin_updater::Error::Minisign(_) | tauri_plugin_updater::Error::SignatureUtf8(_),
+    ) = &installed
+    {
+        *pending.unsigned.lock().await = Some(update.version.clone());
+    }
     pending.installing.store(false, Ordering::SeqCst);
+    match &installed {
+        Err(tauri_plugin_updater::Error::Io(e)) if no_space(e) => {
+            pending.disk_full.fetch_add(1, Ordering::Relaxed);
+            return Err(UpdateError::DiskFull);
+        }
+        _ => pending.disk_full.store(0, Ordering::Relaxed),
+    }
     installed?;
     app.restart()
+}
+
+/// Windows' `ERROR_HANDLE_DISK_FULL` (39) and `ERROR_DISK_FULL` (112) are reported as other kinds by some calls.
+fn no_space(e: &io::Error) -> bool {
+    e.kind() == io::ErrorKind::StorageFull || matches!(e.raw_os_error(), Some(39 | 112))
 }
 
 /// For the tray menu's click.

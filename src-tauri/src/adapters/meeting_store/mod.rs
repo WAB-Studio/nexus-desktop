@@ -35,6 +35,7 @@ use crate::ports::meeting_store::MeetingStore;
 /// The migration that creates the tables (`store::MIGRATIONS`).
 pub const SCHEMA: &str = include_str!("schema.sql");
 pub use changes::SCHEMA as SOURCE_CHANGES;
+pub use notes::SCHEMA as NOTE_BODIES;
 
 /// An id as MT stores it.
 fn key(id: Uuid) -> String {
@@ -147,8 +148,23 @@ impl MeetingStore for SqlCipherStore {
         Ok(edit::delete(&mut self.conn(), id)?)
     }
 
-    fn note_sent(&self, id: Uuid, title: &str, error: Option<&str>) -> Result<(), PortError> {
-        Ok(write::note(&self.conn(), id, title, error)?)
+    fn note_sent(
+        &self,
+        id: Uuid,
+        title: &str,
+        body: Option<&str>,
+        error: Option<&str>,
+    ) -> Result<(), PortError> {
+        let conn = self.conn();
+        write::note(&conn, id, title, error)?;
+        if let Some(body) = body.filter(|_| error.is_none()) {
+            notes::written(&conn, id, title, body)?;
+        }
+        Ok(())
+    }
+
+    fn sent_note(&self, id: Uuid) -> Result<Option<(String, Option<String>)>, PortError> {
+        Ok(notes::sent(&self.conn(), id)?)
     }
 
     fn archive(&self, id: Uuid, archived: bool) -> Result<(), PortError> {

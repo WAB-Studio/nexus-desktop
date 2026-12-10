@@ -2,7 +2,7 @@
 //! checks, the notification buttons and the Gmail reader (RF-12, RF-14, RF-15, RF-36).
 
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use tauri::{App, AppHandle, Emitter, Listener, Manager};
@@ -60,6 +60,41 @@ pub fn setup(app: &App) {
     });
 }
 
+/// Inserts this close together make one notification: a Gmail sync can bring a dozen receipts at once.
+const BURST: Duration = Duration::from_secs(10);
+/// The first notification of the burst being gathered, and how many came in it.
+static GATHERED: Mutex<Option<(Notification, usize)>> = Mutex::new(None);
+
+/// The first insert waits `BURST` for others; alone, it keeps its buttons, else one notification counts them.
+fn gather(app: &AppHandle, notification: Notification) {
+    let mut gathered = GATHERED.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some((_, count)) = gathered.as_mut() {
+        *count += 1;
+        return;
+    }
+    *gathered = Some((notification, 1));
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(BURST).await;
+        let taken = GATHERED
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take();
+        match taken {
+            Some((notification, 1)) => notify(&app, notification),
+            Some((_, count)) => notify(
+                &app,
+                Notification {
+                    title: text("inbox.toast.title"),
+                    body: text("inbox.toast.many").replace("{{count}}", &count.to_string()),
+                    actions: Vec::new(),
+                },
+            ),
+            None => {}
+        }
+    });
+}
+
 fn arrived(app: &AppHandle, frame: Frame) {
     let delivery = match frame {
         Frame::Inserted(record) => Delivery::from_record(&record),
@@ -67,7 +102,7 @@ fn arrived(app: &AppHandle, frame: Frame) {
     };
     let _ = app.emit(INBOX_CHANGED, &delivery);
     if let Some(delivery) = delivery {
-        notify(app, delivery.notification());
+        gather(app, delivery.notification());
     }
 }
 

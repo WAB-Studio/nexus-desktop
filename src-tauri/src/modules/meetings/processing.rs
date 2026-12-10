@@ -164,7 +164,8 @@ pub(super) async fn send(id: Uuid, command: Command, ports: &Ports<'_>) -> Resul
         Ok(()) => None,
     };
     // The note's state is bookkeeping: failing to write it never undoes a sent note.
-    if let Err(e) = ports.store.note_sent(id, &title, error.as_deref()) {
+    let body = command.payload["body"].as_str();
+    if let Err(e) = ports.store.note_sent(id, &title, body, error.as_deref()) {
         log::warn!("meeting {id}: its note's state not saved: {e}");
     }
     Ok(())

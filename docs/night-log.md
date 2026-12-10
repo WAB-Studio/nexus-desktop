@@ -327,3 +327,19 @@ Branch `fix/r3-meetings`, from `mt/parity-r3`. Nothing was compiled: `cargo fmt`
 | 706b826 | R3-13 | A test reset left the open meeting as a working-looking ghost (R2-02 regression); open_main_window(meetings) kept the detail | Forgetting a run's meetings emits `meetings-history-changed`; the view reads the list again and an open meeting that is gone goes back with "This meeting no longer exists"; a navigate to Meetings shows the list. The prompt-started meeting titled "Zoom" is R2-03's rule (no call titles) | The detail must never show a meeting that isn't there |
 | 4e32b46 | R3-14 | TimeLog uploaded right after a restart while Sync said paused; "uploaded 1 days"; Sync dates `12/10/26, 2:00 AM` | A run saved before a restart pauses sync in `testing::setup`, before any job starts (and unpauses if it doesn't come back); the meetings row says real meetings wait and the run's own go to the fake Nodex; "1 day"; Sync dates use the meetings' `2026-12-10 02:00` | "Paused" must be true; one date format |
 | b53be32 | R3-15 | The Spanish pill wrapped to two lines | "MCP de prueba hasta las {{time}}", one line with ellipsis and the full text as tooltip. No theme switch is by design: RNF-13 follows Windows' light or dark | F24 closed |
+
+## Hardening round 7
+
+| Commit | Area | Before | After | Why |
+|---|---|---|---|---|
+| 7f8c36a | Settings › Data | A delete whose VACUUM failed (disk nearly full) reported an error though the rows were gone | Reports the deleted count; the failed compaction is logged | RF-42 |
+| 693db50 | Settings › Data | The export wrote over the picked file in place: a full disk left an earlier export cut short | Written to a temporary file and renamed | RF-42 |
+| 8e5bd91 | Gmail | Revoked or expired access showed as "the app refused it", and the refused access token was reused for up to an hour | `invalid_grant` and 401 are "connect Gmail again" in Sync; the token is dropped | RF-14, RF-39 |
+| f8c9f99 | Gmail receipts | A message HomeFund refused with 400 or 413 was retried every round and blocked every later receipt | Skipped like a 422 | RF-14 |
+| 206047f | Inbox realtime | A socket closed right after joining reconnected every 5 s, re-reading the Inbox each time | Short-lived sockets back off like failures | RF-15 |
+| 425f41a | Inbox realtime | A half-open socket (sleep, network change) stayed silently dead for minutes | Two unanswered heartbeats replace it | RF-15 |
+| 83673fd | Updates | A release that fails signature verification was downloaded again every 15 min | The loop skips that version until another one is published; a click can still try | RNF-14 |
+| ff73ce9 | TimeLog | A day marked sent with the clock ahead never went up again, missing the rest of that day | An upload time later than now reopens the day | RF-23 |
+| fdb2035 | Meetings › re-note | Re-noting after the history was deleted sent a fresh note that Nodex dropped while Nexus said "replaced" | The note's title and body live in the meetings store (`nexus_note_bodies`); a new summary always edits that note | The edit needs the old body, which only the history had |
+| 3f47efb | Updates | A full disk made the download retry every 15 min with a generic error | Backs off 1 h, then 6 h; Settings › Updates says there isn't enough disk space | Each try re-downloads the whole installer onto a full disk |
+| 70f1247 | Inbox notifications | A Gmail sync with many receipts showed one toast each | Inserts within 10 s make one "N new items in the Inbox" notification; a lone one keeps its buttons | A burst flooded the notification center |

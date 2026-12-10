@@ -42,7 +42,13 @@ pub fn pending(
     let open: Vec<_> = first
         .iter_days()
         .take_while(|day| *day <= today)
-        .filter(|day| uploads.get(day).is_none_or(|at| *at < period_of(*day).1))
+        // An upload "after" the day ended but later than now was made with the clock ahead (set right since): that
+        // day may not have been whole, and sending it again is harmless.
+        .filter(|day| {
+            uploads
+                .get(day)
+                .is_none_or(|at| *at < period_of(*day).1 || *at > now)
+        })
         .collect();
     let Some(oldest) = open.first() else {
         return Ok(Vec::new());

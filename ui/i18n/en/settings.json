@@ -73,6 +73,7 @@
   "updateTo": "Update to {{version}}",
   "installing": "Installing {{version}}…",
   "installFailed": "The update didn't install. Nexus tries again in a few minutes.",
+  "diskFull": "Not enough disk space for the update. Free some space; Nexus tries again in an hour.",
   "errors": {
     "failed": "Couldn't apply the change.",
     "not_saved": "The change works now but wasn't saved for the next start.",
