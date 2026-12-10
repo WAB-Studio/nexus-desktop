@@ -11,6 +11,7 @@ use crate::core::propose::{BarReply, ProposeError};
 use crate::core::queue::{PhraseQueue, QueuedPhrase};
 use crate::i18n::text;
 use crate::ports::{Notification, Notifier, PortError, Store};
+use crate::testing::TestMcp;
 
 /// RF-02, RF-03, RF-04, RF-05, RF-38. The bar shows that Claude is thinking until this returns (RNF-04).
 #[tauri::command]
@@ -18,11 +19,12 @@ pub async fn interpret(
     interpreter: State<'_, ClaudeInterpreter>,
     registry: State<'_, Registry>,
     queue: State<'_, Arc<PhraseQueue>>,
+    test: State<'_, TestMcp>,
     text: String,
     current: Option<Draft>,
     module: Option<String>,
 ) -> Result<BarReply, ProposeError> {
-    queue
+    let reply = queue
         .ask(
             &text,
             current,
@@ -30,7 +32,11 @@ pub async fn interpret(
             interpreter.inner(),
             &registry,
         )
-        .await
+        .await;
+    if let Ok(BarReply::Queued) = reply {
+        test.notices.bar("queued");
+    }
+    reply
 }
 
 /// RF-38: the bar asks for this whenever it opens empty, and shows the card like a new one.

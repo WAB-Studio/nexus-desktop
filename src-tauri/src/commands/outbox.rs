@@ -11,6 +11,7 @@ use crate::adapters::store::SqlCipherStore;
 use crate::core::command::Command;
 use crate::core::outbox::{HistoryEntry, Outbox};
 use crate::ports::{PortError, SecretStore, Store};
+use crate::testing::TestMcp;
 
 /// What happened on Enter (RF-39): `Queued` means the module didn't respond; the command stays saved
 /// and is retried, and the bar shows a one-line notice.
@@ -26,11 +27,16 @@ pub enum Delivery {
 pub async fn confirm(
     registry: State<'_, Registry>,
     outbox: State<'_, Arc<Outbox>>,
+    test: State<'_, TestMcp>,
     command: Command,
 ) -> Result<Delivery, ErrorDto> {
     // The card may have been edited by hand after it was validated.
     registry.read().unwrap().card(command.clone().into())?;
-    Ok(deliver(&outbox, &command).await?)
+    let delivery = deliver(&outbox, &command).await?;
+    if let Delivery::Queued = delivery {
+        test.notices.bar("queued");
+    }
+    Ok(delivery)
 }
 
 /// Saves and sends `command`; a module that doesn't answer is `Queued`, not an error.

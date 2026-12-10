@@ -3,6 +3,7 @@
 //! fake servers, shows an indicator in the tray and the window, and turns itself off after 60 minutes.
 
 mod fakes;
+mod notices;
 mod scenario;
 mod server;
 mod tools;
@@ -19,10 +20,13 @@ use tauri::{App, AppHandle, Emitter, Manager, Runtime};
 use crate::adapters::claude::ClaudeInterpreter;
 use crate::adapters::session::Session;
 use crate::adapters::store::SqlCipherStore;
+use crate::core::held_notifier::HeldNotifier;
 use crate::modules::meetings::detect::DetectedMeeting;
-use crate::ports::{PortError, Store};
+use crate::ports::{Notifier, PortError, Store};
 use crate::tray;
 use fakes::{Fakes, now_ms};
+pub use notices::Notices;
+use notices::RecordingNotifier;
 pub use scenario::Scenario;
 
 /// `TestMcpStatus`, whenever it turns on or off.
@@ -76,6 +80,7 @@ pub struct TestMcp {
     meetings: Mutex<Vec<DetectedMeeting>>,
     /// Center of each element of the last `ui_tree`, by its ref.
     targets: Mutex<Vec<(i32, i32)>>,
+    pub notices: Arc<Notices>,
 }
 
 impl TestMcp {
@@ -140,6 +145,15 @@ pub fn setup<R: Runtime>(app: &App<R>) -> Result<(), Box<dyn std::error::Error>>
     Ok(())
 }
 
+/// The notifier everyone uses: `held` behind a recorder for `read_state`, which keeps nothing outside a test run.
+/// After `setup`.
+pub fn recording<R: Runtime>(app: &App<R>, held: Arc<HeldNotifier>) -> Arc<dyn Notifier> {
+    Arc::new(RecordingNotifier {
+        inner: held,
+        notices: app.state::<TestMcp>().notices.clone(),
+    })
+}
+
 /// Holds the start of the current test run while it lasts.
 fn marker<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<PathBuf> {
     Ok(app.path().app_data_dir()?.join("test-mcp-run"))
@@ -187,6 +201,7 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>) -> Result<TestMcpStarted, Tes
         scenario: Scenario::Fake,
         tasks: vec![server_task, fakes_task, timer],
     });
+    app.state::<TestMcp>().notices.start();
     app.state::<TestMcp>()
         .set_scenario(app, Scenario::Fake)
         .expect("just turned on");
@@ -207,6 +222,7 @@ pub async fn stop<R: Runtime>(app: &AppHandle<R>) -> Result<(), PortError> {
         return Ok(());
     };
     test.meetings.lock().unwrap().clear();
+    test.notices.stop();
     app.state::<ClaudeInterpreter>().set_reachable(true);
     changed(app);
     let forgotten = forget_since(app, running.started_at_ms);
@@ -226,6 +242,7 @@ fn reset<R: Runtime>(app: &AppHandle<R>, since: u64) -> Result<(), PortError> {
     let test = app.state::<TestMcp>();
     if let Some((fakes, _)) = test.fakes() {
         fakes.clear();
+        test.notices.start();
     }
     forget_since(app, since)
 }
