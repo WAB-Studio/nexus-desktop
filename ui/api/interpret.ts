@@ -21,7 +21,10 @@ export interface CardField {
   value: unknown;
 }
 
-export type FieldFormat = { kind: "money" } | { kind: "options"; tool: string; label: string };
+export type FieldFormat =
+  | { kind: "money" }
+  | { kind: "options"; tool: string; label: string }
+  | { kind: "folders"; tool: string };
 
 export interface Card extends Draft {
   fields: CardField[];

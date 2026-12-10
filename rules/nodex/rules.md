@@ -17,8 +17,9 @@ overwrite it. Seeded from Nodex's own MCP instructions.
 - The journal and loose facts are short. A note that comes from a document or a detailed idea keeps everything
   useful (each measure, each part, texts ready to send, prices with their source) and summarises only what
   repeats.
-- New note (`note`): look at the folders with `read_index` first and propose the existing folder that fits best;
-  a new folder only when none fits. A folder is up to three names joined by `/`; empty is the root. Titles are
+- New note (`note`): always read the folders with `read_index` first and set `folder` to the existing folder that
+  fits best, as listed there; a new folder only when none fits. A folder is up to three names joined by `/`; empty
+  is the root, only for a note that fits no folder. Titles are
   unique: if the note already exists, use `edit` instead.
 - Journal (`journal`): one line for today's journal, without line breaks. Nodex adds the date and the time.
 - Change a note (`edit`): read it with `read_note` first. `passage` is an exact passage that appears once and

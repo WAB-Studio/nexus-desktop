@@ -52,7 +52,7 @@ export function Field({ card, path, name, value, onEdit, onSave }: Props) {
         ))}
       </div>
     );
-  } else if (format?.kind === "options" && typeof value === "string") {
+  } else if ((format?.kind === "options" || format?.kind === "folders") && typeof value === "string") {
     control = (
       <Options card={card} id={id} path={path} name={name} value={value} label={label} onEdit={onEdit} onKeyDown={saveOnEnter} />
     );
@@ -115,7 +115,8 @@ function Options({ card, id, path, name, value, label, onEdit, onKeyDown }: Opti
   };
   const shown = options?.some((option) => option.id === value)
     ? options
-    : [{ id: value, label: label ?? value }, ...(options ?? [])];
+    : // The root folder is the empty value.
+      [{ id: value, label: label ?? (value || "/") }, ...(options ?? [])];
   return (
     <select
       id={id}
