@@ -100,8 +100,22 @@ pub fn show(app: &AppHandle) {
     let bar = app
         .get_webview_window(LABEL)
         .expect("the bar window lives as long as the app");
+    on_cursor_monitor(app, &bar);
     if let Err(e) = bar.center().and(bar.show()).and(bar.set_focus()) {
         log::warn!("bar not shown: {e}");
+    }
+}
+
+/// `center` uses the monitor the bar was last on, which may be unplugged or another screen than the one in use:
+/// the bar moves first onto the monitor under the cursor, so it takes that monitor's scale before centering.
+fn on_cursor_monitor(app: &AppHandle, bar: &tauri::WebviewWindow) {
+    let monitor = app
+        .cursor_position()
+        .and_then(|cursor| app.monitor_from_point(cursor.x, cursor.y));
+    if let Ok(Some(monitor)) = monitor
+        && let Err(e) = bar.set_position(monitor.work_area().position)
+    {
+        log::warn!("bar not moved to the cursor's monitor: {e}");
     }
 }
 
