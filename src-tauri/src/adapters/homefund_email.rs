@@ -38,7 +38,7 @@ impl EmailWebhook {
     }
 
     /// Signed with the session's access token; a 401 refreshes it once, a second one is `SignInRequired`.
-    /// 422 (HomeFund will never take this message) is `Failed`. 403 `no_account` (the person never opened
+    /// 422, 400 and 413 (HomeFund will never take this message) are `Failed`. 403 `no_account` (the person never opened
     /// HomeFund) and anything else that isn't 2xx wait (`Unavailable`): nothing is lost, the next round tries
     /// again. `message_id` (Gmail's) lets HomeFund drop a message it already has.
     pub async fn deliver(&self, email: &Email, message_id: &str) -> Result<(), PortError> {
@@ -77,7 +77,11 @@ impl EmailWebhook {
 fn outcome(status: StatusCode) -> Result<(), PortError> {
     match status {
         status if status.is_success() => Ok(()),
-        StatusCode::UNPROCESSABLE_ENTITY => Err(PortError::Failed("homefund: 422".into())),
+        // This message itself is refused (too big, malformed): retried, it would stop every round before the
+        // receipts after it, forever.
+        StatusCode::UNPROCESSABLE_ENTITY
+        | StatusCode::BAD_REQUEST
+        | StatusCode::PAYLOAD_TOO_LARGE => Err(PortError::Failed(format!("homefund: {status}"))),
         StatusCode::FORBIDDEN => Err(PortError::Unavailable(
             "homefund: no account yet; open HomeFund once".into(),
         )),
