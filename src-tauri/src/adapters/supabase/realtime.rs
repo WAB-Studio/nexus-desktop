@@ -39,7 +39,15 @@ pub enum Frame {
 /// Listens for as long as the app runs, reconnecting with backoff; signed out, it waits for a sign-in.
 pub async fn listen(auth: &SupabaseAuth, subscription: &Subscription, mut on: impl FnMut(Frame)) {
     let mut delay = FIRST_RETRY;
+    let mut tokens = auth.tokens();
     loop {
+        // Signed out: no failed tries (and log lines) every minute, and the sign-in connects at once.
+        while tokens.borrow_and_update().is_none() {
+            if tokens.changed().await.is_err() {
+                return;
+            }
+            delay = FIRST_RETRY;
+        }
         match connect(auth, subscription, &mut on).await {
             Ok(()) => delay = FIRST_RETRY,
             Err(e) => {
