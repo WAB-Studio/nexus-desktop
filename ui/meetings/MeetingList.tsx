@@ -18,7 +18,7 @@ interface Props {
   scroller: RefObject<HTMLElement | null>;
   /** `atMs`: opened from a search hit said then. */
   onOpen: (id: string, atMs?: number) => void;
-  /** Search opened or closed: the record card gives it the window (R5-19). */
+  /** Search open or the list shown whole: the record card gives it the window (R5-19, R6-15). */
   onSearching: (on: boolean) => void;
 }
 
@@ -27,7 +27,8 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen, onS
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  // MT's ⌃ "Show all": the list takes the window; ⌄ "Show less" gives the record card back.
+  const [whole, setWhole] = useState(false);
   // MT hides archived meetings; here they can be shown, to open one and unarchive it.
   const [archived, setArchived] = useState(false);
   // Its search closes with it (a meeting opened): the record card comes back.
@@ -55,7 +56,7 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen, onS
             aria-pressed={searching}
             onClick={() => {
               setSearching(!searching);
-              onSearching(!searching);
+              onSearching(!searching || whole);
               setQuery("");
             }}
           >
@@ -71,11 +72,14 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen, onS
           </button>
           <button
             className="meetings-square"
-            aria-label={t(collapsed ? "meetings.list.expand" : "meetings.list.collapse")}
-            aria-expanded={!collapsed}
-            onClick={() => setCollapsed(!collapsed)}
+            aria-label={t(whole ? "meetings.list.showLess" : "meetings.list.showAll")}
+            aria-expanded={whole}
+            onClick={() => {
+              setWhole(!whole);
+              onSearching(!whole || searching);
+            }}
           >
-            <span aria-hidden dangerouslySetInnerHTML={{ __html: collapsed ? expandIcon : collapseIcon }} />
+            <span aria-hidden dangerouslySetInnerHTML={{ __html: whole ? expandIcon : collapseIcon }} />
           </button>
         </span>
       </header>
@@ -106,35 +110,31 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen, onS
           )}
         </>
       )}
-      {!collapsed && (
-        <>
-          {loading && !failed && list.length === 0 && (
-            <p className="view-message" role="status">
-              {t("meetings.view.loading")}
-            </p>
-          )}
-          {failed && (
-            <p className="view-message" role="alert">
-              {t("meetings.view.loadFailed")}
-            </p>
-          )}
-          {!loading && !failed && list.length === 0 && <p className="view-message">{t("meetings.view.empty")}</p>}
-          {shown.length === 0 && (found ? found.length === 0 : list.length > 0) && (
-            <p className="view-message">
-              {/* Nothing typed: every meeting is archived, not unmatched (R3-10). */}
-              {t(found === null && !query.trim() ? "meetings.view.allArchived" : "meetings.view.noMatch")}
-            </p>
-          )}
-          <VirtualRows
-            count={shown.length}
-            scroller={scroller}
-            estimate={70}
-            label={t("meetings.view.list")}
-            row={(index) => <Row entry={shown[index]} onOpen={onOpen} />}
-          />
-          {found && found.length > 0 && <Found found={found} onOpen={onOpen} />}
-        </>
+      {loading && !failed && list.length === 0 && (
+        <p className="view-message" role="status">
+          {t("meetings.view.loading")}
+        </p>
       )}
+      {failed && (
+        <p className="view-message" role="alert">
+          {t("meetings.view.loadFailed")}
+        </p>
+      )}
+      {!loading && !failed && list.length === 0 && <p className="view-message">{t("meetings.view.empty")}</p>}
+      {shown.length === 0 && (found ? found.length === 0 : list.length > 0) && (
+        <p className="view-message">
+          {/* Nothing typed: every meeting is archived, not unmatched (R3-10). */}
+          {t(found === null && !query.trim() ? "meetings.view.allArchived" : "meetings.view.noMatch")}
+        </p>
+      )}
+      <VirtualRows
+        count={shown.length}
+        scroller={scroller}
+        estimate={70}
+        label={t("meetings.view.list")}
+        row={(index) => <Row entry={shown[index]} onOpen={onOpen} />}
+      />
+      {found && found.length > 0 && <Found found={found} onOpen={onOpen} />}
     </section>
   );
 }

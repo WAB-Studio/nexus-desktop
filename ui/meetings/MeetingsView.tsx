@@ -107,7 +107,7 @@ export function MeetingsView() {
             </p>
           )}
           <KeyWaiting now={now} />
-          {/* While searching, results get the window, as Meeting Transcriber's; never while something records. */}
+          {/* Searching or shown whole, the list gets the window, as Meeting Transcriber's; never while something records. */}
           {(!searching || now.some((m) => m.stage.kind === "recording")) && <Recorder now={now} />}
           <MeetingList
             list={list}

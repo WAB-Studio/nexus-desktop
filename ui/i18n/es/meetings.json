@@ -332,8 +332,8 @@
   },
   "list": {
     "search": "Buscar",
-    "collapse": "Ocultar las reuniones",
-    "expand": "Mostrar las reuniones",
+    "showAll": "Ver todo",
+    "showLess": "Ver menos",
     "summarised": "Resumida",
     "notSummarised": "Sin resumen",
     "transcriptDeleted": "Transcripción borrada",

@@ -332,8 +332,8 @@
   },
   "list": {
     "search": "Search",
-    "collapse": "Hide the meetings",
-    "expand": "Show the meetings",
+    "showAll": "Show all",
+    "showLess": "Show less",
     "summarised": "Summarised",
     "notSummarised": "Not summarised",
     "transcriptDeleted": "Transcript deleted",
