@@ -218,6 +218,7 @@ impl<R: Runtime> Tester<R> {
             "queue": store.queue().await?,
             "history": history,
             "meetings": meetings,
+            "notifications": test.notices.list(),
         }))
     }
 

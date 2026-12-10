@@ -8,8 +8,9 @@ use nexus_lib::adapters::session::Session;
 use nexus_lib::adapters::supabase::{SupabaseAuth, SupabaseConfig};
 use nexus_lib::adapters::windows::audio_capture::WasapiCapture;
 use nexus_lib::core::command::Command;
+use nexus_lib::core::held_notifier::HeldNotifier;
 use nexus_lib::modules::meetings::service::Meetings;
-use nexus_lib::ports::{SecretStore, Store};
+use nexus_lib::ports::{Notification, Notifier, PortError, SecretStore, Store};
 use nexus_lib::{adapters, modules, testing};
 use rmcp::RoleClient;
 use rmcp::model::{CallToolRequestParams, ClientConfig};
@@ -24,6 +25,25 @@ use uuid::Uuid;
 
 mod common;
 use common::{FakeSecrets, temp_store};
+
+struct SilentNotifier;
+
+impl Notifier for SilentNotifier {
+    fn notify(&self, _: Notification) -> Result<(), PortError> {
+        Ok(())
+    }
+}
+
+fn notify(app: &tauri::App<tauri::test::MockRuntime>, title: &str) {
+    let notification = Notification {
+        title: title.into(),
+        body: String::new(),
+        actions: Vec::new(),
+    };
+    app.state::<Arc<dyn Notifier>>()
+        .notify(notification)
+        .unwrap();
+}
 
 const REAL_HOMEFUND: &str = "https://homefundapp.vercel.app";
 
@@ -57,6 +77,7 @@ fn test_mcp_answers_only_with_its_key() {
     let store: Arc<dyn Store> = db;
     app.manage(store.clone());
     testing::setup(&app).unwrap();
+    modules::meetings::runtime::manage_notifier(&app, Arc::new(SilentNotifier));
     let config = SupabaseConfig {
         url: "http://127.0.0.1:9".into(),
         publishable_key: "sb_publishable_test".into(),
@@ -79,6 +100,8 @@ fn test_mcp_answers_only_with_its_key() {
     )));
 
     block_on(async {
+        // Outside a test run nothing is recorded.
+        notify(&app, "before");
         let started = testing::start(app.handle()).await.unwrap();
         assert!(started.url.starts_with("http://127.0.0.1:"));
 
@@ -99,6 +122,11 @@ fn test_mcp_answers_only_with_its_key() {
         .await
         .unwrap();
 
+        let held = app.state::<Arc<HeldNotifier>>();
+        held.set_recording(true).unwrap();
+        notify(&app, "during the meeting");
+        held.set_recording(false).unwrap();
+
         let state: Value =
             serde_json::from_str(&call(&client, "read_state", json!({})).await).unwrap();
         assert_eq!(state["scenario"], "fake");
@@ -113,6 +141,14 @@ fn test_mcp_answers_only_with_its_key() {
         assert_eq!(received["tool"], "record_movement");
         assert_eq!(received["arguments"]["amountCents"], 4100000);
         assert_eq!(received["commandId"], json!(id));
+        let notifications = state["notifications"].as_array().unwrap();
+        assert_eq!(
+            notifications
+                .iter()
+                .map(|n| (n["title"].as_str().unwrap(), n["held"].as_bool().unwrap()))
+                .collect::<Vec<_>>(),
+            [("during the meeting", true)]
+        );
 
         // A command left pending in the test run is forgotten on the way out, never sent to the real app.
         let pending = Command::new("homefund", "expense", json!({}));

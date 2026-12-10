@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
-use tauri::{App, AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{App, AppHandle, Emitter, Manager, Runtime, WebviewUrl, WebviewWindowBuilder};
 use uuid::Uuid;
 
 use super::detect::{MeetingApp, detect};
@@ -106,11 +106,12 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
 }
 
 /// RF-37: the notifier everyone uses (`Arc<dyn Notifier>`) is `inner` behind a `HeldNotifier`,
-/// which holds while a meeting records. The OS notification adapter registers through here.
-pub fn manage_notifier(app: &App, inner: Arc<dyn Notifier>) {
+/// which holds while a meeting records, and the test MCP's recorder. The OS notification adapter registers through
+/// here, after `testing::setup`.
+pub fn manage_notifier<R: Runtime>(app: &App<R>, inner: Arc<dyn Notifier>) {
     let held = Arc::new(HeldNotifier::new(inner));
     app.manage(held.clone());
-    app.manage::<Arc<dyn Notifier>>(held);
+    app.manage(crate::testing::recording(app, held));
 }
 
 fn hold_notifications(app: &AppHandle) {

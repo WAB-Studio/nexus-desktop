@@ -19,6 +19,10 @@ impl HeldNotifier {
         }
     }
 
+    pub fn holding(&self) -> bool {
+        self.held.lock().unwrap().is_some()
+    }
+
     /// Fed by the meetings state; when the last recording ends, delivers what was held.
     pub fn set_recording(&self, recording: bool) -> Result<(), PortError> {
         let released = {
