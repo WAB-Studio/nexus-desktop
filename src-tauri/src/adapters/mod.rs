@@ -8,6 +8,7 @@ pub mod google;
 pub mod homefund_email;
 pub mod keyring;
 pub mod mcp;
+pub mod meeting_store;
 pub mod session;
 pub mod store;
 pub mod supabase;

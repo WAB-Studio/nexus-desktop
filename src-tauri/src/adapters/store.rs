@@ -49,6 +49,8 @@ const MIGRATIONS: &[&str] = &[
     // an older version left waiting was never sent, so the history says failed.
     "DROP TABLE queue;
     UPDATE commands SET status = 'failed' WHERE status IN ('pending', 'discarded');",
+    // RF-28 to RF-33: the meetings, in Meeting Transcriber's tables.
+    super::meeting_store::SCHEMA,
 ];
 
 pub struct SqlCipherStore(Mutex<Connection>);

@@ -12,6 +12,7 @@ pub mod live;
 pub mod manifest;
 pub mod mcp;
 pub mod meter;
+pub mod model;
 pub mod note;
 pub mod notice;
 pub mod overview;

@@ -1,0 +1,135 @@
+//! `MeetingStore` over the encrypted database, in Meeting Transcriber's tables (`schema.sql`). Ids are
+//! stored as MT's EF Core writes them (uppercase text) and instants as its `UtcTimestamp` text, so rows
+//! copied from an MT corpus read the same as Nexus's own.
+
+mod edit;
+mod labels;
+mod read;
+mod write;
+
+use std::collections::BTreeMap;
+
+use chrono::DateTime;
+use uuid::Uuid;
+
+use super::store::SqlCipherStore;
+use crate::modules::meetings::model::{
+    Artifact, Detail, Extraction, ExtractionRun, Hit, Listed, NewMeeting, Transcription, Turn,
+};
+use crate::ports::PortError;
+use crate::ports::meeting_store::MeetingStore;
+
+/// The migration that creates the tables (`store::MIGRATIONS`).
+pub const SCHEMA: &str = include_str!("schema.sql");
+
+/// An id as MT stores it.
+fn key(id: Uuid) -> String {
+    id.hyphenated().to_string().to_uppercase()
+}
+
+fn new_key() -> String {
+    key(Uuid::new_v4())
+}
+
+/// MT's `UtcTimestamp` text: `2026-12-03T14:01:00.000Z`.
+fn iso(ms: u64) -> String {
+    DateTime::from_timestamp_millis(ms as i64)
+        .unwrap_or_default()
+        .format("%Y-%m-%dT%H:%M:%S%.3fZ")
+        .to_string()
+}
+
+fn now() -> String {
+    iso(crate::modules::meetings::manifest::now_ms())
+}
+
+fn ms(text: &str) -> u64 {
+    DateTime::parse_from_rfc3339(text).map_or(0, |t| t.timestamp_millis().max(0) as u64)
+}
+
+fn uuid(text: &str) -> Uuid {
+    Uuid::parse_str(text).unwrap_or_default()
+}
+
+impl MeetingStore for SqlCipherStore {
+    fn begin(&self, meeting: &NewMeeting) -> Result<(), PortError> {
+        Ok(write::begin(&self.conn(), meeting)?)
+    }
+
+    fn end(&self, id: Uuid, duration_ms: u64) -> Result<(), PortError> {
+        Ok(write::end(&self.conn(), id, duration_ms)?)
+    }
+
+    fn exists(&self, id: Uuid) -> Result<bool, PortError> {
+        Ok(read::count(&self.conn(), "meetings", "id", id)? > 0)
+    }
+
+    fn is_transcribed(&self, id: Uuid) -> Result<bool, PortError> {
+        Ok(read::count(&self.conn(), "utterances", "meeting_id", id)? > 0)
+    }
+
+    fn save_transcription(&self, id: Uuid, transcription: &Transcription) -> Result<(), PortError> {
+        Ok(write::transcription(&mut self.conn(), id, transcription)?)
+    }
+
+    fn turns(&self, id: Uuid) -> Result<Vec<Turn>, PortError> {
+        Ok(read::turns(&self.conn(), id)?)
+    }
+
+    fn is_summarised(&self, id: Uuid) -> Result<bool, PortError> {
+        Ok(read::count(&self.conn(), "summaries", "meeting_id", id)? > 0)
+    }
+
+    fn save_extraction(
+        &self,
+        id: Uuid,
+        run: &ExtractionRun,
+        extraction: &Extraction,
+    ) -> Result<(), PortError> {
+        Ok(write::extraction(&mut self.conn(), id, run, extraction)?)
+    }
+
+    fn list(&self) -> Result<Vec<Listed>, PortError> {
+        Ok(read::list(&self.conn(), None)?)
+    }
+
+    fn detail(&self, id: Uuid) -> Result<Option<Detail>, PortError> {
+        Ok(read::detail(&self.conn(), id)?)
+    }
+
+    fn label_paths(&self) -> Result<Vec<String>, PortError> {
+        Ok(labels::paths(&self.conn())?.into_values().collect())
+    }
+
+    fn search(&self, query: &str) -> Result<Vec<Hit>, PortError> {
+        Ok(read::search(&self.conn(), query)?)
+    }
+
+    fn rename(&self, id: Uuid, title: &str) -> Result<(), PortError> {
+        Ok(edit::rename(&self.conn(), id, title)?)
+    }
+
+    fn set_labels(&self, id: Uuid, paths: &[String]) -> Result<(), PortError> {
+        Ok(labels::set(&mut self.conn(), id, paths)?)
+    }
+
+    fn set_voices(&self, id: Uuid, voices: &BTreeMap<String, String>) -> Result<(), PortError> {
+        Ok(edit::voices(&mut self.conn(), id, voices)?)
+    }
+
+    fn remove_audio(&self, id: Uuid) -> Result<Vec<Artifact>, PortError> {
+        edit::remove_audio(&mut self.conn(), id)
+    }
+
+    fn remove_transcript(&self, id: Uuid) -> Result<Vec<Artifact>, PortError> {
+        edit::remove_transcript(&mut self.conn(), id)
+    }
+
+    fn delete(&self, id: Uuid) -> Result<(), PortError> {
+        Ok(edit::delete(&mut self.conn(), id)?)
+    }
+
+    fn note_sent(&self, id: Uuid, title: &str, error: Option<&str>) -> Result<(), PortError> {
+        Ok(write::note(&self.conn(), id, title, error)?)
+    }
+}
