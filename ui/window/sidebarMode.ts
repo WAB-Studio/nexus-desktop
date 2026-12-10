@@ -1,19 +1,18 @@
-// RF-07: the sidebar cycles expanded → icons only → hidden (button, Ctrl+B), and the choice is kept.
-export const SIDEBAR_MODES = ["expanded", "icons", "hidden"] as const;
-export type SidebarMode = (typeof SIDEBAR_MODES)[number];
+// RF-07: the sidebar toggles full ↔ a slim rail of icons (button, Ctrl+B), never hidden, and the choice is kept.
+export type SidebarMode = "full" | "rail";
 
 const STORAGE_KEY = "window.sidebar";
 
-export const nextMode = (mode: SidebarMode): SidebarMode =>
-  SIDEBAR_MODES[(SIDEBAR_MODES.indexOf(mode) + 1) % SIDEBAR_MODES.length];
+export const nextMode = (mode: SidebarMode): SidebarMode => (mode === "full" ? "rail" : "full");
 
-// Storage can be unavailable or full; the sidebar then just isn't remembered.
+// Storage can be unavailable or full; the sidebar then just isn't remembered. The older "icons" and "hidden"
+// choices both collapsed it, so they become the rail.
 export function savedMode(): SidebarMode {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    return SIDEBAR_MODES.find((mode) => mode === stored) ?? "expanded";
+    return stored === "rail" || stored === "icons" || stored === "hidden" ? "rail" : "full";
   } catch {
-    return "expanded";
+    return "full";
   }
 }
 

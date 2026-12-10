@@ -11,6 +11,7 @@ import timelog from "@fluentui/svg-icons/icons/timer_20_regular.svg?raw";
 import meetings from "@fluentui/svg-icons/icons/video_20_regular.svg?raw";
 import homefund from "@fluentui/svg-icons/icons/wallet_20_regular.svg?raw";
 import panel from "@fluentui/svg-icons/icons/panel_left_20_regular.svg?raw";
+import panelExpand from "@fluentui/svg-icons/icons/panel_left_expand_20_regular.svg?raw";
 import homefundLogo from "../assets/logos/homefund.svg";
 import nexusLogo from "../assets/logos/nexus.svg";
 import meetingsLogo from "../assets/logos/meetings.svg";
@@ -37,8 +38,9 @@ export const logoFor = (id: string): string | undefined => logos[id];
 /** Nexus's own logo, beside its name in the sidebar and at the start of the bar. */
 export const brandLogo = nexusLogo;
 
-/** The sidebar's own collapse button. */
+/** The sidebar's own collapse button, and the rail's arrow that opens it again. */
 export const toggleIcon = panel;
+export const expandIcon = panelExpand;
 
 /** The icon's SVG markup; a module without its own gets a generic one. */
 export const iconFor = (id: string) => icons[id] ?? apps;

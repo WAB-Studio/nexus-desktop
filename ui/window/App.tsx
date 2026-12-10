@@ -109,7 +109,6 @@ function Shell() {
   // RNF-16: F6 moves between the sidebar and the content, like Windows' panes; inside a website the core
   // catches it and sends `focus-sidebar`.
   useEffect(() => {
-    // Hidden, the sidebar is only its handle.
     const toSidebar = () =>
       (
         sidebar.current?.querySelector<HTMLElement>("[aria-current=page]") ?? sidebar.current?.querySelector("button")

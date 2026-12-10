@@ -95,7 +95,7 @@
     },
     "sidebar": {
       "key": "Ctrl+B",
-      "does": "Cycle the sidebar: full, icons only, hidden; also from inside a website"
+      "does": "Toggle the sidebar between full and icons only; also from inside a website"
     },
     "lists": {
       "key": "↑ ↓ Home End",

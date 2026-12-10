@@ -52,9 +52,8 @@
   "webNotLoaded": "Check the connection. The bar keeps working to save things.",
   "webRetry": "Try again",
   "sidebarToggle": {
-    "expanded": "Show icons only (Ctrl+B)",
-    "icons": "Hide the sidebar (Ctrl+B)",
-    "hidden": "Show the sidebar (Ctrl+B)"
+    "full": "Collapse the sidebar (Ctrl+B)",
+    "rail": "Show the sidebar (Ctrl+B)"
   },
   "discardYes": "Yes, discard",
   "cancel": "Cancel",

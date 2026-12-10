@@ -110,7 +110,7 @@ test("signed out, the window is only the sign-in (RNF-05)", async () => {
   expect(screen.queryByRole("navigation", { name: i18n.t("window.sidebar") })).toBeNull();
 });
 
-test("the sidebar cycles expanded, icons only, hidden with its button and Ctrl+B, and keeps the choice (RF-07)", async () => {
+test("the sidebar toggles full and rail with its button and Ctrl+B, and keeps the choice (RF-07)", async () => {
   mockIPC(
     (cmd) => {
       if (cmd === "list_modules") return [nodex(true)];
@@ -123,21 +123,23 @@ test("the sidebar cycles expanded, icons only, hidden with its button and Ctrl+B
   const { container } = render(<App />);
   await screen.findByRole("navigation", { name: i18n.t("window.sidebar") });
   const mode = () => container.querySelector(".window")?.getAttribute("data-sidebar");
-  expect(mode()).toBe("expanded");
+  expect(mode()).toBe("full");
 
-  await act(async () => screen.getByRole("button", { name: i18n.t("window.sidebarToggle.expanded") }).click());
-  expect(mode()).toBe("icons");
+  await act(async () => screen.getByRole("button", { name: i18n.t("window.sidebarToggle.full") }).click());
+  expect(mode()).toBe("rail");
+  // The rail's arrow opens it again.
+  await act(async () => screen.getByRole("button", { name: i18n.t("window.sidebarToggle.rail") }).click());
+  expect(mode()).toBe("full");
   fireEvent.keyDown(window, { key: "b", ctrlKey: true });
-  expect(mode()).toBe("hidden");
-  // Hidden, the edge handle brings it back.
-  await act(async () => screen.getByRole("button", { name: i18n.t("window.sidebarToggle.hidden") }).click());
-  expect(mode()).toBe("expanded");
+  expect(mode()).toBe("rail");
   // From inside a website, the core sends the shortcut as an event.
   await act(() => emit("toggle-sidebar"));
-  expect(mode()).toBe("icons");
+  expect(mode()).toBe("full");
+  await act(() => emit("toggle-sidebar"));
+  expect(mode()).toBe("rail");
 
   cleanup();
   const again = render(<App />);
   await screen.findByRole("navigation", { name: i18n.t("window.sidebar") });
-  expect(again.container.querySelector(".window")?.getAttribute("data-sidebar")).toBe("icons");
+  expect(again.container.querySelector(".window")?.getAttribute("data-sidebar")).toBe("rail");
 });
