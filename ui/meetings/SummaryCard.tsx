@@ -1,0 +1,81 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { showMeetingSummary, summariseMeetingAgain, type PastMeeting, type Renoted, type Run } from "../api/meetings";
+import { stamp } from "./live";
+import "./Detail.css";
+
+interface Props {
+  meeting: PastMeeting;
+  /** It has a transcript to summarise again. */
+  transcribed: boolean;
+  run: (call: () => Promise<unknown>, then?: () => void) => void;
+  onChanged: () => void;
+}
+
+/** How the meeting was processed, as Meeting Transcriber's card: who transcribed and summarised it, and which of
+ * its summaries is shown. */
+export function SummaryCard({ meeting, transcribed, run, onChanged }: Props) {
+  const { t } = useTranslation();
+  const [renoted, setRenoted] = useState<Renoted | null>(null);
+  const [summarising, setSummarising] = useState(false);
+  const by = (done: Run | null) =>
+    done ? `${[done.provider, done.model].filter(Boolean).join(" ")} · ${stamp(done.at_ms)}` : t("meetings.detail.notYet");
+  const shown = meeting.summaries.find((summary) => summary.shown)?.run ?? "";
+  const after = (call: () => Promise<Renoted>) =>
+    run(async () => {
+      setRenoted(null);
+      setRenoted(await call());
+    }, onChanged);
+  const again = () => {
+    setSummarising(true);
+    run(
+      () => summariseMeetingAgain(meeting.id).then(setRenoted).finally(() => setSummarising(false)),
+      onChanged,
+    );
+  };
+
+  return (
+    <section className="meetings-card">
+      <dl className="meetings-facts">
+        <dt>{t("meetings.detail.transcribed")}</dt>
+        <dd>{by(meeting.transcribed)}</dd>
+        <dt>{t("meetings.detail.summarised")}</dt>
+        <dd>{by(meeting.summarised)}</dd>
+      </dl>
+      {meeting.summaries.length > 1 && (
+        <label className="meetings-field">
+          <span className="meetings-label">{t("meetings.detail.summaries")}</span>
+          <select
+            className="meetings-select"
+            value={shown}
+            onChange={(event) => after(() => showMeetingSummary(meeting.id, event.target.value))}
+          >
+            {meeting.summaries.map((summary, index) => (
+              <option key={summary.run} value={summary.run}>
+                {`${stamp(summary.accepted_at_ms)} · ${summary.written_by}`}
+                {index === 0 ? ` ${t("meetings.detail.latest")}` : ""}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {meeting.refusal && (
+        <p className="meetings-status attention" role="status">
+          {t(meeting.refusal.last ? "meetings.detail.lastRefused" : "meetings.detail.refused", {
+            why: t(`meetings.refused.${meeting.refusal.condition}`, { defaultValue: t("meetings.refused.other") }),
+          })}
+        </p>
+      )}
+      {transcribed && (
+        <button className="meetings-button meetings-end" disabled={summarising} onClick={again}>
+          {t(summarising ? "meetings.detail.summarising" : "meetings.detail.summariseAgain")}
+        </button>
+      )}
+      {renoted && renoted !== "replaced" && (
+        <p className="meetings-data" role="status">
+          {t(`meetings.detail.renoted.${renoted}`)}
+        </p>
+      )}
+    </section>
+  );
+}

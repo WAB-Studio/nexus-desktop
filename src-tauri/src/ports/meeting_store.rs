@@ -4,7 +4,8 @@ use uuid::Uuid;
 
 use super::PortError;
 use crate::modules::meetings::model::{
-    Artifact, Detail, Extraction, ExtractionRun, Hit, Listed, NewMeeting, Transcription, Turn,
+    ActionChange, Artifact, Detail, Extraction, ExtractionRun, Hit, Listed, NewMeeting,
+    Transcription, Turn,
 };
 
 /// The meetings, in Meeting Transcriber's tables (RF-28 to RF-33). Synchronous: SQLite calls are
@@ -53,4 +54,19 @@ pub trait MeetingStore: Send + Sync {
     fn delete(&self, id: Uuid) -> Result<(), PortError>;
     /// RF-32: the Nodex note's state (`nodex_notes`).
     fn note_sent(&self, id: Uuid, title: &str, error: Option<&str>) -> Result<(), PortError>;
+
+    // The meeting detail (archive, summaries, action items).
+    /// Archived meetings stay in `list`, marked, for the list to hide.
+    fn archive(&self, id: Uuid, archived: bool) -> Result<(), PortError>;
+    /// Shows an earlier summary (MT's "Summaries"); a newer one, made later, is shown over it.
+    fn show_summary(&self, id: Uuid, run: Uuid) -> Result<(), PortError>;
+    /// An action item of the summary shown: its state, owner and due date.
+    fn set_action(&self, id: Uuid, ordinal: u32, change: &ActionChange) -> Result<(), PortError>;
+    /// A summary refused, with MT's condition: kept as an unaccepted run, for the detail to say why.
+    fn refuse_extraction(
+        &self,
+        id: Uuid,
+        run: &ExtractionRun,
+        condition: &str,
+    ) -> Result<(), PortError>;
 }

@@ -125,28 +125,45 @@
     "pending": "Pendiente",
     "transcribed": "Transcrita",
     "summarised": "Resumida",
-    "transcribedBy": "Deepgram nova-3",
-    "summarisedBy": "Claude",
     "participants": "Participantes",
     "edit": "Editar",
     "deleteAudio": "Borrar el audio",
     "deleteAudioAsk": "¿Borrar la grabación de esta reunión? La transcripción y el resumen se quedan.",
     "deleteAudioYes": "Sí, borrar el audio",
     "deleteTranscript": "Borrar la transcripción",
-    "deleteTranscriptAsk": "¿Borrar la transcripción de esta reunión de este PC? El resumen se queda.",
+    "deleteTranscriptAsk": "¿Borrar la transcripción y el resumen de esta reunión de este PC? Transcribirla otra vez se paga otra vez. La nota de Nodex se queda.",
     "deleteTranscriptYes": "Sí, borrar la transcripción",
     "play": "Reproducir",
     "pause": "Pausar",
     "volume": "Volumen",
     "seek": "Posición",
     "noAudio": "No hay audio en este PC.",
-    "questions": "Preguntas abiertas"
+    "questions": "Preguntas abiertas",
+    "whereSaid": "Dónde se dijo ({{at}})",
+    "goTo": "Reproducir desde {{at}}",
+    "mute": "Silenciar",
+    "unmute": "Activar sonido",
+    "archive": "Archivar",
+    "unarchive": "Desarchivar",
+    "notYet": "Todavía no",
+    "summaries": "Resúmenes",
+    "latest": "(el último)",
+    "renoted": {
+      "kept": "La nota de Nodex conserva el resumen anterior: Nodex rechazó el cambio (¿se editó o se movió la nota allí?).",
+      "refused": "Sin nota en Nodex: su revisión de privacidad la rechazó."
+    },
+    "summariseAgain": "Resumir otra vez",
+    "summarising": "Resumiendo…",
+    "refused": "Resumen rechazado. {{why}}",
+    "lastRefused": "El último fue rechazado. {{why}}"
   },
   "errors": {
     "wrong_answer": "Ahora no: la reunión se está grabando o procesando.",
     "unknown_prompt": "Esa reunión ya no está.",
     "disk": "No se pudo cambiar su carpeta en el disco.",
-    "failed": "Algo salió mal."
+    "failed": "Algo salió mal.",
+    "not_removable": "Ahora no: una reunión conserva su audio o su transcripción, y la otra parte ya no está.",
+    "unavailable": "Claude o Nodex no responden, o hay una prueba en curso. Inténtalo más tarde."
   },
   "recorder": {
     "title": "Grabar una reunión",
@@ -186,7 +203,9 @@
     "transcribing": "Procesando",
     "summarizing": "Procesando",
     "failed": "Falló",
-    "interrupted": "Cortada"
+    "interrupted": "Cortada",
+    "archived": "Mostrar reuniones archivadas",
+    "isArchived": "Archivada"
   },
   "labels": {
     "title": "Etiquetas",
@@ -214,5 +233,26 @@
   },
   "settings": {
     "labelsHelp": "Las etiquetas son los #tags anidados de las reuniones. Se añaden o quitan desde cada reunión."
+  },
+  "action": {
+    "state": "Estado",
+    "open": "Abierta",
+    "done": "Hecha",
+    "dropped": "Descartada",
+    "owner": "Responsable",
+    "nobody": "Nadie",
+    "due": "Fecha límite"
+  },
+  "refused": {
+    "not_the_schema": "Lo que volvió no tiene la forma de un resumen.",
+    "input_not_as_prepared": "No se hizo con la transcripción de esta reunión tal como está ahora.",
+    "another_meeting": "Dice que trata de otra reunión.",
+    "speaker_not_in_the_meeting": "Nombra una voz que esta reunión no tiene.",
+    "no_evidence": "Afirma algo sin citar dónde se dijo.",
+    "no_such_turn": "Cita un turno que esta reunión no tiene.",
+    "not_the_turn_cited": "Cita un turno en un momento o con una voz que no son los de ese turno.",
+    "quote_not_in_the_turn": "Cita palabras que ese turno no dice.",
+    "cited_again_elsewhere": "Volvió a traer una afirmación que se le pidió quitar, citando otra cosa.",
+    "other": "La respuesta de Claude no se pudo usar."
   }
 }

@@ -13,9 +13,9 @@ use crate::modules::meetings::model::{
 /// Every Nexus recording has both channels, sent to Deepgram one by one.
 const SOURCE_PROFILE: &str = "multichannel";
 const PROVIDER_DEEPGRAM: &str = "deepgram";
-const PROVIDER_CLAUDE: &str = "claude";
+pub(super) const PROVIDER_CLAUDE: &str = "claude";
 /// MT's extraction shape.
-const SCHEMA_VERSION: &str = "1";
+pub(super) const SCHEMA_VERSION: &str = "1";
 
 pub fn begin(conn: &Connection, m: &NewMeeting) -> rusqlite::Result<()> {
     let now = now();

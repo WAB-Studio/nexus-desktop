@@ -5,9 +5,9 @@ use std::collections::BTreeMap;
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use uuid::Uuid;
 
-use super::{key, labels, ms, uuid};
+use super::{actions, key, labels, ms, runs, uuid};
 use crate::modules::meetings::model::{
-    Action, Decision, Detail, Evidence, Hit, Listed, Question, Run, Turn,
+    Action, Decision, Detail, Evidence, Hit, Listed, Question, Removable, Run, Turn,
 };
 
 /// Lines a search returns per meeting.
@@ -71,7 +71,8 @@ pub fn list(conn: &Connection, only: Option<Uuid>) -> rusqlite::Result<Vec<Liste
         "SELECT m.id, m.title, m.context, m.started_at, m.duration_ms, m.language, m.archived_at IS NOT NULL,
             m.audio_removed_at IS NOT NULL,
             (SELECT s.abstract FROM summaries s JOIN extraction_runs r ON r.id = s.extraction_run_id
-             WHERE s.meeting_id = m.id ORDER BY r.chosen_at IS NULL, s.created_at DESC LIMIT 1)
+             WHERE s.meeting_id = m.id AND r.accepted_at IS NOT NULL
+             ORDER BY max(r.accepted_at, coalesce(r.chosen_at, r.accepted_at)) DESC, r.accepted_at DESC LIMIT 1)
          FROM meetings m
          WHERE m.lifecycle_state = 'active' AND (?1 IS NULL OR upper(m.id) = ?1)
          ORDER BY m.started_at DESC",
@@ -99,7 +100,7 @@ pub fn detail(conn: &Connection, id: Uuid) -> rusqlite::Result<Option<Detail>> {
         return Ok(None);
     };
     let meeting = key(id);
-    let run = chosen_run(conn, &meeting)?;
+    let run = runs::shown(conn, &meeting)?;
     let summary = match &run {
         Some(run) => conn
             .query_row(
@@ -140,8 +141,19 @@ pub fn detail(conn: &Connection, id: Uuid) -> rusqlite::Result<Option<Detail>> {
             Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
         })?
         .collect::<Result<_, _>>()?;
-    let transcribed = last_run(conn, "transcription_runs", "finished_at", &meeting)?;
-    let summarised = last_run(conn, "extraction_runs", "accepted_at", &meeting)?;
+    let transcribed = last_run(
+        conn,
+        "transcription_runs",
+        "finished_at",
+        "meeting_id",
+        &meeting,
+    )?;
+    // Who wrote the summary shown, as MT says it.
+    let summarised = last_run(conn, "extraction_runs", "accepted_at", "id", &run)?;
+    let summaries = runs::versions(conn, &meeting)?;
+    let refusal = runs::refusal(conn, &meeting)?;
+    let action_progress = actions::progress(conn, &run)?;
+    let removable = removable(conn, &meeting)?;
     Ok(Some(Detail {
         listed,
         summary,
@@ -151,18 +163,29 @@ pub fn detail(conn: &Connection, id: Uuid) -> rusqlite::Result<Option<Detail>> {
         voices,
         transcribed,
         summarised,
+        action_progress,
+        summaries,
+        refusal,
+        removable,
     }))
 }
 
-/// The run the meeting shows: the chosen one, else the newest accepted.
-fn chosen_run(conn: &Connection, meeting: &str) -> rusqlite::Result<Option<String>> {
-    conn.query_row(
-        "SELECT id FROM extraction_runs WHERE upper(meeting_id) = ?1 AND accepted_at IS NOT NULL
-         ORDER BY chosen_at IS NULL, created_at DESC LIMIT 1",
+/// MT's `MeetingRemoval.WhyNot`: each half goes only while the other one stays.
+fn removable(conn: &Connection, meeting: &str) -> rusqlite::Result<Removable> {
+    let (audio, transcript): (bool, bool) = conn.query_row(
+        "SELECT
+            (SELECT audio_removed_at IS NULL FROM meetings WHERE upper(id) = ?1)
+                AND EXISTS (SELECT 1 FROM artifacts WHERE upper(meeting_id) = ?1 AND kind = 'audio'),
+            EXISTS (SELECT 1 FROM utterances WHERE upper(meeting_id) = ?1)
+                OR EXISTS (SELECT 1 FROM artifacts WHERE upper(meeting_id) = ?1
+                    AND kind IN ('deepgram_response', 'extraction', 'transcript', 'utterances', 'summary'))",
         params![meeting],
-        |r| r.get(0),
-    )
-    .optional()
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    Ok(Removable {
+        audio: audio && transcript,
+        transcript: transcript && audio,
+    })
 }
 
 /// Columns 0 and 1 are `fields`; the evidence follows from 2.
@@ -190,18 +213,20 @@ fn evidence(r: &Row) -> rusqlite::Result<Evidence> {
     })
 }
 
+/// The newest finished run of `table` whose `column` is `value` (a meeting's, or one run by its id).
 fn last_run(
     conn: &Connection,
     table: &str,
     done: &str,
-    meeting: &str,
+    column: &str,
+    value: &str,
 ) -> rusqlite::Result<Option<Run>> {
     conn.query_row(
         &format!(
             "SELECT provider, model, {done} FROM {table}
-             WHERE upper(meeting_id) = ?1 AND {done} IS NOT NULL ORDER BY {done} DESC LIMIT 1"
+             WHERE upper({column}) = upper(?1) AND {done} IS NOT NULL ORDER BY {done} DESC LIMIT 1"
         ),
-        params![meeting],
+        params![value],
         |r| {
             Ok(Run {
                 provider: r.get(0)?,

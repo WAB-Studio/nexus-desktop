@@ -125,28 +125,45 @@
     "pending": "Pending",
     "transcribed": "Transcribed",
     "summarised": "Summarised",
-    "transcribedBy": "Deepgram nova-3",
-    "summarisedBy": "Claude",
     "participants": "Participants",
     "edit": "Edit",
     "deleteAudio": "Delete audio",
     "deleteAudioAsk": "Delete this meeting's recording? The transcript and summary stay.",
     "deleteAudioYes": "Yes, delete the audio",
     "deleteTranscript": "Delete transcript",
-    "deleteTranscriptAsk": "Delete this meeting's transcript from this PC? The summary stays.",
+    "deleteTranscriptAsk": "Delete this meeting's transcript and summary from this PC? Transcribing again is paid again. The Nodex note stays.",
     "deleteTranscriptYes": "Yes, delete the transcript",
     "play": "Play",
     "pause": "Pause",
     "volume": "Volume",
     "seek": "Position",
     "noAudio": "No audio on this PC.",
-    "questions": "Open questions"
+    "questions": "Open questions",
+    "whereSaid": "Where this was said ({{at}})",
+    "goTo": "Play from {{at}}",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "notYet": "Not yet",
+    "summaries": "Summaries",
+    "latest": "(latest)",
+    "renoted": {
+      "kept": "The Nodex note keeps the earlier summary: Nodex refused the change (was the note edited or moved there?).",
+      "refused": "No Nodex note: its privacy check refused it."
+    },
+    "summariseAgain": "Summarise again",
+    "summarising": "Summarising…",
+    "refused": "Summary refused. {{why}}",
+    "lastRefused": "The last one was refused. {{why}}"
   },
   "errors": {
     "wrong_answer": "Not now: the meeting is recording or being processed.",
     "unknown_prompt": "That meeting is no longer here.",
     "disk": "Couldn't change its folder on disk.",
-    "failed": "Something went wrong."
+    "failed": "Something went wrong.",
+    "not_removable": "Not now: a meeting keeps its audio or its transcript, and the other one is already gone.",
+    "unavailable": "Claude or Nodex isn’t answering, or a test run is on. Try again later."
   },
   "recorder": {
     "title": "Record a meeting",
@@ -186,7 +203,9 @@
     "transcribing": "Processing",
     "summarizing": "Processing",
     "failed": "Failed",
-    "interrupted": "Cut short"
+    "interrupted": "Cut short",
+    "archived": "Show archived meetings",
+    "isArchived": "Archived"
   },
   "labels": {
     "title": "Labels",
@@ -214,5 +233,26 @@
   },
   "settings": {
     "labelsHelp": "Labels are the meetings' nested #tags. Add or remove them from a meeting."
+  },
+  "action": {
+    "state": "State",
+    "open": "Open",
+    "done": "Done",
+    "dropped": "Dropped",
+    "owner": "Owner",
+    "nobody": "Nobody",
+    "due": "Due date"
+  },
+  "refused": {
+    "not_the_schema": "What came back is not in the shape of a summary.",
+    "input_not_as_prepared": "It was not made from this meeting's transcript as it stands now.",
+    "another_meeting": "It says it is about another meeting.",
+    "speaker_not_in_the_meeting": "It names a voice this meeting does not have.",
+    "no_evidence": "It states something without citing where it was said.",
+    "no_such_turn": "It cites a turn this meeting does not have.",
+    "not_the_turn_cited": "It cites a turn at a moment or in a voice that is not that turn's.",
+    "quote_not_in_the_turn": "It quotes words that turn does not say.",
+    "cited_again_elsewhere": "It brought back a statement it was asked to remove, citing something else.",
+    "other": "Claude's answer could not be used."
   }
 }

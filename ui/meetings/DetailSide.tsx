@@ -2,6 +2,7 @@ import addIcon from "@fluentui/svg-icons/icons/add_20_regular.svg?raw";
 import dismissIcon from "@fluentui/svg-icons/icons/dismiss_16_regular.svg?raw";
 import { useTranslation } from "react-i18next";
 import {
+  archiveMeeting,
   deleteMeeting,
   deleteMeetingAudio,
   deleteMeetingTranscript,
@@ -10,6 +11,7 @@ import {
 } from "../api/meetings";
 import { Discard } from "../window/Discard";
 import { navigate } from "../window/navigate";
+import { SummaryCard } from "./SummaryCard";
 import type { Entry, Line } from "./entries";
 import { useSpeaker } from "./Transcript";
 import { voices } from "./WhoIsWho";
@@ -37,15 +39,7 @@ export function DetailSide({ entry, lines, run, onLabels, onWho, onChanged, onDe
     <aside className="meetings-side">
       {meeting && (
         <>
-          <section className="meetings-card">
-            <dl className="meetings-facts">
-              <dt>{t("meetings.detail.transcribed")}</dt>
-              <dd>{t("meetings.detail.transcribedBy")}</dd>
-              <dt>{t("meetings.detail.summarised")}</dt>
-              <dd>{t("meetings.detail.summarisedBy")}</dd>
-            </dl>
-            {/* TODO(RF-32): "Summarise again" needs the core to queue a processed meeting again and replace its Nodex note. */}
-          </section>
+          <SummaryCard meeting={meeting} transcribed={!!lines} run={run} onChanged={onChanged} />
           <section className="meetings-card">
             <h2 className="meetings-label">{t("meetings.labels.title")}</h2>
             <div className="meetings-chips">
@@ -99,21 +93,32 @@ export function DetailSide({ entry, lines, run, onLabels, onWho, onChanged, onDe
       )}
       {deletable(entry) && (
         <section className="meetings-card meetings-text-actions">
-          {/* TODO: "Archive" has no place in Nexus's meetings yet (no archived state on disk). */}
           {meeting && (
             <>
-              <Discard
-                label={t("meetings.detail.deleteAudio")}
-                ask={t("meetings.detail.deleteAudioAsk")}
-                yes={t("meetings.detail.deleteAudioYes")}
-                onYes={() => run(() => deleteMeetingAudio(meeting.id), onChanged)}
-              />
-              <Discard
-                label={t("meetings.detail.deleteTranscript")}
-                ask={t("meetings.detail.deleteTranscriptAsk")}
-                yes={t("meetings.detail.deleteTranscriptYes")}
-                onYes={() => run(() => deleteMeetingTranscript(meeting.id), onTranscriptDeleted)}
-              />
+              <button
+                className="row-button"
+                onClick={() =>
+                  run(() => archiveMeeting(meeting.id, !meeting.archived), meeting.archived ? onChanged : onDeleted)
+                }
+              >
+                {t(meeting.archived ? "meetings.detail.unarchive" : "meetings.detail.archive")}
+              </button>
+              {meeting.removable.audio && (
+                <Discard
+                  label={t("meetings.detail.deleteAudio")}
+                  ask={t("meetings.detail.deleteAudioAsk")}
+                  yes={t("meetings.detail.deleteAudioYes")}
+                  onYes={() => run(() => deleteMeetingAudio(meeting.id), onChanged)}
+                />
+              )}
+              {meeting.removable.transcript && (
+                <Discard
+                  label={t("meetings.detail.deleteTranscript")}
+                  ask={t("meetings.detail.deleteTranscriptAsk")}
+                  yes={t("meetings.detail.deleteTranscriptYes")}
+                  onYes={() => run(() => deleteMeetingTranscript(meeting.id), onTranscriptDeleted)}
+                />
+              )}
             </>
           )}
           <Discard

@@ -50,6 +50,16 @@ pub fn rename(conn: &Connection, id: Uuid, title: &str) -> rusqlite::Result<()> 
     Ok(())
 }
 
+/// MT's archive: the meeting leaves the list and comes back with `archived` false.
+pub fn archive(conn: &Connection, id: Uuid, archived: bool) -> rusqlite::Result<()> {
+    let now = now();
+    conn.execute(
+        "UPDATE meetings SET archived_at = ?2, updated_at = ?3 WHERE upper(id) = ?1 AND lifecycle_state = 'active'",
+        params![key(id), archived.then_some(now.as_str()), now],
+    )?;
+    Ok(())
+}
+
 pub fn voices(
     conn: &mut Connection,
     id: Uuid,
@@ -73,7 +83,7 @@ pub fn voices(
 }
 
 /// The person called `name`, made if nobody is.
-fn person(tx: &Transaction, name: &str, now: &str) -> rusqlite::Result<String> {
+pub(super) fn person(tx: &Transaction, name: &str, now: &str) -> rusqlite::Result<String> {
     let found = tx
         .query_row(
             "SELECT id FROM people WHERE display_name = ?1 COLLATE NOCASE",

@@ -9,7 +9,7 @@ use std::path::Path;
 use uuid::Uuid;
 
 use super::artifacts::MT_AUDIO;
-use super::model::Artifact;
+use super::model::{Artifact, Removable};
 use super::recorder::Channel;
 use super::service::MeetingError;
 use super::transcript;
@@ -17,6 +17,7 @@ use crate::ports::meeting_store::MeetingStore;
 
 /// `root` is the meetings folder; artifact paths start from the folder above it (`meetings/<id>/…`).
 pub fn delete_audio(store: &dyn MeetingStore, root: &Path, id: Uuid) -> Result<(), MeetingError> {
+    refuse(store, id, |r| r.audio)?;
     remove(root, &store.remove_audio(id)?)
 }
 
@@ -26,7 +27,20 @@ pub fn delete_transcript(
     root: &Path,
     id: Uuid,
 ) -> Result<(), MeetingError> {
+    refuse(store, id, |r| r.transcript)?;
     remove(root, &store.remove_transcript(id)?)
+}
+
+/// Told apart from a disk failure, so the detail can say why (MT's "the other half is gone").
+fn refuse(
+    store: &dyn MeetingStore,
+    id: Uuid,
+    half: impl Fn(&Removable) -> bool,
+) -> Result<(), MeetingError> {
+    match store.detail(id)? {
+        Some(detail) if half(&detail.removable) => Ok(()),
+        _ => Err(MeetingError::NotRemovable(id)),
+    }
 }
 
 fn remove(root: &Path, gone: &[Artifact]) -> Result<(), MeetingError> {

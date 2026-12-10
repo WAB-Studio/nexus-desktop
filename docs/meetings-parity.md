@@ -48,7 +48,7 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | Several meetings at once: mic lines placed in the right one | done | Nexus only (RF-29); doubtful line → `confidence = 0` in D4 | | |
 | Cost estimate and approval before paying; "After recording: transcribe / summarise / nothing" | missing | Unblocked: RF-30 now makes it a setting (default automatic). `core/processing.rs`, `core/service.rs` (wait for approval), `cmd`, `ui/MeetingsSettings.tsx`, `ui/DetailSide.tsx`, i18n | M | D4 |
 | Clear reasons: no key, no credit, rate limit, refused key, not reached | partial (only missing key) | `adapters/deepgram.rs` (classify), `core/processing.rs`, `ui/MeetingList.tsx`, i18n | S | – |
-| Transcribe again (new run, explicit approval) | missing | `core/processing.rs`, `cmd`, `ui/DetailSide.tsx`, i18n | M | D4, cost approval |
+| Transcribe again (new run, explicit approval) | missing | Waits for cost approval (lane C): it pays Deepgram again, so it needs the estimate and approval first. Then `core/processing.rs` (drop the channel caches, new run), `commands/meeting_detail.rs`, `ui/SummaryCard.tsx`, i18n | M | D4, cost approval |
 
 ## Summary and extraction
 
@@ -56,11 +56,11 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | --- | --- | --- | --- | --- |
 | Abstract, title, summary prose | done | `summaries`, `meetings.title` | | |
 | Decisions, actions (due date), open questions citing turn, times and quote | done | Shown in the detail; chips that seek are a separate row | | |
-| Timestamp chips that seek the player; tick marks on the player | missing | `ui/DetailSide.tsx`, `ui/Player.tsx`, `ui/MeetingsView.css` | S | D7 |
-| Summarise again (new extraction run, replaces the Nodex note) | missing | `core/processing.rs`, `cmd`, `ui/DetailSide.tsx`, i18n | S | D5, D6 |
-| Choose among earlier summaries ("Summaries" select, latest marked) | missing | `store/read.rs` (runs list, choose), `cmd`, `ui/DetailSide.tsx`, i18n | M | D7 |
-| Action item state (open/done/dropped) and owner (`action_item_progress`) | missing | `store/edit.rs`, `cmd`, `ui/DetailSide.tsx`, i18n | M | D7, People |
-| Refusal reasons when a summary is rejected (no evidence, no such turn, quote not in turn…) | missing | `core/summary.rs` (checks), `ui/DetailSide.tsx`, i18n | M | D5 |
+| Timestamp chips that seek the player; tick marks on the player | done | `ui/Insights.tsx` (chip seeks and unfolds the cited turn ±2, as MT), `ui/Player.tsx` (ticks), `ui/Transcript.tsx` (a line's time seeks), `ui/Detail.css` | – | |
+| Summarise again (new extraction run, replaces the Nodex note) | done | `core/again.rs` (new run from the turns as they stand), `core/renote.rs` (note edited), `commands/meeting_detail.rs` (`summarise_meeting_again`: refused while the meeting is recorded or processed, or during a test run), `ui/SummaryCard.tsx`. Nexus runs it while the person waits instead of queuing a job | – | |
+| Choose among earlier summaries ("Summaries" select, latest marked) | done | `store/runs.rs` (MT's "run that counts", versions, choose), `core/renote.rs` (the Nodex note follows: `edit_note` replaces the last body sent, or the note is written if it never was), `commands/meeting_detail.rs` (`show_meeting_summary`), `ui/SummaryCard.tsx` (also shows who transcribed/summarised and when) | – | |
+| Action item state (open/done/dropped) and owner (`action_item_progress`) | done | `store/actions.rs` (progress per item of the summary shown; owner by name, made a person if new; due date corrected on the item), `commands/meeting_detail.rs` (`set_meeting_action`), `ui/ActionControls.tsx`. MT keeps this table but has no screen for it; the owner list is the meeting's named voices until People (lane B) lists everyone | – | |
+| Refusal reasons when a summary is rejected (no evidence, no such turn, quote not in turn…) | partial | Done: a refused run is kept unaccepted with MT's condition in `extraction_runs.last_error` (`store/runs.rs`; SPEC leaves `extraction_refusals` out), and the detail says "Summary refused" / "The last one was refused" with all nine of MT's reasons (`ui/SummaryCard.tsx`). Nexus refuses only `not_the_schema` (on "Summarise again"): D5 drops an item citing a missing turn and mends times, voice and quote instead of refusing; first processing still fails with Retry | S | – |
 | Label suggestions after a summary | done | The extraction proposes project labels, reusing existing ones | | |
 | Summary model / effort setting | partial | Nexus rule: Nexus's own Claude model setting | – | |
 
@@ -72,12 +72,12 @@ Paths: `core/` is `src-tauri/src/modules/meetings/`, `store/` is `src-tauri/src/
 | "Who is who": voice → name, listen to a sample | partial | In `speaker_assignments` (names become `people`); missing: the dropdown of people | S | – |
 | Labels picker (projects tree) | done | `meeting_labels` over the `labels` tree | | |
 | Types on a meeting (#Demo) | missing | `store/` (meeting_types, links), `cmd`, `ui/LabelsPicker.tsx`, i18n | M | D7 |
-| Delete audio / transcript / meeting with MT's rules (one half must stay) | done | `store/edit.rs`, `core/edit.rs`; the refusal shows as the generic error (a clear message is S) | | |
-| Archive / unarchive; archived hidden from the list | missing | `store/edit.rs`, `cmd`, `ui/DetailSide.tsx`, `ui/MeetingList.tsx`, i18n | S | D7 |
+| Delete audio / transcript / meeting with MT's rules (one half must stay) | done | `store/read.rs` (`removable`, MT's `WhyNot`), `core/edit.rs` (`not_removable` refusal), `ui/DetailSide.tsx` (a half's button shows only while it may go, as MT); deleting the audio stops the player | | |
+| Archive / unarchive; archived hidden from the list | done | `store/edit.rs`, `commands/meeting_detail.rs` (`archive_meeting`), `ui/DetailSide.tsx` (archiving goes back to the list, as MT), `ui/MeetingList.tsx` (Nexus addition: a "show archived" toggle, since MT has no way back to an archived meeting but search) | – | |
 | Corrections card: wrong → right, this meeting / a label / everywhere, applied when shown | missing | new `store/corrections.rs`, `core/` (apply), `cmd`, new `ui/Corrections.tsx`, i18n | M | D7 |
 | Correct a word from the transcript (select → Correct) | missing | `ui/Transcript.tsx` | S | Corrections |
 | Participants card (people in the meeting) | partial (names only) | `ui/DetailSide.tsx` | S | People |
-| Mute button | missing | `ui/Player.tsx` | S | – |
+| Mute button | done | `ui/Player.tsx` (gives back the volume it had, as MT); MT has no speed control, so neither does Nexus | – | |
 
 ## List and search
 
