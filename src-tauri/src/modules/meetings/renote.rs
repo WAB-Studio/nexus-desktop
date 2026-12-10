@@ -49,6 +49,10 @@ pub async fn replace(root: &Path, id: Uuid, ports: &NotePorts<'_>) -> Result<Ren
     let manifest =
         manifest::read(&root.join(id.to_string())).unwrap_or_else(|_| from_store(&meeting));
     let fresh = note::command(&manifest, &meeting);
+    let title = fresh.payload["title"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
     let command = match last_note(id, ports.sent) {
         Some((title, body)) => {
             if body == fresh.payload["body"].as_str().unwrap_or_default() {
@@ -77,8 +81,7 @@ pub async fn replace(root: &Path, id: Uuid, ports: &NotePorts<'_>) -> Result<Ren
         Err(e) => Some(e.to_string()),
         Ok(()) => None,
     };
-    let title = fresh.payload["title"].as_str().unwrap_or_default();
-    if let Err(e) = ports.store.note_sent(id, title, error.as_deref()) {
+    if let Err(e) = ports.store.note_sent(id, &title, error.as_deref()) {
         log::warn!("meeting {id}: its note's state not saved: {e}");
     }
     Ok(if error.is_some() {
@@ -121,5 +124,6 @@ fn from_store(meeting: &Detail) -> Manifest {
             .map(|d| listed.started_at_ms.saturating_add(d)),
         server: None,
         language: Some(listed.language.clone()),
+        paused_ms: 0,
     }
 }
