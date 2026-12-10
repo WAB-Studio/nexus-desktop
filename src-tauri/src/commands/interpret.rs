@@ -9,6 +9,8 @@ use crate::core::command::Draft;
 use crate::core::options::{FieldOption, field_options};
 use crate::core::outbox::Outbox;
 use crate::core::propose::{BarReply, Exchange, ProposeError, propose};
+use crate::core::registry::CommandError;
+use crate::modules::nodex::privacy::{SecretKind, find_secret};
 use crate::ports::PortError;
 use crate::testing::TestMcp;
 
@@ -28,6 +30,14 @@ pub async fn interpret(
     // RNF-05: signed out, nothing is interpreted; the bar says so and opens the sign-in.
     if !signed_in(&app.state::<Session>()) {
         return Err(ProposeError::SignInRequired);
+    }
+    // RNF-09: a password, a card number or a key never reaches Claude either, whatever the module; Nodex's card
+    // check stays. An account number may: HomeFund's phrases name them.
+    if let Some(hit) = find_secret(&text).filter(|hit| hit.kind != SecretKind::Account) {
+        return Err(ProposeError::Invalid(CommandError::Refused {
+            code: "bar.errors.secret",
+            detail: format!("line {}: {:?}", hit.line, hit.kind),
+        }));
     }
     let phrase = match previous {
         Some(previous) => previous.follow_up(&text),

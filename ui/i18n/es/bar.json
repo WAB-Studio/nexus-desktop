@@ -6,6 +6,7 @@
   "choices": "¿Para qué app es?",
   "errors": {
     "offline": "Sin conexión. Tu frase sigue aquí para intentarlo de nuevo.",
+    "secret": "Eso parece una contraseña, un número de tarjeta o una clave, así que Nexus no se lo envía a Claude. Guárdalo en la web de la app.",
     "unavailable": "Claude no está disponible. Tu frase sigue aquí para intentarlo de nuevo.",
     "interpreter_failed": "Claude no entendió la frase. Dila de otra forma.",
     "sign_in_required": "No has iniciado sesión. Abre Nexus › Configuración para iniciarla.",
