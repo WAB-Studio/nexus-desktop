@@ -93,7 +93,9 @@ fn a_range_delete_takes_that_ranges_meetings_and_activity_only() {
     assert_eq!(export["meetings"].as_array().unwrap().len(), 2);
     assert_eq!(export["activity"].as_array().unwrap().len(), 1);
 
-    let deleted = store.delete(FROM as i64, TO as i64, &meetings.busy()).unwrap();
+    let deleted = store
+        .delete(FROM as i64, TO as i64, &meetings.busy())
+        .unwrap();
     meetings.forget_deleted(&deleted.meetings);
 
     assert_eq!(deleted.meetings, [inside]);
