@@ -19,6 +19,7 @@ use crate::adapters::windows::audio_capture::WasapiCapture;
 use crate::bar;
 use crate::ports::audio::AudioCapture;
 use crate::ports::speech::SpeechToText;
+use crate::settings::SettingsState;
 
 pub const SHORTCUT: &str = "Ctrl+Space";
 /// Event with each `Update`, for the bar.
@@ -84,6 +85,10 @@ pub fn setup(app: &App) -> tauri::Result<()> {
         models_dir,
         capture: Arc::new(WasapiCapture),
     });
+    let saved = app.state::<SettingsState>().get().whisper_model;
+    if let Some(model) = saved.as_deref().and_then(WhisperModel::from_name) {
+        set_model(app.handle(), model);
+    }
     let handle = app.handle().clone();
     let bar = app
         .get_webview_window(bar::LABEL)
@@ -96,7 +101,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Settings (T12, RF-40): the next dictation uses `model`, downloading it if needed.
+/// Settings (RF-40): the next dictation uses `model`, downloading it if needed.
 pub fn set_model(app: &AppHandle, model: WhisperModel) {
     let dictation = app.state::<Dictation>();
     *dictation.model.lock().unwrap() = model;

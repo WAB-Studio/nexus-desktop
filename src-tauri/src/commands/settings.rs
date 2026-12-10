@@ -10,6 +10,7 @@ use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_opener::OpenerExt;
 
 use crate::adapters::claude::{self, ClaudeInterpreter};
+use crate::adapters::whisper::model;
 use crate::core::settings::Language;
 use crate::settings::{self, Appearance, SettingsError, SettingsState};
 use crate::{bar, i18n, logging, tray};
@@ -22,6 +23,8 @@ pub struct SettingsView {
     accent: Option<String>,
     claude_model: String,
     claude_models: &'static [&'static str],
+    whisper_model: String,
+    whisper_models: &'static [&'static str],
     autostart: bool,
     version: String,
 }
@@ -46,6 +49,10 @@ pub fn settings(app: AppHandle, state: State<SettingsState>) -> SettingsView {
             .claude_model
             .unwrap_or_else(|| claude::DEFAULT_MODEL.into()),
         claude_models: claude::MODELS,
+        whisper_model: current
+            .whisper_model
+            .unwrap_or_else(|| model::DEFAULT_MODEL.name().into()),
+        whisper_models: model::MODELS,
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
         version: app.package_info().version.to_string(),
     }

@@ -1,10 +1,16 @@
-use tauri::AppHandle;
+use tauri::{AppHandle, State};
 
 use crate::adapters::whisper::model::WhisperModel;
 use crate::dictation;
+use crate::settings::{SettingsError, SettingsState};
 
-/// Settings (T12) calls it with `"small"`, `"medium"` or `"large-v3-turbo"` (RF-40).
+/// Settings: `"small"`, `"medium"` or `"large-v3-turbo"`, kept for the next start (RF-40).
 #[tauri::command]
-pub fn set_whisper_model(app: AppHandle, model: WhisperModel) {
+pub fn set_whisper_model(
+    app: AppHandle,
+    state: State<SettingsState>,
+    model: WhisperModel,
+) -> Result<(), SettingsError> {
     dictation::set_model(&app, model);
+    state.update(|s| s.whisper_model = Some(model.name().into()))
 }

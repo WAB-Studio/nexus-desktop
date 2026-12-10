@@ -30,6 +30,8 @@ pub struct Settings {
     pub accent: Option<String>,
     /// `None`: the interpreter's default model.
     pub claude_model: Option<String>,
+    /// `None`: dictation's default Whisper model.
+    pub whisper_model: Option<String>,
 }
 
 impl Settings {

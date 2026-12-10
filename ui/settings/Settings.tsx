@@ -86,7 +86,7 @@ function Update({ version, onError }: { version: string; onError: (code: string)
 }
 
 // RNF-16: the keys that work everywhere in Nexus.
-const KEYS = ["panes", "lists", "enter", "escape"];
+const KEYS = ["panes", "lists", "dictate", "enter", "escape"];
 
 function Keys() {
   const { t } = useTranslation();

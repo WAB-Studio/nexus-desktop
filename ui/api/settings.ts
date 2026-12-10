@@ -11,6 +11,8 @@ export interface Settings {
   accent: string | null;
   claudeModel: string;
   claudeModels: string[];
+  whisperModel: string;
+  whisperModels: string[];
   autostart: boolean;
   version: string;
 }
@@ -41,6 +43,7 @@ export const setBarShortcut = (accelerator: string) => invoke<void>("set_bar_sho
 export const setLanguage = (language: Language) => invoke<void>("set_language", { language });
 export const setAccent = (accent: string | null) => invoke<void>("set_accent", { accent });
 export const setClaudeModel = (model: string) => invoke<void>("set_claude_model", { model });
+export const setWhisperModel = (model: string) => invoke<void>("set_whisper_model", { model });
 export const setAutostart = (enabled: boolean) => invoke<void>("set_autostart", { enabled });
 
 export const rulesFiles = () => invoke<RulesFile[]>("rules_files");

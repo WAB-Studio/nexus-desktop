@@ -6,6 +6,7 @@ import {
   setAutostart,
   setBarShortcut,
   setClaudeModel,
+  setWhisperModel,
   setLanguage,
   setModuleEnabled,
   type Language,
@@ -142,6 +143,24 @@ export function Preferences({ settings, save }: { settings: Settings; save: Save
             }}
           >
             {settings.claudeModels.map((model) => (
+              <option key={model} value={model}>
+                {t(`settings.models.${model}`, { defaultValue: model })}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="settings-field">
+          {t("settings.whisperModel")}
+          <select
+            className="settings-input"
+            value={settings.whisperModel}
+            onChange={(e) => {
+              const whisperModel = e.target.value;
+              save({ whisperModel }, () => setWhisperModel(whisperModel));
+            }}
+          >
+            {settings.whisperModels.map((model) => (
               <option key={model} value={model}>
                 {t(`settings.models.${model}`, { defaultValue: model })}
               </option>

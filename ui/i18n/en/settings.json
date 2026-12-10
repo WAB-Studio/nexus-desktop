@@ -13,6 +13,7 @@
   "accentWindows": "Windows accent",
   "accentCustom": "My own color",
   "claudeModel": "Claude model",
+  "whisperModel": "Dictation model (Whisper)",
   "models": {
     "claude-haiku-5-5": "Haiku 5.5 (fastest)",
     "claude-sonnet-5-5": "Sonnet 5.5",
@@ -66,6 +67,10 @@
     "lists": {
       "key": "↑ ↓ Home End",
       "does": "Move within the sections and the lists"
+    },
+    "dictate": {
+      "key": "Ctrl+Space",
+      "does": "In the bar: hold to dictate the phrase"
     },
     "enter": {
       "key": "Enter",

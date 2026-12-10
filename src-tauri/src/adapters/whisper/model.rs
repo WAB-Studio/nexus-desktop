@@ -20,10 +20,24 @@ pub enum WhisperModel {
     LargeV3Turbo,
 }
 
-/// SPEC: ships with `small` (~470 MB); Settings (T12) picks another with `set_whisper_model`.
+/// SPEC: ships with `small` (~470 MB); Settings picks another with `set_whisper_model` (RF-40).
 pub const DEFAULT_MODEL: WhisperModel = WhisperModel::Small;
+/// What Settings offers, smallest first; the same names `WhisperModel` deserializes from.
+pub const MODELS: &[&str] = &["small", "medium", "large-v3-turbo"];
 
 impl WhisperModel {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Small => "small",
+            Self::Medium => "medium",
+            Self::LargeV3Turbo => "large-v3-turbo",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        serde_json::from_value(serde_json::Value::from(name)).ok()
+    }
+
     fn file(self) -> &'static str {
         match self {
             Self::Small => "ggml-small.bin",
