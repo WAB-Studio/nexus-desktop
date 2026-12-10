@@ -238,3 +238,16 @@ Branch `polish/ui-r3`, from 0.1.10. Reference: Meeting Transcriber's `Theme.xaml
 | 65d7b76 | Bar copy (es) | "presiona Enter" once, "pulsa" everywhere else | "pulsa" | Consistent tone |
 | fe9d58c | Bar | Retry/Cancel and Yes/Not now looked alike | Retry and Yes use `button-primary` | Hierarchy: the main action stands out |
 | 7a2b257 | Bar card | Title was text only | App logo before "HomeFund · Expense" (shares `.card-logo` with the choices) | Whose card it is shows at a glance |
+
+## Tester round 3: bar
+
+Branch `fix/r3-bar`, from 0.1.11. Findings in `E:/nexus-build/findings-r3.md`.
+
+| Commit | Finding | Before | After | Why |
+| --- | --- | --- | --- | --- |
+| bde487c | R3-20 | Enter while thinking sent the phrase again; the card took ~25 s behind the queued copies | Enter is ignored while thinking | The sidecar answers one phrase at a time |
+| 5cd539e | R3-16 | The date showed WebView2's US order ("12/03/2026" for 3 Dec) in the Spanish UI | Text box in the UI language's order (dd/mm/aaaa), any separator, calendar button, ISO stored | A Spanish reader took 12/03 for March |
+| 02494d7 | R3-17 | Splits summing 120.000 against a 100.000 total dropped the total; a second Enter saved a gap; the card ran past the screen's bottom | Total kept, "Los productos suman 120.000; el total es 100.000" + "Usar 120.000 como total", Save blocked; window up to the work area (moves up first), sticky footer | Never lose what the phrase said; never save a gap silently |
+| 055375f | R3-18 | A 0 or huge amount in the phrase vanished; a typed huge one said "mayor que 0" and left the old cents in the payload | Shown with "mayor que 0" or "demasiado grande: el máximo es…"; an invalid edit leaves no amount; `confirm` refuses out-of-range ones | The person must see why, and a stale value must not be saved |
+| 81297e2 | R3-19 | HomeFund down: "Desde" offered a literal "/", "Transporte" sat in categoryId | Lists read as the card opens; unreadable: empty field, "No pude cargar las cuentas de HomeFund." + Retry; a name becomes its id, an unknown value is cleared; Save waits | Never show or send an invented id |
+| aaa7ec3 | F24 | The Spanish test pill wrapped onto two lines | "MCP de prueba hasta las 6:43" on one line, ellipsis if narrower, full text as tooltip | RNF-07 indicator, tidy |
