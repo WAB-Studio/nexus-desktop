@@ -73,6 +73,8 @@ pub struct Recording {
     /// What each channel was last asked to hear and opened.
     pub others: Others,
     pub mic: Option<Mic>,
+    /// The program "the others" follow is no longer running.
+    pub program_gone: bool,
     lines: [Arc<channel::Line>; 2],
     threads: Vec<JoinHandle<()>>,
 }
@@ -118,6 +120,7 @@ impl Recording {
             paused_ms: 0,
             others,
             mic,
+            program_gone: false,
             lines,
             threads,
         }

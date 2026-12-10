@@ -44,6 +44,8 @@ export type MeetingStage =
       mic: Mic | null;
       others_now: ChannelNow;
       mic_now: ChannelNow;
+      /** The program the others follow is no longer running. */
+      program_gone: boolean;
     }
   | { kind: "processing"; step: ProcessingStep; ended_at_ms: number | null }
   | { kind: "interrupted"; started_at_ms: number };

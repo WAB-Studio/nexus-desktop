@@ -1,7 +1,7 @@
 //! Changing what a recording hears mid-meeting, as Meeting Transcriber's card does while it records: "the
 //! others" to another program or all audio, "me" to another microphone or none. The channel's thread opens
 //! the new source and only then lets the old one go, so nothing is lost if it can't; each change is kept as
-//! a `capture_source_changes` row.
+//! a `capture_source_changes` row. Also noticing that the followed program is gone.
 
 use std::sync::mpsc::Receiver;
 
@@ -52,6 +52,7 @@ impl Meetings {
             Change::Others(others) => {
                 let row = SourceChange::others(at, &recording.others, &others);
                 recording.others = others;
+                recording.program_gone = false;
                 row
             }
             Change::Mic(mic) => {
@@ -64,6 +65,17 @@ impl Meetings {
             log::warn!("meeting {id}: its source change not stored: {e}");
         }
         Ok(())
+    }
+
+    /// One detection tick's running processes: a recording whose program is not among them has lost it.
+    pub fn programs_running(&mut self, running: &[u32]) {
+        for session in &mut self.sessions {
+            if let MeetingState::Recording(r) = &mut session.state
+                && let Others::Program(program) = &r.others
+            {
+                r.program_gone = !running.contains(&program.process_id);
+            }
+        }
     }
 
     fn recording_of(&self, id: Uuid) -> Result<&Recording, MeetingError> {

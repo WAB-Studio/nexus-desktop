@@ -1,6 +1,6 @@
 import pauseIcon from "@fluentui/svg-icons/icons/pause_20_regular.svg?raw";
 import stopIcon from "@fluentui/svg-icons/icons/stop_20_regular.svg?raw";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   answerMeetingPrompt,
@@ -20,6 +20,7 @@ import "./Recorder.css";
 import { LevelMeter, SILENCE } from "./LevelMeter";
 import { clock, elapsed, useCaptions, useClock } from "./live";
 import { useDevices, useLevels, type Reading } from "./meter";
+import { RecorderNotices } from "./RecorderNotices";
 
 const LANGUAGES = ["multi", "es", "en"] as const;
 
@@ -37,6 +38,7 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
   const [languageChoice, setLanguage] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [switching, setSwitching] = useState(false);
+  const othersSelect = useRef<HTMLSelectElement>(null);
   const [notice, setNotice] = useState<{ key: string; name?: string } | null>(null);
   useEffect(() => {
     meetingRecordingDefaults().then(setDefaults, () => {});
@@ -84,6 +86,7 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
   const start = () => {
     if (!others) return;
     setFailed(false);
+    setNotice(null);
     startMeeting(others, mic, language !== "multi" ? language : null).then(
       () => meetingRecordingDefaults().then(setDefaults, () => {}),
       () => setFailed(true),
@@ -117,6 +120,7 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
       <div className="recorder-channels">
         <Channel name={t("meetings.recorder.others")} reading={readings.app} meter={t("meetings.recorder.meterOthers")}>
           <select
+            ref={othersSelect}
             className="meetings-select"
             aria-label={t("meetings.recorder.others")}
             value={othersPicked}
@@ -170,6 +174,9 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
         </div>
       ))}
       {recording && <Captions id={recording.id} />}
+      {recording && stage && (
+        <RecorderNotices id={recording.id} stage={stage} time={time} onChange={() => othersSelect.current?.focus()} />
+      )}
 
       <footer className="recorder-actions">
         {failed && <p className="meetings-status attention">{t("meetings.recorder.startFailed")}</p>}

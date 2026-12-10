@@ -45,6 +45,8 @@ pub enum Stage {
         mic: Option<Mic>,
         others_now: ChannelNow,
         mic_now: ChannelNow,
+        /// The program the others follow is no longer running.
+        program_gone: bool,
     },
     Processing {
         step: Step,
@@ -111,6 +113,7 @@ pub fn now(meetings: &Meetings, has_key: bool) -> Vec<Current> {
                     mic: r.mic.clone(),
                     others_now: r.now(Channel::App),
                     mic_now: r.now(Channel::Mic),
+                    program_gone: r.program_gone,
                 },
                 MeetingState::Processing { dir } => Stage::Processing {
                     step: step(meetings, s.id, dir, has_key),

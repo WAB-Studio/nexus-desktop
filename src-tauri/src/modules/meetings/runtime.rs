@@ -121,11 +121,9 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
         let testing = app
             .try_state::<TestMcp>()
             .is_some_and(|test| test.testing());
-        let mut seen = if on && !testing {
-            probe.snapshot().map(|s| detect(&s)).unwrap_or_default()
-        } else {
-            Vec::new() // turning the module off ends what it was following
-        };
+        // Turning the module off ends what it was following.
+        let snapshot = (on && !testing).then(|| probe.snapshot().ok()).flatten();
+        let mut seen = snapshot.as_ref().map(detect).unwrap_or_default();
         discord.apply(&mut seen);
         if let Some(test) = app.try_state::<TestMcp>() {
             seen.extend(test.meetings());
@@ -135,6 +133,10 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
             let mut meetings = lock(&state);
             let before = meetings.prompts();
             meetings.observe(&seen);
+            if let Some(snapshot) = &snapshot {
+                let running: Vec<u32> = snapshot.processes.iter().map(|p| p.pid).collect();
+                meetings.programs_running(&running);
+            }
             (meetings.prompts() != before, meetings.take_jobs())
         };
         let now = current(app);

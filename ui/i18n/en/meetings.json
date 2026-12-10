@@ -180,6 +180,16 @@
     "programFailed": "{{name}} could not be followed; nothing changed.",
     "allFailed": "Recording all audio could not start; nothing changed.",
     "micFailed": "The microphone could not be changed; nothing changed.",
+    "othersStopped": "‘{{name}}’ stopped responding at {{time}}. What the others said from then on is lost; the microphone is still recording.",
+    "programGone": "{{name}} closed, and nothing from the other side has arrived since.",
+    "programSilent": "Nothing has come from {{name}}.",
+    "change": "Change",
+    "recordAll": "Record all audio",
+    "allNow": "Now recording all audio.",
+    "micStopped": "‘{{name}}’ stopped responding at {{time}}. What it heard from then on is lost; the others are still recording.",
+    "tryAgain": "Try again",
+    "micBack": "Microphone back",
+    "micAgainFailed": "The microphone could not be opened again; the rest is still recording.",
     "defaultOnly": "Default microphone"
   },
   "list": {

@@ -180,6 +180,16 @@
     "programFailed": "No se pudo seguir a {{name}}; no cambió nada.",
     "allFailed": "No se pudo empezar a grabar todo el audio; no cambió nada.",
     "micFailed": "No se pudo cambiar el micrófono; no cambió nada.",
+    "othersStopped": "‘{{name}}’ dejó de responder a las {{time}}. Lo que dijeron los demás desde entonces se perdió; el micrófono sigue grabando.",
+    "programGone": "{{name}} se cerró y desde entonces no ha llegado nada del otro lado.",
+    "programSilent": "No ha llegado nada de {{name}}.",
+    "change": "Cambiar",
+    "recordAll": "Grabar todo el audio",
+    "allNow": "Ahora se graba todo el audio.",
+    "micStopped": "‘{{name}}’ dejó de responder a las {{time}}. Lo que oyó desde entonces se perdió; los demás siguen grabándose.",
+    "tryAgain": "Reintentar",
+    "micBack": "Micrófono de vuelta",
+    "micAgainFailed": "No se pudo volver a abrir el micrófono; el resto sigue grabando.",
     "defaultOnly": "Micrófono predeterminado"
   },
   "list": {
