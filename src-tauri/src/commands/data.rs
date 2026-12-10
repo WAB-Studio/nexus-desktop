@@ -60,7 +60,8 @@ pub async fn delete_data(
         // Held through the delete, so no meeting starts or is taken for processing in between.
         let state = app.state::<MeetingsState>();
         let mut meetings = state.lock().unwrap_or_else(PoisonError::into_inner);
-        let deleted = db.delete(from, to, &meetings.busy())?;
+        let busy = meetings.busy();
+        let deleted = db.delete(from, to, &busy, |ids| meetings.mark_deleted(ids))?;
         // Only after the commit: a delete that failed leaves every folder.
         meetings.forget_deleted(&deleted.meetings);
         deleted

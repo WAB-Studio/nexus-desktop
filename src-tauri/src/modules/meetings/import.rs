@@ -17,6 +17,7 @@ use super::artifacts;
 use super::manifest::{self, Manifest};
 use super::model::{Extraction, ExtractionRun, ME, OTHERS, Transcription, Turn, speaker_label};
 use super::recorder::Channel;
+use super::tombstone;
 use super::transcript;
 use crate::adapters::deepgram;
 use crate::i18n::text_in;
@@ -51,6 +52,8 @@ struct Task {
 }
 
 pub fn folders(root: &Path, store: &dyn MeetingStore) {
+    // A deleted meeting's folder left behind is never moved back in.
+    tombstone::sweep(root, store);
     for (dir, m) in manifest::all(root) {
         let Some(summary) = read::<Summary>(&dir, "summary.json") else {
             continue; // not processed: processing makes its row
