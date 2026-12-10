@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use tauri::webview::cookie::{SameSite, time};
-use tauri::webview::{Cookie, WebviewBuilder};
+use tauri::webview::{Cookie, NewWindowResponse, WebviewBuilder};
 use tauri::{
     App, AppHandle, Emitter, Listener, LogicalPosition, LogicalSize, Manager, Rect, Url, Webview,
     WebviewUrl, WebviewWindowBuilder, WindowEvent,
@@ -298,18 +298,32 @@ async fn place(
         Some(webview) => webview,
         None => {
             let builder = WebviewBuilder::new(&label, WebviewUrl::External(site.clone()));
+            // Its own address (studyAid: the voice is granted to that origin; a website: https, and the Supabase
+            // project its sign-in may go through) stays inside; any other link, and `window.open`, opens in the
+            // default browser, never in Nexus.
+            let inside = site.origin();
+            let supabase = Url::parse(&app.state::<Session>().supabase.config().url)
+                .map(|url| url.origin())
+                .ok();
+            let keep = move |url: &Url| {
+                (url.origin() == inside && (local || url.scheme() == "https"))
+                    || (!local && Some(url.origin()) == supabase)
+            };
+            let keep_new = keep.clone();
+            let builder = builder
+                .on_navigation(move |url| keep(url) || open_outside(url))
+                .on_new_window(move |url, _| {
+                    if keep_new(&url) {
+                        return NewWindowResponse::Allow;
+                    }
+                    open_outside(&url);
+                    NewWindowResponse::Deny
+                });
             let builder = match local {
-                // Its own address only: the voice is granted to that origin.
-                true => {
-                    let origin = site.origin();
-                    builder
-                        .on_navigation(move |url| url.origin() == origin)
-                        .initialization_script(voice::BRIDGE)
-                }
+                true => builder.initialization_script(voice::BRIDGE),
                 false => {
                     sign_in(app, std::slice::from_ref(&site)).await;
-                    // Websites only: Nexus's own pages carry the main window's commands.
-                    builder.on_navigation(|url| url.scheme() == "https")
+                    builder
                 }
             };
             // A new webview loads from scratch, whatever an earlier one of this module did.
@@ -371,6 +385,16 @@ fn loaded(app: &AppHandle, module: &str, load: webview_load::Load) {
     if let Err(e) = app.emit_to(LABEL, WEB_LOADED, event) {
         log::warn!("website load not sent to the window: {e}");
     }
+}
+
+/// A web link the embedded site left by: the default browser opens it. Always `false`, for `on_navigation`.
+fn open_outside(url: &Url) -> bool {
+    if matches!(url.scheme(), "https" | "http" | "mailto")
+        && let Err(e) = tauri_plugin_opener::open_url(url.as_str(), None::<&str>)
+    {
+        log::warn!("link not opened in the browser: {e}");
+    }
+    false
 }
 
 fn focus_sidebar(app: &AppHandle) {
