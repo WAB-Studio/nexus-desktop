@@ -57,8 +57,11 @@ export type Reply =
   | { kind: "choices"; modules: string[] }
   | { kind: "answer"; text: string };
 
-/** `unavailable`: no session, no internet or no Claude Code; the bar keeps the phrase to retry. */
-export type Failure = { kind: "unavailable" | "failed"; message: string };
+/**
+ * `unavailable`: no session, no internet or no Claude Code; the bar keeps the phrase to retry.
+ * `code` is a snake_case word (`reason.ts`), never error text: it goes to the log.
+ */
+export type Failure = { kind: "unavailable" | "failed"; code: string };
 
 export type Response =
   | { id: number; reply: Reply }

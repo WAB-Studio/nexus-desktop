@@ -79,8 +79,15 @@ impl Stderr {
     }
 }
 
-/// The one log line for a failed request: the cause, the sidecar's exit status and the stderr kinds.
+/// The one log line for a failed request: the cause's code, the sidecar's exit status and the stderr kinds.
+/// A cause that isn't a snake_case code (an older sidecar's error text) is dropped.
 pub fn failure_line(unavailable: bool, cause: &str, exit: &str, stderr: &Stderr) -> String {
+    let is_code = !cause.is_empty()
+        && cause.len() <= 48
+        && cause
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
+    let cause = if is_code { cause } else { "unclassified" };
     format!(
         "Claude {}: {cause}; sidecar {exit}; stderr: {}",
         if unavailable { "unavailable" } else { "failed" },

@@ -6,6 +6,7 @@ import { createInterface } from "node:readline";
 import { extract } from "./extract.js";
 import { InterpretError, interpret } from "./interpret.js";
 import type { ExtractRequest, Request, Response } from "./protocol.js";
+import { classify } from "./reason.js";
 import { close } from "./session.js";
 
 const send = (response: Response) => process.stdout.write(`${JSON.stringify(response)}\n`);
@@ -23,7 +24,7 @@ lines.on("line", async (line) => {
     const failure =
       error instanceof InterpretError
         ? error.failure
-        : { kind: "failed" as const, message: String(error) };
+        : { kind: "failed" as const, code: classify(error, "internal_error") };
     send({ id: request.id, error: failure });
   }
 });
