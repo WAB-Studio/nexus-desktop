@@ -80,7 +80,10 @@ mod tests {
             let (study_placement, study_placed) = (placement.clone(), placed.clone());
             let studyaid = spawn(async move {
                 let start = async { slow_start.await.map_err(|_| ()) };
-                let place = async |()| Ok::<_, ()>(study_placed.lock().unwrap().push("studyaid"));
+                let place = async |()| {
+                    study_placed.lock().unwrap().push("studyaid");
+                    Ok::<_, ()>(())
+                };
                 study_placement
                     .run(Some("studyaid"), || {}, start, place)
                     .await
@@ -89,7 +92,10 @@ mod tests {
                 tokio::time::sleep(Duration::from_millis(1)).await;
             }
 
-            let place = async |()| Ok::<_, ()>(placed.lock().unwrap().push("nodex"));
+            let place = async |()| {
+                placed.lock().unwrap().push("nodex");
+                Ok::<_, ()>(())
+            };
             let nodex = placement.run(Some("nodex"), || {}, async { Ok(()) }, place);
             let nodex = tokio::time::timeout(Duration::from_secs(1), nodex).await;
             assert_eq!(nodex, Ok(Ok(Some(()))), "Nodex waited for studyAid's start");
