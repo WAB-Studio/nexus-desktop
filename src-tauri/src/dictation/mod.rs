@@ -21,6 +21,7 @@ use self::recorder::Recorder;
 use crate::adapters::whisper::WhisperStt;
 use crate::adapters::whisper::model::{self, DEFAULT_MODEL, WhisperModel};
 use crate::bar;
+use crate::ports::PortError;
 use crate::ports::audio::AudioCapture;
 use crate::ports::speech::SpeechToText;
 use crate::settings::SettingsState;
@@ -63,8 +64,12 @@ enum Update {
 enum DictationError {
     #[error("microphone: {0}")]
     Microphone(String),
+    /// A network error: the person checks the connection.
     #[error("model download: {0}")]
     Download(String),
+    /// Anything else (an HTTP status, a corrupt file, the disk): the detail is only in the log.
+    #[error("model download failed: {0}")]
+    DownloadFailed(String),
     #[error("transcription: {0}")]
     Transcription(String),
 }
@@ -349,8 +354,11 @@ fn download(app: &AppHandle, model: WhisperModel, dir: PathBuf) {
             &app,
             match result {
                 Ok(_) => Update::Ready,
+                Err(PortError::Unavailable(e)) => Update::Failed {
+                    error: DictationError::Download(e),
+                },
                 Err(e) => Update::Failed {
-                    error: DictationError::Download(e.to_string()),
+                    error: DictationError::DownloadFailed(e.to_string()),
                 },
             },
         );
