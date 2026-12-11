@@ -1,7 +1,7 @@
 {
   "name": "Reuniones",
   "question": {
-    "record": "¿Grabar esta reunión?",
+    "record": "¿Grabo esta reunión?",
     "recover": "Una grabación quedó cortada. ¿Conservarla?",
     "server": "¿En qué servidor de Discord fue esta llamada?"
   },
@@ -124,9 +124,14 @@
     "paused": "En espera: el MCP de prueba está encendido",
     "unreachable": "En espera: Deepgram, Claude o Nodex no respondieron"
   },
+  "promptTitle": "{{app}} · «{{title}}»",
   "noKey": {
-    "body": "Una grabación está esperando: agrega una clave de Deepgram para transcribirla.",
-    "open": "Abrir Configuración"
+    "titleOne": "Una reunión espera la llave de Deepgram",
+    "titleMany": "{{count}} reuniones esperan la llave de Deepgram",
+    "bodyOne": "Agrégala en Reuniones ⚙ y se transcribe sola. No te volveremos a avisar por esta.",
+    "bodyMany": "Agrégala en Reuniones ⚙ y se transcriben solas. No te volveremos a avisar por estas.",
+    "open": "Agregar llave",
+    "later": "Más tarde"
   },
   "keyWaiting": {
     "label": "Reuniones esperando la clave de Deepgram",

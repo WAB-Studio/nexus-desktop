@@ -14,6 +14,8 @@ use crate::main_window;
 use crate::ports::{Notification, NotificationAction};
 
 const OPEN_SETTINGS: &str = "meetings.open_settings";
+/// "Later" only closes the notification: nothing listens for it.
+const LATER: &str = "meetings.later";
 /// The condition `Notices` remembers: told once until a key is saved.
 pub const NO_KEY: &str = "meetings.deepgram_key";
 
@@ -56,16 +58,34 @@ pub fn missing_key(
     {
         return;
     }
+    // One grouped notification for every recording of the group, as the redesign words it.
+    let count = ended_at_ms.len();
+    let (title, body) = match count {
+        1 => (
+            text("meetings.noKey.titleOne"),
+            text("meetings.noKey.bodyOne"),
+        ),
+        _ => (
+            text("meetings.noKey.titleMany").replace("{{count}}", &count.to_string()),
+            text("meetings.noKey.bodyMany"),
+        ),
+    };
     notices.once(
         NO_KEY,
         Notification {
             kind: NO_KEY.into(),
-            title: text("meetings.name"),
-            body: text("meetings.noKey.body"),
-            actions: vec![NotificationAction {
-                id: OPEN_SETTINGS.into(),
-                label: text("meetings.noKey.open"),
-            }],
+            title,
+            body,
+            actions: vec![
+                NotificationAction {
+                    id: OPEN_SETTINGS.into(),
+                    label: text("meetings.noKey.open"),
+                },
+                NotificationAction {
+                    id: LATER.into(),
+                    label: text("meetings.noKey.later"),
+                },
+            ],
         },
     );
 }

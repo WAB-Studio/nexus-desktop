@@ -26,6 +26,7 @@ pub mod settings;
 pub mod studyaid;
 pub mod sync;
 pub mod test_mcp;
+pub mod tray;
 pub mod updater;
 pub mod wake;
 pub mod window;

@@ -124,9 +124,14 @@
     "paused": "Waiting: the test MCP is on",
     "unreachable": "Waiting: Deepgram, Claude or Nodex didn't answer"
   },
+  "promptTitle": "{{app}} · “{{title}}”",
   "noKey": {
-    "body": "A recording is waiting: add a Deepgram key to transcribe it.",
-    "open": "Open Settings"
+    "titleOne": "A meeting is waiting for the Deepgram key",
+    "titleMany": "{{count}} meetings are waiting for the Deepgram key",
+    "bodyOne": "Add it in Meetings ⚙ and it transcribes on its own. We won't remind you about this one again.",
+    "bodyMany": "Add it in Meetings ⚙ and they transcribe on their own. We won't remind you about these again.",
+    "open": "Add key",
+    "later": "Later"
   },
   "keyWaiting": {
     "label": "Meetings waiting for the Deepgram key",

@@ -2,7 +2,7 @@
    Nexus's own look (the 2026-12 redesign): warm greys with a sage accent, dark as designed and a paper-toned light
    theme in the same family, following Windows' light/dark through `prefers-color-scheme`. tokens.test.ts checks AA
    contrast. Faces bundled with their OFL licences (ui/assets/fonts), variable: every weight in one file. Inter for
-   text, Space Grotesk for headings, JetBrains Mono for amounts and times. */
+   text, Space Grotesk for headings, JetBrains Mono for amounts and times, Fraunces for the owl's display titles. */
 @font-face {
   font-family: "Inter";
   font-weight: 100 900;
@@ -13,6 +13,12 @@
   font-family: "Space Grotesk";
   font-weight: 300 700;
   src: url("../assets/fonts/SpaceGrotesk.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Fraunces";
+  font-weight: 100 900;
+  src: url("../assets/fonts/Fraunces.ttf") format("truetype");
 }
 
 @font-face {
@@ -131,9 +137,13 @@
   --color-backdrop: rgb(0 0 0 / 0.4);
   /* Buttons that can't be used now. */
   --opacity-disabled: 0.5;
+  /* A web app's logo when it didn't load. */
+  --opacity-faded: 0.7;
   --radius-round: 50%;
 
   --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.1);
+  /* A small window of its own (the tray menu, the meeting prompt): kept inside the window's margin. */
+  --shadow-popup: 0 4px 12px rgb(0 0 0 / 0.22);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -195,6 +205,7 @@
   --sign-in-form-width: 380px;
   /* A web app that is opening or didn't load: its logo, big, and the progress track under it. */
   --logo-size-hero: 64px;
+  --logo-size-failed: 56px;
   --progress-width: 200px;
   --progress-height: 4px;
   /* Apps' logos: in the sidebar and lists, in the timeline and history, in the inbox and settings, in a detail. */
@@ -205,6 +216,12 @@
   /* Nexus's own logo beside its name. */
   --brand-size: 30px;
   --control-height: 32px;
+  /* The tray menu (RF-07): its width, its rows and its frame's rounding. */
+  --menu-width: 280px;
+  --menu-item-height: 36px;
+  --menu-padding: 6px;
+  --menu-item-padding: 10px;
+  --radius-menu: 14px;
   /* Sidebar entries and a view's buttons and fields. */
   --nav-item-height: 40px;
   --button-height: 40px;
@@ -232,6 +249,8 @@
 
   --font-family: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-family-display: "Space Grotesk", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  /* The owl's display serif (the meeting prompt's question). */
+  --font-family-serif: "Fraunces", Georgia, serif;
   /* Amounts, times and durations: tabular figures. */
   --font-family-mono: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
   --font-size-xs: 11px;
@@ -315,6 +334,7 @@
     --color-meter-active: #6fc49a;
 
     --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.26);
+    --shadow-popup: 0 4px 12px rgb(0 0 0 / 0.4);
     --color-backdrop: rgb(0 0 0 / 0.6);
   }
 }
