@@ -252,6 +252,7 @@ select.settings-input {
 
 .settings-danger,
 .settings-error {
+  margin: 0;
   color: var(--color-danger);
 }
 

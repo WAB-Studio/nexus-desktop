@@ -3,7 +3,7 @@
 .meetings > .meetings-settings {
   display: grid;
   gap: var(--space-4);
-  max-width: calc(var(--sidebar-width) + var(--content-wide-max-width));
+  max-width: var(--meetings-page-max-width);
 }
 
 .meetings-settings-title {
@@ -28,8 +28,16 @@
 }
 
 /* A search hit's matched words. */
+/* Rows of the list's own card, as the meetings above them: never a card inside it. */
 .meetings-found-card {
+  padding: var(--space-4) var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-border);
   cursor: pointer;
+  transition: background var(--duration-fast);
+}
+
+.meetings-found-card:hover {
+  background: var(--color-subtle-hover);
 }
 
 .meetings-found mark {

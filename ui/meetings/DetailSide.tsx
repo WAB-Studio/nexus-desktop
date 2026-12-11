@@ -1,4 +1,4 @@
-import { useState } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import {
   archiveMeeting,
@@ -7,118 +7,106 @@ import {
   deleteMeetingTranscript,
   type PastMeeting,
 } from "../api/meetings";
-import { Discard } from "../window/Discard";
 import { navigate } from "../window/navigate";
 import { CorrectionsCard } from "./CorrectionsCard";
+import type { MenuItem } from "./MoreMenu";
+import type { Resummary } from "./resummary";
 import { SummaryCard } from "./SummaryCard";
 import type { Entry, Line } from "./entries";
 import { useSpeaker } from "./Transcript";
 import { participants } from "./WhoIsWho";
 
+type RunCall = (call: () => Promise<unknown>, then?: () => void) => void;
+
 interface Props {
   entry: Entry;
   lines: Line[] | null | undefined;
-  run: (call: () => Promise<unknown>, then?: () => void) => void;
+  resummary: Resummary;
   onWho: () => void;
   onCorrections: () => void;
-  onChanged: () => void;
-  onDeleted: () => void;
-  /** The transcript was deleted or replaced: read it again. */
-  onTranscriptDeleted: () => void;
 }
 
-/** The detail's right column: the summary's index, who is who, how it was processed, its Nodex note and what can be
- * deleted. */
+/** The detail's right column: the summary's index, who is who, how it was processed and its Nodex note. What
+ * changes or deletes it is in the header's ⋯ menu (`menuItems`). */
 export function DetailSide(props: Props) {
-  const { entry, lines, run, onWho, onCorrections, onChanged, onDeleted, onTranscriptDeleted } = props;
+  const { entry, lines, resummary, onWho, onCorrections } = props;
   const { t } = useTranslation();
   const meeting = entry.kind === "past" ? entry.meeting : null;
   const speaker = useSpeaker(meeting?.voices ?? {});
-  const [summarising, setSummarising] = useState(false);
+  if (!meeting) return null;
 
   return (
     <aside className="meetings-side">
-      {meeting && (
-        <>
-          <SummaryIndex meeting={meeting} transcript={!!lines} />
-          {lines && <WhoCard lines={lines} speaker={speaker} onWho={onWho} />}
-          <SummaryCard
-            meeting={meeting}
-            transcribed={!!lines}
-            run={run}
-            onChanged={onChanged}
-            onTranscribed={onTranscriptDeleted}
-            onSummarising={setSummarising}
-          />
-          {lines && <CorrectionsCard id={meeting.id} lines={lines} onEdit={onCorrections} />}
-          <section className="meetings-card">
-            <h2 className="meetings-label">{t("meetings.detail.note")}</h2>
-            {meeting.note || meeting.note_waiting ? (
-              <>
-                {meeting.note && (
-                  <p className="meetings-said">{[meeting.note.folder, meeting.note.title].filter(Boolean).join("/")}</p>
-                )}
-                <p className="meetings-data">
-                  {meeting.note_waiting
-                    ? t("meetings.detail.noteWaiting")
-                    : meeting.note && t(`window.status.${meeting.note.status}`)}
-                </p>
-                <button className="meetings-button" onClick={() => navigate("nodex")}>
-                  {t("meetings.detail.openNodex")}
-                </button>
-              </>
-            ) : (
-              <p className="meetings-data">{t("meetings.detail.noNote")}</p>
+      <SummaryIndex meeting={meeting} transcript={!!lines} />
+      {lines && <WhoCard lines={lines} speaker={speaker} onWho={onWho} />}
+      <SummaryCard meeting={meeting} resummary={resummary} />
+      {lines && <CorrectionsCard id={meeting.id} lines={lines} onEdit={onCorrections} />}
+      <section className="meetings-card">
+        <h2 className="meetings-label">{t("meetings.detail.note")}</h2>
+        {meeting.note || meeting.note_waiting ? (
+          <>
+            {meeting.note && (
+              <p className="meetings-said">{[meeting.note.folder, meeting.note.title].filter(Boolean).join("/")}</p>
             )}
-          </section>
-        </>
-      )}
-      {deletable(entry) && (
-        <section className="meetings-card meetings-text-actions">
-          {meeting && (
-            <>
-              <button
-                className="row-button"
-                onClick={() =>
-                  run(() => archiveMeeting(meeting.id, !meeting.archived), meeting.archived ? onChanged : onDeleted)
-                }
-              >
-                {t(meeting.archived ? "meetings.detail.unarchive" : "meetings.detail.archive")}
-              </button>
-              {meeting.removable.audio && !summarising && (
-                <Discard
-                  label={t("meetings.detail.deleteAudio")}
-                  ask={t("meetings.detail.deleteAudioAsk")}
-                  yes={t("meetings.detail.deleteAudioYes")}
-                  onYes={() => run(() => deleteMeetingAudio(meeting.id), onChanged)}
-                />
-              )}
-              {meeting.removable.transcript && !summarising && (
-                <Discard
-                  label={t("meetings.detail.deleteTranscript")}
-                  ask={t("meetings.detail.deleteTranscriptAsk")}
-                  yes={t("meetings.detail.deleteTranscriptYes")}
-                  onYes={() => run(() => deleteMeetingTranscript(meeting.id), onTranscriptDeleted)}
-                />
-              )}
-              {/* MT's rule (docs/decisions.md): one half stays. Say so, instead of a button that just vanished (R3-08). */}
-              {lines !== undefined && meeting.audio_removed !== !lines && (
-                <p className="meetings-data">{t("meetings.detail.halfStays")}</p>
-              )}
-            </>
-          )}
-          {!summarising && (
-            <Discard
-              label={t(meeting ? "meetings.detail.delete" : "meetings.detail.discard")}
-              ask={t(meeting ? "meetings.detail.deleteAsk" : "meetings.detail.discardAsk")}
-              yes={t(meeting ? "meetings.detail.deleteYes" : "meetings.detail.discardYes")}
-              onYes={() => run(() => deleteMeeting(entry.id), onDeleted)}
-            />
-          )}
-        </section>
-      )}
+            <p className="meetings-data">
+              {meeting.note_waiting
+                ? t("meetings.detail.noteWaiting")
+                : meeting.note && t(`window.status.${meeting.note.status}`)}
+            </p>
+            <button className="meetings-button" onClick={() => navigate("nodex")}>
+              {t("meetings.detail.openNodex")}
+            </button>
+          </>
+        ) : (
+          <p className="meetings-data">{t("meetings.detail.noNote")}</p>
+        )}
+      </section>
     </aside>
   );
+}
+
+/** The ⋯ menu's items: summarise again (or stop it), archive, and what can be deleted, each delete asked first. */
+export function menuItems(
+  entry: Entry,
+  transcribed: boolean,
+  resummary: Resummary,
+  run: RunCall,
+  done: { onChanged: () => void; onDeleted: () => void; onTranscriptDeleted: () => void },
+  t: TFunction,
+): MenuItem[] {
+  const meeting = entry.kind === "past" ? entry.meeting : null;
+  const items: MenuItem[] = [];
+  // Not while Claude works on it: the core refuses that too, as MT's (R6-24).
+  const working = resummary.working;
+  if (meeting && working) items.push({ label: t("meetings.detail.stopSummary"), onSelect: resummary.stop });
+  else if (meeting && transcribed) items.push({ label: t("meetings.detail.summariseAgain"), onSelect: resummary.again });
+  if (meeting)
+    items.push({
+      label: t(meeting.archived ? "meetings.detail.unarchive" : "meetings.detail.archive"),
+      onSelect: () => run(() => archiveMeeting(meeting.id, !meeting.archived), meeting.archived ? done.onChanged : done.onDeleted),
+    });
+  if (meeting?.removable.audio && !working)
+    items.push({
+      label: t("meetings.detail.deleteAudio"),
+      confirm: { ask: t("meetings.detail.deleteAudioAsk"), yes: t("meetings.detail.deleteAudioYes") },
+      onSelect: () => run(() => deleteMeetingAudio(meeting.id), done.onChanged),
+    });
+  if (meeting?.removable.transcript && !working)
+    items.push({
+      label: t("meetings.detail.deleteTranscript"),
+      confirm: { ask: t("meetings.detail.deleteTranscriptAsk"), yes: t("meetings.detail.deleteTranscriptYes") },
+      onSelect: () => run(() => deleteMeetingTranscript(meeting.id), done.onTranscriptDeleted),
+    });
+  if (deletable(entry) && !working)
+    items.push({
+      label: t(meeting ? "meetings.detail.delete" : "meetings.detail.discard"),
+      confirm: {
+        ask: t(meeting ? "meetings.detail.deleteAsk" : "meetings.detail.discardAsk"),
+        yes: t(meeting ? "meetings.detail.deleteYes" : "meetings.detail.discardYes"),
+      },
+      onSelect: () => run(() => deleteMeeting(entry.id), done.onDeleted),
+    });
+  return items;
 }
 
 /** Not while Deepgram or Claude work on it: the core refuses that too. Anything that waits can go; a recording too

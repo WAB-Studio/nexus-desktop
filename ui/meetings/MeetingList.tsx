@@ -5,7 +5,13 @@ import searchIcon from "@fluentui/svg-icons/icons/search_20_regular.svg?raw";
 import { useEffect, useMemo, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
-import { answerMeetingPrompt, type DeepgramTrouble, type MeetingApp, type PastMeeting } from "../api/meetings";
+import {
+  answerMeetingPrompt,
+  retryMeeting,
+  type DeepgramTrouble,
+  type MeetingApp,
+  type PastMeeting,
+} from "../api/meetings";
 import { allTags, isNamed, matches, startOf, titleOf, toggleTag, type Entry } from "./entries";
 import { Found, useFound } from "./Found";
 import "./MeetingList.css";
@@ -154,10 +160,16 @@ export function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => v
   const status = useStatus();
   const meta = [t(`meetings.apps.${meeting.app}`), when(entry)].filter(Boolean).join(" · ");
   const [error, setError] = useState<string | null>(null);
-  const answer = (choice: "keep" | "discard") => {
+  const act = (action: () => Promise<void>) => {
     setError(null);
-    answerMeetingPrompt(meeting.id, choice).catch((e) => setError(errorCode(e)));
+    action().catch((e) => setError(errorCode(e)));
   };
+  const answer = (choice: "keep" | "discard") => act(() => answerMeetingPrompt(meeting.id, choice));
+  const failure = error && (
+    <span className="meetings-data" role="alert">
+      {t(`meetings.errors.${error}`, { defaultValue: t("meetings.errors.failed") })}
+    </span>
+  );
 
   // Cut short: answered here, nothing to open yet.
   if (entry.kind === "current" && entry.meeting.stage.kind === "interrupted")
@@ -167,11 +179,7 @@ export function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => v
         <span className="meetings-row-text">
           <span className={titleClass}>{title}</span>
           <span className="meetings-data">{meta}</span>
-          {error && (
-            <span className="meetings-data" role="alert">
-              {t(`meetings.errors.${error}`, { defaultValue: t("meetings.errors.failed") })}
-            </span>
-          )}
+          {failure}
         </span>
         <span className="meetings-chip-state attention">{t("meetings.question.recover")}</span>
         <span className="meetings-actions">
@@ -188,6 +196,24 @@ export function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => v
   const [text, tone] = status(entry);
   const tags = entry.kind === "past" ? tagsOf(entry.meeting) : "";
   const chip = entry.kind === "past" && entry.meeting.summarised && !isArchived(entry) ? "done" : tone;
+  // Failed: Retry right in the row, beside what opens it.
+  if (entry.kind === "current" && entry.meeting.stage.kind === "processing" && entry.meeting.stage.step === "failed")
+    return (
+      <article className="meetings-row">
+        <button className="meetings-row-open" onClick={() => onOpen(entry.id)}>
+          <DateBlock entry={entry} />
+          <span className="meetings-row-text">
+            <span className={titleClass}>{title}</span>
+            <span className="meetings-data">{meta}</span>
+            {failure}
+          </span>
+        </button>
+        <span className={`meetings-chip-state ${chip}`}>{text}</span>
+        <button className="meetings-button" onClick={() => act(() => retryMeeting(meeting.id))}>
+          {t("meetings.detail.retry")}
+        </button>
+      </article>
+    );
   return (
     <button className="meetings-row" onClick={() => onOpen(entry.id)}>
       <DateBlock entry={entry} />
@@ -210,7 +236,7 @@ const tagsOf = (meeting: PastMeeting) =>
 export const tone = (step: string) => {
   if (step === "failed") return "attention";
   if (step === "deepgram_key" || step === "approval") return "decision";
-  return step === "server" || step === "paused" || step === "unreachable" ? "waiting" : "working";
+  return ["server", "paused", "unreachable", "queued"].includes(step) ? "waiting" : "working";
 };
 
 /** Why Deepgram failed, while the meeting waits for a retry or failed. */

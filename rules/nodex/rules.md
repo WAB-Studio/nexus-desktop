@@ -12,7 +12,7 @@ overwrite it. Seeded from Nodex's own MCP instructions.
 
 ## Writing
 
-- Write in Spanish.
+- Keep the user's words and language («note: call the bank» is «Call the bank»); translate only when asked.
 - Never start a note's body with its title («# Título»): Nodex already shows it.
 - The journal and loose facts are short. A note that comes from a document or a detailed idea keeps everything
   useful (each measure, each part, texts ready to send, prices with their source) and summarises only what

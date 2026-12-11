@@ -81,6 +81,8 @@ const MIGRATIONS: &[&str] = &[
         finished INTEGER NOT NULL,
         sent INTEGER NOT NULL DEFAULT 0
     );",
+    // RNF-07: the meetings a test run recorded, so they are deleted even after their folder is gone.
+    "CREATE TABLE test_meetings (id TEXT PRIMARY KEY);",
 ];
 
 pub struct SqlCipherStore {
@@ -151,6 +153,11 @@ impl SqlCipherStore {
         conn.execute("DELETE FROM commands WHERE saved_at >= ?1", [saved_at])?;
         conn.execute("DELETE FROM inbox_notes WHERE at >= ?1", [saved_at])?;
         Ok(())
+    }
+
+    /// Whether a test run is going on.
+    pub(super) fn in_test_run(&self) -> bool {
+        self.test_since.load(Ordering::SeqCst) > 0
     }
 
     /// A test run started at `since` (Unix ms), or ended with `None`.

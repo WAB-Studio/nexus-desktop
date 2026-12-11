@@ -9,6 +9,7 @@
         "allow-appearance",
         "allow-set-language",
         "allow-set-accent",
+        "allow-set-theme",
         "allow-set-claude-model",
         "allow-set-whisper-model",
         "allow-whisper-gpu",

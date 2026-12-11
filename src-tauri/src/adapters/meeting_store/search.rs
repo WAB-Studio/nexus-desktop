@@ -61,6 +61,14 @@ const SOURCES: &[(Found, &str, &str, &str, bool)] = &[
         "NULL",
         false,
     ),
+    // A meeting type is a #tag too, so `#Standup` finds the meetings of that type.
+    (
+        Found::Label,
+        "meeting_types_fts",
+        "meeting_types t ON t.rowid = f.rowid JOIN meeting_type_links x ON upper(x.meeting_type_id) = upper(t.id)",
+        "NULL",
+        false,
+    ),
     (
         Found::Person,
         "people_fts",

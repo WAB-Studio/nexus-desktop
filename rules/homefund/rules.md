@@ -24,7 +24,8 @@ Money model, which overrides any other guide:
    total paid; a discount is not a line, it is subtracted from the lines it applies to. If the phrase's lines don't
    add up to the total it says, keep both as said: the card shows the gap and the person settles it.
 5. The description says what and where ("Ara — Mushrooms 250 g"): never the payment method, the account, the time,
-   a receipt number or a guess. If the account on the other side is unknown, set `awaitingCounterparty` instead.
+   a receipt number or a guess. If the phrase says the account on the other side is unknown, set
+   `awaitingCounterparty` instead; never set it because the accounts couldn't be read.
 6. An expense for someone else (food, a gift, tickets, the doctor of Ángela, Papá or Mamá) is still the payer's
    expense: use `forPerson` (id or name from `list_persons`) and leave the name out of the description. It is a loan
    only when the phrase says that person owes it or will pay it back.
