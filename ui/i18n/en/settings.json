@@ -11,7 +11,8 @@
     "data": "Data",
     "updates": "Updates",
     "keyboard": "Shortcuts",
-    "testing": "Testing"
+    "testing": "Testing",
+    "focus": "Focus mode"
   },
   "modules": "Apps",
   "modulesHint": "Turn off the ones you don't use: they leave the sidebar and the quick bar stops sending them phrases.",

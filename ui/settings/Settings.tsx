@@ -7,6 +7,7 @@ import { TestMcpSwitch } from "../testing/TestMcpSwitch";
 import { moveFocus } from "../window/keys";
 import { Account } from "./Account";
 import { Data } from "./Data";
+import { Focus } from "./Focus";
 import { DeepgramKey } from "./DeepgramKey";
 import { Notifications } from "./Notifications";
 import { General, Models, Modules, Shortcut } from "./Preferences";
@@ -24,6 +25,7 @@ const SECTIONS = [
   "modules",
   "general",
   "notifications",
+  "focus",
   "keyboard",
   "claude",
   "voice",
@@ -41,7 +43,7 @@ const lastSection = (): Section => {
   return SECTIONS.find((section) => section === stored) ?? SECTIONS[0];
 };
 
-/** Settings (RF-40 to RF-43, RF-47, RF-50, RNF-05, RNF-14), one section at a time. */
+/** Settings (RF-40 to RF-43, RF-47, RF-50, RF-59, RNF-05, RNF-14), one section at a time. */
 export function Settings() {
   const { t } = useTranslation();
   const [current, setCurrent] = useState<Saved | null>(null);
@@ -85,6 +87,8 @@ export function Settings() {
         return current && <General settings={current} save={save} />;
       case "notifications":
         return <Notifications save={save} />;
+      case "focus":
+        return <Focus onError={setError} />;
       // The model and the rules Claude reads with every phrase.
       case "claude":
         return (

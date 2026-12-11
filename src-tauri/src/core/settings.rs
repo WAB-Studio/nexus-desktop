@@ -56,6 +56,50 @@ pub struct Settings {
     /// RF-47: the notification kinds switched off and the tray's mute.
     pub notifications: NotificationSettings,
     pub study: StudySettings,
+    pub focus: FocusSettings,
+}
+
+/// Focus mode (RF-59): on or off, and what it blocks while on.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct FocusSettings {
+    pub on: bool,
+    /// What counts as a game: a piece of a folder path (with a `\`) or an executable's file name.
+    pub games: Vec<String>,
+    /// Domains blocked with their subdomains.
+    pub sites: Vec<String>,
+}
+
+impl Default for FocusSettings {
+    fn default() -> Self {
+        let own = |list: &[&str]| list.iter().map(|s| s.to_string()).collect();
+        Self {
+            on: false,
+            games: own(&[
+                r"\steamapps\common\",
+                r"\Epic Games\",
+                r"\Riot Games\",
+                r"\Battle.net\",
+                r"\EA Games\",
+                r"\Electronic Arts\",
+                r"\Ubisoft Game Launcher\",
+                r"\XboxGames\",
+                "steam.exe",
+                "EpicGamesLauncher.exe",
+                "RiotClientServices.exe",
+                "Battle.net.exe",
+            ]),
+            // YouTube stays out: the person listens to music on it.
+            sites: own(&[
+                "tiktok.com",
+                "instagram.com",
+                "x.com",
+                "reddit.com",
+                "twitch.tv",
+                "facebook.com",
+            ]),
+        }
+    }
 }
 
 /// RF-45: the reminder after days without a studyAid session.

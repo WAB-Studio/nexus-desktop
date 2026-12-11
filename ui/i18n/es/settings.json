@@ -11,7 +11,8 @@
     "data": "Datos",
     "updates": "Actualizaciones",
     "keyboard": "Atajos",
-    "testing": "Pruebas"
+    "testing": "Pruebas",
+    "focus": "Modo enfoque"
   },
   "modules": "Apps",
   "modulesHint": "Apaga las que no uses: salen de la barra lateral y la barra rápida ya no les envía frases.",

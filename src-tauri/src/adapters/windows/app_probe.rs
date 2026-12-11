@@ -36,7 +36,7 @@ impl AppProbe for WindowsAppProbe {
     }
 }
 
-fn processes() -> Result<Vec<ProcessInfo>, PortError> {
+pub fn processes() -> Result<Vec<ProcessInfo>, PortError> {
     let failed = |e: windows::core::Error| PortError::Failed(e.to_string());
     let mut found = Vec::new();
     unsafe {

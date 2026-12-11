@@ -1,0 +1,32 @@
+{
+  "name": "Focus mode",
+  "actions": {
+    "set": "Focus mode"
+  },
+  "fields": {
+    "on": "On"
+  },
+  "closed": "Focus mode: closed {{game}}",
+  "settings": {
+    "switch": "Focus mode",
+    "switchHint": "While on, Nexus closes games as they open and the browsers won't open the sites on the list. Also from the tray icon or by typing \"focus mode on\" in the bar.",
+    "proxyInUse": "Sites aren't blocked: you have your own proxy set in Windows, and Nexus doesn't replace it.",
+    "managedHint": "Works with Chrome, Edge, Brave and Firefox through Windows' proxy settings. If you close Nexus, the sites open again.",
+    "games": "Games",
+    "gamesHint": "A folder (with \\, like \\Riot Games\\) or a program's name (steam.exe).",
+    "sites": "Sites",
+    "sitesHint": "The domain is blocked with its subdomains.",
+    "add": "Add",
+    "remove": "Remove {{item}}",
+    "removeShort": "Remove",
+    "newGame": "Folder or program",
+    "newSite": "Domain, like tiktok.com",
+    "suggestions": "Suggestions",
+    "suggestionsHint": "The sites you spent the most time on in the last 14 days, from TimeLog on this PC. Tick the ones to block.",
+    "noSuggestions": "TimeLog hasn't recorded any sites yet.",
+    "distraction": "Likely distraction",
+    "block": "Block the ticked ones",
+    "minutes": "{{count}} min",
+    "hours": "{{hours}} h {{minutes}} min"
+  }
+}

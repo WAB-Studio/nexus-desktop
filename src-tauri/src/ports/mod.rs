@@ -6,6 +6,7 @@ pub mod app_probe;
 pub mod assistant;
 pub mod audio;
 pub mod extractor;
+pub mod focus;
 pub mod mail;
 pub mod meeting_directory;
 pub mod meeting_library;

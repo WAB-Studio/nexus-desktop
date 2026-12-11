@@ -164,6 +164,7 @@ Transcriber's id of it then point to nothing: move into an empty Nexus, or renam
 - **RF-42** See how much space the database takes, export and delete by hand by date range.
 - **RF-43** Open the log file and turn on the test MCP (see Test plan).
 - **RF-47** Notification control: Settings › Notifications has one switch per kind of Nexus notification or prompt ("Record this meeting?", a cut recording, meetings waiting for a Deepgram key, Inbox deliveries and failed actions, budgets, payments due). A kind switched off is never shown; with the meeting prompt off, meeting detection shows nothing. The tray's "Mute notifications" silences every notification and prompt for 1 hour, until tomorrow or until turned back on, with a dot on the tray icon while it lasts.
+- **RF-59** Focus mode («Modo enfoque»): one switch, on and off at once, with no delay and no schedule, in Settings › Focus mode, in the tray menu and from the bar («modo enfoque on/off» is the `focus.set` card). While on: every game process is closed as it starts (looked for every 1.5 s), with a short toast «Modo enfoque: cerré VALORANT»; a game is a process under a listed folder (Steam's `steamapps\common`, Epic Games, Riot Games, Battle.net, EA, Ubisoft, Xbox's `XboxGames`) or a listed launcher (steam.exe, EpicGamesLauncher.exe, RiotClientServices.exe, Battle.net.exe); and the listed websites (tiktok.com, instagram.com, x.com, reddit.com, twitch.tv, facebook.com by default; never YouTube, where Wilson listens to music) don't open in the browsers. Both lists are edited in Settings, which also shows «Sugerencias»: the sites with the most time in the last 14 days from TimeLog's local events (domains only, its privacy rules applied), likely distractions marked from a built-in list, to tick and block; nothing is added by itself. Nexus installs without an administrator, so it can't write the browsers' policies (`HKCU\Software\Policies` is read-only to the user) nor the hosts file: websites are blocked through Windows' per-user proxy settings, a PAC script Nexus serves on 127.0.0.1 (Chrome, Edge, Brave and Firefox follow it). A proxy the person set is never replaced (sites then aren't blocked, and Settings says so). The switch is kept across starts; off undoes only what Nexus set; on start the PC is put back in line with it, so a crash leaves nothing behind. While the test MCP is on, no real process is closed and the proxy isn't touched: fakes stand in.
 - **RF-50** Choose the theme: same as Windows (the default), light or dark. It applies to every Nexus window at once, with no restart, and is kept across starts.
 
 ## Non-functional requirements
@@ -254,6 +255,7 @@ They run on GitHub Actions on Windows with every change. They only cover what, i
 5. Meetings: recording in chunks → cut → recover.
 6. Performance: time to show the bar (< 100 ms) and idle RAM (< 100 MB).
 7. Questions (RF-48): a question → a streamed answer with its sources and no card; a write tool is refused while answering (fake interpreter, fake apps).
+8. Focus mode (RF-59): a game process is closed while on and left alone while off; turning off removes only Nexus's own proxy setting; suggestions add up by domain and sort by time (fake processes and proxy).
 
 Tools: `cargo test` for the core and Vitest for the UI. There are no tests per component or per function.
 
@@ -283,7 +285,7 @@ Rules:
 - Use `ui_tree` to find elements and `screenshot` to judge the design; don't guess coordinates.
 
 What to test, in this order:
-1. Each requirement RF-01 to RF-50 and RF-55 to RF-57 of the "Nexus Desktop — requirements" document: do the flow, check the card, save and verify with `read_state` that it reached the fake server with the right data.
+1. Each requirement RF-01 to RF-50, RF-55 to RF-57 and RF-59 of the "Nexus Desktop — requirements" document: do the flow, check the card, save and verify with `read_state` that it reached the fake server with the right data.
 2. The failure scenarios: `offline`, `homefund_down`, `no_claude_session`, `two_meetings`. Check the one-line messages, that nothing is stored offline, that the card's Retry works and that nothing is duplicated.
 3. Performance: measure the bar 20 times (RNF-01) and read the idle RAM (RNF-02).
 4. Design: light and dark theme, Spanish and English, window at 100 % and 150 % scale. Look for cut-off texts, low contrast, invisible focus, colors outside the tokens and untranslated texts.

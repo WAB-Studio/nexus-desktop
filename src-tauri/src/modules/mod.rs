@@ -1,6 +1,7 @@
 //! One folder per app (homefund/, nodex/…) with its `spec()`; all of them are registered here.
 //! Its display name goes in `ui/i18n/{es,en}/<id>.json` as `name`.
 
+pub mod focus;
 pub mod homefund;
 pub mod meetings;
 pub mod nodex;
@@ -57,6 +58,7 @@ pub fn registry(config_dir: &Path) -> ModuleRegistry {
         &config_dir.join("rules/wordbook/rules.md"),
         wordbook::DEFAULT_RULES,
     )));
+    registry.register(focus::spec());
     registry
 }
 
@@ -72,6 +74,9 @@ pub fn connect(app: &App) {
     outbox.connect(homefund.clone());
     app.manage(homefund);
     outbox.connect(Arc::new(nodex::NodexConnector::new(mcp.clone())));
+    outbox.connect(Arc::new(focus::runtime::FocusConnector(
+        app.handle().clone(),
+    )));
     // Read-only: registering it declares TimeLog's tools for questions (RF-24).
     outbox.connect(Arc::new(McpConnector::new(
         timelog::ID,

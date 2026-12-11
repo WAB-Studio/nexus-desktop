@@ -102,6 +102,7 @@ impl ModuleRegistry {
         let mut list: Vec<_> = self
             .entries
             .iter()
+            .filter(|e| e.spec.view != ModuleView::None)
             .map(|e| ModuleInfo {
                 id: e.spec.id,
                 enabled: e.enabled,

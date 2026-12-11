@@ -193,6 +193,10 @@ pub fn run() {
             commands::settings::open_log,
             commands::notifications::notification_settings,
             commands::notifications::set_notification_kind,
+            commands::focus::focus_state,
+            commands::focus::set_focus,
+            commands::focus::set_focus_lists,
+            commands::focus::focus_suggestions,
             commands::data::database_size,
             commands::data::export_data,
             commands::data::delete_data,
@@ -298,6 +302,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     modules::studyaid::reminder::setup(app);
     modules::studyaid::study_time::setup(app);
     modules::homefund::runtime::setup(app);
+    // After the notifier and the store; puts the proxy back in line with the saved switch (RF-59).
+    modules::focus::runtime::setup(app)?;
     updater::setup(app);
     // Last: a test run from before a restart comes back once everything it drives is set up.
     testing::resume(app.handle());
