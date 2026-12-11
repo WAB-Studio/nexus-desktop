@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import check from "@fluentui/svg-icons/icons/checkmark_20_regular.svg?raw";
 import mic from "@fluentui/svg-icons/icons/mic_20_regular.svg?raw";
+import noClaude from "@fluentui/svg-icons/icons/plug_disconnected_20_regular.svg?raw";
 import offline from "@fluentui/svg-icons/icons/wifi_off_20_regular.svg?raw";
 
 /** RF-01: Claude reads the phrase; three pulsing dots, and Esc's hint at the end. */
@@ -35,7 +36,12 @@ export function Unavailable({ code, onRetry }: { code: "offline" | "unavailable"
   const { t } = useTranslation();
   return (
     <div className="bar-state" role="alert">
-      <span className="bar-state-icon" aria-hidden dangerouslySetInnerHTML={{ __html: offline }} />
+      {/* Wifi off only for no internet; Claude not answering is a lost connection to it. */}
+      <span
+        className="bar-state-icon"
+        aria-hidden
+        dangerouslySetInnerHTML={{ __html: code === "offline" ? offline : noClaude }}
+      />
       <span className="bar-state-text">
         {t(`bar.down.${code}`)}
         <span className="bar-state-hint">{t("bar.down.kept")}</span>

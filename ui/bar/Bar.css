@@ -16,8 +16,8 @@ html.bar-clamped {
   padding-block-end: var(--space-4);
 }
 
-/* Only the input row: no padding under it. */
-.bar:has(> .bar-ask:only-child) {
+/* Only the input row (the answer's live region is always there, empty): no padding and no line under it. */
+.bar:not(:has(> :not(.bar-ask, .bar-live), > .bar-live > *)) {
   padding-block-end: 0;
 }
 
@@ -30,7 +30,7 @@ html.bar-clamped {
   padding: 0 var(--space-4);
 }
 
-.bar-ask:not(:only-child) {
+.bar:has(> :not(.bar-ask, .bar-live), > .bar-live > *) > .bar-ask {
   border-bottom: var(--border-width) solid var(--color-border);
 }
 

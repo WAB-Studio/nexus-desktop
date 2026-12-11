@@ -17,7 +17,8 @@ const ENDS: Record<SyncJob, [string | undefined, string | undefined]> = {
   timelog: [logoFor("timelog"), logoFor("timelog")],
 };
 
-const TONES: Record<SyncStatus["state"], "ok" | "wait" | "fail"> = {
+/** How a job reads, here and on Home, so both always say the same. */
+export const TONES: Record<SyncStatus["state"], "ok" | "wait" | "fail"> = {
   ok: "ok",
   waiting: "wait",
   paused: "wait",
@@ -28,20 +29,18 @@ const TONES: Record<SyncStatus["state"], "ok" | "wait" | "fail"> = {
  * Background sync no one waits on (RF-39): TimeLog's upload, meeting notes and Gmail receipts. Each retries by
  * itself; "Retry now" wakes it.
  */
-export function Sync() {
-  const { t } = useTranslation();
+/** The jobs, read again every few seconds while the window is visible: they send no events. */
+export function useSyncJobs(): [SyncStatus[] | null, boolean, () => void] {
   const [jobs, setJobs] = useState<SyncStatus[] | null>(null);
   const [failed, setFailed] = useState(false);
-
   const load = () =>
-    syncJobs().then(
+    void syncJobs().then(
       (jobs) => {
         setJobs(jobs ?? []);
         setFailed(false);
       },
       () => setFailed(true),
     );
-  // The jobs send no events: while the view is on screen it reads them again every few seconds.
   useEffect(() => {
     load();
     const timer = window.setInterval(() => {
@@ -49,7 +48,12 @@ export function Sync() {
     }, REFRESH_MS);
     return () => window.clearInterval(timer);
   }, []);
+  return [jobs, failed, load];
+}
 
+export function Sync() {
+  const { t } = useTranslation();
+  const [jobs, failed, load] = useSyncJobs();
   const count = (tone: string) => (jobs ?? []).filter((job) => TONES[job.state] === tone).length;
 
   return (

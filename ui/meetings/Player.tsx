@@ -20,15 +20,17 @@ export function useAudio(id: string, removed = false) {
   const [at, setAt] = useState(0);
   const until = useRef<number | null>(null);
 
-  // Another meeting, or this one's audio deleted: the stream goes.
-  useEffect(
-    () => () => {
-      audio.current?.pause();
-      audio.current?.removeAttribute("src");
-      audio.current = null;
-    },
-    [id, removed],
-  );
+  /** Stops and lets the stream go; the next play loads it again. */
+  const stop = () => {
+    const element = audio.current;
+    audio.current = null;
+    if (!element) return;
+    element.pause();
+    element.removeAttribute("src");
+    setPlaying(false);
+  };
+  // Another meeting, this one's audio deleted, or the page left: the stream goes.
+  useEffect(() => stop, [id, removed]);
 
   const load = () => {
     if (audio.current) return audio.current;
@@ -68,7 +70,7 @@ export function useAudio(id: string, removed = false) {
   const setRate = (rate: number) => {
     load().playbackRate = rate;
   };
-  return { available: removed ? false : available, playing, at, play, pause, seek, setVolume, setRate };
+  return { available: removed ? false : available, playing, at, play, pause, stop, seek, setVolume, setRate };
 }
 
 /** The playback speeds the speed button steps through. */

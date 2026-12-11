@@ -1,8 +1,8 @@
 /* A recording's live transcript and Claude's answers under it (RF-44). */
+/* A fixed height, so two recordings side by side keep their panels and "Ask Claude" fields alike. */
 .recording-live .copilot-lines {
   justify-content: flex-start;
-  height: auto;
-  max-height: calc(var(--copilot-lines) * var(--line-height-loose) * 1em);
+  height: calc(var(--copilot-lines) * var(--line-height-loose) * 1em);
   overflow-y: auto;
 }
 
@@ -73,7 +73,9 @@ button.copilot-stamp:hover {
   color: var(--color-danger);
 }
 
+/* At its own height at the bottom, never stretched when the card beside it is taller. */
 .copilot-ask {
+  align-self: end;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);

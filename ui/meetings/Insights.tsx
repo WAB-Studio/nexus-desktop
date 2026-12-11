@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Evidence, PastMeeting } from "../api/meetings";
 import type { Line } from "./entries";
 import { clock } from "./live";
-import { useSpeaker } from "./Transcript";
+import { useSpeaker, WithVoices } from "./Transcript";
 import "./Detail.css";
 
 /** Turns shown on each side of the one an item cites, as Meeting Transcriber unfolds them. */
@@ -63,7 +63,9 @@ export function Insights({ meeting, lines, onSeek, action }: Props) {
                   stale={stale}
                   settled={section.key === "pending" && (meeting.action_progress[index]?.state ?? "open") !== "open"}
                 >
-                  <span className="meetings-said">{item.says}</span>
+                  <span className="meetings-said">
+                    <WithVoices text={item.says} names={meeting.voices} />
+                  </span>
                   {/* MT prints no speaker under an item: its time chip leads to who said it (R6-21). */}
                   {item.due && <span className="meetings-data">{t("meetings.detail.by", { when: item.due })}</span>}
                   {section.key === "pending" && action?.(index)}
