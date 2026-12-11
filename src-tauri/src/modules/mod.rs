@@ -4,6 +4,7 @@
 pub mod homefund;
 pub mod meetings;
 pub mod nodex;
+pub mod reminders;
 pub mod rules_file;
 pub mod studyaid;
 pub mod timelog;
@@ -19,6 +20,7 @@ use crate::adapters::mcp::McpConnector;
 use crate::adapters::session::Session;
 use crate::core::outbox::Outbox;
 use crate::core::registry::ModuleRegistry;
+use crate::core::reminders::Reminders;
 use crate::ports::SecretStore;
 
 /// The rules file each app module passes to Claude, in `rules/<module>/`.
@@ -32,6 +34,7 @@ pub fn default_rules(module: &str, file: &str) -> Option<&'static str> {
         (timelog::ID, RULES_FILE) => timelog::DEFAULT_RULES,
         (timelog::ID, "exclude.txt") => timelog::rules::DEFAULT_EXCLUSIONS,
         (wordbook::ID, RULES_FILE) => wordbook::DEFAULT_RULES,
+        (reminders::ID, RULES_FILE) => reminders::DEFAULT_RULES,
         _ => return None,
     })
 }
@@ -56,6 +59,10 @@ pub fn registry(config_dir: &Path) -> ModuleRegistry {
     registry.register(wordbook::spec(rules_file::load(
         &config_dir.join("rules/wordbook/rules.md"),
         wordbook::DEFAULT_RULES,
+    )));
+    registry.register(reminders::spec(rules_file::load(
+        &config_dir.join("rules/reminders/rules.md"),
+        reminders::DEFAULT_RULES,
     )));
     registry
 }
@@ -83,4 +90,7 @@ pub fn connect(app: &App) {
         wordbook::TOOLS,
         mcp,
     )));
+    // RF-62: reminders are saved on this PC.
+    let reminders = app.state::<Arc<Reminders>>().inner().clone();
+    outbox.connect(Arc::new(reminders::connector::ReminderConnector(reminders)));
 }

@@ -42,6 +42,8 @@ pub enum FieldFormat {
     LongText,
     /// A `YYYY-MM-DD` day: a date picker on the card, so an impossible date can't be typed.
     Date,
+    /// An RFC 3339 instant with its offset: the card says it as the person would ("hoy 15:40").
+    DateTime,
     /// A password or a key (RNF-09): masked on the card until the person shows it.
     Secret,
 }
@@ -56,4 +58,6 @@ pub enum ModuleView {
     /// An app that runs on this PC (studyAid): started when its view opens, at an address known only then.
     Local,
     Native,
+    /// Nexus's own feature with bar actions and no view (reminders, RF-62): never in the sidebar or Settings' list.
+    Hidden,
 }

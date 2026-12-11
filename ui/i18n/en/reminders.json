@@ -1,0 +1,45 @@
+{
+  "name": "Reminder",
+  "actions": {
+    "create_reminder": "New",
+    "cancel_reminder": "Cancel"
+  },
+  "fields": {
+    "text": "What",
+    "at": "When",
+    "alarm": "Alarm",
+    "id": "Reminder"
+  },
+  "errors": {
+    "past": "That time already passed. Tell me another."
+  },
+  "when": {
+    "today": "today",
+    "tomorrow": "tomorrow"
+  },
+  "notification": {
+    "title": "Reminder",
+    "alarm": "Alarm",
+    "fromClaude": "Reminder from Claude",
+    "late": "(late)",
+    "snooze": "Snooze 10 min",
+    "done": "Done"
+  },
+  "home": {
+    "title": "Reminders",
+    "empty": "Nothing coming up. Tell the bar \"remind me in 20 min to take out the laundry\".",
+    "alarm": "Alarm",
+    "fromClaude": "Claude",
+    "edit": "Change time",
+    "newTime": "New time; Enter saves it",
+    "cancel": "Cancel",
+    "failed": "Couldn't change the reminder. Try again."
+  },
+  "claudeApps": {
+    "legend": "Reminders from Claude",
+    "hint": "Claude Code and Claude Desktop can schedule notifications for you (\"at 11:10 check whether the release finished\"). Paste this line in a terminal once:",
+    "copy": "Copy",
+    "copied": "Copied",
+    "failed": "Couldn't read the key from Windows' credential store."
+  }
+}

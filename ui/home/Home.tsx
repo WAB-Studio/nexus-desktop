@@ -6,11 +6,12 @@ import sparkle from "@fluentui/svg-icons/icons/sparkle_20_regular.svg?raw";
 import { navigate } from "../window/navigate";
 import { TONES, useSyncJobs } from "../window/Sync";
 import { InboxPreview } from "./InboxPreview";
+import { Reminders } from "./Reminders";
 import { Timeline } from "./Timeline";
 import { Today } from "./Today";
 import "./home.css";
 
-/** Home (RF-07): the ask field, what waits in the Inbox, what records now and what happened today. */
+/** Home (RF-07): the ask field, what waits in the Inbox, what records now, the reminders to come and what happened today. */
 export function Home() {
   const { t, i18n } = useTranslation();
   const now = new Date();
@@ -31,6 +32,7 @@ export function Home() {
       <div className="home-grid">
         <InboxPreview />
         <Today />
+        <Reminders />
         <Timeline />
       </div>
     </section>

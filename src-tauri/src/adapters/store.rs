@@ -85,6 +85,8 @@ const MIGRATIONS: &[&str] = &[
     "CREATE TABLE test_meetings (id TEXT PRIMARY KEY);",
     // RF-55: the person's own "Hey Nexus" clips and the verifier trained on them.
     super::wake_store::SCHEMA,
+    // RF-62: reminders and alarms.
+    super::reminder_store::SCHEMA,
 ];
 
 pub struct SqlCipherStore {
@@ -149,11 +151,12 @@ impl SqlCipherStore {
         Ok(self.conn().query_row(sql, [], |row| row.get(0))?)
     }
 
-    /// Deletes every command and Inbox note saved since `saved_at` (Unix ms): what a test run left (RNF-07).
+    /// Deletes every command, Inbox note and reminder saved since `saved_at` (Unix ms): what a test run left (RNF-07).
     pub fn forget_since(&self, saved_at: i64) -> Result<(), PortError> {
         let conn = self.conn();
         conn.execute("DELETE FROM commands WHERE saved_at >= ?1", [saved_at])?;
         conn.execute("DELETE FROM inbox_notes WHERE at >= ?1", [saved_at])?;
+        conn.execute("DELETE FROM reminders WHERE saved_at >= ?1", [saved_at])?;
         Ok(())
     }
 

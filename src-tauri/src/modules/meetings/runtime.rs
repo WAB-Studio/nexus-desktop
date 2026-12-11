@@ -1,9 +1,8 @@
 //! Wires meetings into the app: the Windows adapters, the detection loop (only while the
-//! module is on), processing in the background, the local MCP and the small always-on-top window
+//! module is on), processing in the background and the small always-on-top window
 //! that asks before recording and shows the live captions.
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
@@ -25,7 +24,7 @@ use super::service::manage::Wait;
 use super::service::{Meetings, Prompt};
 use super::sources::{Mic, Moved};
 use super::state::MeetingState;
-use super::{ID, approval, captions, import, mcp, note_wait, notice};
+use super::{ID, approval, captions, import, note_wait, notice};
 use crate::adapters::claude::ClaudeInterpreter;
 use crate::adapters::deepgram::Deepgram;
 use crate::adapters::store::SqlCipherStore;
@@ -46,7 +45,7 @@ use crate::ports::app_probe::AppProbe;
 use crate::ports::meeting_directory::MeetingDirectory;
 use crate::ports::meeting_library::MeetingLibrary;
 use crate::ports::meeting_store::MeetingStore;
-use crate::ports::{NoticeMemory, Notifier, SecretStore};
+use crate::ports::{NoticeMemory, Notifier};
 use crate::settings::SettingsState;
 use crate::testing::TestMcp;
 use crate::tray;
@@ -121,28 +120,11 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
     // event loop runs: the window is never created while the app is still starting.
     thread::sleep(TICK);
     log_refresh(app);
-    // Cleared when serving fails (its port taken), so a later tick tries again.
-    let serving = Arc::new(AtomicBool::new(false));
     let mut last = Vec::new();
     let mut discord = DiscordGate::default();
     loop {
         thread::sleep(TICK);
         let on = enabled(app);
-        if on && !serving.swap(true, Ordering::SeqCst) {
-            let store = app.state::<Arc<dyn MeetingStore>>().inner().clone();
-            match mcp::key(app.state::<Arc<dyn SecretStore>>().inner().as_ref()) {
-                Ok(key) => {
-                    let serving = serving.clone();
-                    tauri::async_runtime::spawn(async move {
-                        if let Err(e) = mcp::serve(store, key).await {
-                            log::warn!("meetings MCP not served on port {}: {e}", mcp::PORT);
-                            serving.store(false, Ordering::SeqCst);
-                        }
-                    });
-                }
-                Err(e) => log::warn!("meetings MCP not served, no key: {e}"),
-            }
-        }
         // Test mode: only the scenario's meetings, never the calls really running on this PC.
         let testing = app
             .try_state::<TestMcp>()

@@ -142,6 +142,10 @@ const COMMANDS: &[&str] = &[
     "studyaid_stop_dictation",
     "notification_settings",
     "set_notification_kind",
+    "upcoming_reminders",
+    "cancel_upcoming_reminder",
+    "move_reminder",
+    "local_mcp",
 ];
 
 fn main() {

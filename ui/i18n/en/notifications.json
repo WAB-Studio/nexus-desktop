@@ -16,6 +16,9 @@
     },
     "studyaid": {
       "reminder": "A reminder after days without studying"
+    },
+    "reminders": {
+      "reminder": "Reminders"
     }
   },
   "mutedUntil": "Everything is muted until {{time}}.",
