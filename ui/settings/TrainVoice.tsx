@@ -27,66 +27,67 @@ interface Step {
 
 type Phase = "loading" | "ready" | "recording" | "review" | "training" | "done" | "failed";
 
-const total = (label: TakeLabel) =>
-  label === "pos" ? prompts.positive.length : label === "neg" ? prompts.negative.length : ROOM_TAKES;
-
-/** Where a session left off: the first step with takes still to do. */
-function resume(state: TrainingState): Step | null {
-  if (state.positive < prompts.positive.length) return { label: "pos", index: state.positive };
-  if (state.negative < prompts.negative.length) return { label: "neg", index: state.negative };
-  const room = Math.floor(state.roomSeconds / ROOM_TAKE_SECONDS);
-  return room < ROOM_TAKES ? { label: "room", index: room } : null;
+/**
+ * The takes still to record in the current session: the next `session` prompts of each list (rounded up from where
+ * the person stopped), then the room noise once. `more` asks for the session after that.
+ */
+export function plan(state: TrainingState, more = false): Step[] {
+  const { positive: perPos, negative: perNeg } = prompts.session;
+  const round =
+    Math.max(1, Math.ceil(state.positive / perPos), Math.ceil(state.negative / perNeg)) + (more ? 1 : 0);
+  const range = (label: TakeLabel, from: number, to: number) =>
+    Array.from({ length: Math.max(0, to - from) }, (_, i) => ({ label, index: from + i }));
+  return [
+    ...range("pos", state.positive, Math.min(prompts.positive.length, round * perPos)),
+    ...range("neg", state.negative, Math.min(prompts.negative.length, round * perNeg)),
+    ...range("room", Math.floor(state.roomSeconds / ROOM_TAKE_SECONDS), ROOM_TAKES),
+  ];
 }
 
-function next({ label, index }: Step): Step | null {
-  if (index + 1 < total(label)) return { label, index: index + 1 };
-  if (label === "pos") return { label: "neg", index: 0 };
-  if (label === "neg") return { label: "room", index: 0 };
-  return null;
-}
+/** Whether another session has prompts left. */
+const moreLeft = (state: TrainingState) =>
+  state.positive < prompts.positive.length || state.negative < prompts.negative.length;
+
+/** Room noise has no voice to hear; any other take needs one. */
+const keepable = (take: Take, step: Step | undefined) => take.heard || step?.label === "room";
 
 /**
- * RF-55: "Train my voice". One prompt at a time from the same list as the recorder script; each take is
- * recorded, heard back as a level, then saved, redone or skipped. Takes go to the encrypted personal examples
- * and, at the end, train the personal verifier.
+ * RF-55: "Train my voice". A short session (about 30 takes) from the same list as the recorder script, one prompt
+ * at a time; each take is recorded, heard back as a level, then saved, redone or skipped. Every saved take is kept
+ * at once in the encrypted personal examples, so stopping early loses nothing; the end of a session, or closing it
+ * after saving something, trains the personal verifier. Another 30 are offered, never required.
  */
-/** Room noise has no voice to hear; any other take needs one. */
-const keepable = (take: Take, step: Step | null) => take.heard || step?.label === "room";
-
 export function TrainVoice({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
-  const [step, setStep] = useState<Step | null>(null);
+  const [steps, setSteps] = useState<Step[]>([]);
+  const [at, setAt] = useState(0);
   const [phase, setPhase] = useState<Phase>("loading");
   const [take, setTake] = useState<Take | null>(null);
   const [db, setDb] = useState(METER_FLOOR_DB);
+  const [state, setState] = useState<TrainingState | null>(null);
+  const step = steps[at] as Step | undefined;
   // Read by the key handler, which is registered once.
-  const current = useRef({ step, phase, take });
-  current.current = { step, phase, take };
+  const current = useRef({ step, phase, take, saved: false });
+  current.current = { ...current.current, step, phase, take };
+
+  const start = (from: TrainingState, more = false) => {
+    const next = plan(from, more);
+    setState(from);
+    setSteps(next);
+    setAt(0);
+    setPhase(next.length ? "ready" : "done");
+  };
 
   useEffect(() => {
-    wakeTrainingState().then(
-      (state) => {
-        const at = resume(state);
-        setStep(at);
-        setPhase(at ? "ready" : "done");
-      },
-      () => setPhase("failed"),
-    );
+    wakeTrainingState().then(start, () => setPhase("failed"));
     const unlisten = onTakeLevel(setDb);
     return () => {
       unlisten.then((stop) => stop());
     };
   }, []);
 
-  const advance = (from: Step) => {
-    const to = next(from);
-    setTake(null);
-    setDb(METER_FLOOR_DB);
-    if (to) {
-      setStep(to);
-      setPhase("ready");
-      return;
-    }
+  const train = () => {
+    current.current.saved = false;
     setPhase("training");
     trainWakeVerifier().then(
       () => setPhase("done"),
@@ -94,12 +95,22 @@ export function TrainVoice({ onClose }: { onClose: () => void }) {
     );
   };
 
+  const advance = () => {
+    setTake(null);
+    setDb(METER_FLOOR_DB);
+    if (at + 1 < steps.length) {
+      setAt(at + 1);
+      setPhase("ready");
+    } else if (current.current.saved) train();
+    else setPhase("done");
+  };
+
   const record = () => {
-    const at = current.current.step;
-    if (!at) return;
+    const now = current.current.step;
+    if (!now) return;
     setTake(null);
     setPhase("recording");
-    recordWakeTake(at.label, at.label === "room" ? ROOM_TAKE_SECONDS : undefined).then(
+    recordWakeTake(now.label, now.label === "room" ? ROOM_TAKE_SECONDS : undefined).then(
       (result) => {
         setTake(result);
         setPhase("review");
@@ -108,37 +119,38 @@ export function TrainVoice({ onClose }: { onClose: () => void }) {
     );
   };
 
-  const save = () => {
-    const at = current.current.step;
-    if (!at) return;
+  const save = () =>
     saveWakeTake().then(
-      () => advance(at),
+      (saved) => {
+        current.current.saved = true;
+        setState(saved);
+        advance();
+      },
       () => setPhase("failed"),
     );
-  };
-
-  const skip = () => {
-    const at = current.current.step;
-    if (at) advance(at);
-  };
 
   const close = () => {
     if (current.current.phase === "recording") cancelWakeTake().catch(() => {});
+    // Stopping early still uses what was recorded.
+    if (current.current.saved) trainWakeVerifier().catch(() => {});
     onClose();
   };
 
+  // The handlers change with each step, so the listener reads the latest ones.
+  const handlers = useRef({ record, save, close });
+  handlers.current = { record, save, close };
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const { phase: now, take: last } = current.current;
+      const { phase: now, take: last, step: here } = current.current;
       if (event.key === "Escape") {
         event.preventDefault();
-        close();
+        handlers.current.close();
       } else if (event.key === "Enter" && now === "ready") {
         event.preventDefault();
-        record();
-      } else if (event.key === "Enter" && now === "review" && last && keepable(last, current.current.step)) {
+        handlers.current.record();
+      } else if (event.key === "Enter" && now === "review" && last && keepable(last, here)) {
         event.preventDefault();
-        save();
+        handlers.current.save();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -163,13 +175,36 @@ export function TrainVoice({ onClose }: { onClose: () => void }) {
         </p>
       )}
       {phase === "training" && <p role="status">{t("settings.train.training")}</p>}
-      {phase === "done" && <p role="status">{t("settings.train.done")}</p>}
+      {phase === "done" && (
+        <>
+          <p role="status">{t("settings.train.done")}</p>
+          {state && moreLeft(state) && (
+            <div className="train-voice-actions">
+              <button type="button" className="button" onClick={() => start(state, true)}>
+                {t("settings.train.more", { n: prompts.session.positive + prompts.session.negative })}
+              </button>
+            </div>
+          )}
+        </>
+      )}
       {step && (phase === "ready" || phase === "recording" || phase === "review") && (
         <>
-          <p className="train-voice-progress mono">
-            {t(`settings.train.steps.${step.label}`)} ·{" "}
-            {t("settings.train.progress", { n: step.index + 1, total: total(step.label) })}
-          </p>
+          <div className="train-voice-progress">
+            <p>
+              {t(`settings.train.steps.${step.label}`)} ·{" "}
+              {t("settings.train.progress", { n: at + 1, total: steps.length })}
+            </p>
+            <div
+              className="train-voice-bar"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={steps.length}
+              aria-valuenow={at}
+              aria-label={t("settings.train.title")}
+            >
+              <div className="train-voice-bar-done" style={{ "--done": at / steps.length } as CSSProperties} />
+            </div>
+          </div>
           {prompt ? (
             <>
               <p className="train-voice-phrase">{prompt.text}</p>
@@ -188,7 +223,7 @@ export function TrainVoice({ onClose }: { onClose: () => void }) {
               <button type="button" className="button button-primary" onClick={record}>
                 {t("settings.train.record")}
               </button>
-              <button type="button" className="button" onClick={skip}>
+              <button type="button" className="button" onClick={advance}>
                 {t("settings.train.skip")}
               </button>
             </div>
@@ -204,7 +239,7 @@ export function TrainVoice({ onClose }: { onClose: () => void }) {
                 <button type="button" className="button" onClick={record}>
                   {t("settings.train.redo")}
                 </button>
-                <button type="button" className="button" onClick={skip}>
+                <button type="button" className="button" onClick={advance}>
                   {t("settings.train.skip")}
                 </button>
               </div>
