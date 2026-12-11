@@ -162,6 +162,7 @@ Transcriber's id of it then point to nothing: move into an empty Nexus, or renam
 - **RF-43** Open the log file and turn on the test MCP (see Test plan).
 - **RF-47** Notification control: Settings › Notifications has one switch per kind of Nexus notification or prompt ("Record this meeting?", a cut recording, meetings waiting for a Deepgram key, Inbox deliveries and failed actions, budgets, payments due). A kind switched off is never shown; with the meeting prompt off, meeting detection shows nothing. The tray's "Mute notifications" silences every notification and prompt for 1 hour, until tomorrow or until turned back on, with a dot on the tray icon while it lasts.
 - **RF-50** Choose the theme: same as Windows (the default), light or dark. It applies to every Nexus window at once, with no restart, and is kept across starts.
+- **RF-58** NVIDIA GPU pack for dictation: only on a PC with an NVIDIA GPU, Settings › Dictation offers to use it. On request it downloads whisper.cpp's official CUDA build (a pinned release, kept only if its SHA-256 matches; never in the installer) and `large-v3-turbo`; then dictation runs on the GPU, starting on the first dictation and stopping when idle like the CPU model. Any GPU failure falls back to the CPU with `small` without breaking dictation, and Settings shows why. Settings shows the state (active on which GPU, or the error), the model in use, and removes the pack.
 
 ## Non-functional requirements
 
@@ -251,6 +252,7 @@ They run on GitHub Actions on Windows with every change. They only cover what, i
 5. Meetings: recording in chunks → cut → recover.
 6. Performance: time to show the bar (< 100 ms) and idle RAM (< 100 MB).
 7. Questions (RF-48): a question → a streamed answer with its sources and no card; a write tool is refused while answering (fake interpreter, fake apps).
+8. GPU dictation (RF-58): a GPU server that doesn't start falls back to the CPU (fake CPU engine); a pack whose SHA-256 doesn't match is rejected and nothing of it is extracted.
 
 Tools: `cargo test` for the core and Vitest for the UI. There are no tests per component or per function.
 

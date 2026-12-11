@@ -2,8 +2,6 @@
 //! Claude Code session. Node ships in the installer as `nexus-node` and the sidecar as a resource.
 
 mod copilot;
-#[cfg(windows)]
-mod job;
 mod process;
 mod protocol;
 pub mod stderr;

@@ -17,3 +17,35 @@ export const onDictation = (handler: (dictation: Dictation) => void) =>
 
 /** The person's "Yes" to downloading the voice model; its progress arrives as `downloading`. */
 export const downloadWhisperModel = () => invoke<void>("download_whisper_model");
+
+/** RF-58: the NVIDIA GPU pack. Mirrors `dictation::gpu::GpuView` in Rust. */
+export interface WhisperGpu {
+  /** The NVIDIA GPU's name, `null` on a PC without one. */
+  gpu: string | null;
+  /** What opting in still downloads. */
+  sizeMb: number;
+  installed: boolean;
+  enabled: boolean;
+  /** On and working: dictation runs on the GPU. */
+  active: boolean;
+  /** Why dictation went back to the CPU this session. */
+  failure: string | null;
+  /** The model the next dictation uses. */
+  model: string;
+  downloading: boolean;
+}
+
+export type WhisperGpuUpdate =
+  | { state: "downloading"; percent: number }
+  | { state: "ready" }
+  | { state: "cancelled" }
+  | { state: "failed"; detail: string };
+
+export const whisperGpu = () => invoke<WhisperGpu>("whisper_gpu");
+export const onWhisperGpu = (handler: (update: WhisperGpuUpdate) => void) =>
+  listen<WhisperGpuUpdate>("whisper-gpu-changed", (event) => handler(event.payload));
+/** The opt-in: downloads the pack and its model, then dictation uses the GPU. */
+export const downloadWhisperGpu = () => invoke<void>("download_whisper_gpu");
+export const cancelWhisperGpu = () => invoke<void>("cancel_whisper_gpu");
+/** Back to the CPU, and the pack deleted. */
+export const removeWhisperGpu = () => invoke<void>("remove_whisper_gpu");

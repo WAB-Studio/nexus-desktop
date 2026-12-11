@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { downloadWhisperModel, onDictation } from "../api/dictation";
 import { setWhisperModel, type Settings } from "../api/settings";
+import { GpuPack } from "./GpuPack";
 import type { Save } from "./Settings";
 
 interface Props {
@@ -11,7 +12,7 @@ interface Props {
   reload: () => void;
 }
 
-/** RF-06, RF-40: the dictation model, each with its size and whether it is on this PC; the chosen one downloads here. */
+/** RF-06, RF-40, RF-58: the dictation model, each with its size and whether it is on this PC; the chosen one downloads here. */
 export function Voice({ settings, save, reload }: Props) {
   const { t } = useTranslation();
   // The download's progress, while one runs.
@@ -82,6 +83,7 @@ export function Voice({ settings, save, reload }: Props) {
           })}
         </div>
       </fieldset>
+      <GpuPack onInstalled={reload} />
       {failed && (
         <p role="alert" className="settings-error">
           {t("dictation.errors.download")}
