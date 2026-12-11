@@ -153,13 +153,19 @@ pub fn set_wake_learn(state: State<SettingsState>, enabled: bool) -> Result<(), 
     state.update(|s| s.wake_learn = Some(enabled))
 }
 
-/// RF-57: whether "Hey Nexus" captures the screen for a command that points at it.
+/// RF-57: whether the bar grabs the screen when it opens and Claude is offered `capture_screen`.
 #[tauri::command]
 pub fn set_wake_screenshot(
+    app: AppHandle,
     state: State<SettingsState>,
     enabled: bool,
 ) -> Result<(), SettingsError> {
-    state.update(|s| s.wake_screenshot = Some(enabled))
+    state.update(|s| s.wake_screenshot = Some(enabled))?;
+    crate::adapters::session::feed_claude(&app);
+    if !enabled {
+        crate::screen::release(&app);
+    }
+    Ok(())
 }
 
 /// RF-45: the reminder after `days` without a studyAid session (1 to 30), or none.

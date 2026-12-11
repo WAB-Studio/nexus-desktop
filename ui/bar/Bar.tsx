@@ -13,6 +13,7 @@ import {
 import { errorCode, errorDetail } from "../api/errors";
 import { cancelInterpret, interpret, type Attachment, type BarReply, type Card, type Draft, type Exchange } from "../api/interpret";
 import { confirm } from "../api/outbox";
+import { onScreenShared } from "../api/screen";
 import { CardView } from "../cards/CardView";
 import { brandLogo } from "../window/icons";
 import { Choices } from "../cards/Choices";
@@ -69,7 +70,7 @@ export function Bar() {
   // What the app flagged in what was just saved (RF-11): the bar stays open so it can be read.
   const [warnings, setWarnings] = useState<string[]>([]);
   // RF-49: an image pasted or dropped, sent with the next new phrase.
-  const { attachment, attach, clear: clearAttachment, onPaste, onDragOver, onDrop } = useAttachment(setNotice);
+  const { attachment, clear: clearAttachment, onPaste, onDragOver, onDrop } = useAttachment(setNotice);
   const hideTimer = useRef<number | undefined>(undefined);
   const forgetTimer = useRef<number | undefined>(undefined);
   // Esc or a newer phrase discards the reply still on its way.
@@ -104,6 +105,15 @@ export function Bar() {
     };
   }, []);
 
+  // RF-57: the screen Claude looked at for this request, shown like a pasted image.
+  const [screen, setScreen] = useState<Attachment | null>(null);
+  useEffect(() => {
+    const unlisten = onScreenShared(setScreen);
+    return () => {
+      unlisten.then((stop) => stop());
+    };
+  }, []);
+
   const card = reply?.kind === "card" ? reply.card : null;
 
   const ask = async (
@@ -116,6 +126,7 @@ export function Bar() {
   ) => {
     const id = ++request.current;
     setThinking(true);
+    setScreen(null);
     setStreamed(null);
     setNotice(null);
     setSendError(null);
@@ -260,13 +271,13 @@ export function Bar() {
     }
   };
 
-  const sendPhrase = (phrase: string, image = attachment) => {
+  const sendPhrase = (phrase: string) => {
     // RF-03: a phrase after a text answer follows up on it ("yes, with Test card").
     const previous = reply?.kind === "answer" ? { phrase: asked, answer: reply.text } : null;
     setAsked(phrase);
     // An image starts a new card: it never goes as a correction of the one shown.
-    const current = image ? null : card && { command: card.command, labels: card.labels };
-    ask(phrase, current, null, previous, false, image);
+    const current = attachment ? null : card && { command: card.command, labels: card.labels };
+    ask(phrase, current, null, previous, false, attachment);
   };
 
   // RF-39: the app didn't answer, so it may already have applied the command under this id: a change now would be
@@ -291,17 +302,13 @@ export function Bar() {
     ask(asked, null, module, null, false, attachment);
   };
 
-  const [dictation, dismissDictation] = useDictation((spoken, screen) => {
+  const [dictation, dismissDictation] = useDictation((spoken) => {
     const phrase = spoken.slice(0, MAX_PHRASE);
     setCut(spoken.length > MAX_PHRASE);
     setText(phrase);
-    // RF-57: the "Hey Nexus" capture only goes with a command that points at the screen.
-    const dropShot = wake.shot && !screen;
-    if (dropShot) clearAttachment();
-    wake.clearShot();
-    sendPhrase(phrase, dropShot ? null : attachment);
+    sendPhrase(phrase);
   });
-  const wake = useWakeWord(dictation, attach);
+  const wake = useWakeWord(dictation);
 
   // R4-08: the app answers again: the last card, with what the phrase gave, is read again against its lists, so
   // "en efectivo" finds the cash account and the notes from while it was down go.
@@ -392,6 +399,7 @@ export function Bar() {
         <kbd className="bar-esc">{t("bar.esc")}</kbd>
       </div>
       {attachment && <AttachmentThumb attachment={attachment} onRemove={clearAttachment} />}
+      {screen && <AttachmentThumb attachment={screen} onRemove={() => setScreen(null)} />}
       {saved && <Saved module={saved} />}
       {saved && warnings.length > 0 && (
         <p className="bar-line bar-warning" role="alert">

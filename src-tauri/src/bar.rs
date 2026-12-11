@@ -4,7 +4,7 @@
 use std::sync::Mutex;
 
 use serde::Serialize;
-use tauri::{App, AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{App, AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutEvent, ShortcutState};
 
 use crate::adapters::windows::tool_window;
@@ -52,6 +52,13 @@ pub fn setup(app: &App, shortcut: Option<&str>) -> Result<(), Box<dyn std::error
         .visible(false)
         .build()?;
     tool_window::without_system_menu(&bar);
+    // RF-57: the bar closes when it loses the focus (RF-01), and a screen frame Claude didn't take goes with it.
+    let handle = app.handle().clone();
+    bar.on_window_event(move |event| {
+        if let WindowEvent::Focused(false) = event {
+            crate::screen::release(&handle);
+        }
+    });
     app.manage(Registered(Mutex::new(None)));
     let shortcut = shortcut.unwrap_or(DEFAULT_SHORTCUT);
     if let Err(e) = set_shortcut(app.handle(), shortcut, || Ok::<_, ShortcutError>(())) {
@@ -103,6 +110,10 @@ pub fn show(app: &AppHandle) {
     let bar = app
         .get_webview_window(LABEL)
         .expect("the bar window lives as long as the app");
+    // RF-57: the screen as it is before the bar covers part of it, in case Claude needs to look at it.
+    if !bar.is_visible().unwrap_or(false) {
+        crate::screen::grab(app);
+    }
     on_cursor_monitor(app, &bar);
     if let Err(e) = bar.center().and(bar.show()).and(bar.set_focus()) {
         log::warn!("bar not shown: {e}");

@@ -10,10 +10,12 @@ use tauri::{App, AppHandle, Listener, Manager};
 use super::claude::ClaudeInterpreter;
 use super::mcp::McpServers;
 use super::mcp::reads::Reads;
+use super::mcp::screen::ScreenServer;
 use super::supabase::{SupabaseAuth, SupabaseConfig};
 use crate::commands::modules::{MODULES_CHANGED, Registry};
 use crate::ports::meeting_store::MeetingStore;
 use crate::ports::{PortError, SecretStore};
+use crate::screen::HeldScreen;
 
 /// Non-secret addresses: the Supabase project and each module's app.
 #[derive(Deserialize)]
@@ -62,7 +64,13 @@ pub fn setup(app: &App) {
     let meetings = app
         .try_state::<Arc<dyn MeetingStore>>()
         .map(|s| s.inner().clone());
-    match Reads::new(mcp.clone(), meetings) {
+    let held = app.state::<Arc<HeldScreen>>().inner().clone();
+    let handle = app.handle().clone();
+    let screen = ScreenServer {
+        held,
+        on_shared: Arc::new(move |png| crate::screen::shown(&handle, png)),
+    };
+    match Reads::new(mcp.clone(), meetings, screen) {
         Ok((reads, listener)) => {
             app.manage(reads.clone());
             tauri::async_runtime::spawn(async move {
@@ -86,8 +94,9 @@ pub fn setup(app: &App) {
     app.listen(MODULES_CHANGED, move |_| feed_claude(&handle));
 }
 
-/// Claude answers questions (RF-05) by reading the enabled modules through `Reads`.
-fn feed_claude(app: &AppHandle) {
+/// Claude answers questions (RF-05) by reading the enabled modules through `Reads`, and may look at the screen
+/// (RF-57). Called again when Settings' screenshot switch changes.
+pub fn feed_claude(app: &AppHandle) {
     let (Some(reads), Some(claude)) = (
         app.try_state::<Arc<Reads>>(),
         app.try_state::<ClaudeInterpreter>(),
@@ -96,5 +105,8 @@ fn feed_claude(app: &AppHandle) {
     };
     let registry = app.state::<Registry>();
     let registry = registry.read().unwrap();
-    claude.set_mcp_servers(reads.for_claude(|module| registry.enabled_module(module).is_ok()));
+    claude.set_mcp_servers(reads.for_claude(
+        |module| registry.enabled_module(module).is_ok(),
+        crate::screen::enabled(app),
+    ));
 }

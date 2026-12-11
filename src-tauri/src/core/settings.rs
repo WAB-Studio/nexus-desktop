@@ -50,7 +50,7 @@ pub struct Settings {
     pub wake_word: bool,
     /// "Learn my voice" (RF-55); `None` is on.
     pub wake_learn: Option<bool>,
-    /// RF-57: "Hey Nexus" takes a screenshot for "look at this"; `None` is on.
+    /// RF-57: the bar grabs the screen for Claude's `capture_screen`; `None` is on.
     pub wake_screenshot: Option<bool>,
     pub meetings: MeetingsSettings,
     /// RF-47: the notification kinds switched off and the tray's mute.

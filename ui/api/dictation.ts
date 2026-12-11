@@ -9,7 +9,7 @@ export type Dictation =
   | { state: "ready" }
   | { state: "recording" }
   | { state: "transcribing" }
-  | { state: "text"; text: string; screen: boolean }
+  | { state: "text"; text: string }
   | { state: "failed"; error: { code: string; detail: string } };
 
 export const onDictation = (handler: (dictation: Dictation) => void) =>

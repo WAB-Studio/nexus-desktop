@@ -6,7 +6,6 @@
 
 pub mod detector;
 pub mod personal;
-pub mod screen;
 pub mod takes;
 pub mod verifier;
 
@@ -195,15 +194,10 @@ fn heard(app: &AppHandle, score: f32, clip: Vec<i16>) {
         .unwrap_or(true);
     *wake.last_hit.lock().unwrap_or_else(PoisonError::into_inner) =
         (learn && !clip.is_empty()).then(|| (Instant::now(), clip));
-    // RF-57: the screen as it was when the word was said, before the bar covers part of it.
-    let shot = screen::grab(app);
     bar::show(app);
     dictation::start_hands_free(app);
     if let Err(e) = app.emit_to(bar::LABEL, HEARD, Heard { score }) {
         log::warn!("wake word not told to the bar: {e}");
-    }
-    if let Some(frame) = shot {
-        screen::send(app, frame);
     }
 }
 

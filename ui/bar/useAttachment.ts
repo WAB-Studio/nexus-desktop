@@ -41,15 +41,11 @@ async function read(file: File): Promise<Attachment> {
 export function useAttachment(onRefused: (code: string) => void) {
   const [attachment, setAttachment] = useState<Attachment | null>(null);
 
-  const attach = (file: File) => {
-    if (file.type === "application/pdf" && file.size > MAX_BYTES) onRefused("image_too_big");
-    else read(file).then(setAttachment, (error) => onRefused(error?.message === "too big" ? "image_too_big" : "image_type"));
-  };
-
   const take = (files: FileList | undefined) => {
     const file = Array.from(files ?? []).find((file) => file.type.startsWith("image/") || file.type === "application/pdf");
     if (!file) return false;
-    attach(file);
+    if (file.type === "application/pdf" && file.size > MAX_BYTES) onRefused("image_too_big");
+    else read(file).then(setAttachment, (error) => onRefused(error?.message === "too big" ? "image_too_big" : "image_type"));
     return true;
   };
 
@@ -62,5 +58,5 @@ export function useAttachment(onRefused: (code: string) => void) {
     take(event.dataTransfer?.files);
   };
 
-  return { attachment, attach, clear: () => setAttachment(null), onPaste, onDragOver, onDrop };
+  return { attachment, clear: () => setAttachment(null), onPaste, onDragOver, onDrop };
 }

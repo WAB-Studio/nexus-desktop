@@ -84,6 +84,8 @@ pub async fn interpret(
         &piece,
     )
     .await;
+    // RF-57: a screen frame Claude didn't ask for is dropped with the request.
+    crate::screen::release(&app);
     if let Err(ProposeError::Unavailable(_)) = &reply {
         let test = app.state::<TestMcp>();
         if interpreter.offline() {
