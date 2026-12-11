@@ -42,7 +42,7 @@ fn test_meetings_are_deleted_and_real_ones_stay() {
     let transcription = Transcription {
         language: "en".into(),
         model: "nova-3".into(),
-        audio_sha256: String::new(),
+        audio_sha256: "0".repeat(64),
         artifacts: Vec::new(),
         turns: vec![turn],
     };
