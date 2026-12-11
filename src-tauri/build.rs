@@ -81,6 +81,7 @@ const COMMANDS: &[&str] = &[
     "export_meetings",
     "free_meetings_audio",
     "set_deepgram_key",
+    "remove_deepgram_key",
     "interpret",
     "card_options",
     "card_problems",

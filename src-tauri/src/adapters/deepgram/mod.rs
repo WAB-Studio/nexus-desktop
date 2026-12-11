@@ -73,10 +73,34 @@ impl Deepgram {
         if let Some(key) = self.servers.fake_key() {
             return Ok(key);
         }
-        self.secrets
-            .get(KEY)?
-            .filter(|key| !key.is_empty())
+        // A store that can't be read waits and retries like Deepgram down; only a missing key is `NoKey`.
+        saved_key(self.secrets.as_ref())
+            .map_err(|e| PortError::Unavailable(format!("Deepgram key not read: {e}")))?
             .ok_or_else(|| Trouble::NoKey.error("no key set"))
+    }
+
+    /// The tray and the Meetings view: "missing key" only when none is saved, never when the store failed.
+    pub fn key_missing(&self) -> bool {
+        self.key()
+            .is_err_and(|e| Trouble::of(&e) == Some(Trouble::NoKey))
+    }
+}
+
+/// The saved key, `None` only when the credential store has none. Logged without the value.
+pub fn saved_key(secrets: &dyn SecretStore) -> Result<Option<String>, PortError> {
+    match secrets.get(KEY) {
+        Ok(Some(key)) if !key.is_empty() => {
+            log::debug!("Deepgram key read from the credential store");
+            Ok(Some(key))
+        }
+        Ok(_) => {
+            log::debug!("no Deepgram key in the credential store");
+            Ok(None)
+        }
+        Err(e) => {
+            log::warn!("Deepgram key not read from the credential store: {e}");
+            Err(e)
+        }
     }
 }
 

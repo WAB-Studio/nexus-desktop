@@ -319,7 +319,9 @@ impl<R: Runtime> Tester<R> {
         history.truncate(HISTORY_ROWS);
         let modules = app.state::<Registry>().read().unwrap().list();
         // Every meeting followed now (asking, recording, processing), and what the prompt window asks.
-        let has_key = app.try_state::<Deepgram>().is_some_and(|d| d.key().is_ok());
+        let has_key = app
+            .try_state::<Deepgram>()
+            .is_some_and(|d| !d.key_missing());
         let (meetings, prompts) = {
             let state = app.state::<MeetingsState>();
             let meetings = state.lock().unwrap();

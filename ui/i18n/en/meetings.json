@@ -87,7 +87,8 @@
     },
     "none": "No key saved: recorded meetings wait for one.",
     "remove": "Remove",
-    "removeLong": "Remove the Deepgram key from this machine"
+    "removeLong": "Remove the Deepgram key from this machine",
+    "unreadable": "Couldn't read the saved key from Windows Credential Manager. Nexus's log says why."
   },
   "stop": "Stop",
   "status": {

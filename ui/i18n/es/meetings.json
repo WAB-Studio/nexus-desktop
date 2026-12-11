@@ -87,7 +87,8 @@
     },
     "none": "No hay clave guardada: las reuniones grabadas esperan a tener una.",
     "remove": "Quitar",
-    "removeLong": "Quitar la clave de Deepgram de este equipo"
+    "removeLong": "Quitar la clave de Deepgram de este equipo",
+    "unreadable": "No se pudo leer la clave guardada en el Administrador de credenciales de Windows. El registro de Nexus dice por qué."
   },
   "stop": "Detener",
   "status": {

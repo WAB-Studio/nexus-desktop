@@ -334,7 +334,7 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
                 // Only a recording that just ended may notify, once; the rest wait in the Meetings view (RF-30).
                 if let Some(notices) = app.try_state::<Notices>() {
                     let ended: Vec<_> = now.iter().map(|job| job.manifest.ended_at_ms).collect();
-                    notice::after_wait(&notices, transcriber.key().is_ok(), &ended);
+                    notice::after_wait(&notices, !transcriber.key_missing(), &ended);
                 }
                 background.attempted_with(BackgroundJob::Meetings, Some(&e), Some(delay));
                 waiting(&app, &now, Wait::Unreachable);
@@ -401,7 +401,9 @@ pub(crate) fn log_refresh(app: &AppHandle) {
 /// The meetings followed now, as the view and the tray show them.
 pub fn current(app: &AppHandle) -> Vec<Current> {
     // The watch thread can run before `modules::connect` manages Deepgram: `state` would panic (abort in release).
-    let has_key = app.try_state::<Deepgram>().is_some_and(|d| d.key().is_ok());
+    let has_key = app
+        .try_state::<Deepgram>()
+        .is_some_and(|d| !d.key_missing());
     overview::now(&lock(&app.state::<MeetingsState>()), has_key)
 }
 

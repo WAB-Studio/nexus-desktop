@@ -53,3 +53,32 @@ pub fn setup(app: &App) {
     let secrets: Arc<dyn SecretStore> = Arc::new(KeyringSecretStore::new(&app.config().identifier));
     app.manage(secrets);
 }
+
+/// The real Windows Credential Manager (CI runs on Windows), under a service of its own so the app's entries are
+/// never touched.
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+
+    /// RNF-05: a key saved by one run is read by the next store, as after an update's restart, and is not a
+    /// session-only credential that a sign-out or reboot would drop.
+    #[test]
+    fn a_saved_key_outlives_its_store() {
+        let service = "com.wabstudio.nexus.persist-test";
+        KeyringSecretStore::new(service)
+            .set("deepgram.key", "dg-test-key")
+            .unwrap();
+        let persistence = Entry::new(service, "deepgram.key")
+            .unwrap()
+            .inner
+            .get_attributes()
+            .unwrap()["persistence"]
+            .clone();
+        let next = KeyringSecretStore::new(service);
+        let read = next.get("deepgram.key");
+        next.delete("deepgram.key").unwrap();
+        assert_eq!(read.unwrap().as_deref(), Some("dg-test-key"));
+        assert_ne!(persistence, "Session");
+        assert_eq!(next.get("deepgram.key").unwrap(), None);
+    }
+}

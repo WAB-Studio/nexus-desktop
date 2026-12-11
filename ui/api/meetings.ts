@@ -225,8 +225,10 @@ export const retryMeeting = (id: string) => invoke<void>("retry_meeting", { id }
 /** A past meeting, or one stuck in processing, with its recording and transcript; its Nodex note stays. */
 export const deleteMeeting = (id: string) => invoke<void>("delete_meeting", { id });
 
-/** RF-30: the Deepgram key; empty removes it. */
+/** RF-30: the Deepgram key; an empty one is refused. */
 export const setDeepgramKey = (key: string) => invoke<void>("set_deepgram_key", { key });
+/** RF-30: the only way the Deepgram key is deleted. */
+export const removeDeepgramKey = () => invoke<void>("remove_deepgram_key");
 
 export const meetingSources = () => invoke<Source[]>("meeting_sources");
 

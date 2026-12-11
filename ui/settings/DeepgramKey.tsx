@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { setDeepgramKey } from "../api/meetings";
+import { removeDeepgramKey, setDeepgramKey } from "../api/meetings";
 import { meetingsSettings } from "../api/meetingsSettings";
 import { Button } from "../common/Button";
 import { useAction } from "../common/useAction";
@@ -10,17 +10,26 @@ import { useAction } from "../common/useAction";
 export function DeepgramKey() {
   const { t } = useTranslation();
   const [key, setKey] = useState("");
+  // `null` until loaded or when the credential store couldn't be read: never shown as "no key".
   const [hasKey, setHasKey] = useState<boolean | null>(null);
+  const [unreadable, setUnreadable] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  const load = () => meetingsSettings().then((view) => setHasKey(view.hasDeepgramKey), () => setHasKey(null));
+  const load = () =>
+    meetingsSettings().then(
+      (view) => {
+        setHasKey(view.hasDeepgramKey);
+        setUnreadable(view.hasDeepgramKey === null);
+      },
+      () => setHasKey(null),
+    );
   useEffect(() => {
     load();
   }, []);
 
-  const storing = useAction(async (value: string) => {
+  const storing = useAction(async (change: () => Promise<void>) => {
     try {
-      await setDeepgramKey(value);
+      await change();
       setKey("");
       setFailed(false);
     } catch {
@@ -28,11 +37,11 @@ export function DeepgramKey() {
     }
     await load();
   });
-  const store = (value: string) => void storing.run(value);
+  const store = (change: () => Promise<void>) => void storing.run(change);
 
   const save = (event: FormEvent) => {
     event.preventDefault();
-    if (key.trim()) store(key);
+    if (key.trim()) store(() => setDeepgramKey(key));
   };
 
   return (
@@ -60,12 +69,17 @@ export function DeepgramKey() {
               className="settings-button"
               aria-label={t("meetings.deepgram.removeLong")}
               pending={storing.pending}
-              onClick={() => store("")}
+              onClick={() => store(removeDeepgramKey)}
             >
               {t("meetings.deepgram.remove")}
             </Button>
           )}
         </div>
+      )}
+      {unreadable && (
+        <p role="alert" className="settings-error">
+          {t("meetings.deepgram.unreadable")}
+        </p>
       )}
       {failed && (
         <p role="alert" className="settings-error">
