@@ -57,7 +57,7 @@
     "you": "You",
     "yourName": "Your name",
     "yourNameHelp": "The name your microphone’s voice takes in every transcript and in Who is who.",
-    "app": "Meetings follow Nexus's language and theme (Settings › General). Turn Meetings on or off in Settings › Modules.",
+    "app": "Meetings follow Nexus's language and theme (Settings › General). Turn Meetings on or off in Settings › Apps.",
     "mcp": "Meetings MCP (read-only)",
     "mcpKey": "Key",
     "mcpHelp": "Claude and other apps on this PC read your meetings from this address while Meetings is on, sending the key as \"Authorization: Bearer <key>\". Without it nothing answers, and nothing is reachable from outside the PC.",

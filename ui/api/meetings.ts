@@ -296,11 +296,6 @@ export const summariseMeetingAgain = (id: string) => invoke<Renoted | null>("sum
 /** MT's Stop while a summary is made: the run is dropped, the summary shown stays. */
 export const stopMeetingSummary = (id: string) => invoke<void>("stop_meeting_summary", { id });
 
-/** "Transcribe again": pays Deepgram again (after the person confirmed `meetingCost`); the new transcript replaces
- * the old one and the summary shown stays until summarised again. A trouble: why Deepgram didn't, nothing changed. */
-export const transcribeMeetingAgain = (id: string) =>
-  invoke<DeepgramTrouble | null>("transcribe_meeting_again", { id });
-
 /** An action item of the summary shown; an empty owner or date clears it. */
 export const setMeetingAction = (
   id: string,

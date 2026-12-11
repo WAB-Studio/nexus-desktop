@@ -32,6 +32,7 @@ use crate::core::held_notifier::HeldNotifier;
 use crate::modules::meetings::detect::DetectedMeeting;
 use crate::modules::meetings::runtime::MeetingsState;
 use crate::modules::meetings::{self, forget, manifest};
+use crate::ports::meeting_store::MeetingStore;
 use crate::ports::{Notifier, PortError};
 use crate::tray;
 use bar_state::BarState;
@@ -174,17 +175,17 @@ impl TestMcp {
 pub fn setup<R: Runtime>(app: &App<R>) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(TestMcp::default());
     let recordings = app.path().app_data_dir()?.join(meetings::ID);
-    remove_recordings(&recordings);
+    let store = app.state::<Arc<SqlCipherStore>>();
     let marker = marker(app.handle())?;
     if let Ok(text) = fs::read_to_string(&marker) {
         if let Ok(since) = text.trim().parse::<u64>() {
-            let store = app.state::<Arc<SqlCipherStore>>();
             store.forget_since(since as i64)?;
             // Before the meetings load their folders.
             forget::remove_since(&recordings, store.inner().as_ref(), since);
         }
         fs::remove_file(&marker)?;
     }
+    forget_test_meetings(&recordings, &store);
     // A run that comes back at the end of this start (`resume`) pauses sync from now, so no job tries in between
     // (R3-14: TimeLog uploaded while the Sync view said paused).
     if saved::load(app.handle()).is_some_and(|s| s.expires_at_ms > now_ms())
@@ -280,6 +281,13 @@ async fn activate<R: Runtime>(
         Some(jobs) => Some(jobs.inner().pause_lock().await),
         None => None,
     };
+    // What earlier runs may have left goes before this one starts.
+    if let Ok(data) = app.path().app_data_dir() {
+        forget_test_meetings(
+            &data.join(meetings::ID),
+            &app.state::<Arc<SqlCipherStore>>(),
+        );
+    }
     let started_at_ms = now_ms();
     if let Err(e) = write_marker(app, started_at_ms) {
         [server_task, fakes_task, timer]
@@ -385,7 +393,10 @@ fn forget_since<R: Runtime>(app: &AppHandle<R>, since: u64) -> Result<(), PortEr
             .forget_since(since);
     }
     if let Ok(data) = app.path().app_data_dir() {
-        remove_recordings(&data.join(meetings::ID));
+        forget_test_meetings(
+            &data.join(meetings::ID),
+            &app.state::<Arc<SqlCipherStore>>(),
+        );
     }
     let forgotten = app
         .state::<Arc<SqlCipherStore>>()
@@ -395,15 +406,23 @@ fn forget_since<R: Runtime>(app: &AppHandle<R>, since: u64) -> Result<(), PortEr
     forgotten
 }
 
-/// Every test recording under `root`, also one whose files were busy when its run ended or that an older version
-/// left behind: on each start too, until it is gone.
-fn remove_recordings(root: &Path) {
+/// Every test recording, its rows and its folder under `root`, also one whose files were busy when its run ended,
+/// one from a run the app restarted in the middle of, or one an older version left behind: on each start too, until
+/// it is gone.
+fn forget_test_meetings(root: &Path, store: &SqlCipherStore) {
     for (dir, m) in manifest::all(root) {
-        if recorded(&m)
-            && let Err(e) = fs::remove_dir_all(&dir)
-        {
+        if !recorded(&m) {
+            continue;
+        }
+        if let Err(e) = MeetingStore::delete(store, m.id) {
+            log::warn!("test meeting {} not deleted from the store: {e}", m.id);
+        }
+        if let Err(e) = fs::remove_dir_all(&dir) {
             log::warn!("test meeting {} not deleted: {:?}", m.id, e.kind());
         }
+    }
+    if let Err(e) = store.forget_test_meetings(fakes::FAKE_OPENING) {
+        log::warn!("test meetings not deleted from the store: {e}");
     }
 }
 

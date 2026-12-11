@@ -180,6 +180,9 @@ async fn ingest(State(fakes): State<Arc<Fakes>>, body: axum::Json<Value>) -> axu
     axum::Json(json!({ "written": count, "days": days }))
 }
 
+/// The fake Deepgram's first line: only a test recording says it, so it finds an old one left behind (RNF-07).
+pub const FAKE_OPENING: &str = "Good morning. Let's go over the Acme launch.";
+
 /// Deepgram's pre-recorded transcription. A meeting sends two requests, one per channel (the app's, diarized, and
 /// the microphone's), so each is recorded with its channel. Together they are a short planning call with a decision,
 /// action items and an open question at different moments (R3-04), so the summary's sections, who is who and the
@@ -197,7 +200,7 @@ async fn listen(
     );
     let said: &[(f64, f64, u32, &str)] = if diarized {
         &[
-            (0.5, 4.0, 0, "Good morning. Let's go over the Acme launch."),
+            (0.5, 4.0, 0, FAKE_OPENING),
             (
                 8.0,
                 12.0,

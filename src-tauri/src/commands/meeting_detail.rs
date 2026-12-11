@@ -1,5 +1,5 @@
 //! The meeting detail's commands beyond renaming, labels and deleting (`meetings.rs`): archive, the
-//! summaries, transcribing again and the action items.
+//! summaries and the action items.
 
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
@@ -9,10 +9,8 @@ use tokio::sync::{Notify, RwLockReadGuard};
 use uuid::Uuid;
 
 use crate::adapters::claude::ClaudeInterpreter;
-use crate::adapters::deepgram::Deepgram;
 use crate::commands::meetings::known;
 use crate::core::background::BackgroundJobs;
-use crate::modules::meetings::live::Trouble;
 use crate::modules::meetings::model::ActionChange;
 use crate::modules::meetings::note_wait;
 use crate::modules::meetings::renote::Renoted;
@@ -114,42 +112,6 @@ fn stops() -> MutexGuard<'static, HashMap<Uuid, Arc<Notify>>> {
 pub fn stop_meeting_summary(id: Uuid) {
     if let Some(stop) = stops().get(&id) {
         stop.notify_one();
-    }
-}
-
-/// "Transcribe again": pays Deepgram again for the kept audio, after the person confirmed its estimate
-/// (`meeting_cost`); refused while the meeting is recorded or processed, or during a test run that didn't record
-/// it. The new transcript replaces the old one; the summary shown stays until "Summarise again". `Some`: why
-/// Deepgram didn't transcribe it, as the meetings list says it; nothing changed.
-#[tauri::command]
-pub async fn transcribe_meeting_again(
-    app: AppHandle,
-    id: Uuid,
-) -> Result<Option<Trouble>, PortError> {
-    if runtime::current(&app).iter().any(|m| m.id == id) {
-        log::warn!("meeting {id}: not transcribed again: it is being processed");
-        return Err(PortError::Failed(format!(
-            "meeting {id} is being processed"
-        )));
-    }
-    let _gate = gate(&app, id)
-        .await
-        .inspect_err(|e| log::warn!("meeting {id}: not transcribed again: {e}"))?;
-    let dir = app.state::<Root>().0.join(id.to_string());
-    let store = app.state::<Arc<dyn MeetingStore>>();
-    let deepgram = app.state::<Deepgram>();
-    match again::transcribe(&dir, store.inner().as_ref(), deepgram.inner()).await {
-        Ok(()) => Ok(None),
-        Err(e) => match Trouble::of(&e) {
-            Some(trouble) => {
-                log::warn!("meeting {id}: not transcribed again: {e}");
-                Ok(Some(trouble))
-            }
-            None => {
-                log::warn!("meeting {id}: not transcribed again: {e}");
-                Err(e)
-            }
-        },
     }
 }
 
