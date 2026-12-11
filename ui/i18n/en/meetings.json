@@ -43,7 +43,7 @@
     "duration": "Duration",
     "app": "App",
     "server": "Server",
-    "tags": "Tags",
+    "tags": "Types",
     "decisions": "Decisions",
     "tasks": "Tasks",
     "review": "to review",
@@ -105,8 +105,8 @@
     "recording": "Recording…",
     "loadFailed": "Couldn't read the meetings. Open Meetings again in a moment.",
     "list": "Meetings",
-    "search": "Search meetings or #tags",
-    "tags": "Filter by tag",
+    "search": "Search meetings or #types",
+    "tags": "Filter by type",
     "empty": "No meetings yet. Press Start recording above, or Record when Nexus asks during a call: the meeting shows here while it's processed and after.",
     "allArchived": "Archived meetings are hidden: the archive button shows them.",
     "noMatch": "No meeting matches the search."
@@ -329,34 +329,34 @@
     "interrupted": "Cut short",
     "archived": "Show archived meetings",
     "isArchived": "Archived",
-    "tagsButton": "#tags",
-    "labelFilter": "Label",
-    "anyLabel": "Any label"
+    "tagsButton": "#types",
+    "labelFilter": "Project",
+    "anyLabel": "Any project"
   },
   "labels": {
-    "title": "Labels",
-    "search": "Find a label, or name a new one",
+    "title": "Projects",
+    "search": "Find a project, or name a new one",
     "count_one": "{{count}} meeting",
     "count_other": "{{count}} meetings",
-    "create": "Add label “{{name}}”",
+    "create": "Add project “{{name}}”",
     "close": "Close",
-    "empty": "No labels yet.",
+    "empty": "No projects yet.",
     "remove": "Remove {{label}}",
-    "label": "Label",
-    "choose": "+ label",
+    "label": "Project",
+    "choose": "+ project",
     "change": "Change"
   },
   "tags": {
-    "title": "Tags",
-    "search": "Find a tag, or name a new one",
-    "add": "Add a tag",
-    "addShort": "+ tag"
+    "title": "Types",
+    "search": "Find a type, or name a new one",
+    "add": "Add a type",
+    "addShort": "+ type"
   },
   "labelPage": {
     "back": "Back",
-    "path": "Label",
+    "path": "Project",
     "meetings": "Meetings",
-    "empty": "No meeting is under this label yet."
+    "empty": "No meeting is in this project yet."
   },
   "who": {
     "back": "Back to the meeting",

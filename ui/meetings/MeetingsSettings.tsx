@@ -8,7 +8,6 @@ import storageIcon from "@fluentui/svg-icons/icons/folder_20_regular.svg?raw";
 import correctionsIcon from "@fluentui/svg-icons/icons/text_proofing_tools_20_regular.svg?raw";
 import peopleIcon from "@fluentui/svg-icons/icons/people_20_regular.svg?raw";
 import labelsIcon from "@fluentui/svg-icons/icons/tag_20_regular.svg?raw";
-import typesIcon from "@fluentui/svg-icons/icons/tag_multiple_20_regular.svg?raw";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { meetingsHistory, type PastMeeting } from "../api/meetings";
@@ -25,9 +24,8 @@ import { Nodex } from "./settings/Nodex";
 import "./settings/pages.css";
 import { Storage } from "./settings/Storage";
 import { Summaries } from "./settings/Summaries";
-import { TypesSettings } from "./TypesSettings";
 
-const PAGES = ["general", "recording", "deepgram", "summaries", "nodex", "storage", "corrections", "people", "labels", "types"] as const;
+const PAGES = ["general", "recording", "deepgram", "summaries", "nodex", "storage", "corrections", "people", "labels"] as const;
 export type Page = (typeof PAGES)[number];
 /** Each page's icon in the rail, as Meeting Transcriber's settings have (R7-11). */
 const ICONS: Record<Page, string> = {
@@ -40,7 +38,6 @@ const ICONS: Record<Page, string> = {
   corrections: correctionsIcon,
   people: peopleIcon,
   labels: labelsIcon,
-  types: typesIcon,
 };
 
 /** A page id from a link, or the first page. */
@@ -80,8 +77,6 @@ export function MeetingsSettings({ page, onPage, onBack }: Props) {
         return <PeopleSettings />;
       case "labels":
         return <LabelsSettings />;
-      case "types":
-        return <TypesSettings />;
     }
   };
 
