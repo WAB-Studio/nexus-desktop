@@ -1,5 +1,9 @@
 {
- "_comment": "Prompts for training Hey Nexus on the user's voice (RF-55). Read by Settings › Hey Nexus › Train my voice and by the recorder script E:/hey-nexus-train/scripts/record_takes.py. kind: en/es pronunciation, command = a phrase after the word, near = near miss. style keys are translated in ui/i18n.",
+ "_comment": "Prompts for training Hey Nexus on the user's voice (RF-55). Read by Settings › Hey Nexus › Train my voice and by the recorder script E:/hey-nexus-train/scripts/record_takes.py. kind: en/es pronunciation, command = a phrase after the word, near = near miss. A session is the next `session` prompts of each list (the lists are ordered so the first ones are the most varied); more sessions are optional. style keys are translated in ui/i18n.",
+ "session": {
+  "positive": 20,
+  "negative": 10
+ },
  "positive": [
   {
    "text": "Hey Nexus",
@@ -1054,5 +1058,5 @@
    "style": "fast"
   }
  ],
- "roomSeconds": 60
+ "roomSeconds": 30
 }
