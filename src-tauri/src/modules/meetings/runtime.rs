@@ -308,11 +308,13 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
         match result {
             Ok(()) => {
                 background.attempted_with(BackgroundJob::Meetings, None, None);
-                let mut meetings = lock(&app.state::<MeetingsState>());
-                for job in &now {
-                    let _ = meetings.processed(job.manifest.id);
+                {
+                    let state = app.state::<MeetingsState>();
+                    let mut meetings = lock(&state);
+                    for job in &now {
+                        let _ = meetings.processed(job.manifest.id);
+                    }
                 }
-                drop(meetings);
                 jobs.retain(|job| !now.iter().any(|n| n.manifest.id == job.manifest.id));
                 if jobs.is_empty() {
                     log_refresh(&app);
