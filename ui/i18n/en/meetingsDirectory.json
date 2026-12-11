@@ -22,10 +22,9 @@
     "labelsOf": "Labels of {{name}}"
   },
   "labels": {
-    "help": "The meetings' nested #tags, three levels deep at most. Moving a label onto one of the same name merges the two.",
-    "name": "Name of a new label",
-    "addTop": "Add at the top",
-    "addInside": "Add inside",
+    "help": "The meetings' main classification, a tree up to three levels deep. Moving a label onto one of the same name merges the two.",
+    "name": "Name of a new project",
+    "addTop": "Add a project",
     "add": "Add",
     "move": "Move",
     "top": "At the top",
@@ -34,8 +33,10 @@
     "moveTo": "Move {{name}} to…",
     "mergeAsk": "{{name}} already exists in {{where}}: the two merge, and {{meetings}} move.",
     "deleteAsk": "Delete {{name}}? It is taken off {{meetings}}.",
-    "deleteWithInside_one": "Delete {{name}} and the label inside it? They are taken off {{meetings}}.",
-    "deleteWithInside_other": "Delete {{name}} and the {{count}} labels inside it? They are taken off {{meetings}}."
+    "deleteWithInside_one": "Delete {{name}} and the label inside it? It comes off {{meetings}}.",
+    "deleteWithInside_other": "Delete {{name}} and the {{count}} labels inside it? It comes off {{meetings}}.",
+    "title": "Projects",
+    "addInsideOf": "Add a label inside {{name}}"
   },
   "who": {
     "nobody": "Choose somebody",
@@ -47,9 +48,9 @@
   },
   "types": {
     "title": "Types",
-    "help": "What kind of meeting it was (#Demo, #1:1), beside the labels. Renaming one to another type's name merges the two.",
+    "help": "What kind of meeting it was (#Demo, #1:1), beside its project. Renaming one to another type's name merges the two.",
     "name": "Name of a new type",
-    "add": "Add",
+    "add": "Add a type",
     "empty": "No types yet.",
     "newName": "New name for {{name}}",
     "create": "Create “#{{name}}” as a type",
@@ -62,5 +63,6 @@
     "inside_itself": "A label can't go inside itself.",
     "is_me": "The microphone's voice is named after you: rename yourself instead.",
     "failed": "That didn't go through. Try again."
-  }
+  },
+  "actionsOf": "Actions for {{name}}"
 }
