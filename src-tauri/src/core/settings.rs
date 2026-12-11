@@ -48,6 +48,12 @@ pub struct Settings {
     pub whisper_model: Option<String>,
     /// RF-58: dictation on the GPU pack, once downloaded.
     pub whisper_gpu: bool,
+    /// "Hey Nexus" (RF-56): off until the person switches it on.
+    pub wake_word: bool,
+    /// "Learn my voice" (RF-55); `None` is on.
+    pub wake_learn: Option<bool>,
+    /// RF-57: the bar grabs the screen for Claude's `capture_screen`; `None` is on.
+    pub wake_screenshot: Option<bool>,
     pub meetings: MeetingsSettings,
     /// RF-47: the notification kinds switched off and the tray's mute.
     pub notifications: NotificationSettings,

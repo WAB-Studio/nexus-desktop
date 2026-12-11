@@ -5,20 +5,26 @@
 mod common;
 
 use std::collections::BTreeMap;
+use std::io::Cursor;
 use std::sync::{Arc, Mutex, RwLock};
 
 use async_trait::async_trait;
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD as BASE64;
 use common::{FakeSecrets, temp_store};
 use nexus_lib::adapters::claude::McpServer;
 use nexus_lib::adapters::mcp::reads::Reads;
+use nexus_lib::adapters::mcp::screen::ScreenServer;
 use nexus_lib::adapters::mcp::{McpConnector, McpServers};
 use nexus_lib::adapters::supabase::{SupabaseAuth, SupabaseConfig};
+use nexus_lib::adapters::windows::desktop::Frame;
 use nexus_lib::core::command::Draft;
 use nexus_lib::core::module::ModuleSpec;
 use nexus_lib::core::propose::{BarReply, propose};
 use nexus_lib::core::registry::ModuleRegistry;
 use nexus_lib::modules::{homefund, meetings};
 use nexus_lib::ports::{Answer, Image, Interpretation, Interpreter, PortError, Source};
+use nexus_lib::screen::HeldScreen;
 use nexus_lib::testing::fakes::{self, Fakes};
 use rmcp::RoleClient;
 use rmcp::model::{CallToolRequestParams, CallToolResult, ClientConfig};
@@ -93,7 +99,22 @@ fn a_question_is_answered_by_reading_only() {
         servers.use_fakes(Some(base));
         // Declares HomeFund's queries, as `modules::connect` does.
         let _connector = McpConnector::new(homefund::ID, homefund::TOOLS, servers.clone());
-        let (reads, listener) = Reads::new(servers, Some(temp_store())).unwrap();
+        // RF-57: the frame grabbed when the bar opened, until Claude takes it.
+        let held = Arc::new(HeldScreen::default());
+        held.hold(Frame {
+            width: 3200,
+            height: 1800,
+            rgba: vec![200; 3200 * 1800 * 4],
+        });
+        let shared = Arc::new(Mutex::new(0));
+        let screen = ScreenServer {
+            held: held.clone(),
+            on_shared: Arc::new({
+                let shared = shared.clone();
+                move |_| *shared.lock().unwrap() += 1
+            }),
+        };
+        let (reads, listener) = Reads::new(servers, Some(temp_store()), screen).unwrap();
         spawn(reads.clone().serve(listener));
 
         let mut registry = ModuleRegistry::default();
@@ -101,7 +122,7 @@ fn a_question_is_answered_by_reading_only() {
         registry.register(meetings::spec());
         let registry = RwLock::new(registry);
         let asker = Asker {
-            servers: reads.for_claude(|_| true),
+            servers: reads.for_claude(|_| true, true),
             seen: Mutex::default(),
         };
         let pieces = Mutex::new(String::new());
@@ -130,11 +151,28 @@ fn a_question_is_answered_by_reading_only() {
         assert!(!called.contains(&"record_movement"), "{called:?}");
 
         // The meetings are read in process, through the same local server and key.
-        let servers = reads.for_claude(|_| true);
+        let servers = reads.for_claude(|_| true, true);
         let meetings = servers.iter().find(|s| s.name == meetings::ID).unwrap();
         let listed = call(&connect(meetings).await, "list_meetings").await;
         assert_ne!(listed.is_error, Some(true));
         assert_eq!(listed.structured_content, Some(json!({ "meetings": [] })));
+
+        // RF-57: Claude's `capture_screen` call gets the held frame, scaled to its long edge, once; the bar is told.
+        let screen = servers.iter().find(|s| s.name == "screen").unwrap();
+        let client = connect(screen).await;
+        let taken = call(&client, "capture_screen").await;
+        let image = taken.content[0].as_image().expect("an image");
+        let png = BASE64.decode(&image.data).unwrap();
+        let info = png::Decoder::new(Cursor::new(png)).read_info().unwrap();
+        assert_eq!((info.info().width, info.info().height), (1066, 600));
+        assert_eq!(*shared.lock().unwrap(), 1);
+        assert_eq!(call(&client, "capture_screen").await.is_error, Some(true));
+        assert!(
+            !reads
+                .for_claude(|_| true, false)
+                .iter()
+                .any(|s| s.name == "screen")
+        );
 
         // Without the key, nothing is read.
         let stranger = McpServer {

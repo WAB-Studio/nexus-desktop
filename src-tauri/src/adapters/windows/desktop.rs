@@ -1,5 +1,6 @@
 //! What the test MCP sees and does on Nexus's own windows (RNF-07): their UI Automation tree, a screenshot, and
-//! mouse and keyboard input. Blocking COM calls: run them off the UI thread.
+//! mouse and keyboard input; and the screen under the cursor for "Hey Nexus, look at this" (RF-57). Blocking COM
+//! calls: run them off the UI thread.
 
 use std::io::Cursor;
 use std::time::{Duration, Instant};
@@ -7,10 +8,11 @@ use std::time::{Duration, Instant};
 use uiautomation::inputs::{Keyboard, Mouse};
 use uiautomation::types::{Handle, Point};
 use uiautomation::{UIAutomation, UIElement, UITreeWalker};
-use windows::Win32::Foundation::{HWND, RECT};
+use windows::Win32::Foundation::{HWND, POINT, RECT};
 use windows::Win32::Graphics::Gdi::{
-    BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleBitmap, CreateCompatibleDC,
-    DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDC, GetDIBits, ReleaseDC, SelectObject,
+    BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BitBlt, CreateCompatibleBitmap, CreateCompatibleDC,
+    DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDC, GetDIBits, GetMonitorInfoW, HDC,
+    MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint, ReleaseDC, SRCCOPY, SelectObject,
 };
 use windows::Win32::Storage::Xps::{PRINT_WINDOW_FLAGS, PrintWindow};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
@@ -18,7 +20,8 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     VIRTUAL_KEY,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId, PW_RENDERFULLCONTENT,
+    GetCursorPos, GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId,
+    PW_RENDERFULLCONTENT,
 };
 
 use crate::ports::PortError;
@@ -124,9 +127,61 @@ pub fn screenshot(window: isize) -> Result<Vec<u8>, PortError> {
     let mut rect = RECT::default();
     // SAFETY: plain Win32 call; `rect` outlives it.
     unsafe { GetWindowRect(hwnd, &mut rect) }.map_err(failed)?;
+    let frame = grab(&rect, |memory, _| {
+        // SAFETY: `memory` is a live DC with a bitmap of the window's size selected.
+        unsafe { PrintWindow(hwnd, memory, PRINT_WINDOW_FLAGS(PW_RENDERFULLCONTENT)) }.as_bool()
+    })?;
+    png(&frame)
+}
+
+/// RGBA pixels, rows top-down.
+pub struct Frame {
+    pub width: u32,
+    pub height: u32,
+    pub rgba: Vec<u8>,
+}
+
+/// What the screen shows right now on the monitor under the mouse cursor (RF-57), as it looks on screen.
+pub fn monitor_under_cursor() -> Result<Frame, PortError> {
+    let mut cursor = POINT::default();
+    let mut info = MONITORINFO {
+        cbSize: size_of::<MONITORINFO>() as u32,
+        ..Default::default()
+    };
+    // SAFETY: plain Win32 calls; `cursor` and `info` outlive them.
+    unsafe {
+        GetCursorPos(&mut cursor).map_err(failed)?;
+        let monitor = MonitorFromPoint(cursor, MONITOR_DEFAULTTONEAREST);
+        if !GetMonitorInfoW(monitor, &mut info).as_bool() {
+            return Err(failed("no monitor under the cursor"));
+        }
+    }
+    let rect = info.rcMonitor;
+    grab(&rect, |memory, screen| {
+        let (width, height) = (rect.right - rect.left, rect.bottom - rect.top);
+        // SAFETY: both DCs are live; `memory` has a bitmap of the monitor's size selected.
+        unsafe {
+            BitBlt(
+                memory,
+                0,
+                0,
+                width,
+                height,
+                Some(screen),
+                rect.left,
+                rect.top,
+                SRCCOPY,
+            )
+        }
+        .is_ok()
+    })
+}
+
+/// Draws `rect`'s size with `paint(memory, screen)` into a bitmap and reads it back as RGBA.
+fn grab(rect: &RECT, paint: impl FnOnce(HDC, HDC) -> bool) -> Result<Frame, PortError> {
     let (width, height) = (rect.right - rect.left, rect.bottom - rect.top);
     if width <= 0 || height <= 0 {
-        return Err(failed("the window has no size"));
+        return Err(failed("nothing to draw"));
     }
     let mut pixels = vec![0u8; width as usize * height as usize * 4];
     let mut info = BITMAPINFO {
@@ -149,7 +204,7 @@ pub fn screenshot(window: isize) -> Result<Vec<u8>, PortError> {
         let memory = CreateCompatibleDC(Some(screen));
         let bitmap = CreateCompatibleBitmap(screen, width, height);
         let old = SelectObject(memory, bitmap.into());
-        let printed = PrintWindow(hwnd, memory, PRINT_WINDOW_FLAGS(PW_RENDERFULLCONTENT)).as_bool();
+        let painted = paint(memory, screen);
         SelectObject(memory, old);
         let rows = GetDIBits(
             memory,
@@ -163,22 +218,31 @@ pub fn screenshot(window: isize) -> Result<Vec<u8>, PortError> {
         let _ = DeleteObject(bitmap.into());
         let _ = DeleteDC(memory);
         ReleaseDC(None, screen);
-        printed && rows == height
+        painted && rows == height
     };
     if !drawn {
-        return Err(failed("the window could not be drawn"));
+        return Err(failed("the screen could not be drawn"));
     }
     // GDI gives BGRA with the alpha byte at 0, which would make the PNG transparent.
     pixels.as_chunks_mut::<4>().0.iter_mut().for_each(|p| {
         p.swap(0, 2);
         p[3] = u8::MAX;
     });
+    Ok(Frame {
+        width: width as u32,
+        height: height as u32,
+        rgba: pixels,
+    })
+}
+
+pub fn png(frame: &Frame) -> Result<Vec<u8>, PortError> {
     let mut png = Vec::new();
-    let mut encoder = png::Encoder::new(Cursor::new(&mut png), width as u32, height as u32);
+    let mut encoder = png::Encoder::new(Cursor::new(&mut png), frame.width, frame.height);
     encoder.set_color(png::ColorType::Rgba);
     encoder.set_depth(png::BitDepth::Eight);
+    encoder.set_compression(png::Compression::Fast);
     let mut writer = encoder.write_header().map_err(failed)?;
-    writer.write_image_data(&pixels).map_err(failed)?;
+    writer.write_image_data(&frame.rgba).map_err(failed)?;
     writer.finish().map_err(failed)?;
     Ok(png)
 }

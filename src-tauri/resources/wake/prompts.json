@@ -1,0 +1,1058 @@
+{
+ "_comment": "Prompts for training Hey Nexus on the user's voice (RF-55). Read by Settings › Hey Nexus › Train my voice and by the recorder script E:/hey-nexus-train/scripts/record_takes.py. kind: en/es pronunciation, command = a phrase after the word, near = near miss. style keys are translated in ui/i18n.",
+ "positive": [
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "normal"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "normal"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "normal"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "normal"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "normal"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "fast"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "fast"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "fast"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "fast"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "fast"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "quiet"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "quiet"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "quiet"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "quiet"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "quiet"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "far"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "far"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "far"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "far"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "far"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "typing"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "typing"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "typing"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "typing"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "typing"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "normal"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "normal"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "normal"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "normal"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "normal"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "fast"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "fast"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "fast"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "fast"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "fast"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "quiet"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "quiet"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "quiet"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "quiet"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "quiet"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "far"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "far"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "far"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "far"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "far"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "typing"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "typing"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "typing"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "typing"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "typing"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "normal"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "normal"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "normal"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "normal"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "normal"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "fast"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "fast"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "fast"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "fast"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "fast"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "quiet"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "quiet"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "quiet"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "quiet"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "quiet"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "far"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "far"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "far"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "far"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "far"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "typing"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "typing"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "typing"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "typing"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "typing"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "normal"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "normal"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "normal"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "normal"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "normal"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "fast"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "fast"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "fast"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "fast"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "fast"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "quiet"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "quiet"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "quiet"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "quiet"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "quiet"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "far"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "far"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "far"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "far"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "far"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "typing"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "typing"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "typing"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "typing"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "typing"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "normal"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "normal"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "normal"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "normal"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "normal"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "fast"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "fast"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "fast"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "fast"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "fast"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "quiet"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "quiet"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "quiet"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "quiet"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "quiet"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "far"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "far"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "far"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "far"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "far"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "typing"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "typing"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "typing"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "typing"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "typing"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "normal"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "normal"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "normal"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "normal"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "normal"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "fast"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "fast"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "fast"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "fast"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "fast"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "quiet"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "quiet"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "quiet"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "quiet"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "quiet"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "far"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "far"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "far"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "far"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "far"
+  },
+  {
+   "text": "Hey Nexus",
+   "kind": "en",
+   "style": "typing"
+  },
+  {
+   "text": "Ey Nexus",
+   "kind": "es",
+   "style": "typing"
+  },
+  {
+   "text": "Hey Nexus, anota un gasto",
+   "kind": "command",
+   "style": "typing"
+  },
+  {
+   "text": "Hey Nexus, ¿qué tengo hoy?",
+   "kind": "command",
+   "style": "typing"
+  },
+  {
+   "text": "Hey Nexus, abre HomeFund",
+   "kind": "command",
+   "style": "typing"
+  }
+ ],
+ "negative": [
+  {
+   "text": "hey next",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "nexo",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "anexos",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "hey, ¿necesitas algo?",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "nexus",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "abre Nexus",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "hey Lexus",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "ey, mira esto",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "hey Alexa",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "el nexo entre los dos",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "es necesario",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "hey, Néstor",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "next",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "hey there",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "ey, qué más",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "convexos",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "hoy llueve en la tarde",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "voy a anotar un gasto",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "¿qué hora es?",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "mañana tengo una reunión",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "please send me the file",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "let's check the next one",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "el sexo de los ángeles",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "hey, ¿nos vemos luego?",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "texas",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "hey Siri",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "ok Google",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "necesito un café",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "the nexus of the problem",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "hey, ¿cómo estás?",
+   "kind": "near",
+   "style": "normal"
+  },
+  {
+   "text": "hey next",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "nexo",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "anexos",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "hey, ¿necesitas algo?",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "nexus",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "abre Nexus",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "hey Lexus",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "ey, mira esto",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "hey Alexa",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "el nexo entre los dos",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "es necesario",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "hey, Néstor",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "next",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "hey there",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "ey, qué más",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "convexos",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "hoy llueve en la tarde",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "voy a anotar un gasto",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "¿qué hora es?",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "mañana tengo una reunión",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "please send me the file",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "let's check the next one",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "el sexo de los ángeles",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "hey, ¿nos vemos luego?",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "texas",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "hey Siri",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "ok Google",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "necesito un café",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "the nexus of the problem",
+   "kind": "near",
+   "style": "fast"
+  },
+  {
+   "text": "hey, ¿cómo estás?",
+   "kind": "near",
+   "style": "fast"
+  }
+ ],
+ "roomSeconds": 60
+}

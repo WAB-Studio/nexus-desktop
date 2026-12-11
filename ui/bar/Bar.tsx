@@ -13,6 +13,7 @@ import {
 import { errorCode, errorDetail } from "../api/errors";
 import { cancelInterpret, interpret, type Attachment, type BarReply, type Card, type Draft, type Exchange } from "../api/interpret";
 import { confirm } from "../api/outbox";
+import { onScreenShared } from "../api/screen";
 import { CardView } from "../cards/CardView";
 import { brandLogo } from "../window/icons";
 import { Choices } from "../cards/Choices";
@@ -27,6 +28,7 @@ import { MicBadge, Saved, Thinking, Unavailable } from "./BarStates";
 import { DictationLine } from "./DictationLine";
 import { useAttachment } from "./useAttachment";
 import { useDictation } from "./useDictation";
+import { useWakeWord } from "./useWakeWord";
 import "./Bar.css";
 
 // How long the sign-in line stays before the main window opens (RNF-05).
@@ -103,6 +105,15 @@ export function Bar() {
     };
   }, []);
 
+  // RF-57: the screen Claude looked at for this request, shown like a pasted image.
+  const [screen, setScreen] = useState<Attachment | null>(null);
+  useEffect(() => {
+    const unlisten = onScreenShared(setScreen);
+    return () => {
+      unlisten.then((stop) => stop());
+    };
+  }, []);
+
   const card = reply?.kind === "card" ? reply.card : null;
 
   const ask = async (
@@ -115,6 +126,7 @@ export function Bar() {
   ) => {
     const id = ++request.current;
     setThinking(true);
+    setScreen(null);
     setStreamed(null);
     setNotice(null);
     setSendError(null);
@@ -302,6 +314,7 @@ export function Bar() {
     setText(phrase);
     sendPhrase(phrase);
   });
+  const wake = useWakeWord(dictation);
 
   // R4-08: the app answers again: the last card, with what the phrase gave, is read again against its lists, so
   // "en efectivo" finds the cash account and the notes from while it was down go.
@@ -392,6 +405,7 @@ export function Bar() {
         <kbd className="bar-esc">{t("bar.esc")}</kbd>
       </div>
       {attachment && <AttachmentThumb attachment={attachment} onRemove={clearAttachment} />}
+      {screen && <AttachmentThumb attachment={screen} onRemove={() => setScreen(null)} />}
       {saved && <Saved module={saved} />}
       {saved && warnings.length > 0 && (
         <p className="bar-line bar-warning" role="alert">
@@ -408,7 +422,12 @@ export function Bar() {
           {info}
         </p>
       )}
-      <DictationLine dictation={dictation} onDismiss={dismissDictation} />
+      {wake.heard && (
+        <p className="bar-line bar-heard" role="status">
+          {t("dictation.heard")}
+        </p>
+      )}
+      <DictationLine dictation={dictation} handsFree={wake.handsFree} onDismiss={dismissDictation} />
       {thinking && (streamed === null ? <Thinking /> : <Streaming text={streamed} />)}
       {!thinking && card && (
         <CardView key={replyCount} card={card} onEdit={edit} onSave={() => save(card)} onRecovered={recover} onCancel={back} locked={unanswered} />

@@ -5,7 +5,16 @@ import { downloadWhisperModel, type Dictation } from "../api/dictation";
  * RF-06: what dictation is doing, under the input. With no voice model on this PC it asks before downloading it
  * (RNF-02: hundreds of MB), then shows the download's progress.
  */
-export function DictationLine({ dictation, onDismiss }: { dictation: Dictation; onDismiss: () => void }) {
+export function DictationLine({
+  dictation,
+  handsFree,
+  onDismiss,
+}: {
+  dictation: Dictation;
+  /** Started by "Hey Nexus" (RF-56): it ends by itself, so there is no key to release. */
+  handsFree: boolean;
+  onDismiss: () => void;
+}) {
   const { t } = useTranslation();
   if (dictation.state === "failed")
     return (
@@ -26,9 +35,10 @@ export function DictationLine({ dictation, onDismiss }: { dictation: Dictation; 
       </div>
     );
   if (dictation.state === "idle" || dictation.state === "text") return null;
+  const key = handsFree && dictation.state === "recording" ? "recordingHandsFree" : dictation.state;
   return (
     <p className={`bar-line bar-${dictation.state}`} role="status">
-      {t(`dictation.${dictation.state}`, { percent: dictation.state === "downloading" ? dictation.percent : 0 })}
+      {t(`dictation.${key}`, { percent: dictation.state === "downloading" ? dictation.percent : 0 })}
     </p>
   );
 }

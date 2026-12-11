@@ -13,6 +13,7 @@ pub mod meeting_store;
 pub mod selection;
 pub mod speech;
 pub mod transcription;
+pub mod wake;
 
 use std::time::SystemTime;
 

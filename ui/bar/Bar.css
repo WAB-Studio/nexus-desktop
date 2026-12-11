@@ -84,6 +84,12 @@ html.bar-clamped {
   font-size: var(--font-size-sm);
 }
 
+/* RF-56: "I heard you" after "Hey Nexus", a short accent pulse so each detection is easy to notice. */
+.bar-heard {
+  color: var(--color-accent);
+  animation: bar-pulse var(--duration-spin) ease-in-out 2 alternate;
+}
+
 /* What went wrong reads at body size, like the answer, not as a small status line. */
 .bar-notice {
   color: var(--color-danger);

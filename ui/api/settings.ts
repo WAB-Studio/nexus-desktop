@@ -16,6 +16,11 @@ export interface Settings {
   whisperModel: string;
   /** Each dictation model with its download size and whether it is on this PC already. */
   whisperModels: { name: string; sizeMb: number; downloaded: boolean }[];
+  /** RF-56: "Hey Nexus" listens on the microphone; off by default. */
+  wakeWord: boolean;
+  /** RF-55: what Hey Nexus hears and the person keeps or cancels teaches it their voice; on by default. */
+  wakeLearn: boolean;
+  wakeScreenshot: boolean;
   autostart: boolean;
   version: string;
   /** RF-45: the reminder after `reminderDays` without a studyAid session. */
@@ -47,6 +52,9 @@ export const setAccent = (accent: string | null) => invoke<void>("set_accent", {
 export const setTheme = (theme: Theme) => invoke<void>("set_theme", { theme });
 export const setClaudeModel = (model: string) => invoke<void>("set_claude_model", { model });
 export const setWhisperModel = (model: string) => invoke<void>("set_whisper_model", { model });
+export const setWakeWord = (enabled: boolean) => invoke<void>("set_wake_word", { enabled });
+export const setWakeLearn = (enabled: boolean) => invoke<void>("set_wake_learn", { enabled });
+export const setWakeScreenshot = (enabled: boolean) => invoke<void>("set_wake_screenshot", { enabled });
 export const setAutostart = (enabled: boolean) => invoke<void>("set_autostart", { enabled });
 export const setStudyReminder = (enabled: boolean, days: number) =>
   invoke<void>("set_study_reminder", { enabled, days });

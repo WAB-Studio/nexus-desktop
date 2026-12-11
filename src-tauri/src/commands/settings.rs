@@ -14,7 +14,7 @@ use crate::adapters::claude::{self, ClaudeInterpreter};
 use crate::adapters::whisper::model;
 use crate::core::settings::{Language, StudySettings, Theme};
 use crate::settings::{self, Appearance, SettingsError, SettingsState};
-use crate::{bar, dictation, i18n, logging, modules, tray};
+use crate::{bar, dictation, i18n, logging, modules, tray, wake};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -27,6 +27,9 @@ pub struct SettingsView {
     claude_models: &'static [&'static str],
     whisper_model: String,
     whisper_models: Vec<dictation::ModelInfo>,
+    wake_word: bool,
+    wake_learn: bool,
+    wake_screenshot: bool,
     autostart: bool,
     version: String,
     study: StudySettings,
@@ -62,6 +65,9 @@ pub fn settings(app: AppHandle, state: State<SettingsState>) -> SettingsView {
             .whisper_model
             .unwrap_or_else(|| model::DEFAULT_MODEL.name().into()),
         whisper_models: dictation::models(&app),
+        wake_word: current.wake_word,
+        wake_learn: current.wake_learn.unwrap_or(true),
+        wake_screenshot: current.wake_screenshot.unwrap_or(true),
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
         version: app.package_info().version.to_string(),
         study: current.study,
@@ -127,6 +133,39 @@ pub fn set_claude_model(
     }
     interpreter.set_model(&model);
     state.update(|s| s.claude_model = Some(model))
+}
+
+/// RF-56: "Hey Nexus" on or off; the microphone is listened to only while on.
+#[tauri::command]
+pub fn set_wake_word(
+    app: AppHandle,
+    state: State<SettingsState>,
+    enabled: bool,
+) -> Result<(), SettingsError> {
+    state.update(|s| s.wake_word = enabled)?;
+    wake::set_enabled(&app, enabled);
+    Ok(())
+}
+
+/// RF-55: whether detections the person keeps or cancels teach the verifier.
+#[tauri::command]
+pub fn set_wake_learn(state: State<SettingsState>, enabled: bool) -> Result<(), SettingsError> {
+    state.update(|s| s.wake_learn = Some(enabled))
+}
+
+/// RF-57: whether the bar grabs the screen when it opens and Claude is offered `capture_screen`.
+#[tauri::command]
+pub fn set_wake_screenshot(
+    app: AppHandle,
+    state: State<SettingsState>,
+    enabled: bool,
+) -> Result<(), SettingsError> {
+    state.update(|s| s.wake_screenshot = Some(enabled))?;
+    crate::adapters::session::feed_claude(&app);
+    if !enabled {
+        crate::screen::release(&app);
+    }
+    Ok(())
 }
 
 /// RF-45: the reminder after `days` without a studyAid session (1 to 30), or none.
