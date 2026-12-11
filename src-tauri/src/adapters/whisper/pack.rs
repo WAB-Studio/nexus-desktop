@@ -1,5 +1,5 @@
-//! The NVIDIA GPU pack (RF-58): whisper.cpp's official Windows CUDA build, downloaded only on request from its
-//! pinned GitHub release, never in the installer. The zip is kept only if its SHA-256 matches the pinned one, and
+//! The GPU pack (RF-58): whisper.cpp's `whisper-server` built with Vulkan (AMD, NVIDIA, Intel), downloaded only on
+//! request from this Nexus version's GitHub release, never in the installer. The zip is kept only if its SHA-256 matches the pinned one, and
 //! only the files the server needs are taken out of it, so nothing unverified is ever run.
 
 use std::fs::{self, File};
@@ -12,38 +12,28 @@ use sha2::{Digest, Sha256};
 
 use crate::ports::PortError;
 
-/// whisper.cpp b5907 (v1.9.6), CUDA 12.4: the build measured for RF-58. Size and digest as GitHub publishes them.
-const SOURCE: &str = "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-win-cuda-12.4.0-x64.zip";
-const SIZE: u64 = 735_571_214;
-const SHA256: &str = "34f872ce724ca1ff0a4afca481853e5ee74250f8cb22153e499f953562846039";
+/// Built by `.github/workflows/whisper-vulkan.yml` and attached to this version's release, which embeds its
+/// SHA-256 and size at build time. A build without them (development, CI) offers no pack.
+const SHA256: Option<&str> = option_env!("NEXUS_WHISPER_VULKAN_SHA256");
+const SIZE: Option<&str> = option_env!("NEXUS_WHISPER_VULKAN_SIZE");
 const STALL: Duration = Duration::from_secs(30);
 
+/// One static exe: Vulkan itself (`vulkan-1.dll`) comes with the GPU driver.
 pub const SERVER: &str = "whisper-server.exe";
-/// The server, whisper.cpp, its CPU and CUDA backends (ggml picks the CPU variant at run time) and the CUDA
-/// runtime. The rest of the zip (other tools, SDL, nvrtc) is left out.
-const FILES: &[&str] = &[
-    SERVER,
-    "whisper.dll",
-    "ggml.dll",
-    "ggml-base.dll",
-    "ggml-cuda.dll",
-    "ggml-cpu-alderlake.dll",
-    "ggml-cpu-cannonlake.dll",
-    "ggml-cpu-cascadelake.dll",
-    "ggml-cpu-haswell.dll",
-    "ggml-cpu-icelake.dll",
-    "ggml-cpu-sandybridge.dll",
-    "ggml-cpu-skylakex.dll",
-    "ggml-cpu-sse42.dll",
-    "ggml-cpu-x64.dll",
-    "cudart64_12.dll",
-    "cublas64_12.dll",
-    "cublasLt64_12.dll",
-];
+const FILES: &[&str] = &[SERVER];
+
+fn pinned() -> Option<(&'static str, u64)> {
+    Some((SHA256?, SIZE?.parse().ok()?))
+}
+
+/// This build carries a pack to offer.
+pub fn available() -> bool {
+    pinned().is_some()
+}
 
 /// Its download size in MB (MiB, as Windows shows file sizes).
 pub fn size_mb() -> u64 {
-    SIZE / (1024 * 1024)
+    pinned().map_or(0, |(_, size)| size.div_ceil(1024 * 1024))
 }
 
 /// Every file is there: the folder only gets its name once fully extracted, so this is a whole pack.
@@ -64,14 +54,21 @@ pub async fn download(
     progress: impl Fn(u8),
     cancel: &AtomicBool,
 ) -> Result<(), PortError> {
+    let (sha256, size) =
+        pinned().ok_or_else(|| PortError::Failed("this build has no GPU pack".into()))?;
     let zip = dir.with_extension("zip.part");
-    let result = fetch(&zip, progress, cancel).await;
-    let result = result.and_then(|()| install(&zip, SHA256, dir));
+    let result = fetch(&zip, size, progress, cancel).await;
+    let result = result.and_then(|()| install(&zip, sha256, dir));
     let _ = fs::remove_file(&zip);
     result
 }
 
-async fn fetch(zip: &Path, progress: impl Fn(u8), cancel: &AtomicBool) -> Result<(), PortError> {
+async fn fetch(
+    zip: &Path,
+    size: u64,
+    progress: impl Fn(u8),
+    cancel: &AtomicBool,
+) -> Result<(), PortError> {
     if let Some(parent) = zip.parent() {
         fs::create_dir_all(parent).map_err(failed)?;
     }
@@ -81,7 +78,10 @@ async fn fetch(zip: &Path, progress: impl Fn(u8), cancel: &AtomicBool) -> Result
         .build()
         .map_err(unavailable)?;
     let mut response = http
-        .get(SOURCE)
+        .get(format!(
+            "https://github.com/WAB-Studio/nexus-desktop/releases/download/v{}/whisper-vulkan-x64.zip",
+            env!("CARGO_PKG_VERSION")
+        ))
         .send()
         .await
         .and_then(|r| r.error_for_status())
@@ -94,7 +94,7 @@ async fn fetch(zip: &Path, progress: impl Fn(u8), cancel: &AtomicBool) -> Result
         }
         file.write_all(&chunk).map_err(failed)?;
         done += chunk.len() as u64;
-        let percent = (done * 100 / SIZE).min(100) as u8;
+        let percent = (done * 100 / size).min(100) as u8;
         if shown != Some(percent) {
             shown = Some(percent);
             progress(percent);
@@ -193,7 +193,7 @@ mod tests {
         writer.finish().unwrap();
         let dir = root.join("whisper-gpu");
 
-        let result = install(&zip_path, SHA256, &dir);
+        let result = install(&zip_path, &"0".repeat(64), &dir);
 
         assert!(result.is_err());
         assert!(!installed(&dir));

@@ -1,4 +1,4 @@
-//! `SpeechToText` on the NVIDIA GPU pack (RF-58): the pack's `whisper-server.exe` as a child process on
+//! `SpeechToText` on the GPU pack (RF-58): the pack's `whisper-server.exe` as a child process on
 //! 127.0.0.1 and a random port. It starts on the first dictation and is killed after the same `IDLE` as the CPU
 //! model, so the GPU's memory and the RAM are free while not dictating (RNF-02).
 
@@ -6,7 +6,7 @@ use std::io::{BufRead, BufReader, Cursor};
 use std::net::TcpListener;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -18,7 +18,7 @@ use super::{IDLE, MIN_SAMPLES, trim_silence};
 use crate::ports::PortError;
 use crate::ports::speech::SpeechToText;
 
-/// Process start, CUDA init and the model into the GPU take ~1 s; a cold disk or a busy GPU more.
+/// Process start, Vulkan init and the model into the GPU take ~1 s; a cold disk or a busy GPU more.
 const STARTUP: Duration = Duration::from_secs(30);
 /// A phrase takes ~0.2 s on the GPU: much longer means it hung.
 const REQUEST: Duration = Duration::from_secs(20);
@@ -28,6 +28,8 @@ pub struct ServerStt {
     model: PathBuf,
     running: Arc<Mutex<Option<Server>>>,
     uses: Arc<AtomicU64>,
+    /// The GPU Vulkan picked, as its server's log names it, for Settings.
+    device: Arc<Mutex<Option<String>>>,
 }
 
 struct Server {
@@ -52,12 +54,13 @@ struct Transcript {
 }
 
 impl ServerStt {
-    pub fn new(exe: PathBuf, model: PathBuf) -> Self {
+    pub fn new(exe: PathBuf, model: PathBuf, device: Arc<Mutex<Option<String>>>) -> Self {
         Self {
             exe,
             model,
             running: Arc::default(),
             uses: Arc::default(),
+            device,
         }
     }
 
@@ -105,15 +108,23 @@ impl ServerStt {
         let job = crate::adapters::windows::job::Job::around(
             std::os::windows::io::AsRawHandle::as_raw_handle(&child),
         );
-        // Read to the end, or the server blocks once the pipe fills. ggml says here whether CUDA loaded: without
-        // it (an old driver) the server would quietly run on the CPU, slower than the CPU path's small.
-        let cuda = Arc::new(AtomicBool::new(false));
+        // Read to the end, or the server blocks once the pipe fills. ggml names here the Vulkan device it uses:
+        // with none (no Vulkan GPU, a broken driver) the server would quietly run on the CPU, slower than the CPU
+        // path's small.
+        let found: Arc<Mutex<Option<String>>> = Arc::default();
         let stderr = child.stderr.take().expect("piped stderr");
-        let seen = cuda.clone();
+        let (seen, device) = (found.clone(), self.device.clone());
         thread::spawn(move || {
-            for line in BufReader::new(stderr).lines().map_while(Result::ok) {
-                if line.contains("loaded CUDA backend") {
-                    seen.store(true, Ordering::SeqCst);
+            // By bytes: a line that isn't UTF-8 (a path) must not stop the reading.
+            for line in BufReader::new(stderr).split(b'\n').map_while(Result::ok) {
+                let line = String::from_utf8_lossy(&line);
+                // `ggml_vulkan: 0 = AMD Radeon RX 9070 XT (AMD proprietary driver) | uma: 0 | ...`
+                if let Some(name) = line
+                    .strip_prefix("ggml_vulkan: 0 = ")
+                    .and_then(|rest| rest.split(" (").next())
+                {
+                    *seen.lock().unwrap() = Some(name.to_string());
+                    *device.lock().unwrap() = Some(name.to_string());
                 }
             }
         });
@@ -123,7 +134,7 @@ impl ServerStt {
             #[cfg(windows)]
             _job: job,
         };
-        wait_ready(server, &cuda)
+        wait_ready(server, &found)
     }
 
     fn release_later(&self) {
@@ -145,8 +156,8 @@ impl Drop for ServerStt {
     }
 }
 
-/// Until `/health` answers; fails if the process exits, CUDA didn't load or it takes over `STARTUP`.
-fn wait_ready(mut server: Server, cuda: &AtomicBool) -> Result<Server, PortError> {
+/// Until `/health` answers; fails if the process exits, no Vulkan GPU was found or it takes over `STARTUP`.
+fn wait_ready(mut server: Server, found: &Mutex<Option<String>>) -> Result<Server, PortError> {
     let started = Instant::now();
     let health = format!("{}/health", server.url);
     while started.elapsed() < STARTUP {
@@ -161,10 +172,10 @@ fn wait_ready(mut server: Server, cuda: &AtomicBool) -> Result<Server, PortError
                 .is_ok_and(|r| r.status().is_success())
         });
         if ready {
-            return match cuda.load(Ordering::SeqCst) {
+            return match found.lock().unwrap().is_some() {
                 true => Ok(server),
                 false => Err(PortError::Unavailable(
-                    "CUDA did not load: the NVIDIA driver may be too old".into(),
+                    "Vulkan found no GPU: the graphics driver may be too old".into(),
                 )),
             };
         }

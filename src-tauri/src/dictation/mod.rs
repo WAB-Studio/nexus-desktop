@@ -83,9 +83,12 @@ pub struct Dictation {
     capture: Arc<dyn AudioCapture>,
     cpu: Arc<WhisperStt>,
     engine: Arc<Engine>,
-    /// RF-58: the GPU pack's folder, whether it is on, and its download's cancel switch while one runs.
+    /// RF-58: the GPU pack's folder, whether it is on, the model it runs on this GPU (when ready), the GPU's name
+    /// from its server's log, and its download's cancel switch while one runs.
     pack_dir: PathBuf,
     gpu_enabled: AtomicBool,
+    gpu_model: Mutex<Option<WhisperModel>>,
+    gpu_name: Arc<Mutex<Option<String>>>,
     gpu_download: Mutex<Option<Arc<AtomicBool>>>,
 }
 
@@ -100,9 +103,9 @@ impl Dictation {
 
     /// The model the next dictation needs on this PC.
     fn current_model(&self) -> WhisperModel {
-        match self.engine.on_gpu() {
-            true => gpu::MODEL,
-            false => self.cpu_model(),
+        match *self.gpu_model.lock().unwrap() {
+            Some(model) if self.engine.on_gpu() => model,
+            _ => self.cpu_model(),
         }
     }
 }
@@ -124,6 +127,8 @@ pub fn setup(app: &App, capture: Arc<dyn AudioCapture>) -> tauri::Result<()> {
         capture,
         pack_dir: crate::adapters::whisper::pack::dir(&app_data),
         gpu_enabled: AtomicBool::new(false),
+        gpu_model: Mutex::default(),
+        gpu_name: Arc::default(),
         gpu_download: Mutex::default(),
     });
     let saved = app.state::<SettingsState>().get();

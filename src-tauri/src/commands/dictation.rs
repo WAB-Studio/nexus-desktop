@@ -21,7 +21,7 @@ pub fn download_whisper_model(app: AppHandle) {
     dictation::download_model(&app);
 }
 
-/// RF-58: Settings' NVIDIA GPU pack.
+/// RF-58: Settings' GPU pack.
 #[tauri::command]
 pub fn whisper_gpu(app: AppHandle) -> dictation::gpu::GpuView {
     dictation::gpu::view(&app)

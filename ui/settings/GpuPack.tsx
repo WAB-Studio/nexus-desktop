@@ -10,7 +10,7 @@ import {
 } from "../api/dictation";
 
 /**
- * RF-58: the NVIDIA GPU pack, offered only on a PC with an NVIDIA GPU (or with the pack already here).
+ * RF-58: the GPU pack, offered only on a PC with a Vulkan GPU (or with the pack already here).
  * `onInstalled` reloads Settings: the pack's model now shows as installed.
  */
 export function GpuPack({ onInstalled }: { onInstalled: () => void }) {

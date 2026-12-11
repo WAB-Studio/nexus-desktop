@@ -1,5 +1,5 @@
-//! The NVIDIA GPU pack in Settings › Dictation (RF-58): offered only on a PC with an NVIDIA GPU, downloaded with its
-//! model on the person's request, removable. While it is on, dictation runs `large-v3-turbo` on the GPU and the
+//! The GPU pack in Settings › Dictation (RF-58): offered only on a PC with a Vulkan GPU (AMD, NVIDIA or Intel),
+//! downloaded with its model on the person's request, removable. While it is on, dictation runs on the GPU and the
 //! CPU waits with `small` in case the GPU fails.
 
 use std::sync::Arc;
@@ -19,8 +19,8 @@ use crate::settings::SettingsState;
 
 /// Event with each `Update`, for Settings.
 pub const GPU_CHANGED: &str = "whisper-gpu-changed";
-/// The model the pack runs.
-pub const MODEL: WhisperModel = WhisperModel::LargeV3Turbo;
+/// `large-v3-turbo` fits with room to spare from here up.
+const TURBO_VRAM_MB: u64 = 6 * 1024;
 
 #[derive(Clone, Serialize)]
 #[serde(tag = "state", rename_all = "snake_case")]
@@ -35,7 +35,7 @@ enum Update {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GpuView {
-    /// The NVIDIA GPU's name; `None` on a PC without one.
+    /// The GPU's name; `None` when there is nothing to offer (no Vulkan GPU, or a build without the pack).
     gpu: Option<String>,
     /// The download still needed: the pack, plus the model if it isn't here.
     size_mb: u64,
@@ -52,16 +52,23 @@ pub struct GpuView {
 
 pub fn view(app: &AppHandle) -> GpuView {
     let dictation = app.state::<Dictation>();
-    let model_here = MODEL.path(&dictation.models_dir).exists();
+    let detected = detect();
+    let model = detected.as_ref().map(|(_, model)| *model);
+    let model_here = model.is_some_and(|m| m.path(&dictation.models_dir).exists());
     let pack_here = pack::installed(&dictation.pack_dir);
     let enabled = dictation.gpu_enabled.load(Ordering::SeqCst);
+    // The name the server's log gave once it ran; before that, Windows' name for the same card.
+    let logged = dictation.gpu_name.lock().unwrap().clone();
     GpuView {
-        gpu: nvidia(),
-        size_mb: [(pack_here, pack::size_mb()), (model_here, MODEL.size_mb())]
-            .iter()
-            .filter(|(here, _)| !here)
-            .map(|(_, size)| size)
-            .sum(),
+        gpu: logged.or(detected.map(|(name, _)| name)),
+        size_mb: [
+            (pack_here, pack::size_mb()),
+            (model_here, model.map_or(0, WhisperModel::size_mb)),
+        ]
+        .iter()
+        .filter(|(here, _)| !here)
+        .map(|(_, size)| size)
+        .sum(),
         installed: pack_here && model_here,
         enabled,
         active: enabled && dictation.engine.on_gpu(),
@@ -71,18 +78,22 @@ pub fn view(app: &AppHandle) -> GpuView {
     }
 }
 
-fn installed(dictation: &Dictation) -> bool {
-    pack::installed(&dictation.pack_dir) && MODEL.path(&dictation.models_dir).exists()
-}
-
+/// The GPU and the model for it, when this build has a pack to offer.
 #[cfg(windows)]
-fn nvidia() -> Option<String> {
-    crate::adapters::windows::gpu::nvidia()
+fn detect() -> Option<(String, WhisperModel)> {
+    let gpu = crate::adapters::windows::gpu::best().filter(|_| pack::available())?;
+    Some((gpu.name, model_for(gpu.vram_mb)?))
 }
 
 #[cfg(not(windows))]
-fn nvidia() -> Option<String> {
+fn detect() -> Option<(String, WhisperModel)> {
     None
+}
+
+/// `large-v3-turbo` from 6 GB of the GPU's own memory; below that, nothing. Measured on a Radeon iGPU (512 MB):
+/// turbo took 33 s a phrase and even `small` 7.4 s, against 0.6 s for `small` on the CPU.
+fn model_for(vram_mb: u64) -> Option<WhisperModel> {
+    (vram_mb >= TURBO_VRAM_MB).then_some(WhisperModel::LargeV3Turbo)
 }
 
 /// On: the GPU when the pack and its model are here (its server starts on the first dictation). Off: the CPU with
@@ -90,10 +101,15 @@ fn nvidia() -> Option<String> {
 pub fn set_enabled(app: &AppHandle, enabled: bool) {
     let dictation = app.state::<Dictation>();
     dictation.gpu_enabled.store(enabled, Ordering::SeqCst);
-    let gpu = (enabled && installed(&dictation)).then(|| -> Arc<dyn SpeechToText> {
+    let model = enabled.then(detect).flatten().map(|(_, model)| model);
+    let ready = model
+        .filter(|m| pack::installed(&dictation.pack_dir) && m.path(&dictation.models_dir).exists());
+    *dictation.gpu_model.lock().unwrap() = ready;
+    let gpu = ready.map(|model| -> Arc<dyn SpeechToText> {
         Arc::new(ServerStt::new(
             dictation.pack_dir.join(pack::SERVER),
-            MODEL.path(&dictation.models_dir),
+            model.path(&dictation.models_dir),
+            dictation.gpu_name.clone(),
         ))
     });
     dictation.engine.set_gpu(gpu);
@@ -119,13 +135,15 @@ pub fn download(app: &AppHandle) {
     );
     thread::spawn(move || {
         let progress = |percent| send(&app, Update::Downloading { percent });
+        let model = detect().map(|(_, model)| model);
         let result = tauri::async_runtime::block_on(async {
+            let model = model.ok_or_else(|| PortError::Failed("no GPU to use".into()))?;
             if !pack::installed(&pack_dir) {
                 pack::download(&pack_dir, progress, &cancel).await?;
             }
-            if !MODEL.path(&models_dir).exists() {
+            if !model.path(&models_dir).exists() {
                 tokio::select! {
-                    result = model::download(MODEL, &models_dir, progress) => result.map(drop),
+                    result = model::download(model, &models_dir, progress) => result.map(drop),
                     () = cancelled(&cancel) => Err(PortError::Failed("cancelled".into())),
                 }?;
             }
@@ -147,7 +165,9 @@ pub fn download(app: &AppHandle) {
             },
             Err(_) if cancel.load(Ordering::SeqCst) => {
                 // A model download stopped half way leaves its `.part`; the pack's own is already gone.
-                let _ = std::fs::remove_file(MODEL.path(&models_dir).with_extension("part"));
+                if let Some(model) = model {
+                    let _ = std::fs::remove_file(model.path(&models_dir).with_extension("part"));
+                }
                 Update::Cancelled
             }
             Err(e) => Update::Failed {

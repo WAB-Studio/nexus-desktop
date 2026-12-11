@@ -1,4 +1,4 @@
-//! RF-58: dictation runs on the NVIDIA GPU pack while it is on, on the CPU otherwise. Any GPU failure (no GPU, an
+//! RF-58: dictation runs on the GPU pack while it is on, on the CPU otherwise. Any GPU failure (no Vulkan GPU, an
 //! old driver, a crash, a timeout) falls back to the CPU for the rest of the session and keeps its reason for
 //! Settings: dictation never breaks for it.
 
@@ -98,6 +98,7 @@ mod tests {
         let gpu = ServerStt::new(
             missing.join("whisper-server.exe"),
             PathBuf::from("model.bin"),
+            Arc::default(),
         );
         let engine = Engine::new(Arc::new(FakeCpu));
         engine.set_gpu(Some(Arc::new(gpu)));

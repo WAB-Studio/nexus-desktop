@@ -18,9 +18,9 @@ export const onDictation = (handler: (dictation: Dictation) => void) =>
 /** The person's "Yes" to downloading the voice model; its progress arrives as `downloading`. */
 export const downloadWhisperModel = () => invoke<void>("download_whisper_model");
 
-/** RF-58: the NVIDIA GPU pack. Mirrors `dictation::gpu::GpuView` in Rust. */
+/** RF-58: the GPU pack (Vulkan). Mirrors `dictation::gpu::GpuView` in Rust. */
 export interface WhisperGpu {
-  /** The NVIDIA GPU's name, `null` on a PC without one. */
+  /** The GPU's name, `null` when there is nothing to offer. */
   gpu: string | null;
   /** What opting in still downloads. */
   sizeMb: number;

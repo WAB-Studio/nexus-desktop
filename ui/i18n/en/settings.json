@@ -161,17 +161,17 @@
   "resetOrder": "Reset order",
   "resetOrderHint": "Puts the apps back in their original order in the sidebar and every list. Drag an app, or press Alt+Up or Alt+Down on it, to move it.",
   "gpu": {
-    "title": "NVIDIA GPU",
-    "use": "Use NVIDIA GPU (~{{size}} MB download)",
-    "useHint": "Dictates with Whisper large-v3-turbo on your {{gpu}}: faster and more accurate than on the CPU. Downloaded once.",
+    "title": "Graphics card",
+    "use": "Use the graphics card (~{{size}} MB download)",
+    "useHint": "Dictates with a larger Whisper model on your {{gpu}}: faster and more accurate than on the processor. Downloaded once.",
     "downloading": "Downloading… {{percent}}%",
     "cancel": "Cancel",
     "active": "Active on {{gpu}}",
     "activeNoName": "Active",
-    "failed": "The GPU failed and dictation carries on on the CPU with small: {{reason}}",
+    "failed": "The graphics card failed and dictation carries on on the processor with small: {{reason}}",
     "model": "Model in use: {{model}}",
     "remove": "Remove",
-    "downloadFailed": "The GPU pack couldn't be downloaded. Check the connection and try again.",
-    "removeFailed": "The GPU pack couldn't be removed. Try again after dictating."
+    "downloadFailed": "The graphics card pack couldn't be downloaded. Check the connection and try again.",
+    "removeFailed": "The graphics card pack couldn't be removed. Try again after dictating."
   }
 }

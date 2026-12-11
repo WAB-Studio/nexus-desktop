@@ -46,7 +46,7 @@ pub struct Settings {
     pub claude_model: Option<String>,
     /// `None`: dictation's default Whisper model.
     pub whisper_model: Option<String>,
-    /// RF-58: dictation on the NVIDIA GPU pack, once downloaded.
+    /// RF-58: dictation on the GPU pack, once downloaded.
     pub whisper_gpu: bool,
     pub meetings: MeetingsSettings,
     /// RF-47: the notification kinds switched off and the tray's mute.

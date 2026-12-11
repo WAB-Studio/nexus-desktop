@@ -161,17 +161,17 @@
   "resetOrder": "Restablecer orden",
   "resetOrderHint": "Vuelve a poner las apps en su orden original en la barra lateral y en cada lista. Arrastra una app, o pulsa Alt+Arriba o Alt+Abajo sobre ella, para moverla.",
   "gpu": {
-    "title": "GPU NVIDIA",
-    "use": "Usar GPU NVIDIA (descarga ~{{size}} MB)",
-    "useHint": "Dicta con Whisper large-v3-turbo en tu {{gpu}}: más rápido y más preciso que en la CPU. Se descarga una sola vez.",
+    "title": "Tarjeta gráfica",
+    "use": "Usar la tarjeta gráfica (descarga ~{{size}} MB)",
+    "useHint": "Dicta con un modelo de Whisper más grande en tu {{gpu}}: más rápido y más preciso que en el procesador. Se descarga una sola vez.",
     "downloading": "Descargando… {{percent}} %",
     "cancel": "Cancelar",
     "active": "Activo en {{gpu}}",
     "activeNoName": "Activo",
-    "failed": "La GPU falló y el dictado sigue en la CPU con small: {{reason}}",
+    "failed": "La tarjeta gráfica falló y el dictado sigue en el procesador con small: {{reason}}",
     "model": "Modelo en uso: {{model}}",
     "remove": "Quitar",
-    "downloadFailed": "No se pudo descargar el paquete de GPU. Revisa la conexión e inténtalo de nuevo.",
-    "removeFailed": "No se pudo quitar el paquete de GPU. Inténtalo de nuevo después de dictar."
+    "downloadFailed": "No se pudo descargar el paquete de la tarjeta gráfica. Revisa la conexión e inténtalo de nuevo.",
+    "removeFailed": "No se pudo quitar el paquete de la tarjeta gráfica. Inténtalo de nuevo después de dictar."
   }
 }
