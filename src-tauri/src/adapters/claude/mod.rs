@@ -3,8 +3,6 @@
 
 mod chat;
 mod copilot;
-#[cfg(windows)]
-mod job;
 mod process;
 mod protocol;
 pub mod stderr;

@@ -108,6 +108,8 @@ const COMMANDS: &[&str] = &[
     "review_apply",
     "show_web_view",
     "hide_web_views",
+    "web_zoom",
+    "reset_web_zoom",
     "settings",
     "appearance",
     "set_language",
@@ -147,6 +149,10 @@ const COMMANDS: &[&str] = &[
     "report_bar_state",
     "set_whisper_model",
     "download_whisper_model",
+    "whisper_gpu",
+    "download_whisper_gpu",
+    "cancel_whisper_gpu",
+    "remove_whisper_gpu",
     "studyaid_start_dictation",
     "studyaid_stop_dictation",
     "notification_settings",
@@ -154,6 +160,10 @@ const COMMANDS: &[&str] = &[
     "tray_menu",
     "tray_menu_action",
     "fit_tray_menu",
+    "upcoming_reminders",
+    "cancel_upcoming_reminder",
+    "move_reminder",
+    "local_mcp",
 ];
 
 fn main() {

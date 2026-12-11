@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import addIcon from "@fluentui/svg-icons/icons/add_20_regular.svg?raw";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   addMeetingLabel,
@@ -8,90 +9,67 @@ import {
   renameMeetingLabel,
   type LabelNode,
 } from "../api/meetingDirectory";
-import { Discard } from "../window/Discard";
-import "./Directory.css";
-import { useRefusal } from "./refusal";
-import { Picker } from "./Picker";
 import { Button } from "../common/Button";
 import { useAction } from "../common/useAction";
-import { Skeleton } from "../common/Skeleton";
-
-type Run = (call: () => Promise<unknown>) => Promise<unknown>;
+import { ClassRow, ClassesSection } from "./ClassesSection";
+import { useDirectoryList, type Run } from "./directoryData";
+import { MoreMenu } from "./MoreMenu";
+import { Picker } from "./Picker";
+import { TypesSection } from "./TypesSection";
 
 /** The deepest a label can hold another one (three levels). */
 const DEEPEST_PARENT = 1;
 
-/** Settings › Labels › Projects, as Meeting Transcriber's: the tree with its counts, edited in place. */
+/** Settings › Labels, as Meeting Transcriber's: the projects tree with its counts, then the flat types. */
 export function LabelsSettings() {
-  const { t } = useTranslation();
-  const refusal = useRefusal();
-  const [tree, setTree] = useState<LabelNode[] | null>(null);
-  const [name, setName] = useState("");
-  const [error, setError] = useState<string | null>(null);
-
-  const load = () =>
-    meetingLabels().then(setTree, (e) => {
-      setTree((now) => now ?? []);
-      setError(refusal(e));
-    });
-  useEffect(() => {
-    load();
-  }, []);
-  const run: Run = (call) =>
-    call().then(
-      () => {
-        setError(null);
-        load();
-      },
-      (e) => setError(refusal(e)),
-    );
-  const adding = useAction(run);
-
   return (
-    <section className="settings-group" aria-label={t("meetings.labels.title")}>
-      <p className="settings-hint">{t("meetingsDirectory.labels.help")}</p>
-      <form
-        className="settings-row"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (name.trim()) void adding.run(() => addMeetingLabel(null, name).then(() => setName("")));
-        }}
-      >
-        <input
-          className="settings-input"
-          aria-label={t("meetingsDirectory.labels.name")}
-          placeholder={t("meetingsDirectory.labels.name")}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <Button type="submit" className="settings-button" disabled={!name.trim()} pending={adding.pending}>
-          {t("meetingsDirectory.labels.addTop")}
-        </Button>
-      </form>
-      {error && (
-        <p role="alert" className="settings-error">
-          {error}
-        </p>
-      )}
-      {!tree && <Skeleton shape="lines" count={4} />}
-      {tree?.length === 0 && <p className="settings-hint">{t("meetings.labels.empty")}</p>}
-      <ul className="directory-list">
-        {tree?.map((label) => (
-          <LabelRow key={label.id} label={label} tree={tree} run={run} />
-        ))}
-      </ul>
-    </section>
+    <div className="classes-page">
+      <ProjectsSection />
+      <TypesSection />
+    </div>
   );
 }
 
-function LabelRow({ label, tree, run }: { label: LabelNode; tree: LabelNode[]; run: Run }) {
+function ProjectsSection() {
+  const { t } = useTranslation();
+  const { list: tree, error, run } = useDirectoryList(meetingLabels);
+  const rows = (parent: string | null) =>
+    tree
+      ?.filter((label) => label.parent_id === parent)
+      .map((label) => <ProjectRow key={label.id} label={label} tree={tree} run={run} rows={rows} />);
+
+  return (
+    <ClassesSection
+      title={t("meetingsDirectory.labels.title")}
+      hint={t("meetingsDirectory.labels.help")}
+      addLabel={t("meetingsDirectory.labels.addTop")}
+      placeholder={t("meetingsDirectory.labels.name")}
+      empty={t("meetings.labels.empty")}
+      onAdd={(name) => addMeetingLabel(null, name)}
+      run={run}
+      error={error}
+      loading={!tree}
+    >
+      {tree?.length ? rows(null) : null}
+    </ClassesSection>
+  );
+}
+
+type RowProps = {
+  label: LabelNode;
+  tree: LabelNode[];
+  run: Run;
+  rows: (parent: string) => ReactNode;
+};
+
+function ProjectRow({ label, tree, run, rows }: RowProps) {
   const { t } = useTranslation();
   const [mode, setMode] = useState<"idle" | "add" | "rename" | "move">("idle");
   const [name, setName] = useState("");
   const [to, setTo] = useState("");
   const acting = useAction(run);
-  const toggle = (next: typeof mode) => {
-    setMode(mode === next ? "idle" : next);
+  const open = (next: typeof mode) => {
+    setMode(next);
     setName(next === "rename" ? label.name : "");
   };
   const meetings = t("meetingsDirectory.meetings", { count: label.meetings });
@@ -106,99 +84,115 @@ function LabelRow({ label, tree, run }: { label: LabelNode; tree: LabelNode[]; r
   const parent = to || null;
   const same = tree.find(
     (other) =>
-      other.id !== label.id &&
-      other.parent_id === parent &&
-      other.name.toLowerCase() === label.name.toLowerCase(),
+      other.id !== label.id && other.parent_id === parent && other.name.toLowerCase() === label.name.toLowerCase(),
   );
   const where = tree.find((other) => other.id === parent)?.name ?? t("meetingsDirectory.labels.top");
+  const inside = tree.some((other) => other.parent_id === label.id);
+  const addInside = t("meetingsDirectory.labels.addInsideOf", { name: label.name });
+
+  const actions = (
+    <>
+      {label.depth <= DEEPEST_PARENT && (
+        <button
+          type="button"
+          className="meetings-icon-button classes-plus"
+          aria-label={addInside}
+          title={addInside}
+          onClick={() => open("add")}
+        >
+          <span aria-hidden dangerouslySetInnerHTML={{ __html: addIcon }} />
+        </button>
+      )}
+      <MoreMenu
+        label={t("meetingsDirectory.actionsOf", { name: label.name })}
+        items={[
+          { label: t("meetingsDirectory.rename"), onSelect: () => open("rename") },
+          { label: t("meetingsDirectory.labels.move"), onSelect: () => open("move") },
+          {
+            label: t("meetingsDirectory.delete"),
+            onSelect: () => run(() => deleteMeetingLabel(label.id)),
+            confirm: {
+              ask: t(label.inside ? "meetingsDirectory.labels.deleteWithInside" : "meetingsDirectory.labels.deleteAsk", {
+                name: label.name,
+                count: label.inside,
+                meetings,
+              }),
+              yes: t("meetingsDirectory.delete"),
+            },
+          },
+        ]}
+      />
+    </>
+  );
+  const close = (event: KeyboardEvent) => event.key === "Escape" && setMode("idle");
+
+  const below =
+    mode === "add" || mode === "rename" ? (
+      <form
+        className="classes-form"
+        onKeyDown={close}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void acting.run(() =>
+            (mode === "add" ? addMeetingLabel(label.id, name) : renameMeetingLabel(label.id, name)).then(() =>
+              setMode("idle"),
+            ),
+          );
+        }}
+      >
+        <input
+          className="settings-input"
+          autoFocus
+          aria-label={t(mode === "add" ? "meetingsDirectory.labels.nameInside" : "meetingsDirectory.labels.newName", {
+            name: label.name,
+          })}
+          placeholder={mode === "add" ? t("meetingsDirectory.labels.nameInside", { name: label.name }) : undefined}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+        <Button type="submit" className="row-button" disabled={!name.trim()} pending={acting.pending}>
+          {t(mode === "add" ? "meetingsDirectory.labels.add" : "meetingsDirectory.save")}
+        </Button>
+        <button type="button" className="row-button" onClick={() => setMode("idle")}>
+          {t("window.cancel")}
+        </button>
+      </form>
+    ) : mode === "move" ? (
+      <div className="classes-form" onKeyDown={close}>
+        <Picker
+          label={t("meetingsDirectory.labels.moveTo", { name: label.name })}
+          value={to}
+          onChange={setTo}
+          choices={[
+            {
+              value: "",
+              label: label.parent_id
+                ? t("meetingsDirectory.labels.top")
+                : t("meetingsDirectory.labels.moveTo", { name: label.name }),
+            },
+            ...places.map((place) => ({ value: place.id, label: place.path.split("/").join(" › ") })),
+          ]}
+        />
+        <Button
+          className="row-button"
+          disabled={!label.parent_id && !to}
+          pending={acting.pending}
+          onClick={() => void acting.run(() => moveMeetingLabel(label.id, parent).then(() => setMode("idle")))}
+        >
+          {t(same ? "meetingsDirectory.merge" : "meetingsDirectory.labels.move")}
+        </Button>
+        <button type="button" className="row-button" onClick={() => setMode("idle")}>
+          {t("window.cancel")}
+        </button>
+        {same && (
+          <span className="classes-hint">{t("meetingsDirectory.labels.mergeAsk", { name: same.name, where, meetings })}</span>
+        )}
+      </div>
+    ) : null;
 
   return (
-    <li className="directory-row" data-depth={Math.min(label.depth, 2)}>
-      <div className="settings-row">
-        <span>
-          <strong>{label.name}</strong>
-          <span className="settings-hint">{` · ${meetings}`}</span>
-        </span>
-        {label.depth <= DEEPEST_PARENT && (
-          <button type="button" className="row-button" onClick={() => toggle("add")}>
-            {t("meetingsDirectory.labels.addInside")}
-          </button>
-        )}
-        <button type="button" className="row-button" onClick={() => toggle("rename")}>
-          {t("meetingsDirectory.rename")}
-        </button>
-        <button type="button" className="row-button" onClick={() => toggle("move")}>
-          {t("meetingsDirectory.labels.move")}
-        </button>
-        <Discard
-          label={t("meetingsDirectory.delete")}
-          ask={t(label.inside ? "meetingsDirectory.labels.deleteWithInside" : "meetingsDirectory.labels.deleteAsk", {
-            name: label.name,
-            count: label.inside,
-            meetings,
-          })}
-          yes={t("meetingsDirectory.delete")}
-          onYes={() => run(() => deleteMeetingLabel(label.id))}
-        />
-      </div>
-      {(mode === "add" || mode === "rename") && (
-        <form
-          className="settings-row"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void acting.run(() =>
-              (mode === "add" ? addMeetingLabel(label.id, name) : renameMeetingLabel(label.id, name)).then(() =>
-                setMode("idle"),
-              ),
-            );
-          }}
-        >
-          <input
-            className="settings-input"
-            autoFocus
-            aria-label={t(mode === "add" ? "meetingsDirectory.labels.nameInside" : "meetingsDirectory.labels.newName", {
-              name: label.name,
-            })}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-          <Button type="submit" className="settings-button" disabled={!name.trim()} pending={acting.pending}>
-            {t(mode === "add" ? "meetingsDirectory.labels.add" : "meetingsDirectory.save")}
-          </Button>
-        </form>
-      )}
-      {mode === "move" && (
-        <div className="settings-row">
-          <Picker
-            label={t("meetingsDirectory.labels.moveTo", { name: label.name })}
-            value={to}
-            onChange={setTo}
-            choices={[
-              {
-                value: "",
-                label: label.parent_id
-                  ? t("meetingsDirectory.labels.top")
-                  : t("meetingsDirectory.labels.moveTo", { name: label.name }),
-              },
-              ...places.map((place) => ({ value: place.id, label: place.path.split("/").join(" › ") })),
-            ]}
-          />
-          <Button
-            className="settings-button"
-            disabled={!label.parent_id && !to}
-            pending={acting.pending}
-            onClick={() => void acting.run(() => moveMeetingLabel(label.id, parent).then(() => setMode("idle")))}
-          >
-            {t(same ? "meetingsDirectory.merge" : "meetingsDirectory.labels.move")}
-          </Button>
-
-          {same && (
-            <span className="settings-hint">
-              {t("meetingsDirectory.labels.mergeAsk", { name: same.name, where, meetings })}
-            </span>
-          )}
-        </div>
-      )}
-    </li>
+    <ClassRow name={label.name} count={meetings} actions={actions} below={below}>
+      {inside ? rows(label.id) : null}
+    </ClassRow>
   );
 }

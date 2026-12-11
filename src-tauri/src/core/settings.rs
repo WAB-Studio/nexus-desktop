@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use super::notifications::NotificationSettings;
 use super::registry::ModuleRegistry;
+use super::zoom;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -46,6 +47,8 @@ pub struct Settings {
     pub claude_model: Option<String>,
     /// `None`: dictation's default Whisper model.
     pub whisper_model: Option<String>,
+    /// RF-58: dictation on the GPU pack, once downloaded.
+    pub whisper_gpu: bool,
     /// "Hey Nexus" (RF-56): off until the person switches it on.
     pub wake_word: bool,
     /// "Learn my voice" (RF-55); `None` is on.
@@ -60,6 +63,8 @@ pub struct Settings {
     /// the installed app registers it, even when a settings file came from an earlier or development build.
     pub autostart_decided: bool,
     pub focus: FocusSettings,
+    /// RF-63: each app's website zoom in percent; an app not here is at 100 %.
+    pub web_zoom: BTreeMap<String, u32>,
 }
 
 /// Focus mode (RF-59): on or off, and what it blocks while on.
@@ -233,6 +238,20 @@ impl Settings {
         let json = serde_json::to_string_pretty(self).expect("settings always serialize");
         std::fs::write(&temp, json)?;
         std::fs::rename(temp, path)
+    }
+
+    /// RF-63: on the grid, whatever a hand edit left in the file.
+    pub fn zoom_of(&self, module: &str) -> u32 {
+        self.web_zoom
+            .get(module)
+            .map_or(zoom::DEFAULT, |&percent| zoom::clamp(f64::from(percent)))
+    }
+
+    pub fn set_web_zoom(&mut self, module: &str, percent: u32) {
+        match zoom::clamp(f64::from(percent)) {
+            zoom::DEFAULT => self.web_zoom.remove(module),
+            percent => self.web_zoom.insert(module.to_string(), percent),
+        };
     }
 
     /// A module that no longer exists is skipped; a new one goes after the saved order.

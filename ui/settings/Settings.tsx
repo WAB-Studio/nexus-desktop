@@ -8,6 +8,7 @@ import { openMeetingsSettings } from "../meetings/settingsLink";
 import { TestMcpSwitch } from "../testing/TestMcpSwitch";
 import { moveFocus } from "../window/keys";
 import { Account } from "./Account";
+import { ClaudeApps } from "./ClaudeApps";
 import { Data } from "./Data";
 import { Focus } from "./Focus";
 import { DeepgramKey } from "./DeepgramKey";
@@ -123,6 +124,7 @@ export function Settings() {
         return (
           <>
             <DeepgramKey />
+            <ClaudeApps />
             {/* Meetings' own settings moved to the Meetings view's gear, as Meeting Transcriber's. */}
             <p className="settings-hint">
               <button type="button" className="button" onClick={() => openMeetingsSettings()}>

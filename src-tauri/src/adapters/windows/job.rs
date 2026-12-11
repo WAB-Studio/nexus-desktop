@@ -1,7 +1,8 @@
-//! A Windows Job Object around the sidecar: closing it kills the whole tree, so the Claude Code
-//! processes the sidecar started die with it or with Nexus, never orphaned (RNF-02).
+//! A Windows Job Object around a child process: closing it kills the whole tree, so what Nexus starts (Claude's
+//! sidecar, the GPU dictation server) dies with it or with Nexus, never orphaned (RNF-02).
 
-use tokio::process::Child;
+use std::os::windows::io::RawHandle;
+
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
@@ -18,8 +19,8 @@ unsafe impl Sync for Job {}
 
 impl Job {
     /// `None` if Windows refuses (the tree is then only stopped through the sidecar).
-    pub fn around(child: &Child) -> Option<Self> {
-        let process = HANDLE(child.raw_handle()?);
+    pub fn around(process: RawHandle) -> Option<Self> {
+        let process = HANDLE(process);
         // SAFETY: the job handle is owned by `Job` and closed once; `info` outlives the call.
         unsafe {
             let job = Self(CreateJobObjectW(None, PCWSTR::null()).ok()?);

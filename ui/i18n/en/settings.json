@@ -211,5 +211,19 @@
     "failed": "Couldn't record or save the take. Check the microphone and try again."
   },
   "resetOrder": "Reset order",
-  "resetOrderHint": "Puts the apps back in their original order in the sidebar and every list. Drag an app, or press Alt+Up or Alt+Down on it, to move it."
+  "resetOrderHint": "Puts the apps back in their original order in the sidebar and every list. Drag an app, or press Alt+Up or Alt+Down on it, to move it.",
+  "gpu": {
+    "title": "Graphics card",
+    "use": "Use the graphics card (~{{size}} MB download)",
+    "useHint": "Dictates with a larger Whisper model on your {{gpu}}: faster and more accurate than on the processor. Downloaded once.",
+    "downloading": "Downloading… {{percent}}%",
+    "cancel": "Cancel",
+    "active": "Active on {{gpu}}",
+    "activeNoName": "Active",
+    "failed": "The graphics card failed and dictation carries on on the processor with small: {{reason}}",
+    "model": "Model in use: {{model}}",
+    "remove": "Remove",
+    "downloadFailed": "The graphics card pack couldn't be downloaded. Check the connection and try again.",
+    "removeFailed": "The graphics card pack couldn't be removed. Try again after dictating."
+  }
 }

@@ -33,7 +33,7 @@ pub struct Sidecar {
     /// still while asleep) and the process holds a connection that died with the network.
     last_used_at: SystemTime,
     #[cfg(windows)]
-    job: Option<super::job::Job>,
+    job: Option<crate::adapters::windows::job::Job>,
 }
 
 impl Sidecar {
@@ -54,7 +54,9 @@ impl Sidecar {
             ))
         })?;
         #[cfg(windows)]
-        let job = super::job::Job::around(&child);
+        let job = child
+            .raw_handle()
+            .and_then(crate::adapters::windows::job::Job::around);
         #[cfg(windows)]
         if job.is_none() {
             log::warn!(

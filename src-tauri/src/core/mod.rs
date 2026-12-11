@@ -12,4 +12,6 @@ pub mod outbox;
 pub mod propose;
 pub mod quoted;
 pub mod registry;
+pub mod reminders;
 pub mod settings;
+pub mod zoom;

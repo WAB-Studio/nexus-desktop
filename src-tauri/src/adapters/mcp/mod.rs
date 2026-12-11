@@ -3,6 +3,7 @@
 
 mod client;
 mod connector;
+pub mod local;
 pub mod reads;
 pub mod screen;
 

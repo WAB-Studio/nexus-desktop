@@ -23,9 +23,15 @@ pub const KINDS: &[&str] = &[
     SUBSCRIPTION,
     STUDY_REMINDER,
     FOCUS_CLOSED,
+    REMINDER,
 ];
 /// Focus mode closed a game (RF-59).
 pub const FOCUS_CLOSED: &str = "focus.closed";
+/// A reminder the person or another Claude app set (RF-62); its switch also covers alarms.
+pub const REMINDER: &str = "reminders.reminder";
+/// An alarm (RF-62): not a switch of its own, and the tray's mute doesn't silence it, as it never silences the Discord
+/// question: the person asked for it.
+pub const ALARM: &str = "reminders.alarm";
 /// A subscription about to renew or getting dearer (RF-46).
 pub const SUBSCRIPTION: &str = "homefund.subscription";
 /// Days without a studyAid session (RF-45).
@@ -61,6 +67,9 @@ impl NotificationGate {
 
     pub fn allows(&self, kind: &str, now: SystemTime) -> bool {
         let settings = self.0.lock().unwrap();
+        if kind == ALARM {
+            return !settings.off.contains(REMINDER);
+        }
         !settings.off.contains(kind) && !muted(settings.muted, now)
     }
 
@@ -176,5 +185,9 @@ mod tests {
 
         gate.set_mute(Some(Mute::UntilOn));
         assert!(!gate.allows(MEETING_PROMPT, in_an_hour + Duration::from_secs(86_400)));
+        // RF-62: an alarm rings through the mute, but not with reminders switched off.
+        assert!(gate.allows(ALARM, now));
+        gate.set_kind(REMINDER, false);
+        assert!(!gate.allows(ALARM, now));
     }
 }

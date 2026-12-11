@@ -5,7 +5,9 @@ use webview2_com::AcceleratorKeyPressedEventHandler;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_KEY_EVENT_KIND, COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN,
 };
-use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_B, VK_CONTROL, VK_F6};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    GetKeyState, VK_0, VK_B, VK_CONTROL, VK_F6, VK_NUMPAD0,
+};
 
 /// A key of the shell's that a website never gets.
 pub enum ShellKey {
@@ -13,6 +15,8 @@ pub enum ShellKey {
     F6,
     /// Collapse or show the sidebar (RF-07).
     CtrlB,
+    /// Back to 100 % (RF-63): WebView2's own Ctrl 0 returns to the zoom Nexus last set, not to 100 %.
+    Ctrl0,
 }
 
 /// Calls `on_press` on a [`ShellKey`] while the keyboard is inside `webview`; the page never gets it.
@@ -37,6 +41,9 @@ pub fn on_shell_keys(
             let shell_key = match key {
                 k if k == u32::from(VK_F6.0) => ShellKey::F6,
                 k if k == u32::from(VK_B.0) && ctrl => ShellKey::CtrlB,
+                k if (k == u32::from(VK_0.0) || k == u32::from(VK_NUMPAD0.0)) && ctrl => {
+                    ShellKey::Ctrl0
+                }
                 _ => return Ok(()),
             };
             unsafe { args.SetHandled(true)? };

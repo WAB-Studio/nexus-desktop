@@ -16,9 +16,8 @@ mod probe;
 
 use std::io::Write;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread;
-use std::time::Duration;
 
 use nexus_lib::adapters::store::SqlCipherStore;
 use nexus_lib::core::held_notifier::HeldNotifier;
@@ -34,8 +33,6 @@ use probe::{Probe, report};
 pub const DAY: u64 = 8 * 60;
 pub const SAMPLE_EVERY: u64 = 10;
 const UPLOAD_EVERY: u64 = 60;
-/// `WhisperStt` lets the model go 60 s (wall clock) after its last use.
-const WHISPER_IDLE: Duration = Duration::from_secs(60);
 
 #[test]
 #[ignore = "about 8 minutes; CI's soak job runs it (see the header)"]
@@ -48,7 +45,8 @@ fn an_eight_hour_day_does_not_grow() {
     let store = Arc::new(SqlCipherStore::open(&db, &FakeSecrets::default()).unwrap());
     let shown = Arc::new(CountingNotifier::default());
     let held = Arc::new(HeldNotifier::new(shown.clone()));
-    let whisper_idle_minutes = (WHISPER_IDLE * speed).as_secs() / 60;
+    // Set while Whisper is loaded or not yet confirmed released: those samples aren't quiet.
+    let whisper = Arc::new(AtomicBool::new(false));
 
     let timelog = thread::spawn({
         let (clock, store) = (clock.clone(), store.clone());
@@ -57,7 +55,8 @@ fn an_eight_hour_day_does_not_grow() {
     let inbox = block_on(day::inbox_over_realtime(clock.clone(), held.clone()));
     let dictation = thread::spawn({
         let clock = clock.clone();
-        move || day::dictate(&clock)
+        let whisper = whisper.clone();
+        move || day::dictate(&clock, &whisper)
     });
     let meeting = thread::spawn({
         let (clock, dir, held) = (clock.clone(), dir.clone(), held.clone());
@@ -68,7 +67,7 @@ fn an_eight_hour_day_does_not_grow() {
     let mut samples = Vec::new();
     for minute in (0..=DAY).step_by(SAMPLE_EVERY as usize) {
         clock.until(minute);
-        let sample = probe.sample(minute, &db, day::going_on(minute, whisper_idle_minutes));
+        let sample = probe.sample(minute, &db, day::going_on(minute, &whisper));
         println!("{}", probe::row(&sample));
         samples.push(sample);
     }
@@ -80,8 +79,7 @@ fn an_eight_hour_day_does_not_grow() {
     )];
     checks.extend(inbox.finish(&shown, &held));
     checks.extend(meeting.join().unwrap());
-    let texts = dictation.join().unwrap();
-    checks.extend(day::whisper_checks(&samples, texts, whisper_idle_minutes));
+    checks.extend(day::whisper_checks(dictation.join().unwrap()));
 
     let (markdown, flags) = report(&samples, &checks, speed);
     println!("{markdown}");

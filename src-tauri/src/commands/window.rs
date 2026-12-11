@@ -1,6 +1,8 @@
 use tauri::AppHandle;
 
 use crate::main_window::{self, Bounds, ViewError};
+use crate::settings::SettingsError;
+use crate::web_zoom;
 
 /// `focus` moves the keyboard into the website: on a selection, not on a resize. `None` while its first page
 /// loads, else whether it loaded.
@@ -17,4 +19,15 @@ pub async fn show_web_view(
 #[tauri::command]
 pub async fn hide_web_views(app: AppHandle) -> Result<(), ViewError> {
     main_window::hide_webs(&app).await
+}
+
+/// RF-63: `module`'s website zoom, in percent.
+#[tauri::command]
+pub fn web_zoom(app: AppHandle, module: String) -> u32 {
+    web_zoom::percent(&app, &module)
+}
+
+#[tauri::command]
+pub fn reset_web_zoom(app: AppHandle, module: String) -> Result<(), SettingsError> {
+    web_zoom::reset(&app, &module, &format!("{}{module}", main_window::WEB))
 }

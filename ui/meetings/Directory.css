@@ -1,4 +1,4 @@
-/* Settings › People and Labels for the meetings. */
+/* Settings › People for the meetings. */
 .directory-list {
   display: grid;
   gap: var(--space-2);
@@ -23,10 +23,3 @@
   font-size: var(--font-size-sm);
 }
 
-.directory-row[data-depth="1"] {
-  padding-inline-start: var(--space-6);
-}
-
-.directory-row[data-depth="2"] {
-  padding-inline-start: var(--space-8);
-}

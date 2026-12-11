@@ -19,6 +19,9 @@
     },
     "focus": {
       "closed": "A game Focus mode closed"
+    },
+    "reminders": {
+      "reminder": "Reminders"
     }
   },
   "mutedUntil": "Everything is muted until {{time}}.",

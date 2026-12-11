@@ -43,7 +43,7 @@
     "duration": "Duración",
     "app": "App",
     "server": "Servidor",
-    "tags": "Etiquetas",
+    "tags": "Tipos",
     "decisions": "Decisiones",
     "tasks": "Tareas",
     "review": "por revisar",
@@ -105,8 +105,8 @@
     "recording": "Grabando…",
     "loadFailed": "No se pudieron leer las reuniones. Vuelve a abrir Reuniones en un momento.",
     "list": "Reuniones",
-    "search": "Buscar reuniones o #tags",
-    "tags": "Filtrar por tag",
+    "search": "Buscar reuniones o #tipos",
+    "tags": "Filtrar por tipo",
     "empty": "Aún no hay reuniones. Pulsa «Empezar a grabar» arriba, o «Grabar» cuando Nexus pregunte en una llamada: la reunión aparece aquí mientras se procesa y después.",
     "allArchived": "Las reuniones archivadas están ocultas: el botón de archivo las muestra.",
     "noMatch": "Ninguna reunión coincide con la búsqueda."
@@ -329,34 +329,34 @@
     "interrupted": "Cortada",
     "archived": "Mostrar reuniones archivadas",
     "isArchived": "Archivada",
-    "tagsButton": "#tags",
-    "labelFilter": "Clasificación",
-    "anyLabel": "Todas las clasificaciones"
+    "tagsButton": "#tipos",
+    "labelFilter": "Proyecto",
+    "anyLabel": "Todos los proyectos"
   },
   "labels": {
-    "title": "Etiquetas",
-    "search": "Busca una etiqueta o escribe una nueva",
+    "title": "Proyectos",
+    "search": "Busca un proyecto o escribe uno nuevo",
     "count_one": "{{count}} reunión",
     "count_other": "{{count}} reuniones",
-    "create": "Agregar la etiqueta «{{name}}»",
+    "create": "Agregar el proyecto «{{name}}»",
     "close": "Cerrar",
-    "empty": "Aún no hay etiquetas.",
+    "empty": "Aún no hay proyectos.",
     "remove": "Quitar {{label}}",
-    "label": "Clasificación",
-    "choose": "+ clasificación",
+    "label": "Proyecto",
+    "choose": "+ proyecto",
     "change": "Cambiar"
   },
   "tags": {
-    "title": "Tags",
-    "search": "Busca un tag o escribe uno nuevo",
-    "add": "Agregar un tag",
-    "addShort": "+ tag"
+    "title": "Tipos",
+    "search": "Busca un tipo o escribe uno nuevo",
+    "add": "Agregar un tipo",
+    "addShort": "+ tipo"
   },
   "labelPage": {
     "back": "Volver",
-    "path": "Etiqueta",
+    "path": "Proyecto",
     "meetings": "Reuniones",
-    "empty": "Todavía no hay ninguna reunión bajo esta etiqueta."
+    "empty": "Todavía no hay ninguna reunión en este proyecto."
   },
   "who": {
     "back": "Volver a la reunión",

@@ -27,6 +27,7 @@ use super::McpServers;
 use super::screen::{self, ScreenServer};
 use crate::adapters::claude::McpServer;
 use crate::modules::meetings;
+use crate::modules::reminders::mcp::{self as reminders, ReminderTools};
 use crate::ports::PortError;
 use crate::ports::meeting_store::MeetingStore;
 
@@ -35,6 +36,8 @@ pub struct Reads {
     meetings: Option<Arc<dyn MeetingStore>>,
     /// RF-57: `capture_screen`, offered only while Settings allows it.
     screen: ScreenServer,
+    /// RF-62: `list_reminders`.
+    reminders: Option<ReminderTools>,
     key: String,
     base: String,
     /// App address → the tools Claude may call there, so `tools/list` is read once per app.
@@ -47,6 +50,7 @@ impl Reads {
         servers: Arc<McpServers>,
         meetings: Option<Arc<dyn MeetingStore>>,
         screen: ScreenServer,
+        reminders: Option<ReminderTools>,
     ) -> std::io::Result<(Arc<Self>, StdListener)> {
         let listener = StdListener::bind("127.0.0.1:0")?;
         listener.set_nonblocking(true)?;
@@ -54,6 +58,7 @@ impl Reads {
             servers,
             meetings,
             screen,
+            reminders,
             key: new_key()?,
             base: format!("http://{}", listener.local_addr()?),
             allowed: Mutex::default(),
@@ -84,6 +89,14 @@ impl Reads {
             config(),
         );
         router = router.route_service(&format!("/{}/mcp", screen::NAME), service);
+        if let Some(tools) = self.reminders.clone() {
+            let service = StreamableHttpService::new(
+                move || Ok(tools.clone()),
+                LocalSessionManager::default().into(),
+                config(),
+            );
+            router = router.route_service(&format!("/{}/mcp", reminders::NAME), service);
+        }
         if let Some(store) = &self.meetings {
             router = router.nest(
                 &format!("/{}", meetings::ID),
@@ -100,6 +113,9 @@ impl Reads {
         let apps = self.servers.targets().into_keys();
         let apps = apps.filter(|module| !self.servers.queries(module).is_empty());
         let local = self.meetings.as_ref().map(|_| meetings::ID.to_string());
+        let local = local
+            .into_iter()
+            .chain(self.reminders.as_ref().map(|_| reminders::NAME.to_string()));
         let screen = screen.then(|| screen::NAME.to_string());
         apps.chain(local)
             .filter(|module| enabled(module))
