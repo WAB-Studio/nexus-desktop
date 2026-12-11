@@ -34,6 +34,8 @@
     "dark": "Dark"
   },
   "claudeModel": "Claude model",
+  "wakeWord": "\"Hey Nexus\" opens the bar listening",
+  "wakeWordHint": "The microphone is listened to on this PC only; nothing is recorded or sent until you say \"Hey Nexus\". Off by default and paused while a meeting is recorded.",
   "whisperModel": "Dictation model (Whisper)",
   "whisperUnknown": "{{model}} · not installed: pick a model",
   "models": {
@@ -158,6 +160,52 @@
   "whisperInstalled": "Installed",
   "whisperDownload": "Download",
   "whisperDownloading": "Downloading… {{percent}}%",
+  "heyNexus": {
+    "title": "Hey Nexus",
+    "learn": "Learn from my voice",
+    "learnHint": "When you keep what Hey Nexus heard, or cancel it within 2 s, that moment teaches it your voice. Your voice is kept encrypted on this PC only and never sent.",
+    "train": "Train my voice",
+    "import": "Import recordings",
+    "imported": "Imported {{pos}} takes with the word, {{neg}} without it and {{room}} of room noise.",
+    "forget": "Delete my voice",
+    "forgetConfirm": "Yes, delete all of it",
+    "forgetCancel": "Cancel",
+    "forgotten": "Your voice was deleted from this PC.",
+    "failed": "That didn't work. Try again."
+  },
+  "train": {
+    "title": "Train my voice",
+    "close": "Close",
+    "progress": "{{n}} of {{total}}",
+    "steps": {
+      "pos": "With the word",
+      "neg": "Without the word",
+      "room": "Room noise"
+    },
+    "kinds": {
+      "en": "English pronunciation",
+      "es": "Spanish pronunciation",
+      "command": "with a command after it",
+      "near": "sounds alike: don't say Hey Nexus"
+    },
+    "styles": {
+      "normal": "normal",
+      "fast": "fast",
+      "quiet": "quietly",
+      "far": "about 1 m from the microphone",
+      "typing": "while you type"
+    },
+    "roomPrompt": "Stay quiet for {{seconds}} s: typing or background music is fine.",
+    "record": "Record (Enter)",
+    "recording": "Listening… it stops by itself.",
+    "notHeard": "I didn't hear a voice: record it again.",
+    "save": "Save (Enter)",
+    "redo": "Redo",
+    "skip": "Skip",
+    "training": "Learning your voice…",
+    "done": "Done: Hey Nexus now knows your voice.",
+    "failed": "Couldn't record or save the take. Check the microphone and try again."
+  },
   "resetOrder": "Reset order",
   "resetOrderHint": "Puts the apps back in their original order in the sidebar and every list. Drag an app, or press Alt+Up or Alt+Down on it, to move it."
 }

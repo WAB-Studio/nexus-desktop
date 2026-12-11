@@ -83,6 +83,8 @@ const MIGRATIONS: &[&str] = &[
     );",
     // RNF-07: the meetings a test run recorded, so they are deleted even after their folder is gone.
     "CREATE TABLE test_meetings (id TEXT PRIMARY KEY);",
+    // RF-55: the person's own "Hey Nexus" clips and the verifier trained on them.
+    super::wake_store::SCHEMA,
 ];
 
 pub struct SqlCipherStore {

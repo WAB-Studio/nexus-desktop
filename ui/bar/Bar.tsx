@@ -27,6 +27,7 @@ import { MicBadge, Saved, Thinking, Unavailable } from "./BarStates";
 import { DictationLine } from "./DictationLine";
 import { useAttachment } from "./useAttachment";
 import { useDictation } from "./useDictation";
+import { useWakeWord } from "./useWakeWord";
 import "./Bar.css";
 
 // How long the sign-in line stays before the main window opens (RNF-05).
@@ -302,6 +303,7 @@ export function Bar() {
     setText(phrase);
     sendPhrase(phrase);
   });
+  const wake = useWakeWord(dictation);
 
   // R4-08: the app answers again: the last card, with what the phrase gave, is read again against its lists, so
   // "en efectivo" finds the cash account and the notes from while it was down go.
@@ -408,7 +410,12 @@ export function Bar() {
           {info}
         </p>
       )}
-      <DictationLine dictation={dictation} onDismiss={dismissDictation} />
+      {wake.heard && (
+        <p className="bar-line bar-heard" role="status">
+          {t("dictation.heard")}
+        </p>
+      )}
+      <DictationLine dictation={dictation} handsFree={wake.handsFree} onDismiss={dismissDictation} />
       {thinking && (streamed === null ? <Thinking /> : <Streaming text={streamed} />)}
       {!thinking && card && (
         <CardView key={replyCount} card={card} onEdit={edit} onSave={() => save(card)} onRecovered={recover} onCancel={back} locked={unanswered} />

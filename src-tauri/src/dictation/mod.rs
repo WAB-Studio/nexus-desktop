@@ -1,5 +1,6 @@
 //! Dictation (RF-06): with the bar open, holding Ctrl+Space records the microphone; on release
-//! Whisper transcribes it on this PC and the bar takes the text as if it had been typed (RF-02).
+//! Whisper transcribes it on this PC and the bar takes the text as if it had been typed (RF-02). After
+//! "Hey Nexus" (RF-56) the same recording starts hands-free and ends at a pause.
 
 pub mod recorder;
 
@@ -141,6 +142,22 @@ fn on_shortcut(app: &AppHandle, _: &Shortcut, event: ShortcutEvent) {
 }
 
 fn press(app: &AppHandle) {
+    start(app, false);
+}
+
+/// RF-56: "Hey Nexus" was heard. Records as Ctrl+Space does, but ends by itself after a pause; with no speech
+/// at all the bar just goes back to idle.
+pub fn start_hands_free(app: &AppHandle) {
+    start(app, true);
+}
+
+/// Nothing being recorded, transcribed or downloaded: the wake word may listen.
+pub fn is_idle(app: &AppHandle) -> bool {
+    app.try_state::<Dictation>()
+        .is_none_or(|dictation| matches!(*dictation.phase.lock().unwrap(), Phase::Idle))
+}
+
+fn start(app: &AppHandle, hands_free: bool) {
     let dictation = app.state::<Dictation>();
     let mut phase = dictation.phase.lock().unwrap();
     if !matches!(*phase, Phase::Idle) {
@@ -156,7 +173,20 @@ fn press(app: &AppHandle) {
         );
         return;
     }
-    *phase = Phase::Recording(Recorder::start(dictation.capture.clone()));
+    let capture = dictation.capture.clone();
+    let recorder = if hands_free {
+        let handle = app.clone();
+        Recorder::start_hands_free(
+            capture,
+            Box::new(move |speech| match speech {
+                true => release(&handle),
+                false => cancel(&handle),
+            }),
+        )
+    } else {
+        Recorder::start(capture)
+    };
+    *phase = Phase::Recording(recorder);
     let stt = dictation.stt.clone();
     thread::spawn(move || {
         if let Err(e) = stt.prepare() {
@@ -177,7 +207,10 @@ fn release(app: &AppHandle) {
     thread::spawn(move || {
         let update = match transcribe(recorder, &*stt) {
             Ok(text) if text.is_empty() => Update::Idle,
-            Ok(text) => Update::Text { text },
+            Ok(text) => {
+                crate::wake::confirmed(&app);
+                Update::Text { text }
+            }
             Err(error) => Update::Failed { error },
         };
         *app.state::<Dictation>().phase.lock().unwrap() = Phase::Idle;
@@ -210,6 +243,7 @@ fn cancel(app: &AppHandle) {
     };
     if let Some(recorder) = recorder {
         let _ = recorder.stop();
+        crate::wake::cancelled(app);
     }
     send(app, Update::Idle);
 }

@@ -46,6 +46,10 @@ pub struct Settings {
     pub claude_model: Option<String>,
     /// `None`: dictation's default Whisper model.
     pub whisper_model: Option<String>,
+    /// "Hey Nexus" (RF-56): off until the person switches it on.
+    pub wake_word: bool,
+    /// "Learn my voice" (RF-55); `None` is on.
+    pub wake_learn: Option<bool>,
     pub meetings: MeetingsSettings,
     /// RF-47: the notification kinds switched off and the tray's mute.
     pub notifications: NotificationSettings,

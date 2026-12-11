@@ -5,6 +5,8 @@
   "downloading": "Descargando el modelo de voz… {{percent}} %",
   "ready": "Modelo de voz listo. Mantén Ctrl+Espacio para dictar.",
   "recording": "Escuchando… suelta Ctrl+Espacio para terminar",
+  "heard": "Te escuché",
+  "recordingHandsFree": "Escuchando… termino cuando dejes de hablar",
   "transcribing": "Transcribiendo…",
   "errors": {
     "microphone": "No se pudo usar el micrófono. Revisa que haya uno conectado.",
