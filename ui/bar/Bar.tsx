@@ -430,7 +430,7 @@ export function Bar() {
       <DictationLine dictation={dictation} handsFree={wake.handsFree} onDismiss={dismissDictation} />
       {thinking && (streamed === null ? <Thinking /> : <Streaming text={streamed} />)}
       {!thinking && card && (
-        <CardView key={replyCount} card={card} onEdit={edit} onSave={() => save(card)} onRecovered={recover} onCancel={back} locked={unanswered} />
+        <CardView key={replyCount} card={card} onEdit={edit} onSave={() => save(card)} onRecovered={recover} onCancel={back} locked={unanswered} saving={sending} />
       )}
       {sending && card && (
         <p className="bar-line" role="status">

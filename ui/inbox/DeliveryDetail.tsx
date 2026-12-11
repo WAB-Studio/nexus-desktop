@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { InboxItem } from "../api/inbox";
+import { Button } from "../common/Button";
 import { stamp } from "../meetings/live";
 import { logoFor } from "../window/icons";
 import { amountOf, proposalOf } from "./delivery";
@@ -11,14 +12,18 @@ interface Props {
   item: InboxItem;
   /** Just decided: it stays on screen for a moment with its buttons off. */
   verb?: Verb;
-  busy: boolean;
+  /** The decision on its way, if any. */
+  busy: Verb | null;
+  /** Edit pressed: the card is being read. */
+  editing: boolean;
   onSettle: (verb: Verb) => void;
   onEdit: () => void;
-  onRecipient: (save: () => Promise<unknown>) => void;
+  onRecipient: (save: () => Promise<unknown>) => Promise<unknown>;
+
 }
 
 /** The chosen delivery: what HomeFund proposes, the bank's message, and Accept, Edit or Reject (RF-12). */
-export function DeliveryDetail({ item, verb, busy, onSettle, onEdit, onRecipient }: Props) {
+export function DeliveryDetail({ item, verb, busy, editing, onSettle, onEdit, onRecipient }: Props) {
   const { t, i18n } = useTranslation();
   const proposal = proposalOf(item);
   const notDetected = item.notDetected ?? [];
@@ -32,7 +37,7 @@ export function DeliveryDetail({ item, verb, busy, onSettle, onEdit, onRecipient
   return (
     <section className="panel inbox-detail" aria-labelledby={`delivery-${item.id}`}>
       {/* Off while its decision is on its way or made: the detail keeps its size and place. */}
-      <fieldset className="inbox-detail-fields" disabled={verb !== undefined || busy}>
+      <fieldset className="inbox-detail-fields" disabled={verb !== undefined || busy !== null || editing}>
         <div className="inbox-detail-head">
           <img className="logo inbox-detail-logo" src={logoFor("homefund")} alt="" />
           <div>
@@ -74,15 +79,20 @@ export function DeliveryDetail({ item, verb, busy, onSettle, onEdit, onRecipient
           <RecipientForm number={item.extractedNumber} onSave={onRecipient} />
         )}
         <div className="inbox-actions" role="group" aria-labelledby={`delivery-${item.id}`}>
-          <button type="button" className="button button-primary inbox-accept" onClick={() => onSettle("accepted")}>
+          <Button
+            className="button button-primary inbox-accept"
+            pending={busy === "accepted"}
+            onClick={() => onSettle("accepted")}
+          >
             {t("inbox.accept")}
-          </button>
-          <button type="button" className="button" onClick={onEdit}>
+          </Button>
+          <Button className="button" pending={editing} onClick={onEdit}>
             {t("inbox.edit")}
-          </button>
-          <button type="button" className="button button-danger" onClick={() => onSettle("rejected")}>
+          </Button>
+          <Button className="button button-danger" pending={busy === "rejected"} onClick={() => onSettle("rejected")}>
             {t("inbox.reject")}
-          </button>
+          </Button>
+
         </div>
         {verb && (
           <p className="item-meta" role="status">

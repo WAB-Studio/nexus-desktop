@@ -1,12 +1,28 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { mockIPC } from "@tauri-apps/api/mocks";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import type { SyncStatus } from "../api/sync";
+import { SKELETON_DELAY_MS } from "../common/Skeleton";
 import i18n from "../i18n";
 import { Sync } from "./Sync";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+test("a page still loading shows its skeleton only after a short delay, so a quick load doesn't flash", () => {
+  vi.useFakeTimers();
+  mockIPC(() => new Promise(() => {}));
+  render(<Sync />);
+  const skeleton = () => screen.queryByRole("status", { name: i18n.t("common.loading") });
+
+  expect(skeleton()).toBeNull();
+  act(() => vi.advanceTimersByTime(SKELETON_DELAY_MS));
+  expect(skeleton()).not.toBeNull();
+});
+
 
 const timelog: SyncStatus = {
   job: "timelog",

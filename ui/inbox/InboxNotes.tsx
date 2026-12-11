@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { dismissInboxNote, listInboxNotes, onInboxChanged, type InboxNote } from "../api/inbox";
+import { Button } from "../common/Button";
+import { useAction } from "../common/useAction";
 
 // RF-46: Nexus' own Inbox items (a subscription renewing or getting dearer), above HomeFund's deliveries.
 export function InboxNotes() {
@@ -26,11 +28,20 @@ export function InboxNotes() {
             <span className="item-title">{note.title}</span>
             <span className="item-meta">{note.body}</span>
           </span>
-          <button type="button" className="button button-small" onClick={() => dismissInboxNote(note.kind).then(reload)}>
-            {t("inbox.subscriptions.dismiss")}
-          </button>
+          <Dismiss onDismiss={() => dismissInboxNote(note.kind).then(reload)} />
         </li>
       ))}
     </ul>
   );
 }
+
+function Dismiss({ onDismiss }: { onDismiss: () => Promise<unknown> }) {
+  const { t } = useTranslation();
+  const dismissing = useAction(onDismiss);
+  return (
+    <Button className="button button-small" pending={dismissing.pending} onClick={() => void dismissing.run()}>
+      {t("inbox.subscriptions.dismiss")}
+    </Button>
+  );
+}
+

@@ -25,6 +25,8 @@ import { useResummary } from "./resummary";
 import { NameVoice, Transcript, useTranscript, WithVoices } from "./Transcript";
 import { WhoIsWho } from "./WhoIsWho";
 import { WordReview } from "./WordReview";
+import { Button } from "../common/Button";
+import { useAction } from "../common/useAction";
 
 interface Props {
   entry: Entry;
@@ -56,7 +58,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
   const audio = useAudio(entry.id, entry.kind === "past" && entry.meeting.audio_removed);
   // An error belongs to the meeting it happened on.
   useEffect(() => setError(null), [entry.id]);
-  const run = (call: () => Promise<unknown>, then?: () => void) =>
+  const run = (call: () => Promise<unknown>, then?: () => void): Promise<unknown> =>
     call().then(
       () => {
         setError(null);
@@ -211,7 +213,7 @@ function Processed(props: {
   onSeek?: (ms: number) => void;
   /** Where the audio plays now: its line is marked. */
   nowMs: number | null;
-  run: (call: () => Promise<unknown>, then?: () => void) => void;
+  run: (call: () => Promise<unknown>, then?: () => void) => Promise<unknown>;
   onChanged: () => void;
   onCorrected: () => void;
 }) {
@@ -254,10 +256,11 @@ function State({
   onDiscarded,
 }: {
   meeting: CurrentMeeting;
-  onRetry: () => void;
+  onRetry: () => Promise<unknown>;
   onDiscarded: () => void;
 }) {
   const { t } = useTranslation();
+  const retrying = useAction(onRetry);
   if (meeting.stage.kind !== "processing") return null;
   const { step } = meeting.stage;
   const help = {
@@ -302,9 +305,10 @@ function State({
         </button>
       )}
       {(step === "failed" || step === "paused" || step === "unreachable") && (
-        <button className="meetings-button primary" onClick={onRetry}>
+        <Button className="meetings-button primary" pending={retrying.pending} onClick={() => void retrying.run()}>
           {t("meetings.detail.retry")}
-        </button>
+        </Button>
+
       )}
     </section>
   );

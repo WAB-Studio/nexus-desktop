@@ -4,6 +4,8 @@ import { errorCode } from "../api/errors";
 import { login, logout, sendLoginCode, sessionStatus } from "../api/session";
 import { ConnectedApps } from "./ConnectedApps";
 import "./account.css";
+import { Button } from "../common/Button";
+import { Skeleton } from "../common/Skeleton";
 
 /** RNF-05: the one sign-in for every app, with the Supabase emailed code. */
 export function Account() {
@@ -27,6 +29,8 @@ export function Account() {
 
   // `failed` means something different on each step: a refused address, or a wrong or expired code.
   const run = async (action: () => Promise<void>, failed: string) => {
+    // Enter pressed twice before the button turns off.
+    if (busy) return;
     setBusy(true);
     setError(null);
     try {
@@ -62,7 +66,7 @@ export function Account() {
       setSignedInAs(null);
     }, "failed");
 
-  if (signedInAs === undefined) return null;
+  if (signedInAs === undefined) return <Skeleton shape="lines" count={3} />;
 
   return (
     <fieldset className="settings-group">
@@ -77,9 +81,9 @@ export function Account() {
               <span className="account-email">{signedInAs}</span>
               <span className="settings-hint">{t("settings.account.signedIn", { email: signedInAs })}</span>
             </span>
-            <button type="button" className="button button-small button-danger" disabled={busy} onClick={signOut}>
+            <Button className="button button-small button-danger" pending={busy} onClick={signOut}>
               {t("settings.account.signOut")}
-            </button>
+            </Button>
           </div>
           <ConnectedApps />
         </>
@@ -103,9 +107,9 @@ export function Account() {
               onChange={(event) => setCode(event.target.value)}
             />
           </label>
-          <button type="submit" className="settings-button button-primary account-submit" disabled={busy}>
+          <Button type="submit" className="settings-button button-primary account-submit" pending={busy}>
             {t("settings.account.signIn")}
-          </button>
+          </Button>
           <button type="button" className="link account-other" disabled={busy} onClick={() => setCodeSent(false)}>
             {t("settings.account.otherEmail")}
           </button>
@@ -128,9 +132,9 @@ export function Account() {
               onChange={(event) => setEmail(event.target.value)}
             />
           </label>
-          <button type="submit" className="settings-button button-primary account-submit" disabled={busy}>
+          <Button type="submit" className="settings-button button-primary account-submit" pending={busy}>
             {t("settings.account.sendCode")}
-          </button>
+          </Button>
         </form>
       )}
       {error && (

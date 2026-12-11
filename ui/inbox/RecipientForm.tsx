@@ -1,13 +1,15 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listAccounts, saveRecipient, type Account, type RecipientKind } from "../api/inbox";
+import { Button } from "../common/Button";
+import { useAction } from "../common/useAction";
 
 const KINDS: RecipientKind[] = ["person", "payee", "own_account"];
 
 interface Props {
   number: string;
   /** Runs the save, so the Inbox shows its errors and reloads. */
-  onSave: (save: () => Promise<unknown>) => void;
+  onSave: (save: () => Promise<unknown>) => Promise<unknown>;
 }
 
 // RF-12: a number the message names that HomeFund doesn't know yet, saved once with what it is.
@@ -18,6 +20,7 @@ export function RecipientForm({ number, onSave }: Props) {
   const [kind, setKind] = useState<RecipientKind>("person");
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [accountId, setAccountId] = useState("");
+  const saving = useAction(onSave);
 
   useEffect(() => {
     if (kind === "own_account" && accounts.length === 0) listAccounts().then(setAccounts, () => {});
@@ -32,9 +35,7 @@ export function RecipientForm({ number, onSave }: Props) {
         event.preventDefault();
         if (!ready) return;
         const recipient = { identifier: number, name: name.trim(), kind };
-        onSave(() =>
-          saveRecipient(kind === "own_account" ? { ...recipient, accountId } : recipient),
-        );
+        void saving.run(() => saveRecipient(kind === "own_account" ? { ...recipient, accountId } : recipient));
       }}
     >
       <p className="delivery-line">{t("inbox.recipient.unknown", { number })}</p>
@@ -75,9 +76,10 @@ export function RecipientForm({ number, onSave }: Props) {
           ))}
         </select>
       )}
-      <button type="submit" className="inbox-button" disabled={!ready}>
+      <Button type="submit" className="inbox-button" disabled={!ready} pending={saving.pending}>
         {t("inbox.recipient.save")}
-      </button>
+      </Button>
+
     </form>
   );
 }

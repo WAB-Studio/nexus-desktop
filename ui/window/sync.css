@@ -105,26 +105,3 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
 }
-
-/* The button's busy ring while a job runs; still when motion is reduced (the words say it). */
-.sync-spinner {
-  box-sizing: border-box;
-  width: var(--icon-size);
-  height: var(--icon-size);
-  border: var(--focus-width) solid var(--color-border);
-  border-top-color: var(--color-accent);
-  border-radius: var(--radius-round);
-  animation: sync-spin var(--duration-spin) linear infinite;
-}
-
-@keyframes sync-spin {
-  to {
-    transform: rotate(1turn);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sync-spinner {
-    animation: none;
-  }
-}

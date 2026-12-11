@@ -40,7 +40,8 @@ test("leaving Who is who stops the sample playing and lets the audio go", async 
   );
   render(<Page />);
 
-  fireEvent.click(screen.getByRole("button", { name: i18n.t("meetings.who.play") }));
+  // The voices show once the people to choose from are read.
+  fireEvent.click(await screen.findByRole("button", { name: i18n.t("meetings.who.play") }));
   fireEvent.click(screen.getByRole("button", { name: i18n.t("meetings.who.cancel") }));
 
   await waitFor(() => expect(element.pause).toHaveBeenCalled());

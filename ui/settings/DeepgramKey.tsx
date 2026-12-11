@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { setDeepgramKey } from "../api/meetings";
 import { meetingsSettings } from "../api/meetingsSettings";
+import { Button } from "../common/Button";
+import { useAction } from "../common/useAction";
 
 // RF-30: the Deepgram key for meeting transcription, kept only in the credential store (RNF-05). As Meeting
 // Transcriber's card: the box, Save, and whether a key is saved with Remove.
@@ -16,7 +18,7 @@ export function DeepgramKey() {
     load();
   }, []);
 
-  const store = async (value: string) => {
+  const storing = useAction(async (value: string) => {
     try {
       await setDeepgramKey(value);
       setKey("");
@@ -24,8 +26,9 @@ export function DeepgramKey() {
     } catch {
       setFailed(true);
     }
-    load();
-  };
+    await load();
+  });
+  const store = (value: string) => void storing.run(value);
 
   const save = (event: FormEvent) => {
     event.preventDefault();
@@ -45,22 +48,22 @@ export function DeepgramKey() {
           value={key}
           onChange={(event) => setKey(event.target.value)}
         />
-        <button type="submit" className="settings-button" disabled={!key.trim()}>
+        <Button type="submit" className="settings-button" disabled={!key.trim()} pending={storing.pending}>
           {t("meetings.deepgram.save")}
-        </button>
+        </Button>
       </form>
       {hasKey !== null && (
         <div className="settings-row" role="status">
           <span className="settings-hint">{t(hasKey ? "meetings.deepgram.saved" : "meetings.deepgram.none")}</span>
           {hasKey && (
-            <button
-              type="button"
+            <Button
               className="settings-button"
               aria-label={t("meetings.deepgram.removeLong")}
+              pending={storing.pending}
               onClick={() => store("")}
             >
               {t("meetings.deepgram.remove")}
-            </button>
+            </Button>
           )}
         </div>
       )}

@@ -276,6 +276,10 @@
   --duration-fast: 83ms;
   /* One turn of a busy spinner. */
   --duration-spin: 900ms;
+  /* One sweep of a loading skeleton's shimmer. */
+  --duration-shimmer: 1400ms;
+  /* A loading skeleton's line of text. */
+  --skeleton-line: 12px;
 }
 
 @media (prefers-color-scheme: dark) {

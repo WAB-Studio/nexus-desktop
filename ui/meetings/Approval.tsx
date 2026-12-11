@@ -4,6 +4,7 @@ import { errorCode } from "../api/errors";
 import { deleteMeeting } from "../api/meetings";
 import { approveMeeting, meetingCost } from "../api/meetingsSettings";
 import { useDollars } from "./settings/usePrefs";
+import { ActionButton } from "../common/Button";
 
 interface Props {
   id: string;
@@ -38,17 +39,21 @@ export function Approval({ id, short }: Props) {
         </p>
       )}
       <span className="meetings-actions">
-        <button className="meetings-button primary" onClick={() => approveMeeting(id).catch((e) => setError(errorCode(e)))}>
+        <ActionButton
+          className="meetings-button primary"
+          action={() => approveMeeting(id).catch((e) => setError(errorCode(e)))}
+        >
           {t(short ? "meetingsSettings.approval.process" : "meetingsSettings.approval.approve")}
-        </button>
+        </ActionButton>
         {short && (
-          <button
+          <ActionButton
             className="meetings-button"
-            onClick={() => deleteMeeting(id).then(short.onDiscarded, (e) => setError(errorCode(e)))}
+            action={() => deleteMeeting(id).then(short.onDiscarded, (e) => setError(errorCode(e)))}
           >
             {t("meetingsSettings.approval.discard")}
-          </button>
+          </ActionButton>
         )}
+
       </span>
     </>
   );

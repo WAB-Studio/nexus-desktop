@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import arrow from "@fluentui/svg-icons/icons/arrow_right_20_regular.svg?raw";
 import info from "@fluentui/svg-icons/icons/info_20_regular.svg?raw";
+import { Button } from "../common/Button";
+import { Skeleton } from "../common/Skeleton";
+import { useAction } from "../common/useAction";
 import { retrySync, syncJobs, type SyncJob, type SyncStatus } from "../api/sync";
 // One date format across the window, the UI language's (R3-14, R4-17).
 import { stamp } from "../meetings/live";
@@ -69,6 +72,7 @@ export function Sync() {
           {t("window.loadFailed")}
         </p>
       )}
+      {!jobs && !failed && <Skeleton />}
       {jobs?.length === 0 && <p className="view-message">{t("window.sync.empty")}</p>}
       {jobs && jobs.length > 0 && (
         <>
@@ -102,23 +106,22 @@ export function Sync() {
 
 function Job({ job, onRun }: { job: SyncStatus; onRun: () => Promise<SyncStatus | null> }) {
   const { t } = useTranslation();
-  const [running, setRunning] = useState(false);
   const [outcome, setOutcome] = useState<string | null>(null);
   useEffect(() => {
     if (!outcome) return;
     const timer = window.setTimeout(() => setOutcome(null), OUTCOME_MS);
     return () => window.clearTimeout(timer);
   }, [outcome]);
-  const run = () => {
-    setRunning(true);
+  const action = useAction(async () => {
     setOutcome(null);
-    onRun()
-      .then(
-        (after) => setOutcome(t(`window.sync.outcome.${outcomeKey(after)}`, { count: after?.lastItems ?? 0 })),
-        () => setOutcome(t("window.sync.outcome.failed")),
-      )
-      .finally(() => setRunning(false));
-  };
+    try {
+      const after = await onRun();
+      setOutcome(t(`window.sync.outcome.${outcomeKey(after)}`, { count: after?.lastItems ?? 0 }));
+    } catch {
+      setOutcome(t("window.sync.outcome.failed"));
+    }
+  });
+  const running = action.pending;
   const verb = running ? "running" : job.state === "failing" ? "retryNow" : "runNow";
   const name = t(`window.sync.jobs.${job.job}`);
   const [from, to] = ENDS[job.job] ?? [];
@@ -161,17 +164,15 @@ function Job({ job, onRun }: { job: SyncStatus; onRun: () => Promise<SyncStatus 
       </span>
       {/* Paused by the test MCP, a retry would only wait again. */}
       {job.state !== "paused" && (
-        <button
-          type="button"
+        <Button
           className="button"
           // Each job has one: the label says which.
           aria-label={t(`window.sync.${verb}Label`, { job: name })}
-          disabled={running}
-          onClick={run}
+          pending={running}
+          onClick={() => void action.run()}
         >
-          {running && <span className="sync-spinner" aria-hidden />}
           {t(`window.sync.${verb}`)}
-        </button>
+        </Button>
       )}
     </li>
   );

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import mail from "@fluentui/svg-icons/icons/mail_20_regular.svg?raw";
 import { gmailConnect, gmailDisconnect, gmailStatus } from "../api/gmail";
+import { Button } from "../common/Button";
 
 // RF-14: the Gmail account whose receipts go to HomeFund's Inbox.
 export function GmailAccount() {
@@ -42,13 +43,13 @@ export function GmailAccount() {
         )}
       </span>
       {address ? (
-        <button type="button" className="button button-small" disabled={busy} onClick={() => run(() => gmailDisconnect().then(() => null))}>
+        <Button className="button button-small" pending={busy} onClick={() => run(() => gmailDisconnect().then(() => null))}>
           {t("gmail.disconnect")}
-        </button>
+        </Button>
       ) : (
-        <button type="button" className="button button-small button-primary" disabled={busy} onClick={() => run(gmailConnect)}>
+        <Button className="button button-small button-primary" pending={busy} onClick={() => run(gmailConnect)}>
           {busy ? t("gmail.waiting") : t("gmail.connect")}
-        </button>
+        </Button>
       )}
     </div>
   );

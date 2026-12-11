@@ -59,9 +59,10 @@ export function WebView({ module, local, focus }: { module: string; local: boole
     const stop = onWebLoaded((loadedModule, ok) => {
       if (loadedModule !== module) return;
       if (!current) return;
-      setLoaded(ok);
-      // Shown now that it has a page.
+      // Shown now that it has a page; the loading state stays until it is placed, so the area never shows blank.
       if (ok) place(true).catch((e) => setError(errorCode(e)));
+      else setLoaded(false);
+
     });
     return () => {
       current = false;

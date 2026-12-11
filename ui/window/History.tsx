@@ -7,6 +7,7 @@ import { hourMinute } from "../inbox/delivery";
 import { logoFor } from "./icons";
 import { actionName, statusTone, summary } from "./summary";
 import { useHistoryEntries } from "./useHistoryEntries";
+import { Skeleton } from "../common/Skeleton";
 import "./history.css";
 
 const STATUSES: CommandStatus[] = ["sent", "pending", "failed"];
@@ -96,7 +97,9 @@ export function History() {
           </select>
         </div>
       )}
+      {!entries && !failed && <Skeleton count={5} />}
       {message && (
+
         <p className="view-message" role={failed ? "alert" : undefined}>
           {message}
         </p>
