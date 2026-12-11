@@ -12,9 +12,11 @@ import {
   type MeetingApp,
   type PastMeeting,
 } from "../api/meetings";
-import { allTags, isNamed, matches, startOf, titleOf, toggleTag, type Entry } from "./entries";
+import { meetingLabels, type LabelNode } from "../api/meetingDirectory";
+import { allTags, crumb, isNamed, isUnder, matches, plainWords, startOf, titleOf, toggleTag, type Entry } from "./entries";
 import { Found, useFound } from "./Found";
 import "./MeetingList.css";
+import { Picker } from "./Picker";
 import { clock, isoStamp } from "./live";
 import { VirtualRows } from "./VirtualRows";
 
@@ -30,25 +32,36 @@ interface Props {
   onSearching: (on: boolean) => void;
 }
 
-/** Every meeting, processing ones first, in one card; the search (words and #tags) sits above it. */
+/** Every meeting, processing ones first, in one card; above it the search (words and #tags) and the label filter. */
 export function MeetingList({ list, past, loading, failed, scroller, onOpen, onSearching }: Props) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [showTags, setShowTags] = useState(false);
+  // The label filter: a place in the labels tree, its meetings and the ones under it.
+  const [label, setLabel] = useState("");
+  const [tree, setTree] = useState<LabelNode[]>([]);
   // "Show all": the list takes the window; "Show less" gives the record card back.
   const [whole, setWhole] = useState(false);
   // Archived meetings are hidden; here they can be shown, to open one and unarchive it.
   const [archived, setArchived] = useState(false);
-  const searching = query.trim() !== "";
+  const searching = query.trim() !== "" || label !== "";
   // Searching or shown whole, the list gets the window (R5-19, R6-15); its search closes with it.
   useEffect(() => onSearching(searching || whole), [searching, whole]);
   useEffect(() => () => onSearching(false), []);
   const appName = (app: MeetingApp) => t(`meetings.apps.${app}`);
+  const kept = (entry: Entry) => matches(entry, query, appName) && (!label || isUnder(entry, label));
   // With words typed, past meetings come from the full-text search; the ones still processing match by name.
-  const found = useFound(query);
+  // `#tags` and the label filter narrow both.
+  const searched = useFound(plainWords(query));
+  const narrowed = label !== "" || query.includes("#");
+  const found = narrowed
+    ? (searched?.filter((match) => list.some((entry) => entry.id === match.id && kept(entry))) ?? null)
+    : searched;
   const shown = list.filter(
-    (entry) => (found === null ? archived || !isArchived(entry) : entry.kind === "current") && matches(entry, query, appName),
+    (entry) => (found === null ? archived || !isArchived(entry) : entry.kind === "current") && kept(entry),
   );
+  const loadTree = () => meetingLabels().then(setTree, () => {});
+  useEffect(() => void loadTree(), []);
   const tags = useMemo(() => allTags(past), [past]);
   const chosen = query.toLowerCase().split(/\s+/);
   // The word being typed narrows the tag chips; chosen tags always stay (R3-10).
@@ -68,6 +81,18 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen, onS
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
+        {tree.length > 0 && (
+          <Picker
+            label={t("meetings.list.labelFilter")}
+            value={label}
+            choices={[
+              { value: "", label: t("meetings.list.anyLabel") },
+              ...tree.map((node) => ({ value: node.path, label: crumb(node.path) })),
+            ]}
+            onOpen={loadTree}
+            onChange={setLabel}
+          />
+        )}
         {tags.length > 0 && (
           <button className="meetings-tool" aria-expanded={showTags} onClick={() => setShowTags(!showTags)}>
             {t("meetings.list.tagsButton")}
@@ -93,7 +118,7 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen, onS
           <span aria-hidden dangerouslySetInnerHTML={{ __html: whole ? expandIcon : collapseIcon }} />
         </button>
       </div>
-      {(showTags || searching) && offered.length > 0 && (
+      {(showTags || query.trim() !== "") && offered.length > 0 && (
         <div className="meetings-tags" role="group" aria-label={t("meetings.view.tags")}>
           {offered.map((tag) => (
             <button
@@ -194,7 +219,6 @@ export function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => v
     );
 
   const [text, tone] = status(entry);
-  const tags = entry.kind === "past" ? tagsOf(entry.meeting) : "";
   const chip = entry.kind === "past" && entry.meeting.summarised && !isArchived(entry) ? "done" : tone;
   // Failed: Retry right in the row, beside what opens it.
   if (entry.kind === "current" && entry.meeting.stage.kind === "processing" && entry.meeting.stage.step === "failed")
@@ -221,16 +245,32 @@ export function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => v
         <span className={titleClass}>{title}</span>
         <span className="meetings-data">{meta}</span>
       </span>
-      {tags && <span className="meetings-row-tags">{tags}</span>}
+      {entry.kind === "past" && <Classes meeting={entry.meeting} />}
       <span className={`meetings-chip-state ${chip}`}>{text}</span>
     </button>
   );
 }
 
 const isArchived = (entry: Entry) => entry.kind === "past" && entry.meeting.archived;
-/** A row's labels and types: `#techsed › corresur #Demo`. */
-const tagsOf = (meeting: PastMeeting) =>
-  [...meeting.labels.map((path) => `#${path.split("/").join(" › ")}`), ...meeting.types.map((type) => `#${type}`)].join(" ");
+/** A row's classification: its label as a breadcrumb (`techsed › corresur`), then its tags as small `#Demo` chips. */
+function Classes({ meeting }: { meeting: PastMeeting }) {
+  const { t } = useTranslation();
+  if (meeting.labels.length === 0 && meeting.types.length === 0) return null;
+  return (
+    <span className="meetings-row-classes">
+      {meeting.labels.map((path) => (
+        <span key={path} className="meetings-row-label" title={t("meetings.labels.label")}>
+          {crumb(path)}
+        </span>
+      ))}
+      {meeting.types.map((type) => (
+        <span key={type} className="meetings-row-tag">
+          #{type}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 /** How a processing step reads: working (accent), waiting, waiting on the person's decision, or failed. */
 export const tone = (step: string) => {

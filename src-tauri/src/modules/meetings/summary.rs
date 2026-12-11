@@ -12,7 +12,7 @@ use crate::ports::PortError;
 use crate::ports::extractor::Extractor;
 
 /// `extraction_runs.prompt_version`: changes when the instructions or the shape change.
-pub const PROMPT_VERSION: &str = "nexus-2";
+pub const PROMPT_VERSION: &str = "nexus-3";
 
 /// Meeting Transcriber's extraction instructions (its version 3, owner's choice), worded for how Nexus hands the
 /// turns over and for Nexus's own fields: the user's channel, turns maybe from another meeting, and labels.
@@ -30,7 +30,7 @@ Answer with one JSON object in the shape you are given.
 - Say only what the meeting said: no advice, no guesses, nothing from outside the transcript.
 - Every decision, action and open question cites the one turn it was said in: that turn's ordinal, its start_ms, an end_ms no earlier than start_ms (it may be where the quote ends inside the turn) and its speaker_label exactly as the turns give them, and quoted_text copied word for word from that turn's text.
 - Leave out anything you cannot cite that way. A statement no turn says does not belong in the answer.
-- labels are the projects the meeting belongs to, as nested paths `project/subproject` (at most three levels). Reuse one of the existing labels whenever it fits; only what clearly fits, none when nothing does.
+- labels holds the meeting's one place in the projects tree, its main classification, as a nested path `project/subproject` (at most three levels): one path at most. Reuse an existing label whenever it fits; only what clearly fits, none when nothing does. It is not a list of topics or meeting types.
 
 For example:
 
@@ -127,6 +127,8 @@ pub async fn extract_checked(
     if labels.is_none() {
         extraction.labels.clear();
     }
+    // A meeting has one place in the labels tree: the first one Claude gave.
+    extraction.labels.truncate(1);
     let mut counts = [0u32; 3];
     let mut cited = |evidence: &mut Evidence| {
         let mend = cite(turns, evidence);

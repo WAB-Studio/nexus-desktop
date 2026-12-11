@@ -4,7 +4,7 @@ import { isUnder, type Entry } from "./entries";
 import { Row } from "./MeetingList";
 
 interface Props {
-  /** A label's path (`work/nexus`) or a type. */
+  /** A label's path (`work/nexus`). */
   tag: string;
   list: Entry[];
   onTag: (tag: string) => void;

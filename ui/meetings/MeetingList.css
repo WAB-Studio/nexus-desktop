@@ -208,9 +208,28 @@ button.meetings-row:hover {
   font-weight: var(--font-weight-medium);
 }
 
-.meetings-row-tags {
-  color: var(--color-text-muted);
+/* A row's classification: the label, plain text as a breadcrumb, then the tags as small flat chips. */
+.meetings-row-classes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  justify-content: flex-end;
+  max-width: 40%;
+}
+
+.meetings-row-label {
+  color: var(--color-text-soft);
   font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.meetings-row-tag {
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
 }
 
 /* A row's state: summarised, waiting, working or failed. */
