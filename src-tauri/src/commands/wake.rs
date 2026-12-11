@@ -1,4 +1,4 @@
-//! Settings › Hey Nexus (RF-55): training takes of the person's voice, importing recordings made with the recorder
+//! Hey Nexus in Settings › Voice (RF-55): training takes of the person's voice, importing recordings made with the recorder
 //! script, retraining the verifier and forgetting it all. Every clip stays in the encrypted store on this PC.
 
 use std::path::Path;

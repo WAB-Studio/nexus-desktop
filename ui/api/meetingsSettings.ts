@@ -43,7 +43,7 @@ export const findMeetings = (query: string) => invoke<SearchMatch[]>("find_meeti
 
 export type Effort = "high" | "medium" | "low";
 
-/** Settings › Meetings as saved (`core::settings::MeetingsSettings`). */
+/** Meetings settings as saved (`core::settings::MeetingsSettings`). */
 export type MeetingsPrefs = {
   /** Deepgram's language for every recording (`es`, `en`); `null` mixes them. The recorder's picker edits it too. */
   language: string | null;

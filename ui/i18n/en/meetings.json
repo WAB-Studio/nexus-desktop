@@ -24,7 +24,7 @@
     "connecting": "Connecting live captions…",
     "listening": "Listening…",
     "trouble": {
-      "no_key": "No live captions: Deepgram needs a key in Settings › Connections. The recording goes on.",
+      "no_key": "No live captions: Deepgram needs a key in Meetings settings › Transcription. The recording goes on.",
       "refused": "No live captions: Deepgram refused the key. The recording goes on.",
       "no_credit": "No live captions: the Deepgram account has no credit left. The recording goes on.",
       "rate_limited": "No live captions: Deepgram is taking too many requests right now. The recording goes on.",
@@ -52,12 +52,12 @@
     "no_key": {
       "short": "Missing Deepgram key",
       "said": "Not sent: the Deepgram key is missing. Nothing was charged.",
-      "todo": "Add the key in Settings › Connections and it is sent by itself."
+      "todo": "Add the key in Meetings settings › Transcription and it is sent by itself."
     },
     "refused": {
       "short": "Deepgram refused the key",
       "said": "Deepgram refused the key. Nothing was charged.",
-      "todo": "Check or replace the key in Settings › Connections, then try again."
+      "todo": "Check or replace the key in Meetings settings › Transcription, then try again."
     },
     "no_credit": {
       "short": "Deepgram out of credit",
@@ -145,8 +145,8 @@
     "openNodex": "Open Nodex",
     "status": "Status",
     "processed": "Processed",
-    "keyHelp": "Deepgram transcribes recorded meetings. Add its key in Settings › Connections and this meeting is transcribed by itself.",
-    "openConnections": "Open Meetings settings › Deepgram",
+    "keyHelp": "Deepgram transcribes recorded meetings. Add its key in Meetings settings › Transcription and this meeting is transcribed by itself.",
+    "openConnections": "Open Meetings settings › Transcription",
     "failedHelp": "Processing stopped on an error. Try again; if it keeps failing, Nexus's log says why.",
     "retry": "Try again",
     "pausedHelp": "While the test MCP is on, only its own recordings are processed. This one goes on by itself when it is turned off.",
@@ -239,7 +239,7 @@
     "reserved_name": "“Me” is your microphone’s name: give this voice another name, or choose “This is me” in its list.",
     "not_removable": "Not now: a meeting keeps its audio or its transcript, and the other one is already gone.",
     "unavailable": "Couldn’t reach Deepgram, Claude or Nodex (no internet, or it didn’t answer). Try again later.",
-    "sign_in_required": "Sign in again in Settings › Connections, then try again.",
+    "sign_in_required": "Sign in again in Settings › Account, then try again.",
     "title_taken": "Another Nodex note has this title.",
     "dismiss": "Dismiss"
   },

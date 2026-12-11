@@ -37,7 +37,7 @@ impl Default for NotificationState {
 
 pub type NotificationLock = Mutex<NotificationState>;
 
-/// The switch in Settings › Meetings; on unless turned off.
+/// The switch in Meetings settings › General; on unless turned off.
 pub fn on(app: &AppHandle) -> bool {
     app.state::<SettingsState>()
         .get()

@@ -21,7 +21,7 @@ import { Skeleton } from "../common/Skeleton";
 
 type Run = (call: () => Promise<unknown>) => Promise<unknown>;
 
-/** Settings › People, as Meeting Transcriber's: everybody named in "Who is who", me first. */
+/** The people of Meetings settings › People and labels, as Meeting Transcriber's: everybody named in "Who is who", me first. */
 export function PeopleSettings() {
   const { t } = useTranslation();
   const refusal = useRefusal();

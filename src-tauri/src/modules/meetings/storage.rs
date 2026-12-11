@@ -1,4 +1,4 @@
-//! Settings › Meetings › Storage: what the meetings folder holds and freeing space. Nexus keeps the
+//! Meetings settings › Storage: what the meetings folder holds and freeing space. Nexus keeps the
 //! folder in its app data (SPEC › Meetings data), so unlike Meeting Transcriber it can't be moved.
 
 use std::fs;

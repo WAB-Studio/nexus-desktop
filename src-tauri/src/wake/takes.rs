@@ -1,4 +1,4 @@
-//! Settings › Hey Nexus › Train my voice (RF-55): one take at a time from the default microphone. A word take
+//! Settings › Voice › Hey Nexus › Train my voice (RF-55): one take at a time from the default microphone. A word take
 //! stops by itself after a pause once speech was heard, or at its limit; a room take records its whole length.
 //! The take waits in memory until the person keeps it.
 

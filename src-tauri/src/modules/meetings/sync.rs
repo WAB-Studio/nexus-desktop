@@ -1,4 +1,4 @@
-//! Settings › Meetings › Nodex, as Meeting Transcriber's: each meeting's note and its state in Nodex
+//! Meetings settings › Summaries › Nodex, as Meeting Transcriber's: each meeting's note and its state in Nodex
 //! (`nodex_notes`), and sending one again, or for the first time for a past meeting (RF-32). A first note
 //! goes through the outbox with the meeting's id; a note Nodex already has is edited to the meeting as it
 //! shows now (`renote`), so a resend never writes it twice and a corrected meeting still reaches Nodex.

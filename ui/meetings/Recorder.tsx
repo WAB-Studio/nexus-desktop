@@ -145,7 +145,7 @@ function Setup({ devices }: { devices: ReturnType<typeof useDevices> }) {
   const [defaults, setDefaults] = useState<RecordingDefaults | null>(null);
   const [othersChoice, setOthers] = useState<string | null>(null);
   const [micChoice, setMic] = useState<string | null>(null);
-  // Deepgram's language is Settings › Meetings' one; this picker reads and writes it.
+  // Deepgram's language is the one saved in Meetings settings; this picker reads and writes it.
   const [prefs, setPrefs] = useState<MeetingsPrefs | null>(null);
   // Said before Start: without a key the meeting records but gets no captions or transcript.
   const [hasKey, setHasKey] = useState(true);

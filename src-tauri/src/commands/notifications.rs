@@ -1,4 +1,4 @@
-//! RF-47: Settings › Notifications.
+//! RF-47: the notification switches in Settings › Focus.
 
 use tauri::AppHandle;
 

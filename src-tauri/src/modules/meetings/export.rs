@@ -1,4 +1,4 @@
-//! Settings › Meetings › Storage › Export, as Meeting Transcriber's: one folder per meeting with what was
+//! Meetings settings › Storage › Export, as Meeting Transcriber's: one folder per meeting with what was
 //! ticked (audio, transcript, summary) and the corrections at the root, written under a `.partial` name
 //! and renamed once whole, so a half export never looks finished. Texts go out as they are read, corrected.
 

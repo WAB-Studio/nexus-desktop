@@ -35,14 +35,14 @@ const HOSTS: [&str; 2] = ["github.com", "api.github.com"];
 #[derive(Default)]
 struct Pending {
     update: Mutex<Option<Update>>,
-    /// The last install failed (Settings › Updates says so until one works).
+    /// The last install failed (Settings › System says so until one works).
     failed: AtomicBool,
     /// One install at a time: the tray, Settings and the loop could otherwise run two installers.
     installing: AtomicBool,
     /// A version whose download didn't verify against the signing key: it never will, so the loop doesn't
     /// download it again every 15 minutes; only another version (or a click in Settings) is tried.
     unsigned: Mutex<Option<String>>,
-    /// Installs in a row that failed on a full disk (Settings › Updates says so while it isn't 0).
+    /// Installs in a row that failed on a full disk (Settings › System says so while it isn't 0).
     disk_full: AtomicU32,
 }
 

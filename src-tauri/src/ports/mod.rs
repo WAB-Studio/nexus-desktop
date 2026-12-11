@@ -158,7 +158,7 @@ pub trait SecretStore: Send + Sync {
 /// A desktop notification (RF-36). Everything goes through `Notifier`, so it can be held during a meeting (RF-37).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Notification {
-    /// Its switch in Settings › Notifications (`core::notifications::KINDS`).
+    /// Its switch in Settings › Focus (`core::notifications::KINDS`).
     pub kind: String,
     pub title: String,
     pub body: String,

@@ -1,4 +1,4 @@
-//! RF-28: the recordings' notifications: their switch (Settings › Meetings) and their ×.
+//! RF-28: the recordings' notifications: their switch (Meetings settings › General) and their ×.
 
 use tauri::AppHandle;
 use uuid::Uuid;

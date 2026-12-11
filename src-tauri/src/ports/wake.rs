@@ -30,7 +30,7 @@ impl Label {
 pub enum Source {
     /// A detection the person kept or cancelled.
     Use,
-    /// Settings › Hey Nexus › Train my voice.
+    /// Settings › Voice › Hey Nexus › Train my voice.
     Training,
     /// Recordings imported from a folder.
     Import,

@@ -32,7 +32,7 @@ const scopeOf = (key: string): CorrectionScope => {
   return { kind: "everywhere" };
 };
 
-/** Settings › Meetings › Corrections, as Meeting Transcriber's: words that come out wrong, how they are written and
+/** Meetings settings › Transcription › Corrections, as Meeting Transcriber's: words that come out wrong, how they are written and
  * where; applied to transcripts and summaries each time they are shown. */
 export function Corrections({ past }: { past: PastMeeting[] }) {
   const { t } = useTranslation();
@@ -123,7 +123,7 @@ function Editor(props: {
 }) {
   const { t } = useTranslation();
   const { correction: c, onChange } = props;
-  // The labels tree of Settings › Meetings › Labels, so a label no meeting has yet can be chosen.
+  // The labels tree of Meetings settings › People and labels, so a label no meeting has yet can be chosen.
   const [labels, setLabels] = useState<LabelNode[]>([]);
   useEffect(() => {
     meetingLabels().then(setLabels, () => {});

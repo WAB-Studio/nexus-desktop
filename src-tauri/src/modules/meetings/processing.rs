@@ -125,7 +125,7 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
                 continue;
             }
             if !ports.summarise {
-                log::info!("meeting {id}: transcribed only, as Settings › Meetings says");
+                log::info!("meeting {id}: transcribed only, as Meetings settings say");
                 continue;
             }
             let labels = ports.suggest_labels.then_some(labels.as_slice());
@@ -142,7 +142,7 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
             }
         }
         if !ports.nodex {
-            log::info!("meeting {id}: not sent to Nodex, as Settings › Meetings says");
+            log::info!("meeting {id}: not sent to Nodex, as Meetings settings say");
             // A note left waiting from an earlier try goes neither: it is never sent later.
             store.note_waits(id, false)?;
             continue;

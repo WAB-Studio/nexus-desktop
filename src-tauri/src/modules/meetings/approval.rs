@@ -1,4 +1,4 @@
-//! RF-30, by Wilson's decision: with "ask me first" (Settings › Meetings › Summaries) nothing is paid
+//! RF-30, by Wilson's decision: with "ask me first" (Meetings settings › Summaries) nothing is paid
 //! for until the person approves Deepgram's estimated cost; with "automatic" (the default) processing
 //! goes on at once. R4-18: a recording shorter than `SHORT_MS` always asks first, as it is most likely a slip.
 

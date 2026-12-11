@@ -202,7 +202,7 @@
      height and its Stop button never moves as they come (R3-12). */
   --meeting-captions-height: 66px;
   --icon-size: 20px;
-  /* An icon inside a logo-sized tile (Gmail in Settings › Account) or a small round badge (the bar's check, mic). */
+  /* An icon inside a logo-sized tile (Gmail in Settings › Apps) or a small round badge (the bar's check, mic). */
   --icon-size-sm: 14px;
   /* The signed-in person's initial in Settings › Account. */
   --avatar-size: 48px;

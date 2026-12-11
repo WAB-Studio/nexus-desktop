@@ -19,7 +19,7 @@ import { Skeleton } from "../../common/Skeleton";
 const KINDS = ["audio", "transcripts", "summaries", "corrections"] as const;
 const AGES = [30, 90, 180, 365];
 
-/** Settings › Meetings › Storage, as Meeting Transcriber's: where the meetings are and how much they take, an
+/** Meetings settings › Storage, as Meeting Transcriber's: where the meetings are and how much they take, an
  * export to a folder, and freeing space by deleting old recordings (their transcript and summary stay). */
 export function Storage() {
   const { t, i18n } = useTranslation();

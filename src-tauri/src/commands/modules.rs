@@ -55,7 +55,7 @@ pub fn set_module_order(
     save_order(&app, &settings, order, modules)
 }
 
-/// Settings › General: back to the default order.
+/// Settings › Apps: back to the default order.
 #[tauri::command]
 pub fn reset_module_order(
     app: AppHandle,

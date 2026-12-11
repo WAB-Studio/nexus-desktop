@@ -25,8 +25,7 @@ use crate::core::module::ModuleSpec;
 use crate::ports::extractor::Extractor;
 use crate::ports::{Image, Interpretation, Interpreter, PortError};
 
-/// The eval's pick (docs/eval-2026-12-10.md): the fastest model with at least 95 % accuracy. Settings (RF-40)
-/// changes it.
+/// The default model (see eval/results.md); Settings › Claude (RF-40) changes it.
 pub const DEFAULT_MODEL: &str = "claude-opus-5-5";
 /// The one list every model picker offers (the bar's and the meetings' summaries).
 pub const MODELS: &[&str] = &[
@@ -35,7 +34,7 @@ pub const MODELS: &[&str] = &[
     "claude-opus-5-5",
     "claude-fable-5-2",
 ];
-/// Meetings are summarized in the background, so quality beats speed (RF-29, RF-32); Settings › Meetings changes it.
+/// Meetings are summarized in the background, so quality beats speed (RF-29, RF-32); Meetings settings › Summaries changes it.
 pub const EXTRACT_MODEL: &str = "claude-opus-5-5";
 /// A question can take several lookups in the apps; past this, Claude is treated as unavailable.
 const REPLY_TIMEOUT: Duration = Duration::from_secs(90);
@@ -46,7 +45,7 @@ pub struct ClaudeInterpreter {
     node: PathBuf,
     script: PathBuf,
     model: RwLock<String>,
-    /// Model and effort of the meetings' summaries (Settings › Meetings › Summaries).
+    /// Model and effort of the meetings' summaries (Meetings settings › Summaries).
     extract: RwLock<(String, &'static str)>,
     mcp_servers: RwLock<Vec<McpServer>>,
     sidecar: process::Slot,

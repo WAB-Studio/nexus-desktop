@@ -29,7 +29,7 @@
   display: none;
 }
 
-/* Settings › Testing: the status box, on the page's own colour inside the card. */
+/* Settings › System › the test MCP switch: the status box, on the page's own colour inside the card. */
 .test-mcp-box {
   display: grid;
   gap: var(--space-3);

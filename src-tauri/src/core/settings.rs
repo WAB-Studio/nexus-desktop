@@ -40,7 +40,7 @@ pub struct Settings {
     /// `None`: the bar's default shortcut.
     pub shortcut: Option<String>,
     pub language: Language,
-    /// A `#rrggbb` color; `None` follows the Windows accent.
+    /// A `#rrggbb` color; `None` keeps the default sage.
     pub accent: Option<String>,
     pub theme: Theme,
     /// `None`: the interpreter's default model.
@@ -131,7 +131,7 @@ impl Default for StudySettings {
     }
 }
 
-/// Settings › Meetings, as Meeting Transcriber's settings pages.
+/// Meetings settings, as Meeting Transcriber's settings pages.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct MeetingsSettings {

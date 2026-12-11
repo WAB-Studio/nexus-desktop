@@ -189,7 +189,7 @@ pub async fn approve_meeting(app: AppHandle, id: Uuid) -> Result<(), MeetingErro
     Ok(())
 }
 
-/// Every meeting's Nodex note state (Settings › Meetings › Nodex).
+/// Every meeting's Nodex note state (Meetings settings › Summaries › Nodex).
 #[tauri::command]
 pub async fn meeting_notes(
     library: State<'_, Arc<dyn MeetingLibrary>>,

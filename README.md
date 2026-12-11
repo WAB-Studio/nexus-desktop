@@ -23,18 +23,21 @@ you want in a quick bar, check the card, press Enter, and it lands in the right 
    Transcriber, and turns off their start with Windows. Nothing is uninstalled or deleted; the log at
    `%APPDATA%\com.wabstudio.nexus\migration.log` says what was done and how to undo it.
 
-Nexus then opens its main window, and starts with Windows silently in the tray. Updates install by themselves: when a new version is out,
-Nexus installs it and reopens, waiting while a meeting records.
+Nexus then opens its main window and from then on starts with Windows silently in the tray. Updates install by
+themselves: Nexus checks 30 s after it starts and every 6 hours, installs a new version and reopens, waiting while a
+meeting records.
 
 ### First run
 
-1. Nexus opens on **Settings › Account**. Enter your email, then the 6-digit code you receive, and sign in. One
-   sign-in covers every app.
-2. Optional, in Settings:
-   - **Meetings** (off by default): turn it on and paste your Deepgram API key for transcription.
-   - **Gmail receipts**: connect your Gmail account to send bank receipts to HomeFund's Inbox.
-   - **studyAid** (off by default): turn it on; it needs studyAid installed on this PC.
-   - Modules, shortcuts, language, accent, Claude and Whisper models, start with Windows.
+1. Nexus shows **Terms and Privacy** first. Nothing is tracked or read until you accept; Quit closes Nexus.
+2. Sign in: your email, then the 6-digit code you receive. One sign-in covers every app.
+3. Optional, in **Settings**:
+   - **Apps**: turn on **Meetings** (off by default) and paste your Deepgram API key; connect one or more Gmail
+     accounts under **Bank emails (Gmail)** to send bank receipts to HomeFund's Inbox; turn on **studyAid** (off by
+     default; it needs studyAid installed on this PC).
+   - **General**: language, theme, accent, start with Windows and the bar's shortcut. **Claude**: the model and the
+     rules. **Voice**: Hey Nexus, the Whisper model and, on a PC with a 6 GB+ Vulkan graphics card, the GPU pack.
+     **Focus**: notifications and Focus mode. **System**: the local database, the log, updates and the test MCP.
 
 ### Everyday use
 
@@ -45,13 +48,15 @@ Nexus installs it and reopens, waiting while a meeting records.
 | Click the tray icon | Open the main window; right-click for the menu. |
 | `Ctrl+Alt+W` | Save the selected word, with its sentence, to WordBook. |
 | `F6` in the main window | Move between the sidebar and the content, including out of an embedded website. |
-| `Ctrl+B` in the main window | Cycle the sidebar: full, icons only, hidden (a slim edge handle brings it back). Works inside an embedded website too. |
+| `Ctrl+B` in the main window | Switch the sidebar between full and icons only. Works inside an embedded website too. |
+| `Ctrl +` / `Ctrl −` / `Ctrl 0` | Zoom the view in, out, or back to 100 %. |
 
-The main window (the Nexus shortcut, or a click on the tray icon) has each app's website, the Inbox, History, Sync
-and Settings. If you're offline or Claude isn't available, the bar says so and keeps what you typed so you can try
-again; nothing is saved. If an app doesn't answer when you press Enter, the card stays open with Retry and Cancel.
-Sync shows the background work that retries by itself (TimeLog's upload, meeting notes, Gmail receipts), with
-"Retry now".
+The main window opens on **Home**: an ask field that works like the bar, then what is recording, the Inbox, your
+reminders and today's Daybook. The sidebar has Home, Inbox, History, Sync, each app (HomeFund, Nodex, TimeLog and
+WordBook as their websites, Meetings and studyAid) and Settings. If you're offline or Claude isn't available, the bar
+says so and keeps what you typed so you can try again; nothing is saved. If an app doesn't answer when you press
+Enter, the card stays open with Retry and Cancel. Sync shows the background work that retries by itself (TimeLog's
+upload, meeting notes, Gmail receipts), with "Retry now".
 
 ## Develop
 
@@ -83,22 +88,29 @@ Optional: [sccache](https://github.com/mozilla/sccache) as `build.rustc-wrapper`
 
 ```sh
 npm ci
-npm ci --prefix sidecar/claude   # only needed to run the app with Claude or to bundle
-npm run tauri:dev                # the app, with the Claude sidecar
+npm ci --prefix sidecar/claude
+npm run tauri:dev -- --no-watch   # builds the Claude sidecar, then runs the app
 ```
+
+Changes are run this way and tested in the app before they are pushed.
 
 ### Test and check
 
+CI (`.github/workflows/ci.yml`) runs these on Windows for every pull request, plus a release build and the
+performance benchmark:
+
 ```sh
+npm test
 cargo fmt --manifest-path src-tauri/Cargo.toml --check
 cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
 cargo test --manifest-path src-tauri/Cargo.toml
-npm test
 ```
 
 Tests cover only the fundamental flows of the `SPEC.md` test plan, with a fake interpreter (never real Claude). The
-performance benchmark (bar < 100 ms, idle RAM < 100 MB, start < 2 s) runs against a release build on every PR and
-before each release; see `perf/src/main.rs`. The model eval lives in `eval/` (`eval/results.md`).
+performance benchmark (bar < 100 ms, idle RAM < 100 MB, start < 2 s) is `perf/src/main.rs`. Other workflows: **Soak**
+(a simulated 8-hour day, on PRs that touch what runs all day), **MCP contracts** (the fakes still match shelf's real
+MCPs, daily) and **Whisper Vulkan pack** (called by the release). The model eval lives in `eval/`
+(`eval/results.md`).
 
 ### Optional services for local builds
 
@@ -111,17 +123,22 @@ Secrets never go in files: tokens and keys live in Windows Credential Manager (`
 
 ### Release
 
-Bump `version` in `src-tauri/Cargo.toml`, run `cargo check` so `Cargo.lock` follows, and push to `main`. Then run
-**Actions › Release › Run workflow** on `main` (or `gh workflow run release.yml --ref main`): it creates the tag
-`v<version>` and the GitHub Release, builds the signed installer and uploads it with `latest.json` for the updater.
+1. Work for a version goes on an `rc/0.1.x` branch; its pull request merges into `main`.
+2. On `main`, a "Version 0.1.x" commit bumps `version` in `src-tauri/Cargo.toml` and `src-tauri/Cargo.lock`.
+3. Run the Release workflow by hand on `main`: `gh workflow run release.yml --ref main` (or **Actions › Release › Run
+   workflow**). It fails if `v<version>` is already released; otherwise it builds the Vulkan GPU pack, creates the tag
+   `v<version>` and a draft GitHub Release, attaches the pack, builds and uploads the signed installer with
+   `latest.json` for the updater, runs the performance check and only then publishes the release (a failed run
+   deletes its draft). Push no tag by hand.
+
 Running on `main` keeps the build caches there, so later releases only recompile Nexus itself. It needs the
-repository secrets `TAURI_SIGNING_PRIVATE_KEY` and, for Gmail, `NEXUS_GOOGLE_CLIENT_ID` / `NEXUS_GOOGLE_CLIENT_SECRET`.
+repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and, for Gmail,
+`NEXUS_GOOGLE_CLIENT_ID` / `NEXUS_GOOGLE_CLIENT_SECRET`.
 
 ### How the project works
 
 - `SPEC.md` is the source of truth (requirements RF-xx / RNF-xx); `docs/decisions.md` holds the chosen patterns.
 - `CLAUDE.md`: everything in English, short files, few tests, UI text in `ui/i18n`, styles only from
-  `ui/theme/tokens.css`.
-- `docs/flujo.md`, `docs/cola.md` and `docs/integrador.md`: how work is split into tasks and integrated.
-- Layout: `src-tauri/` (Rust core: `core/`, `ports/`, `adapters/`, `modules/`), `ui/` (React), `sidecar/claude/`
-  (Agent SDK process), `rules/` (per-app rules passed to Claude), `eval/`.
+  `ui/theme/tokens.css`, controls from `ui/common`.
+- Layout: `src-tauri/src/` (Rust core: `core/`, `ports/`, `adapters/`, `modules/`, `commands/`, `testing/`), `ui/`
+  (React), `sidecar/claude/` (Agent SDK process), `rules/` (per-app rules passed to Claude), `eval/`, `perf/`.

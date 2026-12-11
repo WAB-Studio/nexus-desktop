@@ -38,7 +38,7 @@
       "unavailable": "Couldn't reach the app or there's no connection.",
       "failed": "The app refused it.",
       "sign_in_required": "Sign in to Nexus again.",
-      "sign_in_required_gmail": "A Gmail account's access was revoked or expired. Reconnect it in Settings.",
+      "sign_in_required_gmail": "A Gmail account's access was revoked or expired. Reconnect it in Settings › Apps.",
       "unknown": "It didn't work this time."
     },
     "count": {

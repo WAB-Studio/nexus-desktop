@@ -1,4 +1,4 @@
-//! Settings › Meetings › Storage, as Meeting Transcriber's: where the meetings are, their size, an export
+//! Meetings settings › Storage, as Meeting Transcriber's: where the meetings are, their size, an export
 //! to a folder the person picks, and freeing space by deleting old recordings' audio.
 
 use std::sync::Arc;

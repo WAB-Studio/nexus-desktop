@@ -1,4 +1,4 @@
-//! Settings › Labels: MT's labels tree read with its counts and edited by id, with MT's rules (names
+//! Meetings settings › People and labels: MT's labels tree read with its counts and edited by id, with MT's rules (names
 //! told apart regardless of case, three levels at most, moving onto a label of the same name merges
 //! the two). Ids are compared uppercase; foreign keys are off, so what hangs off a label goes by hand.
 

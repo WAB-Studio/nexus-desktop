@@ -25,7 +25,7 @@ const MAX_RETRY: Duration = Duration::from_secs(30 * 60);
 /// With nothing waiting it still looks now and then; a new wait wakes it at once.
 const IDLE: Duration = Duration::from_secs(10 * 60);
 
-/// Settings › Meetings › Nodex's "Sync to Nodex" (RF-32); on unless turned off.
+/// Meetings settings › Summaries › Nodex's "Sync to Nodex" (RF-32); on unless turned off.
 pub fn on(app: &AppHandle) -> bool {
     app.try_state::<SettingsState>()
         .is_none_or(|s| s.get().meetings.sync_nodex)

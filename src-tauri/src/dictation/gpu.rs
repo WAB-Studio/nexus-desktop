@@ -1,4 +1,4 @@
-//! The GPU pack in Settings › Dictation (RF-58): offered only on a PC with a Vulkan GPU (AMD, NVIDIA or Intel),
+//! The GPU pack in Settings › Voice (RF-58): offered only on a PC with a Vulkan GPU (AMD, NVIDIA or Intel),
 //! downloaded with its model on the person's request, removable. While it is on, dictation runs on the GPU and the
 //! CPU waits with `small` in case the GPU fails.
 

@@ -2,8 +2,7 @@
 
 Latest run: 2026-12-10, 200 phrases in `eval/phrases/`, fake apps answering in the real apps' shapes, the real
 sidecar and the PC's Claude Code session. Rule (SPEC §3): the fastest model with at least 95 % accuracy wins.
-Full report, with every failure: [`docs/eval-2026-12-10.md`](../docs/eval-2026-12-10.md); raw replies in
-`eval/raw/2026-12-10/`.
+Raw replies in `eval/raw/2026-12-10/`.
 
 | Model | Accuracy (run B) | Mean | p50 | p95 (435 calls over three runs) |
 | --- | --- | --- | --- | --- |

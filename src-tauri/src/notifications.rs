@@ -22,7 +22,7 @@ pub enum MuteFor {
     UntilOn,
 }
 
-/// Settings › Notifications, as `{ kinds: [{ kind, on }], muted }`.
+/// The notification switches in Settings › Focus, as `{ kinds: [{ kind, on }], muted }`.
 #[derive(Clone, Serialize)]
 pub struct NotificationsView {
     kinds: Vec<KindView>,

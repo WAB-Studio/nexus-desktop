@@ -240,7 +240,7 @@ kbd {
   font-size: var(--font-size-sm);
 }
 
-/* Settings › Dictation and voice: each Whisper model as a tile, the chosen one outlined in the accent. */
+/* Settings › Voice: each Whisper model as a tile, the chosen one outlined in the accent. */
 .voice-models {
   display: grid;
   gap: var(--space-2);

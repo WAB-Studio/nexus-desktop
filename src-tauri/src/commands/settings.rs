@@ -92,7 +92,7 @@ pub fn set_language(
     state.update(|s| s.language = language)
 }
 
-/// `None` follows the Windows accent; otherwise a `#rrggbb` color.
+/// `None` keeps the default sage; otherwise a `#rrggbb` color.
 #[tauri::command]
 pub fn set_accent(
     app: AppHandle,
