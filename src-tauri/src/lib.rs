@@ -19,6 +19,7 @@ mod tray;
 mod tray_menu;
 pub mod updater;
 mod wake;
+mod web_zoom;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
@@ -174,6 +175,8 @@ pub fn run() {
             commands::review::review_apply,
             commands::window::show_web_view,
             commands::window::hide_web_views,
+            commands::window::web_zoom,
+            commands::window::reset_web_zoom,
             commands::settings::settings,
             commands::settings::appearance,
             commands::settings::set_language,

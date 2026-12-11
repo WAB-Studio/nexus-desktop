@@ -4,6 +4,7 @@ import { errorCode } from "../api/errors";
 import { hideWebViews, onWebLoaded, showWebView } from "../api/window";
 import { useTestMcp } from "../testing/useTestMcp";
 import { logoFor } from "./icons";
+import { WebZoom } from "./WebZoom";
 import "./web.css";
 
 // After this long without a first page, the loading state says why it may be slow.
@@ -40,7 +41,9 @@ export function WebView({ module, local, focus }: { module: string; local: boole
     const place = async (focus: boolean) => {
       if (!current) return;
       const { x, y, width, height } = element.getBoundingClientRect();
-      const shown = await showWebView(module, { x, y, width, height }, focus);
+      const scale = window.devicePixelRatio;
+      const bounds = { x: x * scale, y: y * scale, width: width * scale, height: height * scale };
+      const shown = await showWebView(module, bounds, focus);
       if (current) return setLoaded(shown);
       // Left meanwhile: the website it showed must not stay over what is on screen now.
       await (live ? live(false) : hideWebViews());
@@ -77,36 +80,39 @@ export function WebView({ module, local, focus }: { module: string; local: boole
   const name = t(`${module}.name`, { defaultValue: module });
   const logo = logoFor(module);
   return (
-    <div ref={area} className="web-view">
-      {testing ? (
-        <div className="web-state" role="status">
-          {t("window.webHiddenTesting")}
-        </div>
-      ) : error || loaded === false ? (
-        <div className="web-state" role="alert">
-          {logo && <img className="web-logo web-logo-failed" src={logo} alt="" />}
-          <h2 className="web-title">{t("window.webNotLoadedTitle", { name })}</h2>
-          <p className="web-hint">
-            {error ? t([`${module}.errors.${error}`, "window.webFailed"]) : t("window.webNotLoaded")}
-          </p>
-          <button type="button" className="button button-primary" onClick={() => setAttempt((count) => count + 1)}>
-            {t("window.webRetry")}
-          </button>
-        </div>
-      ) : (
-        loaded === null && (
+    <div className="web-view">
+      <WebZoom module={module} />
+      <div ref={area} className="web-area">
+        {testing ? (
           <div className="web-state" role="status">
-            {logo && <img className="web-logo" src={logo} alt="" />}
-            <h2 className="web-title">{t("window.webLoading", { name })}</h2>
-            <span className="web-progress" aria-hidden />
-            {local ? (
-              <p className="web-hint web-hint-small">{t(`${module}.starting`)}</p>
-            ) : (
-              slow && <p className="web-hint web-hint-small">{t("window.webSlow")}</p>
-            )}
+            {t("window.webHiddenTesting")}
           </div>
-        )
-      )}
+        ) : error || loaded === false ? (
+          <div className="web-state" role="alert">
+            {logo && <img className="web-logo web-logo-failed" src={logo} alt="" />}
+            <h2 className="web-title">{t("window.webNotLoadedTitle", { name })}</h2>
+            <p className="web-hint">
+              {error ? t([`${module}.errors.${error}`, "window.webFailed"]) : t("window.webNotLoaded")}
+            </p>
+            <button type="button" className="button button-primary" onClick={() => setAttempt((count) => count + 1)}>
+              {t("window.webRetry")}
+            </button>
+          </div>
+        ) : (
+          loaded === null && (
+            <div className="web-state" role="status">
+              {logo && <img className="web-logo" src={logo} alt="" />}
+              <h2 className="web-title">{t("window.webLoading", { name })}</h2>
+              <span className="web-progress" aria-hidden />
+              {local ? (
+                <p className="web-hint web-hint-small">{t(`${module}.starting`)}</p>
+              ) : (
+                slow && <p className="web-hint web-hint-small">{t("window.webSlow")}</p>
+              )}
+            </div>
+          )
+        )}
+      </div>
     </div>
   );
 }

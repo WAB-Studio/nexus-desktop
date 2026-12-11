@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use tauri::webview::cookie::{SameSite, time};
 use tauri::webview::{Cookie, NewWindowResponse, WebviewBuilder};
 use tauri::{
-    App, AppHandle, Emitter, Listener, LogicalPosition, LogicalSize, Manager, Rect, Url, Webview,
+    App, AppHandle, Emitter, Listener, Manager, PhysicalPosition, PhysicalSize, Rect, Url, Webview,
     WebviewUrl, WebviewWindowBuilder, WindowEvent,
 };
 
@@ -24,6 +24,7 @@ use crate::core::module::ModuleView;
 use crate::modules::studyaid::{self, server::StudyAidError, voice};
 use crate::placement::Placement;
 use crate::testing::TestMcp;
+use crate::web_zoom;
 
 pub const LABEL: &str = "main";
 /// F6 inside a website: the shell puts the keyboard on the sidebar (RNF-16).
@@ -38,7 +39,8 @@ pub const OPEN_REQUESTED: &str = "main-window-open-requested";
 const NAVIGATE: &str = "navigate";
 /// To the window, with `true` when signed in (RNF-05): signed out it shows only the sign-in.
 const SESSION_CHANGED: &str = "session-changed";
-const WEB: &str = "web-";
+/// A website's webview label: this and its module.
+pub const WEB: &str = "web-";
 /// How often to look for open websites while none is.
 const IDLE_CHECK: Duration = Duration::from_secs(60);
 /// `@supabase/ssr`'s default lifetime for its cookie.
@@ -46,7 +48,7 @@ const COOKIE_DAYS: i64 = 400;
 const WIDTH: f64 = 1200.0;
 const HEIGHT: f64 = 800.0;
 
-/// The content area, in logical pixels of the window.
+/// The content area, in physical pixels of the window.
 #[derive(Deserialize)]
 pub struct Bounds {
     x: f64,
@@ -204,6 +206,8 @@ fn create(app: &AppHandle, page: &str) -> tauri::Result<()> {
         .inner_size(WIDTH, HEIGHT)
         // Mica shows through where there is one (`look.rs`); otherwise the page paints its own background.
         .transparent(true)
+        // RF-63: Ctrl +/−/0 and Ctrl+wheel zoom Home, Settings and the other native views, as in a browser.
+        .zoom_hotkeys_enabled(true)
         .build()?;
     crate::look::dress_main(app, &window);
     let handle = app.clone();
@@ -313,16 +317,12 @@ fn place(
     let window = app
         .get_window(LABEL)
         .ok_or_else(|| ViewError::Webview("the main window is closed".into()))?;
-    // Physical pixels, converted here with the window's own scale: logical bounds landed shifted right and
-    // down on a display not at 100 % (RF-08).
-    let scale = window.scale_factor()?;
+    // Physical pixels, from the page's CSS pixels times its `devicePixelRatio`: that carries the display's scale
+    // (logical bounds landed shifted right and down on a display not at 100 %, RF-08) and the window's own zoom
+    // (RF-63).
     let rect = Rect {
-        position: LogicalPosition::new(bounds.x, bounds.y)
-            .to_physical::<i32>(scale)
-            .into(),
-        size: LogicalSize::new(bounds.width, bounds.height)
-            .to_physical::<u32>(scale)
-            .into(),
+        position: PhysicalPosition::new(bounds.x.round() as i32, bounds.y.round() as i32).into(),
+        size: PhysicalSize::new(bounds.width.round() as u32, bounds.height.round() as u32).into(),
     };
     let webview = match app.get_webview(label) {
         // Opened again after it failed: it loads again, from the address it has now (studyAid's may be new).
@@ -333,7 +333,9 @@ fn place(
         }
         Some(webview) => webview,
         None => {
-            let builder = WebviewBuilder::new(label, WebviewUrl::External(site.clone()));
+            // RF-63: WebView2's own Ctrl +/− and Ctrl+wheel; `web_zoom` steps, saves and restores it.
+            let builder = WebviewBuilder::new(label, WebviewUrl::External(site.clone()))
+                .zoom_hotkeys_enabled(true);
             // Its own address (studyAid: the voice is granted to that origin; a website: https, and the Supabase
             // project its sign-in may go through) stays inside; any other link opens in the default browser.
             // `window.open` never makes a popup, whose later navigation nothing would filter: an address it keeps
@@ -376,11 +378,17 @@ fn place(
             app.state::<Loads>().0.lock().unwrap().remove(module);
             let webview = window.add_child(builder, rect.position, rect.size)?;
             webview.hide()?;
-            let handle = app.clone();
+            let (handle, zoomed) = (app.clone(), module.to_string());
             webview_keys::on_shell_keys(&webview, move |key| match key {
                 ShellKey::F6 => focus_sidebar(&handle),
                 ShellKey::CtrlB => toggle_sidebar(&handle),
+                ShellKey::Ctrl0 => {
+                    if let Err(e) = web_zoom::reset(&handle, &zoomed, &format!("{WEB}{zoomed}")) {
+                        log::warn!("{zoomed}'s zoom not reset: {e}");
+                    }
+                }
             })?;
+            web_zoom::follow(app, &webview, module)?;
             let (handle, module) = (app.clone(), module.to_string());
             webview_load::on_loaded(&webview, move |load| loaded(&handle, &module, load))?;
             webview

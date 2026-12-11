@@ -108,6 +108,8 @@ const COMMANDS: &[&str] = &[
     "review_apply",
     "show_web_view",
     "hide_web_views",
+    "web_zoom",
+    "reset_web_zoom",
     "settings",
     "appearance",
     "set_language",

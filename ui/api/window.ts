@@ -2,7 +2,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
-/** Logical pixels of the window. */
+/** Physical pixels of the window: CSS pixels times `devicePixelRatio`, which follows the window's zoom too. */
 export interface Bounds {
   x: number;
   y: number;
@@ -19,6 +19,17 @@ export const onWebLoaded = (handler: (module: string, ok: boolean) => void) =>
   listen<{ module: string; ok: boolean }>("web-loaded", (event) => handler(event.payload.module, event.payload.ok));
 
 export const hideWebViews = () => invoke<void>("hide_web_views");
+
+/** RF-63: the module's website zoom, in percent. */
+export const webZoom = (module: string) => invoke<number>("web_zoom", { module });
+
+export const resetWebZoom = (module: string) => invoke<void>("reset_web_zoom", { module });
+
+/** A website's zoom changed (`web_zoom::WEB_ZOOM`). */
+export const onWebZoom = (handler: (module: string, percent: number) => void) =>
+  listen<{ module: string; percent: number }>("web-zoom", (event) =>
+    handler(event.payload.module, event.payload.percent),
+  );
 
 /** F6 inside a website: the core gave the keyboard back to this webview (`main_window::FOCUS_SIDEBAR`). */
 export const onFocusSidebar = (handler: () => void) => listen("focus-sidebar", handler);

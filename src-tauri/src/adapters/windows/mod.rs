@@ -14,3 +14,4 @@ pub mod toast;
 pub mod tool_window;
 pub mod webview_keys;
 pub mod webview_load;
+pub mod webview_zoom;
