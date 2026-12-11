@@ -168,6 +168,9 @@ pub fn run() {
             commands::gmail::gmail_accounts,
             commands::gmail::gmail_add,
             commands::gmail::gmail_remove,
+            commands::review::review_open,
+            commands::review::review_send,
+            commands::review::review_apply,
             commands::window::show_web_view,
             commands::window::hide_web_views,
             commands::settings::settings,
@@ -281,6 +284,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(core::background::BackgroundJobs::default());
     testing::setup(app)?;
     app.manage(Arc::new(screen::HeldScreen::default()));
+    app.manage(commands::review::ReviewState::default());
     bar::setup(app, saved.shortcut.as_deref())?;
     look::setup(app);
     // RNF-15: the Windows adapters are picked here; the modules see only the ports.

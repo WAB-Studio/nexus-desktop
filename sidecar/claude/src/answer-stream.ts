@@ -9,7 +9,11 @@ export class AnswerStream {
   private json = "";
   private sent = 0;
 
-  constructor(private readonly piece: (text: string) => void) {}
+  /** `anyText`: a conversation's reply, whose `text` streams with no `"kind":"answer"` before it (RF-61). */
+  constructor(
+    private readonly piece: (text: string) => void,
+    private readonly anyText = false,
+  ) {}
 
   see(message: SDKMessage) {
     if (message.type !== "stream_event") return;
@@ -22,7 +26,7 @@ export class AnswerStream {
       if (delta.type === "text_delta") this.json += delta.text;
       else if (delta.type === "input_json_delta") this.json += delta.partial_json;
       else return;
-      const text = answerSoFar(this.json);
+      const text = answerSoFar(this.json, this.anyText);
       if (text.length > this.sent) {
         this.piece(text.slice(this.sent));
         this.sent = text.length;
@@ -32,9 +36,9 @@ export class AnswerStream {
 }
 
 /** The decoded `text` of an answer reply in partial JSON, as far as it is complete; "" for anything else. */
-export function answerSoFar(json: string): string {
+export function answerSoFar(json: string, anyText = false): string {
   const kind = /"kind"\s*:\s*"([a-z]*)"/.exec(json);
-  if (kind?.[1] !== "answer") return "";
+  if (!anyText && kind?.[1] !== "answer") return "";
   const start = /"text"\s*:\s*"/.exec(json);
   if (!start) return "";
   let text = "";

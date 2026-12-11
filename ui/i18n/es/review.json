@@ -1,0 +1,28 @@
+{
+  "title": "Revisión con Claude",
+  "open": "Revisar con Claude",
+  "progress": "{{done}} de {{total}} revisadas",
+  "close": "Cerrar la conversación",
+  "investigating": "Claude está revisando cada movimiento en HomeFund…",
+  "thinking": "Pensando…",
+  "input": "Mensaje para Claude",
+  "placeholder": "Corrige o confirma: «la 2 es transferencia a mi Nequi»",
+  "send": "Enviar",
+  "retry": "Reintentar",
+  "batch": "Propuesta",
+  "saveAll_one": "Guardar la propuesta",
+  "saveAll_other": "Guardar las {{count}}",
+  "saved_one": "{{saved}} de {{count}} guardada",
+  "saved_other": "{{saved}} de {{count}} guardadas",
+  "failed": "{{n}}: no se guardó. {{reason}}",
+  "warning": "{{n}}: {{warning}}",
+  "decisions": {
+    "reject": "Rechazar",
+    "debt_payment": "Pago de deuda"
+  },
+  "errors": {
+    "unavailable": "Claude no está disponible ahora. Tu mensaje sigue ahí para reintentar.",
+    "sign_in_required": "Vuelve a iniciar sesión para revisar la Bandeja.",
+    "failed": "No se pudo seguir la conversación. Inténtalo de nuevo."
+  }
+}

@@ -47,6 +47,16 @@ export type CopilotRequest = {
   copilot: { kind: "ask"; prompt: string } | { kind: "warm" };
 };
 
+/**
+ * A conversation turn (RF-61): `prompt` carries the whole conversation; the reply matches `schema`, and its `text`
+ * streams as `chunk` responses before the whole reply comes as `output`. Only Nexus's read servers are offered.
+ */
+export type ChatRequest = {
+  id: number;
+  model: string;
+  chat: { system: string; prompt: string; schema: Record<string, unknown>; mcpServers: McpServer[] };
+};
+
 export type ModuleSpec = {
   id: string;
   rules: string;

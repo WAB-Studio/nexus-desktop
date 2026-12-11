@@ -8,6 +8,7 @@ import { acceptDelivery, type InboxItem } from "../api/inbox";
 import { requestEdit } from "../inbox/Inbox";
 import { amountOf, deliveryMeta, deliveryName, deliveryTitle } from "../inbox/delivery";
 import { reloadInbox, useInbox } from "../inbox/store";
+import { setChatOpen } from "../chat/chatOpen";
 import { logoFor } from "../window/icons";
 import { navigate } from "../window/navigate";
 
@@ -16,7 +17,10 @@ const SHOWN = 3;
 // R4-16: an accepted row stays in its place for a moment, so a double click's second click doesn't land on the next.
 const SETTLE_MS = 1500;
 
-/** The Inbox's first deliveries, each accepted as proposed or opened in the Inbox to edit (RF-12). */
+/**
+ * The Inbox's first deliveries, each accepted as proposed or opened in the Inbox to edit (RF-12); all of them are
+ * reviewed at once by talking to Claude (RF-61).
+ */
 export function InboxPreview() {
   const { t, i18n } = useTranslation();
   const { items, error } = useInbox();
@@ -71,9 +75,16 @@ export function InboxPreview() {
           {t("inbox.title")}{" "}
           {items.length > 0 && <span className="heading-faint">· {t("window.home.toReview", { count: items.length })}</span>}
         </h2>
-        <button type="button" className="link" onClick={() => navigate("inbox")}>
-          {t("window.home.seeAll")}
-        </button>
+        <span className="row-actions">
+          {items.length > 0 && (
+            <button type="button" className="button button-small button-primary" onClick={() => setChatOpen(true)}>
+              {t("review.open")}
+            </button>
+          )}
+          <button type="button" className="link" onClick={() => navigate("inbox")}>
+            {t("window.home.seeAll")}
+          </button>
+        </span>
       </div>
       {notice && (
         <p className="home-notice" role="alert">
@@ -100,7 +111,7 @@ export function InboxPreview() {
             ) : (
               <span className="row-actions" role="group" aria-labelledby={`home-${item.id}`}>
                 <Button
-                  className="button button-small button-primary"
+                  className="button button-small"
                   pending={busy.has(item.id)}
                   onClick={() => accept(item)}
                 >
