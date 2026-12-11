@@ -148,7 +148,8 @@ Transcriber's id of it then point to nothing: move into an empty Nexus, or renam
 
 - **RF-34** studyAid is embedded in the window. Nexus starts it when its view opens, and it has no actions in the bar.
 - **RF-35** Nexus offers local speech to text to the embedded page. studyAid detects it is running inside Nexus and uses it instead of Google's; in the browser it stays the same (small change in the studyAid repo).
-- **RF-45** studyAid's study sessions count as study hours in TimeLog: each finished session (a sitting on one course, from studyAid's `GET /api/study-sessions`) becomes one TimeLog study block (`log_block`, kind `study`, the course as its title and as its project when one has that name), only course and time (never a question or an answer), sent through the outbox under an id derived from the session's so a retry or a restart never logs it twice, waiting on the PC while TimeLog is down. The tracker's time in studyAid's window during the session goes as `trackedSeconds`, relabelled rather than added. After N days without a session (3 by default, Settings › Modules › Study), one gentle notification a day ("Hace 3 días que no estudias. ¿Una sesión corta hoy?") opens studyAid; never during a meeting recording, and it can be turned off.
+- **RF-45** studyAid's study sessions count as study hours in TimeLog: each finished session (a sitting on one course, from studyAid's `GET /api/study-sessions`) becomes one TimeLog study block (`log_block`, kind `study`, the course as its title and as its project when one has that name), only course and time (never a question or an answer), sent through the outbox under an id derived from the session's so a retry or a restart never logs it twice, waiting on the PC while TimeLog is down. The tracker's time in studyAid's window during the session goes as `trackedSeconds`, relabelled rather than added. (Its reminder after N days without a session is replaced by RF-60.)
+- **RF-60** The study reminder follows the person's studyAid goals. Nexus reads the week from studyAid's local API while it runs (when it starts, before it stops and at each check): the tracks in focus with their exercises closed against their weekly target (`GET /api/weekly`), the weekly study hours set (`GET /api/focus/budget`), the open exercises per track in focus (`GET /api/exercises`) and the reviews due (`GET /api/cards/due`), and keeps the last reading on the PC; hours studied are this week's studyAid sessions (RF-45). It checks at most twice a day (from 11:00 and from 18:00) and sends one notification a day at most, which opens studyAid; never during a meeting recording. The week's goal is the hours set, or else the tracks' exercises. Goal met and nothing piling up: nothing. Behind the goal pro-rated by the days gone: "Vas 2 h de 6 h esta semana y te quedan 3 días". 10 or more open exercises in one track, or 30 or more reviews due: "Tienes 14 ejercicios pendientes en Cálculo". With no goal from studyAid (never read, or nothing planned) it falls back to one notification after 3 days without a session. Settings › Study: "Recordarme estudiar", "Avisarme según mis metas de studyAid" (off: only the 3-day rule) and a line with this week's progress and what is pending. (RF-60 because RF-58 and RF-59 are taken.)
 
 ### Notifications, sync and failures
 
@@ -250,7 +251,7 @@ They run on GitHub Actions on Windows with every change. They only cover what, i
 2. Enter → outbox → send to the module → history; a retry doesn't duplicate (idempotency in the outbox and, through the command id, in the app).
 3. Offline → a clear message, nothing stored; app down → the card stays with Retry, and the retry doesn't duplicate.
 4. TimeLog: events → daily summary, with incognito and the exclusion list left out (the `timelog-sync` cases are ported).
-   A studyAid session becomes one TimeLog study block and a retry doesn't duplicate it; the study reminder comes after N days, once a day.
+   A studyAid session becomes one TimeLog study block and a retry doesn't duplicate it; with a fake studyAid, the study reminder stays quiet when the week's goal is met and comes once when behind or exercises pile up.
 5. Meetings: recording in chunks → cut → recover.
 6. Performance: time to show the bar (< 100 ms) and idle RAM (< 100 MB).
 7. Questions (RF-48): a question → a streamed answer with its sources and no card; a write tool is refused while answering (fake interpreter, fake apps).
@@ -283,7 +284,7 @@ Rules:
 - Use `ui_tree` to find elements and `screenshot` to judge the design; don't guess coordinates.
 
 What to test, in this order:
-1. Each requirement RF-01 to RF-50 and RF-55 to RF-57 of the "Nexus Desktop — requirements" document: do the flow, check the card, save and verify with `read_state` that it reached the fake server with the right data.
+1. Each requirement RF-01 to RF-50, RF-55 to RF-57 and RF-60 of the "Nexus Desktop — requirements" document: do the flow, check the card, save and verify with `read_state` that it reached the fake server with the right data.
 2. The failure scenarios: `offline`, `homefund_down`, `no_claude_session`, `two_meetings`. Check the one-line messages, that nothing is stored offline, that the card's Retry works and that nothing is duplicated.
 3. Performance: measure the bar 20 times (RNF-01) and read the idle RAM (RNF-02).
 4. Design: light and dark theme, Spanish and English, window at 100 % and 150 % scale. Look for cut-off texts, low contrast, invisible focus, colors outside the tokens and untranslated texts.

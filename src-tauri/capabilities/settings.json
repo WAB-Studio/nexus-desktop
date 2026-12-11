@@ -24,6 +24,7 @@
         "allow-forget-wake-voice",
         "allow-import-wake-recordings",
         "allow-set-study-reminder",
+        "allow-study-goals",
         "allow-set-bar-shortcut",
         "allow-rules-files",
         "allow-read-rules-file",

@@ -23,8 +23,8 @@ export interface Settings {
   wakeScreenshot: boolean;
   autostart: boolean;
   version: string;
-  /** RF-45: the reminder after `reminderDays` without a studyAid session. */
-  study: { reminder: boolean; reminderDays: number };
+  /** RF-60: the study reminder, by studyAid's goals or, with `goals` off, after days without a session. */
+  study: { reminder: boolean; goals: boolean };
 }
 
 export interface Appearance {
@@ -56,8 +56,18 @@ export const setWakeWord = (enabled: boolean) => invoke<void>("set_wake_word", {
 export const setWakeLearn = (enabled: boolean) => invoke<void>("set_wake_learn", { enabled });
 export const setWakeScreenshot = (enabled: boolean) => invoke<void>("set_wake_screenshot", { enabled });
 export const setAutostart = (enabled: boolean) => invoke<void>("set_autostart", { enabled });
-export const setStudyReminder = (enabled: boolean, days: number) =>
-  invoke<void>("set_study_reminder", { enabled, days });
+export const setStudyReminder = (enabled: boolean, goals: boolean) =>
+  invoke<void>("set_study_reminder", { enabled, goals });
+
+/** RF-60: this week in studyAid; `progress` null when it plans nothing. Mirrors `studyaid::goals::Summary`. */
+export interface StudyGoals {
+  progress: { done: number; target: number; hours: boolean } | null;
+  pending: number;
+  reviews: number;
+}
+
+/** Null before studyAid was ever read. */
+export const studyGoals = () => invoke<StudyGoals | null>("study_goals");
 
 export const rulesFiles = () => invoke<RulesFile[]>("rules_files");
 export const readRulesFile = (file: RulesFile) => invoke<string>("read_rules_file", { ...file });

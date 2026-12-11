@@ -85,6 +85,11 @@ const MIGRATIONS: &[&str] = &[
     "CREATE TABLE test_meetings (id TEXT PRIMARY KEY);",
     // RF-55: the person's own "Hey Nexus" clips and the verifier trained on them.
     super::wake_store::SCHEMA,
+    // RF-60: what studyAid said of the week when it was last read, as JSON.
+    "CREATE TABLE study_goals (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        goals TEXT NOT NULL
+    );",
 ];
 
 pub struct SqlCipherStore {

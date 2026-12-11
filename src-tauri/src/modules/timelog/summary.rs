@@ -22,7 +22,7 @@ const MAX_DEVICE: usize = 80;
 const DAY_SECONDS: u64 = 86_400;
 
 /// TimeLog's days are calendar days in Bogotá (UTC−5, no daylight saving).
-fn bogota() -> FixedOffset {
+pub fn bogota() -> FixedOffset {
     FixedOffset::west_opt(5 * 3600).expect("valid offset")
 }
 

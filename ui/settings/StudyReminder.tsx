@@ -1,34 +1,49 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { setStudyReminder, type Settings } from "../api/settings";
+import { setStudyReminder, studyGoals, type Settings, type StudyGoals } from "../api/settings";
 import type { Save } from "./Settings";
 
-/** RF-45: the reminder after days without a studyAid session. */
+/** RF-60: the study reminder by studyAid's goals, with this week as studyAid last said it. */
 export function StudyReminder({ settings, save }: { settings: Settings; save: Save }) {
   const { t } = useTranslation();
-  const change = (reminder: boolean, reminderDays: number) => {
-    if (!Number.isInteger(reminderDays) || reminderDays < 1 || reminderDays > 30) return;
-    save({ study: { reminder, reminderDays } }, () => setStudyReminder(reminder, reminderDays));
-  };
-  const { reminder, reminderDays } = settings.study;
+  const [week, setWeek] = useState<StudyGoals | null | undefined>(undefined);
+  useEffect(() => {
+    studyGoals().then(setWeek, () => setWeek(null));
+  }, []);
+  const change = (reminder: boolean, goals: boolean) =>
+    save({ study: { reminder, goals } }, () => setStudyReminder(reminder, goals));
+  const { reminder, goals } = settings.study;
+  const progress = week?.progress;
+  const done = progress
+    ? t(progress.hours ? "studyaid.settings.weekHours" : "studyaid.settings.weekExercises", {
+        done: Math.round(progress.done),
+        target: Math.round(progress.target),
+      })
+    : t("studyaid.settings.noGoal");
+  const line = week
+    ? `${done} ${t("studyaid.settings.pending", { exercises: week.pending, reviews: week.reviews })}`
+    : t("studyaid.settings.unread");
   return (
     <fieldset className="settings-group">
       <legend>{t("studyaid.settings.legend")}</legend>
       <label className="settings-check">
-        <input type="checkbox" checked={reminder} onChange={(e) => change(e.target.checked, reminderDays)} />
+        <input type="checkbox" checked={reminder} onChange={(e) => change(e.target.checked, goals)} />
         {t("studyaid.settings.reminder")}
       </label>
-      <label className="settings-field">
-        {t("studyaid.settings.days")}
+      <label className="settings-check">
         <input
-          type="number"
-          className="settings-input"
-          min={1}
-          max={30}
-          value={reminderDays}
+          type="checkbox"
+          checked={goals}
           disabled={!reminder}
-          onChange={(e) => change(reminder, e.target.valueAsNumber)}
+          onChange={(e) => change(reminder, e.target.checked)}
         />
+        {t("studyaid.settings.goals")}
       </label>
+      {week !== undefined && (
+        <p className="settings-hint" role="status">
+          {line}
+        </p>
+      )}
       <p className="settings-hint">{t("studyaid.settings.reminderHint")}</p>
     </fieldset>
   );

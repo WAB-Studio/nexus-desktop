@@ -26,8 +26,8 @@ pub const ACTION: &str = "log_block";
 /// Study blocks' own namespace of command ids, apart from meetings'.
 const NAMESPACE: Uuid = Uuid::from_u128(0x6b1f_2c7e_9a4d_4e0b_8f3a_5d2c_1e9b_7a40);
 /// studyAid's API key header (`app/server/src/http/api-token.ts`).
-const TOKEN_HEADER: &str = "x-studyaid-token";
-const TIMEOUT: Duration = Duration::from_secs(10);
+pub(super) const TOKEN_HEADER: &str = "x-studyaid-token";
+pub(super) const TIMEOUT: Duration = Duration::from_secs(10);
 /// How far back sessions are read: a week studied away from Nexus still arrives.
 const LOOKBACK: Duration = Duration::from_secs(31 * 86_400);
 

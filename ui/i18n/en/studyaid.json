@@ -9,12 +9,23 @@
   "reminder": {
     "title": "studyAid",
     "body": "You haven't studied for {{days}} days. A short session today?",
+    "behindHours": "You're at {{done}} h of {{target}} h this week and {{left}}.",
+    "behindExercises": "You're at {{done}} of {{target}} exercises this week and {{left}}.",
+    "daysLeft": "{{days}} days are left",
+    "lastDay": "today is the last day",
+    "exercises": "You have {{count}} exercises pending in {{track}}.",
+    "reviews": "You have {{count}} reviews pending.",
     "open": "Open studyAid"
   },
   "settings": {
     "legend": "Study",
     "reminder": "Remind me to study",
-    "reminderHint": "One gentle notification a day once that many days pass without a studyAid session; never while you record a meeting. Your sessions count as study hours in TimeLog.",
-    "days": "Days without studying"
+    "goals": "Remind me by my studyAid goals",
+    "reminderHint": "At most one notification a day, and only when you're behind this week's goal or exercises or reviews pile up; never while you record a meeting. Without goals in studyAid, it reminds you after 3 days without studying. Your sessions count as study hours in TimeLog.",
+    "weekHours": "This week: {{done}} h of {{target}} h.",
+    "weekExercises": "This week: {{done}} of {{target}} exercises.",
+    "noGoal": "studyAid has no goal for this week.",
+    "pending": "Pending: {{exercises}} exercises and {{reviews}} reviews.",
+    "unread": "Open studyAid once to see your week here."
   }
 }
