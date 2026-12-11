@@ -51,6 +51,15 @@ pub struct Ports<'a> {
     pub suggest_labels: bool,
 }
 
+/// The group's meetings that may be worked on now, and the rest. While a test run is on (`test_run`), Deepgram and
+/// Nodex point to the fakes: only the run's own recordings go on, and the person's wait until it ends, as a meeting
+/// held at the same time as a test recording once was sent to the fake Deepgram. Outside a run the rest are the
+/// run's leftovers, never processed.
+pub fn admitted(jobs: Vec<Job>, test_run: bool) -> (Vec<Job>, Vec<Job>) {
+    jobs.into_iter()
+        .partition(|job| crate::testing::recorded(&job.manifest) == test_run)
+}
+
 /// `Unavailable` (no key, no internet, no Claude, Nodex not answering) means try the whole group again later.
 pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
     let store = ports.store;

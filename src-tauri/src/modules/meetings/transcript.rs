@@ -15,6 +15,12 @@ use super::recorder::Channel;
 use crate::ports::PortError;
 use crate::ports::transcription::{Transcriber, Utterance};
 
+/// Deepgram's pre-recorded API takes at most 2 GB per request. A channel always goes whole, in one request, so its
+/// voices are diarized over the whole meeting. Mono 16-bit at 16 kHz is 32 000 B/s: 1:44 h (6 240 s) is ~200 MB as
+/// WAV, the upload that answered 413, and FLAC keeps speech at about half of that, ~100 MB. The limit is ~18 h of
+/// WAV and more as FLAC, so only a channel of many hours is refused here, before paying for anything.
+const MAX_UPLOAD: u64 = 2_000_000_000;
+
 /// One turn before it is numbered, in Meeting Transcriber's terms.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Line {
@@ -63,6 +69,15 @@ pub async fn transcribe(
     };
     match joined {
         Some(wav) => {
+            let size = fs::metadata(&wav).map_err(disk)?.len();
+            if size > MAX_UPLOAD {
+                let _ = fs::remove_file(&wav);
+                return Err(PortError::Failed(format!(
+                    "Too long for one transcription: the {} channel is {} MB as FLAC, over Deepgram's 2 GB",
+                    channel.name(),
+                    size / 1_000_000
+                )));
+            }
             let heard = transcriber
                 .transcribe(&wav, channel == Channel::App, language)
                 .await;
@@ -175,12 +190,8 @@ fn join_chunks(dir: &Path, channel: Channel) -> io::Result<Option<PathBuf>> {
         return Ok(None);
     };
     let path = dir.join(format!("{}.upload.flac", channel.name()));
-    let written = flac::write(
-        &path,
-        usize::from(spec.channels),
-        spec.sample_rate as usize,
-        samples,
-    )?;
+    // The recorder writes 16 kHz (`audio_capture::SAMPLE_RATE`); `stream` makes it mono.
+    let written = flac::write(&path, 1, spec.sample_rate as usize, samples)?;
     if written == 0 {
         fs::remove_file(&path)?;
         return Ok(None);
@@ -188,7 +199,7 @@ fn join_chunks(dir: &Path, channel: Channel) -> io::Result<Option<PathBuf>> {
     Ok(Some(path))
 }
 
-/// The channel's format and its samples, read a chunk at a time; no format if it recorded nothing.
+/// The channel's format and its samples downmixed to mono, read a chunk at a time; no format if it recorded nothing.
 fn stream(
     dir: &Path,
     channel: Channel,
@@ -201,7 +212,17 @@ fn stream(
     let samples = chunks
         .into_iter()
         .filter_map(|chunk| open(&chunk))
-        .flat_map(|reader| reader.into_samples::<i16>().map_while(Result::ok));
+        .flat_map(|reader| {
+            let channels = usize::from(reader.spec().channels.max(1));
+            let mut samples = reader.into_samples::<i16>().map_while(Result::ok);
+            std::iter::from_fn(move || {
+                let (sum, n) = samples
+                    .by_ref()
+                    .take(channels)
+                    .fold((0i32, 0), |(sum, n), s| (sum + i32::from(s), n + 1));
+                (n == channels).then(|| (sum / channels as i32) as i16)
+            })
+        });
     Ok((spec, samples))
 }
 
