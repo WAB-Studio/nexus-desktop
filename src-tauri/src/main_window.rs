@@ -401,6 +401,14 @@ fn place(
 
 fn loaded(app: &AppHandle, module: &str, load: webview_load::Load) {
     let ok = load.ok;
+    // A shown page that a failed navigation left in place (a link sent to the browser, a download) is still the
+    // page: counted as failed, the next placing (a resize, the sidebar, an app switch) loaded the site again and
+    // the page lost its state, a website's privacy mode included (RF-08).
+    let shown = app.state::<Loads>().0.lock().unwrap().get(module) == Some(&true);
+    if !ok && !load.replaced && shown {
+        log::info!("{module}'s website kept its page after a navigation that did not load");
+        return;
+    }
     if !ok {
         log::warn!(
             "{module}'s website did not load: HTTP {} at {}",

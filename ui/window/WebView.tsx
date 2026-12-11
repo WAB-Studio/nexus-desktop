@@ -37,11 +37,16 @@ export function WebView({ module, local, focus }: { module: string; local: boole
     const element = area.current!;
     // A load event or resize arriving after another app was chosen must not bring this website back over it.
     let current = true;
+    // Whether the website is on screen: a later page of it is placed again without taking the keyboard.
+    let shown = false;
     const place = async (focus: boolean) => {
       if (!current) return;
       const { x, y, width, height } = element.getBoundingClientRect();
-      const shown = await showWebView(module, { x, y, width, height }, focus);
-      if (current) return setLoaded(shown);
+      const placed = await showWebView(module, { x, y, width, height }, focus);
+      if (current) {
+        shown = placed === true;
+        return setLoaded(placed);
+      }
       // Left meanwhile: the website it showed must not stay over what is on screen now.
       await (live ? live(false) : hideWebViews());
     };
@@ -60,9 +65,8 @@ export function WebView({ module, local, focus }: { module: string; local: boole
       if (loadedModule !== module) return;
       if (!current) return;
       // Shown now that it has a page; the loading state stays until it is placed, so the area never shows blank.
-      if (ok) place(true).catch((e) => setError(errorCode(e)));
+      if (ok) place(!shown).catch((e) => setError(errorCode(e)));
       else setLoaded(false);
-
     });
     return () => {
       current = false;
