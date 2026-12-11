@@ -50,6 +50,8 @@ jobs:
             src-tauri
             perf
           shared-key: release
+          # v2: whisper.cpp built without GGML_NATIVE (.cargo/config.toml); older caches hold a native build.
+          prefix-key: v2-rust
       - name: Install dependencies
         run: |
           npm ci

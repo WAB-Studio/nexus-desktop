@@ -1,0 +1,4 @@
+[env]
+# whisper.cpp (whisper-rs-sys) builds for the CPU it is compiled on by default: on a CI runner with AVX-512 that
+# is code another runner (or a person's PC) can't run (STATUS_ILLEGAL_INSTRUCTION). Off, it targets AVX2.
+GGML_NATIVE = "OFF"
