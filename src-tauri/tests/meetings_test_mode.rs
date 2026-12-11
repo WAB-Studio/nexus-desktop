@@ -121,7 +121,7 @@ fn the_persons_meeting_waits_for_the_test_run_to_end_and_never_reaches_the_fake(
         [test.manifest.id]
     );
     block_on(process(&now, &ports)).unwrap();
-    assert_eq!(*deepgram.0.lock().unwrap(), [test.dir.clone()]);
+    assert_eq!(*deepgram.0.lock().unwrap(), std::slice::from_ref(&test.dir));
     assert!(!store.is_transcribed(real.manifest.id).unwrap());
 
     // The run ended: the person's meeting goes on as usual.
