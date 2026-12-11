@@ -15,7 +15,7 @@
       "subscription": "Suscripciones por renovarse o que subieron de precio"
     },
     "studyaid": {
-      "reminder": "Un recordatorio tras días sin estudiar"
+      "reminder": "Un recordatorio según tus metas de studyAid"
     }
   },
   "mutedUntil": "Todo está silenciado hasta las {{time}}.",

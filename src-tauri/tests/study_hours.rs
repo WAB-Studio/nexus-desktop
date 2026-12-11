@@ -1,5 +1,6 @@
-//! RF-45: a studyAid session becomes exactly one study block in TimeLog, whatever is retried; and the reminder comes
-//! after the chosen days, once. studyAid and TimeLog are fakes.
+//! RF-45: a studyAid session becomes exactly one study block in TimeLog, whatever is retried. RF-60: the study reminder
+//! stays quiet while the week is on track and says what is behind when it isn't; without goals it comes after three
+//! days, once. studyAid and TimeLog are fakes.
 
 mod common;
 
@@ -16,6 +17,7 @@ use nexus_lib::core::command::Command;
 use nexus_lib::core::notices::Notices;
 use nexus_lib::core::outbox::Outbox;
 use nexus_lib::core::settings::StudySettings;
+use nexus_lib::modules::studyaid::goals;
 use nexus_lib::modules::studyaid::reminder::{self, Moment};
 use nexus_lib::modules::studyaid::sessions;
 use nexus_lib::modules::timelog::event::{Activity, ActivityEvent, StudySession};
@@ -181,7 +183,7 @@ impl Notifier for Toasts {
 }
 
 #[test]
-fn the_reminder_comes_after_the_chosen_days_and_only_once() {
+fn without_goals_the_reminder_comes_after_three_days_and_only_once() {
     let store = common::temp_store();
     let toasts = Arc::new(Toasts::default());
     let notices = Notices::new(toasts.clone(), store.clone());
@@ -226,4 +228,107 @@ fn the_reminder_comes_after_the_chosen_days_and_only_once() {
     );
     let body = &toasts.0.lock().unwrap()[0].body;
     assert!(body.contains('3'), "{body}");
+}
+
+/// studyAid's week: `GET /api/weekly`, `/api/focus/budget`, `/api/exercises` and `/api/cards/due`, only with its key.
+async fn fake_studyaid_week(budget: Arc<Mutex<Value>>, exercises: Arc<Mutex<Value>>) -> Url {
+    let served = |shared: Arc<Mutex<Value>>| {
+        move |headers: HeaderMap| {
+            let value = shared.lock().unwrap().clone();
+            async move {
+                assert_eq!(headers["x-studyaid-token"], KEY);
+                Json(value)
+            }
+        }
+    };
+    let answer = |value: Value| served(Arc::new(Mutex::new(value)));
+    let router = Router::new()
+        .route(
+            "/api/weekly",
+            get(answer(json!({
+                "weekStart": "2026-12-07",
+                "weekEnd": "2026-12-13",
+                "tracks": [{ "track": "calc", "name": "Cálculo", "done": 4, "target": 4 }],
+                "met": true,
+            }))),
+        )
+        .route("/api/focus/budget", get(served(budget)))
+        .route("/api/exercises", get(served(exercises)))
+        .route(
+            "/api/cards/due",
+            get(answer(json!({ "cards": [], "due": 5, "minutes": 1 }))),
+        );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, router).await });
+    Url::parse(&url).unwrap()
+}
+
+/// `open` exercises of Cálculo waiting this week, and 20 of a track out of focus that don't count.
+fn exercises(open: usize) -> Value {
+    let exercise = |hold: Value| json!({ "id": "x", "track": "calc", "onHold": hold });
+    let mut all = vec![exercise(Value::Null); open];
+    all.extend(vec![exercise(json!({ "kind": "outOfFocus" })); 20]);
+    json!({ "open": all, "closed": [], "closedTotal": 0, "pageSize": 20 })
+}
+
+#[test]
+fn the_goals_reminder_is_quiet_on_track_and_says_what_is_behind() {
+    let store = common::temp_store();
+    let toasts = Arc::new(Toasts::default());
+    let notices = Notices::new(toasts.clone(), store.clone());
+    let settings = StudySettings::default();
+    // Friday afternoon in Bogotá: four days of the week are gone.
+    let friday: SystemTime = DateTime::parse_from_rfc3339("2026-12-11T20:00:00Z")
+        .unwrap()
+        .into();
+    let thursday: SystemTime = DateTime::parse_from_rfc3339("2026-12-10T12:00:00Z")
+        .unwrap()
+        .into();
+    store
+        .save_study(&[StudySession {
+            id: "calc/1@thu".into(),
+            course: "Cálculo".into(),
+            start: thursday,
+            end: thursday + Duration::from_secs(7 * 3600),
+            seconds: 7 * 3600,
+            finished: true,
+        }])
+        .unwrap();
+    let budget = Arc::new(Mutex::new(json!({ "studyHours": 6 })));
+    let open = Arc::new(Mutex::new(exercises(3)));
+    let http = reqwest::Client::new();
+    let check = || {
+        let moment = Moment {
+            now: friday,
+            enabled: true,
+            recording: false,
+        };
+        reminder::check(store.as_ref(), &notices, &settings, &moment);
+        toasts.0.lock().unwrap().len()
+    };
+
+    block_on(async {
+        let web = fake_studyaid_week(budget.clone(), open.clone()).await;
+        goals::read(&http, &web, KEY, store.as_ref()).await.unwrap();
+        assert_eq!(
+            check(),
+            0,
+            "7 h of 6 h, 3 exercises and 5 reviews waiting: on track"
+        );
+
+        *budget.lock().unwrap() = json!({ "studyHours": 20 });
+        *open.lock().unwrap() = exercises(14);
+        goals::read(&http, &web, KEY, store.as_ref()).await.unwrap();
+    });
+    assert_eq!(
+        check(),
+        1,
+        "7 h of 20 h by Friday, and 14 exercises waiting"
+    );
+    assert_eq!(check(), 1, "once a day");
+    let body = &toasts.0.lock().unwrap()[0].body;
+    for part in ["7", "20", "14", "Cálculo"] {
+        assert!(body.contains(part), "{part} in {body}");
+    }
 }

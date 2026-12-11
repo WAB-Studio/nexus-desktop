@@ -58,19 +58,19 @@ pub struct Settings {
     pub study: StudySettings,
 }
 
-/// RF-45: the reminder after days without a studyAid session.
+/// RF-60: the study reminder, by studyAid's goals or, with `goals` off, after days without a session.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct StudySettings {
     pub reminder: bool,
-    pub reminder_days: u32,
+    pub goals: bool,
 }
 
 impl Default for StudySettings {
     fn default() -> Self {
         Self {
             reminder: true,
-            reminder_days: 3,
+            goals: true,
         }
     }
 }

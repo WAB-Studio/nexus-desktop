@@ -15,7 +15,7 @@
       "subscription": "Subscriptions about to renew or getting dearer"
     },
     "studyaid": {
-      "reminder": "A reminder after days without studying"
+      "reminder": "A reminder by your studyAid goals"
     }
   },
   "mutedUntil": "Everything is muted until {{time}}.",

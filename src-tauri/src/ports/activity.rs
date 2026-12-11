@@ -8,6 +8,7 @@ use std::time::{Duration, SystemTime};
 use chrono::NaiveDate;
 
 use super::PortError;
+use crate::modules::studyaid::goals::StudyGoals;
 use crate::modules::timelog::event::{ActivityEvent, StudySession};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -66,4 +67,9 @@ pub trait ActivityStore: Send + Sync {
     fn mark_study_sent(&self, id: &str) -> Result<(), PortError>;
     /// When the last session ended.
     fn last_study(&self) -> Result<Option<SystemTime>, PortError>;
+    /// Active seconds of the sessions that started at or after `from`.
+    fn study_seconds_since(&self, from: SystemTime) -> Result<u64, PortError>;
+    /// RF-60: what studyAid said of the week when it was last read; it replaces the one kept.
+    fn save_study_goals(&self, goals: &StudyGoals) -> Result<(), PortError>;
+    fn study_goals(&self) -> Result<Option<StudyGoals>, PortError>;
 }

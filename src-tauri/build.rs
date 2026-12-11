@@ -122,6 +122,7 @@ const COMMANDS: &[&str] = &[
     "forget_wake_voice",
     "import_wake_recordings",
     "set_study_reminder",
+    "study_goals",
     "rules_files",
     "read_rules_file",
     "write_rules_file",

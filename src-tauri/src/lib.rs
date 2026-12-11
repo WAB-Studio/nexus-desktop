@@ -186,6 +186,7 @@ pub fn run() {
             commands::wake::forget_wake_voice,
             commands::wake::import_wake_recordings,
             commands::settings::set_study_reminder,
+            commands::settings::study_goals,
             commands::settings::rules_files,
             commands::settings::read_rules_file,
             commands::settings::write_rules_file,
