@@ -17,7 +17,8 @@ export function Voice({ settings, save, reload }: Props) {
   const { t } = useTranslation();
   // The download's progress, while one runs.
   const [percent, setPercent] = useState<number | null>(null);
-  const [failed, setFailed] = useState(false);
+  // The failure's `dictation.errors` key: `download` (the network) or `download_failed` (anything else).
+  const [failed, setFailed] = useState<string | null>(null);
 
   useEffect(() => {
     const stop = onDictation((dictation) => {
@@ -25,9 +26,9 @@ export function Voice({ settings, save, reload }: Props) {
       else if (dictation.state === "ready") {
         setPercent(null);
         reload();
-      } else if (dictation.state === "failed" && dictation.error.code === "download") {
+      } else if (dictation.state === "failed" && dictation.error.code.startsWith("download")) {
         setPercent(null);
-        setFailed(true);
+        setFailed(dictation.error.code);
       }
     });
     return () => {
@@ -36,11 +37,11 @@ export function Voice({ settings, save, reload }: Props) {
   }, []);
 
   const download = () => {
-    setFailed(false);
+    setFailed(null);
     setPercent(0);
     downloadWhisperModel().catch(() => {
       setPercent(null);
-      setFailed(true);
+      setFailed("download_failed");
     });
   };
 
@@ -90,7 +91,7 @@ export function Voice({ settings, save, reload }: Props) {
       </fieldset>
       {failed && (
         <p role="alert" className="settings-error">
-          {t("dictation.errors.download")}
+          {t(`dictation.errors.${failed}`)}
         </p>
       )}
     </fieldset>

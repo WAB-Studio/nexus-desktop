@@ -66,7 +66,8 @@ impl Probe {
     }
 }
 
-fn memory() -> (usize, usize) {
+/// Working set and private bytes of this process.
+pub fn memory() -> (usize, usize) {
     let mut counters = PROCESS_MEMORY_COUNTERS_EX2 {
         cb: size_of::<PROCESS_MEMORY_COUNTERS_EX2>() as u32,
         ..Default::default()
