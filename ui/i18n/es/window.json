@@ -38,7 +38,7 @@
       "unavailable": "No se pudo llegar a la app o no hay conexión.",
       "failed": "La app lo rechazó.",
       "sign_in_required": "Vuelve a iniciar sesión en Nexus.",
-      "sign_in_required_gmail": "El acceso a Gmail se revocó o venció. Vuelve a conectar Gmail en Configuración.",
+      "sign_in_required_gmail": "El acceso de una cuenta de Gmail se revocó o venció. Reconéctala en Configuración.",
       "unknown": "Esta vez no funcionó."
     },
     "lead": "Trabajos que Nexus hace solo, en segundo plano. Si algo falla, se reintenta sin que hagas nada.",
@@ -47,7 +47,10 @@
       "wait": "En espera",
       "fail": "Con errores"
     },
-    "note": "Sin conexión, Nexus te avisa y no encola frases. Solo esperan aquí los trabajos de fondo."
+    "note": "Sin conexión, Nexus te avisa y no encola frases. Solo esperan aquí los trabajos de fondo.",
+    "gmailAccounts_one": "{{count}} cuenta",
+    "gmailAccounts_other": "{{count}} cuentas",
+    "gmailReconnect": "{{count}} por reconectar"
   },
   "warnings": "Con aviso: {{warnings}} Corrígelo en la app.",
   "historyEmpty": "Todavía no has guardado nada desde Nexus. Lo que guardes desde la barra aparecerá aquí.",

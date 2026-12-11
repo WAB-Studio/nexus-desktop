@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listModules, type ModuleInfo } from "../api/modules";
 import { logoFor } from "../window/icons";
-import { GmailAccount } from "./GmailAccount";
+import { GmailAccounts } from "./GmailAccounts";
 
-/** RNF-05: the apps this one session signs in to (the enabled websites), and the Gmail account for receipts (RF-14). */
+/** RNF-05: the apps this one session signs in to (the enabled websites), and the Gmail accounts for receipts (RF-14). */
 export function ConnectedApps() {
   const { t } = useTranslation();
   const [modules, setModules] = useState<ModuleInfo[]>([]);
@@ -22,7 +22,7 @@ export function ConnectedApps() {
         </li>
       ))}
       <li className="account-app">
-        <GmailAccount />
+        <GmailAccounts />
       </li>
     </ul>
   );

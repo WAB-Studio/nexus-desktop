@@ -76,6 +76,33 @@
   font-weight: var(--font-weight-medium);
 }
 
+/* The Gmail row's accounts, under the row. */
+.sync-accounts {
+  flex-basis: 100%;
+}
+
+.sync-accounts summary {
+  cursor: pointer;
+}
+
+.sync-account-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sync-account {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.sync-account .item-meta {
+  margin: 0;
+}
+
 .sync-note {
   display: flex;
   gap: var(--space-3);

@@ -9,9 +9,12 @@ pub struct Email {
     pub subject: String,
     pub text: String,
     pub html: String,
+    /// The `Message-ID` header: a receipt that reached two mailboxes has the same one, so it is sent once.
+    #[serde(skip)]
+    pub message_id: Option<String>,
 }
 
-/// A mailbox the person connected (Gmail), read-only.
+/// One mailbox the person connected (a Gmail account), read-only.
 #[async_trait]
 pub trait Mailbox: Send + Sync {
     /// The ids of the messages matching a Gmail search (`from:… after:<unix seconds>`).

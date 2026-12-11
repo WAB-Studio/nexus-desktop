@@ -1,10 +1,17 @@
-// The Gmail reader's account (RF-14): Tauri commands from `commands/gmail.rs`.
+// The Gmail reader's accounts (RF-14): Tauri commands from `commands/gmail.rs`.
 import { invoke } from "@tauri-apps/api/core";
 
-/** The connected address, or null. */
-export const gmailStatus = () => invoke<string | null>("gmail_status");
+export interface GmailAccount {
+  address: string;
+  /** Unix ms of the last clean read, null before the first. */
+  readMs: number | null;
+  /** The last read's error code (`sign_in_required` asks to reconnect), null when it read. */
+  error: string | null;
+}
 
-/** Opens Google's consent page and resolves with the address once it is approved. */
-export const gmailConnect = () => invoke<string>("gmail_connect");
+export const gmailAccounts = () => invoke<GmailAccount[]>("gmail_accounts");
 
-export const gmailDisconnect = () => invoke<void>("gmail_disconnect");
+/** Opens Google's consent page and resolves with the address once it is approved; the same address renews it. */
+export const gmailAdd = () => invoke<string>("gmail_add");
+
+export const gmailRemove = (address: string) => invoke<void>("gmail_remove", { address });
