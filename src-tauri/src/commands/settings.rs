@@ -12,7 +12,7 @@ use tauri_plugin_opener::OpenerExt;
 use super::modules::Registry;
 use crate::adapters::claude::{self, ClaudeInterpreter};
 use crate::adapters::whisper::model;
-use crate::core::settings::Language;
+use crate::core::settings::{Language, Theme};
 use crate::settings::{self, Appearance, SettingsError, SettingsState};
 use crate::{bar, dictation, i18n, logging, modules, tray};
 
@@ -22,6 +22,7 @@ pub struct SettingsView {
     shortcut: String,
     language: Language,
     accent: Option<String>,
+    theme: Theme,
     claude_model: String,
     claude_models: &'static [&'static str],
     whisper_model: String,
@@ -50,6 +51,7 @@ pub fn settings(app: AppHandle, state: State<SettingsState>) -> SettingsView {
             .unwrap_or_else(|| bar::DEFAULT_SHORTCUT.into()),
         language: current.language,
         accent: current.accent,
+        theme: current.theme,
         claude_model: current
             .claude_model
             .filter(|m| claude::MODELS.contains(&m.as_str()))
@@ -99,6 +101,17 @@ pub fn set_accent(
     state.update(|s| s.accent = accent)?;
     settings::emit_appearance(&app);
     Ok(())
+}
+
+/// RF-44: applied to every window at once, no restart.
+#[tauri::command]
+pub fn set_theme(
+    app: AppHandle,
+    state: State<SettingsState>,
+    theme: Theme,
+) -> Result<(), SettingsError> {
+    settings::apply_theme(&app, theme);
+    state.update(|s| s.theme = theme)
 }
 
 #[tauri::command]

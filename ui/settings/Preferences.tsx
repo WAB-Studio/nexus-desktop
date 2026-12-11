@@ -8,13 +8,16 @@ import {
   setClaudeModel,
   setLanguage,
   setModuleEnabled,
+  setTheme,
   type Language,
   type Settings,
+  type Theme,
 } from "../api/settings";
 import { logoFor } from "../window/icons";
 import type { Save } from "./Settings";
 
 const LANGUAGES: Language[] = ["system", "es", "en"];
+const THEMES: Theme[] = ["system", "light", "dark"];
 const MODIFIERS = ["Control", "Alt", "Shift", "Meta"];
 const ACCENT_DELAY_MS = 300;
 
@@ -98,7 +101,7 @@ export function Shortcut({ settings, save }: Props) {
   );
 }
 
-/** RF-40: language, accent and start with Windows. */
+/** RF-40: language, accent and start with Windows; RF-44: the theme. */
 export function General({ settings, save }: Props) {
   const { t } = useTranslation();
   // While the picker is dragged the color only previews here; it is saved (and sent to every window) once it rests.
@@ -140,6 +143,24 @@ export function General({ settings, save }: Props) {
           {LANGUAGES.map((language) => (
             <option key={language} value={language}>
               {t(`settings.languages.${language}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label className="settings-field">
+        {t("settings.theme")}
+        <select
+          className="settings-input"
+          value={settings.theme}
+          onChange={(e) => {
+            const theme = e.target.value as Theme;
+            save({ theme }, () => setTheme(theme));
+          }}
+        >
+          {THEMES.map((theme) => (
+            <option key={theme} value={theme}>
+              {t(`settings.themes.${theme}`)}
             </option>
           ))}
         </select>
