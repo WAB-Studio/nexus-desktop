@@ -132,26 +132,19 @@
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "properties": {
           "name": {
-            "type": "string",
-            "description": "El nombre de la persona, hasta 80 caracteres."
+            "type": "string"
           },
           "placement": {
+            "default": "personal",
             "type": "string",
             "enum": [
               "personal",
               "group"
-            ],
-            "default": "personal",
-            "description": "personal: una etiqueta de la persona; group: del fondo (solo su líder)."
-          },
-          "color": {
-            "type": "string",
-            "description": "Un color de la paleta de categorías, como #06B6D4. Si falta, se elige uno libre."
+            ]
           },
           "chargeDefault": {
-            "type": "boolean",
             "default": false,
-            "description": "true solo si la persona dijo que a esta se le cobra; false (por defecto) es solo gasto de quien lo paga y no cobra nada."
+            "type": "boolean"
           },
           "alreadyOwed": {
             "anyOf": [
@@ -179,8 +172,10 @@
               {
                 "type": "null"
               }
-            ],
-            "description": "Lo que esta persona ya le debía a la persona antes de usar HomeFund: { cents (centavos enteros, mayor que 0), currency (COP, USD), since (AAAA-MM-DD, sin futuro) }. Ponerlo hace que se le cobre. null lo quita; si no lo envías, queda como está."
+            ]
+          },
+          "color": {
+            "type": "string"
           }
         },
         "required": [
@@ -1208,25 +1203,35 @@
           "kind": {
             "type": "string",
             "enum": [
+              "meeting",
               "study"
             ]
           },
           "title": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[^\\r\\n]*$"
           },
           "start": {
-            "type": "string"
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "durationSeconds": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 86400
+          },
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
           },
           "trackedSeconds": {
             "type": "integer",
-            "minimum": 0
-          },
-          "projectId": {
-            "type": "string"
+            "minimum": 0,
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -1234,7 +1239,8 @@
           "title",
           "start",
           "durationSeconds"
-        ]
+        ],
+        "additionalProperties": false
       }
     }
   }
