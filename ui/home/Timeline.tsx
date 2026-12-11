@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Skeleton } from "../common/Skeleton";
 import { arrivedToday, deliveryMeta, deliveryTitle, hourMinute, isToday } from "../inbox/delivery";
 import { useInbox } from "../inbox/store";
 import { logoFor } from "../window/icons";
@@ -59,7 +60,9 @@ export function Timeline() {
           {t("window.home.fullHistory")}
         </button>
       </div>
-      {entries !== null && moments.length === 0 && <p className="view-message">{t("window.home.timelineEmpty")}</p>}
+      {entries === null && <Skeleton />}
+      {entries !== null && moments.length === 0
+ && <p className="view-message">{t("window.home.timelineEmpty")}</p>}
       <ol className="timeline">
         {moments.map((moment) => (
           <li key={moment.key} className="timeline-row">

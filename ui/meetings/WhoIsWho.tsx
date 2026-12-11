@@ -11,6 +11,9 @@ import type { useAudio } from "./Player";
 import { clipsOf, SAMPLE_MS, type Clip } from "./stretches";
 import { Picker } from "./Picker";
 import { ME, voiceNumber } from "./Transcript";
+import { Button } from "../common/Button";
+import { useAction } from "../common/useAction";
+import { Skeleton } from "../common/Skeleton";
 
 /** The dropdown's "New…": no name can be this. */
 const NEW = "\u0000new";
@@ -50,6 +53,14 @@ export function WhoIsWho({ meeting, lines, audio, focus, onDone }: Props) {
   const { t } = useTranslation();
   const [names, setNames] = useState(meeting.voices);
   const [people, setPeople] = useState<Person[]>([]);
+  // The people to choose from: until they are read, the voices' shape instead of empty pickers.
+  const [loaded, setLoaded] = useState(false);
+  const saving = useAction(() =>
+    setMeetingVoices(meeting.id, names).then(
+      () => onDone(true),
+      (e) => setError(errorCode(e)),
+    ),
+  );
   // Voices being named anew, typed instead of chosen.
   const [typing, setTyping] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -64,10 +75,11 @@ export function WhoIsWho({ meeting, lines, audio, focus, onDone }: Props) {
   );
   useEffect(() => {
     meetingPeople().then((list) => {
+      setLoaded(true);
       setPeople(list);
       const me = list.find((person) => person.me);
       if (me && lines.some((line) => line.speaker === ME)) setNames((now) => (now[ME] ? now : { ...now, [ME]: me.name }));
-    }, () => {});
+    }, () => setLoaded(true));
   }, [lines]);
   const choose = (voice: string, value: string) => {
     if (value !== NEW) return setNames({ ...names, [voice]: value });
@@ -89,7 +101,9 @@ export function WhoIsWho({ meeting, lines, audio, focus, onDone }: Props) {
         <p className="meetings-data">{`${meeting.title ?? meeting.context} · ${isoStamp(meeting.started_at_ms)}`}</p>
       </header>
       <section className="meetings-card meetings-voices">
-        {voices(lines).map(({ voice, turns, sample }) => {
+        {!loaded && <Skeleton count={voices(lines).length} />}
+        {loaded && voices(lines).map(
+({ voice, turns, sample }) => {
           // R5-14: a sample where nobody talks over the voice, and other stretches to hear it again.
           const { clip, more } = clipsOf(voice, lines);
           const playable = audio.available !== false;
@@ -188,13 +202,15 @@ export function WhoIsWho({ meeting, lines, audio, focus, onDone }: Props) {
           <button className="meetings-text-button" onClick={() => onDone(false)}>
             {t("meetings.who.cancel")}
           </button>
-          <button
+          <Button
             className="meetings-button primary"
             disabled={typedAsMe}
-            onClick={() => setMeetingVoices(meeting.id, names).then(() => onDone(true), (e) => setError(errorCode(e)))}
+            pending={saving.pending}
+            onClick={() => void saving.run()}
           >
             {t("meetings.who.save")}
-          </button>
+          </Button>
+
         </footer>
       </section>
     </article>

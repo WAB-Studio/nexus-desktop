@@ -18,6 +18,8 @@ import { isoStamp } from "./live";
 import "./Prompt.css";
 import { ServerPrompt } from "./ServerPrompt";
 import { Status } from "./Status";
+import { Button } from "../common/Button";
+import { useAction } from "../common/useAction";
 
 /** RF-27: how long "Record this meeting?" waits before the core answers "Not now"; its countdown bar shows it. */
 const ASK_FOR_MS = 30_000;
@@ -80,10 +82,14 @@ function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record"
   const asking = prompt.kind === "record";
   // RF-27, RF-28: a Record that fails (the source or the disk) must say so, or it looks like it records.
   const [error, setError] = useState<string | null>(null);
-  const answer = (choice: MeetingAnswer) => {
+  const [chosen, setChosen] = useState<MeetingAnswer | null>(null);
+  // One answer at a time: Record twice would start it twice.
+  const answering = useAction((choice: MeetingAnswer) => {
     setError(null);
-    answerMeetingPrompt(prompt.id, choice).catch((e) => setError(errorCode(e)));
-  };
+    setChosen(choice);
+    return answerMeetingPrompt(prompt.id, choice).catch((e) => setError(errorCode(e)));
+  });
+  const answer = (choice: MeetingAnswer) => void answering.run(choice);
 
   const uses = useWhatItUses(asking);
   return (
@@ -112,10 +118,18 @@ function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record"
         </p>
       )}
       <div className="meeting-prompt-actions">
-        <button className="primary" onClick={() => answer(main)}>
+        <Button
+          className="primary"
+          disabled={answering.pending}
+          pending={answering.pending && chosen === main}
+          onClick={() => answer(main)}
+        >
           {t(`meetings.answer.${main}`)}
-        </button>
-        <button onClick={() => answer(other)}>{t(`meetings.answer.${other}`)}</button>
+        </Button>
+        <Button disabled={answering.pending} pending={answering.pending && chosen === other} onClick={() => answer(other)}>
+          {t(`meetings.answer.${other}`)}
+        </Button>
+
       </div>
       {/* The time left before it closes on its own as "Not now". */}
       {asking && (

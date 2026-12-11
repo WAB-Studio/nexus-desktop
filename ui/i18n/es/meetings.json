@@ -101,7 +101,6 @@
     "stop": "Detener grabación"
   },
   "view": {
-    "loading": "Leyendo las reuniones…",
     "recording": "Grabando…",
     "loadFailed": "No se pudieron leer las reuniones. Vuelve a abrir Reuniones en un momento.",
     "list": "Reuniones",
@@ -139,7 +138,6 @@
     "back": "Volver a las reuniones",
     "summary": "Resumen",
     "transcript": "Transcripción",
-    "transcriptLoading": "Cargando la transcripción…",
     "noTranscript": "No hay transcripción en este PC.",
     "me": "Tú",
     "speaker": "Voz {{n}}",

@@ -11,6 +11,7 @@ import { useDevices, useLevels } from "./meter";
 import { Picker } from "./Picker";
 import { Channel, Stopwatch } from "./Recorder";
 import { RecorderNotices } from "./RecorderNotices";
+import { ActionButton } from "../common/Button";
 
 type Recording = Extract<CurrentMeeting["stage"], { kind: "recording" }>;
 
@@ -99,23 +100,24 @@ export function RecordingColumn(props: {
         <Channel name={t("meetings.recorder.me")} reading={readings.mic} paused={stage.paused} meter={t("meetings.recorder.meterMe")} />
       </div>
       <div className="recording-actions">
-        <button
+        <ActionButton
           className="owl-button outline"
           aria-label={t(stage.paused ? "meetings.recorder.resumeOne" : "meetings.recorder.pauseOne", { title })}
-          onClick={() => pauseMeeting(meeting.id, !stage.paused).catch(failed)}
+          action={() => pauseMeeting(meeting.id, !stage.paused).catch(failed)}
         >
           <span aria-hidden dangerouslySetInnerHTML={{ __html: stage.paused ? playIcon : pauseIcon }} />
           {t(stage.paused ? "meetings.recorder.resume" : "meetings.recorder.pause")}
-        </button>
-        <button
+        </ActionButton>
+        <ActionButton
           className="owl-button"
           aria-label={t("meetings.recorder.stopOne", { title })}
-          onClick={() =>
+          action={() =>
             stopMeeting(meeting.id).then((kept) => kept || setNotice({ key: "meetings.recorder.tooShort" }), failed)
           }
         >
           {t("meetings.recorder.stopAndSummarise")}
-        </button>
+        </ActionButton>
+
       </div>
       <div className="recording-notices">
         {notice && (

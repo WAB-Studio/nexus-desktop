@@ -16,6 +16,9 @@ import {
 import "./Detail.css";
 import { isoStamp } from "./live";
 import { Picker } from "./Picker";
+import { Button } from "../common/Button";
+import { useAction } from "../common/useAction";
+import { Skeleton } from "../common/Skeleton";
 
 /** How long typing rests before the meetings are searched. */
 const TYPING_MS = 300;
@@ -68,7 +71,7 @@ export function WordReview({ meeting, onDone }: Props) {
       : where.startsWith("label:")
         ? { kind: "label", path: where.slice("label:".length) }
         : { kind: "everywhere" };
-  const save = async () => {
+  const saving = useAction(async () => {
     const right = typed.trim();
     try {
       for (const wrong of ticked)
@@ -81,7 +84,7 @@ export function WordReview({ meeting, onDone }: Props) {
     setTyped("");
     setTicked([]);
     load();
-  };
+  });
   const thatOne = (suspect: Suspect) => {
     setPinned(suspect.word);
     setTyped(suspect.looks_like);
@@ -141,13 +144,14 @@ export function WordReview({ meeting, onDone }: Props) {
                 </span>
               </label>
             ))}
-            <button
+            <Button
               className="meetings-button primary meetings-end"
               disabled={!typed.trim() || ticked.length === 0}
-              onClick={save}
+              pending={saving.pending}
+              onClick={() => void saving.run()}
             >
               {t("meetings.review.save", { count: ticked.length })}
-            </button>
+            </Button>
             {suspects.length > 0 ? (
               <div className="meetings-review-suspects">
                 <h2 className="meetings-label">{t("meetings.review.possible")}</h2>
@@ -172,9 +176,12 @@ export function WordReview({ meeting, onDone }: Props) {
                   </div>
                 ))}
               </div>
+            ) : review ? (
+              <p className="meetings-data">{t("meetings.review.nothing")}</p>
             ) : (
-              review && <p className="meetings-data">{t("meetings.review.nothing")}</p>
+              !error && <Skeleton shape="lines" count={3} />
             )}
+
           </section>
         </div>
         <aside className="meetings-side">

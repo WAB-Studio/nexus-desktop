@@ -14,9 +14,11 @@ export interface SyncStatus {
   nextRetryMs: number | null;
   /** Why the last try failed; the UI shows the `code`'s text. */
   error: { code: "unavailable" | "failed" | "sign_in_required" | "unknown"; detail: string } | null;
+  /** What the last good try sent, when the job counts it (TimeLog's days). */
+  lastItems: number | null;
 }
 
 export const syncJobs = () => invoke<SyncStatus[]>("sync_jobs");
 
-/** "Retry now": the job stops waiting and tries again. */
-export const retrySync = (job: SyncJob) => invoke<void>("retry_sync", { job });
+/** "Run now": the job stops waiting and tries again; answers once the try ends, `null` if it took too long. */
+export const retrySync = (job: SyncJob) => invoke<SyncStatus | null>("retry_sync", { job });

@@ -5,6 +5,8 @@ import { meetingLabels, meetingTypes, setMeetingTypes, type LabelNode, type Meet
 import { setMeetingLabels, type PastMeeting } from "../api/meetings";
 import "./MeetingsDialogs.css";
 import { labelState, normalize } from "./labels";
+import { Button } from "../common/Button";
+import { useAction } from "../common/useAction";
 
 interface Props {
   meeting: PastMeeting;
@@ -64,35 +66,39 @@ export function LabelsDialog({ title, chosen, save, types, onChanged, onClose }:
     load();
   }, []);
 
-  const keep = (next: string[]) => {
-    setTags(next);
-    save(next).then(
-      () => {
-        setError(null);
-        load();
-        onChanged();
-      },
-      (e) => {
-        setTags(tags);
-        failed(e);
-      },
-    );
-  };
-  const keepKinds = (next: string[]) => {
-    if (!types) return;
-    setKinds(next);
-    types.save(next).then(
-      () => {
-        setError(null);
-        load();
-        onChanged();
-      },
-      (e) => {
-        setKinds(kinds);
-        failed(e);
-      },
-    );
-  };
+  // One save at a time: each sends the whole list, so the next must start from what this one saved.
+  const saving = useAction((call: () => Promise<unknown>) => call());
+  const keep = (next: string[]) =>
+    void saving.run(() => {
+      setTags(next);
+      return save(next).then(
+        () => {
+          setError(null);
+          load();
+          onChanged();
+        },
+        (e) => {
+          setTags(tags);
+          failed(e);
+        },
+      );
+    });
+  const keepKinds = (next: string[]) =>
+    void saving.run(async () => {
+      if (!types) return;
+      setKinds(next);
+      await types.save(next).then(
+        () => {
+          setError(null);
+          load();
+          onChanged();
+        },
+        (e) => {
+          setKinds(kinds);
+          failed(e);
+        },
+      );
+    });
   const asType = query.trim().replace(/^#/, "");
   const toggleKind = (name: string) =>
     keepKinds(kinds.includes(name) ? kinds.filter((kind) => kind !== name) : [...kinds, name]);
@@ -123,21 +129,22 @@ export function LabelsDialog({ title, chosen, save, types, onChanged, onClose }:
         }}
       />
       {typed && !tree.some((label) => label.path.toLowerCase() === typed) && (
-        <button className="meetings-text-button" onClick={add}>
+        <Button className="meetings-text-button" pending={saving.pending} onClick={add}>
           {/* As the chip will show it: labels are lowercase paths without "#"; types keep "#" and their case (R3-07). */}
           {t("meetings.labels.create", { name: typed })}
-        </button>
+        </Button>
       )}
       {types && asType && !allKinds.some((kind) => kind.name.toLowerCase() === asType.toLowerCase()) && (
-        <button
+        <Button
           className="meetings-text-button"
+          pending={saving.pending}
           onClick={() => {
             keepKinds([...kinds, asType]);
             setQuery("");
           }}
         >
           {t("meetingsDirectory.types.create", { name: asType })}
-        </button>
+        </Button>
       )}
       {types && <h3 className="meetings-label">{t("meetings.labels.title")}</h3>}
       {tree.length === 0 && <p className="meetings-data">{t("meetings.labels.empty")}</p>}
@@ -153,6 +160,7 @@ export function LabelsDialog({ title, chosen, save, types, onChanged, onClose }:
                   ref={(box) => {
                     if (box) box.indeterminate = state === "mixed";
                   }}
+                  disabled={saving.pending}
                   onChange={() => toggle(label.path)}
                 />
                 {label.name}
@@ -175,6 +183,8 @@ export function LabelsDialog({ title, chosen, save, types, onChanged, onClose }:
                     <input
                       type="checkbox"
                       checked={kinds.some((name) => name.toLowerCase() === kind.name.toLowerCase())}
+                      disabled={saving.pending}
+
                       onChange={() =>
                         toggleKind(kinds.find((name) => name.toLowerCase() === kind.name.toLowerCase()) ?? kind.name)
                       }

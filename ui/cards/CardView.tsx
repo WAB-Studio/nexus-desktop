@@ -5,6 +5,7 @@ import { Field, type Edit } from "./Field";
 import { formatMoney } from "./money";
 import { useCardProblems } from "./problems";
 import { logoFor } from "../window/icons";
+import { Button } from "../common/Button";
 import "./cards.css";
 
 interface Props {
@@ -17,10 +18,12 @@ interface Props {
   onCancel?: () => void;
   /** RF-39: the app didn't answer, so it may have applied the command: only Retry or Cancel, never a change. */
   locked?: boolean;
+  /** Save pressed and on its way: its button spins and takes no second press. */
+  saving?: boolean;
 }
 
 // Each module names its texts in `<module>.json`: `name`, `actions.<action>`, `fields.<field>`.
-export function CardView({ card, onEdit, onSave, onRecovered, onCancel, locked = false }: Props) {
+export function CardView({ card, onEdit, onSave, onRecovered, onCancel, locked = false, saving = false }: Props) {
   const { t, i18n } = useTranslation();
   const { module, action } = card.command;
   const problems = useCardProblems(card);
@@ -77,9 +80,10 @@ export function CardView({ card, onEdit, onSave, onRecovered, onCancel, locked =
               <button type="button" className="card-button" onClick={onCancel}>
                 {t("bar.send.cancel")}
               </button>
-              <button type="button" className="card-button button-primary" onClick={onSave}>
+              <Button className="card-button button-primary" pending={saving} onClick={onSave}>
                 {t("bar.save")}
-              </button>
+              </Button>
+
             </>
           )}
         </div>

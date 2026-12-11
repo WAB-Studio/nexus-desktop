@@ -101,7 +101,6 @@
     "stop": "Stop recording"
   },
   "view": {
-    "loading": "Reading the meetings…",
     "recording": "Recording…",
     "loadFailed": "Couldn't read the meetings. Open Meetings again in a moment.",
     "list": "Meetings",
@@ -139,7 +138,6 @@
     "back": "Back to meetings",
     "summary": "Summary",
     "transcript": "Transcript",
-    "transcriptLoading": "Loading the transcript…",
     "noTranscript": "No transcript on this PC.",
     "me": "You",
     "speaker": "Voice {{n}}",

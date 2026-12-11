@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
 import stop from "@fluentui/svg-icons/icons/stop_20_filled.svg?raw";
 import { stopMeeting } from "../api/meetings";
+import { Button } from "../common/Button";
+import { useAction } from "../common/useAction";
 import { clock, elapsed, isRecording, useClock, useMeetingName, useNow } from "../meetings/live";
 import { logoFor } from "../window/icons";
 
@@ -27,18 +29,27 @@ export function Today() {
               </div>
               <div className="home-figure-value mono">{clock(elapsed(stage, now))}</div>
             </div>
-            <button
-              type="button"
-              className="button button-icon home-stop"
-              aria-label={t("window.home.stop")}
-              title={t("window.home.stop")}
-              onClick={() => stopMeeting(meeting.id).catch(() => {})}
-            >
-              <span aria-hidden dangerouslySetInnerHTML={{ __html: stop }} />
-            </button>
+            <StopButton id={meeting.id} />
           </div>
         );
       })}
     </section>
   );
 }
+
+function StopButton({ id }: { id: string }) {
+  const { t } = useTranslation();
+  const stopping = useAction(() => stopMeeting(id));
+  return (
+    <Button
+      className="button button-icon home-stop"
+      aria-label={t("window.home.stop")}
+      title={t("window.home.stop")}
+      pending={stopping.pending}
+      onClick={() => void stopping.run()}
+    >
+      {!stopping.pending && <span aria-hidden dangerouslySetInnerHTML={{ __html: stop }} />}
+    </Button>
+  );
+}
+

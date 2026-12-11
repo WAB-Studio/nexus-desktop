@@ -99,3 +99,9 @@
   height: var(--icon-size);
   fill: currentColor;
 }
+
+/* What a "Run now" ended with, for a few seconds. */
+.sync-outcome {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

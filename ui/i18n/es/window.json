@@ -14,13 +14,26 @@
       "waiting": "Esperando",
       "failing": "Con errores; se reintenta sola",
       "paused": "En pausa mientras el MCP de prueba está encendido",
-      "paused_meetings": "Las reuniones reales esperan mientras el MCP de prueba está encendido; las de la prueba van al Nodex de prueba"
+      "paused_meetings": "Las reuniones reales esperan mientras el MCP de prueba está encendido; las de la prueba van al Nodex de prueba",
+      "running": "En curso"
     },
     "pending": "{{count}} en espera",
     "lastAttempt": "Último intento: {{time}}",
     "nextRetry": "Próximo intento: {{time}}",
-    "retryNow": "Reintentar ahora",
-    "retryNowLabel": "Reintentar ahora: {{job}}",
+    "runNow": "Ejecutar ahora",
+    "runNowLabel": "Ejecutar ahora: {{job}}",
+    "retryNow": "Reintentar",
+    "retryNowLabel": "Reintentar: {{job}}",
+    "running": "Ejecutando…",
+    "runningLabel": "Ejecutando: {{job}}",
+    "outcome": {
+      "done": "Listo",
+      "nothingNew": "Listo · nada nuevo que subir",
+      "sent_one": "Listo · se subió {{count}} día",
+      "sent_other": "Listo · se subieron {{count}} días",
+      "failed": "Se intentó de nuevo; no funcionó",
+      "slow": "Sigue en curso; continúa en segundo plano"
+    },
     "errors": {
       "unavailable": "No se pudo llegar a la app o no hay conexión.",
       "failed": "La app lo rechazó.",

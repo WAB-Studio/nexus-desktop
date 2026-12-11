@@ -17,6 +17,8 @@ import { clock } from "./live";
 import { useDevices, useLevels, type Reading } from "./meter";
 import { RecordingColumn } from "./RecordingColumn";
 import { openMeetingsSettings } from "./settingsLink";
+import { Button } from "../common/Button";
+import { useAction } from "../common/useAction";
 
 const LANGUAGES = ["multi", "es", "en"] as const;
 
@@ -60,17 +62,7 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
         <Setup devices={devices} />
       )}
       {asking.map((meeting) => (
-        <div key={meeting.id} className="meetings-card recorder-ask">
-          <span>
-            {t("meetings.question.record")} <span className="meetings-data">{t(`meetings.apps.${meeting.app}`)}</span>
-          </span>
-          <button className="meetings-button" onClick={() => answerMeetingPrompt(meeting.id, "not_now").catch(failedAction)}>
-            {t("meetings.answer.not_now")}
-          </button>
-          <button className="meetings-button primary" onClick={() => answerMeetingPrompt(meeting.id, "record").catch(failedAction)}>
-            {t("meetings.answer.record")}
-          </button>
-        </div>
+        <Ask key={meeting.id} meeting={meeting} onFailed={failedAction} />
       ))}
       {failed && (
         <p className="meetings-status attention" role="alert">
@@ -172,15 +164,44 @@ function Setup({ devices }: { devices: ReturnType<typeof useDevices> }) {
       )}
       <footer className="recorder-actions">
         {failed && <p className="meetings-status attention">{t("meetings.recorder.startFailed")}</p>}
-        <button className="owl-button" disabled={!others || starting} onClick={start}>
+        <Button className="owl-button" disabled={!others} pending={starting} onClick={start}>
           {t("meetings.recorder.start")}
-        </button>
+        </Button>
       </footer>
     </section>
   );
 }
 
+/** A meeting detected, asking whether to record it: Not now or Record. */
+function Ask({ meeting, onFailed }: { meeting: CurrentMeeting; onFailed: () => void }) {
+  const { t } = useTranslation();
+  const [choice, setChoice] = useState<"not_now" | "record" | null>(null);
+  const answering = useAction((answer: "not_now" | "record") => {
+    setChoice(answer);
+    return answerMeetingPrompt(meeting.id, answer).catch(onFailed);
+  });
+  return (
+    <div className="meetings-card recorder-ask">
+      <span>
+        {t("meetings.question.record")} <span className="meetings-data">{t(`meetings.apps.${meeting.app}`)}</span>
+      </span>
+      {(["not_now", "record"] as const).map((answer) => (
+        <Button
+          key={answer}
+          className={answer === "record" ? "meetings-button primary" : "meetings-button"}
+          disabled={answering.pending}
+          pending={answering.pending && choice === answer}
+          onClick={() => void answering.run(answer)}
+        >
+          {t(`meetings.answer.${answer}`)}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 /** How long it has recorded, big and monospace (R5-30). */
+
 export function Stopwatch({ ms }: { ms: number }) {
   const { t } = useTranslation();
   return (

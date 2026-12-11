@@ -4,6 +4,7 @@ import { errorCode, errorDetail } from "../api/errors";
 import { interpret, type Card } from "../api/interpret";
 import { confirm } from "../api/outbox";
 import { CardView } from "../cards/CardView";
+import { Button } from "../common/Button";
 import { editCard } from "../cards/edit";
 import { canSave } from "../cards/problems";
 import type { Edit } from "../cards/Field";
@@ -111,16 +112,17 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
             : t(`inbox.errors.${notice}`, { defaultValue: t("inbox.errors.failed") })}{" "}
           {/* RF-39: HomeFund didn't answer; Retry sends the same command. */}
           {notice === "unavailable" && (
-            <button type="button" className="inbox-button" onClick={save}>
+            <Button className="inbox-button" pending={sending} onClick={save}>
               {t("inbox.retry")}
-            </button>
+            </Button>
           )}
         </p>
       )}
       <div className="inbox-actions">
-        <button type="button" className="inbox-button button-primary" disabled={thinking || sending} onClick={save}>
+        <Button className="inbox-button button-primary" disabled={thinking} pending={sending} onClick={save}>
           {t("inbox.accept")}
-        </button>
+        </Button>
+
         <button type="button" className="inbox-button" onClick={onClose}>
           {t("inbox.close")}
         </button>

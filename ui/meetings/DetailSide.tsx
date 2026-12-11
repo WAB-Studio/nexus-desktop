@@ -16,7 +16,8 @@ import type { Entry, Line } from "./entries";
 import { useSpeaker } from "./Transcript";
 import { participants } from "./WhoIsWho";
 
-type RunCall = (call: () => Promise<unknown>, then?: () => void) => void;
+type RunCall = (call: () => Promise<unknown>, then?: () => void) => Promise<unknown>;
+
 
 interface Props {
   entry: Entry;

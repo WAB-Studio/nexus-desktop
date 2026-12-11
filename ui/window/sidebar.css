@@ -272,3 +272,8 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* A new order on its way to the core. */
+.sidebar-list[aria-busy="true"] {
+  cursor: progress;
+}

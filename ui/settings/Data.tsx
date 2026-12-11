@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { databaseSize, deleteData, exportData, openLog } from "../api/settings";
 import { DateField } from "../cards/DateField";
+import { ActionButton, Button } from "../common/Button";
+import { useAction } from "../common/useAction";
 
 /** An empty date means no limit on that side. */
 const range = (from: string, to: string): [number, number] => [
@@ -33,18 +35,19 @@ export function Data({ onError }: { onError: (code: string) => void }) {
     maximumFractionDigits: 1,
   });
 
-  const exportRange = () => {
+  const exporting = useAction(() => {
     setDone(null);
-    exportData(...range(from, to)).then((saved) => setDone(saved ? t("settings.exported") : null), fail);
-  };
+    return exportData(...range(from, to)).then((saved) => setDone(saved ? t("settings.exported") : null), fail);
+  });
 
-  const deleteRange = () => {
-    setConfirming(false);
-    deleteData(...range(from, to)).then((count) => {
-      setDone(t("settings.deleted", { count }));
-      databaseSize().then(setSize, fail);
-    }, fail);
-  };
+  const deleting = useAction(() =>
+    deleteData(...range(from, to))
+      .then((count) => {
+        setDone(t("settings.deleted", { count }));
+        databaseSize().then(setSize, fail);
+      }, fail)
+      .finally(() => setConfirming(false)),
+  );
 
   return (
     <>
@@ -66,9 +69,9 @@ export function Data({ onError }: { onError: (code: string) => void }) {
         </div>
         <p className="settings-hint">{t("settings.rangeHint")}</p>
         <div className="settings-row">
-          <button type="button" className="settings-button" onClick={exportRange}>
+          <Button className="settings-button" pending={exporting.pending} onClick={() => void exporting.run()}>
             {t("settings.export")}
-          </button>
+          </Button>
           {confirming ? (
             <span
               className="settings-row"
@@ -79,9 +82,13 @@ export function Data({ onError }: { onError: (code: string) => void }) {
               }}
             >
               <span>{t("settings.confirmDelete")}</span>
-              <button type="button" className="settings-button settings-danger" onClick={deleteRange}>
+              <Button
+                className="settings-button settings-danger"
+                pending={deleting.pending}
+                onClick={() => void deleting.run()}
+              >
                 {t("settings.deleteYes")}
-              </button>
+              </Button>
               {/* The safe answer takes the keyboard: deleting can't be undone. */}
               <button type="button" className="settings-button" autoFocus onClick={() => setConfirming(false)}>
                 {t("settings.cancel")}
@@ -109,9 +116,10 @@ export function Data({ onError }: { onError: (code: string) => void }) {
         <legend>{t("settings.log")}</legend>
         <p className="settings-hint">{t("settings.logHint")}</p>
         <div className="settings-row">
-          <button type="button" className="settings-button" onClick={() => openLog().catch(fail)}>
+          <ActionButton className="settings-button" action={() => openLog().catch(fail)}>
             {t("settings.openLog")}
-          </button>
+          </ActionButton>
+
         </div>
       </fieldset>
     </>

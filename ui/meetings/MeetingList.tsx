@@ -17,6 +17,9 @@ import { Found, useFound } from "./Found";
 import "./MeetingList.css";
 import { clock, isoStamp } from "./live";
 import { VirtualRows } from "./VirtualRows";
+import { Button } from "../common/Button";
+import { useAction } from "../common/useAction";
+import { Skeleton } from "../common/Skeleton";
 
 interface Props {
   list: Entry[];
@@ -108,11 +111,8 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen, onS
         </div>
       )}
       <section className="meetings-list" aria-label={t("meetings.view.list")}>
-        {loading && !failed && list.length === 0 && (
-          <p className="view-message" role="status">
-            {t("meetings.view.loading")}
-          </p>
-        )}
+        {loading && !failed && list.length === 0 && <Skeleton count={5} />}
+
         {failed && (
           <p className="view-message" role="alert">
             {t("meetings.view.loadFailed")}
@@ -160,11 +160,16 @@ export function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => v
   const status = useStatus();
   const meta = [t(`meetings.apps.${meeting.app}`), when(entry)].filter(Boolean).join(" · ");
   const [error, setError] = useState<string | null>(null);
-  const act = (action: () => Promise<void>) => {
+  // One answer or retry at a time; `doing` says which button spins.
+  const [doing, setDoing] = useState<string | null>(null);
+  const action = useAction(async (name: string, call: () => Promise<void>) => {
     setError(null);
-    action().catch((e) => setError(errorCode(e)));
-  };
-  const answer = (choice: "keep" | "discard") => act(() => answerMeetingPrompt(meeting.id, choice));
+    setDoing(name);
+    await call().catch((e) => setError(errorCode(e)));
+    setDoing(null);
+  });
+  const act = (name: string, call: () => Promise<void>) => void action.run(name, call);
+  const answer = (choice: "keep" | "discard") => act(choice, () => answerMeetingPrompt(meeting.id, choice));
   const failure = error && (
     <span className="meetings-data" role="alert">
       {t(`meetings.errors.${error}`, { defaultValue: t("meetings.errors.failed") })}
@@ -183,12 +188,12 @@ export function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => v
         </span>
         <span className="meetings-chip-state attention">{t("meetings.question.recover")}</span>
         <span className="meetings-actions">
-          <button className="meetings-button" onClick={() => answer("discard")}>
+          <Button className="meetings-button" disabled={action.pending} pending={doing === "discard"} onClick={() => answer("discard")}>
             {t("meetings.answer.discard")}
-          </button>
-          <button className="meetings-button primary" onClick={() => answer("keep")}>
+          </Button>
+          <Button className="meetings-button primary" disabled={action.pending} pending={doing === "keep"} onClick={() => answer("keep")}>
             {t("meetings.answer.keep")}
-          </button>
+          </Button>
         </span>
       </article>
     );
@@ -209,9 +214,9 @@ export function Row({ entry, onOpen }: { entry: Entry; onOpen: (id: string) => v
           </span>
         </button>
         <span className={`meetings-chip-state ${chip}`}>{text}</span>
-        <button className="meetings-button" onClick={() => act(() => retryMeeting(meeting.id))}>
+        <Button className="meetings-button" pending={action.pending} onClick={() => act("retry", () => retryMeeting(meeting.id))}>
           {t("meetings.detail.retry")}
-        </button>
+        </Button>
       </article>
     );
   return (

@@ -3,6 +3,9 @@ import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { acceptDelivery, deliveryCard, rejectDelivery, type InboxItem } from "../api/inbox";
 import type { Card } from "../api/interpret";
+import { Button } from "../common/Button";
+import { Skeleton } from "../common/Skeleton";
+import { useAction } from "../common/useAction";
 import { moveFocus } from "../window/keys";
 import { logoFor } from "../window/icons";
 import { amountOf, deliveryMeta, deliveryName, deliveryTitle, hourMinute } from "./delivery";
@@ -53,7 +56,7 @@ export function Inbox() {
   const decide = (id: string) => setDecided((ids) => new Set(ids).add(id));
   // R4-16: a decision is bound to its delivery's id; while it is on its way that delivery's buttons are off.
   const inFlight = useRef(new Set<string>());
-  const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
+  const [busy, setBusy] = useState<ReadonlyMap<string, Verb>>(new Map());
   const [settled, setSettled] = useState<Settled[]>([]);
 
   const run = async (action: () => Promise<unknown>) => {
@@ -69,7 +72,10 @@ export function Inbox() {
     await reloadInbox();
   };
 
-  const edit = (item: InboxItem) => run(async () => setCard(await deliveryCard(item)));
+  const editing = useAction((item: InboxItem) => run(async () => setCard(await deliveryCard(item))));
+  const edit = (item: InboxItem) => void editing.run(item);
+  const refreshing = useAction(() => run(async () => {}));
+  const retrying = useAction((action: () => Promise<unknown>) => run(action));
   const pending = (items ?? []).filter((item) => !decided.has(item.id));
 
   const settle = (item: InboxItem, verb: Verb) => {
@@ -78,7 +84,12 @@ export function Inbox() {
     const mark = (on: boolean) => {
       if (on) inFlight.current.add(item.id);
       else inFlight.current.delete(item.id);
-      setBusy(new Set(inFlight.current));
+      setBusy((verbs) => {
+        const next = new Map(verbs);
+        if (on) next.set(item.id, verb);
+        else next.delete(item.id);
+        return next;
+      });
     };
     mark(true);
     run(async () => {
@@ -131,28 +142,28 @@ export function Inbox() {
           <h1 id="inbox-title">{t("inbox.title")}</h1>
           <p className="view-lead">{t("inbox.lead")}</p>
         </div>
-        <button type="button" className="button" onClick={() => run(async () => {})}>
+        <Button className="button" pending={refreshing.pending} onClick={() => void refreshing.run()}>
           {t("inbox.refresh")}
-        </button>
+        </Button>
       </header>
       {(notice ?? listError) && (
         <p className="inbox-notice" role="alert">
           {t(`inbox.errors.${notice ?? listError}`, { defaultValue: t("inbox.errors.failed") })}{" "}
           {retry && (
-            <button type="button" className="button button-small" onClick={() => run(retry)}>
+            <Button
+              className="button button-small"
+              pending={retrying.pending}
+              onClick={() => void retrying.run(retry)}
+            >
               {t("inbox.retry")}
-            </button>
+            </Button>
           )}
         </p>
       )}
       <InboxNotes />
       {items === null ? (
-        // HomeFund is across the network: say it's being read rather than show nothing.
-        !listError && (
-          <p className="view-message" role="status">
-            {t("inbox.loading")}
-          </p>
-        )
+        // HomeFund is across the network: show the list's shape rather than nothing.
+        !listError && <Skeleton />
       ) : rows.length === 0 ? (
         // A list that couldn't be read isn't an empty one.
         !listError && <p className="view-message">{t("inbox.empty")}</p>
@@ -189,7 +200,9 @@ export function Inbox() {
             key={current.item.id}
             item={current.item}
             verb={current.verb}
-            busy={busy.has(current.item.id)}
+            busy={busy.get(current.item.id) ?? null}
+            editing={editing.pending}
+
             onSettle={(verb) => settle(current.item, verb)}
             onEdit={() => edit(current.item)}
             onRecipient={run}

@@ -15,18 +15,25 @@ import "./Directory.css";
 import { LabelsDialog } from "./LabelsPicker";
 import { useRefusal } from "./refusal";
 import { Picker } from "./Picker";
+import { ActionButton, Button } from "../common/Button";
+import { useAction } from "../common/useAction";
+import { Skeleton } from "../common/Skeleton";
 
-type Run = (call: () => Promise<unknown>) => void;
+type Run = (call: () => Promise<unknown>) => Promise<unknown>;
 
 /** Settings › People, as Meeting Transcriber's: everybody named in "Who is who", me first. */
 export function PeopleSettings() {
   const { t } = useTranslation();
   const refusal = useRefusal();
-  const [people, setPeople] = useState<Person[]>([]);
+  const [people, setPeople] = useState<Person[] | null>(null);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const load = () => meetingPeople().then(setPeople, (e) => setError(refusal(e)));
+  const load = () =>
+    meetingPeople().then(setPeople, (e) => {
+      setPeople((now) => now ?? []);
+      setError(refusal(e));
+    });
   useEffect(() => {
     load();
   }, []);
@@ -38,6 +45,7 @@ export function PeopleSettings() {
       },
       (e) => setError(refusal(e)),
     );
+  const adding = useAction(run);
 
   return (
     <section className="settings-group" aria-label={t("meetingsDirectory.people.title")}>
@@ -46,7 +54,7 @@ export function PeopleSettings() {
         className="settings-row"
         onSubmit={(event) => {
           event.preventDefault();
-          if (name.trim()) run(() => addMeetingPerson(name).then(() => setName("")));
+          if (name.trim()) void adding.run(() => addMeetingPerson(name).then(() => setName("")));
         }}
       >
         <input
@@ -56,18 +64,19 @@ export function PeopleSettings() {
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
-        <button type="submit" className="settings-button" disabled={!name.trim()}>
+        <Button type="submit" className="settings-button" disabled={!name.trim()} pending={adding.pending}>
           {t("meetingsDirectory.people.add")}
-        </button>
+        </Button>
       </form>
       {error && (
         <p role="alert" className="settings-error">
           {error}
         </p>
       )}
-      {people.length === 0 && <p className="settings-hint">{t("meetingsDirectory.people.empty")}</p>}
+      {!people && <Skeleton shape="lines" count={4} />}
+      {people?.length === 0 && <p className="settings-hint">{t("meetingsDirectory.people.empty")}</p>}
       <ul className="directory-list">
-        {people.map((person) => (
+        {people?.map((person) => (
           <PersonRow
             key={person.id}
             person={person}
@@ -87,6 +96,7 @@ function PersonRow({ person, others, run, reload }: { person: Person; others: Pe
   const [name, setName] = useState(person.name);
   const [into, setInto] = useState("");
   const [labelling, setLabelling] = useState(false);
+  const acting = useAction(run);
   // Its own labels, then the ones learned from the meetings it is named in, said as such (R3-11).
   const labels = [
     ...person.labels.map((path) => path.split("/").join(" › ")),
@@ -111,9 +121,9 @@ function PersonRow({ person, others, run, reload }: { person: Person; others: Pe
           {t("meetingsDirectory.rename")}
         </button>
         {!person.me && (
-          <button type="button" className="row-button" onClick={() => run(() => setMeetingMe(person.id))}>
+          <ActionButton className="row-button" action={() => run(() => setMeetingMe(person.id))}>
             {t("meetingsDirectory.people.setMe")}
-          </button>
+          </ActionButton>
         )}
         {others.length > 0 && (
           <button type="button" className="row-button" onClick={() => setMode(mode === "merge" ? "idle" : "merge")}>
@@ -146,7 +156,7 @@ function PersonRow({ person, others, run, reload }: { person: Person; others: Pe
           className="settings-row"
           onSubmit={(event) => {
             event.preventDefault();
-            run(() => renameMeetingPerson(person.id, name).then(() => setMode("idle")));
+            void acting.run(() => renameMeetingPerson(person.id, name).then(() => setMode("idle")));
           }}
         >
           <input
@@ -156,9 +166,9 @@ function PersonRow({ person, others, run, reload }: { person: Person; others: Pe
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
-          <button type="submit" className="settings-button" disabled={!name.trim()}>
+          <Button type="submit" className="settings-button" disabled={!name.trim()} pending={acting.pending}>
             {t("meetingsDirectory.save")}
-          </button>
+          </Button>
         </form>
       )}
       {mode === "merge" && (
@@ -172,14 +182,15 @@ function PersonRow({ person, others, run, reload }: { person: Person; others: Pe
               ...others.map((other) => ({ value: other.id, label: other.name })),
             ]}
           />
-          <button
-            type="button"
+          <Button
             className="settings-button"
             disabled={!into}
-            onClick={() => run(() => mergeMeetingPeople(person.id, into).then(() => setMode("idle")))}
+            pending={acting.pending}
+            onClick={() => void acting.run(() => mergeMeetingPeople(person.id, into).then(() => setMode("idle")))}
           >
             {t("meetingsDirectory.merge")}
-          </button>
+          </Button>
+
           <span className="settings-hint">{t("meetingsDirectory.people.mergeHelp", { name: person.name })}</span>
         </div>
       )}

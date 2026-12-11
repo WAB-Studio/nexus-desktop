@@ -17,7 +17,7 @@ test("switching off the meeting prompt saves it, and a mute says until when (RF-
     },
     { shouldMockEvents: true },
   );
-  render(<Notifications save={(_, call) => void call()} />);
+  render(<Notifications save={(_, call) => call().then(() => {})} />);
 
   const prompt = await screen.findByRole("switch", { name: i18n.t("notifications.kinds.meetings.prompt") });
   fireEvent.click(prompt);

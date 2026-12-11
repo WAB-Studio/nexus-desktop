@@ -1,7 +1,9 @@
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { checkUpdate, installUpdate, settings, type Settings as Saved } from "../api/settings";
+import { Button, Saving } from "../common/Button";
+import { Skeleton } from "../common/Skeleton";
 import { openMeetingsSettings } from "../meetings/settingsLink";
 import { TestMcpSwitch } from "../testing/TestMcpSwitch";
 import { moveFocus } from "../window/keys";
@@ -16,8 +18,11 @@ import { StudyReminder } from "./StudyReminder";
 import { Voice } from "./Voice";
 import "./settings.css";
 
-/** Sets one setting: shows it at once, and on failure shows why and reloads what is really saved. */
-export type Save = (change: Partial<Saved>, call: () => Promise<unknown>) => void;
+/**
+ * Sets one setting: shows it at once, and on failure shows why and reloads what is really saved. Saves run one after
+ * another, so a quick on-off reaches the core in order; the promise ends when this one has.
+ */
+export type Save = (change: Partial<Saved>, call: () => Promise<unknown>) => Promise<void>;
 
 const SECTIONS = [
   "account",
@@ -47,6 +52,8 @@ export function Settings() {
   const [current, setCurrent] = useState<Saved | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [section, setSection] = useState<Section>(lastSection);
+  const queue = useRef(Promise.resolve());
+  const [saving, setSaving] = useState(0);
 
   const choose = (next: Section) => {
     setSection(next);
@@ -61,13 +68,19 @@ export function Settings() {
 
   const save: Save = (change, call) => {
     setCurrent((saved) => saved && { ...saved, ...change });
-    call().then(
-      () => setError(null),
-      (e) => {
-        setError(errorCode(e));
-        settings().then(setCurrent, () => {});
-      },
-    );
+    setSaving((count) => count + 1);
+    const done = queue.current
+      .then(call)
+      .then(
+        () => setError(null),
+        (e) => {
+          setError(errorCode(e));
+          settings().then(setCurrent, () => {});
+        },
+      )
+      .finally(() => setSaving((count) => count - 1));
+    queue.current = done;
+    return done;
   };
 
   const body = (id: Section): ReactNode => {
@@ -134,6 +147,7 @@ export function Settings() {
     <section className="view settings">
       <header className="view-header">
         <h1>{t("window.settings")}</h1>
+        {saving > 0 && <Saving />}
         {/* In the header, beside the title, so an error never pushes the page down. */}
         {error && (
           <p role="alert" className="settings-error">
@@ -159,7 +173,8 @@ export function Settings() {
             ))}
           </ul>
         </nav>
-        <div className="settings-section">{body(section)}</div>
+        {/* Most sections need the saved settings: their shape until the first read answers. */}
+        <div className="settings-section">{current || error ? body(section) : <Skeleton shape="lines" count={6} />}</div>
       </div>
     </section>
   );
@@ -204,16 +219,21 @@ function Update({ version, onError }: { version: string; onError: (code: string)
     <fieldset className="settings-group">
       <legend>{t("settings.updates")}</legend>
       <p className="settings-hint">{t("settings.version", { version })}</p>
-      {newer === undefined && <p className="settings-hint">{t("settings.checking")}</p>}
+      {newer === undefined && (
+        <p className="settings-hint">
+          <Saving>{t("settings.checking")}</Saving>
+        </p>
+
+      )}
       {newer === null && <p className="settings-hint">{t("settings.upToDate")}</p>}
       {newer === false && (
         <>
           <p role="alert" className="settings-error">
             {t("settings.checkFailed")}
           </p>
-          <button type="button" className="settings-button" onClick={check}>
+          <Button className="settings-button" onClick={check}>
             {t("settings.checkAgain")}
-          </button>
+          </Button>
         </>
       )}
       {(installFailed || diskFull) && (
@@ -222,9 +242,10 @@ function Update({ version, onError }: { version: string; onError: (code: string)
         </p>
       )}
       {newer && (
-        <button type="button" className="settings-button button-primary" disabled={installing} onClick={install}>
+        <Button className="settings-button button-primary" pending={installing} onClick={install}>
           {t(installing ? "settings.installing" : "settings.updateTo", { version: newer })}
-        </button>
+        </Button>
+
       )}
     </fieldset>
   );

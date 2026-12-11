@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { downloadWhisperModel, onDictation } from "../api/dictation";
 import { setWhisperModel, type Settings } from "../api/settings";
+import { Saving } from "../common/Button";
 import type { Save } from "./Settings";
 
 interface Props {
@@ -69,12 +70,17 @@ export function Voice({ settings, save, reload }: Props) {
                 {downloaded ? (
                   <span className="voice-installed">{t("settings.whisperInstalled")}</span>
                 ) : chosen && percent !== null ? (
-                  <span className="settings-hint mono">{t("settings.whisperDownloading", { percent })}</span>
+                  <span className="settings-hint mono">
+                    <Saving>{t("settings.whisperDownloading", { percent })}</Saving>
+                  </span>
+
                 ) : (
                   chosen && (
+                    // Pressed, it gives way to the progress at once: no second press.
                     <button type="button" className="button button-small" onClick={download}>
                       {t("settings.whisperDownload")}
                     </button>
+
                   )
                 )}
               </label>

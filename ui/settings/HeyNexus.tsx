@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { setWakeLearn, setWakeScreenshot, setWakeWord, type Settings } from "../api/settings";
 import { forgetWakeVoice, importWakeRecordings } from "../api/wake";
+import { Button } from "../common/Button";
+import { useAction } from "../common/useAction";
 import type { Save } from "./Settings";
 import { TrainVoice } from "./TrainVoice";
 
@@ -14,21 +16,22 @@ export function HeyNexus({ settings, save }: { settings: Settings; save: Save })
   const [confirming, setConfirming] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
 
-  const importTakes = () => {
+  const importing = useAction(() => {
     setNotice(null);
-    importWakeRecordings().then(
+    return importWakeRecordings().then(
       (counts) => counts && setNotice({ kind: "imported", ...counts }),
       () => setNotice({ kind: "error" }),
     );
-  };
+  });
 
-  const forget = () => {
-    setConfirming(false);
-    forgetWakeVoice().then(
-      () => setNotice({ kind: "forgotten" }),
-      () => setNotice({ kind: "error" }),
-    );
-  };
+  const forgetting = useAction(() =>
+    forgetWakeVoice()
+      .then(
+        () => setNotice({ kind: "forgotten" }),
+        () => setNotice({ kind: "error" }),
+      )
+      .finally(() => setConfirming(false)),
+  );
 
   return (
     <fieldset className="settings-group">
@@ -81,14 +84,15 @@ export function HeyNexus({ settings, save }: { settings: Settings; save: Save })
           <button type="button" className="button button-primary" onClick={() => setTraining(true)}>
             {t("settings.heyNexus.train")}
           </button>
-          <button type="button" className="button" onClick={importTakes}>
+          <Button className="button" pending={importing.pending} onClick={() => void importing.run()}>
             {t("settings.heyNexus.import")}
-          </button>
+          </Button>
           {confirming ? (
             <>
-              <button type="button" className="button" onClick={forget}>
+              <Button className="button" pending={forgetting.pending} onClick={() => void forgetting.run()}>
                 {t("settings.heyNexus.forgetConfirm")}
-              </button>
+              </Button>
+
               <button type="button" className="button" onClick={() => setConfirming(false)}>
                 {t("settings.heyNexus.forgetCancel")}
               </button>
