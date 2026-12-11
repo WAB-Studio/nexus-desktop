@@ -12,6 +12,9 @@ import {
 } from "../../api/meetingsSettings";
 import { PageError } from "./Error";
 import { Picker } from "../Picker";
+import { ActionButton, Button } from "../../common/Button";
+import { useAction } from "../../common/useAction";
+import { Skeleton } from "../../common/Skeleton";
 
 const KINDS = ["audio", "transcripts", "summaries", "corrections"] as const;
 const AGES = [30, 90, 180, 365];
@@ -23,7 +26,6 @@ export function Storage() {
   const [usage, setUsage] = useState<MeetingsUsage | null>(null);
   const [kinds, setKinds] = useState<ExportKinds>({ audio: true, transcripts: true, summaries: true, corrections: true });
   const [exported, setExported] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [days, setDays] = useState(AGES[1]);
   const [preview, setPreview] = useState<Freed | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -37,24 +39,29 @@ export function Storage() {
     setPreview(null);
     freeMeetingsAudio(days, true).then(setPreview, () => {});
   }, [days]);
-  const run = <T,>(call: () => Promise<T>, then: (value: T) => void) => {
-    setBusy(true);
-    call()
-      .then(
-        (value) => {
-          setError(null);
-          then(value);
-        },
-        (e) => setError(errorCode(e)),
-      )
-      .finally(() => setBusy(false));
-  };
+  const ok = () => setError(null);
+  const fail = (e: unknown) => setError(errorCode(e));
+  const exporting = useAction(() =>
+    exportMeetings(kinds).then((folder) => {
+      ok();
+      if (folder) setExported(folder);
+    }, fail),
+  );
+  const freeing = useAction(() =>
+    freeMeetingsAudio(days, false).then(() => {
+      ok();
+      load();
+      freeMeetingsAudio(days, true).then(setPreview, () => {});
+    }, fail),
+  );
+  const busy = exporting.pending || freeing.pending;
 
   return (
     <>
       <section className="settings-group" aria-label={t("meetingsSettings.pages.storage")}>
         <h2>{t("meetingsSettings.storage.title")}</h2>
         <PageError code={error} />
+        {!usage && !error && <Skeleton shape="lines" count={2} />}
         {usage && (
           <>
             <code>{usage.folder}</code>
@@ -69,9 +76,9 @@ export function Storage() {
           </>
         )}
         <div className="settings-row">
-          <button type="button" className="settings-button" onClick={() => openMeetingsFolder().catch((e) => setError(errorCode(e)))}>
+          <ActionButton className="settings-button" action={() => openMeetingsFolder().catch(fail)}>
             {t("meetingsSettings.storage.open")}
-          </button>
+          </ActionButton>
         </div>
       </section>
       <section className="settings-group" aria-label={t("meetingsSettings.storage.export")}>
@@ -87,14 +94,14 @@ export function Storage() {
           </label>
         ))}
         <div className="settings-row">
-          <button
-            type="button"
+          <Button
             className="settings-button"
             disabled={busy || !KINDS.some((kind) => kinds[kind])}
-            onClick={() => run(() => exportMeetings(kinds), (folder) => folder && setExported(folder))}
+            pending={exporting.pending}
+            onClick={() => void exporting.run()}
           >
             {t("meetingsSettings.storage.exportTo")}
-          </button>
+          </Button>
         </div>
         {exported && (
           <p role="status" className="settings-hint">
@@ -118,22 +125,15 @@ export function Storage() {
           <span className="settings-hint">
             {preview && t("meetingsSettings.storage.wouldFree", { count: preview.meetings, size: size(preview.bytes) })}
           </span>
-          <button
-            type="button"
+          <Button
             className="settings-button settings-danger"
             disabled={busy || !preview || preview.meetings === 0}
-            onClick={() =>
-              run(
-                () => freeMeetingsAudio(days, false),
-                () => {
-                  load();
-                  freeMeetingsAudio(days, true).then(setPreview, () => {});
-                },
-              )
-            }
+            pending={freeing.pending}
+            onClick={() => void freeing.run()}
           >
             {t("meetingsSettings.storage.deleteAudio")}
-          </button>
+          </Button>
+
         </div>
       </section>
     </>

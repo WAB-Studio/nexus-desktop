@@ -10,18 +10,25 @@ import {
 import { Discard } from "../window/Discard";
 import "./Directory.css";
 import { useRefusal } from "./refusal";
+import { Button } from "../common/Button";
+import { useAction } from "../common/useAction";
+import { Skeleton } from "../common/Skeleton";
 
-type Run = (call: () => Promise<unknown>) => void;
+type Run = (call: () => Promise<unknown>) => Promise<unknown>;
 
 /** Settings › Labels › Types, as Meeting Transcriber's: what kind of meeting it was (#Demo), beside the projects. */
 export function TypesSettings() {
   const { t } = useTranslation();
   const refusal = useRefusal();
-  const [types, setTypes] = useState<MeetingType[]>([]);
+  const [types, setTypes] = useState<MeetingType[] | null>(null);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const load = () => meetingTypes().then(setTypes, (e) => setError(refusal(e)));
+  const load = () =>
+    meetingTypes().then(setTypes, (e) => {
+      setTypes((now) => now ?? []);
+      setError(refusal(e));
+    });
   useEffect(() => {
     load();
   }, []);
@@ -33,6 +40,7 @@ export function TypesSettings() {
       },
       (e) => setError(refusal(e)),
     );
+  const adding = useAction(run);
 
   return (
     <section className="settings-group" aria-label={t("meetingsDirectory.types.title")}>
@@ -41,7 +49,7 @@ export function TypesSettings() {
         className="settings-row"
         onSubmit={(event) => {
           event.preventDefault();
-          if (name.trim()) run(() => addMeetingType(name).then(() => setName("")));
+          if (name.trim()) void adding.run(() => addMeetingType(name).then(() => setName("")));
         }}
       >
         <input
@@ -51,18 +59,19 @@ export function TypesSettings() {
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
-        <button type="submit" className="settings-button" disabled={!name.trim()}>
+        <Button type="submit" className="settings-button" disabled={!name.trim()} pending={adding.pending}>
           {t("meetingsDirectory.types.add")}
-        </button>
+        </Button>
       </form>
       {error && (
         <p role="alert" className="settings-error">
           {error}
         </p>
       )}
-      {types.length === 0 && <p className="settings-hint">{t("meetingsDirectory.types.empty")}</p>}
+      {!types && <Skeleton shape="lines" count={4} />}
+      {types?.length === 0 && <p className="settings-hint">{t("meetingsDirectory.types.empty")}</p>}
       <ul className="directory-list">
-        {types.map((type) => (
+        {types?.map((type) => (
           <TypeRow key={type.id} type={type} types={types} run={run} />
         ))}
       </ul>
@@ -74,6 +83,7 @@ function TypeRow({ type, types, run }: { type: MeetingType; types: MeetingType[]
   const { t } = useTranslation();
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(type.name);
+  const renamingAction = useAction(run);
   const meetings = t("meetingsDirectory.meetings", { count: type.meetings });
   const same = types.find((other) => other.id !== type.id && other.name.toLowerCase() === name.trim().toLowerCase());
 
@@ -106,7 +116,7 @@ function TypeRow({ type, types, run }: { type: MeetingType; types: MeetingType[]
           className="settings-row"
           onSubmit={(event) => {
             event.preventDefault();
-            run(() => renameMeetingType(type.id, name).then(() => setRenaming(false)));
+            void renamingAction.run(() => renameMeetingType(type.id, name).then(() => setRenaming(false)));
           }}
         >
           <input
@@ -116,9 +126,10 @@ function TypeRow({ type, types, run }: { type: MeetingType; types: MeetingType[]
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
-          <button type="submit" className="settings-button" disabled={!name.trim()}>
+          <Button type="submit" className="settings-button" disabled={!name.trim()} pending={renamingAction.pending}>
             {t(same ? "meetingsDirectory.merge" : "meetingsDirectory.save")}
-          </button>
+          </Button>
+
           {same && (
             <span className="settings-hint">
               {t("meetingsDirectory.types.mergeAsk", { name: same.name, meetings })}

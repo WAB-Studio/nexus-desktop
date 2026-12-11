@@ -5,6 +5,8 @@ import { CaptionText } from "../CaptionText";
 import { useCaptions } from "../live";
 import "./LivePanel.css";
 import { useLive } from "./useLive";
+import { Button } from "../../common/Button";
+import { useAction } from "../../common/useAction";
 
 /** Lines this close to the bottom still count as "at the bottom": new ones scroll into view. */
 const STICKY_PX = 24;
@@ -121,14 +123,17 @@ function Ask({ id }: { id: string }) {
   const [question, setQuestion] = useState("");
   const [failed, setFailed] = useState(false);
   const typed = question.trim();
+  // Until the question is sent; its answer then streams into its own card.
+  const asking = useAction((text: string) => {
+    setFailed(false);
+    return askMeeting(id, text).then(() => setQuestion(""), () => setFailed(true));
+  });
   return (
     <form
       className="copilot-ask"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!typed) return;
-        setFailed(false);
-        askMeeting(id, typed).then(() => setQuestion(""), () => setFailed(true));
+        if (typed) void asking.run(typed);
       }}
     >
       <input
@@ -138,9 +143,10 @@ function Ask({ id }: { id: string }) {
         aria-label={t("meetingCopilot.ask")}
         onChange={(event) => setQuestion(event.target.value)}
       />
-      <button className="owl-button outline" disabled={!typed}>
+      <Button type="submit" className="owl-button outline" disabled={!typed} pending={asking.pending}>
         {t("meetingCopilot.ask")}
-      </button>
+      </Button>
+
       {failed && (
         <p className="copilot-answer-failed" role="alert">
           {t("meetingCopilot.failed")}

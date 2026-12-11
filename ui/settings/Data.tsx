@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { databaseSize, deleteData, exportData, openLog } from "../api/settings";
 import { DateField } from "../cards/DateField";
-import { Button } from "../common/Button";
+import { ActionButton, Button } from "../common/Button";
 import { useAction } from "../common/useAction";
 
 /** An empty date means no limit on that side. */
@@ -116,9 +116,10 @@ export function Data({ onError }: { onError: (code: string) => void }) {
         <legend>{t("settings.log")}</legend>
         <p className="settings-hint">{t("settings.logHint")}</p>
         <div className="settings-row">
-          <button type="button" className="settings-button" onClick={() => openLog().catch(fail)}>
+          <ActionButton className="settings-button" action={() => openLog().catch(fail)}>
             {t("settings.openLog")}
-          </button>
+          </ActionButton>
+
         </div>
       </fieldset>
     </>

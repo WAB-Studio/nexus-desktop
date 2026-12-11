@@ -12,8 +12,11 @@ import { Discard } from "../window/Discard";
 import "./Directory.css";
 import { useRefusal } from "./refusal";
 import { Picker } from "./Picker";
+import { Button } from "../common/Button";
+import { useAction } from "../common/useAction";
+import { Skeleton } from "../common/Skeleton";
 
-type Run = (call: () => Promise<unknown>) => void;
+type Run = (call: () => Promise<unknown>) => Promise<unknown>;
 
 /** The deepest a label can hold another one (three levels). */
 const DEEPEST_PARENT = 1;
@@ -22,11 +25,15 @@ const DEEPEST_PARENT = 1;
 export function LabelsSettings() {
   const { t } = useTranslation();
   const refusal = useRefusal();
-  const [tree, setTree] = useState<LabelNode[]>([]);
+  const [tree, setTree] = useState<LabelNode[] | null>(null);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const load = () => meetingLabels().then(setTree, (e) => setError(refusal(e)));
+  const load = () =>
+    meetingLabels().then(setTree, (e) => {
+      setTree((now) => now ?? []);
+      setError(refusal(e));
+    });
   useEffect(() => {
     load();
   }, []);
@@ -38,6 +45,7 @@ export function LabelsSettings() {
       },
       (e) => setError(refusal(e)),
     );
+  const adding = useAction(run);
 
   return (
     <section className="settings-group" aria-label={t("meetings.labels.title")}>
@@ -46,7 +54,7 @@ export function LabelsSettings() {
         className="settings-row"
         onSubmit={(event) => {
           event.preventDefault();
-          if (name.trim()) run(() => addMeetingLabel(null, name).then(() => setName("")));
+          if (name.trim()) void adding.run(() => addMeetingLabel(null, name).then(() => setName("")));
         }}
       >
         <input
@@ -56,18 +64,19 @@ export function LabelsSettings() {
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
-        <button type="submit" className="settings-button" disabled={!name.trim()}>
+        <Button type="submit" className="settings-button" disabled={!name.trim()} pending={adding.pending}>
           {t("meetingsDirectory.labels.addTop")}
-        </button>
+        </Button>
       </form>
       {error && (
         <p role="alert" className="settings-error">
           {error}
         </p>
       )}
-      {tree.length === 0 && <p className="settings-hint">{t("meetings.labels.empty")}</p>}
+      {!tree && <Skeleton shape="lines" count={4} />}
+      {tree?.length === 0 && <p className="settings-hint">{t("meetings.labels.empty")}</p>}
       <ul className="directory-list">
-        {tree.map((label) => (
+        {tree?.map((label) => (
           <LabelRow key={label.id} label={label} tree={tree} run={run} />
         ))}
       </ul>
@@ -80,6 +89,7 @@ function LabelRow({ label, tree, run }: { label: LabelNode; tree: LabelNode[]; r
   const [mode, setMode] = useState<"idle" | "add" | "rename" | "move">("idle");
   const [name, setName] = useState("");
   const [to, setTo] = useState("");
+  const acting = useAction(run);
   const toggle = (next: typeof mode) => {
     setMode(mode === next ? "idle" : next);
     setName(next === "rename" ? label.name : "");
@@ -136,8 +146,11 @@ function LabelRow({ label, tree, run }: { label: LabelNode; tree: LabelNode[]; r
           className="settings-row"
           onSubmit={(event) => {
             event.preventDefault();
-            const call = mode === "add" ? addMeetingLabel(label.id, name) : renameMeetingLabel(label.id, name);
-            run(() => call.then(() => setMode("idle")));
+            void acting.run(() =>
+              (mode === "add" ? addMeetingLabel(label.id, name) : renameMeetingLabel(label.id, name)).then(() =>
+                setMode("idle"),
+              ),
+            );
           }}
         >
           <input
@@ -149,9 +162,9 @@ function LabelRow({ label, tree, run }: { label: LabelNode; tree: LabelNode[]; r
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
-          <button type="submit" className="settings-button" disabled={!name.trim()}>
+          <Button type="submit" className="settings-button" disabled={!name.trim()} pending={acting.pending}>
             {t(mode === "add" ? "meetingsDirectory.labels.add" : "meetingsDirectory.save")}
-          </button>
+          </Button>
         </form>
       )}
       {mode === "move" && (
@@ -170,14 +183,15 @@ function LabelRow({ label, tree, run }: { label: LabelNode; tree: LabelNode[]; r
               ...places.map((place) => ({ value: place.id, label: place.path.split("/").join(" › ") })),
             ]}
           />
-          <button
-            type="button"
+          <Button
             className="settings-button"
             disabled={!label.parent_id && !to}
-            onClick={() => run(() => moveMeetingLabel(label.id, parent).then(() => setMode("idle")))}
+            pending={acting.pending}
+            onClick={() => void acting.run(() => moveMeetingLabel(label.id, parent).then(() => setMode("idle")))}
           >
             {t(same ? "meetingsDirectory.merge" : "meetingsDirectory.labels.move")}
-          </button>
+          </Button>
+
           {same && (
             <span className="settings-hint">
               {t("meetingsDirectory.labels.mergeAsk", { name: same.name, where, meetings })}

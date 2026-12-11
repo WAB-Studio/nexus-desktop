@@ -16,6 +16,14 @@
   }
 }
 
+/* "Saving…" or what else is happening, with its spinner, in one line. */
+.saving {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--color-text-muted);
+}
+
 /* A loading placeholder in the shape of the content: a shimmer sweeps over it, or none when motion is reduced. */
 .skeleton {
   display: block;

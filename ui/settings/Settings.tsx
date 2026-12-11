@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { checkUpdate, installUpdate, settings, type Settings as Saved } from "../api/settings";
-import { Button, Spinner } from "../common/Button";
+import { Button, Saving } from "../common/Button";
 import { Skeleton } from "../common/Skeleton";
 import { openMeetingsSettings } from "../meetings/settingsLink";
 import { TestMcpSwitch } from "../testing/TestMcpSwitch";
@@ -147,12 +147,7 @@ export function Settings() {
     <section className="view settings">
       <header className="view-header">
         <h1>{t("window.settings")}</h1>
-        {saving > 0 && (
-          <p role="status" className="settings-saving">
-            <Spinner />
-            {t("common.saving")}
-          </p>
-        )}
+        {saving > 0 && <Saving />}
         {/* In the header, beside the title, so an error never pushes the page down. */}
         {error && (
           <p role="alert" className="settings-error">
@@ -225,10 +220,10 @@ function Update({ version, onError }: { version: string; onError: (code: string)
       <legend>{t("settings.updates")}</legend>
       <p className="settings-hint">{t("settings.version", { version })}</p>
       {newer === undefined && (
-        <p className="settings-hint settings-saving" role="status">
-          <Spinner />
-          {t("settings.checking")}
+        <p className="settings-hint">
+          <Saving>{t("settings.checking")}</Saving>
         </p>
+
       )}
       {newer === null && <p className="settings-hint">{t("settings.upToDate")}</p>}
       {newer === false && (
