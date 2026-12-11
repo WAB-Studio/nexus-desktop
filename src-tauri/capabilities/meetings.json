@@ -51,6 +51,7 @@
         "allow-delete-meeting-audio",
         "allow-delete-meeting-transcript",
         "allow-archive-meeting",
+        "allow-remove-meeting-note",
         "allow-show-meeting-summary",
         "allow-summarise-meeting-again",
         "allow-stop-meeting-summary",

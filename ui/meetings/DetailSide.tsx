@@ -5,6 +5,7 @@ import {
   deleteMeeting,
   deleteMeetingAudio,
   deleteMeetingTranscript,
+  removeMeetingNote,
   type PastMeeting,
 } from "../api/meetings";
 import { navigate } from "../window/navigate";
@@ -66,7 +67,8 @@ export function DetailSide(props: Props) {
   );
 }
 
-/** The ⋯ menu's items: summarise again (or stop it), archive, and what can be deleted, each delete asked first. */
+/** The ⋯ menu's items: summarise again (or stop it), archive, remove the Nodex note (RF-64), and what can be deleted,
+ * each removal asked first. */
 export function menuItems(
   entry: Entry,
   transcribed: boolean,
@@ -97,6 +99,12 @@ export function menuItems(
       label: t("meetings.detail.deleteTranscript"),
       confirm: { ask: t("meetings.detail.deleteTranscriptAsk"), yes: t("meetings.detail.deleteTranscriptYes") },
       onSelect: () => run(() => deleteMeetingTranscript(meeting.id), done.onTranscriptDeleted),
+    });
+  if (meeting?.note?.status === "sent" && !working)
+    items.push({
+      label: t("meetings.detail.removeNote"),
+      confirm: { ask: t("meetings.detail.removeNoteAsk"), yes: t("meetings.detail.removeNoteYes") },
+      onSelect: () => run(() => removeMeetingNote(meeting.id), done.onChanged),
     });
   if (deletable(entry) && !working)
     items.push({

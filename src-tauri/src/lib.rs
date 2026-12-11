@@ -123,6 +123,7 @@ pub fn run() {
             commands::meetings::delete_meeting_audio,
             commands::meetings::delete_meeting_transcript,
             commands::meeting_detail::archive_meeting,
+            commands::meeting_detail::remove_meeting_note,
             commands::meeting_detail::show_meeting_summary,
             commands::meeting_detail::summarise_meeting_again,
             commands::meeting_detail::stop_meeting_summary,

@@ -169,6 +169,10 @@ impl MeetingStore for SqlCipherStore {
         Ok(notes::sent(&self.conn(), id)?)
     }
 
+    fn forget_note(&self, id: Uuid) -> Result<(), PortError> {
+        Ok(notes::forget(&mut self.conn(), id)?)
+    }
+
     fn note_waits(&self, id: Uuid, waiting: bool) -> Result<(), PortError> {
         Ok(notes::wait(&self.conn(), id, waiting)?)
     }

@@ -87,3 +87,17 @@ pub fn title_taken(conn: &Connection, id: Uuid, title: &str) -> rusqlite::Result
         |r| r.get(0),
     )
 }
+
+/// RF-64: the meeting no longer has a note in Nodex. Its outbox command (the meeting's id, `note::command`) goes too, or
+/// the outbox would take a new note as already sent.
+pub fn forget(conn: &mut Connection, id: Uuid) -> rusqlite::Result<()> {
+    let tx = conn.transaction()?;
+    for table in ["nodex_notes", "nexus_note_bodies"] {
+        tx.execute(
+            &format!("DELETE FROM {table} WHERE upper(meeting_id) = ?1"),
+            params![key(id)],
+        )?;
+    }
+    tx.execute("DELETE FROM commands WHERE id = ?1", params![id])?;
+    tx.commit()
+}

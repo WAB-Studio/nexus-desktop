@@ -307,4 +307,7 @@ export const setMeetingAction = (
 
 export const deleteMeetingAudio = (id: string) => invoke<void>("delete_meeting_audio", { id });
 
+/** RF-64: the meeting's note goes to Nodex's trash and the meeting forgets it, so it can be sent again. */
+export const removeMeetingNote = (id: string) => invoke<void>("remove_meeting_note", { id });
+
 export const deleteMeetingTranscript = (id: string) => invoke<void>("delete_meeting_transcript", { id });

@@ -58,6 +58,7 @@ const COMMANDS: &[&str] = &[
     "delete_meeting_audio",
     "delete_meeting_transcript",
     "archive_meeting",
+    "remove_meeting_note",
     "show_meeting_summary",
     "summarise_meeting_again",
     "stop_meeting_summary",

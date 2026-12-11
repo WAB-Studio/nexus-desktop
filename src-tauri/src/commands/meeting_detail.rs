@@ -4,11 +4,14 @@
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 
+use serde_json::json;
 use tauri::{AppHandle, Manager, State};
 use tokio::sync::{Notify, RwLockReadGuard};
 use uuid::Uuid;
 
 use crate::adapters::claude::ClaudeInterpreter;
+use crate::adapters::nodex_trash;
+use crate::adapters::session::Session;
 use crate::commands::meetings::known;
 use crate::core::background::BackgroundJobs;
 use crate::modules::meetings::model::ActionChange;
@@ -17,6 +20,7 @@ use crate::modules::meetings::renote::Renoted;
 use crate::modules::meetings::runtime::{self, Root};
 use crate::modules::meetings::service::MeetingError;
 use crate::modules::meetings::{again, manifest};
+use crate::modules::nodex;
 use crate::ports::PortError;
 use crate::ports::meeting_store::MeetingStore;
 use crate::settings::SettingsState;
@@ -96,6 +100,48 @@ pub async fn summarise_meeting_again(
     summarised
         .await
         .inspect_err(|e| log::warn!("meeting {id}: not summarised again: {e}"))
+}
+
+/// RF-64: "Remove from Nodex": the meeting's note goes to Nodex's trash (recoverable there), then the meeting forgets
+/// it, so it can be sent again as a new note. A note Nodex no longer has is forgotten all the same.
+#[tauri::command]
+pub async fn remove_meeting_note(app: AppHandle, id: Uuid) -> Result<(), PortError> {
+    let removed = async {
+        let _gate = gate(&app, id).await?;
+        let store = app.state::<Arc<dyn MeetingStore>>();
+        let note = store
+            .sent_note(id)?
+            .ok_or_else(|| PortError::Failed(format!("meeting {id} has no note in Nodex")))?;
+        let session = app.state::<Session>();
+        let note_id = match note.note_id {
+            Some(note_id) => Some(note_id),
+            None => id_by_title(&session, &note.title).await?,
+        };
+        if let Some(note_id) = note_id {
+            nodex_trash::trash(session.inner(), &reqwest::Client::new(), &note_id).await?;
+        }
+        store.forget_note(id)
+    };
+    removed
+        .await
+        .inspect_err(|e| log::warn!("meeting {id}: note not removed from Nodex: {e}"))
+}
+
+/// Notes sent before Nexus kept Nodex's id are found by their title, the meeting's alone (R4-10); `None` when Nodex
+/// has no note by that title any more.
+async fn id_by_title(session: &Session, title: &str) -> Result<Option<String>, PortError> {
+    match session
+        .mcp
+        .call(nodex::ID, "read_note", json!({ "note": title }), None)
+        .await
+    {
+        Ok(read) => read["id"]
+            .as_str()
+            .map(|id| Some(id.to_owned()))
+            .ok_or_else(|| PortError::Failed("Nodex's read_note answered no id".into())),
+        Err(PortError::Failed(_)) => Ok(None),
+        Err(e) => Err(e),
+    }
 }
 
 /// What a stopped "Summarise again" answers; the UI that stopped it says nothing.
