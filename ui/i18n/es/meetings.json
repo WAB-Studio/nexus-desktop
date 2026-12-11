@@ -126,11 +126,11 @@
   },
   "promptTitle": "{{app}} · «{{title}}»",
   "noKey": {
-    "titleOne": "Una reunión espera la llave de Deepgram",
-    "titleMany": "{{count}} reuniones esperan la llave de Deepgram",
+    "titleOne": "Una reunión espera la clave de Deepgram",
+    "titleMany": "{{count}} reuniones esperan la clave de Deepgram",
     "bodyOne": "Agrégala en Reuniones ⚙ y se transcribe sola. No te volveremos a avisar por esta.",
     "bodyMany": "Agrégala en Reuniones ⚙ y se transcriben solas. No te volveremos a avisar por estas.",
-    "open": "Agregar llave",
+    "open": "Agregar clave",
     "later": "Más tarde"
   },
   "keyWaiting": {

@@ -93,7 +93,7 @@ function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record"
         ? t("meetings.promptTitle", { app, title })
         : app;
   return (
-    <section className="meeting-prompt meeting-ask">
+    <section className={asking ? "meeting-prompt meeting-ask asking" : "meeting-prompt meeting-ask"}>
       <div className="meeting-ask-head">
         <img className="meeting-ask-logo" src={meetingsLogo} alt="" />
         <div className="meeting-ask-text">

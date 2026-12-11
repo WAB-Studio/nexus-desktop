@@ -220,18 +220,19 @@ body {
   color: var(--color-text);
 }
 
-/* The thin bar of the time left before "Record this meeting?" closes on its own, along the card's bottom edge. */
+/* The thin bar of the time left before "Record this meeting?" closes on its own: the card's last row, as wide as the
+   card and clipped by its rounding, under the buttons' 16 px. */
 .meeting-prompt {
-  position: relative;
   overflow: hidden;
 }
 
+.meeting-ask.asking {
+  padding-bottom: 0;
+}
+
 .meeting-prompt-timer {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
   height: var(--prompt-timer-height);
+  margin: var(--space-1) calc(-1 * var(--space-4)) 0;
   background: var(--color-rec-border);
 }
 
