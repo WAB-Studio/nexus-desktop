@@ -218,6 +218,10 @@ pub fn run() {
             commands::test_mcp::report_bar_state,
             commands::dictation::set_whisper_model,
             commands::dictation::download_whisper_model,
+            commands::dictation::whisper_gpu,
+            commands::dictation::download_whisper_gpu,
+            commands::dictation::cancel_whisper_gpu,
+            commands::dictation::remove_whisper_gpu,
             commands::studyaid::studyaid_start_dictation,
             commands::studyaid::studyaid_stop_dictation,
         ])

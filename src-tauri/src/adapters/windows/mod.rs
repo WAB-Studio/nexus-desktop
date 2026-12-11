@@ -6,6 +6,8 @@ pub mod audio_capture;
 pub mod desktop;
 pub mod focus;
 pub mod foreground;
+pub mod gpu;
+pub mod job;
 pub mod look;
 pub mod selection;
 pub mod toast;
