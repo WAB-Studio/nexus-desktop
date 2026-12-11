@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 use tauri::{App, Manager};
 
-use crate::adapters::deepgram::Deepgram;
+use crate::adapters::deepgram::{self, Deepgram};
 use crate::adapters::mcp::McpConnector;
 use crate::adapters::session::Session;
 use crate::core::outbox::Outbox;
@@ -66,6 +66,13 @@ pub fn connect(app: &App) {
     let mcp = app.state::<Session>().mcp.clone();
     // Meetings transcribe through Deepgram, whose address follows the test MCP's fakes like the apps'.
     let secrets = app.state::<Arc<dyn SecretStore>>().inner().clone();
+    // Once per start, so an update that loses the key shows in the log (a read failure is logged as a warning).
+    if let Ok(key) = deepgram::saved_key(secrets.as_ref()) {
+        log::info!(
+            "Deepgram key at start: {}",
+            if key.is_some() { "saved" } else { "none" }
+        );
+    }
     app.manage(Deepgram::new(secrets, mcp.clone()));
     // Also managed: the Inbox and the alerts read HomeFund through it.
     let homefund = Arc::new(homefund::HomeFundConnector::new(mcp.clone()));

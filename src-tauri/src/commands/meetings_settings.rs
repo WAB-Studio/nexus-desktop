@@ -37,7 +37,8 @@ pub struct MeetingsSettingsView {
     summary_models: &'static [&'static str],
     default_summary_model: &'static str,
     deepgram_model: &'static str,
-    has_deepgram_key: bool,
+    /// `None` when the credential store could not be read: unknown, not "no key".
+    has_deepgram_key: Option<bool>,
     /// A meeting gets captions and a transcript: a key, or the fake Deepgram while the test MCP is on (RNF-07).
     transcribes: bool,
     /// An hour of meeting, both channels, in millionths of a dollar: one language, and mixed.
@@ -56,7 +57,9 @@ pub fn meetings_settings(
     secrets: State<'_, Arc<dyn SecretStore>>,
 ) -> MeetingsSettingsView {
     const HOUR_MS: u64 = 3_600_000;
-    let has_deepgram_key = secrets.get(deepgram::KEY).is_ok_and(|key| key.is_some());
+    let has_deepgram_key = deepgram::saved_key(secrets.inner().as_ref())
+        .ok()
+        .map(|key| key.is_some());
     let testing = app.try_state::<TestMcp>().is_some_and(|t| t.testing());
     MeetingsSettingsView {
         settings: state.get().meetings,
@@ -64,7 +67,7 @@ pub fn meetings_settings(
         default_summary_model: claude::EXTRACT_MODEL,
         deepgram_model: deepgram::MODEL,
         has_deepgram_key,
-        transcribes: has_deepgram_key || testing,
+        transcribes: has_deepgram_key == Some(true) || testing,
         hour_micros: cost::estimate_micros(HOUR_MS, Some("es")),
         hour_mixed_micros: cost::estimate_micros(HOUR_MS, None),
         mcp_url: format!("http://127.0.0.1:{}/mcp", mcp::PORT),

@@ -125,6 +125,7 @@ pub fn run() {
             commands::meeting_detail::stop_meeting_summary,
             commands::meeting_detail::set_meeting_action,
             commands::meetings::set_deepgram_key,
+            commands::meetings::remove_deepgram_key,
             commands::meetings_settings::meeting_corrections,
             commands::meetings_settings::save_meeting_correction,
             commands::meetings_settings::delete_meeting_correction,

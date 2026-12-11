@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { setDeepgramKey } from "../api/meetings";
+import { removeDeepgramKey, setDeepgramKey } from "../api/meetings";
 import { meetingsSettings } from "../api/meetingsSettings";
 
 // RF-30: the Deepgram key for meeting transcription, kept only in the credential store (RNF-05). As Meeting
@@ -8,17 +8,26 @@ import { meetingsSettings } from "../api/meetingsSettings";
 export function DeepgramKey() {
   const { t } = useTranslation();
   const [key, setKey] = useState("");
+  // `null` until loaded or when the credential store couldn't be read: never shown as "no key".
   const [hasKey, setHasKey] = useState<boolean | null>(null);
+  const [unreadable, setUnreadable] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  const load = () => meetingsSettings().then((view) => setHasKey(view.hasDeepgramKey), () => setHasKey(null));
+  const load = () =>
+    meetingsSettings().then(
+      (view) => {
+        setHasKey(view.hasDeepgramKey);
+        setUnreadable(view.hasDeepgramKey === null);
+      },
+      () => setHasKey(null),
+    );
   useEffect(() => {
     load();
   }, []);
 
-  const store = async (value: string) => {
+  const store = async (change: () => Promise<void>) => {
     try {
-      await setDeepgramKey(value);
+      await change();
       setKey("");
       setFailed(false);
     } catch {
@@ -29,7 +38,7 @@ export function DeepgramKey() {
 
   const save = (event: FormEvent) => {
     event.preventDefault();
-    if (key.trim()) store(key);
+    if (key.trim()) store(() => setDeepgramKey(key));
   };
 
   return (
@@ -57,12 +66,17 @@ export function DeepgramKey() {
               type="button"
               className="settings-button"
               aria-label={t("meetings.deepgram.removeLong")}
-              onClick={() => store("")}
+              onClick={() => store(removeDeepgramKey)}
             >
               {t("meetings.deepgram.remove")}
             </button>
           )}
         </div>
+      )}
+      {unreadable && (
+        <p role="alert" className="settings-error">
+          {t("meetings.deepgram.unreadable")}
+        </p>
       )}
       {failed && (
         <p role="alert" className="settings-error">

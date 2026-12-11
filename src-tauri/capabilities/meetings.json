@@ -29,6 +29,7 @@
       "webviews": ["main"],
       "permissions": [
         "allow-set-deepgram-key",
+        "allow-remove-deepgram-key",
         "allow-meetings-now",
         "allow-meetings-history",
         "allow-meeting-transcript",
