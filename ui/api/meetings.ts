@@ -37,6 +37,7 @@ export type ProcessingStep =
   | "unreachable"
   | "transcribing"
   | "summarizing"
+  | "queued"
   | "failed";
 
 /** What one channel of a recording does now (`recorder::ChannelNow`). */

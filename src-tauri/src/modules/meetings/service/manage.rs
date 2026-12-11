@@ -28,6 +28,18 @@ impl Meetings {
         }
     }
 
+    /// A try on `ids` started (`true`) or ended.
+    pub fn trying(&mut self, ids: &[Uuid], on: bool) {
+        self.trying.retain(|id| !ids.contains(id));
+        if on {
+            self.trying.extend(ids);
+        }
+    }
+
+    pub fn is_trying(&self, id: Uuid) -> bool {
+        self.trying.contains(&id)
+    }
+
     /// Why Deepgram failed on `ids`' last try; `None` when it didn't (or the try succeeded).
     pub fn troubled(&mut self, ids: &[Uuid], why: Option<Trouble>) {
         self.troubles.retain(|(id, _)| !ids.contains(id));
@@ -149,6 +161,7 @@ impl Meetings {
         self.taken.retain(|t| *t != id);
         self.failed.retain(|t| *t != id);
         self.waiting.retain(|(t, _)| *t != id);
+        self.trying.retain(|t| *t != id);
         self.troubles.retain(|(t, _)| *t != id);
         self.forget_approval(id);
         self.servers.retain(|(s, _)| *s != id);

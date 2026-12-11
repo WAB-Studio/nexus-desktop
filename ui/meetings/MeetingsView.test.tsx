@@ -5,6 +5,7 @@ import { afterEach, beforeAll, expect, test } from "vitest";
 import type { CurrentMeeting } from "../api/meetings";
 import i18n from "../i18n";
 import { MeetingsView } from "./MeetingsView";
+import { NameVoice, WithVoices } from "./Transcript";
 
 // jsdom lays nothing out: give the view a size so the virtual list renders its rows.
 beforeAll(() => {
@@ -71,3 +72,51 @@ test("a reload (F5) opens the meeting that was open again; leaving the view forg
   render(<MeetingsView />);
   await screen.findByRole("button", { name: i18n.t("meetings.detail.openConnections") }, { timeout: 5000 });
 }, 15_000);
+
+const settings = { settings: { language: null, summaryModel: null, summaryEffort: "high", afterMeeting: "automatic", suggestLabels: true } };
+
+test("a meeting with no try running says it waits its turn, and a failed one offers Retry in its row (RF-30)", async () => {
+  const processing = (id: string, title: string, step: "queued" | "failed"): CurrentMeeting => ({
+    id,
+    app: "zoom",
+    title,
+    stage: { kind: "processing", step, started_at_ms: Date.now() - 60_000, ended_at_ms: Date.now(), duration_ms: 60_000, short: false },
+  });
+  const retried: unknown[] = [];
+  mockIPC(
+    (cmd, args) => {
+      if (cmd === "meetings_now")
+        return [processing("1d6c8a52-1f3e-4b7a-9a51-0c2d4e5f6a7b", "A", "queued"), processing("2d6c8a52-1f3e-4b7a-9a51-0c2d4e5f6a7b", "B", "failed")];
+      if (cmd === "retry_meeting") retried.push(args);
+      if (cmd === "meeting_captions" || cmd === "meetings_history") return [];
+      if (cmd === "meetings_settings") return settings;
+    },
+    { shouldMockEvents: true },
+  );
+  render(<MeetingsView />);
+
+  expect(await screen.findByText(i18n.t("meetings.list.queued"))).toBeTruthy();
+  expect(screen.queryByText(i18n.t("meetings.list.transcribing"))).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: i18n.t("meetings.detail.retry") }));
+  expect(retried).toEqual([{ id: "2d6c8a52-1f3e-4b7a-9a51-0c2d4e5f6a7b" }]);
+});
+
+test("a voice key in the summary shows its name as text, or, unnamed, a «Voice n» link to name it (RF-32)", () => {
+  const opened: string[] = [];
+  render(
+    <NameVoice.Provider value={(voice) => opened.push(voice)}>
+      <p data-testid="said">
+        <WithVoices text="ch1:speaker_0 asked ch0:speaker_0 and ch0:speaker_1." names={{ "ch0:speaker_0": "Ana" }} />
+      </p>
+    </NameVoice.Provider>,
+  );
+
+  const you = i18n.t("meetings.detail.me");
+  const two = i18n.t("meetings.detail.speaker", { n: 2 });
+  expect(screen.getByTestId("said").textContent).toBe(`${you} asked Ana and ${two}.`);
+  // Only the unnamed voice is a link: "You" and Ana are plain text.
+  const links = screen.getAllByRole("button");
+  expect(links.map((link) => link.textContent)).toEqual([two]);
+  fireEvent.click(links[0]);
+  expect(opened).toEqual(["ch0:speaker_1"]);
+});
