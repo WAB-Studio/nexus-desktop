@@ -351,7 +351,7 @@ test("dictation: the transcribed text takes the same path as a typed phrase", as
   expect(interpreted).toEqual([{ text: "41000 almuerzo", previous: null, current: null, module: null, asSecret: false }]);
 });
 
-test("RF-44: 'Hey Nexus' shows 'I heard you' and a dictation that ends by itself", async () => {
+test("RF-56: 'Hey Nexus' shows 'I heard you' and a dictation that ends by itself", async () => {
   mockIPC(() => undefined, { shouldMockEvents: true });
   render(<Bar />);
 

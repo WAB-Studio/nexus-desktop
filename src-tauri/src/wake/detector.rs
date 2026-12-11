@@ -1,4 +1,4 @@
-//! "Hey Nexus" on the microphone's samples (RF-44): openWakeWord's streaming pipeline (melspectrogram, speech
+//! "Hey Nexus" on the microphone's samples (RF-56): openWakeWord's streaming pipeline (melspectrogram, speech
 //! embedding, then our classifier), as `openwakeword.utils.AudioFeatures` runs it, so the model scores here what
 //! it scored in training.
 
@@ -11,8 +11,13 @@ use tract_onnx::prelude::*;
 use super::personal::{CLIP, SharedVerifier};
 use super::verifier::PASS;
 
-/// The classifier's score from which "Hey Nexus" counts as heard.
-pub const THRESHOLD: f32 = 0.5;
+/// The generic model alone: its score must stay over THRESHOLD for PATIENCE steps in a row. Picked in training
+/// (E:/hey-nexus-train, m13) on half of openWakeWord's 11 h validation set: about 1.5 false accepts an hour.
+const THRESHOLD: f32 = 0.9999;
+const PATIENCE: u32 = 3;
+/// With the person's verifier (RF-55) the generic model only shortlists: one step over this is enough, and the
+/// verifier decides.
+pub const THRESHOLD_VERIFIED: f32 = 0.5;
 /// openWakeWord's step: 80 ms at 16 kHz, one embedding each.
 const CHUNK: usize = 1280;
 /// Each step's melspectrogram covers the new chunk plus 3 hops of the one before: 8 frames.
@@ -53,6 +58,8 @@ pub struct OnnxDetector {
     features: VecDeque<Vec<f32>>,
     steps: u32,
     quiet_until: u32,
+    /// Steps in a row over the threshold.
+    run: u32,
     /// The last 2 s of samples.
     recent: VecDeque<i16>,
     /// The person's verifier (RF-55), when one has been trained.
@@ -75,6 +82,7 @@ impl OnnxDetector {
             features: VecDeque::with_capacity(FEATURES + 1),
             steps: 0,
             quiet_until: 0,
+            run: 0,
             recent: VecDeque::with_capacity(CLIP + 1),
             verifier: None,
         };
@@ -110,25 +118,40 @@ impl OnnxDetector {
         Ok(out)
     }
 
-    /// The personal verifier agrees, or there is none yet.
-    fn verified(&self, window: &[f32]) -> bool {
-        self.verifier.as_ref().is_none_or(|shared| {
-            shared
-                .read()
-                .unwrap_or_else(PoisonError::into_inner)
-                .as_ref()
-                .is_none_or(|v| v.probability(window) >= PASS)
-        })
+    /// The personal verifier's verdict on `window`, or `None` while there is no verifier yet.
+    fn verified(&self, window: &[f32]) -> Option<bool> {
+        let shared = self
+            .verifier
+            .as_ref()?
+            .read()
+            .unwrap_or_else(PoisonError::into_inner);
+        shared.as_ref().map(|v| v.probability(window) >= PASS)
     }
 
     fn step(&mut self) -> Option<f32> {
         self.steps += 1;
-        match self.score() {
+        let scored = self.score();
+        let has_verifier = self.verifier.as_ref().is_some_and(|shared| {
+            shared
+                .read()
+                .unwrap_or_else(PoisonError::into_inner)
+                .is_some()
+        });
+        let (threshold, patience) = if has_verifier {
+            (THRESHOLD_VERIFIED, 1)
+        } else {
+            (THRESHOLD, PATIENCE)
+        };
+        self.run = match &scored {
+            Ok(Some((_, score))) if *score >= threshold => self.run + 1,
+            _ => 0,
+        };
+        match scored {
             Ok(Some((window, score)))
-                if score >= THRESHOLD
+                if self.run >= patience
                     && self.steps >= WARMUP
                     && self.steps >= self.quiet_until
-                    && self.verified(&window) =>
+                    && self.verified(&window) != Some(false) =>
             {
                 self.quiet_until = self.steps + REFRACTORY;
                 Some(score)
@@ -205,6 +228,7 @@ impl WakeDetector for OnnxDetector {
         self.features.clear();
         self.steps = 0;
         self.quiet_until = 0;
+        self.run = 0;
         self.recent.clear();
     }
 

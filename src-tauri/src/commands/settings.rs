@@ -118,7 +118,7 @@ pub fn set_claude_model(
     state.update(|s| s.claude_model = Some(model))
 }
 
-/// RF-44: "Hey Nexus" on or off; the microphone is listened to only while on.
+/// RF-56: "Hey Nexus" on or off; the microphone is listened to only while on.
 #[tauri::command]
 pub fn set_wake_word(
     app: AppHandle,

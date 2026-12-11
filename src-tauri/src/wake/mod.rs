@@ -1,4 +1,4 @@
-//! "Hey Nexus" (RF-44): while switched on in Settings, the default microphone is listened to on this PC only;
+//! "Hey Nexus" (RF-56): while switched on in Settings, the default microphone is listened to on this PC only;
 //! hearing the wake word opens the bar and starts a dictation that ends by itself. Nothing is recorded or sent
 //! before that, and the log keeps only how many detections there were and their score. RF-55: with "Learn my
 //! voice" on, a detection the person keeps or cancels becomes one of their examples, and a verifier trained on

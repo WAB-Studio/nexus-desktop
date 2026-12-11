@@ -11,7 +11,7 @@ export function DictationLine({
   onDismiss,
 }: {
   dictation: Dictation;
-  /** Started by "Hey Nexus" (RF-44): it ends by itself, so there is no key to release. */
+  /** Started by "Hey Nexus" (RF-56): it ends by itself, so there is no key to release. */
   handsFree: boolean;
   onDismiss: () => void;
 }) {

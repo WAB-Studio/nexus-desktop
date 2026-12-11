@@ -1,6 +1,6 @@
 //! Dictation (RF-06): with the bar open, holding Ctrl+Space records the microphone; on release
 //! Whisper transcribes it on this PC and the bar takes the text as if it had been typed (RF-02). After
-//! "Hey Nexus" (RF-44) the same recording starts hands-free and ends at a pause.
+//! "Hey Nexus" (RF-56) the same recording starts hands-free and ends at a pause.
 
 pub mod recorder;
 
@@ -146,7 +146,7 @@ fn press(app: &AppHandle) {
     start(app, false);
 }
 
-/// RF-44: "Hey Nexus" was heard. Records as Ctrl+Space does, but ends by itself after a pause; with no speech
+/// RF-56: "Hey Nexus" was heard. Records as Ctrl+Space does, but ends by itself after a pause; with no speech
 /// at all the bar just goes back to idle.
 pub fn start_hands_free(app: &AppHandle) {
     start(app, true);

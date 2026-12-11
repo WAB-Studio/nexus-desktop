@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::thread::{self, JoinHandle};
 
-use super::detector::{OnnxDetector, THRESHOLD};
+use super::detector::{OnnxDetector, THRESHOLD_VERIFIED};
 use super::verifier::Verifier;
 use crate::ports::PortError;
 use crate::ports::wake::{Label, Source, WakeExamples};
@@ -120,10 +120,10 @@ impl Personal {
                     }
                     pos_clips += 1;
                 }
-                // Windows the generic model already accepts are the false hits to learn first: all of them stay.
+                // Windows the generic model shortlists when a verifier exists are the false hits to learn first: all stay.
                 Label::Neg | Label::Room => {
                     for (window, score) in self.featurizer.windows(pcm)? {
-                        if score >= THRESHOLD {
+                        if score >= THRESHOLD_VERIFIED {
                             accepted.push(window)
                         } else {
                             neg.push(window)

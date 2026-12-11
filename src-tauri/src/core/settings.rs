@@ -32,7 +32,7 @@ pub struct Settings {
     pub claude_model: Option<String>,
     /// `None`: dictation's default Whisper model.
     pub whisper_model: Option<String>,
-    /// "Hey Nexus" (RF-44): off until the person switches it on.
+    /// "Hey Nexus" (RF-56): off until the person switches it on.
     pub wake_word: bool,
     /// "Learn my voice" (RF-55); `None` is on.
     pub wake_learn: Option<bool>,

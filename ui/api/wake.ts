@@ -1,4 +1,4 @@
-// "Hey Nexus" (RF-44) and training it on the person's voice (RF-55). Mirrors `wake` in Rust.
+// "Hey Nexus" (RF-56) and training it on the person's voice (RF-55). Mirrors `wake` in Rust.
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 

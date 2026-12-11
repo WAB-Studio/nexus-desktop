@@ -7,7 +7,7 @@ import { TrainVoice } from "./TrainVoice";
 
 type Notice = { kind: "imported"; pos: number; neg: number; room: number } | { kind: "forgotten" } | { kind: "error" };
 
-/** RF-44, RF-55: the wake word, learning from the person's voice, training it, importing takes and forgetting them. */
+/** RF-56, RF-55: the wake word, learning from the person's voice, training it, importing takes and forgetting them. */
 export function HeyNexus({ settings, save }: { settings: Settings; save: Save }) {
   const { t } = useTranslation();
   const [training, setTraining] = useState(false);

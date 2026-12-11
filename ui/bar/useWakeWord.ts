@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import type { Dictation } from "../api/dictation";
 import { onWakeWordHeard } from "../api/wake";
 
-/** How long "I heard you" stays, so the person can judge each detection (RF-44). */
+/** How long "I heard you" stays, so the person can judge each detection (RF-56). */
 const HEARD_MS = 2000;
 
 /**
- * RF-44: `heard` while the "I heard you" pulse shows; `handsFree` while the dictation it started runs, which ends
+ * RF-56: `heard` while the "I heard you" pulse shows; `handsFree` while the dictation it started runs, which ends
  * by itself instead of on releasing Ctrl+Space.
  */
 export function useWakeWord(dictation: Dictation) {
