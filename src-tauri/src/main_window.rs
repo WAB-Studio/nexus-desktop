@@ -14,7 +14,6 @@ use tauri::{
     App, AppHandle, Emitter, Listener, LogicalPosition, LogicalSize, Manager, Rect, Url, Webview,
     WebviewUrl, WebviewWindowBuilder, WindowEvent,
 };
-use tokio::sync::Mutex;
 
 use crate::adapters::session::Session;
 use crate::adapters::supabase::session_cookies;
@@ -23,6 +22,7 @@ use crate::adapters::windows::webview_load;
 use crate::commands::modules::Registry;
 use crate::core::module::ModuleView;
 use crate::modules::studyaid::{self, server::StudyAidError, voice};
+use crate::placement::Placement;
 use crate::testing::TestMcp;
 
 pub const LABEL: &str = "main";
@@ -54,9 +54,6 @@ pub struct Bounds {
     width: f64,
     height: f64,
 }
-
-/// Keeps two calls from creating the same webview.
-struct Placing(Mutex<()>);
 
 /// Module → whether its website's last page load worked; absent while the first one is on its way (RF-08).
 #[derive(Default)]
@@ -100,7 +97,7 @@ pub fn setup(app: &App) {
             _ => open(&handle),
         }
     });
-    app.manage(Placing(Mutex::new(())));
+    app.manage(Placement::default());
     app.manage(Loads::default());
     tauri::async_runtime::spawn(keep_signed_in(app.handle().clone()));
     tauri::async_runtime::spawn(follow_session(app.handle().clone()));
@@ -116,8 +113,18 @@ async fn follow_session(app: AppHandle) {
         if let Err(e) = app.emit_to(LABEL, SESSION_CHANGED, now) {
             log::warn!("session change not sent to the window: {e}");
         }
-        let placing = app.state::<Placing>();
-        let _placing = placing.0.lock().await;
+        if now {
+            // A network call: done before the lock, so it never holds up placing a website.
+            let sites: Vec<Url> = webs(&app)
+                .iter()
+                .filter_map(|webview| website(&app, &webview.label()[WEB.len()..]).ok())
+                .collect();
+            if !sites.is_empty() {
+                sign_in(&app, &sites).await;
+            }
+        }
+        let placement = app.state::<Placement>();
+        let _placing = placement.hold().await;
         let open = webs(&app);
         if !now {
             app.state::<Loads>().0.lock().unwrap().clear();
@@ -126,19 +133,10 @@ async fn follow_session(app: AppHandle) {
                     log::warn!("website not closed on sign-out: {e}");
                 }
             });
-        } else {
-            let sites: Vec<Url> = open
-                .iter()
-                .filter_map(|webview| website(&app, &webview.label()[WEB.len()..]).ok())
-                .collect();
-            if !sites.is_empty() {
-                sign_in(&app, &sites).await;
-            }
-            if !signed_in {
-                for webview in &open {
-                    if let Err(e) = webview.reload() {
-                        log::warn!("website not reloaded after sign-in: {e}");
-                    }
+        } else if !signed_in {
+            for webview in &open {
+                if let Err(e) = webview.reload() {
+                    log::warn!("website not reloaded after sign-in: {e}");
                 }
             }
         }
@@ -238,46 +236,76 @@ fn create(app: &AppHandle, page: &str) -> tauri::Result<()> {
 
 /// Shows `module`'s website over `bounds`, creating it signed in the first time; the others are hidden.
 /// Until its first page loaded it stays hidden, so the window's loading state shows: `None` while loading, else
-/// whether it loaded (RF-08). The window calls again on `web-loaded`.
+/// whether it loaded (RF-08). The window calls again on `web-loaded`. A later call, for this module or another,
+/// wins: this one then places nothing and answers `None`.
 pub async fn show_web(
     app: &AppHandle,
     module: &str,
     bounds: Bounds,
     focus: bool,
 ) -> Result<Option<bool>, ViewError> {
-    let placing = app.state::<Placing>();
-    let _placing = placing.0.lock().await;
+    let placement = app.state::<Placement>();
     if app.state::<TestMcp>().testing() {
-        hide_others(app, None);
+        let ready = async { Ok::<_, ViewError>(()) };
+        placement
+            .run(None, || hide_others(app, None), ready, async |()| Ok(()))
+            .await?;
         return Err(ViewError::TestMode);
     }
-    place(app, module, bounds, focus).await
+    let label = format!("{WEB}{module}");
+    let local = matches!(view(app, module), Some(ModuleView::Local));
+    // Slow work, outside the placing lock: switching to another app meanwhile places it at once.
+    let prepare = async {
+        if local {
+            // Waits for the app to start (minutes the first time).
+            return Ok::<_, ViewError>(studyaid::server::start(app).await?);
+        }
+        let site = website(app, module)?;
+        // A network call, before the new webview loads so it opens signed in.
+        if app.get_webview(&label).is_none() {
+            sign_in(app, std::slice::from_ref(&site)).await;
+        }
+        Ok(site)
+    };
+    let shown = placement
+        .run(
+            Some(module),
+            // First, so the last site never stays over this one while it starts, loads or fails (RF-07).
+            || hide_others(app, Some(&label)),
+            prepare,
+            async |site| place(app, module, &label, local, site, bounds, focus),
+        )
+        .await?;
+    // Started for a view since left: it keeps running only for studyAid's idle time.
+    if local && !placement.wants(module) {
+        studyaid::server::left(app);
+    }
+    Ok(shown.flatten())
 }
 
 /// A native view is selected.
 pub async fn hide_webs(app: &AppHandle) -> Result<(), ViewError> {
-    let placing = app.state::<Placing>();
-    let _placing = placing.0.lock().await;
-    hide_others(app, None);
-    studyaid::server::left(app);
+    let ready = async { Ok::<_, ViewError>(()) };
+    let hide = || {
+        hide_others(app, None);
+        studyaid::server::left(app);
+    };
+    app.state::<Placement>()
+        .run(None, hide, ready, async |()| Ok(()))
+        .await?;
     Ok(())
 }
 
-async fn place(
+fn place(
     app: &AppHandle,
     module: &str,
+    label: &str,
+    local: bool,
+    site: Url,
     bounds: Bounds,
     focus: bool,
 ) -> Result<Option<bool>, ViewError> {
-    let label = format!("{WEB}{module}");
-    // First, so the last site never stays over this one while it starts, loads or fails (RF-07).
-    hide_others(app, Some(&label));
-    let local = matches!(view(app, module), Some(ModuleView::Local));
-    let site = match local {
-        // Waits for the app to start (minutes the first time), holding the lock so calls stay in order.
-        true => studyaid::server::start(app).await?,
-        false => website(app, module)?,
-    };
+    hide_others(app, Some(label));
     if !local {
         studyaid::server::left(app);
     }
@@ -296,7 +324,7 @@ async fn place(
             .to_physical::<u32>(scale)
             .into(),
     };
-    let webview = match app.get_webview(&label) {
+    let webview = match app.get_webview(label) {
         // Opened again after it failed: it loads again, from the address it has now (studyAid's may be new).
         Some(webview) if app.state::<Loads>().0.lock().unwrap().get(module) == Some(&false) => {
             app.state::<Loads>().0.lock().unwrap().remove(module);
@@ -305,7 +333,7 @@ async fn place(
         }
         Some(webview) => webview,
         None => {
-            let builder = WebviewBuilder::new(&label, WebviewUrl::External(site.clone()));
+            let builder = WebviewBuilder::new(label, WebviewUrl::External(site.clone()));
             // Its own address (studyAid: the voice is granted to that origin; a website: https, and the Supabase
             // project its sign-in may go through) stays inside; any other link opens in the default browser.
             // `window.open` never makes a popup, whose later navigation nothing would filter: an address it keeps
@@ -320,7 +348,7 @@ async fn place(
                     || (!local && Some(url.origin()) == supabase)
             };
             let keep_new = keep.clone();
-            let (handle, opener) = (app.clone(), label.clone());
+            let (handle, opener) = (app.clone(), label.to_string());
             let builder = builder
                 .on_navigation(move |url| keep(url) || open_outside(url))
                 .on_new_window(move |url, _| {
@@ -339,12 +367,10 @@ async fn place(
                     });
                     NewWindowResponse::Deny
                 });
+            // A website was signed in by `show_web`, before the lock.
             let builder = match local {
                 true => builder.initialization_script(voice::BRIDGE),
-                false => {
-                    sign_in(app, std::slice::from_ref(&site)).await;
-                    builder
-                }
+                false => builder,
             };
             // A new webview loads from scratch, whatever an earlier one of this module did.
             app.state::<Loads>().0.lock().unwrap().remove(module);
