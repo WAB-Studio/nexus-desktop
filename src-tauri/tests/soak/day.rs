@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::thread;
 use std::time::Duration;
 
@@ -31,8 +31,6 @@ pub const DICTATIONS: [u64; 3] = [25, 215, 335];
 pub const MEETING: (u64, u64) = (95, 155);
 const INSERT_EVERY: u64 = 12;
 const DROP_EVERY: u64 = 90;
-/// The idle time starts once a dictation is transcribed, which takes up to ~30 s of wall time on the runner.
-const WHISPER_TAIL: u64 = 40;
 const MB: f64 = 1024.0 * 1024.0;
 
 pub type Checks = Vec<(String, bool)>;
@@ -129,20 +127,31 @@ impl Inbox {
 }
 
 /// Three dictations as the bar makes them: the model loads while the key is held, then the phrase is transcribed
-/// in Spanish or English. The engine lives all day, as the app's does. `None` without a model.
-pub fn dictate(clock: &SimClock) -> Option<Vec<String>> {
+/// in Spanish or English. The engine lives all day, as the app's does. Each text comes with the simulated minute
+/// its transcription ended, when the idle time starts. `loaded_until` is the minute the model goes after its idle
+/// time (`u64::MAX` while dictating): on the runner a transcription takes ~30-50 s of wall time, so nothing guesses
+/// it. `None` without a model.
+pub fn dictate(
+    clock: &SimClock,
+    idle_minutes: u64,
+    loaded_until: &AtomicU64,
+) -> Option<Vec<(String, u64)>> {
     let model = PathBuf::from(std::env::var_os("NEXUS_SOAK_WHISPER")?);
     let stt = Arc::new(WhisperStt::new(model));
     let mut texts = Vec::new();
     for minute in DICTATIONS {
         clock.until(minute);
+        loaded_until.store(u64::MAX, Ordering::SeqCst);
         let preparing = thread::spawn({
             let stt = stt.clone();
             move || stt.prepare()
         });
         thread::sleep(Duration::from_secs(3));
         preparing.join().unwrap().unwrap();
-        texts.push(stt.transcribe(&phrase(), &["es", "en"]).unwrap());
+        let text = stt.transcribe(&phrase(), &["es", "en"]).unwrap();
+        let done = clock.minute();
+        loaded_until.store(released(done, idle_minutes), Ordering::SeqCst);
+        texts.push((text, done));
     }
     clock.until(DAY);
     Some(texts)
@@ -159,7 +168,11 @@ fn phrase() -> Vec<f32> {
 }
 
 /// Each dictation loaded the model, and the samples after its idle time are back where they were before it.
-pub fn whisper_checks(samples: &[Sample], texts: Option<Vec<String>>, idle_minutes: u64) -> Checks {
+pub fn whisper_checks(
+    samples: &[Sample],
+    texts: Option<Vec<(String, u64)>>,
+    idle_minutes: u64,
+) -> Checks {
     let Some(texts) = texts else {
         return vec![(
             "Whisper: not run (NEXUS_SOAK_WHISPER not set)".into(),
@@ -168,16 +181,19 @@ pub fn whisper_checks(samples: &[Sample], texts: Option<Vec<String>>, idle_minut
     };
     let private = |s: &Sample| s.private as f64 / MB;
     let mut checks = Vec::new();
-    for (minute, text) in DICTATIONS.into_iter().zip(texts) {
+    for (minute, (text, done)) in DICTATIONS.into_iter().zip(texts) {
         let at = |from: u64| samples.iter().find(|s| s.minute >= from).map(private);
-        let (Some(before), Some(after)) =
-            (at(minute - 5), at(minute + idle_minutes + WHISPER_TAIL))
-        else {
+        let released = released(done, idle_minutes);
+        let (Some(before), Some(after)) = (at(minute - 5), at(released)) else {
+            checks.push((
+                format!("Whisper at +{minute} min: the day ended before its idle time (done at +{done} min)"),
+                false,
+            ));
             continue;
         };
         let loaded = samples
             .iter()
-            .filter(|s| (minute..minute + idle_minutes + WHISPER_TAIL).contains(&s.minute))
+            .filter(|s| (minute..released).contains(&s.minute))
             .map(private)
             .fold(before, f64::max);
         checks.push((
@@ -263,16 +279,19 @@ pub fn record_a_meeting(clock: &SimClock, dir: PathBuf, held: &HeldNotifier) -> 
     ]
 }
 
-/// What heavy work the sample at `minute` overlaps, for the report's "going on" column.
-pub fn going_on(minute: u64, whisper_idle_minutes: u64) -> String {
+/// After the release timer fired, with one simulated minute for it to run.
+fn released(done: u64, idle_minutes: u64) -> u64 {
+    done + idle_minutes + 1
+}
+
+/// What heavy work the sample at `minute` overlaps, for the report's "going on" column. `whisper_until`: see
+/// `dictate`.
+pub fn going_on(minute: u64, whisper_until: u64) -> String {
     let mut going_on = Vec::new();
     if (MEETING.0..MEETING.1 + SAMPLE_EVERY).contains(&minute) {
         going_on.push("meeting");
     }
-    if DICTATIONS
-        .iter()
-        .any(|d| (*d..d + whisper_idle_minutes + WHISPER_TAIL).contains(&minute))
-    {
+    if minute < whisper_until {
         going_on.push("whisper");
     }
     going_on.join(", ")

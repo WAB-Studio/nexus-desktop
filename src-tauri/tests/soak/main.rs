@@ -16,7 +16,7 @@ mod probe;
 
 use std::io::Write;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::thread;
 use std::time::Duration;
 
@@ -55,9 +55,10 @@ fn an_eight_hour_day_does_not_grow() {
         move || track_the_day(clock, store)
     });
     let inbox = block_on(day::inbox_over_realtime(clock.clone(), held.clone()));
+    let whisper_until = Arc::new(AtomicU64::new(0));
     let dictation = thread::spawn({
-        let clock = clock.clone();
-        move || day::dictate(&clock)
+        let (clock, until) = (clock.clone(), whisper_until.clone());
+        move || day::dictate(&clock, whisper_idle_minutes, &until)
     });
     let meeting = thread::spawn({
         let (clock, dir, held) = (clock.clone(), dir.clone(), held.clone());
@@ -68,7 +69,8 @@ fn an_eight_hour_day_does_not_grow() {
     let mut samples = Vec::new();
     for minute in (0..=DAY).step_by(SAMPLE_EVERY as usize) {
         clock.until(minute);
-        let sample = probe.sample(minute, &db, day::going_on(minute, whisper_idle_minutes));
+        let whisper = whisper_until.load(Ordering::SeqCst);
+        let sample = probe.sample(minute, &db, day::going_on(minute, whisper));
         println!("{}", probe::row(&sample));
         samples.push(sample);
     }
