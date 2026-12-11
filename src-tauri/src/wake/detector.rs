@@ -238,8 +238,16 @@ impl WakeDetector for OnnxDetector {
 }
 
 fn plan(path: &Path, shape: &[usize]) -> TractResult<Plan> {
+    // Named without quotes: the log redacts long quoted text, which turned the full path into "[text]".
+    if !path.is_file() {
+        return Err(TractError::msg(format!(
+            "missing model file {}",
+            path.display()
+        )));
+    }
     tract_onnx::onnx()
-        .model_for_path(path)?
+        .model_for_path(path)
+        .map_err(|e| e.context(format!("can't read model file {}", path.display())))?
         .with_input_fact(0, f32::fact(shape).into())?
         .into_optimized()?
         .into_runnable()

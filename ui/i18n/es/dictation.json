@@ -11,6 +11,7 @@
   "errors": {
     "microphone": "No se pudo usar el micrófono. Revisa que haya uno conectado.",
     "download": "No se pudo descargar el modelo de voz. Revisa la conexión e inténtalo de nuevo.",
+    "download_failed": "No se pudo descargar el modelo (detalle en el registro).",
     "transcription": "No se pudo pasar el audio a texto. Inténtalo de nuevo."
   }
 }

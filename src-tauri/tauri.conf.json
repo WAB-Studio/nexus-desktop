@@ -17,7 +17,7 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
-    "resources": ["resources/wake/*.onnx"],
+    "resources": { "resources/wake/*.onnx": "resources/wake/" },
     "windows": {
       "nsis": {
         "installMode": "currentUser",
