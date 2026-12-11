@@ -205,7 +205,8 @@
     "redo": "Redo",
     "skip": "Skip",
     "training": "Learning your voice…",
-    "done": "Done: Hey Nexus now knows your voice.",
+    "done": "Done: Hey Nexus now knows your voice. What you recorded is saved; you can stop here.",
+    "more": "Record {{n}} more to improve it",
     "failed": "Couldn't record or save the take. Check the microphone and try again."
   },
   "resetOrder": "Reset order",

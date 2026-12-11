@@ -17,6 +17,11 @@
   font-size: var(--font-size-sm);
 }
 
+.train-voice-progress {
+  display: grid;
+  gap: var(--space-1);
+}
+
 /* The phrase to say: big, so it reads at a glance from a step back. */
 .train-voice-phrase {
   font-size: var(--font-size-xl);
@@ -25,7 +30,8 @@
   padding-block: var(--space-4);
 }
 
-.train-voice-meter {
+.train-voice-meter,
+.train-voice-bar {
   block-size: var(--meter-height);
   border-radius: var(--radius-sm);
   background: var(--color-control);
@@ -36,6 +42,19 @@
   block-size: 100%;
   background: var(--color-accent);
   transform: scaleX(var(--level));
+  transform-origin: left;
+  transition: transform var(--duration-fast) linear;
+}
+
+/* The session's progress: a thin line, quieter than the level meter. */
+.train-voice-bar {
+  block-size: var(--space-1);
+}
+
+.train-voice-bar-done {
+  block-size: 100%;
+  background: var(--color-accent);
+  transform: scaleX(var(--done));
   transform-origin: left;
   transition: transform var(--duration-fast) linear;
 }

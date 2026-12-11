@@ -205,7 +205,8 @@
     "redo": "Repetir",
     "skip": "Saltar",
     "training": "Aprendiendo tu voz…",
-    "done": "Listo: Hey Nexus ya conoce tu voz.",
+    "done": "Listo: Hey Nexus ya conoce tu voz. Lo que grabaste quedó guardado; puedes parar aquí.",
+    "more": "Grabar {{n}} más para mejorar",
     "failed": "No se pudo grabar o guardar la toma. Revisa el micrófono e inténtalo de nuevo."
   },
   "resetOrder": "Restablecer orden",
