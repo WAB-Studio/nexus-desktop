@@ -1,5 +1,15 @@
 {
   "name": "TimeLog",
+  "actions": {
+    "log_block": "Study block"
+  },
+  "kinds": {
+    "study": "Study"
+  },
+  "batch": {
+    "log_block_one": "{{count}} study session sent to TimeLog",
+    "log_block_other": "{{count}} study sessions sent to TimeLog"
+  },
   "tray": {
     "tracking": "TimeLog: tracking",
     "paused": "TimeLog: paused",

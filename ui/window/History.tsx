@@ -5,6 +5,7 @@ import search from "@fluentui/svg-icons/icons/search_20_regular.svg?raw";
 import type { CommandStatus, HistoryEntry } from "../api/outbox";
 import { hourMinute } from "../inbox/delivery";
 import { logoFor } from "./icons";
+import { batchTitle, feed, type FeedItem } from "./feed";
 import { actionName, statusTone, summary } from "./summary";
 import { useHistoryEntries } from "./useHistoryEntries";
 import "./history.css";
@@ -19,25 +20,21 @@ export function History() {
   const [module, setModule] = useState("");
   const [status, setStatus] = useState("");
 
-  const rows = (entries ?? []).map((entry) => ({
-    entry,
-    text: summary(entry, i18n.language, t) || actionName(entry, t),
-    meta: actionName(entry, t),
-  }));
-  const modules = [...new Set(rows.map(({ entry }) => entry.command.module))];
+  const text = (entry: HistoryEntry) => summary(entry, i18n.language, t) || actionName(entry, t);
+  const modules = [...new Set((entries ?? []).map(({ command }) => command.module))];
   const needle = query.trim().toLocaleLowerCase();
-  const shown = rows.filter(
-    ({ entry, text, meta }) =>
+  const shown = (entries ?? []).filter(
+    (entry) =>
       (!module || entry.command.module === module) &&
       (!status || entry.status === status) &&
-      (!needle || `${text} ${meta}`.toLocaleLowerCase().includes(needle)),
+      (!needle || `${text(entry)} ${actionName(entry, t)}`.toLocaleLowerCase().includes(needle)),
   );
-  // Newest first already: each day is a run of rows.
-  const days: { label: string; rows: typeof shown }[] = [];
-  for (const row of shown) {
-    const label = dayLabel(row.entry.savedAt, i18n.language, t);
-    if (days.at(-1)?.label !== label) days.push({ label, rows: [] });
-    days.at(-1)!.rows.push(row);
+  // Newest first already: each day is a run of rows, its background sends folded in batches.
+  const days: { label: string; entries: HistoryEntry[] }[] = [];
+  for (const entry of shown) {
+    const label = dayLabel(entry.savedAt, i18n.language, t);
+    if (days.at(-1)?.label !== label) days.push({ label, entries: [] });
+    days.at(-1)!.entries.push(entry);
   }
 
   const message = failed
@@ -105,8 +102,8 @@ export function History() {
         <section key={day.label} className="history-day" aria-label={day.label}>
           <h2 className="history-day-title mono">{day.label}</h2>
           <ol className="panel history-rows">
-            {day.rows.map(({ entry, text, meta }) => (
-              <Row key={`${entry.command.id}-${entry.savedAt}`} entry={entry} text={text} meta={meta} />
+            {feed(day.entries).map((item) => (
+              <Row key={key(item)} item={item} text={text} />
             ))}
           </ol>
         </section>
@@ -115,8 +112,14 @@ export function History() {
   );
 }
 
-function Row({ entry, text, meta }: { entry: HistoryEntry; text: string; meta: string }) {
+const key = (item: FeedItem) => {
+  const entry = "batch" in item ? item.batch[0] : item.entry;
+  return `${entry.command.id}-${entry.savedAt}`;
+};
+
+function Row({ item, text }: { item: FeedItem; text: (entry: HistoryEntry) => string }) {
   const { t } = useTranslation();
+  const entry = "batch" in item ? item.batch[0] : item.entry;
   return (
     <li className="item history-row">
       <time className="item-time mono" dateTime={new Date(entry.savedAt).toISOString()}>
@@ -124,8 +127,21 @@ function Row({ entry, text, meta }: { entry: HistoryEntry; text: string; meta: s
       </time>
       <img className="logo history-logo" src={logoFor(entry.command.module)} alt="" />
       <div className="item-text">
-        <div className="item-title">{text}</div>
-        <div className="item-meta">{meta}</div>
+        {"batch" in item ? (
+          <details>
+            <summary className="item-title">{batchTitle(item.batch, t)}</summary>
+            <ol className="history-batch">
+              {item.batch.map((one) => (
+                <li key={one.command.id} className="item-meta">
+                  {text(one)}
+                </li>
+              ))}
+            </ol>
+          </details>
+        ) : (
+          <div className="item-title">{text(entry)}</div>
+        )}
+        <div className="item-meta">{actionName(entry, t)}</div>
         {entry.warnings.length > 0 && (
           <div className="item-meta row-warning">{t("window.warnings", { warnings: entry.warnings.join(" ") })}</div>
         )}

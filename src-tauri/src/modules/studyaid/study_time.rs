@@ -7,6 +7,7 @@ use std::time::SystemTime;
 
 use reqwest::Client;
 use tauri::{App, AppHandle, Manager, Url};
+use tokio::sync::Mutex;
 
 use super::{server, sessions};
 use crate::adapters::store::SqlCipherStore;
@@ -14,6 +15,10 @@ use crate::commands::modules::Registry;
 use crate::core::background::BackgroundJobs;
 use crate::core::outbox::Outbox;
 use crate::modules::timelog;
+
+/// One send at a time: studyAid starting and the interval can both sync at once, and each would walk the same unsent
+/// sessions (the outbox never sends one twice, but the second walk is wasted and its count wrong).
+static SENDING: Mutex<()> = Mutex::const_new(());
 
 pub fn setup(app: &App) {
     let app = app.handle().clone();
@@ -40,6 +45,9 @@ pub async fn sync(app: &AppHandle, web: &Url, key: &str) {
 }
 
 async fn send(app: &AppHandle) {
+    let Ok(_sending) = SENDING.try_lock() else {
+        return;
+    };
     let enabled = app.try_state::<Registry>().is_some_and(|r| {
         r.read()
             .unwrap_or_else(PoisonError::into_inner)
