@@ -16,6 +16,7 @@ mod notifications;
 mod placement;
 mod settings;
 mod tray;
+mod tray_menu;
 pub mod updater;
 mod wake;
 
@@ -195,6 +196,9 @@ pub fn run() {
             commands::settings::open_log,
             commands::notifications::notification_settings,
             commands::notifications::set_notification_kind,
+            commands::tray::tray_menu,
+            commands::tray::tray_menu_action,
+            commands::tray::fit_tray_menu,
             commands::data::database_size,
             commands::data::export_data,
             commands::data::delete_data,

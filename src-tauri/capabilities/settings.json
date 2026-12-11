@@ -44,8 +44,8 @@
     },
     {
       "identifier": "settings-appearance",
-      "description": "Bar and meeting prompt: follow the language and accent chosen in Settings",
-      "windows": ["bar", "meeting-prompt"],
+      "description": "Bar, meeting prompt and tray menu: follow the language and accent chosen in Settings",
+      "windows": ["bar", "meeting-prompt", "tray-menu"],
       "permissions": ["allow-appearance", "core:event:allow-listen", "core:event:allow-unlisten"]
     }
   ]

@@ -1,0 +1,9 @@
+{
+  "title": "Nexus {{version}}",
+  "synced": "Todo sincronizado",
+  "pending_one": "{{count}} pendiente",
+  "pending_other": "{{count}} pendientes",
+  "bar": "Abrir la barra",
+  "stop": "Detener grabación · {{time}}",
+  "settings": "Configuración"
+}

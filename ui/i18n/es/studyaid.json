@@ -1,6 +1,6 @@
 {
   "name": "studyAid",
-  "starting": "Iniciando studyAid… La primera vez tarda unos minutos.",
+  "starting": "Arrancando el servidor local · la primera vez tarda un poco",
   "errors": {
     "not_installed": "studyAid no está instalado en este PC. Instálalo desde su repositorio (su acceso directo de Windows) y ábrelo de nuevo.",
     "start_failed": "studyAid no arrancó. Su registro está en WSL, en ~/.local/state/studyaid/start.log.",

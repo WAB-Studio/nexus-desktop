@@ -15,9 +15,6 @@
         "allow-pause-meeting",
         "allow-approve-meeting",
         "allow-delete-meeting",
-        "allow-meeting-recording-defaults",
-        "allow-meeting-microphones",
-        "allow-meetings-settings",
         "allow-open-main-window",
         "core:event:allow-listen",
         "core:event:allow-unlisten"

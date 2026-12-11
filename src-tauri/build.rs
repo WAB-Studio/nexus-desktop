@@ -143,6 +143,9 @@ const COMMANDS: &[&str] = &[
     "studyaid_stop_dictation",
     "notification_settings",
     "set_notification_kind",
+    "tray_menu",
+    "tray_menu_action",
+    "fit_tray_menu",
 ];
 
 fn main() {

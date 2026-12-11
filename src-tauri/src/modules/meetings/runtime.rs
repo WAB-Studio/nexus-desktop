@@ -74,7 +74,8 @@ pub const LEVEL_CHANGED: &str = "meeting-level";
 const SAVED_SHOWN_MS: u64 = 5_000;
 
 const TICK: Duration = Duration::from_secs(3);
-const PROMPT_WIDTH: f64 = 360.0;
+/// The redesign's 380 px card inside the page's 12 px margin.
+const PROMPT_WIDTH: f64 = 404.0;
 const PROMPT_HEIGHT: f64 = 200.0;
 /// Several prompts stack up to this; beyond it the window scrolls.
 const PROMPT_MAX_HEIGHT: f64 = 640.0;
@@ -514,8 +515,9 @@ pub fn refresh(app: &AppHandle) -> tauri::Result<()> {
     app.emit(CAPTIONS_CHANGED, captions)
 }
 
-/// Bottom right, like a notification, and without taking the focus from the call. Opaque, and
-/// hidden until its page has loaded, so it never shows as a blank window. Not `focusable` unless something is typed
+/// Bottom right, like a notification, and without taking the focus from the call. Transparent without the system's
+/// frame and shadow, so only the page's cards show, and hidden until its page has loaded, so it never shows as a
+/// blank window. Not `focusable` unless something is typed
 /// in it (`WS_EX_NOACTIVATE`): a click on an inactive window that may be activated only activated it, so "Record" and
 /// "Stop" took two clicks (R3-12).
 fn open_prompt(app: &AppHandle, focusable: bool) -> tauri::Result<()> {
@@ -528,6 +530,8 @@ fn open_prompt(app: &AppHandle, focusable: bool) -> tauri::Result<()> {
     .inner_size(PROMPT_WIDTH, PROMPT_HEIGHT)
     .resizable(false)
     .decorations(false)
+    .transparent(true)
+    .shadow(false)
     .always_on_top(true)
     .skip_taskbar(true)
     .focused(false)

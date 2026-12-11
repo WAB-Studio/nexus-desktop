@@ -1,0 +1,113 @@
+/* The tray menu as the redesign draws it: the sidebar's surface, rows that light up as the selected entry, and a
+   margin round it for its shadow, as the window itself is transparent and as tall as the page (fitTrayMenu). */
+html,
+body {
+  overflow: hidden;
+  background: transparent;
+}
+
+body {
+  padding: var(--space-3);
+}
+
+.tray-menu {
+  box-sizing: border-box;
+  width: var(--menu-width);
+  padding: var(--menu-padding);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-menu);
+  background: var(--color-sidebar);
+  box-shadow: var(--shadow-popup);
+  font-size: var(--font-size-label);
+  user-select: none;
+}
+
+.tray-head {
+  display: flex;
+  gap: var(--menu-item-padding);
+  align-items: center;
+  padding: var(--menu-item-padding);
+}
+
+.tray-logo {
+  width: var(--logo-size-md);
+  height: var(--logo-size-md);
+  border-radius: var(--radius-logo);
+}
+
+.tray-name {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+}
+
+.tray-sync {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.tray-separator {
+  height: var(--border-width);
+  margin: var(--space-1) var(--menu-padding);
+  background: var(--color-border);
+}
+
+.tray-item {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--menu-item-height);
+  padding: 0 var(--menu-item-padding);
+  border: none;
+  border-radius: var(--radius-item);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.tray-item:hover:enabled,
+.tray-item:focus-visible {
+  background: var(--color-selected);
+  outline: none;
+}
+
+.tray-item:disabled {
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+
+/* A length under "Mute notifications". */
+.tray-sub {
+  padding-inline-start: var(--space-6);
+}
+
+.tray-keys {
+  color: var(--color-text-faint);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+}
+
+/* RF-28: while a meeting records, its stop in the recording red, behind its dot. */
+.tray-stop {
+  justify-content: flex-start;
+  color: var(--color-danger);
+}
+
+.tray-dot {
+  flex: none;
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: var(--radius-pill);
+  background: var(--color-recording);
+}
+
+/* TimeLog's lines: what it does, only to read. */
+.tray-line {
+  padding: var(--space-1) var(--menu-item-padding);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

@@ -97,9 +97,13 @@ export function WebView({ module, local, focus }: { module: string; local: boole
         loaded === null && (
           <div className="web-state" role="status">
             {logo && <img className="web-logo" src={logo} alt="" />}
-            <h2 className="web-title">{local ? t(`${module}.starting`) : t("window.webLoading", { name })}</h2>
+            <h2 className="web-title">{t("window.webLoading", { name })}</h2>
             <span className="web-progress" aria-hidden />
-            {slow && !local && <p className="web-hint">{t("window.webSlow")}</p>}
+            {local ? (
+              <p className="web-hint web-hint-small">{t(`${module}.starting`)}</p>
+            ) : (
+              slow && <p className="web-hint web-hint-small">{t("window.webSlow")}</p>
+            )}
           </div>
         )
       )}

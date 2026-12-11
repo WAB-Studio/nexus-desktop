@@ -1,0 +1,13 @@
+{
+  "identifier": "tray-menu",
+  "description": "Tray menu window: read what it shows, run an entry, fit its height and follow the recording's time",
+  "windows": ["tray-menu"],
+  "permissions": [
+    "allow-tray-menu",
+    "allow-tray-menu-action",
+    "allow-fit-tray-menu",
+    "allow-meetings-now",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
+  ]
+}
