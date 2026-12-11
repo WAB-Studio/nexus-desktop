@@ -18,9 +18,11 @@ const RATE: u32 = 100;
 const MINUTE: usize = 60 * RATE as usize;
 const HOUR: usize = 60 * MINUTE;
 
-/// What each request carried: diarized, its channels, its samples, the upload's size.
+/// What one request carried: diarized, its channels, its samples, the upload's size.
+type Request = (bool, u32, Vec<i16>, u64);
+
 #[derive(Default)]
-struct FakeDeepgram(Mutex<Vec<(bool, u32, Vec<i16>, u64)>>);
+struct FakeDeepgram(Mutex<Vec<Request>>);
 
 #[async_trait]
 impl Transcriber for FakeDeepgram {
