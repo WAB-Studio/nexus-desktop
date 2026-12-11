@@ -7,6 +7,7 @@ export type Dictation =
   | { state: "missing"; size_mb: number }
   | { state: "downloading"; percent: number }
   | { state: "ready" }
+  | { state: "cancelled" }
   | { state: "recording" }
   | { state: "transcribing" }
   | { state: "text"; text: string }
@@ -17,6 +18,8 @@ export const onDictation = (handler: (dictation: Dictation) => void) =>
 
 /** The person's "Yes" to downloading the voice model; its progress arrives as `downloading`. */
 export const downloadWhisperModel = () => invoke<void>("download_whisper_model");
+/** Stops it: ends as `cancelled`, with the last installed model chosen again. */
+export const cancelWhisperModel = () => invoke<void>("cancel_whisper_model");
 
 /** RF-58: the GPU pack (Vulkan). Mirrors `dictation::gpu::GpuView` in Rust. */
 export interface WhisperGpu {

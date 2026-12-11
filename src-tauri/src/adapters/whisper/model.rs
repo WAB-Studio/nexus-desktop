@@ -4,6 +4,7 @@
 use std::fs::{self, File};
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use serde::Deserialize;
@@ -84,18 +85,39 @@ impl WhisperModel {
     }
 }
 
-/// Downloads `model` into `dir`, telling `progress` each new percent. It is written to a `.part`
-/// file that only takes the final name once verified, so a cut or corrupt download is never loaded.
+/// Downloads `model` into `dir`, telling `progress` each new percent; `cancel` stops it. It is written to a `.part`
+/// file that only takes the final name once verified, so a cut or corrupt download is never loaded, and a download
+/// that fails or is cancelled deletes it.
 pub async fn download(
     model: WhisperModel,
     dir: &Path,
     progress: impl Fn(u8),
+    cancel: &AtomicBool,
 ) -> Result<PathBuf, PortError> {
-    download_from(SOURCE, model, dir, progress).await
+    download_from(SOURCE, model, dir, progress, cancel).await
 }
 
 /// `download` from `source` instead of whisper.cpp's repository: tests point it at a local server.
 pub async fn download_from(
+    source: &str,
+    model: WhisperModel,
+    dir: &Path,
+    progress: impl Fn(u8),
+    cancel: &AtomicBool,
+) -> Result<PathBuf, PortError> {
+    let part = model.path(dir).with_extension("part");
+    // Cancelled even while the connection waits for its next chunk.
+    let result = tokio::select! {
+        result = fetch(source, model, dir, progress) => result,
+        () = cancelled(cancel) => Err(PortError::Failed("cancelled".into())),
+    };
+    if result.is_err() {
+        let _ = fs::remove_file(&part);
+    }
+    result
+}
+
+async fn fetch(
     source: &str,
     model: WhisperModel,
     dir: &Path,
@@ -137,7 +159,6 @@ pub async fn download_from(
         .map(|b| format!("{b:02x}"))
         .collect();
     if done != size || digest != sha256 {
-        let _ = fs::remove_file(&part);
         return Err(PortError::Failed(format!(
             "{} failed its integrity check",
             model.file()
@@ -147,6 +168,22 @@ pub async fn download_from(
     // The full-precision file earlier versions downloaded, now unused.
     let _ = fs::remove_file(dir.join(model.file().replace("-q8_0", "")));
     Ok(path)
+}
+
+/// Waits until `cancel` is set.
+pub async fn cancelled(cancel: &AtomicBool) {
+    while !cancel.load(Ordering::SeqCst) {
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+}
+
+/// Deletes the `.part` files a download cut by closing the app left behind.
+pub fn discard_parts(dir: &Path) {
+    for name in MODELS {
+        if let Some(model) = WhisperModel::from_name(name) {
+            let _ = fs::remove_file(model.path(dir).with_extension("part"));
+        }
+    }
 }
 
 /// What the log needs to tell a dropped connection from a refused or moved file: the error's kind, the HTTP

@@ -6,6 +6,7 @@
 use std::path::Path;
 
 use serde::Serialize;
+use serde_json::Value;
 use uuid::Uuid;
 
 use super::corrections::{self, Correction};
@@ -26,6 +27,18 @@ pub struct NoteState {
     /// Why Nodex refused it the last time.
     pub last_error: Option<String>,
     pub tries: u32,
+    pub removed: Option<Removed>,
+}
+
+/// RF-65: a meeting's note that is no longer in Nodex. The meeting keeps its link (`nodex_notes`), and nothing writes
+/// the note again by itself: only Restore (trashed) or Send again (gone).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Removed {
+    /// In Nodex's «Papelera», moved there from Nexus or from Nodex.
+    Trashed,
+    /// Purged from the trash, or an id Nodex no longer knows.
+    Gone,
 }
 
 /// What Nodex answered for a meeting's note (`MeetingStore::note_sent`).
@@ -51,6 +64,20 @@ pub struct SentNote {
     pub body: Option<String>,
 }
 
+/// RF-65 (shelf RC-105): Nodex's refusal for a note it can't open by its id: `trashed` for one in its trash, `notFound`
+/// for one purged or never there. The refusal's first block is its JSON.
+pub fn removed_by(error: &PortError) -> Option<Removed> {
+    let PortError::Failed(text) = error else {
+        return None;
+    };
+    let refusal: Value = serde_json::from_str(text.lines().next()?).ok()?;
+    match refusal["code"].as_str()? {
+        "trashed" => Some(Removed::Trashed),
+        "notFound" => Some(Removed::Gone),
+        _ => None,
+    }
+}
+
 /// Sends the summarised meeting's note, with its corrections. A meeting from Meeting Transcriber has no
 /// recording folder: its app and title come from its row. `sent`: the outbox history, where an older
 /// note's body may be.
@@ -61,6 +88,12 @@ pub async fn resend(
     all: &[Correction],
     sent: &[HistoryEntry],
 ) -> Result<(), PortError> {
+    // RF-65: a note in Nodex's trash, or gone from it, is never written from here: Restore or Send again only.
+    if let Some((removed, _)) = ports.store.note_removed(id)? {
+        return Err(PortError::Failed(format!(
+            "meeting {id}: its note is {removed:?} in Nodex"
+        )));
+    }
     let mut meeting = ports
         .store
         .detail(id)?
@@ -79,7 +112,39 @@ pub async fn resend(
     corrections::correct_detail(&mut meeting, all);
     let manifest =
         manifest::read(&root.join(id.to_string())).unwrap_or_else(|_| stand_in(&meeting));
-    processing::send(id, note::command(&manifest, &meeting), ports).await
+    processing::send(id, note::command(&manifest, &meeting), ports)
+        .await
+        .map(drop)
+}
+
+/// RF-65: "Send again" on a meeting whose note is gone from Nodex: a new note through the usual send, under a command
+/// id of its own (the meeting's went to the first note), the same on a retry while the note stays gone. Only this click
+/// writes it; once Nodex has it, the meeting's note is in Nodex again.
+pub async fn send_again(
+    id: Uuid,
+    root: &Path,
+    ports: &Ports<'_>,
+    all: &[Correction],
+) -> Result<(), PortError> {
+    let Some((Removed::Gone, since)) = ports.store.note_removed(id)? else {
+        return Err(PortError::Failed(format!(
+            "meeting {id}: its note isn't gone from Nodex"
+        )));
+    };
+    let mut meeting = ports
+        .store
+        .detail(id)?
+        .filter(|m| m.summary.is_some())
+        .ok_or_else(|| PortError::Failed(format!("meeting {id} has no summary to send")))?;
+    corrections::correct_detail(&mut meeting, all);
+    let manifest =
+        manifest::read(&root.join(id.to_string())).unwrap_or_else(|_| stand_in(&meeting));
+    let mut command = note::command(&manifest, &meeting);
+    command.id = Uuid::new_v5(&id, format!("again {since}").as_bytes());
+    if processing::send(id, command, ports).await? {
+        ports.store.set_note_removed(id, None)?;
+    }
+    Ok(())
 }
 
 fn stand_in(meeting: &Detail) -> Manifest {

@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { downloadWhisperModel, onDictation } from "../api/dictation";
+import { cancelWhisperModel, downloadWhisperModel, onDictation } from "../api/dictation";
 import { setWhisperModel, type Settings } from "../api/settings";
-import { Saving } from "../common/Button";
+import { DownloadProgress } from "../common/DownloadProgress";
 import { GpuPack } from "./GpuPack";
 import type { Save } from "./Settings";
 
 interface Props {
   settings: Settings;
   save: Save;
-  /** Reads the settings again: a download finished, so the model is installed now. */
+  /** Reads the settings again: a download finished (the model is installed now) or was cancelled (the last installed
+   * model is chosen again). */
   reload: () => void;
 }
 
@@ -24,7 +25,7 @@ export function Voice({ settings, save, reload }: Props) {
   useEffect(() => {
     const stop = onDictation((dictation) => {
       if (dictation.state === "downloading") setPercent(dictation.percent);
-      else if (dictation.state === "ready") {
+      else if (dictation.state === "ready" || dictation.state === "cancelled") {
         setPercent(null);
         reload();
       } else if (dictation.state === "failed" && dictation.error.code.startsWith("download")) {
@@ -49,7 +50,7 @@ export function Voice({ settings, save, reload }: Props) {
   const known = settings.whisperModels.some(({ name }) => name === settings.whisperModel);
   return (
     <fieldset className="settings-group">
-      <legend>{t("settings.sections.voice")}</legend>
+      <legend>{t("settings.dictation")}</legend>
       <fieldset className="settings-field">
         <legend>{t("settings.whisperModel")}</legend>
         {/* A model saved by another version that this one doesn't offer: said so, so the person picks one. */}
@@ -76,16 +77,17 @@ export function Voice({ settings, save, reload }: Props) {
                   <span className="voice-installed">{t("settings.whisperInstalled")}</span>
                 ) : chosen && percent !== null ? (
                   <span className="settings-hint mono">
-                    <Saving>{t("settings.whisperDownloading", { percent })}</Saving>
+                    <DownloadProgress
+                      label={t("settings.whisperDownloading", { percent })}
+                      onCancel={() => void cancelWhisperModel()}
+                    />
                   </span>
-
                 ) : (
                   chosen && (
                     // Pressed, it gives way to the progress at once: no second press.
                     <button type="button" className="button button-small" onClick={download}>
                       {t("settings.whisperDownload")}
                     </button>
-
                   )
                 )}
               </label>

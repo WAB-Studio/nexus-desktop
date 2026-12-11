@@ -52,6 +52,8 @@ enum Update {
     },
     /// The model just arrived: Ctrl+Space works from now on.
     Ready,
+    /// The person stopped the download: nothing of it is left.
+    Cancelled,
     Recording,
     Transcribing,
     Text {
@@ -80,15 +82,18 @@ enum DictationError {
 
 enum Phase {
     Idle,
-    Downloading,
+    /// With its cancel switch.
+    Downloading(Arc<AtomicBool>),
     Recording(Recorder),
     Transcribing,
 }
 
 pub struct Dictation {
     phase: Mutex<Phase>,
-    /// The CPU model chosen in Settings.
+    /// The CPU model chosen in Settings, and the last chosen one that was on this PC: a cancelled download of a
+    /// new choice goes back to it.
     model: Mutex<WhisperModel>,
+    installed: Mutex<Option<WhisperModel>>,
     models_dir: PathBuf,
     capture: Arc<dyn AudioCapture>,
     cpu: Arc<WhisperStt>,
@@ -124,6 +129,10 @@ impl Dictation {
 pub fn setup(app: &App, capture: Arc<dyn AudioCapture>) -> tauri::Result<()> {
     let app_data = app.path().app_data_dir()?;
     let models_dir = app_data.join("whisper");
+    let pack_dir = crate::adapters::whisper::pack::dir(&app_data);
+    // What a download cut by closing the app left: never loaded, only taking space.
+    model::discard_parts(&models_dir);
+    crate::adapters::whisper::pack::discard_parts(&pack_dir);
     let cpu = Arc::new(WhisperStt::new(DEFAULT_MODEL.path(&models_dir)));
     let engine = Arc::new(Engine::new(cpu.clone()));
     // studyAid's page dictates with the same engine and model (RF-35).
@@ -131,11 +140,12 @@ pub fn setup(app: &App, capture: Arc<dyn AudioCapture>) -> tauri::Result<()> {
     app.manage(Dictation {
         phase: Mutex::new(Phase::Idle),
         model: Mutex::new(DEFAULT_MODEL),
+        installed: Mutex::default(),
         cpu,
         engine,
         models_dir,
         capture,
-        pack_dir: crate::adapters::whisper::pack::dir(&app_data),
+        pack_dir,
         gpu_enabled: AtomicBool::new(false),
         gpu_model: Mutex::default(),
         gpu_name: Arc::default(),
@@ -165,7 +175,10 @@ pub fn setup(app: &App, capture: Arc<dyn AudioCapture>) -> tauri::Result<()> {
 /// Settings (RF-40): the next dictation uses `model`, downloading it if needed.
 pub fn set_model(app: &AppHandle, model: WhisperModel) {
     let dictation = app.state::<Dictation>();
-    *dictation.model.lock().unwrap() = model;
+    let previous = mem::replace(&mut *dictation.model.lock().unwrap(), model);
+    if previous.path(&dictation.models_dir).exists() {
+        *dictation.installed.lock().unwrap() = Some(previous);
+    }
     dictation
         .cpu
         .set_model(dictation.cpu_model().path(&dictation.models_dir));
@@ -341,8 +354,42 @@ pub fn download_model(app: &AppHandle) {
     if !matches!(*phase, Phase::Idle) || model.path(&dictation.models_dir).exists() {
         return;
     }
-    *phase = Phase::Downloading;
-    download(app, model, dictation.models_dir.clone());
+    let cancel = Arc::new(AtomicBool::new(false));
+    *phase = Phase::Downloading(cancel.clone());
+    download(app, model, dictation.models_dir.clone(), cancel);
+}
+
+/// Stops the model download, if one runs; it ends as `Cancelled`.
+pub fn cancel_download(app: &AppHandle) {
+    if let Phase::Downloading(cancel) = &*app.state::<Dictation>().phase.lock().unwrap() {
+        cancel.store(true, Ordering::SeqCst);
+    }
+}
+
+/// After a cancelled download, a chosen model that isn't on this PC gives way to the last chosen one that is (or
+/// any that is), in Settings too.
+fn back_to_installed(app: &AppHandle) {
+    let dictation = app.state::<Dictation>();
+    let dir = &dictation.models_dir;
+    if dictation.model.lock().unwrap().path(dir).exists() {
+        return;
+    }
+    let remembered = *dictation.installed.lock().unwrap();
+    let Some(model) = remembered.filter(|m| m.path(dir).exists()).or_else(|| {
+        model::MODELS
+            .iter()
+            .filter_map(|name| WhisperModel::from_name(name))
+            .find(|m| m.path(dir).exists())
+    }) else {
+        return;
+    };
+    set_model(app, model);
+    if let Err(e) = app
+        .state::<SettingsState>()
+        .update(|s| s.whisper_model = Some(model.name().into()))
+    {
+        log::warn!("whisper model not saved: {e}");
+    }
 }
 
 /// Settings' list (RF-40): each model with its size, whether it is already on this PC and whether it is slow there.
@@ -369,16 +416,21 @@ pub fn models(app: &AppHandle) -> Vec<ModelInfo> {
         .collect()
 }
 
-fn download(app: &AppHandle, model: WhisperModel, dir: PathBuf) {
+fn download(app: &AppHandle, model: WhisperModel, dir: PathBuf, cancel: Arc<AtomicBool>) {
     let app = app.clone();
     thread::spawn(move || {
         let progress = |percent| send(&app, Update::Downloading { percent });
-        let result = tauri::async_runtime::block_on(model::download(model, &dir, progress));
+        let result =
+            tauri::async_runtime::block_on(model::download(model, &dir, progress, &cancel));
         *app.state::<Dictation>().phase.lock().unwrap() = Phase::Idle;
         send(
             &app,
             match result {
                 Ok(_) => Update::Ready,
+                Err(_) if cancel.load(Ordering::SeqCst) => {
+                    back_to_installed(&app);
+                    Update::Cancelled
+                }
                 Err(PortError::Unavailable(e)) => Update::Failed {
                     error: DictationError::Download(e),
                 },

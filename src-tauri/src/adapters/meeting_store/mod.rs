@@ -30,7 +30,7 @@ use crate::modules::meetings::model::{
     Transcription, Turn,
 };
 use crate::modules::meetings::sources::SourceChange;
-use crate::modules::meetings::sync::{NoteSent, SentNote};
+use crate::modules::meetings::sync::{NoteSent, Removed, SentNote};
 use crate::ports::PortError;
 use crate::ports::meeting_store::MeetingStore;
 
@@ -38,6 +38,7 @@ use crate::ports::meeting_store::MeetingStore;
 pub const SCHEMA: &str = include_str!("schema.sql");
 pub use changes::SCHEMA as SOURCE_CHANGES;
 pub use notes::SCHEMA as NOTE_BODIES;
+pub use notes::STATES as NOTE_STATES;
 
 /// An id as MT stores it.
 fn key(id: Uuid) -> String {
@@ -167,6 +168,18 @@ impl MeetingStore for SqlCipherStore {
 
     fn sent_note(&self, id: Uuid) -> Result<Option<SentNote>, PortError> {
         Ok(notes::sent(&self.conn(), id)?)
+    }
+
+    fn note_removed(&self, id: Uuid) -> Result<Option<(Removed, u64)>, PortError> {
+        Ok(notes::removed(&self.conn(), id)?)
+    }
+
+    fn set_note_removed(&self, id: Uuid, removed: Option<Removed>) -> Result<(), PortError> {
+        Ok(notes::set_removed(&self.conn(), id, removed)?)
+    }
+
+    fn note_found(&self, id: Uuid, note_id: &str) -> Result<(), PortError> {
+        Ok(notes::found(&self.conn(), id, note_id)?)
     }
 
     fn note_waits(&self, id: Uuid, waiting: bool) -> Result<(), PortError> {

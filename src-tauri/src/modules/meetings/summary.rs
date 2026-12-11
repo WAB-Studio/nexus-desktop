@@ -12,10 +12,13 @@ use crate::ports::PortError;
 use crate::ports::extractor::Extractor;
 
 /// `extraction_runs.prompt_version`: changes when the instructions or the shape change.
-pub const PROMPT_VERSION: &str = "nexus-3";
+pub const PROMPT_VERSION: &str = "nexus-5";
 
 /// Meeting Transcriber's extraction instructions (its version 3, owner's choice), worded for how Nexus hands the
 /// turns over and for Nexus's own fields: the user's channel, turns maybe from another meeting, and labels.
+///
+/// The example's summary has no paragraph breaks: written there as `\n` inside a JSON string, Claude copied the two
+/// characters into its answers (nexus-4) instead of breaking the paragraph.
 const INSTRUCTIONS: &str = r#"You are given one meeting's transcript as numbered turns: `#ordinal [hh:mm:ss] speaker_label (start_ms-end_ms): text`. `ch1:speaker_0` is the user (the microphone); `ch0:speaker_N` are the other voices. A turn ending in (?) may have been said in another meeting held at the same time, and the existing labels come before the transcript. You have no tools.
 
 Answer with one JSON object in the shape you are given.
@@ -23,9 +26,9 @@ Answer with one JSON object in the shape you are given.
 - Write the abstract, the title, the summary and every statement in the language the meeting was held in.
 - abstract is one or two sentences saying what the meeting was for.
 - title is a short name for the meeting, a few words, the way a person would label it in a list.
-- The summary, together with the decisions, actions and open questions, is everything that mattered in the meeting, and a person reads them instead of the transcript. The summary is plain prose in paragraphs, with no Markdown: the context and purpose of the meeting, what was discussed topic by topic with the points and arguments made, and the risks raised. It never repeats a decision, an action or an open question: those are only in their own lists.
+- The summary, together with the decisions, actions and open questions, is everything that mattered in the meeting, and a person reads them instead of the transcript. The summary is plain prose in paragraphs separated by an empty line, with no Markdown: the context and purpose of the meeting, what was discussed topic by topic with the points and arguments made, and the risks raised. It never repeats a decision, an action or an open question: those are only in their own lists.
 - Name everything as it was said: projects, organizations, products, figures, amounts, dates and deadlines. Never write "the project" or "the client" where the meeting said its name.
-- Refer to a person who spoke only by their speaker_label exactly as the turns write it (for example ch1:speaker_0), never by a name: the name a person puts on that voice replaces it.
+- The user reads these notes: write the user (ch1:speaker_0) in the first person singular, "I" in English and "yo" in Spanish, with the verbs to match, never as ch1:speaker_0. Refer to every other person who spoke only by their speaker_label exactly as the turns write it (for example ch0:speaker_1), never by a name: the name a person puts on that voice replaces it.
 - A decision's statement says what was decided and the reason given for it. An action's statement says who takes it and what they do; its due_date is the date said for it as YYYY-MM-DD, or empty.
 - Say only what the meeting said: no advice, no guesses, nothing from outside the transcript.
 - Every decision, action and open question cites the one turn it was said in: that turn's ordinal, its start_ms, an end_ms no earlier than start_ms (it may be where the quote ends inside the turn) and its speaker_label exactly as the turns give them, and quoted_text copied word for word from that turn's text.
@@ -37,7 +40,7 @@ For example:
 {
   "abstract": "El equipo revisó el lanzamiento de la campaña y quién sigue cada frente.",
   "title": "Lanzamiento de la campaña",
-  "summary": "Se revisó el estado de la campaña de otoño de Acme antes del lanzamiento.\n\nSobre la fecha, ch1:speaker_0 quería llegar antes que la competencia, y ch0:speaker_0 advirtió que el diseño del correo aún no está aprobado. Sobre la publicidad paga se habló de 5.000 euros para anuncios.\n\nSi el diseño no se aprueba el jueves, el lanzamiento se retrasa.",
+  "summary": "Se revisó el estado de la campaña de otoño de Acme antes del lanzamiento. Sobre la fecha, yo quería llegar antes que la competencia, y ch0:speaker_0 advirtió que el diseño del correo aún no está aprobado. Sobre la publicidad paga se habló de 5.000 euros para anuncios. Si el diseño no se aprueba el jueves, el lanzamiento se retrasa.",
   "decisions": [
     {
       "statement": "Lanzar la campaña el viernes, para llegar antes que la competencia.",
@@ -59,6 +62,11 @@ For example:
   ],
   "labels": ["acme/campaña-otoño"]
 }"#;
+
+/// Paragraph breaks written as the two characters `\n` (as nexus-4 summaries came) made real ones.
+pub fn paragraphs(text: &str) -> String {
+    text.replace("\\n", "\n")
+}
 
 /// The turns as Claude reads them.
 pub fn render(turns: &[Turn]) -> String {
@@ -124,6 +132,7 @@ pub async fn extract_checked(
         Ok(extraction) => extraction,
         Err(e) => return Ok((run, Err(e))),
     };
+    extraction.summary = paragraphs(&extraction.summary);
     if labels.is_none() {
         extraction.labels.clear();
     }

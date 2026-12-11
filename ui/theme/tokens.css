@@ -173,7 +173,11 @@
   --side-column-width: 320px;
   --main-column-min-width: 420px;
   /* The chat panel at the window's right edge (RF-61). */
-  --chat-panel-width: 440px;
+  --chat-panel-width: 520px;
+  /* Dragging its edge keeps it between these, and the view beside it at least this wide. */
+  --chat-panel-min-width: 420px;
+  --chat-panel-max-width: 80vw;
+  --chat-view-min-width: 360px;
   /* Cards side by side in a grid wrap below this width. */
   --card-min-width: 300px;
   /* Inbox: the list and the detail, side by side down to these widths. */
@@ -243,6 +247,10 @@
   --row-button-height: 30px;
   /* A recorder picker is as wide as its choice, never narrower than this. */
   --picker-min-width: 260px;
+  /* Any drop-down, however cramped its row: a short choice still reads whole. */
+  --picker-least-width: 16ch;
+  /* What opens over the page (a drop-down's list, the calendar, a menu): above the content, below a dialog. */
+  --z-popover: 10;
   --button-principal-height: 46px;
   --button-square-size: 42px;
   /* A meeting's player, as MT's: the track, its thumb, and the item ticks above it. */

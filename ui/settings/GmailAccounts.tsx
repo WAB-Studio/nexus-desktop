@@ -69,7 +69,7 @@ export function GmailAccounts() {
       <span className="account-app-icon" aria-hidden dangerouslySetInnerHTML={{ __html: mail }} />
       <div className="account-who">
         <span className="account-app-name">{t("gmail.title")}</span>
-        <span className="settings-hint">{t(accounts.length > 0 ? "gmail.connected" : "gmail.notConnected")}</span>
+        {accounts.length === 0 && <span className="settings-hint">{t("gmail.notConnected")}</span>}
         {accounts.length > 0 && (
           <ul className="gmail-accounts">
             {accounts.map((account) => {

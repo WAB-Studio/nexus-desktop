@@ -35,7 +35,6 @@ export function Focus({ onError }: { onError: (code: string) => void }) {
       </fieldset>
       <FocusList
         title={t("focus.settings.sites")}
-        hint={t("focus.settings.sitesHint")}
         placeholder={t("focus.settings.newSite")}
         items={view.sites}
         onChange={(sites) => saveLists(view.games, sites)}
@@ -43,7 +42,6 @@ export function Focus({ onError }: { onError: (code: string) => void }) {
       <FocusSuggestions blocked={view.sites} onBlock={(sites) => saveLists(view.games, [...view.sites, ...sites])} />
       <FocusList
         title={t("focus.settings.games")}
-        hint={t("focus.settings.gamesHint")}
         placeholder={t("focus.settings.newGame")}
         items={view.games}
         onChange={(games) => saveLists(games, view.sites)}
@@ -54,13 +52,12 @@ export function Focus({ onError }: { onError: (code: string) => void }) {
 
 interface ListProps {
   title: string;
-  hint: string;
   placeholder: string;
   items: string[];
   onChange: (items: string[]) => void;
 }
 
-function FocusList({ title, hint, placeholder, items, onChange }: ListProps) {
+function FocusList({ title, placeholder, items, onChange }: ListProps) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState("");
   const add = () => {
@@ -71,7 +68,6 @@ function FocusList({ title, hint, placeholder, items, onChange }: ListProps) {
   return (
     <fieldset className="settings-group">
       <legend>{title}</legend>
-      <p className="settings-hint">{hint}</p>
       <ul className="focus-list">
         {items.map((item) => (
           <li key={item} className="focus-item">

@@ -5,7 +5,7 @@ import { onInboxEdit } from "../api/inbox";
 import { listModules, onModulesChanged, setModuleOrder, type ModuleInfo } from "../api/modules";
 import { onSessionChanged, sessionStatus } from "../api/session";
 import { ChatPanel } from "../chat/ChatPanel";
-import { useChatOpen } from "../chat/chatOpen";
+import { setChatOpen, useChatOpen } from "../chat/chatOpen";
 import { requestEdit } from "../inbox/Inbox";
 import { useInbox } from "../inbox/store";
 import { hideWebViews, onFocusSidebar, onNavigateTo, onToggleSidebar } from "../api/window";
@@ -122,6 +122,12 @@ function Shell() {
   const ModuleView = module && moduleViews[module.id];
 
   useEffect(() => onNavigate(setSelected), []);
+
+  // RF-61: the review belongs to Home and the Inbox, where it opens; leaving them closes it instead of squeezing
+  // another view. The core keeps the conversation, so opening it again resumes it.
+  useEffect(() => {
+    if (current.id !== "home" && current.id !== "inbox") setChatOpen(false);
+  }, [current.id]);
 
   useEffect(() => {
     if (!web) hideWebViews().catch(() => {});

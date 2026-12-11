@@ -12,7 +12,7 @@
   "thinking": "Writing…",
   "failed": "Claude couldn't answer now.",
   "ask": "Ask",
-  "askPlaceholder": "Ask Claude about this meeting…",
+  "askPlaceholder": "Ask Claude",
   "settings": {
     "chime": "Question chime"
   }

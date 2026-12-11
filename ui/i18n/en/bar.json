@@ -12,9 +12,7 @@
     "amount": "Type an amount above 0, like 41000 or 12.50.",
     "failed": "Something went wrong. Try again.",
     "invalid_payload": "Claude proposed something that can't be saved. Say it another way.",
-    "date": "Pick a real date, as {{format}}.",
     "amountTooLarge": "That amount is too large: at most {{max}}.",
-    "dateShape": "Type the date as {{format}}.",
     "currency": "This account is in {{account}}; the amount is in {{amount}}. Type the amount in {{sent}} or pick another account.",
     "image_too_big": "The file is over 5 MB, even scaled down",
     "image_type": "That file can't be read as an image or a PDF."
@@ -31,12 +29,6 @@
   "saved": "Saved to {{module}}.",
   "warnings": "{{module}} warns this probably doesn't follow its money model: {{warnings}} Fix it in {{module}}.",
   "missing": "Fill in {{fields}} to save.",
-  "calendar": "Calendar",
-  "dateParts": {
-    "day": "dd",
-    "month": "mm",
-    "year": "yyyy"
-  },
   "splitsSum": "The products add up to {{sum}}.",
   "useSum": "Use {{sum}} as total",
   "options": {

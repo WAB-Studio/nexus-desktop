@@ -12,7 +12,7 @@
   "thinking": "Escribiendo…",
   "failed": "Claude no pudo responder ahora.",
   "ask": "Preguntar",
-  "askPlaceholder": "Pregúntale a Claude por esta reunión…",
+  "askPlaceholder": "Pregúntale a Claude",
   "settings": {
     "chime": "Aviso de preguntas"
   }

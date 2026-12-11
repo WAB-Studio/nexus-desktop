@@ -8,7 +8,7 @@ use crate::modules::meetings::model::{
     Transcription, Turn,
 };
 use crate::modules::meetings::sources::SourceChange;
-use crate::modules::meetings::sync::{NoteSent, SentNote};
+use crate::modules::meetings::sync::{NoteSent, Removed, SentNote};
 
 /// The meetings, in Meeting Transcriber's tables (RF-28 to RF-33). Synchronous: SQLite calls are
 /// short, and the meetings service holds its state under a plain mutex.
@@ -58,6 +58,12 @@ pub trait MeetingStore: Send + Sync {
     fn note_sent(&self, id: Uuid, sent: &NoteSent<'_>) -> Result<(), PortError>;
     /// The note Nodex has: its title, its Nodex id and, when kept, its body.
     fn sent_note(&self, id: Uuid) -> Result<Option<SentNote>, PortError>;
+    /// RF-65: the note is in Nodex's trash or gone from Nodex, and since when (ms); `None` while it is in Nodex.
+    fn note_removed(&self, id: Uuid) -> Result<Option<(Removed, u64)>, PortError>;
+    /// RF-65: what Nodex or the person's Remove / Restore said of the note; `None`: in Nodex again.
+    fn set_note_removed(&self, id: Uuid, removed: Option<Removed>) -> Result<(), PortError>;
+    /// The id Nodex gave a note sent before Nexus kept ids, found by its title.
+    fn note_found(&self, id: Uuid, note_id: &str) -> Result<(), PortError>;
     /// R4-02: the note's edit waits for Nodex to answer, or no longer does.
     fn note_waits(&self, id: Uuid, waiting: bool) -> Result<(), PortError>;
     /// The meetings whose note waits for Nodex.

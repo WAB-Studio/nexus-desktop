@@ -4,6 +4,7 @@ import { errorCode } from "../api/errors";
 import { testMcpStart, testMcpStop, type TestMcpStarted } from "../api/testMcp";
 import { useTestMcp } from "./useTestMcp";
 import { Button } from "../common/Button";
+import { Copy } from "../common/Copy";
 import { useAction } from "../common/useAction";
 import "./testing.css";
 
@@ -13,7 +14,6 @@ export function TestMcpSwitch() {
   const status = useTestMcp();
   const [started, setStarted] = useState<TestMcpStarted | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   const on = status?.on ?? false;
 
   // Turning it on or off waits for the background jobs to pause or go on: it can take a moment.
@@ -34,15 +34,14 @@ export function TestMcpSwitch() {
       : null;
   const url = started?.url ?? status?.url;
 
-  // The board's status box: a dot and the state, Turn on or off, then the address and the key shown only once.
+  // The key shows only after Turn on in this view: reopening Settings drops it, which says it was one-time.
   return (
     <fieldset className="settings-group">
       <legend>{t("testing.title")}</legend>
-      <p className="settings-hint">{t("testing.description")}</p>
       <div className="test-mcp-box">
         <div className="test-mcp-state">
           <span className="test-mcp-dot" data-on={on || undefined} aria-hidden />
-          <span className="test-mcp-label">{until ? t("testing.on", { time: until }) : t("testing.off")}</span>
+          <span className="test-mcp-label">{until ? t("testing.onUntil", { time: until }) : t("testing.off")}</span>
           <Button
             className="button button-small"
             aria-pressed={on}
@@ -67,13 +66,7 @@ export function TestMcpSwitch() {
                 <dt>{t("testing.key")}</dt>
                 <dd className="test-mcp-key">
                   <code className="mono">{started.key}</code>
-                  <button
-                    type="button"
-                    className="button button-small button-primary"
-                    onClick={() => navigator.clipboard.writeText(started.key).then(() => setCopied(true), () => {})}
-                  >
-                    {t(copied ? "testing.copied" : "testing.copy")}
-                  </button>
+                  <Copy text={started.key} />
                 </dd>
               </>
             )}

@@ -25,7 +25,6 @@
   },
   "mutedUntil": "Todo está silenciado hasta las {{time}}.",
   "mutedUntilOn": "Todo está silenciado hasta que lo vuelvas a activar.",
-  "mutedHint": "Desde el icono de la bandeja: Silenciar avisos.",
   "mute": {
     "name": "Silenciar avisos",
     "hour": "Durante 1 hora",

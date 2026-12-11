@@ -36,6 +36,7 @@ const MEETING_TABLES: &[&str] = &[
     "nodex_notes",
     "capture_source_changes",
     "nexus_note_bodies",
+    "nexus_note_states",
     "artifacts",
 ];
 /// Artifact kinds that go with the transcript (MT's "delete transcript").

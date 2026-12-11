@@ -21,6 +21,12 @@ pub fn download_whisper_model(app: AppHandle) {
     dictation::download_model(&app);
 }
 
+/// Stops the dictation model's download: its partial file is deleted and the last installed model stays chosen.
+#[tauri::command]
+pub fn cancel_whisper_model(app: AppHandle) {
+    dictation::cancel_download(&app);
+}
+
 /// RF-58: Settings' GPU pack.
 #[tauri::command]
 pub fn whisper_gpu(app: AppHandle) -> dictation::gpu::GpuView {

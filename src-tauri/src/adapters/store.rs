@@ -94,6 +94,8 @@ const MIGRATIONS: &[&str] = &[
     super::reminder_store::SCHEMA,
     // RF-07, RF-12: the last answer of each read the main window shows.
     super::view_cache::SCHEMA,
+    // RF-65: each meeting's note in Nodex's trash or gone from it.
+    super::meeting_store::NOTE_STATES,
 ];
 
 pub struct SqlCipherStore {

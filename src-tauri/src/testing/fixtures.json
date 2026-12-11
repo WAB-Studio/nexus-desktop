@@ -51,6 +51,7 @@
     "errors": {
       "style": "sdk",
       "notFound": "No hay una nota así.",
+      "trashed": "La nota está en la papelera. Solo la persona la restaura, desde Nodex.",
       "command": {"badCommandId": "nexus/commandId debe ser un UUID. No se escribió nada.", "otherTool": "Ese nexus/commandId ya se usó con otra herramienta. Manda un id nuevo para este comando. No se escribió nada.", "failed": "Nodex no pudo confirmar este comando. Reintenta con el mismo nexus/commandId: si ya quedó escrito, responde lo que escribió; si no, lo escribe una vez."}
     },
     "lookups": {

@@ -15,7 +15,7 @@ use serde_json::{Map, Value, json};
 use uuid::Uuid;
 
 use super::contracts::{CONTRACTS, contract, validator};
-use super::{FIXTURES, Fakes, now_ms};
+use super::{FIXTURES, Fakes, nodex, now_ms};
 
 const COMMAND_ID: &str = "nexus/commandId";
 /// The fixture's "Debts" category, which HomeFund's debt guard warns about.
@@ -52,6 +52,9 @@ impl FakeApp {
     }
 
     fn not_found(&self) -> CallToolResult {
+        if self.app == "nodex" {
+            return CallToolResult::error(vec![ContentBlock::text(nodex::not_found().to_string())]);
+        }
         self.refusal(
             self.errors()["notFound"].as_str().unwrap_or_default(),
             json!({}),
@@ -112,6 +115,15 @@ impl FakeApp {
     fn answer(&self, tool: &str, arguments: &Value) -> CallToolResult {
         let fixture = self.fixture();
         let canned = fixture["answers"][tool].clone();
+        if self.app == "nodex" {
+            match nodex::answer(&self.fakes, tool, arguments, &canned) {
+                Some(Ok(answer)) => return self.success(answer),
+                Some(Err(refusal)) => {
+                    return CallToolResult::error(vec![ContentBlock::text(refusal.to_string())]);
+                }
+                None => {}
+            }
+        }
         // A read by id or title answers only for the row the fixture has; anything else is not found.
         if let Some(argument) = fixture["lookups"][tool].as_str() {
             let wanted = &arguments[argument];

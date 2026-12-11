@@ -128,6 +128,11 @@ html.bar-clamped {
   margin-top: var(--space-1);
 }
 
+/* The same for the date field's calendar. */
+.bar .calendar {
+  position: static;
+}
+
 /* The working card's footer: the card's actions as the box's last section, edge to edge. */
 .bar-working .card-footer {
   margin-inline: calc(-1 * var(--space-4));

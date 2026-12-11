@@ -53,6 +53,27 @@
   color: var(--color-text-muted);
 }
 
+/* A download's progress and the × that cancels it. */
+.download-progress {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.download-cancel {
+  padding: var(--space-1);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.download-cancel:hover {
+  background: var(--color-control-hover);
+  color: var(--color-text);
+}
+
 /* A loading placeholder in the shape of the content: a shimmer sweeps over it, or none when motion is reduced. */
 .skeleton {
   display: block;

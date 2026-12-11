@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cancelReminder, moveReminder, onRemindersChanged, upcomingReminders, type Reminder } from "../api/reminders";
 import { useKept } from "../common/kept";
-import { formatWhen, fromLocalInput, toLocalInput } from "../cards/when";
+import { formatWhen } from "../cards/when";
+import { DateTimeField } from "../common/DateTimeField";
 
 // The next ones only: a long list belongs to a question in the bar («qué recordatorios tengo»).
 const SHOWN = 5;
@@ -12,6 +13,8 @@ export function Reminders() {
   const { t, i18n } = useTranslation();
   const [reminders, setReminders] = useKept<Reminder[]>("reminders");
   const [editing, setEditing] = useState<string | null>(null);
+  // The new time being typed; Enter moves the reminder to it.
+  const [moveTo, setMoveTo] = useState<number | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -58,28 +61,35 @@ export function Reminders() {
           </div>
           <span className="row-actions" role="group" aria-labelledby={`reminder-${reminder.id}`}>
             {editing === reminder.id ? (
-              <input
-                type="datetime-local"
-                className="card-input"
-                aria-label={t("reminders.home.newTime")}
-                autoFocus
-                defaultValue={toLocalInput(reminder.atMs)}
-                disabled={busy === reminder.id}
-                onBlur={() => setEditing(null)}
+              <span
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) setEditing(null);
+                }}
                 onKeyDown={(event) => {
                   if (event.key === "Escape") setEditing(null);
-                  if (event.key !== "Enter") return;
-                  const at = fromLocalInput(event.currentTarget.value);
-                  if (at !== null) run(reminder.id, () => moveReminder(reminder.id, at));
-                  setEditing(null);
                 }}
-              />
+              >
+                <DateTimeField
+                  label={t("reminders.home.newTime")}
+                  autoFocus
+                  value={reminder.atMs}
+                  disabled={busy === reminder.id}
+                  onChange={setMoveTo}
+                  onEnter={() => {
+                    if (moveTo !== null) run(reminder.id, () => moveReminder(reminder.id, moveTo));
+                    setEditing(null);
+                  }}
+                />
+              </span>
             ) : (
               <button
                 type="button"
                 className="button button-small"
                 disabled={busy === reminder.id}
-                onClick={() => setEditing(reminder.id)}
+                onClick={() => {
+                  setMoveTo(null);
+                  setEditing(reminder.id);
+                }}
               >
                 {t("reminders.home.edit")}
               </button>

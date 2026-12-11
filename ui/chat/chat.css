@@ -2,11 +2,34 @@
 .chat {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
+  position: relative;
+  box-sizing: border-box;
   flex: none;
-  width: var(--chat-panel-width);
+  /* `--chat-width` is the width dragged to; the view beside it keeps its own minimum. */
+  width: var(--chat-width, var(--chat-panel-width));
+  min-width: min(var(--chat-panel-min-width), 50%);
+  max-width: min(var(--chat-panel-max-width), calc(100% - var(--chat-view-min-width)));
   min-height: 0;
   border-inline-start: var(--border-width) solid var(--color-border);
   background: var(--color-surface);
+}
+
+/* The left edge: drag it, or focus it and use the arrows, to change the width. */
+.chat-resize {
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  inset-inline-start: calc(-1 * var(--space-1));
+  width: var(--space-2);
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.chat-resize:hover,
+.chat-resize:focus-visible,
+.chat-resize[data-dragging] {
+  background: linear-gradient(var(--color-accent), var(--color-accent)) center / var(--focus-width) 100% no-repeat;
+  outline: none;
 }
 
 .chat-header {
@@ -32,9 +55,11 @@
 .chat-log {
   display: grid;
   align-content: start;
+  /* One column no wider than the panel: nothing inside may push it sideways. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   padding: var(--space-4) var(--space-5);
-  overflow: auto;
+  overflow: hidden auto;
   scrollbar-color: var(--color-scrollbar) transparent;
 }
 
@@ -43,6 +68,11 @@
   gap: var(--space-3);
   justify-items: start;
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.chat-message > * {
+  max-width: 100%;
 }
 
 .chat-message p {
@@ -93,6 +123,7 @@
 /* The batch: one row per delivery, the doubtful ones marked. */
 .review-batch {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   width: 100%;
   margin: 0;
   padding: 0;
@@ -125,6 +156,17 @@
   display: flex;
   gap: var(--space-2);
   justify-content: space-between;
+}
+
+/* The description truncates; the amount is always whole. */
+.review-line .item-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.review-amount {
+  flex: none;
+  white-space: nowrap;
 }
 
 .review-why,

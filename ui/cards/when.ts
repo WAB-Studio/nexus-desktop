@@ -18,16 +18,10 @@ export function formatWhen(ms: number, locale: string, t: TFunction) {
   return `${day} ${time}`;
 }
 
-/** The value of an `<input type="datetime-local">`: local time, to the minute. */
-export function toLocalInput(ms: number) {
+/** Local time, to the minute: `2026-12-11T15:40`. */
+function localMinute(ms: number) {
   const d = new Date(ms);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-/** Unix ms of a `datetime-local` value (read as local time), or null while it is incomplete. */
-export function fromLocalInput(value: string) {
-  const ms = new Date(value).getTime();
-  return value && Number.isFinite(ms) ? ms : null;
 }
 
 /** RFC 3339 with this PC's offset, as the core stores a reminder's time: `2026-12-11T15:40:00-05:00`. */
@@ -35,5 +29,5 @@ export function toRfc3339(ms: number) {
   const offset = -new Date(ms).getTimezoneOffset();
   const sign = offset >= 0 ? "+" : "-";
   const zone = `${sign}${pad(Math.floor(Math.abs(offset) / 60))}:${pad(Math.abs(offset) % 60)}`;
-  return `${toLocalInput(ms)}:00${zone}`;
+  return `${localMinute(ms)}:00${zone}`;
 }

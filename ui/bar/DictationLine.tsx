@@ -1,10 +1,11 @@
 import { useTranslation } from "react-i18next";
-import { downloadWhisperModel, type Dictation } from "../api/dictation";
-import { ActionButton, Spinner } from "../common/Button";
+import { cancelWhisperModel, downloadWhisperModel, type Dictation } from "../api/dictation";
+import { ActionButton } from "../common/Button";
+import { DownloadProgress } from "../common/DownloadProgress";
 
 /**
  * RF-06: what dictation is doing, under the input. With no voice model on this PC it asks before downloading it
- * (RNF-02: hundreds of MB), then shows the download's progress.
+ * (RNF-02: hundreds of MB), then shows the download's progress, which × cancels.
  */
 export function DictationLine({
   dictation,
@@ -35,13 +36,20 @@ export function DictationLine({
         </button>
       </div>
     );
-  if (dictation.state === "idle" || dictation.state === "text") return null;
+  if (dictation.state === "idle" || dictation.state === "text" || dictation.state === "cancelled") return null;
+  if (dictation.state === "downloading")
+    return (
+      <p className="bar-line bar-downloading">
+        <DownloadProgress
+          label={t("dictation.downloading", { percent: dictation.percent })}
+          onCancel={() => void cancelWhisperModel()}
+        />
+      </p>
+    );
   const key = handsFree && dictation.state === "recording" ? "recordingHandsFree" : dictation.state;
   return (
     <p className={`bar-line bar-${dictation.state}`} role="status">
-      {dictation.state === "downloading" && <Spinner />}
-      {t(
-`dictation.${key}`, { percent: dictation.state === "downloading" ? dictation.percent : 0 })}
+      {t(`dictation.${key}`)}
     </p>
   );
 }

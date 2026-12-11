@@ -11,10 +11,10 @@ use chrono::{DateTime, Local};
 use serde::{Deserialize, Serialize};
 
 use super::corrections::{self, Correction};
-use super::model::{Detail, ME};
+use super::model::{Detail, voice_name, with_voice_names};
 use super::player;
 use super::service::MeetingError;
-use crate::i18n::text;
+use crate::i18n::{language, text};
 use crate::ports::meeting_store::MeetingStore;
 
 /// What Windows refuses in a folder name.
@@ -117,7 +117,8 @@ fn fill(
                 let lines: String = turns
                     .iter()
                     .map(|t| {
-                        let who = name(&detail, &t.speaker_label);
+                        let who =
+                            voice_name(&detail.voices, &t.speaker_label, language() == "es");
                         format!("**{who}** [{}] {}\n\n", clock(t.start_ms), t.text)
                     })
                     .collect();
@@ -179,14 +180,6 @@ fn unused(used: &mut HashSet<String>, name: String) -> String {
     candidate
 }
 
-fn name(detail: &Detail, label: &str) -> String {
-    match detail.voices.get(label) {
-        Some(name) => name.clone(),
-        None if label == ME => text("meetings.detail.me"),
-        None => label.to_string(),
-    }
-}
-
 fn clock(ms: u64) -> String {
     let s = ms / 1000;
     format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
@@ -202,7 +195,10 @@ fn summary(detail: &Detail) -> String {
     if let Some(abstract_text) = &detail.listed.abstract_text {
         out += &format!("> {abstract_text}\n\n");
     }
-    out += detail.summary.as_deref().unwrap_or_default();
+    // Claude names voices by their labels: the export names them as the app does.
+    let spanish = detail.summary_in_spanish().unwrap_or(language() == "es");
+    let named = |said: &str| with_voice_names(said, &detail.voices, spanish);
+    out += &named(detail.summary.as_deref().unwrap_or_default());
     out += "\n";
     let section = |out: &mut String, key: &str, items: Vec<String>| {
         if !items.is_empty() {
@@ -215,22 +211,22 @@ fn summary(detail: &Detail) -> String {
     let decisions = detail
         .decisions
         .iter()
-        .map(|d| d.statement.clone())
+        .map(|d| named(&d.statement))
         .collect();
     section(&mut out, "decisions", decisions);
     let tasks = detail
         .actions
         .iter()
         .map(|a| match &a.due_date {
-            Some(due) => format!("{} ({due})", a.statement),
-            None => a.statement.clone(),
+            Some(due) => format!("{} ({due})", named(&a.statement)),
+            None => named(&a.statement),
         })
         .collect();
     section(&mut out, "tasks", tasks);
     let questions = detail
         .open_questions
         .iter()
-        .map(|q| q.question.clone())
+        .map(|q| named(&q.question))
         .collect();
     section(&mut out, "questions", questions);
     out

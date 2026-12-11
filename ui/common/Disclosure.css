@@ -1,0 +1,26 @@
+/* The shared show-more: a chevron before its name, turned down while open. */
+.disclosure-summary {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  list-style: none;
+  cursor: pointer;
+}
+
+.disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
+.disclosure-summary:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: var(--focus-width) solid var(--color-focus);
+}
+
+.disclosure-chevron {
+  color: var(--color-text-muted);
+  transition: transform var(--duration-fast);
+}
+
+.disclosure[open] > .disclosure-summary > .disclosure-chevron {
+  transform: rotate(90deg);
+}

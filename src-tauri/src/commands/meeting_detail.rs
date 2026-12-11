@@ -117,7 +117,7 @@ pub fn stop_meeting_summary(id: Uuid) {
 
 /// Held while Claude and Nodex work, as processing does. During a test run, when Deepgram and Nodex point to their
 /// fakes, only the run's own meetings go on (against the fakes, R3-05): a real one would send its note to the fake.
-async fn gate(app: &AppHandle, id: Uuid) -> Result<RwLockReadGuard<'_, bool>, PortError> {
+pub(crate) async fn gate(app: &AppHandle, id: Uuid) -> Result<RwLockReadGuard<'_, bool>, PortError> {
     let gate = app.state::<BackgroundJobs>().inner().gate().await;
     let dir = app.state::<Root>().0.join(id.to_string());
     if *gate && !manifest::read(&dir).is_ok_and(|m| testing::recorded(&m)) {

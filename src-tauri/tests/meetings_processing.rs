@@ -18,9 +18,10 @@ use nexus_lib::modules::meetings::corrections::{Correction, MatchMode, Scope};
 use nexus_lib::modules::meetings::detect::detect;
 use nexus_lib::modules::meetings::manifest;
 use nexus_lib::modules::meetings::processing::{Ports, process};
+use nexus_lib::modules::meetings::renote::{self, NotePorts, Renoted};
 use nexus_lib::modules::meetings::service::{Answer, Meetings, Prompt};
 use nexus_lib::modules::meetings::state::MeetingState;
-use nexus_lib::modules::meetings::sync;
+use nexus_lib::modules::meetings::sync::{self, Removed};
 use nexus_lib::ports::app_probe::{AppSnapshot, ProcessInfo, WindowInfo};
 use nexus_lib::ports::audio::{AudioCapture, AudioSource, AudioStream};
 use nexus_lib::ports::extractor::Extractor;
@@ -138,9 +139,12 @@ impl Extractor for FakeClaude {
     }
 }
 
-/// Nodex once it is back: keeps what it received.
+/// The id the fake Nodex gives the note.
+const NOTE_ID: &str = "0f6a2c1e-3b7d-4e59-9a61-2d8c5f4b7e10";
+
+/// Nodex once it is back: keeps what it wrote. With a refusal set, it refuses every write with it (shelf RC-105).
 #[derive(Default)]
-struct FakeNodex(Mutex<Vec<Command>>);
+struct FakeNodex(Mutex<Vec<Command>>, Mutex<Option<&'static str>>);
 
 #[async_trait]
 impl ModuleConnector for FakeNodex {
@@ -149,8 +153,11 @@ impl ModuleConnector for FakeNodex {
     }
 
     async fn execute(&self, command: &Command) -> Result<Value, PortError> {
+        if let Some(refusal) = *self.1.lock().unwrap() {
+            return Err(PortError::Failed(refusal.into()));
+        }
         self.0.lock().unwrap().push(command.clone());
-        Ok(Value::Null)
+        Ok(json!({ "id": NOTE_ID }))
     }
 }
 
@@ -364,6 +371,47 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
     let text = |field: &str| edit.payload[field].as_str().unwrap().to_owned();
     assert!(text("passage").contains("autumn campaign"));
     assert!(text("replacement").contains("spring campaign"));
+
+    // RF-65: the note is moved to the trash on Nodex's website. The next edit, by the note's id, gets Nodex's refusal:
+    // the meeting marks its note trashed, writes nothing and leaves nothing waiting; after that no sync, resend or
+    // processing touches it again.
+    *nodex.1.lock().unwrap() = Some(
+        r#"{"error":"La nota está en la papelera.","code":"trashed","id":"0f6a2c1e-3b7d-4e59-9a61-2d8c5f4b7e10","title":"t","trashedAt":"2026-12-11T14:02:00.000Z"}"#,
+    );
+    store
+        .save_correction(&Correction {
+            id: Uuid::new_v4(),
+            wrong: "spring".into(),
+            right: "summer".into(),
+            match_mode: MatchMode::Exact,
+            scope: Scope::Everywhere,
+        })
+        .unwrap();
+    let follow = || {
+        let history = block_on(store.history()).unwrap();
+        let note_ports = NotePorts {
+            store: store.as_ref(),
+            library: store.as_ref(),
+            registry: &registry,
+            outbox: &outbox,
+            sent: &history,
+        };
+        block_on(renote::replace(&meetings_root, id, &note_ports)).unwrap()
+    };
+    assert_eq!(follow(), Renoted::Removed);
+    assert_eq!(
+        store.note_removed(id).unwrap().map(|(removed, _)| removed),
+        Some(Removed::Trashed)
+    );
+    assert!(store.notes_waiting().unwrap().is_empty());
+    // Nodex would take it now: still nothing is written by itself.
+    *nodex.1.lock().unwrap() = None;
+    assert_eq!(follow(), Renoted::Removed);
+    let all = store.corrections().unwrap();
+    let history = block_on(store.history()).unwrap();
+    assert!(block_on(sync::resend(id, &meetings_root, &ports, &all, &history)).is_err());
+    block_on(process(group, &ports)).unwrap();
+    assert_eq!(nodex.0.lock().unwrap().len(), 2, "nothing written after the trash");
 
     meetings.processed(id).unwrap();
     assert!(matches!(

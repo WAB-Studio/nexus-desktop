@@ -81,10 +81,6 @@
   flex-basis: 100%;
 }
 
-.sync-accounts summary {
-  cursor: pointer;
-}
-
 .sync-account-list {
   display: grid;
   gap: var(--space-2);

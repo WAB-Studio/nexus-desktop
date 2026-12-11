@@ -5,7 +5,7 @@
 use std::fs::{self, File};
 use std::io::{self, BufReader, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 use sha2::{Digest, Sha256};
@@ -57,7 +57,10 @@ pub async fn download(
     let (sha256, size) =
         pinned().ok_or_else(|| PortError::Failed("this build has no GPU pack".into()))?;
     let zip = dir.with_extension("zip.part");
-    let result = fetch(&zip, size, progress, cancel).await;
+    let result = tokio::select! {
+        result = fetch(&zip, size, progress) => result,
+        () = super::model::cancelled(cancel) => Err(PortError::Failed("cancelled".into())),
+    };
     let result = result.and_then(|()| install(&zip, sha256, dir));
     let _ = fs::remove_file(&zip);
     result
@@ -67,7 +70,6 @@ async fn fetch(
     zip: &Path,
     size: u64,
     progress: impl Fn(u8),
-    cancel: &AtomicBool,
 ) -> Result<(), PortError> {
     if let Some(parent) = zip.parent() {
         fs::create_dir_all(parent).map_err(failed)?;
@@ -89,9 +91,6 @@ async fn fetch(
     let mut file = BufWriter::new(File::create(zip).map_err(failed)?);
     let (mut done, mut shown) = (0u64, None);
     while let Some(chunk) = response.chunk().await.map_err(unavailable)? {
-        if cancel.load(Ordering::SeqCst) {
-            return Err(PortError::Failed("cancelled".into()));
-        }
         file.write_all(&chunk).map_err(failed)?;
         done += chunk.len() as u64;
         let percent = (done * 100 / size).min(100) as u8;
@@ -151,6 +150,12 @@ pub fn install(zip: &Path, sha256: &str, dir: &Path) -> Result<(), PortError> {
     }
     remove(dir)?;
     fs::rename(&part, dir).map_err(failed)
+}
+
+/// Deletes the zip and the half-extracted folder a download cut by closing the app left behind.
+pub fn discard_parts(dir: &Path) {
+    let _ = fs::remove_file(dir.with_extension("zip.part"));
+    let _ = remove(&dir.with_extension("part"));
 }
 
 /// The pack's folder under the app data folder.

@@ -11,6 +11,7 @@ import { retrySync, syncJobs, type SyncJob, type SyncStatus } from "../api/sync"
 import { stamp } from "../meetings/live";
 import { accountState, ago, useGmailAccounts } from "../settings/GmailAccounts";
 import { brandLogo, logoFor } from "./icons";
+import { Disclosure } from "../common/Disclosure";
 import "./sync.css";
 
 const REFRESH_MS = 10_000;
@@ -195,15 +196,16 @@ function GmailAccounts() {
   if (accounts.length === 0) return null;
   const reconnect = accounts.filter((account) => accountState(account)[1] === "reconnect").length;
   return (
-    <details className="sync-accounts">
-      <summary className="item-meta">
-        {[
-          t("window.sync.gmailAccounts", { count: accounts.length }),
-          reconnect > 0 && t("window.sync.gmailReconnect", { count: reconnect }),
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-      </summary>
+    <Disclosure
+      className="sync-accounts"
+      summaryClassName="item-meta"
+      summary={[
+        t("window.sync.gmailAccounts", { count: accounts.length }),
+        reconnect > 0 && t("window.sync.gmailReconnect", { count: reconnect }),
+      ]
+        .filter(Boolean)
+        .join(" · ")}
+    >
       <ul className="sync-account-list">
         {accounts.map((account) => {
           const [tone, state] = accountState(account);
@@ -218,6 +220,6 @@ function GmailAccounts() {
           );
         })}
       </ul>
-    </details>
+    </Disclosure>
   );
 }

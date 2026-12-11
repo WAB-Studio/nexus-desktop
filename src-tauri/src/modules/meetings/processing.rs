@@ -147,6 +147,11 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
             store.note_waits(id, false)?;
             continue;
         }
+        // RF-65: a note in Nodex's trash or gone from it is never written again by itself.
+        if store.note_removed(id)?.is_some() {
+            log::info!("meeting {id}: its note was removed from Nodex, so it isn't sent");
+            continue;
+        }
         let mut meeting = store
             .detail(id)?
             .ok_or_else(|| PortError::Failed(format!("meeting {id} is not in the store")))?;
@@ -222,12 +227,12 @@ pub(super) fn transcription(job: &Job, lines: &[Line]) -> Result<Transcription, 
 
 /// A note Nodex's checks refuse, or with Nodex off, isn't written: the meeting is still ready and
 /// its transcript stays on the PC. Only a Nodex that doesn't answer is an error, to try again later.
-/// Logs never carry the note's text (RNF-11).
+/// Logs never carry the note's text (RNF-11). `true` when Nodex wrote it now.
 pub(super) async fn send(
     id: Uuid,
     mut command: Command,
     ports: &Ports<'_>,
-) -> Result<(), PortError> {
+) -> Result<bool, PortError> {
     if let Some(meeting) = ports.store.detail(id)? {
         let started = meeting.listed.started_at_ms;
         note::unique(&mut command, started, |title| {
@@ -242,7 +247,7 @@ pub(super) async fn send(
         .is_ok();
     if !checked {
         log::warn!("meeting {id}: Nodex refused its note");
-        return Ok(());
+        return Ok(false);
     }
     let title = command.payload["title"]
         .as_str()
@@ -262,7 +267,7 @@ pub(super) async fn send(
             (None, Some(e.to_string()))
         }
         // Sent before (its id is the meeting's): this body never reached Nodex, so the note's state stays as it is.
-        Ok(None) => return Ok(()),
+        Ok(None) => return Ok(false),
         Ok(answer) => (answer, None),
     };
     // The note's state is bookkeeping: failing to write it never undoes a sent note. Edits go to the id Nodex
@@ -276,5 +281,5 @@ pub(super) async fn send(
     if let Err(e) = ports.store.note_sent(id, &sent) {
         log::warn!("meeting {id}: its note's state not saved: {e}");
     }
-    Ok(())
+    Ok(error.is_none())
 }

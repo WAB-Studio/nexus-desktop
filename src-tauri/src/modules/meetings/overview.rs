@@ -16,6 +16,7 @@ use super::service::Meetings;
 use super::service::manage::Wait;
 use super::sources::{Mic, Moved, Others};
 use super::state::MeetingState;
+use super::sync::Removed;
 use super::transcript;
 use crate::core::outbox::{CommandStatus, HistoryEntry};
 use crate::ports::PortError;
@@ -105,6 +106,10 @@ pub struct Past {
     pub note: Option<Note>,
     /// Its note, or the edit for its new summary, waits for Nodex to answer (R4-02): never shown as sent.
     pub note_waiting: bool,
+    /// Nodex took a note for it (RF-32), wherever that note is now.
+    pub note_sent: bool,
+    /// RF-65: its note is in Nodex's trash or gone from Nodex.
+    pub note_removed: Option<Removed>,
 }
 
 #[derive(Debug, Serialize)]
@@ -242,6 +247,8 @@ pub fn history(store: &dyn MeetingStore, sent: &[HistoryEntry]) -> Result<Vec<Pa
         past.push(Past {
             app: manifest::app_of(&listed.context),
             note_waiting: waiting.contains(&listed.id),
+            note_sent: store.sent_note(listed.id)?.is_some(),
+            note_removed: store.note_removed(listed.id)?.map(|(removed, _)| removed),
             meeting,
             note,
         });

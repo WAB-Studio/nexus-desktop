@@ -9,6 +9,7 @@ import { batchTitle, feed, type FeedItem } from "./feed";
 import { actionName, statusTone, summary } from "./summary";
 import { useHistoryEntries } from "./useHistoryEntries";
 import { Picker } from "../common/Picker";
+import { Disclosure } from "../common/Disclosure";
 import { Skeleton } from "../common/Skeleton";
 import "./history.css";
 
@@ -121,8 +122,7 @@ function Row({ item, text }: { item: FeedItem; text: (entry: HistoryEntry) => st
       <img className="logo history-logo" src={logoFor(entry.command.module)} alt="" />
       <div className="item-text">
         {"batch" in item ? (
-          <details>
-            <summary className="item-title">{batchTitle(item.batch, t)}</summary>
+          <Disclosure summaryClassName="item-title" summary={batchTitle(item.batch, t)}>
             <ol className="history-batch">
               {item.batch.map((one) => (
                 <li key={one.command.id} className="item-meta">
@@ -130,7 +130,7 @@ function Row({ item, text }: { item: FeedItem; text: (entry: HistoryEntry) => st
                 </li>
               ))}
             </ol>
-          </details>
+          </Disclosure>
         ) : (
           <div className="item-title">{text(entry)}</div>
         )}

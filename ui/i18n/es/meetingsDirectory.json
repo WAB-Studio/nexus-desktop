@@ -20,12 +20,12 @@
     "labelsOf": "Etiquetas de {{name}}"
   },
   "labels": {
-    "name": "Nombre de un proyecto nuevo",
+    "name": "Proyecto nuevo",
     "addTop": "Agregar un proyecto",
     "add": "Agregar",
     "move": "Mover",
     "top": "Arriba del todo",
-    "nameInside": "Nombre de una etiqueta nueva dentro de {{name}}",
+    "nameInside": "Etiqueta nueva en {{name}}",
     "newName": "Nuevo nombre para {{name}}",
     "moveTo": "Mover {{name}} a…",
     "mergeAsk": "{{name}} ya existe en {{where}}: las dos se unen y se mueven {{meetings}}.",
@@ -45,7 +45,7 @@
   },
   "types": {
     "title": "Tipos",
-    "name": "Nombre de un tipo nuevo",
+    "name": "Tipo nuevo",
     "add": "Agregar un tipo",
     "empty": "Todavía no hay tipos",
     "newName": "Nuevo nombre para {{name}}",

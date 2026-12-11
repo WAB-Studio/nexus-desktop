@@ -49,7 +49,7 @@ export function Summaries() {
           label={t("meetingsSettings.summaries.model")}
           value={view.settings.summaryModel ?? view.defaultSummaryModel}
           onChange={(value) => change({ summaryModel: value === view.defaultSummaryModel ? null : value })}
-          choices={view.summaryModels.map((id) => ({ value: id, label: model(id) }))}
+          choices={view.claudeModels.map((id) => ({ value: id, label: model(id) }))}
         />
       </label>
       <div className="settings-row">
