@@ -48,7 +48,7 @@ use crate::ports::meeting_library::MeetingLibrary;
 use crate::ports::meeting_store::MeetingStore;
 use crate::ports::{NoticeMemory, Notifier, SecretStore};
 use crate::settings::SettingsState;
-use crate::testing::{self, TestMcp};
+use crate::testing::TestMcp;
 use crate::tray;
 
 pub type MeetingsState = Mutex<Meetings>;
@@ -276,33 +276,51 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
             log_refresh(&app);
             return;
         }
-        let test = jobs.iter().any(|job| testing::recorded(&job.manifest));
-        if *gate != test {
+        let (now, rest) = processing::admitted(jobs.clone(), *gate);
+        // A test run's recording outside its run is never processed: failed, so the view offers Delete.
+        if !*gate && !rest.is_empty() {
+            failed(&app, &rest);
+            jobs = now.clone();
+        }
+        // The person's meetings during a test run wait for it to end ("Waiting its turn"), never sent to the fakes.
+        if *gate && !rest.is_empty() {
+            waiting(&app, &rest, Wait::Paused);
+        }
+        if now.is_empty() {
             drop(gate);
-            // A test run's recording outside its run is never processed: failed, so the view offers Delete.
-            if test {
-                failed(&app, &jobs);
+            if jobs.is_empty() {
                 return;
             }
-            waiting(&app, &jobs, Wait::Paused);
             background.wait(BackgroundJob::Meetings, FIRST_RETRY).await;
             continue;
         }
-        lock(&app.state::<MeetingsState>()).trying(&ids(&jobs), true);
+        lock(&app.state::<MeetingsState>()).trying(&ids(&now), true);
         log_refresh(&app);
-        let result = processing::process(&jobs, &ports).await;
+        let result = processing::process(&now, &ports).await;
         drop(gate);
         let trouble = result.as_ref().err().and_then(Trouble::of);
         {
             let state = app.state::<MeetingsState>();
             let mut meetings = lock(&state);
-            meetings.trying(&ids(&jobs), false);
-            meetings.troubled(&ids(&jobs), trouble);
+            meetings.trying(&ids(&now), false);
+            meetings.troubled(&ids(&now), trouble);
         }
         match result {
             Ok(()) => {
                 background.attempted_with(BackgroundJob::Meetings, None, None);
-                break;
+                {
+                    let state = app.state::<MeetingsState>();
+                    let mut meetings = lock(&state);
+                    for job in &now {
+                        let _ = meetings.processed(job.manifest.id);
+                    }
+                }
+                jobs.retain(|job| !now.iter().any(|n| n.manifest.id == job.manifest.id));
+                if jobs.is_empty() {
+                    log_refresh(&app);
+                    return;
+                }
+                log_refresh(&app);
             }
             // RF-39: background sync retries by itself; signed out, it goes on after the next sign-in.
             Err(e @ (PortError::Unavailable(_) | PortError::SignInRequired(_))) => {
@@ -314,26 +332,21 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
                 }
                 // Only a recording that just ended may notify, once; the rest wait in the Meetings view (RF-30).
                 if let Some(notices) = app.try_state::<Notices>() {
-                    let ended: Vec<_> = jobs.iter().map(|job| job.manifest.ended_at_ms).collect();
+                    let ended: Vec<_> = now.iter().map(|job| job.manifest.ended_at_ms).collect();
                     notice::after_wait(&notices, transcriber.key().is_ok(), &ended);
                 }
                 background.attempted_with(BackgroundJob::Meetings, Some(&e), Some(delay));
-                waiting(&app, &jobs, Wait::Unreachable);
+                waiting(&app, &now, Wait::Unreachable);
                 background.wait(BackgroundJob::Meetings, delay).await;
                 delay = (delay * 2).min(MAX_RETRY);
             }
             Err(e) => {
                 log::warn!("meeting processing failed: {e}");
                 background.attempted_with(BackgroundJob::Meetings, Some(&e), None);
-                failed(&app, &jobs);
+                failed(&app, &now);
                 return;
             }
         }
-    }
-    let state = app.state::<MeetingsState>();
-    let mut meetings = lock(&state);
-    for job in &jobs {
-        let _ = meetings.processed(job.manifest.id);
     }
 }
 
