@@ -25,16 +25,18 @@ export const TONES: Record<SyncStatus["state"], "ok" | "wait" | "fail"> = {
   failing: "fail",
 };
 
+const OUTCOME_MS = 6_000;
+
 /**
  * Background sync no one waits on (RF-39): TimeLog's upload, meeting notes and Gmail receipts. Each retries by
- * itself; "Retry now" wakes it.
+ * itself; "Run now" wakes it.
  */
 /** The jobs, read again every few seconds while the window is visible: they send no events. */
-export function useSyncJobs(): [SyncStatus[] | null, boolean, () => void] {
+export function useSyncJobs(): [SyncStatus[] | null, boolean, () => Promise<void>] {
   const [jobs, setJobs] = useState<SyncStatus[] | null>(null);
   const [failed, setFailed] = useState(false);
   const load = () =>
-    void syncJobs().then(
+    syncJobs().then(
       (jobs) => {
         setJobs(jobs ?? []);
         setFailed(false);
@@ -42,9 +44,9 @@ export function useSyncJobs(): [SyncStatus[] | null, boolean, () => void] {
       () => setFailed(true),
     );
   useEffect(() => {
-    load();
+    void load();
     const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") load();
+      if (document.visibilityState === "visible") void load();
     }, REFRESH_MS);
     return () => window.clearInterval(timer);
   }, []);
@@ -80,7 +82,12 @@ export function Sync() {
           </dl>
           <ul className="sync-jobs">
             {jobs.map((job) => (
-              <Job key={job.job} job={job} onRetry={() => retrySync(job.job).then(load, load)} />
+              <Job
+                key={job.job}
+                job={job}
+                // The row reads again before the button comes back, so "Last try" already says now.
+                onRun={() => retrySync(job.job).finally(load)}
+              />
             ))}
           </ul>
         </>
@@ -93,8 +100,26 @@ export function Sync() {
   );
 }
 
-function Job({ job, onRetry }: { job: SyncStatus; onRetry: () => void }) {
+function Job({ job, onRun }: { job: SyncStatus; onRun: () => Promise<SyncStatus | null> }) {
   const { t } = useTranslation();
+  const [running, setRunning] = useState(false);
+  const [outcome, setOutcome] = useState<string | null>(null);
+  useEffect(() => {
+    if (!outcome) return;
+    const timer = window.setTimeout(() => setOutcome(null), OUTCOME_MS);
+    return () => window.clearTimeout(timer);
+  }, [outcome]);
+  const run = () => {
+    setRunning(true);
+    setOutcome(null);
+    onRun()
+      .then(
+        (after) => setOutcome(t(`window.sync.outcome.${outcomeKey(after)}`, { count: after?.lastItems ?? 0 })),
+        () => setOutcome(t("window.sync.outcome.failed")),
+      )
+      .finally(() => setRunning(false));
+  };
+  const verb = running ? "running" : job.state === "failing" ? "retryNow" : "runNow";
   const name = t(`window.sync.jobs.${job.job}`);
   const [from, to] = ENDS[job.job] ?? [];
   const details = [
@@ -124,8 +149,15 @@ function Job({ job, onRetry }: { job: SyncStatus; onRetry: () => void }) {
         )}
       </div>
       {/* A test run's own meetings still go to the fake Nodex while sync is paused: the meetings row says so. */}
-      <span className={`chip chip-${TONES[job.state]}`}>
-        {t([`window.sync.state.${job.state}_${job.job}`, `window.sync.state.${job.state}`])}
+      {outcome && (
+        <span className="sync-outcome" role="status">
+          {outcome}
+        </span>
+      )}
+      <span className={`chip chip-${running ? "wait" : TONES[job.state]}`}>
+        {running
+          ? t("window.sync.state.running")
+          : t([`window.sync.state.${job.state}_${job.job}`, `window.sync.state.${job.state}`])}
       </span>
       {/* Paused by the test MCP, a retry would only wait again. */}
       {job.state !== "paused" && (
@@ -133,12 +165,22 @@ function Job({ job, onRetry }: { job: SyncStatus; onRetry: () => void }) {
           type="button"
           className="button"
           // Each job has one: the label says which.
-          aria-label={t("window.sync.retryNowLabel", { job: name })}
-          onClick={onRetry}
+          aria-label={t(`window.sync.${verb}Label`, { job: name })}
+          disabled={running}
+          onClick={run}
         >
-          {t("window.sync.retryNow")}
+          {running && <span className="sync-spinner" aria-hidden />}
+          {t(`window.sync.${verb}`)}
         </button>
       )}
     </li>
   );
+}
+
+/** What a finished "Run now" says: `null` is a try still going when the core stopped waiting. */
+function outcomeKey(after: SyncStatus | null): string {
+  if (!after) return "slow";
+  if (after.error) return "failed";
+  if (after.lastItems === null) return "done";
+  return after.lastItems === 0 ? "nothingNew" : "sent";
 }

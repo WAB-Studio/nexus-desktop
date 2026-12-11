@@ -94,20 +94,19 @@ async fn uploads(app: AppHandle, store: Arc<dyn ActivityStore>, rules: PathBuf) 
         // Held for the whole try; paused during a test run, whose TimeLog is a fake one.
         let gate = jobs.gate().await;
         let wait = if enabled(&app) && !*gate {
-            let (wait, error) = match upload_now(&app, &http, store.as_ref(), &rules, &device).await
-            {
+            match upload_now(&app, &http, store.as_ref(), &rules, &device).await {
                 Ok(days) => {
                     let s = if days == 1 { "" } else { "s" };
                     log::info!("TimeLog: uploaded {days} day{s}");
-                    (INTERVAL, None)
+                    jobs.sent(Job::Timelog, days, Some(INTERVAL));
+                    INTERVAL
                 }
                 Err(error) => {
                     log::warn!("TimeLog upload failed, trying again in 5 min: {error}");
-                    (RETRY, Some(error))
+                    jobs.attempted_with(Job::Timelog, Some(&error), Some(RETRY));
+                    RETRY
                 }
-            };
-            jobs.attempted_with(Job::Timelog, error.as_ref(), Some(wait));
-            wait
+            }
         } else {
             RETRY
         };
