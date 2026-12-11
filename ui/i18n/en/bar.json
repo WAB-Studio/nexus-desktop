@@ -1,10 +1,9 @@
 {
   "input": "What do you want to do?",
-  "correction": "Type a correction, or press Enter to save",
+  "correction": "Correction",
   "thinking": "Thinking…",
   "count": "{{count}} / {{max}} characters",
   "tooLong": "Phrases are limited to {{max}} characters: the rest was cut.",
-  "hint": "Enter saves · Esc cancels · Tab edits the fields",
   "choices": "Which app is it for?",
   "errors": {
     "too_long": "That phrase is too long. Keep it under 4,000 characters.",
@@ -28,7 +27,6 @@
   },
   "signInFirst": "Sign in to Nexus first.",
   "splitsGap": "The products add up to {{sum}}; the total is {{total}}.",
-  "textHint": "Enter adds a line · Ctrl+Enter saves",
   "sending": "Saving to {{module}}…",
   "saved": "Saved to {{module}}.",
   "warnings": "{{module}} warns this probably doesn't follow its money model: {{warnings}} Fix it in {{module}}.",
@@ -42,7 +40,6 @@
   "splitsSum": "The products add up to {{sum}}.",
   "useSum": "Use {{sum}} as total",
   "options": {
-    "pick": "Pick one…",
     "failed": "Couldn't load the {{list}} from {{module}}.",
     "unknown": "“{{value}}” isn't in {{module}}: pick one.",
     "lists": {
@@ -55,8 +52,8 @@
     }
   },
   "showSecret": "Show the secret",
-  "review": "Review and confirm",
   "save": "Save",
+  "close": "Close",
   "esc": "Esc",
   "escCancels": "Esc cancels",
   "down": {
@@ -66,10 +63,10 @@
   },
   "sources": "Sources",
   "source": "{{module}} · {{label}}",
-  "choicesHint": "Press a number, or say the phrase another way",
-  "image": {
-    "remove": "Remove the attachment",
-    "pdf": "PDF",
-    "alt": "Attached image"
+  "edit": "Edit",
+  "folders": {
+    "root": "Root",
+    "search": "Search",
+    "new": "New folder “{{name}}”"
   }
 }

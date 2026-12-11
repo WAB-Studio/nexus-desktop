@@ -203,6 +203,18 @@
   font: inherit;
 }
 
+/* The recipient form's drop-downs, as tall as its fields. */
+.inbox-actions .picker {
+  flex: 0 1 auto;
+}
+
+.inbox-actions .picker-button {
+  min-height: var(--button-height);
+  border-color: var(--color-control-border);
+  border-radius: var(--radius-item);
+  background: var(--color-control);
+}
+
 .delivery-line {
   margin: 0;
   color: var(--color-text-muted);

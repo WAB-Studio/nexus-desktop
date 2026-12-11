@@ -15,10 +15,11 @@ import {
 } from "../api/meetingsSettings";
 import "./Detail.css";
 import { isoStamp } from "./live";
-import { Picker } from "./Picker";
+import { Picker } from "../common/Picker";
 import { Button } from "../common/Button";
 import { useAction } from "../common/useAction";
 import { Skeleton } from "../common/Skeleton";
+import { Icon } from "../common/Icon";
 
 /** How long typing rests before the meetings are searched. */
 const TYPING_MS = 300;
@@ -102,7 +103,7 @@ export function WordReview({ meeting, onDone }: Props) {
     >
       <header className="meetings-detail-head">
         <button className="meetings-icon-button" aria-label={t("meetings.detail.back")} onClick={() => onDone(changed)}>
-          <span aria-hidden dangerouslySetInnerHTML={{ __html: back }} />
+          <Icon svg={back} />
         </button>
         <div>
           <h1>{t("meetings.review.title")}</h1>
@@ -137,7 +138,7 @@ export function WordReview({ meeting, onDone }: Props) {
             {forms?.length === 0 && <p className="meetings-data">{t("meetings.review.noMatches")}</p>}
             {forms?.map((form) => (
               <label key={form.text} className="meetings-review-form">
-                <input type="checkbox" checked={ticked.includes(form.text)} onChange={() => toggle(form.text)} />
+                <input type="checkbox" className="check" checked={ticked.includes(form.text)} onChange={() => toggle(form.text)} />
                 <span>{form.text}</span>
                 <span className="meetings-data">
                   {`${t("meetings.review.times", { count: form.times })} · ${t("meetings.labels.count", { count: form.meetings })}`}

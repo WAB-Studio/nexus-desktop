@@ -3,12 +3,6 @@
   position: relative;
 }
 
-.more-menu-button svg {
-  width: var(--icon-size);
-  height: var(--icon-size);
-  fill: currentColor;
-}
-
 .more-menu-list {
   position: absolute;
   z-index: 10;

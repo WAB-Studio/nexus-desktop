@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { setWakeLearn, setWakeScreenshot, setWakeWord, type Settings } from "../api/settings";
 import { forgetWakeVoice, importWakeRecordings } from "../api/wake";
 import { Button } from "../common/Button";
+import { Switch } from "../common/Switch";
 import { useAction } from "../common/useAction";
 import type { Save } from "./Settings";
 import { TrainVoice } from "./TrainVoice";
@@ -36,47 +37,23 @@ export function HeyNexus({ settings, save }: { settings: Settings; save: Save })
   return (
     <fieldset className="settings-group">
       <legend>{t("settings.heyNexus.title")}</legend>
-      <label className="settings-module">
-        <span className="settings-module-text">
-          <span className="settings-module-name">{t("settings.wakeWord")}</span>
-          <span className="settings-hint">{t("settings.wakeWordHint")}</span>
-        </span>
-        <input
-          type="checkbox"
-          role="switch"
-          className="switch"
-          checked={settings.wakeWord}
-          onChange={(e) => save({ wakeWord: e.target.checked }, () => setWakeWord(e.target.checked))}
-        />
-      </label>
-      <label className="settings-module">
-        <span className="settings-module-text">
-          <span className="settings-module-name">{t("settings.heyNexus.learn")}</span>
-          <span className="settings-hint">{t("settings.heyNexus.learnHint")}</span>
-        </span>
-        <input
-          type="checkbox"
-          role="switch"
-          className="switch"
-          checked={settings.wakeWord && settings.wakeLearn}
-          disabled={!settings.wakeWord}
-          onChange={(e) => save({ wakeLearn: e.target.checked }, () => setWakeLearn(e.target.checked))}
-        />
-      </label>
-      <label className="settings-module">
-        <span className="settings-module-text">
-          <span className="settings-module-name">{t("settings.heyNexus.screenshot")}</span>
-          <span className="settings-hint">{t("settings.heyNexus.screenshotHint")}</span>
-        </span>
-        <input
-          type="checkbox"
-          role="switch"
-          className="switch"
-          checked={settings.wakeWord && settings.wakeScreenshot}
-          disabled={!settings.wakeWord}
-          onChange={(e) => save({ wakeScreenshot: e.target.checked }, () => setWakeScreenshot(e.target.checked))}
-        />
-      </label>
+      <Switch
+        label={t("settings.wakeWord")}
+        checked={settings.wakeWord}
+        onChange={(on) => save({ wakeWord: on }, () => setWakeWord(on))}
+      />
+      <Switch
+        label={t("settings.heyNexus.learn")}
+        checked={settings.wakeWord && settings.wakeLearn}
+        disabled={!settings.wakeWord}
+        onChange={(on) => save({ wakeLearn: on }, () => setWakeLearn(on))}
+      />
+      <Switch
+        label={t("settings.heyNexus.screenshot")}
+        checked={settings.wakeWord && settings.wakeScreenshot}
+        disabled={!settings.wakeWord}
+        onChange={(on) => save({ wakeScreenshot: on }, () => setWakeScreenshot(on))}
+      />
       {training ? (
         <TrainVoice onClose={() => setTraining(false)} />
       ) : (

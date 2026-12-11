@@ -141,7 +141,6 @@ export function Inbox() {
       <header className="view-header">
         <div>
           <h1 id="inbox-title">{t("inbox.title")}</h1>
-          <p className="view-lead">{t("inbox.lead")}</p>
         </div>
         <div className="view-actions">
           {pending.length > 0 && (

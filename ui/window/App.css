@@ -80,12 +80,6 @@ body,
   margin: 0;
 }
 
-/* The line under a view's title. */
-.view-lead {
-  margin: var(--space-2) 0 0;
-  color: var(--color-text-muted);
-}
-
 .view-actions {
   display: flex;
   flex-wrap: wrap;
@@ -161,12 +155,6 @@ body,
 .button-icon {
   width: var(--row-control-height);
   padding: 0;
-}
-
-.button-icon svg {
-  width: var(--icon-size);
-  height: var(--icon-size);
-  fill: currentColor;
 }
 
 .button-danger {

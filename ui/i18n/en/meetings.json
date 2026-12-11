@@ -2,15 +2,13 @@
   "name": "Meetings",
   "question": {
     "record": "Record this meeting?",
-    "recover": "A recording was cut short. Keep it?",
-    "server": "Which Discord server was this call in?"
+    "recover": "A recording was cut short. Keep it?"
   },
   "answer": {
     "record": "Record",
     "not_now": "Not now",
     "keep": "Keep",
     "discard": "Discard",
-    "save": "Save",
     "close": "Dismiss: this call isn't recorded or asked about again"
   },
   "apps": {
@@ -20,10 +18,6 @@
     "slack": "Slack",
     "discord": "Discord",
     "other": "Other app"
-  },
-  "server": {
-    "label": "Server",
-    "guess": "Guessed from the window title"
   },
   "captions": {
     "title": "Live captions",
@@ -51,9 +45,9 @@
   },
   "deepgram": {
     "title": "Deepgram key",
-    "help": "Transcribes recorded meetings. Kept only in Windows' credential store.",
-    "save": "Save key",
-    "saved": "Saved",
+    "save": "Save",
+    "change": "Change",
+    "cancel": "Cancel",
     "failed": "The key couldn't be saved.",
     "no_key": {
       "short": "Missing Deepgram key",
@@ -85,7 +79,6 @@
       "said": "Deepgram refused the request. Nothing was transcribed.",
       "todo": "Try again; if it keeps failing, Nexus's log has Deepgram's answer."
     },
-    "none": "No key saved: recorded meetings wait for one.",
     "remove": "Remove",
     "removeLong": "Remove the Deepgram key from this machine",
     "unreadable": "Couldn't read the saved key from Windows Credential Manager. Nexus's log says why."
@@ -93,9 +86,7 @@
   "stop": "Stop",
   "status": {
     "recording": "Recording…",
-    "paused": "Paused",
-    "saved": "Saved, processing",
-    "short": "Saved: only {{seconds}} s. Process it?"
+    "paused": "Paused"
   },
   "tray": {
     "recording": "Recording: {{meetings}}",
@@ -107,14 +98,13 @@
     "list": "Meetings",
     "search": "Search meetings or #types",
     "tags": "Filter by type",
-    "empty": "No meetings yet. Press Start recording above, or Record when Nexus asks during a call: the meeting shows here while it's processed and after.",
+    "empty": "No meetings yet",
     "allArchived": "Archived meetings are hidden: the archive button shows them.",
     "noMatch": "No meeting matches the search."
   },
   "untitled": "Unnamed",
   "step": {
     "short": "Waiting for you: a very short recording",
-    "server": "Waiting for the Discord server: answer it in the meeting window",
     "deepgram_key": "Waiting: add a Deepgram key to transcribe",
     "approval": "Waiting for you: approve Deepgram's cost to transcribe",
     "transcribing": "Transcribing…",
@@ -145,10 +135,11 @@
     "summary": "Summary",
     "transcript": "Transcript",
     "noTranscript": "No transcript on this PC.",
-    "me": "You",
-    "speaker": "Voice {{n}}",
+    "me": "Me",
+    "speaker": "Speaker {{n}}",
     "doubtful": "maybe from another meeting",
     "note": "Nodex note",
+    "labels": "Labels",
     "noNote": "No note in Nodex: Nodex was off or its privacy check refused it.",
     "openNodex": "Open Nodex",
     "status": "Status",
@@ -158,7 +149,6 @@
     "openConnections": "Open Meetings settings › Deepgram",
     "failedHelp": "Processing stopped on an error. Try again; if it keeps failing, Nexus's log says why.",
     "retry": "Try again",
-    "serverHelp": "Answer it in the meeting window at the bottom right.",
     "pausedHelp": "While the test MCP is on, only its own recordings are processed. This one goes on by itself when it is turned off.",
     "unreachableHelp": "It tries again by itself, waiting longer each time. Try again now, or delete it.",
     "queuedHelp": "Nothing to do: it starts by itself once the meeting before it, or the recording overlapping it, is done.",
@@ -170,7 +160,7 @@
     "discardAsk": "Discard this recording without transcribing it?",
     "discardYes": "Yes, discard",
     "rename": "Rename “{{title}}”",
-    "decided": "What was decided",
+    "decided": "Decisions",
     "pending": "Pending",
     "transcribed": "Transcribed",
     "summarised": "Summarised",
@@ -199,7 +189,8 @@
     "renoted": {
       "kept": "The Nodex note keeps the earlier summary: Nodex refused the change (was the note edited or moved there?).",
       "refused": "No Nodex note: its privacy check refused it.",
-      "waiting": "Summary updated. Nodex didn't answer: the note is updated by itself when it does (see Sync)."
+      "waiting": "Summary updated. Nodex didn't answer: the note is updated by itself when it does (see Sync).",
+      "off": "Summary updated. The Nodex note isn't: Sync to Nodex is off in Meetings' settings."
     },
     "noteWaiting": "Waiting to send to Nodex",
     "summariseAgain": "Summarise again",
@@ -210,7 +201,6 @@
     "mended": "Meeting Transcriber would have refused this summary; Nexus mended it instead:",
     "stopSummary": "Stop",
     "index": "In this summary",
-    "nameVoices": "Name voices",
     "lines_one": "{{count}} line",
     "lines_other": "{{count}} lines",
     "show": "Show",
@@ -236,7 +226,7 @@
     "failed": "Something went wrong. If it keeps happening, Nexus’s log says why.",
     "gone": "This meeting no longer exists: it was deleted.",
     "blank_title": "A meeting needs a title: it keeps the one it had.",
-    "reserved_name": "“You” is your microphone’s name: give this voice another name, or choose “This is me” in its list.",
+    "reserved_name": "“Me” is your microphone’s name: give this voice another name, or choose “This is me” in its list.",
     "not_removable": "Not now: a meeting keeps its audio or its transcript, and the other one is already gone.",
     "unavailable": "Couldn’t reach Deepgram, Claude or Nodex (no internet, or it didn’t answer). Try again later.",
     "sign_in_required": "Sign in again in Settings › Connections, then try again.",
@@ -300,7 +290,6 @@
     "audioLine": "Audio:",
     "dbfs": "{{value}} dBFS",
     "nothing": "nothing",
-    "stopAndSummarise": "Stop and summarise",
     "sharedAudio": "May record the other meeting",
     "sharedAudioHelp": "This one also records all system audio: it may include the other meeting.",
     "recordOnlyOne": "Record just one…",
@@ -308,7 +297,8 @@
     "othersShort": "Others",
     "pauseOne": "Pause “{{title}}”",
     "resumeOne": "Resume “{{title}}”",
-    "stopOne": "Stop and summarise “{{title}}”"
+    "stopOne": "Stop “{{title}}”",
+    "recordAnother": "Record another"
   },
   "list": {
     "search": "Search",
@@ -317,7 +307,6 @@
     "summarised": "Summarised",
     "notSummarised": "Not summarised",
     "transcriptDeleted": "Transcript deleted",
-    "server": "Waiting for the server",
     "deepgram_key": "Missing Deepgram key",
     "approval": "Waiting for your approval",
     "transcribing": "Transcribing…",
@@ -336,34 +325,28 @@
   "labels": {
     "title": "Projects",
     "search": "Find a project, or name a new one",
+    "searchBoth": "Find a project or a type, or name a new one",
     "count_one": "{{count}} meeting",
     "count_other": "{{count}} meetings",
     "create": "Add project “{{name}}”",
     "close": "Close",
-    "empty": "No projects yet.",
+    "empty": "No projects yet",
     "remove": "Remove {{label}}",
     "label": "Project",
-    "choose": "+ project",
-    "change": "Change"
-  },
-  "tags": {
-    "title": "Types",
-    "search": "Find a type, or name a new one",
-    "add": "Add a type",
-    "addShort": "+ type"
+    "add": "Add label"
   },
   "labelPage": {
     "back": "Back",
     "path": "Project",
     "meetings": "Meetings",
-    "empty": "No meeting is in this project yet."
+    "empty": "No meetings in this project"
   },
   "who": {
     "back": "Back to the meeting",
-    "title": "Who is who",
+    "title": "Participants",
     "mic": "Your microphone",
     "oneVoice": "only one voice",
-    "voice": "Voice {{n}}",
+    "voice": "Speaker {{n}}",
     "turns_one": "{{count}} turn",
     "turns_other": "{{count}} turns",
     "name": "Name of {{voice}}",
@@ -373,11 +356,6 @@
     "otherStretches": "other stretches",
     "cancel": "Cancel",
     "save": "Save"
-  },
-  "settings": {
-    "recording": "Recording",
-    "recordingHelp": "What “Record a meeting” starts with. Each recording you start also remembers its choices for the next one, and “Record this meeting?” uses this microphone and language.",
-    "recordingFailed": "Couldn't save the recording choices."
   },
   "action": {
     "edit": "Change its state, owner or due date",
@@ -418,8 +396,8 @@
   },
   "review": {
     "card": "Corrections",
-    "noneSeen": "Nothing corrected in this transcript.",
-    "title": "Words that come out wrong",
+    "noneSeen": "No corrections in this transcript",
+    "title": "Corrections",
     "asItShouldBe": "The word as it should be",
     "onlyUnder": "Only under #{{path}}",
     "cameOut": "How it came out written",
@@ -432,9 +410,12 @@
     "looksLike": "{{times}} · looks like “{{like}}” ({{likeTimes}})",
     "no": "No",
     "yes": "Yes, that one",
-    "nothing": "Nothing to review",
+    "nothing": "No possible mistakes",
     "fixed": "Already fixed",
-    "noneFixed": "No correction reaches this meeting yet."
+    "noneFixed": "No corrections for this meeting yet"
   },
-  "gear": "Meetings settings"
+  "gear": "Meetings settings",
+  "notification": {
+    "close": "Close"
+  }
 }

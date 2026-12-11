@@ -74,6 +74,10 @@
   --color-primary: #23211d;
   --color-on-primary: #fffdf8;
   --color-primary-hover: color-mix(in srgb, var(--color-primary) 85%, var(--color-bg));
+  /* An attachment's remove button (RF-49): a dark circle with a light ✕ in every theme. */
+  --color-dismiss: #23211d;
+  --color-on-dismiss: #fffdf8;
+  --color-dismiss-hover: #3a3731;
   --color-danger: #a8402f;
   --color-on-danger: #fffdf8;
   --color-danger-tint: #f6e1db;
@@ -179,6 +183,8 @@
   --time-column-width: 6ch;
   /* The narrowest a recorder channel (picker and meter) gets before the two stack. */
   --recorder-channel-min-width: 280px;
+  /* The narrowest a recording card's meter (scale and readings) gets before its two meters stack. */
+  --recording-meter-min-width: 200px;
   /* Live captions the recorder card shows at once: a fixed box, so new lines never move its buttons. */
   --captions-lines: 3;
   /* The live transcript a recording card shows at once (RF-44); older lines scroll inside it. */
@@ -188,16 +194,18 @@
   /* Meeting Transcriber's list rows: 64 px tall, 6 px apart. */
   --meetings-row-height: 64px;
   --meetings-row-gap: 6px;
-  /* The prompt window's live captions: about four lines, scrolled inside, so the window never changes height and its
-     Stop button never moves as they come (R3-12). */
-  --meeting-captions-height: 88px;
+  /* A recording notification's live captions: three lines (the last two and the one heard), so the card never changes
+     height and its Stop button never moves as they come (R3-12). */
+  --meeting-captions-height: 66px;
   --icon-size: 20px;
   /* An icon inside a logo-sized tile (Gmail in Settings › Account) or a small round badge (the bar's check, mic). */
   --icon-size-sm: 14px;
   /* The signed-in person's initial in Settings › Account. */
   --avatar-size: 48px;
-  /* The bar's attached receipt: its thumbnail's height (RF-49). */
-  --attachment-thumb-size: 48px;
+  /* An image or PDF attached to the phrase (RF-49): its square tile, the tile opened, and the round remove button. */
+  --attachment-tile-size: 120px;
+  --attachment-preview-size: 320px;
+  --attachment-remove-size: 20px;
   /* The sign-in's code box, and its digits spaced like the design's six tiles. */
   --code-height: 56px;
   --letter-spacing-code: 0.6em;
@@ -244,10 +252,12 @@
   --player-mark-lift: 10px;
   /* The bar's height over the view's bottom: what scrolling keeps clear above it (R7-10). */
   --player-bar-height: calc(var(--play-button-size) + 2 * var(--space-2));
-  /* A switch (Settings → Apps): its track and its knob. */
+  /* The shared switch (ui/common/Switch): its track and its knob. */
   --switch-width: 44px;
   --switch-height: 26px;
   --switch-knob: 20px;
+  /* The themed checkbox (.check): its box. */
+  --check-size: 16px;
 
   --font-family: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-family-display: "Space Grotesk", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
@@ -299,6 +309,8 @@
   --duration-spin: 900ms;
   /* One sweep of a loading skeleton's shimmer. */
   --duration-shimmer: 1400ms;
+  /* One beat of a placeholder waiting for input (a shortcut being recorded). */
+  --duration-pulse: 700ms;
   /* A loading skeleton's line of text. */
   --skeleton-line: 12px;
 }

@@ -5,30 +5,31 @@ import { Button } from "../common/Button";
 import { useAction } from "../common/useAction";
 import { clock, elapsed, isRecording, useClock, useMeetingName, useNow } from "../meetings/live";
 import { logoFor } from "../window/icons";
+import { Icon } from "../common/Icon";
 
-/** Today's live state: a meeting that records now, with its time and Stop (RF-28). Nothing records, no card. */
-export function Today() {
+/** The meetings that record now, each a row with its time and Stop (RF-28). Nothing records, no card. */
+export function Recording() {
   const { t } = useTranslation();
   const name = useMeetingName();
   const recording = useNow().filter(isRecording);
   const now = useClock(recording.length > 0);
   if (recording.length === 0) return null;
   return (
-    <section className="panel home-today" aria-labelledby="home-today">
-      <h2 id="home-today">{t("window.home.today")}</h2>
+    <section className="panel" aria-labelledby="home-recording">
+      <div className="panel-header">
+        <h2 id="home-recording">{t("window.home.recording")}</h2>
+      </div>
       {recording.map((meeting) => {
         const stage = meeting.stage as Extract<typeof meeting.stage, { kind: "recording" }>;
-        const app = name(meeting);
+        const status = t(stage.paused ? "meetings.status.paused" : "window.home.recordingNow");
         return (
-          <div key={meeting.id} className="home-figure">
+          <div key={meeting.id} className="item">
             <img className="logo home-logo" src={logoFor("meetings")} alt="" />
             <div className="item-text">
-              <div className="item-meta">
-                {t(stage.paused ? "meetings.status.paused" : "window.home.recordingNow")}
-                {app && ` · ${app}`}
-              </div>
-              <div className="home-figure-value mono">{clock(elapsed(stage, now))}</div>
+              <div className="item-title">{name(meeting) ?? status}</div>
+              <div className="item-meta">{status}</div>
             </div>
+            <span className="mono">{clock(elapsed(stage, now))}</span>
             <StopButton id={meeting.id} />
           </div>
         );
@@ -42,14 +43,13 @@ function StopButton({ id }: { id: string }) {
   const stopping = useAction(() => stopMeeting(id));
   return (
     <Button
-      className="button button-icon home-stop"
+      className="button button-small button-icon button-danger"
       aria-label={t("window.home.stop")}
       title={t("window.home.stop")}
       pending={stopping.pending}
       onClick={() => void stopping.run()}
     >
-      {!stopping.pending && <span aria-hidden dangerouslySetInnerHTML={{ __html: stop }} />}
+      {!stopping.pending && <Icon svg={stop} />}
     </Button>
   );
 }
-

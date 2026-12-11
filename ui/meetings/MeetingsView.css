@@ -183,14 +183,6 @@
   cursor: default;
 }
 
-.meetings-square svg,
-.meetings-icon-button svg,
-.meetings-chip-remove svg {
-  width: var(--icon-size);
-  height: var(--icon-size);
-  fill: currentColor;
-}
-
 /* The principal act: the owl's fill, navy in light and pink in dark. */
 .meetings-button.primary {
   justify-content: center;
@@ -278,14 +270,6 @@
 
 .meetings-gear:hover {
   background: var(--color-subtle-hover);
-}
-
-.meetings-gear svg,
-.meetings-tool svg,
-.meetings-find svg {
-  width: var(--icon-size);
-  height: var(--icon-size);
-  fill: currentColor;
 }
 
 /* An empty, loading or failed line under a card's title: the card's gap spaces it. */

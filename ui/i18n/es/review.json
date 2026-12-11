@@ -21,6 +21,7 @@
     "debt_payment": "Pago de deuda"
   },
   "errors": {
+    "crashed": "La conversación dejó de funcionar. Ciérrala y vuelve a abrirla.",
     "unavailable": "Claude no está disponible ahora. Tu mensaje sigue ahí para reintentar.",
     "sign_in_required": "Vuelve a iniciar sesión para revisar la Bandeja.",
     "failed": "No se pudo seguir la conversación. Inténtalo de nuevo."

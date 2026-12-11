@@ -25,7 +25,7 @@ use crate::adapters::windows::audio_capture::WasapiCapture;
 use crate::modules::meetings::runtime::MeetingsState;
 use crate::ports::audio::{AudioCapture, AudioSource, AudioStream};
 use crate::ports::wake::{Label, Source};
-use crate::settings::SettingsState;
+use crate::settings::{self, SettingsState};
 use crate::{bar, dictation};
 
 /// Event to the bar with each detection, `{ score }`, for its "heard you" pulse.
@@ -81,7 +81,8 @@ pub fn set_enabled(app: &AppHandle, enabled: bool) {
     if let Some(old) = running.take() {
         old.store(false, Ordering::Relaxed);
     }
-    if !enabled {
+    // RF-64: the microphone isn't listened to before the privacy policy is accepted.
+    if !enabled || !settings::consented(app) {
         return;
     }
     let dir = match app.path().resource_dir() {

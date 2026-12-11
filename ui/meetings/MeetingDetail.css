@@ -341,12 +341,6 @@ button.meetings-chip {
   cursor: pointer;
 }
 
-.meetings-player svg {
-  width: var(--icon-size);
-  height: var(--icon-size);
-  fill: currentColor;
-}
-
 .meetings-player-time {
   font-family: var(--font-family-mono);
   font-size: var(--font-size-sm);

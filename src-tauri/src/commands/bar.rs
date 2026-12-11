@@ -36,14 +36,26 @@ pub fn open_main_window(app: AppHandle, view: Option<String>) {
     }
 }
 
-/// The home's ask field (RF-01): shows the bar, and with a phrase has it interpret it, as the shortcut and a
-/// selected word do.
+/// A link in rendered Markdown (an answer, a note's text) opens in the default browser, never inside a Nexus window.
+/// Only web and mail links: a page can't make the core open a file or another program.
 #[tauri::command]
-pub fn ask_bar(app: AppHandle, text: Option<String>) {
-    match text.as_deref().map(str::trim) {
-        Some(text) if !text.is_empty() => bar::ask(&app, text, None),
-        _ => bar::show(&app),
+pub fn open_link(url: String) {
+    let allowed = url::Url::parse(&url)
+        .is_ok_and(|parsed| matches!(parsed.scheme(), "http" | "https" | "mailto"));
+    if !allowed {
+        log::warn!("open_link: refused a link that isn't web or mail");
+        return;
     }
+    if let Err(e) = tauri_plugin_opener::open_url(&url, None::<&str>) {
+        log::warn!("open_link: could not open the browser: {e}");
+    }
+}
+
+/// RF-01: the bar's card was closed while Claude or the app was still working; what they gave shows again, without
+/// taking the focus from what the person is doing now.
+#[tauri::command]
+pub fn show_bar_result(app: AppHandle) {
+    bar::show_inactive(&app);
 }
 
 /// RF-01: the bar lost the focus; like a launcher it hides on a click anywhere else, Nexus's main window included.

@@ -92,6 +92,8 @@ const MIGRATIONS: &[&str] = &[
     );",
     // RF-62: reminders and alarms.
     super::reminder_store::SCHEMA,
+    // RF-07, RF-12: the last answer of each read the main window shows.
+    super::view_cache::SCHEMA,
 ];
 
 pub struct SqlCipherStore {
@@ -162,6 +164,8 @@ impl SqlCipherStore {
         conn.execute("DELETE FROM commands WHERE saved_at >= ?1", [saved_at])?;
         conn.execute("DELETE FROM inbox_notes WHERE at >= ?1", [saved_at])?;
         conn.execute("DELETE FROM reminders WHERE saved_at >= ?1", [saved_at])?;
+        // What the views kept during the run came from the fakes.
+        conn.execute("DELETE FROM view_cache", [])?;
         Ok(())
     }
 

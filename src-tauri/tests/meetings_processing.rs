@@ -214,7 +214,7 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
     recorded.started_at_ms -= 60_000;
     manifest::write(&dir, &recorded).unwrap();
 
-    // The call ends: processing waits for the server guessed from the title (RF-31).
+    // The call ends; the server was guessed from the title when it started (RF-31).
     for _ in 0..5 {
         meetings.observe(&[]);
     }
@@ -222,12 +222,7 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
         meetings.sessions()[0].state,
         MeetingState::Processing { .. }
     ));
-    let [Prompt::Server { guess, .. }] = &meetings.prompts()[..] else {
-        panic!("the server is asked");
-    };
-    assert_eq!(guess, "Acme Team");
-    assert!(meetings.take_jobs().is_empty());
-    meetings.answer_server(id, "Acme").unwrap();
+    assert!(meetings.prompts().is_empty());
     let [group] = &meetings.take_jobs()[..] else {
         panic!("one meeting to process");
     };
@@ -249,6 +244,7 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
         library: store.as_ref(),
         summarise: true,
         suggest_labels: true,
+        nodex: true,
     };
     // Nodex is down (no connector yet): the whole group waits for a retry.
     let down = block_on(process(group, &ports));
@@ -300,8 +296,8 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
     let body = note.payload["body"].as_str().unwrap();
     // The headings follow the person's language (the meeting's is mixed): only what doesn't change is checked.
     for expected in [
-        ": Acme\n",
-        ": #acme/campaign #discord/acme\n",
+        ": Acme Team\n",
+        ": #acme/campaign #discord/acme-team\n",
         "The launch of the autumn campaign was reviewed.",
         "\n\n- Launch on Friday\n",
         "\n\n- Send the first email",
@@ -320,6 +316,17 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
     // once and Claude summarized once; processing again pays nothing more.
     let nodex = Arc::new(FakeNodex::default());
     outbox.connect(nodex.clone());
+    // "Sync to Nodex" off: the meeting is done on the PC; no note is written and none waits to be.
+    block_on(process(
+        group,
+        &Ports {
+            nodex: false,
+            ..ports
+        },
+    ))
+    .unwrap();
+    assert!(nodex.0.lock().unwrap().is_empty());
+    assert!(store.notes_waiting().unwrap().is_empty());
     block_on(process(group, &ports)).unwrap();
     block_on(process(group, &ports)).unwrap();
     // One upload per channel, the app's (diarized) and the microphone's: never one twice.

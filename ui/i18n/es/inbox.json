@@ -1,6 +1,6 @@
 {
   "title": "Bandeja",
-  "empty": "Nada por revisar. Aquí llegan los comprobantes que recibe HomeFund para que los aceptes.",
+  "empty": "Tu Bandeja está vacía",
   "refresh": "Actualizar",
   "accept": "Aceptar",
   "edit": "Editar",
@@ -11,7 +11,7 @@
   "place": "Dónde",
   "notDetected": "Falta: {{fields}}",
   "alreadyRecorded": "Parece que ya está registrado",
-  "correction": "Escribe una corrección o pulsa Enter para guardar",
+  "correction": "Corrección",
   "thinking": "Pensando…",
   "kinds": {
     "expense": "Gasto",
@@ -54,7 +54,6 @@
   "retry": "Reintentar",
   "accepted": "Aceptado",
   "rejected": "Rechazado",
-  "lead": "Lo que llega solo (los comprobantes que recibe HomeFund) espera tu visto bueno antes de guardarse.",
   "detailTitle": "{{kind}} en HomeFund",
   "delivery": "Movimiento",
   "received": "Llegó el {{time}}",

@@ -227,7 +227,15 @@ fn create(app: &AppHandle, page: &str) -> tauri::Result<()> {
                 log::warn!("main window not destroyed: {e}");
             }
         }
+        // RF-28: a recording's notification shows while the window is minimized or closed.
+        if let WindowEvent::Resized(_) | WindowEvent::Focused(_) = event
+            && let Some(window) = handle.get_window(LABEL)
+        {
+            let away = window.is_minimized().unwrap_or(false);
+            crate::modules::meetings::notification::main_window(&handle, away);
+        }
         if let WindowEvent::Destroyed = event {
+            crate::modules::meetings::notification::main_window(&handle, true);
             // Its websites went with it.
             handle.state::<Loads>().0.lock().unwrap().clear();
             // studyAid's server goes with its view (RNF-02).

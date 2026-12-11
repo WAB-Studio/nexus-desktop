@@ -11,13 +11,12 @@ import {
   type MeetingAnswer,
   type MeetingPrompt,
 } from "../api/meetings";
-import { Captions } from "./Captions";
-import { isoStamp } from "./live";
+import { isoStamp, useNow } from "./live";
 import "./Prompt.css";
-import { ServerPrompt } from "./ServerPrompt";
-import { Status } from "./Status";
 import { Button } from "../common/Button";
 import { useAction } from "../common/useAction";
+import { Notification, useShown, type Recording } from "./Notification";
+import { Icon } from "../common/Icon";
 
 /** RF-27: how long "Record this meeting?" waits before the core answers "Not now"; its countdown bar shows it. */
 const ASK_FOR_MS = 30_000;
@@ -28,15 +27,19 @@ const answers: Record<"record" | "recover", [MeetingAnswer, MeetingAnswer]> = {
 };
 
 /**
- * The meeting prompt window: nothing is recorded until "Record" is clicked (RF-27). It also asks
- * for the Discord server when a call ends (RF-31), shows what records and lets it stop (RF-28),
- * and shows the live captions (RF-30).
+ * The meeting prompt window, cards stacked at the bottom right as notifications, the newest on top: nothing is
+ * recorded until "Record" is clicked (RF-27), and each recording has its notification while the main window is
+ * minimized or closed (RF-28). Once a recording ends its card goes: its processing shows in the Meetings view.
  */
 export function Prompt() {
   const { t } = useTranslation();
   const [prompts, setPrompts] = useState<MeetingPrompt[]>([]);
   const [failed, setFailed] = useState(false);
   const list = useRef<HTMLDivElement>(null);
+  const shown = useShown();
+  const recording = useNow()
+    .filter((m): m is Recording => m.stage.kind === "recording" && shown.includes(m.id))
+    .sort((a, b) => b.stage.started_at_ms - a.stage.started_at_ms);
 
   useEffect(() => {
     meetingPrompts().then(setPrompts, () => setFailed(true));
@@ -61,12 +64,12 @@ export function Prompt() {
             {t("meetings.errors.failed")}
           </p>
         )}
-        {prompts.map((prompt) => {
-          if (prompt.kind === "server") return <ServerPrompt key={prompt.id} prompt={prompt} />;
-          return <AskPrompt key={prompt.id} prompt={prompt} />;
-        })}
-        <Status />
-        <Captions />
+        {prompts.map((prompt) => (
+          <AskPrompt key={prompt.id} prompt={prompt} />
+        ))}
+        {recording.map((meeting) => (
+          <Notification key={meeting.id} meeting={meeting} />
+        ))}
       </div>
     </main>
   );
@@ -74,7 +77,7 @@ export function Prompt() {
 
 /** One "Record this meeting?" or "Keep this recording?", as the redesign draws it: the owl, the question in the display
  * serif, the app and the meeting's title, and two equal buttons; the first has a close button, "Not now". */
-function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record" | "recover" }> }) {
+function AskPrompt({ prompt }: { prompt: MeetingPrompt }) {
   const { t } = useTranslation();
   const [main, other] = answers[prompt.kind];
   // RF-27: an unanswered "Record this meeting?" goes by itself after 30 s; the core times it.
@@ -113,7 +116,7 @@ function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record"
             title={t("meetings.answer.close")}
             onClick={() => answer("not_now")}
           >
-            <span aria-hidden dangerouslySetInnerHTML={{ __html: dismissIcon }} />
+            <Icon svg={dismissIcon} small />
           </button>
         )}
       </div>

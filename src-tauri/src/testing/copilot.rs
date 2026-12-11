@@ -10,6 +10,7 @@ use tauri::{AppHandle, Runtime};
 
 use crate::modules::meetings::copilot::board::Speaker;
 use crate::modules::meetings::copilot::run;
+use crate::modules::meetings::live::TURN_PAUSE_MS;
 use crate::ports::PortError;
 use crate::ports::assistant::Assistant;
 
@@ -55,9 +56,23 @@ pub fn live_line<R: Runtime>(app: &AppHandle<R>, args: &Value) -> Result<String,
         _ => Speaker::Others,
     };
     let text = args["text"].as_str().unwrap_or_default();
+    // After a pause, so each added line is a turn of its own.
     let at_ms = run::live(app, meeting)
-        .and_then(|live| live.lines.last().map(|line| line.at_ms + 1_000))
+        .and_then(|live| {
+            live.lines
+                .last()
+                .map(|line| line.end_ms + TURN_PAUSE_MS + 1_000)
+        })
         .unwrap_or_default();
-    run::heard(app, meeting, speaker, text, true, at_ms);
+    run::heard(
+        app,
+        meeting,
+        speaker,
+        None,
+        text,
+        true,
+        at_ms,
+        at_ms + 1_000,
+    );
     Ok(format!("line added to meeting {meeting}"))
 }

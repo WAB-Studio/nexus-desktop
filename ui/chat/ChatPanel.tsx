@@ -1,18 +1,72 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import dismiss from "@fluentui/svg-icons/icons/dismiss_20_regular.svg?raw";
 import { errorCode } from "../api/errors";
 import { applyReview, openReview, sendReview, type OnText, type ReviewView } from "../api/review";
 import { Markdown } from "../markdown/Markdown";
+import { ViewBoundary } from "../window/ViewBoundary";
 import { setChatOpen } from "./chatOpen";
 import { ReviewBatch, ReviewResults } from "./ReviewBatch";
 import "./chat.css";
+import { Icon } from "../common/Icon";
 
 /**
- * RF-61: a conversation with Claude beside the view: today the Inbox review. It opens where it was left; Claude's
- * reply streams in; a batch is saved with its button or by saying yes.
+ * RF-61: a conversation with Claude beside the view: today the Inbox review. Esc closes it; if it breaks, it says so
+ * with its Close button instead of taking the window down.
  */
 export function ChatPanel() {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      // A dialog on top takes its own Esc.
+      if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector("dialog[open]")) {
+        setChatOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  return (
+    <ViewBoundary fallback={<Panel />}>
+      <Conversation />
+    </ViewBoundary>
+  );
+}
+
+/** The panel's frame: the title, the progress when there is one, and Close. */
+function Panel({ view, children }: { view?: ReviewView | null; children?: ReactNode }) {
+  const { t } = useTranslation();
+  return (
+    <aside className="chat" aria-labelledby="chat-title">
+      <header className="chat-header">
+        <div>
+          <h2 id="chat-title">{t("review.title")}</h2>
+          {view && view.total > 0 && (
+            <p className="chat-progress" role="status">
+              {t("review.progress", { done: view.done, total: view.total })}
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          className="button button-small button-icon"
+          aria-label={t("review.close")}
+          title={t("review.close")}
+          onClick={() => setChatOpen(false)}
+        >
+          <Icon svg={dismiss} />
+        </button>
+      </header>
+      {children ?? (
+        <p className="chat-log chat-error" role="alert">
+          {t("review.errors.crashed")}
+        </p>
+      )}
+    </aside>
+  );
+}
+
+/** It opens where it was left; Claude's reply streams in; a batch is saved with its button or by saying yes. */
+function Conversation() {
   const { t } = useTranslation();
   const [view, setView] = useState<ReviewView | null>(null);
   const [draft, setDraft] = useState("");
@@ -44,7 +98,10 @@ export function ChatPanel() {
 
   const open = () => run(openReview);
   useEffect(open, []);
-  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [view, sent, writing, busy]);
+  // A block body: WebView2's scrollIntoView returns a Promise, which React would take for the cleanup and crash on.
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [view, sent, writing, busy]);
 
   const send = () => {
     const text = draft.trim();
@@ -62,26 +119,7 @@ export function ChatPanel() {
   const lastBatch = messages.map((message) => Boolean(message.batch)).lastIndexOf(true);
 
   return (
-    <aside className="chat" aria-labelledby="chat-title">
-      <header className="chat-header">
-        <div>
-          <h2 id="chat-title">{t("review.title")}</h2>
-          {view && view.total > 0 && (
-            <p className="chat-progress" role="status">
-              {t("review.progress", { done: view.done, total: view.total })}
-            </p>
-          )}
-        </div>
-        <button
-          type="button"
-          className="button button-small button-icon"
-          aria-label={t("review.close")}
-          title={t("review.close")}
-          onClick={() => setChatOpen(false)}
-        >
-          <span aria-hidden dangerouslySetInnerHTML={{ __html: dismiss }} />
-        </button>
-      </header>
+    <Panel view={view}>
       <div className="chat-log" aria-live="polite">
         {messages.map((message, index) => (
           <div key={index} className={`chat-message chat-${message.role}`}>
@@ -145,6 +183,6 @@ export function ChatPanel() {
           {t("review.send")}
         </button>
       </form>
-    </aside>
+    </Panel>
   );
 }

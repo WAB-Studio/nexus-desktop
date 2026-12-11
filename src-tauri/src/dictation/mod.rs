@@ -9,8 +9,10 @@ pub mod recorder;
 use std::mem;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::thread;
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use tauri::{App, AppHandle, Emitter, Manager, WindowEvent};
@@ -33,6 +35,8 @@ pub const DICTATION_CHANGED: &str = "dictation-changed";
 const LANGUAGES: &[&str] = &["es", "en"];
 /// Less than 0.3 s at 16 kHz is a tap, not speech.
 const MIN_SAMPLES: usize = 4_800;
+/// The bar never stays on "Transcribing…": past this it shows an error, whatever the model is doing.
+const TRANSCRIBE_LIMIT: Duration = Duration::from_secs(30);
 
 /// What the bar shows, as `{ state, ... }`.
 #[derive(Debug, Clone, Serialize)]
@@ -255,14 +259,33 @@ fn release(app: &AppHandle) {
     };
     send(app, Update::Transcribing);
     let (app, stt) = (app.clone(), dictation.engine.clone());
+    let model = dictation.current_model().name();
+    let (done, result) = mpsc::channel();
     thread::spawn(move || {
-        let update = match transcribe(recorder, &*stt) {
-            Ok(text) if text.is_empty() => Update::Idle,
-            Ok(text) => {
+        let started = Instant::now();
+        let result = transcribe(recorder, &*stt);
+        let seconds = started.elapsed().as_secs_f64();
+        log::info!("dictation: {seconds:.1} s to transcribe with {model}");
+        let _ = done.send(result);
+    });
+    thread::spawn(move || {
+        let update = match result.recv_timeout(TRANSCRIBE_LIMIT) {
+            Ok(Ok(text)) if text.is_empty() => Update::Idle,
+            Ok(Ok(text)) => {
                 crate::wake::confirmed(&app);
                 Update::Text { text }
             }
-            Err(error) => Update::Failed { error },
+            Ok(Err(error)) => Update::Failed { error },
+            // A late result is dropped: the bar has moved on.
+            Err(RecvTimeoutError::Timeout) => Update::Failed {
+                error: DictationError::Transcription(format!(
+                    "no text after {} s",
+                    TRANSCRIBE_LIMIT.as_secs()
+                )),
+            },
+            Err(RecvTimeoutError::Disconnected) => Update::Failed {
+                error: DictationError::Transcription("the transcription stopped".into()),
+            },
         };
         *app.state::<Dictation>().phase.lock().unwrap() = Phase::Idle;
         send(&app, update);
@@ -322,13 +345,14 @@ pub fn download_model(app: &AppHandle) {
     download(app, model, dictation.models_dir.clone());
 }
 
-/// Settings' list (RF-40): each model with its size and whether it is already on this PC.
+/// Settings' list (RF-40): each model with its size, whether it is already on this PC and whether it is slow there.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ModelInfo {
     name: &'static str,
     size_mb: u64,
     downloaded: bool,
+    slow: bool,
 }
 
 pub fn models(app: &AppHandle) -> Vec<ModelInfo> {
@@ -340,6 +364,7 @@ pub fn models(app: &AppHandle) -> Vec<ModelInfo> {
             name: m.name(),
             size_mb: m.size_mb(),
             downloaded: m.path(dir).exists(),
+            slow: m.slow(),
         })
         .collect()
 }

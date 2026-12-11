@@ -1,6 +1,6 @@
 {
   "title": "Inbox",
-  "empty": "Nothing waiting for review. Receipts HomeFund receives land here for you to accept.",
+  "empty": "Your Inbox is empty",
   "refresh": "Refresh",
   "accept": "Accept",
   "edit": "Edit",
@@ -11,7 +11,7 @@
   "place": "Where",
   "notDetected": "Missing: {{fields}}",
   "alreadyRecorded": "Looks already recorded",
-  "correction": "Type a correction, or press Enter to save",
+  "correction": "Correction",
   "thinking": "Thinking…",
   "kinds": {
     "expense": "Expense",
@@ -54,7 +54,6 @@
   "retry": "Retry",
   "accepted": "Accepted",
   "rejected": "Rejected",
-  "lead": "What arrives by itself (the receipts HomeFund gets) waits for your OK before it is saved.",
   "detailTitle": "{{kind}} in HomeFund",
   "delivery": "Movement",
   "received": "Arrived {{time}}",

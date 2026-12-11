@@ -49,6 +49,8 @@ pub struct Ports<'a> {
     pub summarise: bool,
     /// MT's "Suggest labels".
     pub suggest_labels: bool,
+    /// "Sync to Nodex" (RF-32): `false` keeps the meeting on the PC, no note written or queued.
+    pub nodex: bool,
 }
 
 /// The group's meetings that may be worked on now, and the rest. While a test run is on (`test_run`), Deepgram and
@@ -138,6 +140,12 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
                     )));
                 }
             }
+        }
+        if !ports.nodex {
+            log::info!("meeting {id}: not sent to Nodex, as Settings › Meetings says");
+            // A note left waiting from an earlier try goes neither: it is never sent later.
+            store.note_waits(id, false)?;
+            continue;
         }
         let mut meeting = store
             .detail(id)?

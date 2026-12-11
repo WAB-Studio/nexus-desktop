@@ -1,8 +1,9 @@
 import calendarIcon from "@fluentui/svg-icons/icons/calendar_20_regular.svg?raw";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Edit } from "./Field";
+import type { Edit } from "./edit";
 import "./cards.css";
+import { Icon } from "../common/Icon";
 
 type Part = "day" | "month" | "year";
 
@@ -84,7 +85,7 @@ export function DateField({ id, path, value, onEdit, onSave, optional = false }:
 
   return (
     <span className="card-stack">
-      <span className="card-date">
+      <span className="card-adorned">
         <input
           id={id}
           className="card-input"
@@ -106,12 +107,12 @@ export function DateField({ id, path, value, onEdit, onSave, optional = false }:
         />
         <button
           type="button"
-          className="card-date-button"
+          className="card-icon-button"
           aria-label={t("bar.calendar")}
           title={t("bar.calendar")}
           onClick={() => picker.current?.showPicker()}
         >
-          <span aria-hidden dangerouslySetInnerHTML={{ __html: calendarIcon }} />
+          <Icon svg={calendarIcon} />
         </button>
         <input
           ref={picker}

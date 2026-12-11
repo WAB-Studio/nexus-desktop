@@ -13,9 +13,6 @@ import {
   type PastMeeting,
 } from "../api/meetings";
 
-/** As long as the prompt window says "Saved, processing" after a recording ends (`SAVED_SHOWN_MS`). */
-export const SAVED_SHOWN_MS = 5_000;
-
 export function useNow(): CurrentMeeting[] {
   const [now, setNow] = useState<CurrentMeeting[]>([]);
   useEffect(() => {

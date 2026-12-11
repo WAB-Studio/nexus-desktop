@@ -1,5 +1,5 @@
 //! What Deepgram charges for a meeting's final transcription (RF-30), shown before paying when the person
-//! asked to be asked, and on Settings › Meetings › Deepgram.
+//! asked to be asked.
 
 /// Deepgram's pay-as-you-go price for pre-recorded Nova-3, per minute of audio, in millionths of a
 /// dollar: one language, and `multi` (Spanish and English mixed).

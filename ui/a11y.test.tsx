@@ -19,6 +19,7 @@ vi.mock("./api/bar", () => ({
   openMainWindow: () => Promise.resolve(),
   barFocusLeftNexus: () => Promise.resolve(true),
   reportBarState: () => {},
+  showBarResult: () => Promise.resolve(),
 }));
 
 beforeAll(() => {
@@ -38,6 +39,7 @@ afterEach(cleanup);
 const fake = (signedIn: boolean) =>
   mockIPC(
     (cmd) => {
+      if (cmd === "consent") return { accepted: true, version: 1 };
       if (cmd === "session_status") return { signedIn, email: "a@b.co" };
       if (cmd === "settings") return { shortcut: "Ctrl+Space" };
       if (cmd === "list_modules") return [{ id: "meetings", enabled: true, view: { kind: "native" } }];

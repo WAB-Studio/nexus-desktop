@@ -43,8 +43,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-          # v2: whisper.cpp built without GGML_NATIVE (.cargo/config.toml); older caches hold a native build.
-          prefix-key: v2-rust
+          # v3: whisper.cpp built with /O2 (.cargo/config.toml); older caches hold an unoptimized build.
+          prefix-key: v3-rust
           # The soak fails when it finds growth: the build is still worth keeping.
           cache-on-failure: true
       - name: Claude sidecar build

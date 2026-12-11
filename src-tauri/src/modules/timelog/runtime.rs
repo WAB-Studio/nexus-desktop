@@ -26,6 +26,7 @@ use crate::core::background::{BackgroundJobs, Job};
 use crate::i18n::text;
 use crate::ports::PortError;
 use crate::ports::activity::ActivityStore;
+use crate::settings;
 
 /// TimeLog's lines in the tray menu.
 struct TrayLines {
@@ -69,12 +70,15 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     Ok(())
 }
 
-fn enabled(app: &AppHandle) -> bool {
+/// The privacy policy is accepted (RF-64) and the TimeLog module is on: the only time its events are recorded or read
+/// (RNF-09).
+pub fn enabled(app: &AppHandle) -> bool {
     let registry = app.state::<Registry>();
-    registry.read().unwrap().enabled_module(ID).is_ok()
+    settings::consented(app) && registry.read().unwrap().enabled_module(ID).is_ok()
 }
 
-fn follow_switch(app: &AppHandle) {
+/// Starts or stops the tracker as `enabled` says.
+pub fn follow_switch(app: &AppHandle) {
     let service = app.state::<TrackerService>();
     if enabled(app) {
         service.start();

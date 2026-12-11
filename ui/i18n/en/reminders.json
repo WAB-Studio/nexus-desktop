@@ -27,7 +27,7 @@
   },
   "home": {
     "title": "Reminders",
-    "empty": "Nothing coming up. Tell the bar \"remind me in 20 min to take out the laundry\".",
+    "empty": "You have no reminders",
     "alarm": "Alarm",
     "fromClaude": "Claude",
     "edit": "Change time",

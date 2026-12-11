@@ -7,8 +7,7 @@
   "save": "Guardar",
   "people": {
     "title": "Personas",
-    "help": "Todos los que se nombraron en «Quién es quién» de una reunión. Yo es la voz del micrófono.",
-    "empty": "Todavía no se ha nombrado a nadie. Las personas se agregan aquí o desde «Quién es quién» de una reunión.",
+    "empty": "Aún no hay personas",
     "name": "Nombre",
     "add": "Agregar",
     "me": "yo",
@@ -16,13 +15,11 @@
     "fromMeetings": "de las reuniones",
     "newName": "Nuevo nombre para {{name}}",
     "mergeInto": "Unir a {{name}} con…",
-    "mergeHelp": "Las voces y etiquetas de {{name}} pasan a la persona elegida, y {{name}} desaparece.",
     "deleteAsk": "¿Borrar a {{name}}? Sus voces en {{meetings}} vuelven a quedar sin nombre.",
     "editLabels": "Etiquetas",
     "labelsOf": "Etiquetas de {{name}}"
   },
   "labels": {
-    "help": "La clasificación principal de las reuniones, en árbol de hasta tres niveles. Mover una etiqueta sobre otra con el mismo nombre las une.",
     "name": "Nombre de un proyecto nuevo",
     "addTop": "Agregar un proyecto",
     "add": "Agregar",
@@ -44,14 +41,13 @@
     "thisIsMe": "Soy yo ({{name}})",
     "typedMe": "{{name}} eres tú: para ponerte esta voz, elige “Soy yo” en su lista.",
     "new": "Nueva…",
-    "newName": "Nombre de alguien nuevo"
+    "newName": "Nombre"
   },
   "types": {
     "title": "Tipos",
-    "help": "Qué clase de reunión fue (#Demo, #1:1), aparte de su proyecto. Renombrar un tipo con el nombre de otro los une.",
     "name": "Nombre de un tipo nuevo",
     "add": "Agregar un tipo",
-    "empty": "Todavía no hay tipos.",
+    "empty": "Todavía no hay tipos",
     "newName": "Nuevo nombre para {{name}}",
     "create": "Crear «#{{name}}» como tipo",
     "mergeAsk": "#{{name}} ya existe: los dos se unen y {{meetings}} pasan a él.",

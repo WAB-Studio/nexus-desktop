@@ -1,10 +1,9 @@
 {
   "input": "¿Qué quieres hacer?",
-  "correction": "Escribe una corrección o pulsa Enter para guardar",
+  "correction": "Corrección",
   "thinking": "Pensando…",
   "count": "{{count}} / {{max}} caracteres",
   "tooLong": "Las frases tienen un máximo de {{max}} caracteres: se cortó el resto.",
-  "hint": "Enter guarda · Esc cancela · Tab edita los campos",
   "choices": "¿Para qué app es?",
   "errors": {
     "too_long": "Esa frase es demasiado larga. Déjala por debajo de 4.000 caracteres.",
@@ -28,7 +27,6 @@
   },
   "signInFirst": "Primero inicia sesión en Nexus.",
   "splitsGap": "Los productos suman {{sum}}; el total es {{total}}.",
-  "textHint": "Enter agrega una línea · Ctrl+Enter guarda",
   "sending": "Guardando en {{module}}…",
   "saved": "Guardado en {{module}}.",
   "warnings": "{{module}} avisa que esto probablemente no sigue su modelo del dinero: {{warnings}} Corrígelo en {{module}}.",
@@ -42,7 +40,6 @@
   "splitsSum": "Los productos suman {{sum}}.",
   "useSum": "Usar {{sum}} como total",
   "options": {
-    "pick": "Elige…",
     "failed": "No pude cargar {{list}} de {{module}}.",
     "unknown": "«{{value}}» no está en {{module}}: elige otra opción.",
     "lists": {
@@ -55,8 +52,8 @@
     }
   },
   "showSecret": "Mostrar la clave",
-  "review": "Revisa y confirma",
   "save": "Guardar",
+  "close": "Cerrar",
   "esc": "Esc",
   "escCancels": "Esc cancela",
   "down": {
@@ -66,10 +63,10 @@
   },
   "sources": "Fuentes",
   "source": "{{module}} · {{label}}",
-  "choicesHint": "Pulsa un número o di la frase de otra forma",
-  "image": {
-    "remove": "Quitar el adjunto",
-    "pdf": "PDF",
-    "alt": "Imagen adjunta"
+  "edit": "Editar",
+  "folders": {
+    "root": "Raíz",
+    "search": "Buscar",
+    "new": "Carpeta nueva «{{name}}»"
   }
 }

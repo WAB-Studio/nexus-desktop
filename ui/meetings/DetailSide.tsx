@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   archiveMeeting,
@@ -23,14 +24,16 @@ interface Props {
   entry: Entry;
   lines: Line[] | null | undefined;
   resummary: Resummary;
+  /** The Labels card: the project and the types. */
+  labels: ReactNode;
   onWho: () => void;
   onCorrections: () => void;
 }
 
-/** The detail's right column: the summary's index, who is who, how it was processed and its Nodex note. What
- * changes or deletes it is in the header's ⋯ menu (`menuItems`). */
+/** The detail's right column: the summary's index, its labels, its participants, how it was processed and its Nodex
+ * note. What changes or deletes it is in the header's ⋯ menu (`menuItems`). */
 export function DetailSide(props: Props) {
-  const { entry, lines, resummary, onWho, onCorrections } = props;
+  const { entry, lines, resummary, labels, onWho, onCorrections } = props;
   const { t } = useTranslation();
   const meeting = entry.kind === "past" ? entry.meeting : null;
   const speaker = useSpeaker(meeting?.voices ?? {});
@@ -39,6 +42,7 @@ export function DetailSide(props: Props) {
   return (
     <aside className="meetings-side">
       <SummaryIndex meeting={meeting} transcript={!!lines} />
+      {labels}
       {lines && <WhoCard lines={lines} speaker={speaker} onWho={onWho} />}
       <SummaryCard meeting={meeting} resummary={resummary} />
       {lines && <CorrectionsCard id={meeting.id} lines={lines} onEdit={onCorrections} />}
@@ -116,7 +120,7 @@ const deletable = (entry: Entry) =>
   entry.kind === "past" ||
   (entry.meeting.stage.kind === "processing" &&
     !(entry.meeting.stage.short && entry.meeting.stage.step === "approval") &&
-    ["deepgram_key", "approval", "failed", "server", "paused", "unreachable"].includes(entry.meeting.stage.step));
+    ["deepgram_key", "approval", "failed", "paused", "unreachable"].includes(entry.meeting.stage.step));
 
 /** The summary's index: its parts and the transcript, each scrolled to on a click. */
 function SummaryIndex({ meeting, transcript }: { meeting: PastMeeting; transcript: boolean }) {
@@ -145,14 +149,14 @@ function SummaryIndex({ meeting, transcript }: { meeting: PastMeeting; transcrip
   );
 }
 
-/** "Who is who": each person heard, with their voice's colour and share of the turns, and the way to name them. */
+/** MT's "Participants": each person heard, with their voice's colour and share of the turns, and Edit to name them. */
 function WhoCard(props: { lines: Line[]; speaker: (voice: string) => string; onWho: () => void }) {
   const { t } = useTranslation();
   const people = participants(props.lines, props.speaker);
   const total = people.reduce((sum, person) => sum + person.turns, 0) || 1;
   return (
     <section className="meetings-card meetings-who">
-      <h2>{t("meetings.who.title")}</h2>
+      <h2 className="meetings-label">{t("meetings.who.title")}</h2>
       <ul className="meetings-participants">
         {people.map(({ name, turns }, index) => (
           <li key={name} title={t("meetings.who.turns", { count: turns })}>
@@ -162,8 +166,8 @@ function WhoCard(props: { lines: Line[]; speaker: (voice: string) => string; onW
           </li>
         ))}
       </ul>
-      <button className="meetings-button" onClick={props.onWho}>
-        {t("meetings.detail.nameVoices")}
+      <button className="meetings-button meetings-end" onClick={props.onWho}>
+        {t("meetings.detail.edit")}
       </button>
     </section>
   );

@@ -152,6 +152,7 @@ impl World {
             library: self.store.as_ref(),
             summarise,
             suggest_labels: false,
+            nodex: true,
         };
         block_on(process(jobs, &ports))
     }

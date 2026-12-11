@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   answerMeetingPrompt,
@@ -8,11 +8,20 @@ import {
   type RecordingDefaults,
 } from "../api/meetings";
 import { meetingsSettings, setMeetingsSettings, type MeetingsPrefs } from "../api/meetingsSettings";
-import { micChoices, micOf, micValue, othersChoices, othersOf, rememberedMic, rememberedOthers } from "./choice";
+import {
+  micChoices,
+  micOf,
+  micValue,
+  othersChoices,
+  othersOf,
+  othersValue,
+  rememberedMic,
+  rememberedOthers,
+} from "./choice";
 import "./dot.css";
 import "./Recorder.css";
 import { LevelMeter } from "./LevelMeter";
-import { Picker } from "./Picker";
+import { Picker } from "../common/Picker";
 import { clock } from "./live";
 import { useDevices, useLevels, type Reading } from "./meter";
 import { RecordingColumn } from "./RecordingColumn";
@@ -21,9 +30,14 @@ import { Button } from "../common/Button";
 import { useAction } from "../common/useAction";
 
 const LANGUAGES = ["multi", "es", "en"] as const;
+/** RF-29: how many meetings record at once from the view. */
+const MAX_RECORDINGS = 2;
+
+type Recording = Extract<CurrentMeeting["stage"], { kind: "recording" }>;
 
 /**
- * The recording area (RF-27, RF-28, RF-30): one column per meeting recording now, side by side; with none, the
+ * The recording area (RF-27, RF-28, RF-29, RF-30): one card per meeting recording now, one below the other, and
+ * "Record another" while fewer than `MAX_RECORDINGS` record; with none, the
  * card to start one, what to record from the others (one program or all audio) and from me (a microphone or none),
  * each with its live level. The choices start as remembered from the last meeting. Recording only ever starts from
  * that click.
@@ -57,6 +71,7 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
               />
             ))}
           </div>
+          {recordings.length < MAX_RECORDINGS && <RecordAnother recordings={recordings} devices={devices} />}
         </section>
       ) : (
         <Setup devices={devices} />
@@ -70,6 +85,56 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
         </p>
       )}
     </>
+  );
+}
+
+/**
+ * RF-29 "Record another": the audio picker the cards use, without the sources already recorded; the pick starts a
+ * recording with the first one's microphone (changeable on its card).
+ */
+function RecordAnother({ recordings, devices }: { recordings: CurrentMeeting[]; devices: ReturnType<typeof useDevices> }) {
+  const { t } = useTranslation();
+  const [picking, setPicking] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const picker = useRef<HTMLButtonElement>(null);
+  // The button gives way to the picker, open.
+  useEffect(() => {
+    if (picking) picker.current?.click();
+  }, [picking]);
+  const stages = recordings.map((m) => m.stage as Recording);
+  const heard = stages.map((stage) => othersValue(stage.others));
+  const choices = othersChoices(t, devices.sources, "", null).filter((c) => !heard.includes(c.value));
+  const start = (value: string) => {
+    const others = othersOf(value, devices.sources);
+    if (!others) return;
+    setStarting(true);
+    setFailed(false);
+    startMeeting(others, stages[0].mic)
+      .then(() => setPicking(false), () => setFailed(true))
+      .finally(() => setStarting(false));
+  };
+
+  return (
+    <div className="recorder-another">
+      {picking ? (
+        <Picker
+          buttonRef={picker}
+          label={t("meetings.recorder.others")}
+          value=""
+          placeholder={t("meetings.recorder.others")}
+          disabled={starting}
+          onOpen={devices.reload}
+          onChange={start}
+          choices={choices}
+        />
+      ) : (
+        <Button className="owl-button outline" onClick={() => setPicking(true)}>
+          {t("meetings.recorder.recordAnother")}
+        </Button>
+      )}
+      {failed && <p className="meetings-status attention">{t("meetings.recorder.startFailed")}</p>}
+    </div>
   );
 }
 

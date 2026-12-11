@@ -1,4 +1,24 @@
 {
   "loading": "Cargando…",
-  "saving": "Guardando…"
+  "saving": "Guardando…",
+  "keys": {
+    "Ctrl": "Ctrl",
+    "Alt": "Alt",
+    "Shift": "Mayús",
+    "Space": "Espacio",
+    "Super": "Win"
+  },
+  "shortcut": {
+    "change": "Cambiar",
+    "cancel": "Cancelar",
+    "press": "Pulsa las teclas…",
+    "noModifier": "Falta Ctrl, Alt, Mayús o Win",
+    "noKey": "Falta una tecla",
+    "reserved": "Reservada por Windows"
+  },
+  "attachment": {
+    "alt": "Imagen adjunta",
+    "remove": "Quitar el adjunto",
+    "pdf": "PDF"
+  }
 }

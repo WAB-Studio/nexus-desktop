@@ -1,0 +1,37 @@
+/* RF-64: the Terms and Privacy screen, one readable column. */
+.consent {
+  height: 100%;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: var(--space-12);
+}
+
+.consent-column {
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+}
+
+.consent-title {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-medium);
+}
+
+.consent-heading {
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: var(--font-size-section);
+  font-weight: var(--font-weight-medium);
+}
+
+.consent-body {
+  margin: 0 0 var(--space-3);
+  line-height: var(--line-height-loose);
+}
+
+.consent-actions {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: flex-end;
+  margin-top: var(--space-8);
+}

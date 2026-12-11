@@ -8,7 +8,6 @@ import type { Run } from "./directoryData";
 
 type Props = {
   title: string;
-  hint: string;
   /** The header's button: "Add a project". */
   addLabel: string;
   placeholder: string;
@@ -21,7 +20,7 @@ type Props = {
 };
 
 /** One section of Settings › Labels, as Meeting Transcriber's: its title and Add button over one card of rows. */
-export function ClassesSection({ title, hint, addLabel, placeholder, empty, onAdd, run, error, loading, children }: Props) {
+export function ClassesSection({ title, addLabel, placeholder, empty, onAdd, run, error, loading, children }: Props) {
   const { t } = useTranslation();
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
@@ -36,7 +35,6 @@ export function ClassesSection({ title, hint, addLabel, placeholder, empty, onAd
         </button>
       </header>
       <div className="classes-card">
-        <p className="classes-hint">{hint}</p>
         {adding && (
           <form
             className="classes-form"

@@ -43,3 +43,8 @@ A pragmatic mix of hexagonal, DDD and clean, not purist hexagonal:
 
 - No text written directly in a component: everything goes to `ui/i18n` (Spanish and English).
 - No hand-written color, radius, shadow or spacing: everything is a token from `ui/theme/tokens.css`.
+- UI text names things, it never describes them. Titles are names ("Inbox", not "What came"); no explanatory
+  line under a title, a switch or a field; empty states are one direct line ("Your Inbox is empty"). Check every
+  string you add against this before finishing.
+- Controls come from the shared components in `ui/common` (`Picker`, `Switch`, `.check`), never a native or
+  one-off control. A fix to one control applies to every instance.

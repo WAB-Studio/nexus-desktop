@@ -23,9 +23,12 @@ body {
   padding: var(--space-3);
 }
 
-/* The owl's card: navy surface, its edge, the card's rounding. */
+/* The owl's card: navy surface, its edge, the card's rounding. One minmax(0, 1fr) column: an auto column grows to
+   the nowrap title's full width and pushes the close button, the buttons and the countdown past the card's right
+   edge, where its overflow clips them. */
 .meeting-prompt {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
   min-width: 0;
   padding: var(--space-4);
@@ -83,15 +86,6 @@ body {
   white-space: nowrap;
 }
 
-/* The elapsed time, as the view's stopwatch. */
-.meeting-prompt-time {
-  margin-inline-start: auto;
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-lg);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--font-weight-normal);
-}
-
 /* RF-27: closing is "Not now". */
 .meeting-prompt-close {
   display: grid;
@@ -111,12 +105,6 @@ body {
 .meeting-prompt-close:hover {
   background: var(--color-subtle-hover);
   color: var(--color-text);
-}
-
-.meeting-prompt-close svg {
-  width: var(--icon-size-sm);
-  height: var(--icon-size-sm);
-  fill: currentColor;
 }
 
 .meeting-prompt-detail {
@@ -167,35 +155,6 @@ body {
   border-color: var(--color-danger);
   background: var(--color-danger);
   color: var(--color-on-danger);
-}
-
-.meeting-server-label {
-  display: block;
-  margin: 0 0 var(--space-2);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.meeting-server {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  margin-top: var(--space-1);
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-control);
-  color: var(--color-text);
-  font: inherit;
-}
-
-/* A fixed height, the newest line kept in view: column-reverse starts scrolled to the end. */
-.meeting-captions {
-  display: flex;
-  flex-direction: column-reverse;
-  height: var(--meeting-captions-height);
-  overflow-y: auto;
-  scrollbar-width: none;
 }
 
 .meeting-caption {

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { askMeeting, type LiveAnswer, type LiveLine, type Speaker } from "../../api/meetingCopilot";
 import { CaptionText } from "../CaptionText";
 import { useCaptions } from "../live";
@@ -55,7 +56,7 @@ export function LivePanel({ id }: { id: string }) {
             {live.partials.map((partial) => (
               <p key={partial.speaker} className="copilot-line partial">
                 <span className="copilot-stamp">{stamp(partial.at_ms)}</span>
-                <Who speaker={partial.speaker} />
+                <Who speaker={partial.speaker} voice={partial.voice} />
                 {partial.text}
               </p>
             ))}
@@ -73,7 +74,7 @@ function Said({ line }: { line: LiveLine }) {
   const [copied, setCopied] = useState(false);
   const copy = () =>
     navigator.clipboard
-      .writeText(`[${stamp(line.at_ms)}] ${t(`meetingCopilot.speaker.${line.speaker}`)}: ${line.text}`)
+      .writeText(`[${stamp(line.at_ms)}] ${who(t, line.speaker, line.voice)}: ${line.text}`)
       .then(() => setCopied(true), () => {});
   return (
     <p className={`copilot-line${line.question ? " question" : ""}`}>
@@ -87,19 +88,26 @@ function Said({ line }: { line: LiveLine }) {
       >
         {stamp(line.at_ms)}
       </button>
-      <Who speaker={line.speaker} />
+      <Who speaker={line.speaker} voice={line.voice} />
       {line.text}
       {line.question && <span className="copilot-flag">{t("meetingCopilot.asked")}</span>}
     </p>
   );
 }
 
-function Who({ speaker }: { speaker: Speaker }) {
-  const { t } = useTranslation();
-  return <span className={`copilot-speaker ${speaker}`}>{t(`meetingCopilot.speaker.${speaker}`)}</span>;
+/** "You", "Others", or one of the others told apart by Deepgram ("Speaker 2"). */
+function who(t: TFunction, speaker: Speaker, voice: number | null): string {
+  return speaker === "others" && voice !== null
+    ? t("meetingCopilot.voice", { n: voice + 1 })
+    : t(`meetingCopilot.speaker.${speaker}`);
 }
 
-function AnswerCard({ answer }: { answer: LiveAnswer }) {
+function Who({ speaker, voice }: { speaker: Speaker; voice: number | null }) {
+  const { t } = useTranslation();
+  return <span className={`copilot-speaker ${speaker}`}>{who(t, speaker, voice)}</span>;
+}
+
+export function AnswerCard({ answer }: { answer: LiveAnswer }) {
   const { t } = useTranslation();
   const title = answer.line === null ? "meetingCopilot.answer" : "meetingCopilot.suggested";
   return (
@@ -118,7 +126,7 @@ function AnswerCard({ answer }: { answer: LiveAnswer }) {
   );
 }
 
-function Ask({ id }: { id: string }) {
+export function Ask({ id }: { id: string }) {
   const { t } = useTranslation();
   const [question, setQuestion] = useState("");
   const [failed, setFailed] = useState(false);

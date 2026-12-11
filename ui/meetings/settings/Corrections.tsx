@@ -10,7 +10,7 @@ import {
   type Correction,
   type CorrectionScope,
 } from "../../api/meetingsSettings";
-import { Picker } from "../Picker";
+import { Picker } from "../../common/Picker";
 import { ActionButton, Button } from "../../common/Button";
 import { useAction } from "../../common/useAction";
 import { Skeleton } from "../../common/Skeleton";
@@ -65,9 +65,8 @@ export function Corrections({ past }: { past: PastMeeting[] }) {
         : t("meetingsSettings.corrections.inMeeting", { title: scope.title || t("meetingsSettings.untitled") });
 
   return (
-    <section className="settings-group" aria-label={t("meetingsSettings.pages.corrections")}>
+    <section className="settings-group" aria-label={t("meetingsSettings.corrections.title")}>
       <h2>{t("meetingsSettings.corrections.title")}</h2>
-      <p className="settings-hint">{t("meetingsSettings.corrections.help")}</p>
       {error && (
         <p role="alert" className="settings-error">
           {t(`meetingsSettings.errors.${error}`, { defaultValue: t("meetingsSettings.errors.failed") })}

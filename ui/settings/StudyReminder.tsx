@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { setStudyReminder, studyGoals, type Settings, type StudyGoals } from "../api/settings";
+import { Switch } from "../common/Switch";
 import type { Save } from "./Settings";
 
 /** RF-60: the study reminder by studyAid's goals, with this week as studyAid last said it. */
@@ -26,25 +27,18 @@ export function StudyReminder({ settings, save }: { settings: Settings; save: Sa
   return (
     <fieldset className="settings-group">
       <legend>{t("studyaid.settings.legend")}</legend>
-      <label className="settings-check">
-        <input type="checkbox" checked={reminder} onChange={(e) => change(e.target.checked, goals)} />
-        {t("studyaid.settings.reminder")}
-      </label>
-      <label className="settings-check">
-        <input
-          type="checkbox"
-          checked={goals}
-          disabled={!reminder}
-          onChange={(e) => change(reminder, e.target.checked)}
-        />
-        {t("studyaid.settings.goals")}
-      </label>
+      <Switch label={t("studyaid.settings.reminder")} checked={reminder} onChange={(on) => change(on, goals)} />
+      <Switch
+        label={t("studyaid.settings.goals")}
+        checked={goals}
+        disabled={!reminder}
+        onChange={(on) => change(reminder, on)}
+      />
       {week !== undefined && (
         <p className="settings-hint" role="status">
           {line}
         </p>
       )}
-      <p className="settings-hint">{t("studyaid.settings.reminderHint")}</p>
     </fieldset>
   );
 }

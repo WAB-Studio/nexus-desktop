@@ -4,6 +4,7 @@ import { errorCode } from "../api/errors";
 import { defaultRulesFile, readRulesFile, rulesFiles, writeRulesFile, type RulesFile } from "../api/settings";
 import { Markdown } from "../markdown/Markdown";
 import { Button } from "../common/Button";
+import { Picker } from "../common/Picker";
 import { useAction } from "../common/useAction";
 
 const key = (file: RulesFile) => `${file.module}/${file.file}`;
@@ -63,22 +64,17 @@ export function Rules({ onError }: { onError: (code: string) => void }) {
       {files.length === 0 && <p className="settings-hint">{t("settings.rulesEmpty")}</p>}
       {chosen && (
         <>
-          <label className="settings-field">
+          <div className="settings-field">
             {t("settings.rulesChoose")}
-            <select
-              className="settings-input"
+            <Picker
+              label={t("settings.rulesChoose")}
               value={key(chosen)}
               // Switching would drop the edit: save or cancel first.
               disabled={unsaved}
-              onChange={(e) => setChosen(files.find((file) => key(file) === e.target.value) ?? null)}
-            >
-              {files.map((file) => (
-                <option key={key(file)} value={key(file)}>
-                  {label(file)}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={(value) => setChosen(files.find((file) => key(file) === value) ?? null)}
+              choices={files.map((file) => ({ value: key(file), label: label(file) }))}
+            />
+          </div>
           {preview ? (
             <Markdown text={text} className="settings-input settings-editor" />
           ) : (

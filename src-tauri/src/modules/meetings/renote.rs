@@ -45,6 +45,8 @@ pub enum Renoted {
     Refused,
     /// Nodex didn't answer: the note waits for it in the background (`note_wait`, R4-02).
     Waiting,
+    /// "Sync to Nodex" is off: Nodex keeps what it had.
+    Off,
 }
 
 /// `root` is the meetings folder. `Unavailable` when Nodex doesn't answer: the summary stays chosen.

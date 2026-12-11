@@ -26,9 +26,9 @@ pub fn set_focus_lists(
     runtime::set_lists(&app, games, sites)
 }
 
-/// Off the main thread: it reads two weeks of TimeLog's events.
+/// Off the main thread: it reads two weeks of TimeLog's events. `null` while TimeLog is off.
 #[tauri::command]
-pub async fn focus_suggestions(app: AppHandle) -> Result<Vec<Suggestion>, PortError> {
+pub async fn focus_suggestions(app: AppHandle) -> Result<Option<Vec<Suggestion>>, PortError> {
     tauri::async_runtime::spawn_blocking(move || runtime::suggestions(&app))
         .await
         .map_err(|e| PortError::Failed(e.to_string()))?

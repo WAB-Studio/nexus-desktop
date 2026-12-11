@@ -11,7 +11,6 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::detect::{DetectedMeeting, MeetingApp};
-use super::discord::guess_server;
 use super::live::Trouble;
 use super::manifest::{self, Manifest};
 use super::meter::OnLevel;
@@ -51,12 +50,6 @@ pub enum Prompt {
         title: String,
         started_at_ms: u64,
     },
-    /// RF-31: the call ended; confirm or correct the guessed server.
-    Server {
-        id: Uuid,
-        app: MeetingApp,
-        guess: String,
-    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -92,8 +85,8 @@ pub enum MeetingError {
     /// A rename to nothing: the title it had stays (R4-13).
     #[error("meeting {0} can't be renamed to a blank title")]
     BlankTitle(Uuid),
-    /// "You" names the microphone: another voice can't take it (R4-12).
-    #[error("meeting {0}: \"you\" is the microphone's name")]
+    /// "Me" names the microphone: another voice can't take it (R4-12).
+    #[error("meeting {0}: \"me\" is the microphone's name")]
     ReservedName(Uuid),
 }
 
@@ -132,8 +125,6 @@ pub struct Meetings {
     pub(super) sessions: Vec<Session>,
     declined: Vec<Declined>,
     pub(super) unfinished: Vec<(PathBuf, Manifest)>,
-    /// Discord meetings whose server hasn't been confirmed, with the guess.
-    pub(super) servers: Vec<(Uuid, String)>,
     /// Handed out to process: not handed out again.
     pub(super) taken: Vec<Uuid>,
     /// Handed out, and processing stopped on an error that waits for a retry from the view.
@@ -147,7 +138,7 @@ pub struct Meetings {
     /// Windows' default output and microphone at the last detection tick.
     defaults: [Option<Device>; 2],
     live: Option<LiveCaptions>,
-    /// Deepgram's language for every recording (Settings › Meetings › Deepgram); `None` mixes.
+    /// Deepgram's language for every recording (the recorder's picker); `None` mixes.
     pub language: Option<String>,
     /// RF-30: groups handed out but waiting for the person to approve paying Deepgram.
     awaiting: Vec<Vec<Uuid>>,
@@ -175,7 +166,6 @@ impl Meetings {
             store,
             sessions: Vec::new(),
             declined: Vec::new(),
-            servers: Vec::new(),
             taken: Vec::new(),
             failed: Vec::new(),
             waiting: Vec::new(),
@@ -196,7 +186,9 @@ impl Meetings {
                 false
             });
             if m.ended_at_ms.is_some() && pending {
-                meetings.processing(Session::recovered(m.id, m.app, m.title.clone(), dir), &m);
+                meetings
+                    .sessions
+                    .push(Session::recovered(m.id, m.app, m.title.clone(), dir));
             }
         }
         meetings
@@ -208,15 +200,6 @@ impl Meetings {
 
     pub fn set_levels(&mut self, levels: OnLevel) {
         self.levels = Some(levels);
-    }
-
-    /// A session now in `Processing`; Discord asks for its server first (RF-31).
-    fn processing(&mut self, session: Session, manifest: &Manifest) {
-        if session.app == MeetingApp::Discord && manifest.server.is_none() {
-            let guess = guess_server(&manifest.title).unwrap_or_default();
-            self.servers.push((session.id, guess));
-        }
-        self.sessions.push(session);
     }
 
     /// One detection tick with the calls seen now.
@@ -320,7 +303,7 @@ impl Meetings {
                 if let Err(e) = self.store.end(manifest.id, manifest::length(&manifest)) {
                     log::warn!("meeting {}: its end not stored: {e}", manifest.id);
                 }
-                self.processing(session, &manifest);
+                self.sessions.push(session);
                 true
             }
             Err(_) => {
@@ -373,34 +356,11 @@ impl Meetings {
             title: m.title.clone(),
             started_at_ms: m.started_at_ms,
         });
-        let servers = self.servers.iter().filter_map(|(id, guess)| {
-            let session = self.sessions.iter().find(|s| s.id == *id)?;
-            Some(Prompt::Server {
-                id: *id,
-                app: session.app,
-                guess: guess.clone(),
-            })
-        });
-        asking.chain(unfinished).chain(servers).collect()
-    }
-
-    /// RF-31: the server as the user confirmed or corrected it; empty clears it.
-    pub fn answer_server(&mut self, id: Uuid, server: &str) -> Result<(), MeetingError> {
-        let index = self
-            .servers
-            .iter()
-            .position(|(s, _)| *s == id)
-            .ok_or(MeetingError::UnknownPrompt(id))?;
-        let dir = self.root.join(id.to_string());
-        let mut manifest = manifest::read(&dir)?;
-        manifest.server = Some(server.trim().to_string());
-        manifest::write(&dir, &manifest)?;
-        self.servers.remove(index);
-        Ok(())
+        asking.chain(unfinished).collect()
     }
 
     /// Groups of meetings ready to process together: ended, overlapping in time (RF-29), none of
-    /// them still recording or waiting for its server. Each is handed out once.
+    /// them still recording. Each is handed out once.
     pub fn take_jobs(&mut self) -> Vec<Vec<Job>> {
         // Recordings still running count with an open end: who overlaps them must wait.
         let open: Vec<(bool, Job)> = self
@@ -409,7 +369,7 @@ impl Meetings {
             .filter_map(|s| match &s.state {
                 MeetingState::Recording(r) => Some((false, r.dir().to_path_buf())),
                 MeetingState::Processing { dir } if !self.taken.contains(&s.id) => {
-                    Some((!self.servers.iter().any(|(id, _)| *id == s.id), dir.clone()))
+                    Some((true, dir.clone()))
                 }
                 _ => None,
             })
@@ -503,8 +463,7 @@ impl Meetings {
                     manifest.title.clone(),
                     dir.clone(),
                 );
-                let manifest = manifest.clone();
-                self.processing(session, &manifest);
+                self.sessions.push(session);
             }
             Answer::Discard => {
                 self.store.delete(manifest.id)?;

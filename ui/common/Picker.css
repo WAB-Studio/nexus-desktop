@@ -44,14 +44,7 @@
 }
 
 .picker-chevron {
-  display: inline-flex;
   color: var(--color-text-muted);
-}
-
-.picker-chevron svg {
-  width: var(--icon-size);
-  height: var(--icon-size);
-  fill: currentColor;
 }
 
 .picker-list {
@@ -99,4 +92,41 @@
   background: var(--color-accent);
   content: "";
   transform: translateY(-50%);
+}
+
+/* TreePicker's panel: in the flow under its button (a card in the bar grows its window rather than cut it off). */
+.tree-picker {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.tree-picker .tree {
+  max-height: calc(8 * var(--control-height));
+  overflow-y: auto;
+}
+
+.tree-picker-search {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--control-height);
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-control);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.tree-picker-search:focus-visible {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
+.tree-picker-new {
+  justify-self: start;
 }

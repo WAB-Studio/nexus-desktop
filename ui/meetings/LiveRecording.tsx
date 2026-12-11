@@ -56,7 +56,7 @@ function Live({ id, stage, run, onDiscarded }: { id: string; stage: Recording; r
             {t(stage.paused ? "meetings.recorder.resume" : "meetings.recorder.pause")}
           </Button>
           <Button className="owl-button" pending={stopping.pending} onClick={() => void stopping.run()}>
-            {t("meetings.recorder.stopAndSummarise")}
+            {t("meetings.stop")}
           </Button>
         </div>
         <MicIndicator stage={stage} />

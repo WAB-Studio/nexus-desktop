@@ -11,7 +11,7 @@ use nexus_lib::modules::meetings::detect::{MeetingApp, detect};
 use nexus_lib::modules::meetings::manifest;
 use nexus_lib::modules::meetings::recorder::CHUNK_SECONDS;
 use nexus_lib::modules::meetings::service::{Answer, Meetings, Prompt};
-use nexus_lib::modules::meetings::sources::Others;
+use nexus_lib::modules::meetings::sources::{Mic, Others, Source};
 use nexus_lib::modules::meetings::state::MeetingState;
 use nexus_lib::ports::PortError;
 use nexus_lib::ports::app_probe::{AppSnapshot, ProcessInfo, WindowInfo};
@@ -153,7 +153,7 @@ fn record_ids(prompts: &[Prompt]) -> Vec<(Uuid, MeetingApp)> {
         .iter()
         .map(|p| match p {
             Prompt::Record { id, app, .. } => (*id, *app),
-            Prompt::Recover { .. } | Prompt::Server { .. } => panic!("unexpected prompt: {p:?}"),
+            Prompt::Recover { .. } => panic!("unexpected prompt: {p:?}"),
         })
         .collect()
 }
@@ -195,9 +195,7 @@ fn recording_in_chunks_survives_a_cut() {
         .iter()
         .map(|p| match p {
             Prompt::Recover { id, .. } => *id,
-            Prompt::Record { .. } | Prompt::Server { .. } => {
-                panic!("nothing is live after a restart")
-            }
+            Prompt::Record { .. } => panic!("nothing is live after a restart"),
         })
         .collect();
     assert_eq!(recovered.len(), 2);
@@ -252,6 +250,38 @@ fn one_start_click_makes_one_recording() {
     };
     assert!(matches!(session.state, MeetingState::Recording(_)));
     meetings.stop(first).unwrap();
+    let _ = std::fs::remove_dir_all(root);
+}
+
+/// RF-29 "Record another": a second start on another source is a second recording, and both hear the same mic.
+#[test]
+fn record_another_shares_the_mic() {
+    let root = std::env::temp_dir().join(format!("nexus-meetings-{}", Uuid::new_v4()));
+    let power = Arc::new(Power::default());
+    let capture: Arc<dyn AudioCapture> = Arc::new(FakeCapture(power.clone()));
+    let mut meetings = Meetings::new(root.clone(), capture, common::temp_store());
+    let mic = Some(Mic {
+        id: None,
+        name: "Default".into(),
+    });
+    let program = Others::Program(Source {
+        process_id: 300,
+        name: "zoom".into(),
+        title: "Zoom".into(),
+        window: String::new(),
+        playing: true,
+    });
+
+    let first = meetings.start(Others::All, mic.clone()).unwrap();
+    let second = meetings.start(program, mic).unwrap();
+
+    assert_ne!(first, second);
+    wait_for(&power.drained, 4);
+    for id in [first, second] {
+        let (_, samples) = channel(&root.join(id.to_string()), "mic");
+        assert_eq!(samples, vec![-1; BLOCK * BLOCKS]);
+        meetings.stop(id).unwrap();
+    }
     let _ = std::fs::remove_dir_all(root);
 }
 

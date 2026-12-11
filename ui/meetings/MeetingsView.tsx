@@ -14,6 +14,7 @@ import "./MeetingDetail.css";
 import { Recorder } from "./Recorder";
 import { onMeetingsSettings, openMeetingsSettings, takeMeetingsSettings } from "./settingsLink";
 import { remember, restored } from "../window/reloadState";
+import { Icon } from "../common/Icon";
 
 // What the view showed, kept for a reload (F5) and dropped when the view is left.
 const OPENED_KEY = "meetings.opened";
@@ -147,7 +148,7 @@ export function MeetingsView() {
               title={t("meetings.gear")}
               onClick={() => setSettingsPage(pageOf(null))}
             >
-              <span aria-hidden dangerouslySetInnerHTML={{ __html: gear }} />
+              <Icon svg={gear} />
             </button>
           </header>
           {notice && (

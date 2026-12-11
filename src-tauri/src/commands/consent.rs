@@ -1,0 +1,52 @@
+//! RF-64: the first-run privacy screen. Accepting starts what waited for it: TimeLog's tracker and, if switched on,
+//! Hey Nexus.
+
+use serde::Serialize;
+use tauri::{AppHandle, State};
+
+use crate::core::consent::{self, Consent, POLICY_VERSION};
+use crate::modules::timelog;
+use crate::settings::{SettingsError, SettingsState};
+use crate::wake;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConsentView {
+    accepted: bool,
+    version: u32,
+}
+
+#[tauri::command]
+pub fn consent(state: State<SettingsState>) -> ConsentView {
+    ConsentView {
+        accepted: consent::accepted(&state.get()),
+        version: POLICY_VERSION,
+    }
+}
+
+/// `version` is the one the screen showed: an older screen can't accept a newer policy.
+#[tauri::command]
+pub fn accept_terms(
+    app: AppHandle,
+    state: State<SettingsState>,
+    version: u32,
+) -> Result<(), SettingsError> {
+    if version != POLICY_VERSION {
+        return Err(SettingsError::InvalidValue(format!("policy {version}")));
+    }
+    state.update(|s| {
+        s.consent = Some(Consent {
+            version,
+            accepted_at: chrono::Utc::now().to_rfc3339(),
+        })
+    })?;
+    timelog::runtime::follow_switch(&app);
+    wake::set_enabled(&app, state.get().wake_word);
+    Ok(())
+}
+
+/// The screen's Quit: nothing was accepted, so nothing ran.
+#[tauri::command]
+pub fn quit(app: AppHandle) {
+    app.exit(0);
+}

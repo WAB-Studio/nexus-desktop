@@ -23,6 +23,7 @@ export const focusState = () => invoke<FocusView>("focus_state");
 export const setFocus = (on: boolean) => invoke<void>("set_focus", { on });
 export const setFocusLists = (games: string[], sites: string[]) =>
   invoke<void>("set_focus_lists", { games, sites });
-export const focusSuggestions = () => invoke<Suggestion[]>("focus_suggestions");
+/** `null` while TimeLog is off: its events are not read then. */
+export const focusSuggestions = () => invoke<Suggestion[] | null>("focus_suggestions");
 export const onFocusChanged = (handler: (view: FocusView) => void) =>
   listen<FocusView>("focus-changed", (event) => handler(event.payload));

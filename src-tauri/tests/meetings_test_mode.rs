@@ -112,6 +112,7 @@ fn the_persons_meeting_waits_for_the_test_run_to_end_and_never_reaches_the_fake(
         library: store.as_ref(),
         summarise: false,
         suggest_labels: false,
+        nodex: true,
     };
 
     // The test run is on: only its recording goes to the fake Deepgram.

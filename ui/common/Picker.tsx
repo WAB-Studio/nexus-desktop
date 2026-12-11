@@ -1,16 +1,19 @@
 import chevronIcon from "@fluentui/svg-icons/icons/chevron_down_20_regular.svg?raw";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import "./Picker.css";
+import { Icon } from "./Icon";
 
 export type Choice = { value: string; label: string };
 
 /**
- * A themed drop-down, as Meeting Transcriber's pickers (R5-02): the native select's popup follows Windows' light
+ * The app's drop-down, used instead of every native select (R5-02): the native select's popup follows Windows' light
  * theme and font, not ours. Focus stays on the button; the list follows it with the arrows, Enter picks, Esc closes
  * only the list.
  */
 export function Picker(props: {
   label: string;
+  /** For a `<label htmlFor>` next to it. */
+  id?: string;
   value: string;
   choices: Choice[];
   disabled?: boolean;
@@ -20,6 +23,11 @@ export function Picker(props: {
   buttonRef?: Ref<HTMLButtonElement>;
   /** The id of a hint that describes the choice. */
   describedBy?: string;
+  /** Shown while the value is none of the choices. */
+  placeholder?: string;
+  invalid?: boolean;
+  /** Keys while the list is closed, before its own: a card's Enter saves rather than opens. */
+  onKeyDown?: (event: KeyboardEvent) => void;
 }) {
   const { label, value, choices, onChange } = props;
   const [open, setOpen] = useState(false);
@@ -48,6 +56,8 @@ export function Picker(props: {
   const keys = (event: KeyboardEvent) => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (!open) {
+      props.onKeyDown?.(event);
+      if (event.defaultPrevented) return;
       if (step || event.key === "Enter" || event.key === " ") {
         event.preventDefault();
         show();
@@ -71,12 +81,14 @@ export function Picker(props: {
     <div className="picker" ref={root}>
       <button
         ref={props.buttonRef}
+        id={props.id}
         type="button"
         className="picker-button"
         // ARIA's select-only combobox: a button can't own `aria-activedescendant`, and its choice is read as the value.
         role="combobox"
         aria-label={label}
         aria-describedby={props.describedBy}
+        aria-invalid={props.invalid || undefined}
         // A long choice ends in an ellipsis: the pointer shows it whole.
         title={choices[chosen]?.label}
         aria-haspopup="listbox"
@@ -87,8 +99,8 @@ export function Picker(props: {
         onClick={() => (open ? setOpen(false) : show())}
         onKeyDown={keys}
       >
-        <span className="picker-value">{choices[chosen]?.label ?? ""}</span>
-        <span className="picker-chevron" aria-hidden dangerouslySetInnerHTML={{ __html: chevronIcon }} />
+        <span className="picker-value">{choices[chosen]?.label ?? props.placeholder ?? ""}</span>
+        <Icon svg={chevronIcon} className="picker-chevron" />
       </button>
       {open && (
         <ul className="picker-list" role="listbox" id={id} aria-label={label}>

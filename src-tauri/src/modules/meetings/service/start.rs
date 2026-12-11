@@ -9,6 +9,7 @@ use uuid::Uuid;
 use super::{MeetingError, Meetings};
 use crate::modules::meetings::defaults::{self, Defaults};
 use crate::modules::meetings::detect::{DetectedMeeting, MeetingApp};
+use crate::modules::meetings::discord::guess_server;
 use crate::modules::meetings::manifest::{self, Manifest};
 use crate::modules::meetings::meter::Level;
 use crate::modules::meetings::recorder::{Channel, Levels, Recording};
@@ -22,13 +23,13 @@ pub const LANGUAGES: [&str; 2] = ["es", "en"];
 impl Meetings {
     /// Starts recording `others` with `mic` (`None`: no microphone), remembered for the next time.
     pub fn start(&mut self, others: Others, mic: Option<Mic>) -> Result<Uuid, MeetingError> {
-        // One click, one recording (R5-17): a start that arrives while a recording started from the view runs (a
-        // double click, a second click before the card shows it recording) is that recording.
-        if let Some(running) = self
-            .sessions
-            .iter()
-            .find(|s| s.manual && matches!(s.state, MeetingState::Recording(_)))
-        {
+        // One click, one recording (R5-17): a start of a source a recording started from the view already hears
+        // (a double click, a second click before the card shows it recording) is that recording. Another source is
+        // another meeting (RF-29: "Record another").
+        if let Some(running) = self.sessions.iter().find(|s| {
+            s.manual
+                && matches!(&s.state, MeetingState::Recording(r) if r.others.source() == others.source())
+        }) {
             return Ok(running.id);
         }
         // No title: never a window's or a tab's. The view names it after its app or "Meeting <when>" until renamed.
@@ -119,7 +120,7 @@ impl Meetings {
         self.record(index, others, defaults::load(&self.root).mic())
     }
 
-    /// In Settings › Meetings › Deepgram's language, the only one (`None` mixed).
+    /// In the Meetings language, the only one (`None` mixed).
     fn record(
         &mut self,
         index: usize,
@@ -142,7 +143,9 @@ impl Meetings {
             process_id: session.process_id,
             started_at_ms: manifest::now_ms(),
             ended_at_ms: None,
-            server: None,
+            server: (session.app == MeetingApp::Discord)
+                .then(|| guess_server(&session.title))
+                .flatten(),
             language,
             paused_ms: 0,
             pauses: Vec::new(),

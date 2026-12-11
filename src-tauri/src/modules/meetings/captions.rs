@@ -10,7 +10,8 @@ use super::copilot::{board::Speaker, run as copilot};
 use super::detect::MeetingApp;
 use super::live::{self, Caption, Trouble};
 use super::recorder::Tap;
-use super::runtime::{CAPTIONS_CHANGED, CaptionsState, lock, log_refresh};
+use super::runtime::{CAPTIONS_CHANGED, CaptionsState, MeetingsState, lock, log_refresh};
+use super::service::start::LANGUAGES;
 use crate::adapters::deepgram::live::Said;
 use crate::adapters::deepgram::{self, Deepgram};
 
@@ -29,20 +30,44 @@ pub fn start(app: &AppHandle, id: Uuid, meeting: MeetingApp) -> Option<Tap> {
         loop {
             let deepgram = app.state::<Deepgram>();
             let ready = deepgram.key().ok().zip(deepgram.listen_url(true).ok());
-            let heard = |said: Said<'_>| {
+            // As the recording's final transcription: the Meetings language, read afresh.
+            let language = lock(&app.state::<MeetingsState>())
+                .language
+                .clone()
+                .filter(|l| LANGUAGES.contains(&l.as_str()));
+            let heard = |said: Said| {
+                // Only the others' voices are told apart: the microphone is me.
+                let (speaker, voice) = match said.channel {
+                    1 => (Speaker::Me, None),
+                    _ => (Speaker::Others, said.voice),
+                };
                 change(&app, id, |caption| {
                     caption.trouble = None;
-                    caption.heard(said.text, said.is_final)
+                    caption.heard(
+                        said.channel,
+                        voice,
+                        &said.text,
+                        said.is_final,
+                        said.start_ms,
+                        said.end_ms,
+                    )
                 });
-                let speaker = if said.channel == 1 {
-                    Speaker::Me
-                } else {
-                    Speaker::Others
-                };
-                copilot::heard(&app, id, speaker, said.text, said.is_final, said.start_ms);
+                copilot::heard(
+                    &app,
+                    id,
+                    speaker,
+                    voice,
+                    &said.text,
+                    said.is_final,
+                    said.start_ms,
+                    said.end_ms,
+                );
             };
             let ended = match &ready {
-                Some((key, listen)) => deepgram::live::stream(listen, key, &mut audio, heard).await,
+                Some((key, listen)) => {
+                    deepgram::live::stream(listen, key, language.as_deref(), &mut audio, heard)
+                        .await
+                }
                 None => Err((Trouble::NoKey, "no Deepgram key".into())),
             };
             // The recording ended: Deepgram dropping the socket after it is no failure (R4-18).

@@ -56,6 +56,8 @@ pub struct Settings {
     /// RF-57: the bar grabs the screen for Claude's `capture_screen`; `None` is on.
     pub wake_screenshot: Option<bool>,
     pub meetings: MeetingsSettings,
+    /// RF-28: a recording's notification while the main window is minimized or closed; `None` is on.
+    pub meeting_notification: Option<bool>,
     /// RF-47: the notification kinds switched off and the tray's mute.
     pub notifications: NotificationSettings,
     pub study: StudySettings,
@@ -65,6 +67,8 @@ pub struct Settings {
     pub focus: FocusSettings,
     /// RF-63: each app's website zoom in percent; an app not here is at 100 %.
     pub web_zoom: BTreeMap<String, u32>,
+    /// RF-64: the privacy policy accepted; `None` until the first-run screen's Accept.
+    pub consent: Option<super::consent::Consent>,
 }
 
 /// Focus mode (RF-59): on or off, and what it blocks while on.
@@ -141,6 +145,8 @@ pub struct MeetingsSettings {
     pub suggest_labels: bool,
     /// RF-44: a short chime when someone in a meeting asks me something.
     pub question_chime: bool,
+    /// RF-32's switch: `false` writes no note in Nodex and queues none; meetings ended meanwhile are never sent.
+    pub sync_nodex: bool,
 }
 
 impl Default for MeetingsSettings {
@@ -152,6 +158,7 @@ impl Default for MeetingsSettings {
             after_meeting: AfterMeeting::default(),
             suggest_labels: true,
             question_chime: true,
+            sync_nodex: true,
         }
     }
 }

@@ -18,6 +18,7 @@ use crate::modules::meetings::service::change::Change;
 use crate::modules::meetings::sources::{self, Mic, Others, Source};
 use crate::ports::PortError;
 use crate::ports::app_probe::AppProbe;
+use crate::settings;
 
 /// Every program playing audio now, for "The others" (after "All system audio").
 #[tauri::command]
@@ -36,18 +37,10 @@ pub async fn meeting_microphones() -> Result<Vec<Microphone>, PortError> {
     WasapiCapture::microphones()
 }
 
-/// What the card starts with, and Settings › Meetings shows.
+/// What the card starts with: the last Start's choices.
 #[tauri::command]
 pub fn meeting_recording_defaults(root: State<'_, Root>) -> Defaults {
     defaults::load(&root.0)
-}
-
-#[tauri::command]
-pub fn set_meeting_recording_defaults(
-    root: State<'_, Root>,
-    defaults: Defaults,
-) -> Result<(), MeetingError> {
-    Ok(defaults::save(&root.0, &defaults)?)
 }
 
 /// RF-27: recording from the view's Start button; `mic` `None` records no microphone. Deepgram's language is the
@@ -58,6 +51,10 @@ pub async fn start_meeting(
     others: Others,
     mic: Option<Mic>,
 ) -> Result<Uuid, MeetingError> {
+    // RF-64: nothing records before the privacy policy is accepted.
+    if !settings::consented(&app) {
+        return Err(MeetingError::Source("privacy policy not accepted".into()));
+    }
     let id = app
         .state::<MeetingsState>()
         .lock()

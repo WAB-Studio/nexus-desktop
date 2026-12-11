@@ -11,7 +11,7 @@ import {
   type MeetingsUsage,
 } from "../../api/meetingsSettings";
 import { PageError } from "./Error";
-import { Picker } from "../Picker";
+import { Picker } from "../../common/Picker";
 import { ActionButton, Button } from "../../common/Button";
 import { useAction } from "../../common/useAction";
 import { Skeleton } from "../../common/Skeleton";
@@ -72,7 +72,6 @@ export function Storage() {
                 audio: size(usage.audioBytes),
               })}
             </p>
-            <p className="settings-hint">{t("meetingsSettings.storage.fixed")}</p>
           </>
         )}
         <div className="settings-row">
@@ -87,6 +86,7 @@ export function Storage() {
           <label key={kind} className="settings-check">
             <input
               type="checkbox"
+              className="check"
               checked={kinds[kind]}
               onChange={(e) => setKinds({ ...kinds, [kind]: e.target.checked })}
             />
@@ -111,7 +111,6 @@ export function Storage() {
       </section>
       <section className="settings-group" aria-label={t("meetingsSettings.storage.free")}>
         <h2>{t("meetingsSettings.storage.free")}</h2>
-        <p className="settings-hint">{t("meetingsSettings.storage.freeHelp")}</p>
         <label className="settings-field">
           {t("meetingsSettings.storage.olderThan")}
           <Picker

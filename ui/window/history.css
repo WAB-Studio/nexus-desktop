@@ -42,14 +42,17 @@
   fill: currentColor;
 }
 
-.history-select {
+/* The filters as wide as their choice, in the search box's shape. */
+.history-filters .picker {
+  flex: 0 1 auto;
+}
+
+.history-filters .picker-button {
   min-height: var(--button-height);
-  padding: 0 var(--space-3);
-  border: var(--border-width) solid var(--color-control-border);
+  border-color: var(--color-control-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   color: var(--color-text-soft);
-  font: inherit;
   font-size: var(--font-size-label);
 }
 

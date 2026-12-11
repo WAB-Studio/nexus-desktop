@@ -28,6 +28,7 @@ pub mod model;
 pub mod note;
 pub mod note_wait;
 pub mod notice;
+pub mod notification;
 pub mod overview;
 pub mod player;
 pub mod processing;

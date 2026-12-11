@@ -123,6 +123,16 @@ pub fn show(app: &AppHandle) {
     }
 }
 
+/// RF-01: shows the bar where it was (dragged or centered) without taking the focus.
+pub fn show_inactive(app: &AppHandle) {
+    let bar = app
+        .get_webview_window(LABEL)
+        .expect("the bar window lives as long as the app");
+    if let Err(e) = tool_window::show_inactive(&bar) {
+        log::warn!("bar not shown: {e}");
+    }
+}
+
 /// `center` uses the monitor the bar was last on, which may be unplugged or another screen than the one in use:
 /// the bar moves first onto the monitor under the cursor, so it takes that monitor's scale before centering.
 fn on_cursor_monitor(app: &AppHandle, bar: &tauri::WebviewWindow) {
@@ -148,8 +158,7 @@ struct Phrase<'a> {
     module: Option<&'a str>,
 }
 
-/// Shows the bar and has it interpret `text`, for `module` if given (RF-26: the word selected in another
-/// app).
+/// Shows the bar and has it interpret `text`, for `module` if given (RF-26: the word selected in another app).
 pub fn ask(app: &AppHandle, text: &str, module: Option<&str>) {
     show(app);
     if let Err(e) = app.emit_to(LABEL, PHRASE, Phrase { text, module }) {

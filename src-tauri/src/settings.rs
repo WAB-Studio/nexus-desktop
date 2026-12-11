@@ -9,6 +9,7 @@ use tauri_plugin_autostart::ManagerExt;
 
 use crate::adapters::windows::look::{self, Accent};
 use crate::commands::modules::Registry;
+use crate::core::consent;
 use crate::core::settings::{Settings, Theme};
 use crate::i18n;
 use crate::look::Look;
@@ -118,4 +119,10 @@ pub fn appearance(app: &AppHandle) -> Appearance {
 pub fn emit_appearance(app: &AppHandle) {
     app.emit(APPEARANCE_CHANGED, appearance(app))
         .expect("the appearance always serializes");
+}
+
+/// RF-64: the privacy policy is accepted. Until then nothing is tracked, recorded, listened to or read.
+pub fn consented(app: &AppHandle) -> bool {
+    app.try_state::<SettingsState>()
+        .is_some_and(|state| consent::accepted(&state.current.lock().unwrap()))
 }

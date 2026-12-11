@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import eyeIcon from "@fluentui/svg-icons/icons/eye_20_regular.svg?raw";
 import eyeOffIcon from "@fluentui/svg-icons/icons/eye_off_20_regular.svg?raw";
 import type { Card, Command } from "../api/interpret";
-import type { Edit } from "./Field";
+import type { Edit } from "./edit";
+import { Icon } from "../common/Icon";
 
 interface Props {
   id: string;
@@ -19,7 +20,7 @@ export function SecretField({ id, path, value, onEdit, onSave }: Props) {
   const { t } = useTranslation();
   const [shown, setShown] = useState(false);
   return (
-    <span className="card-date">
+    <span className="card-adorned">
       <input
         id={id}
         type={shown ? "text" : "password"}
@@ -36,13 +37,13 @@ export function SecretField({ id, path, value, onEdit, onSave }: Props) {
       />
       <button
         type="button"
-        className="card-date-button"
+        className="card-icon-button"
         aria-label={t("bar.showSecret")}
         title={t("bar.showSecret")}
         aria-pressed={shown}
         onClick={() => setShown((shown) => !shown)}
       >
-        <span aria-hidden dangerouslySetInnerHTML={{ __html: shown ? eyeOffIcon : eyeIcon }} />
+        <Icon svg={shown ? eyeOffIcon : eyeIcon} />
       </button>
     </span>
   );

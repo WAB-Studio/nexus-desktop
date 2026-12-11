@@ -8,9 +8,9 @@
     },
     {
       "identifier": "outbox-main",
-      "description": "Main window: read the history and the background sync jobs; retry a job now",
+      "description": "Main window: confirm a card from Home's ask field, read the history and the background sync jobs; retry a job now",
       "webviews": ["main"],
-      "permissions": ["allow-history", "allow-sync-jobs", "allow-retry-sync"]
+      "permissions": ["allow-confirm", "allow-history", "allow-sync-jobs", "allow-retry-sync"]
     }
   ]
 }

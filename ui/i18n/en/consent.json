@@ -1,0 +1,72 @@
+{
+  "title": "Terms and Privacy",
+  "clauses": {
+    "c1": {
+      "title": "1. Definitions",
+      "body": "In these Terms of Service and Privacy Policy (the \"Terms\"): \"Provider\" means {{provider}}, which acts as the data controller (responsable del tratamiento) of the Personal Data processed under these Terms; \"Application\" means the Nexus desktop software, its updates and its documentation; \"Companion Services\" means the Provider's HomeFund, Nodex, TimeLog, WordBook and studyAid services that the Application connects to; \"User\" or \"you\" means the natural person who installs or uses the Application; \"Third-Party Processors\" means the third parties listed in clause 6; \"Personal Data\" means any information relating to an identified or identifiable natural person; \"User Content\" means any text, audio, image, file or other material that you enter into, record with or process through the Application."
+    },
+    "c2": {
+      "title": "2. Acceptance and scope",
+      "body": "These Terms govern your installation and use of the Application and the processing of Personal Data by or through it. You accept them by clicking \"Accept\". If you do not accept them, you must not use the Application and must click \"Quit\". Until you accept, the Application does not record activity, record meetings, listen for the wake word or read email.\n\nThese Terms are versioned. The Application records the version you accepted and the date and time of acceptance on your device. When the Provider makes a material change, the Application will ask you to accept the new version before it continues to collect data, and your continued use after accepting constitutes acceptance of the new version."
+    },
+    "c3": {
+      "title": "3. License and permitted use",
+      "body": "Subject to your compliance with these Terms, the Provider grants you a personal, non-exclusive, non-transferable, non-sublicensable and revocable license to install and use the Application on devices you own or control, for your own personal purposes.\n\nYou shall not: (a) copy, modify, translate or create derivative works of the Application, except as permitted by mandatory law; (b) decompile, disassemble or reverse engineer it, except to the extent mandatory law expressly permits; (c) rent, lease, lend, sell, sublicense, distribute or otherwise make it available to third parties; (d) remove or alter any proprietary notice; (e) circumvent any security, authentication or usage limit; (f) use it to infringe the rights of any person, to record or monitor any person without the consents required by law, or for any unlawful purpose; or (g) use it in a manner that may damage, disable or overburden the Application, the Companion Services or the Third-Party Processors.\n\nThe Application, including its code, design and trademarks, is and remains the exclusive property of the Provider and its licensors. No right is granted except as expressly set out in these Terms."
+    },
+    "c4": {
+      "title": "4. Data collected",
+      "body": "Depending on the features you enable, the Application processes the following categories of data:\n\n(a) Activity data (TimeLog): while the TimeLog feature is enabled, the name of the application in the foreground, its window title, the address of the web page shown in supported browsers (read from the address bar or, failing that, from the browser history) and periods of inactivity, sampled every few seconds. Incognito and private windows, and applications and sites on your exclusion list, are not uploaded. Only daily totals per application, site, page and window are sent to the Companion Services; individual events, URL query strings and Claude Code messages are not sent.\n\n(b) Study data (studyAid): for each completed study session, the course name and its duration.\n\n(c) Meeting data (Meetings): only after you choose to record, the audio of the selected application or of the whole device and of the selected microphone; the resulting transcripts, live captions, summaries, decisions, tasks, labels and names of participants.\n\n(d) Voice data: dictation audio, which is transcribed on your device; and, if you enable the wake word, microphone audio analysed on your device, together with the voice samples you record or import to train it.\n\n(e) Assistant input: the text, dictated text, images and files you submit through the quick bar, and, when the assistant requests it to fulfil your request, a screenshot of the display under the cursor taken when the bar opened.\n\n(f) Email data: from the Gmail accounts you connect, messages matching the Application's searches for bank and payment receipts.\n\n(g) Account and credential data: your email address and session for signing in; access keys and tokens, which are stored in the operating system's credential store.\n\n(h) Diagnostic data: a local log file of the Application's operations, which excludes amounts, notes, transcripts and keys."
+    },
+    "c5": {
+      "title": "5. Purposes and legal basis",
+      "body": "The Provider processes the data described in clause 4 solely to provide the features you enable, including recording and summarising your time, meetings and studies, interpreting your requests, creating records in the Companion Services, securing your account and diagnosing faults. The processing is carried out in accordance with Colombian Law 1581 of 2012, Decree 1377 of 2013 and the rules that amend or complement them. The legal bases for processing are your prior, express and informed authorisation, given by accepting these Terms and by enabling each feature, and the performance of the service you request. The Provider does not sell Personal Data and does not use it for advertising."
+    },
+    "c6": {
+      "title": "6. Third-Party Processors and international transfers",
+      "body": "To provide the Application, data is transmitted to the following Third-Party Processors, each of which processes it under its own terms and privacy policy: (a) Anthropic, PBC (Claude), which receives assistant input, meeting transcripts and the other content needed to interpret requests, answer questions, suggest answers during a meeting and write summaries; (b) Deepgram, Inc., which receives meeting audio to produce live captions and transcripts; (c) Supabase, Inc., which provides sign-in and the delivery of items to the Inbox; (d) Google LLC, through the Gmail API, for the accounts you connect; and (e) GitHub, Inc., from which the Application downloads its updates.\n\nThese Third-Party Processors may store and process data in the United States of America and in other countries whose data-protection laws may differ from those of your country. By accepting these Terms you consent to such international transfers. The Provider is not responsible for the acts or omissions of the Third-Party Processors."
+    },
+    "c7": {
+      "title": "7. Storage, security and retention",
+      "body": "Activity data, history, voice samples and other local records are stored in a database on your device encrypted with SQLCipher, whose key is kept in the operating system's credential store. Meeting recordings and full transcripts remain on your device; only the outputs described in clause 6 leave it. Access keys and tokens are kept only in the operating system's credential store and never in plain-text files.\n\nLocal data is retained until you delete it. Data sent to the Companion Services is retained in accordance with their settings until you delete it there. The Provider implements reasonable technical and organisational measures, but no method of storage or transmission is completely secure, and the Provider does not guarantee the absolute security of any data."
+    },
+    "c8": {
+      "title": "8. Your rights",
+      "body": "Under Law 1581 of 2012 and Decree 1377 of 2013 you have the right to: (a) know, update and rectify your Personal Data; (b) request proof of the authorisation you granted; (c) be informed, upon request, of the use given to your Personal Data; (d) file complaints for breaches of data-protection law with the Superintendence of Industry and Commerce (Superintendencia de Industria y Comercio, SIC), the competent authority, after exhausting the request procedure before the Provider; (e) revoke the authorisation and request the deletion of your Personal Data when the processing does not respect constitutional and legal principles, rights and guarantees; and (f) access your Personal Data free of charge. You may exercise these rights in the Application by disabling any feature or application in Settings, by removing connected Gmail accounts, by exporting or deleting local data by date range in Settings › System › Local database, and by deleting records in the Companion Services; or by writing to {{contact}}. Withdrawal of consent does not affect the lawfulness of processing carried out before it, and disabling a feature may prevent the Application from providing it.\n\nInquiries are answered within ten (10) business days of receipt, extendable by up to five (5) business days with notice of the reason. Claims are answered within fifteen (15) business days from the day after receipt, extendable by up to eight (8) business days with notice of the reason. A claim must include your identification, a description of the facts giving rise to it, your address and any supporting documents."
+    },
+    "c9": {
+      "title": "9. Your responsibilities",
+      "body": "You are solely responsible for your use of the Application and for all User Content. In particular, before recording, transcribing or summarising any meeting or conversation, you must inform all participants and obtain every consent required by the laws applicable to you and to them. The Provider does not verify whether such consents were obtained and accepts no liability for recordings made without them.\n\nYou are also responsible for keeping your device, account and credentials secure, for the accuracy of the records you approve, for having the right to access the email accounts you connect, and for complying with the terms of the Third-Party Processors and of any website you use within the Application."
+    },
+    "c10": {
+      "title": "10. Disclaimers",
+      "body": "THE APPLICATION IS PROVIDED \"AS IS\" AND \"AS AVAILABLE\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, ACCURACY AND NON-INFRINGEMENT, TO THE FULLEST EXTENT PERMITTED BY LAW. The Provider does not warrant that the Application will be uninterrupted, error-free or free of harmful components, nor that it will be compatible with your device or with third-party services.\n\nOutputs generated by artificial intelligence, including transcripts, summaries, interpretations, suggested answers and recorded amounts, may be inaccurate, incomplete or misleading, and you must review them before relying on them. Nothing in the Application constitutes financial, accounting, tax, legal, medical or other professional advice."
+    },
+    "c11": {
+      "title": "11. Limitation of liability",
+      "body": "TO THE FULLEST EXTENT PERMITTED BY LAW, THE PROVIDER, ITS AFFILIATES AND THEIR PERSONNEL SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, EXEMPLARY OR PUNITIVE DAMAGES, OR FOR ANY LOSS OF PROFITS, REVENUE, DATA, GOODWILL OR BUSINESS OPPORTUNITY, ARISING OUT OF OR IN CONNECTION WITH THE APPLICATION OR THESE TERMS, EVEN IF ADVISED OF THEIR POSSIBILITY. THE PROVIDER'S AGGREGATE LIABILITY FOR ALL CLAIMS SHALL NOT EXCEED THE GREATER OF THE AMOUNTS YOU PAID FOR THE APPLICATION IN THE TWELVE (12) MONTHS PRECEDING THE CLAIM AND FIFTY UNITED STATES DOLLARS (USD 50). Nothing in these Terms limits liability that cannot be limited under applicable law."
+    },
+    "c12": {
+      "title": "12. Indemnification",
+      "body": "You shall defend, indemnify and hold harmless the Provider, its affiliates and their personnel from and against any claim, demand, loss, damage, cost or expense, including reasonable legal fees, arising out of or related to your User Content, your use of the Application, your breach of these Terms or your violation of any law or third-party right, including any recording made without the consent of its participants."
+    },
+    "c13": {
+      "title": "13. Changes to the Terms",
+      "body": "The Provider may amend these Terms at any time. Material changes will be presented in the Application and will require your acceptance before data collection continues. Non-material changes take effect when published in a new version of the Application. If you do not accept an amended version, you must stop using the Application."
+    },
+    "c14": {
+      "title": "14. Termination",
+      "body": "You may terminate these Terms at any time by uninstalling the Application. The Provider may suspend or terminate your license and access to the Companion Services, with or without notice, if you breach these Terms or if required by law or by a Third-Party Processor. Upon termination, the license granted in clause 3 ends and you must cease all use of the Application. Clauses 4 to 12, 15 and 16 survive termination."
+    },
+    "c15": {
+      "title": "15. Governing law and jurisdiction",
+      "body": "These Terms are governed by the laws of {{law}}, without regard to its conflict-of-law rules. Any dispute arising out of or in connection with them shall be submitted to the exclusive jurisdiction of the competent courts of {{courts}}, without prejudice to the powers of the Superintendence of Industry and Commerce or to any right you may have as a consumer under Colombian Law 1480 of 2011. If any provision of these Terms is held invalid or unenforceable, the remaining provisions remain in full force and effect. The Provider's failure to enforce any provision is not a waiver of it."
+    },
+    "c16": {
+      "title": "16. Contact",
+      "body": "For any question, request or complaint regarding these Terms or the processing of your Personal Data, contact {{provider}} at {{contact}}."
+    }
+  },
+  "accept": "Accept",
+  "quit": "Quit",
+  "failed": "The acceptance wasn't saved. Try again."
+}

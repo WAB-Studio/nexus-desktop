@@ -1,11 +1,12 @@
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { Card } from "../api/interpret";
-import { Field, type Edit } from "./Field";
+import { Button } from "../common/Button";
+import { logoFor } from "../window/icons";
+import type { Edit } from "./edit";
+import { Field } from "./Field";
 import { formatMoney } from "./money";
 import { useCardProblems } from "./problems";
-import { logoFor } from "../window/icons";
-import { Button } from "../common/Button";
 import "./cards.css";
 
 interface Props {
@@ -22,7 +23,8 @@ interface Props {
   saving?: boolean;
 }
 
-// Each module names its texts in `<module>.json`: `name`, `actions.<action>`, `fields.<field>`.
+// The confirmation card of every app (RF-03): its name and action, one row per field, then what blocks Save and the
+// buttons. Each module names its texts in `<module>.json`: `name`, `actions.<action>`, `fields.<field>`.
 export function CardView({ card, onEdit, onSave, onRecovered, onCancel, locked = false, saving = false }: Props) {
   const { t, i18n } = useTranslation();
   const { module, action } = card.command;
@@ -39,55 +41,50 @@ export function CardView({ card, onEdit, onSave, onRecovered, onCancel, locked =
     onEdit("/amountCents", sum);
     root.current?.querySelector<HTMLInputElement>('input[name="/amountCents"]')?.focus();
   };
+  const footer = missing.length > 0 || gap || (onCancel && !locked);
   return (
     <section ref={root} className="card" aria-label={t(`${module}.name`, { defaultValue: module })}>
       <h2 className="card-title">
-        {logo && <img className="logo" src={logo} alt="" />}
-        <span>
-          {t(`${module}.name`, { defaultValue: module })} ·{" "}
-          {t(`${module}.actions.${action}`, { defaultValue: action })}
-        </span>
-        <span className="card-review">{t("bar.review")}</span>
+        {logo && <img className="card-logo" src={logo} alt="" />}
+        {t(`${module}.name`, { defaultValue: module })} · {t(`${module}.actions.${action}`, { defaultValue: action })}
       </h2>
       <fieldset className="card-fields" disabled={locked}>
         {card.fields.map(({ name, value }) => (
           <Field key={name} card={shown} problems={problems} path={`/${name}`} name={name} value={value} onEdit={onEdit} onSave={onSave} onRecovered={onRecovered} />
         ))}
       </fieldset>
-      {/* Stays in view while a long card scrolls: what blocks Save and how to save. */}
-      <div className="card-footer">
-        {missing.length > 0 && (
-          <p className="card-error" role="alert">
-            {t("bar.missing", { fields: missing.join(", ") })}
-          </p>
-        )}
-        {gap && (
-          <p className="card-error card-gap" role="alert">
-            <span>
-              {gap.total === null
-                ? t("bar.splitsSum", { sum: money(gap.sum) })
-                : t("bar.splitsGap", { sum: money(gap.sum), total: money(gap.total) })}
-            </span>
-            <button type="button" className="card-button" onClick={() => takeSum(gap.sum)}>
-              {t("bar.useSum", { sum: money(gap.sum) })}
-            </button>
-          </p>
-        )}
-        <div className="card-actions">
-          <p className="card-hint">{t("bar.hint")}</p>
+      {/* Stays in view while a long card scrolls. */}
+      {footer && (
+        <div className="card-footer">
+          {missing.length > 0 && (
+            <p className="card-error" role="alert">
+              {t("bar.missing", { fields: missing.join(", ") })}
+            </p>
+          )}
+          {gap && (
+            <p className="card-error card-retry" role="alert">
+              <span>
+                {gap.total === null
+                  ? t("bar.splitsSum", { sum: money(gap.sum) })
+                  : t("bar.splitsGap", { sum: money(gap.sum), total: money(gap.total) })}
+              </span>
+              <button type="button" className="card-button" onClick={() => takeSum(gap.sum)}>
+                {t("bar.useSum", { sum: money(gap.sum) })}
+              </button>
+            </p>
+          )}
           {onCancel && !locked && (
-            <>
+            <div className="card-actions">
               <button type="button" className="card-button" onClick={onCancel}>
                 {t("bar.send.cancel")}
               </button>
               <Button className="card-button button-primary" pending={saving} onClick={onSave}>
                 {t("bar.save")}
               </Button>
-
-            </>
+            </div>
           )}
         </div>
-      </div>
+      )}
     </section>
   );
 }

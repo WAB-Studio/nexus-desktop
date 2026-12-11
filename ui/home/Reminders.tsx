@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cancelReminder, moveReminder, onRemindersChanged, upcomingReminders, type Reminder } from "../api/reminders";
+import { useKept } from "../common/kept";
 import { formatWhen, fromLocalInput, toLocalInput } from "../cards/when";
 
 // The next ones only: a long list belongs to a question in the bar («qué recordatorios tengo»).
@@ -9,7 +10,7 @@ const SHOWN = 5;
 /** RF-62: the reminders and alarms still to ring, each cancelled or moved to another time. */
 export function Reminders() {
   const { t, i18n } = useTranslation();
-  const [reminders, setReminders] = useState<Reminder[] | null>(null);
+  const [reminders, setReminders] = useKept<Reminder[]>("reminders");
   const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -33,7 +34,7 @@ export function Reminders() {
 
   if (reminders === null) return null;
   return (
-    <section className="panel home-reminders" aria-labelledby="home-reminders">
+    <section className="panel" aria-labelledby="home-reminders">
       <div className="panel-header">
         <h2 id="home-reminders">{t("reminders.home.title")}</h2>
       </div>

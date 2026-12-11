@@ -57,7 +57,6 @@ export function YourName() {
           <input
             id="meetings-your-name"
             className="settings-input"
-            aria-describedby="meetings-your-name-help"
             value={name}
             onChange={(event) => {
               setName(event.target.value);
@@ -68,9 +67,6 @@ export function YourName() {
             {t("meetingsSettings.save")}
           </Button>
         </div>
-        <p id="meetings-your-name-help" className="settings-hint">
-          {t("meetingsSettings.general.yourNameHelp")}
-        </p>
       </form>
       {said.error && (
         <p role="alert" className="settings-error">

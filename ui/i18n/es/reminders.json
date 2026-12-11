@@ -27,7 +27,7 @@
   },
   "home": {
     "title": "Recordatorios",
-    "empty": "Nada pendiente. Dile a la barra «recuérdame en 20 min sacar la ropa».",
+    "empty": "No tienes recordatorios",
     "alarm": "Alarma",
     "fromClaude": "Claude",
     "edit": "Cambiar hora",

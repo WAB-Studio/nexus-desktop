@@ -21,7 +21,6 @@ export function TypesSection() {
   return (
     <ClassesSection
       title={t("meetingsDirectory.types.title")}
-      hint={t("meetingsDirectory.types.help")}
       addLabel={t("meetingsDirectory.types.add")}
       placeholder={t("meetingsDirectory.types.name")}
       empty={t("meetingsDirectory.types.empty")}

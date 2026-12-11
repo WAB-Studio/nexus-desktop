@@ -68,64 +68,15 @@
   border-radius: var(--radius-item);
 }
 
-/* Settings → Apps: each app's logo, name and what it does, and its switch. */
-.settings-module {
-  display: flex;
-  gap: var(--space-4);
-  align-items: center;
-  padding-block-start: var(--space-4);
-  border-top: var(--border-width) solid var(--color-border);
-  cursor: pointer;
-}
-
+/* Settings → Apps: each app's logo and its "Connected" state, in its switch's row. */
 .settings-module-logo {
   width: var(--logo-size-lg);
   height: var(--logo-size-lg);
 }
 
-.settings-module-text {
-  display: grid;
-  flex: 1;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.settings-module-name {
-  font-weight: var(--font-weight-medium);
-}
-
-/* A checkbox drawn as a switch: a pill track, sage when on, with its knob. */
-.switch {
-  flex: none;
-  position: relative;
-  width: var(--switch-width);
-  height: var(--switch-height);
-  margin: 0;
-  border-radius: var(--radius-pill);
-  background: var(--color-control-border);
-  appearance: none;
-  cursor: pointer;
-  transition: background var(--duration-fast);
-}
-
-.switch::after {
-  content: "";
-  position: absolute;
-  inset-block-start: calc((var(--switch-height) - var(--switch-knob)) / 2);
-  inset-inline-start: calc((var(--switch-height) - var(--switch-knob)) / 2);
-  width: var(--switch-knob);
-  height: var(--switch-knob);
-  border-radius: var(--radius-round);
-  background: var(--color-knob);
-  transition: inset-inline-start var(--duration-fast);
-}
-
-.switch:checked {
-  background: var(--color-accent);
-}
-
-.switch:checked::after {
-  inset-inline-start: calc(var(--switch-width) - var(--switch-knob) - (var(--switch-height) - var(--switch-knob)) / 2);
+.settings-module-state {
+  color: var(--color-success);
+  font-size: var(--font-size-sm);
 }
 
 /* Half the window's height, so its buttons stay in view in a small window without a second scrollbar; never
@@ -232,7 +183,7 @@ fieldset.settings-field > legend {
 
 /* In Meetings' wide pages a box or list stays a readable width instead of crossing the whole column. */
 input.settings-input,
-select.settings-input {
+.settings-field .picker {
   max-width: var(--content-max-width);
 }
 

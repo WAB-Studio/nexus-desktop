@@ -9,9 +9,7 @@
   "closed": "Modo enfoque: cerré {{game}}",
   "settings": {
     "switch": "Modo enfoque",
-    "switchHint": "Mientras está activado, Nexus cierra los juegos al abrirse y los navegadores no abren las páginas de la lista. También desde el icono de la bandeja o escribiendo «modo enfoque on» en la barra.",
     "proxyInUse": "Las páginas no se bloquean: tienes un proxy propio configurado en Windows y Nexus no lo reemplaza.",
-    "managedHint": "Funciona con Chrome, Edge, Brave y Firefox a través de la configuración de proxy de Windows. Si cierras Nexus, las páginas se vuelven a abrir.",
     "games": "Juegos",
     "gamesHint": "Una carpeta (con \\, como \\Riot Games\\) o el nombre de un programa (steam.exe).",
     "sites": "Páginas",
@@ -22,10 +20,9 @@
     "newGame": "Carpeta o programa",
     "newSite": "Dominio, como tiktok.com",
     "suggestions": "Sugerencias",
-    "suggestionsHint": "Las páginas en las que más tiempo pasaste en los últimos 14 días, según TimeLog en este PC. Marca las que quieras bloquear.",
     "noSuggestions": "Todavía no hay páginas registradas por TimeLog.",
     "distraction": "Distracción probable",
-    "block": "Bloquear las marcadas",
+    "block": "Bloquear marcadas",
     "minutes": "{{count}} min",
     "hours": "{{hours}} h {{minutes}} min"
   }

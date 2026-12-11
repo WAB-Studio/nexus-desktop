@@ -19,9 +19,8 @@
   },
   "settings": {
     "legend": "Estudio",
-    "reminder": "Recordarme estudiar",
-    "goals": "Avisarme según mis metas de studyAid",
-    "reminderHint": "Como mucho un aviso al día, y solo si vas atrasado con la meta de la semana o se acumulan ejercicios o repasos; nunca mientras grabas una reunión. Sin metas en studyAid, avisa tras 3 días sin estudiar. Tus sesiones cuentan como horas de estudio en TimeLog.",
+    "reminder": "Recordatorio de estudio",
+    "goals": "Metas de studyAid",
     "weekHours": "Esta semana: {{done}} h de {{target}} h.",
     "weekExercises": "Esta semana: {{done}} de {{target}} ejercicios.",
     "noGoal": "studyAid no tiene meta para esta semana.",

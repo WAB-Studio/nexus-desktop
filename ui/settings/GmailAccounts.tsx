@@ -6,6 +6,7 @@ import { gmailAccounts, gmailAdd, gmailRemove, type GmailAccount } from "../api/
 import { Button } from "../common/Button";
 import { useAction } from "../common/useAction";
 import i18n from "../i18n";
+import "./account.css";
 
 const REFRESH_MS = 10_000;
 

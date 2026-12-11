@@ -14,8 +14,9 @@ import { useAction } from "../common/useAction";
 import { ClassRow, ClassesSection } from "./ClassesSection";
 import { useDirectoryList, type Run } from "./directoryData";
 import { MoreMenu } from "./MoreMenu";
-import { Picker } from "./Picker";
+import { Picker } from "../common/Picker";
 import { TypesSection } from "./TypesSection";
+import { Icon } from "../common/Icon";
 
 /** The deepest a label can hold another one (three levels). */
 const DEEPEST_PARENT = 1;
@@ -41,7 +42,6 @@ function ProjectsSection() {
   return (
     <ClassesSection
       title={t("meetingsDirectory.labels.title")}
-      hint={t("meetingsDirectory.labels.help")}
       addLabel={t("meetingsDirectory.labels.addTop")}
       placeholder={t("meetingsDirectory.labels.name")}
       empty={t("meetings.labels.empty")}
@@ -100,7 +100,7 @@ function ProjectRow({ label, tree, run, rows }: RowProps) {
           title={addInside}
           onClick={() => open("add")}
         >
-          <span aria-hidden dangerouslySetInnerHTML={{ __html: addIcon }} />
+          <Icon svg={addIcon} />
         </button>
       )}
       <MoreMenu

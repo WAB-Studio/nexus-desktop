@@ -83,6 +83,7 @@ impl Processing {
             library: store,
             summarise: true,
             suggest_labels: false,
+            nodex: true,
         };
         process(group, &ports).await
     }

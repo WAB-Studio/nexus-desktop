@@ -16,12 +16,13 @@ import { meetingLabels, type LabelNode } from "../api/meetingDirectory";
 import { allTags, crumb, isNamed, isUnder, matches, plainWords, startOf, titleOf, toggleTag, type Entry } from "./entries";
 import { Found, useFound } from "./Found";
 import "./MeetingList.css";
-import { Picker } from "./Picker";
+import { Picker } from "../common/Picker";
 import { clock, isoStamp } from "./live";
 import { VirtualRows } from "./VirtualRows";
 import { Button } from "../common/Button";
 import { useAction } from "../common/useAction";
 import { Skeleton } from "../common/Skeleton";
+import { Icon } from "../common/Icon";
 
 interface Props {
   list: Entry[];
@@ -75,7 +76,7 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen, onS
     <>
       <div className="meetings-toolbar">
         <label className="meetings-find">
-          <span aria-hidden dangerouslySetInnerHTML={{ __html: searchIcon }} />
+          <Icon svg={searchIcon} />
           <input
             type="search"
             placeholder={t("meetings.view.search")}
@@ -99,7 +100,7 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen, onS
         {tags.length > 0 && (
           <button className="meetings-tool" aria-expanded={showTags} onClick={() => setShowTags(!showTags)}>
             {t("meetings.list.tagsButton")}
-            <span aria-hidden dangerouslySetInnerHTML={{ __html: showTags ? collapseIcon : expandIcon }} />
+            <Icon svg={showTags ? collapseIcon : expandIcon} />
           </button>
         )}
         <button
@@ -109,7 +110,7 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen, onS
           aria-pressed={archived}
           onClick={() => setArchived(!archived)}
         >
-          <span aria-hidden dangerouslySetInnerHTML={{ __html: archiveIcon }} />
+          <Icon svg={archiveIcon} />
         </button>
         <button
           className="meetings-tool square"
@@ -118,7 +119,7 @@ export function MeetingList({ list, past, loading, failed, scroller, onOpen, onS
           aria-expanded={whole}
           onClick={() => setWhole(!whole)}
         >
-          <span aria-hidden dangerouslySetInnerHTML={{ __html: whole ? expandIcon : collapseIcon }} />
+          <Icon svg={whole ? expandIcon : collapseIcon} />
         </button>
       </div>
       {(showTags || query.trim() !== "") && offered.length > 0 && (
@@ -281,7 +282,7 @@ function Classes({ meeting }: { meeting: PastMeeting }) {
 export const tone = (step: string) => {
   if (step === "failed") return "attention";
   if (step === "deepgram_key" || step === "approval") return "decision";
-  return ["server", "paused", "unreachable", "queued"].includes(step) ? "waiting" : "working";
+  return ["paused", "unreachable", "queued"].includes(step) ? "waiting" : "working";
 };
 
 /** Why Deepgram failed, while the meeting waits for a retry or failed. */

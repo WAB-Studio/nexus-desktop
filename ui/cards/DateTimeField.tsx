@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Edit } from "./Field";
+import type { Edit } from "./edit";
 import { formatWhen, fromLocalInput, toLocalInput, toRfc3339 } from "./when";
 import "./cards.css";
 

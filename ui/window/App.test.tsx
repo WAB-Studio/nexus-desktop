@@ -39,6 +39,7 @@ test("the sidebar shows the native views, the enabled modules and Settings, and 
   mockIPC(
     (cmd) => {
       if (cmd === "list_modules") return [meetings(false), nodex(true)];
+      if (cmd === "consent") return { accepted: true, version: 1 };
       if (cmd === "session_status") return { signedIn: true, email: "a@b.co" };
       if (cmd === "settings") return { shortcut: "Ctrl+Alt+Space" };
       if (cmd === "history") return [];
@@ -59,6 +60,7 @@ test("studyAid's view says when it can't start (RF-34)", async () => {
   mockIPC((cmd) => {
     if (cmd === "list_modules") return [{ id: "studyaid", enabled: true, view: { kind: "local" } }];
     if (cmd === "show_web_view") throw { code: "not_installed", detail: "no shortcut script" };
+    if (cmd === "consent") return { accepted: true, version: 1 };
     if (cmd === "session_status") return { signedIn: true, email: "a@b.co" };
     if (cmd === "settings") return { shortcut: "Ctrl+Alt+Space" };
     if (cmd === "history") return [];
@@ -74,6 +76,7 @@ test("turning a module off and on keeps the native entries, and picking it shows
   mockIPC(
     (cmd, args) => {
       if (cmd === "list_modules") return [nodex(true)];
+      if (cmd === "consent") return { accepted: true, version: 1 };
       if (cmd === "session_status") return { signedIn: true, email: "a@b.co" };
       if (cmd === "settings") return { shortcut: "Ctrl+Alt+Space" };
       if (cmd === "show_web_view") {
@@ -107,6 +110,7 @@ test("a reload (F5) comes back to the view on screen, or to Home once its app is
   mockIPC(
     (cmd, args) => {
       if (cmd === "list_modules") return [nodex(enabled)];
+      if (cmd === "consent") return { accepted: true, version: 1 };
       if (cmd === "session_status") return { signedIn: true, email: "a@b.co" };
       if (cmd === "settings") return { shortcut: "Ctrl+Alt+Space" };
       if (cmd === "show_web_view") {
@@ -144,6 +148,7 @@ test("a reload (F5) comes back to the view on screen, or to Home once its app is
 
 test("signed out, the window is only the sign-in (RNF-05)", async () => {
   mockIPC((cmd) => {
+    if (cmd === "consent") return { accepted: true, version: 1 };
     if (cmd === "session_status") return { signedIn: false, email: null };
     if (cmd === "list_modules") return [nodex(true)];
   });
@@ -152,10 +157,29 @@ test("signed out, the window is only the sign-in (RNF-05)", async () => {
   expect(screen.queryByRole("navigation", { name: i18n.t("window.sidebar") })).toBeNull();
 });
 
+test("until the privacy policy is accepted the window is only the privacy screen; Accept sends its version (RF-64)", async () => {
+  const accepted: unknown[] = [];
+  mockIPC((cmd, args) => {
+    if (cmd === "consent") return { accepted: false, version: 3 };
+    if (cmd === "accept_terms") accepted.push(args);
+    if (cmd === "session_status") return { signedIn: true, email: "a@b.co" };
+    if (cmd === "list_modules") return [nodex(true)];
+    if (cmd === "settings") return { shortcut: "Ctrl+Alt+Space" };
+    if (cmd === "history") return [];
+  });
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: i18n.t("consent.accept") }));
+  expect(screen.queryByRole("navigation", { name: i18n.t("window.sidebar") })).toBeNull();
+
+  await screen.findByRole("navigation", { name: i18n.t("window.sidebar") });
+  expect(accepted).toEqual([{ version: 3 }]);
+});
+
 test("the sidebar toggles full and rail with its button and Ctrl+B, and keeps the choice (RF-07)", async () => {
   mockIPC(
     (cmd) => {
       if (cmd === "list_modules") return [nodex(true)];
+      if (cmd === "consent") return { accepted: true, version: 1 };
       if (cmd === "session_status") return { signedIn: true, email: "a@b.co" };
       if (cmd === "settings") return { shortcut: "Ctrl+Alt+Space" };
       if (cmd.startsWith("inbox_")) return [];
@@ -193,6 +217,7 @@ test("the apps move by dragging and with Alt+Up/Down, and the move is announced 
     (cmd, args) => {
       if (cmd === "list_modules") return [app("homefund"), app("meetings"), app("nodex")];
       if (cmd === "set_module_order") sent.push((args as { order: string[] }).order);
+      if (cmd === "consent") return { accepted: true, version: 1 };
       if (cmd === "session_status") return { signedIn: true, email: "a@b.co" };
       if (cmd === "settings") return { shortcut: "Ctrl+Alt+Space" };
       if (cmd === "history") return [];

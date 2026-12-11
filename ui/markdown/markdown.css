@@ -37,6 +37,10 @@
   color: var(--color-text-muted);
 }
 
+/* A web link (opens in the browser) and a note's [[wikilink]] (only shown) read alike. */
+.markdown a,
 .markdown-link {
+  color: var(--color-link);
+  font-size: inherit;
   text-decoration: underline;
 }

@@ -36,7 +36,7 @@ async function read(file: File): Promise<Attachment> {
   return { mediaType: type, data: await base64(blob) };
 }
 
-/** RF-49: an image (a receipt, notes…) or a PDF pasted or dropped on the bar, kept only in memory. `onRefused` gets an i18n code under
+/** RF-49: an image (a receipt, notes…) or a PDF pasted or dropped on the bar or Home's ask field, kept only in memory. `onRefused` gets an i18n code under
  * `bar.errors`. Other files are ignored, so a pasted text works as always. */
 export function useAttachment(onRefused: (code: string) => void) {
   const [attachment, setAttachment] = useState<Attachment | null>(null);
@@ -58,5 +58,5 @@ export function useAttachment(onRefused: (code: string) => void) {
     take(event.dataTransfer?.files);
   };
 
-  return { attachment, clear: () => setAttachment(null), onPaste, onDragOver, onDrop };
+  return { attachment, attach: setAttachment, clear: () => setAttachment(null), onPaste, onDragOver, onDrop };
 }

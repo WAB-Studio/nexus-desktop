@@ -3,17 +3,22 @@ import { useTranslation } from "react-i18next";
 import { errorCode } from "../../api/errors";
 import { testMeetingSummaries, type AfterMeeting, type Effort } from "../../api/meetingsSettings";
 import { PageError } from "./Error";
+import { Nodex } from "./Nodex";
 import { usePrefs } from "./usePrefs";
-import { Picker } from "../Picker";
+import { Picker } from "../../common/Picker";
+import { RadioGroup } from "../../common/RadioGroup";
+import { Switch } from "../../common/Switch";
 
 const EFFORTS: Effort[] = ["high", "medium", "low"];
 const AFTER: AfterMeeting[] = ["automatic", "transcribe_only", "ask", "nothing"];
 
-/** Settings › Meetings › Summaries, as Meeting Transcriber's: what happens after a meeting (RF-30), which Claude model
- * summarises, how hard it thinks, whether it suggests labels, and a test that Claude answers. */
+/** Meetings ⚙ › Summaries, as Meeting Transcriber's: what happens after a meeting (RF-30), which Claude model
+ * summarises, how hard it thinks, whether it suggests labels, a test that Claude answers; then the notes in Nodex. */
 export function Summaries() {
   const { t } = useTranslation();
-  const { view, error, saved, change } = usePrefs();
+  // One for both groups: each change sends the whole settings back.
+  const prefs = usePrefs();
+  const { view, error, saved, change } = prefs;
   // MT's Test: null untried, "testing", "ok" or why it failed.
   const [test, setTest] = useState<string | null>(null);
   if (!view) return <PageError code={error} />;
@@ -26,36 +31,27 @@ export function Summaries() {
     );
   };
   return (
+    <>
     <section className="settings-group" aria-label={t("meetingsSettings.pages.summaries")}>
       <PageError code={error} saved={saved} />
-      <fieldset className="settings-field">
-        <legend>{t("meetingsSettings.summaries.after")}</legend>
-        {AFTER.map((after) => (
-          <label key={after} className="settings-check">
-            <input
-              type="radio"
-              name="after-meeting"
-              checked={view.settings.afterMeeting === after}
-              onChange={() => change({ afterMeeting: after })}
-            />
-            {t(`meetingsSettings.summaries.afterOptions.${after}`)}
-          </label>
-        ))}
-      </fieldset>
+      <div className="settings-field">
+        {t("meetingsSettings.summaries.after")}
+        <RadioGroup
+          label={t("meetingsSettings.summaries.after")}
+          value={view.settings.afterMeeting}
+          onChange={(afterMeeting) => change({ afterMeeting })}
+          choices={AFTER.map((after) => ({ value: after, label: t(`meetingsSettings.summaries.afterOptions.${after}`) }))}
+        />
+      </div>
       <label className="settings-field">
         {t("meetingsSettings.summaries.model")}
         <Picker
           label={t("meetingsSettings.summaries.model")}
-          describedBy="summary-model-help"
           value={view.settings.summaryModel ?? view.defaultSummaryModel}
           onChange={(value) => change({ summaryModel: value === view.defaultSummaryModel ? null : value })}
           choices={view.summaryModels.map((id) => ({ value: id, label: model(id) }))}
         />
       </label>
-      {/* Outside the label, so the list's name stays short; read as its description. */}
-      <p id="summary-model-help" className="settings-hint">
-        {t("meetingsSettings.summaries.modelHelp")}
-      </p>
       <div className="settings-row">
         <button type="button" className="settings-button" disabled={test === "testing"} onClick={runTest}>
           {t("meetingsSettings.summaries.test")}
@@ -77,19 +73,13 @@ export function Summaries() {
           choices={EFFORTS.map((effort) => ({ value: effort, label: t(`meetingsSettings.summaries.efforts.${effort}`) }))}
         />
       </label>
-      <label className="settings-check">
-        <input
-          type="checkbox"
-          role="switch"
-          aria-describedby="suggest-labels-help"
-          checked={view.settings.suggestLabels}
-          onChange={(e) => change({ suggestLabels: e.target.checked })}
-        />
-        {t("meetingsSettings.summaries.suggestLabels")}
-      </label>
-      <p id="suggest-labels-help" className="settings-hint">
-        {t("meetingsSettings.summaries.suggestLabelsHelp")}
-      </p>
+      <Switch
+        label={t("meetingsSettings.summaries.suggestLabels")}
+        checked={view.settings.suggestLabels}
+        onChange={(suggestLabels) => change({ suggestLabels })}
+      />
     </section>
+    <Nodex prefs={prefs} />
+    </>
   );
 }

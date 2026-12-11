@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { login, logout, sendLoginCode, sessionStatus } from "../api/session";
-import { ConnectedApps } from "./ConnectedApps";
+import { forgetKept } from "../common/kept";
 import "./account.css";
 import { Button } from "../common/Button";
 import { Skeleton } from "../common/Skeleton";
@@ -63,6 +63,7 @@ export function Account() {
   const signOut = () =>
     run(async () => {
       await logout();
+      forgetKept();
       setSignedInAs(null);
     }, "failed");
 
@@ -72,21 +73,18 @@ export function Account() {
     <fieldset className="settings-group">
       <legend>{t("settings.account.title")}</legend>
       {signedInAs !== null ? (
-        <>
-          <div className="account-profile">
-            <span className="account-avatar" aria-hidden>
-              {signedInAs.charAt(0).toUpperCase()}
-            </span>
-            <span className="account-who">
-              <span className="account-email">{signedInAs}</span>
-              <span className="settings-hint">{t("settings.account.signedIn", { email: signedInAs })}</span>
-            </span>
-            <Button className="button button-small button-danger" pending={busy} onClick={signOut}>
-              {t("settings.account.signOut")}
-            </Button>
-          </div>
-          <ConnectedApps />
-        </>
+        <div className="account-profile">
+          <span className="account-avatar" aria-hidden>
+            {signedInAs.charAt(0).toUpperCase()}
+          </span>
+          <span className="account-who">
+            <span className="account-email">{signedInAs}</span>
+            <span className="settings-hint">{t("settings.account.signedIn", { email: signedInAs })}</span>
+          </span>
+          <Button className="button button-small button-danger" pending={busy} onClick={signOut}>
+            {t("settings.account.signOut")}
+          </Button>
+        </div>
       ) : codeSent ? (
         <form className="account-step" onSubmit={signIn}>
           <p className="account-step-count mono">{t("settings.account.step", { step: 2 })}</p>
@@ -126,7 +124,7 @@ export function Account() {
               type="email"
               autoComplete="email"
               required
-              // Signed out, Settings opens on this field (first run).
+              // Signed out, the sign-in opens on this field.
               autoFocus
               value={email}
               onChange={(event) => setEmail(event.target.value)}

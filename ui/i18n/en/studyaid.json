@@ -19,9 +19,8 @@
   },
   "settings": {
     "legend": "Study",
-    "reminder": "Remind me to study",
-    "goals": "Remind me by my studyAid goals",
-    "reminderHint": "At most one notification a day, and only when you're behind this week's goal or exercises or reviews pile up; never while you record a meeting. Without goals in studyAid, it reminds you after 3 days without studying. Your sessions count as study hours in TimeLog.",
+    "reminder": "Study reminder",
+    "goals": "studyAid goals",
     "weekHours": "This week: {{done}} h of {{target}} h.",
     "weekExercises": "This week: {{done}} of {{target}} exercises.",
     "noGoal": "studyAid has no goal for this week.",

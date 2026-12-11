@@ -8,8 +8,7 @@ export type MeetingApp = "meet" | "teams" | "zoom" | "slack" | "discord" | "othe
 
 export type MeetingPrompt =
   | { kind: "record"; id: string; app: MeetingApp; title: string }
-  | { kind: "recover"; id: string; app: MeetingApp; title: string; started_at_ms: number }
-  | { kind: "server"; id: string; app: MeetingApp; guess: string };
+  | { kind: "recover"; id: string; app: MeetingApp; title: string; started_at_ms: number };
 
 /** Why live captions don't run (`live::Trouble`). */
 /** Why Deepgram doesn't caption or transcribe (`live::Trouble`); `stopped` only for captions, `other` only for transcription. */
@@ -30,7 +29,6 @@ export type Caption = {
 
 /** What processing does now, or what it waits for; `failed` waits for `retryMeeting`, `approval` for `approveMeeting`. */
 export type ProcessingStep =
-  | "server"
   | "deepgram_key"
   | "approval"
   | "paused"
@@ -59,6 +57,8 @@ export type MeetingStage =
   | {
       kind: "recording";
       started_at_ms: number;
+      /** RF-31: the Discord server guessed from its window title. */
+      server?: string | null;
       shares_mic?: boolean;
       paused?: boolean;
       paused_ms: number;
@@ -113,7 +113,7 @@ export type ActionProgress = { ordinal: number; state: ActionState; owner: strin
 export type SummaryVersion = { run: string; written_by: string; accepted_at_ms: number; shown: boolean };
 
 /** How the Nodex note went after the summary changed (`renote::Renoted`). */
-export type Renoted = "replaced" | "kept" | "refused" | "waiting";
+export type Renoted = "replaced" | "kept" | "refused" | "waiting" | "off";
 
 /** A meeting in the store (`overview::Past`), in Meeting Transcriber's terms, with its Nodex note. */
 export type PastMeeting = {
@@ -193,9 +193,6 @@ export const fitMeetingPrompt = (height: number) => invoke<void>("fit_meeting_pr
 export const answerMeetingPrompt = (id: string, answer: MeetingAnswer) =>
   invoke<void>("answer_meeting_prompt", { id, answer });
 
-export const answerMeetingServer = (id: string, server: string) =>
-  invoke<void>("answer_meeting_server", { id, server });
-
 export const meetingCaptions = () => invoke<Caption[]>("meeting_captions");
 
 export const onCaptionsChanged = (handler: (captions: Caption[]) => void) =>
@@ -244,9 +241,6 @@ export type RecordingDefaults = {
 };
 
 export const meetingRecordingDefaults = () => invoke<RecordingDefaults>("meeting_recording_defaults");
-
-export const setMeetingRecordingDefaults = (defaults: RecordingDefaults) =>
-  invoke<void>("set_meeting_recording_defaults", { defaults });
 
 /** Mid-recording: "the others" hear another program or all audio; refused (`source`) if it can't be opened. */
 export const changeMeetingOthers = (id: string, others: Others) =>
@@ -308,3 +302,16 @@ export const setMeetingAction = (
 export const deleteMeetingAudio = (id: string) => invoke<void>("delete_meeting_audio", { id });
 
 export const deleteMeetingTranscript = (id: string) => invoke<void>("delete_meeting_transcript", { id });
+
+/** RF-28: whether a recording shows its notification while the main window is minimized or closed. */
+export const meetingNotification = () => invoke<boolean>("meeting_notification");
+
+export const setMeetingNotification = (on: boolean) => invoke<void>("set_meeting_notification", { on });
+
+/** The recordings whose notification shows now, for the prompt window. */
+export const meetingNotificationsShown = () => invoke<string[]>("meeting_notifications_shown");
+
+export const onMeetingNotificationsShown = (handler: (ids: string[]) => void) =>
+  listen<string[]>("meeting-notifications-changed", (event) => handler(event.payload));
+
+export const closeMeetingNotification = (id: string) => invoke<void>("close_meeting_notification", { id });

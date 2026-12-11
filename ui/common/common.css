@@ -16,6 +16,35 @@
   }
 }
 
+/* A Fluent icon. Its svg is a block of the token size: inline, it would sit on the text baseline inside a line box
+   as tall as the line-height, and a centred button would centre that box, leaving the glyph above the label's
+   centre line. */
+.icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.icon svg {
+  display: block;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: currentColor;
+}
+
+.icon-sm svg {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+}
+
+/* A button with an icon: icon and label on one centre line, one gap between. No specificity, so a button that
+   lays itself out (a grid, a nav row) keeps its own layout. */
+:where(button:has(> .icon)) {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+}
+
 /* "Saving…" or what else is happening, with its spinner, in one line. */
 .saving {
   display: inline-flex;
@@ -100,4 +129,70 @@
   .skeleton {
     animation: none;
   }
+}
+
+/* A checkbox or radio drawn from the tokens instead of Windows' own, for lists of items (several ticked, or one
+   whose rows carry more than a name): a box that fills with the accent and shows a tick, or a dash while mixed; a
+   radio is a ring with a dot. Native inputs, so a radio group keeps its arrow keys. */
+.check {
+  flex: none;
+  position: relative;
+  box-sizing: border-box;
+  width: var(--check-size);
+  height: var(--check-size);
+  margin: 0;
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-control);
+  appearance: none;
+  cursor: pointer;
+}
+
+/* A radio matches :indeterminate whenever its group has none picked: a mixed radio (a tree's parent of the one
+   picked) says so with `data-mixed`. */
+.check:checked,
+.check[type="checkbox"]:indeterminate,
+.check[data-mixed] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.check:checked::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 12%;
+  inset-inline-start: 32%;
+  width: 28%;
+  height: 52%;
+  border: solid var(--color-on-accent);
+  border-width: 0 var(--focus-width) var(--focus-width) 0;
+  transform: rotate(45deg);
+}
+
+.check[type="checkbox"]:indeterminate::after,
+.check[data-mixed]::after {
+  content: "";
+  position: absolute;
+  inset: calc(50% - var(--border-width)) 20% auto;
+  height: var(--focus-width);
+  background: var(--color-on-accent);
+}
+
+.check[type="radio"] {
+  border-radius: var(--radius-round);
+}
+
+.check[type="radio"]:checked::after {
+  inset: 25%;
+  width: auto;
+  height: auto;
+  border: none;
+  border-radius: var(--radius-round);
+  background: var(--color-on-accent);
+  transform: none;
+}
+
+.check:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
 }

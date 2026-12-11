@@ -1,6 +1,6 @@
 //! Wires meetings into the app: the Windows adapters, the detection loop (only while the
 //! module is on), processing in the background and the small always-on-top window
-//! that asks before recording and shows the live captions.
+//! that asks before recording and holds the recordings' notifications.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -8,15 +8,13 @@ use std::thread;
 use std::time::Duration;
 
 use tauri::webview::PageLoadEvent;
-use tauri::{
-    App, AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Runtime, WebviewUrl,
-    WebviewWindowBuilder,
-};
+use tauri::{App, AppHandle, Emitter, Manager, Runtime, WebviewUrl, WebviewWindowBuilder};
 use uuid::Uuid;
 
 use super::detect::{DiscordGate, detect};
 use super::live::{Caption, Trouble};
 use super::manifest;
+use super::notification::{self, NotificationLock};
 use super::overview::{self, Current, Stage};
 use super::processing::{self, Job, Ports};
 use super::service::change::Change;
@@ -69,16 +67,8 @@ pub const NOW_CHANGED: &str = "meetings-now-changed";
 pub const HISTORY_CHANGED: &str = "meetings-history-changed";
 /// Event with one level of the view's meters (`meter::Level`).
 pub const LEVEL_CHANGED: &str = "meeting-level";
-/// How long the prompt window shows "Saved, processing" after a recording ends.
-const SAVED_SHOWN_MS: u64 = 5_000;
 
 const TICK: Duration = Duration::from_secs(3);
-/// The redesign's 380 px card inside the page's 12 px margin.
-const PROMPT_WIDTH: f64 = 404.0;
-const PROMPT_HEIGHT: f64 = 200.0;
-/// Several prompts stack up to this; beyond it the window scrolls.
-const PROMPT_MAX_HEIGHT: f64 = 640.0;
-const PROMPT_MARGIN: f64 = 16.0;
 /// Processing waits this long after a failure to reach Deepgram or Claude, doubling up to `MAX_RETRY`.
 const FIRST_RETRY: Duration = Duration::from_secs(30);
 const MAX_RETRY: Duration = Duration::from_secs(30 * 60);
@@ -102,6 +92,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     app.manage(CaptionsState::default());
     app.manage(super::copilot::run::CopilotState::default());
     app.manage(MeterState::default());
+    app.manage(NotificationLock::default());
     app.manage(Root(root));
     app.manage(store);
     let directory: Arc<dyn MeetingDirectory> = app.state::<Arc<SqlCipherStore>>().inner().clone();
@@ -232,7 +223,7 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
         .try_state::<SettingsState>()
         .map(|s| s.get().meetings)
         .unwrap_or_default();
-    let ports = Ports {
+    let mut ports = Ports {
         transcriber: transcriber.inner(),
         extractor: extractor.inner(),
         registry: registry.inner(),
@@ -241,6 +232,7 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
         library: app.state::<Arc<dyn MeetingLibrary>>().inner().as_ref(),
         summarise: settings.after_meeting != AfterMeeting::TranscribeOnly,
         suggest_labels: settings.suggest_labels,
+        nodex: settings.sync_nodex,
     };
     let mut delay = FIRST_RETRY;
     let mut last_wait = String::new();
@@ -279,6 +271,8 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
         }
         lock(&app.state::<MeetingsState>()).trying(&ids(&now), true);
         log_refresh(&app);
+        // A group that waited for Nodex follows the switch as it is now.
+        ports.nodex = note_wait::on(&app);
         let result = processing::process(&now, &ports).await;
         drop(gate);
         let trouble = result.as_ref().err().and_then(Trouble::of);
@@ -403,17 +397,10 @@ pub fn stop_recordings(app: &AppHandle) {
     let _ = refresh(app);
 }
 
-/// The prompt window stays open while there is something to ask, a recording (to stop it) or
-/// captions, and for a moment after a recording ends ("Saved, processing").
+/// The prompt window stays open while there is something to ask or a recording's notification shows (RF-28). A
+/// recording that ended leaves it at once: its processing shows in the Meetings view.
 fn window_wanted(app: &AppHandle, now: &[Current]) -> bool {
-    let saved_since = manifest::now_ms().saturating_sub(SAVED_SHOWN_MS);
-    !shown_prompts(app).is_empty()
-        || !lock(&app.state::<CaptionsState>()).is_empty()
-        || now.iter().any(|m| match m.stage {
-            Stage::Recording { .. } => true,
-            Stage::Processing { ended_at_ms, .. } => ended_at_ms.is_some_and(|e| e >= saved_since),
-            _ => false,
-        })
+    !shown_prompts(app).is_empty() || !notification::shown(app, now).is_empty()
 }
 
 /// "Recording: Zoom — 12:31" in the tray's tooltip, with "Stop recording" in its menu.
@@ -459,34 +446,31 @@ fn clock(ms: u64) -> String {
 }
 
 /// The prompts the person lets Nexus show (RF-47): a detected call or a cut recording is asked about only while
-/// its kind is on and nothing is muted; the Discord server's name follows the person's own "Record".
+/// its kind is on and nothing is muted.
 pub fn shown_prompts(app: &AppHandle) -> Vec<Prompt> {
     let mut prompts = lock(&app.state::<MeetingsState>()).prompts();
     prompts.retain(|prompt| match prompt {
         Prompt::Record { .. } => crate::notifications::allows(app, MEETING_PROMPT),
         Prompt::Recover { .. } => crate::notifications::allows(app, MEETING_RECOVER),
-        Prompt::Server { .. } => true,
     });
     prompts
 }
 
-/// Sends the prompts, captions and current meetings to the windows; the prompt window is open
+/// Sends the prompts, notifications, captions and current meetings to the windows; the prompt window is open
 /// while it has something to show.
 pub fn refresh(app: &AppHandle) -> tauri::Result<()> {
     hold_notifications(app);
     let now = current(app);
-    let wanted = window_wanted(app, &now);
     let prompts = shown_prompts(app);
-    // Only the Discord server's name is typed: otherwise the window never takes the focus (R3-12).
-    let typing = prompts.iter().any(|p| matches!(p, Prompt::Server { .. }));
+    let shown = notification::shown(app, &now);
+    let wanted = !prompts.is_empty() || !shown.is_empty();
     // Windows are created and destroyed on the main thread: this runs on the watch thread too.
     let handle = app.clone();
     app.run_on_main_thread(move || {
         let changed = match handle.get_webview_window(PROMPT_WINDOW) {
             Some(window) if !wanted => window.destroy(),
-            Some(window) => window.set_focusable(typing),
-            None if wanted => open_prompt(&handle, typing),
-            None => Ok(()),
+            None if wanted => open_prompt(&handle),
+            _ => Ok(()),
         };
         if let Err(e) = changed {
             log::warn!("meeting prompt window not updated: {e}");
@@ -496,22 +480,22 @@ pub fn refresh(app: &AppHandle) -> tauri::Result<()> {
     let captions = lock(&app.state::<CaptionsState>()).clone();
     app.emit(NOW_CHANGED, now)?;
     app.emit(MEETINGS_CHANGED, prompts)?;
+    app.emit(notification::SHOWN_CHANGED, shown)?;
     app.emit(CAPTIONS_CHANGED, captions)
 }
 
-/// Bottom right, like a notification, and without taking the focus from the call. Transparent without the system's
-/// frame and shadow, so only the page's cards show, and hidden until its page has loaded, so it never shows as a
-/// blank window. Not `focusable` unless something is typed
-/// in it (`WS_EX_NOACTIVATE`): a click on an inactive window that may be activated only activated it, so "Record" and
-/// "Stop" took two clicks (R3-12).
-fn open_prompt(app: &AppHandle, focusable: bool) -> tauri::Result<()> {
+/// Bottom right, like a notification (RF-28), and without taking the focus from the call. Transparent without the
+/// system's frame and shadow, so only the page's cards show, and hidden until its page has loaded, so it never shows
+/// as a blank window. Never `focusable` (`WS_EX_NOACTIVATE`): a click on an inactive window that may be activated
+/// only activated it, so "Record" and "Stop" took two clicks (R3-12).
+fn open_prompt(app: &AppHandle) -> tauri::Result<()> {
     let mut builder = WebviewWindowBuilder::new(
         app,
         PROMPT_WINDOW,
         WebviewUrl::App("meeting-prompt.html".into()),
     )
     .title(text("meetings.name"))
-    .inner_size(PROMPT_WIDTH, PROMPT_HEIGHT)
+    .inner_size(notification::WIDTH, notification::HEIGHT)
     .resizable(false)
     .decorations(false)
     .transparent(true)
@@ -519,7 +503,7 @@ fn open_prompt(app: &AppHandle, focusable: bool) -> tauri::Result<()> {
     .always_on_top(true)
     .skip_taskbar(true)
     .focused(false)
-    .focusable(focusable)
+    .focusable(false)
     .visible(false)
     .on_page_load(|window, payload| {
         if payload.event() == PageLoadEvent::Finished
@@ -528,37 +512,9 @@ fn open_prompt(app: &AppHandle, focusable: bool) -> tauri::Result<()> {
             log::warn!("meeting prompt not shown: {e}");
         }
     });
-    if let Some(corner) = corner(app, PROMPT_HEIGHT)? {
-        builder = builder.position(corner.x, corner.y);
+    if let Some(spot) = notification::spot(app, notification::HEIGHT)? {
+        builder = builder.position(spot.x, spot.y);
     }
     builder.build()?;
     Ok(())
-}
-
-/// The prompt window as tall as its content (`height`, logical), up to `PROMPT_MAX_HEIGHT`, still in its corner.
-pub fn fit_prompt(app: &AppHandle, height: f64) -> tauri::Result<()> {
-    let Some(window) = app.get_webview_window(PROMPT_WINDOW) else {
-        return Ok(());
-    };
-    let height = height.clamp(1.0, PROMPT_MAX_HEIGHT);
-    window.set_size(LogicalSize::new(PROMPT_WIDTH, height))?;
-    if let Some(corner) = corner(app, height)? {
-        window.set_position(corner)?;
-    }
-    Ok(())
-}
-
-/// Where a prompt window `height` tall sits: bottom right of the primary display's work area.
-fn corner(app: &AppHandle, height: f64) -> tauri::Result<Option<LogicalPosition<f64>>> {
-    let Some(monitor) = app.primary_monitor()? else {
-        return Ok(None);
-    };
-    let area = monitor.work_area();
-    let scale = monitor.scale_factor();
-    let right = f64::from(area.position.x) / scale + f64::from(area.size.width) / scale;
-    let bottom = f64::from(area.position.y) / scale + f64::from(area.size.height) / scale;
-    Ok(Some(LogicalPosition::new(
-        right - PROMPT_WIDTH - PROMPT_MARGIN,
-        bottom - height - PROMPT_MARGIN,
-    )))
 }

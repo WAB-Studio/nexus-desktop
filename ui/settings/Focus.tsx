@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
+import { Switch } from "../common/Switch";
 import { focusState, onFocusChanged, setFocus, setFocusLists, type FocusView } from "../api/focus";
 import { FocusSuggestions } from "./FocusSuggestions";
 import "./focus.css";
@@ -25,25 +26,12 @@ export function Focus({ onError }: { onError: (code: string) => void }) {
     <>
       <fieldset className="settings-group">
         <legend>{t("focus.settings.switch")}</legend>
-        <label className="settings-module">
-          <span className="settings-module-text">
-            <span className="settings-module-name">{t("focus.settings.switch")}</span>
-            <span className="settings-hint">{t("focus.settings.switchHint")}</span>
-          </span>
-          <input
-            type="checkbox"
-            role="switch"
-            className="switch"
-            checked={view.on}
-            onChange={(e) => setFocus(e.target.checked).catch(fail)}
-          />
-        </label>
+        <Switch label={t("focus.settings.switch")} checked={view.on} onChange={(on) => setFocus(on).catch(fail)} />
         {view.on && !view.sitesBlocked && (
           <p role="status" className="settings-hint">
             {t("focus.settings.proxyInUse")}
           </p>
         )}
-        <p className="settings-hint">{t("focus.settings.managedHint")}</p>
       </fieldset>
       <FocusList
         title={t("focus.settings.sites")}

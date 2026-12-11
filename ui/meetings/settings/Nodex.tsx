@@ -5,8 +5,10 @@ import { meetingsHistory, type PastMeeting } from "../../api/meetings";
 import { meetingNotes, sendMeetingNote, type NoteState } from "../../api/meetingsSettings";
 import { stamp } from "../live";
 import { PageError } from "./Error";
+import type { usePrefs } from "./usePrefs";
 import { Button } from "../../common/Button";
 import { Skeleton } from "../../common/Skeleton";
+import { Switch } from "../../common/Switch";
 
 type Row = { meeting: PastMeeting; state: NoteState | undefined };
 
@@ -20,10 +22,12 @@ function status({ meeting, state }: Row): "synced" | "refused" | "pending" | "un
   return meeting.summary ? "unsent" : "unsummarised";
 }
 
-/** Settings › Meetings › Nodex, as Meeting Transcriber's: each meeting's note and its state, sending one again,
- * and sending the past meetings that never reached Nodex. Nodex's server and key are Nexus's own sign-in. */
-export function Nodex() {
+/** Meetings ⚙ › Summaries' Nodex group, as Meeting Transcriber's Nodex page: "Sync to Nodex" (RF-32), each meeting's
+ * note and its state, sending one again, and sending the past meetings that never reached Nodex. Nodex's server and
+ * key are Nexus's own sign-in. With the switch off nothing is sent, so the send buttons go. */
+export function Nodex({ prefs }: { prefs: ReturnType<typeof usePrefs> }) {
   const { t } = useTranslation();
+  const syncing = prefs.view?.settings.syncNodex ?? true;
   const [rows, setRows] = useState<Row[] | null>(null);
   const [sending, setSending] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -50,20 +54,28 @@ export function Nodex() {
   const unsent = (rows ?? []).filter((row) => status(row) === "unsent").map((row) => row.meeting.id);
 
   return (
-    <section className="settings-group" aria-label={t("meetingsSettings.pages.nodex")}>
+    <section className="settings-group" aria-label={t("meetingsSettings.nodex.title")}>
       <h2>{t("meetingsSettings.nodex.title")}</h2>
-      <p className="settings-hint">{t("meetingsSettings.nodex.help")}</p>
       <PageError code={error} />
-      <div className="settings-row">
-        <Button
-          className="settings-button"
-          disabled={unsent.length === 0}
-          pending={sending.length > 1}
-          onClick={() => send(unsent)}
-        >
-          {t("meetingsSettings.nodex.sendPast", { count: unsent.length })}
-        </Button>
-      </div>
+      {prefs.view && (
+        <Switch
+          label={t("meetingsSettings.nodex.sync")}
+          checked={syncing}
+          onChange={(syncNodex) => prefs.change({ syncNodex })}
+        />
+      )}
+      {syncing && (
+        <div className="settings-row">
+          <Button
+            className="settings-button"
+            disabled={unsent.length === 0}
+            pending={sending.length > 1}
+            onClick={() => send(unsent)}
+          >
+            {t("meetingsSettings.nodex.sendPast", { count: unsent.length })}
+          </Button>
+        </div>
+      )}
       {!rows && !error && <Skeleton count={4} />}
       {rows?.length === 0 && <p className="settings-hint">{t("meetingsSettings.nodex.empty")}</p>}
       <ul className="meetings-settings-list">
@@ -83,7 +95,7 @@ export function Nodex() {
                 </span>
                 {now === "refused" && state?.last_error && <span className="settings-error">: {state.last_error}</span>}
               </span>
-              {now !== "unsummarised" && now !== "pending" && (
+              {syncing && now !== "unsummarised" && now !== "pending" && (
                 <Button
                   className="settings-button"
                   pending={sending.includes(meeting.id)}

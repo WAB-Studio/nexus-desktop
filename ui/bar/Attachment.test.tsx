@@ -27,7 +27,7 @@ afterEach(() => {
 // "fake" in base64 is "ZmFrZQ==".
 const receipt = () => new File(["fake"], "receipt.png", { type: "image/png" });
 const input = () => screen.getByRole("textbox", { name: i18n.t("bar.input") });
-const thumb = () => screen.findByRole("img", { name: i18n.t("bar.image.alt") });
+const thumb = () => screen.findByRole("img", { name: i18n.t("common.attachment.alt") });
 
 test("RF-49: a pasted or dropped receipt shows as a thumbnail; ✕ removes it", async () => {
   mockIPC(() => {}, { shouldMockEvents: true });
@@ -35,8 +35,8 @@ test("RF-49: a pasted or dropped receipt shows as a thumbnail; ✕ removes it", 
 
   fireEvent.paste(input(), { clipboardData: { files: [receipt()] } });
   await thumb();
-  fireEvent.click(screen.getByRole("button", { name: i18n.t("bar.image.remove") }));
-  expect(screen.queryByRole("img", { name: i18n.t("bar.image.alt") })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: i18n.t("common.attachment.remove") }));
+  expect(screen.queryByRole("img", { name: i18n.t("common.attachment.alt") })).toBeNull();
 
   fireEvent.drop(input(), { dataTransfer: { files: [receipt()] } });
   await thumb();
@@ -68,7 +68,7 @@ test("RF-49: Enter sends the receipt even without text; it stays after a failure
     { text: "", previous: null, current: null, module: null, asSecret: false, image },
     { text: "paid with the Visa", previous: null, current: null, module: null, asSecret: false, image },
   ]);
-  await waitFor(() => expect(screen.queryByRole("img", { name: i18n.t("bar.image.alt") })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("img", { name: i18n.t("common.attachment.alt") })).toBeNull());
 });
 
 test("RF-49: a format Claude doesn't read is redrawn as a PNG before it is sent", async () => {

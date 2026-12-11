@@ -16,11 +16,12 @@ test("choosing Dark sends it to the core and the choice stays (RF-50)", async ()
   localStorage.setItem("settings.section", "general");
   render(<Settings />);
 
-  const theme = (await screen.findByLabelText(i18n.t("settings.theme"))) as HTMLSelectElement;
-  expect(theme.value).toBe("system");
-  fireEvent.change(theme, { target: { value: "dark" } });
+  const theme = await screen.findByRole("combobox", { name: i18n.t("settings.theme") });
+  expect(theme.textContent).toBe(i18n.t("settings.themes.system"));
+  fireEvent.click(theme);
+  fireEvent.click(screen.getByRole("option", { name: i18n.t("settings.themes.dark") }));
 
-  expect(theme.value).toBe("dark");
+  expect(theme.textContent).toBe(i18n.t("settings.themes.dark"));
   // Saves queue one after another, so it reaches the core a moment later.
   await waitFor(() => expect(calls).toContainEqual(["set_theme", { theme: "dark" }]));
 

@@ -55,19 +55,22 @@ export function Voice({ settings, save, reload }: Props) {
         {/* A model saved by another version that this one doesn't offer: said so, so the person picks one. */}
         {!known && <p className="settings-hint">{t("settings.whisperUnknown", { model: settings.whisperModel })}</p>}
         <div className="voice-models">
-          {settings.whisperModels.map(({ name, sizeMb, downloaded }) => {
+          {settings.whisperModels.map(({ name, sizeMb, downloaded, slow }) => {
             const chosen = name === settings.whisperModel;
             return (
               <label key={name} className="voice-model" data-chosen={chosen || undefined}>
                 <input
                   type="radio"
                   name="whisper"
+                  className="check"
                   checked={chosen}
                   onChange={() => save({ whisperModel: name }, () => setWhisperModel(name))}
                 />
                 <span className="voice-model-text">
                   {t(`settings.models.${name}`, { defaultValue: name })}
-                  <span className="settings-hint">{t("settings.whisperSize", { model: name, size: sizeMb })}</span>
+                  <span className="settings-hint">
+                    {t(slow ? "settings.whisperSizeSlow" : "settings.whisperSize", { model: name, size: sizeMb })}
+                  </span>
                 </span>
                 {downloaded ? (
                   <span className="voice-installed">{t("settings.whisperInstalled")}</span>

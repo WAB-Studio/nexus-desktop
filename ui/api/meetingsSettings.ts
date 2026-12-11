@@ -56,6 +56,8 @@ export type MeetingsPrefs = {
   suggestLabels: boolean;
   /** RF-44: a short chime when someone in a meeting asks me something. */
   questionChime: boolean;
+  /** RF-32's switch: off, no note is written or queued in Nodex, and meetings ended meanwhile are never sent. */
+  syncNodex: boolean;
 };
 
 export type AfterMeeting = "automatic" | "transcribe_only" | "ask" | "nothing";
@@ -65,14 +67,10 @@ export type MeetingsSettingsView = {
   settings: MeetingsPrefs;
   summaryModels: string[];
   defaultSummaryModel: string;
-  deepgramModel: string;
   /** `null` when the credential store could not be read: unknown, not "no key". */
   hasDeepgramKey: boolean | null;
   /** Captions and a transcript will come: a key, or the fake Deepgram in test mode. */
   transcribes: boolean;
-  /** An hour of meeting, both channels, in millionths of a dollar: one language, and mixed. */
-  hourMicros: number;
-  hourMixedMicros: number;
   mcpUrl: string;
   /** Sent as `Authorization: Bearer <key>`; null if the credential store failed. */
   mcpKey: string | null;

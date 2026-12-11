@@ -68,6 +68,12 @@ impl WhisperModel {
         }
     }
 
+    /// Settings' models run on the CPU, where the bigger ones take several times as long: an English phrase took
+    /// 2.4 s with `small` and 10.6 s with `large-v3-turbo` on a Ryzen 7 9800X3D.
+    pub fn slow(self) -> bool {
+        self != Self::Small
+    }
+
     /// Its download size in MB (MiB, as Windows shows file sizes).
     pub fn size_mb(self) -> u64 {
         self.expected().0 / (1024 * 1024)

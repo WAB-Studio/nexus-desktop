@@ -1,17 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { askBar } from "../api/bar";
+import { cancelInterpret } from "../api/interpret";
 import { settings } from "../api/settings";
+import { RequestBody } from "../bar/RequestBody";
+import { MAX_PHRASE, useRequest } from "../bar/useRequest";
+import { AttachmentTile } from "../common/AttachmentTile";
+import { Keys } from "../common/ShortcutRecorder";
 import sparkle from "@fluentui/svg-icons/icons/sparkle_20_regular.svg?raw";
 import { navigate } from "../window/navigate";
 import { TONES, useSyncJobs } from "../window/Sync";
 import { InboxPreview } from "./InboxPreview";
+import { Recording } from "./Recording";
 import { Reminders } from "./Reminders";
 import { Timeline } from "./Timeline";
-import { Today } from "./Today";
 import "./home.css";
+import { Icon } from "../common/Icon";
 
-/** Home (RF-07): the ask field, what waits in the Inbox, what records now, the reminders to come and what happened today. */
+/** Home (RF-07): the ask field, what records now, what waits in the Inbox, the reminders to come and what happened today. */
 export function Home() {
   const { t, i18n } = useTranslation();
   const now = new Date();
@@ -29,9 +34,9 @@ export function Home() {
         <SyncState />
       </header>
       <AskField />
-      <div className="home-grid">
+      <div className="home-cards">
+        <Recording />
         <InboxPreview />
-        <Today />
         <Reminders />
         <Timeline />
       </div>
@@ -39,41 +44,66 @@ export function Home() {
   );
 }
 
-/** Typing here is the bar's flow: Enter shows the bar with the phrase, which it interprets as if typed there. */
+/** Typing here runs the request in this window (RF-01): its progress, card, choices or answer show under the field, with
+ * the floating bar's own flow and components; a pasted or dropped image goes with it (RF-49). */
 function AskField() {
   const { t } = useTranslation();
-  const [text, setText] = useState("");
   const [shortcut, setShortcut] = useState<string[]>([]);
+  const input = useRef<HTMLInputElement>(null);
+  const r = useRequest({ input, onDone: () => r.reset() });
+  const { attachment, clear, onPaste, onDragOver, onDrop } = r.attachments;
   useEffect(() => {
     settings().then((saved) => setShortcut(saved.shortcut.split("+")), () => {});
   }, []);
-  const send = () => {
-    askBar(text.trim() || undefined).then(() => setText(""), () => {});
-  };
+  const shows = r.started || r.notice !== null || r.info !== null;
   return (
-    <label className="home-ask">
-      <span className="home-ask-icon" aria-hidden dangerouslySetInnerHTML={{ __html: sparkle }} />
-      <input
-        className="home-ask-input"
-        aria-label={t("window.home.askLabel")}
-        placeholder={t("window.home.ask")}
-        spellCheck={false}
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key !== "Enter") return;
-          event.preventDefault();
-          send();
-        }}
-      />
-      {shortcut.length > 0 && (
-        <span className="home-keys mono" aria-label={t("window.home.shortcut", { keys: shortcut.join("+") })}>
-          {shortcut.map((key) => (
-            <kbd key={key}>{t(`window.home.keys.${key}`, { defaultValue: key })}</kbd>
-          ))}
-        </span>
+    <div
+      className="home-ask"
+      onDragOver={onDragOver}
+      onDrop={onDrop}
+      onKeyDown={(event) => {
+        // Esc anywhere in the field or its card: back to the phrase; it also stops an answer being written.
+        if (event.key !== "Escape" || r.sending || !shows) return;
+        event.preventDefault();
+        if (r.thinking) cancelInterpret().catch(() => {});
+        r.back();
+      }}
+    >
+      {attachment && (
+        <div className="attachments">
+          <AttachmentTile attachment={attachment} onRemove={clear} />
+        </div>
       )}
-    </label>
+      <label className="home-ask-row">
+        <Icon svg={sparkle} className="home-ask-icon" />
+        <input
+          ref={input}
+          className="home-ask-input"
+          aria-label={t(r.card ? "bar.correction" : "window.home.askLabel")}
+          placeholder={t(r.card ? "bar.correction" : "window.home.ask")}
+          spellCheck={false}
+          maxLength={MAX_PHRASE}
+          value={r.text}
+          readOnly={r.unanswered}
+          onChange={(event) => {
+            r.hold();
+            r.setText(event.target.value);
+          }}
+          onPaste={onPaste}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+            r.submit();
+          }}
+        />
+        {shortcut.length > 0 && <Keys keys={shortcut} label={t("window.home.shortcut", { keys: shortcut.join("+") })} />}
+      </label>
+      {shows && (
+        <div className="home-ask-body">
+          <RequestBody request={r} onOpen={navigate} />
+        </div>
+      )}
+    </div>
   );
 }
 

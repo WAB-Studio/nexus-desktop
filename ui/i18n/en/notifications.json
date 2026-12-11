@@ -1,24 +1,23 @@
 {
   "title": "Notifications",
-  "hint": "What Nexus may show on Windows. Turned off, it's never shown; nothing else changes.",
   "kinds": {
     "meetings": {
-      "prompt": "\"Record this meeting?\" when a call starts",
-      "recover": "A recording that was cut short",
-      "deepgram_key": "Meetings waiting for a Deepgram key"
+      "prompt": "Record prompt",
+      "recover": "Cut-short recordings",
+      "deepgram_key": "Missing Deepgram key"
     },
     "homefund": {
-      "inbox": "New Inbox deliveries",
-      "inbox_failed": "An Inbox action that didn't go through",
-      "budget": "Budgets past their threshold",
-      "due": "Scheduled payments coming due",
-      "subscription": "Subscriptions about to renew or getting dearer"
+      "inbox": "Inbox deliveries",
+      "inbox_failed": "Failed Inbox actions",
+      "budget": "Budget alerts",
+      "due": "Due payments",
+      "subscription": "Subscriptions"
     },
     "studyaid": {
-      "reminder": "A reminder by your studyAid goals"
+      "reminder": "Study reminder"
     },
     "focus": {
-      "closed": "A game Focus mode closed"
+      "closed": "Closed games"
     },
     "reminders": {
       "reminder": "Reminders"

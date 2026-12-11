@@ -21,6 +21,9 @@ const FRAME: usize = SAMPLE_RATE / 10;
 /// A channel a second behind (it failed or went quiet) no longer holds the other one back.
 const MAX_LAG: usize = SAMPLE_RATE;
 const SHOWN_LINES: usize = 3;
+/// A final result of the same voice that starts within this of the last one's end goes on the same line (a turn);
+/// a longer pause, or another voice, starts a new one.
+pub const TURN_PAUSE_MS: u64 = 3_500;
 
 /// Why Deepgram doesn't caption a recording or transcribe a meeting, as the view says it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -96,6 +99,12 @@ pub struct Caption {
     pub app: MeetingApp,
     pub lines: Vec<String>,
     pub partial: String,
+    /// Each channel's line being heard (the others, me): the silent one's empty results don't clear the other's.
+    #[serde(skip)]
+    partials: [String; 2],
+    /// The last line's channel, voice and end, for `TURN_PAUSE_MS`.
+    #[serde(skip)]
+    last: Option<(usize, Option<u32>, u64)>,
     /// Deepgram has answered at least once.
     pub live: bool,
     pub trouble: Option<Trouble>,
@@ -108,23 +117,57 @@ impl Caption {
             app,
             lines: Vec::new(),
             partial: String::new(),
+            partials: Default::default(),
+            last: None,
             live: false,
             trouble: None,
         }
     }
 
-    pub fn heard(&mut self, text: &str, is_final: bool) {
+    /// `channel`: 0 the others, 1 me; `voice`: which of the channel's speakers; times in ms of audio sent.
+    pub fn heard(
+        &mut self,
+        channel: usize,
+        voice: Option<u32>,
+        text: &str,
+        is_final: bool,
+        start_ms: u64,
+        end_ms: u64,
+    ) {
         self.live = true;
-        if !is_final {
-            self.partial = text.to_string();
+        let Some(partial) = self.partials.get_mut(channel) else {
+            return;
+        };
+        *partial = if is_final {
+            String::new()
+        } else {
+            text.to_string()
+        };
+        self.partial = self
+            .partials
+            .iter()
+            .filter(|p| !p.is_empty())
+            .cloned()
+            .collect::<Vec<_>>()
+            .join(" ");
+        let text = text.trim();
+        if !is_final || text.is_empty() {
             return;
         }
-        self.partial.clear();
-        if !text.is_empty() {
-            self.lines.push(text.to_string());
-            let extra = self.lines.len().saturating_sub(SHOWN_LINES);
-            self.lines.drain(..extra);
+        match (self.last, self.lines.last_mut()) {
+            (Some((c, v, end)), Some(line))
+                if c == channel && v == voice && start_ms <= end + TURN_PAUSE_MS =>
+            {
+                line.push(' ');
+                line.push_str(text);
+            }
+            _ => {
+                self.lines.push(text.to_string());
+                let extra = self.lines.len().saturating_sub(SHOWN_LINES);
+                self.lines.drain(..extra);
+            }
         }
+        self.last = Some((channel, voice, end_ms));
     }
 }
 

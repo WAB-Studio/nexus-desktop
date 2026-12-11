@@ -18,7 +18,8 @@ const RETRY: Duration = Duration::from_secs(1);
 /// Below this a level reads as silence.
 const FLOOR_DBFS: f32 = -100.0;
 
-/// One block's level (about 50 ms), in dBFS.
+/// One block's level (about 30 ms), in dBFS: `peak` is the true sample peak (the loudest sample), so no
+/// transient inside the block is missed.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 pub struct Level {
     /// The recording measured; `None` for the meters before recording.

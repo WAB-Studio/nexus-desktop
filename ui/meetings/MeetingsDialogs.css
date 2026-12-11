@@ -24,43 +24,13 @@
   margin: var(--space-2) 0;
 }
 
-.meetings-tree {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0 0 var(--space-6);
-  padding: 0;
-  list-style: none;
+.meetings-dialog .tree {
+  margin-bottom: var(--space-4);
 }
 
-.meetings-tree-row {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  justify-content: space-between;
-  min-height: var(--control-height);
-}
-
-.meetings-tree-row label {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  cursor: pointer;
-}
-
-.meetings-tree-row input {
-  accent-color: var(--color-meter-active);
-}
-
-.meetings-tree-row[data-depth="1"] {
-  padding-inline-start: var(--space-6);
-  border-inline-start: var(--border-width) solid var(--color-border);
-  margin-inline-start: var(--space-2);
-}
-
-.meetings-tree-row[data-depth="2"] {
-  padding-inline-start: var(--space-8);
-  border-inline-start: var(--border-width) solid var(--color-border);
-  margin-inline-start: var(--space-2);
+/* Close's words start on the content's left edge; its hover keeps its padding. */
+.meetings-dialog-close {
+  margin-inline-start: calc(-1 * var(--space-2));
 }
 
 .meetings-dialog-actions {
@@ -123,6 +93,16 @@
   display: flex;
   flex: 0 0 var(--picker-min-width);
   max-width: 50%;
+}
+
+.meetings-new-name {
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.meetings-new-name > input {
+  flex: 1;
+  min-width: 0;
 }
 
 .meetings-voice-name .picker-list {

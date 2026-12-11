@@ -4,7 +4,6 @@ import { errorCode } from "../api/errors";
 import { checkUpdate, installUpdate, settings, type Settings as Saved } from "../api/settings";
 import { Button, Saving } from "../common/Button";
 import { Skeleton } from "../common/Skeleton";
-import { openMeetingsSettings } from "../meetings/settingsLink";
 import { TestMcpSwitch } from "../testing/TestMcpSwitch";
 import { moveFocus } from "../window/keys";
 import { Account } from "./Account";
@@ -12,6 +11,7 @@ import { ClaudeApps } from "./ClaudeApps";
 import { Data } from "./Data";
 import { Focus } from "./Focus";
 import { DeepgramKey } from "./DeepgramKey";
+import { GmailAccounts } from "./GmailAccounts";
 import { Notifications } from "./Notifications";
 import { General, Models, Modules, Shortcut } from "./Preferences";
 import { Rules } from "./Rules";
@@ -26,30 +26,17 @@ import "./settings.css";
  */
 export type Save = (change: Partial<Saved>, call: () => Promise<unknown>) => Promise<void>;
 
-const SECTIONS = [
-  "account",
-  "modules",
-  "general",
-  "notifications",
-  "focus",
-  "keyboard",
-  "claude",
-  "voice",
-  "connections",
-  "data",
-  "updates",
-  "testing",
-] as const;
+const SECTIONS = ["general", "account", "apps", "claude", "voice", "focus", "system"] as const;
 type Section = (typeof SECTIONS)[number];
 
-// The last section chosen opens again next time.
+// The last section chosen opens again next time; one that no longer exists opens the first.
 const STORAGE_KEY = "settings.section";
 const lastSection = (): Section => {
   const stored = localStorage.getItem(STORAGE_KEY);
   return SECTIONS.find((section) => section === stored) ?? SECTIONS[0];
 };
 
-/** Settings (RF-40 to RF-43, RF-47, RF-50, RF-59, RNF-05, RNF-14), one section at a time. */
+/** Settings (RF-14, RF-30, RF-40 to RF-43, RF-47, RF-50, RF-59, RF-60, RF-62, RNF-05, RNF-14), one tab at a time. */
 export function Settings() {
   const { t } = useTranslation();
   const [current, setCurrent] = useState<Saved | null>(null);
@@ -88,27 +75,36 @@ export function Settings() {
 
   const body = (id: Section): ReactNode => {
     switch (id) {
+      case "general":
+        return (
+          current && (
+            <>
+              <General settings={current} save={save} />
+              <Shortcut settings={current} save={save} />
+              <Keys />
+            </>
+          )
+        );
       case "account":
         return <Account />;
-      case "modules":
+      case "apps":
         return (
           <>
             <Modules save={save} />
+            <div className="settings-group">
+              <GmailAccounts />
+            </div>
+            <DeepgramKey />
             {current && <StudyReminder settings={current} save={save} />}
           </>
         );
-      case "general":
-        return current && <General settings={current} save={save} />;
-      case "notifications":
-        return <Notifications save={save} />;
-      case "focus":
-        return <Focus onError={setError} />;
-      // The model and the rules Claude reads with every phrase.
+      // The model, the rules Claude reads with every phrase, and the line for Claude Code.
       case "claude":
         return (
           <>
             {current && <Models settings={current} save={save} />}
             <Rules onError={setError} />
+            <ClaudeApps />
           </>
         );
       case "voice":
@@ -120,32 +116,21 @@ export function Settings() {
             </>
           )
         );
-      case "connections":
+      case "focus":
         return (
           <>
-            <DeepgramKey />
-            <ClaudeApps />
-            {/* Meetings' own settings moved to the Meetings view's gear, as Meeting Transcriber's. */}
-            <p className="settings-hint">
-              <button type="button" className="button" onClick={() => openMeetingsSettings()}>
-                {t("settings.meetingsMoved")}
-              </button>
-            </p>
+            <Notifications save={save} />
+            <Focus onError={setError} />
           </>
         );
-      case "data":
-        return <Data onError={setError} />;
-      case "updates":
-        return current && <Update version={current.version} onError={setError} />;
-      case "keyboard":
+      case "system":
         return (
           <>
-            {current && <Shortcut settings={current} save={save} />}
-            <Keys />
+            <Data onError={setError} />
+            {current && <Update version={current.version} onError={setError} />}
+            <TestMcpSwitch />
           </>
         );
-      case "testing":
-        return <TestMcpSwitch />;
     }
   };
 

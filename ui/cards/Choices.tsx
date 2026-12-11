@@ -31,7 +31,6 @@ export function Choices({ modules, onPick }: Props) {
           );
         })}
       </div>
-      <p className="choices-hint">{t("bar.choicesHint")}</p>
     </section>
   );
 }

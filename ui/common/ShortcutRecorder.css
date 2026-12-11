@@ -1,0 +1,55 @@
+/* A combination as key caps, as Home's ask field and every shortcut setting show it. */
+.keys {
+  display: flex;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.keys kbd {
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: inherit;
+}
+
+.shortcut {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.shortcut-keys {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+}
+
+.shortcut[data-recording] .keys {
+  color: var(--color-text);
+}
+
+.shortcut-waiting {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  animation: shortcut-pulse var(--duration-pulse) ease-in-out infinite alternate;
+}
+
+@keyframes shortcut-pulse {
+  to {
+    opacity: var(--opacity-disabled);
+  }
+}
+
+.shortcut-error {
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shortcut-waiting {
+    animation: none;
+  }
+}

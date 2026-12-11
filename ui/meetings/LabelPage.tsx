@@ -2,6 +2,7 @@ import back from "@fluentui/svg-icons/icons/arrow_left_20_regular.svg?raw";
 import { useTranslation } from "react-i18next";
 import { isUnder, type Entry } from "./entries";
 import { Row } from "./MeetingList";
+import { Icon } from "../common/Icon";
 
 interface Props {
   /** A label's path (`work/nexus`). */
@@ -24,7 +25,7 @@ export function LabelPage({ tag, list, onTag, onOpen, onBack }: Props) {
     >
       <header className="meetings-detail-head">
         <button className="meetings-icon-button" aria-label={t("meetings.labelPage.back")} onClick={onBack}>
-          <span aria-hidden dangerouslySetInnerHTML={{ __html: back }} />
+          <Icon svg={back} />
         </button>
         <nav className="meetings-chips" aria-label={t("meetings.labelPage.path")}>
           {steps.map((step, i) =>

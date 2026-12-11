@@ -7,7 +7,7 @@ import { CardView } from "../cards/CardView";
 import { Button } from "../common/Button";
 import { editCard } from "../cards/edit";
 import { canSave } from "../cards/problems";
-import type { Edit } from "../cards/Field";
+import type { Edit } from "../cards/edit";
 
 interface Props {
   card: Card;

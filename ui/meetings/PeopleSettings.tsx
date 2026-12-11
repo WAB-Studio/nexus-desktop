@@ -14,7 +14,7 @@ import { Discard } from "../window/Discard";
 import "./Directory.css";
 import { LabelsDialog } from "./LabelsPicker";
 import { useRefusal } from "./refusal";
-import { Picker } from "./Picker";
+import { Picker } from "../common/Picker";
 import { ActionButton, Button } from "../common/Button";
 import { useAction } from "../common/useAction";
 import { Skeleton } from "../common/Skeleton";
@@ -49,7 +49,7 @@ export function PeopleSettings() {
 
   return (
     <section className="settings-group" aria-label={t("meetingsDirectory.people.title")}>
-      <p className="settings-hint">{t("meetingsDirectory.people.help")}</p>
+      <h2>{t("meetingsDirectory.people.title")}</h2>
       <form
         className="settings-row"
         onSubmit={(event) => {
@@ -190,8 +190,6 @@ function PersonRow({ person, others, run, reload }: { person: Person; others: Pe
           >
             {t("meetingsDirectory.merge")}
           </Button>
-
-          <span className="settings-hint">{t("meetingsDirectory.people.mergeHelp", { name: person.name })}</span>
         </div>
       )}
     </li>
