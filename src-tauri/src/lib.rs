@@ -13,6 +13,7 @@ mod i18n;
 mod look;
 mod main_window;
 mod notifications;
+mod placement;
 mod settings;
 mod tray;
 pub mod updater;
