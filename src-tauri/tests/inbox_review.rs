@@ -37,13 +37,15 @@ struct FakeClaude {
 impl Chat for FakeClaude {
     async fn turn(
         &self,
-        _: &str,
+        system: &str,
         prompt: &str,
         _: &Value,
         reads: &[&str],
         piece: &(dyn for<'a> Fn(&'a str) + Send + Sync),
     ) -> Result<Value, PortError> {
         assert_eq!(reads, [homefund::ID], "Claude reads HomeFund");
+        // What the user reads never names a tool: Claude is told so.
+        assert!(system.contains("never a tool, field or API name"));
         self.prompts.lock().unwrap().push(prompt.to_string());
         let reply = self.replies.lock().unwrap().pop_front().expect("a reply");
         piece(reply["text"].as_str().unwrap());
