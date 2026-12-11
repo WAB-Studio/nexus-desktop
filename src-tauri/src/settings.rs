@@ -9,7 +9,7 @@ use tauri_plugin_autostart::ManagerExt;
 
 use crate::adapters::windows::look::{self, Accent};
 use crate::commands::modules::Registry;
-use crate::core::settings::Settings;
+use crate::core::settings::{Settings, Theme};
 use crate::i18n;
 use crate::look::Look;
 
@@ -72,6 +72,8 @@ pub fn setup(app: &App) -> Result<(), Box<dyn std::error::Error>> {
     let settings = loaded.unwrap_or_default();
     settings.apply_modules(&mut app.state::<Registry>().write().unwrap());
     i18n::set_language(settings.language);
+    // Before any window exists, so each one opens in its theme.
+    apply_theme(app.handle(), settings.theme);
     if first_start {
         settings.save(&path)?;
         // RF-40: on by default. Not for development builds, which would register a worktree's exe.
@@ -91,6 +93,16 @@ pub fn setup(app: &App) -> Result<(), Box<dyn std::error::Error>> {
         current: Mutex::new(settings),
     });
     Ok(())
+}
+
+/// Sets Windows' theme for every window, now and later: their title bars and each webview's
+/// `prefers-color-scheme`, which `tokens.css` follows (the embedded websites' "System" mode too).
+pub fn apply_theme(app: &AppHandle, theme: Theme) {
+    app.set_theme(match theme {
+        Theme::System => None,
+        Theme::Light => Some(tauri::Theme::Light),
+        Theme::Dark => Some(tauri::Theme::Dark),
+    });
 }
 
 pub fn appearance(app: &AppHandle) -> Appearance {

@@ -3,12 +3,14 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
 export type Language = "system" | "es" | "en";
+export type Theme = "system" | "light" | "dark";
 
 export interface Settings {
   shortcut: string;
   language: Language;
   /** `#rrggbb`; `null` keeps the default sage. */
   accent: string | null;
+  theme: Theme;
   claudeModel: string;
   claudeModels: string[];
   whisperModel: string;
@@ -39,6 +41,8 @@ export const setModuleEnabled = (id: string, enabled: boolean) =>
 export const setBarShortcut = (accelerator: string) => invoke<void>("set_bar_shortcut", { accelerator });
 export const setLanguage = (language: Language) => invoke<void>("set_language", { language });
 export const setAccent = (accent: string | null) => invoke<void>("set_accent", { accent });
+/** RF-44: the core themes every window; their CSS follows `prefers-color-scheme`. */
+export const setTheme = (theme: Theme) => invoke<void>("set_theme", { theme });
 export const setClaudeModel = (model: string) => invoke<void>("set_claude_model", { model });
 export const setWhisperModel = (model: string) => invoke<void>("set_whisper_model", { model });
 export const setAutostart = (enabled: boolean) => invoke<void>("set_autostart", { enabled });

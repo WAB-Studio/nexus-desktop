@@ -162,6 +162,7 @@ pub fn run() {
             commands::settings::appearance,
             commands::settings::set_language,
             commands::settings::set_accent,
+            commands::settings::set_theme,
             commands::settings::set_claude_model,
             commands::settings::set_autostart,
             commands::settings::rules_files,
