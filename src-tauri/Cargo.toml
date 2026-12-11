@@ -54,13 +54,16 @@ whisper-rs = { version = "0.16", features = ["log_backend"] }
 # "Hey Nexus" (RF-56): runs the openWakeWord ONNX models in pure Rust, with no native library to ship.
 tract-onnx = "0.23"
 sha2 = "0.11"
+flacenc = { version = "0.5.1", default-features = false }
 
 [dev-dependencies]
 # `tauri::test`: a mock app for the test MCP flow.
 tauri = { version = "2", features = ["test"] }
+# Reads back the FLAC uploads (RF-30) in the meetings tests.
+claxon = "0.4"
 
 [target.'cfg(windows)'.dependencies]
-uiautomation = { version = "0.25", default-features = false, features = ["clipboard", "input", "pattern", "screenshot"] }
+uiautomation = { version = "0.25", default-features = false, features = ["clipboard", "input", "pattern"] }
 png = "0.18"
 wasapi = "0.28"
 tauri-winrt-notification = "0.8"
@@ -72,8 +75,12 @@ windows = { version = "0.62", features = [
     "Foundation",
     "Win32_Foundation",
     "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
     "Win32_Storage_FileSystem",
+    "Win32_Storage_Xps",
     "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_JobObjects",
     "Win32_System_SystemInformation",
     "Win32_System_Threading",
     "Win32_UI_Accessibility",
@@ -83,8 +90,8 @@ windows = { version = "0.62", features = [
 ] }
 
 [target.'cfg(windows)'.dev-dependencies]
-# The performance test reads the app's memory (RNF-02).
-windows = { version = "0.62", features = ["Win32_System_ProcessStatus"] }
+# The performance test reads the app's memory (RNF-02); the screenshot test makes its own windows (RNF-07).
+windows = { version = "0.62", features = ["Win32_System_LibraryLoader", "Win32_System_ProcessStatus"] }
 
 [profile.release]
 codegen-units = 1

@@ -23,8 +23,8 @@ you want in a quick bar, check the card, press Enter, and it lands in the right 
    Transcriber, and turns off their start with Windows. Nothing is uninstalled or deleted; the log at
    `%APPDATA%\com.wabstudio.nexus\migration.log` says what was done and how to undo it.
 
-Nexus then opens its main window, and starts with Windows silently in the tray. Updates arrive by themselves: when a new version is out, the
-tray menu and Settings offer **Update** with one click.
+Nexus then opens its main window, and starts with Windows silently in the tray. Updates install by themselves: when a new version is out,
+Nexus installs it and reopens, waiting while a meeting records.
 
 ### First run
 
@@ -41,7 +41,7 @@ tray menu and Settings offer **Update** with one click.
 | Shortcut | What it does |
 | --- | --- |
 | `Ctrl+Alt+Space` | Open the quick bar (only this shortcut opens it). Type a phrase, Enter saves the card, Esc cancels, Tab moves between fields. |
-| Hold `Ctrl+Space` with the bar open | Dictate instead of typing (the voice model downloads the first time, ~470 MB). |
+| Hold `Ctrl+Space` with the bar open | Dictate instead of typing (the voice model downloads the first time, ~250 MB). |
 | Click the tray icon | Open the main window; right-click for the menu. |
 | `Ctrl+Alt+W` | Save the selected word, with its sentence, to WordBook. |
 | `F6` in the main window | Move between the sidebar and the content, including out of an embedded website. |
@@ -97,8 +97,8 @@ npm test
 ```
 
 Tests cover only the fundamental flows of the `SPEC.md` test plan, with a fake interpreter (never real Claude). The
-performance check (bar < 100 ms, idle RAM < 100 MB) is an ignored test run against a release build; see
-`src-tauri/tests/performance.rs`. The model eval lives in `eval/` (`eval/results.md`).
+performance benchmark (bar < 100 ms, idle RAM < 100 MB, start < 2 s) runs against a release build on every PR and
+before each release; see `perf/src/main.rs`. The model eval lives in `eval/` (`eval/results.md`).
 
 ### Optional services for local builds
 

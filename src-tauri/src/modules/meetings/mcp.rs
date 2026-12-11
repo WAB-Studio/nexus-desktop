@@ -1,11 +1,16 @@
 //! RF-33: a read-only MCP of the meetings, served by Nexus on 127.0.0.1 only, so Claude and other
-//! local clients can look meetings up. rmcp refuses a `Host` that isn't loopback (DNS rebinding)
-//! and any request with an `Origin`, so a web page can't read it. Nothing here writes.
+//! local clients can look meetings up. Every request needs `Authorization: Bearer <key>`, so another
+//! program or Windows user on the PC can't read the transcripts (RNF-06). rmcp refuses a `Host` that
+//! isn't loopback (DNS rebinding) and any request with an `Origin`, so a web page can't read it.
+//! Nothing here writes.
 
 use std::net::Ipv4Addr;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use axum::Router;
+use axum::extract::{Request, State};
+use axum::middleware::{self, Next};
+use axum::response::{IntoResponse, Response};
 use rmcp::model::{
     CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, JsonObject,
     ListToolsResult, PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool,
@@ -20,7 +25,9 @@ use tokio::net::TcpListener;
 use uuid::Uuid;
 
 use super::summary;
+use crate::adapters::bearer;
 use crate::ports::meeting_store::MeetingStore;
+use crate::ports::{PortError, SecretStore};
 
 /// `http://127.0.0.1:47615/mcp`.
 pub const PORT: u16 = 47615;
@@ -30,16 +37,49 @@ struct Archive {
     store: Arc<dyn MeetingStore>,
 }
 
+/// The key's entry in the credential store.
+const KEY: &str = "meetings-mcp-key";
+
+/// The key clients send, made the first time it is asked for and kept in the credential store.
+pub fn key(secrets: &dyn SecretStore) -> Result<String, PortError> {
+    // The settings page and the server may ask at once: only one of them makes it.
+    static MAKING: Mutex<()> = Mutex::new(());
+    let _making = MAKING.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(key) = secrets.get(KEY)? {
+        return Ok(key);
+    }
+    let key = bearer::new_key()?;
+    secrets.set(KEY, &key)?;
+    Ok(key)
+}
+
 /// Serves until Nexus closes; fails only if the port can't be taken.
-pub async fn serve(store: Arc<dyn MeetingStore>) -> std::io::Result<()> {
+pub async fn serve(store: Arc<dyn MeetingStore>, key: String) -> std::io::Result<()> {
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, PORT)).await?;
+    axum::serve(listener, router(store, key)).await
+}
+
+/// `/mcp`, answering only requests with `key`.
+pub fn router(store: Arc<dyn MeetingStore>, key: String) -> Router {
+    archive(store).layer(middleware::from_fn_with_state(Arc::new(key), guard))
+}
+
+/// `/mcp` without the key: the bar's questions read it in process behind their own (`adapters::mcp::reads`, RF-05).
+pub fn archive(store: Arc<dyn MeetingStore>) -> Router {
     let archive = Archive { store };
     let service = StreamableHttpService::new(
         move || Ok(archive.clone()),
         LocalSessionManager::default().into(),
         StreamableHttpServerConfig::default().enforce_origin_validation(),
     );
-    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, PORT)).await?;
-    axum::serve(listener, Router::new().route_service("/mcp", service)).await
+    Router::new().route_service("/mcp", service)
+}
+
+async fn guard(State(key): State<Arc<String>>, request: Request, next: Next) -> Response {
+    match bearer::check(request.headers(), |sent| bearer::same(&key, sent)) {
+        Ok(()) => next.run(request).await,
+        Err(status) => status.into_response(),
+    }
 }
 
 fn tools() -> Vec<Tool> {

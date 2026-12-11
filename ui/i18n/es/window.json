@@ -36,6 +36,7 @@
     },
     "note": "Sin conexión, Nexus te avisa y no encola frases. Solo esperan aquí los trabajos de fondo."
   },
+  "warnings": "Con aviso: {{warnings}} Corrígelo en la app.",
   "historyEmpty": "Todavía no has guardado nada desde Nexus. Lo que guardes desde la barra aparecerá aquí.",
   "loadFailed": "No se pudo leer la base de datos local.",
   "noView": "Este módulo no tiene vista.",
@@ -106,5 +107,6 @@
     "lead": "Escribe o di lo que pasó y Nexus lo guarda donde va: gastos, notas, palabras, reuniones y tu tiempo.",
     "note": "Una sola sesión abre HomeFund, Nodex, TimeLog y WordBook. Tus claves se guardan en el almacén seguro de Windows."
   },
-  "webNotLoadedTitle": "{{name}} no cargó"
+  "webNotLoadedTitle": "{{name}} no cargó",
+  "moved": "{{name}} movida a la posición {{position}} de {{count}}"
 }

@@ -3,7 +3,6 @@
 //! extraction (fake Claude) → a Nodex note command that passed Nodex's checks; Nodex down → the group
 //! waits and its retry sends the note once, transcribing and summarizing nothing again → `Ready`.
 
-use std::collections::HashMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
@@ -15,20 +14,26 @@ use nexus_lib::adapters::store::SqlCipherStore;
 use nexus_lib::core::command::Command;
 use nexus_lib::core::outbox::{CommandStatus, Outbox};
 use nexus_lib::modules;
+use nexus_lib::modules::meetings::corrections::{Correction, MatchMode, Scope};
 use nexus_lib::modules::meetings::detect::detect;
 use nexus_lib::modules::meetings::manifest;
 use nexus_lib::modules::meetings::processing::{Ports, process};
 use nexus_lib::modules::meetings::service::{Answer, Meetings, Prompt};
 use nexus_lib::modules::meetings::state::MeetingState;
+use nexus_lib::modules::meetings::sync;
 use nexus_lib::ports::app_probe::{AppSnapshot, ProcessInfo, WindowInfo};
 use nexus_lib::ports::audio::{AudioCapture, AudioSource, AudioStream};
 use nexus_lib::ports::extractor::Extractor;
+use nexus_lib::ports::meeting_library::MeetingLibrary;
 use nexus_lib::ports::meeting_store::MeetingStore;
 use nexus_lib::ports::transcription::{Transcriber, Utterance};
-use nexus_lib::ports::{ModuleConnector, PortError, SecretStore, Store};
+use nexus_lib::ports::{ModuleConnector, PortError, Store};
 use serde_json::{Value, json};
 use tauri::async_runtime::block_on;
 use uuid::Uuid;
+
+use common::FakeSecrets;
+mod common;
 
 /// A few blocks per channel, then silence until the recording stops.
 struct FakeCapture(Arc<AtomicUsize>);
@@ -73,11 +78,14 @@ struct FakeDeepgram(Mutex<Vec<bool>>);
 impl Transcriber for FakeDeepgram {
     async fn transcribe(
         &self,
-        wav: &Path,
+        audio: &Path,
         diarize: bool,
         _language: Option<&str>,
     ) -> Result<Vec<Utterance>, PortError> {
-        assert!(hound::WavReader::open(wav).unwrap().duration() == 300);
+        // FLAC's STREAMINFO: after the rate, channels and bits, the last 36 bits of these 8 bytes are the samples.
+        let flac = std::fs::read(audio).unwrap();
+        let samples = u64::from_be_bytes(flac[18..26].try_into().unwrap()) & ((1 << 36) - 1);
+        assert!(flac.starts_with(b"fLaC") && samples == 300);
         self.0.lock().unwrap().push(diarize);
         let (start_ms, speaker, text) = if diarize {
             (1_000, Some(0), "We launch the campaign on Friday.")
@@ -143,23 +151,6 @@ impl ModuleConnector for FakeNodex {
     async fn execute(&self, command: &Command) -> Result<Value, PortError> {
         self.0.lock().unwrap().push(command.clone());
         Ok(Value::Null)
-    }
-}
-
-#[derive(Default)]
-struct FakeSecrets(Mutex<HashMap<String, String>>);
-
-impl SecretStore for FakeSecrets {
-    fn get(&self, key: &str) -> Result<Option<String>, PortError> {
-        Ok(self.0.lock().unwrap().get(key).cloned())
-    }
-    fn set(&self, key: &str, value: &str) -> Result<(), PortError> {
-        self.0.lock().unwrap().insert(key.into(), value.into());
-        Ok(())
-    }
-    fn delete(&self, key: &str) -> Result<(), PortError> {
-        self.0.lock().unwrap().remove(key);
-        Ok(())
     }
 }
 
@@ -341,6 +332,31 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
         block_on(store.history()).unwrap()[0].status,
         CommandStatus::Sent
     );
+
+    // RF-32: "send again" once the summary is corrected edits Nodex's note once; unchanged, it sends nothing.
+    let spring = Correction {
+        id: Uuid::new_v4(),
+        wrong: "autumn".into(),
+        right: "spring".into(),
+        match_mode: MatchMode::Exact,
+        scope: Scope::Everywhere,
+    };
+    store.save_correction(&spring).unwrap();
+    let send_again = || {
+        let all = store.corrections().unwrap();
+        let history = block_on(store.history()).unwrap();
+        block_on(sync::resend(id, &meetings_root, &ports, &all, &history)).unwrap();
+    };
+    send_again();
+    send_again();
+    let sent = nodex.0.lock().unwrap().clone();
+    let [_, edit] = &sent[..] else {
+        panic!("one edit after the note: {sent:?}");
+    };
+    assert_eq!(edit.action, "edit");
+    let text = |field: &str| edit.payload[field].as_str().unwrap().to_owned();
+    assert!(text("passage").contains("autumn campaign"));
+    assert!(text("replacement").contains("spring campaign"));
 
     meetings.processed(id).unwrap();
     assert!(matches!(

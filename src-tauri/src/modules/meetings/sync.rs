@@ -1,6 +1,7 @@
 //! Settings › Meetings › Nodex, as Meeting Transcriber's: each meeting's note and its state in Nodex
-//! (`nodex_notes`), and sending one again, or for the first time for a past meeting (RF-32). The note
-//! goes through the outbox with the meeting's id, so a resend never writes it twice.
+//! (`nodex_notes`), and sending one again, or for the first time for a past meeting (RF-32). A first note
+//! goes through the outbox with the meeting's id; a note Nodex already has is edited to the meeting as it
+//! shows now (`renote`), so a resend never writes it twice and a corrected meeting still reaches Nodex.
 
 use std::path::Path;
 
@@ -12,6 +13,8 @@ use super::manifest::{self, Manifest};
 use super::model::Detail;
 use super::note;
 use super::processing::{self, Ports};
+use super::renote::{self, NotePorts};
+use crate::core::outbox::HistoryEntry;
 use crate::ports::PortError;
 
 /// One row of `nodex_notes`.
@@ -49,18 +52,30 @@ pub struct SentNote {
 }
 
 /// Sends the summarised meeting's note, with its corrections. A meeting from Meeting Transcriber has no
-/// recording folder: its app and title come from its row.
+/// recording folder: its app and title come from its row. `sent`: the outbox history, where an older
+/// note's body may be.
 pub async fn resend(
     id: Uuid,
     root: &Path,
     ports: &Ports<'_>,
     all: &[Correction],
+    sent: &[HistoryEntry],
 ) -> Result<(), PortError> {
     let mut meeting = ports
         .store
         .detail(id)?
         .filter(|m| m.summary.is_some())
         .ok_or_else(|| PortError::Failed(format!("meeting {id} has no summary to send")))?;
+    if ports.store.sent_note(id)?.is_some() {
+        let note = NotePorts {
+            store: ports.store,
+            library: ports.library,
+            registry: ports.registry,
+            outbox: ports.outbox,
+            sent,
+        };
+        return renote::replace(root, id, &note).await.map(|_| ());
+    }
     corrections::correct_detail(&mut meeting, all);
     let manifest =
         manifest::read(&root.join(id.to_string())).unwrap_or_else(|_| stand_in(&meeting));
@@ -79,6 +94,7 @@ fn stand_in(meeting: &Detail) -> Manifest {
         server: None,
         language: Some(listed.language.clone()),
         paused_ms: 0,
+        pauses: Vec::new(),
         test: false,
     }
 }

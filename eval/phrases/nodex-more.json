@@ -1,0 +1,10 @@
+[
+  { "text": "new note: ideas for the team offsite — hiking day, cooking class, budget 3 million pesos", "expect": "nodex.note", "payload": { "folder": { "$in": ["Trabajo", "Trabajo/Reuniones", "Ideas"] } } },
+  { "text": "crea una nota en recetas con el chocolate caliente: leche, chocolate de mesa y queso para acompañar", "expect": "nodex.note", "payload": { "folder": "Recetas" } },
+  { "text": "nueba nota en viajes: el pasaporte se bence en marso del 2027, renobar antes", "expect": "nodex.note", "payload": { "folder": "Viajes", "body": { "$has": "2027" } } },
+  { "text": "en la nota de mantenimiento moto agrega que las llantas se cambiaron en diciembre", "expect": "nodex.edit", "payload": { "note": { "$in": [{ "$has": "Mantenimiento moto" }, "n_moto"] }, "replacement": { "$has": "diciembre" } } },
+  { "text": "add to the Cartagena trip note: book the boat tour to Islas del Rosario", "expect": "nodex.edit", "payload": { "note": { "$in": [{ "$has": "Cartagena" }, "n_cartagena"] }, "replacement": { "$has": "Rosario" } } },
+  { "text": "guarda el PIN del portátil: 4821", "expect": "nodex.save_secret", "payload": { "value": "4821" } },
+  { "text": "diario: hoy fue el cumpleaños de papá, cenamos en familia", "expect": "nodex.journal", "payload": { "text": { "$has": "cumpleaños" } } },
+  { "text": "what did I write about the motorcycle tires?", "expect": "answer" }
+]

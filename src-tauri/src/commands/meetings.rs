@@ -20,7 +20,7 @@ use crate::ports::{PortError, SecretStore, Store};
 
 #[tauri::command]
 pub fn meeting_prompts(app: AppHandle) -> Vec<Prompt> {
-    app.state::<MeetingsState>().lock().unwrap().prompts()
+    runtime::shown_prompts(&app)
 }
 
 /// Async so closing the prompt window doesn't block the main thread (a Windows deadlock).

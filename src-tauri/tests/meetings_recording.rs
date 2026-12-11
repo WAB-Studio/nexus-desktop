@@ -254,3 +254,23 @@ fn one_start_click_makes_one_recording() {
     meetings.stop(first).unwrap();
     let _ = std::fs::remove_dir_all(root);
 }
+
+/// RF-27: a question nobody answers goes by itself after 30 s (ten 3 s ticks) as "Not now", whatever the prompt
+/// window does, and the call isn't asked about again while it goes on.
+#[test]
+fn an_unanswered_question_goes_as_not_now() {
+    let root = std::env::temp_dir().join(format!("nexus-meetings-{}", Uuid::new_v4()));
+    let capture: Arc<dyn AudioCapture> = Arc::new(FakeCapture(Arc::new(Power::default())));
+    let mut meetings = Meetings::new(root.clone(), capture, common::temp_store());
+    let calls = detect(&two_calls());
+    meetings.observe(&calls);
+    for _ in 0..9 {
+        meetings.observe(&calls);
+    }
+    assert_eq!(record_ids(&meetings.prompts()).len(), 2, "asks for 30 s");
+    meetings.observe(&calls);
+    assert!(meetings.prompts().is_empty());
+    meetings.observe(&calls);
+    assert!(meetings.prompts().is_empty(), "not asked again");
+    assert!(!root.exists());
+}

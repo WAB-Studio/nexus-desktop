@@ -2,17 +2,17 @@
 
 use std::fmt::Display;
 use std::path::Path;
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use async_trait::async_trait;
 use rusqlite::{Connection, Row, params};
 use rusqlite_migration::{M, MigrationDefinitionError, Migrations};
-use serde::Serialize;
 use uuid::Uuid;
 
 use crate::core::command::{Command, Labels};
 use crate::core::outbox::{CommandStatus, HistoryEntry};
-use crate::ports::{NoticeMemory, PortError, SecretStore, Store};
+use crate::ports::{InboxNote, InboxNotes, NoticeMemory, PortError, SecretStore, Store};
 
 const KEY_NAME: &str = "store-key";
 
@@ -62,16 +62,33 @@ const MIGRATIONS: &[&str] = &[
         kind TEXT PRIMARY KEY,
         at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000 AS INTEGER))
     );",
+    // RF-11: the app's warnings on what it wrote, as a JSON list of messages.
+    "ALTER TABLE commands ADD COLUMN warnings TEXT NOT NULL DEFAULT '[]';",
+    // RF-46: Nexus' own Inbox items (a subscription renewing or getting dearer), kept until dismissed.
+    "CREATE TABLE inbox_notes (
+        kind TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000 AS INTEGER))
+    );",
+    // RF-45: studyAid's sessions; `sent` once TimeLog took the finished one.
+    "CREATE TABLE study_sessions (
+        id TEXT PRIMARY KEY,
+        course TEXT NOT NULL,
+        start_ms INTEGER NOT NULL,
+        end_ms INTEGER NOT NULL,
+        seconds INTEGER NOT NULL,
+        finished INTEGER NOT NULL,
+        sent INTEGER NOT NULL DEFAULT 0
+    );",
     // RF-55: the person's own "Hey Nexus" clips and the verifier trained on them.
     super::wake_store::SCHEMA,
 ];
 
-pub struct SqlCipherStore(Mutex<Connection>);
-
-/// What an export writes, as JSON.
-#[derive(Serialize)]
-pub struct Export {
-    commands: Vec<HistoryEntry>,
+pub struct SqlCipherStore {
+    conn: Mutex<Connection>,
+    /// When the test run going on started (Unix ms), 0 with none (RNF-07).
+    test_since: AtomicI64,
 }
 
 impl SqlCipherStore {
@@ -114,11 +131,14 @@ impl SqlCipherStore {
             "UPDATE commands SET status = 'failed' WHERE status = 'pending'",
             [],
         )?;
-        Ok(Self(Mutex::new(conn)))
+        Ok(Self {
+            conn: Mutex::new(conn),
+            test_since: AtomicI64::new(0),
+        })
     }
 
     pub(super) fn conn(&self) -> MutexGuard<'_, Connection> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.conn.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Bytes the database takes (RF-42).
@@ -127,40 +147,17 @@ impl SqlCipherStore {
         Ok(self.conn().query_row(sql, [], |row| row.get(0))?)
     }
 
-    /// Every command saved between `from` and `to` (Unix ms, inclusive), oldest first (RF-42).
-    pub fn export(&self, from: i64, to: i64) -> Result<Export, PortError> {
-        let conn = self.conn();
-        let mut stmt = conn.prepare(
-            "SELECT id, module, action, payload, status, saved_at, labels FROM commands
-             WHERE saved_at BETWEEN ?1 AND ?2 ORDER BY rowid",
-        )?;
-        let commands = stmt
-            .query_map([from, to], history_entry)?
-            .collect::<Result<_, _>>()?;
-        Ok(Export { commands })
-    }
-
-    /// Deletes the history between `from` and `to` (Unix ms, inclusive) and returns how many commands went.
-    /// A command being sent right now stays.
-    pub fn delete(&self, from: i64, to: i64) -> Result<usize, PortError> {
-        let conn = self.conn();
-        let deleted = conn.execute(
-            "DELETE FROM commands WHERE status != 'pending' AND saved_at BETWEEN ?1 AND ?2",
-            [from, to],
-        )?;
-        // Gives the freed pages back, so the size shown goes down. It needs as much free disk as the database: when
-        // it can't, the rows are still deleted, so that is what the person is told.
-        if let Err(e) = conn.execute_batch("VACUUM") {
-            log::warn!("database not compacted after a delete: {e}");
-        }
-        Ok(deleted)
-    }
-
-    /// Deletes every command saved since `saved_at` (Unix ms): what a test run left (RNF-07).
+    /// Deletes every command and Inbox note saved since `saved_at` (Unix ms): what a test run left (RNF-07).
     pub fn forget_since(&self, saved_at: i64) -> Result<(), PortError> {
-        self.conn()
-            .execute("DELETE FROM commands WHERE saved_at >= ?1", [saved_at])?;
+        let conn = self.conn();
+        conn.execute("DELETE FROM commands WHERE saved_at >= ?1", [saved_at])?;
+        conn.execute("DELETE FROM inbox_notes WHERE at >= ?1", [saved_at])?;
         Ok(())
+    }
+
+    /// A test run started at `since` (Unix ms), or ended with `None`.
+    pub fn set_test_run(&self, since: Option<i64>) {
+        self.test_since.store(since.unwrap_or(0), Ordering::SeqCst);
     }
 
     fn set_status(&self, id: Uuid, status: &str) -> Result<(), PortError> {
@@ -173,7 +170,17 @@ impl SqlCipherStore {
 #[async_trait]
 impl Store for SqlCipherStore {
     async fn push_outbox(&self, command: &Command) -> Result<bool, PortError> {
-        let changed = self.conn().execute(
+        let conn = self.conn();
+        // A command saved before the test run would go to the fakes and, being older, outlive the run as sent: a real
+        // expense lost. It waits, failed, until the test MCP is off.
+        let since = self.test_since.load(Ordering::SeqCst);
+        let sql = "SELECT EXISTS (SELECT 1 FROM commands WHERE id = ?1 AND saved_at < ?2)";
+        if since > 0 && conn.query_row(sql, params![command.id, since], |row| row.get(0))? {
+            return Err(PortError::Failed(
+                "saved before the test run: retry it once the test MCP is off".into(),
+            ));
+        }
+        let changed = conn.execute(
             "INSERT INTO commands (id, module, action, payload) VALUES (?1, ?2, ?3, ?4)
              ON CONFLICT (id) DO UPDATE SET payload = excluded.payload, status = 'pending'
              WHERE status != 'sent'",
@@ -182,8 +189,11 @@ impl Store for SqlCipherStore {
         Ok(changed > 0)
     }
 
-    async fn mark_sent(&self, id: Uuid) -> Result<(), PortError> {
-        self.set_status(id, "sent")
+    async fn mark_sent(&self, id: Uuid, warnings: &[String]) -> Result<(), PortError> {
+        let warnings = serde_json::to_string(warnings).map_err(failed)?;
+        let sql = "UPDATE commands SET status = 'sent', warnings = ?1 WHERE id = ?2";
+        self.conn().execute(sql, params![warnings, id])?;
+        Ok(())
     }
 
     async fn mark_failed(&self, id: Uuid) -> Result<(), PortError> {
@@ -200,7 +210,7 @@ impl Store for SqlCipherStore {
     async fn history(&self) -> Result<Vec<HistoryEntry>, PortError> {
         let conn = self.conn();
         let mut stmt = conn.prepare(
-            "SELECT id, module, action, payload, status, saved_at, labels FROM commands ORDER BY rowid DESC",
+            "SELECT id, module, action, payload, status, saved_at, labels, warnings FROM commands ORDER BY rowid DESC",
         )?;
         let rows = stmt.query_map([], history_entry)?;
         Ok(rows.collect::<Result<_, _>>()?)
@@ -220,13 +230,41 @@ impl NoticeMemory for SqlCipherStore {
     }
 }
 
+impl InboxNotes for SqlCipherStore {
+    fn add_note(&self, kind: &str, title: &str, body: &str) -> Result<(), PortError> {
+        let sql = "INSERT INTO inbox_notes (kind, title, body) VALUES (?1, ?2, ?3) ON CONFLICT (kind) DO NOTHING";
+        self.conn().execute(sql, [kind, title, body])?;
+        Ok(())
+    }
+
+    fn notes(&self) -> Result<Vec<InboxNote>, PortError> {
+        let conn = self.conn();
+        let mut stmt =
+            conn.prepare("SELECT kind, title, body FROM inbox_notes ORDER BY at DESC")?;
+        let rows = stmt.query_map([], |row| {
+            Ok(InboxNote {
+                kind: row.get(0)?,
+                title: row.get(1)?,
+                body: row.get(2)?,
+            })
+        })?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    fn dismiss_note(&self, kind: &str) -> Result<(), PortError> {
+        self.conn()
+            .execute("DELETE FROM inbox_notes WHERE kind = ?1", [kind])?;
+        Ok(())
+    }
+}
+
 impl From<rusqlite::Error> for PortError {
     fn from(e: rusqlite::Error) -> Self {
         failed(e)
     }
 }
 
-fn history_entry(row: &Row) -> rusqlite::Result<HistoryEntry> {
+pub(super) fn history_entry(row: &Row) -> rusqlite::Result<HistoryEntry> {
     Ok(HistoryEntry {
         command: command(row)?,
         status: match row.get_ref(4)?.as_str()? {
@@ -236,6 +274,7 @@ fn history_entry(row: &Row) -> rusqlite::Result<HistoryEntry> {
         },
         saved_at: row.get(5)?,
         labels: serde_json::from_str(row.get_ref(6)?.as_str()?).unwrap_or_default(),
+        warnings: serde_json::from_str(row.get_ref(7)?.as_str()?).unwrap_or_default(),
     })
 }
 

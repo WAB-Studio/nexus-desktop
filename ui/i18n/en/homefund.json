@@ -9,7 +9,8 @@
     "reminder": "Reminder",
     "accept_delivery": "Accept Inbox item",
     "reject_delivery": "Reject Inbox item",
-    "save_recipient": "Save recipient"
+    "save_recipient": "Save recipient",
+    "already_owed": "Already owed to you"
   },
   "fields": {
     "description": "Description",
@@ -35,6 +36,16 @@
     "id": "Inbox item",
     "kind": "Kind",
     "accountId": "Account",
-    "date": "Date"
+    "date": "Date",
+    "name": "Who",
+    "since": "Since"
+  },
+  "errors": {
+    "debtPayment": "A card or loan payment is a debt payment, a transfer to the card or loan, never an expense. Say it as a payment to the card or loan.",
+    "disbursement": "A loan you received is a transfer from the loan, never income. Money someone pays you back is income with «Paid back by».",
+    "ownTransfer": "Money between your own accounts (a withdrawal, savings) is a transfer, never an expense or income.",
+    "owed": "What someone owes you is never an account or a transfer: a new loan is an expense with «For», what they pay back is income with «Paid back by», and an old debt is «Already owed to you».",
+    "description": "The description says what and where: leave out the payment method, the time and any receipt number.",
+    "personExists": "That person is already in HomeFund: change what they owe there."
   }
 }

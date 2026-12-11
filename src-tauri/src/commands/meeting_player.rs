@@ -1,6 +1,6 @@
 //! `meeting-audio://localhost/<id>`: the detail's player streams a meeting's audio from here, a byte range at a
 //! time, instead of getting the whole WAV through a command. Only meetings' folders are reachable: the path must
-//! be a meeting's id.
+//! be a meeting's id. Only Nexus's own page asks: an embedded website's webview gets nothing (RNF-08).
 
 use std::borrow::Cow;
 
@@ -20,6 +20,9 @@ pub fn serve<R: Runtime>(
     request: Request<Vec<u8>>,
     responder: UriSchemeResponder,
 ) {
+    if ctx.webview_label() != crate::main_window::LABEL {
+        return responder.respond(status(StatusCode::FORBIDDEN));
+    }
     let root = ctx.app_handle().try_state::<Root>().map(|r| r.0.clone());
     // Reading the disk off the webview's thread.
     std::thread::spawn(move || {
@@ -47,18 +50,25 @@ fn answer(root: &std::path::Path, id: Uuid, range: Option<&str>) -> Response<Cow
         }
     };
     let size = audio.size();
-    let Some(start) = range.map_or(Some(0), first_byte).filter(|&s| s < size) else {
-        return Response::builder()
+    let not_satisfiable = || {
+        Response::builder()
             .status(StatusCode::RANGE_NOT_SATISFIABLE)
             .header(header::CONTENT_RANGE, format!("bytes */{size}"))
             .body(Cow::Borrowed(&[][..]))
-            .expect("a fixed response always builds");
+            .expect("a fixed response always builds")
+    };
+    let Some(start) = range.map_or(Some(0), first_byte).filter(|&s| s < size) else {
+        return not_satisfiable();
     };
     let end = range
         .and_then(last_byte)
-        .map_or(size, |last| last + 1)
+        .map_or(size, |last| last.saturating_add(1))
         .min(size)
         .min(start + MOST);
+    // `bytes=100-50`: an end before the start would underflow the reads (an abort in release).
+    if end <= start {
+        return not_satisfiable();
+    }
     match audio.read(start, end) {
         Ok(bytes) => Response::builder()
             .status(StatusCode::PARTIAL_CONTENT)

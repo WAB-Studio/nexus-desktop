@@ -1,14 +1,16 @@
 //! HomeFund (RF-10, RF-11, RF-13): expenses and income with splits, transfers, debt payments, scheduled payments
 //! and reminders through HomeFund's MCP; budgets and everything else are read-only questions. The Inbox (RF-12,
-//! RF-15), the desktop notifications (RF-36) and the Gmail reader (RF-14) live in `inbox`, `gmail` and
-//! `runtime`.
+//! RF-15), the desktop notifications (RF-36, RF-46) and the Gmail reader (RF-14) live in `inbox`, `alerts`,
+//! `subscriptions`, `gmail` and `runtime`.
 
 mod alerts;
 mod connector;
 pub mod gmail;
 pub mod inbox;
+mod money;
 pub mod runtime;
 mod schemas;
+pub mod subscriptions;
 
 pub use connector::HomeFundConnector;
 
@@ -28,6 +30,7 @@ pub const TOOLS: McpTools = McpTools {
         ("debt_payment", "record_debt_payment"),
         ("settle_payment", "settle_planned_payment"),
         ("reminder", "create_planned_payment"),
+        ("already_owed", "create_person"),
         // The Inbox (RF-12): the card's Edit is an `accept_delivery`; reject and save come from the Inbox view.
         ("accept_delivery", "accept_deliveries"),
         ("reject_delivery", "reject_deliveries"),
@@ -53,6 +56,7 @@ pub const TOOLS: McpTools = McpTools {
         "list_merchants",
         "get_debt",
         "list_inbox",
+        "list_subscriptions",
     ],
 };
 
@@ -68,6 +72,7 @@ pub fn spec(rules: String) -> ModuleSpec {
             action("debt_payment", schemas::debt_payment()),
             action("settle_payment", schemas::settle_payment()),
             action("reminder", schemas::reminder()),
+            action("already_owed", schemas::already_owed()),
             action("accept_delivery", schemas::accept_delivery()),
         ],
         rules,
@@ -75,6 +80,6 @@ pub fn spec(rules: String) -> ModuleSpec {
             url: "https://homefundapp.vercel.app",
         },
         enabled_by_default: true,
-        check: None,
+        check: Some(money::check),
     }
 }

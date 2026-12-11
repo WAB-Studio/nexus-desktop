@@ -2,16 +2,24 @@
 # One entry per line. A host also covers its subdomains (bancolombia.com covers www.bancolombia.com);
 # an app matches by process name, with or without ".exe". Lines starting with # are ignored.
 
-# Colombian banks
+# Colombian banks (Bancolombia's online banking lives on transaccionesbancolombia.com)
 bancolombia.com
+bancolombia.com.co
+transaccionesbancolombia.com
 davivienda.com
 bbva.com.co
 nequi.com.co
 daviplata.com
+nu.com.co
+lulobank.com
+bancodebogota.com
+bancodebogota.com.co
+bancofalabella.com.co
 
 # Password managers: websites
 1password.com
 bitwarden.com
+bitwarden.eu
 lastpass.com
 dashlane.com
 keepersecurity.com
@@ -26,3 +34,7 @@ bitwarden
 lastpass
 dashlane
 nordpass
+proton pass
+keeperpasswordmanager
+enpass
+roboform

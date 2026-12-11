@@ -82,15 +82,19 @@ pub async fn replace(root: &Path, id: Uuid, ports: &NotePorts<'_>) -> Result<Ren
     let command = match &previous {
         Some((_, _, body)) if *body == fresh_body => return Ok(Renoted::Replaced),
         // R4-10: to the note Nodex gave this meeting, never one found by a title another meeting may share.
-        Some((title, note_id, body)) => Command::new(
-            nodex::ID,
-            "edit",
-            json!({
-                "note": note_id.as_deref().unwrap_or(title),
-                "passage": body,
-                "replacement": fresh_body.as_str(),
-            }),
-        ),
+        Some((title, note_id, body)) => {
+            let mut edit = Command::new(
+                nodex::ID,
+                "edit",
+                json!({
+                    "note": note_id.as_deref().unwrap_or(title),
+                    "passage": body,
+                    "replacement": fresh_body.as_str(),
+                }),
+            );
+            edit.id = edit_id(id, body, &fresh_body, ports.sent);
+            edit
+        }
         None => {
             let mut fresh = fresh;
             note::unique(&mut fresh, meeting.listed.started_at_ms, |title| {
@@ -138,6 +142,20 @@ pub async fn replace(root: &Path, id: Uuid, ports: &NotePorts<'_>) -> Result<Ren
     })
 }
 
+/// RF-39: a background retry of the same edit keeps its id, so an edit Nodex applied while its answer was lost is
+/// answered as done instead of refused for a passage it no longer has. The count of notes already sent makes an
+/// edit back to an earlier text (A → B → A → B) a new command.
+fn edit_id(id: Uuid, passage: &str, replacement: &str, sent: &[HistoryEntry]) -> Uuid {
+    let marker = format!("meeting_id: {id}");
+    let done = sent
+        .iter()
+        .filter(|e| e.command.module == nodex::ID && e.status == CommandStatus::Sent)
+        .filter(|e| e.command.payload.to_string().contains(&marker))
+        .count();
+    let name = format!("{done}\n{passage}\n{replacement}");
+    Uuid::new_v5(&id, name.as_bytes())
+}
+
 /// The newest note sent for the meeting (the first one, or an edit of it): its title and body. Each body
 /// carries the meeting's id (`note::command`).
 fn last_note(id: Uuid, sent: &[HistoryEntry]) -> Option<(String, String)> {
@@ -172,6 +190,7 @@ fn from_store(meeting: &Detail) -> Manifest {
         server: None,
         language: Some(listed.language.clone()),
         paused_ms: 0,
+        pauses: Vec::new(),
         test: false,
     }
 }

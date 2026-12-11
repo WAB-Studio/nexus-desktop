@@ -73,8 +73,12 @@ export function Picker(props: {
         ref={props.buttonRef}
         type="button"
         className="picker-button"
+        // ARIA's select-only combobox: a button can't own `aria-activedescendant`, and its choice is read as the value.
+        role="combobox"
         aria-label={label}
         aria-describedby={props.describedBy}
+        // A long choice ends in an ellipsis: the pointer shows it whole.
+        title={choices[chosen]?.label}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? id : undefined}

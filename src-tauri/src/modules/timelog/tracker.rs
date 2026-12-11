@@ -103,7 +103,7 @@ impl Tracker {
         }
         if !rules::is_browser(&window.app) {
             let activity = Activity::Window {
-                title: rules::window_title(&window.title),
+                title: rules::window_title(&window.app, &window.title),
                 app: window.app,
                 url: None,
             };
@@ -116,10 +116,12 @@ impl Tracker {
     }
 
     /// The page in front: from the address bar, else from the browser's history by title. A page nothing places,
-    /// or on an excluded host, keeps only the browser's time.
+    /// or on an excluded host, keeps only the browser's time; a window whose privacy can't be read, nothing.
     fn browser(&mut self, window: ForegroundWindow, now: SystemTime) -> Option<Activity> {
         let bar = self.sources.bar.read(&window);
-        let bar = self.ok("address bar", bar).flatten();
+        // Chrome's incognito title doesn't say so; only UI Automation does. When it can't be read, the window may
+        // be private, so it counts nowhere (RF-22).
+        let bar = self.ok("address bar", bar)?;
         if bar.as_ref().is_some_and(|bar| bar.private) {
             return None;
         }

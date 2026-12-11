@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::Duration;
 
 use serde::Serialize;
-use tauri::{App, AppHandle, Manager};
+use tauri::{App, AppHandle, Manager, Url};
 use tauri_plugin_updater::{Update, UpdaterExt};
 use tokio::sync::Mutex;
 
@@ -17,7 +17,7 @@ const FIRST_CHECK: Duration = Duration::from_secs(30);
 const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 /// A check that takes longer fails, so Settings never stays on "Looking for updates…".
 const CHECK_LIMIT: Duration = Duration::from_secs(30);
-/// While a meeting records, the install waits and tries again this often.
+/// While a meeting records or a command is being sent, the install waits and tries again this often.
 const BUSY_RETRY: Duration = Duration::from_secs(10 * 60);
 /// After a failed install the update stays pending and is tried again this soon.
 const FAILED_RETRY: Duration = Duration::from_secs(15 * 60);
@@ -27,6 +27,9 @@ const DISK_FULL_RETRY: Duration = Duration::from_secs(60 * 60);
 const DISK_FULL_AGAIN: Duration = Duration::from_secs(6 * 60 * 60);
 /// A stalled connection fails the check or the download instead of stopping every later check until a restart.
 const STALL: Duration = Duration::from_secs(30);
+/// Where a release's installer may come from: GitHub, over https. The plugin only warns on a plain-http download
+/// and takes any host; the signature still protects the bytes, but nothing else should be fetched.
+const HOSTS: [&str; 2] = ["github.com", "api.github.com"];
 
 /// The update found by the last check, waiting for the click; kept after a failed install.
 #[derive(Default)]
@@ -76,7 +79,7 @@ pub fn setup(app: &App) {
             let unsigned = app.state::<Pending>().unsigned.lock().await.clone();
             let wait = match found {
                 Ok(Some(version)) if unsigned.as_ref() == Some(&version) => EVERY,
-                Ok(Some(_)) if recording(&app) => BUSY_RETRY,
+                Ok(Some(_)) if recording(&app) || sending(&app) => BUSY_RETRY,
                 Ok(Some(_)) => match install(&app).await {
                     Ok(()) => EVERY,
                     Err(UpdateError::DiskFull) => {
@@ -111,6 +114,13 @@ fn recording(app: &AppHandle) -> bool {
             .any(|m| matches!(m.stage, Stage::Recording { .. }))
 }
 
+/// RF-39: a restart while a confirmed command is being sent would leave it failed although the app may have
+/// applied it, with its card and Retry gone (a restart can't be held for it, see `lib.rs`).
+fn sending(app: &AppHandle) -> bool {
+    app.try_state::<std::sync::Arc<crate::core::outbox::Outbox>>()
+        .is_some_and(|outbox| outbox.sending())
+}
+
 /// The newer version, if there is one.
 pub async fn check(app: &AppHandle) -> Result<Option<String>, UpdateError> {
     let checker = app
@@ -120,10 +130,23 @@ pub async fn check(app: &AppHandle) -> Result<Option<String>, UpdateError> {
     let update = tokio::time::timeout(CHECK_LIMIT, checker.check())
         .await
         .map_err(|_| UpdateError::Failed("the update check took over 30 s".into()))??;
+    if let Some(update) = &update {
+        trusted(&update.download_url)?;
+    }
     let version = update.as_ref().map(|u| u.version.clone());
     *app.state::<Pending>().update.lock().await = update;
     tray::refresh(app);
     Ok(version)
+}
+
+/// An installer address the manifest may point at (RNF-14): https on GitHub, nothing else.
+pub fn trusted(url: &Url) -> Result<(), UpdateError> {
+    match url.scheme() == "https" && url.host_str().is_some_and(|host| HOSTS.contains(&host)) {
+        true => Ok(()),
+        false => Err(UpdateError::Failed(format!(
+            "the update points at {url}, not at GitHub over https"
+        ))),
+    }
 }
 
 /// Whether the last install of the pending update failed.
@@ -158,7 +181,10 @@ pub async fn install(app: &AppHandle) -> Result<(), UpdateError> {
     let installed = update.download_and_install(|_, _| {}, || {}).await;
     pending.failed.store(installed.is_err(), Ordering::Relaxed);
     if let Err(
-        tauri_plugin_updater::Error::Minisign(_) | tauri_plugin_updater::Error::SignatureUtf8(_),
+        tauri_plugin_updater::Error::Minisign(_)
+        | tauri_plugin_updater::Error::SignatureUtf8(_)
+        | tauri_plugin_updater::Error::SignedVersionMismatch { .. }
+        | tauri_plugin_updater::Error::MissingSignedVersion,
     ) = &installed
     {
         *pending.unsigned.lock().await = Some(update.version.clone());

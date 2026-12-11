@@ -17,7 +17,7 @@ jobs:
       LIBCLANG_PATH: C:\Program Files\LLVM\bin
       GH_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Version from Cargo.toml, not released yet
         id: version
         shell: bash
@@ -26,27 +26,32 @@ jobs:
           if gh release view "v$version" >/dev/null 2>&1; then echo "v$version is already released: bump the version"; exit 1; fi
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/openssl
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: |
             package-lock.json
             sidecar/claude/package-lock.json
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
-          workspaces: src-tauri
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            src-tauri
+            perf
           shared-key: release
       - name: Install dependencies
         run: |
           npm ci
           npm ci --prefix sidecar/claude
+      # A draft until the performance targets pass: the updater only sees published releases.
       - name: Create the release
         id: release
         shell: bash
         run: |
-          gh release create "${{ steps.version.outputs.tag }}" --target "$GITHUB_SHA" \
+          gh release create "${{ steps.version.outputs.tag }}" --draft --target "$GITHUB_SHA" \
             --title "Nexus ${{ steps.version.outputs.tag }}" \
             --notes "Download \`Nexus_*_x64-setup.exe\` below and run it (see the README)."
           echo "id=$(gh release view '${{ steps.version.outputs.tag }}' --json databaseId --jq .databaseId)" >> "$GITHUB_OUTPUT"
@@ -61,3 +66,13 @@ jobs:
         with:
           releaseId: ${{ steps.release.outputs.id }}
           args: --config src-tauri/tauri.sidecar.json --config src-tauri/tauri.release.json
+      # A version that misses a performance target doesn't ship (RNF-01, RNF-02, RNF-03).
+      - name: Performance
+        run: cargo run --release --manifest-path perf/Cargo.toml -- src-tauri/target/release/nexus.exe
+      - name: Publish the release
+        shell: bash
+        run: gh release edit "${{ steps.version.outputs.tag }}" --draft=false --latest
+      - name: Delete the draft of a failed release
+        if: failure() && steps.release.outputs.id
+        shell: bash
+        run: gh release delete "${{ steps.version.outputs.tag }}" --yes

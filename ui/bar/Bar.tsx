@@ -11,18 +11,21 @@ import {
   reportBarState,
 } from "../api/bar";
 import { errorCode, errorDetail } from "../api/errors";
-import { interpret, type BarReply, type Card, type Draft, type Exchange } from "../api/interpret";
+import { cancelInterpret, interpret, type Attachment, type BarReply, type Card, type Draft, type Exchange } from "../api/interpret";
 import { confirm } from "../api/outbox";
 import { CardView } from "../cards/CardView";
 import { brandLogo } from "../window/icons";
 import { Choices } from "../cards/Choices";
 import type { Edit } from "../cards/Field";
 import { editCard, withGuesses } from "../cards/edit";
-import { canSave } from "../cards/canSave";
+import { canSave } from "../cards/problems";
 import { maskSecrets } from "../cards/SecretField";
-import { Markdown } from "../markdown/Markdown";
+import { AnswerView, Streaming } from "./AnswerView";
+import { Refused, SendFailed, type SendError } from "./BarNotices";
+import { AttachmentThumb } from "./AttachmentThumb";
 import { MicBadge, Saved, Thinking, Unavailable } from "./BarStates";
 import { DictationLine } from "./DictationLine";
+import { useAttachment } from "./useAttachment";
 import { useDictation } from "./useDictation";
 import { useWakeWord } from "./useWakeWord";
 import "./Bar.css";
@@ -38,18 +41,13 @@ const KEEP_MS = 2 * 60_000;
 // The longest phrase the bar takes; the core refuses longer ones too. The counter shows from `COUNT_FROM`.
 const MAX_PHRASE = 4000;
 const COUNT_FROM = 3500;
-// Nodex's check refused a password in a note's text (RNF-09).
-const SECRET_REFUSED = "nodex.errors.secret";
-
-// Why the card's app didn't take it (RF-39); the card stays open.
-type SendError = { code: "unavailable" } | { code: "failed"; detail: string };
-
 // RF-01, RF-03, RF-04: phrase → interpret → card, choices or answer; Enter saves, Esc cancels.
 // RF-38: without internet or Claude the bar says which, keeps the phrase and saves nothing.
 // RF-39: Enter waits for the app; if it doesn't answer, the card stays with Retry and Cancel.
 // RF-06: a dictated phrase takes the same path as a typed one.
 export function Bar() {
   const { t } = useTranslation();
+  const moduleName = (module: string) => t(`${module}.name`, { defaultValue: module });
   const [text, setText] = useState("");
   // A paste or a dictation was cut to `MAX_PHRASE`.
   const [cut, setCut] = useState(false);
@@ -58,22 +56,33 @@ export function Bar() {
   // Remounts the card on every reply, so its fields start from the new values.
   const [replyCount, setReplyCount] = useState(0);
   const [thinking, setThinking] = useState(false);
+  // RF-05: an answer's text so far, while Claude writes it.
+  const [streamed, setStreamed] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [sendError, setSendError] = useState<SendError | null>(null);
   // A translated status line: signed out.
   const [info, setInfo] = useState<string | null>(null);
   // The module a card was just saved to, while the bar says so.
   const [saved, setSaved] = useState<string | null>(null);
+  // A card on its way to its app: the outbox delivers it anyway, so Esc can't take it back.
+  const [sending, setSending] = useState(false);
+  // What the app flagged in what was just saved (RF-11): the bar stays open so it can be read.
+  const [warnings, setWarnings] = useState<string[]>([]);
+  // RF-49: an image pasted or dropped, sent with the next new phrase.
+  const { attachment, clear: clearAttachment, onPaste, onDragOver, onDrop } = useAttachment(setNotice);
   const hideTimer = useRef<number | undefined>(undefined);
   const forgetTimer = useRef<number | undefined>(undefined);
   // Esc or a newer phrase discards the reply still on its way.
   const request = useRef(0);
-  const root = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   // The card as Claude gave it, before a list that couldn't load emptied its guesses (R4-08).
   const arrived = useRef<Card | null>(null);
   // False while hidden by a click outside: a card arriving then is dropped, its phrase stays in the input.
   const shown = useRef(true);
+  // RF-05: an answer being written or on view keeps the bar open on a click outside.
+  const answering = useRef(false);
+  answering.current = streamed !== null || reply?.kind === "answer";
 
   useEffect(() => fitBarTo(root.current!), []);
   // Shown again (the shortcut, even on a bar already open): the keyboard goes to the input, whatever had it, and what
@@ -89,11 +98,13 @@ export function Bar() {
     return () => {
       window.removeEventListener("focus", focus);
       stop.then((unlisten) => unlisten());
+      // A close still pending must not hide the bar once it's gone.
+      window.clearTimeout(hideTimer.current);
+      window.clearTimeout(forgetTimer.current);
     };
   }, []);
 
   const card = reply?.kind === "card" ? reply.card : null;
-  const moduleName = (module: string) => t(`${module}.name`, { defaultValue: module });
 
   const ask = async (
     phrase: string,
@@ -101,19 +112,24 @@ export function Bar() {
     module: string | null,
     previous: Exchange | null = null,
     asSecret = false,
+    image: Attachment | null = null,
   ) => {
     const id = ++request.current;
     setThinking(true);
+    setStreamed(null);
     setNotice(null);
     setSendError(null);
     setInfo(null);
     setSaved(null);
     let next: BarReply;
     try {
-      next = await interpret(phrase, current, module, previous, asSecret);
+      next = await interpret(phrase, current, module, previous, asSecret, (piece) => {
+        if (id === request.current) setStreamed((text) => (text ?? "") + piece);
+      }, image);
     } catch (error) {
       if (id === request.current) {
         setThinking(false);
+        setStreamed(null);
         // The phrase stays in the input to try again (a selected word or a dictation too).
         setText((typed) => typed || phrase);
         failed(error);
@@ -122,8 +138,11 @@ export function Bar() {
     }
     if (id !== request.current) return;
     setThinking(false);
+    setStreamed(null);
     if (next.kind === "card" && !shown.current) return;
     if (next.kind === "card") arrived.current = next.card;
+    // Picking one of the choices reads the image again.
+    if (next.kind !== "choices") clearAttachment();
     setReply(next);
     setReplyCount((count) => count + 1);
     // An answer or the choices keep the phrase on view, selected: typing replaces it, a small edit fixes a typo.
@@ -137,7 +156,7 @@ export function Bar() {
   useEffect(() => {
     const stop = onBarBlur(() =>
       barFocusLeftNexus().then((left) => {
-        if (!left) return;
+        if (!left || answering.current) return;
         shown.current = false;
         setReply((reply) => (reply?.kind === "card" ? null : reply));
         setSendError(null);
@@ -145,6 +164,7 @@ export function Bar() {
         forgetTimer.current = window.setTimeout(() => {
           cancel();
           setText("");
+          clearAttachment();
         }, KEEP_MS);
         hideBar();
       }, () => {}),
@@ -171,6 +191,7 @@ export function Bar() {
     window.clearTimeout(hideTimer.current);
     setReply(null);
     setThinking(false);
+    setStreamed(null);
     setNotice(null);
     setSendError(null);
     setInfo(null);
@@ -186,6 +207,7 @@ export function Bar() {
   const close = () => {
     cancel();
     setText("");
+    clearAttachment();
     hideBar();
   };
 
@@ -206,22 +228,29 @@ export function Bar() {
   };
 
   // Enter and Retry send the same command (same id), so the app never applies it twice.
-  const save = (card: Card) => {
-    if (canSave(card)) deliver(card);
+  const save = async (card: Card) => {
+    // Esc or a new phrase while the core checks the card: nothing is sent.
+    if (sending) return;
+    const id = request.current;
+    if ((await canSave(card)) && id === request.current) deliver(card);
   };
   const deliver = async (card: Card) => {
     // Esc or a new phrase while the app answers: its late answer must not close the bar or show over the new one.
     const id = ++request.current;
     setNotice(null);
     setSendError(null);
+    setSending(true);
     try {
-      await confirm(card.command, card.labels);
+      const flagged = (await confirm(card.command, card.labels)) ?? [];
+      setSending(false);
       if (id !== request.current) return;
       setReply(null);
       setText("");
       setSaved(card.command.module);
-      hideTimer.current = window.setTimeout(close, SAVED_MS);
+      setWarnings(flagged);
+      if (flagged.length === 0) hideTimer.current = window.setTimeout(close, SAVED_MS);
     } catch (error) {
+      setSending(false);
       if (id !== request.current) return;
       const code = errorCode(error);
       const detail = errorDetail(error);
@@ -235,14 +264,21 @@ export function Bar() {
     // RF-03: a phrase after a text answer follows up on it ("yes, with Test card").
     const previous = reply?.kind === "answer" ? { phrase: asked, answer: reply.text } : null;
     setAsked(phrase);
-    ask(phrase, card && { command: card.command, labels: card.labels }, null, previous);
+    // An image starts a new card: it never goes as a correction of the one shown.
+    const current = attachment ? null : card && { command: card.command, labels: card.labels };
+    ask(phrase, current, null, previous, false, attachment);
   };
+
+  // RF-39: the app didn't answer, so it may already have applied the command under this id: a change now would be
+  // dropped as a repeat. The card only allows Retry (Enter) or Cancel (Esc).
+  const unanswered = card !== null && sendError?.code === "unavailable";
 
   const submit = () => {
     // One interpretation at a time: Enter again while thinking would only queue the same phrase behind it.
-    if (thinking) return;
+    if (thinking || sending) return;
+    if (unanswered && card) return save(card);
     const phrase = text.trim();
-    if (phrase) {
+    if (phrase || attachment) {
       sendPhrase(phrase);
     } else if (card) {
       save(card);
@@ -252,7 +288,7 @@ export function Bar() {
   const pick = (module: string) => {
     // The picked button goes away with the choices: the keyboard stays in the bar (RNF-16).
     input.current?.focus();
-    ask(asked, null, module);
+    ask(asked, null, module, null, false, attachment);
   };
 
   const [dictation, dismissDictation] = useDictation((spoken) => {
@@ -266,7 +302,7 @@ export function Bar() {
   // R4-08: the app answers again: the last card, with what the phrase gave, is read again against its lists, so
   // "en efectivo" finds the cash account and the notes from while it was down go.
   const recover = () => {
-    if (card && arrived.current) ask(asked, withGuesses(card, arrived.current), card.command.module);
+    if (card && arrived.current && !unanswered) ask(asked, withGuesses(card, arrived.current), card.command.module);
   };
 
   const edit: Edit = (path, value, label, currency) => {
@@ -278,16 +314,19 @@ export function Bar() {
   };
 
   // RNF-07: what the bar shows, for the test MCP.
+  const streaming = streamed !== null;
   useEffect(() => {
-    if (thinking) reportBarState({ state: "thinking" });
+    // RNF-11: the text being written never leaves the bar.
+    if (streaming) reportBarState({ state: "answering" });
+    else if (thinking) reportBarState({ state: "thinking" });
     else if (saved) reportBarState({ state: "saved", module: saved });
     else if (sendError) reportBarState({ state: "error", ...sendError });
     else if (notice) reportBarState({ state: "error", code: notice });
     else if (card) reportBarState({ state: "card", ...maskSecrets(card) });
-    else if (reply?.kind === "answer") reportBarState({ state: "answer", text: reply.text });
+    else if (reply?.kind === "answer") reportBarState({ state: "answer", text: reply.text, sources: reply.sources });
     else if (reply?.kind === "choices") reportBarState({ state: "choices", modules: reply.modules });
     else reportBarState({ state: "idle" });
-  }, [thinking, reply, notice, sendError, saved]);
+  }, [thinking, streaming, reply, notice, sendError, saved]);
 
   // Esc works wherever the focus is, also on the page itself after a button it was on went away (R4-09).
   const keys = useRef<(event: KeyboardEvent) => void>(() => {});
@@ -308,12 +347,15 @@ export function Bar() {
     }
     if (event.key !== "Escape") return;
     event.preventDefault();
+    if (sending) return;
+    // RF-05: Esc stops an answer still being written, too.
+    if (thinking) cancelInterpret().catch(() => {});
     if (reply || thinking || notice || sendError || info) back();
     else close();
   };
 
   return (
-    <div className="bar" ref={root}>
+    <main className="bar" ref={root} onDragOver={onDragOver} onDrop={onDrop}>
       <div className="bar-ask">
         {dictation.state === "recording" ? <MicBadge /> : <img className="bar-brand" src={brandLogo} alt="" />}
         {/* One line that grows with a long phrase instead of scrolling it out of sight; Enter still sends it. */}
@@ -327,6 +369,8 @@ export function Bar() {
           // Phrases mix Spanish and English: the dictionary's red marks only distract.
           spellCheck={false}
           value={text}
+          readOnly={unanswered}
+          onPaste={onPaste}
           onChange={(event) => {
             window.clearTimeout(hideTimer.current);
             // A pasted line break would only split the phrase.
@@ -343,7 +387,13 @@ export function Bar() {
         />
         <kbd className="bar-esc">{t("bar.esc")}</kbd>
       </div>
+      {attachment && <AttachmentThumb attachment={attachment} onRemove={clearAttachment} />}
       {saved && <Saved module={saved} />}
+      {saved && warnings.length > 0 && (
+        <p className="bar-line bar-warning" role="alert">
+          {t("bar.warnings", { module: moduleName(saved), warnings: warnings.join(" ") })}
+        </p>
+      )}
       {text.length >= COUNT_FROM && (
         <p className="bar-line" aria-live="polite">
           {t(cut ? "bar.tooLong" : "bar.count", { count: text.length, max: MAX_PHRASE })}
@@ -360,50 +410,41 @@ export function Bar() {
         </p>
       )}
       <DictationLine dictation={dictation} handsFree={wake.handsFree} onDismiss={dismissDictation} />
-      {thinking && <Thinking />}
+      {thinking && (streamed === null ? <Thinking /> : <Streaming text={streamed} />)}
       {!thinking && card && (
-        <CardView key={replyCount} card={card} onEdit={edit} onSave={() => save(card)} onRecovered={recover} onCancel={back} />
+        <CardView key={replyCount} card={card} onEdit={edit} onSave={() => save(card)} onRecovered={recover} onCancel={back} locked={unanswered} />
+      )}
+      {sending && card && (
+        <p className="bar-line" role="status">
+          {t("bar.sending", { module: moduleName(card.command.module) })}
+        </p>
       )}
       {!thinking && card && sendError && (
-        <div className="bar-line bar-notice bar-send" role="alert">
-          <span>
-            {sendError.code === "unavailable"
-              ? t("bar.send.unavailable", { module: moduleName(card.command.module) })
-              : t("bar.send.failed", { module: moduleName(card.command.module), detail: sendError.detail })}
-          </span>
-          {sendError.code === "unavailable" && (
-            <>
-              <button type="button" className="bar-button button-primary" onClick={() => save(card)}>
-                {t("bar.send.retry")}
-              </button>
-              <button type="button" className="bar-button" onClick={cancel}>
-                {t("bar.send.cancel")}
-              </button>
-            </>
-          )}
-        </div>
+        <SendFailed error={sendError} module={card.command.module} onRetry={() => save(card)} onCancel={cancel} />
       )}
       {!thinking && reply?.kind === "choices" && (
         <Choices modules={reply.modules} onPick={pick} />
       )}
-      {!thinking && reply?.kind === "answer" && <Markdown text={reply.text} className="bar-answer" />}
+      {/* RNF-16: a region that is always there, so a screen reader reads the answer as it arrives. */}
+      <div className="bar-live" aria-live="polite">
+        {!thinking && reply?.kind === "answer" && (
+          <AnswerView
+            text={reply.text}
+            sources={reply.sources}
+            onOpen={(module) => {
+              openMainWindow(module).catch(() => {});
+              hideBar();
+            }}
+          />
+        )}
+      </div>
       {(notice === "offline" || notice === "unavailable") && <Unavailable code={notice} onRetry={submit} />}
       {notice && notice !== "offline" && notice !== "unavailable" && (
-        <p className="bar-line bar-notice bar-send" role="alert">
-          {/* A module's refusal comes with its own i18n key as the code (e.g. `nodex.errors.secret`). */}
-          <span>{t([`bar.errors.${notice}`, notice, "bar.errors.failed"])}</span>
-          {/* RNF-09: a password refused in a note's text goes to Nodex's save_secret instead. */}
-          {notice === SECRET_REFUSED && (
-            <button
-              type="button"
-              className="bar-button button-primary"
-              onClick={() => ask(asked, card && { command: card.command, labels: card.labels }, "nodex", null, true)}
-            >
-              {t("nodex.saveAsSecret")}
-            </button>
-          )}
-        </p>
+        <Refused
+          code={notice}
+          onSaveAsSecret={() => ask(asked, card && { command: card.command, labels: card.labels }, "nodex", null, true)}
+        />
       )}
-    </div>
+    </main>
   );
 }

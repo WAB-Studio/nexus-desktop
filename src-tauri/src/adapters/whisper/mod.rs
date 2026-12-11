@@ -19,11 +19,17 @@ use crate::ports::speech::SpeechToText;
 const IDLE: Duration = Duration::from_secs(60);
 /// whisper.cpp returns nothing for less than a second of audio: shorter clips get silence.
 const MIN_SAMPLES: usize = 17_600;
+/// Loudness is measured over 20 ms frames; a frame 30 dB under the loudest one counts as silence.
+const FRAME: usize = 320;
+const SILENCE: f32 = 0.001;
+/// Kept around the speech so a soft first or last sound isn't cut.
+const MARGIN: usize = 3_200;
 
 pub struct WhisperStt {
     model: Mutex<PathBuf>,
-    /// The loaded context with the file it came from.
-    loaded: Arc<Mutex<Option<(PathBuf, WhisperContext)>>>,
+    /// The loaded model, as one state reused by every transcription (it keeps its context alive), with the file
+    /// it came from. A state per call allocated ~650 MB again each time.
+    loaded: Arc<Mutex<Option<(PathBuf, WhisperState)>>>,
     /// Bumped on every use: a release timer only fires if nothing used the model after it.
     uses: Arc<AtomicU64>,
 }
@@ -50,7 +56,7 @@ impl WhisperStt {
 
     fn with_model<T>(
         &self,
-        run: impl FnOnce(&WhisperContext) -> Result<T, PortError>,
+        run: impl FnOnce(&mut WhisperState) -> Result<T, PortError>,
     ) -> Result<T, PortError> {
         let mut loaded = self.loaded.lock().unwrap();
         let path = self.model.lock().unwrap().clone();
@@ -62,9 +68,9 @@ impl WhisperStt {
             // Faster on the CPU too, and nothing here needs DTW timestamps.
             parameters.flash_attn(true);
             let context = WhisperContext::new_with_params(&path, parameters).map_err(failed)?;
-            *loaded = Some((path, context));
+            *loaded = Some((path, context.create_state().map_err(failed)?));
         }
-        let result = run(&loaded.as_ref().expect("loaded above").1);
+        let result = run(&mut loaded.as_mut().expect("loaded above").1);
         drop(loaded);
         self.release_later();
         result
@@ -104,21 +110,20 @@ impl SpeechToText for WhisperStt {
         let [first, others @ ..] = languages else {
             return Err(PortError::Failed("no language to transcribe in".into()));
         };
-        let mut audio = samples.to_vec();
+        let mut audio = trim_silence(samples).to_vec();
         if audio.len() < MIN_SAMPLES {
             audio.resize(MIN_SAMPLES, 0.0);
         }
-        self.with_model(|context| {
-            let mut state = context.create_state().map_err(failed)?;
-            let text = run(&mut state, &audio, first)?;
+        self.with_model(|state| {
+            let text = run(state, &audio, first)?;
             if others.is_empty() {
                 return Ok(text);
             }
             // Only after a first pass: language detection then reuses its short encoder window
             // (whisper.cpp offers no other way), instead of encoding 30 s.
-            match most_likely(&state, languages)? {
+            match most_likely(state, languages)? {
                 language if language == *first => Ok(text),
-                language => run(&mut state, &audio, language),
+                language => run(state, &audio, language),
             }
         })
     }
@@ -159,6 +164,8 @@ fn params(language: &str, samples: usize) -> FullParams<'_, '_> {
     // Speech is ~3 tokens a second; the cap stops a decoder stuck repeating itself.
     params.set_max_tokens((samples / 16_000 * 6 + 16) as i32);
     params.set_n_threads(threads() as i32);
+    // The state is reused: without this the previous dictation would be the prompt of the next.
+    params.set_no_context(true);
     params.set_no_timestamps(true);
     params.set_single_segment(true);
     params.set_suppress_nst(true);
@@ -171,8 +178,29 @@ fn params(language: &str, samples: usize) -> FullParams<'_, '_> {
     params
 }
 
+/// whisper.cpp's own default: more threads than this only spin for a short phrase.
 fn threads() -> usize {
-    thread::available_parallelism().map_or(4, |n| n.get().min(8))
+    thread::available_parallelism().map_or(4, |n| n.get().min(4))
+}
+
+/// The samples from 200 ms before the first loud frame to 200 ms after the last: the encoder and the decoder
+/// then work only on the phrase. All-silent audio is left as it is.
+fn trim_silence(samples: &[f32]) -> &[f32] {
+    let loudness: Vec<f32> = samples
+        .chunks(FRAME)
+        .map(|frame| frame.iter().map(|s| s * s).sum::<f32>() / frame.len() as f32)
+        .collect();
+    let loudest = loudness.iter().copied().fold(0.0, f32::max);
+    let loud = |power: &f32| *power > loudest * SILENCE;
+    let (Some(first), Some(last)) = (
+        loudness.iter().position(loud),
+        loudness.iter().rposition(loud),
+    ) else {
+        return samples;
+    };
+    let start = (first * FRAME).saturating_sub(MARGIN);
+    let end = ((last + 1) * FRAME + MARGIN).min(samples.len());
+    &samples[start..end]
 }
 
 fn failed(e: whisper_rs::WhisperError) -> PortError {

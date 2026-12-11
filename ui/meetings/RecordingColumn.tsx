@@ -4,9 +4,9 @@ import warningIcon from "@fluentui/svg-icons/icons/warning_20_regular.svg?raw";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { changeMeetingMic, changeMeetingOthers, pauseMeeting, stopMeeting, type CurrentMeeting } from "../api/meetings";
-import { CaptionText } from "./CaptionText";
 import { micChoices, micOf, micValue, othersChoices, othersOf, othersValue } from "./choice";
-import { elapsed, useCaptions, useClock, useMeetingName } from "./live";
+import { LivePanel } from "./copilot/LivePanel";
+import { elapsed, useClock, useMeetingName } from "./live";
 import { useDevices, useLevels } from "./meter";
 import { Picker } from "./Picker";
 import { Channel, Stopwatch } from "./Recorder";
@@ -125,7 +125,7 @@ export function RecordingColumn(props: {
         )}
         <RecorderNotices id={meeting.id} stage={stage} time={time} onChange={() => othersPicker.current?.focus()} />
       </div>
-      <LiveCaptions id={meeting.id} />
+      <LivePanel id={meeting.id} />
     </article>
   );
 }
@@ -154,22 +154,5 @@ function DoubleAudio({ stage, others, onOnlyOne }: { stage: Recording; others: C
         )}
       </div>
     </>
-  );
-}
-
-/** What Deepgram hears now: the last lines and the one being heard, newest at the bottom (RF-30). */
-function LiveCaptions({ id }: { id: string }) {
-  const { t } = useTranslation();
-  const caption = useCaptions().find((c) => c.id === id);
-  return (
-    <div className="recording-live">
-      <span className="recording-live-head">
-        <span className="meeting-dot" aria-hidden />
-        {t("meetings.recorder.live")}
-      </span>
-      <div className="meetings-captions" role="log" aria-live="polite" aria-label={t("meetings.captions.title")}>
-        <CaptionText caption={caption} />
-      </div>
-    </div>
   );
 }

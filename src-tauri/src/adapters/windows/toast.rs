@@ -5,6 +5,7 @@ use std::sync::Arc;
 use tauri::{App, AppHandle, Emitter};
 use tauri_winrt_notification::Toast;
 
+use crate::core::notifications::GatedNotifier;
 use crate::ports::{Notification, Notifier, PortError};
 
 /// Rust-side event carrying the pressed button's `NotificationAction::id`; each feature listens for its own.
@@ -24,10 +25,15 @@ impl Notifier for ToastNotifier {
             toast = toast.add_button(&action.label, &action.id);
         }
         let app = self.app.clone();
+        // A click on the body carries no action: it does what a notification's only button does (open studyAid,
+        // Meetings' settings), and nothing when there are several to choose from.
+        let only = match notification.actions.as_slice() {
+            [action] => Some(action.id.clone()),
+            _ => None,
+        };
         toast
             .on_activated(move |action| {
-                // A click on the body, not a button, carries no action.
-                if let Some(action) = action {
+                if let Some(action) = action.or_else(|| only.clone()) {
                     let _ = app.emit(NOTIFICATION_ACTION, action);
                 }
                 Ok(())
@@ -45,9 +51,13 @@ pub fn setup(app: &App) {
     } else {
         app.config().identifier.clone()
     };
-    let notifier: Arc<dyn Notifier> = Arc::new(ToastNotifier {
+    let mut notifier: Arc<dyn Notifier> = Arc::new(ToastNotifier {
         app: app.handle().clone(),
         app_id,
     });
+    // RF-47: the one place every notification passes before Windows shows it.
+    if let Some(gate) = crate::notifications::gate(app.handle()) {
+        notifier = Arc::new(GatedNotifier::new(notifier, gate));
+    }
     crate::modules::meetings::runtime::manage_notifier(app, notifier);
 }

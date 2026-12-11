@@ -4,6 +4,7 @@
     "account": "Cuenta",
     "modules": "Apps",
     "general": "General",
+    "notifications": "Notificaciones",
     "claude": "Claude",
     "voice": "Dictado y voz",
     "connections": "Conexiones",
@@ -26,6 +27,12 @@
   "accent": "Color de acento",
   "accentDefault": "Salvia (predeterminado)",
   "accentCustom": "Mi propio color",
+  "theme": "Tema",
+  "themes": {
+    "system": "El de Windows",
+    "light": "Claro",
+    "dark": "Oscuro"
+  },
   "claudeModel": "Modelo de Claude",
   "wakeWord": "\"Hey Nexus\" abre la barra escuchando",
   "wakeWordHint": "El micrófono se escucha solo en este PC; no se graba ni se envía nada hasta que dices \"Hey Nexus\". Apagado por defecto y en pausa mientras se graba una reunión.",
@@ -58,7 +65,7 @@
   "export": "Exportar…",
   "exported": "Exportado.",
   "delete": "Borrar…",
-  "confirmDelete": "¿Borrar el historial de estas fechas?",
+  "confirmDelete": "¿Borrar el historial, las reuniones y la actividad de TimeLog de estas fechas? Una reunión que se graba o se procesa se queda.",
   "deleteYes": "Borrar",
   "cancel": "Cancelar",
   "deleted_one": "{{count}} comando borrado.",
@@ -198,5 +205,7 @@
     "training": "Aprendiendo tu voz…",
     "done": "Listo: Hey Nexus ya conoce tu voz.",
     "failed": "No se pudo grabar o guardar la toma. Revisa el micrófono e inténtalo de nuevo."
-  }
+  },
+  "resetOrder": "Restablecer orden",
+  "resetOrderHint": "Vuelve a poner las apps en su orden original en la barra lateral y en cada lista. Arrastra una app, o pulsa Alt+Arriba o Alt+Abajo sobre ella, para moverla."
 }

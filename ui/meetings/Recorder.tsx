@@ -16,6 +16,7 @@ import { Picker } from "./Picker";
 import { clock } from "./live";
 import { useDevices, useLevels, type Reading } from "./meter";
 import { RecordingColumn } from "./RecordingColumn";
+import { openMeetingsSettings } from "./settingsLink";
 
 const LANGUAGES = ["multi", "es", "en"] as const;
 
@@ -89,12 +90,17 @@ function Setup({ devices }: { devices: ReturnType<typeof useDevices> }) {
   const [micChoice, setMic] = useState<string | null>(null);
   // Deepgram's language is Settings › Meetings' one; this picker reads and writes it.
   const [prefs, setPrefs] = useState<MeetingsPrefs | null>(null);
+  // Said before Start: without a key the meeting records but gets no captions or transcript.
+  const [hasKey, setHasKey] = useState(true);
   const [failed, setFailed] = useState(false);
   // From the click until the core answers: a second click must not start a second recording (R5-17).
   const [starting, setStarting] = useState(false);
   useEffect(() => {
     meetingRecordingDefaults().then(setDefaults, () => {});
-    meetingsSettings().then((view) => setPrefs(view.settings), () => {});
+    meetingsSettings().then((view) => {
+      setPrefs(view.settings);
+      setHasKey(view.hasDeepgramKey);
+    }, () => {});
   }, []);
 
   const othersPicked = othersChoice ?? rememberedOthers(defaults, sources);
@@ -156,6 +162,14 @@ function Setup({ devices }: { devices: ReturnType<typeof useDevices> }) {
           <Channel name={t("meetings.recorder.me")} reading={readings.mic} meter={t("meetings.recorder.meterMe")} />
         </div>
       </div>
+      {!hasKey && (
+        <div className="recorder-ask">
+          <p className="meetings-status attention">{t("meetings.recorder.noKey")}</p>
+          <button className="meetings-button" onClick={() => openMeetingsSettings("deepgram")}>
+            {t("meetings.recorder.addKey")}
+          </button>
+        </div>
+      )}
       <footer className="recorder-actions">
         {failed && <p className="meetings-status attention">{t("meetings.recorder.startFailed")}</p>}
         <button className="owl-button" disabled={!others || starting} onClick={start}>

@@ -4,7 +4,6 @@ on:
   push:
     branches: [main, integracion]
   pull_request:
-  # Run by hand to also measure the bar and idle RAM on the release build (RNF-01, RNF-02).
   workflow_dispatch:
 
 # A newer push to the same branch replaces a run still going (merges land minutes apart).
@@ -19,19 +18,23 @@ jobs:
       # whisper-rs's bindgen needs libclang; the runner ships LLVM here.
       LIBCLANG_PATH: C:\Program Files\LLVM\bin
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: ./.github/actions/openssl
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: |
             package-lock.json
             sidecar/claude/package-lock.json
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
-          workspaces: src-tauri
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            src-tauri
+            perf
       - name: Install dependencies
         if: hashFiles('package.json') != ''
         run: npm ci
@@ -52,11 +55,11 @@ jobs:
       - name: Core tests
         if: hashFiles('src-tauri/Cargo.toml') != ''
         run: cargo test --manifest-path src-tauri/Cargo.toml
+      # Every PR and manual run measures the performance targets on the release build (RNF-01, RNF-02, RNF-03):
+      # median and p95 go to the job summary, a missed target fails the job. Not on pushes to main: the PR did it.
       - name: Release build
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name != 'push'
         run: npx tauri build --no-bundle
       - name: Performance
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          NEXUS_EXE: ${{ github.workspace }}/src-tauri/target/release/nexus.exe
-        run: cargo test --manifest-path src-tauri/Cargo.toml --test performance -- --ignored --nocapture
+        if: github.event_name != 'push'
+        run: cargo run --release --manifest-path perf/Cargo.toml -- src-tauri/target/release/nexus.exe

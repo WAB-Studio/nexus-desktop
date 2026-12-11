@@ -1,5 +1,5 @@
 //! Test plan, flow 1 for WordBook: a phrase and a selected word with its sentence go through the fake interpreter
-//! and become valid WordBook cards (RF-25, RF-26).
+//! and become valid WordBook cards (RF-25, RF-26); a sentence the person didn't give is dropped.
 
 use std::sync::RwLock;
 
@@ -10,7 +10,7 @@ use nexus_lib::core::propose::{BarReply, propose};
 use nexus_lib::core::registry::ModuleRegistry;
 use nexus_lib::modules::wordbook::{self, lookup};
 use nexus_lib::ports::selection::Selection;
-use nexus_lib::ports::{Interpretation, Interpreter, PortError};
+use nexus_lib::ports::{Image, Interpretation, Interpreter, PortError};
 use serde_json::{Value, json};
 use tauri::async_runtime::block_on;
 
@@ -25,9 +25,11 @@ impl Interpreter for FakeInterpreter {
     async fn interpret(
         &self,
         text: &str,
+        _: Option<&Image>,
         _: Option<&Draft>,
         modules: &[ModuleSpec],
         _: bool,
+        _: &(dyn for<'a> Fn(&'a str) + Send + Sync),
     ) -> Result<Interpretation, PortError> {
         assert!(text.contains(self.expects), "{text}");
         assert!(modules[0].rules.contains("dictionary form"));
@@ -46,9 +48,11 @@ fn wordbook_lookups_become_cards() {
         block_on(propose(
             text,
             None,
+            None,
             Some(wordbook::ID),
             &FakeInterpreter { expects, payload },
             &registry,
+            &|_| {},
         ))
     };
 
@@ -68,6 +72,23 @@ fn wordbook_lookups_become_cards() {
     let fields: Vec<_> = card.fields.iter().map(|f| f.name.as_str()).collect();
     assert_eq!(fields, ["word", "translations", "definition"]);
 
+    // RF-26: a sentence Claude made up, not one the person gave, never reaches the card (nor its translation).
+    let reply = ask(
+        "busca serendipity y guárdala",
+        "serendipity",
+        json!({
+            "word": "serendipity",
+            "translations": ["serendipia"],
+            "sentence": "It was pure serendipity that we met.",
+            "sentenceTranslation": "Fue pura serendipia que nos conociéramos."
+        }),
+    );
+    let Ok(BarReply::Card { card }) = reply else {
+        panic!("expected a card: {reply:?}");
+    };
+    let fields: Vec<_> = card.fields.iter().map(|f| f.name.as_str()).collect();
+    assert_eq!(fields, ["word", "translations"]);
+
     // RF-26: "ran" selected in the middle of a paragraph; the sentence is cut out of the text around it.
     let selection = Selection {
         text: "ran".into(),
@@ -85,7 +106,10 @@ fn wordbook_lookups_become_cards() {
         "sentenceTranslation": "Corrió a la estación antes de que se cerraran las puertas."
     });
     let reply = ask(&phrase, read, saved.clone());
-    assert!(matches!(reply, Ok(BarReply::Card { .. })), "{reply:?}");
+    let Ok(BarReply::Card { card }) = reply else {
+        panic!("expected a card: {reply:?}");
+    };
+    assert_eq!(card.command.payload["sentence"], read);
 
     // A sentence is only kept with its translation, and a word is never a whole sentence.
     let mut untranslated = saved.clone();

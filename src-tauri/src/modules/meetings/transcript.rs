@@ -1,4 +1,4 @@
-//! The final transcription (RF-30): each channel's chunks joined into one WAV and transcribed
+//! The final transcription (RF-30): each channel's chunks joined into one FLAC file and transcribed
 //! once, its result kept beside the recording so a retry never pays twice (RNF-18). The turns go to
 //! the meetings store (`utterances`); the transcript stays only on the PC (RF-32).
 
@@ -6,8 +6,9 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use hound::{WavReader, WavSpec, WavWriter};
+use hound::{WavReader, WavSpec};
 
+use super::flac;
 use super::manifest;
 use super::model::{ME, MIC, OTHERS, speaker_label};
 use super::recorder::Channel;
@@ -35,10 +36,7 @@ pub async fn heard(
     transcriber: &dyn Transcriber,
     language: Option<&str>,
 ) -> Result<Vec<Utterance>, PortError> {
-    let cache = cache(dir, channel);
-    if let Ok(bytes) = fs::read(&cache)
-        && let Ok(utterances) = serde_json::from_slice(&bytes)
-    {
+    if let Some(utterances) = cached(dir, channel) {
         return Ok(utterances);
     }
     let utterances = transcribe(dir, channel, transcriber, language)
@@ -83,6 +81,46 @@ pub fn keep(dir: &Path, channel: Channel, utterances: &[Utterance]) -> Result<()
     let json = serde_json::to_vec(utterances).expect("utterances always serialize");
     // All or nothing: a truncated cache would be read as no cache and paid for again.
     manifest::write_whole(&cache(dir, channel), &json).map_err(disk)
+}
+
+/// The channel's Deepgram result kept beside the recording, if there is one.
+pub fn cached(dir: &Path, channel: Channel) -> Option<Vec<Utterance>> {
+    serde_json::from_slice(&fs::read(cache(dir, channel)).ok()?).ok()
+}
+
+/// RF-29: how loud the channel was between `from_ms` and `to_ms` (mean square), read a chunk at a time, each
+/// at its own rate; 0 where nothing was recorded.
+pub fn level(dir: &Path, channel: Channel, from_ms: u64, to_ms: u64) -> f64 {
+    let (mut at_ms, mut square, mut count) = (0.0, 0.0, 0u64);
+    for chunk in chunks(dir, channel).unwrap_or_default() {
+        let Some(reader) = open(&chunk) else { continue };
+        let per_ms = f64::from(reader.spec().sample_rate) / 1000.0;
+        let length_ms = f64::from(reader.duration()) / per_ms;
+        let (from, to) = (from_ms as f64 - at_ms, to_ms as f64 - at_ms);
+        at_ms += length_ms;
+        if to <= 0.0 {
+            break;
+        }
+        if from >= length_ms {
+            continue;
+        }
+        let skip = (from.max(0.0) * per_ms) as usize;
+        let take = ((to * per_ms) as usize).saturating_sub(skip);
+        for sample in reader
+            .into_samples::<i16>()
+            .skip(skip)
+            .take(take)
+            .map_while(Result::ok)
+        {
+            square += f64::from(sample).powi(2);
+            count += 1;
+        }
+    }
+    if count == 0 {
+        0.0
+    } else {
+        square / count as f64
+    }
 }
 
 /// Where a channel's Deepgram result is kept; both there means the meeting is transcribed.
@@ -130,20 +168,20 @@ pub fn disk(e: io::Error) -> PortError {
     PortError::Failed(format!("disk: {e}"))
 }
 
-/// The channel's chunks in order, joined into one WAV file beside them (`app.upload.wav`), a chunk at a time so a
+/// The channel's chunks in order, joined into one FLAC file beside them (`app.upload.flac`), a chunk at a time so a
 /// long meeting never sits whole in memory; `None` if the channel recorded nothing.
 fn join_chunks(dir: &Path, channel: Channel) -> io::Result<Option<PathBuf>> {
     let (Some(spec), samples) = stream(dir, channel)? else {
         return Ok(None);
     };
-    let path = dir.join(format!("{}.upload.wav", channel.name()));
-    let mut writer = WavWriter::create(&path, spec).map_err(io::Error::other)?;
-    for sample in samples {
-        writer.write_sample(sample).map_err(io::Error::other)?;
-    }
-    let empty = writer.len() == 0;
-    writer.finalize().map_err(io::Error::other)?;
-    if empty {
+    let path = dir.join(format!("{}.upload.flac", channel.name()));
+    let written = flac::write(
+        &path,
+        usize::from(spec.channels),
+        spec.sample_rate as usize,
+        samples,
+    )?;
+    if written == 0 {
         fs::remove_file(&path)?;
         return Ok(None);
     }
@@ -177,7 +215,8 @@ fn chunks(dir: &Path, channel: Channel) -> io::Result<Vec<PathBuf>> {
             name.starts_with(&prefix) && name.ends_with(".wav")
         })
         .collect();
-    chunks.sort();
+    // By number: past `-9999` the names grow a digit, and `app-10000` sorts before `app-2000` as text.
+    chunks.sort_by_key(|p| (p.as_os_str().len(), p.clone()));
     Ok(chunks)
 }
 

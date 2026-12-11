@@ -7,11 +7,13 @@ mod common;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use nexus_lib::adapters::store::SqlCipherStore;
 use nexus_lib::modules::timelog::event::{Activity, ActivityEvent};
 use nexus_lib::modules::timelog::rules::{DEFAULT_EXCLUSIONS, Exclusions};
+use nexus_lib::modules::timelog::service::TrackerService;
 use nexus_lib::modules::timelog::tracker::{Sources, Tracker};
 use nexus_lib::modules::timelog::upload;
 use nexus_lib::ports::PortError;
@@ -191,6 +193,12 @@ fn a_page_keeps_its_address_without_query_and_its_title_without_the_browser() {
         Some("chrome://settings"),
     )
     .ticks(1);
+    run.show(
+        "chrome.exe",
+        "Docs - Google Chrome",
+        Some("https://me:SECRET@docs.example.com:8443/a/b?SECRET=1#SECRET"),
+    )
+    .ticks(1);
 
     assert_eq!(
         run.activities(),
@@ -199,6 +207,12 @@ fn a_page_keeps_its_address_without_query_and_its_title_without_the_browser() {
             window("msedge.exe", "App", Some("http://localhost:3000/x")),
             // An internal page is no site: only the browser's time is kept.
             window("chrome.exe", "", None),
+            // Credentials, query and fragment are gone; the port stays.
+            window(
+                "chrome.exe",
+                "Docs",
+                Some("https://docs.example.com:8443/a/b")
+            ),
         ]
     );
     assert!(!format!("{:?}", run.events()).contains("SECRET"));
@@ -227,6 +241,10 @@ fn private_windows_count_nowhere() {
         private: true,
     });
     run.ticks(2);
+    // UI Automation failed: the window may be private, so it counts nowhere, not even in the history.
+    run.screen.borrow_mut().bar_fails = true;
+    run.show("chrome.exe", "x - Google Chrome", None).ticks(2);
+    run.screen.borrow_mut().bar_fails = false;
     assert_eq!(run.events(), []);
 
     // Outside a browser the app's time stays, never the title.
@@ -238,13 +256,21 @@ fn private_windows_count_nowhere() {
 #[test]
 fn the_exclusion_list_leaves_out_banks_and_password_managers() {
     let mut run = Run::new(&[]);
-    for app in ["KeePassXC.exe", "1Password.exe", "Bitwarden.exe"] {
+    for app in [
+        "KeePassXC.exe",
+        "1Password.exe",
+        "Bitwarden.exe",
+        "Proton Pass.exe",
+    ] {
         run.show(app, "Vault", None).ticks(2);
     }
     assert_eq!(run.events(), []);
     for bar in [
         "www.bancolombia.com/personas",
+        // Bancolombia's online banking, on its own domain.
+        "sucursalpersonas.transaccionesbancolombia.com/mua/USER",
         "sucursal.davivienda.com/x",
+        "app.nu.com.co/cuenta",
         "vault.bitwarden.com/#/vault",
     ] {
         run.show("chrome.exe", "Mis cuentas - Google Chrome", Some(bar))
@@ -269,7 +295,15 @@ fn the_exclusion_list_leaves_out_banks_and_password_managers() {
         ]
     );
     let saved = format!("{:?}", run.events());
-    for secret in ["www.bancolombia", "davivienda", "vault", "Mis cuentas"] {
+    for secret in [
+        "www.bancolombia",
+        "transaccionesbancolombia",
+        "davivienda",
+        "nu.com.co",
+        "vault",
+        "Vault",
+        "Mis cuentas",
+    ] {
         assert!(!saved.contains(secret), "{secret}");
     }
 
@@ -287,7 +321,7 @@ fn without_the_address_bar_the_history_places_the_page() {
         ("Mis cuentas", "https://www.bancolombia.com/personas"),
         ("Typed", "https://typed.example.com/"),
     ]);
-    run.screen.borrow_mut().bar_fails = true;
+    // No address bar found (`None`): the history places the page.
     run.show("chrome.exe", "shelf - Google Chrome", None)
         .ticks(1);
     run.show(
@@ -301,7 +335,6 @@ fn without_the_address_bar_the_history_places_the_page() {
     run.show("chrome.exe", "Unknown thing - Google Chrome", None)
         .ticks(1);
     // While the bar is being typed in, its text is not the page.
-    run.screen.borrow_mut().bar_fails = false;
     run.show(
         "chrome.exe",
         "Typed - Google Chrome",
@@ -352,16 +385,38 @@ fn away_time_starts_at_the_last_input() {
 }
 
 #[test]
-fn claude_code_terminal_titles_are_never_kept() {
+fn claude_code_and_terminal_text_are_never_kept() {
     let mut run = Run::new(&[]);
     run.show("WindowsTerminal.exe", "✳ Fix the bank login bug", None)
         .ticks(1);
     run.show("WindowsTerminal.exe", "⠐ Reading the secret notes", None)
         .ticks(1);
+    // An elevated Windows Terminal puts «Administrator: » before Claude Code's title.
+    run.show(
+        "WindowsTerminal.exe",
+        "Administrator: ✳ Rotate the key",
+        None,
+    )
+    .ticks(1);
+    // cmd.exe shows the command line it runs; any terminal's title is what runs in it.
+    run.show("cmd.exe", "Command Prompt - git commit -m \"plan\"", None)
+        .ticks(1);
+    run.show("WindowsTerminal.exe", "me@PC: ~/projects/bank", None)
+        .ticks(1);
+    run.show("Code.exe", "main.rs - nexus", None).ticks(1);
     assert_eq!(
         run.activities(),
-        [window("WindowsTerminal.exe", "Claude Code", None)]
+        [
+            window("WindowsTerminal.exe", "Claude Code", None),
+            window("cmd.exe", "", None),
+            window("WindowsTerminal.exe", "", None),
+            window("Code.exe", "main.rs - nexus", None),
+        ]
     );
+    let saved = format!("{:?}", run.events());
+    for secret in ["bank", "secret", "key", "plan"] {
+        assert!(!saved.contains(secret), "{secret}");
+    }
 }
 
 fn upload_at<F>(
@@ -426,4 +481,32 @@ fn captured_days_go_up_until_one_is_sent_after_it_ended() {
         0
     );
     assert_eq!(sent.borrow().len(), 2);
+}
+
+#[test]
+fn a_tracker_whose_sources_failed_starts_again() {
+    let tries = Arc::new(AtomicUsize::new(0));
+    let counted = tries.clone();
+    let store: Arc<dyn ActivityStore> = common::temp_store();
+    let service = TrackerService::new(
+        Arc::new(move || {
+            counted.fetch_add(1, Ordering::SeqCst);
+            Err(PortError::Failed("no UI Automation".into()))
+        }),
+        Arc::new(|| Exclusions::parse("")),
+        store,
+    );
+    let until = |tries_now: usize| {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while (tries.load(Ordering::SeqCst) < tries_now || service.running())
+            && Instant::now() < deadline
+        {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        tries.load(Ordering::SeqCst)
+    };
+    service.start();
+    assert_eq!(until(1), 1);
+    service.start();
+    assert_eq!(until(2), 2);
 }

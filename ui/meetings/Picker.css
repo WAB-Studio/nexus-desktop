@@ -28,7 +28,7 @@
 
 /* As MT's locked language combo: the fill stays, the words go faint. */
 .picker-button:disabled {
-  color: var(--color-text-faint);
+  color: var(--color-text-disabled);
   cursor: default;
 }
 
@@ -58,8 +58,10 @@
   position: absolute;
   z-index: 10;
   top: calc(100% + var(--space-1));
-  right: 0;
+  /* At least the button's width, wider when a choice needs it ("Spanish + English"). */
   left: 0;
+  width: max-content;
+  min-width: 100%;
   max-height: calc(10 * var(--control-height));
   margin: 0;
   padding: var(--space-1);

@@ -1,8 +1,12 @@
 //! `Interpreter` on Claude: a Node sidecar (`sidecar/claude/`) with the Agent SDK and the PC's
 //! Claude Code session. Node ships in the installer as `nexus-node` and the sidecar as a resource.
 
+mod copilot;
+#[cfg(windows)]
+mod job;
 mod process;
 mod protocol;
+pub mod stderr;
 
 use std::path::PathBuf;
 use std::sync::RwLock;
@@ -13,16 +17,18 @@ use async_trait::async_trait;
 use serde_json::Value;
 use tauri::path::BaseDirectory;
 use tauri::{App, Manager, Runtime};
+use tokio::sync::Notify;
 
 pub use protocol::McpServer;
 
 use crate::core::command::Draft;
 use crate::core::module::ModuleSpec;
 use crate::ports::extractor::Extractor;
-use crate::ports::{Interpretation, Interpreter, PortError};
+use crate::ports::{Image, Interpretation, Interpreter, PortError};
 
-/// The fastest current model; the eval (T20) picks the final one and Settings (RF-40) changes it.
-pub const DEFAULT_MODEL: &str = "claude-sonnet-5-5";
+/// The eval's pick (docs/eval-2026-12-10.md): the fastest model with at least 95 % accuracy. Settings (RF-40)
+/// changes it.
+pub const DEFAULT_MODEL: &str = "claude-opus-5-5";
 /// The models Settings offers, fastest first.
 pub const MODELS: &[&str] = &["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"];
 /// The models a meeting's summary can use, as Meeting Transcriber offers them: the bar's and Fable.
@@ -49,7 +55,11 @@ pub struct ClaudeInterpreter {
     sidecar: process::Slot,
     /// A second process for background work, so the bar never waits behind a meeting summary.
     extractor: process::Slot,
+    /// A third for the meeting copilot (RF-44), which can't wait behind either.
+    copilot: process::Slot,
     next_id: AtomicU64,
+    /// Esc in the bar stops the phrase being answered (RF-05).
+    cancel: Notify,
     /// Off only in the test MCP's `offline` and `no_claude_session` scenarios (RNF-07).
     reachable: AtomicBool,
     /// The `offline` scenario: the PC itself is online, so the bar can't tell from `navigator.onLine`.
@@ -87,6 +97,11 @@ impl ClaudeInterpreter {
     pub fn offline(&self) -> bool {
         self.offline.load(Ordering::Relaxed)
     }
+
+    /// Esc in the bar: the phrase being answered stops and its reply never comes.
+    pub fn cancel(&self) {
+        self.cancel.notify_waiters();
+    }
 }
 
 #[async_trait]
@@ -94,9 +109,11 @@ impl Interpreter for ClaudeInterpreter {
     async fn interpret(
         &self,
         text: &str,
+        image: Option<&Image>,
         current: Option<&Draft>,
         modules: &[ModuleSpec],
         picked: bool,
+        piece: &(dyn for<'a> Fn(&'a str) + Send + Sync),
     ) -> Result<Interpretation, PortError> {
         if !self.reachable.load(Ordering::Relaxed) {
             return Err(PortError::Unavailable(
@@ -117,6 +134,7 @@ impl Interpreter for ClaudeInterpreter {
         let request = protocol::Request {
             id,
             text,
+            image,
             model: &model,
             modules: modules.iter().map(Into::into).collect(),
             current,
@@ -125,9 +143,29 @@ impl Interpreter for ClaudeInterpreter {
             language: crate::i18n::language(),
         };
         let slot = &self.sidecar;
-        process::ask(slot, &self.node, &self.script, id, &request, REPLY_TIMEOUT)
-            .await?
-            .into_result()
+        // Made before the phrase goes, so an Esc right away isn't missed.
+        let cancelled = self.cancel.notified();
+        let mut forward = |text: &str| piece(text);
+        let ask = process::ask(
+            slot,
+            &self.node,
+            &self.script,
+            id,
+            &request,
+            REPLY_TIMEOUT,
+            &mut forward,
+        );
+        let outcome = tokio::select! {
+            outcome = ask => Some(outcome),
+            () = cancelled => None,
+        };
+        match outcome {
+            Some(outcome) => outcome?.into_result(),
+            None => {
+                process::cancel(slot, id).await;
+                Err(PortError::Failed("cancelled with Esc".into()))
+            }
+        }
     }
 }
 
@@ -159,6 +197,7 @@ impl Extractor for ClaudeInterpreter {
             id,
             &request,
             EXTRACT_TIMEOUT,
+            &mut |_| {},
         )
         .await?
         .into_output()
@@ -186,7 +225,9 @@ pub fn setup<R: Runtime>(app: &App<R>, model: Option<String>) -> tauri::Result<(
         mcp_servers: RwLock::default(),
         sidecar: process::Slot::default(),
         extractor: process::Slot::default(),
+        copilot: process::Slot::default(),
         next_id: AtomicU64::default(),
+        cancel: Notify::new(),
         reachable: AtomicBool::new(true),
         offline: AtomicBool::default(),
     });

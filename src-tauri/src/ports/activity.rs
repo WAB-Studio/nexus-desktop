@@ -8,7 +8,7 @@ use std::time::{Duration, SystemTime};
 use chrono::NaiveDate;
 
 use super::PortError;
-use crate::modules::timelog::event::ActivityEvent;
+use crate::modules::timelog::event::{ActivityEvent, StudySession};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ForegroundWindow {
@@ -58,4 +58,12 @@ pub trait ActivityStore: Send + Sync {
     /// `days` were uploaded with every event saved up to `at`.
     fn mark_uploaded(&self, days: &[NaiveDate], at: SystemTime) -> Result<(), PortError>;
     fn last_upload(&self) -> Result<Option<SystemTime>, PortError>;
+    /// Inserts each session or replaces the one with its id (RF-45); one already sent stays as it was. Returns how
+    /// many changed.
+    fn save_study(&self, sessions: &[StudySession]) -> Result<usize, PortError>;
+    /// Finished sessions TimeLog hasn't taken yet, oldest first.
+    fn unsent_study(&self) -> Result<Vec<StudySession>, PortError>;
+    fn mark_study_sent(&self, id: &str) -> Result<(), PortError>;
+    /// When the last session ended.
+    fn last_study(&self) -> Result<Option<SystemTime>, PortError>;
 }

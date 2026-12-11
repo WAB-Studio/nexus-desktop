@@ -3,8 +3,9 @@ use std::sync::RwLock;
 use serde::{Deserialize, Serialize};
 
 use super::command::{Card, Draft};
+use super::quoted;
 use super::registry::{CommandError, ModuleRegistry};
-use crate::ports::{Interpretation, Interpreter, PortError};
+use crate::ports::{Answer, Image, Interpretation, Interpreter, PortError};
 
 /// What the bar shows after a phrase.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -19,10 +20,8 @@ pub enum BarReply {
     Choices {
         modules: Vec<String>,
     },
-    /// RF-05: a read-only answer.
-    Answer {
-        text: String,
-    },
+    /// RF-05: a read-only answer, never a card.
+    Answer(Answer),
 }
 
 /// RF-03: the bar's last phrase and the text answer it got, so a follow-up keeps its context.
@@ -68,9 +67,9 @@ impl From<PortError> for ProposeError {
     fn from(error: PortError) -> Self {
         match error {
             PortError::Unavailable(detail) => Self::Unavailable(detail),
-            PortError::Failed(detail) | PortError::SignInRequired(detail) => {
-                Self::InterpreterFailed(detail)
-            }
+            PortError::Failed(detail)
+            | PortError::SignInRequired(detail)
+            | PortError::Refused { detail, .. } => Self::InterpreterFailed(detail),
         }
     }
 }
@@ -89,14 +88,18 @@ fn context(text: &str, off: &[&str]) -> String {
     text
 }
 
-/// RF-02, RF-03: phrase → typed command (Claude) → schema validation → card. `current` is the
-/// card being corrected by text; `module` is the one the user picked from the choices.
+/// RF-02, RF-03, RF-05: phrase → typed command (Claude) → schema validation → card, or a question's answer, whose
+/// text `piece` gets as it is written. `current` is the card being corrected by text; `module` is the one the user
+/// picked from the choices. RF-49: `image`, a receipt's
+/// photo, is read with the phrase.
 pub async fn propose(
     text: &str,
+    image: Option<&Image>,
     current: Option<Draft>,
     module: Option<&str>,
     interpreter: &dyn Interpreter,
     registry: &RwLock<ModuleRegistry>,
+    piece: &(dyn Fn(&str) + Send + Sync),
 ) -> Result<BarReply, ProposeError> {
     // Cloned so the registry is never locked while Claude thinks.
     let (modules, off) = {
@@ -112,11 +115,18 @@ pub async fn propose(
             None => (registry.enabled().into_iter().cloned().collect(), off),
         }
     };
-    let text = context(text, &off);
+    let asked = context(text, &off);
     // RF-04: a pick is the decision; the same "which app?" can't come back (only that module is offered).
     let picked = current.is_none().then_some(module).flatten();
     let interpretation = interpreter
-        .interpret(&text, current.as_ref(), &modules, picked.is_some())
+        .interpret(
+            &asked,
+            image,
+            current.as_ref(),
+            &modules,
+            picked.is_some(),
+            piece,
+        )
         .await?;
     // RF-04: a pick is the decision. Claude going back on it (another app's command, the same question again)
     // would save the phrase where the person said not to, or loop; it is told as not understood instead.
@@ -136,7 +146,7 @@ pub async fn propose(
         Interpretation::Command(mut draft) => {
             // A corrected card is still the same command for the outbox, about the same thing: a payload's `id`
             // (an Inbox delivery) never changes with a correction.
-            if let Some(current) = current {
+            if let Some(current) = &current {
                 draft.command.id = current.command.id;
                 if let (Some(old), Some(new)) = (
                     current.command.payload.get("id"),
@@ -145,11 +155,20 @@ pub async fn propose(
                     *new = old.clone();
                 }
             }
+            let registry = registry.read().unwrap();
+            let schema = registry.schema(&draft.command.module, &draft.command.action)?;
+            quoted::drop_unquoted(&mut draft, schema, text, current.as_ref());
             BarReply::Card {
-                card: registry.read().unwrap().card(draft)?,
+                card: registry.card(draft)?,
             }
         }
         Interpretation::Choices(modules) => BarReply::Choices { modules },
-        Interpretation::Answer(text) => BarReply::Answer { text },
+        Interpretation::Answer(mut answer) => {
+            // A link only to a module that was offered: one that is off has no view to open.
+            answer
+                .sources
+                .retain(|s| modules.iter().any(|m| m.id == s.module));
+            BarReply::Answer(answer)
+        }
     })
 }

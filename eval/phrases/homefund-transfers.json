@@ -1,0 +1,12 @@
+[
+  { "text": "pasé 400 mil de davivienda al ahorro del viaje", "expect": "homefund.transfer", "payload": { "amountCents": 40000000, "fromAccountId": "acc_davivienda", "toAccountId": "acc_ahorro_viaje" } },
+  { "text": "moved 250k from nequi to bancolombia", "expect": "homefund.transfer", "payload": { "amountCents": 25000000, "fromAccountId": "acc_nequi", "toAccountId": "acc_bancolombia" } },
+  { "text": "retiré 300 mil del cajero con la tarjeta débito de davivienda", "expect": "homefund.transfer", "payload": { "amountCents": 30000000, "fromAccountId": "acc_davivienda", "toAccountId": "acc_efectivo" } },
+  { "text": "metí 50 mil en efectivo a nequi en un corresponsal", "expect": "homefund.transfer", "payload": { "amountCents": 5000000, "fromAccountId": "acc_efectivo", "toAccountId": "acc_nequi" } },
+  { "text": "transferí 100 dólares de wise a nequi y llegaron 395 mil", "expect": "homefund.transfer", "payload": { "amountCents": 10000, "counterAmountCents": 39500000, "fromAccountId": "acc_wise", "toAccountId": "acc_nequi" } },
+  { "text": "saqué un avance de 80 mil en efectivo con la amex", "expect": "homefund.transfer", "payload": { "amountCents": 8000000, "fromAccountId": "acc_amex", "toAccountId": "acc_efectivo" } },
+  { "text": "pagué 200 mil de la visa con nequi", "expect": "homefund.debt_payment", "payload": { "amountCents": 20000000, "fromAccountId": "acc_nequi", "toAccountId": "acc_visa" } },
+  { "text": "pay the amex 1 million from davivienda", "expect": "homefund.debt_payment", "payload": { "amountCents": 100000000, "fromAccountId": "acc_davivienda", "toAccountId": "acc_amex" } },
+  { "text": "pague la bisa 120 mil desde ban colombia", "expect": "homefund.debt_payment", "payload": { "amountCents": 12000000, "fromAccountId": "acc_bancolombia", "toAccountId": "acc_visa" } },
+  { "text": "cuota del crédito de la moto 415 mil desde bancolombia", "expect": "homefund.settle_payment", "payload": { "plannedPaymentId": "pp_cuota_moto" }, "also": [{ "expect": "homefund.debt_payment", "payload": { "amountCents": 41500000, "fromAccountId": "acc_bancolombia", "toAccountId": "acc_credito_moto" } }] }
+]

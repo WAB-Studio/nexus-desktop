@@ -5,7 +5,6 @@
   "merge": "Unir",
   "delete": "Borrar",
   "save": "Guardar",
-  "cancel": "Cancelar",
   "people": {
     "title": "Personas",
     "help": "Todos los que se nombraron en «Quién es quién» de una reunión. Yo es la voz del micrófono.",

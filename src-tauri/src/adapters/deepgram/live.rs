@@ -1,5 +1,6 @@
-//! Deepgram's streaming API for the live captions (RF-30): mono 16-bit PCM at 16 kHz in, text
-//! out. Only for looking at while recording: nothing it hears is kept.
+//! Deepgram's streaming API for the live captions and transcript (RF-30, RF-44): two-channel interleaved 16-bit
+//! PCM at 16 kHz in (the others, then the microphone), text per channel out. Only for looking at while recording:
+//! nothing it hears is kept.
 
 use std::io;
 use std::time::Duration;
@@ -28,6 +29,21 @@ struct Heard {
     channel: Channel,
     #[serde(default)]
     is_final: bool,
+    /// `[channel, channels]`.
+    #[serde(default)]
+    channel_index: Vec<usize>,
+    /// Seconds of audio sent before this result began.
+    #[serde(default)]
+    start: f64,
+}
+
+/// One result: which channel (0 the others, 1 the microphone), its text, whether it is final, and when it began
+/// in ms of audio sent.
+pub struct Said<'a> {
+    pub channel: usize,
+    pub text: &'a str,
+    pub is_final: bool,
+    pub start_ms: u64,
 }
 
 #[derive(Deserialize)]
@@ -40,14 +56,14 @@ struct Alternative {
     transcript: String,
 }
 
-/// Streams `audio` until its senders are gone, calling `heard(text, is_final)` for each result.
+/// Streams `audio` until its senders are gone, calling `heard` for each result.
 /// An interim result is replaced by the next one; a final one stays. On failure, why, and the error's
 /// text for the log. `listen`: `Deepgram::listen_url(true)`.
 pub async fn stream(
     listen: &str,
     key: &str,
     audio: &mut UnboundedReceiver<Vec<i16>>,
-    mut heard: impl FnMut(&str, bool) + Send,
+    mut heard: impl FnMut(Said<'_>) + Send,
 ) -> Result<(), (Trouble, String)> {
     let mut request = format!("{listen}?{OPTIONS}")
         .into_client_request()
@@ -93,15 +109,31 @@ pub async fn stream(
             if let Ok(result) = serde_json::from_str::<Heard>(&text)
                 && let Some(best) = result.channel.alternatives.first()
             {
-                heard(&best.transcript, result.is_final);
+                heard(Said {
+                    channel: result.channel_index.first().copied().unwrap_or(0),
+                    text: &best.transcript,
+                    is_final: result.is_final,
+                    start_ms: (result.start.max(0.0) * 1000.0) as u64,
+                });
             }
         }
         Ok::<(), Error>(())
     };
-    // The first failure on either side ends both, so the caller goes on draining the audio.
-    tokio::try_join!(send, receive)
-        .map(|_| ())
-        .map_err(|e| (Trouble::Stopped, format!("Deepgram live: {e}")))
+    tokio::pin!(receive);
+    // The first failure on either side ends both, so the caller goes on draining the audio. Once the audio is all
+    // sent, Deepgram gets `SEND_TIMEOUT` to close: a connection that died as the meeting ended never closes, and
+    // would hold its socket and the caption for as long as the app runs.
+    let ended = tokio::select! {
+        sent = send => match sent {
+            Ok(()) => timeout(SEND_TIMEOUT, &mut receive)
+                .await
+                .unwrap_or_else(|_| Err(Error::Io(io::ErrorKind::TimedOut.into()))),
+            Err(e) => Err(e),
+        },
+        // Closed while the meeting still records: the captions stopped.
+        received = &mut receive => received.and(Err(Error::ConnectionClosed)),
+    };
+    ended.map_err(|e| (Trouble::Stopped, format!("Deepgram live: {e}")))
 }
 
 /// Why Deepgram didn't open the stream, from its HTTP answer to the upgrade.

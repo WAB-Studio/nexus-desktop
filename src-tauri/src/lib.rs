@@ -1,5 +1,6 @@
 pub mod adapters;
 pub mod core;
+pub mod logging;
 pub mod modules;
 pub mod ports;
 pub mod testing;
@@ -8,12 +9,12 @@ mod bar;
 mod commands;
 mod dictation;
 mod i18n;
-mod logging;
 mod look;
 mod main_window;
+mod notifications;
 mod settings;
 mod tray;
-mod updater;
+pub mod updater;
 mod wake;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -66,6 +67,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::modules::list_modules,
             commands::modules::set_module_enabled,
+            commands::modules::set_module_order,
+            commands::modules::reset_module_order,
             commands::bar::set_bar_shortcut,
             commands::bar::open_main_window,
             commands::bar::ask_bar,
@@ -75,6 +78,8 @@ pub fn run() {
             commands::meetings::answer_meeting_server,
             commands::meetings::fit_meeting_prompt,
             commands::meetings::meeting_captions,
+            commands::meeting_copilot::meeting_live,
+            commands::meeting_copilot::ask_meeting,
             commands::meetings::meetings_now,
             commands::meetings::meetings_history,
             commands::meetings::meeting_transcript,
@@ -140,6 +145,8 @@ pub fn run() {
             commands::meetings_storage::free_meetings_audio,
             commands::interpret::interpret,
             commands::interpret::card_options,
+            commands::interpret::card_problems,
+            commands::interpret::cancel_interpret,
             commands::session::send_login_code,
             commands::session::login,
             commands::session::logout,
@@ -154,6 +161,8 @@ pub fn run() {
             commands::inbox::inbox_reject,
             commands::inbox::inbox_card,
             commands::inbox::save_recipient,
+            commands::inbox::inbox_notes,
+            commands::inbox::dismiss_inbox_note,
             commands::gmail::gmail_status,
             commands::gmail::gmail_connect,
             commands::gmail::gmail_disconnect,
@@ -163,6 +172,7 @@ pub fn run() {
             commands::settings::appearance,
             commands::settings::set_language,
             commands::settings::set_accent,
+            commands::settings::set_theme,
             commands::settings::set_claude_model,
             commands::settings::set_autostart,
             commands::settings::set_wake_word,
@@ -174,11 +184,14 @@ pub fn run() {
             commands::wake::train_wake_verifier,
             commands::wake::forget_wake_voice,
             commands::wake::import_wake_recordings,
+            commands::settings::set_study_reminder,
             commands::settings::rules_files,
             commands::settings::read_rules_file,
             commands::settings::write_rules_file,
             commands::settings::default_rules_file,
             commands::settings::open_log,
+            commands::notifications::notification_settings,
+            commands::notifications::set_notification_kind,
             commands::data::database_size,
             commands::data::export_data,
             commands::data::delete_data,
@@ -252,7 +265,9 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     // Then the person's settings, applied before anything shows text or reads one.
     settings::setup(app)?;
     let saved = app.state::<settings::SettingsState>().get();
+    notifications::setup(app);
     tray::create(app)?;
+    tray::set_muted(app.handle(), notifications::muted(app.handle()));
     adapters::keyring::setup(app);
     commands::outbox::setup(app)?;
     // Before the runtimes whose background jobs report to it (RF-39).
@@ -260,8 +275,14 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     testing::setup(app)?;
     bar::setup(app, saved.shortcut.as_deref())?;
     look::setup(app);
-    modules::wordbook::shortcut::setup(app);
-    dictation::setup(app)?;
+    // RNF-15: the Windows adapters are picked here; the modules see only the ports.
+    modules::wordbook::shortcut::setup(app, || {
+        Ok(Box::new(adapters::windows::selection::UiaSelection::new()?))
+    });
+    dictation::setup(
+        app,
+        Arc::new(adapters::windows::audio_capture::WasapiCapture),
+    )?;
     modules::timelog::setup(app)?;
     modules::meetings::runtime::setup(app)?;
     wake::setup(app)?;
@@ -272,6 +293,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     main_window::setup(app);
     modules::connect(app);
     adapters::windows::toast::setup(app);
+    modules::studyaid::reminder::setup(app);
+    modules::studyaid::study_time::setup(app);
     modules::homefund::runtime::setup(app);
     updater::setup(app);
     // Last: a test run from before a restart comes back once everything it drives is set up.

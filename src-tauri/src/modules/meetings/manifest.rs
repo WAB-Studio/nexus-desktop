@@ -11,6 +11,7 @@ use uuid::Uuid;
 
 use super::detect::MeetingApp;
 use super::model::NewMeeting;
+use super::tombstone;
 
 const FILE: &str = "manifest.json";
 
@@ -32,9 +33,21 @@ pub struct Manifest {
     /// Pauses that ended, in ms: the meeting's length leaves them out.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub paused_ms: u64,
+    /// Each pause and sleep that ended, in order: where the recording's audio left out wall-clock time, so a line can
+    /// be placed against other meetings held at the same time (RF-29).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pauses: Vec<Pause>,
     /// Recorded from the test MCP's fake audio (RNF-07): processed only against the fakes, deleted when the run ends.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub test: bool,
+}
+
+/// Wall-clock time the recording left out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Pause {
+    /// When it began.
+    pub at_ms: u64,
+    pub ms: u64,
 }
 
 fn is_zero(ms: &u64) -> bool {
@@ -69,7 +82,7 @@ pub fn read(dir: &Path) -> io::Result<Manifest> {
     Ok(serde_json::from_slice(&fs::read(dir.join(FILE))?)?)
 }
 
-/// Every recording under `root`, with its folder.
+/// Every recording under `root`, with its folder; a deleted one's folder not yet removed isn't.
 pub fn all(root: &Path) -> Vec<(PathBuf, Manifest)> {
     let Ok(entries) = fs::read_dir(root) else {
         return Vec::new();
@@ -77,6 +90,9 @@ pub fn all(root: &Path) -> Vec<(PathBuf, Manifest)> {
     entries
         .filter_map(|entry| {
             let dir = entry.ok()?.path();
+            if tombstone::is_marked(&dir) {
+                return None;
+            }
             match read(&dir) {
                 Ok(manifest) => Some((dir, manifest)),
                 Err(e) => {
@@ -103,10 +119,24 @@ pub fn unfinished(root: &Path) -> Vec<(PathBuf, Manifest)> {
     all
 }
 
-pub fn add_pause(dir: &Path, ms: u64) -> io::Result<()> {
+pub fn add_pause(dir: &Path, at_ms: u64, ms: u64) -> io::Result<()> {
     let mut manifest = read(dir)?;
     manifest.paused_ms += ms;
+    manifest.pauses.push(Pause { at_ms, ms });
     write(dir, &manifest)
+}
+
+/// Wall-clock ms from the start to the moment `audio_ms` into the recording was heard: the audio leaves pauses and
+/// sleeps out, so the ones before it are added back.
+pub fn wall_offset(m: &Manifest, audio_ms: u64) -> u64 {
+    let mut at = audio_ms;
+    for pause in &m.pauses {
+        if pause.at_ms.saturating_sub(m.started_at_ms) > at {
+            break;
+        }
+        at += pause.ms;
+    }
+    at
 }
 
 /// How long it recorded: from its start to its end, pauses left out.

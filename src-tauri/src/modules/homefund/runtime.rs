@@ -1,5 +1,6 @@
 //! Wires HomeFund's live side into the app: the Realtime subscription to the Inbox, the budget and due-payment
-//! checks, the notification buttons and the Gmail reader (RF-12, RF-14, RF-15, RF-36).
+//! checks, the subscriptions about to renew, the notification buttons and the Gmail reader (RF-12, RF-14, RF-15,
+//! RF-36, RF-46).
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -11,10 +12,11 @@ use uuid::Uuid;
 use super::alerts;
 use super::gmail::{self, Progress};
 use super::inbox::{self, Choice, Delivery};
-use super::{HomeFundConnector, ID};
+use super::{HomeFundConnector, ID, subscriptions};
 use crate::adapters::google::Gmail;
 use crate::adapters::homefund_email::EmailWebhook;
 use crate::adapters::session::Session;
+use crate::adapters::store::SqlCipherStore;
 use crate::adapters::supabase::realtime::{self, Frame};
 use crate::adapters::windows::toast::NOTIFICATION_ACTION;
 use crate::commands::modules::Registry;
@@ -88,6 +90,7 @@ fn gather(app: &AppHandle, notification: Notification) {
                 "homefund.inbox",
                 count,
                 Notification {
+                    kind: "homefund.inbox".into(),
                     title: text("inbox.toast.title"),
                     body: text("inbox.toast.many").replace("{{count}}", &count.to_string()),
                     actions: Vec::new(),
@@ -135,6 +138,7 @@ async fn chosen(app: &AppHandle, choice: Choice) {
         "homefund.inbox_failed",
         1,
         Notification {
+            kind: "homefund.inbox_failed".into(),
             title: text("inbox.toast.failedTitle"),
             body: text(body),
             actions: Vec::new(),
@@ -176,6 +180,24 @@ async fn check_alerts(app: &AppHandle) -> Result<(), PortError> {
     let today = chrono::Local::now().format("%Y-%m-%d").to_string();
     alerts::budgets(&notices, &budgets);
     alerts::payments(&notices, &payments, &today);
+    // Its own result: a HomeFund without `list_subscriptions` yet still gets the budget and payment checks.
+    let store = app.state::<Arc<SqlCipherStore>>();
+    let spanish = crate::i18n::language() == "es";
+    let told = subscriptions::check(
+        homefund.inner().as_ref(),
+        &notices,
+        store.inner().as_ref(),
+        &today,
+        spanish,
+    )
+    .await;
+    match told {
+        Ok(0) => {}
+        Ok(_) => {
+            let _ = app.emit(INBOX_CHANGED, ());
+        }
+        Err(e) => log::debug!("homefund subscriptions: {e}"),
+    }
     Ok(())
 }
 

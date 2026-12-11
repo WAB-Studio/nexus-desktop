@@ -237,3 +237,38 @@
   inset-block-start: var(--space-1);
   inset-inline-end: var(--space-1);
 }
+
+/* RF-07: reordering the apps. The line marks where the dragged app lands. */
+.sidebar-list li[data-drop] {
+  position: relative;
+}
+
+.sidebar-list li[data-drop]::before {
+  position: absolute;
+  inset-inline: 0;
+  height: var(--focus-width);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  content: "";
+}
+
+.sidebar-list li[data-drop="before"]::before {
+  inset-block-start: calc(var(--space-1) / -2 - var(--focus-width) / 2);
+}
+
+.sidebar-list li[data-drop="after"]::before {
+  inset-block-end: calc(var(--space-1) / -2 - var(--focus-width) / 2);
+}
+
+.sidebar-item[data-dragging] {
+  opacity: var(--opacity-disabled);
+}
+
+.sidebar-announce {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

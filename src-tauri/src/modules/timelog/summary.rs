@@ -115,8 +115,10 @@ fn summarize_day(day: NaiveDate, events: &[ActivityEvent], skip: &Exclusions) ->
         }
         let title = rules::printable(title, MAX_TITLE);
         apps.add(vec![app.clone()], seconds);
-        if !rules::is_browser(&app) && !title.is_empty() && !rules::is_private(&title) {
-            windows.add(vec![app, title.clone()], seconds);
+        // Applied again: events saved before a rule changed may still carry a terminal's title.
+        let window = rules::window_title(&app, &title);
+        if !rules::is_browser(&app) && !window.is_empty() {
+            windows.add(vec![app, window], seconds);
         }
         // A browser's page: its site, and the page with its title (a private one never).
         if let Some((host, address)) = url.as_deref().and_then(rules::page_of)

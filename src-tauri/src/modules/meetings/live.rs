@@ -1,6 +1,6 @@
 //! RF-30: live captions while a meeting records, only to look at (the final transcription comes
-//! from the files). Both channels are mixed into one mono stream, so it is one paid stream, not
-//! two (RNF-18), and it runs only while the recording does: the stream ends with the recording.
+//! from the files). Both channels go interleaved over one stream, so the live transcript tells me from the
+//! others (RF-44), and it runs only while the recording does: the stream ends with the recording.
 
 use std::collections::VecDeque;
 use std::fmt::Display;
@@ -16,7 +16,7 @@ use crate::ports::PortError;
 
 /// The recorder's rate (decision: 16 kHz mono).
 const SAMPLE_RATE: usize = 16_000;
-/// 100 ms per frame sent.
+/// 100 ms per frame sent, per channel.
 const FRAME: usize = SAMPLE_RATE / 10;
 /// A channel a second behind (it failed or went quiet) no longer holds the other one back.
 const MAX_LAG: usize = SAMPLE_RATE;
@@ -79,7 +79,10 @@ impl Trouble {
     pub fn of(error: &PortError) -> Option<Self> {
         let (PortError::Unavailable(message)
         | PortError::Failed(message)
-        | PortError::SignInRequired(message)) = error;
+        | PortError::SignInRequired(message)
+        | PortError::Refused {
+            detail: message, ..
+        }) = error;
         let code = message.strip_prefix("Deepgram ")?.split(':').next()?;
         Self::ALL.into_iter().find(|t| t.code() == code)
     }
@@ -125,7 +128,8 @@ impl Caption {
     }
 }
 
-/// The recorder's tap and the mixed stream it feeds; the stream ends when the tap is dropped.
+/// The recorder's tap and the interleaved stream it feeds (the others, then me); the stream ends when the tap is
+/// dropped.
 pub fn tap() -> (Tap, UnboundedReceiver<Vec<i16>>) {
     let (frames, mixed) = unbounded_channel();
     let mixer = Mutex::new(Mixer::default());
@@ -158,9 +162,9 @@ impl Mixer {
             || self.app.len().max(self.mic.len()) >= MAX_LAG
         {
             let frame = (0..FRAME)
-                .map(|_| {
+                .flat_map(|_| {
                     let app = self.app.pop_front().unwrap_or(0);
-                    app.saturating_add(self.mic.pop_front().unwrap_or(0))
+                    [app, self.mic.pop_front().unwrap_or(0)]
                 })
                 .collect();
             frames.push(frame);

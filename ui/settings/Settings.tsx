@@ -8,9 +8,11 @@ import { moveFocus } from "../window/keys";
 import { Account } from "./Account";
 import { Data } from "./Data";
 import { DeepgramKey } from "./DeepgramKey";
+import { Notifications } from "./Notifications";
 import { General, Models, Modules, Shortcut } from "./Preferences";
 import { Rules } from "./Rules";
 import { HeyNexus } from "./HeyNexus";
+import { StudyReminder } from "./StudyReminder";
 import { Voice } from "./Voice";
 import "./settings.css";
 
@@ -21,6 +23,7 @@ const SECTIONS = [
   "account",
   "modules",
   "general",
+  "notifications",
   "keyboard",
   "claude",
   "voice",
@@ -38,7 +41,7 @@ const lastSection = (): Section => {
   return SECTIONS.find((section) => section === stored) ?? SECTIONS[0];
 };
 
-/** Settings (RF-40 to RF-43, RNF-05, RNF-14), one section at a time. */
+/** Settings (RF-40 to RF-43, RF-47, RF-50, RNF-05, RNF-14), one section at a time. */
 export function Settings() {
   const { t } = useTranslation();
   const [current, setCurrent] = useState<Saved | null>(null);
@@ -72,9 +75,16 @@ export function Settings() {
       case "account":
         return <Account />;
       case "modules":
-        return <Modules save={save} />;
+        return (
+          <>
+            <Modules save={save} />
+            {current && <StudyReminder settings={current} save={save} />}
+          </>
+        );
       case "general":
         return current && <General settings={current} save={save} />;
+      case "notifications":
+        return <Notifications save={save} />;
       // The model and the rules Claude reads with every phrase.
       case "claude":
         return (

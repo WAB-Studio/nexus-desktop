@@ -29,7 +29,18 @@ export function replySchema(request: Request): Record<string, unknown> {
       }),
     );
   }
-  variants.push(variant({ kind: { const: "answer" }, text: { type: "string" } }));
+  // `text` before `sources`, so the answer's words come first and stream (answer-stream.ts).
+  variants.push(
+    variant({
+      kind: { const: "answer" },
+      text: { type: "string" },
+      sources: {
+        type: "array",
+        maxItems: 4,
+        items: variant({ module: { enum: request.modules.map((m) => m.id) }, label: { type: "string" } }),
+      },
+    }),
+  );
   return {
     type: "object",
     properties: { reply: { anyOf: variants } },
@@ -83,9 +94,17 @@ Turn the user's phrase into exactly one reply through the structured output:
 - "command": the module and action it asks for, with the payload filled from the phrase, and its labels.
 - "choices": only when you cannot tell which module it is for; the 2 or 3 most likely, most likely first.
 - "answer": when it is a question. Look the data up with the available tools, which only read, and answer
-  briefly in the language of the phrase. Never claim to have changed anything.
+  in the language of the phrase (an English question gets an English answer whatever the app's language): short, the figure first, one to three sentences or a short list, plain text.
+  Never claim to have changed anything. The apps give money in integer cents: write it in units with thousands
+  separators and its currency, "$1.234.567 COP" in Spanish, "COP 1,234,567" in English, no decimals for COP.
+  "sources" are the items the answer comes from, at most 4: their module and a short name a person recognizes (a
+  note's or a meeting's title, "Movements, November 2026"); none when nothing was read.
+When you can't tell whether the phrase asks about data or asks to write, reply "answer" with one short question
+asking which, with no sources. A question never becomes a "command".
 A correction of the current card, or a phrase for a single module, always ends in a command.
-A phrase that could be for more than one module is "choices", never an answer asking which.
+A phrase that could be for more than one module is "choices", never an answer asking which. A few words with no
+verb and no account ("bici 15.000", "regalo Carlos"), with or without an amount, whose words match a note
+(search_notes) may be a spending or a fact for that note: "choices", never a guessed expense.
 Never invent values the phrase does not give or imply; leave optional fields out instead. A value is never
 made up, required or not: when a write needs one the phrase doesn't give (an amount), leave it out of the payload,
 never a placeholder such as 1 cent; the card shows it empty for the user to fill in. An amount the phrase does give
@@ -104,6 +123,10 @@ The notes are short doubts for the user, keyed by the JSON Pointer of the field 
 (given with the phrase) whatever the phrase's: a name that matched nothing, a date that doesn't exist and was
 replaced. Leave them empty when there is no doubt. Never note what the card checks and says by itself: an amount of
 0 or past the limit, products that don't add up to the total.
+An image attached to the phrase (a photo, a screenshot or a PDF) is input like the phrase itself, for any module:
+a receipt or an invoice is HomeFund's expense, notes or a whiteboard a Nodex note, and so on as the phrase and the
+modules' rules say. With no phrase and no clear action for the image, the reply is an "answer" asking briefly what
+to do with it; never refuse an image only because it isn't a receipt.
 A password, PIN or key the user gives goes only in the field made for it (Nodex's save_secret "value"): never in a
 label, a note, an answer or any other field.
 
@@ -117,7 +140,11 @@ export function userPrompt(request: Request): string {
     ? `
 The user picked the ${request.modules[0]?.id} module for this phrase: the app is decided, never ask which.`
     : "";
-  if (!request.current) return `${now}${picked}
+  const image = request.image
+    ? `
+The user attached the image above to this phrase.`
+    : "";
+  if (!request.current) return `${now}${picked}${image}
 ${request.text}`;
   return `${now}
 The card currently shows this command and its labels:

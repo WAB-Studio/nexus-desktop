@@ -8,7 +8,7 @@ use nexus_lib::core::command::{Command, Draft};
 use nexus_lib::core::module::{ActionSpec, ModuleSpec, ModuleView};
 use nexus_lib::core::propose::{BarReply, ProposeError, propose};
 use nexus_lib::core::registry::{CommandError, ModuleRegistry};
-use nexus_lib::ports::{Interpretation, Interpreter, PortError};
+use nexus_lib::ports::{Answer, Image, Interpretation, Interpreter, PortError, Source};
 use serde_json::{Value, json};
 use tauri::async_runtime::block_on;
 
@@ -20,9 +20,11 @@ impl Interpreter for FakeInterpreter {
     async fn interpret(
         &self,
         _: &str,
+        _: Option<&Image>,
         _: Option<&Draft>,
         _: &[ModuleSpec],
         _: bool,
+        _: &(dyn for<'a> Fn(&'a str) + Send + Sync),
     ) -> Result<Interpretation, PortError> {
         Ok(self.0.clone())
     }
@@ -63,10 +65,12 @@ fn ask(
 ) -> Result<BarReply, ProposeError> {
     block_on(propose(
         "41000 lunch",
+        None,
         current,
         None,
         &FakeInterpreter(interpretation),
         registry,
+        &|_| {},
     ))
 }
 
@@ -154,10 +158,19 @@ fn choices_and_answers_reach_the_bar() {
         json!({ "kind": "choices", "modules": ["test", "other"] })
     );
 
-    let answer = ask(&registry, None, Interpretation::Answer("41.000".into())).unwrap();
+    // A source from a module that wasn't offered has no view to open: it is dropped.
+    let source = |module: &str| Source {
+        module: module.into(),
+        label: "Lunches".into(),
+    };
+    let answer = Answer {
+        text: "41.000".into(),
+        sources: vec![source("test"), source("other")],
+    };
+    let answer = ask(&registry, None, Interpretation::Answer(answer)).unwrap();
     assert_eq!(
         serde_json::to_value(answer).unwrap(),
-        json!({ "kind": "answer", "text": "41.000" })
+        json!({ "kind": "answer", "text": "41.000", "sources": [{ "module": "test", "label": "Lunches" }] })
     );
 }
 

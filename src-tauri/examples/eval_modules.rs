@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use nexus_lib::modules::{homefund, nodex, registry};
+use nexus_lib::modules::{homefund, nodex, registry, timelog, wordbook};
 use serde_json::json;
 
 fn main() {
@@ -25,6 +25,8 @@ fn main() {
     let read_tools = json!({
         homefund::ID: homefund::TOOLS.queries,
         nodex::ID: nodex::TOOLS.queries,
+        timelog::ID: timelog::TOOLS.queries,
+        wordbook::ID: wordbook::TOOLS.queries,
     });
     println!("{}", json!({ "modules": modules, "readTools": read_tools }));
 }

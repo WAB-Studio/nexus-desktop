@@ -9,6 +9,9 @@ import "./web.css";
 // After this long without a first page, the loading state says why it may be slow.
 const SLOW_MS = 20_000;
 
+// The mounted view's placing, for a show that the core finishes after its view was left.
+let live: ((focus: boolean) => Promise<void>) | null = null;
+
 /**
  * The area the module's website covers; the website itself is a separate webview drawn on top of it once its first
  * page loaded (RF-08). Until then this area shows the loading state, and an error line if the page couldn't load.
@@ -37,8 +40,12 @@ export function WebView({ module, local, focus }: { module: string; local: boole
     const place = async (focus: boolean) => {
       if (!current) return;
       const { x, y, width, height } = element.getBoundingClientRect();
-      return showWebView(module, { x, y, width, height }, focus).then(setLoaded);
+      const shown = await showWebView(module, { x, y, width, height }, focus);
+      if (current) return setLoaded(shown);
+      // Left meanwhile: the website it showed must not stay over what is on screen now.
+      await (live ? live(false) : hideWebViews());
     };
+    live = place;
     setError(null);
     setLoaded(null);
     setSlow(false);
@@ -58,6 +65,7 @@ export function WebView({ module, local, focus }: { module: string; local: boole
     });
     return () => {
       current = false;
+      if (live === place) live = null;
       window.clearTimeout(slowTimer);
       observer.disconnect();
       window.removeEventListener("resize", replace);

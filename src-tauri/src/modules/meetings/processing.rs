@@ -14,7 +14,7 @@ use super::artifacts;
 use super::attribution::{self, Meeting};
 use super::corrections;
 use super::manifest::{self, Manifest};
-use super::model::{Transcription, Turn};
+use super::model::{ME, Transcription, Turn};
 use super::note;
 use super::recorder::Channel;
 use super::summary;
@@ -28,7 +28,7 @@ use crate::ports::PortError;
 use crate::ports::extractor::Extractor;
 use crate::ports::meeting_library::MeetingLibrary;
 use crate::ports::meeting_store::MeetingStore;
-use crate::ports::transcription::Transcriber;
+use crate::ports::transcription::{Transcriber, Utterance};
 
 /// A recorded meeting waiting to be processed.
 #[derive(Debug, Clone)]
@@ -70,28 +70,43 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
         let mic = transcript::heard(&job.dir, Channel::Mic, ports.transcriber, language).await?;
         heard.push((app, mic));
     }
-    let meetings: Vec<Meeting> = jobs
-        .iter()
-        .zip(&heard)
-        .map(|(job, (app, mic))| Meeting {
+    // RF-29: the whole group is attributed at once, so the verdicts can be reconciled. Its members already
+    // transcribed are only read, and after a restart those already summarised come back from their folders.
+    let settled = settled(jobs, store);
+    let mut meetings = Vec::with_capacity(jobs.len() + settled.len());
+    for (job, (app, mic)) in jobs.iter().zip(&heard) {
+        let id = job.manifest.id;
+        meetings.push(Meeting {
             manifest: &job.manifest,
+            dir: &job.dir,
             app,
             mic,
-        })
-        .collect();
+            kept: store
+                .is_transcribed(id)?
+                .then(|| kept(store, id))
+                .transpose()?,
+        });
+    }
+    for (dir, manifest, app, mic) in &settled {
+        meetings.push(Meeting {
+            manifest,
+            dir,
+            app,
+            mic,
+            kept: Some(kept(store, manifest.id)?),
+        });
+    }
+    let attributed = attribution::group(&meetings, ports.extractor).await?;
+    for (job, lines) in jobs.iter().zip(attributed) {
+        if let Some(lines) = lines {
+            store.save_transcription(job.manifest.id, &transcription(job, &lines)?)?;
+        }
+    }
     let labels = store.label_paths()?;
-    for (i, job) in jobs.iter().enumerate() {
+    for job in jobs {
         let id = job.manifest.id;
         // Saved in an earlier try: only its note may still be waiting for Nodex.
         if !store.is_summarised(id)? {
-            if !store.is_transcribed(id)? {
-                let others: Vec<Meeting> = (0..meetings.len())
-                    .filter(|&j| j != i)
-                    .map(|j| meetings[j].clone())
-                    .collect();
-                let lines = attribution::lines(&meetings[i], &others, ports.extractor).await?;
-                store.save_transcription(id, &transcription(job, &lines)?)?;
-            }
             let turns = store.turns(id)?;
             // Nothing was heard on either channel: no summary or note, and Claude isn't paid to invent one.
             if turns.is_empty() {
@@ -109,7 +124,8 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
                 (run, Err(e)) => {
                     store.refuse_extraction(id, &run, summary::NOT_THE_SCHEMA)?;
                     return Err(PortError::Failed(format!(
-                        "meeting {id}: its summary was refused: {e}"
+                        "meeting {id}: its summary was refused: {}",
+                        summary::shape_error(&e)
                     )));
                 }
             }
@@ -121,6 +137,41 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
         send(id, note::command(&job.manifest, &meeting), ports).await?;
     }
     Ok(())
+}
+
+/// The group's other recordings already transcribed: overlapping one of its meetings, with what Deepgram heard.
+fn settled(
+    jobs: &[Job],
+    store: &dyn MeetingStore,
+) -> Vec<(PathBuf, Manifest, Vec<Utterance>, Vec<Utterance>)> {
+    let Some(root) = jobs.first().and_then(|job| job.dir.parent()) else {
+        return Vec::new();
+    };
+    let end = |m: &Manifest| m.ended_at_ms.unwrap_or(u64::MAX);
+    let overlap = |a: &Manifest, b: &Manifest| a.started_at_ms < end(b) && b.started_at_ms < end(a);
+    manifest::all(root)
+        .into_iter()
+        .filter(|(_, m)| {
+            !jobs.iter().any(|job| job.manifest.id == m.id)
+                && jobs.iter().any(|job| overlap(&job.manifest, m))
+                && store.is_transcribed(m.id).unwrap_or(false)
+        })
+        .map(|(dir, m)| {
+            let app = transcript::cached(&dir, Channel::App).unwrap_or_default();
+            let mic = transcript::cached(&dir, Channel::Mic).unwrap_or_default();
+            (dir, m, app, mic)
+        })
+        .collect()
+}
+
+/// The user's lines a transcribed meeting kept.
+fn kept(store: &dyn MeetingStore, id: Uuid) -> Result<Vec<(u64, u64)>, PortError> {
+    Ok(store
+        .turns(id)?
+        .into_iter()
+        .filter(|turn| turn.speaker_label == ME)
+        .map(|turn| (turn.start_ms, turn.end_ms))
+        .collect())
 }
 
 /// The turns, numbered, with the files they come from. RF-29: a doubtful line keeps `confidence` 0.
@@ -181,11 +232,20 @@ pub(super) async fn send(
         .unwrap_or_default()
         .to_string();
     let (answer, error) = match ports.outbox.confirm_answer(&command).await {
-        Err(unavailable @ PortError::Unavailable(_)) => return Err(unavailable),
+        // The summary is saved, so after a restart the meeting is no longer processed: the note waits for Nodex in
+        // the background (`note_wait`) as well, or it would never be sent.
+        Err(unavailable @ (PortError::Unavailable(_) | PortError::SignInRequired(_))) => {
+            if let Err(e) = ports.store.note_waits(id, true) {
+                log::warn!("meeting {id}: its note not marked waiting: {e}");
+            }
+            return Err(unavailable);
+        }
         Err(e) => {
             log::warn!("meeting {id}: Nodex rejected its note");
             (None, Some(e.to_string()))
         }
+        // Sent before (its id is the meeting's): this body never reached Nodex, so the note's state stays as it is.
+        Ok(None) => return Ok(()),
         Ok(answer) => (answer, None),
     };
     // The note's state is bookkeeping: failing to write it never undoes a sent note. Edits go to the id Nodex

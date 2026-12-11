@@ -1,6 +1,6 @@
 // RNF-16: every color pair the components use for text (and the focus ring and accent marks) meets WCAG AA
 // in both themes, computed straight from tokens.css.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 
 const css = readFileSync(new URL("./tokens.css", import.meta.url), "utf8");
@@ -45,7 +45,7 @@ function contrast(a: string, b: string) {
 }
 
 const backgrounds = ["--color-bg", "--color-layer", "--color-surface", "--color-control", "--color-control-hover"];
-const text = ["--color-text", "--color-text-muted", "--color-danger", "--color-warning"].flatMap((fg) =>
+const text = ["--color-text", "--color-text-muted", "--color-text-faint", "--color-danger", "--color-warning"].flatMap((fg) =>
   backgrounds.map((bg) => [fg, bg]),
 );
 const onFills = [
@@ -67,3 +67,20 @@ for (const [theme, tokens] of Object.entries(themes)) {
     expect(failing(marks, 3)).toEqual([]);
   });
 }
+
+// RNF-13: no hand-written color, radius, shadow or spacing outside tokens.css. Allowed: 1px in the visually-hidden
+// pattern, and the px of @media and @container queries, where var() can't go.
+test("styles and components use tokens, never hand-written values", () => {
+  const files = readdirSync(new URL("..", import.meta.url), { recursive: true, encoding: "utf8" })
+    .map((file) => file.replaceAll("\\", "/"))
+    .filter((file) => /\.(css|tsx)$/.test(file) && !/(tokens\.css|\.test\.tsx)$/.test(file));
+  const handwritten = files.flatMap((file) =>
+    readFileSync(new URL(`../${file}`, import.meta.url), "utf8")
+      .split("\n")
+      .map((line, i) => ({ at: `${file}:${i + 1}`, line: line.trim() }))
+      .filter(({ line }) => !line.startsWith("@media") && !line.startsWith("@container") && !line.startsWith("//"))
+      .filter(({ line }) => /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?)\(|\b(?!1px\b)\d*\.?\d+(px|rem)\b/i.test(line))
+      .map(({ at, line }) => `${at} ${line}`),
+  );
+  expect(handwritten).toEqual([]);
+});

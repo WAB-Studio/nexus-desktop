@@ -90,7 +90,6 @@
     "removeLong": "Quitar la clave de Deepgram de este equipo"
   },
   "stop": "Detener",
-  "channels": "Audio de la app + micrófono",
   "status": {
     "recording": "Grabando…",
     "paused": "En pausa",
@@ -103,23 +102,8 @@
   },
   "view": {
     "loading": "Leyendo las reuniones…",
-    "now": "Ahora",
-    "nowEmpty": "No hay ninguna llamada ahora. Cuando empiece una, Nexus pregunta antes de grabar.",
-    "asking": "Preguntando si grabar",
     "recording": "Grabando…",
-    "processing": "Procesando",
-    "history": "Historial",
-    "historyEmpty": "Aún no hay reuniones procesadas.",
     "loadFailed": "No se pudieron leer las reuniones. Vuelve a abrir Reuniones en un momento.",
-    "interrupted": "Cortada",
-    "duration": "{{minutes}} min",
-    "note": "Nota en Nodex",
-    "noNote": "Sin nota en Nodex: Nodex estaba apagado o su revisión de privacidad la rechazó.",
-    "openNodex": "Abrir Nodex",
-    "showTranscript": "Ver transcripción",
-    "hideTranscript": "Ocultar transcripción",
-    "noTranscript": "No hay transcripción en este PC.",
-    "openConnections": "Abrir Configuración › Conexiones",
     "list": "Reuniones",
     "search": "Buscar reuniones o #etiquetas",
     "tags": "Filtrar por etiqueta",
@@ -280,7 +264,6 @@
     "model": "Deepgram nova-3",
     "modelLabel": "Modelo de transcripción",
     "nothing": "nada",
-    "noSources": "No hay ventanas abiertas",
     "defaultMic": "{{name}} (predeterminado)",
     "peak": "pico {{value}}",
     "start": "Empezar a grabar",
@@ -290,6 +273,8 @@
     "stop": "Detener",
     "tooShort": "Menos de 5 segundos: no se guardó.",
     "startFailed": "No se pudo empezar a grabar.",
+    "noKey": "Sin clave de Deepgram: la reunión se graba, pero sin subtítulos en vivo ni transcripción hasta que la agregues.",
+    "addKey": "Agregar la clave de Deepgram",
     "meterOthers": "Nivel de los demás",
     "meterMe": "Nivel de tu micrófono",
     "allAudio": "Todo el audio del sistema",
@@ -380,8 +365,7 @@
   "settings": {
     "recording": "Grabación",
     "recordingHelp": "Con qué empieza “Grabar una reunión”. Cada grabación que inicias también recuerda sus opciones para la siguiente, y “¿Grabar esta reunión?” usa este micrófono e idioma.",
-    "recordingFailed": "No se pudieron guardar las opciones de grabación.",
-    "labelsHelp": "Las etiquetas son los #tags anidados de las reuniones. Se agregan o quitan desde cada reunión."
+    "recordingFailed": "No se pudieron guardar las opciones de grabación."
   },
   "action": {
     "edit": "Cambiar su estado, responsable o fecha",

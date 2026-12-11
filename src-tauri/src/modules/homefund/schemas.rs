@@ -45,7 +45,7 @@ fn cents(description: &str) -> Value {
     })
 }
 
-/// 10^12 cents: ten thousand million in the account's currency. The card has the same cap (`ui/cards/money.ts`).
+/// 10^12 cents: ten thousand million in the account's currency. The card reads it from here (`core::card_check`).
 const MAX_CENTS: i64 = 1_000_000_000_000;
 
 /// A date the card always shows, so the person sees it before Enter.
@@ -232,6 +232,20 @@ pub fn reminder() -> Value {
     );
     schema["anyOf"] = json!([{ "required": ["fromAccountId"] }, { "required": ["toAccountId"] }]);
     schema
+}
+
+/// RF-10, `create_person` with `alreadyOwed`: an old debt to the person that left no account and moves no money
+/// today. Flat on the card; the connector nests it as the tool takes it.
+pub fn already_owed() -> Value {
+    object(
+        json!({
+            "name": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Who owes it" },
+            "amountCents": cents("What they owe, in integer cents"),
+            "currency": { "enum": ["COP", "USD"], "description": "The debt's currency" },
+            "since": date("YYYY-MM-DD since when it is owed, never in the future; today if the phrase doesn't say")
+        }),
+        &["name", "amountCents", "currency", "since"],
+    )
 }
 
 /// RF-12, one item of `accept_deliveries`: the Inbox delivery's proposal, with what the person corrected. Every

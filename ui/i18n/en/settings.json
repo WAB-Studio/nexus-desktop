@@ -4,6 +4,7 @@
     "account": "Account",
     "modules": "Apps",
     "general": "General",
+    "notifications": "Notifications",
     "claude": "Claude",
     "voice": "Dictation and voice",
     "connections": "Connections",
@@ -26,6 +27,12 @@
   "accent": "Accent color",
   "accentDefault": "Sage (default)",
   "accentCustom": "My own color",
+  "theme": "Theme",
+  "themes": {
+    "system": "Same as Windows",
+    "light": "Light",
+    "dark": "Dark"
+  },
   "claudeModel": "Claude model",
   "wakeWord": "\"Hey Nexus\" opens the bar listening",
   "wakeWordHint": "The microphone is listened to on this PC only; nothing is recorded or sent until you say \"Hey Nexus\". Off by default and paused while a meeting is recorded.",
@@ -58,7 +65,7 @@
   "export": "Export…",
   "exported": "Exported.",
   "delete": "Delete…",
-  "confirmDelete": "Delete the history between these dates?",
+  "confirmDelete": "Delete the history, the meetings and the TimeLog activity between these dates? A meeting being recorded or processed stays.",
   "deleteYes": "Delete",
   "cancel": "Cancel",
   "deleted_one": "{{count}} command deleted.",
@@ -198,5 +205,7 @@
     "training": "Learning your voice…",
     "done": "Done: Hey Nexus now knows your voice.",
     "failed": "Couldn't record or save the take. Check the microphone and try again."
-  }
+  },
+  "resetOrder": "Reset order",
+  "resetOrderHint": "Puts the apps back in their original order in the sidebar and every list. Drag an app, or press Alt+Up or Alt+Down on it, to move it."
 }

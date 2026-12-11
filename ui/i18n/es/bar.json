@@ -16,7 +16,9 @@
     "date": "Escribe una fecha que exista, como {{format}}.",
     "amountTooLarge": "Ese monto es demasiado grande: el máximo es {{max}}.",
     "dateShape": "Escribe la fecha como {{format}}.",
-    "currency": "Esta cuenta es en {{account}}; el monto está en {{amount}}. Escribe el monto en {{sent}} o elige otra cuenta."
+    "currency": "Esta cuenta es en {{account}}; el monto está en {{amount}}. Escribe el monto en {{sent}} o elige otra cuenta.",
+    "image_too_big": "El archivo pesa más de 5 MB, aun reducido",
+    "image_type": "Ese archivo no se puede leer como imagen ni como PDF."
   },
   "send": {
     "unavailable": "{{module}} no responde.",
@@ -27,7 +29,9 @@
   "signInFirst": "Primero inicia sesión en Nexus.",
   "splitsGap": "Los productos suman {{sum}}; el total es {{total}}.",
   "textHint": "Enter agrega una línea · Ctrl+Enter guarda",
+  "sending": "Guardando en {{module}}…",
   "saved": "Guardado en {{module}}.",
+  "warnings": "{{module}} avisa que esto probablemente no sigue su modelo del dinero: {{warnings}} Corrígelo en {{module}}.",
   "missing": "Completa {{fields}} para guardar.",
   "calendar": "Calendario",
   "dateParts": {
@@ -60,5 +64,12 @@
     "unavailable": "Claude no está disponible",
     "kept": "Tu frase sigue aquí. Inténtalo cuando vuelva."
   },
-  "choicesHint": "Pulsa un número o di la frase de otra forma"
+  "sources": "Fuentes",
+  "source": "{{module}} · {{label}}",
+  "choicesHint": "Pulsa un número o di la frase de otra forma",
+  "image": {
+    "remove": "Quitar el adjunto",
+    "pdf": "PDF",
+    "alt": "Imagen adjunta"
+  }
 }

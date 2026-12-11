@@ -1,0 +1,35 @@
+{
+  "title": "Notifications",
+  "hint": "What Nexus may show on Windows. Turned off, it's never shown; nothing else changes.",
+  "kinds": {
+    "meetings": {
+      "prompt": "\"Record this meeting?\" when a call starts",
+      "recover": "A recording that was cut short",
+      "deepgram_key": "Meetings waiting for a Deepgram key"
+    },
+    "homefund": {
+      "inbox": "New Inbox deliveries",
+      "inbox_failed": "An Inbox action that didn't go through",
+      "budget": "Budgets past their threshold",
+      "due": "Scheduled payments coming due",
+      "subscription": "Subscriptions about to renew or getting dearer"
+    },
+    "studyaid": {
+      "reminder": "A reminder after days without studying"
+    }
+  },
+  "mutedUntil": "Everything is muted until {{time}}.",
+  "mutedUntilOn": "Everything is muted until you turn it back on.",
+  "mutedHint": "From the tray icon: Mute notifications.",
+  "mute": {
+    "name": "Mute notifications",
+    "hour": "For 1 hour",
+    "tomorrow": "Until tomorrow",
+    "untilOn": "Until I turn them on",
+    "end": "Turn notifications back on"
+  },
+  "tray": {
+    "until": "Nexus — notifications muted until {{time}}",
+    "untilOn": "Nexus — notifications muted"
+  }
+}

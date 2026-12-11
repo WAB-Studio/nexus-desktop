@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { onInboxEdit } from "../api/inbox";
-import { listModules, onModulesChanged, type ModuleInfo } from "../api/modules";
+import { listModules, onModulesChanged, setModuleOrder, type ModuleInfo } from "../api/modules";
 import { onSessionChanged, sessionStatus } from "../api/session";
 import { requestEdit } from "../inbox/Inbox";
 import { useInbox } from "../inbox/store";
@@ -11,6 +11,7 @@ import { routed } from "../meetings/settingsLink";
 import { onNavigate } from "./navigate";
 import { Sidebar } from "./Sidebar";
 import { SignIn } from "./SignIn";
+import { remember, restored } from "./reloadState";
 import { nextMode, saveMode, savedMode, type SidebarMode } from "./sidebarMode";
 import { ViewBoundary } from "./ViewBoundary";
 import { WebView } from "./WebView";
@@ -40,18 +41,23 @@ export function App() {
   return signedIn ? <Shell /> : <SignIn />;
 }
 
+const VIEW_KEY = "window.view";
+
 /** The full window (RF-07): the native views, one entry per enabled module, and Settings at the foot. */
 function Shell() {
   const { t } = useTranslation();
   const inbox = useInbox().items;
   const [modules, setModules] = useState<ModuleInfo[]>([]);
   // Opened by a notification's Edit: the window starts on the Inbox with that delivery (RF-12); opened on a view
-  // (`?view=settings`), on that view.
+  // (`?view=settings`), on that view. The address is then cleared, so a reload (F5) comes back to the view last
+  // shown instead.
   const [selected, setSelected] = useState<string | null>(() => {
     const params = new URLSearchParams(window.location.search);
     const edit = params.get("edit");
+    const view = params.get("view");
+    if (edit || view) window.history.replaceState(null, "", window.location.pathname);
     if (edit) requestEdit(edit);
-    return edit ? "inbox" : routed(params.get("view"));
+    return edit ? "inbox" : (routed(view) ?? restored(VIEW_KEY));
   });
   // Remounts the native view, so an Inbox already on screen also opens the delivery Edit asked for.
   const [opened, setOpened] = useState(0);
@@ -77,6 +83,8 @@ function Shell() {
   }, []);
 
   useEffect(() => saveMode(sidebarMode), [sidebarMode]);
+  // The choice, not the view on screen: while the modules load a restored app shows Home, and must not overwrite it.
+  useEffect(() => remember(VIEW_KEY, selected), [selected]);
   // RF-07: Ctrl+B here, or inside a website where the core catches it and sends `toggle-sidebar`.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -138,6 +146,8 @@ function Shell() {
         counts={{ inbox: inbox?.length ?? 0 }}
         selected={current.id}
         onSelect={setSelected}
+        // The new order comes back through `modules-changed`.
+        onReorder={(order) => setModuleOrder(order).catch(() => {})}
         mode={sidebarMode}
         onToggle={toggleSidebar}
         ref={sidebar}

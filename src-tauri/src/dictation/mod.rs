@@ -16,7 +16,6 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutEvent, S
 use self::recorder::Recorder;
 use crate::adapters::whisper::WhisperStt;
 use crate::adapters::whisper::model::{self, DEFAULT_MODEL, WhisperModel};
-use crate::adapters::windows::audio_capture::WasapiCapture;
 use crate::bar;
 use crate::ports::audio::AudioCapture;
 use crate::ports::speech::SpeechToText;
@@ -81,10 +80,10 @@ pub struct Dictation {
     stt: Arc<WhisperStt>,
 }
 
-pub fn setup(app: &App) -> tauri::Result<()> {
+/// `capture`: the system's microphone (RNF-15).
+pub fn setup(app: &App, capture: Arc<dyn AudioCapture>) -> tauri::Result<()> {
     let models_dir = app.path().app_data_dir()?.join("whisper");
     let stt = Arc::new(WhisperStt::new(DEFAULT_MODEL.path(&models_dir)));
-    let capture: Arc<dyn AudioCapture> = Arc::new(WasapiCapture);
     // studyAid's page dictates with the same engine and model (RF-35).
     crate::modules::studyaid::voice::setup(app, stt.clone(), capture.clone());
     app.manage(Dictation {

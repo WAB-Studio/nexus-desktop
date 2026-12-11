@@ -1,85 +1,97 @@
 {
   "homefund": {
-    "writes": [
-      "record_movement",
-      "record_debt_payment",
-      "settle_planned_payment",
-      "create_planned_payment",
-      "accept_deliveries",
-      "reject_deliveries",
-      "save_recipient"
-    ],
-    "reads": {
-      "list_accounts": [
-        { "id": "acc-bank", "name": "Test bank", "kind": "bank", "currency": "COP" },
-        { "id": "acc-cash", "name": "Test cash", "kind": "cash", "currency": "COP" },
-        { "id": "acc-card", "name": "Test card", "kind": "card", "currency": "COP" },
-        { "id": "acc-fund", "name": "Test fund", "kind": "fund", "currency": "COP" }
-      ],
-      "list_categories": [
-        { "id": "cat-food", "name": "Food", "kind": "expense" },
-        { "id": "cat-transport", "name": "Transport", "kind": "expense" },
-        { "id": "cat-salary", "name": "Salary", "kind": "income" }
-      ],
-      "list_debts": [{ "id": "acc-card", "name": "Test card", "balanceCents": 120000000, "currency": "COP" }],
-      "list_persons": [{ "id": "per-1", "name": "Test person", "chargeDefault": false }],
-      "list_labels": [{ "id": "lab-1", "name": "Trip" }],
-      "list_members": [{ "id": "mem-1", "name": "Test member" }],
-      "list_planned_payments": [
-        { "id": "pp-1", "description": "Test rent", "amountCents": 150000000, "currency": "COP", "dueDate": "2026-12-15", "status": "pending" }
-      ],
-      "list_budgets": [{ "id": "bud-1", "categoryId": "cat-food", "limitCents": 80000000, "spentCents": 52000000 }],
-      "list_movements": [],
-      "get_movement": null,
-      "movement_totals": { "incomeCents": 0, "expenseCents": 0, "currency": "COP" },
-      "get_report": {},
-      "get_dashboard": {},
-      "spending_patterns": [],
-      "list_merchants": [],
-      "get_debt": null,
+    "resourceMetadataPath": "/.well-known/oauth-protected-resource/mcp",
+    "errors": {
+      "style": "fields",
+      "notFound": "Eso ya no existe.",
+      "command": {"badCommandId": "nexus/commandId debe ser un UUID. No se escribió nada.", "otherTool": "Ese nexus/commandId ya se usó con otra herramienta. Manda un id nuevo para este comando. No se escribió nada.", "failed": "HomeFund no pudo confirmar este comando. Reintenta con el mismo nexus/commandId: si ya quedó escrito, responde lo que escribió; si no, lo escribe una vez."},
+      "input": {"required": "es obligatorio", "invalid": "no es válido", "type": {"string": "debe ser un texto", "number": "debe ser un número", "int": "debe ser un número entero, en centavos si es un monto", "boolean": "debe ser true o false", "array": "debe ser una lista", "object": "debe ser un objeto", "other": "no tiene el tipo esperado"}, "format": {"uuid": "debe ser un UUID", "date": "debe ser una fecha AAAA-MM-DD", "other": "no tiene el formato esperado"}, "tooSmall": {"number": "debe ser al menos {min}", "string": "debe tener al menos {min} caracteres", "array": "debe traer al menos {min} elementos"}, "tooBig": {"number": "debe ser como máximo {max}", "string": "debe tener como máximo {max} caracteres", "array": "debe traer como máximo {max} elementos"}, "oneOf": "debe ser uno de: {values}"}
+    },
+    "lookups": {
+      "get_movement": "transactionId",
+      "get_debt": "accountId"
+    },
+    "answers": {
+      "record_movement": {"transactionId": "00000000-0000-4000-8000-000000000010"},
+      "record_debt_payment": {"transactionId": "00000000-0000-4000-8000-000000000011", "interestCents": 0, "capitalCents": 50000000, "basis": "none"},
+      "settle_planned_payment": {"transactionId": "00000000-0000-4000-8000-000000000012"},
+      "create_planned_payment": {"plannedPaymentId": "b0000000-0000-4000-8000-000000000003"},
+      "create_person": {"labelId": "e0000000-0000-4000-8000-000000000002", "owed": [{"currency": "COP", "cents": 38576600}]},
+      "accept_deliveries": {},
+      "reject_deliveries": {},
+      "save_recipient": {"id": "70000000-0000-4000-8000-000000000001"},
+      "list_accounts": [{"id": "a000000-0000-4000-8000-000000000001", "name": "Test bank", "kind": "asset", "subtype": "bank", "scope": "personal", "institution": "Test bank", "lastFour": null, "parentAccountId": null, "holderMemberId": null, "holderName": null, "settlementCurrency": "COP", "creditLimitCents": null, "openingBalanceCents": 150000000, "balanceOn": "2026-01-01", "updatedAt": "2026-12-09 15:00:00.000000+00", "balances": [{"currency": "COP", "balanceCents": 245000000}], "canWrite": true}, {"id": "a000000-0000-4000-8000-000000000002", "name": "Test cash", "kind": "asset", "subtype": "cash", "scope": "personal", "institution": null, "lastFour": null, "parentAccountId": null, "holderMemberId": null, "holderName": null, "settlementCurrency": "COP", "creditLimitCents": null, "openingBalanceCents": 0, "balanceOn": "2026-01-01", "updatedAt": "2026-12-09 15:00:00.000000+00", "balances": [{"currency": "COP", "balanceCents": 3000000}], "canWrite": true}, {"id": "a000000-0000-4000-8000-000000000003", "name": "Test card", "kind": "liability", "subtype": "card", "scope": "personal", "institution": "Test bank", "lastFour": "1234", "parentAccountId": null, "holderMemberId": null, "holderName": null, "settlementCurrency": "COP", "creditLimitCents": 500000000, "openingBalanceCents": 0, "balanceOn": "2026-01-01", "updatedAt": "2026-12-09 15:00:00.000000+00", "balances": [{"currency": "COP", "balanceCents": -120000000}], "canWrite": true}, {"id": "a000000-0000-4000-8000-000000000004", "name": "Test fund", "kind": "asset", "subtype": "bank", "scope": "fund", "institution": null, "lastFour": null, "parentAccountId": null, "holderMemberId": null, "holderName": null, "settlementCurrency": "COP", "creditLimitCents": null, "openingBalanceCents": 0, "balanceOn": "2026-01-01", "updatedAt": "2026-12-09 15:00:00.000000+00", "balances": [{"currency": "COP", "balanceCents": 30000000}], "canWrite": true}],
+      "list_categories": [{"id": "c0000000-0000-4000-8000-000000000001", "name": "Food", "kind": "expense", "parentId": null, "scope": "personal"}, {"id": "c0000000-0000-4000-8000-000000000002", "name": "Transport", "kind": "expense", "parentId": null, "scope": "personal"}, {"id": "c0000000-0000-4000-8000-000000000004", "name": "Debts", "kind": "expense", "parentId": null, "scope": "personal"}, {"id": "c0000000-0000-4000-8000-000000000003", "name": "Salary", "kind": "income", "parentId": null, "scope": "personal"}],
+      "list_debts": {"totals": {"currency": "COP", "debtCount": 1, "owedCents": 120000000, "monthlyInterestCents": 0, "monthlyRatePct": null, "availableCreditCents": 380000000, "creditLimitCents": 500000000, "byCurrency": [{"currency": "COP", "debtCount": 1, "owedCents": 120000000, "monthlyInterestCents": 0, "monthlyRatePct": null, "availableCreditCents": 380000000, "creditLimitCents": 500000000}], "nextPayment": null}, "withTerms": [], "withoutTerms": [{"accountId": "a000000-0000-4000-8000-000000000003", "name": "Test card", "personal": true, "foreignOwner": false, "ownerName": null, "currency": "COP", "owedCents": 120000000, "creditCents": 0, "otherOwed": [], "canWrite": true, "paidBy": null, "subtype": "card"}], "payFrom": [{"id": "a000000-0000-4000-8000-000000000001", "name": "Test bank", "currency": "COP", "balanceCents": 245000000, "pockets": []}]},
+      "list_persons": [{"id": "e0000000-0000-4000-8000-000000000001", "name": "Test person", "color": null, "scope": "personal", "chargeDefault": false, "alreadyOwed": null, "owed": [], "movementCount": 0, "budgetCount": 0, "canManage": true}],
+      "list_labels": [{"id": "f0000000-0000-4000-8000-000000000001", "name": "Trip", "color": "#64748B", "scope": "personal", "movementCount": 0, "budgetCount": 0, "canManage": true}],
+      "list_members": [{"id": "d0000000-0000-4000-8000-000000000001", "name": "Test member", "role": "leader", "hasLogin": true, "archived": false}],
+      "list_planned_payments": [{"id": "b0000000-0000-4000-8000-000000000001", "fromAccountId": "a000000-0000-4000-8000-000000000001", "toAccountId": null, "amountCents": 150000000, "currency": "COP", "categoryId": null, "dueDate": "2026-12-15", "remindOn": null, "description": "Test rent", "status": "pending", "settledTransactionId": null, "foreignOwner": false, "ownerName": null, "updatedAt": "2026-12-09 15:00:00.000000+00"}],
+      "list_budgets": [{"id": "b0000000-0000-4000-8000-000000000002", "name": "Test food", "categoryId": "c0000000-0000-4000-8000-000000000001", "accountId": null, "labelId": null, "period": "monthly", "thresholdPct": 80, "currency": "COP", "updatedAt": "2026-12-09 15:00:00.000000+00", "foreignOwner": false, "ownerName": null, "limitCents": 80000000, "spentCents": 52000000, "remainingCents": 28000000, "overThreshold": false, "overspent": false}],
+      "list_movements": [{"id": "00000000-0000-4000-8000-000000000009", "kind": "expense", "date": "2026-12-09", "description": "Test market", "amountCents": 4590000, "currency": "COP", "counterAmountCents": null, "counterIsEstimate": false, "fromAccountId": "a000000-0000-4000-8000-000000000003", "toAccountId": null, "contributedByMemberId": null, "forHousehold": false, "madeByMemberId": null, "madeByName": null, "createdVia": "mcp", "labelIds": [], "forPersonId": null, "forPersonName": null, "splits": [{"categoryId": "c0000000-0000-4000-8000-000000000001", "amountCents": 4590000, "description": null}], "pocketCover": false, "updatedAt": "2026-12-09 15:00:00.000000+00"}],
+      "get_movement": {"id": "00000000-0000-4000-8000-000000000009", "kind": "expense", "date": "2026-12-09", "description": "Test market", "amountCents": 4590000, "currency": "COP", "counterAmountCents": null, "counterIsEstimate": false, "fromAccountId": "a000000-0000-4000-8000-000000000003", "toAccountId": null, "contributedByMemberId": null, "forHousehold": false, "madeByMemberId": null, "madeByName": null, "createdVia": "mcp", "labelIds": [], "forPersonId": null, "forPersonName": null, "splits": [{"categoryId": "c0000000-0000-4000-8000-000000000001", "amountCents": 4590000, "description": null}], "pocketCover": false, "updatedAt": "2026-12-09 15:00:00.000000+00", "createdByUserId": "50000000-0000-4000-8000-000000000001", "recurringRuleId": null, "reviewedAt": null, "causedByTransactionId": null, "reconciliationId": null, "settledPlannedPayment": null, "deferral": null},
+      "movement_totals": {"count": 1, "nets": [{"currency": "COP", "netCents": -4590000}], "monthNets": []},
+      "get_report": {"expensesByCategory": [{"categoryId": "c0000000-0000-4000-8000-000000000001", "name": "Food", "color": "#16A34A", "scope": "personal", "currency": "COP", "totalCents": 4590000}], "sixMonthFlow": [{"monthStart": "2026-12-01", "currency": "COP", "incomeCents": 0, "expenseCents": 4590000, "adjustmentCents": 0}], "contributions": [], "fundCash": [{"currency": "COP", "balanceCents": 30000000}], "fundSpending": [], "unassigned": [], "spendingByMaker": [], "spendingForPersons": [], "hasGroup": true},
+      "get_dashboard": {"hasAccounts": true, "accounts": [{"id": "a000000-0000-4000-8000-000000000001", "name": "Test bank", "kind": "asset", "subtype": "bank", "institution": "Test bank", "lastFour": null, "ownerUserId": "50000000-0000-4000-8000-000000000001", "groupId": null, "isShared": false, "parentAccountId": null, "holderMemberId": null, "holderName": null, "settlementCurrency": "COP", "creditLimitCents": null, "initialBalanceCents": 150000000, "initialBalanceOn": "2026-01-01", "balances": [{"currency": "COP", "balanceCents": 245000000}], "canWrite": true, "foreignOwner": false, "ownerName": null, "archivedAt": null, "updatedAt": "2026-12-09 15:00:00.000000+00", "internal": false, "internalPersonName": null, "internalOwesCents": null, "thirdParty": null}, {"id": "a000000-0000-4000-8000-000000000002", "name": "Test cash", "kind": "asset", "subtype": "cash", "institution": null, "lastFour": null, "ownerUserId": "50000000-0000-4000-8000-000000000001", "groupId": null, "isShared": false, "parentAccountId": null, "holderMemberId": null, "holderName": null, "settlementCurrency": "COP", "creditLimitCents": null, "initialBalanceCents": 0, "initialBalanceOn": "2026-01-01", "balances": [{"currency": "COP", "balanceCents": 3000000}], "canWrite": true, "foreignOwner": false, "ownerName": null, "archivedAt": null, "updatedAt": "2026-12-09 15:00:00.000000+00", "internal": false, "internalPersonName": null, "internalOwesCents": null, "thirdParty": null}, {"id": "a000000-0000-4000-8000-000000000003", "name": "Test card", "kind": "liability", "subtype": "card", "institution": "Test bank", "lastFour": "1234", "ownerUserId": "50000000-0000-4000-8000-000000000001", "groupId": null, "isShared": false, "parentAccountId": null, "holderMemberId": null, "holderName": null, "settlementCurrency": "COP", "creditLimitCents": 500000000, "initialBalanceCents": 0, "initialBalanceOn": "2026-01-01", "balances": [{"currency": "COP", "balanceCents": -120000000}], "canWrite": true, "foreignOwner": false, "ownerName": null, "archivedAt": null, "updatedAt": "2026-12-09 15:00:00.000000+00", "internal": false, "internalPersonName": null, "internalOwesCents": null, "thirdParty": null}, {"id": "a000000-0000-4000-8000-000000000004", "name": "Test fund", "kind": "asset", "subtype": "bank", "institution": null, "lastFour": null, "ownerUserId": "50000000-0000-4000-8000-000000000001", "groupId": null, "isShared": false, "parentAccountId": null, "holderMemberId": null, "holderName": null, "settlementCurrency": "COP", "creditLimitCents": null, "initialBalanceCents": 0, "initialBalanceOn": "2026-01-01", "balances": [{"currency": "COP", "balanceCents": 30000000}], "canWrite": true, "foreignOwner": false, "ownerName": null, "archivedAt": null, "updatedAt": "2026-12-09 15:00:00.000000+00", "internal": false, "internalPersonName": null, "internalOwesCents": null, "thirdParty": null}], "netWorth": [], "totalNetWorth": [{"currency": "COP", "netWorthCents": 158000000}], "monthFlow": [{"currency": "COP", "incomeCents": 0, "expenseCents": 4590000, "netCents": -4590000, "adjustmentCents": 0}], "unreviewedCount": 0, "inboxPendingCount": 0},
+      "spending_patterns": {"today": "2026-12-09", "fromMonth": "2026-01", "currentMonth": "2026-12", "recentMonths": ["2026-10", "2026-11", "2026-12"], "spending": [], "recurring": [], "outliers": [], "growing": []},
+      "list_merchants": [{"id": "90000000-0000-4000-8000-000000000001", "merchantKey": "test market", "merchantLabel": "Test market", "state": "learning"}],
+      "get_debt": {"account": {"id": "a000000-0000-4000-8000-000000000003", "name": "Test card", "subtype": "card", "institution": "Test bank", "settlementCurrency": "COP", "balanceCents": -120000000, "balances": [{"currency": "COP", "balanceCents": -120000000, "toBillCents": null}], "foreignOwner": false, "ownerName": null, "archivedAt": null}, "terms": null, "deferrals": [], "cardDeferrals": [], "statements": [], "currentStatement": null, "pendingSettlements": [], "canWrite": true, "payFrom": [{"id": "a000000-0000-4000-8000-000000000001", "name": "Test bank", "currency": "COP", "balanceCents": 245000000, "pockets": []}], "hasGroup": true, "thirdParty": null, "schedule": null, "paymentCount": 0},
+      "list_subscriptions": {"today": "2026-12-10", "subscriptions": [{"id": "acc-card:COP:test stream", "name": "Test stream", "accountName": "Test card", "currency": "COP", "cadence": "monthly", "lastDate": "2026-11-12", "lastCents": 4490000, "previousCents": 3890000, "priceChange": "up", "nextExpected": "2026-12-12", "occurrences": 6, "status": "detected"}, {"id": "acc-card:COP:test music", "name": "Test music", "accountName": "Test card", "currency": "COP", "cadence": "monthly", "lastDate": "2026-11-28", "lastCents": 1690000, "previousCents": 1490000, "priceChange": "up", "nextExpected": "2026-12-28", "occurrences": 4, "status": "confirmed"}, {"id": "acc-bank:COP:test cloud", "name": "Test cloud", "accountName": "Test bank", "currency": "COP", "cadence": "yearly", "lastDate": "2025-12-20", "lastCents": 9900000, "previousCents": null, "priceChange": null, "nextExpected": "2026-12-20", "occurrences": 2, "status": "detected"}]},
       "list_inbox": []
     },
     "inbox": [
-      {
-        "id": "00000000-0000-4000-8000-000000000001",
-        "rawText": "Compra por $45.900 en TEST MARKET con tarjeta *1234",
-        "proposal": { "kind": "expense", "amountCents": 4590000, "accountId": "acc-card", "categoryId": "cat-food", "description": "Test market", "date": "2026-12-09" }
-      },
-      {
-        "id": "00000000-0000-4000-8000-000000000002",
-        "rawText": "Recibiste $2.500.000 de TEST EMPLOYER en tu cuenta",
-        "proposal": { "kind": "income", "amountCents": 250000000, "accountId": "acc-bank", "categoryId": "cat-salary", "description": "Test employer salary", "date": "2026-12-09" }
-      },
-      {
-        "id": "00000000-0000-4000-8000-000000000003",
-        "rawText": "Transferencia por $300.000 a cuenta de ahorros",
-        "proposal": { "kind": "transfer", "amountCents": 30000000, "accountId": "acc-bank", "toAccountId": "acc-fund", "description": "Savings", "date": "2026-12-09" }
-      }
+      {"id": "00000000-0000-4000-8000-000000000001", "receivedAt": "2026-12-09T14:00:00.000Z", "rawText": "Compra por $45.900 en TEST MARKET con tarjeta *1234", "place": null, "latitude": null, "longitude": null, "extractedNumber": null, "recipientId": null, "recipientName": null, "proposal": {"amountCents": 4590000, "currency": "COP", "kind": "expense", "accountId": "a000000-0000-4000-8000-000000000003", "accountName": "Test card", "toAccountId": null, "toAccountName": null, "categoryId": "c0000000-0000-4000-8000-000000000001", "categoryPath": "Food", "date": "2026-12-09", "description": "Test market"}, "notDetected": [], "beforeAccountOpening": false, "alreadyRecorded": false},
+      {"id": "00000000-0000-4000-8000-000000000002", "receivedAt": "2026-12-09T14:00:00.000Z", "rawText": "Recibiste $2.500.000 de TEST EMPLOYER en tu cuenta", "place": null, "latitude": null, "longitude": null, "extractedNumber": null, "recipientId": null, "recipientName": null, "proposal": {"amountCents": 250000000, "currency": "COP", "kind": "income", "accountId": "a000000-0000-4000-8000-000000000001", "accountName": "Test bank", "toAccountId": null, "toAccountName": null, "categoryId": "c0000000-0000-4000-8000-000000000003", "categoryPath": "Salary", "date": "2026-12-09", "description": "Test employer salary"}, "notDetected": [], "beforeAccountOpening": false, "alreadyRecorded": false},
+      {"id": "00000000-0000-4000-8000-000000000003", "receivedAt": "2026-12-09T14:00:00.000Z", "rawText": "Transferencia por $300.000 a cuenta de ahorros", "place": null, "latitude": null, "longitude": null, "extractedNumber": null, "recipientId": null, "recipientName": null, "proposal": {"amountCents": 30000000, "currency": "COP", "kind": "transfer", "accountId": "a000000-0000-4000-8000-000000000001", "accountName": "Test bank", "toAccountId": "a000000-0000-4000-8000-000000000004", "toAccountName": "Test fund", "categoryId": null, "categoryPath": null, "date": "2026-12-09", "description": "Savings"}, "notDetected": [], "beforeAccountOpening": false, "alreadyRecorded": false}
     ]
   },
   "nodex": {
-    "writes": ["write_note", "append_diary", "edit_note", "save_secret"],
-    "reads": {
-      "read_index": "# Index\n\n- Test/\n  - Test note.md\n- Diary/\n",
-      "search_notes": [{ "path": "Test/Test note.md", "snippet": "A note in the fake Nodex." }],
-      "read_note": { "path": "Test/Test note.md", "content": "A note in the fake Nodex.", "version": 1 },
-      "list_backlinks": []
+    "resourceMetadataPath": "/.well-known/oauth-protected-resource/mcp",
+    "errors": {
+      "style": "sdk",
+      "notFound": "No hay una nota así.",
+      "command": {"badCommandId": "nexus/commandId debe ser un UUID. No se escribió nada.", "otherTool": "Ese nexus/commandId ya se usó con otra herramienta. Manda un id nuevo para este comando. No se escribió nada.", "failed": "Nodex no pudo confirmar este comando. Reintenta con el mismo nexus/commandId: si ya quedó escrito, responde lo que escribió; si no, lo escribe una vez."}
+    },
+    "lookups": {
+      "read_note": "note",
+      "list_backlinks": "note"
+    },
+    "answers": {
+      "write_note": {"status": "created", "id": "10000000-0000-4000-8000-000000000002", "title": "New note", "folder": "Test", "version": 1, "savedAt": "2026-12-09T15:00:00.000Z", "savedFrom": "claude"},
+      "append_diary": {"line": "- 10:30 A diary line.", "date": "2026-12-09", "id": "10000000-0000-4000-8000-000000000003", "version": 2},
+      "edit_note": {"status": "replaced", "id": "10000000-0000-4000-8000-000000000001", "title": "Test note", "folder": "Test", "version": 2, "savedAt": "2026-12-09T15:00:00.000Z", "savedFrom": "claude", "replaced": {"text": "A note in the fake Nodex.", "offset": 0, "truncated": false, "nextOffset": null}},
+      "save_secret": {"status": "created", "note": "Test note", "label": "Test label"},
+      "read_index": {"today": "2026-12-09", "total": 1, "notes": [{"id": "10000000-0000-4000-8000-000000000001", "title": "Test note", "folder": "Test", "tags": [], "savedAt": "2026-12-09T15:00:00.000Z", "size": 25, "lead": "A note in the fake Nodex."}]},
+      "search_notes": {"notes": [{"id": "10000000-0000-4000-8000-000000000001", "title": "Test note", "folder": "Test", "tags": [], "savedAt": "2026-12-09T15:00:00.000Z", "size": 25, "lead": "A note in the fake Nodex.", "snippet": "A note in the fake Nodex.", "snippetMarked": null, "snippetAt": 0}]},
+      "read_note": {"id": "10000000-0000-4000-8000-000000000001", "title": "Test note", "folder": "Test", "version": 1, "savedFrom": "web", "tags": [], "savedAt": "2026-12-09T15:00:00.000Z", "body": "A note in the fake Nodex.", "offset": 0, "truncated": false, "nextOffset": null, "linksOut": [], "linksIn": [], "secrets": []},
+      "list_backlinks": {"title": "Test note", "backlinks": []}
     }
   },
   "wordbook": {
-    "writes": ["save_word"],
-    "reads": {
-      "search_words": [],
-      "get_word": null
+    "resourceMetadataPath": "/.well-known/oauth-protected-resource",
+    "errors": {
+      "style": "sdk",
+      "command": {"badCommandId": "nexus/commandId debe ser un UUID. No se guardó nada.", "otherTool": "Ese nexus/commandId ya se usó con otra herramienta. Manda un id nuevo para este comando. No se guardó nada.", "failed": "WordBook no pudo confirmar este comando. Reintenta con el mismo nexus/commandId: si ya quedó guardado, responde lo que guardó; si no, lo guarda una vez."}
+    },
+    "answers": {
+      "save_word": {"status": "ok", "word": "look forward to", "sentence": false},
+      "search_words": {"words": [{"word": "look forward to", "translation": "esperar con ilusión", "definition": "To feel pleased about something that is going to happen.", "times": 1, "lastAt": "2026-12-09T15:00:00Z"}]},
+      "get_word": {"word": "look forward to", "found": true, "searches": [{"text": "look forward to", "outcome": "unlisted", "translation": "esperar con ilusión", "definition": "To feel pleased about something that is going to happen.", "at": "2026-12-09T15:00:00Z"}], "phrases": []}
     }
   },
   "timelog": {
-    "writes": [],
-    "reads": {
-      "get_day": { "date": "2026-12-09", "totalSeconds": 0, "apps": [] },
-      "get_week": { "days": [] },
-      "get_range": { "days": [] },
-      "get_daily": { "days": [] }
+    "resourceMetadataPath": "/.well-known/oauth-protected-resource",
+    "structured": true,
+    "errors": {
+      "style": "sdk"
+    },
+    "answers": {
+      "log_block": {"id": "30000000-0000-4000-8000-000000000001"},
+      "list_projects": [{"id": "p-1", "name": "Cálculo 1"}],
+      "get_day": {"day": "2026-12-09", "apps": [{"app": "Code", "seconds": 7920, "text": "2 h 12 min"}, {"app": "Chrome", "seconds": 3720, "text": "1 h 2 min"}], "total": {"seconds": 11640, "text": "3 h 14 min"}},
+      "get_week": {"from": "2026-12-07", "to": "2026-12-13", "days": [{"day": "2026-12-07", "seconds": 0, "text": "0 min"}, {"day": "2026-12-08", "seconds": 0, "text": "0 min"}, {"day": "2026-12-09", "seconds": 11640, "text": "3 h 14 min"}, {"day": "2026-12-10", "seconds": 0, "text": "0 min"}, {"day": "2026-12-11", "seconds": 0, "text": "0 min"}, {"day": "2026-12-12", "seconds": 0, "text": "0 min"}, {"day": "2026-12-13", "seconds": 0, "text": "0 min"}], "apps": [{"app": "Code", "seconds": 7920, "text": "2 h 12 min"}, {"app": "Chrome", "seconds": 3720, "text": "1 h 2 min"}], "total": {"seconds": 11640, "text": "3 h 14 min"}},
+      "get_range": {"from": "2026-12-09", "to": "2026-12-09", "days": [{"day": "2026-12-09", "seconds": 11640, "text": "3 h 14 min"}], "apps": [{"app": "Code", "seconds": 7920, "text": "2 h 12 min"}, {"app": "Chrome", "seconds": 3720, "text": "1 h 2 min"}], "total": {"seconds": 11640, "text": "3 h 14 min"}},
+      "get_daily": {"from": "2026-12-09", "to": "2026-12-09", "days": [{"day": "2026-12-09", "total_seconds": 11640, "claude_code_seconds": 3600, "claude_ai_seconds": 600, "claude_desktop_seconds": 0, "claude_seconds": 4200, "claude_screen_seconds": 600, "top_app": "Code", "top_app_seconds": 7920, "uploaded": 1}]}
     }
   }
 }

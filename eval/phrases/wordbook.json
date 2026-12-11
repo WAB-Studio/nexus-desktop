@@ -1,0 +1,12 @@
+[
+  { "text": "guarda la palabra serendipity", "expect": "wordbook.save", "payload": { "word": "serendipity", "sentence": { "$absent": true } } },
+  { "text": "save the word 'gist'", "expect": "wordbook.save", "payload": { "word": "gist", "sentence": { "$absent": true } } },
+  { "text": "look up wane", "expect": "wordbook.save", "payload": { "word": "wane" } },
+  { "text": "guarda la palabra rezilient", "expect": "wordbook.save", "payload": { "word": "resilient" } },
+  { "text": "guarda 'gave up' de esta frase: She gave up her job to travel the world.", "expect": "wordbook.save", "payload": { "word": "give up", "sentence": { "$has": "She gave up her job to travel the world" }, "sentenceTranslation": { "$has": "" } } },
+  { "text": "add 'ran out of' from this sentence: We ran out of coffee on Monday.", "expect": "wordbook.save", "payload": { "word": "run out of", "sentence": { "$has": "We ran out of coffee on Monday" } } },
+  { "text": "cómo se dice regatear en inglés? guárdala", "expect": "wordbook.save", "payload": { "word": { "$in": ["bargain", "haggle"] } } },
+  { "text": "¿qué significa eerie?", "expect": "answer" },
+  { "text": "what does 'thorough' mean?", "expect": "answer" },
+  { "text": "qué palabras guardé esta semana?", "expect": "answer" }
+]

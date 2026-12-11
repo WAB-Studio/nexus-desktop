@@ -5,7 +5,7 @@ import { interpret, type Card } from "../api/interpret";
 import { confirm } from "../api/outbox";
 import { CardView } from "../cards/CardView";
 import { editCard } from "../cards/edit";
-import { canSave } from "../cards/canSave";
+import { canSave } from "../cards/problems";
 import type { Edit } from "../cards/Field";
 
 interface Props {
@@ -22,6 +22,7 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
   const [version, setVersion] = useState(0);
   const [text, setText] = useState("");
   const [thinking, setThinking] = useState(false);
+  const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   // The field Nexus's own check refused, named in the notice (nothing reached HomeFund).
   const [invalid, setInvalid] = useState<string | null>(null);
@@ -31,11 +32,15 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
     setInvalid(errorDetail(error)?.match(/^\/(\w+)/)?.[1] ?? null);
   };
 
+  // RF-39: HomeFund didn't answer, so it may have accepted it under this id: only Retry or Close, never a change.
+  const unanswered = notice === "unavailable";
+
   // While a correction is being read there is no card to accept yet.
-  const save = () => {
-    if (!thinking && canSave(card)) deliver();
+  const save = async () => {
+    if (!thinking && !sending && (await canSave(card))) deliver();
   };
   const deliver = async () => {
+    setSending(true);
     setNotice(null);
     try {
       await confirm(card.command, card.labels);
@@ -44,6 +49,7 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
     } catch (error) {
       fail(error);
     }
+    setSending(false);
   };
 
   const correct = async (phrase: string) => {
@@ -80,18 +86,21 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
         aria-label={t("inbox.correction")}
         placeholder={t("inbox.correction")}
         value={text}
+        readOnly={unanswered}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
           if (event.key !== "Enter") return;
           event.preventDefault();
-          if (text.trim()) correct(text.trim());
+          // One interpretation at a time: a second one could finish first and be overwritten by the older.
+          if (thinking) return;
+          if (text.trim() && !unanswered) correct(text.trim());
           else save();
         }}
       />
       {thinking ? (
         <p role="status">{t("inbox.thinking")}</p>
       ) : (
-        <CardView key={version} card={card} onEdit={edit} onSave={save} />
+        <CardView key={version} card={card} locked={unanswered} onEdit={edit} onSave={save} />
       )}
       {notice && (
         <p className="inbox-notice" role="alert">
@@ -109,7 +118,7 @@ export function DeliveryEditor({ card: first, onAccepted, onClose }: Props) {
         </p>
       )}
       <div className="inbox-actions">
-        <button type="button" className="inbox-button button-primary" disabled={thinking} onClick={save}>
+        <button type="button" className="inbox-button button-primary" disabled={thinking || sending} onClick={save}>
           {t("inbox.accept")}
         </button>
         <button type="button" className="inbox-button" onClick={onClose}>

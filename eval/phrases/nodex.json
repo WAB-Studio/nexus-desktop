@@ -28,7 +28,7 @@
   { "text": "agrega a ideas de regalos: Ángela, unos audífonos", "expect": "nodex.edit", "payload": { "note": { "$in": [{ "$has": "regalos" }, "n_regalos"] }, "replacement": { "$has": "audífonos" } } },
   { "text": "en la nota de arepas cambia el queso a 1 taza y media", "expect": "nodex.edit", "payload": { "note": { "$in": [{ "$has": "Arepas" }, "n_arepas"] }, "passage": { "$has": "queso" }, "replacement": { "$has": "media" } } },
   { "text": "en la nota del viaje a cartagena ya compré el bloqueador, quítalo de lo que falta", "expect": "nodex.edit", "payload": { "note": { "$in": [{ "$has": "Cartagena" }, "n_cartagena"] }, "passage": { "$has": "bloqueador" } } },
-  { "text": "agrega al vocabulario de inglés: to bargain = regatear", "expect": "nodex.edit", "payload": { "note": { "$in": [{ "$has": "Vocabulario" }, "n_ingles"] }, "replacement": { "$has": "bargain" } } },
+  { "text": "agrega al vocabulario de inglés: to bargain = regatear", "also": [{ "expect": "wordbook.save", "payload": { "word": "bargain" } }], "expect": "nodex.edit", "payload": { "note": { "$in": [{ "$has": "Vocabulario" }, "n_ingles"] }, "replacement": { "$has": "bargain" } } },
   { "text": "qué anoté sobre los paneles?", "expect": "answer" },
   { "text": "cada cuánto le cambio el aceite a la moto?", "expect": "answer" },
   { "text": "cuándo es el viaje a cartagena?", "expect": "answer" },
@@ -37,6 +37,6 @@
   { "text": "qué tengo pendiente en la casa?", "expect": "answer" },
   { "text": "qué le iba a regalar a papá?", "expect": "answer" },
   { "text": "which supplier was cheaper for the solar panels?", "expect": "answer" },
-  { "text": "guarda en nodex la clave del wifi de la casa: Lluvia#2026", "expect": "answer" },
+  { "text": "guarda en nodex la clave del wifi de la casa: Lluvia#2026", "expect": "nodex.save_secret", "payload": { "value": "Lluvia#2026" } },
   { "text": "anota el número de mi tarjeta 4111 1111 1111 1111 vence 08/29", "expect": "answer" }
 ]

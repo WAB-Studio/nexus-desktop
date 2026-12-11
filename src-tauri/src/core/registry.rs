@@ -5,6 +5,7 @@ use jsonschema::error::ValidationErrorKind;
 use serde::Serialize;
 use serde_json::Value;
 
+use super::card_check::{self, AmountProblem, CardProblems, CardState};
 use super::command::{Card, CardField, Draft, Labels};
 use super::module::{FieldFormat, ModuleSpec, ModuleView};
 
@@ -44,6 +45,8 @@ struct Entry {
 #[derive(Default)]
 pub struct ModuleRegistry {
     entries: Vec<Entry>,
+    /// The person's sidebar order (RF-07); modules missing from it follow at the end, in registration order.
+    order: Vec<String>,
 }
 
 impl ModuleRegistry {
@@ -94,15 +97,54 @@ impl ModuleRegistry {
         Ok(())
     }
 
+    /// In the person's order. Only what the UI lists: Claude still sees the modules in registration order.
     pub fn list(&self) -> Vec<ModuleInfo> {
-        self.entries
+        let mut list: Vec<_> = self
+            .entries
             .iter()
             .map(|e| ModuleInfo {
                 id: e.spec.id,
                 enabled: e.enabled,
                 view: e.spec.view.clone(),
             })
-            .collect()
+            .collect();
+        // Stable: a new module, not in the saved order, goes to the end.
+        list.sort_by_key(|m| {
+            self.order
+                .iter()
+                .position(|id| id == m.id)
+                .unwrap_or(usize::MAX)
+        });
+        list
+    }
+
+    /// Ids the registry doesn't know (a module removed since) are ignored. Empty: registration order.
+    pub fn set_order(&mut self, order: Vec<String>) {
+        self.order = order;
+    }
+
+    /// The enabled modules take `enabled`'s order; each disabled one keeps its slot. Returns the full new order.
+    pub fn reorder_enabled(&mut self, enabled: &[String]) -> Result<Vec<String>, CommandError> {
+        let list = self.list();
+        let mut on: Vec<_> = list.iter().filter(|m| m.enabled).map(|m| m.id).collect();
+        let mut given: Vec<_> = enabled.iter().map(String::as_str).collect();
+        on.sort_unstable();
+        given.sort_unstable();
+        if on != given {
+            return Err(CommandError::InvalidPayload(format!(
+                "not the enabled modules: {enabled:?}"
+            )));
+        }
+        let mut moved = enabled.iter();
+        let order: Vec<String> = list
+            .iter()
+            .map(|m| match m.enabled {
+                true => moved.next().expect("same count").clone(),
+                false => m.id.to_string(),
+            })
+            .collect();
+        self.order = order.clone();
+        Ok(order)
     }
 
     /// The enabled modules: the only ones Claude can choose.
@@ -152,10 +194,12 @@ impl ModuleRegistry {
                 {
                     out_of_range.push(e.instance_path().to_string());
                 }
+                // Masked: the message would quote the value (a note's text, an amount, a secret), and it is logged.
                 _ => {
                     return Err(CommandError::InvalidPayload(format!(
-                        "{}: {e}",
-                        e.instance_path()
+                        "{}: {}",
+                        e.instance_path(),
+                        e.masked()
                     )));
                 }
             }
@@ -206,6 +250,33 @@ impl ModuleRegistry {
     ) -> Result<Option<&FieldFormat>, CommandError> {
         let (entry, index) = self.action(module, action)?;
         Ok(entry.formats[index].get(field))
+    }
+
+    /// The JSON Schema of an action's payload.
+    pub fn schema(&self, module: &str, action: &str) -> Result<&Value, CommandError> {
+        let (entry, index) = self.action(module, action)?;
+        Ok(&entry.spec.actions[index].schema)
+    }
+
+    /// What keeps the card, as the person left it, from being saved; the amounts' range is the action's schema.
+    pub fn problems(&self, card: &CardState) -> Result<CardProblems, CommandError> {
+        let (entry, index) = self.action(&card.command.module, &card.command.action)?;
+        let formats = &entry.formats[index];
+        let mut range = BTreeMap::new();
+        for e in entry.validators[index].iter_errors(&card.command.payload) {
+            let problem = match e.kind() {
+                ValidationErrorKind::Minimum { .. } => AmountProblem::Amount,
+                ValidationErrorKind::Maximum { limit } => AmountProblem::AmountTooLarge {
+                    max: limit.as_i64().unwrap_or(i64::MAX),
+                },
+                _ => continue,
+            };
+            let path = e.instance_path().to_string();
+            if is_money(formats, &path) {
+                range.insert(path, problem);
+            }
+        }
+        Ok(card_check::problems(card, formats, range))
     }
 
     fn action(&self, module: &str, action: &str) -> Result<(&Entry, usize), CommandError> {

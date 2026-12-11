@@ -3,6 +3,18 @@
   "starting": "Starting studyAid… The first time takes a few minutes.",
   "errors": {
     "not_installed": "studyAid isn't installed on this PC. Install it from its repo (its Windows shortcut) and open it again.",
-    "start_failed": "studyAid didn't start. Its log is in WSL at ~/.local/state/studyaid/start.log."
+    "start_failed": "studyAid didn't start. Its log is in WSL at ~/.local/state/studyaid/start.log.",
+    "port_taken": "Another program is using studyAid's port, so Nexus won't open it there. Close that program and open studyAid again."
+  },
+  "reminder": {
+    "title": "studyAid",
+    "body": "You haven't studied for {{days}} days. A short session today?",
+    "open": "Open studyAid"
+  },
+  "settings": {
+    "legend": "Study",
+    "reminder": "Remind me to study",
+    "reminderHint": "One gentle notification a day once that many days pass without a studyAid session; never while you record a meeting. Your sessions count as study hours in TimeLog.",
+    "days": "Days without studying"
   }
 }

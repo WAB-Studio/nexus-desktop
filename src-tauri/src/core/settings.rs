@@ -6,6 +6,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
+use super::notifications::NotificationSettings;
 use super::registry::ModuleRegistry;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
@@ -17,17 +18,30 @@ pub enum Language {
     En,
 }
 
+/// RF-50: Nexus's light or dark look; `System` follows Windows.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Theme {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
 /// Every field is optional in the file, so a setting added later starts at its default.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
     /// Only the modules the person switched; the rest keep `enabled_by_default`.
     pub modules: BTreeMap<String, bool>,
+    /// The apps' order in the sidebar and every app list; empty: the default order.
+    pub module_order: Vec<String>,
     /// `None`: the bar's default shortcut.
     pub shortcut: Option<String>,
     pub language: Language,
     /// A `#rrggbb` color; `None` follows the Windows accent.
     pub accent: Option<String>,
+    pub theme: Theme,
     /// `None`: the interpreter's default model.
     pub claude_model: Option<String>,
     /// `None`: dictation's default Whisper model.
@@ -37,6 +51,26 @@ pub struct Settings {
     /// "Learn my voice" (RF-55); `None` is on.
     pub wake_learn: Option<bool>,
     pub meetings: MeetingsSettings,
+    /// RF-47: the notification kinds switched off and the tray's mute.
+    pub notifications: NotificationSettings,
+    pub study: StudySettings,
+}
+
+/// RF-45: the reminder after days without a studyAid session.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct StudySettings {
+    pub reminder: bool,
+    pub reminder_days: u32,
+}
+
+impl Default for StudySettings {
+    fn default() -> Self {
+        Self {
+            reminder: true,
+            reminder_days: 3,
+        }
+    }
 }
 
 /// Settings › Meetings, as Meeting Transcriber's settings pages.
@@ -51,6 +85,8 @@ pub struct MeetingsSettings {
     pub after_meeting: AfterMeeting,
     /// MT's "Suggest labels": the summary also puts the labels Claude finds on the meeting.
     pub suggest_labels: bool,
+    /// RF-44: a short chime when someone in a meeting asks me something.
+    pub question_chime: bool,
 }
 
 impl Default for MeetingsSettings {
@@ -61,6 +97,7 @@ impl Default for MeetingsSettings {
             summary_effort: Effort::default(),
             after_meeting: AfterMeeting::default(),
             suggest_labels: true,
+            question_chime: true,
         }
     }
 }
@@ -149,10 +186,11 @@ impl Settings {
         std::fs::rename(temp, path)
     }
 
-    /// A module that no longer exists is skipped.
+    /// A module that no longer exists is skipped; a new one goes after the saved order.
     pub fn apply_modules(&self, registry: &mut ModuleRegistry) {
         for (id, enabled) in &self.modules {
             let _ = registry.set_enabled(id, *enabled);
         }
+        registry.set_order(self.module_order.clone());
     }
 }

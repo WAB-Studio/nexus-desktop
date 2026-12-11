@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { listModules, onModulesChanged, type ModuleInfo } from "../api/modules";
+import { listModules, onModulesChanged, resetModuleOrder, type ModuleInfo } from "../api/modules";
 import {
   setAccent,
   setAutostart,
@@ -8,13 +8,16 @@ import {
   setClaudeModel,
   setLanguage,
   setModuleEnabled,
+  setTheme,
   type Language,
   type Settings,
+  type Theme,
 } from "../api/settings";
 import { logoFor } from "../window/icons";
 import type { Save } from "./Settings";
 
 const LANGUAGES: Language[] = ["system", "es", "en"];
+const THEMES: Theme[] = ["system", "light", "dark"];
 const MODIFIERS = ["Control", "Alt", "Shift", "Meta"];
 const ACCENT_DELAY_MS = 300;
 
@@ -27,9 +30,10 @@ interface Props {
 export function Modules({ save }: { save: Save }) {
   const { t } = useTranslation();
   const [modules, setModules] = useState<ModuleInfo[]>([]);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    listModules().then(setModules);
+    listModules().then(setModules, () => setFailed(true));
     const unlisten = onModulesChanged(setModules);
     return () => {
       unlisten.then((stop) => stop());
@@ -40,6 +44,11 @@ export function Modules({ save }: { save: Save }) {
     <fieldset className="settings-group">
       <legend>{t("settings.modules")}</legend>
       <p className="settings-hint">{t("settings.modulesHint")}</p>
+      {failed && (
+        <p className="settings-error" role="alert">
+          {t("window.loadFailed")}
+        </p>
+      )}
       {modules.map(({ id, enabled }) => (
         <label key={id} className="settings-module">
           <img className="logo settings-module-logo" src={logoFor(id)} alt="" />
@@ -98,7 +107,7 @@ export function Shortcut({ settings, save }: Props) {
   );
 }
 
-/** RF-40: language, accent and start with Windows. */
+/** RF-40: language, accent and start with Windows; RF-50: the theme. */
 export function General({ settings, save }: Props) {
   const { t } = useTranslation();
   // While the picker is dragged the color only previews here; it is saved (and sent to every window) once it rests.
@@ -140,6 +149,24 @@ export function General({ settings, save }: Props) {
           {LANGUAGES.map((language) => (
             <option key={language} value={language}>
               {t(`settings.languages.${language}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label className="settings-field">
+        {t("settings.theme")}
+        <select
+          className="settings-input"
+          value={settings.theme}
+          onChange={(e) => {
+            const theme = e.target.value as Theme;
+            save({ theme }, () => setTheme(theme));
+          }}
+        >
+          {THEMES.map((theme) => (
+            <option key={theme} value={theme}>
+              {t(`settings.themes.${theme}`)}
             </option>
           ))}
         </select>
@@ -189,6 +216,13 @@ export function General({ settings, save }: Props) {
         />
         {t("settings.autostart")}
       </label>
+
+      <div className="settings-field">
+        <button type="button" className="settings-button" onClick={() => save({}, resetModuleOrder)}>
+          {t("settings.resetOrder")}
+        </button>
+        <p className="settings-hint">{t("settings.resetOrderHint")}</p>
+      </div>
     </fieldset>
   );
 }

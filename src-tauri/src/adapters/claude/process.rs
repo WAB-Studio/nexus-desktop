@@ -3,17 +3,18 @@
 
 use std::path::Path;
 use std::process::Stdio;
-use std::sync::{Arc, Mutex as StdMutex};
+use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines};
-use tokio::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command};
+use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 use tokio::sync::Mutex;
 use tokio::time::{Instant, sleep, timeout};
 
 use serde::Serialize;
 
 use super::protocol::{Outcome, Response};
+use super::stderr::{Stderr, failure_line};
 use crate::ports::PortError;
 
 const IDLE: Duration = Duration::from_secs(5 * 60);
@@ -31,54 +32,8 @@ pub struct Sidecar {
     /// The wall clock at `last_used`: after the PC slept, the idle stop may not have run (its timer can stand
     /// still while asleep) and the process holds a connection that died with the network.
     last_used_at: SystemTime,
-}
-
-/// The first line, the first line naming an error, and the latest line the sidecar (or Claude Code through it)
-/// wrote to stderr, for the log (RNF-11). It is always read: a full pipe would block the process.
-#[derive(Clone, Default)]
-struct Stderr(Arc<StdMutex<StderrLines>>);
-
-/// First line, first error line, latest line.
-type StderrLines = (Option<String>, Option<String>, Option<String>);
-
-impl Stderr {
-    fn follow(&self, pipe: ChildStderr) {
-        let lines = self.0.clone();
-        tauri::async_runtime::spawn(async move {
-            let mut pipe = BufReader::new(pipe).lines();
-            while let Ok(Some(line)) = pipe.next_line().await {
-                let line = line.trim().to_string();
-                if line.is_empty() {
-                    continue;
-                }
-                let mut lines = lines.lock().unwrap();
-                if lines.0.is_none() {
-                    lines.0 = Some(line);
-                } else {
-                    if lines.1.is_none() && line.contains("Error") {
-                        lines.1 = Some(line.clone());
-                    }
-                    lines.2 = Some(line);
-                }
-            }
-        });
-    }
-
-    fn summary(&self) -> String {
-        let lines = self.0.lock().unwrap();
-        let parts: Vec<&String> = [&lines.0, &lines.1, &lines.2]
-            .into_iter()
-            .flatten()
-            .collect();
-        match parts.is_empty() {
-            true => "none".into(),
-            false => parts
-                .iter()
-                .map(|l| l.as_str())
-                .collect::<Vec<_>>()
-                .join(" … "),
-        }
-    }
+    #[cfg(windows)]
+    job: Option<super::job::Job>,
 }
 
 impl Sidecar {
@@ -98,6 +53,14 @@ impl Sidecar {
                 script.display()
             ))
         })?;
+        #[cfg(windows)]
+        let job = super::job::Job::around(&child);
+        #[cfg(windows)]
+        if job.is_none() {
+            log::warn!(
+                "Claude: the sidecar runs without a job object; a kill may leave Claude Code behind"
+            );
+        }
         let stderr = Stderr::default();
         stderr.follow(child.stderr.take().expect("piped stderr"));
         Ok(Self {
@@ -107,25 +70,35 @@ impl Sidecar {
             child,
             last_used: Instant::now(),
             last_used_at: SystemTime::now(),
+            #[cfg(windows)]
+            job,
         })
     }
 
-    async fn ask(&mut self, id: u64, request: &impl Serialize) -> Result<Outcome, PortError> {
-        let broken = |e: String| PortError::Unavailable(format!("sidecar: {e}"));
-        let mut line = serde_json::to_string(request).expect("requests always serialize");
+    async fn write(&mut self, message: &impl Serialize) -> Result<(), PortError> {
+        let mut line = serde_json::to_string(message).expect("requests always serialize");
         line.push('\n');
-        self.stdin
-            .write_all(line.as_bytes())
-            .await
-            .map_err(|e| broken(e.to_string()))?;
+        let written = self.stdin.write_all(line.as_bytes()).await;
+        written.map_err(|_| PortError::Unavailable("sidecar_io".into()))
+    }
+
+    /// `chunk` sees an answer's text as it comes (the bar's or the copilot's), before the outcome.
+    async fn ask(
+        &mut self,
+        id: u64,
+        request: &impl Serialize,
+        chunk: &mut (dyn FnMut(&str) + Send),
+    ) -> Result<Outcome, PortError> {
+        let broken = |code: &str| PortError::Unavailable(code.into());
+        self.write(request).await?;
         // A reply to an earlier request (one whose caller stopped waiting) is skipped, never taken for this one.
         loop {
             let reply = self
                 .stdout
                 .next_line()
                 .await
-                .map_err(|e| broken(e.to_string()))?
-                .ok_or_else(|| broken("exited".into()))?;
+                .map_err(|_| broken("sidecar_io"))?
+                .ok_or_else(|| broken("sidecar_exited"))?;
             // A stray line (a library printing to stdout) isn't the reply: the real one still comes, within `limit`.
             let response: Response = match serde_json::from_str(&reply) {
                 Ok(response) => response,
@@ -135,10 +108,18 @@ impl Sidecar {
                 }
             };
             if response.id == id {
-                return Ok(response.outcome);
+                match response.outcome {
+                    Outcome::Chunk(text) => chunk(&text),
+                    outcome => return Ok(outcome),
+                }
+                continue;
+            }
+            // The rest of an answer cancelled with Esc.
+            if matches!(response.outcome, Outcome::Chunk(_)) {
+                continue;
             }
             if response.id > id {
-                return Err(PortError::Failed("reply to another request".into()));
+                return Err(PortError::Failed("reply_out_of_order".into()));
             }
             log::info!(
                 "Claude: skipped the reply to earlier request {}",
@@ -147,16 +128,31 @@ impl Sidecar {
         }
     }
 
-    /// Closing stdin lets the sidecar close its waiting Claude Code process and exit; killing it
-    /// outright would leave that process behind.
+    /// Closing stdin lets the sidecar close its Claude Code processes and exit; killing it outright
+    /// would leave them behind, so the job then kills the rest of the tree.
     async fn stop(self) {
         let Self {
-            mut child, stdin, ..
+            mut child,
+            stdin,
+            #[cfg(windows)]
+            job,
+            ..
         } = self;
         drop(stdin);
         if timeout(STOP_GRACE, child.wait()).await.is_err() {
             let _ = child.kill().await;
         }
+        #[cfg(windows)]
+        drop(job);
+    }
+}
+
+/// Esc in the bar: the sidecar stops request `id`, whose caller no longer waits for it.
+pub async fn cancel(slot: &Slot, id: u64) {
+    if let Some(sidecar) = slot.lock().await.as_mut()
+        && let Err(e) = sidecar.write(&super::protocol::Cancel { cancel: id }).await
+    {
+        log::warn!("Claude: a cancelled phrase may run on: {e}");
     }
 }
 
@@ -168,6 +164,7 @@ pub async fn ask(
     id: u64,
     request: &(impl Serialize + Sync),
     limit: Duration,
+    chunk: &mut (dyn FnMut(&str) + Send),
 ) -> Result<Outcome, PortError> {
     let mut guard = slot.lock().await;
     let stale = guard
@@ -187,9 +184,9 @@ pub async fn ask(
         }
     }
     let sidecar = guard.as_mut().expect("started above");
-    let result = match timeout(limit, sidecar.ask(id, request)).await {
+    let result = match timeout(limit, sidecar.ask(id, request, chunk)).await {
         Ok(result) => result,
-        Err(_) => Err(PortError::Unavailable("Claude took too long".into())),
+        Err(_) => Err(PortError::Unavailable("timeout".into())),
     };
     let unavailable = match &result {
         Ok(outcome) => outcome.is_unavailable(),
@@ -198,7 +195,12 @@ pub async fn ask(
     // One line per failure, with the cause and never the phrase (RNF-11; `logging` redacts it again).
     let failure = match &result {
         Ok(outcome) => outcome.failure().map(str::to_string),
-        Err(e) => Some(e.to_string()),
+        Err(
+            PortError::Unavailable(code)
+            | PortError::Failed(code)
+            | PortError::SignInRequired(code),
+        ) => Some(code.clone()),
+        Err(PortError::Refused { code, .. }) => Some(code.to_string()),
     };
     if let Some(cause) = failure {
         let exit = match sidecar.child.try_wait() {
@@ -206,9 +208,8 @@ pub async fn ask(
             _ => "running".into(),
         };
         log::warn!(
-            "Claude {}: {cause}; sidecar {exit}; stderr: {}",
-            if unavailable { "unavailable" } else { "failed" },
-            sidecar.stderr.summary()
+            "{}",
+            failure_line(unavailable, &cause, &exit, &sidecar.stderr)
         );
     }
     if unavailable {
@@ -232,5 +233,57 @@ async fn stop_when_idle(slot: Slot) {
         .is_some_and(|s| s.last_used.elapsed() >= IDLE)
     {
         guard.take().expect("checked above").stop().await;
+    }
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use std::path::Path;
+    use std::process::Command as StdCommand;
+    use std::time::Duration;
+
+    use super::Sidecar;
+
+    fn alive(pid: &str) -> bool {
+        let list = StdCommand::new("tasklist")
+            .args(["/FI", &format!("PID eq {pid}"), "/NH"])
+            .output()
+            .expect("tasklist runs");
+        String::from_utf8_lossy(&list.stdout).contains(pid)
+    }
+
+    /// A sidecar that ignores stdin closing and has a child outside Node's own job (Node kills only the
+    /// children it spawned itself, not theirs): stopping it must not leave that child behind (RNF-02).
+    #[test]
+    fn stopping_the_sidecar_kills_its_children() {
+        let script = std::env::temp_dir().join("nexus-sidecar-tree.cjs");
+        std::fs::write(
+            &script,
+            r#"const child = require("node:child_process").spawn(process.execPath, ["-e", "setInterval(() => {}, 1e6)"], { stdio: "ignore", detached: true });
+console.log(child.pid);
+setInterval(() => {}, 1e6);"#,
+        )
+        .unwrap();
+        let pid = tauri::async_runtime::block_on(async {
+            let mut sidecar = Sidecar::start(Path::new("node"), &script).unwrap();
+            let pid = sidecar
+                .stdout
+                .next_line()
+                .await
+                .unwrap()
+                .unwrap()
+                .trim()
+                .to_string();
+            sidecar.stop().await;
+            pid
+        });
+        let gone = (0..20).any(|_| {
+            std::thread::sleep(Duration::from_millis(250));
+            !alive(&pid)
+        });
+        let _ = StdCommand::new("taskkill")
+            .args(["/F", "/PID", &pid])
+            .output();
+        assert!(gone, "the sidecar's child {pid} outlived it");
     }
 }

@@ -110,6 +110,11 @@ fn tools() -> Vec<Tool> {
             "Meetings' meters before recording hear this PC's real microphone and audio (on) or the fake tones (off, the default). Recordings always hear the fake tones; the meters only measure, nothing is kept or sent. Reopen the Meetings view or change a source to apply",
             json!({ "on": { "type": "boolean" } }),
         ),
+        tool(
+            "meeting_live_line",
+            "Adds a finished line to a recording's live transcript, as if Deepgram heard it; a line of the others' that asks me something gets the fake copilot's answer (with [skip] in it, the fake says it asks nothing)",
+            json!({ "meeting": { "type": "integer", "minimum": 0, "description": "The recording's place in start order, 0 the first" }, "speaker": { "type": "string", "enum": ["others", "me"] }, "text": text("What was said") }),
+        ),
         tool("app_version", "The version of Nexus running", json!({})),
         tool(
             "install_update",
@@ -159,6 +164,7 @@ impl<R: Runtime> Tester<R> {
                 ok(&text)
             }
             "click" => {
+                self.nexus_in_front()?;
                 let target = args["ref"]
                     .as_u64()
                     .and_then(|r| test.targets.lock().unwrap().get(r as usize).copied());
@@ -230,6 +236,10 @@ impl<R: Runtime> Tester<R> {
                     "meters hear the fake tones"
                 })
             }
+            "meeting_live_line" => {
+                test.started_at_ms().ok_or_else(super::off)?;
+                ok(&super::copilot::live_line(app, args)?)
+            }
             "app_version" => ok(&app.package_info().version.to_string()),
             "install_update" => {
                 let update = app
@@ -292,7 +302,7 @@ impl<R: Runtime> Tester<R> {
 
     fn nexus_in_front(&self) -> Result<(), PortError> {
         if desktop::foreground_process() != std::process::id() {
-            return Err(failed("no Nexus window is in front: click one first"));
+            return Err(failed("no Nexus window is in front: open one first"));
         }
         Ok(())
     }
@@ -302,7 +312,10 @@ impl<R: Runtime> Tester<R> {
         let test = app.state::<TestMcp>();
         let (fakes, scenario) = test.fakes().ok_or_else(super::off)?;
         let store = app.state::<Arc<dyn Store>>();
+        // Only this run's: the person's own History before `start` is none of the test's business (RNF-07).
+        let since = test.started_at_ms().ok_or_else(super::off)? as i64;
         let mut history = store.history().await?;
+        history.retain(|entry| entry.saved_at >= since);
         history.truncate(HISTORY_ROWS);
         let modules = app.state::<Registry>().read().unwrap().list();
         // Every meeting followed now (asking, recording, processing), and what the prompt window asks.

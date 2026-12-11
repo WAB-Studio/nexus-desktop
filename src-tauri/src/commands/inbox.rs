@@ -6,11 +6,12 @@ use uuid::Uuid;
 
 use super::error::ErrorDto;
 use super::modules::Registry;
+use crate::adapters::store::SqlCipherStore;
 use crate::core::command::{Card, Command, Draft, Labels};
 use crate::core::options::list_rows;
 use crate::core::outbox::Outbox;
 use crate::modules::homefund::{HomeFundConnector, inbox};
-use crate::ports::{ModuleConnector, PortError, Store};
+use crate::ports::{InboxNote, InboxNotes, ModuleConnector, PortError, Store};
 
 /// RF-12: the pending deliveries as HomeFund's `list_inbox` answers them.
 #[tauri::command]
@@ -118,4 +119,15 @@ pub async fn save_recipient(
     recipient: Value,
 ) -> Result<(), PortError> {
     outbox.confirm(&inbox::save_recipient(recipient)).await
+}
+
+/// RF-46: Nexus' own Inbox items, newest first.
+#[tauri::command]
+pub fn inbox_notes(db: State<Arc<SqlCipherStore>>) -> Result<Vec<InboxNote>, PortError> {
+    db.notes()
+}
+
+#[tauri::command]
+pub fn dismiss_inbox_note(db: State<Arc<SqlCipherStore>>, kind: String) -> Result<(), PortError> {
+    db.dismiss_note(&kind)
 }

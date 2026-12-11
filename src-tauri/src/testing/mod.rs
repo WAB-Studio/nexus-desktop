@@ -5,7 +5,8 @@
 
 mod audio;
 mod bar_state;
-mod fakes;
+mod copilot;
+pub mod fakes;
 mod keys;
 mod notices;
 mod saved;
@@ -22,6 +23,7 @@ use serde::Serialize;
 use tauri::async_runtime::JoinHandle;
 use tauri::{App, AppHandle, Emitter, Manager, Runtime};
 
+use crate::adapters::bearer::{new_key, same};
 use crate::adapters::claude::ClaudeInterpreter;
 use crate::adapters::session::Session;
 use crate::adapters::store::SqlCipherStore;
@@ -33,6 +35,7 @@ use crate::modules::meetings::{self, forget, manifest};
 use crate::ports::{Notifier, PortError};
 use crate::tray;
 use bar_state::BarState;
+pub use copilot::FAKE_ASSISTANT;
 use fakes::{Fakes, now_ms};
 pub use notices::Notices;
 use notices::RecordingNotifier;
@@ -106,7 +109,10 @@ impl TestMcp {
     /// from an earlier one gets nothing.
     fn accepts(&self, key: &str) -> bool {
         let running = self.running.lock().unwrap();
-        running.as_ref().is_some_and(|r| same(&r.key, key))
+        // RNF-07: the 6 hours are wall-clock time; the turn-off timer may not count a PC's sleep.
+        running
+            .as_ref()
+            .is_some_and(|r| r.expires_at_ms > now_ms() && same(&r.key, key))
     }
 
     /// Whether the fakes stand in for the apps now.
@@ -284,6 +290,8 @@ async fn activate<R: Runtime>(
     if let Some(paused) = sync.as_mut() {
         **paused = true;
     }
+    app.state::<Arc<SqlCipherStore>>()
+        .set_test_run(Some(started_at_ms as i64));
     app.state::<Session>().mcp.use_fakes(Some(fakes_url));
     if let Some(meetings) = app.try_state::<MeetingsState>() {
         meetings
@@ -346,6 +354,7 @@ pub async fn stop<R: Runtime>(app: &AppHandle<R>) -> Result<(), PortError> {
             let _ = fs::remove_file(marker);
         }
         app.state::<Session>().mcp.use_fakes(None);
+        app.state::<Arc<SqlCipherStore>>().set_test_run(None);
         if let (Some(paused), Some(jobs)) = (sync.as_mut(), &jobs) {
             **paused = false;
             JOBS.into_iter().for_each(|job| jobs.retry_now(job));
@@ -408,21 +417,6 @@ fn changed<R: Runtime>(app: &AppHandle<R>) {
     let status = app.state::<TestMcp>().status();
     tray::set_testing(app, status.on);
     let _ = app.emit(TEST_MCP_CHANGED, status);
-}
-
-fn new_key() -> Result<String, PortError> {
-    let mut bytes = [0u8; 32];
-    getrandom::fill(&mut bytes).map_err(failed)?;
-    Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
-}
-
-/// Compares in constant time, so the key can't be guessed one character at a time.
-fn same(a: &str, b: &str) -> bool {
-    a.len() == b.len()
-        && a.bytes()
-            .zip(b.bytes())
-            .fold(0, |acc, (x, y)| acc | (x ^ y))
-            == 0
 }
 
 fn off() -> PortError {

@@ -12,7 +12,7 @@ use tauri_plugin_opener::OpenerExt;
 use super::modules::Registry;
 use crate::adapters::claude::{self, ClaudeInterpreter};
 use crate::adapters::whisper::model;
-use crate::core::settings::Language;
+use crate::core::settings::{Language, StudySettings, Theme};
 use crate::settings::{self, Appearance, SettingsError, SettingsState};
 use crate::{bar, dictation, i18n, logging, modules, tray, wake};
 
@@ -22,6 +22,7 @@ pub struct SettingsView {
     shortcut: String,
     language: Language,
     accent: Option<String>,
+    theme: Theme,
     claude_model: String,
     claude_models: &'static [&'static str],
     whisper_model: String,
@@ -30,6 +31,7 @@ pub struct SettingsView {
     wake_learn: bool,
     autostart: bool,
     version: String,
+    study: StudySettings,
 }
 
 /// The extension of a rules file being saved, before it takes the real name.
@@ -52,6 +54,7 @@ pub fn settings(app: AppHandle, state: State<SettingsState>) -> SettingsView {
             .unwrap_or_else(|| bar::DEFAULT_SHORTCUT.into()),
         language: current.language,
         accent: current.accent,
+        theme: current.theme,
         claude_model: current
             .claude_model
             .filter(|m| claude::MODELS.contains(&m.as_str()))
@@ -65,6 +68,7 @@ pub fn settings(app: AppHandle, state: State<SettingsState>) -> SettingsView {
         wake_learn: current.wake_learn.unwrap_or(true),
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
         version: app.package_info().version.to_string(),
+        study: current.study,
     }
 }
 
@@ -105,6 +109,17 @@ pub fn set_accent(
     Ok(())
 }
 
+/// RF-50: applied to every window at once, no restart.
+#[tauri::command]
+pub fn set_theme(
+    app: AppHandle,
+    state: State<SettingsState>,
+    theme: Theme,
+) -> Result<(), SettingsError> {
+    settings::apply_theme(&app, theme);
+    state.update(|s| s.theme = theme)
+}
+
 #[tauri::command]
 pub fn set_claude_model(
     interpreter: State<ClaudeInterpreter>,
@@ -134,6 +149,24 @@ pub fn set_wake_word(
 #[tauri::command]
 pub fn set_wake_learn(state: State<SettingsState>, enabled: bool) -> Result<(), SettingsError> {
     state.update(|s| s.wake_learn = Some(enabled))
+}
+
+/// RF-45: the reminder after `days` without a studyAid session (1 to 30), or none.
+#[tauri::command]
+pub fn set_study_reminder(
+    state: State<SettingsState>,
+    enabled: bool,
+    days: u32,
+) -> Result<(), SettingsError> {
+    if !(1..=30).contains(&days) {
+        return Err(SettingsError::InvalidValue(days.to_string()));
+    }
+    state.update(|s| {
+        s.study = StudySettings {
+            reminder: enabled,
+            reminder_days: days,
+        }
+    })
 }
 
 /// Kept by Windows (the Run key), not in the settings file.

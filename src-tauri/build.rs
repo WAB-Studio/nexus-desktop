@@ -6,6 +6,8 @@ use std::{env, fs, path::Path};
 const COMMANDS: &[&str] = &[
     "list_modules",
     "set_module_enabled",
+    "set_module_order",
+    "reset_module_order",
     "set_bar_shortcut",
     "open_main_window",
     "ask_bar",
@@ -15,6 +17,8 @@ const COMMANDS: &[&str] = &[
     "answer_meeting_server",
     "fit_meeting_prompt",
     "meeting_captions",
+    "meeting_live",
+    "ask_meeting",
     "meetings_now",
     "meetings_history",
     "meeting_transcript",
@@ -80,6 +84,8 @@ const COMMANDS: &[&str] = &[
     "set_deepgram_key",
     "interpret",
     "card_options",
+    "card_problems",
+    "cancel_interpret",
     "send_login_code",
     "login",
     "logout",
@@ -114,6 +120,7 @@ const COMMANDS: &[&str] = &[
     "train_wake_verifier",
     "forget_wake_voice",
     "import_wake_recordings",
+    "set_study_reminder",
     "rules_files",
     "read_rules_file",
     "write_rules_file",
@@ -132,6 +139,8 @@ const COMMANDS: &[&str] = &[
     "download_whisper_model",
     "studyaid_start_dictation",
     "studyaid_stop_dictation",
+    "notification_settings",
+    "set_notification_kind",
 ];
 
 fn main() {

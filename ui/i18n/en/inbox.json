@@ -64,5 +64,25 @@
     "category": "Category",
     "date": "Date",
     "description": "Description"
+  },
+  "subscriptions": {
+    "title": "Subscription renewing",
+    "raisedTitle": "Subscription price went up",
+    "renews": "{{name}} renews {{when}}: {{amount}}",
+    "before": " (was {{amount}})",
+    "many": "{{count}} subscription notices in the Inbox",
+    "today": "today",
+    "on": "on {{day}}",
+    "weekdays": [
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+      "Sunday"
+    ],
+    "notes": "Notices",
+    "dismiss": "Dismiss"
   }
 }

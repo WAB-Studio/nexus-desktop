@@ -15,7 +15,7 @@ use nexus_lib::core::outbox::{CommandStatus, Outbox};
 use nexus_lib::core::propose::{BarReply, ProposeError, propose};
 use nexus_lib::core::registry::ModuleRegistry;
 use nexus_lib::ports::{
-    Interpretation, Interpreter, ModuleConnector, Notification, Notifier, PortError, Store,
+    Image, Interpretation, Interpreter, ModuleConnector, Notification, Notifier, PortError, Store,
 };
 use serde_json::{Value, json};
 use tauri::async_runtime::block_on;
@@ -32,9 +32,11 @@ impl Interpreter for FakeInterpreter {
     async fn interpret(
         &self,
         _: &str,
+        _: Option<&Image>,
         _: Option<&Draft>,
         _: &[ModuleSpec],
         _: bool,
+        _: &(dyn for<'a> Fn(&'a str) + Send + Sync),
     ) -> Result<Interpretation, PortError> {
         if !self.online.load(Ordering::SeqCst) {
             return Err(PortError::Unavailable("offline".into()));
@@ -112,13 +114,13 @@ fn offline_stores_nothing_and_an_app_down_waits_for_retry() {
 
     block_on(async {
         // Offline: a clear `unavailable` for the bar, which keeps the phrase; nothing is stored.
-        let reply = propose("41000 lunch", None, None, &claude, &registry).await;
+        let reply = propose("41000 lunch", None, None, None, &claude, &registry, &|_| {}).await;
         assert!(matches!(reply, Err(ProposeError::Unavailable(_))));
         assert!(store.history().await.unwrap().is_empty());
 
         // Back: the same phrase, typed again, makes the card.
         claude.online.store(true, Ordering::SeqCst);
-        let reply = propose("41000 lunch", None, None, &claude, &registry).await;
+        let reply = propose("41000 lunch", None, None, None, &claude, &registry, &|_| {}).await;
         let Ok(BarReply::Card { card }) = reply else {
             panic!("expected a card, got {reply:?}");
         };
@@ -148,6 +150,7 @@ fn notifications_wait_for_the_recording_to_end() {
     let held = HeldNotifier::new(toasts.clone());
     held.set_recording(true).unwrap();
     held.notify(Notification {
+        kind: "homefund.inbox".into(),
         title: "inbox".into(),
         body: String::new(),
         actions: Vec::new(),

@@ -38,8 +38,43 @@ fn arguments(command: &Command) -> Value {
     // The Inbox tools take batches; Nexus resolves one delivery per command.
     match command.action.as_str() {
         "accept_delivery" => json!({ "deliveries": [payload] }),
+        "already_owed" => json!({
+            "name": payload["name"],
+            "alreadyOwed": {
+                "cents": payload["amountCents"],
+                "currency": payload["currency"],
+                "since": payload["since"],
+            },
+        }),
         "reject_delivery" => json!({ "ids": [payload["id"]] }),
         _ => payload,
+    }
+}
+
+impl HomeFundConnector {
+    /// `create_person` takes no request id and HomeFund doesn't refuse a repeated name, so a retry whose first answer
+    /// was lost would add the person twice. A person already there with this same debt is that first try, answered
+    /// as done; with another debt, or none, it is someone else's row that only HomeFund can change.
+    async fn person_there(&self, arguments: &Value) -> Result<Option<Value>, PortError> {
+        let name = arguments["name"].as_str().unwrap_or_default().trim();
+        let key = name.to_lowercase();
+        let persons = self.0.query("list_persons", json!({})).await?;
+        let same = |person: &&Value| {
+            person["scope"] != "fund"
+                && person["name"]
+                    .as_str()
+                    .is_some_and(|other| other.trim().to_lowercase() == key)
+        };
+        let Some(person) = persons.as_array().into_iter().flatten().find(same) else {
+            return Ok(None);
+        };
+        if person["alreadyOwed"] == arguments["alreadyOwed"] {
+            return Ok(Some(json!({ "labelId": person["id"] })));
+        }
+        Err(PortError::Refused {
+            code: "homefund.errors.personExists",
+            detail: format!("{name} is already a person in HomeFund"),
+        })
     }
 }
 
@@ -54,7 +89,21 @@ impl ModuleConnector for HomeFundConnector {
             payload: arguments(command),
             ..command.clone()
         };
-        self.0.execute(&command).await
+        if command.action == "already_owed"
+            && let Some(answer) = self.person_there(&command.payload).await?
+        {
+            return Ok(answer);
+        }
+        let answer = self.0.execute(&command).await?;
+        // HomeFund's own sign that what was written likely breaks its money model (RF-11).
+        if let Some(warnings) = answer.get("warnings").filter(|w| !w.is_null()) {
+            log::warn!(
+                "homefund {} {}: warnings {warnings}",
+                command.action,
+                command.id
+            );
+        }
+        Ok(answer)
     }
 
     async fn query(&self, tool: &str, arguments: Value) -> Result<Value, PortError> {

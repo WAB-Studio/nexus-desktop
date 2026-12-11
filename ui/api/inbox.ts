@@ -44,6 +44,13 @@ export interface Recipient {
   accountId?: string;
 }
 
+/** RF-46: an item of Nexus' own (a subscription renewing or getting dearer), kept until dismissed. */
+export interface InboxNote {
+  kind: string;
+  title: string;
+  body: string;
+}
+
 export const listInbox = () => invoke<InboxItem[]>("inbox_list");
 export const listAccounts = () => invoke<Account[]>("inbox_accounts");
 /**
@@ -55,6 +62,8 @@ export const rejectDelivery = (id: string, name: string) => invoke<void>("inbox_
 /** Edit: the delivery as an `accept_delivery` card, saved with `confirm`. */
 export const deliveryCard = (item: InboxItem) => invoke<Card>("inbox_card", { item });
 export const saveRecipient = (recipient: Recipient) => invoke<void>("save_recipient", { recipient });
+export const listInboxNotes = () => invoke<InboxNote[]>("inbox_notes");
+export const dismissInboxNote = (kind: string) => invoke<void>("dismiss_inbox_note", { kind });
 
 /** A new delivery arrived over Realtime, or it reconnected and something may have been missed. */
 export const onInboxChanged = (handler: () => void) => listen("inbox-changed", () => handler());

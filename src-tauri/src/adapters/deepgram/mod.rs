@@ -37,11 +37,20 @@ pub struct Deepgram {
 
 impl Deepgram {
     pub fn new(secrets: Arc<dyn SecretStore>, servers: Arc<McpServers>) -> Self {
+        Self::with_timeout(secrets, servers, TIMEOUT)
+    }
+
+    /// How long one upload may take: shorter only in the network tests.
+    pub fn with_timeout(
+        secrets: Arc<dyn SecretStore>,
+        servers: Arc<McpServers>,
+        timeout: Duration,
+    ) -> Self {
         Self {
             secrets,
             servers,
             http: reqwest::Client::builder()
-                .timeout(TIMEOUT)
+                .timeout(timeout)
                 .build()
                 .expect("a plain HTTP client always builds"),
         }
@@ -87,13 +96,13 @@ fn trouble(status: StatusCode) -> Trouble {
 /// No answer from Deepgram: retried later. A timeout may come after Deepgram transcribed (and charged) the upload,
 /// and without its answer there is no request id to fetch the result by, so a timed out upload is sent once more
 /// only; the Sync view's detail says it may have been charged.
-fn unanswered(wav: &Path, e: reqwest::Error) -> PortError {
+fn unanswered(audio: &Path, e: reqwest::Error) -> PortError {
     let timeout = e.is_timeout();
     let error = e.without_url();
     if !timeout {
         return Trouble::Unreachable.error(error);
     }
-    let marker = timed_out(wav);
+    let marker = timed_out(audio);
     if marker.exists() {
         return Trouble::Other.error(format!(
             "{error}. It timed out twice and may have charged both uploads, so it isn't sent again by itself"
@@ -107,9 +116,9 @@ fn unanswered(wav: &Path, e: reqwest::Error) -> PortError {
     ))
 }
 
-/// Beside the joined channel (`app.upload.wav` → `app.upload.timed-out`): its upload timed out once.
-fn timed_out(wav: &Path) -> PathBuf {
-    wav.with_extension("timed-out")
+/// Beside the joined channel (`app.upload.flac` → `app.upload.timed-out`): its upload timed out once.
+fn timed_out(audio: &Path) -> PathBuf {
+    audio.with_extension("timed-out")
 }
 
 #[derive(Deserialize)]
@@ -135,13 +144,13 @@ struct Raw {
 impl Transcriber for Deepgram {
     async fn transcribe(
         &self,
-        wav: &Path,
+        audio: &Path,
         diarize: bool,
         language: Option<&str>,
     ) -> Result<Vec<Utterance>, PortError> {
         let key = self.key()?;
-        // Streamed from the disk: a 3-hour channel is ~350 MB.
-        let file = tokio::fs::File::open(wav)
+        // Streamed from the disk: a 3-hour channel is still ~100 MB as FLAC.
+        let file = tokio::fs::File::open(audio)
             .await
             .map_err(|e| PortError::Failed(format!("disk: {e}")))?;
         let size = file
@@ -160,24 +169,22 @@ impl Transcriber for Deepgram {
                 "{listen}?{OPTIONS}&language={language}&utterances=true{diarize}"
             ))
             .header("Authorization", format!("Token {key}"))
-            .header("Content-Type", "audio/wav")
+            .header("Content-Type", "audio/flac")
             .header(CONTENT_LENGTH, size)
             .body(reqwest::Body::from(file))
             .send()
             .await
-            .map_err(|e| unanswered(wav, e))?;
+            .map_err(|e| unanswered(audio, e))?;
         let status = response.status();
         if !status.is_success() {
             return Err(trouble(status).error(format!("answered {status}")));
         }
         // A connection cut while the answer arrives is retried like one that never connected; only an answer that
-        // isn't Deepgram's JSON is a failure.
-        let body: Response = response.json().await.map_err(|e| match e.is_decode() {
-            true => Trouble::Other.error(e.without_url()),
-            false => unanswered(wav, e),
-        })?;
+        // isn't Deepgram's JSON is a failure. Read apart: reqwest reports a body cut short as a decode error too.
+        let bytes = response.bytes().await.map_err(|e| unanswered(audio, e))?;
+        let body: Response = serde_json::from_slice(&bytes).map_err(|e| Trouble::Other.error(e))?;
         // Answered: a later upload of this meeting starts with its one retry again.
-        let _ = fs::remove_file(timed_out(wav));
+        let _ = fs::remove_file(timed_out(audio));
         Ok(body
             .results
             .utterances

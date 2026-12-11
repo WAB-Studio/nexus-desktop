@@ -223,6 +223,10 @@ body,
   color: var(--color-text-muted);
 }
 
+.row-warning {
+  color: var(--color-warning);
+}
+
 .row-actions {
   display: flex;
   flex-wrap: wrap;
