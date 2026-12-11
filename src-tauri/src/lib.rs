@@ -177,6 +177,7 @@ pub fn run() {
             commands::settings::set_autostart,
             commands::settings::set_wake_word,
             commands::settings::set_wake_learn,
+            commands::settings::set_wake_screenshot,
             commands::wake::wake_training_state,
             commands::wake::record_wake_take,
             commands::wake::save_wake_take,

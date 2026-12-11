@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { setWakeLearn, setWakeWord, type Settings } from "../api/settings";
+import { setWakeLearn, setWakeScreenshot, setWakeWord, type Settings } from "../api/settings";
 import { forgetWakeVoice, importWakeRecordings } from "../api/wake";
 import type { Save } from "./Settings";
 import { TrainVoice } from "./TrainVoice";
@@ -58,6 +58,20 @@ export function HeyNexus({ settings, save }: { settings: Settings; save: Save })
           checked={settings.wakeWord && settings.wakeLearn}
           disabled={!settings.wakeWord}
           onChange={(e) => save({ wakeLearn: e.target.checked }, () => setWakeLearn(e.target.checked))}
+        />
+      </label>
+      <label className="settings-module">
+        <span className="settings-module-text">
+          <span className="settings-module-name">{t("settings.heyNexus.screenshot")}</span>
+          <span className="settings-hint">{t("settings.heyNexus.screenshotHint")}</span>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          className="switch"
+          checked={settings.wakeWord && settings.wakeScreenshot}
+          disabled={!settings.wakeWord}
+          onChange={(e) => save({ wakeScreenshot: e.target.checked }, () => setWakeScreenshot(e.target.checked))}
         />
       </label>
       {training ? (

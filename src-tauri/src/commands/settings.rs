@@ -29,6 +29,7 @@ pub struct SettingsView {
     whisper_models: Vec<dictation::ModelInfo>,
     wake_word: bool,
     wake_learn: bool,
+    wake_screenshot: bool,
     autostart: bool,
     version: String,
     study: StudySettings,
@@ -66,6 +67,7 @@ pub fn settings(app: AppHandle, state: State<SettingsState>) -> SettingsView {
         whisper_models: dictation::models(&app),
         wake_word: current.wake_word,
         wake_learn: current.wake_learn.unwrap_or(true),
+        wake_screenshot: current.wake_screenshot.unwrap_or(true),
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
         version: app.package_info().version.to_string(),
         study: current.study,
@@ -149,6 +151,15 @@ pub fn set_wake_word(
 #[tauri::command]
 pub fn set_wake_learn(state: State<SettingsState>, enabled: bool) -> Result<(), SettingsError> {
     state.update(|s| s.wake_learn = Some(enabled))
+}
+
+/// RF-57: whether "Hey Nexus" captures the screen for a command that points at it.
+#[tauri::command]
+pub fn set_wake_screenshot(
+    state: State<SettingsState>,
+    enabled: bool,
+) -> Result<(), SettingsError> {
+    state.update(|s| s.wake_screenshot = Some(enabled))
 }
 
 /// RF-45: the reminder after `days` without a studyAid session (1 to 30), or none.

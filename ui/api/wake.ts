@@ -20,6 +20,13 @@ export interface Take {
 export const onWakeWordHeard = (handler: (score: number) => void) =>
   listen<{ score: number }>("wake-word-heard", (event) => handler(event.payload.score));
 
+/** RF-57: the screen captured when the word was heard, as a PNG file kept only in memory. */
+export const onWakeScreen = (handler: (png: File) => void) =>
+  listen<{ data: string }>("wake-screen", (event) => {
+    const bytes = Uint8Array.from(atob(event.payload.data), (c) => c.charCodeAt(0));
+    handler(new File([bytes], "screen.png", { type: "image/png" }));
+  });
+
 /** The microphone's level while a take records. */
 export const onTakeLevel = (handler: (db: number) => void) =>
   listen<{ db: number }>("wake-take-level", (event) => handler(event.payload.db));

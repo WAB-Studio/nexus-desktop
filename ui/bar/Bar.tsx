@@ -69,7 +69,7 @@ export function Bar() {
   // What the app flagged in what was just saved (RF-11): the bar stays open so it can be read.
   const [warnings, setWarnings] = useState<string[]>([]);
   // RF-49: an image pasted or dropped, sent with the next new phrase.
-  const { attachment, clear: clearAttachment, onPaste, onDragOver, onDrop } = useAttachment(setNotice);
+  const { attachment, attach, clear: clearAttachment, onPaste, onDragOver, onDrop } = useAttachment(setNotice);
   const hideTimer = useRef<number | undefined>(undefined);
   const forgetTimer = useRef<number | undefined>(undefined);
   // Esc or a newer phrase discards the reply still on its way.
@@ -260,13 +260,13 @@ export function Bar() {
     }
   };
 
-  const sendPhrase = (phrase: string) => {
+  const sendPhrase = (phrase: string, image = attachment) => {
     // RF-03: a phrase after a text answer follows up on it ("yes, with Test card").
     const previous = reply?.kind === "answer" ? { phrase: asked, answer: reply.text } : null;
     setAsked(phrase);
     // An image starts a new card: it never goes as a correction of the one shown.
-    const current = attachment ? null : card && { command: card.command, labels: card.labels };
-    ask(phrase, current, null, previous, false, attachment);
+    const current = image ? null : card && { command: card.command, labels: card.labels };
+    ask(phrase, current, null, previous, false, image);
   };
 
   // RF-39: the app didn't answer, so it may already have applied the command under this id: a change now would be
@@ -291,13 +291,17 @@ export function Bar() {
     ask(asked, null, module, null, false, attachment);
   };
 
-  const [dictation, dismissDictation] = useDictation((spoken) => {
+  const [dictation, dismissDictation] = useDictation((spoken, screen) => {
     const phrase = spoken.slice(0, MAX_PHRASE);
     setCut(spoken.length > MAX_PHRASE);
     setText(phrase);
-    sendPhrase(phrase);
+    // RF-57: the "Hey Nexus" capture only goes with a command that points at the screen.
+    const dropShot = wake.shot && !screen;
+    if (dropShot) clearAttachment();
+    wake.clearShot();
+    sendPhrase(phrase, dropShot ? null : attachment);
   });
-  const wake = useWakeWord(dictation);
+  const wake = useWakeWord(dictation, attach);
 
   // R4-08: the app answers again: the last card, with what the phrase gave, is read again against its lists, so
   // "en efectivo" finds the cash account and the notes from while it was down go.

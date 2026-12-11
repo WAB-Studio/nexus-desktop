@@ -47,6 +47,8 @@ enum Update {
     Transcribing,
     Text {
         text: String,
+        /// RF-57: the command points at the screen, so a "Hey Nexus" capture goes with it.
+        screen: bool,
     },
     Failed {
         error: DictationError,
@@ -209,7 +211,8 @@ fn release(app: &AppHandle) {
             Ok(text) if text.is_empty() => Update::Idle,
             Ok(text) => {
                 crate::wake::confirmed(&app);
-                Update::Text { text }
+                let screen = crate::wake::screen::points_at_screen(&text);
+                Update::Text { text, screen }
             }
             Err(error) => Update::Failed { error },
         };

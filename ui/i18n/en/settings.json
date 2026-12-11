@@ -162,6 +162,8 @@
   "whisperDownloading": "Downloading… {{percent}}%",
   "heyNexus": {
     "title": "Hey Nexus",
+    "screenshot": "Screenshot with Hey Nexus",
+    "screenshotHint": "When it hears Hey Nexus it keeps a screenshot in memory. It only goes with your request if you point at the screen (\"look at this\", \"what's on my screen\"); otherwise it is deleted. You can remove it in the bar before it is sent.",
     "learn": "Learn from my voice",
     "learnHint": "When you keep what Hey Nexus heard, or cancel it within 2 s, that moment teaches it your voice. Your voice is kept encrypted on this PC only and never sent.",
     "train": "Train my voice",

@@ -14,6 +14,7 @@
         "allow-set-autostart",
         "allow-set-wake-word",
         "allow-set-wake-learn",
+        "allow-set-wake-screenshot",
         "allow-wake-training-state",
         "allow-record-wake-take",
         "allow-save-wake-take",

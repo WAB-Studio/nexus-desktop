@@ -113,6 +113,7 @@ const COMMANDS: &[&str] = &[
     "set_autostart",
     "set_wake_word",
     "set_wake_learn",
+    "set_wake_screenshot",
     "wake_training_state",
     "record_wake_take",
     "save_wake_take",

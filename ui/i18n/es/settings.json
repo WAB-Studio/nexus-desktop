@@ -162,6 +162,8 @@
   "whisperDownloading": "Descargando… {{percent}}%",
   "heyNexus": {
     "title": "Hey Nexus",
+    "screenshot": "Captura de pantalla con Hey Nexus",
+    "screenshotHint": "Al oír Hey Nexus guarda una captura de la pantalla en memoria. Solo va con lo que pides si señalas la pantalla («mira esto», «lo que tengo en pantalla»); si no, se borra. Puedes quitarla en la barra antes de que se envíe.",
     "learn": "Aprender de mi voz",
     "learnHint": "Cuando conservas lo que Hey Nexus oyó, o lo cancelas en menos de 2 s, ese momento le enseña tu voz. Tu voz se guarda cifrada solo en este PC y nunca se envía.",
     "train": "Entrenar mi voz",
