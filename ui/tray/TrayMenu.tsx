@@ -23,8 +23,8 @@ const keys = (shortcut: string) => shortcut.replaceAll("+", " ").replace(/\bSpac
 
 /**
  * The tray's menu as the redesign draws it (RF-07): Nexus and whether everything synced, open Nexus or the bar, stop
- * a recording (RF-28), TimeLog's lines (RF-24), mute notifications (RF-47), an update, Settings and Quit. Arrows move
- * between the entries, Esc closes it; the core hides it when it loses the focus.
+ * a recording (RF-28), TimeLog's lines (RF-24), mute notifications (RF-47), Focus mode (RF-59), an update, Settings
+ * and Quit. Arrows move between the entries, Esc closes it; the core hides it when it loses the focus.
  */
 export function TrayMenu() {
   const { t } = useTranslation();
@@ -64,7 +64,7 @@ export function TrayMenu() {
       act("close");
       return;
     }
-    const items = [...(menu.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
+    const items = [...(menu.current?.querySelectorAll<HTMLElement>("[role^=menuitem]") ?? [])];
     const at = items.indexOf(document.activeElement as HTMLElement);
     const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[event.key];
     if (to === undefined) return;
@@ -128,6 +128,17 @@ export function TrayMenu() {
             {t(label)}
           </button>
         ))}
+      <button
+        role="menuitemcheckbox"
+        aria-checked={view.focus}
+        className="tray-item"
+        onClick={() => act("focus")}
+      >
+        {t("focus.name")}
+        <span className="tray-keys" aria-hidden>
+          {view.focus ? "✓" : ""}
+        </span>
+      </button>
       {view.update && (
         <button role="menuitem" className="tray-item" disabled={!view.update[1]} onClick={() => act("update")}>
           {t(view.update[1] ? "app.update" : "app.updateAfterMeeting", { version: view.update[0] })}

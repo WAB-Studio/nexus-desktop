@@ -56,4 +56,6 @@ pub enum ModuleView {
     /// An app that runs on this PC (studyAid): started when its view opens, at an address known only then.
     Local,
     Native,
+    /// A part of Nexus with bar actions but no view and no switch (Focus mode, RF-59): never listed.
+    None,
 }

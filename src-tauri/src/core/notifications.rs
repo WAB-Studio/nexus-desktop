@@ -22,7 +22,10 @@ pub const KINDS: &[&str] = &[
     "homefund.due",
     SUBSCRIPTION,
     STUDY_REMINDER,
+    FOCUS_CLOSED,
 ];
+/// Focus mode closed a game (RF-59).
+pub const FOCUS_CLOSED: &str = "focus.closed";
 /// A subscription about to renew or getting dearer (RF-46).
 pub const SUBSCRIPTION: &str = "homefund.subscription";
 /// Days without a studyAid session (RF-45).

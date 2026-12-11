@@ -7,6 +7,7 @@ mod audio;
 mod bar_state;
 mod copilot;
 pub mod fakes;
+pub mod focus;
 mod keys;
 mod notices;
 mod saved;

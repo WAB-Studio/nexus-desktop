@@ -2,7 +2,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 use tauri::image::Image;
 use tauri::menu::PredefinedMenuItem;
-use tauri::menu::{Menu, MenuItem, Submenu};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{App, AppHandle, Manager, Runtime, Wry};
 
@@ -19,6 +19,7 @@ const UPDATE: &str = "update";
 const QUIT: &str = "quit";
 const STOP_RECORDING: &str = "stop-recording";
 const UNMUTE: &str = "unmute";
+const FOCUS: &str = "focus";
 /// RF-47: "Mute notifications" for each length.
 const MUTE_LENGTHS: [(&str, MuteFor, &str); 3] = [
     ("mute-hour", MuteFor::Hour, "notifications.mute.hour"),
@@ -97,6 +98,12 @@ pub fn act(app: &AppHandle, id: &str) {
             std::thread::spawn(move || modules::meetings::runtime::stop_recordings(&app));
         }
         UNMUTE => notifications::unmute(app),
+        FOCUS => {
+            let on = !modules::focus::runtime::is_on(app);
+            if let Err(e) = modules::focus::runtime::set(app, on) {
+                log::warn!("focus mode not saved: {e}");
+            }
+        }
         QUIT => app.exit(0),
         id => match MUTE_LENGTHS.iter().find(|(item, ..)| *item == id) {
             Some((_, length, _)) => notifications::mute(app, *length),
@@ -186,6 +193,15 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         }
         menu.append(&lengths)?;
     }
+    // RF-59: Focus mode's switch.
+    menu.append(&CheckMenuItem::with_id(
+        app,
+        FOCUS,
+        text("focus.name"),
+        true,
+        modules::focus::runtime::is_on(app),
+        None::<&str>,
+    )?)?;
     menu.append(&PredefinedMenuItem::separator(app)?)?;
     let lines = app
         .state::<StatusLines>()

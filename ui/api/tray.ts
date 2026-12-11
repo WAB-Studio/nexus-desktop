@@ -10,6 +10,8 @@ export interface TrayMenuView {
   /** The bar's shortcut as saved: `Ctrl+Alt+Space`. */
   shortcut: string;
   muted: boolean;
+  /** Focus mode is on (RF-59). */
+  focus: boolean;
   /** TimeLog's lines (RF-24). */
   lines: string[];
   /** A downloaded update's version, and whether it can be installed now (not while a meeting records). */
@@ -27,6 +29,7 @@ export type TrayAction =
   | "mute-hour"
   | "mute-tomorrow"
   | "mute-until-on"
+  | "focus"
   | "quit"
   | "close";
 

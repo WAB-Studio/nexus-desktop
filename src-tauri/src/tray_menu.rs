@@ -44,6 +44,8 @@ pub struct TrayMenuView {
     shortcut: String,
     /// RF-47: notifications are muted, so the menu offers to end it.
     muted: bool,
+    /// RF-59: Focus mode is on.
+    focus: bool,
     /// RF-24: TimeLog's lines.
     lines: Vec<String>,
     /// A downloaded update; `false` while a meeting records (RF-28).
@@ -63,6 +65,7 @@ pub fn view(app: &AppHandle) -> TrayMenuView {
             .shortcut
             .unwrap_or_else(|| bar::DEFAULT_SHORTCUT.into()),
         muted: state.muted,
+        focus: crate::modules::focus::runtime::is_on(app),
         lines: state.lines,
         update: updater::pending_version(app).map(|version| (version, !state.recording)),
     }

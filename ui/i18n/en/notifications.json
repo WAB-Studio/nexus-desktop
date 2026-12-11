@@ -16,6 +16,9 @@
     },
     "studyaid": {
       "reminder": "A reminder by your studyAid goals"
+    },
+    "focus": {
+      "closed": "A game Focus mode closed"
     }
   },
   "mutedUntil": "Everything is muted until {{time}}.",

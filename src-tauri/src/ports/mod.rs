@@ -7,6 +7,7 @@ pub mod assistant;
 pub mod audio;
 pub mod chat;
 pub mod extractor;
+pub mod focus;
 pub mod mail;
 pub mod meeting_directory;
 pub mod meeting_library;
