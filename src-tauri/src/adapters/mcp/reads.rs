@@ -24,6 +24,7 @@ use rmcp::{ErrorData, ServerHandler};
 use serde_json::Value;
 
 use super::McpServers;
+use super::screen::{self, ScreenServer};
 use crate::adapters::claude::McpServer;
 use crate::modules::meetings;
 use crate::ports::PortError;
@@ -32,6 +33,8 @@ use crate::ports::meeting_store::MeetingStore;
 pub struct Reads {
     servers: Arc<McpServers>,
     meetings: Option<Arc<dyn MeetingStore>>,
+    /// RF-57: `capture_screen`, offered only while Settings allows it.
+    screen: ScreenServer,
     key: String,
     base: String,
     /// App address → the tools Claude may call there, so `tools/list` is read once per app.
@@ -43,12 +46,14 @@ impl Reads {
     pub fn new(
         servers: Arc<McpServers>,
         meetings: Option<Arc<dyn MeetingStore>>,
+        screen: ScreenServer,
     ) -> std::io::Result<(Arc<Self>, StdListener)> {
         let listener = StdListener::bind("127.0.0.1:0")?;
         listener.set_nonblocking(true)?;
         let reads = Self {
             servers,
             meetings,
+            screen,
             key: new_key()?,
             base: format!("http://{}", listener.local_addr()?),
             allowed: Mutex::default(),
@@ -72,6 +77,13 @@ impl Reads {
             );
             router = router.route_service(&format!("/{module}/mcp"), service);
         }
+        let screen = self.screen.clone();
+        let service = StreamableHttpService::new(
+            move || Ok(screen.clone()),
+            LocalSessionManager::default().into(),
+            config(),
+        );
+        router = router.route_service(&format!("/{}/mcp", screen::NAME), service);
         if let Some(store) = &self.meetings {
             router = router.nest(
                 &format!("/{}", meetings::ID),
@@ -82,13 +94,16 @@ impl Reads {
         axum::serve(tokio::net::TcpListener::from_std(listener)?, router).await
     }
 
-    /// The servers Claude gets: one per module `enabled` lets through that has something to read.
-    pub fn for_claude(&self, enabled: impl Fn(&str) -> bool) -> Vec<McpServer> {
+    /// The servers Claude gets: one per module `enabled` lets through that has something to read, plus the
+    /// screen's when `screen` (RF-57).
+    pub fn for_claude(&self, enabled: impl Fn(&str) -> bool, screen: bool) -> Vec<McpServer> {
         let apps = self.servers.targets().into_keys();
         let apps = apps.filter(|module| !self.servers.queries(module).is_empty());
         let local = self.meetings.as_ref().map(|_| meetings::ID.to_string());
+        let screen = screen.then(|| screen::NAME.to_string());
         apps.chain(local)
             .filter(|module| enabled(module))
+            .chain(screen)
             .map(|module| McpServer {
                 url: format!("{}/{module}/mcp", self.base),
                 token: self.key.clone(),

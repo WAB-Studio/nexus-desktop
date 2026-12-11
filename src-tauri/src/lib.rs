@@ -3,6 +3,7 @@ pub mod core;
 pub mod logging;
 pub mod modules;
 pub mod ports;
+pub mod screen;
 pub mod testing;
 
 mod bar;
@@ -176,6 +177,7 @@ pub fn run() {
             commands::settings::set_autostart,
             commands::settings::set_wake_word,
             commands::settings::set_wake_learn,
+            commands::settings::set_wake_screenshot,
             commands::wake::wake_training_state,
             commands::wake::record_wake_take,
             commands::wake::save_wake_take,
@@ -272,6 +274,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     // Before the runtimes whose background jobs report to it (RF-39).
     app.manage(core::background::BackgroundJobs::default());
     testing::setup(app)?;
+    app.manage(Arc::new(screen::HeldScreen::default()));
     bar::setup(app, saved.shortcut.as_deref())?;
     look::setup(app);
     // RNF-15: the Windows adapters are picked here; the modules see only the ports.

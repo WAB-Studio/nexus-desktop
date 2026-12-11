@@ -13,6 +13,7 @@ import {
 import { errorCode, errorDetail } from "../api/errors";
 import { cancelInterpret, interpret, type Attachment, type BarReply, type Card, type Draft, type Exchange } from "../api/interpret";
 import { confirm } from "../api/outbox";
+import { onScreenShared } from "../api/screen";
 import { CardView } from "../cards/CardView";
 import { brandLogo } from "../window/icons";
 import { Choices } from "../cards/Choices";
@@ -104,6 +105,15 @@ export function Bar() {
     };
   }, []);
 
+  // RF-57: the screen Claude looked at for this request, shown like a pasted image.
+  const [screen, setScreen] = useState<Attachment | null>(null);
+  useEffect(() => {
+    const unlisten = onScreenShared(setScreen);
+    return () => {
+      unlisten.then((stop) => stop());
+    };
+  }, []);
+
   const card = reply?.kind === "card" ? reply.card : null;
 
   const ask = async (
@@ -116,6 +126,7 @@ export function Bar() {
   ) => {
     const id = ++request.current;
     setThinking(true);
+    setScreen(null);
     setStreamed(null);
     setNotice(null);
     setSendError(null);
@@ -394,6 +405,7 @@ export function Bar() {
         <kbd className="bar-esc">{t("bar.esc")}</kbd>
       </div>
       {attachment && <AttachmentThumb attachment={attachment} onRemove={clearAttachment} />}
+      {screen && <AttachmentThumb attachment={screen} onRemove={() => setScreen(null)} />}
       {saved && <Saved module={saved} />}
       {saved && warnings.length > 0 && (
         <p className="bar-line bar-warning" role="alert">
