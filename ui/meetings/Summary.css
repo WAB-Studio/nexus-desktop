@@ -14,6 +14,21 @@
   cursor: pointer;
 }
 
+/* An unnamed voice in the summary or transcript: underlined, it opens Who is who to name it. */
+.meetings-voice-link {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.meetings-voice-link:hover {
+  color: var(--color-link-hover);
+}
+
 .meetings-back:hover {
   color: var(--color-link-hover);
 }

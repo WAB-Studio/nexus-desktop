@@ -9,6 +9,8 @@
 .inbox-list {
   display: grid;
   flex: 1 1 var(--inbox-list-min-width);
+  /* One column no wider than the panel: a long title truncates instead of pushing the rows out. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
   margin: 0;
   padding: var(--space-2);
@@ -16,9 +18,11 @@
 }
 
 .inbox-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: var(--space-3);
   align-items: center;
+  box-sizing: border-box;
   width: 100%;
   padding: var(--space-3);
   border: var(--border-width) solid transparent;
@@ -42,6 +46,9 @@
 .inbox-row .item-title,
 .inbox-row .item-meta {
   display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .inbox-row-logo {
@@ -53,6 +60,7 @@
   display: grid;
   justify-items: end;
   gap: var(--space-1);
+  white-space: nowrap;
 }
 
 .inbox-row-end .item-time {

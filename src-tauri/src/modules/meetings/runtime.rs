@@ -227,8 +227,8 @@ fn hold_notifications(app: &AppHandle) {
 }
 
 /// Processes a group until it is done; without Deepgram, Claude, internet or Nodex it waits and retries
-/// (a background job, RF-39: "Retry now" in the Sync view wakes it). Another failure leaves it in
-/// processing until Nexus starts again.
+/// (a background job, RF-39: "Retry now" in the Sync view wakes it). Any other way out marks it failed, for the
+/// view's Retry or Delete.
 async fn process(app: AppHandle, mut jobs: Vec<Job>) {
     if !approval::may_pay(&app, &jobs) {
         log_refresh(&app);
@@ -242,6 +242,7 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
         app.try_state::<BackgroundJobs>(),
     ) else {
         log::error!("meeting processing skipped: Deepgram, Claude or the outbox is not set up");
+        failed(&app, &jobs);
         return;
     };
     let settings = app
@@ -278,18 +279,26 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
         let test = jobs.iter().any(|job| testing::recorded(&job.manifest));
         if *gate != test {
             drop(gate);
+            // A test run's recording outside its run is never processed: failed, so the view offers Delete.
             if test {
+                failed(&app, &jobs);
                 return;
             }
             waiting(&app, &jobs, Wait::Paused);
             background.wait(BackgroundJob::Meetings, FIRST_RETRY).await;
             continue;
         }
+        lock(&app.state::<MeetingsState>()).trying(&ids(&jobs), true);
         log_refresh(&app);
         let result = processing::process(&jobs, &ports).await;
         drop(gate);
         let trouble = result.as_ref().err().and_then(Trouble::of);
-        lock(&app.state::<MeetingsState>()).troubled(&ids(&jobs), trouble);
+        {
+            let state = app.state::<MeetingsState>();
+            let mut meetings = lock(&state);
+            meetings.trying(&ids(&jobs), false);
+            meetings.troubled(&ids(&jobs), trouble);
+        }
         match result {
             Ok(()) => {
                 background.attempted_with(BackgroundJob::Meetings, None, None);
@@ -316,8 +325,7 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
             Err(e) => {
                 log::warn!("meeting processing failed: {e}");
                 background.attempted_with(BackgroundJob::Meetings, Some(&e), None);
-                lock(&app.state::<MeetingsState>()).failed(&ids(&jobs));
-                log_refresh(&app);
+                failed(&app, &jobs);
                 return;
             }
         }
@@ -331,6 +339,12 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
 
 fn ids(jobs: &[Job]) -> Vec<Uuid> {
     jobs.iter().map(|job| job.manifest.id).collect()
+}
+
+/// Stopped until the view's Retry: never left looking as if it were still being processed.
+fn failed(app: &AppHandle, jobs: &[Job]) {
+    lock(&app.state::<MeetingsState>()).failed(&ids(jobs));
+    log_refresh(app);
 }
 
 /// The view says why the group waits, and offers Retry and Delete meanwhile.

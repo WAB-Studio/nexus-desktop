@@ -226,7 +226,7 @@
   --player-mark-height: 8px;
   --player-mark-lift: 10px;
   /* The bar's height over the view's bottom: what scrolling keeps clear above it (R7-10). */
-  --player-bar-height: calc(2 * var(--space-3) + var(--control-height) + var(--space-6));
+  --player-bar-height: calc(var(--play-button-size) + 2 * var(--space-2));
   /* A switch (Settings → Apps): its track and its knob. */
   --switch-width: 44px;
   --switch-height: 26px;
@@ -370,8 +370,8 @@
   --color-summary-heading: #6a5560;
   --color-summary-soft: #4a5370;
   /* The player's track behind the played part. */
-  --color-player-track: #c9d2e5;
-  --color-player-thumb: #2c3e66;
+  --color-player-track: var(--color-control-border);
+  --color-player-thumb: var(--color-text);
   /* Who is who: one colour per voice, the microphone first. */
   --color-voice-1: #a3485a;
   --color-voice-2: #2f6b4f;
@@ -430,8 +430,6 @@
     --color-summary-text: #eceae5;
     --color-summary-heading: #efc4c6;
     --color-summary-soft: #cfccc5;
-    --color-player-track: #3a4a72;
-    --color-player-thumb: #eceae5;
     --color-voice-1: #efc4c6;
     --color-voice-2: #9cc2ae;
     --color-voice-3: #e3c590;

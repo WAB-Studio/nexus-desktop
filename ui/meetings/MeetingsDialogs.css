@@ -73,6 +73,24 @@
 /* Who is who */
 
 /* MT's Who is who: one panel holding an outlined card per voice, 12 px apart (R6-28). */
+/* Back, title, subtitle and the card on one left edge, in the page's centred column. */
+.meetings > .meetings-who-page {
+  display: grid;
+  gap: var(--space-5);
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.meetings-who-head {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.meetings-who-head h1 {
+  margin: 0;
+}
+
 .meetings-voices {
   display: grid;
   gap: var(--space-3);
@@ -100,16 +118,22 @@
   border-radius: var(--radius-md);
 }
 
-/* The name's picker as wide as MT's combo, beside the voice's text. */
-.meetings-who-name {
+/* The name's picker as wide as MT's combo, at the card's right; its list opens leftwards, inside the card. */
+.meetings-voice-name {
   display: flex;
-  flex: none;
-  width: var(--picker-min-width);
+  flex: 0 0 var(--picker-min-width);
   max-width: 50%;
+}
+
+.meetings-voice-name .picker-list {
+  right: 0;
+  left: auto;
+  max-width: var(--popover-max-width);
 }
 
 .meetings-voice-text {
   display: grid;
+  flex: 1;
   gap: var(--space-2);
   min-width: 0;
 }
@@ -120,11 +144,13 @@
   align-items: center;
 }
 
-/* "only one voice": a faint mono note, not a coloured pill. */
+/* "only one voice": a subtle chip in the small text style. */
 .meetings-badge {
-  color: var(--color-text-faint);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-selected);
+  color: var(--color-text-soft);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-normal);
 }
 
@@ -135,9 +161,22 @@
   -webkit-line-clamp: 2;
 }
 
+/* The samples: compact rows of Play and the time range, the other stretches under a small label. */
+.meetings-voice-clips {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
 .meetings-voice-play {
   display: flex;
   gap: var(--space-3);
   align-items: center;
   margin: 0;
+}
+
+.meetings-voice-more {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
 }
