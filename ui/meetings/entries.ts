@@ -27,18 +27,18 @@ export function startOf(entry: Entry): number | null {
 }
 
 /**
- * What a meeting is called: its own title once it has one (the summary's or a rename); before that its call app's
- * name, or "Untitled meeting" for one recorded by hand, as Meeting Transcriber's "Unnamed" (R5-09: the date is on
- * the line under it already). Never a window's or a tab's title.
+ * What a meeting is called: its own title (the summary's, a rename, or the call's while it records or processes);
+ * without one, its call app's name, or "Untitled meeting" for one recorded by hand, as Meeting Transcriber's
+ * "Unnamed" (R5-09: the date is on the line under it already).
  */
 export function titleOf(entry: Entry, t: TFunction): string {
-  if (entry.kind === "past" && entry.meeting.title) return entry.meeting.title;
+  if (entry.meeting.title) return entry.meeting.title;
   const { app } = entry.meeting;
   return app !== "other" ? t(`meetings.apps.${app}`) : t("meetings.untitled");
 }
 
 /** It has a title of its own; unnamed ones are drawn muted, as Meeting Transcriber's. */
-export const isNamed = (entry: Entry) => entry.kind === "past" && !!entry.meeting.title;
+export const isNamed = (entry: Entry) => !!entry.meeting.title;
 
 /** Every label and type used, labels first, each sorted. */
 export const allTags = (past: PastMeeting[]) => [

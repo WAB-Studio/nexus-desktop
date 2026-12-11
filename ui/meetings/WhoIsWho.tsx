@@ -1,4 +1,4 @@
-import back from "@fluentui/svg-icons/icons/arrow_left_20_regular.svg?raw";
+import back from "@fluentui/svg-icons/icons/chevron_left_20_regular.svg?raw";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { meetingPeople, type Person } from "../api/meetingDirectory";
@@ -39,18 +39,24 @@ interface Props {
   meeting: PastMeeting;
   lines: Line[];
   audio: ReturnType<typeof useAudio>;
+  /** The voice to name, opened from its "Voice n" link: scrolled to, its picker focused. */
+  focus?: string;
   onDone: (saved: boolean) => void;
 }
 
 /** "Who is who", as Meeting Transcriber's: a person for each voice, from a dropdown of people or named anew,
  * with a sample to hear it. The microphone starts as me. */
-export function WhoIsWho({ meeting, lines, audio, onDone }: Props) {
+export function WhoIsWho({ meeting, lines, audio, focus, onDone }: Props) {
   const { t } = useTranslation();
   const [names, setNames] = useState(meeting.voices);
   const [people, setPeople] = useState<Person[]>([]);
   // Voices being named anew, typed instead of chosen.
   const [typing, setTyping] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // The sample playing, by where it starts: its button is Pause while it plays.
+  const [heard, setHeard] = useState<number | null>(null);
+  // Leaving the page stops what it plays and lets the stream go.
+  useEffect(() => audio.stop, []);
   const me = people.find((person) => person.me);
   // R4-12: your own name, typed for another voice, would merge it with you; "This is me" in the list says it.
   const typedAsMe = typing.some(
@@ -72,31 +78,52 @@ export function WhoIsWho({ meeting, lines, audio, onDone }: Props) {
     voice === ME ? t("meetings.who.mic") : t("meetings.who.voice", { n: voiceNumber(voice) ?? voice });
 
   return (
-    <article className="meetings-who">
-      <header className="meetings-detail-head">
-        <button className="meetings-icon-button" aria-label={t("meetings.detail.back")} onClick={() => onDone(false)}>
+    <article className="meetings-who-page">
+      {/* As the meeting's page: the way back above the title, everything on one left edge. */}
+      <header className="meetings-who-head">
+        <button className="meetings-back" onClick={() => onDone(false)}>
           <span aria-hidden dangerouslySetInnerHTML={{ __html: back }} />
+          {t("meetings.who.back")}
         </button>
-        <div>
-          <h1>{t("meetings.who.title")}</h1>
-          <p className="meetings-data">{`${meeting.title ?? meeting.context} · ${isoStamp(meeting.started_at_ms)}`}</p>
-        </div>
+        <h1>{t("meetings.who.title")}</h1>
+        <p className="meetings-data">{`${meeting.title ?? meeting.context} · ${isoStamp(meeting.started_at_ms)}`}</p>
       </header>
       <section className="meetings-card meetings-voices">
         {voices(lines).map(({ voice, turns, sample }) => {
           // R5-14: a sample where nobody talks over the voice, and other stretches to hear it again.
           const { clip, more } = clipsOf(voice, lines);
           const playable = audio.available !== false;
-          const play = ({ from, to }: Clip) => (
-            <p key={from} className="meetings-voice-play">
-              <button className="meetings-button" onClick={() => audio.play(from, to)}>
-                {t("meetings.who.play")}
-              </button>
-              <span className="meetings-data">{`${clock(from)} – ${clock(to)}`}</span>
-            </p>
-          );
+          const play = ({ from, to }: Clip) => {
+            const playing = audio.playing && heard === from;
+            return (
+              <p key={from} className="meetings-voice-play">
+                <button
+                  className="meetings-button"
+                  aria-pressed={playing}
+                  onClick={() => {
+                    if (playing) return audio.pause();
+                    setHeard(from);
+                    // One element for every sample: this one takes the place of any other playing.
+                    audio.play(from, to);
+                  }}
+                >
+                  {t(playing ? "meetings.who.pause" : "meetings.who.play")}
+                </button>
+                <span className="meetings-data">{`${clock(from)} – ${clock(to)}`}</span>
+              </p>
+            );
+          };
           return (
-            <div key={voice} className="meetings-voice">
+            <div
+              key={voice}
+              className="meetings-voice"
+              ref={(card) => {
+                if (card && voice === focus && !card.contains(document.activeElement)) {
+                  card.scrollIntoView({ block: "center" });
+                  card.querySelector<HTMLElement>(".picker-button, input")?.focus();
+                }
+              }}
+            >
               <div className="meetings-voice-text">
                 <h2>
                   {label(voice)}
@@ -105,12 +132,12 @@ export function WhoIsWho({ meeting, lines, audio, onDone }: Props) {
                 <p className="meetings-data">{t("meetings.who.turns", { count: turns })}</p>
                 <p className="meetings-said meetings-sample">{sample.text}</p>
                 {!clip && <p className="meetings-data">{t("meetings.who.neverAlone")}</p>}
-                {playable && play(clip ?? { from: sample.ms, to: Math.min(sample.endMs, sample.ms + SAMPLE_MS) })}
-                {playable && more.length > 0 && (
-                  <>
-                    <p className="meetings-data">{t("meetings.who.otherStretches")}</p>
+                {playable && (
+                  <div className="meetings-voice-clips">
+                    {play(clip ?? { from: sample.ms, to: Math.min(sample.endMs, sample.ms + SAMPLE_MS) })}
+                    {more.length > 0 && <p className="meetings-voice-more">{t("meetings.who.otherStretches")}</p>}
                     {more.map(play)}
-                  </>
+                  </div>
                 )}
               </div>
               {typing.includes(voice) ? (
@@ -123,7 +150,7 @@ export function WhoIsWho({ meeting, lines, audio, onDone }: Props) {
                   onChange={(event) => setNames({ ...names, [voice]: event.target.value })}
                 />
               ) : (
-                <span className="meetings-who-name">
+                <span className="meetings-voice-name">
                   <Picker
                     label={t("meetings.who.name", { voice: label(voice) })}
                     value={names[voice] ?? ""}

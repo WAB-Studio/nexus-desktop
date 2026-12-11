@@ -1,0 +1,57 @@
+/* The "⋯" menu: under the button, aligned to its right edge so it opens inside the window. */
+.more-menu {
+  position: relative;
+}
+
+.more-menu-button svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: currentColor;
+}
+
+.more-menu-list {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  display: grid;
+  gap: var(--space-1);
+  width: max-content;
+  max-width: var(--popover-max-width);
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.more-menu-item {
+  padding: var(--space-1) var(--space-3);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.more-menu-item:hover,
+.more-menu-item:focus-visible {
+  background: var(--color-subtle-hover);
+  outline: none;
+}
+
+.more-menu-ask {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.more-menu-confirm {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: flex-end;
+  padding: var(--space-1);
+}

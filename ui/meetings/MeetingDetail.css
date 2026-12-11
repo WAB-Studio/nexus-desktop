@@ -5,8 +5,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  box-sizing: border-box;
+  width: 100%;
   min-height: 100%;
-  max-width: var(--page-max-width);
+  max-width: var(--meetings-page-max-width);
 }
 
 .meetings-detail > .meetings-player {
@@ -14,9 +16,10 @@
 }
 
 /* Focus, PageDown and End scroll what they reach above the player, never under it, as MT's page stops above its
-   bar (R7-10). */
+   bar (R7-10); the page keeps that much room at its end, so its last card clears the bar. */
 .view.meetings:has(.meetings-player) {
   scroll-padding-bottom: var(--player-bar-height);
+  padding-bottom: var(--player-bar-height);
 }
 
 /* The error line with its dismiss button. */
@@ -38,17 +41,38 @@
   min-width: 0;
 }
 
-/* Rename sits right beside the title. */
 .meetings-detail-head h1 {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
   font-size: var(--font-size-xl);
 }
 
-.meetings-detail-head h1 .meetings-text-button {
-  font-size: var(--font-size-sm);
+/* The title renames in place: a text cursor and a faint underline say so on hover and focus. */
+.meetings-title-edit {
+  border-radius: var(--radius-sm);
+  cursor: text;
+}
+
+.meetings-title-edit:hover,
+.meetings-title-edit:focus-visible {
+  text-decoration: underline;
+  text-decoration-color: var(--color-border);
+  text-underline-offset: var(--space-1);
+}
+
+.meetings-title-edit:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+}
+
+/* The field looks like the title it replaces. */
+.meetings-title-input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0;
+  border: none;
+  border-bottom: var(--border-width) solid var(--color-border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
 }
 
 /* The side cards' headings are data lines, as Meeting Transcriber's "Labels" and "Participants". */
@@ -57,12 +81,6 @@ h2.meetings-label {
   font-weight: var(--font-weight-normal);
 }
 
-
-.meetings-rename {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-}
 
 /* Side by side while both fit; the side column drops under the main one in a narrow window. */
 .meetings-columns {
@@ -74,14 +92,15 @@ h2.meetings-label {
 
 .meetings-main {
   display: grid;
-  flex: 0 1 var(--summary-max-width);
+  /* Takes all the width the rail leaves: long summaries use a wide window. */
+  flex: 1 1 var(--main-column-min-width);
   gap: var(--space-6);
   min-width: 0;
 }
 
 .meetings-side {
   display: grid;
-  flex: 1 1 var(--toc-width);
+  flex: 0 0 var(--side-column-width);
   gap: var(--space-5);
   min-width: 0;
 }
@@ -137,17 +156,20 @@ h2.meetings-label {
 }
 
 /* Who transcribed and summarised it, with which model and when: MT's two columns of faint mono data (R6-23). */
+/* Who transcribed and summarised it: one small line in the UI's font, never monospace. */
 .meetings-facts {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--space-1) var(--space-3);
   margin: 0;
-  color: var(--color-text-faint);
-  font-family: var(--font-family-mono);
+  color: var(--color-text-muted);
+  font-family: var(--font-family);
   font-size: var(--font-size-xs);
 }
 
-.meetings-facts dd {
+.meetings-summary-card {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.meetings-working {
   margin: 0;
 }
 
@@ -262,24 +284,22 @@ button.meetings-chip {
   background: var(--color-surface);
 }
 
-/* WCAG 2.4.11: a control reached with Tab scrolls clear of the sticky player instead of under it. */
-.meetings:has(> .meetings-detail > .meetings-player) {
-  scroll-padding-bottom: calc(var(--button-square-size) + 2 * var(--space-3) + var(--space-6));
-}
-
-/* The player: a navy bar along the bottom of the view. It reaches down over the view's bottom padding, so nothing
-   scrolled under it shows below it (R5-16). */
+/* The player: one compact row in the theme's card colours, as wide as the page and held at the view's bottom
+   (R5-16). */
 .meetings-player {
   position: sticky;
-  bottom: calc(-1 * var(--space-12));
+  bottom: var(--space-4);
   display: flex;
   gap: var(--space-3);
   align-items: center;
-  margin: 0 calc(-1 * var(--space-12)) calc(-1 * var(--space-12));
-  padding: var(--space-3) var(--space-12) calc(var(--space-3) + var(--space-12));
-  border-top: var(--border-width) solid var(--color-rec-border);
-  background: var(--color-rec-surface);
-  color: var(--color-rec-chip-text);
+  box-sizing: border-box;
+  height: var(--player-bar-height);
+  padding: 0 var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-text);
 }
 
 .meetings-player-button {
@@ -300,12 +320,12 @@ button.meetings-chip {
 
 .meetings-player-button:hover,
 .meetings-player-button[aria-pressed="true"] {
-  background: var(--color-rec-chip);
+  background: var(--color-subtle-hover);
 }
 
 .meetings-player-rate {
   height: var(--control-height);
-  border: var(--border-width) solid var(--color-rec-control-border);
+  border: var(--border-width) solid var(--color-control-border);
 }
 
 .meetings-player-play {

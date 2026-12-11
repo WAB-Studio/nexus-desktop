@@ -159,8 +159,10 @@ fn params(language: &str, samples: usize) -> FullParams<'_, '_> {
     let mut params = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
     params.set_language(Some(language));
     // The encoder sees 30 s by default; a phrase needs only its own length (one position per
-    // 20 ms) plus a margin, which makes it several times faster.
-    params.set_audio_ctx((samples / 320 + 64).min(1500) as i32);
+    // 20 ms) plus a margin, which makes it several times faster. medium and large-v3-turbo loop on
+    // the phrase until the token cap with a margin of 64; 512 keeps them correct (Spanish test set:
+    // turbo WER 332% → 14%) and is still ~1.7x faster than the full window.
+    params.set_audio_ctx((samples / 320 + 512).min(1500) as i32);
     // Speech is ~3 tokens a second; the cap stops a decoder stuck repeating itself.
     params.set_max_tokens((samples / 16_000 * 6 + 16) as i32);
     params.set_n_threads(threads() as i32);

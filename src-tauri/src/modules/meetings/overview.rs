@@ -83,6 +83,8 @@ pub enum Step {
     DeepgramKey,
     Transcribing,
     Summarizing,
+    /// Ended and not being processed now: its turn hasn't come (a start, an overlapping recording, another try).
+    Queued,
     /// RF-30: waits for the person to approve Deepgram's estimated cost.
     Approval,
     /// The test MCP is on: a real recording waits until it is turned off (RNF-07).
@@ -201,6 +203,9 @@ fn step(meetings: &Meetings, id: Uuid, dir: &Path, has_key: bool) -> Step {
             Wait::Paused => Step::Paused,
             Wait::Unreachable => Step::Unreachable,
         }
+    } else if !meetings.is_trying(id) {
+        // Never "transcribing" with no try running: a meeting recovered on start shows this until its try begins.
+        Step::Queued
     } else if transcribed {
         Step::Summarizing
     } else {

@@ -70,7 +70,7 @@ fn uuid(text: &str) -> Uuid {
 
 impl MeetingStore for SqlCipherStore {
     fn begin(&self, meeting: &NewMeeting) -> Result<(), PortError> {
-        Ok(write::begin(&self.conn(), meeting)?)
+        Ok(write::begin(&self.conn(), meeting, self.in_test_run())?)
     }
 
     fn end(&self, id: Uuid, duration_ms: u64) -> Result<(), PortError> {

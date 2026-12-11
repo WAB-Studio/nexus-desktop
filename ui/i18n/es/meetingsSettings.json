@@ -57,7 +57,7 @@
     "you": "Tú",
     "yourName": "Tu nombre",
     "yourNameHelp": "El nombre que lleva la voz de tu micrófono en cada transcripción y en Quién es quién.",
-    "app": "Reuniones sigue el idioma y el tema de Nexus (Configuración › General). Enciende o apaga Reuniones en Configuración › Módulos.",
+    "app": "Reuniones sigue el idioma y el tema de Nexus (Configuración › General). Enciende o apaga Reuniones en Configuración › Apps.",
     "mcp": "MCP de Reuniones (solo lectura)",
     "mcpKey": "Clave",
     "mcpHelp": "Claude y otras apps de este PC leen tus reuniones desde esta dirección mientras Reuniones está encendido, enviando la clave como \"Authorization: Bearer <clave>\". Sin ella no responde nada, y no se puede acceder desde fuera del PC.",

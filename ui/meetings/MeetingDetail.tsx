@@ -11,18 +11,20 @@ import { renameMeeting, retryMeeting, type CurrentMeeting, type PastMeeting } fr
 import { openMeetingsSettings } from "./settingsLink";
 import { ActionControls } from "./ActionControls";
 import { Approval } from "./Approval";
-import { DetailSide } from "./DetailSide";
+import { DetailSide, menuItems } from "./DetailSide";
+import { DetailTitle } from "./DetailTitle";
 import { FoundAt } from "./Found";
 import { Insights, marks } from "./Insights";
 import { titleOf, type Entry } from "./entries";
 import { LabelsPicker } from "./LabelsPicker";
 import { LiveRecording } from "./LiveRecording";
+import { MoreMenu } from "./MoreMenu";
 import { tone, troubleOf, useStatus, when } from "./MeetingList";
 import { Player, useAudio } from "./Player";
-import { Transcript, useTranscript } from "./Transcript";
+import { useResummary } from "./resummary";
+import { NameVoice, Transcript, useTranscript, WithVoices } from "./Transcript";
 import { WhoIsWho } from "./WhoIsWho";
 import { WordReview } from "./WordReview";
-import { clock } from "./live";
 
 interface Props {
   entry: Entry;
@@ -45,9 +47,9 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
   const { t } = useTranslation();
   const status = useStatus();
   const [error, setError] = useState<{ code: string; detail: string | null } | null>(null);
-  const [renaming, setRenaming] = useState<string | null>(null);
   const [labels, setLabels] = useState(false);
-  const [who, setWho] = useState(false);
+  // Who is who open (`""`), or open on the voice to name (R3-06).
+  const [who, setWho] = useState<string | null>(null);
   const [reviewing, setReviewing] = useState(false);
   const [reread, setReread] = useState(0);
   const lines = useTranscript(entry.id, reread);
@@ -68,6 +70,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
     );
   const { meeting } = entry;
   const done = entry.kind === "past" ? entry.meeting : null;
+  const resummary = useResummary(done, run, onChanged);
   // No audio on this PC: times are shown, not offered to play (R3-08).
   const seek = audio.available === false ? undefined : audio.seek;
 
@@ -84,27 +87,33 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
         }}
       />
     );
-  if (who && done && lines)
+  if (who !== null && done && lines)
     return (
       <WhoIsWho
         meeting={done}
         lines={lines}
         audio={audio}
+        focus={who}
         onDone={(saved) => {
-          setWho(false);
+          setWho(null);
           if (saved) onChanged();
         }}
       />
     );
 
   const title = titleOf(entry, t);
+  // The transcript was deleted or replaced: read it again.
+  const transcriptGone = () => {
+    setReread((n) => n + 1);
+    onChanged();
+  };
   return (
     <article
       className="meetings-detail"
       // RNF-16: Esc goes back to the list, unless a box, a question or the labels dialog has it.
       onKeyDown={(event) => {
         const target = event.target as HTMLElement;
-        if (event.key !== "Escape" || event.defaultPrevented || labels || renaming !== null) return;
+        if (event.key !== "Escape" || event.defaultPrevented || labels) return;
         if (target.closest("input, textarea, select, [role=group], dialog")) return;
         onBack();
       }}
@@ -115,39 +124,11 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
       </button>
       <header className="meetings-detail-head">
         <div className="meetings-detail-title">
-          {renaming === null ? (
-            <h1>
-              {title}
-              {done && (
-                <button className="meetings-text-button" onClick={() => setRenaming(title)}>
-                  {t("meetings.detail.rename")}
-                </button>
-              )}
-            </h1>
-          ) : (
-            <form
-              className="meetings-rename"
-              onSubmit={(event) => {
-                event.preventDefault();
-                run(() => renameMeeting(meeting.id, renaming), () => {
-                  setRenaming(null);
-                  onChanged();
-                });
-              }}
-            >
-              <input
-                className="meetings-select"
-                aria-label={t("meetings.detail.rename")}
-                autoFocus
-                value={renaming}
-                onChange={(event) => setRenaming(event.target.value)}
-              />
-              <button className="meetings-button primary">{t("meetings.detail.renameSave")}</button>
-              <button type="button" className="meetings-text-button" onClick={() => setRenaming(null)}>
-                {t("meetings.detail.renameCancel")}
-              </button>
-            </form>
-          )}
+          <DetailTitle
+            title={title}
+            editable={!!done}
+            onRename={(name) => run(() => renameMeeting(meeting.id, name), onChanged)}
+          />
           <p className="meetings-detail-meta">
             <span>{[when(entry), t(`meetings.apps.${meeting.app}`), status(entry)[0]].filter(Boolean).join(" · ")}</span>
             {done && (
@@ -161,6 +142,10 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
             {t("meetings.detail.note")}
           </button>
         )}
+        <MoreMenu
+          label={t("meetings.detail.more")}
+          items={menuItems(entry, !!lines, resummary, run, { onChanged, onDeleted, onTranscriptDeleted: transcriptGone }, t)}
+        />
       </header>
       {error && (
         <p className="meetings-status attention" role="alert">
@@ -174,47 +159,43 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
         </p>
       )}
       {done && atMs != null && <FoundAt atMs={atMs} onPlay={seek && (() => audio.play(atMs))} />}
-      <div className="meetings-columns">
-        <div className="meetings-main">
-          {done ? (
-            <Processed
-              meeting={done}
-              lines={lines}
-              scroller={scroller}
-              onSeek={seek}
-              nowMs={audio.playing ? audio.at : null}
-              run={run}
-              onChanged={onChanged}
-              onCorrected={() => {
-                setReread((n) => n + 1);
-                onChanged();
-              }}
-            />
-          ) : (
-            <>
-              <LiveRecording meeting={entry.meeting as CurrentMeeting} run={(call) => run(call)} onDiscarded={onDiscarded} />
-              <State
-                meeting={entry.meeting as CurrentMeeting}
-                onRetry={() => run(() => retryMeeting(meeting.id))}
-                onDiscarded={onDiscarded}
+      <NameVoice.Provider value={done && lines ? setWho : null}>
+        <div className="meetings-columns">
+          <div className="meetings-main">
+            {done ? (
+              <Processed
+                meeting={done}
+                lines={lines}
+                scroller={scroller}
+                onSeek={seek}
+                nowMs={audio.playing ? audio.at : null}
+                run={run}
+                onChanged={onChanged}
+                onCorrected={() => {
+                  setReread((n) => n + 1);
+                  onChanged();
+                }}
               />
-            </>
-          )}
+            ) : (
+              <>
+                <LiveRecording meeting={entry.meeting as CurrentMeeting} run={(call) => run(call)} onDiscarded={onDiscarded} />
+                <State
+                  meeting={entry.meeting as CurrentMeeting}
+                  onRetry={() => run(() => retryMeeting(meeting.id))}
+                  onDiscarded={onDiscarded}
+                />
+              </>
+            )}
+          </div>
+          <DetailSide
+            entry={entry}
+            lines={lines}
+            resummary={resummary}
+            onWho={() => setWho("")}
+            onCorrections={() => setReviewing(true)}
+          />
         </div>
-        <DetailSide
-          entry={entry}
-          lines={lines}
-          run={run}
-          onWho={() => setWho(true)}
-          onCorrections={() => setReviewing(true)}
-          onChanged={onChanged}
-          onDeleted={onDeleted}
-          onTranscriptDeleted={() => {
-            setReread((n) => n + 1);
-            onChanged();
-          }}
-        />
-      </div>
+      </NameVoice.Provider>
       {done && <Player audio={audio} length={done.duration_ms ?? 0} marks={marks(done)} />}
       {labels && done && (
         <LabelsPicker meeting={done} onChanged={onChanged} onClose={() => setLabels(false)} />
@@ -241,13 +222,9 @@ function Processed(props: {
       {(meeting.summary || meeting.decisions.length + meeting.actions.length + meeting.open_questions.length > 0) && (
         <article id="meeting-summary" className="meetings-summary" aria-labelledby="meeting-summary-title">
           <h2 id="meeting-summary-title">{t("meetings.detail.summary")}</h2>
-          {meeting.summarised && (
-            <p className="meetings-data">
-              {[meeting.summarised.provider, meeting.summarised.model].filter(Boolean).join(" ")}
-              {meeting.duration_ms ? ` · ${clock(meeting.duration_ms)}` : ""}
-            </p>
-          )}
-          {meeting.summary && <p className="meetings-said">{meeting.summary}</p>}
+          {meeting.summary && <p className="meetings-said">
+              <WithVoices text={meeting.summary} names={meeting.voices} />
+            </p>}
           <Insights
             meeting={meeting}
             lines={props.lines}
@@ -292,6 +269,7 @@ function State({
     server: "meetings.detail.serverHelp",
     transcribing: "meetings.detail.workingHelp",
     summarizing: "meetings.detail.workingHelp",
+    queued: "meetings.detail.queuedHelp",
   }[step];
   const trouble = troubleOf(meeting.stage);
   return (

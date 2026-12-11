@@ -1,6 +1,6 @@
 import collapseIcon from "@fluentui/svg-icons/icons/chevron_up_20_regular.svg?raw";
 import expandIcon from "@fluentui/svg-icons/icons/chevron_down_20_regular.svg?raw";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { meetingTranscript, type PastMeeting } from "../api/meetings";
 import { CorrectWord } from "./CorrectWord";
@@ -30,6 +30,29 @@ export const voiceNumber = (voice: string) => {
   return n ? Number(n[1]) + 1 : null;
 };
 
+/** Opens Who is who on one voice, to name it; `null` where there is no Who is who to open. */
+export const NameVoice = createContext<((voice: string) => void) | null>(null);
+
+/** A voice as the page shows it: its name (the microphone's is "You") as plain text; unnamed, "Voice n" as a link to
+ * name it in Who is who. Read from the names at each render, so a name given shows everywhere at once. */
+export function VoiceName({ voice, names }: { voice: string; names: Record<string, string> }) {
+  const speaker = useSpeaker(names);
+  const name = useContext(NameVoice);
+  if (names[voice] || voice === ME || !name || voiceNumber(voice) === null) return <>{speaker(voice)}</>;
+  return (
+    <button className="meetings-voice-link" onClick={() => name(voice)}>
+      {speaker(voice)}
+    </button>
+  );
+}
+
+/** Text naming voices by their stable keys (`ch1:speaker_0`), as Claude's summary does: each key shown as `VoiceName`. */
+export function WithVoices({ text, names }: { text: string; names: Record<string, string> }) {
+  // Split on a capturing group: the keys land at the odd places.
+  const parts = text.split(/(ch\d+:speaker_\d+)/);
+  return <>{parts.map((part, index) => (index % 2 ? <VoiceName key={index} voice={part} names={names} /> : part))}</>;
+}
+
 /** A voice's name: the one given in "Who is who", or "You" / "Speaker N". */
 export function useSpeaker(names: Record<string, string>) {
   const { t } = useTranslation();
@@ -57,7 +80,6 @@ export function Transcript(props: {
 }) {
   const { t } = useTranslation();
   const { lines, scroller, correct } = props;
-  const speaker = useSpeaker(props.names);
   const section = useRef<HTMLElement>(null);
   const [picked, setPicked] = useState("");
   const [correcting, setCorrecting] = useState<string | null>(null);
@@ -124,7 +146,9 @@ export function Transcript(props: {
             return (
               <div className={index === playing ? "meetings-line playing" : "meetings-line"}>
                 <p className="meetings-data">
-                  <span>{speaker(line.speaker)}</span>
+                  <span>
+                    <VoiceName voice={line.speaker} names={props.names} />
+                  </span>
                   {line.at &&
                     (props.onSeek ? (
                       <button

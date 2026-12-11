@@ -140,6 +140,8 @@ pub struct Meetings {
     failed: Vec<Uuid>,
     /// Handed out, and waiting to try again by itself, with why.
     waiting: Vec<(Uuid, manage::Wait)>,
+    /// A try is running on them now: only these are shown as transcribing or summarizing.
+    trying: Vec<Uuid>,
     /// Why Deepgram failed on the last try of a waiting or failed meeting.
     troubles: Vec<(Uuid, Trouble)>,
     /// Windows' default output and microphone at the last detection tick.
@@ -177,6 +179,7 @@ impl Meetings {
             taken: Vec::new(),
             failed: Vec::new(),
             waiting: Vec::new(),
+            trying: Vec::new(),
             troubles: Vec::new(),
             defaults: [None, None],
             live: None,

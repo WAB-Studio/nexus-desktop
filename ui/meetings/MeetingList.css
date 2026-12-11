@@ -104,9 +104,10 @@
   color: var(--color-rec-chip-text);
 }
 
-/* The list: one card, a row per meeting with a line between them. */
+/* The list: one card, a row per meeting with a line between them. Border-box: as wide as the search above it. */
 .meetings-list {
-  padding: var(--space-1) var(--space-5);
+  box-sizing: border-box;
+  padding: var(--space-1) var(--space-2);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--color-surface);
@@ -119,7 +120,7 @@
 
 .meetings-list > .view-message {
   margin: 0;
-  padding: var(--space-4) 0;
+  padding: var(--space-4) var(--space-3);
 }
 
 .virtual-rows {
@@ -146,12 +147,28 @@
   box-sizing: border-box;
   width: 100%;
   min-height: var(--meetings-row-height);
-  padding: var(--space-4) 0;
+  padding: var(--space-4) var(--space-3);
   border: none;
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: start;
+}
+
+/* A failed row: what opens it, then its state and Retry. */
+.meetings-row-open {
+  display: flex;
+  flex: 1;
+  gap: var(--space-4);
+  align-items: center;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
 }
 
 button.meetings-row {

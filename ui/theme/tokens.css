@@ -154,10 +154,8 @@
   /* Settings' category list. */
   --settings-nav-width: 200px;
   --content-max-width: 640px;
-  /* Views with a list and a detail side by side (Meetings). */
-  --content-wide-max-width: 1120px;
-  /* A meeting's detail: two columns that use a wide window, without lines too long to read. */
-  --content-detail-max-width: 1680px;
+  /* Every Meetings page (list, a meeting, its words, settings): the window's width next to the sidebar, up to this. */
+  --meetings-page-max-width: 1600px;
   --side-column-width: 320px;
   --main-column-min-width: 420px;
   /* Cards side by side in a grid wrap below this width. */
@@ -226,7 +224,7 @@
   --player-mark-height: 8px;
   --player-mark-lift: 10px;
   /* The bar's height over the view's bottom: what scrolling keeps clear above it (R7-10). */
-  --player-bar-height: calc(2 * var(--space-3) + var(--control-height) + var(--space-6));
+  --player-bar-height: calc(var(--play-button-size) + 2 * var(--space-2));
   /* A switch (Settings → Apps): its track and its knob. */
   --switch-width: 44px;
   --switch-height: 26px;
@@ -370,8 +368,8 @@
   --color-summary-heading: #6a5560;
   --color-summary-soft: #4a5370;
   /* The player's track behind the played part. */
-  --color-player-track: #c9d2e5;
-  --color-player-thumb: #2c3e66;
+  --color-player-track: var(--color-control-border);
+  --color-player-thumb: var(--color-text);
   /* Who is who: one colour per voice, the microphone first. */
   --color-voice-1: #a3485a;
   --color-voice-2: #2f6b4f;
@@ -382,7 +380,7 @@
      box is reserved so the layout never moves. */
   --cone-size: 76px;
   --cone-cap-size: calc(var(--cone-size) * 0.28);
-  --cone-halo-max: 1.5;
+  --cone-halo-max: 1.9;
   --cone-box: calc(var(--cone-size) * var(--cone-halo-max));
   /* The prompt's time-left bar. */
   --prompt-timer-height: 3px;
@@ -394,8 +392,6 @@
   --play-button-size: 44px;
   --popover-max-width: 260px;
   --date-column-width: 52px;
-  --toc-width: 220px;
-  --summary-max-width: 700px;
   --summary-padding-block: 30px;
   --summary-padding-inline: 40px;
   --line-height-summary: 1.7;
@@ -430,8 +426,6 @@
     --color-summary-text: #eceae5;
     --color-summary-heading: #efc4c6;
     --color-summary-soft: #cfccc5;
-    --color-player-track: #3a4a72;
-    --color-player-thumb: #eceae5;
     --color-voice-1: #efc4c6;
     --color-voice-2: #9cc2ae;
     --color-voice-3: #e3c590;
