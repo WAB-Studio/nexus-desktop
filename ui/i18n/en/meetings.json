@@ -328,10 +328,11 @@
     "interrupted": "Cut short",
     "archived": "Show archived meetings",
     "isArchived": "Archived",
-    "tagsButton": "#tags"
+    "tagsButton": "#tags",
+    "labelFilter": "Label",
+    "anyLabel": "Any label"
   },
   "labels": {
-    "titleWithTypes": "Labels and types",
     "title": "Labels",
     "search": "Find a label, or name a new one",
     "count_one": "{{count}} meeting",
@@ -339,9 +340,16 @@
     "create": "Add label “{{name}}”",
     "close": "Close",
     "empty": "No labels yet.",
-    "add": "Add a label",
     "remove": "Remove {{label}}",
-    "addShort": "+ label"
+    "label": "Label",
+    "choose": "+ label",
+    "change": "Change"
+  },
+  "tags": {
+    "title": "Tags",
+    "search": "Find a tag, or name a new one",
+    "add": "Add a tag",
+    "addShort": "+ tag"
   },
   "labelPage": {
     "back": "Back",

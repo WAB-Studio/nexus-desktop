@@ -40,19 +40,18 @@ export function titleOf(entry: Entry, t: TFunction): string {
 /** It has a title of its own; unnamed ones are drawn muted, as Meeting Transcriber's. */
 export const isNamed = (entry: Entry) => !!entry.meeting.title;
 
-/** Every label and type used, labels first, each sorted. */
-export const allTags = (past: PastMeeting[]) => [
-  ...[...new Set(past.flatMap((m) => m.labels))].sort(),
-  ...[...new Set(past.flatMap((m) => m.types))].sort(),
-];
+/** Every tag (meeting type) used, sorted: the flat, secondary classification. */
+export const allTags = (past: PastMeeting[]) => [...new Set(past.flatMap((m) => m.types))].sort();
+
+/** A label path as its breadcrumb: `techsed/corresur` → `techsed › corresur`. */
+export const crumb = (path: string) => path.split("/").join(" › ");
 
 /** Who spoke in a meeting, as named in "Who is who". */
 export const peopleIn = (meeting: PastMeeting) => [...new Set(Object.values(meeting.voices))];
 
 /**
- * Each word of `query` must match, ignoring case: a `#tag` word keeps meetings with that label or one nested under
- * it (`#work` keeps `work/nexus`), or with that type (`#demo`); any other word looks in the title, summary, app,
- * what it was recorded from, its labels, types and the people who spoke.
+ * Each word of `query` must match, ignoring case: a `#tag` word keeps meetings with that tag (type, `#demo`); any
+ * other word looks in the title, summary, app, what it was recorded from, its label, tags and the people who spoke.
  */
 export function matches(entry: Entry, query: string, appName: (app: MeetingApp) => string): boolean {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -66,21 +65,26 @@ export function matches(entry: Entry, query: string, appName: (app: MeetingApp) 
   ]
     .join(" ")
     .toLowerCase();
-  return words.every((word) => {
-    if (!word.startsWith("#")) return text.includes(word);
-    return isUnder(entry, word.slice(1));
-  });
+  return words.every((word) => (word.startsWith("#") ? hasTag(entry, word.slice(1)) : text.includes(word)));
 }
 
-/** Has this type, or this label or one nested under it (`work` keeps `work/nexus`); case ignored. */
-export function isUnder(entry: Entry, tag: string): boolean {
+/** Has this tag (meeting type); case ignored. */
+export const hasTag = (entry: Entry, tag: string) =>
+  entry.kind === "past" && entry.meeting.types.some((type) => type.toLowerCase() === tag.toLowerCase());
+
+/** Its label is this one or nested under it (`work` keeps `work/nexus`); case ignored. */
+export function isUnder(entry: Entry, path: string): boolean {
   if (entry.kind !== "past") return false;
-  const wanted = tag.toLowerCase();
-  return (
-    entry.meeting.types.some((type) => type.toLowerCase() === wanted) ||
-    entry.meeting.labels.some((label) => label.toLowerCase() === wanted || label.toLowerCase().startsWith(`${wanted}/`))
-  );
+  const wanted = path.toLowerCase();
+  return entry.meeting.labels.some((label) => label.toLowerCase() === wanted || label.toLowerCase().startsWith(`${wanted}/`));
 }
+
+/** The query's plain words, for the full-text search: `#tags` filter here, not there. */
+export const plainWords = (query: string) =>
+  query
+    .split(/\s+/)
+    .filter((word) => word && !word.startsWith("#"))
+    .join(" ");
 
 /** Adds `#tag` to the query, or takes it out if it is there. */
 export function toggleTag(query: string, tag: string): string {

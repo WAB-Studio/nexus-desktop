@@ -104,8 +104,8 @@
     "recording": "Grabando…",
     "loadFailed": "No se pudieron leer las reuniones. Vuelve a abrir Reuniones en un momento.",
     "list": "Reuniones",
-    "search": "Buscar reuniones o #etiquetas",
-    "tags": "Filtrar por etiqueta",
+    "search": "Buscar reuniones o #tags",
+    "tags": "Filtrar por tag",
     "empty": "Aún no hay reuniones. Pulsa «Empezar a grabar» arriba, o «Grabar» cuando Nexus pregunte en una llamada: la reunión aparece aquí mientras se procesa y después.",
     "allArchived": "Las reuniones archivadas están ocultas: el botón de archivo las muestra.",
     "noMatch": "Ninguna reunión coincide con la búsqueda."
@@ -328,10 +328,11 @@
     "interrupted": "Cortada",
     "archived": "Mostrar reuniones archivadas",
     "isArchived": "Archivada",
-    "tagsButton": "#etiquetas"
+    "tagsButton": "#tags",
+    "labelFilter": "Clasificación",
+    "anyLabel": "Todas las clasificaciones"
   },
   "labels": {
-    "titleWithTypes": "Etiquetas y tipos",
     "title": "Etiquetas",
     "search": "Busca una etiqueta o escribe una nueva",
     "count_one": "{{count}} reunión",
@@ -339,9 +340,16 @@
     "create": "Agregar la etiqueta «{{name}}»",
     "close": "Cerrar",
     "empty": "Aún no hay etiquetas.",
-    "add": "Agregar una etiqueta",
     "remove": "Quitar {{label}}",
-    "addShort": "+ etiqueta"
+    "label": "Clasificación",
+    "choose": "+ clasificación",
+    "change": "Cambiar"
+  },
+  "tags": {
+    "title": "Tags",
+    "search": "Busca un tag o escribe uno nuevo",
+    "add": "Agregar un tag",
+    "addShort": "+ tag"
   },
   "labelPage": {
     "back": "Volver",
