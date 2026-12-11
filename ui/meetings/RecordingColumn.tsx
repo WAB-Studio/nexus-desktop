@@ -17,7 +17,7 @@ type Recording = Extract<CurrentMeeting["stage"], { kind: "recording" }>;
 /**
  * One meeting recording now, as a column beside the others (RF-28, RF-29, RF-30): its app and title, its microphone
  * and audio source (changeable while it records), a warning when it may hear another recording, its timer, both
- * channels' cones, Pause and "Stop and summarise", what went wrong with a channel, and its live captions.
+ * channels' meters, Pause and "Stop and summarise", what went wrong with a channel, and its live captions.
  */
 export function RecordingColumn(props: {
   meeting: CurrentMeeting;

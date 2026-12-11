@@ -15,11 +15,11 @@ import {
 
 /**
  * One channel as Meeting Transcriber's meters show it, in dBFS of each block's peak: `level` the last block (the
- * bar), `loudest` the loudest since the meter (re)started (the marker), `said` the loudest of the last quarter
- * second (the words, which a single block would make flicker). `null` before any reading.
+ * bar), `said` the loudest of the last quarter second (the words, which a single block would make flicker). `null`
+ * before any reading.
  */
-export type Reading = { level: number | null; loudest: number | null; said: number | null };
-const EMPTY: Reading = { level: null, loudest: null, said: null };
+export type Reading = { level: number | null; said: number | null };
+const EMPTY: Reading = { level: null, said: null };
 type Readings = Record<Level["channel"], Reading>;
 /** How often the words under a meter change. */
 const SAID_EVERY_MS = 250;
@@ -47,11 +47,7 @@ export function useLevels(meeting: string | null, others: Others | null, mic: Mi
       if (said !== null) delete heard[channel];
       setReadings((was) => ({
         ...was,
-        [channel]: {
-          level: peak,
-          loudest: Math.max(was[channel].loudest ?? peak, peak),
-          said: said ?? was[channel].said ?? peak,
-        },
+        [channel]: { level: peak, said: said ?? was[channel].said ?? peak },
       }));
     });
     // Listening first: the first levels aren't lost before the listener is in place.

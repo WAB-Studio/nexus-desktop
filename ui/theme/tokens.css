@@ -352,12 +352,6 @@
   /* The owl's principal act: navy in light, pink in dark. */
   --color-owl-cta: #2c3e66;
   --color-on-owl-cta: #ffffff;
-  /* The speaker meter: its pink cone, navy dust cap, and the translucent halo behind it that grows with the level
-     (tinted amber near clipping). */
-  --color-meter-cone: #efc4c6;
-  --color-meter-core: #2c3e66;
-  --color-meter-halo: color-mix(in srgb, #efc4c6 45%, transparent);
-  --color-meter-halo-hot: color-mix(in srgb, #e3b46a 22%, transparent);
   /* A list row's state chip while it works. */
   --color-chip-work: #e3e8f3;
   --color-chip-work-text: #4a5577;
@@ -376,12 +370,6 @@
   --color-voice-3: #8a6414;
   --color-voice-4: #3f6a75;
 
-  /* The speaker meter: a 76 px cone, a dust cap 28 % of it, and a halo up to 1.5 times its radius at 0 dB, whose
-     box is reserved so the layout never moves. */
-  --cone-size: 76px;
-  --cone-cap-size: calc(var(--cone-size) * 0.28);
-  --cone-halo-max: 1.9;
-  --cone-box: calc(var(--cone-size) * var(--cone-halo-max));
   /* The prompt's time-left bar. */
   --prompt-timer-height: 3px;
   --volume-width: 96px;
@@ -417,8 +405,6 @@
     --color-rec-partial: #a9b1c9;
     --color-owl-cta: #efc4c6;
     --color-on-owl-cta: #1d2438;
-    --color-meter-core: #2c3e66;
-    --color-meter-halo: color-mix(in srgb, #f6efe4 20%, transparent);
     --color-chip-work: #2a3250;
     --color-chip-work-text: #c7cde0;
     --color-summary-bg: #1f1e1b;
