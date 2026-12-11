@@ -130,5 +130,6 @@ fn the_persons_meeting_waits_for_the_test_run_to_end_and_never_reaches_the_fake(
     block_on(process(&now, &ports)).unwrap();
     assert_eq!(*deepgram.0.lock().unwrap(), [test.dir, real.dir]);
     assert!(store.is_transcribed(real.manifest.id).unwrap());
-    std::fs::remove_dir_all(root).unwrap();
+    // The open database keeps its file on Windows; the temp folder is left to the system.
+    let _ = std::fs::remove_dir_all(root);
 }
