@@ -284,6 +284,12 @@ export function Bar() {
     }
   };
 
+  // A Retry button goes away once pressed: the keyboard goes back to the bar, so Enter saves the card that comes.
+  const retry = (again: () => void) => {
+    input.current?.focus();
+    again();
+  };
+
   const pick = (module: string) => {
     // The picked button goes away with the choices: the keyboard stays in the bar (RNF-16).
     input.current?.focus();
@@ -413,7 +419,7 @@ export function Bar() {
         </p>
       )}
       {!thinking && card && sendError && (
-        <SendFailed error={sendError} module={card.command.module} onRetry={() => save(card)} onCancel={cancel} />
+        <SendFailed error={sendError} module={card.command.module} onRetry={() => retry(() => save(card))} onCancel={back} />
       )}
       {!thinking && reply?.kind === "choices" && (
         <Choices modules={reply.modules} onPick={pick} />
@@ -431,7 +437,7 @@ export function Bar() {
           />
         )}
       </div>
-      {(notice === "offline" || notice === "unavailable") && <Unavailable code={notice} onRetry={submit} />}
+      {(notice === "offline" || notice === "unavailable") && <Unavailable code={notice} onRetry={() => retry(submit)} />}
       {notice && notice !== "offline" && notice !== "unavailable" && (
         <Refused
           code={notice}

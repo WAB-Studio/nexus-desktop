@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { askBar } from "../api/bar";
 import { settings } from "../api/settings";
-import { syncJobs, type SyncStatus } from "../api/sync";
 import sparkle from "@fluentui/svg-icons/icons/sparkle_20_regular.svg?raw";
 import { navigate } from "../window/navigate";
+import { TONES, useSyncJobs } from "../window/Sync";
 import { InboxPreview } from "./InboxPreview";
 import { Timeline } from "./Timeline";
 import { Today } from "./Today";
@@ -78,13 +78,11 @@ function AskField() {
 /** "All synced", or what waits or fails, from the background jobs (RF-39); it opens Sync. */
 function SyncState() {
   const { t } = useTranslation();
-  const [jobs, setJobs] = useState<SyncStatus[] | null>(null);
-  useEffect(() => {
-    syncJobs().then((jobs) => setJobs(jobs ?? []), () => {});
-  }, []);
+  // The same reading and tones as the Sync view, so Home never says "All synced" while Sync shows some waiting.
+  const [jobs] = useSyncJobs();
   if (!jobs) return null;
-  const failing = jobs.filter((job) => job.state === "failing").length;
-  const waiting = jobs.filter((job) => job.state === "waiting" || job.pending > 0).length;
+  const failing = jobs.filter((job) => TONES[job.state] === "fail").length;
+  const waiting = jobs.filter((job) => TONES[job.state] === "wait").length;
   const [tone, text] = failing
     ? ["fail", t("window.home.syncFailing", { count: failing })]
     : waiting

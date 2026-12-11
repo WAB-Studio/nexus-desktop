@@ -7,7 +7,7 @@
   box-sizing: border-box;
   height: 100%;
   max-width: none;
-  padding: var(--space-10) var(--space-12) var(--space-12);
+  padding: var(--space-10) var(--space-6) var(--space-12);
   overflow: auto;
   background: var(--color-layer);
   color: var(--color-text);
@@ -27,9 +27,9 @@
   color: var(--color-text);
 }
 
-/* One centred column, as every Nexus view; a meeting's detail is wider. */
+/* One centred column that uses a wide window, the same on every Meetings page. */
 .meetings > * {
-  max-width: var(--page-max-width);
+  max-width: var(--meetings-page-max-width);
   margin-inline: auto;
 }
 

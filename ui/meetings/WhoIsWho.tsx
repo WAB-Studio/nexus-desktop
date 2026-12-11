@@ -53,6 +53,10 @@ export function WhoIsWho({ meeting, lines, audio, focus, onDone }: Props) {
   // Voices being named anew, typed instead of chosen.
   const [typing, setTyping] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // The sample playing, by where it starts: its button is Pause while it plays.
+  const [heard, setHeard] = useState<number | null>(null);
+  // Leaving the page stops what it plays and lets the stream go.
+  useEffect(() => audio.stop, []);
   const me = people.find((person) => person.me);
   // R4-12: your own name, typed for another voice, would merge it with you; "This is me" in the list says it.
   const typedAsMe = typing.some(
@@ -89,14 +93,26 @@ export function WhoIsWho({ meeting, lines, audio, focus, onDone }: Props) {
           // R5-14: a sample where nobody talks over the voice, and other stretches to hear it again.
           const { clip, more } = clipsOf(voice, lines);
           const playable = audio.available !== false;
-          const play = ({ from, to }: Clip) => (
-            <p key={from} className="meetings-voice-play">
-              <button className="meetings-button" onClick={() => audio.play(from, to)}>
-                {t("meetings.who.play")}
-              </button>
-              <span className="meetings-data">{`${clock(from)} – ${clock(to)}`}</span>
-            </p>
-          );
+          const play = ({ from, to }: Clip) => {
+            const playing = audio.playing && heard === from;
+            return (
+              <p key={from} className="meetings-voice-play">
+                <button
+                  className="meetings-button"
+                  aria-pressed={playing}
+                  onClick={() => {
+                    if (playing) return audio.pause();
+                    setHeard(from);
+                    // One element for every sample: this one takes the place of any other playing.
+                    audio.play(from, to);
+                  }}
+                >
+                  {t(playing ? "meetings.who.pause" : "meetings.who.play")}
+                </button>
+                <span className="meetings-data">{`${clock(from)} – ${clock(to)}`}</span>
+              </p>
+            );
+          };
           return (
             <div
               key={voice}

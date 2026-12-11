@@ -53,7 +53,7 @@ export function Found({ found, onOpen }: { found: SearchMatch[]; onOpen: (id: st
         // The whole card opens the meeting, as a list row does; its title and hits stay the keyboard's way in (R3-10).
         <li
           key={match.id}
-          className="meetings-card meetings-found-card"
+          className="meetings-found-card"
           onClick={(event) => {
             if (!(event.target as HTMLElement).closest("button")) onOpen(match.id);
           }}

@@ -17,7 +17,8 @@ pub(super) const PROVIDER_CLAUDE: &str = "claude";
 /// MT's extraction shape.
 pub(super) const SCHEMA_VERSION: &str = "1";
 
-pub fn begin(conn: &Connection, m: &NewMeeting) -> rusqlite::Result<()> {
+/// `test`: recorded in a test run, so it is deleted when the run ends (RNF-07).
+pub fn begin(conn: &Connection, m: &NewMeeting, test: bool) -> rusqlite::Result<()> {
     let now = now();
     conn.execute(
         "INSERT OR IGNORE INTO meetings
@@ -25,6 +26,12 @@ pub fn begin(conn: &Connection, m: &NewMeeting) -> rusqlite::Result<()> {
          VALUES (?1, ?2, ?3, ?4, 'active', ?5, ?6, ?3)",
         params![key(m.id), m.context, now, m.language, SOURCE_PROFILE, iso(m.started_at_ms)],
     )?;
+    if test {
+        conn.execute(
+            "INSERT OR IGNORE INTO test_meetings (id) VALUES (?1)",
+            params![key(m.id)],
+        )?;
+    }
     Ok(())
 }
 

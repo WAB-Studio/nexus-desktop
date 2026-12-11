@@ -126,12 +126,13 @@ export function Settings() {
     <section className="view settings">
       <header className="view-header">
         <h1>{t("window.settings")}</h1>
+        {/* In the header, beside the title, so an error never pushes the page down. */}
+        {error && (
+          <p role="alert" className="settings-error">
+            {t(`settings.errors.${error}`, { defaultValue: t("settings.errors.failed") })}
+          </p>
+        )}
       </header>
-      {error && (
-        <p role="alert" className="settings-error">
-          {t(`settings.errors.${error}`, { defaultValue: t("settings.errors.failed") })}
-        </p>
-      )}
       <div className="settings-layout">
         <nav className="settings-nav" aria-label={t("settings.sectionsLabel")} onKeyDown={moveFocus}>
           <ul className="settings-nav-list">
