@@ -163,6 +163,15 @@ impl Transcriber for Deepgram {
         // `diarize_model`, as the app this replaces: the `diarize` boolean is deprecated.
         let diarize = if diarize { "&diarize_model=v2" } else { "" };
         let listen = self.listen_url(false)?;
+        // Size and host only, never the key: enough to tell a proxy's or a fake's limit from Deepgram's own.
+        let host = reqwest::Url::parse(&listen)
+            .ok()
+            .and_then(|url| url.host_str().map(str::to_string))
+            .unwrap_or_default();
+        log::info!(
+            "Deepgram upload: {:.1} MB to {host}",
+            size as f64 / 1_000_000.0
+        );
         let response = self
             .http
             .post(format!(
@@ -177,6 +186,10 @@ impl Transcriber for Deepgram {
             .map_err(|e| unanswered(audio, e))?;
         let status = response.status();
         if !status.is_success() {
+            // Deepgram says why in its body (`err_code`, `err_msg`); no audio or transcript is in it.
+            let body = response.text().await.unwrap_or_default();
+            let body: String = body.chars().take(500).collect();
+            log::warn!("Deepgram answered {status} to a {size} B upload to {host}: {body}");
             return Err(trouble(status).error(format!("answered {status}")));
         }
         // A connection cut while the answer arrives is retried like one that never connected; only an answer that
