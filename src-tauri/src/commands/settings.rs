@@ -186,7 +186,7 @@ pub fn set_study_reminder(
     })
 }
 
-/// Kept by Windows (the Run key), not in the settings file.
+/// Kept by Windows (the Run key); the settings file only remembers that the person chose.
 #[tauri::command]
 pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), SettingsError> {
     let autostart = app.autolaunch();
@@ -194,7 +194,9 @@ pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), SettingsError>
         true => autostart.enable(),
         false => autostart.disable(),
     }
-    .map_err(|e| SettingsError::Autostart(e.to_string()))
+    .map_err(|e| SettingsError::Autostart(e.to_string()))?;
+    app.state::<crate::settings::SettingsState>()
+        .update(|settings| settings.autostart_decided = true)
 }
 
 #[tauri::command]

@@ -68,26 +68,27 @@ pub const AUTOSTART_ARG: &str = "--autostart";
 pub fn setup(app: &App) -> Result<(), Box<dyn std::error::Error>> {
     let path = app.path().app_config_dir()?.join("settings.json");
     let loaded = Settings::load(&path);
-    let first_start = loaded.is_none();
-    let settings = loaded.unwrap_or_default();
+    let mut settings = loaded.unwrap_or_default();
     settings.apply_modules(&mut app.state::<Registry>().write().unwrap());
     i18n::set_language(settings.language);
     // Before any window exists, so each one opens in its theme.
     apply_theme(app.handle(), settings.theme);
-    if first_start {
-        settings.save(&path)?;
-        // RF-40: on by default. Not for development builds, which would register a worktree's exe.
-        if !cfg!(debug_assertions)
+    // RF-40: on by default. Not for development builds, which would register a worktree's exe. Decided by a flag,
+    // not by a missing file: a file left by a development build or an older version must not skip it.
+    if !cfg!(debug_assertions) {
+        if !settings.autostart_decided {
+            match app.autolaunch().enable() {
+                Ok(()) => settings.autostart_decided = true,
+                Err(e) => log::warn!("start with Windows not registered: {e}"),
+            }
+        } else if app.autolaunch().is_enabled().unwrap_or(false)
+            // Registered again, so an entry from a version without `AUTOSTART_ARG` gets it.
             && let Err(e) = app.autolaunch().enable()
         {
-            log::warn!("start with Windows not registered: {e}");
-        }
-    } else if !cfg!(debug_assertions) && app.autolaunch().is_enabled().unwrap_or(false) {
-        // Registered again, so an entry from a version without `AUTOSTART_ARG` gets it.
-        if let Err(e) = app.autolaunch().enable() {
             log::warn!("start with Windows not refreshed: {e}");
         }
     }
+    settings.save(&path)?;
     app.manage(SettingsState {
         path,
         current: Mutex::new(settings),

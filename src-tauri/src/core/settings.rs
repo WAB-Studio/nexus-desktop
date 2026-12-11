@@ -56,6 +56,9 @@ pub struct Settings {
     /// RF-47: the notification kinds switched off and the tray's mute.
     pub notifications: NotificationSettings,
     pub study: StudySettings,
+    /// RF-40: start with Windows was registered once by an installed build, or chosen by the person; until then
+    /// the installed app registers it, even when a settings file came from an earlier or development build.
+    pub autostart_decided: bool,
 }
 
 /// RF-45: the reminder after days without a studyAid session.
