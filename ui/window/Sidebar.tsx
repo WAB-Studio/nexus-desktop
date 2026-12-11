@@ -6,6 +6,7 @@ import { brandLogo, expandIcon, iconFor, logoFor, toggleIcon } from "./icons";
 import { moveFocus } from "./keys";
 import type { SidebarMode } from "./sidebarMode";
 import { useReorder } from "./useReorder";
+import { useAction } from "../common/useAction";
 import "./sidebar.css";
 
 export interface SidebarItem {
@@ -23,7 +24,7 @@ interface Props {
   selected: string;
   onSelect: (id: string) => void;
   /** The apps' new order, after a drag or Alt+Up/Down. */
-  onReorder: (order: string[]) => void;
+  onReorder: (order: string[]) => Promise<unknown>;
   mode: SidebarMode;
   onToggle: () => void;
   ref: Ref<HTMLElement>;
@@ -36,9 +37,12 @@ export function Sidebar({ top, modules, foot, counts, selected, onSelect, onReor
   // The app moved with the keyboard keeps the focus once the new order arrives.
   const keepFocus = useRef<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
+  // One order saved at a time: a move meanwhile would start from the order before it.
+  const saving = useAction((order: string[]) => onReorder(order));
   const reorder = useReorder(ids, (order, id) => {
+    if (saving.pending) return;
     keepFocus.current = id;
-    onReorder(order);
+    void saving.run(order);
   });
   useEffect(() => {
     const id = keepFocus.current;
@@ -122,7 +126,8 @@ export function Sidebar({ top, modules, foot, counts, selected, onSelect, onReor
               <span className="sidebar-label">{t("window.apps")}</span>
             </h2>
           )}
-          <ul ref={list} className="sidebar-list" {...reorder.listProps}>
+          <ul ref={list} className="sidebar-list" aria-busy={saving.pending || undefined} {...reorder.listProps}>
+
             {modules.map((module, index) => item(module, index))}
           </ul>
           <p className="sidebar-announce" aria-live="polite">

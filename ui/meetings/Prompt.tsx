@@ -1,23 +1,23 @@
 import dismissIcon from "@fluentui/svg-icons/icons/dismiss_16_regular.svg?raw";
+import meetingsLogo from "../assets/logos/meetings.svg";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import {
   answerMeetingPrompt,
   fitMeetingPrompt,
-  meetingMicrophones,
   meetingPrompts,
-  meetingRecordingDefaults,
   onMeetingsChanged,
   type MeetingAnswer,
   type MeetingPrompt,
 } from "../api/meetings";
-import { meetingsSettings } from "../api/meetingsSettings";
 import { Captions } from "./Captions";
 import { isoStamp } from "./live";
 import "./Prompt.css";
 import { ServerPrompt } from "./ServerPrompt";
 import { Status } from "./Status";
+import { Button } from "../common/Button";
+import { useAction } from "../common/useAction";
 
 /** RF-27: how long "Record this meeting?" waits before the core answers "Not now"; its countdown bar shows it. */
 const ASK_FOR_MS = 30_000;
@@ -72,7 +72,8 @@ export function Prompt() {
   );
 }
 
-/** One "Record this meeting?" or "Keep this recording?"; the first has a close button, "Not now". */
+/** One "Record this meeting?" or "Keep this recording?", as the redesign draws it: the owl, the question in the display
+ * serif, the app and the meeting's title, and two equal buttons; the first has a close button, "Not now". */
 function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record" | "recover" }> }) {
   const { t } = useTranslation();
   const [main, other] = answers[prompt.kind];
@@ -80,16 +81,31 @@ function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record"
   const asking = prompt.kind === "record";
   // RF-27, RF-28: a Record that fails (the source or the disk) must say so, or it looks like it records.
   const [error, setError] = useState<string | null>(null);
-  const answer = (choice: MeetingAnswer) => {
+  const [chosen, setChosen] = useState<MeetingAnswer | null>(null);
+  // One answer at a time: Record twice would start it twice.
+  const answering = useAction((choice: MeetingAnswer) => {
     setError(null);
-    answerMeetingPrompt(prompt.id, choice).catch((e) => setError(errorCode(e)));
-  };
+    setChosen(choice);
+    return answerMeetingPrompt(prompt.id, choice).catch((e) => setError(errorCode(e)));
+  });
+  const answer = (choice: MeetingAnswer) => void answering.run(choice);
 
-  const uses = useWhatItUses(asking);
+  const app = t(`meetings.apps.${prompt.app}`);
+  const title = meetingTitle(prompt.title, [app, prompt.app]);
+  const detail =
+    prompt.kind === "recover"
+      ? `${app} · ${isoStamp(prompt.started_at_ms)}`
+      : title
+        ? t("meetings.promptTitle", { app, title })
+        : app;
   return (
-    <section className="meeting-prompt">
-      <p className="meeting-prompt-question">
-        {t(`meetings.question.${prompt.kind}`)}
+    <section className={asking ? "meeting-prompt meeting-ask asking" : "meeting-prompt meeting-ask"}>
+      <div className="meeting-ask-head">
+        <img className="meeting-ask-logo" src={meetingsLogo} alt="" />
+        <div className="meeting-ask-text">
+          <h1 className="meeting-ask-question">{t(`meetings.question.${prompt.kind}`)}</h1>
+          <p className="meeting-ask-detail">{detail}</p>
+        </div>
         {asking && (
           <button
             className="meeting-prompt-close"
@@ -100,22 +116,25 @@ function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record"
             <span aria-hidden dangerouslySetInnerHTML={{ __html: dismissIcon }} />
           </button>
         )}
-      </p>
-      <p className="meeting-prompt-detail">
-        {t(`meetings.apps.${prompt.app}`)}
-        {prompt.kind === "recover" && ` · ${isoStamp(prompt.started_at_ms)}`}
-      </p>
-      {uses && <p className="meeting-prompt-detail">{uses}</p>}
+      </div>
       {error && (
         <p className="meeting-prompt-detail" role="alert">
           {t(`meetings.errors.${error}`, { defaultValue: t("meetings.errors.failed") })}
         </p>
       )}
       <div className="meeting-prompt-actions">
-        <button className="primary" onClick={() => answer(main)}>
+        <Button
+          className="primary"
+          disabled={answering.pending}
+          pending={answering.pending && chosen === main}
+          onClick={() => answer(main)}
+        >
           {t(`meetings.answer.${main}`)}
-        </button>
-        <button onClick={() => answer(other)}>{t(`meetings.answer.${other}`)}</button>
+        </Button>
+        <Button disabled={answering.pending} pending={answering.pending && chosen === other} onClick={() => answer(other)}>
+          {t(`meetings.answer.${other}`)}
+        </Button>
+
       </div>
       {/* The time left before it closes on its own as "Not now". */}
       {asking && (
@@ -127,24 +146,16 @@ function AskPrompt({ prompt }: { prompt: Extract<MeetingPrompt, { kind: "record"
   );
 }
 
-/** R5-27: the microphone and language "Record" uses (the remembered ones), so it's known before the click. */
-function useWhatItUses(asking: boolean): string | null {
-  const { t } = useTranslation();
-  const [uses, setUses] = useState<string | null>(null);
-  useEffect(() => {
-    if (!asking) return;
-    Promise.all([meetingRecordingDefaults(), meetingMicrophones(), meetingsSettings()]).then(([defaults, mics, view]) => {
-      const fallback = mics.find((mic) => mic.default);
-      const mic =
-        defaults.mic.kind === "none"
-          ? t("meetings.recorder.noMic")
-          : defaults.mic.kind === "device"
-            ? defaults.mic.name
-            : fallback
-              ? t("meetings.recorder.defaultMic", { name: fallback.name })
-              : t("meetings.recorder.defaultOnly");
-      setUses(`${mic} · ${t(`meetings.recorder.languages.${view.settings.language ?? "multi"}`)}`);
-    }, () => {});
-  }, [asking, t]);
-  return uses;
+/** The meeting's own title from the call's window title ("Weekly review | Microsoft Teams" → "Weekly review"): the
+ * parts naming the app are left out; `null` when nothing else is left (a plain "Discord" window). */
+function meetingTitle(windowTitle: string, appNames: string[]): string | null {
+  const names = appNames.map((name) => name.toLowerCase());
+  const parts = windowTitle
+    .split(/\s+[|–-]\s+/)
+    .map((part) => part.trim())
+    .filter((part) => {
+      const lower = part.toLowerCase();
+      return lower && !names.some((name) => lower.includes(name) || name.includes(lower));
+    });
+  return parts.length ? parts.join(" · ") : null;
 }

@@ -204,3 +204,14 @@
 .timeline-fail {
   color: var(--color-danger);
 }
+
+.timeline-batch {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-4);
+}
+
+.timeline-text summary {
+  cursor: pointer;
+}

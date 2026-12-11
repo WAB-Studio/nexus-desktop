@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { downloadWhisperModel, type Dictation } from "../api/dictation";
+import { ActionButton, Spinner } from "../common/Button";
 
 /**
  * RF-06: what dictation is doing, under the input. With no voice model on this PC it asks before downloading it
@@ -26,9 +27,9 @@ export function DictationLine({
     return (
       <div className="bar-line bar-send" role="alert">
         <span>{t("dictation.missing", { size: dictation.size_mb })}</span>
-        <button type="button" className="bar-button button-primary" onClick={() => downloadWhisperModel().catch(onDismiss)}>
+        <ActionButton className="bar-button button-primary" action={() => downloadWhisperModel().catch(onDismiss)}>
           {t("dictation.download")}
-        </button>
+        </ActionButton>
         <button type="button" className="bar-button" onClick={onDismiss}>
           {t("dictation.notNow")}
         </button>
@@ -38,7 +39,9 @@ export function DictationLine({
   const key = handsFree && dictation.state === "recording" ? "recordingHandsFree" : dictation.state;
   return (
     <p className={`bar-line bar-${dictation.state}`} role="status">
-      {t(`dictation.${key}`, { percent: dictation.state === "downloading" ? dictation.percent : 0 })}
+      {dictation.state === "downloading" && <Spinner />}
+      {t(
+`dictation.${key}`, { percent: dictation.state === "downloading" ? dictation.percent : 0 })}
     </p>
   );
 }

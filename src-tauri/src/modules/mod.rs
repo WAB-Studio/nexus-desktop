@@ -1,6 +1,7 @@
 //! One folder per app (homefund/, nodex/…) with its `spec()`; all of them are registered here.
 //! Its display name goes in `ui/i18n/{es,en}/<id>.json` as `name`.
 
+pub mod focus;
 pub mod homefund;
 pub mod meetings;
 pub mod nodex;
@@ -14,7 +15,7 @@ use std::sync::Arc;
 
 use tauri::{App, Manager};
 
-use crate::adapters::deepgram::Deepgram;
+use crate::adapters::deepgram::{self, Deepgram};
 use crate::adapters::mcp::McpConnector;
 use crate::adapters::session::Session;
 use crate::core::outbox::Outbox;
@@ -57,6 +58,7 @@ pub fn registry(config_dir: &Path) -> ModuleRegistry {
         &config_dir.join("rules/wordbook/rules.md"),
         wordbook::DEFAULT_RULES,
     )));
+    registry.register(focus::spec());
     registry
 }
 
@@ -66,12 +68,22 @@ pub fn connect(app: &App) {
     let mcp = app.state::<Session>().mcp.clone();
     // Meetings transcribe through Deepgram, whose address follows the test MCP's fakes like the apps'.
     let secrets = app.state::<Arc<dyn SecretStore>>().inner().clone();
+    // Once per start, so an update that loses the key shows in the log (a read failure is logged as a warning).
+    if let Ok(key) = deepgram::saved_key(secrets.as_ref()) {
+        log::info!(
+            "Deepgram key at start: {}",
+            if key.is_some() { "saved" } else { "none" }
+        );
+    }
     app.manage(Deepgram::new(secrets, mcp.clone()));
     // Also managed: the Inbox and the alerts read HomeFund through it.
     let homefund = Arc::new(homefund::HomeFundConnector::new(mcp.clone()));
     outbox.connect(homefund.clone());
     app.manage(homefund);
     outbox.connect(Arc::new(nodex::NodexConnector::new(mcp.clone())));
+    outbox.connect(Arc::new(focus::runtime::FocusConnector(
+        app.handle().clone(),
+    )));
     // Read-only: registering it declares TimeLog's tools for questions (RF-24).
     outbox.connect(Arc::new(McpConnector::new(
         timelog::ID,

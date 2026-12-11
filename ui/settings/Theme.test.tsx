@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { afterEach, expect, test } from "vitest";
 import i18n from "../i18n";
@@ -21,5 +21,7 @@ test("choosing Dark sends it to the core and the choice stays (RF-50)", async ()
   fireEvent.change(theme, { target: { value: "dark" } });
 
   expect(theme.value).toBe("dark");
-  expect(calls).toContainEqual(["set_theme", { theme: "dark" }]);
+  // Saves queue one after another, so it reaches the core a moment later.
+  await waitFor(() => expect(calls).toContainEqual(["set_theme", { theme: "dark" }]));
+
 });

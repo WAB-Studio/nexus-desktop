@@ -168,25 +168,28 @@ pub fn set_wake_screenshot(
     Ok(())
 }
 
-/// RF-45: the reminder after `days` without a studyAid session (1 to 30), or none.
+/// RF-60: the study reminder, by studyAid's goals or after days without a session, or none.
 #[tauri::command]
 pub fn set_study_reminder(
     state: State<SettingsState>,
     enabled: bool,
-    days: u32,
+    goals: bool,
 ) -> Result<(), SettingsError> {
-    if !(1..=30).contains(&days) {
-        return Err(SettingsError::InvalidValue(days.to_string()));
-    }
     state.update(|s| {
         s.study = StudySettings {
             reminder: enabled,
-            reminder_days: days,
+            goals,
         }
     })
 }
 
-/// Kept by Windows (the Run key), not in the settings file.
+/// RF-60: this week against studyAid's goal and what waits, for Settings; none before studyAid was ever read.
+#[tauri::command]
+pub async fn study_goals(app: AppHandle) -> Option<modules::studyaid::goals::Summary> {
+    modules::studyaid::goals::summary(&app).await
+}
+
+/// Kept by Windows (the Run key); the settings file only remembers that the person chose.
 #[tauri::command]
 pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), SettingsError> {
     let autostart = app.autolaunch();
@@ -194,7 +197,9 @@ pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), SettingsError>
         true => autostart.enable(),
         false => autostart.disable(),
     }
-    .map_err(|e| SettingsError::Autostart(e.to_string()))
+    .map_err(|e| SettingsError::Autostart(e.to_string()))?;
+    app.state::<crate::settings::SettingsState>()
+        .update(|settings| settings.autostart_decided = true)
 }
 
 #[tauri::command]

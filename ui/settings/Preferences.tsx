@@ -13,6 +13,9 @@ import {
   type Settings,
   type Theme,
 } from "../api/settings";
+import { Button, Spinner } from "../common/Button";
+import { Skeleton } from "../common/Skeleton";
+import { useAction } from "../common/useAction";
 import { logoFor } from "../window/icons";
 import type { Save } from "./Settings";
 
@@ -29,8 +32,15 @@ interface Props {
 /** RF-40: which modules are on. */
 export function Modules({ save }: { save: Save }) {
   const { t } = useTranslation();
-  const [modules, setModules] = useState<ModuleInfo[]>([]);
+  const [modules, setModules] = useState<ModuleInfo[] | null>(null);
   const [failed, setFailed] = useState(false);
+  // The module being turned on or off: its runtime may take a moment to start or stop.
+  const [turning, setTurning] = useState<string | null>(null);
+  const toggle = useAction(async (id: string, on: boolean) => {
+    setTurning(id);
+    await save({}, () => setModuleEnabled(id, on));
+    setTurning(null);
+  });
 
   useEffect(() => {
     listModules().then(setModules, () => setFailed(true));
@@ -49,20 +59,24 @@ export function Modules({ save }: { save: Save }) {
           {t("window.loadFailed")}
         </p>
       )}
-      {modules.map(({ id, enabled }) => (
+      {!modules && !failed && <Skeleton count={4} />}
+      {modules?.map(({ id, enabled }) => (
         <label key={id} className="settings-module">
           <img className="logo settings-module-logo" src={logoFor(id)} alt="" />
           <span className="settings-module-text">
             <span className="settings-module-name">{t(`${id}.name`, { defaultValue: id })}</span>
             <span className="settings-hint">{t(`settings.moduleHints.${id}`, { defaultValue: "" })}</span>
           </span>
+          {turning === id && <Spinner />}
           <input
             type="checkbox"
             role="switch"
             className="switch"
             checked={enabled}
+            disabled={toggle.pending}
+            aria-busy={turning === id || undefined}
             // The list follows `modules-changed`; only an error needs showing.
-            onChange={(e) => save({}, () => setModuleEnabled(id, e.target.checked))}
+            onChange={(e) => void toggle.run(id, e.target.checked)}
           />
         </label>
       ))}
@@ -110,7 +124,9 @@ export function Shortcut({ settings, save }: Props) {
 /** RF-40: language, accent and start with Windows; RF-50: the theme. */
 export function General({ settings, save }: Props) {
   const { t } = useTranslation();
+  const resetting = useAction(() => save({}, resetModuleOrder));
   // While the picker is dragged the color only previews here; it is saved (and sent to every window) once it rests.
+
   const [accentDraft, setAccentDraft] = useState<string | null>(null);
   const accentTimer = useRef<number | undefined>(undefined);
   const commitAccent = useRef(() => {});
@@ -218,9 +234,10 @@ export function General({ settings, save }: Props) {
       </label>
 
       <div className="settings-field">
-        <button type="button" className="settings-button" onClick={() => save({}, resetModuleOrder)}>
+        <Button className="settings-button" pending={resetting.pending} onClick={() => void resetting.run()}>
           {t("settings.resetOrder")}
-        </button>
+        </Button>
+
         <p className="settings-hint">{t("settings.resetOrderHint")}</p>
       </div>
     </fieldset>

@@ -8,6 +8,8 @@ mod connector;
 pub mod gmail;
 pub mod inbox;
 mod money;
+pub mod review;
+mod review_prompt;
 pub mod runtime;
 mod schemas;
 pub mod subscriptions;
@@ -57,6 +59,8 @@ pub const TOOLS: McpTools = McpTools {
         "get_debt",
         "list_inbox",
         "list_subscriptions",
+        // The Inbox review (RF-61) checks who an account number is before proposing.
+        "list_recipients",
     ],
 };
 

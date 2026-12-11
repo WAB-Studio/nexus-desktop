@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { defaultRulesFile, readRulesFile, rulesFiles, writeRulesFile, type RulesFile } from "../api/settings";
 import { Markdown } from "../markdown/Markdown";
+import { Button } from "../common/Button";
+import { useAction } from "../common/useAction";
 
 const key = (file: RulesFile) => `${file.module}/${file.file}`;
 
@@ -40,13 +42,13 @@ export function Rules({ onError }: { onError: (code: string) => void }) {
       module: t(`${file.module}.name`, { defaultValue: file.module }),
     });
 
-  const write = () => {
+  const writing = useAction(async () => {
     if (!chosen) return;
-    writeRulesFile(chosen, text).then(() => {
+    await writeRulesFile(chosen, text).then(() => {
       setLoaded(text);
       setSaved(true);
     }, fail);
-  };
+  });
 
   const restore = () => {
     if (!chosen) return;
@@ -101,9 +103,14 @@ export function Rules({ onError }: { onError: (code: string) => void }) {
             <button type="button" className="settings-button" disabled={!unsaved} onClick={() => setText(loaded)}>
               {t("settings.cancel")}
             </button>
-            <button type="button" className="settings-button button-primary" disabled={!unsaved} onClick={write}>
+            <Button
+              className="settings-button button-primary"
+              disabled={!unsaved}
+              pending={writing.pending}
+              onClick={() => void writing.run()}
+            >
               {t("settings.save")}
-            </button>
+            </Button>
             {/* Last, so the buttons don't move when it appears. */}
             <span role="status" className="settings-hint">
               {unsaved ? t("settings.rulesUnsaved") : saved ? t("settings.rulesSaved") : ""}

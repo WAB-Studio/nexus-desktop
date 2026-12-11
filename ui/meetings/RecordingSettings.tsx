@@ -4,6 +4,8 @@ import { meetingRecordingDefaults, setMeetingRecordingDefaults, type RecordingDe
 import { DEFAULT_MIC, NO_MIC, rememberedMic, toDefaults } from "./choice";
 import { useDevices } from "./meter";
 import { Picker } from "./Picker";
+import { Saving } from "../common/Button";
+import { Skeleton } from "../common/Skeleton";
 
 const ALL = "";
 
@@ -14,23 +16,28 @@ export function RecordingSettings() {
   const [defaults, setDefaults] = useState<RecordingDefaults | null>(null);
   const [failed, setFailed] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(0);
   useEffect(() => {
     meetingRecordingDefaults().then(setDefaults, () => setFailed(true));
   }, []);
-  if (!defaults) return null;
+  if (!defaults) return failed ? null : <Skeleton shape="lines" count={3} />;
 
   const programs = [...new Set([...sources.map((s) => s.name), ...(defaults.program ? [defaults.program] : [])])].sort();
   const mic = rememberedMic(defaults);
   const save = (next: RecordingDefaults) => {
     setDefaults(next);
     setSaved(false);
-    setMeetingRecordingDefaults(next).then(
-      () => {
-        setFailed(false);
-        setSaved(true);
-      },
-      () => setFailed(true),
-    );
+    setSaving((count) => count + 1);
+    setMeetingRecordingDefaults(next)
+      .then(
+        () => {
+          setFailed(false);
+          setSaved(true);
+        },
+        () => setFailed(true),
+      )
+      .finally(() => setSaving((count) => count - 1));
+
   };
 
   return (
@@ -39,6 +46,7 @@ export function RecordingSettings() {
       <label className="settings-field">
         {t("meetings.recorder.others")}
         <Picker
+          disabled={saving > 0}
           label={t("meetings.recorder.others")}
           value={defaults.program ?? ALL}
           onChange={(value) => save({ ...defaults, program: value || null })}
@@ -51,6 +59,7 @@ export function RecordingSettings() {
       <label className="settings-field">
         {t("meetings.recorder.me")}
         <Picker
+          disabled={saving > 0}
           label={t("meetings.recorder.me")}
           value={mic}
           onChange={(value) => save(toDefaults(defaults.program, value, mics))}
@@ -65,7 +74,9 @@ export function RecordingSettings() {
         />
       </label>
       {/* The same lines as the rest of Settings: a failure in the error color, else "Saved." after a change. */}
-      {failed ? (
+      {saving > 0 ? (
+        <Saving />
+      ) : failed ? (
         <p role="alert" className="settings-error">
           {t("meetings.settings.recordingFailed")}
         </p>

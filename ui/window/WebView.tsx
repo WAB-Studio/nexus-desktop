@@ -59,9 +59,10 @@ export function WebView({ module, local, focus }: { module: string; local: boole
     const stop = onWebLoaded((loadedModule, ok) => {
       if (loadedModule !== module) return;
       if (!current) return;
-      setLoaded(ok);
-      // Shown now that it has a page.
+      // Shown now that it has a page; the loading state stays until it is placed, so the area never shows blank.
       if (ok) place(true).catch((e) => setError(errorCode(e)));
+      else setLoaded(false);
+
     });
     return () => {
       current = false;
@@ -96,9 +97,13 @@ export function WebView({ module, local, focus }: { module: string; local: boole
         loaded === null && (
           <div className="web-state" role="status">
             {logo && <img className="web-logo" src={logo} alt="" />}
-            <h2 className="web-title">{local ? t(`${module}.starting`) : t("window.webLoading", { name })}</h2>
+            <h2 className="web-title">{t("window.webLoading", { name })}</h2>
             <span className="web-progress" aria-hidden />
-            {slow && !local && <p className="web-hint">{t("window.webSlow")}</p>}
+            {local ? (
+              <p className="web-hint web-hint-small">{t(`${module}.starting`)}</p>
+            ) : (
+              slow && <p className="web-hint web-hint-small">{t("window.webSlow")}</p>
+            )}
           </div>
         )
       )}

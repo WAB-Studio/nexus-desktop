@@ -12,6 +12,9 @@ import {
   type TakeLabel,
   type TrainingState,
 } from "../api/wake";
+import { Button, Saving } from "../common/Button";
+import { Skeleton } from "../common/Skeleton";
+import { useAction } from "../common/useAction";
 import "./trainVoice.css";
 
 /** Room noise is recorded in takes of this length. */
@@ -119,7 +122,8 @@ export function TrainVoice({ onClose }: { onClose: () => void }) {
     );
   };
 
-  const save = () =>
+  // Enter or the button, once: a second press while it saves would save the next step's empty take.
+  const saving = useAction(() =>
     saveWakeTake().then(
       (saved) => {
         current.current.saved = true;
@@ -127,7 +131,9 @@ export function TrainVoice({ onClose }: { onClose: () => void }) {
         advance();
       },
       () => setPhase("failed"),
-    );
+    ),
+  );
+  const save = () => void saving.run();
 
   const close = () => {
     if (current.current.phase === "recording") cancelWakeTake().catch(() => {});
@@ -174,7 +180,12 @@ export function TrainVoice({ onClose }: { onClose: () => void }) {
           {t("settings.train.failed")}
         </p>
       )}
-      {phase === "training" && <p role="status">{t("settings.train.training")}</p>}
+      {phase === "loading" && <Skeleton shape="lines" count={3} />}
+      {phase === "training" && (
+        <p>
+          <Saving>{t("settings.train.training")}</Saving>
+        </p>
+      )}
       {phase === "done" && (
         <>
           <p role="status">{t("settings.train.done")}</p>
@@ -228,18 +239,27 @@ export function TrainVoice({ onClose }: { onClose: () => void }) {
               </button>
             </div>
           )}
-          {phase === "recording" && <p role="status">{t("settings.train.recording")}</p>}
+          {phase === "recording" && (
+            <p>
+              <Saving>{t("settings.train.recording")}</Saving>
+            </p>
+          )}
           {phase === "review" && take && (
             <>
               {!keepable(take, step) && <p role="alert">{t("settings.train.notHeard")}</p>}
               <div className="train-voice-actions">
-                <button type="button" className="button button-primary" disabled={!keepable(take, step)} onClick={save}>
+                <Button
+                  className="button button-primary"
+                  disabled={!keepable(take, step)}
+                  pending={saving.pending}
+                  onClick={save}
+                >
                   {t("settings.train.save")}
-                </button>
-                <button type="button" className="button" onClick={record}>
+                </Button>
+                <button type="button" className="button" disabled={saving.pending} onClick={record}>
                   {t("settings.train.redo")}
                 </button>
-                <button type="button" className="button" onClick={advance}>
+                <button type="button" className="button" disabled={saving.pending} onClick={advance}>
                   {t("settings.train.skip")}
                 </button>
               </div>

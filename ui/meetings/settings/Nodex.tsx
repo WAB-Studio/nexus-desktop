@@ -5,6 +5,8 @@ import { meetingsHistory, type PastMeeting } from "../../api/meetings";
 import { meetingNotes, sendMeetingNote, type NoteState } from "../../api/meetingsSettings";
 import { stamp } from "../live";
 import { PageError } from "./Error";
+import { Button } from "../../common/Button";
+import { Skeleton } from "../../common/Skeleton";
 
 type Row = { meeting: PastMeeting; state: NoteState | undefined };
 
@@ -53,15 +55,16 @@ export function Nodex() {
       <p className="settings-hint">{t("meetingsSettings.nodex.help")}</p>
       <PageError code={error} />
       <div className="settings-row">
-        <button
-          type="button"
+        <Button
           className="settings-button"
-          disabled={unsent.length === 0 || sending.length > 0}
+          disabled={unsent.length === 0}
+          pending={sending.length > 1}
           onClick={() => send(unsent)}
         >
           {t("meetingsSettings.nodex.sendPast", { count: unsent.length })}
-        </button>
+        </Button>
       </div>
+      {!rows && !error && <Skeleton count={4} />}
       {rows?.length === 0 && <p className="settings-hint">{t("meetingsSettings.nodex.empty")}</p>}
       <ul className="meetings-settings-list">
         {rows?.map((row) => {
@@ -81,12 +84,12 @@ export function Nodex() {
                 {now === "refused" && state?.last_error && <span className="settings-error">: {state.last_error}</span>}
               </span>
               {now !== "unsummarised" && now !== "pending" && (
-                <button
-                  type="button"
+                <Button
                   className="settings-button"
-                  disabled={sending.includes(meeting.id)}
+                  pending={sending.includes(meeting.id)}
                   onClick={() => send([meeting.id])}
                 >
+
                   {t(
                     sending.includes(meeting.id)
                       ? "meetingsSettings.nodex.sending"
@@ -94,7 +97,7 @@ export function Nodex() {
                         ? "meetingsSettings.nodex.send"
                         : "meetingsSettings.nodex.retry",
                   )}
-                </button>
+                </Button>
               )}
             </li>
           );

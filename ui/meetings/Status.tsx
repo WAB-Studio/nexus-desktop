@@ -3,6 +3,7 @@ import { deleteMeeting, pauseMeeting, stopMeeting } from "../api/meetings";
 import { approveMeeting } from "../api/meetingsSettings";
 import "./dot.css";
 import { clock, elapsed, SAVED_SHOWN_MS, useClock, useMeetingName, useNow } from "./live";
+import { ActionButton } from "../common/Button";
 
 /** A recording too short to process unasked keeps its question this long. */
 const SHORT_SHOWN_MS = 30_000;
@@ -34,13 +35,13 @@ export function Status() {
           {detail && <p className="meeting-prompt-detail">{detail}</p>}
           <div className="meeting-prompt-actions">
             {stage.paused && (
-              <button className="primary" onClick={() => pauseMeeting(meeting.id, false).catch(() => {})}>
+              <ActionButton className="primary" action={() => pauseMeeting(meeting.id, false).catch(() => {})}>
                 {t("meetings.recorder.resume")}
-              </button>
+              </ActionButton>
             )}
-            <button className="danger" onClick={() => stopMeeting(meeting.id).catch(() => {})}>
+            <ActionButton className="danger" action={() => stopMeeting(meeting.id).catch(() => {})}>
               {t("meetings.stop")}
-            </button>
+            </ActionButton>
           </div>
         </section>
       );
@@ -58,10 +59,13 @@ export function Status() {
         {detail && <p className="meeting-prompt-detail">{detail}</p>}
         {short && (
           <div className="meeting-prompt-actions">
-            <button className="primary" onClick={() => approveMeeting(meeting.id).catch(() => {})}>
+            <ActionButton className="primary" action={() => approveMeeting(meeting.id).catch(() => {})}>
               {t("meetingsSettings.approval.process")}
-            </button>
-            <button onClick={() => deleteMeeting(meeting.id).catch(() => {})}>{t("meetingsSettings.approval.discard")}</button>
+            </ActionButton>
+            <ActionButton action={() => deleteMeeting(meeting.id).catch(() => {})}>
+              {t("meetingsSettings.approval.discard")}
+            </ActionButton>
+
           </div>
         )}
       </section>

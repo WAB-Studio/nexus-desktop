@@ -2,7 +2,7 @@
 //! here and waits here, so the Sync view can show how each job is doing and "Retry now" can wake it. A test run
 //! pauses them all (`pause_lock`): what is pending stays as it is and is never sent to the fake servers.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -10,6 +10,9 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::{Notify, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use crate::ports::PortError;
+
+/// How long "Retry now" waits for the try before giving the view back its button.
+const RETRY_WAIT: Duration = Duration::from_secs(60);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -47,6 +50,8 @@ pub struct JobStatus {
     pub last_attempt_ms: Option<u64>,
     pub next_retry_ms: Option<u64>,
     pub error: Option<JobError>,
+    /// What the last good try sent, when the job counts it (TimeLog's days).
+    pub last_items: Option<usize>,
 }
 
 /// Why the last try failed, as `{ code, detail }`: the UI shows the `code`'s text, never the core's own words.
@@ -77,12 +82,17 @@ struct Attempt {
     at_ms: u64,
     next_ms: Option<u64>,
     error: Option<JobError>,
+    items: Option<usize>,
 }
 
 #[derive(Default)]
 pub struct BackgroundJobs {
     attempts: Mutex<HashMap<Job, Attempt>>,
     wake: [Notify; 3],
+    /// Told when a try ends, for "Retry now" to wait on it.
+    tried: [Notify; 3],
+    /// Jobs a "Retry now" is waiting on: a second press joins it instead of waking the job again.
+    retrying: Mutex<HashSet<Job>>,
     /// Whether sync is paused. Each try holds a read guard (`gate`), so pausing waits for the tries
     /// running: none can be halfway when the apps switch to the fakes.
     paused: RwLock<bool>,
@@ -92,17 +102,30 @@ impl BackgroundJobs {
     /// A try ended: `error` is why it failed, kept with its kind for the Sync view; `next` is when it runs
     /// again, if it does.
     pub fn attempted_with(&self, job: Job, error: Option<&PortError>, next: Option<Duration>) {
-        self.record(job, error.map(JobError::from), next);
+        self.record(job, error.map(JobError::from), None, next);
     }
 
-    fn record(&self, job: Job, error: Option<JobError>, next: Option<Duration>) {
+    /// A good try that sent `items`, for the Sync view to say so.
+    pub fn sent(&self, job: Job, items: usize, next: Option<Duration>) {
+        self.record(job, None, Some(items), next);
+    }
+
+    fn record(
+        &self,
+        job: Job,
+        error: Option<JobError>,
+        items: Option<usize>,
+        next: Option<Duration>,
+    ) {
         let now = now_ms();
         let attempt = Attempt {
             at_ms: now,
             next_ms: next.map(|wait| now + wait.as_millis() as u64),
             error,
+            items,
         };
         self.attempts.lock().unwrap().insert(job, attempt);
+        self.tried[job as usize].notify_waiters();
     }
 
     /// Sleeps `wait`, or less if "Retry now" is pressed.
@@ -127,6 +150,20 @@ impl BackgroundJobs {
         self.wake[job as usize].notify_waiters();
     }
 
+    /// "Retry now" from the Sync view: wakes the job and waits for its try to end, up to `RETRY_WAIT`. `false`
+    /// if it didn't end by then, such as when the job is paused.
+    pub async fn retry_and_wait(&self, job: Job) -> bool {
+        let tried = self.tried[job as usize].notified();
+        tokio::pin!(tried);
+        tried.as_mut().enable();
+        if self.retrying.lock().unwrap().insert(job) {
+            self.retry_now(job);
+        }
+        let ended = tokio::time::timeout(RETRY_WAIT, tried).await.is_ok();
+        self.retrying.lock().unwrap().remove(&job);
+        ended
+    }
+
     pub fn status(&self, job: Job, pending: usize) -> JobStatus {
         let attempt = self.attempts.lock().unwrap().get(&job).cloned();
         let paused = !matches!(self.paused.try_read().as_deref(), Ok(&false));
@@ -146,6 +183,7 @@ impl BackgroundJobs {
                 .as_ref()
                 .and_then(|a| a.next_ms)
                 .filter(|&next| !paused && next > now_ms()),
+            last_items: attempt.as_ref().and_then(|a| a.items),
             error: attempt.and_then(|a| a.error),
         }
     }

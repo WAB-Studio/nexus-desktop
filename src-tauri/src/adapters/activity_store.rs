@@ -4,9 +4,10 @@ use std::collections::BTreeMap;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use chrono::NaiveDate;
-use rusqlite::{Row, params};
+use rusqlite::{OptionalExtension, Row, params};
 
 use super::store::{SqlCipherStore, failed};
+use crate::modules::studyaid::goals::StudyGoals;
 use crate::modules::timelog::event::{Activity, ActivityEvent, StudySession};
 use crate::ports::PortError;
 use crate::ports::activity::ActivityStore;
@@ -144,6 +145,35 @@ impl ActivityStore for SqlCipherStore {
                     row.get(0)
                 })?;
         Ok(last.map(time))
+    }
+
+    fn study_seconds_since(&self, from: SystemTime) -> Result<u64, PortError> {
+        let seconds: i64 = self.conn().query_row(
+            "SELECT COALESCE(SUM(seconds), 0) FROM study_sessions WHERE start_ms >= ?1",
+            [millis(from)],
+            |row| row.get(0),
+        )?;
+        Ok(seconds.max(0) as u64)
+    }
+
+    fn save_study_goals(&self, goals: &StudyGoals) -> Result<(), PortError> {
+        let json = serde_json::to_string(goals).map_err(failed)?;
+        self.conn().execute(
+            "INSERT OR REPLACE INTO study_goals (id, goals) VALUES (1, ?1)",
+            [json],
+        )?;
+        Ok(())
+    }
+
+    fn study_goals(&self) -> Result<Option<StudyGoals>, PortError> {
+        let json: Option<String> = self
+            .conn()
+            .query_row("SELECT goals FROM study_goals WHERE id = 1", [], |row| {
+                row.get(0)
+            })
+            .optional()?;
+        json.map(|json| serde_json::from_str(&json).map_err(failed))
+            .transpose()
     }
 }
 

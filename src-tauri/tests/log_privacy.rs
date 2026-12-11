@@ -73,8 +73,9 @@ fn a_fake_run_logs_no_secrets() {
         };
         let auth = Arc::new(SupabaseAuth::new(config, Arc::new(FakeSecrets::default())));
         let inbox = EmailWebhook::new("http://127.0.0.1:9/homefund", auth);
-        let mut progress = Progress::new(1_765_300_000);
-        let sent = gmail::forward_new(&LeakyGmail, &inbox, &mut progress, 1_765_300_600).await;
+        let mut progress = Progress::default();
+        let mailboxes: [(&str, &dyn Mailbox); 1] = [("ana@example.com", &LeakyGmail)];
+        let sent = gmail::forward_all(&mailboxes, &inbox, &mut progress, 1_765_300_600).await;
         assert_eq!(sent.unwrap(), 0);
     });
 

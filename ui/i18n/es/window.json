@@ -14,18 +14,31 @@
       "waiting": "Esperando",
       "failing": "Con errores; se reintenta sola",
       "paused": "En pausa mientras el MCP de prueba está encendido",
-      "paused_meetings": "Las reuniones reales esperan mientras el MCP de prueba está encendido; las de la prueba van al Nodex de prueba"
+      "paused_meetings": "Las reuniones reales esperan mientras el MCP de prueba está encendido; las de la prueba van al Nodex de prueba",
+      "running": "En curso"
     },
     "pending": "{{count}} en espera",
     "lastAttempt": "Último intento: {{time}}",
     "nextRetry": "Próximo intento: {{time}}",
-    "retryNow": "Reintentar ahora",
-    "retryNowLabel": "Reintentar ahora: {{job}}",
+    "runNow": "Ejecutar ahora",
+    "runNowLabel": "Ejecutar ahora: {{job}}",
+    "retryNow": "Reintentar",
+    "retryNowLabel": "Reintentar: {{job}}",
+    "running": "Ejecutando…",
+    "runningLabel": "Ejecutando: {{job}}",
+    "outcome": {
+      "done": "Listo",
+      "nothingNew": "Listo · nada nuevo que subir",
+      "sent_one": "Listo · se subió {{count}} día",
+      "sent_other": "Listo · se subieron {{count}} días",
+      "failed": "Se intentó de nuevo; no funcionó",
+      "slow": "Sigue en curso; continúa en segundo plano"
+    },
     "errors": {
       "unavailable": "No se pudo llegar a la app o no hay conexión.",
       "failed": "La app lo rechazó.",
       "sign_in_required": "Vuelve a iniciar sesión en Nexus.",
-      "sign_in_required_gmail": "El acceso a Gmail se revocó o venció. Vuelve a conectar Gmail en Configuración.",
+      "sign_in_required_gmail": "El acceso de una cuenta de Gmail se revocó o venció. Reconéctala en Configuración.",
       "unknown": "Esta vez no funcionó."
     },
     "lead": "Trabajos que Nexus hace solo, en segundo plano. Si algo falla, se reintenta sin que hagas nada.",
@@ -34,7 +47,10 @@
       "wait": "En espera",
       "fail": "Con errores"
     },
-    "note": "Sin conexión, Nexus te avisa y no encola frases. Solo esperan aquí los trabajos de fondo."
+    "note": "Sin conexión, Nexus te avisa y no encola frases. Solo esperan aquí los trabajos de fondo.",
+    "gmailAccounts_one": "{{count}} cuenta",
+    "gmailAccounts_other": "{{count}} cuentas",
+    "gmailReconnect": "{{count}} por reconectar"
   },
   "warnings": "Con aviso: {{warnings}} Corrígelo en la app.",
   "historyEmpty": "Todavía no has guardado nada desde Nexus. Lo que guardes desde la barra aparecerá aquí.",

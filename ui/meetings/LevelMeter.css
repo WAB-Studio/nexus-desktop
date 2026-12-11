@@ -1,45 +1,101 @@
-/* The speaker meter: a box reserved for the largest halo, so the layout never moves; the halo behind, the pink cone
-   with its navy dust cap in front, all centred. */
-.cone {
+/* MT's meter: thin segments over the whole scale, idle under the level, lit up to it; the hot zone in the warning
+   tone. Every row has a fixed height, so the card never changes size with the sound. */
+.meter {
   display: grid;
-  place-items: center;
-  width: var(--cone-box);
-  height: var(--cone-box);
+  gap: var(--space-2);
+  min-width: 0;
 }
 
-.cone > * {
-  grid-area: 1 / 1;
-}
-
-/* Scaled, never resized: from the cone's edge at silence to its full box at 0 dB. */
-.cone-halo {
-  width: 100%;
-  height: 100%;
-  border-radius: var(--radius-round);
-  background: var(--color-meter-halo);
-  transform: scale(var(--halo-scale, calc(1 / var(--cone-halo-max))));
-  will-change: transform;
-}
-
-.cone-halo[data-hot] {
-  background: var(--color-meter-halo-hot);
-}
-
-.cone-body {
-  /* Above the halo: its transform would otherwise paint it over the cone and wash the cap. */
+.meter-bar {
   position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: var(--cone-size);
-  height: var(--cone-size);
-  border-radius: var(--radius-round);
-  background: var(--color-meter-cone);
+  height: var(--meter-height);
 }
 
-.cone-cap {
-  width: var(--cone-cap-size);
-  height: var(--cone-cap-size);
-  border-radius: var(--radius-round);
-  background: var(--color-meter-core);
+.meter-track,
+.meter-level {
+  position: absolute;
+  inset: 0;
+  mask: repeating-linear-gradient(
+    to right,
+    var(--color-text) 0 var(--meter-segment),
+    transparent var(--meter-segment) calc(var(--meter-segment) + var(--meter-gap))
+  );
+}
+
+.meter-track {
+  background: linear-gradient(
+    to right,
+    var(--color-meter-idle) 0 var(--meter-hot-at),
+    var(--color-meter-hot-idle) var(--meter-hot-at) 100%
+  );
+}
+
+.meter-level {
+  background: linear-gradient(
+    to right,
+    var(--color-meter-active) 0 var(--meter-hot-at),
+    var(--color-meter-hot) var(--meter-hot-at) 100%
+  );
+  clip-path: inset(0 calc(100% - var(--meter-at, 0%)) 0 0);
+}
+
+.meter-peak {
+  position: absolute;
+  top: calc(-1 * var(--space-1));
+  bottom: calc(-1 * var(--space-1));
+  left: var(--meter-peak-at, 0%);
+  width: var(--meter-peak-width);
+  background: var(--color-meter-hot);
+  transform: translateX(-50%);
+  visibility: hidden;
+}
+
+.meter-bar[data-peak] .meter-peak {
+  visibility: visible;
+}
+
+.meter-scale {
+  position: relative;
+  height: var(--font-size-md);
+  color: var(--color-text-faint);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+}
+
+.meter-scale span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.meter-scale span:first-child {
+  transform: none;
+}
+
+/* MT's "0" is in ink: only -12 marks the hot zone. */
+.meter-scale span:last-child {
+  color: var(--color-text);
+  transform: translateX(-100%);
+}
+
+.meter-scale .hot {
+  color: var(--color-warning);
+}
+
+/* The readings: mono, the level in ink, the peak in the hot tone; one line always reserved. */
+.meter-readout {
+  display: flex;
+  justify-content: space-between;
+  height: calc(var(--font-size-xs) * var(--line-height));
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-height);
+  white-space: nowrap;
+}
+
+.meter-readout-peak {
+  color: var(--color-warning);
 }

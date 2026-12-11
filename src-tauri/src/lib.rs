@@ -16,6 +16,7 @@ mod notifications;
 mod placement;
 mod settings;
 mod tray;
+mod tray_menu;
 pub mod updater;
 mod wake;
 
@@ -126,6 +127,7 @@ pub fn run() {
             commands::meeting_detail::stop_meeting_summary,
             commands::meeting_detail::set_meeting_action,
             commands::meetings::set_deepgram_key,
+            commands::meetings::remove_deepgram_key,
             commands::meetings_settings::meeting_corrections,
             commands::meetings_settings::save_meeting_correction,
             commands::meetings_settings::delete_meeting_correction,
@@ -164,9 +166,12 @@ pub fn run() {
             commands::inbox::save_recipient,
             commands::inbox::inbox_notes,
             commands::inbox::dismiss_inbox_note,
-            commands::gmail::gmail_status,
-            commands::gmail::gmail_connect,
-            commands::gmail::gmail_disconnect,
+            commands::gmail::gmail_accounts,
+            commands::gmail::gmail_add,
+            commands::gmail::gmail_remove,
+            commands::review::review_open,
+            commands::review::review_send,
+            commands::review::review_apply,
             commands::window::show_web_view,
             commands::window::hide_web_views,
             commands::settings::settings,
@@ -187,6 +192,7 @@ pub fn run() {
             commands::wake::forget_wake_voice,
             commands::wake::import_wake_recordings,
             commands::settings::set_study_reminder,
+            commands::settings::study_goals,
             commands::settings::rules_files,
             commands::settings::read_rules_file,
             commands::settings::write_rules_file,
@@ -194,6 +200,13 @@ pub fn run() {
             commands::settings::open_log,
             commands::notifications::notification_settings,
             commands::notifications::set_notification_kind,
+            commands::tray::tray_menu,
+            commands::tray::tray_menu_action,
+            commands::tray::fit_tray_menu,
+            commands::focus::focus_state,
+            commands::focus::set_focus,
+            commands::focus::set_focus_lists,
+            commands::focus::focus_suggestions,
             commands::data::database_size,
             commands::data::export_data,
             commands::data::delete_data,
@@ -276,6 +289,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(core::background::BackgroundJobs::default());
     testing::setup(app)?;
     app.manage(Arc::new(screen::HeldScreen::default()));
+    app.manage(commands::review::ReviewState::default());
     bar::setup(app, saved.shortcut.as_deref())?;
     look::setup(app);
     // RNF-15: the Windows adapters are picked here; the modules see only the ports.
@@ -299,6 +313,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     modules::studyaid::reminder::setup(app);
     modules::studyaid::study_time::setup(app);
     modules::homefund::runtime::setup(app);
+    // After the notifier and the store; puts the proxy back in line with the saved switch (RF-59).
+    modules::focus::runtime::setup(app)?;
     updater::setup(app);
     // Last: a test run from before a restart comes back once everything it drives is set up.
     testing::resume(app.handle());

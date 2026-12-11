@@ -1,0 +1,103 @@
+/* A button's busy ring while its action runs; still when motion is reduced (the button is off, aria-busy says it). */
+.spinner {
+  flex: none;
+  box-sizing: border-box;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  border: var(--focus-width) solid var(--color-border);
+  border-top-color: currentColor;
+  border-radius: var(--radius-round);
+  animation: spinner-turn var(--duration-spin) linear infinite;
+}
+
+@keyframes spinner-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* "Saving…" or what else is happening, with its spinner, in one line. */
+.saving {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--color-text-muted);
+}
+
+/* A loading placeholder in the shape of the content: a shimmer sweeps over it, or none when motion is reduced. */
+.skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+      90deg,
+      transparent,
+      var(--color-subtle-hover),
+      transparent
+    )
+    0 0 / 200% 100% no-repeat,
+    var(--color-subtle-hover);
+  animation: skeleton-shimmer var(--duration-shimmer) linear infinite;
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 100% 0, 0 0;
+  }
+  to {
+    background-position: -100% 0, 0 0;
+  }
+}
+
+.skeleton-rows,
+.skeleton-cards,
+.skeleton-lines {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.skeleton-cards {
+  grid-template-columns: repeat(auto-fill, minmax(var(--card-min-width), 1fr));
+}
+
+.skeleton-row,
+.skeleton-card {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-xl);
+}
+
+.skeleton-card {
+  align-items: start;
+  min-height: var(--logo-size-lg);
+}
+
+.skeleton-dot {
+  flex: none;
+  width: var(--logo-size-lg);
+  height: var(--logo-size-lg);
+  border-radius: var(--radius-round);
+}
+
+.skeleton-text {
+  display: grid;
+  flex: 1;
+  gap: var(--space-2);
+}
+
+.skeleton-line {
+  height: var(--skeleton-line);
+}
+
+.skeleton-short {
+  width: 40%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .skeleton {
+    animation: none;
+  }
+}

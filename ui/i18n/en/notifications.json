@@ -15,7 +15,10 @@
       "subscription": "Subscriptions about to renew or getting dearer"
     },
     "studyaid": {
-      "reminder": "A reminder after days without studying"
+      "reminder": "A reminder by your studyAid goals"
+    },
+    "focus": {
+      "closed": "A game Focus mode closed"
     }
   },
   "mutedUntil": "Everything is muted until {{time}}.",

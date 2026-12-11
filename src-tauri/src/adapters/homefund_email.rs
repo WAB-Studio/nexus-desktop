@@ -1,6 +1,6 @@
 //! HomeFund's email webhook, the one the uploader posts to: `POST <homefund>/api/webhooks/email` with
 //! `{ subject, text, html, external_ref }`; HomeFund cuts it into one Inbox delivery (RF-14) and drops a second one
-//! with the same `external_ref` (the Gmail message id, shelf S05).
+//! with the same `external_ref` (the email's `Message-ID`, or Gmail's id without one; shelf S05).
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -40,7 +40,7 @@ impl EmailWebhook {
     /// Signed with the session's access token; a 401 refreshes it once, a second one is `SignInRequired`.
     /// 422, 400 and 413 (HomeFund will never take this message) are `Failed`. 403 `no_account` (the person never opened
     /// HomeFund) and anything else that isn't 2xx wait (`Unavailable`): nothing is lost, the next round tries
-    /// again. `message_id` (Gmail's) lets HomeFund drop a message it already has.
+    /// again. `message_id` (its `Message-ID`, or Gmail's id) lets HomeFund drop a message it already has.
     pub async fn deliver(&self, email: &Email, message_id: &str) -> Result<(), PortError> {
         let body = Body {
             email,

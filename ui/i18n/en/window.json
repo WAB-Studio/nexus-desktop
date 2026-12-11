@@ -14,18 +14,31 @@
       "waiting": "Waiting",
       "failing": "Failing, retries by itself",
       "paused": "Paused while the test MCP is on",
-      "paused_meetings": "Real meetings wait while the test MCP is on; the test run’s own go to the fake Nodex"
+      "paused_meetings": "Real meetings wait while the test MCP is on; the test run’s own go to the fake Nodex",
+      "running": "Running"
     },
     "pending": "{{count}} waiting",
     "lastAttempt": "Last try: {{time}}",
     "nextRetry": "Next try: {{time}}",
+    "runNow": "Run now",
+    "runNowLabel": "Run now: {{job}}",
     "retryNow": "Retry now",
     "retryNowLabel": "Retry now: {{job}}",
+    "running": "Running…",
+    "runningLabel": "Running: {{job}}",
+    "outcome": {
+      "done": "Done",
+      "nothingNew": "Done · nothing new to upload",
+      "sent_one": "Done · uploaded {{count}} day",
+      "sent_other": "Done · uploaded {{count}} days",
+      "failed": "Tried again; it didn't work",
+      "slow": "Still running; it goes on in the background"
+    },
     "errors": {
       "unavailable": "Couldn't reach the app or there's no connection.",
       "failed": "The app refused it.",
       "sign_in_required": "Sign in to Nexus again.",
-      "sign_in_required_gmail": "Gmail access was revoked or expired. Connect Gmail again in Settings.",
+      "sign_in_required_gmail": "A Gmail account's access was revoked or expired. Reconnect it in Settings.",
       "unknown": "It didn't work this time."
     },
     "lead": "Work Nexus does by itself, in the background. If something fails, it tries again without you doing anything.",
@@ -34,7 +47,10 @@
       "wait": "Waiting",
       "fail": "Failing"
     },
-    "note": "Offline, Nexus tells you and doesn't queue phrases. Only background work waits here."
+    "note": "Offline, Nexus tells you and doesn't queue phrases. Only background work waits here.",
+    "gmailAccounts_one": "{{count}} account",
+    "gmailAccounts_other": "{{count}} accounts",
+    "gmailReconnect": "{{count}} to reconnect"
   },
   "warnings": "Warned: {{warnings}} Fix it in the app.",
   "historyEmpty": "Nothing saved from Nexus yet. What you save from the bar shows up here.",

@@ -66,7 +66,8 @@ export type MeetingsSettingsView = {
   summaryModels: string[];
   defaultSummaryModel: string;
   deepgramModel: string;
-  hasDeepgramKey: boolean;
+  /** `null` when the credential store could not be read: unknown, not "no key". */
+  hasDeepgramKey: boolean | null;
   /** Captions and a transcript will come: a key, or the fake Deepgram in test mode. */
   transcribes: boolean;
   /** An hour of meeting, both channels, in millionths of a dollar: one language, and mixed. */

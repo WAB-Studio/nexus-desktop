@@ -1,8 +1,10 @@
 /* The window is as tall as .meeting-prompts-list (see fitMeetingPrompt) and has a fixed width: nothing may scroll
-   sideways, and past its height cap the list still scrolls, without a scrollbar eating the width. */
+   sideways, and past its height cap the list still scrolls, without a scrollbar eating the width. The window is
+   transparent: only its cards show, as the redesign's floating card. */
 html,
 body {
   overflow: hidden;
+  background: transparent;
 }
 
 .meeting-prompts {
@@ -21,16 +23,16 @@ body {
   padding: var(--space-3);
 }
 
-/* Same card as the Meetings view. */
+/* The owl's card: navy surface, its edge, the card's rounding. */
 .meeting-prompt {
   display: grid;
   gap: var(--space-1);
   min-width: 0;
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-surface);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+  padding: var(--space-4);
+  background: var(--color-rec-surface);
+  border: var(--border-width) solid var(--color-rec-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-popup);
 }
 
 .meeting-prompt-question {
@@ -39,6 +41,46 @@ body {
   align-items: center;
   margin: 0;
   font-weight: var(--font-weight-strong);
+}
+
+/* "Record this meeting?": the owl, the question and what it is about, the close button. */
+.meeting-ask {
+  gap: var(--space-3);
+}
+
+.meeting-ask-head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.meeting-ask-logo {
+  flex: none;
+  width: var(--logo-size-xl);
+  height: var(--logo-size-xl);
+  border-radius: var(--radius-logo);
+}
+
+.meeting-ask-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.meeting-ask-question {
+  margin: 0;
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-normal);
+  line-height: var(--line-height-tight);
+}
+
+.meeting-ask-detail {
+  margin: var(--space-1) 0 0;
+  overflow: hidden;
+  color: var(--color-rec-text-soft);
+  font-size: var(--font-size-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The elapsed time, as the view's stopwatch. */
@@ -52,13 +94,17 @@ body {
 
 /* RF-27: closing is "Not now". */
 .meeting-prompt-close {
-  display: flex;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--row-button-height);
+  height: var(--row-button-height);
   margin-inline-start: auto;
-  padding: var(--space-1);
+  padding: 0;
   border: none;
-  border-radius: var(--radius-round);
+  border-radius: var(--radius-md);
   background: transparent;
-  color: var(--color-text-muted);
+  color: var(--color-rec-text-soft);
   cursor: pointer;
 }
 
@@ -68,45 +114,53 @@ body {
 }
 
 .meeting-prompt-close svg {
-  width: var(--icon-size);
-  height: var(--icon-size);
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
   fill: currentColor;
 }
 
 .meeting-prompt-detail {
   margin: 0 0 var(--space-2);
   overflow: hidden;
-  color: var(--color-text-muted);
+  color: var(--color-rec-text-soft);
   font-size: var(--font-size-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* Equal-width buttons: the owl's pink (navy in light) act and an outlined one. */
 .meeting-prompt-actions {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
 .meeting-prompt-actions button {
-  min-height: var(--control-height);
-  padding: var(--space-1) var(--space-3);
-  border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-control);
+  flex: 1;
+  min-width: 0;
+  height: var(--button-height);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-rec-control-border);
+  border-radius: var(--radius-lg);
+  background: transparent;
   color: var(--color-text);
   font: inherit;
+  font-size: var(--font-size-label);
   cursor: pointer;
 }
 
 .meeting-prompt-actions button:hover {
-  background: var(--color-control-hover);
+  background: var(--color-subtle-hover);
 }
 
 .meeting-prompt-actions button.primary {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  border-color: var(--color-owl-cta);
+  background: var(--color-owl-cta);
+  color: var(--color-on-owl-cta);
+  font-weight: var(--font-weight-strong);
+}
+
+.meeting-prompt-actions button.primary:hover {
+  background: color-mix(in srgb, var(--color-owl-cta) 88%, var(--color-text));
 }
 
 .meeting-prompt-actions button.danger {
@@ -166,18 +220,19 @@ body {
   color: var(--color-text);
 }
 
-/* The thin bar of the time left before "Record this meeting?" closes on its own, along the card's bottom edge. */
+/* The thin bar of the time left before "Record this meeting?" closes on its own: the card's last row, as wide as the
+   card and clipped by its rounding, under the buttons' 16 px. */
 .meeting-prompt {
-  position: relative;
   overflow: hidden;
 }
 
+.meeting-ask.asking {
+  padding-bottom: 0;
+}
+
 .meeting-prompt-timer {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
   height: var(--prompt-timer-height);
+  margin: var(--space-1) calc(-1 * var(--space-4)) 0;
   background: var(--color-rec-border);
 }
 

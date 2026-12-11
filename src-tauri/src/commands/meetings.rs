@@ -132,7 +132,8 @@ pub async fn delete_meeting(app: AppHandle, id: Uuid) -> Result<(), MeetingError
     Ok(())
 }
 
-/// The Deepgram key, kept only in the credential store (RNF-05); empty removes it. A saved key ends the "missing
+/// The Deepgram key, kept only in the credential store (RNF-05) and read back before it counts as saved. An empty
+/// value is refused, never taken as "remove": only `remove_deepgram_key` deletes it. A saved key ends the "missing
 /// key" condition, so a later missing key is notified again (RF-30).
 #[tauri::command]
 pub fn set_deepgram_key(
@@ -140,14 +141,29 @@ pub fn set_deepgram_key(
     notices: State<'_, Notices>,
     key: String,
 ) -> Result<(), PortError> {
-    match key.trim() {
-        "" => secrets.delete(deepgram::KEY),
-        key => {
-            secrets.set(deepgram::KEY, key)?;
-            notices.resolved(notice::NO_KEY);
-            Ok(())
-        }
+    let key = key.trim();
+    if key.is_empty() {
+        return Err(PortError::Failed(
+            "an empty Deepgram key is not saved".into(),
+        ));
     }
+    secrets.set(deepgram::KEY, key)?;
+    if deepgram::saved_key(secrets.inner().as_ref())?.as_deref() != Some(key) {
+        return Err(PortError::Failed(
+            "the Deepgram key was written but did not read back".into(),
+        ));
+    }
+    log::info!("Deepgram key saved in the credential store");
+    notices.resolved(notice::NO_KEY);
+    Ok(())
+}
+
+/// Settings' Remove: the only way the Deepgram key is deleted.
+#[tauri::command]
+pub fn remove_deepgram_key(secrets: State<'_, Arc<dyn SecretStore>>) -> Result<(), PortError> {
+    secrets.delete(deepgram::KEY)?;
+    log::info!("Deepgram key removed from the credential store");
+    Ok(())
 }
 
 #[tauri::command]

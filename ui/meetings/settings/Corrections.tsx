@@ -11,6 +11,9 @@ import {
   type CorrectionScope,
 } from "../../api/meetingsSettings";
 import { Picker } from "../Picker";
+import { ActionButton, Button } from "../../common/Button";
+import { useAction } from "../../common/useAction";
+import { Skeleton } from "../../common/Skeleton";
 
 const blank = (): Correction => ({
   id: crypto.randomUUID(),
@@ -36,7 +39,11 @@ export function Corrections({ past }: { past: PastMeeting[] }) {
   const [list, setList] = useState<Correction[] | null>(null);
   const [editing, setEditing] = useState<Correction | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const load = () => meetingCorrections().then(setList, (e) => setError(errorCode(e)));
+  const load = () =>
+    meetingCorrections().then(setList, (e) => {
+      setList((now) => now ?? []);
+      setError(errorCode(e));
+    });
   useEffect(() => {
     load();
   }, []);
@@ -49,6 +56,7 @@ export function Corrections({ past }: { past: PastMeeting[] }) {
       },
       (e) => setError(errorCode(e)),
     );
+  const saving = useAction(run);
   const where = (scope: CorrectionScope) =>
     scope.kind === "everywhere"
       ? t("meetingsSettings.corrections.everywhere")
@@ -65,6 +73,7 @@ export function Corrections({ past }: { past: PastMeeting[] }) {
           {t(`meetingsSettings.errors.${error}`, { defaultValue: t("meetingsSettings.errors.failed") })}
         </p>
       )}
+      {!list && <Skeleton shape="lines" count={3} />}
       {list?.length === 0 && !editing && <p className="settings-hint">{t("meetingsSettings.corrections.empty")}</p>}
       <ul className="meetings-settings-list">
         {list?.map((c) => (
@@ -79,9 +88,9 @@ export function Corrections({ past }: { past: PastMeeting[] }) {
             <button type="button" className="settings-button" onClick={() => setEditing(c)}>
               {t("meetingsSettings.edit")}
             </button>
-            <button type="button" className="settings-button" onClick={() => run(() => deleteMeetingCorrection(c.id))}>
+            <ActionButton className="settings-button" action={() => run(() => deleteMeetingCorrection(c.id))}>
               {t("meetingsSettings.delete")}
-            </button>
+            </ActionButton>
           </li>
         ))}
       </ul>
@@ -90,7 +99,8 @@ export function Corrections({ past }: { past: PastMeeting[] }) {
           correction={editing}
           past={past}
           onChange={setEditing}
-          onSave={() => run(() => saveMeetingCorrection(editing))}
+          saving={saving.pending}
+          onSave={() => void saving.run(() => saveMeetingCorrection(editing))}
           onCancel={() => setEditing(null)}
         />
       ) : (
@@ -109,6 +119,7 @@ function Editor(props: {
   past: PastMeeting[];
   onChange: (c: Correction) => void;
   onSave: () => void;
+  saving: boolean;
   onCancel: () => void;
 }) {
   const { t } = useTranslation();
@@ -169,9 +180,10 @@ function Editor(props: {
         />
       </label>
       <div className="settings-row">
-        <button className="settings-button" disabled={!ready}>
+        <Button type="submit" className="settings-button" disabled={!ready} pending={props.saving}>
           {t("meetingsSettings.save")}
-        </button>
+        </Button>
+
         <button type="button" className="settings-button" onClick={props.onCancel}>
           {t("meetingsSettings.cancel")}
         </button>

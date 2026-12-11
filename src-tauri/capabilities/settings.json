@@ -24,6 +24,11 @@
         "allow-forget-wake-voice",
         "allow-import-wake-recordings",
         "allow-set-study-reminder",
+        "allow-study-goals",
+        "allow-focus-state",
+        "allow-set-focus",
+        "allow-set-focus-lists",
+        "allow-focus-suggestions",
         "allow-set-bar-shortcut",
         "allow-rules-files",
         "allow-read-rules-file",
@@ -43,8 +48,8 @@
     },
     {
       "identifier": "settings-appearance",
-      "description": "Bar and meeting prompt: follow the language and accent chosen in Settings",
-      "windows": ["bar", "meeting-prompt"],
+      "description": "Bar, meeting prompt and tray menu: follow the language and accent chosen in Settings",
+      "windows": ["bar", "meeting-prompt", "tray-menu"],
       "permissions": ["allow-appearance", "core:event:allow-listen", "core:event:allow-unlisten"]
     }
   ]

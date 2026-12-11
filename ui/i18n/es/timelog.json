@@ -1,5 +1,15 @@
 {
   "name": "TimeLog",
+  "actions": {
+    "log_block": "Bloque de estudio"
+  },
+  "kinds": {
+    "study": "Estudio"
+  },
+  "batch": {
+    "log_block_one": "Se envió {{count}} sesión de estudio a TimeLog",
+    "log_block_other": "Se enviaron {{count}} sesiones de estudio a TimeLog"
+  },
   "tray": {
     "tracking": "TimeLog: registrando",
     "paused": "TimeLog: en pausa",

@@ -2,10 +2,13 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import edit from "@fluentui/svg-icons/icons/edit_20_regular.svg?raw";
 import { errorCode } from "../api/errors";
+import { Button } from "../common/Button";
+import { Skeleton } from "../common/Skeleton";
 import { acceptDelivery, type InboxItem } from "../api/inbox";
 import { requestEdit } from "../inbox/Inbox";
 import { amountOf, deliveryMeta, deliveryName, deliveryTitle } from "../inbox/delivery";
 import { reloadInbox, useInbox } from "../inbox/store";
+import { setChatOpen } from "../chat/chatOpen";
 import { logoFor } from "../window/icons";
 import { navigate } from "../window/navigate";
 
@@ -14,16 +17,26 @@ const SHOWN = 3;
 // R4-16: an accepted row stays in its place for a moment, so a double click's second click doesn't land on the next.
 const SETTLE_MS = 1500;
 
-/** The Inbox's first deliveries, each accepted as proposed or opened in the Inbox to edit (RF-12). */
+/**
+ * The Inbox's first deliveries, each accepted as proposed or opened in the Inbox to edit (RF-12); all of them are
+ * reviewed at once by talking to Claude (RF-61).
+ */
 export function InboxPreview() {
   const { t, i18n } = useTranslation();
-  const { items } = useInbox();
+  const { items, error } = useInbox();
   const [settled, setSettled] = useState<{ item: InboxItem; index: number }[]>([]);
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
   const [notice, setNotice] = useState<string | null>(null);
   const inFlight = useRef(new Set<string>());
 
-  if (items === null) return null;
+  if (items === null) {
+    return error ? null : (
+
+      <section className="panel home-inbox" aria-label={t("inbox.title")}>
+        <Skeleton count={SHOWN} />
+      </section>
+    );
+  }
   const done = new Set(settled.map(({ item }) => item.id));
   const rows = items.filter(({ id }) => !done.has(id));
   for (const { item, index } of [...settled].sort((a, b) => a.index - b.index)) rows.splice(index, 0, item);
@@ -62,9 +75,16 @@ export function InboxPreview() {
           {t("inbox.title")}{" "}
           {items.length > 0 && <span className="heading-faint">· {t("window.home.toReview", { count: items.length })}</span>}
         </h2>
-        <button type="button" className="link" onClick={() => navigate("inbox")}>
-          {t("window.home.seeAll")}
-        </button>
+        <span className="row-actions">
+          {items.length > 0 && (
+            <button type="button" className="button button-small button-primary" onClick={() => setChatOpen(true)}>
+              {t("review.open")}
+            </button>
+          )}
+          <button type="button" className="link" onClick={() => navigate("inbox")}>
+            {t("window.home.seeAll")}
+          </button>
+        </span>
       </div>
       {notice && (
         <p className="home-notice" role="alert">
@@ -90,14 +110,14 @@ export function InboxPreview() {
               </span>
             ) : (
               <span className="row-actions" role="group" aria-labelledby={`home-${item.id}`}>
-                <button
-                  type="button"
-                  className="button button-small button-primary"
-                  disabled={busy.has(item.id)}
+                <Button
+                  className="button button-small"
+                  pending={busy.has(item.id)}
                   onClick={() => accept(item)}
                 >
                   {t("inbox.accept")}
-                </button>
+                </Button>
+
                 <button
                   type="button"
                   className="button button-small button-icon"

@@ -1,0 +1,9 @@
+{
+  "title": "Nexus {{version}}",
+  "synced": "All synced",
+  "pending_one": "{{count}} pending",
+  "pending_other": "{{count}} pending",
+  "bar": "Open the bar",
+  "stop": "Stop recording · {{time}}",
+  "settings": "Settings"
+}

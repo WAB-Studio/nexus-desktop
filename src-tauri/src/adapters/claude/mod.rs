@@ -1,6 +1,7 @@
 //! `Interpreter` on Claude: a Node sidecar (`sidecar/claude/`) with the Agent SDK and the PC's
 //! Claude Code session. Node ships in the installer as `nexus-node` and the sidecar as a resource.
 
+mod chat;
 mod copilot;
 #[cfg(windows)]
 mod job;
@@ -57,6 +58,8 @@ pub struct ClaudeInterpreter {
     extractor: process::Slot,
     /// A third for the meeting copilot (RF-44), which can't wait behind either.
     copilot: process::Slot,
+    /// A fourth for conversations (RF-61), whose turns can take minutes.
+    chat: process::Slot,
     next_id: AtomicU64,
     /// Esc in the bar stops the phrase being answered (RF-05).
     cancel: Notify,
@@ -226,6 +229,7 @@ pub fn setup<R: Runtime>(app: &App<R>, model: Option<String>) -> tauri::Result<(
         sidecar: process::Slot::default(),
         extractor: process::Slot::default(),
         copilot: process::Slot::default(),
+        chat: process::Slot::default(),
         next_id: AtomicU64::default(),
         cancel: Notify::new(),
         reachable: AtomicBool::new(true),

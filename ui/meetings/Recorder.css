@@ -42,18 +42,25 @@
 .recorder-channel {
   display: grid;
   gap: var(--space-3);
-  justify-items: center;
   min-width: 0;
 }
 
-.recorder-channel .picker {
-  justify-self: stretch;
+/* The name and its source picker on one line, the picker as wide as its choice, as MT's combos. */
+.recorder-choice {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
   min-width: 0;
+}
+
+.recorder-choice .picker {
+  flex: 0 1 auto;
+  min-width: min(100%, var(--picker-min-width));
 }
 
 .recorder-name {
-  justify-self: start;
   font-weight: var(--font-weight-strong);
+  white-space: nowrap;
 }
 
 .recorder-ask {
@@ -109,7 +116,7 @@
   border-radius: var(--radius-md);
 }
 
-/* Each column spans the grid's rows through a subgrid, so the timers, cones and buttons of two columns line up. */
+/* Each column spans the grid's rows through a subgrid, so the timers, meters and buttons of two columns line up. */
 .recorder-columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--recorder-channel-min-width)), 1fr));
@@ -236,34 +243,10 @@
   line-height: var(--line-height-tight);
 }
 
-/* The two cones, spread across the column. */
+/* The two meters, one under the other. */
 .recording-meters {
-  display: flex;
-  justify-content: space-evenly;
-}
-
-.recorder-level {
   display: grid;
-  gap: var(--space-2);
-  justify-items: center;
-}
-
-.recorder-reading {
-  color: var(--color-rec-text-soft);
-  font-size: var(--font-size-sm);
-  white-space: nowrap;
-}
-
-.recorder-db {
-  color: var(--color-text);
-  font-family: var(--font-family-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.recorder-peak {
-  color: var(--color-text-faint);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs);
+  gap: var(--space-4);
 }
 
 .recording-actions {

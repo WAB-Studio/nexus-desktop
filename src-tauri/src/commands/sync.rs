@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use tauri::{AppHandle, Manager, Runtime, State};
+use tauri::{AppHandle, Manager, Runtime};
 
 use super::modules::Registry;
 use crate::adapters::google::Gmail;
@@ -17,10 +17,14 @@ pub fn sync_jobs(app: AppHandle) -> Vec<JobStatus> {
     list(&app)
 }
 
-/// "Retry now": the job stops waiting and tries again.
+/// "Retry now": the job stops waiting and tries again. Answers once the try ends, with the job's row, or `None` if
+/// it didn't end in time.
 #[tauri::command]
-pub fn retry_sync(jobs: State<BackgroundJobs>, job: Job) {
-    jobs.retry_now(job);
+pub async fn retry_sync(app: AppHandle, job: Job) -> Option<JobStatus> {
+    let ended = app.state::<BackgroundJobs>().retry_and_wait(job).await;
+    ended
+        .then(|| list(&app).into_iter().find(|status| status.job == job))
+        .flatten()
 }
 
 /// Also `read_state`'s `sync` in the test MCP.
@@ -65,6 +69,9 @@ fn notes_waiting<R: Runtime>(app: &AppHandle<R>) -> usize {
 }
 
 fn gmail_connected<R: Runtime>(app: &AppHandle<R>) -> bool {
-    app.try_state::<Gmail>()
-        .is_some_and(|gmail| gmail.address().is_ok_and(|address| address.is_some()))
+    app.try_state::<Gmail>().is_some_and(|gmail| {
+        gmail
+            .addresses()
+            .is_ok_and(|addresses| !addresses.is_empty())
+    })
 }

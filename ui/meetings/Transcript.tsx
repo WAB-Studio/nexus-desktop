@@ -6,6 +6,7 @@ import { meetingTranscript, type PastMeeting } from "../api/meetings";
 import { CorrectWord } from "./CorrectWord";
 import { toLines, type Line } from "./entries";
 import { VirtualRows } from "./VirtualRows";
+import { Skeleton } from "../common/Skeleton";
 
 /** The transcript's turns (RF-32), read when the meeting opens (and again with `reload`); `undefined` while they
  * load, `null` when there are none. */
@@ -133,7 +134,8 @@ export function Transcript(props: {
           }}
         />
       )}
-      {lines === undefined && <p className="view-message">{t("meetings.detail.transcriptLoading")}</p>}
+      {lines === undefined && <Skeleton shape="lines" count={6} />}
+
       {lines === null && <p className="view-message">{t("meetings.detail.noTranscript")}</p>}
       {open && lines && (
         <VirtualRows

@@ -56,21 +56,68 @@ pub struct Settings {
     /// RF-47: the notification kinds switched off and the tray's mute.
     pub notifications: NotificationSettings,
     pub study: StudySettings,
+    /// RF-40: start with Windows was registered once by an installed build, or chosen by the person; until then
+    /// the installed app registers it, even when a settings file came from an earlier or development build.
+    pub autostart_decided: bool,
+    pub focus: FocusSettings,
 }
 
-/// RF-45: the reminder after days without a studyAid session.
+/// Focus mode (RF-59): on or off, and what it blocks while on.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct FocusSettings {
+    pub on: bool,
+    /// What counts as a game: a piece of a folder path (with a `\`) or an executable's file name.
+    pub games: Vec<String>,
+    /// Domains blocked with their subdomains.
+    pub sites: Vec<String>,
+}
+
+impl Default for FocusSettings {
+    fn default() -> Self {
+        let own = |list: &[&str]| list.iter().map(|s| s.to_string()).collect();
+        Self {
+            on: false,
+            games: own(&[
+                r"\steamapps\common\",
+                r"\Epic Games\",
+                r"\Riot Games\",
+                r"\Battle.net\",
+                r"\EA Games\",
+                r"\Electronic Arts\",
+                r"\Ubisoft Game Launcher\",
+                r"\XboxGames\",
+                "steam.exe",
+                "EpicGamesLauncher.exe",
+                "RiotClientServices.exe",
+                "Battle.net.exe",
+            ]),
+            // YouTube stays out: the person listens to music on it.
+            sites: own(&[
+                "tiktok.com",
+                "instagram.com",
+                "x.com",
+                "reddit.com",
+                "twitch.tv",
+                "facebook.com",
+            ]),
+        }
+    }
+}
+
+/// RF-60: the study reminder, by studyAid's goals or, with `goals` off, after days without a session.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct StudySettings {
     pub reminder: bool,
-    pub reminder_days: u32,
+    pub goals: bool,
 }
 
 impl Default for StudySettings {
     fn default() -> Self {
         Self {
             reminder: true,
-            reminder_days: 3,
+            goals: true,
         }
     }
 }

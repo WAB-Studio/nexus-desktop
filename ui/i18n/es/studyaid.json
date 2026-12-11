@@ -1,6 +1,6 @@
 {
   "name": "studyAid",
-  "starting": "Iniciando studyAid… La primera vez tarda unos minutos.",
+  "starting": "Arrancando el servidor local · la primera vez tarda un poco",
   "errors": {
     "not_installed": "studyAid no está instalado en este PC. Instálalo desde su repositorio (su acceso directo de Windows) y ábrelo de nuevo.",
     "start_failed": "studyAid no arrancó. Su registro está en WSL, en ~/.local/state/studyaid/start.log.",
@@ -9,12 +9,23 @@
   "reminder": {
     "title": "studyAid",
     "body": "Hace {{days}} días que no estudias. ¿Una sesión corta hoy?",
+    "behindHours": "Vas {{done}} h de {{target}} h esta semana y {{left}}.",
+    "behindExercises": "Vas {{done}} de {{target}} ejercicios esta semana y {{left}}.",
+    "daysLeft": "te quedan {{days}} días",
+    "lastDay": "hoy es el último día",
+    "exercises": "Tienes {{count}} ejercicios pendientes en {{track}}.",
+    "reviews": "Tienes {{count}} repasos pendientes.",
     "open": "Abrir studyAid"
   },
   "settings": {
     "legend": "Estudio",
     "reminder": "Recordarme estudiar",
-    "reminderHint": "Un aviso suave al día cuando pasan esos días sin una sesión de studyAid; nunca mientras grabas una reunión. Tus sesiones cuentan como horas de estudio en TimeLog.",
-    "days": "Días sin estudiar"
+    "goals": "Avisarme según mis metas de studyAid",
+    "reminderHint": "Como mucho un aviso al día, y solo si vas atrasado con la meta de la semana o se acumulan ejercicios o repasos; nunca mientras grabas una reunión. Sin metas en studyAid, avisa tras 3 días sin estudiar. Tus sesiones cuentan como horas de estudio en TimeLog.",
+    "weekHours": "Esta semana: {{done}} h de {{target}} h.",
+    "weekExercises": "Esta semana: {{done}} de {{target}} ejercicios.",
+    "noGoal": "studyAid no tiene meta para esta semana.",
+    "pending": "Pendientes: {{exercises}} ejercicios y {{reviews}} repasos.",
+    "unread": "Abre studyAid una vez para ver aquí tu semana."
   }
 }

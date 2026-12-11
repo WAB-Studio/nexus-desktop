@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   answerMeetingPrompt,
@@ -11,12 +11,14 @@ import { meetingsSettings, setMeetingsSettings, type MeetingsPrefs } from "../ap
 import { micChoices, micOf, micValue, othersChoices, othersOf, rememberedMic, rememberedOthers } from "./choice";
 import "./dot.css";
 import "./Recorder.css";
-import { LevelMeter, SILENCE } from "./LevelMeter";
+import { LevelMeter } from "./LevelMeter";
 import { Picker } from "./Picker";
 import { clock } from "./live";
 import { useDevices, useLevels, type Reading } from "./meter";
 import { RecordingColumn } from "./RecordingColumn";
 import { openMeetingsSettings } from "./settingsLink";
+import { Button } from "../common/Button";
+import { useAction } from "../common/useAction";
 
 const LANGUAGES = ["multi", "es", "en"] as const;
 
@@ -60,17 +62,7 @@ export function Recorder({ now }: { now: CurrentMeeting[] }) {
         <Setup devices={devices} />
       )}
       {asking.map((meeting) => (
-        <div key={meeting.id} className="meetings-card recorder-ask">
-          <span>
-            {t("meetings.question.record")} <span className="meetings-data">{t(`meetings.apps.${meeting.app}`)}</span>
-          </span>
-          <button className="meetings-button" onClick={() => answerMeetingPrompt(meeting.id, "not_now").catch(failedAction)}>
-            {t("meetings.answer.not_now")}
-          </button>
-          <button className="meetings-button primary" onClick={() => answerMeetingPrompt(meeting.id, "record").catch(failedAction)}>
-            {t("meetings.answer.record")}
-          </button>
-        </div>
+        <Ask key={meeting.id} meeting={meeting} onFailed={failedAction} />
       ))}
       {failed && (
         <p className="meetings-status attention" role="alert">
@@ -145,8 +137,7 @@ function Setup({ devices }: { devices: ReturnType<typeof useDevices> }) {
         </div>
       </header>
       <div className="recorder-channels">
-        <div className="recorder-channel">
-          <span className="recorder-name">{t("meetings.recorder.others")}</span>
+        <Channel name={t("meetings.recorder.others")} reading={readings.app} meter={t("meetings.recorder.meterOthers")}>
           <Picker
             label={t("meetings.recorder.others")}
             value={othersPicked}
@@ -154,13 +145,10 @@ function Setup({ devices }: { devices: ReturnType<typeof useDevices> }) {
             onChange={setOthers}
             choices={othersChoices(t, sources, othersPicked, null)}
           />
-          <Channel name={t("meetings.recorder.others")} reading={readings.app} meter={t("meetings.recorder.meterOthers")} />
-        </div>
-        <div className="recorder-channel">
-          <span className="recorder-name">{t("meetings.recorder.me")}</span>
+        </Channel>
+        <Channel name={t("meetings.recorder.me")} reading={readings.mic} meter={t("meetings.recorder.meterMe")}>
           <Picker label={t("meetings.recorder.me")} value={micValue(mic)} onOpen={reload} onChange={setMic} choices={micChoices(t, mics)} />
-          <Channel name={t("meetings.recorder.me")} reading={readings.mic} meter={t("meetings.recorder.meterMe")} />
-        </div>
+        </Channel>
       </div>
       {!hasKey && (
         <div className="recorder-ask">
@@ -172,15 +160,44 @@ function Setup({ devices }: { devices: ReturnType<typeof useDevices> }) {
       )}
       <footer className="recorder-actions">
         {failed && <p className="meetings-status attention">{t("meetings.recorder.startFailed")}</p>}
-        <button className="owl-button" disabled={!others || starting} onClick={start}>
+        <Button className="owl-button" disabled={!others} pending={starting} onClick={start}>
           {t("meetings.recorder.start")}
-        </button>
+        </Button>
       </footer>
     </section>
   );
 }
 
+/** A meeting detected, asking whether to record it: Not now or Record. */
+function Ask({ meeting, onFailed }: { meeting: CurrentMeeting; onFailed: () => void }) {
+  const { t } = useTranslation();
+  const [choice, setChoice] = useState<"not_now" | "record" | null>(null);
+  const answering = useAction((answer: "not_now" | "record") => {
+    setChoice(answer);
+    return answerMeetingPrompt(meeting.id, answer).catch(onFailed);
+  });
+  return (
+    <div className="meetings-card recorder-ask">
+      <span>
+        {t("meetings.question.record")} <span className="meetings-data">{t(`meetings.apps.${meeting.app}`)}</span>
+      </span>
+      {(["not_now", "record"] as const).map((answer) => (
+        <Button
+          key={answer}
+          className={answer === "record" ? "meetings-button primary" : "meetings-button"}
+          disabled={answering.pending}
+          pending={answering.pending && choice === answer}
+          onClick={() => void answering.run(answer)}
+        >
+          {t(`meetings.answer.${answer}`)}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 /** How long it has recorded, big and monospace (R5-30). */
+
 export function Stopwatch({ ms }: { ms: number }) {
   const { t } = useTranslation();
   return (
@@ -190,29 +207,17 @@ export function Stopwatch({ ms }: { ms: number }) {
   );
 }
 
-/** No level to say: silence, a level under the meter's floor, paused, or nothing read yet. */
-const NO_LEVEL = "–";
-
-/**
- * One channel's speaker cone, with its name and level under it ("Others −4 dB") and the loudest peak. The cone and
- * the words show the same reading, so a louder number is always a larger ring.
- */
-export function Channel(props: { name: string; reading: Reading; meter: string; paused?: boolean }) {
-  const { t } = useTranslation();
-  // Paused, nothing is heard (R5-29), but the peak so far stays written (R7-04).
-  const said = props.paused ? null : props.reading.said;
-  const { loudest } = props.reading;
-  const heard = (db: number | null): db is number => db !== null && db >= SILENCE;
-  const now = heard(said) ? t("meetings.recorder.db", { value: Math.round(said) }) : NO_LEVEL;
+/** One channel: its name and (in the card) its source picker on one line, then its meter and readings. */
+export function Channel(props: { name: string; reading: Reading; meter: string; paused?: boolean; children?: ReactNode }) {
+  // Paused, nothing is heard (R5-29).
+  const { level, said } = props.paused ? { level: null, said: null } : props.reading;
   return (
-    <div className="recorder-level">
-      <LevelMeter level={said} label={props.meter} />
-      <span className="recorder-reading">
-        {props.name} <span className="recorder-db">{now}</span>
-      </span>
-      {heard(loudest) && (
-        <span className="recorder-peak">{t("meetings.recorder.peak", { value: loudest.toFixed(1) })}</span>
-      )}
+    <div className="recorder-channel">
+      <div className="recorder-choice">
+        <span className="recorder-name">{props.name}</span>
+        {props.children}
+      </div>
+      <LevelMeter level={level} said={said} label={props.meter} />
     </div>
   );
 }

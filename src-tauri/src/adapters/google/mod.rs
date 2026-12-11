@@ -1,8 +1,10 @@
-//! A Gmail account read-only (RF-14), connected with Google's installed-app OAuth. The refresh token lives only
-//! in the `SecretStore` (RNF-05); the access token only in memory.
+//! The Gmail accounts read-only (RF-14), each connected with Google's installed-app OAuth. Each refresh token lives
+//! only in the `SecretStore` (RNF-05), under its own key, plus an index of the addresses; access tokens only in
+//! memory.
 
 mod oauth;
 
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -20,7 +22,10 @@ use crate::ports::mail::{Email, Mailbox};
 use crate::ports::{PortError, SecretStore};
 
 const GMAIL_URL: &str = "https://gmail.googleapis.com/gmail/v1/users/me";
-const ACCOUNT_KEY: &str = "google.gmail";
+/// Up to 0.1.18 the one account was kept here; the first read moves it into the list.
+const LEGACY_KEY: &str = "google.gmail";
+/// The connected addresses, in the order they were added.
+const INDEX_KEY: &str = "google.gmail.accounts";
 /// Renew a little before Google's hour runs out.
 const EXPIRY_MARGIN: Duration = Duration::from_secs(60);
 /// Gmail sends part bodies as base64url, with or without padding.
@@ -35,10 +40,16 @@ struct Account {
     refresh_token: String,
 }
 
+/// An address never collides with the index key: it has an `@`.
+fn account_key(address: &str) -> String {
+    format!("{LEGACY_KEY}.{address}")
+}
+
 pub struct Gmail {
     secrets: Arc<dyn SecretStore>,
     http: Client,
-    access: Mutex<Option<(String, Instant)>>,
+    /// Per address.
+    access: Mutex<HashMap<String, (String, Instant)>>,
 }
 
 impl Gmail {
@@ -46,12 +57,12 @@ impl Gmail {
         Self {
             secrets,
             http: Client::new(),
-            access: Mutex::new(None),
+            access: Mutex::new(HashMap::new()),
         }
     }
 
-    /// One account; connecting another replaces it. Returns its address.
-    pub async fn connect(&self, open: impl FnOnce(&str)) -> Result<String, PortError> {
+    /// Adds an account; the same address again only renews its token. Returns its address.
+    pub async fn add(&self, open: impl FnOnce(&str)) -> Result<String, PortError> {
         let tokens = oauth::authorize(&self.http, open).await?;
         let refresh_token = tokens
             .refresh_token
@@ -62,78 +73,93 @@ impl Gmail {
             .ok_or_else(|| PortError::Failed("gmail: no address".into()))?
             .trim()
             .to_lowercase();
-        let account = Account {
+        self.migrate()?;
+        self.save(&Account {
             address: address.clone(),
             refresh_token,
-        };
-        let json = serde_json::to_string(&account).map_err(failed)?;
-        self.secrets.set(ACCOUNT_KEY, &json)?;
-        *self.access.lock().await = None;
+        })?;
+        self.access.lock().await.remove(&address);
         Ok(address)
     }
 
-    pub async fn disconnect(&self) -> Result<(), PortError> {
-        if let Some(account) = self.account()? {
+    pub async fn remove(&self, address: &str) -> Result<(), PortError> {
+        if let Some(account) = self.account(address)? {
             oauth::revoke(&self.http, &account.refresh_token).await;
         }
-        *self.access.lock().await = None;
-        self.secrets.delete(ACCOUNT_KEY)
-    }
-
-    /// The connected address, if any.
-    pub fn address(&self) -> Result<Option<String>, PortError> {
-        Ok(self.account()?.map(|account| account.address))
-    }
-
-    fn account(&self) -> Result<Option<Account>, PortError> {
+        self.access.lock().await.remove(address);
+        self.secrets.delete(&account_key(address))?;
+        let index: Vec<String> = self.index()?.into_iter().filter(|a| a != address).collect();
         self.secrets
-            .get(ACCOUNT_KEY)?
+            .set(INDEX_KEY, &serde_json::to_string(&index).map_err(failed)?)
+    }
+
+    /// The connected addresses, the one from before several accounts included.
+    pub fn addresses(&self) -> Result<Vec<String>, PortError> {
+        self.migrate()?;
+        self.index()
+    }
+
+    /// One account's mailbox, for the reader.
+    pub fn mailbox(&self, address: &str) -> AccountMailbox<'_> {
+        AccountMailbox {
+            gmail: self,
+            address: address.to_string(),
+        }
+    }
+
+    /// The single account of 0.1.18 and before joins the list with its token, so no one connects again. Written
+    /// before the old key is deleted: a crash halfway only repeats it.
+    fn migrate(&self) -> Result<(), PortError> {
+        let Some(json) = self.secrets.get(LEGACY_KEY)? else {
+            return Ok(());
+        };
+        self.save(&serde_json::from_str(&json).map_err(failed)?)?;
+        self.secrets.delete(LEGACY_KEY)
+    }
+
+    fn save(&self, account: &Account) -> Result<(), PortError> {
+        let json = serde_json::to_string(account).map_err(failed)?;
+        self.secrets.set(&account_key(&account.address), &json)?;
+        let mut index = self.index()?;
+        if !index.contains(&account.address) {
+            index.push(account.address.clone());
+            let json = serde_json::to_string(&index).map_err(failed)?;
+            self.secrets.set(INDEX_KEY, &json)?;
+        }
+        Ok(())
+    }
+
+    fn index(&self) -> Result<Vec<String>, PortError> {
+        self.secrets.get(INDEX_KEY)?.map_or(Ok(Vec::new()), |json| {
+            serde_json::from_str(&json).map_err(failed)
+        })
+    }
+
+    fn account(&self, address: &str) -> Result<Option<Account>, PortError> {
+        self.secrets
+            .get(&account_key(address))?
             .map(|json| serde_json::from_str(&json).map_err(failed))
             .transpose()
     }
 
-    async fn token(&self) -> Result<String, PortError> {
+    async fn token(&self, address: &str) -> Result<String, PortError> {
         let mut access = self.access.lock().await;
-        if let Some((token, until)) = access.as_ref()
+        if let Some((token, until)) = access.get(address)
             && Instant::now() < *until
         {
             return Ok(token.clone());
         }
         let account = self
-            .account()?
-            .ok_or_else(|| PortError::Unavailable("gmail not connected".into()))?;
+            .account(address)?
+            .ok_or_else(|| PortError::Unavailable("gmail account not connected".into()))?;
         let tokens = oauth::refresh(&self.http, &account.refresh_token).await?;
         let until = Instant::now() + Duration::from_secs(tokens.expires_in) - EXPIRY_MARGIN;
-        *access = Some((tokens.access_token.clone(), until));
+        access.insert(address.to_string(), (tokens.access_token.clone(), until));
         Ok(tokens.access_token)
     }
-}
 
-#[async_trait]
-impl Mailbox for Gmail {
-    async fn search(&self, query: &str) -> Result<Vec<String>, PortError> {
-        let found = self.search_pages(query).await;
-        self.forget_refused(&found).await;
-        found
-    }
-
-    async fn read(&self, id: &str) -> Result<Email, PortError> {
-        let token = self.token().await?;
-        let message = get(
-            &self.http,
-            &token,
-            &format!("messages/{id}"),
-            &[("format", "full")],
-        )
-        .await;
-        self.forget_refused(&message).await;
-        Ok(email(&message?["payload"]))
-    }
-}
-
-impl Gmail {
-    async fn search_pages(&self, query: &str) -> Result<Vec<String>, PortError> {
-        let token = self.token().await?;
+    async fn search_pages(&self, address: &str, query: &str) -> Result<Vec<String>, PortError> {
+        let token = self.token(address).await?;
         let mut ids = Vec::new();
         let mut page = String::new();
         loop {
@@ -152,33 +178,64 @@ impl Gmail {
     }
 
     /// An access token Google refused is dropped, so the next round asks for a new one instead of reusing it.
-    async fn forget_refused<T>(&self, result: &Result<T, PortError>) {
+    async fn forget_refused<T>(&self, address: &str, result: &Result<T, PortError>) {
         if let Err(PortError::SignInRequired(_)) = result {
-            *self.access.lock().await = None;
+            self.access.lock().await.remove(address);
         }
     }
 }
 
-/// The subject and every `text/plain` and `text/html` part of a `format=full` message, as the uploader sends them.
+pub struct AccountMailbox<'a> {
+    gmail: &'a Gmail,
+    address: String,
+}
+
+#[async_trait]
+impl Mailbox for AccountMailbox<'_> {
+    async fn search(&self, query: &str) -> Result<Vec<String>, PortError> {
+        let found = self.gmail.search_pages(&self.address, query).await;
+        self.gmail.forget_refused(&self.address, &found).await;
+        found
+    }
+
+    async fn read(&self, id: &str) -> Result<Email, PortError> {
+        let token = self.gmail.token(&self.address).await?;
+        let message = get(
+            &self.gmail.http,
+            &token,
+            &format!("messages/{id}"),
+            &[("format", "full")],
+        )
+        .await;
+        self.gmail.forget_refused(&self.address, &message).await;
+        Ok(email(&message?["payload"]))
+    }
+}
+
+/// The subject and every `text/plain` and `text/html` part of a `format=full` message, as the uploader sends them,
+/// and its `Message-ID`, the same in every mailbox the receipt reached.
 fn email(payload: &Value) -> Email {
-    let subject = payload["headers"]
+    let (mut text, mut html) = (Vec::new(), Vec::new());
+    parts(payload, &mut text, &mut html);
+    Email {
+        subject: header(payload, "subject").unwrap_or_default().to_string(),
+        text: text.join("\n"),
+        html: html.join("\n"),
+        message_id: header(payload, "message-id").map(str::to_string),
+    }
+}
+
+fn header<'a>(payload: &'a Value, name: &str) -> Option<&'a str> {
+    payload["headers"]
         .as_array()
         .into_iter()
         .flatten()
         .find(|h| {
             h["name"]
                 .as_str()
-                .is_some_and(|n| n.eq_ignore_ascii_case("subject"))
+                .is_some_and(|n| n.eq_ignore_ascii_case(name))
         })
         .and_then(|h| h["value"].as_str())
-        .unwrap_or_default();
-    let (mut text, mut html) = (Vec::new(), Vec::new());
-    parts(payload, &mut text, &mut html);
-    Email {
-        subject: subject.to_string(),
-        text: text.join("\n"),
-        html: html.join("\n"),
-    }
 }
 
 fn parts(part: &Value, text: &mut Vec<String>, html: &mut Vec<String>) {

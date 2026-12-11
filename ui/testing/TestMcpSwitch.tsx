@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { testMcpStart, testMcpStop, type TestMcpStarted } from "../api/testMcp";
 import { useTestMcp } from "./useTestMcp";
+import { Button } from "../common/Button";
+import { useAction } from "../common/useAction";
 import "./testing.css";
 
 /** RF-43: Settings' switch for the test MCP. The key it shows is gone once this view closes. */
@@ -14,16 +16,17 @@ export function TestMcpSwitch() {
   const [copied, setCopied] = useState(false);
   const on = status?.on ?? false;
 
-  const turnOn = () => {
+  // Turning it on or off waits for the background jobs to pause or go on: it can take a moment.
+  const turning = useAction(() => {
     setError(null);
-    testMcpStart().then(setStarted, (e) =>
+    if (on) {
+      setStarted(null);
+      return testMcpStop().catch(() => {});
+    }
+    return testMcpStart().then(setStarted, (e) =>
       setError(t(`testing.errors.${errorCode(e)}`, { defaultValue: t("testing.errors.failed") })),
     );
-  };
-  const turnOff = () => {
-    setStarted(null);
-    testMcpStop().catch(() => {});
-  };
+  });
 
   const until =
     on && status?.expiresAtMs
@@ -40,9 +43,14 @@ export function TestMcpSwitch() {
         <div className="test-mcp-state">
           <span className="test-mcp-dot" data-on={on || undefined} aria-hidden />
           <span className="test-mcp-label">{until ? t("testing.on", { time: until }) : t("testing.off")}</span>
-          <button type="button" className="button button-small" aria-pressed={on} onClick={on ? turnOff : turnOn}>
+          <Button
+            className="button button-small"
+            aria-pressed={on}
+            pending={turning.pending}
+            onClick={() => void turning.run()}
+          >
             {on ? t("testing.turnOff") : t("testing.turnOn")}
-          </button>
+          </Button>
         </div>
         {on && (
           <dl className="test-mcp-access">

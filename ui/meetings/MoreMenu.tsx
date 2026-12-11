@@ -1,11 +1,14 @@
 import moreIcon from "@fluentui/svg-icons/icons/more_horizontal_20_regular.svg?raw";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "../common/Button";
+import { useAction } from "../common/useAction";
 import "./MoreMenu.css";
 
 export type MenuItem = {
   label: string;
-  onSelect: () => void;
+  /** What it starts; a promise keeps the "â‹¯" button busy until it ends. */
+  onSelect: () => unknown;
   /** Asks first, inside the menu: the question and its confirming button. */
   confirm?: { ask: string; yes: string };
 };
@@ -21,6 +24,9 @@ export function MoreMenu({ label, items }: { label: string; items: MenuItem[] })
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
+  const selecting = useAction(async (item: MenuItem) => {
+    await item.onSelect();
+  });
 
   const close = () => {
     setOpen(false);
@@ -56,23 +62,24 @@ export function MoreMenu({ label, items }: { label: string; items: MenuItem[] })
   const pick = (item: MenuItem) => {
     if (item.confirm) return setAsking(item);
     close();
-    item.onSelect();
+    void selecting.run(item);
   };
 
   if (items.length === 0) return null;
   return (
     <div className="more-menu" ref={root} onKeyDown={keys}>
-      <button
+      <Button
         ref={button}
         className="meetings-icon-button more-menu-button"
         aria-label={label}
         title={label}
         aria-haspopup="menu"
         aria-expanded={open}
+        pending={selecting.pending}
         onClick={() => (open ? close() : setOpen(true))}
       >
-        <span aria-hidden dangerouslySetInnerHTML={{ __html: moreIcon }} />
-      </button>
+        {!selecting.pending && <span aria-hidden dangerouslySetInnerHTML={{ __html: moreIcon }} />}
+      </Button>
       {open &&
         (asking?.confirm ? (
           <div ref={menu} className="more-menu-list" role="group" aria-label={asking.confirm.ask}>
@@ -82,8 +89,9 @@ export function MoreMenu({ label, items }: { label: string; items: MenuItem[] })
                 className="row-button row-danger"
                 onClick={() => {
                   close();
-                  asking.onSelect();
+                  void selecting.run(asking);
                 }}
+
               >
                 {asking.confirm.yes}
               </button>

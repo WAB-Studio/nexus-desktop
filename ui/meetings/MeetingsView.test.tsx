@@ -2,8 +2,9 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import type { CurrentMeeting } from "../api/meetings";
+import type { CurrentMeeting, PastMeeting } from "../api/meetings";
 import i18n from "../i18n";
+import { Row } from "./MeetingList";
 import { MeetingsView } from "./MeetingsView";
 import { NameVoice, WithVoices } from "./Transcript";
 
@@ -27,7 +28,7 @@ test("the list shows a meeting being processed, and opening it shows it waits fo
   mockIPC(
     (cmd) => {
       if (cmd === "meetings_now") return [waiting];
-      if (cmd === "meeting_captions" || cmd === "meetings_history" || cmd === "meeting_transcript") return [];
+      if (cmd === "meeting_captions" || cmd === "meetings_history" || cmd === "meeting_labels" || cmd === "meeting_transcript") return [];
       if (cmd === "meetings_settings")
         return { settings: { language: null, summaryModel: null, summaryEffort: "high", afterMeeting: "automatic", suggestLabels: true } };
     },
@@ -54,7 +55,7 @@ test("a reload (F5) opens the meeting that was open again; leaving the view forg
   mockIPC(
     (cmd) => {
       if (cmd === "meetings_now") return [meeting];
-      if (cmd === "meeting_captions" || cmd === "meetings_history" || cmd === "meeting_transcript") return [];
+      if (cmd === "meeting_captions" || cmd === "meetings_history" || cmd === "meeting_labels" || cmd === "meeting_transcript") return [];
       if (cmd === "meetings_settings")
         return { settings: { language: null, summaryModel: null, summaryEffort: "high", afterMeeting: "automatic", suggestLabels: true } };
     },
@@ -88,7 +89,7 @@ test("a meeting with no try running says it waits its turn, and a failed one off
       if (cmd === "meetings_now")
         return [processing("1d6c8a52-1f3e-4b7a-9a51-0c2d4e5f6a7b", "A", "queued"), processing("2d6c8a52-1f3e-4b7a-9a51-0c2d4e5f6a7b", "B", "failed")];
       if (cmd === "retry_meeting") retried.push(args);
-      if (cmd === "meeting_captions" || cmd === "meetings_history") return [];
+      if (cmd === "meeting_captions" || cmd === "meetings_history" || cmd === "meeting_labels") return [];
       if (cmd === "meetings_settings") return settings;
     },
     { shouldMockEvents: true },
@@ -119,4 +120,27 @@ test("a voice key in the summary shows its name as text, or, unnamed, a «Voice 
   expect(links.map((link) => link.textContent)).toEqual([two]);
   fireEvent.click(links[0]);
   expect(opened).toEqual(["ch0:speaker_1"]);
+});
+
+test("a row shows its label as a breadcrumb and its tags apart, as #tags (RF-33)", () => {
+  const meeting = {
+    id: "5a1c8a52-1f3e-4b7a-9a51-0c2d4e5f6a7b",
+    app: "zoom",
+    title: "Corresur review",
+    context: "zoom",
+    started_at_ms: Date.now(),
+    duration_ms: 60_000,
+    archived: false,
+    labels: ["techsed/corresur"],
+    types: ["Demo"],
+    summarised: null,
+    transcribed: null,
+  } as unknown as PastMeeting;
+  render(<Row entry={{ kind: "past", id: meeting.id, meeting }} onOpen={() => {}} />);
+
+  const label = screen.getByText("techsed › corresur");
+  const tag = screen.getByText("#Demo");
+  expect(label).not.toBe(tag);
+  expect(label.textContent).not.toContain("#");
+  expect(label.textContent).not.toContain("Demo");
 });

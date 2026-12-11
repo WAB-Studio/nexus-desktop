@@ -87,7 +87,8 @@
     },
     "none": "No key saved: recorded meetings wait for one.",
     "remove": "Remove",
-    "removeLong": "Remove the Deepgram key from this machine"
+    "removeLong": "Remove the Deepgram key from this machine",
+    "unreadable": "Couldn't read the saved key from Windows Credential Manager. Nexus's log says why."
   },
   "stop": "Stop",
   "status": {
@@ -101,7 +102,6 @@
     "stop": "Stop recording"
   },
   "view": {
-    "loading": "Reading the meetings…",
     "recording": "Recording…",
     "loadFailed": "Couldn't read the meetings. Open Meetings again in a moment.",
     "list": "Meetings",
@@ -124,9 +124,14 @@
     "paused": "Waiting: the test MCP is on",
     "unreachable": "Waiting: Deepgram, Claude or Nodex didn't answer"
   },
+  "promptTitle": "{{app}} · “{{title}}”",
   "noKey": {
-    "body": "A recording is waiting: add a Deepgram key to transcribe it.",
-    "open": "Open Settings"
+    "titleOne": "A meeting is waiting for the Deepgram key",
+    "titleMany": "{{count}} meetings are waiting for the Deepgram key",
+    "bodyOne": "Add it in Meetings ⚙ and it transcribes on its own. We won't remind you about this one again.",
+    "bodyMany": "Add it in Meetings ⚙ and they transcribe on their own. We won't remind you about these again.",
+    "open": "Add key",
+    "later": "Later"
   },
   "keyWaiting": {
     "label": "Meetings waiting for the Deepgram key",
@@ -139,7 +144,6 @@
     "back": "Back to meetings",
     "summary": "Summary",
     "transcript": "Transcript",
-    "transcriptLoading": "Loading the transcript…",
     "noTranscript": "No transcript on this PC.",
     "me": "You",
     "speaker": "Voice {{n}}",
@@ -294,7 +298,8 @@
     "atOnce_other": "{{count}} at once",
     "micLine": "Microphone:",
     "audioLine": "Audio:",
-    "db": "{{value}} dB",
+    "dbfs": "{{value}} dBFS",
+    "nothing": "nothing",
     "stopAndSummarise": "Stop and summarise",
     "sharedAudio": "May record the other meeting",
     "sharedAudioHelp": "This one also records all system audio: it may include the other meeting.",
@@ -324,10 +329,11 @@
     "interrupted": "Cut short",
     "archived": "Show archived meetings",
     "isArchived": "Archived",
-    "tagsButton": "#tags"
+    "tagsButton": "#tags",
+    "labelFilter": "Label",
+    "anyLabel": "Any label"
   },
   "labels": {
-    "titleWithTypes": "Labels and types",
     "title": "Labels",
     "search": "Find a label, or name a new one",
     "count_one": "{{count}} meeting",
@@ -335,9 +341,16 @@
     "create": "Add label “{{name}}”",
     "close": "Close",
     "empty": "No labels yet.",
-    "add": "Add a label",
     "remove": "Remove {{label}}",
-    "addShort": "+ label"
+    "label": "Label",
+    "choose": "+ label",
+    "change": "Change"
+  },
+  "tags": {
+    "title": "Tags",
+    "search": "Find a tag, or name a new one",
+    "add": "Add a tag",
+    "addShort": "+ tag"
   },
   "labelPage": {
     "back": "Back",

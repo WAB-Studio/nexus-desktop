@@ -104,10 +104,11 @@
   color: var(--color-rec-chip-text);
 }
 
-/* The list: one card, a row per meeting with a line between them. Border-box: as wide as the search above it. */
+/* The list: one card, a row per meeting with a line between them. Border-box: as wide as the search above it.
+   No padding and clipped corners: each row, and its hover, reaches the card's edges. */
 .meetings-list {
   box-sizing: border-box;
-  padding: var(--space-1) var(--space-2);
+  overflow: hidden;
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--color-surface);
@@ -135,9 +136,8 @@
   width: 100%;
 }
 
-.virtual-row + .virtual-row .meetings-row,
-.virtual-row .meetings-row {
-  border-bottom: var(--border-width) solid var(--color-border);
+.virtual-row + .virtual-row .meetings-row {
+  border-top: var(--border-width) solid var(--color-border);
 }
 
 .meetings-row {
@@ -147,7 +147,7 @@
   box-sizing: border-box;
   width: 100%;
   min-height: var(--meetings-row-height);
-  padding: var(--space-4) var(--space-3);
+  padding: var(--space-4) var(--space-5);
   border: none;
   background: transparent;
   color: inherit;
@@ -208,9 +208,28 @@ button.meetings-row:hover {
   font-weight: var(--font-weight-medium);
 }
 
-.meetings-row-tags {
-  color: var(--color-text-muted);
+/* A row's classification: the label, plain text as a breadcrumb, then the tags as small flat chips. */
+.meetings-row-classes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  justify-content: flex-end;
+  max-width: 40%;
+}
+
+.meetings-row-label {
+  color: var(--color-text-soft);
   font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.meetings-row-tag {
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
 }
 
 /* A row's state: summarised, waiting, working or failed. */

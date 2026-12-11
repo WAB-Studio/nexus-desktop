@@ -4,7 +4,7 @@ import { useEffect, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import nodexLogo from "../assets/logos/nodex.svg";
 import { navigate } from "../window/navigate";
-import { LabelChips } from "./LabelChips";
+import { Classification } from "./Classification";
 import "./Summary.css";
 import { errorCode, errorDetail } from "../api/errors";
 import { renameMeeting, retryMeeting, type CurrentMeeting, type PastMeeting } from "../api/meetings";
@@ -25,6 +25,8 @@ import { useResummary } from "./resummary";
 import { NameVoice, Transcript, useTranscript, WithVoices } from "./Transcript";
 import { WhoIsWho } from "./WhoIsWho";
 import { WordReview } from "./WordReview";
+import { Button } from "../common/Button";
+import { useAction } from "../common/useAction";
 
 interface Props {
   entry: Entry;
@@ -47,7 +49,8 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
   const { t } = useTranslation();
   const status = useStatus();
   const [error, setError] = useState<{ code: string; detail: string | null } | null>(null);
-  const [labels, setLabels] = useState(false);
+  // Which picker is open: the label's tree or the tags.
+  const [labels, setLabels] = useState<"label" | "tags" | null>(null);
   // Who is who open (`""`), or open on the voice to name (R3-06).
   const [who, setWho] = useState<string | null>(null);
   const [reviewing, setReviewing] = useState(false);
@@ -56,7 +59,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
   const audio = useAudio(entry.id, entry.kind === "past" && entry.meeting.audio_removed);
   // An error belongs to the meeting it happened on.
   useEffect(() => setError(null), [entry.id]);
-  const run = (call: () => Promise<unknown>, then?: () => void) =>
+  const run = (call: () => Promise<unknown>, then?: () => void): Promise<unknown> =>
     call().then(
       () => {
         setError(null);
@@ -131,10 +134,8 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
           />
           <p className="meetings-detail-meta">
             <span>{[when(entry), t(`meetings.apps.${meeting.app}`), status(entry)[0]].filter(Boolean).join(" · ")}</span>
-            {done && (
-              <LabelChips meeting={done} run={run} onTag={onTag} onLabels={() => setLabels(true)} onChanged={onChanged} />
-            )}
           </p>
+          {done && <Classification meeting={done} run={run} onTag={onTag} onPick={setLabels} onChanged={onChanged} />}
         </div>
         {done?.note && (
           <button className="meetings-button" onClick={() => navigate("nodex")}>
@@ -198,7 +199,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
       </NameVoice.Provider>
       {done && <Player audio={audio} length={done.duration_ms ?? 0} marks={marks(done)} />}
       {labels && done && (
-        <LabelsPicker meeting={done} onChanged={onChanged} onClose={() => setLabels(false)} />
+        <LabelsPicker meeting={done} part={labels} onChanged={onChanged} onClose={() => setLabels(null)} />
       )}
     </article>
   );
@@ -211,7 +212,7 @@ function Processed(props: {
   onSeek?: (ms: number) => void;
   /** Where the audio plays now: its line is marked. */
   nowMs: number | null;
-  run: (call: () => Promise<unknown>, then?: () => void) => void;
+  run: (call: () => Promise<unknown>, then?: () => void) => Promise<unknown>;
   onChanged: () => void;
   onCorrected: () => void;
 }) {
@@ -254,10 +255,11 @@ function State({
   onDiscarded,
 }: {
   meeting: CurrentMeeting;
-  onRetry: () => void;
+  onRetry: () => Promise<unknown>;
   onDiscarded: () => void;
 }) {
   const { t } = useTranslation();
+  const retrying = useAction(onRetry);
   if (meeting.stage.kind !== "processing") return null;
   const { step } = meeting.stage;
   const help = {
@@ -302,9 +304,10 @@ function State({
         </button>
       )}
       {(step === "failed" || step === "paused" || step === "unreachable") && (
-        <button className="meetings-button primary" onClick={onRetry}>
+        <Button className="meetings-button primary" pending={retrying.pending} onClick={() => void retrying.run()}>
           {t("meetings.detail.retry")}
-        </button>
+        </Button>
+
       )}
     </section>
   );

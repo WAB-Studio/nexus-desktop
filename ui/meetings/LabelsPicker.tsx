@@ -1,26 +1,32 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
-import { meetingLabels, meetingTypes, setMeetingTypes, type LabelNode, type MeetingType } from "../api/meetingDirectory";
+import { meetingLabels, type LabelNode } from "../api/meetingDirectory";
 import { setMeetingLabels, type PastMeeting } from "../api/meetings";
 import "./MeetingsDialogs.css";
 import { labelState, normalize } from "./labels";
+import { Button } from "../common/Button";
+import { useAction } from "../common/useAction";
+import { TagsDialog } from "./TagsDialog";
 
 interface Props {
   meeting: PastMeeting;
+  /** `label`: its one place in the labels tree; `tags`: its flat tags (types). */
+  part: "label" | "tags";
   onChanged: () => void;
   onClose: () => void;
 }
 
-/** A meeting's labels and types. */
-export function LabelsPicker({ meeting, onChanged, onClose }: Props) {
+/** A meeting's label, or its tags: never the two in one list. */
+export function LabelsPicker({ meeting, part, onChanged, onClose }: Props) {
   const { t } = useTranslation();
+  if (part === "tags") return <TagsDialog meeting={meeting} onChanged={onChanged} onClose={onClose} />;
   return (
     <LabelsDialog
-      title={t("meetings.labels.titleWithTypes")}
+      title={t("meetings.labels.label")}
       chosen={meeting.labels}
+      single
       save={(labels) => setMeetingLabels(meeting.id, labels)}
-      types={{ chosen: meeting.types, save: (types) => setMeetingTypes(meeting.id, types) }}
       onChanged={onChanged}
       onClose={onClose}
     />
@@ -32,20 +38,18 @@ interface DialogProps {
   /** Label paths held now. */
   chosen: string[];
   save: (labels: string[]) => Promise<unknown>;
-  /** Meetings also have types (#Demo); people don't. */
-  types?: { chosen: string[]; save: (types: string[]) => Promise<unknown> };
+  /** A meeting has one place in the tree: choosing a label replaces it. People can have several. */
+  single?: boolean;
   onChanged: () => void;
   onClose: () => void;
 }
 
 /** Meeting Transcriber's label picker: find or name a label, tick it in the project tree. */
-export function LabelsDialog({ title, chosen, save, types, onChanged, onClose }: DialogProps) {
+export function LabelsDialog({ title, chosen, save, single, onChanged, onClose }: DialogProps) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const [tags, setTags] = useState(chosen);
   const [tree, setTree] = useState<LabelNode[]>([]);
-  const [kinds, setKinds] = useState(types?.chosen ?? []);
-  const [allKinds, setAllKinds] = useState<MeetingType[]>([]);
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const failed = (e: unknown) => {
@@ -55,51 +59,36 @@ export function LabelsDialog({ title, chosen, save, types, onChanged, onClose }:
   const typed = normalize(query);
   const shown = tree.filter((label) => !typed || label.path.toLowerCase().includes(typed));
 
-  const load = () => {
-    meetingLabels().then(setTree, () => {});
-    if (types) meetingTypes().then(setAllKinds, () => {});
-  };
+  const load = () => meetingLabels().then(setTree, () => {});
   useEffect(() => {
     dialog.current?.showModal?.();
     load();
   }, []);
 
-  const keep = (next: string[]) => {
-    setTags(next);
-    save(next).then(
-      () => {
-        setError(null);
-        load();
-        onChanged();
-      },
-      (e) => {
-        setTags(tags);
-        failed(e);
-      },
-    );
+  // One save at a time: each sends the whole list, so the next must start from what this one saved.
+  const saving = useAction((call: () => Promise<unknown>) => call());
+  const keep = (next: string[]) =>
+    void saving.run(() => {
+      setTags(next);
+      return save(next).then(
+        () => {
+          setError(null);
+          load();
+          onChanged();
+        },
+        (e) => {
+          setTags(tags);
+          failed(e);
+        },
+      );
+    });
+  const toggle = (path: string) => {
+    if (tags.includes(path)) keep(tags.filter((tag) => tag !== path));
+    else keep(single ? [path] : [...tags, path]);
   };
-  const keepKinds = (next: string[]) => {
-    if (!types) return;
-    setKinds(next);
-    types.save(next).then(
-      () => {
-        setError(null);
-        load();
-        onChanged();
-      },
-      (e) => {
-        setKinds(kinds);
-        failed(e);
-      },
-    );
-  };
-  const asType = query.trim().replace(/^#/, "");
-  const toggleKind = (name: string) =>
-    keepKinds(kinds.includes(name) ? kinds.filter((kind) => kind !== name) : [...kinds, name]);
-  const toggle = (path: string) => keep(tags.includes(path) ? tags.filter((tag) => tag !== path) : [...tags, path]);
   const add = () => {
     const path = tree.find((label) => label.path.toLowerCase() === typed)?.path ?? typed;
-    if (path && !tags.includes(path)) keep([...tags, path]);
+    if (path && !tags.includes(path)) keep(single ? [path] : [...tags, path]);
     setQuery("");
   };
 
@@ -123,23 +112,11 @@ export function LabelsDialog({ title, chosen, save, types, onChanged, onClose }:
         }}
       />
       {typed && !tree.some((label) => label.path.toLowerCase() === typed) && (
-        <button className="meetings-text-button" onClick={add}>
-          {/* As the chip will show it: labels are lowercase paths without "#"; types keep "#" and their case (R3-07). */}
+        <Button className="meetings-text-button" pending={saving.pending} onClick={add}>
+          {/* As it will show: labels are lowercase paths without "#" (R3-07). */}
           {t("meetings.labels.create", { name: typed })}
-        </button>
+        </Button>
       )}
-      {types && asType && !allKinds.some((kind) => kind.name.toLowerCase() === asType.toLowerCase()) && (
-        <button
-          className="meetings-text-button"
-          onClick={() => {
-            keepKinds([...kinds, asType]);
-            setQuery("");
-          }}
-        >
-          {t("meetingsDirectory.types.create", { name: asType })}
-        </button>
-      )}
-      {types && <h3 className="meetings-label">{t("meetings.labels.title")}</h3>}
       {tree.length === 0 && <p className="meetings-data">{t("meetings.labels.empty")}</p>}
       <ul className="meetings-tree">
         {shown.map((label) => {
@@ -148,11 +125,13 @@ export function LabelsDialog({ title, chosen, save, types, onChanged, onClose }:
             <li key={label.id} className="meetings-tree-row" data-depth={Math.min(label.depth, 2)}>
               <label>
                 <input
-                  type="checkbox"
+                  type={single ? "radio" : "checkbox"}
+                  name={single ? "meeting-label" : undefined}
                   checked={state === true}
                   ref={(box) => {
                     if (box) box.indeterminate = state === "mixed";
                   }}
+                  disabled={saving.pending}
                   onChange={() => toggle(label.path)}
                 />
                 {label.name}
@@ -162,31 +141,6 @@ export function LabelsDialog({ title, chosen, save, types, onChanged, onClose }:
           );
         })}
       </ul>
-      {types && (
-        <>
-          <h3 className="meetings-label">{t("meetingsDirectory.types.title")}</h3>
-          {allKinds.length === 0 && <p className="meetings-data">{t("meetingsDirectory.types.empty")}</p>}
-          <ul className="meetings-tree">
-            {allKinds
-              .filter((kind) => !asType || kind.name.toLowerCase().includes(asType.toLowerCase()))
-              .map((kind) => (
-                <li key={kind.id} className="meetings-tree-row">
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={kinds.some((name) => name.toLowerCase() === kind.name.toLowerCase())}
-                      onChange={() =>
-                        toggleKind(kinds.find((name) => name.toLowerCase() === kind.name.toLowerCase()) ?? kind.name)
-                      }
-                    />
-                    {`#${kind.name}`}
-                  </label>
-                  <span className="meetings-data">{t("meetings.labels.count", { count: kind.meetings })}</span>
-                </li>
-              ))}
-          </ul>
-        </>
-      )}
       <button className="meetings-text-button" onClick={() => (dialog.current?.close ? dialog.current.close() : onClose())}>
         {t("meetings.labels.close")}
       </button>

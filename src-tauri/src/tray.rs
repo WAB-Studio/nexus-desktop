@@ -1,21 +1,25 @@
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 use tauri::image::Image;
 use tauri::menu::PredefinedMenuItem;
-use tauri::menu::{Menu, MenuItem, Submenu};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{App, AppHandle, Manager, Runtime, Wry};
 
 use crate::core::notifications::Mute;
 use crate::i18n::text;
 use crate::notifications::MuteFor;
-use crate::{main_window, modules, notifications, updater};
+use crate::{bar, main_window, modules, notifications, tray_menu, updater};
 
 const ID: &str = "nexus";
 const OPEN: &str = "open";
+const BAR: &str = "bar";
+const SETTINGS: &str = "settings";
 const UPDATE: &str = "update";
 const QUIT: &str = "quit";
 const STOP_RECORDING: &str = "stop-recording";
 const UNMUTE: &str = "unmute";
+const FOCUS: &str = "focus";
 /// RF-47: "Mute notifications" for each length.
 const MUTE_LENGTHS: [(&str, MuteFor, &str); 3] = [
     ("mute-hour", MuteFor::Hour, "notifications.mute.hour"),
@@ -31,11 +35,15 @@ const MUTE_LENGTHS: [(&str, MuteFor, &str); 3] = [
     ),
 ];
 
+/// The native menu replaces the redesign's (`tray_menu`) only if that one couldn't be made.
+static NATIVE_MENU: AtomicBool = AtomicBool::new(false);
+
 /// Left click opens the main window (RF-07); the menu is on the right click. The bar opens only with its
 /// shortcut (RF-01).
 pub fn create(app: &App) -> tauri::Result<()> {
     app.manage(StatusLines::default());
     app.manage(Badges::default());
+    tray_menu::setup(app);
     let mut builder = TrayIconBuilder::with_id(ID);
     match app.default_window_icon() {
         Some(icon) => builder = builder.icon(icon.clone()),
@@ -43,36 +51,84 @@ pub fn create(app: &App) -> tauri::Result<()> {
     }
     builder
         .tooltip(text("app.name"))
-        .menu(&menu(app.handle())?)
         .show_menu_on_left_click(false)
-        .on_menu_event(|app, event| match event.id().as_ref() {
-            OPEN => main_window::open(app),
-            UPDATE => updater::install_in_background(app),
-            STOP_RECORDING => {
-                // Off the main thread: stopping waits for the recorder and closes the prompt window.
-                let app = app.clone();
-                std::thread::spawn(move || modules::meetings::runtime::stop_recordings(&app));
-            }
-            UNMUTE => notifications::unmute(app),
-            QUIT => app.exit(0),
-            id => {
-                if let Some((_, length, _)) = MUTE_LENGTHS.iter().find(|(item, ..)| *item == id) {
-                    notifications::mute(app, *length);
-                }
-            }
-        })
+        .on_menu_event(|app, event| act(app, event.id().as_ref()))
         .on_tray_icon_event(|tray, event| {
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
+            let TrayIconEvent::Click {
+                button,
                 button_state: MouseButtonState::Up,
+                position,
                 ..
             } = event
-            {
-                main_window::open(tray.app_handle());
+            else {
+                return;
+            };
+            let app = tray.app_handle();
+            match button {
+                MouseButton::Left => main_window::open(app),
+                MouseButton::Right if !NATIVE_MENU.load(Ordering::Relaxed) => {
+                    if let Err(e) = tray_menu::toggle(app, position) {
+                        log::error!("tray menu not shown, the native one takes over: {e}");
+                        use_native_menu(app);
+                    }
+                }
+                _ => {}
             }
         })
         .build(app)?;
     Ok(())
+}
+
+/// From the next right click on, Windows' own menu with the same entries.
+fn use_native_menu(app: &AppHandle) {
+    NATIVE_MENU.store(true, Ordering::Relaxed);
+    refresh(app);
+}
+
+/// A menu entry, from the native menu or the redesign's (`commands::tray`).
+pub fn act(app: &AppHandle, id: &str) {
+    match id {
+        OPEN => main_window::open(app),
+        BAR => bar::show(app),
+        SETTINGS => main_window::open_view(app, "settings"),
+        UPDATE => updater::install_in_background(app),
+        STOP_RECORDING => {
+            // Off the main thread: stopping waits for the recorder and closes the prompt window.
+            let app = app.clone();
+            std::thread::spawn(move || modules::meetings::runtime::stop_recordings(&app));
+        }
+        UNMUTE => notifications::unmute(app),
+        FOCUS => {
+            let on = !modules::focus::runtime::is_on(app);
+            if let Err(e) = modules::focus::runtime::set(app, on) {
+                log::warn!("focus mode not saved: {e}");
+            }
+        }
+        QUIT => app.exit(0),
+        id => match MUTE_LENGTHS.iter().find(|(item, ..)| *item == id) {
+            Some((_, length, _)) => notifications::mute(app, *length),
+            None => log::warn!("unknown tray menu entry: {id}"),
+        },
+    }
+}
+
+/// What the redesign's menu needs from the tray's state.
+pub struct MenuState {
+    pub recording: bool,
+    pub muted: bool,
+    pub lines: Vec<String>,
+}
+
+pub fn menu_state(app: &AppHandle) -> MenuState {
+    let badge = app.state::<Badges>();
+    let badge = badge.0.lock().unwrap_or_else(PoisonError::into_inner);
+    let lines = app.state::<StatusLines>();
+    let lines = lines.0.lock().unwrap_or_else(PoisonError::into_inner);
+    MenuState {
+        recording: badge.recording.is_some(),
+        muted: badge.muted.is_some(),
+        lines: lines.iter().filter_map(|line| line.text().ok()).collect(),
+    }
 }
 
 /// Status lines modules put on top of the menu (TimeLog, RF-24), kept so a rebuilt menu shows them again.
@@ -90,12 +146,14 @@ pub fn add_status_lines(app: &AppHandle, lines: &[&MenuItem<Wry>]) {
     refresh(app);
 }
 
-/// After the language changes or an update turns up (RNF-14).
+/// After the language changes or an update turns up (RNF-14). The redesign's menu reads its state when it opens.
 pub fn refresh(app: &AppHandle) {
     let Some(tray) = app.tray_by_id(ID) else {
         return;
     };
-    if let Err(e) = menu(app).and_then(|menu| tray.set_menu(Some(menu))) {
+    if NATIVE_MENU.load(Ordering::Relaxed)
+        && let Err(e) = menu(app).and_then(|menu| tray.set_menu(Some(menu)))
+    {
         log::warn!("tray menu not refreshed: {e}");
     }
     show_badges(app);
@@ -135,6 +193,15 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         }
         menu.append(&lengths)?;
     }
+    // RF-59: Focus mode's switch.
+    menu.append(&CheckMenuItem::with_id(
+        app,
+        FOCUS,
+        text("focus.name"),
+        true,
+        modules::focus::runtime::is_on(app),
+        None::<&str>,
+    )?)?;
     menu.append(&PredefinedMenuItem::separator(app)?)?;
     let lines = app
         .state::<StatusLines>()

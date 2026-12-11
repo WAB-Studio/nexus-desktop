@@ -82,3 +82,14 @@
   width: var(--logo-size-md);
   height: var(--logo-size-md);
 }
+
+.history-row summary {
+  cursor: pointer;
+}
+
+.history-batch {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0;
+  padding-inline-start: var(--space-4);
+}

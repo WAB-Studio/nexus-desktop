@@ -1,7 +1,6 @@
 {
   "title": "Inbox",
   "empty": "Nothing waiting for review. Receipts HomeFund receives land here for you to accept.",
-  "loading": "Reading the Inbox from HomeFund…",
   "refresh": "Refresh",
   "accept": "Accept",
   "edit": "Edit",
