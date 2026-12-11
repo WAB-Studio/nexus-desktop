@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use super::notifications::NotificationSettings;
 use super::registry::ModuleRegistry;
+use super::zoom;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -56,6 +57,8 @@ pub struct Settings {
     /// RF-47: the notification kinds switched off and the tray's mute.
     pub notifications: NotificationSettings,
     pub study: StudySettings,
+    /// RF-63: each app's website zoom in percent; an app not here is at 100 %.
+    pub web_zoom: BTreeMap<String, u32>,
 }
 
 /// RF-45: the reminder after days without a studyAid session.
@@ -186,6 +189,20 @@ impl Settings {
         let json = serde_json::to_string_pretty(self).expect("settings always serialize");
         std::fs::write(&temp, json)?;
         std::fs::rename(temp, path)
+    }
+
+    /// RF-63: on the grid, whatever a hand edit left in the file.
+    pub fn zoom_of(&self, module: &str) -> u32 {
+        self.web_zoom
+            .get(module)
+            .map_or(zoom::DEFAULT, |&percent| zoom::clamp(f64::from(percent)))
+    }
+
+    pub fn set_web_zoom(&mut self, module: &str, percent: u32) {
+        match zoom::clamp(f64::from(percent)) {
+            zoom::DEFAULT => self.web_zoom.remove(module),
+            percent => self.web_zoom.insert(module.to_string(), percent),
+        };
     }
 
     /// A module that no longer exists is skipped; a new one goes after the saved order.

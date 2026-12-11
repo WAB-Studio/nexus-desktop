@@ -104,6 +104,8 @@ const COMMANDS: &[&str] = &[
     "gmail_disconnect",
     "show_web_view",
     "hide_web_views",
+    "web_zoom",
+    "reset_web_zoom",
     "settings",
     "appearance",
     "set_language",

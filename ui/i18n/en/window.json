@@ -108,5 +108,7 @@
     "note": "One session opens HomeFund, Nodex, TimeLog and WordBook. Your keys stay in Windows' secure store."
   },
   "webNotLoadedTitle": "{{name}} didn't load",
+  "zoomLevel": "Zoom {{percent}} %",
+  "zoomReset": "Reset",
   "moved": "{{name}} moved to position {{position}} of {{count}}"
 }

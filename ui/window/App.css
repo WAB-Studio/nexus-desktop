@@ -35,9 +35,16 @@ body,
   outline-offset: calc(-1 * var(--focus-width));
 }
 
-/* The website's webview is drawn over this area by the core. */
+/* The website's webview is drawn over the area under the zoom line (RF-63), when there is one. */
 .web-view {
+  display: flex;
+  flex-direction: column;
   height: 100%;
+}
+
+.web-area {
+  flex: 1;
+  min-height: 0;
 }
 
 /* Every native view (Home, Inbox, History, Sync, Settings): one column centered in the content, so a wide window

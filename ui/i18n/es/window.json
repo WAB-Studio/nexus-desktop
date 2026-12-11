@@ -108,5 +108,7 @@
     "note": "Una sola sesión abre HomeFund, Nodex, TimeLog y WordBook. Tus claves se guardan en el almacén seguro de Windows."
   },
   "webNotLoadedTitle": "{{name}} no cargó",
+  "zoomLevel": "Zoom {{percent}} %",
+  "zoomReset": "Restablecer",
   "moved": "{{name}} movida a la posición {{position}} de {{count}}"
 }

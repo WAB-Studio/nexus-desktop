@@ -13,3 +13,4 @@ pub mod propose;
 pub mod quoted;
 pub mod registry;
 pub mod settings;
+pub mod zoom;
