@@ -126,21 +126,25 @@ impl Inbox {
     }
 }
 
+/// One dictation: what was heard, the simulated minute it started and the one its transcription ended.
+pub type Dictation = (String, u64, u64);
+
 /// Three dictations as the bar makes them: the model loads while the key is held, then the phrase is transcribed
-/// in Spanish or English. The engine lives all day, as the app's does. Each text comes with the simulated minute
-/// its transcription ended, when the idle time starts. `loaded_until` is the minute the model goes after its idle
-/// time (`u64::MAX` while dictating): on the runner a transcription takes ~30-50 s of wall time, so nothing guesses
-/// it. `None` without a model.
+/// in Spanish or English. The engine lives all day, as the app's does. On the runner one transcription takes 30-90 s
+/// of wall time, so nothing is guessed: each dictation waits until the last one's model is gone (`DICTATIONS` are
+/// the earliest starts), and `loaded_until` says until when the model is loaded (`u64::MAX` while dictating) for the
+/// report. `None` without a model.
 pub fn dictate(
     clock: &SimClock,
     idle_minutes: u64,
     loaded_until: &AtomicU64,
-) -> Option<Vec<(String, u64)>> {
+) -> Option<Vec<Dictation>> {
     let model = PathBuf::from(std::env::var_os("NEXUS_SOAK_WHISPER")?);
     let stt = Arc::new(WhisperStt::new(model));
-    let mut texts = Vec::new();
-    for minute in DICTATIONS {
-        clock.until(minute);
+    let (mut dictations, mut next) = (Vec::new(), 0);
+    for earliest in DICTATIONS {
+        let start = earliest.max(next);
+        clock.until(start);
         loaded_until.store(u64::MAX, Ordering::SeqCst);
         let preparing = thread::spawn({
             let stt = stt.clone();
@@ -150,11 +154,13 @@ pub fn dictate(
         preparing.join().unwrap().unwrap();
         let text = stt.transcribe(&phrase(), &["es", "en"]).unwrap();
         let done = clock.minute();
-        loaded_until.store(released(done, idle_minutes), Ordering::SeqCst);
-        texts.push((text, done));
+        let gone = released(done, idle_minutes);
+        loaded_until.store(gone, Ordering::SeqCst);
+        dictations.push((text, start, done));
+        next = gone + SAMPLE_EVERY;
     }
     clock.until(DAY);
-    Some(texts)
+    Some(dictations)
 }
 
 /// Three seconds of a rising tone at 16 kHz.
@@ -170,10 +176,10 @@ fn phrase() -> Vec<f32> {
 /// Each dictation loaded the model, and the samples after its idle time are back where they were before it.
 pub fn whisper_checks(
     samples: &[Sample],
-    texts: Option<Vec<(String, u64)>>,
+    dictations: Option<Vec<Dictation>>,
     idle_minutes: u64,
 ) -> Checks {
-    let Some(texts) = texts else {
+    let Some(dictations) = dictations else {
         return vec![(
             "Whisper: not run (NEXUS_SOAK_WHISPER not set)".into(),
             false,
@@ -181,7 +187,7 @@ pub fn whisper_checks(
     };
     let private = |s: &Sample| s.private as f64 / MB;
     let mut checks = Vec::new();
-    for (minute, (text, done)) in DICTATIONS.into_iter().zip(texts) {
+    for (text, minute, done) in dictations {
         let at = |from: u64| samples.iter().find(|s| s.minute >= from).map(private);
         let released = released(done, idle_minutes);
         let (Some(before), Some(after)) = (at(minute - 5), at(released)) else {

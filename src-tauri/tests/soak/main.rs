@@ -5,7 +5,8 @@
 //! file, then writes a table and the trend to the job summary and fails on growth. Opt-in, for CI's soak job;
 //! from `src-tauri/`:
 //! `NEXUS_SOAK_WHISPER=<ggml model> cargo test --release --test soak -- --ignored --nocapture`
-//! `NEXUS_SOAK_SPEED` (default 60: one simulated minute per second) changes the pace.
+//! `NEXUS_SOAK_SPEED` (default 30: one simulated minute every 2 s) changes the pace. Not faster: one CPU
+//! transcription takes 30-90 s of wall time on the runner, and three must fit in the day with their idle times.
 #![cfg(windows)]
 
 #[path = "../common/mod.rs"]
@@ -38,9 +39,9 @@ const UPLOAD_EVERY: u64 = 60;
 const WHISPER_IDLE: Duration = Duration::from_secs(60);
 
 #[test]
-#[ignore = "about 8 minutes; CI's soak job runs it (see the header)"]
+#[ignore = "about 16 minutes; CI's soak job runs it (see the header)"]
 fn an_eight_hour_day_does_not_grow() {
-    let speed = std::env::var("NEXUS_SOAK_SPEED").map_or(60, |s| s.parse().unwrap());
+    let speed = std::env::var("NEXUS_SOAK_SPEED").map_or(30, |s| s.parse().unwrap());
     let clock = Arc::new(SimClock::new(speed));
     let dir = std::env::temp_dir().join(format!("nexus-soak-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&dir).unwrap();
@@ -82,8 +83,12 @@ fn an_eight_hour_day_does_not_grow() {
     )];
     checks.extend(inbox.finish(&shown, &held));
     checks.extend(meeting.join().unwrap());
-    let texts = dictation.join().unwrap();
-    checks.extend(day::whisper_checks(&samples, texts, whisper_idle_minutes));
+    let dictations = dictation.join().unwrap();
+    checks.extend(day::whisper_checks(
+        &samples,
+        dictations,
+        whisper_idle_minutes,
+    ));
 
     let (markdown, flags) = report(&samples, &checks, speed);
     println!("{markdown}");
