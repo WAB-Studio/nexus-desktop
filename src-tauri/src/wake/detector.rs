@@ -172,7 +172,7 @@ impl OnnxDetector {
         // Raw 16-bit values as floats, not scaled to [-1, 1]: what the melspectrogram model was made for.
         let audio: Vec<f32> = self.audio.iter().map(|&s| f32::from(s)).collect();
         let mel = run(&self.mel, &[1, MEL_INPUT], audio)?;
-        for frame in mel.chunks_exact(MEL_BINS) {
+        for frame in mel.as_chunks::<MEL_BINS>().0 {
             // openWakeWord's transform, which brings the ONNX melspectrogram close to Google's original.
             self.mel_frames
                 .push_back(std::array::from_fn(|i| frame[i] / 10.0 + 2.0));
