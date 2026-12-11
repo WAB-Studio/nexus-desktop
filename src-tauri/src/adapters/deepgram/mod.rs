@@ -116,7 +116,7 @@ fn unanswered(audio: &Path, e: reqwest::Error) -> PortError {
     ))
 }
 
-/// Beside the joined channel (`app.upload.flac` → `app.upload.timed-out`): its upload timed out once.
+/// Beside the piece uploaded (`app.upload-0.flac` → `app.upload-0.timed-out`): its upload timed out once.
 fn timed_out(audio: &Path) -> PathBuf {
     audio.with_extension("timed-out")
 }
@@ -149,7 +149,7 @@ impl Transcriber for Deepgram {
         language: Option<&str>,
     ) -> Result<Vec<Utterance>, PortError> {
         let key = self.key()?;
-        // Streamed from the disk: a 3-hour channel is still ~100 MB as FLAC.
+        // Streamed from the disk: a piece of a channel is still ~15 MB as FLAC.
         let file = tokio::fs::File::open(audio)
             .await
             .map_err(|e| PortError::Failed(format!("disk: {e}")))?;
