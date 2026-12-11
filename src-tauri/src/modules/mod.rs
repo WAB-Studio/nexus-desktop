@@ -91,6 +91,6 @@ pub fn connect(app: &App) {
         mcp,
     )));
     // RF-62: reminders are saved on this PC.
-    let reminders = app.state::<Arc<Reminders>>().inner().clone();
-    outbox.connect(Arc::new(reminders::connector::ReminderConnector(reminders)));
+    let saved = app.state::<Arc<Reminders>>().inner().clone();
+    outbox.connect(Arc::new(reminders::connector::ReminderConnector(saved)));
 }
