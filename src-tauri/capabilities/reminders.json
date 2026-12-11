@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "reminders",
+  "description": "Main window: Home's reminders (list, cancel, move) and Settings' local MCP address for Claude apps (RF-62)",
+  "webviews": ["main"],
+  "permissions": [
+    "allow-upcoming-reminders",
+    "allow-cancel-upcoming-reminder",
+    "allow-move-reminder",
+    "allow-local-mcp",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
+  ]
+}

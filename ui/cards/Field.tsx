@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Card, CardProblems } from "../api/interpret";
 import { formatMoney, parseMoney } from "./money";
 import { DateField } from "./DateField";
+import { DateTimeField } from "./DateTimeField";
 import { Options } from "./Options";
 import { SecretField } from "./SecretField";
 import { child } from "./pointer";
@@ -113,6 +114,8 @@ export function Field({ card, problems, path, name, value, onEdit, onSave, onRec
     );
   } else if (format?.kind === "date" && (typeof value === "string" || empty)) {
     control = <DateField id={id} path={path} value={value ?? ""} onEdit={onEdit} onSave={onSave} />;
+  } else if (format?.kind === "dateTime" && (typeof value === "string" || empty)) {
+    control = <DateTimeField id={id} path={path} value={value ?? ""} onEdit={onEdit} onSave={onSave} />;
   } else if (label === undefined && long) {
     // Enter is a new line here; Ctrl+Enter saves.
     control = (

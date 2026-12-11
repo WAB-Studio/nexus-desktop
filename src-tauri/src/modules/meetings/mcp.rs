@@ -4,7 +4,6 @@
 //! isn't loopback (DNS rebinding) and any request with an `Origin`, so a web page can't read it.
 //! Nothing here writes.
 
-use std::net::Ipv4Addr;
 use std::sync::{Arc, Mutex};
 
 use axum::Router;
@@ -21,7 +20,6 @@ use rmcp::transport::streamable_http_server::session::local::LocalSessionManager
 use rmcp::transport::streamable_http_server::{StreamableHttpServerConfig, StreamableHttpService};
 use rmcp::{ErrorData, ServerHandler};
 use serde_json::{Value, json};
-use tokio::net::TcpListener;
 use uuid::Uuid;
 
 use super::summary;
@@ -29,15 +27,16 @@ use crate::adapters::bearer;
 use crate::ports::meeting_store::MeetingStore;
 use crate::ports::{PortError, SecretStore};
 
-/// `http://127.0.0.1:47615/mcp`.
+/// `http://127.0.0.1:47615/mcp`, served by `adapters::mcp::local` with the reminders' tools (RF-62).
 pub const PORT: u16 = 47615;
 
+/// The meetings' read tools, also part of Nexus's local MCP (`adapters::mcp::local`).
 #[derive(Clone)]
-struct Archive {
+pub struct Archive {
     store: Arc<dyn MeetingStore>,
 }
 
-/// The key's entry in the credential store.
+/// The key's entry in the credential store: the key of Nexus's whole local MCP, Meetings' and reminders'.
 const KEY: &str = "meetings-mcp-key";
 
 /// The key clients send, made the first time it is asked for and kept in the credential store.
@@ -53,12 +52,6 @@ pub fn key(secrets: &dyn SecretStore) -> Result<String, PortError> {
     Ok(key)
 }
 
-/// Serves until Nexus closes; fails only if the port can't be taken.
-pub async fn serve(store: Arc<dyn MeetingStore>, key: String) -> std::io::Result<()> {
-    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, PORT)).await?;
-    axum::serve(listener, router(store, key)).await
-}
-
 /// `/mcp`, answering only requests with `key`.
 pub fn router(store: Arc<dyn MeetingStore>, key: String) -> Router {
     archive(store).layer(middleware::from_fn_with_state(Arc::new(key), guard))
@@ -66,7 +59,7 @@ pub fn router(store: Arc<dyn MeetingStore>, key: String) -> Router {
 
 /// `/mcp` without the key: the bar's questions read it in process behind their own (`adapters::mcp::reads`, RF-05).
 pub fn archive(store: Arc<dyn MeetingStore>) -> Router {
-    let archive = Archive { store };
+    let archive = Archive::new(store);
     let service = StreamableHttpService::new(
         move || Ok(archive.clone()),
         LocalSessionManager::default().into(),
@@ -82,7 +75,7 @@ async fn guard(State(key): State<Arc<String>>, request: Request, next: Next) -> 
     }
 }
 
-fn tools() -> Vec<Tool> {
+pub fn tools() -> Vec<Tool> {
     let schema = |properties: Value| -> JsonObject {
         let required: Vec<&String> = properties.as_object().unwrap().keys().collect();
         let schema = json!({ "type": "object", "properties": properties, "required": required });
@@ -117,25 +110,12 @@ fn tools() -> Vec<Tool> {
     ]
 }
 
-impl ServerHandler for Archive {
-    fn get_info(&self) -> ServerConfig {
-        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
-            .with_instructions("The user's recorded meetings, read-only.")
+impl Archive {
+    pub fn new(store: Arc<dyn MeetingStore>) -> Self {
+        Self { store }
     }
 
-    async fn list_tools(
-        &self,
-        _request: Option<PaginatedRequestParams>,
-        _context: RequestContext<RoleServer>,
-    ) -> Result<ListToolsResult, ErrorData> {
-        Ok(ListToolsResult::with_all_items(tools()))
-    }
-
-    async fn call_tool(
-        &self,
-        request: CallToolRequestParams,
-        _context: RequestContext<RoleServer>,
-    ) -> Result<CallToolResponse, ErrorData> {
+    pub fn call(&self, request: CallToolRequestParams) -> Result<CallToolResult, ErrorData> {
         let arguments = request.arguments.unwrap_or_default();
         let argument = |name: &str| {
             arguments
@@ -177,6 +157,29 @@ impl ServerHandler for Archive {
                 ));
             }
         };
-        Ok(result.into())
+        Ok(result)
+    }
+}
+
+impl ServerHandler for Archive {
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_instructions("The user's recorded meetings, read-only.")
+    }
+
+    async fn list_tools(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<ListToolsResult, ErrorData> {
+        Ok(ListToolsResult::with_all_items(tools()))
+    }
+
+    async fn call_tool(
+        &self,
+        request: CallToolRequestParams,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<CallToolResponse, ErrorData> {
+        Ok(self.call(request)?.into())
     }
 }

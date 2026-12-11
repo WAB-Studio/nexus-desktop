@@ -19,6 +19,9 @@
     },
     "focus": {
       "closed": "Un juego que cerró el modo enfoque"
+    },
+    "reminders": {
+      "reminder": "Recordatorios"
     }
   },
   "mutedUntil": "Todo está silenciado hasta las {{time}}.",

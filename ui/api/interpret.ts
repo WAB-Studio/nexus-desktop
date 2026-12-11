@@ -29,6 +29,7 @@ export type FieldFormat =
   | { kind: "folders"; tool: string }
   | { kind: "longText" }
   | { kind: "date" }
+  | { kind: "dateTime" }
   | { kind: "secret" };
 
 export interface Card extends Draft {

@@ -227,6 +227,10 @@ pub fn run() {
             commands::dictation::remove_whisper_gpu,
             commands::studyaid::studyaid_start_dictation,
             commands::studyaid::studyaid_stop_dictation,
+            commands::reminders::upcoming_reminders,
+            commands::reminders::cancel_upcoming_reminder,
+            commands::reminders::move_reminder,
+            commands::reminders::local_mcp,
         ])
         .build(tauri::generate_context!());
     let app = match app {
@@ -294,6 +298,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     commands::outbox::setup(app)?;
     // Before the runtimes whose background jobs report to it (RF-39).
     app.manage(core::background::BackgroundJobs::default());
+    modules::reminders::runtime::setup(app);
     testing::setup(app)?;
     app.manage(Arc::new(screen::HeldScreen::default()));
     app.manage(commands::review::ReviewState::default());
@@ -318,6 +323,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     modules::connect(app);
     adapters::windows::toast::setup(app);
     modules::studyaid::reminder::setup(app);
+    modules::reminders::runtime::start(app);
     modules::studyaid::study_time::setup(app);
     modules::homefund::runtime::setup(app);
     // After the notifier and the store; puts the proxy back in line with the saved switch (RF-59).

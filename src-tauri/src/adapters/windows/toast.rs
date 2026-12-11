@@ -3,9 +3,9 @@
 use std::sync::Arc;
 
 use tauri::{App, AppHandle, Emitter};
-use tauri_winrt_notification::Toast;
+use tauri_winrt_notification::{LoopableSound, Scenario, Sound, Toast};
 
-use crate::core::notifications::GatedNotifier;
+use crate::core::notifications::{ALARM, GatedNotifier, REMINDER};
 use crate::ports::{Notification, Notifier, PortError};
 
 /// Rust-side event carrying the pressed button's `NotificationAction::id`; each feature listens for its own.
@@ -21,6 +21,16 @@ impl Notifier for ToastNotifier {
         let mut toast = Toast::new(&self.app_id)
             .title(&notification.title)
             .text1(&notification.body);
+        // RF-62: a reminder stays on screen with Windows' reminder sound; an alarm loops Windows' alarm sound.
+        toast = match notification.kind.as_str() {
+            REMINDER => toast
+                .scenario(Scenario::Reminder)
+                .sound(Some(Sound::Reminder)),
+            ALARM => toast
+                .scenario(Scenario::Alarm)
+                .sound(Some(Sound::Loop(LoopableSound::Alarm))),
+            _ => toast,
+        };
         for action in &notification.actions {
             toast = toast.add_button(&action.label, &action.id);
         }

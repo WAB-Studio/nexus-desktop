@@ -12,6 +12,7 @@ pub mod mail;
 pub mod meeting_directory;
 pub mod meeting_library;
 pub mod meeting_store;
+pub mod reminders;
 pub mod selection;
 pub mod speech;
 pub mod transcription;

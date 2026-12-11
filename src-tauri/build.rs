@@ -160,6 +160,10 @@ const COMMANDS: &[&str] = &[
     "tray_menu",
     "tray_menu_action",
     "fit_tray_menu",
+    "upcoming_reminders",
+    "cancel_upcoming_reminder",
+    "move_reminder",
+    "local_mcp",
 ];
 
 fn main() {
