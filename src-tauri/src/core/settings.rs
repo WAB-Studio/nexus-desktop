@@ -18,6 +18,16 @@ pub enum Language {
     En,
 }
 
+/// RF-50: Nexus's light or dark look; `System` follows Windows.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Theme {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
 /// Every field is optional in the file, so a setting added later starts at its default.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -31,6 +41,7 @@ pub struct Settings {
     pub language: Language,
     /// A `#rrggbb` color; `None` follows the Windows accent.
     pub accent: Option<String>,
+    pub theme: Theme,
     /// `None`: the interpreter's default model.
     pub claude_model: Option<String>,
     /// `None`: dictation's default Whisper model.

@@ -27,6 +27,12 @@
   "accent": "Accent color",
   "accentDefault": "Sage (default)",
   "accentCustom": "My own color",
+  "theme": "Theme",
+  "themes": {
+    "system": "Same as Windows",
+    "light": "Light",
+    "dark": "Dark"
+  },
   "claudeModel": "Claude model",
   "whisperModel": "Dictation model (Whisper)",
   "whisperUnknown": "{{model}} · not installed: pick a model",

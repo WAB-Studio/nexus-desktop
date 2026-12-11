@@ -161,6 +161,7 @@ Transcriber's id of it then point to nothing: move into an empty Nexus, or renam
 - **RF-42** See how much space the database takes, export and delete by hand by date range.
 - **RF-43** Open the log file and turn on the test MCP (see Test plan).
 - **RF-47** Notification control: Settings › Notifications has one switch per kind of Nexus notification or prompt ("Record this meeting?", a cut recording, meetings waiting for a Deepgram key, Inbox deliveries and failed actions, budgets, payments due). A kind switched off is never shown; with the meeting prompt off, meeting detection shows nothing. The tray's "Mute notifications" silences every notification and prompt for 1 hour, until tomorrow or until turned back on, with a dot on the tray icon while it lasts.
+- **RF-50** Choose the theme: same as Windows (the default), light or dark. It applies to every Nexus window at once, with no restart, and is kept across starts.
 
 ## Non-functional requirements
 
@@ -279,7 +280,7 @@ Rules:
 - Use `ui_tree` to find elements and `screenshot` to judge the design; don't guess coordinates.
 
 What to test, in this order:
-1. Each requirement RF-01 to RF-49 of the "Nexus Desktop — requirements" document: do the flow, check the card, save and verify with `read_state` that it reached the fake server with the right data.
+1. Each requirement RF-01 to RF-50 of the "Nexus Desktop — requirements" document: do the flow, check the card, save and verify with `read_state` that it reached the fake server with the right data.
 2. The failure scenarios: `offline`, `homefund_down`, `no_claude_session`, `two_meetings`. Check the one-line messages, that nothing is stored offline, that the card's Retry works and that nothing is duplicated.
 3. Performance: measure the bar 20 times (RNF-01) and read the idle RAM (RNF-02).
 4. Design: light and dark theme, Spanish and English, window at 100 % and 150 % scale. Look for cut-off texts, low contrast, invisible focus, colors outside the tokens and untranslated texts.
