@@ -14,44 +14,70 @@ use super::runtime::{CAPTIONS_CHANGED, CaptionsState, lock, log_refresh};
 use crate::adapters::deepgram::live::Said;
 use crate::adapters::deepgram::{self, Deepgram};
 
-/// The recorder's tap: the stream ends with the recording, and so does its caption.
+/// The recorder's tap: the stream ends with the recording, and so does its caption. A failure (no key yet, Deepgram
+/// down, a dropped socket) doesn't end the caption: it says why and tries again while the recording lasts, reading the
+/// key afresh each time, so a key added mid-meeting starts the captions. The recording itself never depends on them.
 pub fn start(app: &AppHandle, id: Uuid, meeting: MeetingApp) -> Option<Tap> {
-    let deepgram = app.try_state::<Deepgram>()?;
-    let ready = deepgram.key().ok().zip(deepgram.listen_url(true).ok());
+    app.try_state::<Deepgram>()?;
     let (tap, mut audio) = live::tap();
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         lock(&app.state::<CaptionsState>()).push(Caption::new(id, meeting));
         copilot::open(&app, id);
         log_refresh(&app);
-        let heard = |said: Said<'_>| {
-            change(&app, id, |caption| caption.heard(said.text, said.is_final));
-            let speaker = if said.channel == 1 {
-                Speaker::Me
-            } else {
-                Speaker::Others
+        let mut tries = 0usize;
+        loop {
+            let deepgram = app.state::<Deepgram>();
+            let ready = deepgram.key().ok().zip(deepgram.listen_url(true).ok());
+            let heard = |said: Said<'_>| {
+                change(&app, id, |caption| {
+                    caption.trouble = None;
+                    caption.heard(said.text, said.is_final)
+                });
+                let speaker = if said.channel == 1 {
+                    Speaker::Me
+                } else {
+                    Speaker::Others
+                };
+                copilot::heard(&app, id, speaker, said.text, said.is_final, said.start_ms);
             };
-            copilot::heard(&app, id, speaker, said.text, said.is_final, said.start_ms);
-        };
-        let ended = match &ready {
-            Some((key, listen)) => deepgram::live::stream(listen, key, &mut audio, heard).await,
-            None => Err((Trouble::NoKey, "no Deepgram key".into())),
-        };
-        // The recording ended first: Deepgram dropping the socket after it is no failure (R4-18).
-        if let Err((_, e)) = &ended
-            && audio.is_closed()
-        {
-            log::debug!("live captions ended: {e}");
-        } else if let Err((trouble, e)) = ended {
-            log::warn!("live captions stopped: {e}");
+            let ended = match &ready {
+                Some((key, listen)) => deepgram::live::stream(listen, key, &mut audio, heard).await,
+                None => Err((Trouble::NoKey, "no Deepgram key".into())),
+            };
+            // The recording ended: Deepgram dropping the socket after it is no failure (R4-18).
+            if audio.is_closed() {
+                if let Err((_, e)) = &ended {
+                    log::debug!("live captions ended: {e}");
+                }
+                break;
+            }
+            let Err((trouble, e)) = ended else { break };
+            if tries == 0 || trouble != Trouble::NoKey {
+                log::warn!("live captions stopped, trying again: {e}");
+            }
             change(&app, id, |caption| caption.trouble = Some(trouble));
-            until_the_end(&mut audio).await;
+            if !wait(&mut audio, RETRY[tries.min(RETRY.len() - 1)]).await {
+                break;
+            }
+            tries += 1;
         }
         lock(&app.state::<CaptionsState>()).retain(|c| c.id != id);
         copilot::close(&app, id);
         log_refresh(&app);
     });
     Some(tap)
+}
+
+/// Seconds between tries after a failure: quick at first, then every 30 s for as long as the recording lasts.
+const RETRY: [u64; 4] = [2, 5, 10, 30];
+
+/// Lets the recording's audio through for `secs`; false when the recording ended meanwhile.
+async fn wait(audio: &mut UnboundedReceiver<Vec<i16>>, secs: u64) -> bool {
+    let drain = async { while audio.recv().await.is_some() {} };
+    tokio::time::timeout(std::time::Duration::from_secs(secs), drain)
+        .await
+        .is_err()
 }
 
 fn change(app: &AppHandle, id: Uuid, change: impl FnOnce(&mut Caption)) {
@@ -61,9 +87,4 @@ fn change(app: &AppHandle, id: Uuid, change: impl FnOnce(&mut Caption)) {
         change(caption);
     }
     let _ = app.emit(CAPTIONS_CHANGED, captions.clone());
-}
-
-/// The recording goes on after a failure: its audio is let through until it ends.
-async fn until_the_end(audio: &mut UnboundedReceiver<Vec<i16>>) {
-    while audio.recv().await.is_some() {}
 }
