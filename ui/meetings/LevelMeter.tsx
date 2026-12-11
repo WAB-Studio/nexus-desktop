@@ -5,8 +5,9 @@ import "./LevelMeter.css";
 const FLOOR = -60;
 /** Above this the halo tints towards amber: near clipping. */
 const HOT = -3;
-/** At 0 dB the halo's radius is this many times the cone's; at silence it sits at the cone's edge. */
-const HALO_MAX = 1.5;
+/** At 0 dB the halo's radius is this many times the cone's; at silence it sits at the cone's edge. Wide enough that
+ * -6 dB and -28 dB are plainly different rings; `--cone-halo-max` in the tokens is the same number. */
+const HALO_MAX = 1.9;
 /** A peak meter's release: the halo rises at once and falls 25 dB per second. */
 const FALL_DB_PER_MS = 25 / 1000;
 
@@ -55,5 +56,5 @@ export function LevelMeter({ level, label }: { level: number | null; label: stri
   );
 }
 
-/** Below this a channel reads as "nothing". */
+/** Below this a channel has no level to show. */
 export const SILENCE = FLOOR;

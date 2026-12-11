@@ -27,6 +27,7 @@ use crate::ports::meeting_library::MeetingLibrary;
 use crate::ports::meeting_store::MeetingStore;
 use crate::ports::{SecretStore, Store};
 use crate::settings::{SettingsError, SettingsState};
+use crate::testing::TestMcp;
 
 /// What the General, Deepgram and Summaries pages show.
 #[derive(Serialize)]
@@ -37,6 +38,8 @@ pub struct MeetingsSettingsView {
     default_summary_model: &'static str,
     deepgram_model: &'static str,
     has_deepgram_key: bool,
+    /// A meeting gets captions and a transcript: a key, or the fake Deepgram while the test MCP is on (RNF-07).
+    transcribes: bool,
     /// An hour of meeting, both channels, in millionths of a dollar: one language, and mixed.
     hour_micros: u64,
     hour_mixed_micros: u64,
@@ -48,16 +51,20 @@ pub struct MeetingsSettingsView {
 
 #[tauri::command]
 pub fn meetings_settings(
+    app: AppHandle,
     state: State<'_, SettingsState>,
     secrets: State<'_, Arc<dyn SecretStore>>,
 ) -> MeetingsSettingsView {
     const HOUR_MS: u64 = 3_600_000;
+    let has_deepgram_key = secrets.get(deepgram::KEY).is_ok_and(|key| key.is_some());
+    let testing = app.try_state::<TestMcp>().is_some_and(|t| t.testing());
     MeetingsSettingsView {
         settings: state.get().meetings,
         summary_models: claude::SUMMARY_MODELS,
         default_summary_model: claude::EXTRACT_MODEL,
         deepgram_model: deepgram::MODEL,
-        has_deepgram_key: secrets.get(deepgram::KEY).is_ok_and(|key| key.is_some()),
+        has_deepgram_key,
+        transcribes: has_deepgram_key || testing,
         hour_micros: cost::estimate_micros(HOUR_MS, Some("es")),
         hour_mixed_micros: cost::estimate_micros(HOUR_MS, None),
         mcp_url: format!("http://127.0.0.1:{}/mcp", mcp::PORT),

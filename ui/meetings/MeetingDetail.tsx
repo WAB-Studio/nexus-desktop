@@ -1,6 +1,5 @@
 import back from "@fluentui/svg-icons/icons/chevron_left_20_regular.svg?raw";
 import dismissIcon from "@fluentui/svg-icons/icons/dismiss_16_regular.svg?raw";
-import editIcon from "@fluentui/svg-icons/icons/edit_20_regular.svg?raw";
 import { useEffect, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import nodexLogo from "../assets/logos/nodex.svg";
@@ -12,14 +11,17 @@ import { renameMeeting, retryMeeting, type CurrentMeeting, type PastMeeting } fr
 import { openMeetingsSettings } from "./settingsLink";
 import { ActionControls } from "./ActionControls";
 import { Approval } from "./Approval";
-import { DetailSide } from "./DetailSide";
+import { DetailSide, menuItems } from "./DetailSide";
+import { DetailTitle } from "./DetailTitle";
 import { FoundAt } from "./Found";
 import { Insights, marks } from "./Insights";
 import { titleOf, type Entry } from "./entries";
 import { LabelsPicker } from "./LabelsPicker";
 import { LiveRecording } from "./LiveRecording";
+import { MoreMenu } from "./MoreMenu";
 import { tone, troubleOf, useStatus, when } from "./MeetingList";
 import { Player, useAudio } from "./Player";
+import { useResummary } from "./resummary";
 import { NameVoice, Transcript, useTranscript, WithVoices } from "./Transcript";
 import { WhoIsWho } from "./WhoIsWho";
 import { WordReview } from "./WordReview";
@@ -45,7 +47,6 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
   const { t } = useTranslation();
   const status = useStatus();
   const [error, setError] = useState<{ code: string; detail: string | null } | null>(null);
-  const [renaming, setRenaming] = useState<string | null>(null);
   const [labels, setLabels] = useState(false);
   // Who is who open (`""`), or open on the voice to name (R3-06).
   const [who, setWho] = useState<string | null>(null);
@@ -69,6 +70,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
     );
   const { meeting } = entry;
   const done = entry.kind === "past" ? entry.meeting : null;
+  const resummary = useResummary(done, run, onChanged);
   // No audio on this PC: times are shown, not offered to play (R3-08).
   const seek = audio.available === false ? undefined : audio.seek;
 
@@ -100,13 +102,18 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
     );
 
   const title = titleOf(entry, t);
+  // The transcript was deleted or replaced: read it again.
+  const transcriptGone = () => {
+    setReread((n) => n + 1);
+    onChanged();
+  };
   return (
     <article
       className="meetings-detail"
       // RNF-16: Esc goes back to the list, unless a box, a question or the labels dialog has it.
       onKeyDown={(event) => {
         const target = event.target as HTMLElement;
-        if (event.key !== "Escape" || event.defaultPrevented || labels || renaming !== null) return;
+        if (event.key !== "Escape" || event.defaultPrevented || labels) return;
         if (target.closest("input, textarea, select, [role=group], dialog")) return;
         onBack();
       }}
@@ -117,44 +124,11 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
       </button>
       <header className="meetings-detail-head">
         <div className="meetings-detail-title">
-          {renaming === null ? (
-            <h1>
-              {title}
-              {done && (
-                <button
-                  className="meetings-icon-button meetings-rename-button"
-                  aria-label={t("meetings.detail.rename")}
-                  title={t("meetings.detail.rename")}
-                  onClick={() => setRenaming(title)}
-                >
-                  <span aria-hidden dangerouslySetInnerHTML={{ __html: editIcon }} />
-                </button>
-              )}
-            </h1>
-          ) : (
-            <form
-              className="meetings-rename"
-              onSubmit={(event) => {
-                event.preventDefault();
-                run(() => renameMeeting(meeting.id, renaming), () => {
-                  setRenaming(null);
-                  onChanged();
-                });
-              }}
-            >
-              <input
-                className="meetings-select"
-                aria-label={t("meetings.detail.rename")}
-                autoFocus
-                value={renaming}
-                onChange={(event) => setRenaming(event.target.value)}
-              />
-              <button className="meetings-button primary">{t("meetings.detail.renameSave")}</button>
-              <button type="button" className="meetings-text-button" onClick={() => setRenaming(null)}>
-                {t("meetings.detail.renameCancel")}
-              </button>
-            </form>
-          )}
+          <DetailTitle
+            title={title}
+            editable={!!done}
+            onRename={(name) => run(() => renameMeeting(meeting.id, name), onChanged)}
+          />
           <p className="meetings-detail-meta">
             <span>{[when(entry), t(`meetings.apps.${meeting.app}`), status(entry)[0]].filter(Boolean).join(" · ")}</span>
             {done && (
@@ -168,6 +142,10 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
             {t("meetings.detail.note")}
           </button>
         )}
+        <MoreMenu
+          label={t("meetings.detail.more")}
+          items={menuItems(entry, !!lines, resummary, run, { onChanged, onDeleted, onTranscriptDeleted: transcriptGone }, t)}
+        />
       </header>
       {error && (
         <p className="meetings-status attention" role="alert">
@@ -212,15 +190,9 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
           <DetailSide
             entry={entry}
             lines={lines}
-            run={run}
+            resummary={resummary}
             onWho={() => setWho("")}
             onCorrections={() => setReviewing(true)}
-            onChanged={onChanged}
-            onDeleted={onDeleted}
-            onTranscriptDeleted={() => {
-              setReread((n) => n + 1);
-              onChanged();
-            }}
           />
         </div>
       </NameVoice.Provider>

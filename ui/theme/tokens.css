@@ -154,10 +154,8 @@
   /* Settings' category list. */
   --settings-nav-width: 200px;
   --content-max-width: 640px;
-  /* Views with a list and a detail side by side (Meetings). */
-  --content-wide-max-width: 1120px;
-  /* A meeting's detail: two columns that use a wide window, without lines too long to read. */
-  --content-detail-max-width: 1680px;
+  /* Every Meetings page (list, a meeting, its words, settings): the window's width next to the sidebar, up to this. */
+  --meetings-page-max-width: 1600px;
   --side-column-width: 320px;
   --main-column-min-width: 420px;
   /* Cards side by side in a grid wrap below this width. */
@@ -382,7 +380,7 @@
      box is reserved so the layout never moves. */
   --cone-size: 76px;
   --cone-cap-size: calc(var(--cone-size) * 0.28);
-  --cone-halo-max: 1.5;
+  --cone-halo-max: 1.9;
   --cone-box: calc(var(--cone-size) * var(--cone-halo-max));
   /* The prompt's time-left bar. */
   --prompt-timer-height: 3px;
@@ -394,8 +392,6 @@
   --play-button-size: 44px;
   --popover-max-width: 260px;
   --date-column-width: 52px;
-  --toc-width: 220px;
-  --summary-max-width: 700px;
   --summary-padding-block: 30px;
   --summary-padding-inline: 40px;
   --line-height-summary: 1.7;

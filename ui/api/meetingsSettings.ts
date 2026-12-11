@@ -67,6 +67,8 @@ export type MeetingsSettingsView = {
   defaultSummaryModel: string;
   deepgramModel: string;
   hasDeepgramKey: boolean;
+  /** Captions and a transcript will come: a key, or the fake Deepgram in test mode. */
+  transcribes: boolean;
   /** An hour of meeting, both channels, in millionths of a dollar: one language, and mixed. */
   hourMicros: number;
   hourMixedMicros: number;

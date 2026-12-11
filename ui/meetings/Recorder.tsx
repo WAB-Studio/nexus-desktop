@@ -99,7 +99,7 @@ function Setup({ devices }: { devices: ReturnType<typeof useDevices> }) {
     meetingRecordingDefaults().then(setDefaults, () => {});
     meetingsSettings().then((view) => {
       setPrefs(view.settings);
-      setHasKey(view.hasDeepgramKey);
+      setHasKey(view.transcribes);
     }, () => {});
   }, []);
 
@@ -190,32 +190,28 @@ export function Stopwatch({ ms }: { ms: number }) {
   );
 }
 
-/** As the core reports silence (or nothing read). */
-const NOTHING = -100;
-/** A level under the meter's floor: a number there means nothing. */
-const BELOW_THE_FLOOR = "–";
+/** No level to say: silence, a level under the meter's floor, paused, or nothing read yet. */
+const NO_LEVEL = "–";
 
-/** One channel's speaker cone, with its name and level under it ("Others −4 dB") and the loudest peak. */
+/**
+ * One channel's speaker cone, with its name and level under it ("Others −4 dB") and the loudest peak. The cone and
+ * the words show the same reading, so a louder number is always a larger ring.
+ */
 export function Channel(props: { name: string; reading: Reading; meter: string; paused?: boolean }) {
   const { t } = useTranslation();
   // Paused, nothing is heard (R5-29), but the peak so far stays written (R7-04).
-  const { level, said } = props.paused ? { level: null, said: null } : props.reading;
+  const said = props.paused ? null : props.reading.said;
   const { loudest } = props.reading;
-  const words = (db: number) => (db < SILENCE ? BELOW_THE_FLOOR : db.toFixed(1));
-  const now =
-    props.paused || (said !== null && said <= NOTHING)
-      ? t("meetings.recorder.nothing")
-      : said === null || said < SILENCE
-        ? BELOW_THE_FLOOR
-        : t("meetings.recorder.db", { value: Math.round(said) });
+  const heard = (db: number | null): db is number => db !== null && db >= SILENCE;
+  const now = heard(said) ? t("meetings.recorder.db", { value: Math.round(said) }) : NO_LEVEL;
   return (
     <div className="recorder-level">
-      <LevelMeter level={level} label={props.meter} />
+      <LevelMeter level={said} label={props.meter} />
       <span className="recorder-reading">
         {props.name} <span className="recorder-db">{now}</span>
       </span>
-      {loudest !== null && loudest > NOTHING && (
-        <span className="recorder-peak">{t("meetings.recorder.peak", { value: words(loudest) })}</span>
+      {heard(loudest) && (
+        <span className="recorder-peak">{t("meetings.recorder.peak", { value: loudest.toFixed(1) })}</span>
       )}
     </div>
   );
