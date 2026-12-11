@@ -132,7 +132,9 @@ pub async fn meeting_meter(app: AppHandle, others: Option<Others>, mic: Option<M
     let handle = app.clone();
     let on_level: OnLevel = Arc::new(move |level: Level| {
         let _ = handle.emit(LEVEL_CHANGED, level);
-        handle.get_webview_window(main_window::LABEL).is_some()
+        // The window, not `get_webview_window`: that is `None` once the window holds an app's child webview
+        // (HomeFund, Nodex...), which ended every meter after its first level and froze the view's readings.
+        handle.get_window(main_window::LABEL).is_some()
     });
     app.state::<MeterState>().lock().unwrap().start(
         &capture,
