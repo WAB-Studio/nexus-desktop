@@ -212,7 +212,7 @@ fn a_second_timeout_or_a_strange_answer_stops_the_retries() {
         // A timeout may have been charged: sent once more only, then the meeting waits for the person.
         unavailable(heard().await);
         assert!(matches!(heard().await, Err(PortError::Failed(_))));
-        std::fs::remove_file(dir.join("app.upload-0.timed-out")).unwrap();
+        std::fs::remove_file(dir.join("app.upload.timed-out")).unwrap();
         assert!(matches!(heard().await, Err(PortError::Failed(_))));
         std::fs::remove_dir_all(dir).unwrap();
     });

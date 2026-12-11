@@ -1,5 +1,5 @@
-//! The final transcription (RF-30): each channel's chunks joined into FLAC pieces of at most `PIECE_MS` and
-//! transcribed once, its result kept beside the recording so a retry never pays twice (RNF-18). The turns go to
+//! The final transcription (RF-30): each channel's chunks joined into one FLAC file and transcribed
+//! once, its result kept beside the recording so a retry never pays twice (RNF-18). The turns go to
 //! the meetings store (`utterances`); the transcript stays only on the PC (RF-32).
 
 use std::fs;
@@ -15,9 +15,11 @@ use super::recorder::Channel;
 use crate::ports::PortError;
 use crate::ports::transcription::{Transcriber, Utterance};
 
-/// Deepgram refuses a whole long meeting in one request (413 Payload Too Large): a channel is sent in pieces of
-/// about this long, each its own request, and their answers are stitched back at the piece's offset.
-const PIECE_MS: f64 = 25.0 * 60.0 * 1000.0;
+/// Deepgram's pre-recorded API takes at most 2 GB per request. A channel always goes whole, in one request, so its
+/// voices are diarized over the whole meeting. Mono 16-bit at 16 kHz is 32 000 B/s: 1:44 h (6 240 s) is ~200 MB as
+/// WAV, the upload that answered 413, and FLAC keeps speech at about half of that, ~100 MB. The limit is ~18 h of
+/// WAV and more as FLAC, so only a channel of many hours is refused here, before paying for anything.
+const MAX_UPLOAD: u64 = 2_000_000_000;
 
 /// One turn before it is numbered, in Meeting Transcriber's terms.
 #[derive(Debug, Clone, PartialEq)]
@@ -51,98 +53,42 @@ pub async fn heard(
 }
 
 /// Sends the channel's audio to Deepgram, paying for it, without looking at the cache; `None` if the channel
-/// recorded nothing (or its audio is gone). A piece already answered in a try that failed later isn't sent again.
+/// recorded nothing (or its audio is gone).
 pub async fn transcribe(
     dir: &Path,
     channel: Channel,
     transcriber: &dyn Transcriber,
     language: Option<&str>,
 ) -> Result<Option<Vec<Utterance>>, PortError> {
-    let pieces = {
+    let joined = {
         let dir = dir.to_path_buf();
-        tauri::async_runtime::spawn_blocking(move || pieces(&dir, channel))
+        tauri::async_runtime::spawn_blocking(move || join_chunks(&dir, channel))
             .await
             .map_err(|e| PortError::Failed(e.to_string()))?
             .map_err(disk)?
     };
-    let (mut heard, mut voices, mut any) = (Vec::new(), 0, false);
-    for (n, piece) in pieces.iter().enumerate() {
-        let Some(part) = transcribe_piece(dir, channel, n, piece, transcriber, language).await?
-        else {
-            continue;
-        };
-        any = true;
-        // Deepgram numbers the voices per request: each piece's are new ones, never silently merged with the
-        // earlier pieces'; the person tells them apart in Who is who.
-        let first = voices;
-        heard.extend(part.into_iter().map(|u| {
-            let speaker = u.speaker.map(|s| first + s);
-            voices = voices.max(speaker.map_or(0, |s| s + 1));
-            Utterance {
-                start_ms: u.start_ms + piece.offset_ms,
-                end_ms: u.end_ms + piece.offset_ms,
-                speaker,
-                text: u.text,
+    match joined {
+        Some(wav) => {
+            let size = fs::metadata(&wav).map_err(disk)?.len();
+            if size > MAX_UPLOAD {
+                let _ = fs::remove_file(&wav);
+                return Err(PortError::Failed(format!(
+                    "Too long for one transcription: the {} channel is {} MB as FLAC, over Deepgram's 2 GB",
+                    channel.name(),
+                    size / 1_000_000
+                )));
             }
-        }));
+            let heard = transcriber
+                .transcribe(&wav, channel == Channel::App, language)
+                .await;
+            // Made again for each try: only the chunks are kept.
+            if let Err(e) = fs::remove_file(&wav) {
+                log::warn!("a joined meeting channel not removed: {:?}", e.kind());
+            }
+            Ok(Some(heard?))
+        }
+        None => Ok(None),
     }
-    for n in 0..pieces.len() {
-        let _ = fs::remove_file(piece_cache(dir, channel, n));
-    }
-    Ok(any.then_some(heard))
-}
-
-/// One piece's answer, as Deepgram gave it: from its cache, or uploaded now and cached until the channel is done.
-async fn transcribe_piece(
-    dir: &Path,
-    channel: Channel,
-    n: usize,
-    piece: &Piece,
-    transcriber: &dyn Transcriber,
-    language: Option<&str>,
-) -> Result<Option<Vec<Utterance>>, PortError> {
-    let cache = piece_cache(dir, channel, n);
-    if let Some(utterances) = fs::read(&cache)
-        .ok()
-        .and_then(|json| serde_json::from_slice(&json).ok())
-    {
-        return Ok(Some(utterances));
-    }
-    let path = dir.join(format!("{}.upload-{n}.flac", channel.name()));
-    let written = {
-        let (path, piece) = (path.clone(), piece.clone());
-        tauri::async_runtime::spawn_blocking(move || {
-            flac::write(
-                &path,
-                usize::from(piece.spec.channels),
-                piece.spec.sample_rate as usize,
-                samples(piece.chunks),
-            )
-        })
-        .await
-        .map_err(|e| PortError::Failed(e.to_string()))?
-        .map_err(disk)?
-    };
-    if written == 0 {
-        fs::remove_file(&path).map_err(disk)?;
-        return Ok(None);
-    }
-    let heard = transcriber
-        .transcribe(&path, channel == Channel::App, language)
-        .await;
-    // Made again for each try: only the chunks are kept.
-    if let Err(e) = fs::remove_file(&path) {
-        log::warn!("a meeting channel's piece not removed: {:?}", e.kind());
-    }
-    let heard = heard?;
-    let json = serde_json::to_vec(&heard).expect("utterances always serialize");
-    manifest::write_whole(&cache, &json).map_err(disk)?;
-    Ok(Some(heard))
-}
-
-/// A piece's answer, kept only until the whole channel is answered (`app.upload-2.json`).
-fn piece_cache(dir: &Path, channel: Channel, n: usize) -> PathBuf {
-    dir.join(format!("{}.upload-{n}.json", channel.name()))
 }
 
 /// Keeps Deepgram's answer beside the recording, so it is never paid for again by mistake.
@@ -237,46 +183,47 @@ pub fn disk(e: io::Error) -> PortError {
     PortError::Failed(format!("disk: {e}"))
 }
 
-/// Consecutive chunks of one format sent as one request, `offset_ms` from the start of the recording.
-#[derive(Clone)]
-struct Piece {
-    chunks: Vec<PathBuf>,
-    spec: WavSpec,
-    offset_ms: u64,
-}
-
-/// The channel's readable chunks in pieces of `PIECE_MS` at most; a new format (the rate changed) starts a new
-/// piece too, so each is read at its own rate. Empty if the channel recorded nothing.
-fn pieces(dir: &Path, channel: Channel) -> io::Result<Vec<Piece>> {
-    let (mut pieces, mut at_ms, mut piece_start) = (Vec::<Piece>::new(), 0.0, 0.0);
-    for chunk in chunks(dir, channel)? {
-        let Some(reader) = open(&chunk) else { continue };
-        let spec = reader.spec();
-        let length_ms = f64::from(reader.duration()) * 1000.0 / f64::from(spec.sample_rate.max(1));
-        match pieces.last_mut() {
-            Some(piece) if piece.spec == spec && at_ms - piece_start < PIECE_MS => {
-                piece.chunks.push(chunk)
-            }
-            _ => {
-                piece_start = at_ms;
-                pieces.push(Piece {
-                    chunks: vec![chunk],
-                    spec,
-                    offset_ms: at_ms.round() as u64,
-                });
-            }
-        }
-        at_ms += length_ms;
+/// The channel's chunks in order, joined into one FLAC file beside them (`app.upload.flac`), a chunk at a time so a
+/// long meeting never sits whole in memory; `None` if the channel recorded nothing.
+fn join_chunks(dir: &Path, channel: Channel) -> io::Result<Option<PathBuf>> {
+    let (Some(spec), samples) = stream(dir, channel)? else {
+        return Ok(None);
+    };
+    let path = dir.join(format!("{}.upload.flac", channel.name()));
+    // The recorder writes 16 kHz (`audio_capture::SAMPLE_RATE`); `stream` makes it mono.
+    let written = flac::write(&path, 1, spec.sample_rate as usize, samples)?;
+    if written == 0 {
+        fs::remove_file(&path)?;
+        return Ok(None);
     }
-    Ok(pieces)
+    Ok(Some(path))
 }
 
-/// The chunks' samples, read a chunk at a time so a long meeting never sits whole in memory.
-fn samples(chunks: Vec<PathBuf>) -> impl Iterator<Item = i16> {
-    chunks
+/// The channel's format and its samples downmixed to mono, read a chunk at a time; no format if it recorded nothing.
+fn stream(
+    dir: &Path,
+    channel: Channel,
+) -> io::Result<(Option<WavSpec>, impl Iterator<Item = i16>)> {
+    let chunks = chunks(dir, channel)?;
+    let spec = chunks
+        .iter()
+        .find_map(|chunk| open(chunk))
+        .map(|r| r.spec());
+    let samples = chunks
         .into_iter()
         .filter_map(|chunk| open(&chunk))
-        .flat_map(|reader| reader.into_samples::<i16>().map_while(Result::ok))
+        .flat_map(|reader| {
+            let channels = usize::from(reader.spec().channels.max(1));
+            let mut samples = reader.into_samples::<i16>().map_while(Result::ok);
+            std::iter::from_fn(move || {
+                let (sum, n) = samples
+                    .by_ref()
+                    .take(channels)
+                    .fold((0i32, 0), |(sum, n), s| (sum + i32::from(s), n + 1));
+                (n == channels).then(|| (sum / channels as i32) as i16)
+            })
+        });
+    Ok((spec, samples))
 }
 
 /// A channel's chunk files, in order.

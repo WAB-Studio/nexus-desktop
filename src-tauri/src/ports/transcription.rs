@@ -18,7 +18,7 @@ pub struct Utterance {
 /// Speech to text of a whole recording (RF-30's final transcription): Deepgram in the app.
 #[async_trait]
 pub trait Transcriber: Send + Sync {
-    /// `audio`: a 16-bit mono FLAC file, one piece of a channel (`transcript::PIECE_MS`), sent as it is read. `diarize`: tell the voices apart (the meeting app's channel).
+    /// `audio`: a 16-bit mono FLAC file, sent as it is read, so a 3-hour meeting never sits whole in memory. `diarize`: tell the voices apart (the meeting app's channel).
     /// `language`: ISO 639-1 (`es`); `None` lets it mix Spanish and English.
     async fn transcribe(
         &self,
