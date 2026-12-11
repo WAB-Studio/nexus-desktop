@@ -10,6 +10,7 @@ import { DeliveryDetail, type Verb } from "./DeliveryDetail";
 import { DeliveryEditor } from "./DeliveryEditor";
 import { InboxNotes } from "./InboxNotes";
 import { reloadInbox, useInbox } from "./store";
+import { setChatOpen } from "../chat/chatOpen";
 import "./inbox.css";
 
 // Edit pressed on a notification or on the home: the window switches to the Inbox, which opens that delivery.
@@ -131,9 +132,16 @@ export function Inbox() {
           <h1 id="inbox-title">{t("inbox.title")}</h1>
           <p className="view-lead">{t("inbox.lead")}</p>
         </div>
-        <button type="button" className="button" onClick={() => run(async () => {})}>
-          {t("inbox.refresh")}
-        </button>
+        <div className="view-actions">
+          {pending.length > 0 && (
+            <button type="button" className="button button-primary" onClick={() => setChatOpen(true)}>
+              {t("review.open")}
+            </button>
+          )}
+          <button type="button" className="button" onClick={() => run(async () => {})}>
+            {t("inbox.refresh")}
+          </button>
+        </div>
       </header>
       {(notice ?? listError) && (
         <p className="inbox-notice" role="alert">

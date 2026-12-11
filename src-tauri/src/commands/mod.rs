@@ -21,6 +21,7 @@ pub mod meetings_storage;
 pub mod modules;
 pub mod notifications;
 pub mod outbox;
+pub mod review;
 pub mod session;
 pub mod settings;
 pub mod studyaid;

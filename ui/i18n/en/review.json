@@ -1,0 +1,28 @@
+{
+  "title": "Review with Claude",
+  "open": "Review with Claude",
+  "progress": "{{done}} of {{total}} reviewed",
+  "close": "Close the conversation",
+  "investigating": "Claude is checking each movement in HomeFund…",
+  "thinking": "Thinking…",
+  "input": "Message to Claude",
+  "placeholder": "Correct or confirm: \"#2 is a transfer to my Nequi\"",
+  "send": "Send",
+  "retry": "Retry",
+  "batch": "Proposal",
+  "saveAll_one": "Save the proposal",
+  "saveAll_other": "Save all {{count}}",
+  "saved_one": "{{saved}} of {{count}} saved",
+  "saved_other": "{{saved}} of {{count}} saved",
+  "failed": "{{n}}: not saved. {{reason}}",
+  "warning": "{{n}}: {{warning}}",
+  "decisions": {
+    "reject": "Reject",
+    "debt_payment": "Debt payment"
+  },
+  "errors": {
+    "unavailable": "Claude isn't available right now. Your message is still there to retry.",
+    "sign_in_required": "Sign in again to review the Inbox.",
+    "failed": "The conversation couldn't go on. Try again."
+  }
+}

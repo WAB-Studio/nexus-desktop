@@ -3,10 +3,11 @@
 // once the pipe is closed and the last reply is written, the process exits.
 import { createInterface } from "node:readline";
 
+import { chat } from "./chat.js";
 import { copilot } from "./copilot.js";
 import { extract } from "./extract.js";
 import { InterpretError, cancel, interpret } from "./interpret.js";
-import type { CancelRequest, CopilotRequest, ExtractRequest, Request, Response } from "./protocol.js";
+import type { CancelRequest, ChatRequest, CopilotRequest, ExtractRequest, Request, Response } from "./protocol.js";
 import { classify } from "./reason.js";
 import { stop } from "./session.js";
 
@@ -15,7 +16,7 @@ const send = (response: Response) => process.stdout.write(`${JSON.stringify(resp
 const lines = createInterface({ input: process.stdin });
 lines.on("line", async (line) => {
   // Not a request: nobody waits for a reply without an id, and throwing here would end the process.
-  let request: Request | ExtractRequest | CopilotRequest | CancelRequest | undefined;
+  let request: Request | ExtractRequest | CopilotRequest | ChatRequest | CancelRequest | undefined;
   try {
     request = JSON.parse(line);
   } catch {
@@ -28,7 +29,8 @@ lines.on("line", async (line) => {
   const id = request.id;
   const piece = (text: string) => send({ id, chunk: text });
   try {
-    if ("copilot" in request) send({ id, output: await copilot(request, piece) });
+    if ("chat" in request) send({ id, output: await chat(request, piece) });
+    else if ("copilot" in request) send({ id, output: await copilot(request, piece) });
     else if ("extract" in request) send({ id, output: await extract(request) });
     else send({ id, reply: await interpret(request, piece) });
   } catch (error) {

@@ -88,6 +88,23 @@ pub enum Copilot<'a> {
     Warm,
 }
 
+/// A conversation turn (RF-61): answered with `Chunk`s of the reply's `text`, then the whole reply as `Output`.
+#[derive(Serialize)]
+pub struct ChatRequest<'a> {
+    pub id: u64,
+    pub model: &'a str,
+    pub chat: Chat<'a>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Chat<'a> {
+    pub system: &'a str,
+    pub prompt: &'a str,
+    pub schema: &'a Value,
+    pub mcp_servers: &'a [McpServer],
+}
+
 /// A module's read-only tools, served by Nexus on 127.0.0.1 (`adapters::mcp::reads`), that Claude may call to
 /// answer questions (RF-05). `token` is that local server's key, never the session's.
 #[derive(Debug, Clone, Serialize)]
@@ -114,7 +131,7 @@ pub struct Response {
 #[serde(rename_all = "camelCase")]
 pub enum Outcome {
     Reply(Reply),
-    /// The answer to an `ExtractRequest`, or the copilot's whole text.
+    /// The answer to an `ExtractRequest` or a `ChatRequest`, or the copilot's whole text.
     Output(Value),
     /// A piece of an answer's text (the bar's or the copilot's); the outcome still follows.
     Chunk(String),

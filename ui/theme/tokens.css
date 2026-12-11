@@ -158,6 +158,8 @@
   --meetings-page-max-width: 1600px;
   --side-column-width: 320px;
   --main-column-min-width: 420px;
+  /* The chat panel at the window's right edge (RF-61). */
+  --chat-panel-width: 440px;
   /* Cards side by side in a grid wrap below this width. */
   --card-min-width: 300px;
   /* Inbox: the list and the detail, side by side down to these widths. */

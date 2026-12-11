@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { onInboxEdit } from "../api/inbox";
 import { listModules, onModulesChanged, setModuleOrder, type ModuleInfo } from "../api/modules";
 import { onSessionChanged, sessionStatus } from "../api/session";
+import { ChatPanel } from "../chat/ChatPanel";
+import { useChatOpen } from "../chat/chatOpen";
 import { requestEdit } from "../inbox/Inbox";
 import { useInbox } from "../inbox/store";
 import { hideWebViews, onFocusSidebar, onNavigateTo, onToggleSidebar } from "../api/window";
@@ -47,6 +49,7 @@ const VIEW_KEY = "window.view";
 function Shell() {
   const { t } = useTranslation();
   const inbox = useInbox().items;
+  const chat = useChatOpen();
   const [modules, setModules] = useState<ModuleInfo[]>([]);
   // Opened by a notification's Edit: the window starts on the Inbox with that delivery (RF-12); opened on a view
   // (`?view=settings`), on that view. The address is then cleared, so a reload (F5) comes back to the view last
@@ -152,20 +155,24 @@ function Shell() {
         onToggle={toggleSidebar}
         ref={sidebar}
       />
-      <main ref={content} className={web ? "content content-web" : "content"} tabIndex={-1}>
-        {/* Keyed by the entry, so choosing another one gets a fresh view after a failure. */}
-        <ViewBoundary key={current.id}>
-          {"View" in current ? (
-            <current.View key={opened} />
-          ) : ModuleView ? (
-            <ModuleView />
-          ) : web ? (
-            <WebView key={current.id} module={current.id} local={current.view.kind === "local"} focus={webFocus} />
-          ) : (
-            <p className="view view-message">{t("window.noView")}</p>
-          )}
-        </ViewBoundary>
-      </main>
+      <div className="window-body">
+        <main ref={content} className={web ? "content content-web" : "content"} tabIndex={-1}>
+          {/* Keyed by the entry, so choosing another one gets a fresh view after a failure. */}
+          <ViewBoundary key={current.id}>
+            {"View" in current ? (
+              <current.View key={opened} />
+            ) : ModuleView ? (
+              <ModuleView />
+            ) : web ? (
+              <WebView key={current.id} module={current.id} local={current.view.kind === "local"} focus={webFocus} />
+            ) : (
+              <p className="view view-message">{t("window.noView")}</p>
+            )}
+          </ViewBoundary>
+        </main>
+        {/* RF-61: beside the view, which narrows; a website's bounds follow it. */}
+        {chat && <ChatPanel />}
+      </div>
     </div>
   );
 }
