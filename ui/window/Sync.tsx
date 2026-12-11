@@ -5,6 +5,7 @@ import info from "@fluentui/svg-icons/icons/info_20_regular.svg?raw";
 import { retrySync, syncJobs, type SyncJob, type SyncStatus } from "../api/sync";
 // One date format across the window, the UI language's (R3-14, R4-17).
 import { stamp } from "../meetings/live";
+import { accountState, ago, useGmailAccounts } from "../settings/GmailAccounts";
 import { brandLogo, logoFor } from "./icons";
 import "./sync.css";
 
@@ -139,6 +140,41 @@ function Job({ job, onRetry }: { job: SyncStatus; onRetry: () => void }) {
           {t("window.sync.retryNow")}
         </button>
       )}
+      {job.job === "gmail" && <GmailAccounts />}
     </li>
+  );
+}
+
+/** The Gmail row's accounts: how many and how many to reconnect, and each one's state when opened. */
+function GmailAccounts() {
+  const { t } = useTranslation();
+  const [accounts] = useGmailAccounts();
+  if (accounts.length === 0) return null;
+  const reconnect = accounts.filter((account) => accountState(account)[1] === "reconnect").length;
+  return (
+    <details className="sync-accounts">
+      <summary className="item-meta">
+        {[
+          t("window.sync.gmailAccounts", { count: accounts.length }),
+          reconnect > 0 && t("window.sync.gmailReconnect", { count: reconnect }),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </summary>
+      <ul className="sync-account-list">
+        {accounts.map((account) => {
+          const [tone, state] = accountState(account);
+          return (
+            <li key={account.address} className="sync-account">
+              <span className="item-text">{account.address}</span>
+              <span className="item-meta">
+                {account.readMs === null ? t("gmail.notRead") : t("gmail.read", { ago: ago(account.readMs) })}
+              </span>
+              <span className={`chip chip-${tone}`}>{t(`gmail.state.${state}`)}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </details>
   );
 }

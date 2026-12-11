@@ -1,4 +1,4 @@
-/* Settings › Account: who is signed in, the apps the session opens and Gmail; signed out, the sign-in's two steps. */
+/* Settings › Account: who is signed in, the apps the session opens and the Gmail accounts; signed out, the sign-in's two steps. */
 .account-profile,
 .account-app,
 .account-gmail {
@@ -52,6 +52,22 @@
 
 .account-gmail {
   flex: 1;
+  align-items: start;
+}
+
+/* One row per Gmail account: address and last read, its chip, Reconnect and Remove. */
+.gmail-accounts {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gmail-account {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
 }
 
 .account-app-icon {

@@ -88,10 +88,15 @@ fn every_released_database_upgrades_with_nothing_lost() {
             let kept = secrets.get(key).unwrap();
             assert_eq!(kept.as_deref(), Some(*value), "{tag}: {key} changed");
         }
+        // RF-14: the one account of before joins the list of accounts with its token.
         let gmail = Gmail::new(secrets.clone());
-        assert_eq!(
-            gmail.address().unwrap().as_deref(),
-            Some("ana@example.com"),
+        assert_eq!(gmail.addresses().unwrap(), ["ana@example.com"], "{tag}");
+        assert!(secrets.get("google.gmail").unwrap().is_none(), "{tag}");
+        assert!(
+            secrets
+                .get("google.gmail.ana@example.com")
+                .unwrap()
+                .is_some(),
             "{tag}"
         );
 

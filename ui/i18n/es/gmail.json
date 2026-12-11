@@ -1,10 +1,22 @@
 {
   "title": "Correos del banco (Gmail)",
-  "connected": "Leyendo los comprobantes de {{address}} y enviándolos a la Bandeja de HomeFund.",
+  "connected": "Leyendo los comprobantes de estas cuentas y enviándolos a la Bandeja de HomeFund; uno que llegó a dos de ellas entra una sola vez.",
   "notConnected": "Conecta una cuenta de Gmail para enviar sus comprobantes de bancos y pagos a la Bandeja de HomeFund.",
   "connect": "Conectar Gmail",
+  "add": "Agregar cuenta de Gmail",
   "waiting": "Esperando a Google…",
-  "disconnect": "Desconectar",
+  "read": "Leído {{ago}}",
+  "notRead": "Aún sin leer",
+  "state": {
+    "ok": "Al día",
+    "waiting": "Esperando",
+    "failing": "Con errores; se reintenta sola",
+    "reconnect": "Reconectar"
+  },
+  "reconnect": "Reconectar",
+  "remove": "Quitar",
+  "removing": "Quitando…",
+  "removeLabel": "Quitar {{address}}",
   "connectedPage": "Gmail quedó conectado a Nexus. Ya puedes cerrar esta pestaña.",
   "errors": {
     "failed": "No se pudo conectar Gmail. Inténtalo de nuevo.",

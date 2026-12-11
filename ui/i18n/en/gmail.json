@@ -1,10 +1,22 @@
 {
   "title": "Bank emails (Gmail)",
-  "connected": "Reading receipts from {{address}} and sending them to HomeFund's Inbox.",
+  "connected": "Reading the receipts of these accounts and sending them to HomeFund's Inbox; one sent to two of them arrives once.",
   "notConnected": "Connect a Gmail account to send its bank and payment receipts to HomeFund's Inbox.",
   "connect": "Connect Gmail",
+  "add": "Add a Gmail account",
   "waiting": "Waiting for Google…",
-  "disconnect": "Disconnect",
+  "read": "Read {{ago}}",
+  "notRead": "Not read yet",
+  "state": {
+    "ok": "Up to date",
+    "waiting": "Waiting",
+    "failing": "Failing, retries by itself",
+    "reconnect": "Reconnect"
+  },
+  "reconnect": "Reconnect",
+  "remove": "Remove",
+  "removing": "Removing…",
+  "removeLabel": "Remove {{address}}",
   "connectedPage": "Gmail is connected to Nexus. You can close this tab.",
   "errors": {
     "failed": "Gmail couldn't be connected. Try again.",

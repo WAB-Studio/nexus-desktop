@@ -24,6 +24,7 @@ use crate::core::background::{BackgroundJobs, Job};
 use crate::core::notices::Notices;
 use crate::core::outbox::Outbox;
 use crate::i18n::text;
+use crate::ports::mail::Mailbox;
 use crate::ports::{ModuleConnector, Notification, Notifier, PortError, SecretStore};
 
 /// The Inbox may have changed: a new delivery (its `Delivery`) or a reconnect (`null`, something may be missed).
@@ -223,8 +224,9 @@ async fn watch_gmail(app: &AppHandle) {
 }
 
 async fn read_gmail(app: &AppHandle) -> Result<usize, PortError> {
-    let mailbox = app.state::<Gmail>();
-    if mailbox.address()?.is_none() {
+    let gmail = app.state::<Gmail>();
+    let addresses = gmail.addresses()?;
+    if addresses.is_empty() {
         return Ok(0);
     }
     let session = app.state::<Session>();
@@ -233,15 +235,22 @@ async fn read_gmail(app: &AppHandle) -> Result<usize, PortError> {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
-    let mut progress = Progress::load(&path).unwrap_or_else(|| Progress::new(now));
-    let result = gmail::forward_new(mailbox.inner(), &inbox, &mut progress, now).await;
+    let mut progress =
+        Progress::load(&path, addresses.first().map(String::as_str)).unwrap_or_default();
+    let boxes: Vec<_> = addresses.iter().map(|a| gmail.mailbox(a)).collect();
+    let mailboxes: Vec<(&str, &dyn Mailbox)> = addresses
+        .iter()
+        .zip(&boxes)
+        .map(|(a, b)| (a.as_str(), b as &dyn Mailbox))
+        .collect();
+    let result = gmail::forward_all(&mailboxes, &inbox, &mut progress, now).await;
     progress
         .save(&path)
         .map_err(|e| PortError::Failed(e.to_string()))?;
     result
 }
 
-/// What the reader already sent; forgotten with the account, so a new one never backfills.
+/// What the reader already sent and where each account is; an account removed is dropped from it on the next round.
 pub fn gmail_progress(app: &AppHandle) -> Result<PathBuf, PortError> {
     let dir = app
         .path()

@@ -65,6 +65,9 @@ fn notes_waiting<R: Runtime>(app: &AppHandle<R>) -> usize {
 }
 
 fn gmail_connected<R: Runtime>(app: &AppHandle<R>) -> bool {
-    app.try_state::<Gmail>()
-        .is_some_and(|gmail| gmail.address().is_ok_and(|address| address.is_some()))
+    app.try_state::<Gmail>().is_some_and(|gmail| {
+        gmail
+            .addresses()
+            .is_ok_and(|addresses| !addresses.is_empty())
+    })
 }
