@@ -104,10 +104,11 @@
   color: var(--color-rec-chip-text);
 }
 
-/* The list: one card, a row per meeting with a line between them. Border-box: as wide as the search above it. */
+/* The list: one card, a row per meeting with a line between them. Border-box: as wide as the search above it.
+   No padding and clipped corners: each row, and its hover, reaches the card's edges. */
 .meetings-list {
   box-sizing: border-box;
-  padding: var(--space-1) var(--space-2);
+  overflow: hidden;
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--color-surface);
@@ -135,9 +136,8 @@
   width: 100%;
 }
 
-.virtual-row + .virtual-row .meetings-row,
-.virtual-row .meetings-row {
-  border-bottom: var(--border-width) solid var(--color-border);
+.virtual-row + .virtual-row .meetings-row {
+  border-top: var(--border-width) solid var(--color-border);
 }
 
 .meetings-row {
@@ -147,7 +147,7 @@
   box-sizing: border-box;
   width: 100%;
   min-height: var(--meetings-row-height);
-  padding: var(--space-4) var(--space-3);
+  padding: var(--space-4) var(--space-5);
   border: none;
   background: transparent;
   color: inherit;
