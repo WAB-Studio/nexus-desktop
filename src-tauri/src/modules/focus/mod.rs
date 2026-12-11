@@ -70,8 +70,9 @@ pub fn game_of(path: &str, games: &[String]) -> Option<String> {
 }
 
 fn stem(name: &str) -> String {
-    match name.len().checked_sub(4) {
-        Some(cut) if name[cut..].eq_ignore_ascii_case(".exe") => name[..cut].to_string(),
+    let cut = name.len().saturating_sub(4);
+    match name.get(cut..) {
+        Some(end) if end.eq_ignore_ascii_case(".exe") => name[..cut].to_string(),
         _ => name.to_string(),
     }
 }
