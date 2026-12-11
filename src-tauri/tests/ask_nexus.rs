@@ -114,7 +114,7 @@ fn a_question_is_answered_by_reading_only() {
                 move |_| *shared.lock().unwrap() += 1
             }),
         };
-        let (reads, listener) = Reads::new(servers, Some(temp_store()), screen).unwrap();
+        let (reads, listener) = Reads::new(servers, Some(temp_store()), screen, None).unwrap();
         spawn(reads.clone().serve(listener));
 
         let mut registry = ModuleRegistry::default();

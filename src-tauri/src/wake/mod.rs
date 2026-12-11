@@ -25,7 +25,7 @@ use crate::adapters::windows::audio_capture::WasapiCapture;
 use crate::modules::meetings::runtime::MeetingsState;
 use crate::ports::audio::{AudioCapture, AudioSource, AudioStream};
 use crate::ports::wake::{Label, Source};
-use crate::settings::SettingsState;
+use crate::settings::{self, SettingsState};
 use crate::{bar, dictation};
 
 /// Event to the bar with each detection, `{ score }`, for its "heard you" pulse.
@@ -81,7 +81,8 @@ pub fn set_enabled(app: &AppHandle, enabled: bool) {
     if let Some(old) = running.take() {
         old.store(false, Ordering::Relaxed);
     }
-    if !enabled {
+    // RF-64: the microphone isn't listened to before the privacy policy is accepted.
+    if !enabled || !settings::consented(app) {
         return;
     }
     let dir = match app.path().resource_dir() {
@@ -99,7 +100,7 @@ pub fn set_enabled(app: &AppHandle, enabled: bool) {
         let mut detector = match OnnxDetector::load(&dir) {
             Ok(detector) => detector.with_verifier(verifier),
             Err(e) => {
-                log::warn!("wake word off: models not loaded: {e}");
+                log::warn!("wake word off: models not loaded: {e:#}");
                 return;
             }
         };
@@ -276,5 +277,34 @@ mod tests {
             running.store(false, Ordering::Relaxed);
         });
         assert_eq!(opened.get(), Some(0.9));
+    }
+
+    /// The release merges `tauri.sidecar.json` over `tauri.conf.json` as a JSON merge patch: a list of resources
+    /// there was replaced by the sidecar's map, and 0.1.18 shipped without the models.
+    #[test]
+    fn the_release_bundles_the_models_where_setup_looks() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let read = |name: &str| -> serde_json::Value {
+            serde_json::from_str(&std::fs::read_to_string(dir.join(name)).unwrap()).unwrap()
+        };
+        let mut resources = read("tauri.conf.json")["bundle"]["resources"].clone();
+        let sidecar = read("tauri.sidecar.json")["bundle"]["resources"].clone();
+        let (Some(base), Some(extra)) = (resources.as_object_mut(), sidecar.as_object()) else {
+            panic!("bundle.resources must be maps in both files, or the merge drops one");
+        };
+        base.extend(extra.clone());
+        let (glob, target) = base
+            .iter()
+            .find(|(_, target)| target.as_str() == Some(&format!("{MODELS}/")))
+            .expect("the wake models are bundled into MODELS");
+        let source = dir.join(glob.trim_end_matches("*.onnx"));
+        for file in [
+            "melspectrogram.onnx",
+            "embedding_model.onnx",
+            "hey_nexus.onnx",
+        ] {
+            assert!(source.join(file).is_file(), "{file} missing for {target}");
+        }
+        assert!(base.contains_key("../sidecar/claude/dist/sidecar.mjs"));
     }
 }

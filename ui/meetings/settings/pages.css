@@ -6,6 +6,39 @@
   max-width: var(--meetings-page-max-width);
 }
 
+/* Never wider than a very narrow window: the labels ellipsize instead of clipping. */
+.meetings-settings .settings-nav {
+  max-width: 100%;
+}
+
+/* Settings' nav plus an icon column. Not the window's .sidebar-item: its rail mode centres it and drops the padding. */
+.meetings-settings-nav-item {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.meetings-settings-nav-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--logo-size);
+}
+
+.meetings-settings-nav-icon svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: currentColor;
+}
+
+.meetings-settings-nav-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .meetings-settings-title {
   font-size: var(--font-size-lg);
 }
@@ -21,10 +54,6 @@
 .meetings-settings-form {
   display: grid;
   gap: var(--space-3);
-}
-
-.meetings-settings-form .settings-check input {
-  margin: 0;
 }
 
 /* A search hit's matched words. */

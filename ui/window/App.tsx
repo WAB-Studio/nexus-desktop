@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { consentStatus, type ConsentStatus } from "../api/consent";
 import { onInboxEdit } from "../api/inbox";
 import { listModules, onModulesChanged, setModuleOrder, type ModuleInfo } from "../api/modules";
 import { onSessionChanged, sessionStatus } from "../api/session";
@@ -12,6 +13,7 @@ import { moduleViews, nativeEntries } from "./entries";
 import { routed } from "../meetings/settingsLink";
 import { onNavigate } from "./navigate";
 import { Sidebar } from "./Sidebar";
+import { Consent } from "./Consent";
 import { SignIn } from "./SignIn";
 import { remember, restored } from "./reloadState";
 import { nextMode, saveMode, savedMode, type SidebarMode } from "./sidebarMode";
@@ -19,10 +21,16 @@ import { ViewBoundary } from "./ViewBoundary";
 import { WebView } from "./WebView";
 import "./App.css";
 
-/** RNF-05: signed out, the window is only the sign-in; it becomes the app as soon as the session exists. */
+/** RF-64: the Terms and Privacy screen comes first, once. RNF-05: signed out, the window is only the sign-in; it becomes the
+ * app as soon as the session exists. */
 export function App() {
   // `undefined` while the first status is read.
   const [signedIn, setSignedIn] = useState<boolean | undefined>(undefined);
+  const [consent, setConsent] = useState<ConsentStatus | undefined>(undefined);
+
+  useEffect(() => {
+    consentStatus().then(setConsent, () => setConsent({ accepted: false, version: 0 }));
+  }, []);
 
   useEffect(() => {
     sessionStatus().then(
@@ -36,10 +44,12 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (signedIn === false) hideWebViews().catch(() => {});
-  }, [signedIn]);
+    if (signedIn === false || consent?.accepted === false) hideWebViews().catch(() => {});
+  }, [signedIn, consent]);
 
-  if (signedIn === undefined) return null;
+  if (signedIn === undefined || consent === undefined) return null;
+  if (!consent.accepted)
+    return <Consent version={consent.version} onAccepted={() => setConsent({ ...consent, accepted: true })} />;
   return signedIn ? <Shell /> : <SignIn />;
 }
 

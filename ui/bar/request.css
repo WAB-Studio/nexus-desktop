@@ -1,0 +1,170 @@
+/* A request's progress and result, shared by the floating bar and Home's ask field (RequestBody). */
+.bar-live {
+  display: contents;
+}
+
+.bar-line,
+.bar-answer {
+  margin-block: 0;
+}
+
+.bar-line {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* What went wrong reads at body size, like the answer, not as a small status line. */
+.bar-notice {
+  color: var(--color-danger);
+  font-size: var(--font-size-md);
+}
+
+.bar-warning {
+  color: var(--color-warning);
+}
+
+.bar-answer {
+  font-size: var(--font-size-input);
+  line-height: var(--line-height-loose);
+  overflow-wrap: anywhere;
+}
+
+/* The bar's states (thinking, saved, no connection): an icon or dots, what happens, and an action at the end. */
+.bar-state {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  color: var(--color-text-muted);
+}
+
+.bar-state-text {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  color: var(--color-text);
+}
+
+.bar-state-hint,
+.bar-state-end,
+.bar-state-muted {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.bar-state-icon {
+  display: flex;
+  color: var(--color-warning);
+}
+
+.bar-state-icon svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: currentColor;
+}
+
+.bar-dots {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.bar-dots span {
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: var(--radius-round);
+  background: var(--color-accent);
+  animation: bar-pulse var(--duration-spin) ease-in-out infinite alternate;
+}
+
+.bar-dots span:nth-child(2) {
+  animation-delay: calc(var(--duration-spin) / 3);
+}
+
+.bar-dots span:nth-child(3) {
+  animation-delay: calc(var(--duration-spin) * 2 / 3);
+}
+
+@keyframes bar-pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: var(--opacity-disabled);
+  }
+}
+
+/* A round badge: the saved check in the success tint, the mic in the recording tint at the input's start. */
+.bar-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--logo-size-md);
+  height: var(--logo-size-md);
+  border-radius: var(--radius-round);
+}
+
+.bar-badge svg {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  fill: currentColor;
+}
+
+.bar-badge-ok {
+  background: var(--color-success-tint);
+  color: var(--color-success);
+}
+
+.bar-badge-mic {
+  background: var(--color-danger-tint);
+  color: var(--color-danger);
+}
+
+.bar-send {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.bar-button {
+  min-height: var(--button-height);
+  padding: 0 var(--space-4);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-label);
+  cursor: pointer;
+}
+
+.bar-button:hover {
+  background: var(--color-subtle-hover);
+}
+
+/* RF-05: the answer while Claude writes it, with Esc's hint under it. */
+.bar-streaming {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* RF-05: the items an answer was read from, as small links to their app. */
+.bar-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+
+.bar-source {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-link);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.bar-source:hover {
+  color: var(--color-link-hover);
+  text-decoration: underline;
+}

@@ -19,6 +19,7 @@ mod tray;
 mod tray_menu;
 pub mod updater;
 mod wake;
+mod web_zoom;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
@@ -68,18 +69,25 @@ pub fn run() {
             })
         })
         .invoke_handler(tauri::generate_handler![
+            commands::consent::consent,
+            commands::consent::accept_terms,
+            commands::consent::quit,
             commands::modules::list_modules,
             commands::modules::set_module_enabled,
             commands::modules::set_module_order,
             commands::modules::reset_module_order,
             commands::bar::set_bar_shortcut,
             commands::bar::open_main_window,
-            commands::bar::ask_bar,
+            commands::bar::open_link,
+            commands::bar::show_bar_result,
             commands::bar::bar_focus_left_nexus,
             commands::meetings::meeting_prompts,
             commands::meetings::answer_meeting_prompt,
-            commands::meetings::answer_meeting_server,
             commands::meetings::fit_meeting_prompt,
+            commands::meeting_notification::meeting_notification,
+            commands::meeting_notification::set_meeting_notification,
+            commands::meeting_notification::meeting_notifications_shown,
+            commands::meeting_notification::close_meeting_notification,
             commands::meetings::meeting_captions,
             commands::meeting_copilot::meeting_live,
             commands::meeting_copilot::ask_meeting,
@@ -96,7 +104,6 @@ pub fn run() {
             commands::meetings_recording::meeting_meter,
             commands::meetings_recording::stop_meeting_meter,
             commands::meetings_recording::meeting_recording_defaults,
-            commands::meetings_recording::set_meeting_recording_defaults,
             commands::meetings_recording::change_meeting_others,
             commands::meetings_recording::change_meeting_mic,
             commands::meetings::rename_meeting,
@@ -174,6 +181,8 @@ pub fn run() {
             commands::review::review_apply,
             commands::window::show_web_view,
             commands::window::hide_web_views,
+            commands::window::web_zoom,
+            commands::window::reset_web_zoom,
             commands::settings::settings,
             commands::settings::appearance,
             commands::settings::set_language,
@@ -210,6 +219,8 @@ pub fn run() {
             commands::data::database_size,
             commands::data::export_data,
             commands::data::delete_data,
+            commands::view_cache::view_cache,
+            commands::view_cache::keep_view,
             commands::updater::check_update,
             commands::updater::install_update,
             commands::test_mcp::test_mcp_start,
@@ -218,8 +229,16 @@ pub fn run() {
             commands::test_mcp::report_bar_state,
             commands::dictation::set_whisper_model,
             commands::dictation::download_whisper_model,
+            commands::dictation::whisper_gpu,
+            commands::dictation::download_whisper_gpu,
+            commands::dictation::cancel_whisper_gpu,
+            commands::dictation::remove_whisper_gpu,
             commands::studyaid::studyaid_start_dictation,
             commands::studyaid::studyaid_stop_dictation,
+            commands::reminders::upcoming_reminders,
+            commands::reminders::cancel_upcoming_reminder,
+            commands::reminders::move_reminder,
+            commands::reminders::local_mcp,
         ])
         .build(tauri::generate_context!());
     let app = match app {
@@ -287,6 +306,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     commands::outbox::setup(app)?;
     // Before the runtimes whose background jobs report to it (RF-39).
     app.manage(core::background::BackgroundJobs::default());
+    modules::reminders::runtime::setup(app);
     testing::setup(app)?;
     app.manage(Arc::new(screen::HeldScreen::default()));
     app.manage(commands::review::ReviewState::default());
@@ -311,6 +331,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     modules::connect(app);
     adapters::windows::toast::setup(app);
     modules::studyaid::reminder::setup(app);
+    modules::reminders::runtime::start(app);
     modules::studyaid::study_time::setup(app);
     modules::homefund::runtime::setup(app);
     // After the notifier and the store; puts the proxy back in line with the saved switch (RF-59).

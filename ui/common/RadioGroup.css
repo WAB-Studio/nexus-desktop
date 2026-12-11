@@ -1,0 +1,13 @@
+/* One row per option, as the labels dialog's rows: the radio, then its name, one row height. */
+.radio-group {
+  display: grid;
+  justify-items: start;
+}
+
+.radio-row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--control-height);
+  cursor: pointer;
+}

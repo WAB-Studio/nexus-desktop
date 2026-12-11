@@ -2,15 +2,10 @@
   "pagesLabel": "Meetings settings pages",
   "pages": {
     "general": "General",
-    "recording": "Recording",
-    "deepgram": "Deepgram",
+    "deepgram": "Transcription",
     "summaries": "Summaries",
-    "nodex": "Nodex",
-    "storage": "Storage",
-    "corrections": "Corrections",
-    "people": "People",
-    "labels": "Labels",
-    "types": "Types"
+    "people": "People and labels",
+    "storage": "Storage"
   },
   "save": "Save",
   "cancel": "Cancel",
@@ -23,19 +18,18 @@
     "mcp_key": "Couldn't read the key from Windows' credential store."
   },
   "corrections": {
-    "title": "Words that come out wrong",
-    "help": "Deepgram may write a name or a term wrongly. Say how it comes out and how it is written: transcripts, summaries and titles show it corrected, and the original stays saved.",
-    "empty": "No corrections yet.",
+    "title": "Corrections",
+    "empty": "No corrections yet",
     "add": "Add a correction",
-    "wrong": "How it comes out",
-    "right": "How it is written",
+    "wrong": "Heard as",
+    "right": "Written as",
     "where": "Where",
     "everywhere": "In every meeting",
     "inMeeting": "Only in “{{title}}”",
     "match": "Match",
     "modes": {
-      "ignore_case": "Upper or lower case",
-      "exact": "Exactly as typed"
+      "ignore_case": "Any case",
+      "exact": "Exact"
     }
   },
   "search": {
@@ -56,53 +50,41 @@
   "general": {
     "you": "You",
     "yourName": "Your name",
-    "yourNameHelp": "The name your microphone’s voice takes in every transcript and in Who is who.",
-    "app": "Meetings follow Nexus's language and theme (Settings › General). Turn Meetings on or off in Settings › Apps.",
-    "mcp": "Meetings MCP (read-only)",
+    "mcp": "Meetings MCP",
     "mcpKey": "Key",
-    "mcpHelp": "Claude and other apps on this PC read your meetings from this address while Meetings is on, sending the key as \"Authorization: Bearer <key>\". Without it nothing answers, and nothing is reachable from outside the PC.",
     "copy": "Copy",
     "copy_url": "Copy the address",
     "copy_key": "Copy the key",
-    "copied": "Copied"
+    "copied": "Copied",
+    "notifications": "Notifications",
+    "recordingNotification": "Recording notification"
   },
   "deepgram": {
-    "testing": "A test run is on: its meetings are transcribed by the fake Deepgram, and your key isn’t used.",
-    "language": "Language of detected meetings",
-    "languageHelp": "Meetings started from the Meetings view use the language chosen there.",
-    "languages": {
-      "multi": "Spanish and English mixed",
-      "es": "Spanish",
-      "en": "English"
-    },
-    "model": "Model: Deepgram {{model}}, the whole recording once it ends.",
-    "cost": "An hour of meeting costs about {{one}} in one language, {{mixed}} mixed (both channels, Deepgram's list price)."
+    "testing": "Test run: fake Deepgram"
   },
   "summaries": {
-    "model": "Summarise with",
-    "modelHelp": "Claude, through your Claude Code session.",
+    "model": "Model",
     "effort": "Effort",
     "efforts": {
-      "high": "High (most thorough)",
+      "high": "High",
       "medium": "Medium",
-      "low": "Low (fastest)"
+      "low": "Low"
     },
     "after": "After a meeting",
     "afterOptions": {
-      "automatic": "Transcribe and summarise it automatically",
-      "transcribe_only": "Transcribe only (no summary, nothing spent on Claude)",
-      "ask": "Ask me first, with Deepgram's estimated cost",
-      "nothing": "Do nothing: keep the recording until I process it"
+      "automatic": "Summarise",
+      "transcribe_only": "Transcribe only",
+      "ask": "Ask first",
+      "nothing": "Do nothing"
     },
     "test": "Test",
     "tested": {
       "testing": "Asking Claude…",
-      "ok": "Claude answered: summaries will work.",
+      "ok": "Claude answered",
       "unavailable": "Claude didn't answer: check that Claude Code is signed in.",
       "failed": "Claude answered with an error: see Nexus's log."
     },
-    "suggestLabels": "Suggest labels",
-    "suggestLabelsHelp": "The summary also puts on the meeting the labels Claude finds for it."
+    "suggestLabels": "Label suggestions"
   },
   "approval": {
     "short": "This recording is only {{seconds}} s. Process it anyway?",
@@ -113,10 +95,10 @@
     "approve": "Transcribe and summarise"
   },
   "nodex": {
-    "title": "Notes in Nodex",
-    "help": "Each summarised meeting becomes a note in Nodex (summary, decisions, tasks; the transcript stays on this PC). Nodex's address and sign-in are Nexus's own (Settings › Account).",
-    "empty": "No meetings yet.",
-    "sendPast": "Send the past meetings not in Nodex ({{count}})",
+    "title": "Nodex",
+    "sync": "Sync to Nodex",
+    "empty": "No meetings yet",
+    "sendPast": "Send unsent ({{count}})",
     "send": "Send",
     "retry": "Send again",
     "sending": "Sending…",
@@ -129,12 +111,11 @@
     }
   },
   "storage": {
-    "title": "Where the meetings are",
+    "title": "Storage",
     "usage_one": "{{count}} meeting, {{size}} ({{audio}} of recordings).",
     "usage_other": "{{count}} meetings, {{size}} ({{audio}} of recordings).",
     "mb": "{{mb}} MB",
-    "fixed": "Nexus keeps the recordings in its own data folder, and the transcripts and summaries in its encrypted database.",
-    "open": "Open the folder",
+    "open": "Open folder",
     "export": "Export",
     "kinds": {
       "audio": "Recordings",
@@ -145,13 +126,12 @@
     "exportTo": "Export to a folder…",
     "exported": "Exported to {{folder}}",
     "free": "Free space",
-    "freeHelp": "Deletes the recordings of transcribed meetings; their transcript, summary and Nodex note stay.",
     "olderThan": "Recordings older than",
     "days_one": "{{count}} day",
     "days_other": "{{count}} days",
     "wouldFree_one": "{{count}} meeting, {{size}}",
     "wouldFree_other": "{{count}} meetings, {{size}}",
-    "deleteAudio": "Delete those recordings"
+    "deleteAudio": "Delete recordings"
   },
   "title": "Meetings settings"
 }

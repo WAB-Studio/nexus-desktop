@@ -1,24 +1,18 @@
 {
   "sectionsLabel": "Settings sections",
   "sections": {
-    "account": "Account",
-    "modules": "Apps",
     "general": "General",
-    "notifications": "Notifications",
+    "account": "Account",
+    "apps": "Apps",
     "claude": "Claude",
-    "voice": "Dictation and voice",
-    "connections": "Connections",
-    "data": "Data",
-    "updates": "Updates",
-    "keyboard": "Shortcuts",
-    "testing": "Testing",
-    "focus": "Focus mode"
+    "voice": "Voice",
+    "focus": "Focus",
+    "system": "System"
   },
   "modules": "Apps",
-  "modulesHint": "Turn off the ones you don't use: they leave the sidebar and the quick bar stops sending them phrases.",
+  "connected": "Connected",
   "general": "General",
-  "shortcut": "Shortcut that opens the bar",
-  "shortcutHint": "Select the box (click it or reach it with Tab) and press the new combination, with Ctrl, Alt, Shift or Windows.",
+  "shortcut": "Bar shortcut",
   "language": "Language",
   "languages": {
     "system": "Same as Windows",
@@ -26,8 +20,8 @@
     "en": "English"
   },
   "accent": "Accent color",
-  "accentDefault": "Sage (default)",
-  "accentCustom": "My own color",
+  "accentDefault": "Sage",
+  "accentCustom": "Custom",
   "theme": "Theme",
   "themes": {
     "system": "Same as Windows",
@@ -35,8 +29,7 @@
     "dark": "Dark"
   },
   "claudeModel": "Claude model",
-  "wakeWord": "\"Hey Nexus\" opens the bar listening",
-  "wakeWordHint": "The microphone is listened to on this PC only; nothing is recorded or sent until you say \"Hey Nexus\". Off by default and paused while a meeting is recorded.",
+  "wakeWord": "Wake word",
   "whisperModel": "Dictation model (Whisper)",
   "whisperUnknown": "{{model}} · not installed: pick a model",
   "models": {
@@ -45,10 +38,10 @@
     "claude-opus-5-5": "Opus 5.5 (most capable)",
     "claude-fable-5-2": "Fable 5.2"
   },
-  "autostart": "Start with Windows, in the system tray",
+  "autostart": "Start with Windows",
   "rules": "Rules for Claude",
   "rulesHint": "Each module's rules are text files you can edit. Nexus passes them to Claude with every phrase.",
-  "rulesEmpty": "No rules files yet.",
+  "rulesEmpty": "No rules files yet",
   "rulesChoose": "File",
   "rulesFile": "{{module}} — rules",
   "rulesExclude": "{{module}} — excluded apps/sites",
@@ -141,7 +134,6 @@
       "unavailable": "Can't reach the sign-in service right now. Check the connection and try again.",
       "failed": "Something went wrong. Try again."
     },
-    "connected": "Connected",
     "step": "Step {{step}} of 2",
     "checkEmail": "Check your email",
     "signInTitle": "Sign in to Nexus"
@@ -149,24 +141,15 @@
   "checkAgain": "Check again",
   "meetingsMoved": "Meetings settings are in Meetings ⚙",
   "shortcuts": "Shortcuts",
-  "moduleHints": {
-    "homefund": "Expenses, income and Gmail receipts",
-    "nodex": "Notes and encrypted secrets",
-    "timelog": "Time in front of the PC, uploaded daily",
-    "wordbook": "New words to review",
-    "meetings": "Records and summarises your meetings · its settings are in Meetings ⚙",
-    "studyaid": "Runs locally in WSL"
-  },
   "whisperSize": "Whisper {{model}} · {{size}} MB",
+  "whisperSizeSlow": "Whisper {{model}} · {{size}} MB · Slow",
   "whisperInstalled": "Installed",
   "whisperDownload": "Download",
   "whisperDownloading": "Downloading… {{percent}}%",
   "heyNexus": {
     "title": "Hey Nexus",
-    "screenshot": "Screenshot with Hey Nexus",
-    "screenshotHint": "When the bar opens (or hears Hey Nexus) it keeps a picture of the screen in memory, without the bar. Claude only looks at it if your request needs it (\"look at this\", \"take a picture\"), and then you see it in the bar; otherwise it is deleted when the request ends.",
-    "learn": "Learn from my voice",
-    "learnHint": "When you keep what Hey Nexus heard, or cancel it within 2 s, that moment teaches it your voice. Your voice is kept encrypted on this PC only and never sent.",
+    "screenshot": "Screenshot",
+    "learn": "Voice learning",
     "train": "Train my voice",
     "import": "Import recordings",
     "imported": "Imported {{pos}} takes with the word, {{neg}} without it and {{room}} of room noise.",
@@ -177,7 +160,7 @@
     "failed": "That didn't work. Try again."
   },
   "train": {
-    "title": "Train my voice",
+    "title": "Voice training",
     "close": "Close",
     "progress": "{{n}} of {{total}}",
     "steps": {
@@ -211,5 +194,19 @@
     "failed": "Couldn't record or save the take. Check the microphone and try again."
   },
   "resetOrder": "Reset order",
-  "resetOrderHint": "Puts the apps back in their original order in the sidebar and every list. Drag an app, or press Alt+Up or Alt+Down on it, to move it."
+  "resetOrderHint": "Puts the apps back in their original order in the sidebar and every list. Drag an app, or press Alt+Up or Alt+Down on it, to move it.",
+  "gpu": {
+    "title": "Graphics card",
+    "use": "Use the graphics card (~{{size}} MB download)",
+    "useHint": "Dictates with a larger Whisper model on your {{gpu}}: faster and more accurate than on the processor. Downloaded once.",
+    "downloading": "Downloading… {{percent}}%",
+    "cancel": "Cancel",
+    "active": "Active on {{gpu}}",
+    "activeNoName": "Active",
+    "failed": "The graphics card failed and dictation carries on on the processor with small: {{reason}}",
+    "model": "Model in use: {{model}}",
+    "remove": "Remove",
+    "downloadFailed": "The graphics card pack couldn't be downloaded. Check the connection and try again.",
+    "removeFailed": "The graphics card pack couldn't be removed. Try again after dictating."
+  }
 }

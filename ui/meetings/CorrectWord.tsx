@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import type { PastMeeting } from "../api/meetings";
 import { saveMeetingCorrection, type CorrectionScope, type MatchMode } from "../api/meetingsSettings";
-import { Picker } from "./Picker";
+import { Picker } from "../common/Picker";
 
 interface Props {
   meeting: PastMeeting;

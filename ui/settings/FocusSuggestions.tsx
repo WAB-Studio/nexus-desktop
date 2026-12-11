@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { focusSuggestions, type Suggestion } from "../api/focus";
+import "../common/common.css";
 
-/** RF-59: the sites of the last 14 days from TimeLog, most time first; the person ticks which to block. */
+/** RF-59: the sites of the last 14 days from TimeLog, most time first; the person ticks which to block. Nothing while
+ * TimeLog is off. */
 export function FocusSuggestions({ blocked, onBlock }: { blocked: string[]; onBlock: (sites: string[]) => void }) {
   const { t } = useTranslation();
-  const [suggestions, setSuggestions] = useState<Suggestion[] | null>(null);
+  const [suggestions, setSuggestions] = useState<Suggestion[] | null>();
   const [ticked, setTicked] = useState<string[]>([]);
 
   useEffect(() => {
@@ -26,7 +28,6 @@ export function FocusSuggestions({ blocked, onBlock }: { blocked: string[]; onBl
   return (
     <fieldset className="settings-group">
       <legend>{t("focus.settings.suggestions")}</legend>
-      <p className="settings-hint">{t("focus.settings.suggestionsHint")}</p>
       {open.length === 0 ? (
         <p className="settings-hint">{t("focus.settings.noSuggestions")}</p>
       ) : (
@@ -36,6 +37,7 @@ export function FocusSuggestions({ blocked, onBlock }: { blocked: string[]; onBl
               <label className="settings-check focus-item-text">
                 <input
                   type="checkbox"
+                  className="check"
                   checked={ticked.includes(domain)}
                   onChange={(e) => toggle(domain, e.target.checked)}
                 />

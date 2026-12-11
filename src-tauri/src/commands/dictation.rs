@@ -20,3 +20,27 @@ pub fn set_whisper_model(
 pub fn download_whisper_model(app: AppHandle) {
     dictation::download_model(&app);
 }
+
+/// RF-58: Settings' GPU pack.
+#[tauri::command]
+pub fn whisper_gpu(app: AppHandle) -> dictation::gpu::GpuView {
+    dictation::gpu::view(&app)
+}
+
+/// The person's opt-in: downloads the pack and its model, then dictation uses the GPU. Progress comes as
+/// `whisper-gpu-changed`.
+#[tauri::command]
+pub fn download_whisper_gpu(app: AppHandle) {
+    dictation::gpu::download(&app);
+}
+
+#[tauri::command]
+pub fn cancel_whisper_gpu(app: AppHandle) {
+    dictation::gpu::cancel(&app);
+}
+
+/// Back to the CPU, and the pack's folder deleted.
+#[tauri::command]
+pub fn remove_whisper_gpu(app: AppHandle) -> Result<(), String> {
+    dictation::gpu::remove(&app)
+}

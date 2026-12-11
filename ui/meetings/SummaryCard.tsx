@@ -3,7 +3,7 @@ import type { PastMeeting, Run } from "../api/meetings";
 import { isStale } from "./Insights";
 import type { Resummary } from "./resummary";
 import "./Detail.css";
-import { Picker } from "./Picker";
+import { Picker } from "../common/Picker";
 
 /** "10 dic 21:19", in the UI's language. */
 const shortStamp = (ms: number, language: string) =>

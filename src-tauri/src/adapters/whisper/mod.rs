@@ -2,6 +2,8 @@
 //! released after `IDLE`, so it doesn't count against the RAM at rest (RNF-02).
 
 pub mod model;
+pub mod pack;
+pub mod server;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};

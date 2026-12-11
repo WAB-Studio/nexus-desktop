@@ -2,7 +2,7 @@
 //! stops; finished ones go to TimeLog then, and unsent ones are tried again on the same interval. Paused during a
 //! test run, whose TimeLog is a fake one, and while TimeLog is off.
 
-use std::sync::{Arc, PoisonError};
+use std::sync::Arc;
 use std::time::SystemTime;
 
 use reqwest::Client;
@@ -11,7 +11,6 @@ use tokio::sync::Mutex;
 
 use super::{server, sessions};
 use crate::adapters::store::SqlCipherStore;
-use crate::commands::modules::Registry;
 use crate::core::background::BackgroundJobs;
 use crate::core::outbox::Outbox;
 use crate::modules::timelog;
@@ -48,12 +47,7 @@ async fn send(app: &AppHandle) {
     let Ok(_sending) = SENDING.try_lock() else {
         return;
     };
-    let enabled = app.try_state::<Registry>().is_some_and(|r| {
-        r.read()
-            .unwrap_or_else(PoisonError::into_inner)
-            .enabled_module(timelog::ID)
-            .is_ok()
-    });
+    let enabled = timelog::runtime::enabled(app);
     let (Some(outbox), Some(jobs)) = (
         app.try_state::<Arc<Outbox>>(),
         app.try_state::<BackgroundJobs>(),

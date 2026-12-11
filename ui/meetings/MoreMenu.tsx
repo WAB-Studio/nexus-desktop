@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../common/Button";
 import { useAction } from "../common/useAction";
 import "./MoreMenu.css";
+import { Icon } from "../common/Icon";
 
 export type MenuItem = {
   label: string;
@@ -78,7 +79,7 @@ export function MoreMenu({ label, items }: { label: string; items: MenuItem[] })
         pending={selecting.pending}
         onClick={() => (open ? close() : setOpen(true))}
       >
-        {!selecting.pending && <span aria-hidden dangerouslySetInnerHTML={{ __html: moreIcon }} />}
+        {!selecting.pending && <Icon svg={moreIcon} />}
       </Button>
       {open &&
         (asking?.confirm ? (

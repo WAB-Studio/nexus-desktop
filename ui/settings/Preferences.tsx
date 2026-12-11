@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listModules, onModulesChanged, resetModuleOrder, type ModuleInfo } from "../api/modules";
 import {
@@ -13,15 +13,20 @@ import {
   type Settings,
   type Theme,
 } from "../api/settings";
+import { onSessionChanged, sessionStatus } from "../api/session";
 import { Button, Spinner } from "../common/Button";
+import { Picker } from "../common/Picker";
+import { RadioGroup } from "../common/RadioGroup";
+import { ShortcutRecorder } from "../common/ShortcutRecorder";
 import { Skeleton } from "../common/Skeleton";
+import { Switch } from "../common/Switch";
 import { useAction } from "../common/useAction";
+import { openMeetingsSettings } from "../meetings/settingsLink";
 import { logoFor } from "../window/icons";
 import type { Save } from "./Settings";
 
 const LANGUAGES: Language[] = ["system", "es", "en"];
 const THEMES: Theme[] = ["system", "light", "dark"];
-const MODIFIERS = ["Control", "Alt", "Shift", "Meta"];
 const ACCENT_DELAY_MS = 300;
 
 interface Props {
@@ -29,11 +34,13 @@ interface Props {
   save: Save;
 }
 
-/** RF-40: which modules are on. */
+/** RF-40: which modules are on; RNF-05: the websites the session signs in to show it. */
 export function Modules({ save }: { save: Save }) {
   const { t } = useTranslation();
   const [modules, setModules] = useState<ModuleInfo[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const resetting = useAction(() => save({}, resetModuleOrder));
   // The module being turned on or off: its runtime may take a moment to start or stop.
   const [turning, setTurning] = useState<string | null>(null);
   const toggle = useAction(async (id: string, on: boolean) => {
@@ -44,42 +51,51 @@ export function Modules({ save }: { save: Save }) {
 
   useEffect(() => {
     listModules().then(setModules, () => setFailed(true));
-    const unlisten = onModulesChanged(setModules);
+    sessionStatus().then((status) => setSignedIn(status.signedIn), () => {});
+    const unlisten = [onModulesChanged(setModules), onSessionChanged(setSignedIn)];
     return () => {
-      unlisten.then((stop) => stop());
+      unlisten.forEach((stop) => stop.then((stop) => stop()));
     };
   }, []);
 
   return (
     <fieldset className="settings-group">
       <legend>{t("settings.modules")}</legend>
-      <p className="settings-hint">{t("settings.modulesHint")}</p>
       {failed && (
         <p className="settings-error" role="alert">
           {t("window.loadFailed")}
         </p>
       )}
       {!modules && !failed && <Skeleton count={4} />}
-      {modules?.map(({ id, enabled }) => (
-        <label key={id} className="settings-module">
-          <img className="logo settings-module-logo" src={logoFor(id)} alt="" />
-          <span className="settings-module-text">
-            <span className="settings-module-name">{t(`${id}.name`, { defaultValue: id })}</span>
-            <span className="settings-hint">{t(`settings.moduleHints.${id}`, { defaultValue: "" })}</span>
-          </span>
+      {modules?.map(({ id, enabled, view }) => (
+        <Switch
+          key={id}
+          label={t(`${id}.name`, { defaultValue: id })}
+          icon={<img className="logo settings-module-logo" src={logoFor(id)} alt="" />}
+          checked={enabled}
+          disabled={toggle.pending}
+          busy={turning === id}
+          // The list follows `modules-changed`; only an error needs showing.
+          onChange={(on) => void toggle.run(id, on)}
+        >
+          {signedIn && enabled && view.kind === "web" && (
+            <span className="settings-module-state">{t("settings.connected")}</span>
+          )}
           {turning === id && <Spinner />}
-          <input
-            type="checkbox"
-            role="switch"
-            className="switch"
-            checked={enabled}
-            disabled={toggle.pending}
-            aria-busy={turning === id || undefined}
-            // The list follows `modules-changed`; only an error needs showing.
-            onChange={(e) => void toggle.run(id, e.target.checked)}
-          />
-        </label>
+        </Switch>
       ))}
+      <div className="settings-field">
+        <Button className="settings-button" pending={resetting.pending} onClick={() => void resetting.run()}>
+          {t("settings.resetOrder")}
+        </Button>
+        <p className="settings-hint">{t("settings.resetOrderHint")}</p>
+      </div>
+      {/* Meetings' own settings live in the Meetings view's gear, as Meeting Transcriber's. */}
+      <p className="settings-hint">
+        <button type="button" className="button" onClick={() => openMeetingsSettings()}>
+          {t("settings.meetingsMoved")}
+        </button>
+      </p>
     </fieldset>
   );
 }
@@ -87,36 +103,17 @@ export function Modules({ save }: { save: Save }) {
 /** RF-40: the shortcut that opens the bar. */
 export function Shortcut({ settings, save }: Props) {
   const { t } = useTranslation();
-  // The person presses the new combination; Tab and keys without a modifier keep working as usual.
-  const recordShortcut = (event: KeyboardEvent<HTMLInputElement>) => {
-    const modifiers = [
-      event.ctrlKey && "Ctrl",
-      event.altKey && "Alt",
-      event.shiftKey && "Shift",
-      event.metaKey && "Super",
-    ].filter(Boolean);
-    // Shift+Tab too must still leave the box.
-    if (modifiers.length === 0 || MODIFIERS.includes(event.key) || event.key === "Tab") return;
-    event.preventDefault();
-    const shortcut = [...modifiers, event.code.replace(/^(Key|Digit)/, "")].join("+");
-    save({ shortcut }, () => setBarShortcut(shortcut));
-  };
   return (
     <fieldset className="settings-group">
       <legend>{t("settings.shortcuts")}</legend>
-      <label className="settings-field">
+      <div className="settings-field">
         {t("settings.shortcut")}
-        <input
-          className="settings-input"
+        <ShortcutRecorder
+          label={t("settings.shortcut")}
           value={settings.shortcut}
-          readOnly
-          aria-describedby="shortcut-hint"
-          onKeyDown={recordShortcut}
+          onChange={(shortcut) => save({ shortcut }, () => setBarShortcut(shortcut))}
         />
-      </label>
-      <p id="shortcut-hint" className="settings-hint">
-        {t("settings.shortcutHint")}
-      </p>
+      </div>
     </fieldset>
   );
 }
@@ -124,7 +121,6 @@ export function Shortcut({ settings, save }: Props) {
 /** RF-40: language, accent and start with Windows; RF-50: the theme. */
 export function General({ settings, save }: Props) {
   const { t } = useTranslation();
-  const resetting = useAction(() => save({}, resetModuleOrder));
   // While the picker is dragged the color only previews here; it is saved (and sent to every window) once it rests.
 
   const [accentDraft, setAccentDraft] = useState<string | null>(null);
@@ -152,65 +148,50 @@ export function General({ settings, save }: Props) {
   return (
     <fieldset className="settings-group">
       <legend>{t("settings.general")}</legend>
-      <label className="settings-field">
+      <div className="settings-field">
         {t("settings.language")}
-        <select
-          className="settings-input"
+        <Picker
+          label={t("settings.language")}
           value={settings.language}
-          onChange={(e) => {
-            const language = e.target.value as Language;
+          onChange={(value) => {
+            const language = value as Language;
             save({ language }, () => setLanguage(language));
           }}
-        >
-          {LANGUAGES.map((language) => (
-            <option key={language} value={language}>
-              {t(`settings.languages.${language}`)}
-            </option>
-          ))}
-        </select>
-      </label>
+          choices={LANGUAGES.map((language) => ({ value: language, label: t(`settings.languages.${language}`) }))}
+        />
+      </div>
 
-      <label className="settings-field">
+      <div className="settings-field">
         {t("settings.theme")}
-        <select
-          className="settings-input"
+        <Picker
+          label={t("settings.theme")}
           value={settings.theme}
-          onChange={(e) => {
-            const theme = e.target.value as Theme;
+          onChange={(value) => {
+            const theme = value as Theme;
             save({ theme }, () => setTheme(theme));
           }}
-        >
-          {THEMES.map((theme) => (
-            <option key={theme} value={theme}>
-              {t(`settings.themes.${theme}`)}
-            </option>
-          ))}
-        </select>
-      </label>
+          choices={THEMES.map((theme) => ({ value: theme, label: t(`settings.themes.${theme}`) }))}
+        />
+      </div>
 
-      <div className="settings-field" role="group" aria-label={t("settings.accent")}>
+      <div className="settings-field">
         {t("settings.accent")}
-        <label className="settings-check">
-          <input
-            type="radio"
-            name="accent"
-            checked={settings.accent === null}
-            onChange={() => save({ accent: null }, () => setAccent(null))}
-          />
-          {t("settings.accentDefault")}
-        </label>
-        <label className="settings-check">
-          <input
-            type="radio"
-            name="accent"
-            checked={settings.accent !== null}
-            onChange={() => {
-              const accent = getComputedStyle(document.documentElement).getPropertyValue("--color-accent").trim();
-              save({ accent }, () => setAccent(accent));
-            }}
-          />
-          {t("settings.accentCustom")}
-        </label>
+        <RadioGroup
+          label={t("settings.accent")}
+          value={settings.accent === null ? "default" : "custom"}
+          onChange={(value) => {
+            // Custom starts from the accent showing now.
+            const accent =
+              value === "default"
+                ? null
+                : getComputedStyle(document.documentElement).getPropertyValue("--color-accent").trim();
+            save({ accent }, () => setAccent(accent));
+          }}
+          choices={[
+            { value: "default", label: t("settings.accentDefault") },
+            { value: "custom", label: t("settings.accentCustom") },
+          ]}
+        />
         {settings.accent !== null && (
           <input
             type="color"
@@ -221,25 +202,11 @@ export function General({ settings, save }: Props) {
         )}
       </div>
 
-      <label className="settings-check">
-        <input
-          type="checkbox"
-          checked={settings.autostart}
-          onChange={(e) => {
-            const autostart = e.target.checked;
-            save({ autostart }, () => setAutostart(autostart));
-          }}
-        />
-        {t("settings.autostart")}
-      </label>
-
-      <div className="settings-field">
-        <Button className="settings-button" pending={resetting.pending} onClick={() => void resetting.run()}>
-          {t("settings.resetOrder")}
-        </Button>
-
-        <p className="settings-hint">{t("settings.resetOrderHint")}</p>
-      </div>
+      <Switch
+        label={t("settings.autostart")}
+        checked={settings.autostart}
+        onChange={(autostart) => save({ autostart }, () => setAutostart(autostart))}
+      />
     </fieldset>
   );
 }
@@ -250,23 +217,18 @@ export function Models({ settings, save }: Props) {
   return (
     <fieldset className="settings-group">
       <legend>{t("settings.sections.claude")}</legend>
-      <label className="settings-field">
+      <div className="settings-field">
         {t("settings.claudeModel")}
-        <select
-          className="settings-input"
+        <Picker
+          label={t("settings.claudeModel")}
           value={settings.claudeModel}
-          onChange={(e) => {
-            const claudeModel = e.target.value;
-            save({ claudeModel }, () => setClaudeModel(claudeModel));
-          }}
-        >
-          {settings.claudeModels.map((model) => (
-            <option key={model} value={model}>
-              {t(`settings.models.${model}`, { defaultValue: model })}
-            </option>
-          ))}
-        </select>
-      </label>
+          onChange={(claudeModel) => save({ claudeModel }, () => setClaudeModel(claudeModel))}
+          choices={settings.claudeModels.map((model) => ({
+            value: model,
+            label: t(`settings.models.${model}`, { defaultValue: model }),
+          }))}
+        />
+      </div>
     </fieldset>
   );
 }

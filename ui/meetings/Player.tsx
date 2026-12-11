@@ -1,13 +1,14 @@
 import backIcon from "@fluentui/svg-icons/icons/skip_back_10_20_regular.svg?raw";
 import forwardIcon from "@fluentui/svg-icons/icons/skip_forward_10_20_regular.svg?raw";
-import pauseIcon from "@fluentui/svg-icons/icons/pause_20_regular.svg?raw";
-import playIcon from "@fluentui/svg-icons/icons/play_20_regular.svg?raw";
+import pauseIcon from "@fluentui/svg-icons/icons/pause_20_filled.svg?raw";
+import playIcon from "@fluentui/svg-icons/icons/play_20_filled.svg?raw";
 import volumeIcon from "@fluentui/svg-icons/icons/speaker_2_20_regular.svg?raw";
 import mutedIcon from "@fluentui/svg-icons/icons/speaker_mute_20_regular.svg?raw";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { clock } from "./live";
+import { Icon } from "../common/Icon";
 
 /**
  * A meeting's audio (both channels mixed by the core), streamed from `meeting-audio://` a range at a time when it
@@ -56,10 +57,15 @@ export function useAudio(id: string, removed = false) {
     const element = load();
     if (fromMs !== undefined) element.currentTime = fromMs / 1000;
     until.current = toMs ?? null;
-    // A play the webview refuses must not leave the button on Pause with the time standing still (R3-03).
+    // Pause shows at once, not when the first bytes arrive; a play the webview refuses must not leave the button on
+    // Pause with the time standing still (R3-03).
+    setPlaying(true);
     element.play().catch(() => setPlaying(!element.paused));
   };
-  const pause = () => audio.current?.pause();
+  const pause = () => {
+    setPlaying(false);
+    audio.current?.pause();
+  };
   const seek = (ms: number) => {
     setAt(ms);
     load().currentTime = ms / 1000;
@@ -104,17 +110,17 @@ export function Player(props: { audio: ReturnType<typeof useAudio>; length: numb
   return (
     <div className="meetings-player" role="region" aria-label={t("meetings.detail.player")}>
       <button className="meetings-player-button" aria-label={t("meetings.detail.back10")} onClick={() => jump(-JUMP_MS)}>
-        <span aria-hidden dangerouslySetInnerHTML={{ __html: backIcon }} />
+        <Icon svg={backIcon} />
       </button>
       <button
         className="meetings-player-play"
         aria-label={t(audio.playing ? "meetings.detail.pause" : "meetings.detail.play")}
         onClick={() => (audio.playing ? audio.pause() : audio.play())}
       >
-        <span aria-hidden dangerouslySetInnerHTML={{ __html: audio.playing ? pauseIcon : playIcon }} />
+        <Icon svg={audio.playing ? pauseIcon : playIcon} />
       </button>
       <button className="meetings-player-button" aria-label={t("meetings.detail.forward10")} onClick={() => jump(JUMP_MS)}>
-        <span aria-hidden dangerouslySetInnerHTML={{ __html: forwardIcon }} />
+        <Icon svg={forwardIcon} />
       </button>
       <span className="meetings-player-time">{clock(audio.at)}</span>
       <span className="meetings-track">
@@ -153,7 +159,7 @@ export function Player(props: { audio: ReturnType<typeof useAudio>; length: numb
         aria-pressed={muted}
         onClick={() => change(volume || 1, !muted)}
       >
-        <span aria-hidden dangerouslySetInnerHTML={{ __html: muted || volume === 0 ? mutedIcon : volumeIcon }} />
+        <Icon svg={muted || volume === 0 ? mutedIcon : volumeIcon} />
       </button>
       <input
         type="range"

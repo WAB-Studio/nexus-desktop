@@ -68,6 +68,12 @@ impl WhisperModel {
         }
     }
 
+    /// Settings' models run on the CPU, where the bigger ones take several times as long: an English phrase took
+    /// 2.4 s with `small` and 10.6 s with `large-v3-turbo` on a Ryzen 7 9800X3D.
+    pub fn slow(self) -> bool {
+        self != Self::Small
+    }
+
     /// Its download size in MB (MiB, as Windows shows file sizes).
     pub fn size_mb(self) -> u64 {
         self.expected().0 / (1024 * 1024)
@@ -85,6 +91,16 @@ pub async fn download(
     dir: &Path,
     progress: impl Fn(u8),
 ) -> Result<PathBuf, PortError> {
+    download_from(SOURCE, model, dir, progress).await
+}
+
+/// `download` from `source` instead of whisper.cpp's repository: tests point it at a local server.
+pub async fn download_from(
+    source: &str,
+    model: WhisperModel,
+    dir: &Path,
+    progress: impl Fn(u8),
+) -> Result<PathBuf, PortError> {
     let (size, sha256) = model.expected();
     let path = model.path(dir);
     let part = path.with_extension("part");
@@ -93,17 +109,17 @@ pub async fn download(
         .connect_timeout(STALL)
         .read_timeout(STALL)
         .build()
-        .map_err(unavailable)?;
+        .map_err(reason)?;
     let mut response = http
-        .get(format!("{SOURCE}{}", model.file()))
+        .get(format!("{source}{}", model.file()))
         .send()
         .await
         .and_then(|r| r.error_for_status())
-        .map_err(unavailable)?;
+        .map_err(reason)?;
     let mut file = BufWriter::new(File::create(&part).map_err(failed)?);
     let mut hasher = Sha256::new();
     let (mut done, mut shown) = (0u64, None);
-    while let Some(chunk) = response.chunk().await.map_err(unavailable)? {
+    while let Some(chunk) = response.chunk().await.map_err(reason)? {
         file.write_all(&chunk).map_err(failed)?;
         hasher.update(&chunk);
         done += chunk.len() as u64;
@@ -133,8 +149,43 @@ pub async fn download(
     Ok(path)
 }
 
-fn unavailable(e: reqwest::Error) -> PortError {
-    PortError::Unavailable(e.to_string())
+/// What the log needs to tell a dropped connection from a refused or moved file: the error's kind, the HTTP
+/// status and the host that answered (never the whole URL, whose query carries a signed token). Only the network
+/// kinds are `Unavailable`, the ones the person can fix by checking the connection.
+fn reason(e: reqwest::Error) -> PortError {
+    let host = e
+        .url()
+        .and_then(|url| url.host_str())
+        .unwrap_or("unknown host")
+        .to_owned();
+    if let Some(status) = e.status() {
+        return PortError::Failed(format!("HTTP {status} from {host}"));
+    }
+    let kind = if e.is_timeout() {
+        "timeout"
+    } else if e.is_connect() {
+        "connect"
+    } else if e.is_body() || e.is_decode() {
+        "body"
+    } else if e.is_request() {
+        "request"
+    } else if e.is_redirect() {
+        "redirect"
+    } else {
+        "other"
+    };
+    let e = e.without_url();
+    let mut detail = e.to_string();
+    let mut cause = std::error::Error::source(&e);
+    while let Some(inner) = cause {
+        detail = format!("{detail}: {inner}");
+        cause = inner.source();
+    }
+    let reason = format!("{kind} error with {host}: {detail}");
+    match kind {
+        "timeout" | "connect" | "body" | "request" => PortError::Unavailable(reason),
+        _ => PortError::Failed(reason),
+    }
 }
 
 fn failed(e: std::io::Error) -> PortError {

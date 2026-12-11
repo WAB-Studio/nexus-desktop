@@ -20,7 +20,7 @@ pub struct Device {
 pub trait AudioStream {
     /// Samples per second of the mono 16-bit samples `read` returns.
     fn sample_rate(&self) -> u32;
-    /// Waits a short while (about 50 ms) and returns what was captured meanwhile, maybe nothing.
+    /// Waits a short while (about 30 ms) and returns what was captured meanwhile, maybe nothing.
     fn read(&mut self) -> Result<Vec<i16>, PortError>;
 }
 

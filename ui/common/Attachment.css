@@ -1,0 +1,79 @@
+/* RF-49: the images and PDFs going with the next phrase, as square tiles above the text, in a row. */
+.attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  /* Room for the remove button, half outside the tile's corner. */
+  padding-block-start: calc(var(--attachment-remove-size) / 2);
+  padding-inline-end: calc(var(--attachment-remove-size) / 2);
+}
+
+.attachment {
+  position: relative;
+}
+
+.attachment-tile {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  width: var(--attachment-tile-size);
+  height: var(--attachment-tile-size);
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-control);
+  cursor: zoom-in;
+}
+
+.attachment-tile:hover {
+  background: var(--color-control-hover);
+}
+
+.attachment-open .attachment-tile {
+  width: auto;
+  height: auto;
+  max-width: var(--attachment-preview-size);
+  cursor: zoom-out;
+}
+
+/* The whole picture, never cropped or stretched. */
+.attachment-image {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.attachment-open .attachment-image {
+  max-height: var(--attachment-preview-size);
+}
+
+.attachment-pdf {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  cursor: default;
+}
+
+.attachment-remove {
+  position: absolute;
+  top: calc(var(--attachment-remove-size) / -2);
+  right: calc(var(--attachment-remove-size) / -2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--attachment-remove-size);
+  height: var(--attachment-remove-size);
+  padding: 0;
+  box-sizing: border-box;
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-round);
+  background: var(--color-dismiss);
+  color: var(--color-on-dismiss);
+  cursor: pointer;
+}
+
+.attachment-remove:hover {
+  background: var(--color-dismiss-hover);
+}
+

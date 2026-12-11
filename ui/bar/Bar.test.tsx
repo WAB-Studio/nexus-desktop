@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { emit } from "@tauri-apps/api/event";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { afterEach, expect, test, vi } from "vitest";
-import { hideBar } from "../api/bar";
+import { hideBar, showBarResult } from "../api/bar";
 import type { BarReply, CardProblems, Command } from "../api/interpret";
 import i18n from "../i18n";
 import { Bar } from "./Bar";
@@ -23,11 +23,13 @@ vi.mock("../api/bar", () => ({
   openMainWindow: () => Promise.resolve(),
   barFocusLeftNexus: () => Promise.resolve(true),
   reportBarState: () => {},
+  showBarResult: vi.fn(() => Promise.resolve()),
 }));
 
 afterEach(() => {
   cleanup();
   vi.mocked(hideBar).mockClear();
+  vi.mocked(showBarResult).mockClear();
 });
 
 const command: Command = {
@@ -91,7 +93,30 @@ test("phrase → thinking → card → Enter confirms the command and closes the
   ]);
 });
 
-test("R7-15: hidden with a card, the bar reopens without it and the next phrase is a new interpretation", async () => {
+test("RF-01: after Enter a click outside keeps the card; Close hides it without cancelling and the result comes back", async () => {
+  let answer: (reply: BarReply) => void = () => {};
+  const calls: string[] = [];
+  mockIPC((cmd) => {
+    calls.push(cmd);
+    if (cmd === "interpret") return new Promise((resolve) => (answer = resolve));
+  }, { shouldMockEvents: true });
+  render(<Bar />);
+
+  typeAndEnter("41000 lunch");
+  await screen.findByText(i18n.t("bar.thinking"));
+  blur.current();
+  await new Promise((resolve) => setTimeout(resolve));
+  expect(hideBar).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: i18n.t("bar.close") }));
+  expect(hideBar).toHaveBeenCalled();
+  answer({ kind: "card", card: { command, labels: {}, fields: [{ name: "description", value: "lunch" }], formats: {} } });
+  await screen.findByDisplayValue("lunch");
+  await waitFor(() => expect(showBarResult).toHaveBeenCalled());
+  expect(calls).not.toContain("cancel_interpret");
+});
+
+test("R7-15: a card closed unconfirmed doesn't come back; its phrase does, and the next phrase is a new interpretation", async () => {
   const interpreted: unknown[] = [];
   mockIPC((cmd, args) => {
     if (cmd !== "interpret") return;
@@ -105,10 +130,11 @@ test("R7-15: hidden with a card, the bar reopens without it and the next phrase 
 
   typeAndEnter("41000 lunch");
   await screen.findByDisplayValue("lunch");
-  blur.current();
-  await waitFor(() => expect(hideBar).toHaveBeenCalled());
-  fireEvent.focus(window);
-  await waitFor(() => expect(screen.queryByDisplayValue("lunch")).toBeNull());
+  fireEvent.click(screen.getByRole("button", { name: i18n.t("bar.close") }));
+  expect(hideBar).toHaveBeenCalled();
+  await screen.findByDisplayValue("41000 lunch");
+  expect(screen.queryByDisplayValue("lunch")).toBeNull();
+  expect(showBarResult).not.toHaveBeenCalled();
 
   typeAndEnter("25000 taxi");
   await waitFor(() => expect(interpreted).toHaveLength(2));
@@ -179,14 +205,14 @@ test("card: ids show their names and are picked from a list, amounts show as mon
 
   const input = typeAndEnter("pagué 500 mil a la AMEX desde Bancolombia");
   const from = await screen.findByRole("combobox", { name: i18n.t("homefund.fields.fromAccountId") });
-  expect(within(from).getByRole("option", { name: "Bancolombia" })).toHaveProperty("selected", true);
+  await waitFor(() => expect(from.textContent).toBe("Bancolombia"));
   const amount = screen.getByRole("textbox", { name: i18n.t("homefund.fields.amountCents") });
   expect((amount as HTMLInputElement).value).toBe(
     new Intl.NumberFormat(i18n.language, { style: "currency", currency: "COP", minimumFractionDigits: 0 }).format(500_000),
   );
 
-  fireEvent.focus(from);
-  fireEvent.change(from, { target: { value: (await within(from).findByRole("option", { name: "Nu" })).getAttribute("value") } });
+  fireEvent.click(from);
+  fireEvent.click(screen.getByRole("option", { name: "Nu" }));
   fireEvent.change(amount, { target: { value: "450.000,5" } });
   fireEvent.keyDown(input, { key: "Enter" });
 
@@ -289,7 +315,7 @@ test("app down: a picker says its list couldn't load, Claude's guess is never se
   const input = typeAndEnter("gasté 12000 en taxi en efectivo");
   await waitFor(() => expect(screen.getAllByRole("button", { name: i18n.t("bar.send.retry") })).toHaveLength(2));
   const category = screen.getByRole("combobox", { name: i18n.t("homefund.fields.categoryId") });
-  expect((category as HTMLSelectElement).value).toBe("");
+  expect(category.textContent).toBe("");
   const asked = checks(calls);
   fireEvent.keyDown(input, { key: "Enter" });
   await waitFor(() => expect(checks(calls)).toBeGreaterThan(asked));

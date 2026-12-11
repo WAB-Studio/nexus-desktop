@@ -17,6 +17,7 @@ use crate::core::outbox::Outbox;
 use crate::ports::meeting_library::MeetingLibrary;
 use crate::ports::meeting_store::MeetingStore;
 use crate::ports::{PortError, Store};
+use crate::settings::SettingsState;
 use crate::testing;
 
 const FIRST_RETRY: Duration = Duration::from_secs(30);
@@ -24,8 +25,17 @@ const MAX_RETRY: Duration = Duration::from_secs(30 * 60);
 /// With nothing waiting it still looks now and then; a new wait wakes it at once.
 const IDLE: Duration = Duration::from_secs(10 * 60);
 
+/// Settings › Meetings › Nodex's "Sync to Nodex" (RF-32); on unless turned off.
+pub fn on(app: &AppHandle) -> bool {
+    app.try_state::<SettingsState>()
+        .is_none_or(|s| s.get().meetings.sync_nodex)
+}
+
 /// The note as the meeting shows it now; when Nodex doesn't answer, it waits for this job instead of failing.
 pub async fn follow(app: &AppHandle, id: Uuid) -> Result<Renoted, PortError> {
+    if !on(app) {
+        return Ok(Renoted::Off);
+    }
     match replace(app, id).await {
         Err(PortError::Unavailable(why)) => {
             log::info!("meeting {id}: its note waits for Nodex: {why}");
@@ -47,6 +57,19 @@ pub async fn run(app: AppHandle) {
             log::warn!("notes waiting for Nodex not read: {e}");
             Vec::new()
         });
+        // Turned off: what waited is dropped, never sent later.
+        if !on(&app) {
+            for id in &waiting {
+                if let Err(e) = store.note_waits(*id, false) {
+                    log::warn!("meeting {id}: its note still marked waiting: {e}");
+                }
+            }
+            if !waiting.is_empty() {
+                let _ = app.emit(HISTORY_CHANGED, ());
+            }
+            background.wait(Job::Meetings, IDLE).await;
+            continue;
+        }
         if waiting.is_empty() {
             delay = FIRST_RETRY;
             background.wait(Job::Meetings, IDLE).await;

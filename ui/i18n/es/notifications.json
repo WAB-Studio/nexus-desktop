@@ -1,24 +1,26 @@
 {
   "title": "Notificaciones",
-  "hint": "Lo que Nexus puede mostrar en Windows. Si lo apagas, no se muestra nunca; nada más cambia.",
   "kinds": {
     "meetings": {
-      "prompt": "«¿Grabar esta reunión?» cuando empieza una llamada",
-      "recover": "Una grabación que se cortó",
-      "deepgram_key": "Reuniones esperando una clave de Deepgram"
+      "prompt": "Aviso de grabación",
+      "recover": "Grabaciones cortadas",
+      "deepgram_key": "Falta la clave de Deepgram"
     },
     "homefund": {
-      "inbox": "Entregas nuevas en la Bandeja",
-      "inbox_failed": "Una acción de la Bandeja que no se completó",
-      "budget": "Presupuestos que pasan su límite",
-      "due": "Pagos programados por vencer",
-      "subscription": "Suscripciones por renovarse o que subieron de precio"
+      "inbox": "Entregas en la Bandeja",
+      "inbox_failed": "Acciones fallidas de la Bandeja",
+      "budget": "Alertas de presupuesto",
+      "due": "Pagos por vencer",
+      "subscription": "Suscripciones"
     },
     "studyaid": {
-      "reminder": "Un recordatorio según tus metas de studyAid"
+      "reminder": "Recordatorio de estudio"
     },
     "focus": {
-      "closed": "Un juego que cerró el modo enfoque"
+      "closed": "Juegos cerrados"
+    },
+    "reminders": {
+      "reminder": "Recordatorios"
     }
   },
   "mutedUntil": "Todo está silenciado hasta las {{time}}.",

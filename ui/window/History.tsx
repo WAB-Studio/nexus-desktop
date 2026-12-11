@@ -8,6 +8,7 @@ import { logoFor } from "./icons";
 import { batchTitle, feed, type FeedItem } from "./feed";
 import { actionName, statusTone, summary } from "./summary";
 import { useHistoryEntries } from "./useHistoryEntries";
+import { Picker } from "../common/Picker";
 import { Skeleton } from "../common/Skeleton";
 import "./history.css";
 
@@ -49,10 +50,7 @@ export function History() {
   return (
     <section className="view" aria-labelledby="history-title">
       <header className="view-header">
-        <div>
-          <h1 id="history-title">{t("window.history")}</h1>
-          <p className="view-lead">{t("window.historyLead")}</p>
-        </div>
+        <h1 id="history-title">{t("window.history")}</h1>
       </header>
       {entries && entries.length > 0 && (
         <div className="history-filters">
@@ -66,32 +64,24 @@ export function History() {
               onChange={(event) => setQuery(event.target.value)}
             />
           </label>
-          <select
-            className="history-select"
-            aria-label={t("window.historyApps")}
+          <Picker
+            label={t("window.historyApps")}
             value={module}
-            onChange={(event) => setModule(event.target.value)}
-          >
-            <option value="">{t("window.historyAllApps")}</option>
-            {modules.map((id) => (
-              <option key={id} value={id}>
-                {t(`${id}.name`, { defaultValue: id })}
-              </option>
-            ))}
-          </select>
-          <select
-            className="history-select"
-            aria-label={t("window.historyStatuses")}
+            onChange={setModule}
+            choices={[
+              { value: "", label: t("window.historyAllApps") },
+              ...modules.map((id) => ({ value: id, label: t(`${id}.name`, { defaultValue: id }) })),
+            ]}
+          />
+          <Picker
+            label={t("window.historyStatuses")}
             value={status}
-            onChange={(event) => setStatus(event.target.value)}
-          >
-            <option value="">{t("window.historyAllStatuses")}</option>
-            {STATUSES.map((id) => (
-              <option key={id} value={id}>
-                {t(`window.status.${id}`)}
-              </option>
-            ))}
-          </select>
+            onChange={setStatus}
+            choices={[
+              { value: "", label: t("window.historyAllStatuses") },
+              ...STATUSES.map((id) => ({ value: id, label: t(`window.status.${id}`) })),
+            ]}
+          />
         </div>
       )}
       {!entries && !failed && <Skeleton count={5} />}

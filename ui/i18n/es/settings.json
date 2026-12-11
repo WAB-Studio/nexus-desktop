@@ -1,24 +1,18 @@
 {
   "sectionsLabel": "Secciones de la configuración",
   "sections": {
-    "account": "Cuenta",
-    "modules": "Apps",
     "general": "General",
-    "notifications": "Notificaciones",
+    "account": "Cuenta",
+    "apps": "Apps",
     "claude": "Claude",
-    "voice": "Dictado y voz",
-    "connections": "Conexiones",
-    "data": "Datos",
-    "updates": "Actualizaciones",
-    "keyboard": "Atajos",
-    "testing": "Pruebas",
-    "focus": "Modo enfoque"
+    "voice": "Voz",
+    "focus": "Enfoque",
+    "system": "Sistema"
   },
   "modules": "Apps",
-  "modulesHint": "Apaga las que no uses: salen de la barra lateral y la barra rápida ya no les envía frases.",
+  "connected": "Conectada",
   "general": "General",
-  "shortcut": "Atajo que abre la barra",
-  "shortcutHint": "Selecciona el campo (con un clic o con Tab) y pulsa la nueva combinación, con Ctrl, Alt, Mayús o Windows.",
+  "shortcut": "Atajo de la barra",
   "language": "Idioma",
   "languages": {
     "system": "El de Windows",
@@ -26,8 +20,8 @@
     "en": "English"
   },
   "accent": "Color de acento",
-  "accentDefault": "Salvia (predeterminado)",
-  "accentCustom": "Mi propio color",
+  "accentDefault": "Salvia",
+  "accentCustom": "Personalizado",
   "theme": "Tema",
   "themes": {
     "system": "El de Windows",
@@ -35,8 +29,7 @@
     "dark": "Oscuro"
   },
   "claudeModel": "Modelo de Claude",
-  "wakeWord": "\"Hey Nexus\" abre la barra escuchando",
-  "wakeWordHint": "El micrófono se escucha solo en este PC; no se graba ni se envía nada hasta que dices \"Hey Nexus\". Apagado por defecto y en pausa mientras se graba una reunión.",
+  "wakeWord": "Palabra de activación",
   "whisperModel": "Modelo de dictado (Whisper)",
   "whisperUnknown": "{{model}} · no instalado: elige un modelo",
   "models": {
@@ -45,10 +38,10 @@
     "claude-opus-5-5": "Opus 5.5 (el más capaz)",
     "claude-fable-5-2": "Fable 5.2"
   },
-  "autostart": "Iniciar con Windows, en la bandeja del sistema",
+  "autostart": "Iniciar con Windows",
   "rules": "Reglas para Claude",
   "rulesHint": "Las reglas de cada módulo son archivos de texto que puedes editar. Nexus se las pasa a Claude con cada frase.",
-  "rulesEmpty": "Todavía no hay archivos de reglas.",
+  "rulesEmpty": "Todavía no hay archivos de reglas",
   "rulesChoose": "Archivo",
   "rulesFile": "{{module}} — reglas",
   "rulesExclude": "{{module}} — apps y sitios excluidos",
@@ -141,7 +134,6 @@
       "unavailable": "No se puede llegar al servicio de inicio de sesión ahora. Revisa la conexión e inténtalo de nuevo.",
       "failed": "Algo salió mal. Inténtalo de nuevo."
     },
-    "connected": "Conectada",
     "step": "Paso {{step}} de 2",
     "checkEmail": "Revisa tu correo",
     "signInTitle": "Entra a Nexus"
@@ -149,24 +141,15 @@
   "checkAgain": "Buscar de nuevo",
   "meetingsMoved": "La configuración de Reuniones está en Reuniones ⚙",
   "shortcuts": "Atajos",
-  "moduleHints": {
-    "homefund": "Gastos, ingresos y recibos de Gmail",
-    "nodex": "Notas y claves cifradas",
-    "timelog": "Tiempo frente al PC, con subida diaria",
-    "wordbook": "Palabras nuevas para repasar",
-    "meetings": "Graba y resume tus reuniones · su configuración está en Reuniones ⚙",
-    "studyaid": "Corre localmente en WSL"
-  },
   "whisperSize": "Whisper {{model}} · {{size}} MB",
+  "whisperSizeSlow": "Whisper {{model}} · {{size}} MB · Lento",
   "whisperInstalled": "Instalado",
   "whisperDownload": "Descargar",
   "whisperDownloading": "Descargando… {{percent}}%",
   "heyNexus": {
     "title": "Hey Nexus",
-    "screenshot": "Captura de pantalla con Hey Nexus",
-    "screenshotHint": "Al abrir la barra (o al oír Hey Nexus) guarda en memoria una imagen de la pantalla, sin la barra. Claude solo la mira si lo que pides lo necesita («mira esto», «toma foto») y entonces la ves en la barra; si no, se borra al terminar.",
-    "learn": "Aprender de mi voz",
-    "learnHint": "Cuando conservas lo que Hey Nexus oyó, o lo cancelas en menos de 2 s, ese momento le enseña tu voz. Tu voz se guarda cifrada solo en este PC y nunca se envía.",
+    "screenshot": "Captura de pantalla",
+    "learn": "Aprendizaje de voz",
     "train": "Entrenar mi voz",
     "import": "Importar grabaciones",
     "imported": "Importadas {{pos}} tomas con la palabra, {{neg}} sin ella y {{room}} de ruido de la habitación.",
@@ -177,7 +160,7 @@
     "failed": "No funcionó. Inténtalo de nuevo."
   },
   "train": {
-    "title": "Entrenar mi voz",
+    "title": "Entrenamiento de voz",
     "close": "Cerrar",
     "progress": "{{n}} de {{total}}",
     "steps": {
@@ -211,5 +194,19 @@
     "failed": "No se pudo grabar o guardar la toma. Revisa el micrófono e inténtalo de nuevo."
   },
   "resetOrder": "Restablecer orden",
-  "resetOrderHint": "Vuelve a poner las apps en su orden original en la barra lateral y en cada lista. Arrastra una app, o pulsa Alt+Arriba o Alt+Abajo sobre ella, para moverla."
+  "resetOrderHint": "Vuelve a poner las apps en su orden original en la barra lateral y en cada lista. Arrastra una app, o pulsa Alt+Arriba o Alt+Abajo sobre ella, para moverla.",
+  "gpu": {
+    "title": "Tarjeta gráfica",
+    "use": "Usar la tarjeta gráfica (descarga ~{{size}} MB)",
+    "useHint": "Dicta con un modelo de Whisper más grande en tu {{gpu}}: más rápido y más preciso que en el procesador. Se descarga una sola vez.",
+    "downloading": "Descargando… {{percent}} %",
+    "cancel": "Cancelar",
+    "active": "Activo en {{gpu}}",
+    "activeNoName": "Activo",
+    "failed": "La tarjeta gráfica falló y el dictado sigue en el procesador con small: {{reason}}",
+    "model": "Modelo en uso: {{model}}",
+    "remove": "Quitar",
+    "downloadFailed": "No se pudo descargar el paquete de la tarjeta gráfica. Revisa la conexión e inténtalo de nuevo.",
+    "removeFailed": "No se pudo quitar el paquete de la tarjeta gráfica. Inténtalo de nuevo después de dictar."
+  }
 }

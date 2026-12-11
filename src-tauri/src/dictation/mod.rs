@@ -2,21 +2,28 @@
 //! Whisper transcribes it on this PC and the bar takes the text as if it had been typed (RF-02). After
 //! "Hey Nexus" (RF-56) the same recording starts hands-free and ends at a pause.
 
+pub mod engine;
+pub mod gpu;
 pub mod recorder;
 
 use std::mem;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::thread;
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use tauri::{App, AppHandle, Emitter, Manager, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutEvent, ShortcutState};
 
+use self::engine::Engine;
 use self::recorder::Recorder;
 use crate::adapters::whisper::WhisperStt;
 use crate::adapters::whisper::model::{self, DEFAULT_MODEL, WhisperModel};
 use crate::bar;
+use crate::ports::PortError;
 use crate::ports::audio::AudioCapture;
 use crate::ports::speech::SpeechToText;
 use crate::settings::SettingsState;
@@ -28,6 +35,8 @@ pub const DICTATION_CHANGED: &str = "dictation-changed";
 const LANGUAGES: &[&str] = &["es", "en"];
 /// Less than 0.3 s at 16 kHz is a tap, not speech.
 const MIN_SAMPLES: usize = 4_800;
+/// The bar never stays on "Transcribing…": past this it shows an error, whatever the model is doing.
+const TRANSCRIBE_LIMIT: Duration = Duration::from_secs(30);
 
 /// What the bar shows, as `{ state, ... }`.
 #[derive(Debug, Clone, Serialize)]
@@ -59,8 +68,12 @@ enum Update {
 enum DictationError {
     #[error("microphone: {0}")]
     Microphone(String),
+    /// A network error: the person checks the connection.
     #[error("model download: {0}")]
     Download(String),
+    /// Anything else (an HTTP status, a corrupt file, the disk): the detail is only in the log.
+    #[error("model download failed: {0}")]
+    DownloadFailed(String),
     #[error("transcription: {0}")]
     Transcription(String),
 }
@@ -74,29 +87,69 @@ enum Phase {
 
 pub struct Dictation {
     phase: Mutex<Phase>,
+    /// The CPU model chosen in Settings.
     model: Mutex<WhisperModel>,
     models_dir: PathBuf,
     capture: Arc<dyn AudioCapture>,
-    stt: Arc<WhisperStt>,
+    cpu: Arc<WhisperStt>,
+    engine: Arc<Engine>,
+    /// RF-58: the GPU pack's folder, whether it is on, the model it runs on this GPU (when ready), the GPU's name
+    /// from its server's log, and its download's cancel switch while one runs.
+    pack_dir: PathBuf,
+    gpu_enabled: AtomicBool,
+    gpu_model: Mutex<Option<WhisperModel>>,
+    gpu_name: Arc<Mutex<Option<String>>>,
+    gpu_download: Mutex<Option<Arc<AtomicBool>>>,
+}
+
+impl Dictation {
+    /// While the GPU pack is on, the CPU stands by with `small` (RF-58); otherwise it runs the chosen model.
+    fn cpu_model(&self) -> WhisperModel {
+        match self.gpu_enabled.load(Ordering::SeqCst) {
+            true => WhisperModel::Small,
+            false => *self.model.lock().unwrap(),
+        }
+    }
+
+    /// The model the next dictation needs on this PC.
+    fn current_model(&self) -> WhisperModel {
+        match *self.gpu_model.lock().unwrap() {
+            Some(model) if self.engine.on_gpu() => model,
+            _ => self.cpu_model(),
+        }
+    }
 }
 
 /// `capture`: the system's microphone (RNF-15).
 pub fn setup(app: &App, capture: Arc<dyn AudioCapture>) -> tauri::Result<()> {
-    let models_dir = app.path().app_data_dir()?.join("whisper");
-    let stt = Arc::new(WhisperStt::new(DEFAULT_MODEL.path(&models_dir)));
+    let app_data = app.path().app_data_dir()?;
+    let models_dir = app_data.join("whisper");
+    let cpu = Arc::new(WhisperStt::new(DEFAULT_MODEL.path(&models_dir)));
+    let engine = Arc::new(Engine::new(cpu.clone()));
     // studyAid's page dictates with the same engine and model (RF-35).
-    crate::modules::studyaid::voice::setup(app, stt.clone(), capture.clone());
+    crate::modules::studyaid::voice::setup(app, engine.clone(), capture.clone());
     app.manage(Dictation {
         phase: Mutex::new(Phase::Idle),
         model: Mutex::new(DEFAULT_MODEL),
-        stt,
+        cpu,
+        engine,
         models_dir,
         capture,
+        pack_dir: crate::adapters::whisper::pack::dir(&app_data),
+        gpu_enabled: AtomicBool::new(false),
+        gpu_model: Mutex::default(),
+        gpu_name: Arc::default(),
+        gpu_download: Mutex::default(),
     });
-    let saved = app.state::<SettingsState>().get().whisper_model;
-    if let Some(model) = saved.as_deref().and_then(WhisperModel::from_name) {
+    let saved = app.state::<SettingsState>().get();
+    if let Some(model) = saved
+        .whisper_model
+        .as_deref()
+        .and_then(WhisperModel::from_name)
+    {
         set_model(app.handle(), model);
     }
+    gpu::set_enabled(app.handle(), saved.whisper_gpu);
     let handle = app.handle().clone();
     let bar = app
         .get_webview_window(bar::LABEL)
@@ -113,7 +166,9 @@ pub fn setup(app: &App, capture: Arc<dyn AudioCapture>) -> tauri::Result<()> {
 pub fn set_model(app: &AppHandle, model: WhisperModel) {
     let dictation = app.state::<Dictation>();
     *dictation.model.lock().unwrap() = model;
-    dictation.stt.set_model(model.path(&dictation.models_dir));
+    dictation
+        .cpu
+        .set_model(dictation.cpu_model().path(&dictation.models_dir));
 }
 
 /// Ctrl+Space belongs to other apps too (editors, input methods): it is taken only while the
@@ -163,7 +218,7 @@ fn start(app: &AppHandle, hands_free: bool) {
     if !matches!(*phase, Phase::Idle) {
         return;
     }
-    let model = *dictation.model.lock().unwrap();
+    let model = dictation.current_model();
     if !model.path(&dictation.models_dir).exists() {
         send(
             app,
@@ -187,7 +242,7 @@ fn start(app: &AppHandle, hands_free: bool) {
         Recorder::start(capture)
     };
     *phase = Phase::Recording(recorder);
-    let stt = dictation.stt.clone();
+    let stt = dictation.engine.clone();
     thread::spawn(move || {
         if let Err(e) = stt.prepare() {
             log::warn!("whisper model not loaded: {e}");
@@ -203,15 +258,34 @@ fn release(app: &AppHandle) {
         return;
     };
     send(app, Update::Transcribing);
-    let (app, stt) = (app.clone(), dictation.stt.clone());
+    let (app, stt) = (app.clone(), dictation.engine.clone());
+    let model = dictation.current_model().name();
+    let (done, result) = mpsc::channel();
     thread::spawn(move || {
-        let update = match transcribe(recorder, &*stt) {
-            Ok(text) if text.is_empty() => Update::Idle,
-            Ok(text) => {
+        let started = Instant::now();
+        let result = transcribe(recorder, &*stt);
+        let seconds = started.elapsed().as_secs_f64();
+        log::info!("dictation: {seconds:.1} s to transcribe with {model}");
+        let _ = done.send(result);
+    });
+    thread::spawn(move || {
+        let update = match result.recv_timeout(TRANSCRIBE_LIMIT) {
+            Ok(Ok(text)) if text.is_empty() => Update::Idle,
+            Ok(Ok(text)) => {
                 crate::wake::confirmed(&app);
                 Update::Text { text }
             }
-            Err(error) => Update::Failed { error },
+            Ok(Err(error)) => Update::Failed { error },
+            // A late result is dropped: the bar has moved on.
+            Err(RecvTimeoutError::Timeout) => Update::Failed {
+                error: DictationError::Transcription(format!(
+                    "no text after {} s",
+                    TRANSCRIBE_LIMIT.as_secs()
+                )),
+            },
+            Err(RecvTimeoutError::Disconnected) => Update::Failed {
+                error: DictationError::Transcription("the transcription stopped".into()),
+            },
         };
         *app.state::<Dictation>().phase.lock().unwrap() = Phase::Idle;
         send(&app, update);
@@ -263,7 +337,7 @@ fn take_recorder(phase: &mut Phase, next: Phase) -> Option<Recorder> {
 pub fn download_model(app: &AppHandle) {
     let dictation = app.state::<Dictation>();
     let mut phase = dictation.phase.lock().unwrap();
-    let model = *dictation.model.lock().unwrap();
+    let model = dictation.current_model();
     if !matches!(*phase, Phase::Idle) || model.path(&dictation.models_dir).exists() {
         return;
     }
@@ -271,13 +345,14 @@ pub fn download_model(app: &AppHandle) {
     download(app, model, dictation.models_dir.clone());
 }
 
-/// Settings' list (RF-40): each model with its size and whether it is already on this PC.
+/// Settings' list (RF-40): each model with its size, whether it is already on this PC and whether it is slow there.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ModelInfo {
     name: &'static str,
     size_mb: u64,
     downloaded: bool,
+    slow: bool,
 }
 
 pub fn models(app: &AppHandle) -> Vec<ModelInfo> {
@@ -289,6 +364,7 @@ pub fn models(app: &AppHandle) -> Vec<ModelInfo> {
             name: m.name(),
             size_mb: m.size_mb(),
             downloaded: m.path(dir).exists(),
+            slow: m.slow(),
         })
         .collect()
 }
@@ -303,8 +379,11 @@ fn download(app: &AppHandle, model: WhisperModel, dir: PathBuf) {
             &app,
             match result {
                 Ok(_) => Update::Ready,
+                Err(PortError::Unavailable(e)) => Update::Failed {
+                    error: DictationError::Download(e),
+                },
                 Err(e) => Update::Failed {
-                    error: DictationError::Download(e.to_string()),
+                    error: DictationError::DownloadFailed(e.to_string()),
                 },
             },
         );

@@ -75,3 +75,14 @@
     left: 100%;
   }
 }
+
+/* RF-63: an app not at 100 % says so above its website, with the way back. */
+.web-zoom {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: flex-end;
+  padding: var(--space-1) var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+}

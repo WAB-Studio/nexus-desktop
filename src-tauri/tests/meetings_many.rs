@@ -249,6 +249,7 @@ fn ports<'a>(
         library: store,
         summarise: true,
         suggest_labels: true,
+        nodex: true,
     }
 }
 

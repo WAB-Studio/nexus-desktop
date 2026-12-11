@@ -63,7 +63,7 @@ export function Timeline() {
   const moments = [...saved, ...arrived].sort((a, b) => b.at - a.at);
 
   return (
-    <section className="panel home-timeline" aria-labelledby="home-timeline">
+    <section className="panel" aria-labelledby="home-timeline">
       <div className="panel-header">
         <h2 id="home-timeline">{t("window.home.timeline")}</h2>
         <button type="button" className="link" onClick={() => navigate("history")}>

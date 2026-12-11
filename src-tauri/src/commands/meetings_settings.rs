@@ -20,7 +20,7 @@ use crate::modules::meetings::search::{self, Match};
 use crate::modules::meetings::service::MeetingError;
 use crate::modules::meetings::service::start::LANGUAGES;
 use crate::modules::meetings::sync::{self, NoteState};
-use crate::modules::meetings::{manifest, mcp};
+use crate::modules::meetings::{manifest, mcp, note_wait};
 use crate::ports::PortError;
 use crate::ports::extractor::Extractor;
 use crate::ports::meeting_library::MeetingLibrary;
@@ -200,6 +200,9 @@ pub async fn meeting_notes(
 /// Sends a summarised meeting's note to Nodex again, or for the first time (RF-32).
 #[tauri::command]
 pub async fn send_meeting_note(app: AppHandle, id: Uuid) -> Result<(), PortError> {
+    if !note_wait::on(&app) {
+        return Err(PortError::Failed("sync to Nodex is off".into()));
+    }
     let not_ready = || PortError::Unavailable("meetings are not set up".into());
     let transcriber = app.try_state::<Deepgram>().ok_or_else(not_ready)?;
     let extractor = app.try_state::<ClaudeInterpreter>().ok_or_else(not_ready)?;
@@ -215,6 +218,7 @@ pub async fn send_meeting_note(app: AppHandle, id: Uuid) -> Result<(), PortError
         // Only the note is sent again.
         summarise: false,
         suggest_labels: false,
+        nodex: true,
     };
     let all = ports.library.corrections()?;
     let sent = app.state::<Arc<dyn Store>>().history().await?;

@@ -1,0 +1,45 @@
+{
+  "name": "Recordatorio",
+  "actions": {
+    "create_reminder": "Nuevo",
+    "cancel_reminder": "Cancelar"
+  },
+  "fields": {
+    "text": "Qué",
+    "at": "Cuándo",
+    "alarm": "Alarma",
+    "id": "Recordatorio"
+  },
+  "errors": {
+    "past": "Esa hora ya pasó. Dime otra."
+  },
+  "when": {
+    "today": "hoy",
+    "tomorrow": "mañana"
+  },
+  "notification": {
+    "title": "Recordatorio",
+    "alarm": "Alarma",
+    "fromClaude": "Recordatorio de Claude",
+    "late": "(atrasado)",
+    "snooze": "Posponer 10 min",
+    "done": "Hecho"
+  },
+  "home": {
+    "title": "Recordatorios",
+    "empty": "No tienes recordatorios",
+    "alarm": "Alarma",
+    "fromClaude": "Claude",
+    "edit": "Cambiar hora",
+    "newTime": "Nueva hora; Enter la guarda",
+    "cancel": "Cancelar",
+    "failed": "No se pudo cambiar el recordatorio. Inténtalo de nuevo."
+  },
+  "claudeApps": {
+    "legend": "Recordatorios desde Claude",
+    "hint": "Claude Code y Claude Desktop pueden programarte avisos («a las 11:10 revisa si terminó el release»). Pega esta línea en una terminal una vez:",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "failed": "No se pudo leer la clave del almacén de credenciales de Windows."
+  }
+}

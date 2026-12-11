@@ -53,7 +53,8 @@ export function fitBarTo(element: HTMLElement) {
   };
 }
 
-/** A phrase the core hands the bar, for one module or any (RF-26: the word selected in another app). Mirrors `bar::PHRASE`. */
+/** A phrase the core hands the bar, for one module or any (RF-26: the word selected in another app). Mirrors
+ * `bar::PHRASE`. */
 export const onPhrase = (handler: (text: string, module: string | null) => void) =>
   listen<{ text: string; module: string | null }>("bar-phrase", (event) =>
     handler(event.payload.text, event.payload.module),
@@ -78,5 +79,5 @@ export const onBarBlur = (handler: () => void) =>
 /** RNF-05: signed out, the bar sends the person to the main window's sign-in; `view` opens it on a view. */
 export const openMainWindow = (view?: string) => invoke<void>("open_main_window", view ? { view } : {});
 
-/** The main window's ask field (RF-01): shows the bar, and with a phrase has it interpret it. */
-export const askBar = (text?: string) => invoke<void>("ask_bar", text ? { text } : {});
+/** RF-01: a result that came after the working card was closed shows the bar again, without taking the focus. */
+export const showBarResult = () => invoke<void>("show_bar_result");

@@ -14,8 +14,8 @@ export interface Settings {
   claudeModel: string;
   claudeModels: string[];
   whisperModel: string;
-  /** Each dictation model with its download size and whether it is on this PC already. */
-  whisperModels: { name: string; sizeMb: number; downloaded: boolean }[];
+  /** Each dictation model with its download size, whether it is on this PC already and whether it is slow there. */
+  whisperModels: { name: string; sizeMb: number; downloaded: boolean; slow: boolean }[];
   /** RF-56: "Hey Nexus" listens on the microphone; off by default. */
   wakeWord: boolean;
   /** RF-55: what Hey Nexus hears and the person keeps or cancels teaches it their voice; on by default. */

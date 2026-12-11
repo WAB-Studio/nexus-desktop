@@ -4,11 +4,12 @@ import { listen } from "@tauri-apps/api/event";
 
 export type Speaker = "others" | "me";
 
-/** A finished turn; `at_ms` in recorded time; `question`: someone asked me something in it. */
-export type LiveLine = { seq: number; at_ms: number; speaker: Speaker; text: string; question: boolean };
+/** A turn (one voice until another speaks or it pauses; the last one may grow, same `seq`); `at_ms` in recorded time;
+ * `voice`: which of the others (from 0), when Deepgram tells; `question`: someone asked me something in it. */
+export type LiveLine = { seq: number; at_ms: number; speaker: Speaker; voice: number | null; text: string; question: boolean };
 
 /** What a channel is saying now; empty `text`: nothing. */
-export type LivePartial = { speaker: Speaker; at_ms: number; text: string };
+export type LivePartial = { speaker: Speaker; voice: number | null; at_ms: number; text: string };
 
 /** Claude's answer: suggested for `line`'s question, or to my own (`line` null); `text` so far until `done`. */
 export type LiveAnswer = { id: number; line: number | null; question: string; text: string; done: boolean; failed: boolean };

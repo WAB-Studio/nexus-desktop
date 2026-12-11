@@ -23,8 +23,8 @@ pub struct Manifest {
     pub process_id: u32,
     pub started_at_ms: u64,
     pub ended_at_ms: Option<u64>,
-    /// RF-31: the Discord server as confirmed or corrected when the call ended, empty if cleared;
-    /// `None` until answered. The guess itself comes from `title`.
+    /// RF-31: the Discord server guessed from `title` when the recording started (older meetings: as the person
+    /// confirmed it, empty if cleared).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub server: Option<String>,
     /// Deepgram's language for the final transcription (`es`, `en`…); `None` is `multi`.

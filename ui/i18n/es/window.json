@@ -3,7 +3,7 @@
   "history": "Historial",
   "sync": {
     "title": "Sincronización",
-    "empty": "No hay ninguna sincronización en segundo plano. Empieza al encender TimeLog o Reuniones, o al conectar Gmail en Configuración.",
+    "empty": "No hay sincronizaciones activas",
     "jobs": {
       "timelog": "Subida diaria a TimeLog",
       "meetings": "Notas de reuniones a Nodex",
@@ -41,7 +41,6 @@
       "sign_in_required_gmail": "El acceso de una cuenta de Gmail se revocó o venció. Reconéctala en Configuración.",
       "unknown": "Esta vez no funcionó."
     },
-    "lead": "Trabajos que Nexus hace solo, en segundo plano. Si algo falla, se reintenta sin que hagas nada.",
     "count": {
       "ok": "Al día",
       "wait": "En espera",
@@ -53,7 +52,7 @@
     "gmailReconnect": "{{count}} por reconectar"
   },
   "warnings": "Con aviso: {{warnings}} Corrígelo en la app.",
-  "historyEmpty": "Todavía no has guardado nada desde Nexus. Lo que guardes desde la barra aparecerá aquí.",
+  "historyEmpty": "Tu Historial está vacío",
   "loadFailed": "No se pudo leer la base de datos local.",
   "noView": "Este módulo no tiene vista.",
   "webFailed": "No se pudo abrir esta vista.",
@@ -84,15 +83,8 @@
       "evening": "Buenas noches"
     },
     "askLabel": "Pídele algo a Nexus",
-    "ask": "Escribe lo que pasó: «almuerzo 23 mil en efectivo», «nota: llamar al banco»…",
+    "ask": "¿Qué quieres hacer?",
     "shortcut": "Atajo de la barra: {{keys}}",
-    "keys": {
-      "Ctrl": "Ctrl",
-      "Alt": "Alt",
-      "Shift": "Mayús",
-      "Space": "Espacio",
-      "Super": "Win"
-    },
     "synced": "Todo sincronizado",
     "syncWaiting_one": "{{count}} sincronización en espera",
     "syncWaiting_other": "{{count}} sincronizaciones en espera",
@@ -100,16 +92,15 @@
     "syncFailing_other": "{{count}} sincronizaciones con errores",
     "toReview": "{{count}} por revisar",
     "seeAll": "Ver todo",
-    "inboxEmpty": "Nada por revisar.",
-    "today": "Hoy",
+    "inboxEmpty": "Tu Bandeja está vacía",
+    "recording": "Grabación",
     "recordingNow": "Grabando ahora",
     "stop": "Detener grabación",
-    "timeline": "Lo que pasó hoy",
+    "timeline": "Bitácora",
     "fullHistory": "Historial completo",
-    "timelineEmpty": "Todavía no ha pasado nada hoy. Lo que guardes desde la barra y lo que llegue a la Bandeja aparecerá aquí.",
+    "timelineEmpty": "Tu Bitácora está vacía",
     "toReviewStatus": "Por revisar"
   },
-  "historyLead": "Todo lo que guardaste desde Nexus, con su estado.",
   "historySearch": "Buscar en el historial",
   "historyApps": "Filtrar por app",
   "historyAllApps": "Todas las apps",
@@ -124,5 +115,7 @@
     "note": "Una sola sesión abre HomeFund, Nodex, TimeLog y WordBook. Tus claves se guardan en el almacén seguro de Windows."
   },
   "webNotLoadedTitle": "{{name}} no cargó",
+  "zoomLevel": "Zoom {{percent}} %",
+  "zoomReset": "Restablecer",
   "moved": "{{name}} movida a la posición {{position}} de {{count}}"
 }

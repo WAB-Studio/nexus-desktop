@@ -51,7 +51,7 @@ pub fn list(conn: &Connection) -> rusqlite::Result<Vec<Person>> {
             ))
         })?
         .collect::<Result<Vec<_>, _>>()?;
-    // With nobody marked, the person called what the transcript calls the mic ("You") is me (R5-22).
+    // With nobody marked, the person called what the transcript calls the mic ("Me") is me (R5-22).
     let me = rows
         .iter()
         .find(|(_, _, me)| *me)

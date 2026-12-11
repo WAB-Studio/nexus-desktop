@@ -1,6 +1,6 @@
 //! RF-28: two channels, `app` ("the others": one program or everything the machine plays) and `mic` (a
 //! microphone, or none), each written as mono 16-bit WAV chunks of `CHUNK_SECONDS`. Every write updates the
-//! WAV header, so after a cut each chunk on disk is a valid file holding everything captured up to ~50 ms
+//! WAV header, so after a cut each chunk on disk is a valid file holding everything captured up to ~30 ms
 //! before. Either channel can change its source mid-recording; one whose source ends on its own leaves the
 //! other recording.
 

@@ -38,6 +38,8 @@ pub enum Stage {
     /// Both channels, the others' audio and the mic (RF-28).
     Recording {
         started_at_ms: u64,
+        /// RF-31: the Discord server guessed from its window title, part of its source's name.
+        server: Option<String>,
         /// Another meeting records at the same time: both get the same mic (RF-29, by design).
         shares_mic: bool,
         paused: bool,
@@ -78,8 +80,6 @@ pub enum Stage {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Step {
-    /// RF-31: the Discord server's answer.
-    Server,
     DeepgramKey,
     Transcribing,
     Summarizing,
@@ -116,7 +116,6 @@ pub struct Note {
 
 /// `has_key`: a Deepgram key is set, so transcription can run.
 pub fn now(meetings: &Meetings, has_key: bool) -> Vec<Current> {
-    let started = |dir: &Path| manifest::read(dir).map_or(0, |m| m.started_at_ms);
     let recording = meetings
         .sessions()
         .iter()
@@ -129,19 +128,23 @@ pub fn now(meetings: &Meetings, has_key: bool) -> Vec<Current> {
             let stage = match &s.state {
                 MeetingState::Detected | MeetingState::Ready { .. } => return None,
                 MeetingState::Asking => Stage::Asking,
-                MeetingState::Recording(r) => Stage::Recording {
-                    started_at_ms: started(r.dir()),
-                    shares_mic: recording > 1 && r.mic.is_some(),
-                    paused: r.is_paused(),
-                    paused_ms: r.pauses().0,
-                    paused_at_ms: r.pauses().1,
-                    others: r.others.clone(),
-                    mic: r.mic.clone(),
-                    others_now: r.now(Channel::App),
-                    mic_now: r.now(Channel::Mic),
-                    program_gone: r.program_gone,
-                    moved: r.moved.clone(),
-                },
+                MeetingState::Recording(r) => {
+                    let read = manifest::read(r.dir()).ok();
+                    Stage::Recording {
+                        started_at_ms: read.as_ref().map_or(0, |m| m.started_at_ms),
+                        server: read.and_then(|m| m.server).filter(|s| !s.is_empty()),
+                        shares_mic: recording > 1 && r.mic.is_some(),
+                        paused: r.is_paused(),
+                        paused_ms: r.pauses().0,
+                        paused_at_ms: r.pauses().1,
+                        others: r.others.clone(),
+                        mic: r.mic.clone(),
+                        others_now: r.now(Channel::App),
+                        mic_now: r.now(Channel::Mic),
+                        program_gone: r.program_gone,
+                        moved: r.moved.clone(),
+                    }
+                }
                 MeetingState::Processing { dir } => {
                     let read = manifest::read(dir).ok();
                     let step = step(meetings, s.id, dir, has_key);
@@ -192,8 +195,6 @@ fn step(meetings: &Meetings, id: Uuid, dir: &Path, has_key: bool) -> Step {
         .all(|channel| transcript::cache(dir, channel).exists());
     if meetings.is_failed(id) {
         Step::Failed
-    } else if meetings.servers.iter().any(|(s, _)| *s == id) {
-        Step::Server
     } else if meetings.is_awaiting(id) {
         Step::Approval
     } else if !transcribed && !has_key {

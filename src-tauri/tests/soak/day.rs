@@ -3,9 +3,9 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use nexus_lib::adapters::deepgram::live::stream;
 use nexus_lib::adapters::supabase::realtime::{self, Frame};
@@ -24,15 +24,21 @@ use tokio::sync::broadcast;
 
 use super::common::FakeSecrets;
 use super::fakes::{self, CountingNotifier, PacedCapture, Push, SimClock, Sockets};
-use super::probe::Sample;
+use super::probe;
 use super::{DAY, SAMPLE_EVERY};
 
 pub const DICTATIONS: [u64; 3] = [25, 215, 335];
 pub const MEETING: (u64, u64) = (95, 155);
 const INSERT_EVERY: u64 = 12;
 const DROP_EVERY: u64 = 90;
-/// The idle time starts once a dictation is transcribed, which takes up to ~30 s of wall time on the runner.
-const WHISPER_TAIL: u64 = 40;
+/// `WhisperStt` lets the model go 60 s (wall clock) after its last use...
+const WHISPER_IDLE: Duration = Duration::from_secs(60);
+/// ...and the release is awaited up to this much longer. A fixed wait failed when a slow runner took over 100 s to
+/// transcribe; a model never released still fails once this runs out.
+const RELEASE_GRACE: Duration = Duration::from_secs(60);
+/// Loading the model must add more than this to the private bytes, and releasing it leave less than `RELEASED`.
+const LOADED: f64 = 50.0;
+const RELEASED: f64 = 25.0;
 const MB: f64 = 1024.0 * 1024.0;
 
 pub type Checks = Vec<(String, bool)>;
@@ -128,24 +134,51 @@ impl Inbox {
     }
 }
 
+/// One dictation's private memory (MB): before it, with the model loaded, and once released (or the wait ran out).
+pub struct WhisperRun {
+    minute: u64,
+    text: String,
+    before: f64,
+    loaded: f64,
+    after: f64,
+}
+
 /// Three dictations as the bar makes them: the model loads while the key is held, then the phrase is transcribed
-/// in Spanish or English. The engine lives all day, as the app's does. `None` without a model.
-pub fn dictate(clock: &SimClock) -> Option<Vec<String>> {
+/// in Spanish or English. The engine lives all day, as the app's does. `busy` is set from the key press until the
+/// model is released. `None` without a model.
+pub fn dictate(clock: &SimClock, busy: &AtomicBool) -> Option<Vec<WhisperRun>> {
     let model = PathBuf::from(std::env::var_os("NEXUS_SOAK_WHISPER")?);
     let stt = Arc::new(WhisperStt::new(model));
-    let mut texts = Vec::new();
+    let private = || probe::memory().1 as f64 / MB;
+    let mut runs = Vec::new();
     for minute in DICTATIONS {
         clock.until(minute);
+        let before = private();
+        busy.store(true, Ordering::SeqCst);
         let preparing = thread::spawn({
             let stt = stt.clone();
             move || stt.prepare()
         });
         thread::sleep(Duration::from_secs(3));
         preparing.join().unwrap().unwrap();
-        texts.push(stt.transcribe(&phrase(), &["es", "en"]).unwrap());
+        let text = stt.transcribe(&phrase(), &["es", "en"]).unwrap();
+        let loaded = private();
+        let deadline = Instant::now() + WHISPER_IDLE + RELEASE_GRACE;
+        let mut after = private();
+        while after - before >= RELEASED && Instant::now() < deadline {
+            thread::sleep(Duration::from_secs(1));
+            after = private();
+        }
+        busy.store(false, Ordering::SeqCst);
+        runs.push(WhisperRun {
+            minute,
+            text,
+            before,
+            loaded,
+            after,
+        });
     }
-    clock.until(DAY);
-    Some(texts)
+    Some(runs)
 }
 
 /// Three seconds of a rising tone at 16 kHz.
@@ -158,37 +191,29 @@ fn phrase() -> Vec<f32> {
         .collect()
 }
 
-/// Each dictation loaded the model, and the samples after its idle time are back where they were before it.
-pub fn whisper_checks(samples: &[Sample], texts: Option<Vec<String>>, idle_minutes: u64) -> Checks {
-    let Some(texts) = texts else {
+/// Each dictation loaded the model, and once released the memory is back where it was before it.
+pub fn whisper_checks(runs: Option<Vec<WhisperRun>>) -> Checks {
+    let Some(runs) = runs else {
         return vec![(
             "Whisper: not run (NEXUS_SOAK_WHISPER not set)".into(),
             false,
         )];
     };
-    let private = |s: &Sample| s.private as f64 / MB;
-    let mut checks = Vec::new();
-    for (minute, text) in DICTATIONS.into_iter().zip(texts) {
-        let at = |from: u64| samples.iter().find(|s| s.minute >= from).map(private);
-        let (Some(before), Some(after)) =
-            (at(minute - 5), at(minute + idle_minutes + WHISPER_TAIL))
-        else {
-            continue;
-        };
-        let loaded = samples
-            .iter()
-            .filter(|s| (minute..minute + idle_minutes + WHISPER_TAIL).contains(&s.minute))
-            .map(private)
-            .fold(before, f64::max);
-        checks.push((
-            format!(
-                "Whisper at +{minute} min (heard {:?}): private {before:.0} MB before, {loaded:.0} MB loaded, {after:.0} MB after its idle time",
-                text.chars().take(30).collect::<String>()
-            ),
-            loaded - before > 50.0 && after - before < 25.0,
-        ));
-    }
-    checks
+    runs.iter()
+        .map(|r| {
+            (
+                format!(
+                    "Whisper at +{} min (heard {:?}): private {:.0} MB before, {:.0} MB loaded, {:.0} MB after its idle time",
+                    r.minute,
+                    r.text.chars().take(30).collect::<String>(),
+                    r.before,
+                    r.loaded,
+                    r.after
+                ),
+                r.loaded - r.before > LOADED && r.after - r.before < RELEASED,
+            )
+        })
+        .collect()
 }
 
 /// An hour-long meeting: both channels written in chunks and mixed into live captions on a fake Deepgram, with
@@ -205,7 +230,7 @@ pub fn record_a_meeting(clock: &SimClock, dir: PathBuf, held: &HeldNotifier) -> 
     let captions = spawn({
         let heard = heard.clone();
         async move {
-            let ended = stream(&url, "soak-key", &mut audio, |_| {
+            let ended = stream(&url, "soak-key", None, &mut audio, |_| {
                 heard.fetch_add(1, Ordering::SeqCst);
             })
             .await;
@@ -264,15 +289,12 @@ pub fn record_a_meeting(clock: &SimClock, dir: PathBuf, held: &HeldNotifier) -> 
 }
 
 /// What heavy work the sample at `minute` overlaps, for the report's "going on" column.
-pub fn going_on(minute: u64, whisper_idle_minutes: u64) -> String {
+pub fn going_on(minute: u64, whisper: &AtomicBool) -> String {
     let mut going_on = Vec::new();
     if (MEETING.0..MEETING.1 + SAMPLE_EVERY).contains(&minute) {
         going_on.push("meeting");
     }
-    if DICTATIONS
-        .iter()
-        .any(|d| (*d..d + whisper_idle_minutes + WHISPER_TAIL).contains(&minute))
-    {
+    if whisper.load(Ordering::SeqCst) {
         going_on.push("whisper");
     }
     going_on.join(", ")

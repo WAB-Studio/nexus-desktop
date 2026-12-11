@@ -14,8 +14,8 @@ import {
 } from "../api/meetings";
 
 /**
- * One channel as Meeting Transcriber's meters show it, in dBFS of each block's peak: `level` the last block (the
- * bar), `said` the loudest of the last quarter second (the words, which a single block would make flicker). `null`
+ * One channel as Meeting Transcriber's meters show it, in dBFS of each block's peak: `level` the loudest block since the
+ * last render (the bar), `said` the loudest of the last quarter second (the words, which a single block would make flicker). `null`
  * before any reading.
  */
 export type Reading = { level: number | null; said: number | null };
@@ -23,6 +23,8 @@ const EMPTY: Reading = { level: null, said: null };
 type Readings = Record<Level["channel"], Reading>;
 /** How often the words under a meter change. */
 const SAID_EVERY_MS = 250;
+/** At most one render per ~30 fps frame for both channels (levels come ~33 a second per channel). */
+const FLUSH_MS = 1000 / 30;
 
 /**
  * Both channels' levels. While `meeting` records, what its channels write; before recording, `others` and `mic`
@@ -36,6 +38,23 @@ export function useLevels(meeting: string | null, others: Others | null, mic: Mi
     let live = true;
     // The loudest block of the quarter second running now, per channel, and when it began.
     const heard: Record<string, { loudest: number; since: number }> = {};
+    // The loudest peak (and the last words) since the last render, per channel: levels that arrive between two
+    // renders are kept as their maximum, never dropped, so a short transient always reaches the bar.
+    const pending: Partial<Readings> = {};
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let flushed = 0;
+    const flush = () => {
+      timer = undefined;
+      flushed = Date.now();
+      const batch = { ...pending };
+      for (const channel of Object.keys(pending)) delete pending[channel as Level["channel"]];
+      setReadings((was) => {
+        const next = { ...was };
+        for (const [channel, { level, said }] of Object.entries(batch) as [Level["channel"], Reading][])
+          next[channel] = { level, said: said ?? was[channel].said ?? level };
+        return next;
+      });
+    };
     const stop = onLevel((level) => {
       if (level.meeting !== meeting) return;
       const { channel, peak } = level;
@@ -45,15 +64,15 @@ export function useLevels(meeting: string | null, others: Others | null, mic: Mi
       heard[channel] = window;
       const said = now - window.since >= SAID_EVERY_MS ? window.loudest : null;
       if (said !== null) delete heard[channel];
-      setReadings((was) => ({
-        ...was,
-        [channel]: { level: peak, said: said ?? was[channel].said ?? peak },
-      }));
+      const was = pending[channel];
+      pending[channel] = { level: Math.max(was?.level ?? peak, peak), said: said ?? was?.said ?? null };
+      timer ??= setTimeout(flush, Math.max(0, FLUSH_MS - (now - flushed)));
     });
     // Listening first: the first levels aren't lost before the listener is in place.
     if (!meeting) stop.then(() => void (live && meetingMeter(others, mic).catch(() => {})));
     return () => {
       live = false;
+      clearTimeout(timer);
       stop.then((unlisten) => unlisten());
       if (!meeting) stopMeetingMeter().catch(() => {});
     };

@@ -37,15 +37,38 @@
 }
 
 .home-ask {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  min-height: var(--ask-height);
   padding: 0 var(--space-4);
   border: var(--border-width) solid var(--color-control-border);
   border-radius: var(--radius-xl);
   background: var(--color-surface);
+}
+
+/* RF-49: a pasted or dropped image sits above the text, as in the bar. */
+.home-ask > .attachments {
+  margin-block-start: var(--space-3);
+}
+
+.home-ask-row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--ask-height);
   cursor: text;
+}
+
+/* RF-01: a request asked here runs in the window: its progress and result sit in the same box, under a line. */
+.home-ask-body {
+  display: grid;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+/* The card is a section of this box, not a panel of its own. */
+.home-ask .card {
+  padding: 0;
+  border: none;
+  background: transparent;
 }
 
 .home-ask:focus-within {
@@ -53,14 +76,7 @@
 }
 
 .home-ask-icon {
-  display: flex;
   color: var(--color-link);
-}
-
-.home-ask-icon svg {
-  width: var(--icon-size);
-  height: var(--icon-size);
-  fill: currentColor;
 }
 
 .home-ask-input {
@@ -74,49 +90,16 @@
   font-size: var(--font-size-input);
 }
 
-.home-keys {
-  display: flex;
-  gap: var(--space-1);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-}
-
-.home-keys kbd {
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  font: inherit;
-}
-
-/* The Inbox beside Today, the timeline under both; one column in a narrow window. */
-.home-grid {
+/* One column of full-width cards, each there only when it has something to show: no arrangement depends on which
+   others are present. */
+.home-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(var(--card-min-width), 1fr));
   gap: var(--space-5);
-  align-items: start;
 }
 
-.home-inbox {
-  grid-column: span 2;
-  padding-block-end: var(--space-2);
-}
-
-/* Nothing records: the Inbox takes the whole row. */
-.home-inbox:has(+ .home-timeline),
-.home-timeline {
-  grid-column: 1 / -1;
-}
-
-@media (max-width: 900px) {
-  .home-inbox {
-    grid-column: 1 / -1;
-  }
-}
-
-.home-today {
-  display: grid;
-  gap: var(--space-4);
+/* Every card's header is as tall as the Inbox's, whose actions are buttons, so all cards start their rows alike. */
+.home-cards .panel-header {
+  min-height: var(--row-control-height);
 }
 
 .home-logo {
@@ -126,23 +109,6 @@
 
 .home-notice {
   margin: 0 0 var(--space-2);
-  color: var(--color-danger);
-}
-
-.home-figure {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-}
-
-.home-figure-value {
-  color: var(--color-danger);
-  font-size: var(--font-size-lg);
-}
-
-.button.home-stop {
-  border-color: transparent;
-  background: var(--color-danger-tint);
   color: var(--color-danger);
 }
 

@@ -21,6 +21,7 @@
     "debt_payment": "Debt payment"
   },
   "errors": {
+    "crashed": "The conversation stopped working. Close it and open it again.",
     "unavailable": "Claude isn't available right now. Your message is still there to retry.",
     "sign_in_required": "Sign in again to review the Inbox.",
     "failed": "The conversation couldn't go on. Try again."

@@ -16,7 +16,7 @@ use crate::wake::Wake;
 use crate::wake::personal::CLIP;
 use crate::wake::takes::{TakeResult, WORD_SECONDS};
 
-/// Event with a recording take's level, `{ db }`, about every 50 ms.
+/// Event with a recording take's level, `{ db }`, about every 30 ms.
 pub const TAKE_LEVEL: &str = "wake-take-level";
 
 #[derive(Serialize)]

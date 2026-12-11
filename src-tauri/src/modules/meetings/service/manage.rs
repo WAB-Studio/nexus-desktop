@@ -164,6 +164,5 @@ impl Meetings {
         self.trying.retain(|t| *t != id);
         self.troubles.retain(|(t, _)| *t != id);
         self.forget_approval(id);
-        self.servers.retain(|(s, _)| *s != id);
     }
 }

@@ -1,7 +1,7 @@
 //! The recorder's choices remembered for the next meeting, as Meeting Transcriber remembers the last ones:
-//! every Start keeps what it recorded, and Settings › Meetings edits them. A detected call's "Record" takes the
-//! microphone from here. The language is Settings › Meetings › Deepgram's, the only one: one an older version
-//! left in the file is ignored. Kept as `recording.json` beside the recordings' folders.
+//! every Start keeps what it recorded. A detected call's "Record" takes the microphone from here. The language is
+//! the Meetings setting, the only one (the recorder's picker edits it): one an older version left in the file is
+//! ignored. Kept as `recording.json` beside the recordings' folders.
 
 use std::fs;
 use std::io;

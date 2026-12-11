@@ -34,6 +34,10 @@ is complete and green.
   once per merge.
 - The coordinator seeds each new worktree's `src-tauri/target` from the integrator's, so dependencies come
   precompiled.
+- In the checkout where the app runs with `npm run tauri:dev`, agents run cargo (`clippy`, `test`, `fmt` is fine)
+  with `CARGO_TARGET_DIR=target-agents` from `src-tauri/`. Cargo locks the build directory, so a `cargo test` in
+  the shared `target` makes the app's restart wait until it ends; its own directory doesn't block the app (the
+  first run builds the dependencies once).
 - When done: their checks green, commit, push `task/<id>-<name>`. They don't merge anything or wait for anyone,
   and never wait for CI.
 - No sleep or poll loops, and no polling of global processes (`tasklist | grep cargo` never ends while other lanes

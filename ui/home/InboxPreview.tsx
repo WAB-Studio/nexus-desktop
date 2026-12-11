@@ -11,6 +11,7 @@ import { reloadInbox, useInbox } from "../inbox/store";
 import { setChatOpen } from "../chat/chatOpen";
 import { logoFor } from "../window/icons";
 import { navigate } from "../window/navigate";
+import { Icon } from "../common/Icon";
 
 // The first deliveries only; the Inbox has them all.
 const SHOWN = 3;
@@ -32,7 +33,7 @@ export function InboxPreview() {
   if (items === null) {
     return error ? null : (
 
-      <section className="panel home-inbox" aria-label={t("inbox.title")}>
+      <section className="panel" aria-label={t("inbox.title")}>
         <Skeleton count={SHOWN} />
       </section>
     );
@@ -69,7 +70,7 @@ export function InboxPreview() {
   };
 
   return (
-    <section className="panel home-inbox" aria-labelledby="home-inbox">
+    <section className="panel" aria-labelledby="home-inbox">
       <div className="panel-header">
         <h2 id="home-inbox">
           {t("inbox.title")}{" "}
@@ -125,7 +126,7 @@ export function InboxPreview() {
                   title={t("inbox.edit")}
                   onClick={() => open(item)}
                 >
-                  <span aria-hidden dangerouslySetInnerHTML={{ __html: edit }} />
+                  <Icon svg={edit} />
                 </button>
               </span>
             )}

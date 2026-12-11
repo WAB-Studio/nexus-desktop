@@ -2,7 +2,7 @@ import { Component, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 /** A view that throws while rendering shows a line instead of blanking the whole window, sidebar included. */
-export class ViewBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+export class ViewBoundary extends Component<{ children: ReactNode; fallback?: ReactNode }, { failed: boolean }> {
   state = { failed: false };
 
   static getDerivedStateFromError() {
@@ -14,7 +14,7 @@ export class ViewBoundary extends Component<{ children: ReactNode }, { failed: b
   }
 
   render() {
-    return this.state.failed ? <Failed /> : this.props.children;
+    return this.state.failed ? (this.props.fallback ?? <Failed />) : this.props.children;
   }
 }
 

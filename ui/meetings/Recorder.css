@@ -116,11 +116,22 @@
   border-radius: var(--radius-md);
 }
 
-/* Each column spans the grid's rows through a subgrid, so the timers, meters and buttons of two columns line up. */
+/* One card below the other; each spans the grid's rows through a subgrid. */
 .recorder-columns {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--recorder-channel-min-width)), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 0 var(--space-4);
+}
+
+.recorder-another {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.recorder-another .picker {
+  flex: 0 1 var(--recorder-channel-min-width);
 }
 
 .recording {
@@ -201,12 +212,6 @@
   cursor: pointer;
 }
 
-.recording-warning svg {
-  width: var(--icon-size);
-  height: var(--icon-size);
-  fill: currentColor;
-}
-
 .recording-popover {
   max-width: var(--popover-max-width);
   margin: 0;
@@ -243,9 +248,11 @@
   line-height: var(--line-height-tight);
 }
 
-/* The two meters, one under the other. */
+/* The two meters side by side, "the others" left and "me" right, half the card each; a card too narrow for both
+   (several meetings at once) stacks them. */
 .recording-meters {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--recording-meter-min-width)), 1fr));
   gap: var(--space-4);
 }
 
@@ -259,7 +266,6 @@
 /* The owl's buttons: the principal act filled (navy in light, pink in dark), the other outlined. */
 .owl-button {
   display: inline-flex;
-  gap: var(--space-2);
   align-items: center;
   justify-content: center;
   min-height: var(--row-control-height);
@@ -291,12 +297,6 @@
 
 .owl-button.outline:hover:not(:disabled) {
   background: var(--color-rec-chip);
-}
-
-.owl-button svg {
-  width: var(--icon-size);
-  height: var(--icon-size);
-  fill: currentColor;
 }
 
 .recording-notices {

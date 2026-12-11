@@ -121,11 +121,10 @@ export function Sidebar({ top, modules, foot, counts, selected, onSelect, onReor
       <ul className="sidebar-list">{top.map((entry) => item(entry))}</ul>
       {modules.length > 0 && (
         <>
-          {!rail && (
-            <h2 className="sidebar-group">
-              <span className="sidebar-label">{t("window.apps")}</span>
-            </h2>
-          )}
+          {/* In the rail the heading keeps its name for screen readers and shows a short line instead. */}
+          <h2 className="sidebar-group">
+            <span className="sidebar-label">{t("window.apps")}</span>
+          </h2>
           <ul ref={list} className="sidebar-list" aria-busy={saving.pending || undefined} {...reorder.listProps}>
 
             {modules.map((module, index) => item(module, index))}

@@ -1,5 +1,5 @@
-import pauseIcon from "@fluentui/svg-icons/icons/pause_20_regular.svg?raw";
-import playIcon from "@fluentui/svg-icons/icons/play_20_regular.svg?raw";
+import pauseIcon from "@fluentui/svg-icons/icons/pause_20_filled.svg?raw";
+import playIcon from "@fluentui/svg-icons/icons/play_20_filled.svg?raw";
 import warningIcon from "@fluentui/svg-icons/icons/warning_20_regular.svg?raw";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,17 +8,18 @@ import { micChoices, micOf, micValue, othersChoices, othersOf, othersValue } fro
 import { LivePanel } from "./copilot/LivePanel";
 import { elapsed, useClock, useMeetingName } from "./live";
 import { useDevices, useLevels } from "./meter";
-import { Picker } from "./Picker";
+import { Picker } from "../common/Picker";
 import { Channel, Stopwatch } from "./Recorder";
 import { RecorderNotices } from "./RecorderNotices";
 import { ActionButton } from "../common/Button";
+import { Icon } from "../common/Icon";
 
 type Recording = Extract<CurrentMeeting["stage"], { kind: "recording" }>;
 
 /**
  * One meeting recording now, as a column beside the others (RF-28, RF-29, RF-30): its app and title, its microphone
  * and audio source (changeable while it records), a warning when it may hear another recording, its timer, both
- * channels' meters, Pause and "Stop and summarise", what went wrong with a channel, and its live captions.
+ * channels' meters, Pause and Stop, what went wrong with a channel, and its live captions.
  */
 export function RecordingColumn(props: {
   meeting: CurrentMeeting;
@@ -105,7 +106,7 @@ export function RecordingColumn(props: {
           aria-label={t(stage.paused ? "meetings.recorder.resumeOne" : "meetings.recorder.pauseOne", { title })}
           action={() => pauseMeeting(meeting.id, !stage.paused).catch(failed)}
         >
-          <span aria-hidden dangerouslySetInnerHTML={{ __html: stage.paused ? playIcon : pauseIcon }} />
+          <Icon svg={stage.paused ? playIcon : pauseIcon} />
           {t(stage.paused ? "meetings.recorder.resume" : "meetings.recorder.pause")}
         </ActionButton>
         <ActionButton
@@ -115,9 +116,8 @@ export function RecordingColumn(props: {
             stopMeeting(meeting.id).then((kept) => kept || setNotice({ key: "meetings.recorder.tooShort" }), failed)
           }
         >
-          {t("meetings.recorder.stopAndSummarise")}
+          {t("meetings.stop")}
         </ActionButton>
-
       </div>
       <div className="recording-notices">
         {notice && (
@@ -144,7 +144,7 @@ function DoubleAudio({ stage, others, onOnlyOne }: { stage: Recording; others: C
   return (
     <>
       <button className="recording-warning" popoverTarget={id} aria-label={t("meetings.recorder.sharedAudio")}>
-        <span aria-hidden dangerouslySetInnerHTML={{ __html: warningIcon }} />
+        <Icon svg={warningIcon} />
       </button>
       <div id={id} popover="auto" className="recording-popover">
         {allAudio && <p>{t("meetings.recorder.sharedAudioHelp")}</p>}

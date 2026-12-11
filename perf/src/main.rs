@@ -344,7 +344,14 @@ fn process_tree(root: u32) -> Vec<ProcessInfo> {
     let mut next = 0;
     while next < tree.len() {
         let parent = tree[next].pid;
-        tree.extend(processes.iter().filter(|p| p.parent == parent).cloned());
+        // Windows reuses process ids, so a parent id can point back into the tree: each process once, or the
+        // loop never ends (CI once died allocating 16 GB here).
+        let children: Vec<_> = processes
+            .iter()
+            .filter(|p| p.parent == parent && !tree.iter().any(|t| t.pid == p.pid))
+            .cloned()
+            .collect();
+        tree.extend(children);
         next += 1;
     }
     tree

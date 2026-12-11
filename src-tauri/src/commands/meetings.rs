@@ -13,10 +13,11 @@ use crate::modules::meetings::model::{self, Turn};
 use crate::modules::meetings::overview::{self, Current, Past};
 use crate::modules::meetings::runtime::{self, CaptionsState, MeetingsState, Root};
 use crate::modules::meetings::service::{Answer, MeetingError, Prompt};
-use crate::modules::meetings::{corrections, edit, notice};
+use crate::modules::meetings::{corrections, edit, notice, notification};
 use crate::ports::meeting_library::MeetingLibrary;
 use crate::ports::meeting_store::MeetingStore;
 use crate::ports::{PortError, SecretStore, Store};
+use crate::settings;
 
 #[tauri::command]
 pub fn meeting_prompts(app: AppHandle) -> Vec<Prompt> {
@@ -30,6 +31,11 @@ pub async fn answer_meeting_prompt(
     id: Uuid,
     answer: Answer,
 ) -> Result<(), MeetingError> {
+    // RF-64: nothing records before the privacy policy is accepted; "Record" then counts as "Not now".
+    let answer = match answer {
+        Answer::Record if !settings::consented(&app) => Answer::NotNow,
+        answer => answer,
+    };
     app.state::<MeetingsState>()
         .lock()
         .unwrap()
@@ -41,24 +47,9 @@ pub async fn answer_meeting_prompt(
 /// The prompt window follows its content's height (RF-27: several prompts stack).
 #[tauri::command]
 pub async fn fit_meeting_prompt(app: AppHandle, height: f64) {
-    if let Err(e) = runtime::fit_prompt(&app, height) {
+    if let Err(e) = notification::place(&app, height) {
         log::warn!("meeting prompt not resized: {e}");
     }
-}
-
-/// RF-31: the Discord server confirmed or corrected when the call ended.
-#[tauri::command]
-pub async fn answer_meeting_server(
-    app: AppHandle,
-    id: Uuid,
-    server: String,
-) -> Result<(), MeetingError> {
-    app.state::<MeetingsState>()
-        .lock()
-        .unwrap()
-        .answer_server(id, &server)?;
-    let _ = runtime::refresh(&app);
-    Ok(())
 }
 
 /// RF-30: what the live view shows now.

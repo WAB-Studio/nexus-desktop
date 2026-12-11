@@ -26,6 +26,7 @@ use crate::core::outbox::Outbox;
 use crate::i18n::text;
 use crate::ports::mail::Mailbox;
 use crate::ports::{ModuleConnector, Notification, Notifier, PortError, SecretStore};
+use crate::settings;
 
 /// The Inbox may have changed: a new delivery (its `Delivery`) or a reconnect (`null`, something may be missed).
 pub const INBOX_CHANGED: &str = "inbox-changed";
@@ -208,7 +209,8 @@ async fn watch_gmail(app: &AppHandle) {
     loop {
         // Held for the whole try; paused during a test run, whose Inbox is a fake one.
         let gate = jobs.gate().await;
-        if enabled(app) && !*gate {
+        // RF-64: no mail is read before the privacy policy is accepted.
+        if enabled(app) && settings::consented(app) && !*gate {
             let result = read_gmail(app).await;
             match &result {
                 Ok(0) => {}

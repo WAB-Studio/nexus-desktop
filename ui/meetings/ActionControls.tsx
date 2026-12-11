@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { setMeetingAction, type ActionState, type PastMeeting } from "../api/meetings";
-import { Picker } from "./Picker";
+import { Picker } from "../common/Picker";
 import { Saving } from "../common/Button";
 import { useAction } from "../common/useAction";
 

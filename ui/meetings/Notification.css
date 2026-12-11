@@ -1,0 +1,49 @@
+/* RF-28: a recording's notification, the prompt window's card (Prompt.css's .meeting-prompt). */
+.meeting-notification {
+  gap: var(--space-3);
+}
+
+.meeting-notification-head {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.meeting-notification-source {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--font-weight-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meeting-notification-time {
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.meeting-notification-head .meeting-prompt-close {
+  margin-inline-start: 0;
+}
+
+/* The newest line at the bottom; older ones leave at the top. */
+.meeting-notification-captions {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: var(--meeting-captions-height);
+  overflow: hidden;
+}
+
+.meeting-notification-questions {
+  display: grid;
+  gap: var(--space-1);
+  padding-inline-start: var(--space-3);
+  border-inline-start: var(--indicator-width) solid var(--color-owl-cta);
+}
+
+.meeting-notification-label {
+  color: var(--color-rec-text-soft);
+  font-size: var(--font-size-label);
+}

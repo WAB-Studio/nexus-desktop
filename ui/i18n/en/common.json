@@ -1,4 +1,24 @@
 {
   "loading": "Loading…",
-  "saving": "Saving…"
+  "saving": "Saving…",
+  "keys": {
+    "Ctrl": "Ctrl",
+    "Alt": "Alt",
+    "Shift": "Shift",
+    "Space": "Space",
+    "Super": "Win"
+  },
+  "shortcut": {
+    "change": "Change",
+    "cancel": "Cancel",
+    "press": "Press keys…",
+    "noModifier": "Needs Ctrl, Alt, Shift or Win",
+    "noKey": "Needs a key",
+    "reserved": "Reserved by Windows"
+  },
+  "attachment": {
+    "alt": "Attached image",
+    "remove": "Remove the attachment",
+    "pdf": "PDF"
+  }
 }

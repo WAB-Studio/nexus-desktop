@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listAccounts, saveRecipient, type Account, type RecipientKind } from "../api/inbox";
 import { Button } from "../common/Button";
+import { Picker } from "../common/Picker";
 import { useAction } from "../common/useAction";
 
 const KINDS: RecipientKind[] = ["person", "payee", "own_account"];
@@ -49,32 +50,20 @@ export function RecipientForm({ number, onSave }: Props) {
       <label htmlFor={`${id}-kind`} className="delivery-line">
         {t("inbox.recipient.kind")}
       </label>
-      <select
+      <Picker
         id={`${id}-kind`}
-        className="inbox-field"
+        label={t("inbox.recipient.kind")}
         value={kind}
-        onChange={(event) => setKind(event.target.value as RecipientKind)}
-      >
-        {KINDS.map((value) => (
-          <option key={value} value={value}>
-            {t(`inbox.recipient.kinds.${value}`)}
-          </option>
-        ))}
-      </select>
+        onChange={(value) => setKind(value as RecipientKind)}
+        choices={KINDS.map((value) => ({ value, label: t(`inbox.recipient.kinds.${value}`) }))}
+      />
       {kind === "own_account" && (
-        <select
-          className="inbox-field"
-          aria-label={t("inbox.recipient.account")}
+        <Picker
+          label={t("inbox.recipient.account")}
           value={accountId}
-          onChange={(event) => setAccountId(event.target.value)}
-        >
-          <option value="" />
-          {accounts.map((account) => (
-            <option key={account.id} value={account.id}>
-              {account.name}
-            </option>
-          ))}
-        </select>
+          onChange={setAccountId}
+          choices={accounts.map((account) => ({ value: account.id, label: account.name }))}
+        />
       )}
       <Button type="submit" className="inbox-button" disabled={!ready} pending={saving.pending}>
         {t("inbox.recipient.save")}

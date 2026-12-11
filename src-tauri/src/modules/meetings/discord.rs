@@ -1,6 +1,6 @@
 //! RF-31: which Discord server a call is in, guessed from the window title. Discord titles its
 //! window `#channel | Server - Discord` (newer builds: `Discord | #channel | Server`); a direct
-//! message has no server part. Only a guess: the user confirms or corrects it when the call ends.
+//! message has no server part. It names the recording's source and tags its note.
 
 pub fn guess_server(title: &str) -> Option<String> {
     let title = title.trim();

@@ -30,9 +30,8 @@ h2 {
   outline-offset: var(--border-width);
 }
 
-/* Native checkboxes, radios and selects take the accent. */
-input,
-select {
+/* Native checkboxes and radios take the accent. */
+input {
   accent-color: var(--color-accent);
 }
 

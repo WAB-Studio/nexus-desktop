@@ -70,6 +70,8 @@ pub async fn delete_data(
         let _ = app.emit(runtime::HISTORY_CHANGED, ());
         let _ = runtime::refresh(&app);
     }
+    // The kept views may show what was just deleted.
+    db.forget_views()?;
     db.compact();
     Ok(deleted.commands)
 }

@@ -7,6 +7,7 @@ import { CorrectWord } from "./CorrectWord";
 import { toLines, type Line } from "./entries";
 import { VirtualRows } from "./VirtualRows";
 import { Skeleton } from "../common/Skeleton";
+import { Icon } from "../common/Icon";
 
 /** The transcript's turns (RF-32), read when the meeting opens (and again with `reload`); `undefined` while they
  * load, `null` when there are none. */
@@ -34,8 +35,8 @@ export const voiceNumber = (voice: string) => {
 /** Opens Who is who on one voice, to name it; `null` where there is no Who is who to open. */
 export const NameVoice = createContext<((voice: string) => void) | null>(null);
 
-/** A voice as the page shows it: its name (the microphone's is "You") as plain text; unnamed, "Voice n" as a link to
- * name it in Who is who. Read from the names at each render, so a name given shows everywhere at once. */
+/** A voice as the page shows it: its name (the microphone's is "Me") as plain text; unnamed, "Speaker n" as a link to
+ * name it in Participants. Read from the names at each render, so a name given shows everywhere at once. */
 export function VoiceName({ voice, names }: { voice: string; names: Record<string, string> }) {
   const speaker = useSpeaker(names);
   const name = useContext(NameVoice);
@@ -54,7 +55,7 @@ export function WithVoices({ text, names }: { text: string; names: Record<string
   return <>{parts.map((part, index) => (index % 2 ? <VoiceName key={index} voice={part} names={names} /> : part))}</>;
 }
 
-/** A voice's name: the one given in "Who is who", or "You" / "Speaker N". */
+/** A voice's name: the one given in "Who is who", or "Me" / "Speaker N". */
 export function useSpeaker(names: Record<string, string>) {
   const { t } = useTranslation();
   return (voice: string) => {
@@ -113,7 +114,7 @@ export function Transcript(props: {
               {lines && <span className="meetings-count">{` · ${t("meetings.detail.lines", { count: lines.length })}`}</span>}
             </span>
             <span className="meetings-data">{t(open ? "meetings.detail.hide" : "meetings.detail.show")}</span>
-            <span aria-hidden dangerouslySetInnerHTML={{ __html: open ? collapseIcon : expandIcon }} />
+            <Icon svg={open ? collapseIcon : expandIcon} />
           </button>
         </h2>
         {open && correct && picked && correcting === null && (

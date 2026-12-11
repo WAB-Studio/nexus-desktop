@@ -1,26 +1,18 @@
 {
-  "capabilities": [
-    {
-      "identifier": "bar",
-      "description": "Quick bar: fit its window to the content and the screen's work area, hide it (only when the focus left Nexus) and receive phrases from the core",
-      "windows": ["bar"],
-      "permissions": [
-        "allow-bar-focus-left-nexus",
-        "core:window:allow-hide",
-        "core:window:allow-set-size",
-        "core:window:allow-set-position",
-        "core:window:allow-outer-position",
-        "core:window:allow-scale-factor",
-        "core:window:allow-current-monitor",
-        "core:event:allow-listen",
-        "core:event:allow-unlisten"
-      ]
-    },
-    {
-      "identifier": "bar-main",
-      "description": "Main window: the home's ask field shows the bar with a phrase",
-      "webviews": ["main"],
-      "permissions": ["allow-ask-bar"]
-    }
+  "identifier": "bar",
+  "description": "Quick bar: fit its window to the content and the screen's work area, drag it by its header, hide it (only when the focus left Nexus), show a result that came after its card was closed and receive phrases from the core",
+  "windows": ["bar"],
+  "permissions": [
+    "allow-bar-focus-left-nexus",
+    "allow-show-bar-result",
+    "core:window:allow-hide",
+    "core:window:allow-set-size",
+    "core:window:allow-set-position",
+    "core:window:allow-outer-position",
+    "core:window:allow-scale-factor",
+    "core:window:allow-current-monitor",
+    "core:window:allow-start-dragging",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
   ]
 }

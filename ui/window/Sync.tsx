@@ -4,6 +4,7 @@ import arrow from "@fluentui/svg-icons/icons/arrow_right_20_regular.svg?raw";
 import info from "@fluentui/svg-icons/icons/info_20_regular.svg?raw";
 import { Button } from "../common/Button";
 import { Skeleton } from "../common/Skeleton";
+import { useKept } from "../common/kept";
 import { useAction } from "../common/useAction";
 import { retrySync, syncJobs, type SyncJob, type SyncStatus } from "../api/sync";
 // One date format across the window, the UI language's (R3-14, R4-17).
@@ -37,7 +38,7 @@ const OUTCOME_MS = 6_000;
  */
 /** The jobs, read again every few seconds while the window is visible: they send no events. */
 export function useSyncJobs(): [SyncStatus[] | null, boolean, () => Promise<void>] {
-  const [jobs, setJobs] = useState<SyncStatus[] | null>(null);
+  const [jobs, setJobs] = useKept<SyncStatus[]>("sync");
   const [failed, setFailed] = useState(false);
   const load = () =>
     syncJobs().then(
@@ -66,7 +67,6 @@ export function Sync() {
     <section className="view" aria-labelledby="sync-title">
       <header>
         <h1 id="sync-title">{t("window.sync.title")}</h1>
-        <p className="view-lead">{t("window.sync.lead")}</p>
       </header>
       {failed && (
         <p className="view-message" role="alert">

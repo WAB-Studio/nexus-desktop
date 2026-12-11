@@ -21,6 +21,7 @@ use crate::adapters::windows::focus::{WinInetProxy, WindowsProcesses};
 use crate::core::command::Command;
 use crate::core::notifications::FOCUS_CLOSED;
 use crate::i18n::text;
+use crate::modules::timelog;
 use crate::modules::timelog::rules::Exclusions;
 use crate::ports::activity::ActivityStore;
 use crate::ports::focus::{AutoProxy, Processes};
@@ -246,8 +247,12 @@ pub fn set_lists(
     saved
 }
 
-/// The sites of the last 14 days in TimeLog's local events, most time first.
-pub fn suggestions(app: &AppHandle) -> Result<Vec<Suggestion>, PortError> {
+/// The sites of the last 14 days in TimeLog's local events, most time first. None while TimeLog is off: its events
+/// are only read with the module on, as they are only recorded then.
+pub fn suggestions(app: &AppHandle) -> Result<Option<Vec<Suggestion>>, PortError> {
+    if !timelog::runtime::enabled(app) {
+        return Ok(None);
+    }
     let to = SystemTime::now();
     let since = to - SPAN;
     let store = app.state::<Arc<SqlCipherStore>>();
@@ -257,11 +262,11 @@ pub fn suggestions(app: &AppHandle) -> Result<Vec<Suggestion>, PortError> {
         .app_config_dir()
         .map_err(|e| PortError::Failed(e.to_string()))?
         .join("rules/timelog/exclude.txt");
-    Ok(suggestions::suggest(
+    Ok(Some(suggestions::suggest(
         &events,
         since,
         &Exclusions::load(&rules),
-    ))
+    )))
 }
 
 /// The bar's `focus.set` («modo enfoque on»), confirmed on its card like any other command.

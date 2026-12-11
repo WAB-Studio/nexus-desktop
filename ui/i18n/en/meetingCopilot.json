@@ -1,8 +1,9 @@
 {
   "speaker": {
     "others": "Others",
-    "me": "You"
+    "me": "Me"
   },
+  "voice": "Speaker {{n}}",
   "copy": "Copy the line",
   "copied": "Line copied",
   "asked": "Asked you",
@@ -13,8 +14,6 @@
   "ask": "Ask",
   "askPlaceholder": "Ask Claude about this meeting…",
   "settings": {
-    "title": "Live",
-    "chime": "Chime when someone asks me something",
-    "chimeHelp": "Two short tones, different for each meeting, and a suggested answer under the live transcript. At most one every 10 seconds per meeting."
+    "chime": "Question chime"
   }
 }

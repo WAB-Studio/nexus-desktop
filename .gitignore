@@ -1,6 +1,7 @@
 node_modules/
 dist/
 src-tauri/target/
+src-tauri/target-agents/
 src-tauri/binaries/
 .env
 .env.*

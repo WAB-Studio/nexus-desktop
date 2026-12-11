@@ -1,0 +1,54 @@
+/* The tree's rows: one control-height line each; a guide runs down every level's check column. */
+.tree {
+  --tree-indent: calc(var(--check-size) + var(--space-3));
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tree-row {
+  position: relative;
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--control-height);
+  padding-inline-start: calc(var(--tree-depth, 0) * var(--tree-indent));
+}
+
+.tree-row::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--check-size) / 2);
+  width: calc(var(--tree-depth, 0) * var(--tree-indent));
+  background: repeating-linear-gradient(
+    to right,
+    var(--color-border) 0 var(--border-width),
+    transparent var(--border-width) var(--tree-indent)
+  );
+  content: "";
+  pointer-events: none;
+}
+
+.tree-row label {
+  display: flex;
+  flex: 1;
+  gap: var(--space-3);
+  align-items: center;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.tree-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tree-count {
+  color: var(--color-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}

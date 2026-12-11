@@ -7,8 +7,7 @@
   "save": "Guardar",
   "people": {
     "title": "Personas",
-    "help": "Todos los que se nombraron en «Quién es quién» de una reunión. Yo es la voz del micrófono.",
-    "empty": "Todavía no se ha nombrado a nadie. Las personas se agregan aquí o desde «Quién es quién» de una reunión.",
+    "empty": "Aún no hay personas",
     "name": "Nombre",
     "add": "Agregar",
     "me": "yo",
@@ -16,16 +15,13 @@
     "fromMeetings": "de las reuniones",
     "newName": "Nuevo nombre para {{name}}",
     "mergeInto": "Unir a {{name}} con…",
-    "mergeHelp": "Las voces y etiquetas de {{name}} pasan a la persona elegida, y {{name}} desaparece.",
     "deleteAsk": "¿Borrar a {{name}}? Sus voces en {{meetings}} vuelven a quedar sin nombre.",
     "editLabels": "Etiquetas",
     "labelsOf": "Etiquetas de {{name}}"
   },
   "labels": {
-    "help": "Las #etiquetas anidadas de las reuniones, de tres niveles como máximo. Mover una etiqueta sobre otra con el mismo nombre las une.",
-    "name": "Nombre de una etiqueta nueva",
-    "addTop": "Agregar arriba",
-    "addInside": "Agregar dentro",
+    "name": "Nombre de un proyecto nuevo",
+    "addTop": "Agregar un proyecto",
     "add": "Agregar",
     "move": "Mover",
     "top": "Arriba del todo",
@@ -34,8 +30,10 @@
     "moveTo": "Mover {{name}} a…",
     "mergeAsk": "{{name}} ya existe en {{where}}: las dos se unen y se mueven {{meetings}}.",
     "deleteAsk": "¿Borrar {{name}}? Se quita de {{meetings}}.",
-    "deleteWithInside_one": "¿Borrar {{name}} y la etiqueta que tiene dentro? Se quitan de {{meetings}}.",
-    "deleteWithInside_other": "¿Borrar {{name}} y las {{count}} etiquetas que tiene dentro? Se quitan de {{meetings}}."
+    "deleteWithInside_one": "¿Borrar {{name}} y su etiqueta interna? Se quita de {{meetings}}.",
+    "deleteWithInside_other": "¿Borrar {{name}} y sus {{count}} etiquetas internas? Se quita de {{meetings}}.",
+    "title": "Proyectos",
+    "addInsideOf": "Agregar una etiqueta dentro de {{name}}"
   },
   "who": {
     "nobody": "Elige a alguien",
@@ -43,14 +41,13 @@
     "thisIsMe": "Soy yo ({{name}})",
     "typedMe": "{{name}} eres tú: para ponerte esta voz, elige “Soy yo” en su lista.",
     "new": "Nueva…",
-    "newName": "Nombre de alguien nuevo"
+    "newName": "Nombre"
   },
   "types": {
     "title": "Tipos",
-    "help": "Qué clase de reunión fue (#Demo, #1:1), aparte de las etiquetas. Renombrar un tipo con el nombre de otro los une.",
     "name": "Nombre de un tipo nuevo",
-    "add": "Agregar",
-    "empty": "Todavía no hay tipos.",
+    "add": "Agregar un tipo",
+    "empty": "Todavía no hay tipos",
     "newName": "Nuevo nombre para {{name}}",
     "create": "Crear «#{{name}}» como tipo",
     "mergeAsk": "#{{name}} ya existe: los dos se unen y {{meetings}} pasan a él.",
@@ -62,5 +59,6 @@
     "inside_itself": "Una etiqueta no puede ir dentro de sí misma.",
     "is_me": "La voz del micrófono lleva tu nombre: cámbiate el nombre en vez de borrarte.",
     "failed": "No se pudo hacer. Inténtalo de nuevo."
-  }
+  },
+  "actionsOf": "Acciones de {{name}}"
 }

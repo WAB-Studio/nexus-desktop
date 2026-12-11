@@ -6,6 +6,7 @@ import {
   setNotificationKind,
   type NotificationsView,
 } from "../api/notifications";
+import { Switch } from "../common/Switch";
 import type { Save } from "./Settings";
 
 /** RF-47: one switch per kind of notification or prompt, and the tray's mute while it lasts. */
@@ -33,26 +34,19 @@ export function Notifications({ save }: { save: Save }) {
   return (
     <fieldset className="settings-group">
       <legend>{t("notifications.title")}</legend>
-      <p className="settings-hint">{t("notifications.hint")}</p>
       {muted && (
         <p className="settings-hint" role="status">
           {muted} {t("notifications.mutedHint")}
         </p>
       )}
       {view.kinds.map(({ kind, on }) => (
-        <label key={kind} className="settings-module">
-          <span className="settings-module-text">
-            <span className="settings-module-name">{t(`notifications.kinds.${kind}`, { defaultValue: kind })}</span>
-          </span>
-          <input
-            type="checkbox"
-            role="switch"
-            className="switch"
-            checked={on}
-            // The list follows `notifications-changed`; only an error needs showing.
-            onChange={(e) => save({}, () => setNotificationKind(kind, e.target.checked))}
-          />
-        </label>
+        <Switch
+          key={kind}
+          label={t(`notifications.kinds.${kind}`, { defaultValue: kind })}
+          checked={on}
+          // The list follows `notifications-changed`; only an error needs showing.
+          onChange={(next) => save({}, () => setNotificationKind(kind, next))}
+        />
       ))}
     </fieldset>
   );

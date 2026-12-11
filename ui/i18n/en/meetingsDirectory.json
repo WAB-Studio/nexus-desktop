@@ -7,8 +7,7 @@
   "save": "Save",
   "people": {
     "title": "People",
-    "help": "Everybody named in a meeting's \"Who is who\". Me is the microphone's voice.",
-    "empty": "Nobody has been named yet. People are added here or from a meeting's \"Who is who\".",
+    "empty": "No people yet",
     "name": "Name",
     "add": "Add",
     "me": "me",
@@ -16,16 +15,13 @@
     "fromMeetings": "from meetings",
     "newName": "New name for {{name}}",
     "mergeInto": "Merge {{name}} into…",
-    "mergeHelp": "The voices and labels of {{name}} go to the one chosen, and {{name}} goes.",
     "deleteAsk": "Delete {{name}}? Their voices in {{meetings}} go back to unnamed.",
     "editLabels": "Labels",
     "labelsOf": "Labels of {{name}}"
   },
   "labels": {
-    "help": "The meetings' nested #tags, three levels deep at most. Moving a label onto one of the same name merges the two.",
-    "name": "Name of a new label",
-    "addTop": "Add at the top",
-    "addInside": "Add inside",
+    "name": "Name of a new project",
+    "addTop": "Add a project",
     "add": "Add",
     "move": "Move",
     "top": "At the top",
@@ -34,8 +30,10 @@
     "moveTo": "Move {{name}} to…",
     "mergeAsk": "{{name}} already exists in {{where}}: the two merge, and {{meetings}} move.",
     "deleteAsk": "Delete {{name}}? It is taken off {{meetings}}.",
-    "deleteWithInside_one": "Delete {{name}} and the label inside it? They are taken off {{meetings}}.",
-    "deleteWithInside_other": "Delete {{name}} and the {{count}} labels inside it? They are taken off {{meetings}}."
+    "deleteWithInside_one": "Delete {{name}} and the label inside it? It comes off {{meetings}}.",
+    "deleteWithInside_other": "Delete {{name}} and the {{count}} labels inside it? It comes off {{meetings}}.",
+    "title": "Projects",
+    "addInsideOf": "Add a label inside {{name}}"
   },
   "who": {
     "nobody": "Choose somebody",
@@ -43,14 +41,13 @@
     "thisIsMe": "This is me ({{name}})",
     "typedMe": "{{name}} is you: to put this voice on you, choose “This is me” in its list.",
     "new": "New…",
-    "newName": "Name of somebody new"
+    "newName": "Name"
   },
   "types": {
     "title": "Types",
-    "help": "What kind of meeting it was (#Demo, #1:1), beside the labels. Renaming one to another type's name merges the two.",
     "name": "Name of a new type",
-    "add": "Add",
-    "empty": "No types yet.",
+    "add": "Add a type",
+    "empty": "No types yet",
     "newName": "New name for {{name}}",
     "create": "Create “#{{name}}” as a type",
     "mergeAsk": "#{{name}} already exists: the two merge, and {{meetings}} move to it.",
@@ -62,5 +59,6 @@
     "inside_itself": "A label can't go inside itself.",
     "is_me": "The microphone's voice is named after you: rename yourself instead.",
     "failed": "That didn't go through. Try again."
-  }
+  },
+  "actionsOf": "Actions for {{name}}"
 }

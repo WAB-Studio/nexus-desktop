@@ -3,7 +3,7 @@
   "history": "History",
   "sync": {
     "title": "Sync",
-    "empty": "No background sync is on. It starts when TimeLog or Meetings is turned on, or Gmail is connected in Settings.",
+    "empty": "No sync is on",
     "jobs": {
       "timelog": "TimeLog daily upload",
       "meetings": "Meeting notes to Nodex",
@@ -41,7 +41,6 @@
       "sign_in_required_gmail": "A Gmail account's access was revoked or expired. Reconnect it in Settings.",
       "unknown": "It didn't work this time."
     },
-    "lead": "Work Nexus does by itself, in the background. If something fails, it tries again without you doing anything.",
     "count": {
       "ok": "Up to date",
       "wait": "Waiting",
@@ -53,7 +52,7 @@
     "gmailReconnect": "{{count}} to reconnect"
   },
   "warnings": "Warned: {{warnings}} Fix it in the app.",
-  "historyEmpty": "Nothing saved from Nexus yet. What you save from the bar shows up here.",
+  "historyEmpty": "Your History is empty",
   "loadFailed": "Couldn't read the local database.",
   "noView": "This module has no view.",
   "webFailed": "This view couldn't open.",
@@ -84,15 +83,8 @@
       "evening": "Good evening"
     },
     "askLabel": "Ask Nexus",
-    "ask": "Write what happened: “lunch 23k in cash”, “note: call the bank”…",
+    "ask": "What do you want to do?",
     "shortcut": "Bar shortcut: {{keys}}",
-    "keys": {
-      "Ctrl": "Ctrl",
-      "Alt": "Alt",
-      "Shift": "Shift",
-      "Space": "Space",
-      "Super": "Win"
-    },
     "synced": "All synced",
     "syncWaiting_one": "{{count}} sync waiting",
     "syncWaiting_other": "{{count}} syncs waiting",
@@ -100,16 +92,15 @@
     "syncFailing_other": "{{count}} syncs failing",
     "toReview": "{{count}} to review",
     "seeAll": "See all",
-    "inboxEmpty": "Nothing to review.",
-    "today": "Today",
+    "inboxEmpty": "Your Inbox is empty",
+    "recording": "Recording",
     "recordingNow": "Recording now",
     "stop": "Stop recording",
-    "timeline": "What happened today",
+    "timeline": "Daybook",
     "fullHistory": "Full history",
-    "timelineEmpty": "Nothing has happened yet today. What you save from the bar and what reaches the Inbox shows up here.",
+    "timelineEmpty": "Your Daybook is empty",
     "toReviewStatus": "To review"
   },
-  "historyLead": "Everything you saved from Nexus, with its status.",
   "historySearch": "Search the history",
   "historyApps": "Filter by app",
   "historyAllApps": "All apps",
@@ -124,5 +115,7 @@
     "note": "One session opens HomeFund, Nodex, TimeLog and WordBook. Your keys stay in Windows' secure store."
   },
   "webNotLoadedTitle": "{{name}} didn't load",
+  "zoomLevel": "Zoom {{percent}} %",
+  "zoomReset": "Reset",
   "moved": "{{name}} moved to position {{position}} of {{count}}"
 }

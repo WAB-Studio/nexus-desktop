@@ -13,6 +13,8 @@ use super::mcp::reads::Reads;
 use super::mcp::screen::ScreenServer;
 use super::supabase::{SupabaseAuth, SupabaseConfig};
 use crate::commands::modules::{MODULES_CHANGED, Registry};
+use crate::core::reminders::Reminders;
+use crate::modules::reminders::mcp::ReminderTools;
 use crate::ports::meeting_store::MeetingStore;
 use crate::ports::{PortError, SecretStore};
 use crate::screen::HeldScreen;
@@ -70,7 +72,11 @@ pub fn setup(app: &App) {
         held,
         on_shared: Arc::new(move |png| crate::screen::shown(&handle, png)),
     };
-    match Reads::new(mcp.clone(), meetings, screen) {
+    // RF-62: the bar's questions list the reminders.
+    let reminders = app
+        .try_state::<Arc<Reminders>>()
+        .map(|r| ReminderTools::read_only(r.inner().clone()));
+    match Reads::new(mcp.clone(), meetings, screen, reminders) {
         Ok((reads, listener)) => {
             app.manage(reads.clone());
             tauri::async_runtime::spawn(async move {

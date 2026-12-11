@@ -29,6 +29,19 @@
     white-space: nowrap;
   }
 
+  .window[data-sidebar="full"] .sidebar-group {
+    padding-inline: 0;
+  }
+
+  .window[data-sidebar="full"] .sidebar-group::after {
+    display: block;
+    width: var(--logo-size);
+    height: var(--border-width);
+    margin: calc((1lh - var(--border-width)) / 2) auto;
+    background: var(--color-border);
+    content: "";
+  }
+
   .window[data-sidebar="full"] .sidebar-brand {
     justify-content: center;
     padding-inline: 0;
@@ -137,6 +150,29 @@
   font-weight: var(--font-weight-strong);
   letter-spacing: var(--letter-spacing-caps);
   text-transform: uppercase;
+}
+
+/* The rail: a short line in place of the "Apps" heading, in the height its text took (1lh), name kept for readers. */
+.window[data-sidebar="rail"] .sidebar-group {
+  padding-inline: 0;
+}
+
+.window[data-sidebar="rail"] .sidebar-group .sidebar-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.window[data-sidebar="rail"] .sidebar-group::after {
+  display: block;
+  width: var(--logo-size);
+  height: var(--border-width);
+  margin: calc((1lh - var(--border-width)) / 2) auto;
+  background: var(--color-border);
+  content: "";
 }
 
 .sidebar-foot {

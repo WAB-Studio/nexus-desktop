@@ -1,5 +1,5 @@
 // Where each voice can be heard alone, as Meeting Transcriber's speaker map finds it: the parts of its turns that no
-// other voice talks over, to play as samples in "Who is who".
+// other voice talks over, to play as samples in Participants.
 import type { Line } from "./entries";
 
 /** How long a sample plays at most. */
@@ -25,6 +25,22 @@ function alone(line: Line, others: Line[]): Piece[] {
   return pieces.filter((piece) => piece.to > piece.from).map((piece) => ({ ...piece, ordinal: line.ordinal }));
 }
 
+/** The turns of `others` (sorted by start; none longer than `longest`) that overlap `line`: a binary search for the first one that may, instead
+ * of every turn of the meeting for every line, which froze Participants on a long meeting. */
+function overlapping(line: Line, others: Line[], longest: number): Line[] {
+  let low = 0;
+  let high = others.length;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if (others[mid].ms < line.ms - longest) low = mid + 1;
+    else high = mid;
+  }
+  const found: Line[] = [];
+  for (let i = low; i < others.length && others[i].ms < line.endMs; i++)
+    if (others[i].endMs > line.ms) found.push(others[i]);
+  return found;
+}
+
 const longestFirst = (a: Piece, b: Piece) => b.to - b.from - (a.to - a.from) || a.from - b.from;
 const offered = (piece: Clip): Clip => ({ from: piece.from, to: Math.min(piece.to, piece.from + SAMPLE_MS) });
 
@@ -33,8 +49,11 @@ const offered = (piece: Clip): Clip => ({ from: piece.from, to: Math.min(piece.t
  * is shorter than a full sample, up to two more from other turns, in the order they were said.
  */
 export function clipsOf(voice: string, lines: Line[]): { clip: Clip | null; more: Clip[] } {
-  const others = lines.filter((line) => line.speaker !== voice);
-  const pieces = lines.filter((line) => line.speaker === voice).flatMap((line) => alone(line, others));
+  const others = lines.filter((line) => line.speaker !== voice).sort((a, b) => a.ms - b.ms);
+  const longest = others.reduce((most, other) => Math.max(most, other.endMs - other.ms), 0);
+  const pieces = lines
+    .filter((line) => line.speaker === voice)
+    .flatMap((line) => alone(line, overlapping(line, others, longest)));
   if (pieces.length === 0) return { clip: null, more: [] };
   const main = [...pieces].sort(longestFirst)[0];
   if (main.to - main.from >= SAMPLE_MS) return { clip: offered(main), more: [] };

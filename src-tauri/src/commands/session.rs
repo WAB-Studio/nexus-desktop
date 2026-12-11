@@ -1,6 +1,9 @@
+use std::sync::Arc;
+
 use tauri::State;
 
 use crate::adapters::session::Session;
+use crate::adapters::store::SqlCipherStore;
 use crate::adapters::supabase::SessionStatus;
 use crate::ports::PortError;
 
@@ -18,9 +21,14 @@ pub async fn login(
     session.supabase.login(&email, &code).await
 }
 
+/// What the views kept was this account's: it goes with the session.
 #[tauri::command]
-pub async fn logout(session: State<'_, Session>) -> Result<(), PortError> {
-    session.supabase.logout().await
+pub async fn logout(
+    session: State<'_, Session>,
+    db: State<'_, Arc<SqlCipherStore>>,
+) -> Result<(), PortError> {
+    session.supabase.logout().await?;
+    db.forget_views()
 }
 
 #[tauri::command]

@@ -1,8 +1,9 @@
 {
   "speaker": {
     "others": "Otros",
-    "me": "Tú"
+    "me": "Yo"
   },
+  "voice": "Persona {{n}}",
   "copy": "Copiar la línea",
   "copied": "Línea copiada",
   "asked": "Te preguntan",
@@ -13,8 +14,6 @@
   "ask": "Preguntar",
   "askPlaceholder": "Pregúntale a Claude por esta reunión…",
   "settings": {
-    "title": "En vivo",
-    "chime": "Sonar cuando alguien me pregunta algo",
-    "chimeHelp": "Dos tonos cortos, distintos en cada reunión, y una respuesta sugerida bajo la transcripción en vivo. Como mucho uno cada 10 segundos por reunión."
+    "chime": "Aviso de preguntas"
   }
 }

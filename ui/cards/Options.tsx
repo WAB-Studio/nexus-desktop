@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { cardOptions, type Card, type FieldOption } from "../api/interpret";
-import type { Edit } from "./Field";
+import { Picker } from "../common/Picker";
+import { TreePicker, type TreeChoice } from "../common/TreePicker";
+import type { Edit } from "./edit";
 
 // One read per card and field: a receipt's products share their category list.
 const lists = new Map<string, Promise<FieldOption[]>>();
@@ -22,7 +24,7 @@ interface Props {
 // RF-03, RF-10: an id is picked from the app's own list. An id list is read as the card opens, and the value must be
 // one of its rows: a name becomes its id, anything else (Claude's guess) is cleared, so it is never shown as if it
 // were real nor sent. While the list can't be read the field is empty and says so, with Retry. A folder list is read
-// the first time the field gets focus; its root is the empty value.
+// the first time the tree opens; its root is the empty value, and a folder typed in its search is a new one.
 export function Options({ card, id, path, name, value, label, onEdit, onKeyDown, onRecovered }: Props) {
   const { t } = useTranslation();
   const { module, action } = card.command;
@@ -33,7 +35,7 @@ export function Options({ card, id, path, name, value, label, onEdit, onKeyDown,
   // What the card arrived with, to resolve again after a Retry.
   const guess = useRef({ value, label });
   const [unknown, setUnknown] = useState<string | null>(null);
-  const select = useRef<HTMLSelectElement>(null);
+  const picker = useRef<HTMLButtonElement>(null);
 
   const load = (fresh = false) => {
     const key = `${card.command.id}:${name}`;
@@ -42,7 +44,7 @@ export function Options({ card, id, path, name, value, label, onEdit, onKeyDown,
     setFailed(false);
     // Retry goes away as it is pressed: the keyboard moves to the list rather than to the page, where Esc and typing
     // would reach nothing (R4-09).
-    if (fresh) select.current?.focus();
+    if (fresh) picker.current?.focus();
     lists.get(key)!.then(
       (rows) => {
         setOptions(rows);
@@ -77,44 +79,59 @@ export function Options({ card, id, path, name, value, label, onEdit, onKeyDown,
     if (!folders) load();
   }, []);
 
-  const loaded = options?.some((option) => option.id === value);
-  const shown: FieldOption[] = loaded
-    ? options!
-    : folders
-      ? [{ id: value, label: label ?? (value || "/") }, ...(options ?? [])]
-      : // Empty until picked; while the list loads, the card's own name for its value.
-        [{ id: value, label: value && options === null && !failed ? (label ?? value) : t("bar.options.pick") }, ...(options ?? [])];
-  const list = t(`bar.options.lists.${format?.kind === "options" ? format.tool : "read_index"}`, {
-    defaultValue: t(`${module}.fields.${name}`, { defaultValue: name }),
-  });
+  const field = t(`${module}.fields.${name}`, { defaultValue: name });
+  const list = t(`bar.options.lists.${format?.kind === "options" ? format.tool : "read_index"}`, { defaultValue: field });
   const moduleName = t(`${module}.name`, { defaultValue: module });
 
-  return (
-    <span className="card-stack">
-      <select
-        ref={select}
+  let control;
+  if (folders) {
+    const root = t("bar.folders.root");
+    control = (
+      <TreePicker
+        buttonRef={picker}
         id={id}
-        className="card-input"
+        label={field}
         value={value}
-        aria-invalid={failed || unknown !== null}
-        onFocus={() => {
-          if (folders && !options) load();
+        shown={value ? value.split("/").join(" › ") : root}
+        choices={folderTree(options ?? [], root)}
+        searchLabel={t("bar.folders.search")}
+        newLabel={(typed) => t("bar.folders.new", { name: folderPath(typed) })}
+        invalid={failed}
+        onOpen={() => {
+          if (!options) load();
         }}
         onKeyDown={onKeyDown}
-        onChange={(event) => {
-          const picked = shown.find((option) => option.id === event.target.value)!;
+        onChange={(picked) => onEdit(path, folderPath(picked))}
+      />
+    );
+  } else {
+    // Empty until picked; while the list loads, the card's own name for its value.
+    const shown: FieldOption[] = options?.some((option) => option.id === value)
+      ? options
+      : [...(value && options === null && !failed ? [{ id: value, label: label ?? value }] : []), ...(options ?? [])];
+    control = (
+      <Picker
+        buttonRef={picker}
+        id={id}
+        label={field}
+        value={value}
+        invalid={failed || unknown !== null}
+        onKeyDown={onKeyDown}
+        onChange={(picked) => {
+          const option = shown.find((row) => row.id === picked)!;
           setUnknown(null);
-          onEdit(path, picked.id, picked.label, picked.currency);
+          onEdit(path, option.id, option.label, option.currency);
         }}
-      >
-        {shown.map((option) => (
-          <option key={option.id} value={option.id} disabled={!folders && option.id === ""}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+        choices={shown.map((option) => ({ value: option.id, label: option.label }))}
+      />
+    );
+  }
+
+  return (
+    <>
+      {control}
       {failed && (
-        <span className="card-error card-gap" role="alert">
+        <span className="card-error card-retry" role="alert">
           <span>{t("bar.options.failed", { list, module: moduleName })}</span>
           <button type="button" className="card-button" onClick={() => load(true)}>
             {t("bar.send.retry")}
@@ -126,6 +143,37 @@ export function Options({ card, id, path, name, value, label, onEdit, onKeyDown,
           {t("bar.options.unknown", { value: unknown, module: moduleName })}
         </span>
       )}
-    </span>
+    </>
   );
+}
+
+/** A folder as typed: `/ TechSed / Nuevo /` → `TechSed/Nuevo`; the root is empty. */
+const folderPath = (typed: string) =>
+  typed
+    .split("/")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join("/");
+
+/** Nodex's folder paths as a tree: the root first, then each folder under its parent, by name. */
+function folderTree(rows: FieldOption[], root: string): TreeChoice[] {
+  const paths = rows.map((row) => row.id).filter(Boolean);
+  const parts = (path: string) => path.split("/");
+  paths.sort((a, b) => {
+    const [x, y] = [parts(a), parts(b)];
+    for (let i = 0; i < Math.min(x.length, y.length); i++) {
+      const order = x[i].localeCompare(y[i]);
+      if (order) return order;
+    }
+    return x.length - y.length;
+  });
+  return [
+    { value: "", name: root, path: root, depth: 0 },
+    ...paths.map((path) => ({
+      value: path,
+      name: parts(path).at(-1)!,
+      path: parts(path).join(" › "),
+      depth: parts(path).length - 1,
+    })),
+  ];
 }

@@ -15,9 +15,20 @@ use tokio_tungstenite::tungstenite::{Error, Message};
 
 use crate::modules::meetings::live::Trouble;
 
-/// No diarization: captions don't need to tell voices apart, and it would cost more (RNF-18).
-const OPTIONS: &str = "model=nova-3&language=multi&smart_format=true\
-&interim_results=true&encoding=linear16&sample_rate=16000&channels=1";
+/// Nova-3 with smart formatting (punctuation, numbers) and interim results, the two channels apart. Diarization
+/// tells the others' voices apart (`diarize_model`, as the final transcription; `v2` isn't offered live); RNF-18
+/// counts it. Deepgram can't diarize one channel only: the microphone's speakers are ignored.
+const OPTIONS: &str = "model=nova-3&smart_format=true&diarize_model=latest\
+&interim_results=true&encoding=linear16&sample_rate=16000&channels=2&multichannel=true";
+
+/// The query for the Meetings language (`None` mixes Spanish and English). The default 10 ms
+/// endpointing cuts a sentence at every breath; Deepgram recommends 100 ms when code-switching.
+fn options(language: Option<&str>) -> String {
+    match language {
+        Some(language) => format!("{OPTIONS}&language={language}&endpointing=300"),
+        None => format!("{OPTIONS}&language=multi&endpointing=100"),
+    }
+}
 
 /// Deepgram closes a stream that gets no audio for 10 s (a pause; nothing playing and no microphone).
 const KEEP_ALIVE: Duration = Duration::from_secs(5);
@@ -35,15 +46,21 @@ struct Heard {
     /// Seconds of audio sent before this result began.
     #[serde(default)]
     start: f64,
+    #[serde(default)]
+    duration: f64,
 }
 
-/// One result: which channel (0 the others, 1 the microphone), its text, whether it is final, and when it began
-/// in ms of audio sent.
-pub struct Said<'a> {
+/// One stretch of one voice: which channel (0 the others, 1 the microphone), which of the channel's voices
+/// (Deepgram's diarization, from 0; `None` when it gave none), its text, whether it is final, and when its words
+/// began and ended in ms of audio sent.
+#[derive(Debug, PartialEq)]
+pub struct Said {
     pub channel: usize,
-    pub text: &'a str,
+    pub voice: Option<u32>,
+    pub text: String,
     pub is_final: bool,
     pub start_ms: u64,
+    pub end_ms: u64,
 }
 
 #[derive(Deserialize)]
@@ -54,18 +71,78 @@ struct Channel {
 #[derive(Deserialize)]
 struct Alternative {
     transcript: String,
+    #[serde(default)]
+    words: Vec<Word>,
+}
+
+#[derive(Deserialize)]
+struct Word {
+    word: String,
+    /// With smart formatting: capitalized and punctuated.
+    punctuated_word: Option<String>,
+    start: f64,
+    end: f64,
+    speaker: Option<u32>,
+}
+
+fn ms(seconds: f64) -> u64 {
+    (seconds.max(0.0) * 1000.0) as u64
+}
+
+/// A result as one `Said` per voice in it, in order: a final result where two of the others speak becomes two.
+/// An interim one stays whole (it is replaced soon), with its first voice.
+fn split(result: Heard) -> Vec<Said> {
+    let channel = result.channel_index.first().copied().unwrap_or(0);
+    let Some(best) = result.channel.alternatives.into_iter().next() else {
+        return Vec::new();
+    };
+    let first = best.words.first().and_then(|w| w.speaker);
+    if !result.is_final || best.words.iter().all(|w| w.speaker == first) {
+        return vec![Said {
+            channel,
+            voice: first,
+            text: best.transcript,
+            is_final: result.is_final,
+            start_ms: ms(best.words.first().map_or(result.start, |w| w.start)),
+            end_ms: ms(best
+                .words
+                .last()
+                .map_or(result.start + result.duration, |w| w.end)),
+        }];
+    }
+    let mut said: Vec<Said> = Vec::new();
+    for word in best.words {
+        let text = word.punctuated_word.unwrap_or(word.word);
+        match said.last_mut() {
+            Some(last) if last.voice == word.speaker => {
+                last.text.push(' ');
+                last.text.push_str(&text);
+                last.end_ms = ms(word.end);
+            }
+            _ => said.push(Said {
+                channel,
+                voice: word.speaker,
+                text,
+                is_final: true,
+                start_ms: ms(word.start),
+                end_ms: ms(word.end),
+            }),
+        }
+    }
+    said
 }
 
 /// Streams `audio` until its senders are gone, calling `heard` for each result.
 /// An interim result is replaced by the next one; a final one stays. On failure, why, and the error's
-/// text for the log. `listen`: `Deepgram::listen_url(true)`.
+/// text for the log. `listen`: `Deepgram::listen_url(true)`; `language`: `es`, `en`, or `None` for both.
 pub async fn stream(
     listen: &str,
     key: &str,
+    language: Option<&str>,
     audio: &mut UnboundedReceiver<Vec<i16>>,
-    mut heard: impl FnMut(Said<'_>) + Send,
+    mut heard: impl FnMut(Said) + Send,
 ) -> Result<(), (Trouble, String)> {
-    let mut request = format!("{listen}?{OPTIONS}")
+    let mut request = format!("{listen}?{}", options(language))
         .into_client_request()
         .map_err(|e| (Trouble::Unreachable, e.to_string()))?;
     let token = HeaderValue::from_str(&format!("Token {key}")).map_err(|_| {
@@ -106,15 +183,8 @@ pub async fn stream(
                 continue;
             };
             // Other messages (metadata, speech started…) don't carry text.
-            if let Ok(result) = serde_json::from_str::<Heard>(&text)
-                && let Some(best) = result.channel.alternatives.first()
-            {
-                heard(Said {
-                    channel: result.channel_index.first().copied().unwrap_or(0),
-                    text: &best.transcript,
-                    is_final: result.is_final,
-                    start_ms: (result.start.max(0.0) * 1000.0) as u64,
-                });
+            if let Ok(result) = serde_json::from_str::<Heard>(&text) {
+                split(result).into_iter().for_each(&mut heard);
             }
         }
         Ok::<(), Error>(())
@@ -146,5 +216,36 @@ fn refusal(e: &Error) -> Trouble {
         402 => Trouble::NoCredit,
         429 => Trouble::RateLimited,
         _ => Trouble::Unreachable,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Two of the others in one final result are two stretches, each with its voice (RF-44).
+    #[test]
+    fn splits_a_final_result_by_voice() {
+        let result: Heard = serde_json::from_str(
+            r#"{"is_final":true,"channel_index":[0,2],"start":4.0,"duration":3.0,"channel":{"alternatives":[{
+                "transcript":"Hola. ¿Me oyes? Sí.","words":[
+                {"word":"hola","punctuated_word":"Hola.","start":4.1,"end":4.4,"speaker":0},
+                {"word":"me","punctuated_word":"¿Me","start":4.6,"end":4.8,"speaker":0},
+                {"word":"oyes","punctuated_word":"oyes?","start":4.8,"end":5.2,"speaker":0},
+                {"word":"sí","punctuated_word":"Sí.","start":6.0,"end":6.3,"speaker":1}]}]}}"#,
+        )
+        .unwrap();
+        let said = split(result);
+        assert_eq!(said.len(), 2);
+        assert_eq!(
+            (
+                said[0].voice,
+                said[0].text.as_str(),
+                said[0].start_ms,
+                said[0].end_ms
+            ),
+            (Some(0), "Hola. ¿Me oyes?", 4_100, 5_200)
+        );
+        assert_eq!((said[1].voice, said[1].text.as_str()), (Some(1), "Sí."));
     }
 }

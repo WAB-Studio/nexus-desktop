@@ -1,4 +1,5 @@
-/* A card: in the bar it sits right on the bar's frame; in a view (the Inbox's editor) it is a panel. */
+/* A card: in the bar it sits right on the bar's frame; in a view (the Inbox's editor) it is a panel. Its sections are
+   the title, the fields and the footer; the fields are plain rows, never boxes inside the card. */
 .card {
   display: grid;
   gap: var(--space-4);
@@ -21,107 +22,242 @@
   font-weight: var(--font-weight-medium);
 }
 
-/* "Review and confirm", at the title's end. */
-.card-review {
-  margin-inline-start: auto;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-normal);
+.card-logo {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  border-radius: var(--radius-logo);
 }
 
-/* The fields as tiles, two to a row; a date or a yes/no takes half a tile, a list or a long text a whole row. */
+/* One row per field: the names in one column, the controls in the other, each row a control high. */
 .card-fields {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-3);
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  align-items: start;
   min-inline-size: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.card-field {
+.card-row,
+.card-item {
   display: grid;
-  grid-column: span 2;
-  align-content: start;
-  gap: var(--space-1);
-  min-width: 0;
-  padding: var(--space-2) var(--space-3);
-  border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-control);
-}
-
-.card-field:focus-within {
-  border-color: var(--color-accent);
-}
-
-.card-field:has([aria-invalid="true"]) {
-  border-color: var(--color-danger);
-}
-
-.card-field:has(> .card-date, > .card-stack > .card-date, > .card-check) {
-  grid-column: span 1;
-}
-
-.card-field:has(.card-items, .card-textarea) {
   grid-column: 1 / -1;
-}
-
-/* Inside a list of products, the tiles of one product sit on a plain row. */
-.card-item .card-field {
-  background: transparent;
+  grid-template-columns: subgrid;
+  row-gap: var(--space-2);
+  align-items: start;
 }
 
 .card-label {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
   color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-label);
 }
 
-/* A value inside its tile: the tile is the box. */
-.card-input {
+.card-control {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* A long text or a list of products: its name over it, across the card. */
+.card-wide > .card-label {
+  grid-column: 1 / -1;
+  min-height: 0;
+}
+
+.card-wide > .card-control {
+  grid-column: 1 / -1;
+}
+
+/* Each product of a receipt: its rows under a line, indented under the list's name. */
+.card-item {
+  padding-block-start: var(--space-2);
+  padding-inline-start: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.card-input,
+.card-adorned {
   box-sizing: border-box;
   width: 100%;
   min-height: var(--control-height);
-  padding: 0;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: inherit;
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-control);
+  color: var(--color-text);
   font: inherit;
 }
 
-/* The amount: mono and large, as the figure it is. */
-.card-money .card-input {
+.card-input {
+  padding: 0 var(--space-2);
+}
+
+.card-input:focus-visible,
+.card-adorned:focus-within {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
+.card-input[aria-invalid="true"],
+.card-adorned:has([aria-invalid="true"]) {
+  border-color: var(--color-danger);
+}
+
+/* A box with its button inside (the date's calendar, the secret's eye): the box is the border. */
+.card-adorned {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  position: relative;
+  padding-inline-end: var(--space-1);
+}
+
+.card-adorned .card-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+}
+
+.card-icon-button {
+  display: flex;
+  padding: var(--space-1);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.card-icon-button:hover {
+  background: var(--color-control-hover);
+  color: var(--color-text);
+}
+
+/* The browser's date input only anchors its picker under the calendar button. */
+.card-date-picker {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--icon-size);
+  height: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.card-money {
   font-family: var(--font-family-mono);
-  font-size: var(--font-size-figure);
   font-variant-numeric: tabular-nums;
 }
 
-/* Grows with its text up to a few lines, then scrolls. */
-.card-textarea {
+/* A note's text: rendered, or its source while edited; both grow with it up to a screenful, then scroll. */
+.card-text {
+  box-sizing: border-box;
+  max-height: calc(16 * var(--line-height) * 1em);
+  padding: var(--space-2) var(--space-3);
+  line-height: var(--line-height);
+}
+
+textarea.card-text {
+  min-height: calc(6 * var(--line-height) * 1em);
   field-sizing: content;
-  min-height: calc(3 * var(--line-height) * 1em);
-  max-height: calc(10 * var(--line-height) * 1em);
   resize: none;
 }
 
-.card-check {
-  justify-self: start;
-  margin: 0;
-  accent-color: var(--color-accent);
-}
-
-.card-value {
+.card-preview {
+  position: relative;
+  overflow-y: auto;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  cursor: text;
   overflow-wrap: anywhere;
 }
 
-.card-hint {
-  margin: 0;
+.card-preview-edit {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+}
+
+.card-control > .check {
+  justify-self: start;
+  margin-block: calc((var(--control-height) - var(--check-size)) / 2);
+}
+
+.card-value {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  overflow-wrap: anywhere;
+}
+
+.card-stack {
+  display: grid;
+  gap: var(--space-1);
+}
+
+/* Claude's word on a value it assumed. */
+.card-note {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
 }
 
+.card-error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}
+
+.card-retry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* Sticks to the window's bottom while a card taller than the screen scrolls (the page scrolls, not the card). */
+.card-footer {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  background: var(--color-sidebar);
+}
+
+.view .card-footer {
+  background: var(--color-surface);
+}
+
+.card-actions {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: flex-end;
+}
+
+.card-button {
+  min-height: var(--button-height);
+  padding: 0 var(--space-4);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-label);
+  cursor: pointer;
+}
+
+.card-button:hover {
+  background: var(--color-subtle-hover);
+}
+
+/* RF-04: which app, when Claude isn't sure; each choice leads with its number key. */
 .choices {
   display: flex;
   flex-wrap: wrap;
@@ -146,7 +282,6 @@
   background: var(--color-control-hover);
 }
 
-/* Each choice leads with its number key; under the pointer or the keyboard, outlined in the accent. */
 .choice:hover,
 .choice:focus-visible {
   border-color: var(--color-accent);
@@ -160,137 +295,4 @@
 .choice:hover .choice-key,
 .choice:focus-visible .choice-key {
   color: var(--color-link);
-}
-
-.choices-hint {
-  margin: 0;
-  color: var(--color-text-faint);
-  font-size: var(--font-size-sm);
-}
-
-.card-logo {
-  width: var(--icon-size);
-  height: var(--icon-size);
-  border-radius: var(--radius-logo);
-}
-
-.card-items {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.card-item {
-  padding: var(--space-2);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-lg);
-}
-
-.card-money,
-.card-stack {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.card-error {
-  color: var(--color-danger);
-  font-size: var(--font-size-sm);
-}
-
-/* The date's text box and its calendar button; the browser's own date input only anchors the picker under it. */
-.card-date {
-  position: relative;
-  display: flex;
-  gap: var(--space-1);
-  align-items: center;
-}
-
-.card-date .card-input {
-  flex: 1;
-  min-width: 0;
-}
-
-.card-date-button {
-  display: flex;
-  padding: var(--space-1);
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-
-.card-date-button:hover {
-  background: var(--color-control-hover);
-}
-
-.card-date-button svg {
-  width: var(--icon-size);
-  height: var(--icon-size);
-  fill: currentColor;
-}
-
-.card-date-picker {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: var(--icon-size);
-  height: 0;
-  padding: 0;
-  border: 0;
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* Sticks to the window's bottom while a card taller than the screen scrolls (the page scrolls, not the card). */
-.card-footer {
-  position: sticky;
-  bottom: 0;
-  display: grid;
-  gap: var(--space-2);
-  padding-block: var(--space-2);
-  background: var(--color-sidebar);
-}
-
-.view .card-footer {
-  background: var(--color-surface);
-}
-
-/* The keys' hint, then Cancel and Save. */
-.card-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: center;
-}
-
-.card-actions > .card-hint {
-  flex: 1;
-  color: var(--color-text-faint);
-}
-
-.card-footer > p {
-  margin: 0;
-}
-
-.card-gap {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
-}
-
-.card-button {
-  min-height: var(--button-height);
-  padding: 0 var(--space-4);
-  border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-lg);
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--font-size-label);
-  cursor: pointer;
-}
-
-.card-button:hover {
-  background: var(--color-subtle-hover);
 }

@@ -1,0 +1,6 @@
+{
+  "identifier": "consent",
+  "description": "Main window: the first-run privacy screen (RF-64) reads whether the policy is accepted, accepts it or quits",
+  "webviews": ["main"],
+  "permissions": ["allow-consent", "allow-accept-terms", "allow-quit"]
+}

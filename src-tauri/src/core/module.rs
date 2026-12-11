@@ -42,6 +42,8 @@ pub enum FieldFormat {
     LongText,
     /// A `YYYY-MM-DD` day: a date picker on the card, so an impossible date can't be typed.
     Date,
+    /// An RFC 3339 instant with its offset: the card says it as the person would ("hoy 15:40").
+    DateTime,
     /// A password or a key (RNF-09): masked on the card until the person shows it.
     Secret,
 }

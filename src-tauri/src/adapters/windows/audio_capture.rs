@@ -15,9 +15,10 @@ use crate::ports::PortError;
 use crate::ports::audio::{AudioCapture, AudioSource, AudioStream, Device};
 
 const SAMPLE_RATE: u32 = 16_000;
-/// One read: 20 a second, as often as Meeting Transcriber's meters move. Events, not polling: the process
-/// loopback ignores the requested buffer and keeps only ~30 ms, so a 100 ms poll lost two thirds of the audio.
-const READ: Duration = Duration::from_millis(50);
+/// One read: ~33 a second, so the meters (one level per read) move at a display's pace and a transient shows
+/// at once; fewer would lag, more would only flood IPC. Events, not polling: the process loopback ignores the
+/// requested buffer and keeps only ~30 ms, so a 100 ms poll lost two thirds of the audio.
+const READ: Duration = Duration::from_millis(30);
 
 pub struct WasapiCapture;
 

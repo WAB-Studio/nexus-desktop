@@ -17,8 +17,48 @@ html.bar-clamped {
 }
 
 /* Only the input row (the answer's live region is always there, empty): no padding and no line under it. */
-.bar:not(:has(> :not(.bar-ask, .bar-live), > .bar-live > *)) {
+.bar:not(:has(> :not(.bar-head, .bar-ask, .bar-live, .attachments), > .bar-live > *)) {
   padding-block-end: 0;
+}
+
+/* RF-01: after Enter the bar is a working card: this header is its handle (dragging it moves the window), with the
+   request's phrase and Close, which hides the card without cancelling it. */
+.bar-head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  border-bottom: var(--border-width) solid var(--color-border);
+  background: var(--color-subtle-hover);
+  cursor: grab;
+}
+
+.bar-head-title {
+  flex: 1;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--row-control-height);
+  height: var(--row-control-height);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-item);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.bar-close:hover {
+  background: var(--color-subtle-hover);
+  color: var(--color-text);
 }
 
 /* Nexus's logo, the phrase and the Esc hint; a line under it when something follows. */
@@ -30,7 +70,7 @@ html.bar-clamped {
   padding: 0 var(--space-4);
 }
 
-.bar:has(> :not(.bar-ask, .bar-live), > .bar-live > *) > .bar-ask {
+.bar:has(> :not(.bar-head, .bar-ask, .bar-live, .attachments), > .bar-live > *) > .bar-ask {
   border-bottom: var(--border-width) solid var(--color-border);
 }
 
@@ -65,23 +105,9 @@ html.bar-clamped {
 }
 
 /* Everything under the input row keeps the frame's margins. */
-.bar > :not(.bar-ask, .bar-live),
+.bar > :not(.bar-head, .bar-ask, .bar-live),
 .bar-live > * {
   margin-inline: var(--space-4);
-}
-
-.bar-live {
-  display: contents;
-}
-
-.bar-line,
-.bar-answer {
-  margin-block: 0;
-}
-
-.bar-line {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
 }
 
 /* RF-56: "I heard you" after "Hey Nexus", a short accent pulse so each detection is easy to notice. */
@@ -90,197 +116,21 @@ html.bar-clamped {
   animation: bar-pulse var(--duration-spin) ease-in-out 2 alternate;
 }
 
-/* What went wrong reads at body size, like the answer, not as a small status line. */
-.bar-notice {
-  color: var(--color-danger);
-  font-size: var(--font-size-md);
+/* RF-49: the tiles sit above the input row, clear of the window's top edge. */
+.bar > .attachments {
+  margin-block-start: var(--space-3);
 }
 
-.bar-warning {
-  color: var(--color-warning);
+/* A drop-down's list opens in the flow: the window is only as tall as .bar, so a list over it would be cut off. */
+.bar .picker-list {
+  position: static;
+  width: auto;
+  margin-top: var(--space-1);
 }
 
-.bar-answer {
-  font-size: var(--font-size-input);
-  line-height: var(--line-height-loose);
-  overflow-wrap: anywhere;
-}
-
-/* The bar's states (thinking, saved, no connection): an icon or dots, what happens, and an action at the end. */
-.bar-state {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  color: var(--color-text-muted);
-}
-
-.bar-state-text {
-  display: grid;
-  flex: 1;
-  gap: var(--space-1);
-  color: var(--color-text);
-}
-
-.bar-state-hint,
-.bar-state-end,
-.bar-state-muted {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.bar-state-icon {
-  display: flex;
-  color: var(--color-warning);
-}
-
-.bar-state-icon svg {
-  width: var(--icon-size);
-  height: var(--icon-size);
-  fill: currentColor;
-}
-
-.bar-dots {
-  display: flex;
-  gap: var(--space-1);
-}
-
-.bar-dots span {
-  width: var(--dot-size);
-  height: var(--dot-size);
-  border-radius: var(--radius-round);
-  background: var(--color-accent);
-  animation: bar-pulse var(--duration-spin) ease-in-out infinite alternate;
-}
-
-.bar-dots span:nth-child(2) {
-  animation-delay: calc(var(--duration-spin) / 3);
-}
-
-.bar-dots span:nth-child(3) {
-  animation-delay: calc(var(--duration-spin) * 2 / 3);
-}
-
-@keyframes bar-pulse {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: var(--opacity-disabled);
-  }
-}
-
-/* A round badge: the saved check in the success tint, the mic in the recording tint at the input's start. */
-.bar-badge {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: var(--logo-size-md);
-  height: var(--logo-size-md);
-  border-radius: var(--radius-round);
-}
-
-.bar-badge svg {
-  width: var(--icon-size-sm);
-  height: var(--icon-size-sm);
-  fill: currentColor;
-}
-
-.bar-badge-ok {
-  background: var(--color-success-tint);
-  color: var(--color-success);
-}
-
-.bar-badge-mic {
-  background: var(--color-danger-tint);
-  color: var(--color-danger);
-}
-
-.bar-send {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
-}
-
-.bar-button {
-  min-height: var(--button-height);
-  padding: 0 var(--space-4);
-  border: var(--border-width) solid var(--color-control-border);
-  border-radius: var(--radius-lg);
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--font-size-label);
-  cursor: pointer;
-}
-
-.bar-button:hover {
-  background: var(--color-subtle-hover);
-}
-
-/* RF-05: the answer while Claude writes it, with Esc's hint under it. */
-.bar-streaming {
-  display: grid;
-  gap: var(--space-2);
-}
-
-/* RF-05: the items an answer was read from, as small links to their app. */
-.bar-sources {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-}
-
-.bar-source {
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--color-link);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  cursor: pointer;
-}
-
-.bar-source:hover {
-  color: var(--color-link-hover);
-  text-decoration: underline;
-}
-
-/* RF-49: the receipt attached to the next phrase, with its remove button. */
-.bar-attachment {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  justify-self: start;
-}
-
-.bar-attachment-image {
-  height: var(--attachment-thumb-size);
-  max-width: calc(2 * var(--attachment-thumb-size));
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  object-fit: cover;
-}
-
-.bar-attachment-pdf {
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-pill);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-}
-
-.bar-attachment-remove {
-  display: flex;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
-  cursor: pointer;
-}
-
-.bar-attachment-remove svg {
-  width: var(--icon-size-sm);
-  height: var(--icon-size-sm);
-  fill: currentColor;
+/* The working card's footer: the card's actions as the box's last section, edge to edge. */
+.bar-working .card-footer {
+  margin-inline: calc(-1 * var(--space-4));
+  padding: var(--space-3) var(--space-4) 0;
+  border-top: var(--border-width) solid var(--color-border);
 }

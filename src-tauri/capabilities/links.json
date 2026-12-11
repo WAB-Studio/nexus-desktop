@@ -1,0 +1,16 @@
+{
+  "capabilities": [
+    {
+      "identifier": "links-bar",
+      "description": "Bar: open a web or mail link from an answer or a card's text in the default browser",
+      "windows": ["bar"],
+      "permissions": ["allow-open-link"]
+    },
+    {
+      "identifier": "links-main",
+      "description": "Main window: open a web or mail link from an answer, a chat or a card's text in the default browser",
+      "webviews": ["main"],
+      "permissions": ["allow-open-link"]
+    }
+  ]
+}

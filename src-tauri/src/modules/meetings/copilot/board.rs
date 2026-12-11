@@ -3,6 +3,8 @@
 use serde::Serialize;
 use uuid::Uuid;
 
+use crate::modules::meetings::live::TURN_PAUSE_MS;
+
 /// Chime pairs the view has: a meeting takes the first one free when it starts.
 pub const SLOTS: u8 = 3;
 /// About two hours of turns; older ones leave the live view (the final transcript keeps everything).
@@ -19,12 +21,18 @@ pub enum Speaker {
     Me,
 }
 
-/// A finished turn. `at_ms`: when it began, in recorded time (pauses left out), as the final transcript counts it.
+/// A turn: one voice's final results until another voice speaks or it pauses for `TURN_PAUSE_MS`; the last one may
+/// still grow. `at_ms`: when it began, in recorded time (pauses left out), as the final transcript counts it.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Line {
     pub seq: u32,
     pub at_ms: u64,
+    /// When its last word ended.
+    #[serde(skip)]
+    pub end_ms: u64,
     pub speaker: Speaker,
+    /// Which of the others (Deepgram's diarization, from 0); `None` for me or when Deepgram didn't tell.
+    pub voice: Option<u32>,
     pub text: String,
     /// Someone asked me something here.
     pub question: bool,
@@ -34,6 +42,7 @@ pub struct Line {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Partial {
     pub speaker: Speaker,
+    pub voice: Option<u32>,
     pub at_ms: u64,
     /// Empty: nothing being said.
     pub text: String,
@@ -71,7 +80,7 @@ pub struct LiveEvent {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Change {
-    /// A finished turn; its speaker's partial is over.
+    /// A new turn, or the last one grown (same `seq`); its speaker's partial is over.
     Line {
         line: Line,
     },
@@ -132,34 +141,55 @@ impl Board {
     }
 
     /// What Deepgram heard on one of the meeting's channels; `None` for a meeting no longer live.
+    #[allow(clippy::too_many_arguments)]
     pub fn heard(
         &mut self,
         meeting: Uuid,
         speaker: Speaker,
+        voice: Option<u32>,
         text: &str,
         is_final: bool,
         at_ms: u64,
+        end_ms: u64,
     ) -> Option<LiveEvent> {
         let seq = self.next_seq;
         let live = self.get_mut(meeting)?;
         let text = text.trim().to_string();
         live.partials.retain(|p| p.speaker != speaker);
         let change = if is_final && !text.is_empty() {
-            let line = Line {
-                seq,
-                at_ms,
-                speaker,
-                text,
-                question: false,
+            let line = match live.lines.last_mut() {
+                Some(last)
+                    if last.speaker == speaker
+                        && last.voice == voice
+                        && at_ms <= last.end_ms + TURN_PAUSE_MS =>
+                {
+                    last.text.push(' ');
+                    last.text.push_str(&text);
+                    last.end_ms = end_ms;
+                    last.clone()
+                }
+                _ => {
+                    let line = Line {
+                        seq,
+                        at_ms,
+                        end_ms,
+                        speaker,
+                        voice,
+                        text,
+                        question: false,
+                    };
+                    live.lines.push(line.clone());
+                    let extra = live.lines.len().saturating_sub(MAX_LINES);
+                    live.lines.drain(..extra);
+                    self.next_seq += 1;
+                    line
+                }
             };
-            live.lines.push(line.clone());
-            let extra = live.lines.len().saturating_sub(MAX_LINES);
-            live.lines.drain(..extra);
-            self.next_seq += 1;
             Change::Line { line }
         } else {
             let partial = Partial {
                 speaker,
+                voice,
                 at_ms,
                 text: if is_final { String::new() } else { text },
             };
@@ -209,9 +239,10 @@ impl Board {
         let mut lines: Vec<String> = Vec::new();
         let mut size = 0;
         for line in live.lines.iter().rev() {
-            let who = match line.speaker {
-                Speaker::Others => "Others",
-                Speaker::Me => "Me",
+            let who = match (line.speaker, line.voice) {
+                (Speaker::Me, _) => "Me".to_string(),
+                (Speaker::Others, Some(voice)) => format!("Speaker {}", voice + 1),
+                (Speaker::Others, None) => "Others".to_string(),
             };
             let text = format!("[{}] {who}: {}", minutes(line.at_ms), line.text);
             size += text.len() + 1;
@@ -243,16 +274,34 @@ mod tests {
         assert_eq!(board.open(teams), 0);
         assert_eq!(board.open(zoom), 1);
 
-        let said = board.heard(teams, Speaker::Others, "Entonces el 18 queda", false, 1_000);
+        let said = board.heard(
+            teams,
+            Speaker::Others,
+            None,
+            "Entonces el 18 queda",
+            false,
+            1_000,
+            1_000,
+        );
         assert_eq!(said.unwrap().meeting, teams);
-        let line = board.heard(zoom, Speaker::Me, "Te envío la cotización", true, 2_000);
+        let line = board.heard(
+            zoom,
+            Speaker::Me,
+            None,
+            "Te envío la cotización",
+            true,
+            2_000,
+            3_000,
+        );
         assert_eq!(line.as_ref().unwrap().meeting, zoom);
         let line = board.heard(
             teams,
             Speaker::Others,
+            None,
             "Entonces el 18 queda como fecha",
             true,
             1_000,
+            2_500,
         );
         let Some(LiveEvent {
             meeting,
@@ -291,9 +340,56 @@ mod tests {
         board.close(teams);
         assert!(
             board
-                .heard(teams, Speaker::Others, "hola", true, 3_000)
+                .heard(teams, Speaker::Others, None, "hola", true, 3_000, 3_500)
                 .is_none()
         );
         assert_eq!(board.open(Uuid::new_v4()), 0);
+    }
+
+    /// Short finals of one voice a second apart are one turn; another voice or a long pause starts the next (RF-44).
+    #[test]
+    fn joins_a_voices_finals_into_one_turn() {
+        let meeting = Uuid::new_v4();
+        let mut board = Board::default();
+        board.open(meeting);
+        let mut say = |speaker, voice, text, at_ms: u64| {
+            board.heard(meeting, speaker, voice, text, true, at_ms, at_ms + 800);
+        };
+        say(Speaker::Me, None, "Empezar grabación.", 0);
+        say(Speaker::Me, None, "¿Sí lo está haciendo?", 1_800);
+        say(Speaker::Others, Some(0), "Sí, ya graba.", 3_000);
+        say(Speaker::Others, Some(1), "Perfecto.", 4_000);
+        say(
+            Speaker::Others,
+            Some(1),
+            "Sigamos.",
+            4_800 + TURN_PAUSE_MS + 1,
+        );
+
+        let lines: Vec<_> = board
+            .get(meeting)
+            .unwrap()
+            .lines
+            .iter()
+            .map(|l| (l.speaker, l.voice, l.text.as_str()))
+            .collect();
+        assert_eq!(
+            lines,
+            [
+                (
+                    Speaker::Me,
+                    None,
+                    "Empezar grabación. ¿Sí lo está haciendo?"
+                ),
+                (Speaker::Others, Some(0), "Sí, ya graba."),
+                (Speaker::Others, Some(1), "Perfecto."),
+                (Speaker::Others, Some(1), "Sigamos."),
+            ]
+        );
+        assert!(
+            board
+                .transcript(meeting, 1_000)
+                .contains("Speaker 2: Perfecto.")
+        );
     }
 }

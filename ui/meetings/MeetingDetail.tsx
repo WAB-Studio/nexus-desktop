@@ -27,6 +27,7 @@ import { WhoIsWho } from "./WhoIsWho";
 import { WordReview } from "./WordReview";
 import { Button } from "../common/Button";
 import { useAction } from "../common/useAction";
+import { Icon } from "../common/Icon";
 
 interface Props {
   entry: Entry;
@@ -49,9 +50,8 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
   const { t } = useTranslation();
   const status = useStatus();
   const [error, setError] = useState<{ code: string; detail: string | null } | null>(null);
-  // Which picker is open: the label's tree or the tags.
-  const [labels, setLabels] = useState<"label" | "tags" | null>(null);
-  // Who is who open (`""`), or open on the voice to name (R3-06).
+  const [labels, setLabels] = useState(false);
+  // Participants open (`""`), or open on the voice to name (R3-06).
   const [who, setWho] = useState<string | null>(null);
   const [reviewing, setReviewing] = useState(false);
   const [reread, setReread] = useState(0);
@@ -122,7 +122,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
       }}
     >
       <button className="meetings-back" aria-label={t("meetings.detail.back")} onClick={onBack}>
-        <span aria-hidden dangerouslySetInnerHTML={{ __html: back }} />
+        <Icon svg={back} />
         {t("meetings.name")}
       </button>
       <header className="meetings-detail-head">
@@ -135,7 +135,6 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
           <p className="meetings-detail-meta">
             <span>{[when(entry), t(`meetings.apps.${meeting.app}`), status(entry)[0]].filter(Boolean).join(" · ")}</span>
           </p>
-          {done && <Classification meeting={done} run={run} onTag={onTag} onPick={setLabels} onChanged={onChanged} />}
         </div>
         {done?.note && (
           <button className="meetings-button" onClick={() => navigate("nodex")}>
@@ -155,7 +154,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
             {t(`meetings.errors.${error.code}`, { defaultValue: t("meetings.errors.failed") })}
           </span>
           <button className="meetings-chip-remove" aria-label={t("meetings.errors.dismiss")} onClick={() => setError(null)}>
-            <span aria-hidden dangerouslySetInnerHTML={{ __html: dismissIcon }} />
+            <Icon svg={dismissIcon} />
           </button>
         </p>
       )}
@@ -192,6 +191,9 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
             entry={entry}
             lines={lines}
             resummary={resummary}
+            labels={
+              done && <Classification meeting={done} run={run} onTag={onTag} onPick={() => setLabels(true)} onChanged={onChanged} />
+            }
             onWho={() => setWho("")}
             onCorrections={() => setReviewing(true)}
           />
@@ -199,7 +201,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
       </NameVoice.Provider>
       {done && <Player audio={audio} length={done.duration_ms ?? 0} marks={marks(done)} />}
       {labels && done && (
-        <LabelsPicker meeting={done} part={labels} onChanged={onChanged} onClose={() => setLabels(null)} />
+        <LabelsPicker meeting={done} onChanged={onChanged} onClose={() => setLabels(false)} />
       )}
     </article>
   );
@@ -268,7 +270,6 @@ function State({
     paused: "meetings.detail.pausedHelp",
     unreachable: "meetings.detail.unreachableHelp",
     failed: "meetings.detail.failedHelp",
-    server: "meetings.detail.serverHelp",
     transcribing: "meetings.detail.workingHelp",
     summarizing: "meetings.detail.workingHelp",
     queued: "meetings.detail.queuedHelp",

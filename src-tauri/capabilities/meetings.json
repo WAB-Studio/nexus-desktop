@@ -2,19 +2,19 @@
   "capabilities": [
     {
       "identifier": "meetings",
-      "description": "Meeting prompt window: ask before recording, show and stop the recordings, recover cut recordings, resume a paused one, process or discard a too-short one, confirm the Discord server and show live captions",
+      "description": "Meeting prompt window: ask before recording, show, pause and stop the recordings, recover cut recordings, and each recording's notification with its live captions and the questions asked of the person (RF-28, RF-30, RF-44)",
       "windows": ["meeting-prompt"],
       "permissions": [
         "allow-meeting-prompts",
         "allow-answer-meeting-prompt",
-        "allow-answer-meeting-server",
         "allow-fit-meeting-prompt",
+        "allow-meeting-notifications-shown",
+        "allow-close-meeting-notification",
+        "allow-meeting-live",
         "allow-meeting-captions",
         "allow-meetings-now",
         "allow-stop-meeting",
         "allow-pause-meeting",
-        "allow-approve-meeting",
-        "allow-delete-meeting",
         "allow-open-main-window",
         "core:event:allow-listen",
         "core:event:allow-unlisten"
@@ -42,7 +42,6 @@
         "allow-meeting-meter",
         "allow-stop-meeting-meter",
         "allow-meeting-recording-defaults",
-        "allow-set-meeting-recording-defaults",
         "allow-change-meeting-others",
         "allow-change-meeting-mic",
         "allow-rename-meeting",
@@ -54,7 +53,9 @@
         "allow-show-meeting-summary",
         "allow-summarise-meeting-again",
         "allow-stop-meeting-summary",
-        "allow-set-meeting-action"
+        "allow-set-meeting-action",
+        "allow-meeting-notification",
+        "allow-set-meeting-notification"
       ]
     }
   ]

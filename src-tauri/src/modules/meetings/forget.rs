@@ -24,7 +24,6 @@ impl Meetings {
         for mut session in gone {
             let _ = session.stop(); // a recording lets go of its files before they are deleted
         }
-        self.servers.retain(|(id, _)| !ids.contains(id));
         self.taken.retain(|id| !ids.contains(id));
         self.unfinished.retain(|(_, m)| m.started_at_ms < since);
         self.ask_again();

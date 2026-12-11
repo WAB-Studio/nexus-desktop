@@ -2,6 +2,12 @@ import type { Card, Draft } from "../api/interpret";
 import { getAt, setAt } from "./pointer";
 
 /**
+ * A field's change: `label`, what the card shows for the new value when it isn't the value itself; `currency`, a
+ * picked account's (R4-14).
+ */
+export type Edit = (path: string, value: unknown, label?: string, currency?: string) => void;
+
+/**
  * The card after one field changes: the value at `path` and, when a pick gave them, its label and its account's
  * currency. Claude's notes on that field, inside it or on what holds it were about the old value: they go, so no
  * note contradicts what the card shows. The same value again (a list confirming the id it had) keeps them.

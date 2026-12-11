@@ -1,9 +1,6 @@
 /* A meeting's detail in the owl's identity: the back link, the header's meta line and label chips, the long summary
    card with its stacked sections, its index, "Who is who" and the collapsed transcript. */
 .meetings-back {
-  display: inline-flex;
-  gap: var(--space-1);
-  align-items: center;
   align-self: flex-start;
   padding: 0;
   border: none;
@@ -33,12 +30,6 @@
   color: var(--color-link-hover);
 }
 
-.meetings-back svg {
-  width: var(--icon-size);
-  height: var(--icon-size);
-  fill: currentColor;
-}
-
 .meetings-detail-meta {
   display: flex;
   flex-wrap: wrap;
@@ -49,64 +40,26 @@
   font-size: var(--font-size-label);
 }
 
-/* The header's classification: the label (a plain breadcrumb) on one line, the tags (flat pills) on the next. */
-.meetings-classes {
-  display: grid;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-label);
-}
-
-.meetings-class {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
-}
-
-.meetings-class-name {
-  font-size: var(--font-size-xs);
-}
-
-.meetings-crumbs,
+/* The right column's Labels card, as Meeting Transcriber's: the project's path and the #types as soft pills, each with
+   its ✕, then the "+" square. */
 .meetings-crumb {
   display: inline-flex;
   gap: var(--space-1);
   align-items: center;
 }
 
-.meetings-crumbs {
-  color: var(--color-text);
-  font-weight: var(--font-weight-medium);
-}
-
 .meetings-crumb > [aria-hidden] {
   color: var(--color-text-muted);
 }
 
-.meetings-class .meetings-chip {
+.meetings-classes .meetings-chip {
   min-height: auto;
   padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
   border: none;
   border-radius: var(--radius-pill);
   background: var(--color-selected);
   color: var(--color-text-soft);
-}
-
-.meetings-chip-add {
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) dashed var(--color-control-border);
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--color-text-muted);
-  font: inherit;
   font-size: var(--font-size-sm);
-  cursor: pointer;
-}
-
-.meetings-chip-add:hover {
-  color: var(--color-text);
 }
 
 .meetings-note-logo {
@@ -225,11 +178,6 @@
   min-width: 0;
 }
 
-.meetings-who > .meetings-button {
-  justify-self: stretch;
-  justify-content: center;
-}
-
 .meetings-voice-dot {
   flex: none;
   width: var(--voice-dot);
@@ -284,10 +232,8 @@
   flex: 1;
 }
 
-.meetings-transcript-toggle svg {
-  width: var(--icon-size);
-  height: var(--icon-size);
-  fill: var(--color-text-muted);
+.meetings-transcript-toggle .icon {
+  color: var(--color-text-muted);
 }
 
 .meetings-line {

@@ -2,15 +2,10 @@
   "pagesLabel": "Páginas de la configuración de Reuniones",
   "pages": {
     "general": "General",
-    "recording": "Grabación",
-    "deepgram": "Deepgram",
+    "deepgram": "Transcripción",
     "summaries": "Resúmenes",
-    "nodex": "Nodex",
-    "storage": "Almacenamiento",
-    "corrections": "Correcciones",
-    "people": "Personas",
-    "labels": "Etiquetas",
-    "types": "Tipos"
+    "people": "Personas y etiquetas",
+    "storage": "Almacenamiento"
   },
   "save": "Guardar",
   "cancel": "Cancelar",
@@ -23,19 +18,18 @@
     "mcp_key": "No se pudo leer la clave del almacén de credenciales de Windows."
   },
   "corrections": {
-    "title": "Palabras que salen mal",
-    "help": "Deepgram puede escribir mal un nombre o un término. Indica cómo sale y cómo se escribe: las transcripciones, los resúmenes y los títulos lo muestran corregido, y el original queda guardado.",
-    "empty": "Todavía no hay correcciones.",
+    "title": "Correcciones",
+    "empty": "Todavía no hay correcciones",
     "add": "Agregar una corrección",
-    "wrong": "Cómo sale",
-    "right": "Cómo se escribe",
+    "wrong": "Se oye",
+    "right": "Se escribe",
     "where": "Dónde",
     "everywhere": "En todas las reuniones",
     "inMeeting": "Solo en «{{title}}»",
     "match": "Coincidencia",
     "modes": {
-      "ignore_case": "Mayúsculas o minúsculas",
-      "exact": "Exactamente como se escribe"
+      "ignore_case": "Sin distinguir mayúsculas",
+      "exact": "Exacta"
     }
   },
   "search": {
@@ -56,53 +50,41 @@
   "general": {
     "you": "Tú",
     "yourName": "Tu nombre",
-    "yourNameHelp": "El nombre que lleva la voz de tu micrófono en cada transcripción y en Quién es quién.",
-    "app": "Reuniones sigue el idioma y el tema de Nexus (Configuración › General). Enciende o apaga Reuniones en Configuración › Apps.",
-    "mcp": "MCP de Reuniones (solo lectura)",
+    "mcp": "MCP de Reuniones",
     "mcpKey": "Clave",
-    "mcpHelp": "Claude y otras apps de este PC leen tus reuniones desde esta dirección mientras Reuniones está encendido, enviando la clave como \"Authorization: Bearer <clave>\". Sin ella no responde nada, y no se puede acceder desde fuera del PC.",
     "copy": "Copiar",
     "copy_url": "Copiar la dirección",
     "copy_key": "Copiar la clave",
-    "copied": "Copiado"
+    "copied": "Copiado",
+    "notifications": "Notificaciones",
+    "recordingNotification": "Notificación de grabación"
   },
   "deepgram": {
-    "testing": "Hay una prueba en curso: sus reuniones las transcribe el Deepgram de prueba y tu clave no se usa.",
-    "language": "Idioma de las reuniones detectadas",
-    "languageHelp": "Las reuniones que empiezas desde la vista Reuniones usan el idioma elegido allí.",
-    "languages": {
-      "multi": "Español e inglés mezclados",
-      "es": "Español",
-      "en": "Inglés"
-    },
-    "model": "Modelo: Deepgram {{model}}, la grabación completa cuando termina.",
-    "cost": "Una hora de reunión cuesta unos {{one}} en un idioma, {{mixed}} mezclados (los dos canales, precio de lista de Deepgram)."
+    "testing": "Prueba: Deepgram simulado"
   },
   "summaries": {
-    "model": "Resumir con",
-    "modelHelp": "Claude, con tu sesión de Claude Code.",
+    "model": "Modelo",
     "effort": "Esfuerzo",
     "efforts": {
-      "high": "Alto (más completo)",
+      "high": "Alto",
       "medium": "Medio",
-      "low": "Bajo (más rápido)"
+      "low": "Bajo"
     },
     "after": "Después de una reunión",
     "afterOptions": {
-      "automatic": "Transcribirla y resumirla automáticamente",
-      "transcribe_only": "Solo transcribir (sin resumen, sin gasto en Claude)",
-      "ask": "Preguntarme antes, con el coste estimado de Deepgram",
-      "nothing": "No hacer nada: guardar la grabación hasta que la procese"
+      "automatic": "Resumir",
+      "transcribe_only": "Solo transcribir",
+      "ask": "Preguntar antes",
+      "nothing": "No hacer nada"
     },
     "test": "Probar",
     "tested": {
       "testing": "Preguntando a Claude…",
-      "ok": "Claude respondió: los resúmenes funcionarán.",
+      "ok": "Claude respondió",
       "unavailable": "Claude no respondió: comprueba que Claude Code tiene la sesión iniciada.",
       "failed": "Claude respondió con un error: mira el registro de Nexus."
     },
-    "suggestLabels": "Sugerir etiquetas",
-    "suggestLabelsHelp": "El resumen también pone en la reunión las etiquetas que Claude encuentra para ella."
+    "suggestLabels": "Etiquetas sugeridas"
   },
   "approval": {
     "short": "Esta grabación dura solo {{seconds}} s. ¿Procesarla de todos modos?",
@@ -113,10 +95,10 @@
     "approve": "Transcribir y resumir"
   },
   "nodex": {
-    "title": "Notas en Nodex",
-    "help": "Cada reunión resumida se convierte en una nota de Nodex (resumen, decisiones, tareas; la transcripción se queda en este PC). La dirección y el inicio de sesión de Nodex son los de Nexus (Configuración › Cuenta).",
-    "empty": "Todavía no hay reuniones.",
-    "sendPast": "Enviar las reuniones pasadas que no están en Nodex ({{count}})",
+    "title": "Nodex",
+    "sync": "Sincronizar con Nodex",
+    "empty": "Todavía no hay reuniones",
+    "sendPast": "Enviar pendientes ({{count}})",
     "send": "Enviar",
     "retry": "Enviar de nuevo",
     "sending": "Enviando…",
@@ -129,12 +111,11 @@
     }
   },
   "storage": {
-    "title": "Dónde están las reuniones",
+    "title": "Almacenamiento",
     "usage_one": "{{count}} reunión, {{size}} ({{audio}} de grabaciones).",
     "usage_other": "{{count}} reuniones, {{size}} ({{audio}} de grabaciones).",
     "mb": "{{mb}} MB",
-    "fixed": "Nexus guarda las grabaciones en su propia carpeta de datos, y las transcripciones y los resúmenes en su base de datos cifrada.",
-    "open": "Abrir la carpeta",
+    "open": "Abrir carpeta",
     "export": "Exportar",
     "kinds": {
       "audio": "Grabaciones",
@@ -145,13 +126,12 @@
     "exportTo": "Exportar a una carpeta…",
     "exported": "Exportado en {{folder}}",
     "free": "Liberar espacio",
-    "freeHelp": "Borra las grabaciones de las reuniones transcritas; su transcripción, su resumen y su nota de Nodex se quedan.",
     "olderThan": "Grabaciones de hace más de",
     "days_one": "{{count}} día",
     "days_other": "{{count}} días",
     "wouldFree_one": "{{count}} reunión, {{size}}",
     "wouldFree_other": "{{count}} reuniones, {{size}}",
-    "deleteAudio": "Borrar esas grabaciones"
+    "deleteAudio": "Borrar grabaciones"
   },
   "title": "Configuración de Reuniones"
 }

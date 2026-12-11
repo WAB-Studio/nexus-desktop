@@ -29,6 +29,8 @@ const WARM_EVERY: Duration = Duration::from_secs(4 * 60);
 pub struct Copilot {
     board: Board,
     cooldowns: HashMap<Uuid, Cooldown>,
+    /// Each meeting's last line sent to Claude as a question: as it grows, only what it adds is asked about.
+    asked: HashMap<Uuid, u32>,
     next_answer: u32,
 }
 
@@ -57,6 +59,7 @@ pub fn close<R: Runtime>(app: &AppHandle<R>, meeting: Uuid) {
     let mut copilot = lock(&state);
     copilot.board.close(meeting);
     copilot.cooldowns.remove(&meeting);
+    copilot.asked.remove(&meeting);
 }
 
 pub fn live_meetings<R: Runtime>(app: &AppHandle<R>) -> Vec<Uuid> {
@@ -70,30 +73,46 @@ pub fn live<R: Runtime>(app: &AppHandle<R>, meeting: Uuid) -> Option<Live> {
         .cloned()
 }
 
-/// What Deepgram heard on one channel; a finished line of the others' that may ask me something goes to Claude.
+/// What Deepgram heard on one channel; a line of the others' that may ask me something goes to Claude. A line grows
+/// with the voice's next finals: until it went to Claude the whole line is weighed, after that only what it adds.
+#[allow(clippy::too_many_arguments)]
 pub fn heard<R: Runtime>(
     app: &AppHandle<R>,
     meeting: Uuid,
     speaker: Speaker,
+    voice: Option<u32>,
     text: &str,
     is_final: bool,
     at_ms: u64,
+    end_ms: u64,
 ) {
-    let event = lock(&app.state::<CopilotState>())
+    let state = app.state::<CopilotState>();
+    let mut copilot = lock(&state);
+    let Some(event) = copilot
         .board
-        .heard(meeting, speaker, text, is_final, at_ms);
-    let Some(event) = event else {
+        .heard(meeting, speaker, voice, text, is_final, at_ms, end_ms)
+    else {
         return;
     };
-    emit(app, Some(event.clone()));
-    if let Change::Line { line } = event.change
-        && line.speaker == Speaker::Others
-    {
-        let me = my_name(app);
-        if gate::may_ask_me(&line.text, me.as_deref()) {
-            let app = app.clone();
-            tauri::async_runtime::spawn(question(app, meeting, line.seq, line.text, me));
+    let weighed = match &event.change {
+        Change::Line { line } if line.speaker == Speaker::Others => {
+            let grown = copilot.asked.get(&meeting) == Some(&line.seq);
+            Some((
+                line.seq,
+                if grown { text.trim() } else { &line.text }.to_string(),
+            ))
         }
+        _ => None,
+    };
+    drop(copilot);
+    emit(app, Some(event));
+    let Some((seq, text)) = weighed else {
+        return;
+    };
+    let me = my_name(app);
+    if gate::may_ask_me(&text, me.as_deref()) {
+        lock(&state).asked.insert(meeting, seq);
+        tauri::async_runtime::spawn(question(app.clone(), meeting, seq, text, me));
     }
 }
 

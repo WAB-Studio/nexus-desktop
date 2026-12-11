@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use super::notifications::NotificationSettings;
 use super::registry::ModuleRegistry;
+use super::zoom;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -46,6 +47,8 @@ pub struct Settings {
     pub claude_model: Option<String>,
     /// `None`: dictation's default Whisper model.
     pub whisper_model: Option<String>,
+    /// RF-58: dictation on the GPU pack, once downloaded.
+    pub whisper_gpu: bool,
     /// "Hey Nexus" (RF-56): off until the person switches it on.
     pub wake_word: bool,
     /// "Learn my voice" (RF-55); `None` is on.
@@ -53,6 +56,8 @@ pub struct Settings {
     /// RF-57: the bar grabs the screen for Claude's `capture_screen`; `None` is on.
     pub wake_screenshot: Option<bool>,
     pub meetings: MeetingsSettings,
+    /// RF-28: a recording's notification while the main window is minimized or closed; `None` is on.
+    pub meeting_notification: Option<bool>,
     /// RF-47: the notification kinds switched off and the tray's mute.
     pub notifications: NotificationSettings,
     pub study: StudySettings,
@@ -60,6 +65,10 @@ pub struct Settings {
     /// the installed app registers it, even when a settings file came from an earlier or development build.
     pub autostart_decided: bool,
     pub focus: FocusSettings,
+    /// RF-63: each app's website zoom in percent; an app not here is at 100 %.
+    pub web_zoom: BTreeMap<String, u32>,
+    /// RF-64: the privacy policy accepted; `None` until the first-run screen's Accept.
+    pub consent: Option<super::consent::Consent>,
 }
 
 /// Focus mode (RF-59): on or off, and what it blocks while on.
@@ -136,6 +145,8 @@ pub struct MeetingsSettings {
     pub suggest_labels: bool,
     /// RF-44: a short chime when someone in a meeting asks me something.
     pub question_chime: bool,
+    /// RF-32's switch: `false` writes no note in Nodex and queues none; meetings ended meanwhile are never sent.
+    pub sync_nodex: bool,
 }
 
 impl Default for MeetingsSettings {
@@ -147,6 +158,7 @@ impl Default for MeetingsSettings {
             after_meeting: AfterMeeting::default(),
             suggest_labels: true,
             question_chime: true,
+            sync_nodex: true,
         }
     }
 }
@@ -233,6 +245,20 @@ impl Settings {
         let json = serde_json::to_string_pretty(self).expect("settings always serialize");
         std::fs::write(&temp, json)?;
         std::fs::rename(temp, path)
+    }
+
+    /// RF-63: on the grid, whatever a hand edit left in the file.
+    pub fn zoom_of(&self, module: &str) -> u32 {
+        self.web_zoom
+            .get(module)
+            .map_or(zoom::DEFAULT, |&percent| zoom::clamp(f64::from(percent)))
+    }
+
+    pub fn set_web_zoom(&mut self, module: &str, percent: u32) {
+        match zoom::clamp(f64::from(percent)) {
+            zoom::DEFAULT => self.web_zoom.remove(module),
+            percent => self.web_zoom.insert(module.to_string(), percent),
+        };
     }
 
     /// A module that no longer exists is skipped; a new one goes after the saved order.
