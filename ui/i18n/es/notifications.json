@@ -21,6 +21,9 @@
     },
     "reminders": {
       "reminder": "Recordatorios"
+    },
+    "slack": {
+      "message": "Mensajes de Slack"
     }
   },
   "mutedUntil": "Todo está silenciado hasta las {{time}}.",

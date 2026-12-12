@@ -14,8 +14,10 @@ mod i18n;
 mod look;
 mod main_window;
 mod notifications;
+mod other_screen;
 mod placement;
 mod settings;
+mod slack;
 mod tray;
 mod tray_menu;
 pub mod updater;
@@ -360,6 +362,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     main_window::setup(app);
     modules::connect(app);
     adapters::windows::toast::setup(app);
+    slack::setup(app);
     modules::studyaid::reminder::setup(app);
     modules::reminders::runtime::start(app);
     modules::studyaid::study_time::setup(app);

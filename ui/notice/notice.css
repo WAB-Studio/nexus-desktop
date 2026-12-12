@@ -1,0 +1,77 @@
+/* RF-69: one card at the bottom of a transparent window, as the meeting prompt's (Prompt.css). */
+html,
+body {
+  overflow: hidden;
+  background: transparent;
+}
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100vh;
+  padding: var(--space-3);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-weight: var(--font-weight-normal);
+}
+
+.notice-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-card-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-popup);
+}
+
+.notice-card.actionable {
+  cursor: pointer;
+}
+
+.notice-head {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.notice-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--font-weight-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notice-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--row-button-height);
+  height: var(--row-button-height);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-soft);
+  cursor: pointer;
+}
+
+.notice-close:hover {
+  background: var(--color-subtle-hover);
+  color: var(--color-text);
+}
+
+/* Two lines at most: the window has a fixed height. */
+.notice-body {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-text-soft);
+  font-size: var(--font-size-sm);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

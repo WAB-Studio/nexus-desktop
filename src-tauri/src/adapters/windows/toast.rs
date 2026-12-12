@@ -6,6 +6,7 @@ use tauri::{App, AppHandle, Emitter};
 use tauri_winrt_notification::{LoopableSound, Scenario, Sound, Toast};
 
 use crate::core::notifications::{ALARM, GatedNotifier, REMINDER};
+use crate::other_screen::{self, OtherScreenNotifier};
 use crate::ports::{Notification, Notifier, PortError};
 
 /// Rust-side event carrying the pressed button's `NotificationAction::id`; each feature listens for its own.
@@ -61,13 +62,19 @@ pub fn setup(app: &App) {
     } else {
         app.config().identifier.clone()
     };
-    let mut notifier: Arc<dyn Notifier> = Arc::new(ToastNotifier {
+    let toast: Arc<dyn Notifier> = Arc::new(ToastNotifier {
         app: app.handle().clone(),
         app_id,
     });
+    // RF-69: on another screen during a fullscreen game or a recording.
+    let mut notifier: Arc<dyn Notifier> =
+        Arc::new(OtherScreenNotifier::new(toast, app.handle().clone()));
     // RF-47: the one place every notification passes before Windows shows it.
     if let Some(gate) = crate::notifications::gate(app.handle()) {
         notifier = Arc::new(GatedNotifier::new(notifier, gate));
     }
-    crate::modules::meetings::runtime::manage_notifier(app, notifier);
+    let handle = app.handle().clone();
+    crate::modules::meetings::runtime::manage_notifier(app, notifier, move || {
+        other_screen::other_monitor(&handle).is_some()
+    });
 }

@@ -66,7 +66,10 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
   report to `core/background.rs` (`BackgroundJobs`), shown in the Sync view.
 - Background notifications go through `core::notices::Notices` (once per kind, remembered in the `notified` table).
   Every notification carries a kind from `core::notifications::KINDS`; `GatedNotifier` applies the switches and the
-  tray's mute, `HeldNotifier` holds everything while a meeting records.
+  tray's mute, `HeldNotifier` holds everything while a meeting records. The chain is `HeldNotifier` → `GatedNotifier`
+  → `OtherScreenNotifier` → the toast: during a fullscreen game on the main screen or a recording, with a second
+  screen, `other_screen.rs` shows the notification in its own `notice-<n>` window there instead (RF-69), and then
+  `HeldNotifier` lets it through.
 
 ## Claude
 
@@ -140,11 +143,13 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
 
 ## Windows and shell
 
-- One HTML page per window (`index.html` → `main`, `bar.html` → `bar`, `meeting-prompt.html`), each listed in
-  `vite.config.ts`.
+- One HTML page per window (`index.html` → `main`, `bar.html` → `bar`, `meeting-prompt.html`, `notice.html` →
+  `notice-<n>`), each listed in `vite.config.ts`.
 - `bar` is created hidden at start and only shown/hidden; after Enter it is a working card that a stray click
   doesn't cancel. `main` is created when opened and destroyed when closed (nothing at rest, RNF-02).
   `meeting-prompt` exists only while it has something to show and never takes the focus.
+- Watching other apps' windows without polling: one shell hook (`adapters/windows/shell_hook.rs`, a hidden window on
+  its own thread) and checks on the window it names; the Slack notice (RF-68) is the first.
 - Sidebar (`ui/window/entries.ts`): Home, Inbox, History, Sync, then the enabled apps, Settings at the foot;
   Ctrl+B toggles full ↔ rail. Native views are one centered column (`--page-max-width`). F6 moves between the
   sidebar and the content, also out of a website.

@@ -176,10 +176,15 @@ async fn follow_default_mic(app: AppHandle, id: Uuid, moved: Moved) {
 }
 
 /// RF-37: the notifier everyone uses (`Arc<dyn Notifier>`) is `inner` behind a `HeldNotifier`,
-/// which holds while a meeting records, and the test MCP's recorder. The OS notification adapter registers through
-/// here, after `testing::setup`. Background loops notify through `Notices`, once per condition (RF-36).
-pub fn manage_notifier<R: Runtime>(app: &App<R>, inner: Arc<dyn Notifier>) {
-    let held = Arc::new(HeldNotifier::new(inner));
+/// which holds while a meeting records unless `elsewhere` says another screen takes them (RF-69), and the test MCP's
+/// recorder. The OS notification adapter registers through here, after `testing::setup`. Background loops notify
+/// through `Notices`, once per condition (RF-36).
+pub fn manage_notifier<R: Runtime>(
+    app: &App<R>,
+    inner: Arc<dyn Notifier>,
+    elsewhere: impl Fn() -> bool + Send + Sync + 'static,
+) {
+    let held = Arc::new(HeldNotifier::new(inner).with_elsewhere(elsewhere));
     app.manage(held.clone());
     let notifier = crate::testing::recording(app, held);
     let memory: Arc<dyn NoticeMemory> = app.state::<Arc<SqlCipherStore>>().inner().clone();

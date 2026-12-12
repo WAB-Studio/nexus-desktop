@@ -8,8 +8,8 @@
     },
     {
       "identifier": "app-log-windows",
-      "description": "Bar, meeting prompt and tray menu: their failed commands, recorded in the log (RF-67)",
-      "windows": ["bar", "meeting-prompt", "tray-menu"],
+      "description": "Bar, meeting prompt, tray menu and the notice on another screen: their failed commands, recorded in the log (RF-67)",
+      "windows": ["bar", "meeting-prompt", "tray-menu", "notice-*"],
       "permissions": ["allow-log-ui-error"]
     }
   ]
