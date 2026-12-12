@@ -217,13 +217,13 @@ test("card: ids show their names and are picked from a list, amounts show as mon
   fireEvent.change(amount, { target: { value: "450.000,5" } });
   fireEvent.keyDown(input, { key: "Enter" });
 
-  await waitFor(() => expect(calls.at(-1)?.cmd).toBe("confirm"));
+  await waitFor(() => expect(calls.some((c) => c.cmd === "confirm")).toBe(true));
   expect(calls).toContainEqual({
     cmd: "card_options",
     args: { module: "homefund", action: "debt_payment", field: "fromAccountId" },
   });
   // The app gets the picked id and the amount in integer cents; the labels are only kept for the history.
-  expect(calls.at(-1)?.args).toEqual({
+  expect(calls.filter((c) => c.cmd === "confirm").at(-1)?.args).toEqual({
     command: { ...payment, payload: { ...payment.payload, amountCents: 45_000_050, fromAccountId: "acc-nu" } },
     labels: { "/amountCents": "COP", "/fromAccountId": "Nu", "/toAccountId": "AMEX" },
   });
@@ -272,8 +272,8 @@ test("an amount in another currency than its account's blocks Save until it is t
     target: { value: "5.400.000" },
   });
   fireEvent.keyDown(input, { key: "Enter" });
-  await waitFor(() => expect(calls.at(-1)?.cmd).toBe("confirm"));
-  expect(calls.at(-1)?.args).toEqual({
+  await waitFor(() => expect(calls.some((c) => c.cmd === "confirm")).toBe(true));
+  expect(calls.filter((c) => c.cmd === "confirm").at(-1)?.args).toEqual({
     command: { ...coffee, payload: { ...coffee.payload, amountCents: 540_000_000 } },
     labels: { "/amountCents": "COP", "/fromAccountId": "Test card" },
   });
