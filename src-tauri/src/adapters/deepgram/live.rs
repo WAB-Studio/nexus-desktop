@@ -1,6 +1,6 @@
-//! Deepgram's streaming API for the live captions and transcript (RF-30, RF-44): two-channel interleaved 16-bit
-//! PCM at 16 kHz in (the others, then the microphone), text per channel out. Only for looking at while recording:
-//! nothing it hears is kept.
+//! Deepgram's streaming API: 16-bit PCM at 16 kHz in, text out. The meetings' live captions and transcript (RF-30,
+//! RF-44) send two interleaved channels (the others, then the microphone); the bar's dictation (RF-06) sends the
+//! microphone alone. Nothing it hears is kept here.
 
 use std::io;
 use std::time::Duration;
@@ -21,25 +21,40 @@ use crate::modules::meetings::live::Trouble;
 const OPTIONS: &str = "model=nova-3&smart_format=true&diarize_model=latest\
 &interim_results=true&encoding=linear16&sample_rate=16000&channels=2&multichannel=true";
 
-/// The query for the Meetings language (`None` mixes Spanish and English). The default 10 ms
+/// The meetings' query for the Meetings language (`None` mixes Spanish and English). The default 10 ms
 /// endpointing cuts a sentence at every breath; Deepgram recommends 100 ms when code-switching.
-fn options(language: Option<&str>) -> String {
+pub fn meeting_query(language: Option<&str>) -> String {
     match language {
         Some(language) => format!("{OPTIONS}&language={language}&endpointing=300"),
         None => format!("{OPTIONS}&language=multi&endpointing=100"),
     }
 }
 
+/// The dictation's query: one channel in Spanish and English mixed. A phrase ends at 300 ms of silence
+/// (`speech_final`), or at 1 s with no new word (`UtteranceEnd`) where noise keeps the silence from being heard;
+/// `vad_events` says as soon as speech starts.
+pub const DICTATION_QUERY: &str = "model=nova-3&smart_format=true&interim_results=true&encoding=linear16&sample_rate=16000&channels=1&language=multi&endpointing=300&utterance_end_ms=1000&vad_events=true";
+
 /// Deepgram closes a stream that gets no audio for 10 s (a pause; nothing playing and no microphone).
 const KEEP_ALIVE: Duration = Duration::from_secs(5);
 /// A send stuck this long is a dead connection: the captions stop instead of the audio piling up for hours.
 const SEND_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// A message's `type`.
+#[derive(Deserialize)]
+struct Kind {
+    #[serde(rename = "type")]
+    kind: Option<String>,
+}
 
 #[derive(Deserialize)]
 struct Heard {
     channel: Channel,
     #[serde(default)]
     is_final: bool,
+    /// The speaker paused (`endpointing`): the end of a phrase.
+    #[serde(default)]
+    speech_final: bool,
     /// `[channel, channels]`.
     #[serde(default)]
     channel_index: Vec<usize>,
@@ -50,15 +65,28 @@ struct Heard {
     duration: f64,
 }
 
+/// What the stream says, in order.
+#[derive(Debug, PartialEq)]
+pub enum Event {
+    /// The handshake is done: audio sent until now was waiting for it.
+    Opened,
+    /// Speech started (`vad_events`): no words yet.
+    SpeechStarted,
+    Said(Said),
+    /// No new word for `utterance_end_ms` (`UtteranceEnd`).
+    UtteranceEnd,
+}
+
 /// One stretch of one voice: which channel (0 the others, 1 the microphone), which of the channel's voices
-/// (Deepgram's diarization, from 0; `None` when it gave none), its text, whether it is final, and when its words
-/// began and ended in ms of audio sent.
+/// (Deepgram's diarization, from 0; `None` when it gave none), its text, whether it is final and ends a phrase, and
+/// when its words began and ended in ms of audio sent.
 #[derive(Debug, PartialEq)]
 pub struct Said {
     pub channel: usize,
     pub voice: Option<u32>,
     pub text: String,
     pub is_final: bool,
+    pub speech_final: bool,
     pub start_ms: u64,
     pub end_ms: u64,
 }
@@ -103,6 +131,7 @@ fn split(result: Heard) -> Vec<Said> {
             voice: first,
             text: best.transcript,
             is_final: result.is_final,
+            speech_final: result.speech_final,
             start_ms: ms(best.words.first().map_or(result.start, |w| w.start)),
             end_ms: ms(best
                 .words
@@ -124,6 +153,7 @@ fn split(result: Heard) -> Vec<Said> {
                 voice: word.speaker,
                 text,
                 is_final: true,
+                speech_final: result.speech_final,
                 start_ms: ms(word.start),
                 end_ms: ms(word.end),
             }),
@@ -132,17 +162,17 @@ fn split(result: Heard) -> Vec<Said> {
     said
 }
 
-/// Streams `audio` until its senders are gone, calling `heard` for each result.
-/// An interim result is replaced by the next one; a final one stays. On failure, why, and the error's
-/// text for the log. `listen`: `Deepgram::listen_url(true)`; `language`: `es`, `en`, or `None` for both.
+/// Streams `audio` until its senders are gone, calling `heard` for each event. Audio sent before the handshake ends
+/// waits in `audio`. An interim result is replaced by the next one; a final one stays. On failure, why, and the
+/// error's text for the log. `listen`: `Deepgram::listen_url(true)`; `query`: `meeting_query` or `DICTATION_QUERY`.
 pub async fn stream(
     listen: &str,
     key: &str,
-    language: Option<&str>,
+    query: &str,
     audio: &mut UnboundedReceiver<Vec<i16>>,
-    mut heard: impl FnMut(Said) + Send,
+    mut heard: impl FnMut(Event) + Send,
 ) -> Result<(), (Trouble, String)> {
-    let mut request = format!("{listen}?{}", options(language))
+    let mut request = format!("{listen}?{query}")
         .into_client_request()
         .map_err(|e| (Trouble::Unreachable, e.to_string()))?;
     let token = HeaderValue::from_str(&format!("Token {key}")).map_err(|_| {
@@ -157,6 +187,7 @@ pub async fn stream(
         .await
         .map_err(|_| (Trouble::Unreachable, "Deepgram live: no handshake".into()))?
         .map_err(|e| (refusal(&e), format!("Deepgram live: {e}")))?;
+    heard(Event::Opened);
     let (mut sink, mut results) = socket.split();
 
     let send = async move {
@@ -182,9 +213,18 @@ pub async fn stream(
             let Message::Text(text) = message? else {
                 continue;
             };
-            // Other messages (metadata, speech started…) don't carry text.
-            if let Ok(result) = serde_json::from_str::<Heard>(&text) {
-                split(result).into_iter().for_each(&mut heard);
+            match serde_json::from_str::<Kind>(&text).map(|k| k.kind) {
+                Ok(Some(kind)) if kind == "SpeechStarted" => heard(Event::SpeechStarted),
+                Ok(Some(kind)) if kind == "UtteranceEnd" => heard(Event::UtteranceEnd),
+                // Other messages (metadata…) don't carry text.
+                _ => {
+                    if let Ok(result) = serde_json::from_str::<Heard>(&text) {
+                        split(result)
+                            .into_iter()
+                            .map(Event::Said)
+                            .for_each(&mut heard);
+                    }
+                }
             }
         }
         Ok::<(), Error>(())

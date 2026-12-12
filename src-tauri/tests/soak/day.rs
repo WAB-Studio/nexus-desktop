@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use nexus_lib::adapters::deepgram::live::stream;
+use nexus_lib::adapters::deepgram::live::{Event, meeting_query, stream};
 use nexus_lib::adapters::supabase::realtime::{self, Frame};
 use nexus_lib::adapters::supabase::{SupabaseAuth, SupabaseConfig};
 use nexus_lib::adapters::whisper::WhisperStt;
@@ -230,9 +230,17 @@ pub fn record_a_meeting(clock: &SimClock, dir: PathBuf, held: &HeldNotifier) -> 
     let captions = spawn({
         let heard = heard.clone();
         async move {
-            let ended = stream(&url, "soak-key", None, &mut audio, |_| {
-                heard.fetch_add(1, Ordering::SeqCst);
-            })
+            let ended = stream(
+                &url,
+                "soak-key",
+                &meeting_query(None),
+                &mut audio,
+                |event| {
+                    if matches!(event, Event::Said(_)) {
+                        heard.fetch_add(1, Ordering::SeqCst);
+                    }
+                },
+            )
             .await;
             // As `captions::start`: the recording goes on after a failure.
             if ended.is_err() {
