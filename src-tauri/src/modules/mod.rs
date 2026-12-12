@@ -44,12 +44,12 @@ pub fn default_rules(module: &str, file: &str) -> Option<&'static str> {
 /// `config_dir` holds the person's editable rules files, `rules/<module>/`.
 pub fn registry(config_dir: &Path) -> ModuleRegistry {
     let mut registry = ModuleRegistry::default();
+    // The sidebar's default order (RF-07): Meetings, the web apps, studyAid.
+    registry.register(meetings::spec());
     registry.register(homefund::spec(rules_file::load(
         &config_dir.join("rules/homefund/rules.md"),
         homefund::DEFAULT_RULES,
     )));
-    registry.register(meetings::spec());
-    registry.register(studyaid::spec());
     registry.register(nodex::spec(rules_file::load(
         &config_dir.join("rules/nodex/rules.md"),
         nodex::DEFAULT_RULES,
@@ -62,6 +62,7 @@ pub fn registry(config_dir: &Path) -> ModuleRegistry {
         &config_dir.join("rules/wordbook/rules.md"),
         wordbook::DEFAULT_RULES,
     )));
+    registry.register(studyaid::spec());
     registry.register(focus::spec());
     registry.register(reminders::spec(rules_file::load(
         &config_dir.join("rules/reminders/rules.md"),
