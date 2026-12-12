@@ -62,7 +62,9 @@ pub async fn download(
         () = super::model::cancelled(cancel) => Err(PortError::Failed("cancelled".into())),
     };
     let result = result.and_then(|()| install(&zip, sha256, dir));
-    let _ = fs::remove_file(&zip);
+    if let Err(e) = fs::remove_file(&zip) {
+        log::warn!("GPU pack: its downloaded zip not deleted: {:?}", e.kind());
+    }
     result
 }
 
@@ -150,6 +152,7 @@ pub fn install(zip: &Path, sha256: &str, dir: &Path) -> Result<(), PortError> {
 
 /// Deletes the zip and the half-extracted folder a download cut by closing the app left behind.
 pub fn discard_parts(dir: &Path) {
+    // Usually neither exists: only a download cut by closing the app leaves them.
     let _ = fs::remove_file(dir.with_extension("zip.part"));
     let _ = remove(&dir.with_extension("part"));
 }

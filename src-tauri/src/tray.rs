@@ -295,6 +295,7 @@ pub fn set_recording(app: &AppHandle, recording: Option<String>) {
     if started_or_ended {
         refresh(app); // the menu's "Stop recording" and the icon
     } else if let Some(tray) = app.tray_by_id(ID) {
+        // A tooltip not changed keeps the last one until the next change.
         let _ = tray.set_tooltip(Some(tooltip(&badges.0.lock().unwrap())));
     }
 }
@@ -336,7 +337,10 @@ fn show_badges<R: Runtime>(app: &AppHandle<R>) {
         // The warning amber of `tokens.css` (light theme), top left: beside a recording's dot, not over it.
         icon = with_dot(&icon, Corner::TopLeft, [0x8a, 0x5a, 0x12, 0xff]);
     }
-    let _ = tray.set_icon(Some(icon));
+    if let Err(e) = tray.set_icon(Some(icon)) {
+        log::warn!("tray icon not updated: {e}");
+    }
+    // A tooltip not changed keeps the last one until the next change.
     let _ = tray.set_tooltip(Some(tooltip(&badge)));
 }
 

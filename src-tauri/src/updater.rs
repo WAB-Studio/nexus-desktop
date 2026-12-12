@@ -74,6 +74,7 @@ pub fn setup(app: &App) {
     let app = app.handle().clone();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(FIRST_CHECK).await;
+        log::info!("update: check loop started");
         loop {
             let found = check(&app).await;
             let unsigned = app.state::<Pending>().unsigned.lock().await.clone();
@@ -134,6 +135,10 @@ pub async fn check(app: &AppHandle) -> Result<Option<String>, UpdateError> {
         trusted(&update.download_url)?;
     }
     let version = update.as_ref().map(|u| u.version.clone());
+    match &version {
+        Some(version) => log::info!("update: v{version} available"),
+        None => log::info!("update: up to date"),
+    }
     *app.state::<Pending>().update.lock().await = update;
     tray::refresh(app);
     Ok(version)
@@ -177,7 +182,7 @@ pub async fn install(app: &AppHandle) -> Result<(), UpdateError> {
     if pending.installing.swap(true, Ordering::SeqCst) {
         return Err(UpdateError::Installing);
     }
-    log::info!("installing an update");
+    log::info!("update: installing v{}", update.version);
     let installed = update.download_and_install(|_, _| {}, || {}).await;
     pending.failed.store(installed.is_err(), Ordering::Relaxed);
     if let Err(
@@ -198,6 +203,7 @@ pub async fn install(app: &AppHandle) -> Result<(), UpdateError> {
         _ => pending.disk_full.store(0, Ordering::Relaxed),
     }
     installed?;
+    log::info!("update: installed, restarting");
     app.restart()
 }
 

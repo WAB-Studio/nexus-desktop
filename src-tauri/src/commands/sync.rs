@@ -21,6 +21,7 @@ pub fn sync_jobs(app: AppHandle) -> Vec<JobStatus> {
 /// it didn't end in time.
 #[tauri::command]
 pub async fn retry_sync(app: AppHandle, job: Job) -> Option<JobStatus> {
+    log::info!("sync {job:?}: Retry now pressed");
     let ended = app.state::<BackgroundJobs>().retry_and_wait(job).await;
     ended
         .then(|| list(&app).into_iter().find(|status| status.job == job))

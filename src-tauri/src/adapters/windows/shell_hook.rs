@@ -54,6 +54,7 @@ fn run() {
             lpszClassName: class,
             ..Default::default()
         });
+        // Set once per run; a second hook finds it set, which is the same value.
         let _ = SHELL_MESSAGE.set(RegisterWindowMessageW(w!("SHELLHOOK")));
         // A plain top-level window never shown: a message-only one (HWND_MESSAGE) may not get the shell's messages.
         let window = match CreateWindowExW(
@@ -124,8 +125,10 @@ pub fn bring_to_front(window: isize) {
     // SAFETY: plain Win32 calls; a stale handle makes them do nothing.
     unsafe {
         if IsIconic(window).as_bool() {
+            // Returns whether it was visible before, not an error.
             let _ = ShowWindow(window, SW_RESTORE);
         }
+        // Windows may refuse the focus to a background process; the window is restored either way.
         let _ = SetForegroundWindow(window);
     }
 }

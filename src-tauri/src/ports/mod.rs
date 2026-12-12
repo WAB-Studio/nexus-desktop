@@ -49,6 +49,24 @@ pub enum PortError {
     Refused { code: &'static str, detail: String },
 }
 
+impl PortError {
+    /// What a log line says of a failure that came from an app (RF-67): its kind, and the reason only when it is a
+    /// network or sign-in failure; an app's refusal can quote what was sent to it.
+    pub fn summary(&self) -> String {
+        match self {
+            Self::Unavailable(reason) => {
+                format!(
+                    "unavailable: {}",
+                    reason.chars().take(120).collect::<String>()
+                )
+            }
+            Self::SignInRequired(_) => "sign in required".to_string(),
+            Self::Failed(_) => "refused by the app".to_string(),
+            Self::Refused { code, .. } => format!("refused: {code}"),
+        }
+    }
+}
+
 /// What Claude made of a phrase (RF-02, RF-04, RF-05).
 #[derive(Debug, Clone, PartialEq)]
 pub enum Interpretation {

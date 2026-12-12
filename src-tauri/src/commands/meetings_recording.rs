@@ -60,7 +60,7 @@ pub async fn start_meeting(
         .lock()
         .unwrap()
         .start(others, mic)?;
-    let _ = runtime::refresh(&app);
+    runtime::log_refresh(&app);
     Ok(id)
 }
 
@@ -70,7 +70,7 @@ pub async fn pause_meeting(app: AppHandle, id: Uuid, paused: bool) -> Result<(),
         .lock()
         .unwrap()
         .pause(id, paused)?;
-    let _ = runtime::refresh(&app);
+    runtime::log_refresh(&app);
     Ok(())
 }
 
@@ -116,7 +116,7 @@ pub(crate) async fn change(app: &AppHandle, id: Uuid, change: Change) -> Result<
         .lock()
         .unwrap()
         .switched(id, change)?;
-    let _ = runtime::refresh(app);
+    runtime::log_refresh(app);
     Ok(())
 }
 
@@ -128,6 +128,7 @@ pub async fn meeting_meter(app: AppHandle, others: Option<Others>, mic: Option<M
     let capture = app.state::<MeetingsState>().lock().unwrap().meter_capture();
     let handle = app.clone();
     let on_level: OnLevel = Arc::new(move |level: Level| {
+        // Many times a second; an emit fails only while the app closes.
         let _ = handle.emit(LEVEL_CHANGED, level);
         // The window, not `get_webview_window`: that is `None` once the window holds an app's child webview
         // (HomeFund, Nodex...), which ended every meter after its first level and froze the view's readings.

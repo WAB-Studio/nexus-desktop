@@ -53,12 +53,14 @@ impl TrackerService {
                 Err(error) => return log::warn!("TimeLog tracker did not start: {error}"),
             };
             let mut tracker = Tracker::new(sources, exclusions, store);
+            log::info!("TimeLog: tracker started");
             loop {
                 tracker.tick(SystemTime::now());
                 if stopped.recv_timeout(SAMPLE_INTERVAL) != Err(RecvTimeoutError::Timeout) {
                     break;
                 }
             }
+            log::info!("TimeLog: tracker stopped");
         });
         *running = Some((stop, thread));
     }
@@ -73,8 +75,11 @@ impl TrackerService {
 
     pub fn stop(&self) {
         if let Some((stop, thread)) = self.running.lock().unwrap().take() {
+            // Fails only when the thread already ended, which is what is asked.
             let _ = stop.send(());
-            let _ = thread.join();
+            if thread.join().is_err() {
+                log::warn!("TimeLog: the tracker's thread panicked");
+            }
         }
     }
 }

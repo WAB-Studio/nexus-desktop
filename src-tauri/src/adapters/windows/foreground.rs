@@ -66,6 +66,7 @@ pub(crate) unsafe fn process_name(window: HWND) -> Option<String> {
             PWSTR(path.as_mut_ptr()),
             &mut size,
         );
+        // Closing a handle fails only for an invalid one: there is nothing to recover.
         let _ = CloseHandle(process);
         read.ok()?;
         let path = String::from_utf16_lossy(&path[..size as usize]);

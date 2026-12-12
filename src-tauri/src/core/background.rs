@@ -119,6 +119,12 @@ impl BackgroundJobs {
         items: Option<usize>,
         next: Option<Duration>,
     ) {
+        // RF-67: every background try's outcome; its detail stays in the Sync view.
+        match (&error, items) {
+            (Some(e), _) => log::warn!("sync {job:?}: try failed: {}", e.code),
+            (None, Some(items)) => log::info!("sync {job:?}: try ok, {items} sent"),
+            (None, None) => log::info!("sync {job:?}: try ok"),
+        }
         let now = now_ms();
         let attempt = Attempt {
             at_ms: now,
@@ -149,6 +155,7 @@ impl BackgroundJobs {
     }
 
     pub fn retry_now(&self, job: Job) {
+        log::info!("sync {job:?}: woken to try now");
         self.wake[job as usize].notify_waiters();
     }
 

@@ -191,8 +191,10 @@ pub async fn stop(app: &AppHandle) {
     let Some(running) = server.0.lock().await.running.take() else {
         return;
     };
-    if let Some(webview) = app.get_webview(WEBVIEW) {
-        let _ = webview.close();
+    if let Some(webview) = app.get_webview(WEBVIEW)
+        && let Err(e) = webview.close()
+    {
+        log::warn!("studyAid: its view not closed: {e}");
     }
     if let Some(voice) = app.try_state::<Voice>() {
         voice.cancel();
@@ -286,7 +288,12 @@ impl Install {
     async fn stop_and_wait(&self) {
         let stop = self.wsl(&["bash", "scripts/stop.sh"]);
         let mut stop = tokio::process::Command::from(stop);
-        let _ = tokio::time::timeout(WSL_TIMEOUT, stop.kill_on_drop(true).status()).await;
+        match tokio::time::timeout(WSL_TIMEOUT, stop.kill_on_drop(true).status()).await {
+            Ok(Ok(status)) if status.success() => log::info!("studyAid stopped"),
+            Ok(Ok(status)) => log::warn!("studyAid stop script ended with {status}"),
+            Ok(Err(e)) => log::warn!("studyAid stop script not run: {e}"),
+            Err(_) => log::warn!("studyAid stop script timed out"),
+        }
     }
 
     /// Fire and forget: it outlives Nexus when it quits.

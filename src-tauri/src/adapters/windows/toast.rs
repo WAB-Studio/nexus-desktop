@@ -45,6 +45,7 @@ impl Notifier for ToastNotifier {
         toast
             .on_activated(move |action| {
                 if let Some(action) = action.or_else(|| only.clone()) {
+                    // An emit fails only while the app closes: nothing is left to tell.
                     let _ = app.emit(NOTIFICATION_ACTION, action);
                 }
                 Ok(())

@@ -144,6 +144,7 @@ pub fn status(app: &AppHandle) -> BackupStatus {
 }
 
 pub fn changed(app: &AppHandle) {
+    // An emit fails only while the app closes: nothing is left to tell.
     let _ = app.emit(BACKUP_CHANGED, status(app));
 }
 
@@ -190,6 +191,7 @@ pub fn run_now(app: &AppHandle) {
     if app.state::<TestMcp>().testing() {
         let app = app.clone();
         tauri::async_runtime::spawn(async move {
+            // `run` logs its outcome and keeps it for Settings.
             let _ = run(&app).await;
         });
     } else {
@@ -228,6 +230,7 @@ pub async fn restore(app: &AppHandle, id: &str, phrase: &str) -> Result<(), Back
 async fn watch(app: &AppHandle) {
     let jobs = app.state::<BackgroundJobs>();
     let mut wait = FIRST_CHECK;
+    log::info!("backup: daily check started");
     loop {
         let started = Instant::now();
         jobs.wait(Job::Backup, wait).await;
@@ -278,6 +281,8 @@ async fn run(app: &AppHandle) -> Result<(), BackupError> {
     let state = app.state::<BackupState>();
     let _one = state.run.lock().await;
     state.running.store(true, Ordering::SeqCst);
+    log::info!("backup: run started");
+    let started = Instant::now();
     changed(app);
     let result = match prepare(app) {
         Ok(run) => job::run(&run).await,
@@ -291,7 +296,7 @@ async fn run(app: &AppHandle) -> Result<(), BackupError> {
         })
     });
     match &result {
-        Ok(()) => log::info!("backup: copy made"),
+        Ok(()) => log::info!("backup: copy made in {} ms", started.elapsed().as_millis()),
         Err(BackupError::Unavailable(e)) => log::info!("backup: {e}"),
         Err(e) => log::warn!("backup: {e}"),
     }

@@ -40,13 +40,17 @@ pub fn stage(
         )));
     }
     let part = data.join(format!("{STAGED}.part"));
+    // A leftover of an earlier try, if any; writing the copy below fails on a real problem.
     let _ = fs::remove_dir_all(&part);
     let written = write(copy, &part, store_key).and_then(|()| {
+        // Rename below fails if an older staged copy is still there.
         let _ = fs::remove_dir_all(staged(data));
         Ok(fs::rename(&part, staged(data))?)
     });
-    if written.is_err() {
-        let _ = fs::remove_dir_all(&part);
+    if written.is_err()
+        && let Err(e) = fs::remove_dir_all(&part)
+    {
+        log::warn!("backup: a half-written restore not deleted: {:?}", e.kind());
     }
     written
 }
@@ -80,7 +84,14 @@ pub fn apply(data: &Path, config: &Path) -> io::Result<bool> {
     if from.join(STORE).exists() {
         let store = data.join(STORE_FILE);
         for side in ["-wal", "-shm", "-journal"] {
-            let _ = fs::remove_file(data.join(format!("{STORE_FILE}{side}")));
+            if let Err(e) = fs::remove_file(data.join(format!("{STORE_FILE}{side}")))
+                && e.kind() != std::io::ErrorKind::NotFound
+            {
+                log::warn!(
+                    "backup: the store's {side} file not deleted before the restore: {:?}",
+                    e.kind()
+                );
+            }
         }
         replace_file(&from.join(STORE), &store)?;
     }

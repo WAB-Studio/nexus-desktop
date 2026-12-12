@@ -17,7 +17,9 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
   payloads, notes, transcripts or keys; `logging::redact` is only the safety net. The log table (RF-67) is one
   more `tauri-plugin-log` target: `nexus_lib` lines go through a bounded channel to one writer thread
   (`log_table.rs`), never straight to the store. The UI calls commands only through `ui/api/invoke.ts`, which records
-  a failed command's name and `{ code, detail }` (never its arguments) with `log_ui_error`.
+  each command's start, end and duration, and a failure's `{ code, detail }` (never its arguments), in the window's
+  journey (`ui/journey/`), sent in batches with `log_ui_events`.
+- Every view, action and failure is logged; no content.
 
 ## Modules and commands
 

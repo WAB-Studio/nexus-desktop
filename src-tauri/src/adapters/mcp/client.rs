@@ -39,7 +39,7 @@ pub async fn call_tool(
     let call = async {
         let client = connect(url, token).await?;
         let result = client.call_tool(params).await;
-        // Closing is best effort: the result is already in hand.
+        // Closing is best effort: the result is already in hand, and the server ends an idle session itself.
         let _ = client.cancel().await;
         result.map_err(|e| match e {
             ServiceError::McpError(e) => PortError::Failed(e.message.to_string()),
@@ -76,6 +76,7 @@ pub async fn list_tools(url: &str, token: &str) -> Result<Vec<Tool>, PortError> 
     let list = async {
         let client = connect(url, token).await?;
         let tools = client.list_all_tools().await;
+        // Best effort, as in `call_tool`: the list is already in hand.
         let _ = client.cancel().await;
         tools.map_err(|e| match e {
             ServiceError::McpError(e) => PortError::Failed(e.message.to_string()),

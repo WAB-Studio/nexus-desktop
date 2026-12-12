@@ -40,7 +40,7 @@ pub async fn answer_meeting_prompt(
         .lock()
         .unwrap()
         .answer(id, answer)?;
-    let _ = runtime::refresh(&app);
+    runtime::log_refresh(&app);
     Ok(())
 }
 
@@ -99,7 +99,7 @@ pub async fn meeting_transcript(
 #[tauri::command]
 pub async fn stop_meeting(app: AppHandle, id: Uuid) -> Result<bool, MeetingError> {
     let kept = app.state::<MeetingsState>().lock().unwrap().stop(id)?;
-    let _ = runtime::refresh(&app);
+    runtime::log_refresh(&app);
     Ok(kept)
 }
 
@@ -111,7 +111,7 @@ pub async fn retry_meeting(app: AppHandle, id: Uuid) -> Result<(), MeetingError>
     if let Some(jobs) = app.try_state::<BackgroundJobs>() {
         jobs.retry_now(BackgroundJob::Meetings);
     }
-    let _ = runtime::refresh(&app);
+    runtime::log_refresh(&app);
     Ok(())
 }
 
@@ -119,7 +119,7 @@ pub async fn retry_meeting(app: AppHandle, id: Uuid) -> Result<(), MeetingError>
 #[tauri::command]
 pub async fn delete_meeting(app: AppHandle, id: Uuid) -> Result<(), MeetingError> {
     app.state::<MeetingsState>().lock().unwrap().delete(id)?;
-    let _ = runtime::refresh(&app);
+    runtime::log_refresh(&app);
     Ok(())
 }
 

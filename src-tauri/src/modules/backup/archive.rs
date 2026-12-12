@@ -53,7 +53,9 @@ pub fn create(
     let key = new_key()?;
     let exported = store.export_to(&export, &key);
     let read = fs::read(&export);
-    let _ = fs::remove_file(&export);
+    if let Err(e) = fs::remove_file(&export) {
+        log::warn!("backup: the plain export not deleted: {:?}", e.kind());
+    }
     let migration = exported?;
     let database = read?;
 

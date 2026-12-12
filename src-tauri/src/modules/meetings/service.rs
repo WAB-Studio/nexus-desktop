@@ -228,6 +228,11 @@ impl Meetings {
             }
         }
         for (session, dir) in ended {
+            log::info!(
+                "meeting {}: the call ended, its recording stops",
+                session.id
+            );
+            // `ended` logs what became of it; whether it was kept only matters to the person's own Stop.
             let _ = self.ended(session, dir);
         }
 
@@ -250,6 +255,11 @@ impl Meetings {
             if !known {
                 let mut session = Session::detected(meeting);
                 if session.ask().is_ok() {
+                    log::info!(
+                        "meeting {}: a {:?} call detected, asking whether to record",
+                        session.id,
+                        session.app
+                    );
                     self.sessions.push(session);
                 }
             }
@@ -284,6 +294,11 @@ impl Meetings {
     fn ended(&mut self, session: Session, dir: PathBuf) -> bool {
         match manifest::end(&dir, manifest::now_ms()).and_then(|()| manifest::read(&dir)) {
             Ok(manifest) if manifest::length(&manifest) < MIN_LENGTH_MS => {
+                log::info!(
+                    "meeting {}: recording stopped after {} ms, too short: discarded",
+                    manifest.id,
+                    manifest::length(&manifest)
+                );
                 if let Err(e) = self.store.delete(manifest.id) {
                     log::warn!(
                         "meeting {}: too short, its row not deleted: {e}",
@@ -300,13 +315,23 @@ impl Meetings {
                 false
             }
             Ok(manifest) => {
+                log::info!(
+                    "meeting {}: recording stopped after {} ms, on to processing",
+                    manifest.id,
+                    manifest::length(&manifest)
+                );
                 if let Err(e) = self.store.end(manifest.id, manifest::length(&manifest)) {
                     log::warn!("meeting {}: its end not stored: {e}", manifest.id);
                 }
                 self.sessions.push(session);
                 true
             }
-            Err(_) => {
+            Err(e) => {
+                log::warn!(
+                    "meeting {}: recording stopped, its end not written ({:?}): offered for recovery next start",
+                    session.id,
+                    e.kind()
+                );
                 self.sessions.push(session);
                 true
             }
@@ -322,6 +347,7 @@ impl Meetings {
             .position(|s| s.id == id && matches!(s.state, MeetingState::Recording(_)))
             .ok_or(MeetingError::NotRecording(id))?;
         let mut session = self.sessions.remove(index);
+        log::info!("meeting {id}: Stop pressed");
         let dir = session.stop()?;
         self.decline(&session);
         Ok(self.ended(session, dir))
@@ -419,6 +445,7 @@ impl Meetings {
     }
 
     pub fn answer(&mut self, id: Uuid, answer: Answer) -> Result<(), MeetingError> {
+        log::info!("meeting {id}: prompt answered {answer:?}");
         if let Some(index) = self.unfinished.iter().position(|(_, m)| m.id == id) {
             return self.recover(index, answer);
         }

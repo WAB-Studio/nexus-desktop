@@ -86,6 +86,7 @@ pub fn set_language(
     state: State<SettingsState>,
     language: Language,
 ) -> Result<(), SettingsError> {
+    log::info!("settings: language → {language:?}");
     i18n::set_language(language);
     tray::refresh(&app);
     settings::emit_appearance(&app);
@@ -106,6 +107,7 @@ pub fn set_accent(
     {
         return Err(SettingsError::InvalidValue(color.clone()));
     }
+    log::info!("settings: accent → {accent:?}");
     state.update(|s| s.accent = accent)?;
     settings::emit_appearance(&app);
     Ok(())
@@ -118,6 +120,7 @@ pub fn set_theme(
     state: State<SettingsState>,
     theme: Theme,
 ) -> Result<(), SettingsError> {
+    log::info!("settings: theme → {theme:?}");
     settings::apply_theme(&app, theme);
     state.update(|s| s.theme = theme)
 }
@@ -131,6 +134,7 @@ pub fn set_claude_model(
     if !claude::MODELS.contains(&model.as_str()) {
         return Err(SettingsError::InvalidValue(model));
     }
+    log::info!("settings: Claude model → {model}");
     interpreter.set_model(&model);
     state.update(|s| s.claude_model = Some(model))
 }
@@ -142,6 +146,7 @@ pub fn set_wake_word(
     state: State<SettingsState>,
     enabled: bool,
 ) -> Result<(), SettingsError> {
+    log::info!("settings: Hey Nexus → {enabled}");
     state.update(|s| s.wake_word = enabled)?;
     wake::set_enabled(&app, enabled);
     Ok(())
@@ -150,6 +155,7 @@ pub fn set_wake_word(
 /// RF-55: whether detections the person keeps or cancels teach the verifier.
 #[tauri::command]
 pub fn set_wake_learn(state: State<SettingsState>, enabled: bool) -> Result<(), SettingsError> {
+    log::info!("settings: Hey Nexus learns → {enabled}");
     state.update(|s| s.wake_learn = Some(enabled))
 }
 
@@ -160,6 +166,7 @@ pub fn set_wake_screenshot(
     state: State<SettingsState>,
     enabled: bool,
 ) -> Result<(), SettingsError> {
+    log::info!("settings: screen with the bar → {enabled}");
     state.update(|s| s.wake_screenshot = Some(enabled))?;
     crate::adapters::session::feed_claude(&app);
     if !enabled {
@@ -175,6 +182,7 @@ pub fn set_study_reminder(
     enabled: bool,
     goals: bool,
 ) -> Result<(), SettingsError> {
+    log::info!("settings: study reminder → {enabled}, by goals {goals}");
     state.update(|s| {
         s.study = StudySettings {
             reminder: enabled,
@@ -192,6 +200,7 @@ pub async fn study_goals(app: AppHandle) -> Option<modules::studyaid::goals::Sum
 /// Kept by Windows (the Run key); the settings file only remembers that the person chose.
 #[tauri::command]
 pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), SettingsError> {
+    log::info!("settings: start with Windows → {enabled}");
     let autostart = app.autolaunch();
     match enabled {
         true => autostart.enable(),
@@ -220,6 +229,7 @@ pub fn rules_files(app: AppHandle) -> Result<Vec<RulesFile>, SettingsError> {
                     .and_then(|meta| meta.modified())
                     .is_ok_and(|at| at.elapsed().is_ok_and(|age| age > STALE_TEMPORARY));
                 if stale {
+                    // An old temporary file: one still in use stays and is tried again next time.
                     let _ = fs::remove_file(&file);
                 }
                 continue;
@@ -274,6 +284,7 @@ pub fn write_rules_file(
             .set_rules(&module, text)
             .map_err(|e| SettingsError::InvalidValue(e.to_string()))?;
     }
+    log::info!("settings: rules file {module}/{file} saved");
     Ok(())
 }
 

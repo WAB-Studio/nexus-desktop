@@ -162,6 +162,7 @@ async fn callback(listener: &TcpListener, page: &str) -> Result<String, PortErro
             .map(|(_, query)| query.to_string())
             .filter(|query| query.contains("code=") || query.contains("error="));
         let Some(query) = query else {
+            // The browser tab only misses a page: the sign-in waits for the next request.
             let _ = stream
                 .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")
                 .await;
@@ -172,6 +173,7 @@ async fn callback(listener: &TcpListener, page: &str) -> Result<String, PortErro
             "HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
             body.len()
         );
+        // The code is already read; a tab closed early only misses the "you can close this" page.
         let _ = stream.write_all(response.as_bytes()).await;
         return Ok(query);
     }

@@ -112,6 +112,7 @@ pub async fn download_from(
         () = cancelled(cancel) => Err(PortError::Failed("cancelled".into())),
     };
     if result.is_err() {
+        // A `.part` left behind is deleted at the next start (`discard_parts`).
         let _ = fs::remove_file(&part);
     }
     result
@@ -181,6 +182,7 @@ pub async fn cancelled(cancel: &AtomicBool) {
 pub fn discard_parts(dir: &Path) {
     for name in MODELS {
         if let Some(model) = WhisperModel::from_name(name) {
+            // Most models were never downloaded, so most of these files don't exist.
             let _ = fs::remove_file(model.path(dir).with_extension("part"));
         }
     }

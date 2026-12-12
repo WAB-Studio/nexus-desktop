@@ -303,6 +303,7 @@ fn wait_for_send(app: &tauri::AppHandle, code: Option<i32>) -> bool {
     }
     let (app, outbox) = (app.clone(), outbox.inner().clone());
     tauri::async_runtime::spawn(async move {
+        // Waited at most `QUIT_WAIT`; past it Nexus quits anyway and the next start marks the send failed.
         let _ = tokio::time::timeout(QUIT_WAIT, outbox.idle()).await;
         app.exit(code.unwrap_or(0));
     });
@@ -312,7 +313,11 @@ fn wait_for_send(app: &tauri::AppHandle, code: Option<i32>) -> bool {
 /// Every part's setup, in order.
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     // First, so every line of this start follows it in the log.
-    log::info!("started");
+    log::info!(
+        "started, version v{}, session {}",
+        app.package_info().version,
+        log_table::SESSION.as_str()
+    );
     // RF-66: a restored copy goes in place before anything reads the settings, the rules or the store.
     modules::backup::restore::apply_at_start(
         &app.path().app_data_dir()?,

@@ -85,6 +85,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     }));
     let handle = app.handle().clone();
     meetings.set_levels(Arc::new(move |level: super::meter::Level| {
+        // Many times a second; an emit fails only while the app closes.
         let _ = handle.emit(LEVEL_CHANGED, level);
         true
     }));
@@ -114,6 +115,7 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
     log_refresh(app);
     let mut last = Vec::new();
     let mut discord = DiscordGate::default();
+    log::info!("meetings: call detection started");
     loop {
         thread::sleep(TICK);
         let on = enabled(app);
@@ -275,6 +277,7 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
             continue;
         }
         lock(&app.state::<MeetingsState>()).trying(&ids(&now), true);
+        log::info!("meeting processing started: {} meetings", now.len());
         log_refresh(&app);
         // A group that waited for Nodex follows the switch as it is now.
         ports.nodex = note_wait::on(&app);
@@ -294,7 +297,13 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
                     let state = app.state::<MeetingsState>();
                     let mut meetings = lock(&state);
                     for job in &now {
-                        let _ = meetings.processed(job.manifest.id);
+                        match meetings.processed(job.manifest.id) {
+                            Ok(()) => log::info!("meeting {}: processed, ready", job.manifest.id),
+                            Err(e) => log::warn!(
+                                "meeting {}: processed, but not marked ready: {e}",
+                                job.manifest.id
+                            ),
+                        }
                     }
                 }
                 jobs.retain(|job| !now.iter().any(|n| n.manifest.id == job.manifest.id));
@@ -399,7 +408,7 @@ pub fn stop_recordings(app: &AppHandle) {
             }
         }
     }
-    let _ = refresh(app);
+    log_refresh(app);
 }
 
 /// The prompt window stays open while there is something to ask or a recording's notification shows (RF-28). A

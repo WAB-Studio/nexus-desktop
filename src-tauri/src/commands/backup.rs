@@ -32,13 +32,16 @@ pub async fn backup_connect(app: AppHandle) -> Result<BackupStatus, BackupError>
 /// Turn on and "Change phrase": a new phrase, used only once `backup_confirm` matches it.
 #[tauri::command]
 pub fn backup_activate(app: AppHandle) -> Result<Activation, BackupError> {
+    log::info!("backup: a new phrase asked for");
     runtime::activate(&app)
 }
 
 /// The words at the positions `backup_activate` gave, in that order; `wrong_words` if they don't match.
 #[tauri::command]
 pub fn backup_confirm(app: AppHandle, words: Vec<String>) -> Result<BackupStatus, BackupError> {
-    runtime::confirm(&app, &words)?;
+    runtime::confirm(&app, &words)
+        .inspect_err(|e| log::info!("backup: phrase not confirmed: {}", e.code()))?;
+    log::info!("backup: phrase confirmed, backup on");
     runtime::changed(&app);
     Ok(runtime::status(&app))
 }
@@ -46,11 +49,13 @@ pub fn backup_confirm(app: AppHandle, words: Vec<String>) -> Result<BackupStatus
 /// A run starts; its outcome comes through `backup-changed`.
 #[tauri::command]
 pub fn backup_now(app: AppHandle) {
+    log::info!("backup: Back up now pressed");
     runtime::run_now(&app);
 }
 
 #[tauri::command]
 pub fn backup_set_audio(app: AppHandle, on: bool) -> Result<BackupStatus, BackupError> {
+    log::info!("settings: backup audio → {on}");
     runtime::change(&app, |b| b.audio = on)?;
     runtime::changed(&app);
     Ok(runtime::status(&app))
@@ -73,12 +78,16 @@ pub async fn backup_copies(app: AppHandle) -> Result<Vec<BackupCopy>, BackupErro
 /// `wrong_phrase` touches nothing; on success Nexus restarts with the copy in place.
 #[tauri::command]
 pub async fn backup_restore(app: AppHandle, id: String, phrase: String) -> Result<(), BackupError> {
-    runtime::restore(&app, &id, &phrase).await
+    log::info!("backup: restore of copy {id} started");
+    runtime::restore(&app, &id, &phrase)
+        .await
+        .inspect_err(|e| log::warn!("backup: restore failed: {}", e.code()))
 }
 
 /// Forgets Drive's access on this PC only; the key stays, so connecting again goes on with the same phrase.
 #[tauri::command]
 pub async fn backup_disconnect(app: AppHandle) -> Result<BackupStatus, BackupError> {
+    log::info!("backup: disconnecting Drive");
     runtime::drive(&app).disconnect().await?;
     runtime::changed(&app);
     Ok(runtime::status(&app))

@@ -41,9 +41,14 @@ pub struct Run {
 /// The bytes the copies and the audio take in Drive after the run.
 pub async fn run(run: &Run) -> Result<u64, BackupError> {
     let work = run.data.join("backup-work");
+    // A leftover of an earlier run, if any; a real problem with the folder fails the run below.
     let _ = fs::remove_dir_all(&work);
     let result = copy_and_audio(run, &work).await;
-    let _ = fs::remove_dir_all(&work);
+    if let Err(e) = fs::remove_dir_all(&work)
+        && e.kind() != std::io::ErrorKind::NotFound
+    {
+        log::warn!("backup: work folder not deleted: {:?}", e.kind());
+    }
     result
 }
 
@@ -60,6 +65,7 @@ async fn copy_and_audio(run: &Run, work: &Path) -> Result<u64, BackupError> {
     })
     .await?;
     let uploaded = run.drive.upload(&folder, &name, &made).await?;
+    // Inside the work folder, which the run deletes whole when it ends.
     let _ = fs::remove_file(&made);
 
     let oldest = run.today - chrono::Duration::days(KEEP_DAYS);
@@ -122,12 +128,14 @@ async fn audio_files(run: &Run, folder: &str, work: &Path) -> Result<(), BackupE
             })
             .await?
         };
+        // Inside the work folder, deleted whole when the run ends; removed now only to free the space early.
         let _ = fs::remove_file(&flac);
         if made {
             let file = run
                 .drive
                 .upload(folder, &format!("{id}.flac.age"), &sealed)
                 .await;
+            // As above: the work folder goes when the run ends.
             let _ = fs::remove_file(&sealed);
             run.store.audio_backed_up(&id, &file?.id)?;
         }

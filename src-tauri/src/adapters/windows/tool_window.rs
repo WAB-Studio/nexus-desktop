@@ -33,6 +33,7 @@ pub fn show_inactive(window: &WebviewWindow) -> tauri::Result<()> {
     let hwnd = HWND(window.hwnd()?.0);
     // SAFETY: a plain Win32 call on a window this process owns; its result is the previous visibility.
     unsafe {
+        // Returns whether it was visible before, not an error.
         let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
     }
     Ok(())

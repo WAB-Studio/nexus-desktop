@@ -110,8 +110,13 @@ impl SupabaseAuth {
 
     /// Best effort on the server; locally the tokens are always gone.
     pub async fn logout(&self) -> Result<(), PortError> {
-        if let Some(session) = self.load()? {
-            let _ = send(self.post("logout").bearer_auth(session.access_token)).await;
+        if let Some(session) = self.load()?
+            && let Err(e) = send(self.post("logout").bearer_auth(session.access_token)).await
+        {
+            log::warn!(
+                "sign out: the server's session not ended ({}); signed out here",
+                e.summary()
+            );
         }
         self.sign_out_locally()
     }

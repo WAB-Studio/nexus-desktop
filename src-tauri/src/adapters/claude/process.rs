@@ -142,6 +142,7 @@ impl Sidecar {
         } = self;
         drop(stdin);
         if timeout(STOP_GRACE, child.wait()).await.is_err() {
+            // It may have exited just now; `kill_on_drop` ends it with the handle anyway.
             let _ = child.kill().await;
         }
         #[cfg(windows)]
@@ -283,6 +284,7 @@ setInterval(() => {}, 1e6);"#,
             std::thread::sleep(Duration::from_millis(250));
             !alive(&pid)
         });
+        // A test's cleanup: a child already gone makes taskkill fail, which is the point.
         let _ = StdCommand::new("taskkill")
             .args(["/F", "/PID", &pid])
             .output();

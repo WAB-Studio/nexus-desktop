@@ -22,6 +22,7 @@ static SENDING: Mutex<()> = Mutex::const_new(());
 pub fn setup(app: &App) {
     let app = app.handle().clone();
     tauri::async_runtime::spawn(async move {
+        log::info!("studyAid: study time watch started");
         loop {
             tokio::time::sleep(sessions::INTERVAL).await;
             match server::api(&app).await {

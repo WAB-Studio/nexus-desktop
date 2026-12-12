@@ -280,6 +280,7 @@ impl Settings {
     /// A module that no longer exists is skipped; a new one goes after the saved order.
     pub fn apply_modules(&self, registry: &mut ModuleRegistry) {
         for (id, enabled) in &self.modules {
+            // A module that no longer exists is refused, and skipped as the doc says.
             let _ = registry.set_enabled(id, *enabled);
         }
         registry.set_order(self.module_order.clone());

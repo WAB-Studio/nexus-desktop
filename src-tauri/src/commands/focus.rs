@@ -23,6 +23,11 @@ pub fn set_focus_lists(
     games: Vec<String>,
     sites: Vec<String>,
 ) -> Result<(), SettingsError> {
+    log::info!(
+        "focus: lists saved, {} games, {} sites",
+        games.len(),
+        sites.len()
+    );
     runtime::set_lists(&app, games, sites)
 }
 

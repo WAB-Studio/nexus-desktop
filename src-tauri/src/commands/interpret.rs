@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::time::Instant;
 
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
@@ -74,6 +75,15 @@ pub async fn interpret(
     let piece = |text: &str| {
         let _ = on_text.send(text.to_string());
     };
+    // RF-67: the request's shape, never its phrase or Claude's answer.
+    let started = Instant::now();
+    log::info!(
+        "interpret started: {} characters, image {}, card {}, module {}",
+        phrase.chars().count(),
+        image.is_some(),
+        current.is_some(),
+        module.as_deref().unwrap_or("any")
+    );
     let reply = propose(
         &phrase,
         image.as_ref(),
@@ -86,6 +96,22 @@ pub async fn interpret(
     .await;
     // RF-57: a screen frame Claude didn't ask for is dropped with the request.
     crate::screen::release(&app);
+    let ms = started.elapsed().as_millis();
+    match &reply {
+        Ok(BarReply::Card { card }) => log::info!(
+            "interpret: card {}.{} in {ms} ms",
+            card.command.module,
+            card.command.action
+        ),
+        Ok(BarReply::Choices { modules }) => {
+            log::info!(
+                "interpret: {} modules to choose from in {ms} ms",
+                modules.len()
+            )
+        }
+        Ok(BarReply::Answer(_)) => log::info!("interpret: answered in {ms} ms"),
+        Err(e) => log::warn!("interpret failed in {ms} ms: {}", reason(e)),
+    }
     if let Err(ProposeError::Unavailable(_)) = &reply {
         let test = app.state::<TestMcp>();
         if interpreter.offline() {
@@ -97,9 +123,20 @@ pub async fn interpret(
     reply
 }
 
+/// A failure's kind for the log: an invalid command's detail can quote the phrase.
+fn reason(error: &ProposeError) -> String {
+    match error {
+        ProposeError::Invalid(CommandError::Refused { code, .. }) => format!("refused: {code}"),
+        ProposeError::Invalid(_) => "invalid command".to_string(),
+        ProposeError::InterpreterFailed(_) => "interpreter failed".to_string(),
+        e => e.to_string(),
+    }
+}
+
 /// RF-05: Esc stops the answer being written; the bar no longer waits for it.
 #[tauri::command]
 pub fn cancel_interpret(interpreter: State<'_, ClaudeInterpreter>) {
+    log::info!("interpret cancelled");
     interpreter.cancel();
 }
 

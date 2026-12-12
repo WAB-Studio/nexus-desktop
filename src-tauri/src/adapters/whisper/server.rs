@@ -43,6 +43,7 @@ struct Server {
 
 impl Drop for Server {
     fn drop(&mut self) {
+        // Dropping the server: it may have exited already, and its Job Object ends it with Nexus anyway.
         let _ = self.child.kill();
         let _ = self.child.wait();
     }

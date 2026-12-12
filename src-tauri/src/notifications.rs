@@ -97,13 +97,17 @@ pub fn mute(app: &AppHandle, length: MuteFor) {
     if let Mute::Until(ms) = mute {
         end_later(app, ms);
     }
-    let _ = save(app, gate.set_mute(Some(mute)));
+    if let Err(e) = save(app, gate.set_mute(Some(mute))) {
+        log::warn!("notifications: mute not saved: {e}");
+    }
     changed(app);
 }
 
 pub fn unmute(app: &AppHandle) {
-    if let Some(gate) = gate(app) {
-        let _ = save(app, gate.set_mute(None));
+    if let Some(gate) = gate(app)
+        && let Err(e) = save(app, gate.set_mute(None))
+    {
+        log::warn!("notifications: unmute not saved: {e}");
     }
     changed(app);
 }

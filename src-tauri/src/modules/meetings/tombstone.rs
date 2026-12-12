@@ -21,7 +21,11 @@ pub fn mark(dir: &Path) -> io::Result<()> {
 }
 
 pub fn unmark(dir: &Path) {
-    let _ = fs::remove_file(dir.join(MARK));
+    if let Err(e) = fs::remove_file(dir.join(MARK))
+        && e.kind() != std::io::ErrorKind::NotFound
+    {
+        log::warn!("a meeting's deleted mark not removed: {:?}", e.kind());
+    }
 }
 
 pub fn is_marked(dir: &Path) -> bool {

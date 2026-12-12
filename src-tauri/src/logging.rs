@@ -83,8 +83,7 @@ static RULES: LazyLock<[(Regex, &str); 7]> = LazyLock::new(|| {
 });
 static QUOTED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#""[^"]{16,}""#).unwrap());
 /// Any long unbroken run of key characters: masked unless it is an id.
-static KEY_RUN: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"[A-Za-z0-9+/_=-]{32,}").unwrap());
+static KEY_RUN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[A-Za-z0-9+/_=-]{32,}").unwrap());
 /// An id (a UUID) stays whole: the journey follows a meeting or a delivery by it (RF-67).
 static UUID: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"\b[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\b")
@@ -105,7 +104,10 @@ pub fn redact(message: &str) -> String {
     text = KEY_RUN
         .replace_all(&text, |found: &Captures| {
             let run = &found[0];
-            if UUID.find(run).is_some_and(|id| id.as_str().len() == run.len()) {
+            if UUID
+                .find(run)
+                .is_some_and(|id| id.as_str().len() == run.len())
+            {
                 run.to_string()
             } else {
                 "[key]".to_string()

@@ -71,7 +71,9 @@ pub async fn transcribe(
         Some(wav) => {
             let size = fs::metadata(&wav).map_err(disk)?.len();
             if size > MAX_UPLOAD {
-                let _ = fs::remove_file(&wav);
+                if let Err(e) = fs::remove_file(&wav) {
+                    log::warn!("an oversized joined recording not deleted: {:?}", e.kind());
+                }
                 return Err(PortError::Failed(format!(
                     "Too long for one transcription: the {} channel is {} MB as FLAC, over Deepgram's 2 GB",
                     channel.name(),
