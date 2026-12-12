@@ -35,7 +35,7 @@ pub struct UiEvent {
     message: String,
 }
 
-/// The journey lines a window buffered (`ui/common/journey.ts`), with the window's label. Never fails, so the UI never
+/// The journey lines a window buffered (`ui/journey/journey.ts`), with the window's label. Never fails, so the UI never
 /// has a failure of its own to record.
 #[tauri::command]
 pub fn log_ui_events(window: tauri::Window, events: Vec<UiEvent>) {

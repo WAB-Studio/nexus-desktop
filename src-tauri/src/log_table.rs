@@ -48,7 +48,7 @@ pub fn record(line: &log::Record) {
     let _ = QUEUED.0.try_send(entry);
 }
 
-/// A line from a window's journey (`ui/common/journey.ts`), at the time it happened there: redacted, written to the
+/// A line from a window's journey (`ui/journey/journey.ts`), at the time it happened there: redacted, written to the
 /// log file and queued for the table under the area `ui`.
 pub fn record_ui(window: &str, at: i64, level: &str, message: &str) {
     let level = match level {
