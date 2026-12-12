@@ -31,6 +31,25 @@ export const onWebZoom = (handler: (module: string, percent: number) => void) =>
     handler(event.payload.module, event.payload.percent),
   );
 
+/** RF-34: the module's second tab (studyAid's manual). `title` is `""` until the page names itself; `front` while it
+ * shows instead of the website. */
+export interface WebTab {
+  title: string;
+  front: boolean;
+}
+
+/** `null` without a second tab. */
+export const webTab = (module: string) => invoke<WebTab | null>("web_tab", { module });
+
+/** `front` shows the second tab, else the website; neither reloads. */
+export const chooseWebTab = (module: string, front: boolean) => invoke<void>("choose_web_tab", { module, front });
+
+export const closeWebTab = (module: string) => invoke<void>("close_web_tab", { module });
+
+/** A tab opened, got its title, was chosen, or closed with `null` (`web_tab::WEB_TAB`). */
+export const onWebTab = (handler: (module: string, tab: WebTab | null) => void) =>
+  listen<{ module: string; tab: WebTab | null }>("web-tab", (event) => handler(event.payload.module, event.payload.tab));
+
 /** F6 inside a website: the core gave the keyboard back to this webview (`main_window::FOCUS_SIDEBAR`). */
 export const onFocusSidebar = (handler: () => void) => listen("focus-sidebar", handler);
 

@@ -26,7 +26,7 @@ export function RequestBody({ request: r, onOpen }: { request: Request; onOpen: 
           {r.info}
         </p>
       )}
-      {thinking && (r.streamed === null ? <Thinking /> : <Streaming text={r.streamed} />)}
+      {thinking && (r.streamed === null ? <Thinking slow={r.slow} /> : <Streaming text={r.streamed} />)}
       {!thinking && card && (
         <CardView
           key={r.replyCount}

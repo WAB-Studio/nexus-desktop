@@ -79,7 +79,7 @@ fn test_mcp_answers_only_with_its_key() {
     let store: Arc<dyn Store> = db.clone();
     app.manage(store.clone());
     testing::setup(&app).unwrap();
-    modules::meetings::runtime::manage_notifier(&app, Arc::new(SilentNotifier));
+    modules::meetings::runtime::manage_notifier(&app, Arc::new(SilentNotifier), || false);
     let config = SupabaseConfig {
         url: "http://127.0.0.1:9".into(),
         publishable_key: "sb_publishable_test".into(),

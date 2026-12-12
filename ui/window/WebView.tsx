@@ -4,7 +4,7 @@ import { errorCode } from "../api/errors";
 import { hideWebViews, onWebLoaded, showWebView } from "../api/window";
 import { useTestMcp } from "../testing/useTestMcp";
 import { logoFor } from "./icons";
-import { WebZoom } from "./WebZoom";
+import { WebBar } from "./WebBar";
 import "./web.css";
 
 // After this long without a first page, the loading state says why it may be slow.
@@ -85,7 +85,7 @@ export function WebView({ module, local, focus }: { module: string; local: boole
   const logo = logoFor(module);
   return (
     <div className="web-view">
-      <WebZoom module={module} />
+      <WebBar module={module} />
       <div ref={area} className="web-area">
         {testing ? (
           <div className="web-state" role="status">

@@ -57,10 +57,23 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
 ## Commands, outbox and background work
 
 - The bar's flow (`ui/bar/useRequest.ts`, shared by the floating bar and Home's ask field): phrase (and optionally one
-  image or PDF) → `interpret` → card → `confirm`. Questions stream their answer; Esc cancels (`cancel_interpret`).
+  image or PDF, and one long pasted text, both from `ui/common/useAttachment.ts`) → `interpret` → card → `confirm`.
+  The pasted text travels as its own `pasted` argument and the core appends it to the phrase as a delimited block
+  with numbered lines (`core::pasted`); the phrase limit applies only to what is typed. A correction of a card that
+  came with a pasted text sends it again. Questions stream their answer; Esc cancels (`cancel_interpret`). While
+  Claude thinks, the line switches every 30 s between "Thinking…" and "This is taking a little longer…".
+- Text quoted from the pasted text is never re-written by Claude: a field given as `body_lines` (line ranges,
+  1-based, inclusive) is copied word for word into `body` by `core::pasted::resolve` in `propose`, before the schema,
+  the module's check and the card; a bad range is refused (`bar.errors.pasted_lines`, `bar.errors.no_pasted`).
+  `body_lines` never reaches the card, the History or the app (Nodex's `note` and each note of `notes`).
 - Cards: `Draft { command, labels }`; labels (JSON Pointer → display name or currency) are display only, never
   validated or sent; History keeps them. A field's display is declared in its schema as `"x-card"` (`money`,
-  `options`, `secret`, `dateTime`). Values the app wouldn't take stay on the card with their reason.
+  `options`, `secret`, `dateTime`, `batch`). Values the app wouldn't take stay on the card with their reason.
+- One card for several writes (RF-70, Nodex's `notes`): one action whose payload is a list (`x-card` `batch`, each
+  item folded with a ✕), never several cards. On Enter the connector's `parts` splits it and `Outbox::confirm_card`
+  sends one command per item, each its own History row with an id derived from the card's and the item's name: the
+  first alone (so a folder they share is created once), the rest up to 4 at a time; a part that fails doesn't stop
+  the rest, refusals are reported in the card's order, and a Retry skips the parts already sent.
 - The outbox (`core/outbox.rs`) saves and sends only while the person waits: `confirm` upserts the command, sends it
   once, marks any error `failed` and returns it; the card stays with Retry/Cancel or the app's reason. Nothing typed
   is queued; with Claude unavailable the phrase stays in the input.
@@ -85,6 +98,8 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
   (`adapters/mcp/reads.rs`, a random key per start): a tool is offered only if its connector declares it a query and
   the app marks it read-only. Writes are always a card (or a review batch the person accepts) through the outbox.
 - The sidecar drops `x-*` keywords from schemas before handing them to Claude Code.
+- A bar request is given 90 s (`REPLY_TIMEOUT`); one with a pasted text (its `<pasted>` block in the phrase) 5 min
+  (`PASTED_TIMEOUT`). Past that, Claude counts as unavailable and the bar keeps the phrase and the attachments.
 
 ## Storage and secrets
 
@@ -140,6 +155,11 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
 - Websites (`web-<module>` child webviews) stay only on their own https origin (or the Supabase project's);
   studyAid only on its exact `http://127.0.0.1:<port>`. Anything else opens in the default browser (http, https,
   mailto only). Only `web-studyaid` has a capability, and only for its dictation (`tests/webview_capabilities.rs`).
+- A new tab from a website never makes a popup: another app's own address loads in place; studyAid's loads in its
+  tab `web-studyaid-tab` (`web_tab.rs`), a child webview over the same area, only studyAid's origin, no capability
+  and no voice bridge. Choosing a tab (`choose_web_tab`) shows one webview and hides the other, so nothing reloads.
+  studyAid's page and its tab get `web_tab::NO_MIDDLE_CLICK`, which prevents `auxclick`'s default on links: WebView2
+  raises the same new-window request for a middle click as for the page's own `window.open`.
 - Local servers (meetings/reminders MCP on 47615, read servers, test MCP) bind 127.0.0.1, need
   `Authorization: Bearer <key>` (`adapters/bearer.rs`, constant-time) and refuse any request with `Origin`.
 
@@ -159,7 +179,26 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
   the Meetings view (General, Transcription, Summaries, People and labels, Storage).
 - Home: one column of full-width cards in a fixed order: Recording (only while recording), Inbox, Reminders,
   Daybook. Each card is `.panel` + `.panel-header` + `.item` rows or one `.view-message`.
-- App zoom: 10 % steps (50–200 %) per app, kept in `settings.json`.
+- App zoom: 10 % steps (50–200 %) per app, kept in `settings.json`; only the websites' webviews (and studyAid's tab)
+  get `zoom_hotkeys_enabled(true)`. Every Nexus window keeps WebView2's zoom off (Tauri's default, explicit on
+  `main`), so Nexus's own UI never zooms.
+- `ui/window/WebBar.tsx` is the one line above a website: studyAid's two tabs (`role="tab"`, drawn as a browser's:
+  the chosen one in `--color-surface`, flaring into the page under it) and the zoom with Reset; it renders nothing
+  when it has neither. Every command it sends needs its `allow-*` in `capabilities/window.json`.
+- The opener plugin runs with `open_js_links_on_click(false)`: its link script would catch every `target="_blank"`
+  click in every webview and send it to a command no website may call. A website's new tab goes through its
+  webview's new-window handler; Nexus's own UI opens links through its commands.
+- studyAid's Docker: `docker info` in its WSL distro (20 s at most) says whether Docker runs; only if not, Nexus opens
+  Docker Desktop.exe through `explorer.exe`, as the Start menu does, so it is the shell's process and never stops
+  with Nexus. Docker has no flag to keep its window down:
+  its dashboard opens or not by its own "Open Docker Dashboard when Docker Desktop starts" setting.
+- studyAid's server (`modules/studyaid/server.rs`): when its port answers, Nexus checks it is studyAid before giving
+  it the API key (read from `~/.local/state/studyaid/api-token-<port>` in WSL) and the voice: it sends a fresh
+  random nonce to `GET /api/proof?nonce=` and the answer must be `HMAC-SHA256(key, "studyaid-proof:<nonce>")`, so the
+  key never goes to whatever is on the port. Proven: used as it runs (no stop, no Docker check, no `start.sh`). Not
+  proven: `scripts/stop.sh`, and if the port still answers, "something else answers on studyAid's port"; then
+  Docker and `start.sh --background`. Nexus never stops a running studyAid: closing its view (or the window, or 10
+  minutes away from it) closes only its webviews and the dictation, and quitting Nexus leaves it running.
 
 ## UI controls
 
@@ -247,6 +286,11 @@ component and reaches every instance.
   once a second; past 10 s it commits the words before the quietest 300 ms and goes on from there, so a pass never
   covers more than ~10 s. The end of speech is 0.8 s under the room's noise floor (`dictation/endpoint.rs`), not a
   fixed level. A voice session survives a blur; only Esc or × (`cancel_dictation`) ends it.
+- Ctrl+Space is registered only while a field that dictates has the focus: the bar (its window's focus event) or
+  Home's ask field (`dictation_field` on focus and blur, and the main window's blur). A session's updates go only to
+  the window it started in (`emit_to`, listened with that window as target; "Hey Nexus" always dictates into the
+  bar); a download's progress goes to every window. `cancel_dictation` ends only the calling window's session. Both
+  fields share `ui/bar/useDictation.ts`, `DictationLine`, `MicBadge` and `useRequest`'s `dictated`.
 - `.cargo/config.toml` sets CMake's MSVC Release flags (`/O2`) and `GGML_NATIVE=OFF`; without them a release build's
   whisper.cpp is unoptimized or uses CPU features other PCs lack.
 - GPU pack (RF-58): `whisper-server` built with Vulkan by `.github/workflows/whisper-vulkan.yml`, attached to every

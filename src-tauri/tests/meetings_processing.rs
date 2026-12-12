@@ -381,8 +381,8 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
     store
         .save_correction(&Correction {
             id: Uuid::new_v4(),
-            wrong: "spring".into(),
-            right: "summer".into(),
+            wrong: "reviewed".into(),
+            right: "checked".into(),
             match_mode: MatchMode::Exact,
             scope: Scope::Everywhere,
         })
@@ -411,7 +411,11 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
     let history = block_on(store.history()).unwrap();
     assert!(block_on(sync::resend(id, &meetings_root, &ports, &all, &history)).is_err());
     block_on(process(group, &ports)).unwrap();
-    assert_eq!(nodex.0.lock().unwrap().len(), 2, "nothing written after the trash");
+    assert_eq!(
+        nodex.0.lock().unwrap().len(),
+        2,
+        "nothing written after the trash"
+    );
 
     meetings.processed(id).unwrap();
     assert!(matches!(

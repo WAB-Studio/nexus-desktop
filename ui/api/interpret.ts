@@ -31,7 +31,8 @@ export type FieldFormat =
   | { kind: "longText" }
   | { kind: "date" }
   | { kind: "dateTime" }
-  | { kind: "secret" };
+  | { kind: "secret" }
+  | { kind: "batch" };
 
 export interface Card extends Draft {
   fields: CardField[];
@@ -67,6 +68,11 @@ export interface Exchange {
   answer: string;
 }
 
+/** The longest phrase the bar takes; the core refuses longer ones too. */
+export const MAX_PHRASE = 4000;
+/** RF-49: the longest pasted text that goes beside the phrase; the core refuses longer ones too. */
+export const MAX_PASTED = 100_000;
+
 /** RF-49: an image (any photo or screenshot, redrawn as PNG or JPEG when needed) or a PDF sent with a new phrase. */
 export interface Attachment {
   mediaType: "image/png" | "image/jpeg" | "image/webp" | "application/pdf";
@@ -76,7 +82,7 @@ export interface Attachment {
 
 /**
  * `current`: the card being corrected by text; `module`: the one picked from the choices; `asSecret`: "Save as a
- * secret" on Nodex's refusal (RNF-09); `image`: read with the phrase (RF-49). Without internet or Claude it fails with `unavailable` and nothing is saved
+ * secret" on Nodex's refusal (RNF-09); `image`: read with the phrase (RF-49); `pasted`: a long pasted text read in full with it (RF-49). Without internet or Claude it fails with `unavailable` and nothing is saved
  * (RF-38). RF-05: while Claude writes an answer, `onText` gets each new piece to append; the reply's text replaces them.
  */
 export const interpret = (
@@ -87,8 +93,18 @@ export const interpret = (
   asSecret = false,
   onText?: (piece: string) => void,
   image: Attachment | null = null,
+  pasted: string | null = null,
 ) =>
-  invoke<BarReply>("interpret", { text, previous, current, module, asSecret, onText: new Channel<string>(onText), image });
+  invoke<BarReply>("interpret", {
+    text,
+    previous,
+    current,
+    module,
+    asSecret,
+    onText: new Channel<string>(onText),
+    image,
+    pasted,
+  });
 
 /** RF-05: stops the answer being written. */
 export const cancelInterpret = () => invoke<void>("cancel_interpret");

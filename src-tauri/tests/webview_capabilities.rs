@@ -48,6 +48,7 @@ fn websites_get_no_ipc_and_studyaid_only_its_voice() {
             .collect();
         assert!(windows.is_empty(), "{id} names a website as a window");
         if id == "studyaid" {
+            // Exact: no pattern reaches its tab `web-studyaid-tab` (RF-34).
             assert_eq!(webs, ["web-studyaid"]);
             assert_eq!(labels(capability, "windows"), Vec::<&str>::new());
             // Literal loopback only: a rebinding name (127.0.0.1.nip.io, localhost) doesn't match it.

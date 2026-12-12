@@ -65,6 +65,7 @@ fn a_receipt_photo_becomes_a_split_expense_card() {
         Some(&image),
         None,
         None,
+        None,
         &claude,
         &registry,
         &|_| {},

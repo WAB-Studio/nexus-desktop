@@ -22,6 +22,7 @@ mod tray;
 mod tray_menu;
 pub mod updater;
 mod wake;
+mod web_tab;
 mod web_zoom;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -52,7 +53,13 @@ pub fn run() {
         // Right after: everything below can log.
         .plugin(logging::plugin())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        .plugin(tauri_plugin_opener::init())
+        // Its link script would catch every `target="_blank"` click in every webview, studyAid's included, and send
+        // it to a command no webview may call: studyAid's manual never opened (RF-34). Nexus opens links itself.
+        .plugin(
+            tauri_plugin_opener::Builder::new()
+                .open_js_links_on_click(false)
+                .build(),
+        )
         .plugin(
             tauri_plugin_autostart::Builder::new()
                 .arg(settings::AUTOSTART_ARG)
@@ -190,6 +197,9 @@ pub fn run() {
             commands::window::hide_web_views,
             commands::window::web_zoom,
             commands::window::reset_web_zoom,
+            commands::window::web_tab,
+            commands::window::choose_web_tab,
+            commands::window::close_web_tab,
             commands::settings::settings,
             commands::settings::appearance,
             commands::settings::set_language,
@@ -238,6 +248,7 @@ pub fn run() {
             commands::dictation::download_whisper_model,
             commands::dictation::cancel_whisper_model,
             commands::dictation::cancel_dictation,
+            commands::dictation::dictation_field,
             commands::dictation::whisper_gpu,
             commands::dictation::download_whisper_gpu,
             commands::dictation::cancel_whisper_gpu,
@@ -279,10 +290,8 @@ pub fn run() {
             return;
         }
         // RF-28: a quit (tray, update) ends a recording cleanly, so the next start has nothing to recover.
-        // RF-34: studyAid started by Nexus stops with it, also on an update's restart.
         if let tauri::RunEvent::ExitRequested { .. } = event {
             modules::meetings::runtime::end_on_exit(app);
-            modules::studyaid::server::stop_on_exit(app);
         }
     });
 }

@@ -1,4 +1,4 @@
-/* RF-49: the images and PDFs going with the next phrase, as square tiles above the text, in a row. */
+/* RF-49: the images, PDFs and pasted texts going with the next phrase, as square tiles above the text, in a row. */
 .attachments {
   display: flex;
   flex-wrap: wrap;
@@ -49,10 +49,22 @@
   max-height: var(--attachment-preview-size);
 }
 
-.attachment-pdf {
+.attachment-pdf,
+.attachment-text {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   cursor: default;
+}
+
+/* A pasted text: its icon, its name and its length, stacked. */
+.attachment-text {
+  flex-direction: column;
+  gap: var(--space-1);
+  text-align: center;
+}
+
+.attachment-size {
+  font-size: var(--font-size-xs);
 }
 
 .attachment-remove {

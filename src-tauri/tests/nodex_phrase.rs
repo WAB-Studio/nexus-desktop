@@ -43,6 +43,7 @@ fn nodex_phrases_become_cards() {
             None,
             None,
             None,
+            None,
             &FakeInterpreter(command),
             &registry,
             &|_| {},

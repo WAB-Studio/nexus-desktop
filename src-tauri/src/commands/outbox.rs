@@ -11,7 +11,7 @@ use crate::core::card_check::{self, CardState};
 use crate::core::command::{Card, Command, Labels};
 use crate::core::module::FieldFormat;
 use crate::core::options::field_options;
-use crate::core::outbox::{HistoryEntry, Outbox, warnings};
+use crate::core::outbox::{HistoryEntry, Outbox};
 use crate::core::registry::CommandError;
 use crate::ports::{PortError, SecretStore, Store};
 use crate::testing::TestMcp;
@@ -19,9 +19,9 @@ use crate::testing::TestMcp;
 const DB_TRIES: u32 = 10;
 const DB_RETRY: std::time::Duration = std::time::Duration::from_millis(300);
 
-/// Enter or Retry on a card (RF-39): sends it now and waits for the app. `unavailable` (the app didn't answer) and
-/// `failed` (the app refused it, with its reason) reach the bar, which keeps the card open. Saved, it answers the app's
-/// warnings on what it wrote (RF-11), empty when none or already sent.
+/// Enter or Retry on a card (RF-39): sends it now and waits for the app; a batch card one part at a time (RF-70).
+/// `unavailable` (the app didn't answer) and `failed` (the app refused it, with its reason) reach the bar, which keeps
+/// the card open. Saved, it answers the app's warnings on what it wrote (RF-11), empty when none or already sent.
 #[tauri::command]
 pub async fn confirm(
     registry: State<'_, Registry>,
@@ -65,7 +65,7 @@ pub async fn confirm(
                 log::warn!("confirm {action} refused: {reason}");
                 return Err(CommandError::InvalidPayload(reason).into());
             }
-            outbox.confirm_answer(&command).await
+            outbox.confirm_card(&command).await
         }
         Err(e) => Err(e),
     };
@@ -87,7 +87,7 @@ pub async fn confirm(
     if let Err(PortError::Unavailable(_)) = result {
         test.notices.bar("module_unavailable");
     }
-    Ok(result?.as_ref().map(warnings).unwrap_or_default())
+    Ok(result?)
 }
 
 /// An id picked from a list must be one of the list: a card made while the app was down can carry Claude's guess

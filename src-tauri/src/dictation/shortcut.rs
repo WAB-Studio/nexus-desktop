@@ -1,4 +1,4 @@
-//! Ctrl+Space and the bar's focus during dictation (RF-06, RF-56).
+//! Ctrl+Space and the focus of the fields that dictate (the bar, Home's ask field) during dictation (RF-06, RF-56).
 
 use std::thread;
 use std::time::Duration;
@@ -14,9 +14,19 @@ const SHORTCUT: &str = "Ctrl+Space";
 /// back) has it taken back once.
 const REFOCUS_WITHIN: Duration = Duration::from_secs(2);
 
-/// Ctrl+Space belongs to other apps too (editors, input methods): it is taken only while the bar has the focus, and
-/// through a session that a blur leaves running.
-pub(super) fn listen(app: &AppHandle, focused: bool) {
+/// Ctrl+Space belongs to other apps too (editors, input methods): it is taken only while a field that dictates (the
+/// bar, Home's ask field in window `label`) has the focus, and through a session that a blur leaves running.
+pub(super) fn listen(app: &AppHandle, label: &'static str, focused: bool) {
+    let dictation = app.state::<Dictation>();
+    let focused = {
+        let mut field = dictation.field.lock().unwrap();
+        if focused {
+            *field = Some(label);
+        } else if *field == Some(label) {
+            *field = None;
+        }
+        field.is_some()
+    };
     let shortcut: Shortcut = SHORTCUT.parse().expect("valid accelerator");
     let shortcuts = app.global_shortcut();
     let result = if focused && !shortcuts.is_registered(shortcut) {
@@ -62,12 +72,10 @@ fn keep_through_blur(app: &AppHandle) -> bool {
     true
 }
 
-/// A session kept Ctrl+Space through a blur: once it is over, it goes back to other apps unless the bar has the
-/// focus again.
+/// A session kept Ctrl+Space through a blur: once it is over, it goes back to other apps unless a field that
+/// dictates has the focus again.
 pub(super) fn back_if_unfocused(app: &AppHandle) {
-    let focused = app
-        .get_webview_window(bar::LABEL)
-        .is_some_and(|bar| bar.is_focused().unwrap_or(false));
+    let focused = app.state::<Dictation>().field.lock().unwrap().is_some();
     let shortcut: Shortcut = SHORTCUT.parse().expect("valid accelerator");
     let shortcuts = app.global_shortcut();
     if !focused

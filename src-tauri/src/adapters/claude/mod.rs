@@ -38,6 +38,8 @@ pub const MODELS: &[&str] = &[
 pub const EXTRACT_MODEL: &str = "claude-opus-5-5";
 /// A question can take several lookups in the apps; past this, Claude is treated as unavailable.
 const REPLY_TIMEOUT: Duration = Duration::from_secs(90);
+/// RF-49: a phrase with a long pasted text (up to 100,000 characters) takes a while to read and answer.
+const PASTED_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 /// A long meeting's transcript takes a while to read.
 const EXTRACT_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 
@@ -140,6 +142,11 @@ impl Interpreter for ClaudeInterpreter {
             picked,
             language: crate::i18n::language(),
         };
+        let limit = if text.contains(crate::core::pasted::OPEN) {
+            PASTED_TIMEOUT
+        } else {
+            REPLY_TIMEOUT
+        };
         let slot = &self.sidecar;
         // Made before the phrase goes, so an Esc right away isn't missed.
         let cancelled = self.cancel.notified();
@@ -150,7 +157,7 @@ impl Interpreter for ClaudeInterpreter {
             &self.script,
             id,
             &request,
-            REPLY_TIMEOUT,
+            limit,
             &mut forward,
         );
         let outcome = tokio::select! {

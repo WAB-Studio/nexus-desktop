@@ -69,6 +69,7 @@
   "version": "Version {{version}}",
   "checking": "Looking for updates…",
   "upToDate": "Nexus is up to date.",
+  "devBuild": "Dev build",
   "checkFailed": "Couldn't check for updates. Nexus tries again by itself.",
   "updateTo": "Update to {{version}}",
   "installing": "Installing {{version}}…",

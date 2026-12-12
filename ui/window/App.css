@@ -44,7 +44,7 @@ body,
   outline-offset: calc(-1 * var(--focus-width));
 }
 
-/* The website's webview is drawn over the area under the zoom line (RF-63), when there is one. */
+/* The website's webview is drawn over the area under the line of its tabs and zoom, when there is one. */
 .web-view {
   display: flex;
   flex-direction: column;

@@ -31,7 +31,7 @@ pub struct NoteState {
 }
 
 /// RF-65: a meeting's note that is no longer in Nodex. The meeting keeps its link (`nodex_notes`), and nothing writes
-/// the note again by itself: only Restore (trashed) or Send again (gone).
+/// the note again by itself: only "Send to Nodex" (a restore when trashed, a new note when gone).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Removed {
@@ -88,7 +88,7 @@ pub async fn resend(
     all: &[Correction],
     sent: &[HistoryEntry],
 ) -> Result<(), PortError> {
-    // RF-65: a note in Nodex's trash, or gone from it, is never written from here: Restore or Send again only.
+    // RF-65: a note in Nodex's trash, or gone from it, is never written from here: "Send to Nodex" only.
     if let Some((removed, _)) = ports.store.note_removed(id)? {
         return Err(PortError::Failed(format!(
             "meeting {id}: its note is {removed:?} in Nodex"
@@ -117,7 +117,7 @@ pub async fn resend(
         .map(drop)
 }
 
-/// RF-65: "Send again" on a meeting whose note is gone from Nodex: a new note through the usual send, under a command
+/// RF-65: "Send to Nodex" on a meeting whose note is gone from Nodex: a new note through the usual send, under a command
 /// id of its own (the meeting's went to the first note), the same on a retry while the note stays gone. Only this click
 /// writes it; once Nodex has it, the meeting's note is in Nodex again.
 pub async fn send_again(

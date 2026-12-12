@@ -50,12 +50,13 @@ Only a UUID ref can answer `trashed`; it never carries the note's text.
 - Commands (`src-tauri/src/commands/meeting_note.rs`), in the meeting's ⋯ menu (`ui/meetings/DetailSide.tsx`); they
   work with "Sync to Nodex" off; during a test run only the run's own meetings are allowed (`meeting_detail::gate`):
   - `remove_meeting_note` ("Remove from Nodex", after a confirm): trashed, or gone on 404; the note stops waiting.
-  - `restore_meeting_note` ("Restore"): back in Nodex, then the note follows the summary shown now; 409 is the refusal
-    `title_taken`; 404 marks it gone.
+  - "Send to Nodex", one item for a note out of Nodex, picked by the meeting's `note_removed`:
+    - trashed: `restore_meeting_note`, back in Nodex, then the note follows the summary shown now; 409 is the refusal
+      `title_taken`; 404 marks it gone.
+    - gone: `send_meeting_note` (`sync::send_again`), a new note with command id `v5(meeting, "again <ms>")`, so a
+      retry writes it once; when Nodex has it, the state is cleared.
   - `check_meeting_note`: on opening a meeting with a sent note, at most every 5 min per meeting, `read_note` by id:
     success clears the state, `trashed`/`notFound` set it; Nodex not answering changes nothing.
-  - "Send again" for a gone note is `send_meeting_note` (`sync::send_again`): a new note with command id
-    `v5(meeting, "again <ms>")`, so a retry writes it once; when Nodex has it, the state is cleared.
 - A note's id unknown (sent before Nexus kept ids) is found once by `read_note` with its title and kept only when the
   body holds `meeting_id: <meeting>`.
 - One gate: `renote::replace`, `sync::resend` and `processing::process` write nothing for a meeting with a state.

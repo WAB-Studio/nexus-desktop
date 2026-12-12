@@ -4,8 +4,8 @@ import mic from "@fluentui/svg-icons/icons/mic_20_regular.svg?raw";
 import noClaude from "@fluentui/svg-icons/icons/plug_disconnected_20_regular.svg?raw";
 import offline from "@fluentui/svg-icons/icons/wifi_off_20_regular.svg?raw";
 
-/** RF-01: Claude reads the phrase; three pulsing dots, and Esc's hint at the end. */
-export function Thinking() {
+/** RF-01: Claude reads the phrase; three pulsing dots. `slow`: the line saying it is taking longer (`useRequest`). */
+export function Thinking({ slow }: { slow: boolean }) {
   const { t } = useTranslation();
   return (
     <div className="bar-state" role="status">
@@ -14,8 +14,7 @@ export function Thinking() {
         <span />
         <span />
       </span>
-      <span className="bar-state-text bar-state-muted">{t("bar.thinking")}</span>
-      <span className="bar-state-end">{t("bar.escCancels")}</span>
+      <span className="bar-state-text bar-state-muted">{t(slow ? "bar.slow" : "bar.thinking")}</span>
     </div>
   );
 }

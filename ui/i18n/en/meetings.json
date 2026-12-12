@@ -175,8 +175,7 @@
     "removeNote": "Remove from Nodex",
     "removeNoteAsk": "Move this meeting's note to Nodex's trash?",
     "removeNoteYes": "Remove",
-    "restoreNote": "Restore",
-    "sendNoteAgain": "Send again",
+    "sendToNodex": "Send to Nodex",
     "noteRemoved": {
       "trashed": "In Nodex's trash",
       "gone": "Deleted in Nodex"

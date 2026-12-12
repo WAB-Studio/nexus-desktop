@@ -89,7 +89,7 @@ test("phrase → thinking → card → Enter confirms the command and closes the
 
   await waitFor(() => expect(hideBar).toHaveBeenCalled());
   expect(withoutChecks(calls)).toEqual([
-    { cmd: "interpret", args: { text: "41000 lunch", previous: null, current: null, module: null, asSecret: false, image: null } },
+    { cmd: "interpret", args: { text: "41000 lunch", previous: null, current: null, module: null, asSecret: false, image: null, pasted: null } },
     { cmd: "confirm", args: { command, labels: {} } },
   ]);
 });
@@ -139,7 +139,7 @@ test("R7-15: a card closed unconfirmed doesn't come back; its phrase does, and t
 
   typeAndEnter("25000 taxi");
   await waitFor(() => expect(interpreted).toHaveLength(2));
-  expect(interpreted[1]).toEqual({ text: "25000 taxi", previous: null, current: null, module: null, asSecret: false, image: null });
+  expect(interpreted[1]).toEqual({ text: "25000 taxi", previous: null, current: null, module: null, asSecret: false, image: null, pasted: null });
 });
 
 test("choices: picking a module interprets the phrase again for that module; a follow-up keeps the answer", async () => {
@@ -165,9 +165,9 @@ test("choices: picking a module interprets the phrase again for that module; a f
   typeAndEnter("the last one?");
   await waitFor(() => expect(interpreted).toHaveLength(3));
   expect(interpreted).toEqual([
-    { text: "panels", previous: null, current: null, module: null, asSecret: false, image: null },
-    { text: "panels", previous: null, current: null, module: "wordbook", asSecret: false, image: null },
-    { text: "the last one?", previous: { phrase: "panels", answer: "Saved notes: 3" }, current: null, module: null, asSecret: false, image: null },
+    { text: "panels", previous: null, current: null, module: null, asSecret: false, image: null, pasted: null },
+    { text: "panels", previous: null, current: null, module: "wordbook", asSecret: false, image: null, pasted: null },
+    { text: "the last one?", previous: { phrase: "panels", answer: "Saved notes: 3" }, current: null, module: null, asSecret: false, image: null, pasted: null },
   ]);
 });
 
@@ -217,13 +217,13 @@ test("card: ids show their names and are picked from a list, amounts show as mon
   fireEvent.change(amount, { target: { value: "450.000,5" } });
   fireEvent.keyDown(input, { key: "Enter" });
 
-  await waitFor(() => expect(calls.at(-1)?.cmd).toBe("confirm"));
+  await waitFor(() => expect(calls.some((c) => c.cmd === "confirm")).toBe(true));
   expect(calls).toContainEqual({
     cmd: "card_options",
     args: { module: "homefund", action: "debt_payment", field: "fromAccountId" },
   });
   // The app gets the picked id and the amount in integer cents; the labels are only kept for the history.
-  expect(calls.at(-1)?.args).toEqual({
+  expect(calls.filter((c) => c.cmd === "confirm").at(-1)?.args).toEqual({
     command: { ...payment, payload: { ...payment.payload, amountCents: 45_000_050, fromAccountId: "acc-nu" } },
     labels: { "/amountCents": "COP", "/fromAccountId": "Nu", "/toAccountId": "AMEX" },
   });
@@ -272,8 +272,8 @@ test("an amount in another currency than its account's blocks Save until it is t
     target: { value: "5.400.000" },
   });
   fireEvent.keyDown(input, { key: "Enter" });
-  await waitFor(() => expect(calls.at(-1)?.cmd).toBe("confirm"));
-  expect(calls.at(-1)?.args).toEqual({
+  await waitFor(() => expect(calls.some((c) => c.cmd === "confirm")).toBe(true));
+  expect(calls.filter((c) => c.cmd === "confirm").at(-1)?.args).toEqual({
     command: { ...coffee, payload: { ...coffee.payload, amountCents: 540_000_000 } },
     labels: { "/amountCents": "COP", "/fromAccountId": "Test card" },
   });
@@ -452,7 +452,7 @@ test("dictation: the words show while said, a blur doesn't end it, and the text 
   await emit("dictation-changed", { state: "text", text: "41000 almuerzo" });
 
   await screen.findByText("ok");
-  expect(interpreted).toEqual([{ text: "41000 almuerzo", previous: null, current: null, module: null, asSecret: false, image: null }]);
+  expect(interpreted).toEqual([{ text: "41000 almuerzo", previous: null, current: null, module: null, asSecret: false, image: null, pasted: null }]);
 });
 
 test("Esc while a card is being saved doesn't hide it: the bar says it is saving, then saved (RF-03, RF-39)", async () => {
@@ -499,4 +499,30 @@ test("RF-56: 'Hey Nexus' starts clean, shows 'I heard you' and a dictation that 
   expect((input as HTMLTextAreaElement).value).toBe("");
   await emit("dictation-changed", { state: "recording" });
   await screen.findByText(i18n.t("dictation.recordingHandsFree"));
+});
+
+test("RF-70: several notes are one card; ✕ leaves one out, nothing is sent before Enter, then the batch goes once", async () => {
+  const note = (n: number) => ({ title: `Doc ${n}`, folder: "TechSed/Corresur", body: `Summary ${n}.` });
+  const batch: Command = { ...command, module: "nodex", action: "notes", payload: { notes: [1, 2, 3].map(note) } };
+  const card = { command: batch, labels: {}, fields: [{ name: "notes", value: batch.payload.notes }], formats: { notes: { kind: "batch" as const } } };
+  const calls: { cmd: string; args: unknown }[] = [];
+  mockIPC((cmd, args) => {
+    calls.push({ cmd, args });
+    if (cmd === "interpret") return { kind: "card", card } satisfies BarReply;
+    if (cmd === "card_problems") return clear;
+  }, { shouldMockEvents: true });
+  render(<Bar />);
+
+  const input = typeAndEnter("una nota por documento en TechSed › Corresur");
+  await screen.findByDisplayValue("Doc 3");
+  expect(calls.map(({ cmd }) => cmd)).not.toContain("confirm");
+  fireEvent.click(screen.getByRole("button", { name: i18n.t("bar.remove", { item: "2. Doc 2" }) }));
+  // The note below keeps its own fields.
+  expect(screen.getByRole("button", { name: i18n.t("bar.remove", { item: "2. Doc 3" }) })).toBeTruthy();
+  expect(screen.queryByDisplayValue("Doc 2")).toBeNull();
+  fireEvent.keyDown(input, { key: "Enter" });
+
+  await waitFor(() => expect(hideBar).toHaveBeenCalled());
+  const sent = { ...batch, payload: { notes: [note(1), note(3)] } };
+  expect(withoutChecks(calls).filter(({ cmd }) => cmd === "confirm")).toEqual([{ cmd: "confirm", args: { command: sent, labels: {} } }]);
 });

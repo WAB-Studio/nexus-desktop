@@ -2,7 +2,8 @@
 //! closed, so nothing of it stays in memory at rest (RNF-02).
 //! Each app's website runs in its own child webview `web-<module>` laid over the window's content area (RF-08).
 //! No capability names those webviews, so no website reaches a Tauri command (RNF-08); only studyAid,
-//! the local app, gets its voice (capabilities/studyaid.json).
+//! the local app, gets its voice (capabilities/studyaid.json). A page studyAid opens in a new tab shows in its
+//! own tab over it (`web_tab`, RF-34).
 
 use std::collections::HashMap;
 use std::time::Duration;
@@ -24,7 +25,7 @@ use crate::core::module::ModuleView;
 use crate::modules::studyaid::{self, server::StudyAidError, voice};
 use crate::placement::Placement;
 use crate::testing::TestMcp;
-use crate::web_zoom;
+use crate::{web_tab, web_zoom};
 
 pub const LABEL: &str = "main";
 /// F6 inside a website: the shell puts the keyboard on the sidebar (RNF-16).
@@ -101,6 +102,7 @@ pub fn setup(app: &App) {
     });
     app.manage(Placement::default());
     app.manage(Loads::default());
+    app.manage(web_tab::Tabs::default());
     tauri::async_runtime::spawn(keep_signed_in(app.handle().clone()));
     tauri::async_runtime::spawn(follow_session(app.handle().clone()));
 }
@@ -206,8 +208,8 @@ fn create(app: &AppHandle, page: &str) -> tauri::Result<()> {
         .inner_size(WIDTH, HEIGHT)
         // Mica shows through where there is one (`look.rs`); otherwise the page paints its own background.
         .transparent(true)
-        // RF-63: Ctrl +/−/0 and Ctrl+wheel zoom Home, Settings and the other native views, as in a browser.
-        .zoom_hotkeys_enabled(true)
+        // Nexus's own UI never zooms (RF-63): WebView2's Ctrl +/−/0 and Ctrl+wheel stay off, as in every window.
+        .zoom_hotkeys_enabled(false)
         .build()?;
     crate::look::dress_main(app, &window);
     let handle = app.clone();
@@ -234,11 +236,16 @@ fn create(app: &AppHandle, page: &str) -> tauri::Result<()> {
             let away = window.is_minimized().unwrap_or(false);
             crate::modules::meetings::notification::main_window(&handle, away);
         }
+        // RF-06: Ctrl+Space goes back to other apps when the window loses the focus, even if the field's blur doesn't
+        // arrive.
+        if let WindowEvent::Focused(false) | WindowEvent::Destroyed = event {
+            crate::dictation::field(&handle, LABEL, false);
+        }
         if let WindowEvent::Destroyed = event {
             crate::modules::meetings::notification::main_window(&handle, true);
             // Its websites went with it.
             handle.state::<Loads>().0.lock().unwrap().clear();
-            // studyAid's server goes with its view (RNF-02).
+            // studyAid's view goes with the window (RNF-02); studyAid keeps running.
             let handle = handle.clone();
             tauri::async_runtime::spawn(async move { studyaid::server::stop(&handle).await });
         }
@@ -347,8 +354,8 @@ fn place(
             // Its own address (studyAid: the voice is granted to that origin; a website: https, and the Supabase
             // project its sign-in may go through) stays inside; any other link opens in the default browser.
             // `window.open` never makes a popup, whose later navigation nothing would filter: an address it keeps
-            // loads in place (studyAid's manual needs its key cookie, which the browser lacks), any other goes to
-            // the browser. The sites sign in by email code or Nexus's cookie, never through a popup.
+            // loads in place, or for studyAid in its tab (its manual needs its key cookie, which the browser lacks);
+            // any other goes to the browser. The sites sign in by email code or Nexus's cookie, never through a popup.
             let inside = site.origin();
             let supabase = Url::parse(&app.state::<Session>().supabase.config().url)
                 .map(|url| url.origin())
@@ -362,6 +369,7 @@ fn place(
             let builder = builder
                 .on_navigation(move |url| keep(url) || open_outside(url))
                 .on_new_window(move |url, _| {
+                    log::info!("{opener}: new window asked for {}", url.path());
                     if !keep_new(&url) {
                         open_outside(&url);
                         return NewWindowResponse::Deny;
@@ -369,7 +377,9 @@ fn place(
                     // Off WebView2's new-window callback, like the focus change in `focus_sidebar`.
                     let (handle, opener) = (handle.clone(), opener.clone());
                     tauri::async_runtime::spawn(async move {
-                        if let Some(webview) = handle.get_webview(&opener)
+                        if local {
+                            web_tab::open(&handle, &opener[WEB.len()..], url).await;
+                        } else if let Some(webview) = handle.get_webview(&opener)
                             && let Err(e) = webview.navigate(url)
                         {
                             log::warn!("link not opened in its website: {e}");
@@ -377,25 +387,18 @@ fn place(
                     });
                     NewWindowResponse::Deny
                 });
-            // A website was signed in by `show_web`, before the lock.
+            // A website was signed in by `show_web`, before the lock. Only the page's own request opens studyAid's tab.
             let builder = match local {
-                true => builder.initialization_script(voice::BRIDGE),
+                true => builder
+                    .initialization_script(voice::BRIDGE)
+                    .initialization_script(web_tab::NO_MIDDLE_CLICK),
                 false => builder,
             };
             // A new webview loads from scratch, whatever an earlier one of this module did.
             app.state::<Loads>().0.lock().unwrap().remove(module);
             let webview = window.add_child(builder, rect.position, rect.size)?;
             webview.hide()?;
-            let (handle, zoomed) = (app.clone(), module.to_string());
-            webview_keys::on_shell_keys(&webview, move |key| match key {
-                ShellKey::F6 => focus_sidebar(&handle),
-                ShellKey::CtrlB => toggle_sidebar(&handle),
-                ShellKey::Ctrl0 => {
-                    if let Err(e) = web_zoom::reset(&handle, &zoomed, &format!("{WEB}{zoomed}")) {
-                        log::warn!("{zoomed}'s zoom not reset: {e}");
-                    }
-                }
-            })?;
+            shell_keys(app, &webview, module)?;
             web_zoom::follow(app, &webview, module)?;
             let (handle, module) = (app.clone(), module.to_string());
             webview_load::on_loaded(&webview, move |load| loaded(&handle, &module, load))?;
@@ -403,14 +406,30 @@ fn place(
         }
     };
     webview.set_bounds(rect)?;
+    // RF-34: studyAid's tab, when open, covers the same area; whichever of the two is chosen shows, the other waits
+    // hidden.
+    let tab = app.get_webview(&web_tab::label(label));
+    if let Some(tab) = &tab {
+        tab.set_bounds(rect)?;
+    }
     let state = app.state::<Loads>().0.lock().unwrap().get(module).copied();
     if state == Some(true) {
-        webview.show()?;
+        let (front, back) = match &tab {
+            Some(tab) if web_tab::in_front(app, module) => (tab, Some(&webview)),
+            _ => (&webview, tab.as_ref()),
+        };
+        if let Some(back) = back {
+            back.hide()?;
+        }
+        front.show()?;
         if focus {
-            webview.set_focus()?;
+            front.set_focus()?;
         }
     } else {
         webview.hide()?;
+        if let Some(tab) = &tab {
+            tab.hide()?;
+        }
     }
     Ok(state)
 }
@@ -458,13 +477,27 @@ fn loaded(app: &AppHandle, module: &str, load: webview_load::Load) {
 }
 
 /// A web link the embedded site left by: the default browser opens it. Always `false`, for `on_navigation`.
-fn open_outside(url: &Url) -> bool {
+pub fn open_outside(url: &Url) -> bool {
     if matches!(url.scheme(), "https" | "http" | "mailto")
         && let Err(e) = tauri_plugin_opener::open_url(url.as_str(), None::<&str>)
     {
         log::warn!("link not opened in the browser: {e}");
     }
     false
+}
+
+/// F6, Ctrl+B and Ctrl 0 inside `module`'s website or its tab.
+pub fn shell_keys(app: &AppHandle, webview: &Webview, module: &str) -> tauri::Result<()> {
+    let (handle, module) = (app.clone(), module.to_string());
+    webview_keys::on_shell_keys(webview, move |key| match key {
+        ShellKey::F6 => focus_sidebar(&handle),
+        ShellKey::CtrlB => toggle_sidebar(&handle),
+        ShellKey::Ctrl0 => {
+            if let Err(e) = web_zoom::reset(&handle, &module, &format!("{WEB}{module}")) {
+                log::warn!("{module}'s zoom not reset: {e}");
+            }
+        }
+    })
 }
 
 fn focus_sidebar(app: &AppHandle) {
@@ -486,9 +519,11 @@ fn toggle_sidebar(app: &AppHandle) {
     }
 }
 
-/// Every site but `keep`; one that fails to hide is logged and the rest still are.
+/// Every site but `keep` and its tab; one that fails to hide is logged and the rest still are.
 fn hide_others(app: &AppHandle, keep: Option<&str>) {
-    for webview in webs(app).iter().filter(|w| Some(w.label()) != keep) {
+    let kept =
+        |label: &str| keep.is_some_and(|keep| label == keep || label == web_tab::label(keep));
+    for webview in webs(app).iter().filter(|w| !kept(w.label())) {
         if let Err(e) = webview.hide() {
             log::warn!("website {} not hidden: {e}", webview.label());
         }

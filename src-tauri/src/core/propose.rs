@@ -3,6 +3,7 @@ use std::sync::RwLock;
 use serde::{Deserialize, Serialize};
 
 use super::command::{Card, Draft};
+use super::pasted as pasted_text;
 use super::quoted;
 use super::registry::{CommandError, ModuleRegistry};
 use crate::ports::{Answer, Image, Interpretation, Interpreter, PortError};
@@ -90,11 +91,14 @@ fn context(text: &str, off: &[&str]) -> String {
 
 /// RF-02, RF-03, RF-05: phrase → typed command (Claude) → schema validation → card, or a question's answer, whose
 /// text `piece` gets as it is written. `current` is the card being corrected by text; `module` is the one the user
-/// picked from the choices. RF-49: `image`, a receipt's
-/// photo, is read with the phrase.
+/// picked from the choices. RF-49: `image`, a receipt's photo, is read with the phrase; `pasted`, a long text pasted
+/// with it (already in `text` as its numbered block), is where a note's `body_lines` are copied from (RF-70).
+// Each argument is a part of the request the bar sent; grouping them in a struct would only rename them.
+#[allow(clippy::too_many_arguments)]
 pub async fn propose(
     text: &str,
     image: Option<&Image>,
+    pasted: Option<&str>,
     current: Option<Draft>,
     module: Option<&str>,
     interpreter: &dyn Interpreter,
@@ -155,9 +159,15 @@ pub async fn propose(
                     *new = old.clone();
                 }
             }
+            pasted_text::resolve(&mut draft.command.payload, pasted)?;
             let registry = registry.read().unwrap();
             let schema = registry.schema(&draft.command.module, &draft.command.action)?;
-            quoted::drop_unquoted(&mut draft, schema, text, current.as_ref());
+            // A quote across lines of the pasted text is found in the text itself, without its line numbers.
+            let quotable = match pasted {
+                Some(pasted) => format!("{text}\n{pasted}"),
+                None => text.to_string(),
+            };
+            quoted::drop_unquoted(&mut draft, schema, &quotable, current.as_ref());
             BarReply::Card {
                 card: registry.card(draft)?,
             }

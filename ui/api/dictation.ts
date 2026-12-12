@@ -15,13 +15,20 @@ export type Dictation =
   | { state: "text"; text: string }
   | { state: "failed"; error: { code: string; detail: string } };
 
-export const onDictation = (handler: (dictation: Dictation) => void) =>
-  listen<Dictation>("dictation-changed", (event) => handler(event.payload));
+/** The windows whose field dictates (RF-06): the bar, and Home's ask field in the main window. */
+export type DictationWindow = "bar" | "main";
+
+/** With `window`, only what that window dictates (and every download); without it, every window's (Settings). */
+export const onDictation = (handler: (dictation: Dictation) => void, window?: DictationWindow) =>
+  listen<Dictation>("dictation-changed", (event) => handler(event.payload), window && { target: window });
+
+/** RF-06: Home's ask field took or left the focus; meanwhile Ctrl+Space dictates into it. */
+export const dictationField = (focused: boolean) => invoke<void>("dictation_field", { focused }).catch(() => {});
 
 /** The person's "Yes" to downloading a voice model (the bar's, or Settings' choice); its progress arrives as
  * `downloading`. */
 export const downloadWhisperModel = (model: string) => invoke<void>("download_whisper_model", { model });
-/** RF-06: Esc or × ends the bar's voice session (recording or transcribing); a blur never does. */
+/** RF-06: Esc or × ends this window's voice session (recording or transcribing); a blur never does. */
 export const cancelDictation = () => invoke<void>("cancel_dictation");
 /** Stops it: ends as `cancelled`, with the last installed model chosen again. */
 export const cancelWhisperModel = () => invoke<void>("cancel_whisper_model");

@@ -22,10 +22,12 @@ pub fn percent(app: &AppHandle, module: &str) -> u32 {
     app.state::<SettingsState>().get().zoom_of(module)
 }
 
-/// Opens `webview` at `module`'s saved zoom and follows the person's zooming from then on.
+/// Opens `webview` (the module's website or its tab) at `module`'s saved zoom and follows the person's zooming
+/// from then on.
 pub fn follow(app: &AppHandle, webview: &Webview, module: &str) -> tauri::Result<()> {
     webview.set_zoom(factor(percent(app, module)))?;
-    let (handle, module, label) = (app.clone(), module.to_string(), webview.label().to_string());
+    let label = format!("{}{module}", crate::main_window::WEB);
+    let (handle, module) = (app.clone(), module.to_string());
     webview_zoom::on_changed(webview, move |native| {
         let current = percent(&handle, &module);
         // Not the echo of Nexus's own `set_zoom`.
@@ -62,14 +64,20 @@ fn set(app: &AppHandle, module: &str, percent: u32) -> Result<(), SettingsError>
     Ok(())
 }
 
+/// On the website `label` and its tab (RF-34), if open.
 fn apply(app: &AppHandle, label: &str, percent: u32) {
     // Off WebView2's zoom event, like the focus change in `main_window::focus_sidebar`.
-    let (app, label) = (app.clone(), label.to_string());
+    let (app, labels) = (
+        app.clone(),
+        [label.to_string(), crate::web_tab::label(label)],
+    );
     tauri::async_runtime::spawn(async move {
-        if let Some(webview) = app.get_webview(&label)
-            && let Err(e) = webview.set_zoom(factor(percent))
-        {
-            log::warn!("website zoom not set: {e}");
+        for label in labels {
+            if let Some(webview) = app.get_webview(&label)
+                && let Err(e) = webview.set_zoom(factor(percent))
+            {
+                log::warn!("website zoom not set: {e}");
+            }
         }
     });
 }

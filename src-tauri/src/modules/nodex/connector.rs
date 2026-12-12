@@ -68,6 +68,10 @@ impl ModuleConnector for NodexConnector {
         self.0.query(tool, arguments).await
     }
 
+    fn parts(&self, command: &Command) -> Option<Vec<(String, Command)>> {
+        super::parts(command)
+    }
+
     fn secret_fields(&self, action: &str) -> &'static [&'static str] {
         match action {
             "save_secret" => &[super::SECRET_FIELD],

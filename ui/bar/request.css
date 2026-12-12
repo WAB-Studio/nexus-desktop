@@ -45,7 +45,6 @@
 }
 
 .bar-state-hint,
-.bar-state-end,
 .bar-state-muted {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);

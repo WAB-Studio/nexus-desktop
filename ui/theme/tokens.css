@@ -168,6 +168,12 @@
   /* Settings' category list. */
   --settings-nav-width: 200px;
   --content-max-width: 640px;
+  /* RF-34: a website's second tab, before its title is cut. */
+  --web-tab-max-width: 240px;
+  /* The room above the tabs and around each tab's text: with no bottom padding, the line keeps the zoom's height. */
+  --web-tab-padding: 2px;
+  /* A tab's top corners and the curve it flares into the page with. */
+  --web-tab-radius: var(--radius-md);
   /* Every Meetings page (list, a meeting, its words, settings): the window's width next to the sidebar, up to this. */
   --meetings-page-max-width: 1600px;
   --side-column-width: 320px;

@@ -80,6 +80,43 @@
   border-top: var(--border-width) solid var(--color-border);
 }
 
+/* RF-70: a batch's item folds under its name; its fields line up with the card's when open, its ✕ at the right. */
+.card-batch-item {
+  position: relative;
+}
+
+.card-batch-item {
+  display: block;
+  min-width: 0;
+}
+
+/* The item sits in the list's one-column control, so it lays out its own two columns instead of a subgrid. */
+.card-batch-item > .disclosure {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
+}
+
+.card-batch-item > .disclosure > .disclosure-summary {
+  grid-column: 1 / -1;
+  min-height: var(--control-height);
+  padding-inline-end: var(--control-height);
+}
+
+.card-batch-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-batch-remove {
+  position: absolute;
+  top: var(--space-2);
+  right: 0;
+}
+
 .card-input,
 .card-adorned {
   box-sizing: border-box;
@@ -229,6 +266,10 @@ textarea.card-text {
 }
 
 .card-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
   min-height: var(--button-height);
   padding: 0 var(--space-4);
   border: var(--border-width) solid var(--color-control-border);

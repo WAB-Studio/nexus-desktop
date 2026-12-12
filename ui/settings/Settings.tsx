@@ -185,6 +185,8 @@ function Update({ version, onError }: { version: string; onError: (code: string)
   // The last install didn't work (here or in the background); Nexus tries again by itself.
   const [installFailed, setInstallFailed] = useState(false);
   const [diskFull, setDiskFull] = useState(false);
+  // A dev build (`tauri:dev`) never updates.
+  const [dev, setDev] = useState(false);
 
   const check = () => {
     setNewer(undefined);
@@ -194,7 +196,11 @@ function Update({ version, onError }: { version: string; onError: (code: string)
         setInstallFailed(check.installFailed);
         setDiskFull(check.diskFull);
       },
-      () => setNewer(false),
+      (e) => {
+        if (errorCode(e) !== "dev_build") return setNewer(false);
+        setDev(true);
+        setNewer(null);
+      },
     );
   };
   useEffect(check, []);
@@ -222,7 +228,7 @@ function Update({ version, onError }: { version: string; onError: (code: string)
         </p>
 
       )}
-      {newer === null && <p className="settings-hint">{t("settings.upToDate")}</p>}
+      {newer === null && <p className="settings-hint">{t(dev ? "settings.devBuild" : "settings.upToDate")}</p>}
       {newer === false && (
         <>
           <p role="alert" className="settings-error">

@@ -1,6 +1,6 @@
-//! RF-65: a meeting's Nodex note out of Nodex and back. "Remove from Nodex" moves it to Nodex's trash and "Restore"
+//! RF-65: a meeting's Nodex note out of Nodex and back. "Remove from Nodex" moves it to Nodex's trash and "Send to Nodex"
 //! brings it back (Nodex's REST doors, `nodex_trash`); opening a meeting checks whether its note is still in Nodex.
-//! "Send again" for a note gone from Nodex is `send_meeting_note`. Clicks, not sync: they work with "Sync to Nodex" off.
+//! "Send to Nodex" for a note gone from Nodex is `send_meeting_note`. Clicks, not sync: they work with "Sync to Nodex" off.
 
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};

@@ -49,6 +49,7 @@ fn wordbook_lookups_become_cards() {
             text,
             None,
             None,
+            None,
             Some(wordbook::ID),
             &FakeInterpreter { expects, payload },
             &registry,
