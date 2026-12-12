@@ -59,7 +59,7 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
 - The outbox (`core/outbox.rs`) saves and sends only while the person waits: `confirm` upserts the command, sends it
   once, marks any error `failed` and returns it; the card stays with Retry/Cancel or the app's reason. Nothing typed
   is queued; with Claude unavailable the phrase stays in the input.
-- Background jobs (TimeLog upload, Gmail, meeting processing and notes, study blocks) keep their own retry loops and
+- Background jobs (TimeLog upload, Gmail, meeting processing and notes, study blocks, backup) keep their own retry loops and
   report to `core/background.rs` (`BackgroundJobs`), shown in the Sync view.
 - Background notifications go through `core::notices::Notices` (once per kind, remembered in the `notified` table).
   Every notification carries a kind from `core::notifications::KINDS`; `GatedNotifier` applies the switches and the
@@ -83,15 +83,45 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
 - One local store: SQLCipher (`rusqlite` with `bundled-sqlcipher-vendored-openssl`, append-only migrations in
   `adapters/store.rs`), key generated on first run and kept only in the credential store. If it can't open, Nexus
   doesn't start; never an unencrypted fallback.
-- Secrets only through `SecretStore` (Windows credential store): Supabase session, Deepgram key, Gmail tokens, meetings
-  MCP key, test MCP activation. Nothing secret in files or in `settings.json`.
+- Secrets only through `SecretStore` (Windows credential store): Supabase session, Deepgram key, Gmail tokens, Google
+  Drive tokens, meetings MCP key, test MCP activation. Nothing secret in files or in `settings.json`.
 - Settings in `<app config>/settings.json` (`core::settings::Settings`, `serde(default)`, temp file + rename); one
   command per change, which applies and saves it.
 - One sign-in: the Supabase session signs every app MCP, TimeLog's upload, the email webhook and Nodex's REST doors;
   embedded sites get it as their `@supabase/ssr` cookie with an empty refresh token.
 - The main window's last answers are kept in the store's `view_cache` (`ui/common/kept.ts`, `useKept`), never in
   localStorage; forgotten on sign-out, range delete and the end of a test run.
-- Nothing is collected before the privacy terms are accepted (`settings::consented`, RF-64).
+- Nothing is collected before the privacy terms are accepted (`settings::consented`, RF-64). A new third-party
+  processor (as Google Drive for the backup) bumps the terms version, so everyone accepts again.
+
+## Backup (RF-66)
+
+- Only what lives on this PC: the store, `settings.json` and the edited rules. Never `SecretStore` entries
+  (Supabase, Deepgram, Gmail, Drive), Whisper models, the GPU pack or the view cache.
+- A copy is `nexus-YYYY-MM-DD.age`: an `age` (X25519) encrypted zip with `manifest.json` (format, app version, date,
+  store migration, temporary store key), `store.db`, `settings.json` and `rules/`. `store.db` is exported hot with
+  `sqlcipher_export` into a copy under a fresh random key; the store is never plaintext on disk.
+- Keys: 32 random bytes, shown once as a 24-word `bip39` phrase (wordlist per UI language). Only the public key is
+  kept, in `settings.json`; the phrase and the private key are stored nowhere. "Change phrase" makes a new key; old
+  copies keep the old one.
+- Meeting audio (off by default) is incremental: one `audio/<meeting id>.flac.age` per meeting, tracked in
+  `backup_audio`; audio of a deleted meeting is deleted from Drive on the next run.
+- Daily, a background job in `BackgroundJobs`; it never runs while a meeting records. Copies older than 28 days are
+  deleted from the folder «Nexus — respaldo».
+- Restore stages first: decrypt to a temp dir, check the manifest, only then replace store, settings and rules,
+  rekey the store to this PC's key and restart. Any failure (a wrong phrase included) leaves everything as it was.
+- Drive behind the `BackupDrive` port; test mode uses a fake Drive (`drive_down` scenario).
+- Commands in `commands/backup.rs`: `backup_status`, `backup_connect`, `backup_activate`, `backup_confirm`,
+  `backup_now`, `backup_set_audio`, `backup_copies`, `backup_restore`, `backup_disconnect`; event `backup-changed`.
+
+## Google
+
+- One Google OAuth client (`NEXUS_GOOGLE_CLIENT_ID`/`SECRET`) for every build, Gmail and Drive alike: `drive.file`
+  only sees files created by that client, so a copy made by one build must be readable by the next.
+- Drive asks only `drive.file`, with `include_granted_scopes` and the Gmail account as `login_hint`.
+- Separate tokens per Google scope in `SecretStore`: Gmail's per account, Drive's on their own.
+- Disconnecting Gmail or Drive only deletes the local tokens; never call Google's revoke, which would drop both grants
+  of the shared client. Copies stay in Drive.
 
 ## Security
 

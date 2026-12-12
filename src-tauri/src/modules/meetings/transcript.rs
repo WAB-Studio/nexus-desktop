@@ -199,6 +199,27 @@ fn join_chunks(dir: &Path, channel: Channel) -> io::Result<Option<PathBuf>> {
     Ok(Some(path))
 }
 
+/// RF-66: both channels as one stereo FLAC at `path` (the others left, the mic right, the shorter padded with
+/// silence), a block at a time; `false` if the meeting recorded nothing.
+pub fn stereo_flac(dir: &Path, path: &Path) -> io::Result<bool> {
+    let (app_spec, app) = stream(dir, Channel::App)?;
+    let (mic_spec, mic) = stream(dir, Channel::Mic)?;
+    let Some(spec) = app_spec.or(mic_spec) else {
+        return Ok(false);
+    };
+    let (mut app, mut mic) = (app.fuse(), mic.fuse());
+    let samples = std::iter::from_fn(move || match (app.next(), mic.next()) {
+        (None, None) => None,
+        (others, me) => Some([others.unwrap_or(0), me.unwrap_or(0)]),
+    })
+    .flatten();
+    if flac::write(path, 2, spec.sample_rate as usize, samples)? == 0 {
+        fs::remove_file(path)?;
+        return Ok(false);
+    }
+    Ok(true)
+}
+
 /// The channel's format and its samples downmixed to mono, read a chunk at a time; no format if it recorded nothing.
 fn stream(
     dir: &Path,

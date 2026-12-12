@@ -66,11 +66,7 @@ pub async fn download(
     result
 }
 
-async fn fetch(
-    zip: &Path,
-    size: u64,
-    progress: impl Fn(u8),
-) -> Result<(), PortError> {
+async fn fetch(zip: &Path, size: u64, progress: impl Fn(u8)) -> Result<(), PortError> {
     if let Some(parent) = zip.parent() {
         fs::create_dir_all(parent).map_err(failed)?;
     }

@@ -7,6 +7,7 @@ import { Skeleton } from "../common/Skeleton";
 import { TestMcpSwitch } from "../testing/TestMcpSwitch";
 import { moveFocus } from "../window/keys";
 import { Account } from "./Account";
+import { Backup } from "./Backup";
 import { ClaudeApps } from "./ClaudeApps";
 import { Data } from "./Data";
 import { Focus } from "./Focus";
@@ -36,7 +37,7 @@ const lastSection = (): Section => {
   return SECTIONS.find((section) => section === stored) ?? SECTIONS[0];
 };
 
-/** Settings (RF-14, RF-30, RF-40 to RF-43, RF-47, RF-50, RF-59, RF-60, RF-62, RNF-05, RNF-14), one tab at a time. */
+/** Settings (RF-14, RF-30, RF-40 to RF-43, RF-47, RF-50, RF-59, RF-60, RF-62, RF-66, RNF-05, RNF-14), one tab at a time. */
 export function Settings() {
   const { t } = useTranslation();
   const [current, setCurrent] = useState<Saved | null>(null);
@@ -127,6 +128,7 @@ export function Settings() {
         return (
           <>
             <Data onError={setError} />
+            <Backup />
             {current && <Update version={current.version} onError={setError} />}
             <TestMcpSwitch />
           </>

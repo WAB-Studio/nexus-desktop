@@ -23,9 +23,11 @@ pub enum Job {
     Meetings,
     /// Gmail receipts to HomeFund's Inbox (RF-14).
     Gmail,
+    /// The daily encrypted copy to the person's Google Drive (RF-66).
+    Backup,
 }
 
-pub const JOBS: [Job; 3] = [Job::Timelog, Job::Meetings, Job::Gmail];
+pub const JOBS: [Job; 4] = [Job::Timelog, Job::Meetings, Job::Gmail, Job::Backup];
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -88,9 +90,9 @@ struct Attempt {
 #[derive(Default)]
 pub struct BackgroundJobs {
     attempts: Mutex<HashMap<Job, Attempt>>,
-    wake: [Notify; 3],
+    wake: [Notify; JOBS.len()],
     /// Told when a try ends, for "Retry now" to wait on it.
-    tried: [Notify; 3],
+    tried: [Notify; JOBS.len()],
     /// Jobs a "Retry now" is waiting on: a second press joins it instead of waking the job again.
     retrying: Mutex<HashSet<Job>>,
     /// Whether sync is paused. Each try holds a read guard (`gate`), so pausing waits for the tries

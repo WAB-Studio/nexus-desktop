@@ -243,6 +243,15 @@ pub fn run() {
             commands::reminders::cancel_upcoming_reminder,
             commands::reminders::move_reminder,
             commands::reminders::local_mcp,
+            commands::backup::backup_status,
+            commands::backup::backup_connect,
+            commands::backup::backup_activate,
+            commands::backup::backup_confirm,
+            commands::backup::backup_now,
+            commands::backup::backup_set_audio,
+            commands::backup::backup_copies,
+            commands::backup::backup_restore,
+            commands::backup::backup_disconnect,
         ])
         .build(tauri::generate_context!());
     let app = match app {
@@ -296,6 +305,11 @@ fn wait_for_send(app: &tauri::AppHandle, code: Option<i32>) -> bool {
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     // First, so every line of this start follows it in the log.
     log::info!("started");
+    // RF-66: a restored copy goes in place before anything reads the settings, the rules or the store.
+    modules::backup::restore::apply_at_start(
+        &app.path().app_data_dir()?,
+        &app.path().app_config_dir()?,
+    );
     // First: the modules' rules live in the config folder, and the other setups read the registry.
     app.manage(RwLock::new(modules::registry(
         &app.path().app_config_dir()?,
@@ -312,6 +326,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(core::background::BackgroundJobs::default());
     modules::reminders::runtime::setup(app);
     testing::setup(app)?;
+    // After the store, the background jobs and the test MCP.
+    modules::backup::runtime::setup(app);
     app.manage(Arc::new(screen::HeldScreen::default()));
     app.manage(commands::review::ReviewState::default());
     bar::setup(app, saved.shortcut.as_deref())?;

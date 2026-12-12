@@ -106,7 +106,7 @@ pub fn setup(app: &App) {
 }
 
 /// An update never cuts a recording short (RF-28).
-fn recording(app: &AppHandle) -> bool {
+pub(crate) fn recording(app: &AppHandle) -> bool {
     use crate::modules::meetings::{overview::Stage, runtime};
     app.try_state::<runtime::MeetingsState>().is_some()
         && runtime::current(app)

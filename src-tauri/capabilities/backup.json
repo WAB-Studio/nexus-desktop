@@ -1,0 +1,17 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "backup",
+  "description": "Main window (Settings): the encrypted backup to the person's Google Drive (RF-66)",
+  "webviews": ["main"],
+  "permissions": [
+    "allow-backup-status",
+    "allow-backup-connect",
+    "allow-backup-activate",
+    "allow-backup-confirm",
+    "allow-backup-now",
+    "allow-backup-set-audio",
+    "allow-backup-copies",
+    "allow-backup-restore",
+    "allow-backup-disconnect"
+  ]
+}

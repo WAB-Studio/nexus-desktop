@@ -9,7 +9,7 @@ use crate::adapters::google::Gmail;
 use crate::core::background::{BackgroundJobs, JOBS, Job, JobStatus};
 use crate::modules::meetings::runtime::MeetingsState;
 use crate::modules::meetings::state::MeetingState;
-use crate::modules::{homefund, meetings, timelog};
+use crate::modules::{backup, homefund, meetings, timelog};
 use crate::ports::meeting_store::MeetingStore;
 
 #[tauri::command]
@@ -42,6 +42,7 @@ pub fn list<R: Runtime>(app: &AppHandle<R>) -> Vec<JobStatus> {
                 Job::Timelog if on(timelog::ID) => 0,
                 Job::Meetings if on(meetings::ID) => processing(app) + notes_waiting(app),
                 Job::Gmail if on(homefund::ID) && gmail_connected(app) => 0,
+                Job::Backup if backup::runtime::ready(app) => 0,
                 _ => return None,
             };
             Some(jobs.status(job, pending))

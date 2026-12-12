@@ -14,7 +14,8 @@ use crate::core::command::{Command, Labels};
 use crate::core::outbox::{CommandStatus, HistoryEntry};
 use crate::ports::{InboxNote, InboxNotes, NoticeMemory, PortError, SecretStore, Store};
 
-const KEY_NAME: &str = "store-key";
+/// The store's key in the credential store.
+pub const KEY_NAME: &str = "store-key";
 
 // Append-only: a released migration is never edited.
 const MIGRATIONS: &[&str] = &[
@@ -96,7 +97,14 @@ const MIGRATIONS: &[&str] = &[
     super::view_cache::SCHEMA,
     // RF-65: each meeting's note in Nodex's trash or gone from it.
     super::meeting_store::NOTE_STATES,
+    // RF-66: the meetings whose audio is already in the person's Drive.
+    super::backup_store::SCHEMA,
 ];
+
+/// How many migrations this version knows: a backup from a newer store is not restored (RF-66).
+pub fn migrations() -> usize {
+    MIGRATIONS.len()
+}
 
 pub struct SqlCipherStore {
     conn: Mutex<Connection>,

@@ -117,8 +117,7 @@ fn fill(
                 let lines: String = turns
                     .iter()
                     .map(|t| {
-                        let who =
-                            voice_name(&detail.voices, &t.speaker_label, language() == "es");
+                        let who = voice_name(&detail.voices, &t.speaker_label, language() == "es");
                         format!("**{who}** [{}] {}\n\n", clock(t.start_ms), t.text)
                     })
                     .collect();

@@ -5,6 +5,7 @@ pub mod activity;
 pub mod app_probe;
 pub mod assistant;
 pub mod audio;
+pub mod backup;
 pub mod chat;
 pub mod extractor;
 pub mod focus;

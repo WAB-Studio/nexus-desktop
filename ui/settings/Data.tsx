@@ -12,6 +12,10 @@ const range = (from: string, to: string): [number, number] => [
   to ? new Date(`${to}T23:59:59.999`).getTime() : Number.MAX_SAFE_INTEGER,
 ];
 
+/** A size in bytes as megabytes in the UI language ("1.8 MB"). */
+export const megabytes = (bytes: number, locale: string) =>
+  new Intl.NumberFormat(locale, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 }).format(bytes / 1e6);
+
 /** RF-42 (database) and RF-43 (log). */
 export function Data({ onError }: { onError: (code: string) => void }) {
   const { t, i18n } = useTranslation();
@@ -29,11 +33,6 @@ export function Data({ onError }: { onError: (code: string) => void }) {
   }, [onError]);
 
   const fail = (e: unknown) => onError(errorCode(e));
-  const megabytes = new Intl.NumberFormat(i18n.language, {
-    style: "unit",
-    unit: "megabyte",
-    maximumFractionDigits: 1,
-  });
 
   const exporting = useAction(() => {
     setDone(null);
@@ -54,7 +53,7 @@ export function Data({ onError }: { onError: (code: string) => void }) {
       <fieldset className="settings-group">
         <legend>{t("settings.data")}</legend>
         {size !== null && (
-          <p className="settings-hint">{t("settings.size", { size: megabytes.format(size / 1e6) })}</p>
+          <p className="settings-hint">{t("settings.size", { size: megabytes(size, i18n.language) })}</p>
         )}
         <div className="settings-row">
           {/* The UI language's date order, never WebView2's (R3-16). */}

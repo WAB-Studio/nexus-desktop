@@ -176,6 +176,15 @@ const COMMANDS: &[&str] = &[
     "quit",
     "view_cache",
     "keep_view",
+    "backup_status",
+    "backup_connect",
+    "backup_activate",
+    "backup_confirm",
+    "backup_now",
+    "backup_set_audio",
+    "backup_copies",
+    "backup_restore",
+    "backup_disconnect",
 ];
 
 fn main() {

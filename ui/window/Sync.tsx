@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import arrow from "@fluentui/svg-icons/icons/arrow_right_20_regular.svg?raw";
-import info from "@fluentui/svg-icons/icons/info_20_regular.svg?raw";
 import { Button } from "../common/Button";
 import { Skeleton } from "../common/Skeleton";
 import { useKept } from "../common/kept";
@@ -11,6 +10,7 @@ import { retrySync, syncJobs, type SyncJob, type SyncStatus } from "../api/sync"
 import { stamp } from "../meetings/live";
 import { accountState, ago, useGmailAccounts } from "../settings/GmailAccounts";
 import { brandLogo, logoFor } from "./icons";
+import driveLogo from "../assets/logos/googledrive.svg";
 import { Disclosure } from "../common/Disclosure";
 import "./sync.css";
 
@@ -21,6 +21,8 @@ const ENDS: Record<SyncJob, [string | undefined, string | undefined]> = {
   gmail: [brandLogo, logoFor("homefund")],
   meetings: [logoFor("meetings"), logoFor("nodex")],
   timelog: [logoFor("timelog"), logoFor("timelog")],
+  // RF-66: Nexus's data to the person's Google Drive.
+  backup: [brandLogo, driveLogo],
 };
 
 /** How a job reads, here and on Home, so both always say the same. */
@@ -98,10 +100,6 @@ export function Sync() {
           </ul>
         </>
       )}
-      <p className="sync-note">
-        <span className="sync-note-icon" aria-hidden dangerouslySetInnerHTML={{ __html: info }} />
-        {t("window.sync.note")}
-      </p>
     </section>
   );
 }

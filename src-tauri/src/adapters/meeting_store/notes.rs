@@ -18,7 +18,10 @@ pub fn all(conn: &Connection) -> rusqlite::Result<Vec<NoteState>> {
             synced_at_ms: r.get::<_, Option<String>>(2)?.map(|at| ms(&at)),
             last_error: r.get(3)?,
             tries: r.get::<_, i64>(4)?.max(0) as u32,
-            removed: r.get::<_, Option<String>>(5)?.as_deref().and_then(removed_of),
+            removed: r
+                .get::<_, Option<String>>(5)?
+                .as_deref()
+                .and_then(removed_of),
         })
     })?
     .collect()
