@@ -50,8 +50,7 @@ pub fn label(web: &str) -> String {
 pub fn tab(app: &AppHandle, module: &str) -> Option<Tab> {
     app.get_webview(&label(&format!("{WEB}{module}")))?;
     let tabs = app.state::<Tabs>();
-    let tab = tabs.0.lock().unwrap().get(module).cloned();
-    tab
+    tabs.0.lock().unwrap().get(module).cloned()
 }
 
 /// Whether `module`'s tab shows rather than its website.
@@ -184,13 +183,11 @@ pub async fn close(app: &AppHandle, module: &str) -> tauri::Result<()> {
 fn retitle(app: &AppHandle, module: &str, title: String) {
     let front = {
         let tabs = app.state::<Tabs>();
-        let front = tabs
-            .0
+        tabs.0
             .lock()
             .unwrap()
             .get(module)
-            .is_none_or(|tab| tab.front);
-        front
+            .is_none_or(|tab| tab.front)
     };
     set(app, module, Some(Tab { title, front }));
 }
