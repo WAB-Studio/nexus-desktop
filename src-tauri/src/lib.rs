@@ -237,6 +237,7 @@ pub fn run() {
             commands::dictation::set_whisper_model,
             commands::dictation::download_whisper_model,
             commands::dictation::cancel_whisper_model,
+            commands::dictation::cancel_dictation,
             commands::dictation::whisper_gpu,
             commands::dictation::download_whisper_gpu,
             commands::dictation::cancel_whisper_gpu,

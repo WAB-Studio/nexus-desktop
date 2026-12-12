@@ -424,7 +424,7 @@ test("a person already in HomeFund: the refusal reads in the person's language a
   expect(screen.getByDisplayValue("lunch")).toBeTruthy();
 });
 
-test("dictation: the transcribed text takes the same path as a typed phrase", async () => {
+test("dictation: the words show while said, a blur doesn't end it, and the text takes the same path as a typed phrase", async () => {
   const interpreted: unknown[] = [];
   mockIPC(
     (cmd, args) => {
@@ -437,11 +437,18 @@ test("dictation: the transcribed text takes the same path as a typed phrase", as
   );
   render(<Bar />);
 
-  // What Whisper sends from Rust after Ctrl+Space is released.
+  // What Whisper sends from Rust: the words while they are said, "Transcribing…" after the pause, then the text.
   await waitFor(async () => {
     await emit("dictation-changed", { state: "recording" });
     screen.getByText(i18n.t("dictation.recording"));
   });
+  await emit("dictation-changed", { state: "partial", text: "41000" });
+  await screen.findByDisplayValue("41000");
+  // RF-06: a window taking the focus (a game) never ends the dictation.
+  blur.current();
+  await emit("dictation-changed", { state: "transcribing" });
+  await screen.findByText(i18n.t("dictation.transcribing"));
+  expect(hideBar).not.toHaveBeenCalled();
   await emit("dictation-changed", { state: "text", text: "41000 almuerzo" });
 
   await screen.findByText("ok");

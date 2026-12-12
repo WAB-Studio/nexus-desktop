@@ -1,24 +1,48 @@
-/* The window is exactly as tall as .bar (see fitBarTo): while it catches up, no scrollbar takes the width. Past its
-   maximum height (`bar-clamped`) the page scrolls. The bar paints the design's frame color itself. */
+/* The window is as tall as .bar, up to its maximum (see fitBarTo). The bar never outgrows the window: past the
+   maximum (`bar-clamped`) only .bar-body scrolls, inside the bar's own background, and while the window catches up
+   nothing scrolls, so no scrollbar takes the width. The bar paints the design's frame color itself. */
 html,
 body {
   overflow: hidden;
   background: var(--color-sidebar);
 }
 
-html.bar-clamped {
-  overflow-y: auto;
+.bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-height: 100vh;
+  overflow: hidden;
+  background: var(--color-sidebar);
 }
 
-.bar {
-  display: grid;
-  gap: var(--space-3);
+.bar > * {
+  flex: none;
+  min-width: 0;
+}
+
+/* What follows the input row: lines, the progress, the answer or the card. */
+.bar-body {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden;
   padding-block-end: var(--space-4);
 }
 
-/* Only the input row (the answer's live region is always there, empty): no padding and no line under it. */
-.bar:not(:has(> :not(.bar-head, .bar-ask, .bar-live, .attachments), > .bar-live > *)) {
-  padding-block-end: 0;
+html.bar-clamped .bar-body {
+  overflow-y: auto;
+}
+
+.bar-body-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+/* Only the input row (the answer's live region is always there, empty): no box, so no gap or padding under it. */
+.bar-body:not(:has(> .bar-body-content > :not(.bar-live), > .bar-body-content > .bar-live > *)),
+.bar-body:not(:has(> .bar-body-content > :not(.bar-live), > .bar-body-content > .bar-live > *)) > .bar-body-content {
+  display: contents;
 }
 
 /* RF-01: after Enter the bar is a working card: this header is its handle (dragging it moves the window), with the
@@ -70,7 +94,7 @@ html.bar-clamped {
   padding: 0 var(--space-4);
 }
 
-.bar:has(> :not(.bar-head, .bar-ask, .bar-live, .attachments), > .bar-live > *) > .bar-ask {
+.bar:has(> .bar-body > .bar-body-content > :not(.bar-live), > .bar-body > .bar-body-content > .bar-live > *) > .bar-ask {
   border-bottom: var(--border-width) solid var(--color-border);
 }
 
@@ -105,7 +129,8 @@ html.bar-clamped {
 }
 
 /* Everything under the input row keeps the frame's margins. */
-.bar > :not(.bar-head, .bar-ask, .bar-live),
+.bar > .attachments,
+.bar-body-content > :not(.bar-live),
 .bar-live > * {
   margin-inline: var(--space-4);
 }

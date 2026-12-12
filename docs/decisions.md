@@ -188,6 +188,8 @@ component and reaches every instance.
   follow Windows' theme and locale, not the app's.
 - Pop-ups (Picker lists, the calendar, menus) stack with `--z-popover`. In the bar a Picker's list opens in the flow
   (`.bar .picker-list`), since the window is only as tall as its content.
+- The bar's window is as tall as its content up to 60 % of the work area (`fitBarTo`); past it only `.bar-body`
+  scrolls, and `.bar` never outgrows the window, so nothing renders outside its background.
 - Long lists and transcripts render through `@tanstack/react-virtual`. Markdown through `ui/markdown/Markdown.tsx`
   (react-markdown, no raw HTML); links open in the default browser through `open_link`.
 
@@ -241,6 +243,10 @@ component and reaches every instance.
 - Dictation: whisper-rs on the CPU with 8-bit `q8_0` models (`small` by default), downloaded to `<app data>/whisper/`
   through a `.part` file checked by size and SHA-256, loaded on use and released after 60 s. Spanish first, English
   only if Whisper says so. Downloads can be cancelled.
+- The bar's dictation is live (`dictation/live.rs`): `small` on the CPU re-transcribes the uncommitted audio about
+  once a second; past 10 s it commits the words before the quietest 300 ms and goes on from there, so a pass never
+  covers more than ~10 s. The end of speech is 0.8 s under the room's noise floor (`dictation/endpoint.rs`), not a
+  fixed level. A voice session survives a blur; only Esc or × (`cancel_dictation`) ends it.
 - `.cargo/config.toml` sets CMake's MSVC Release flags (`/O2`) and `GGML_NATIVE=OFF`; without them a release build's
   whisper.cpp is unoptimized or uses CPU features other PCs lack.
 - GPU pack (RF-58): `whisper-server` built with Vulkan by `.github/workflows/whisper-vulkan.yml`, attached to every

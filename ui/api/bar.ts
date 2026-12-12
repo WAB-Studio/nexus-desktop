@@ -3,9 +3,11 @@ import { invoke } from "./invoke";
 import { listen } from "@tauri-apps/api/event";
 import { currentMonitor, getCurrentWindow, LogicalSize, PhysicalPosition } from "@tauri-apps/api/window";
 
-/** Hides the bar; `why` (a fixed code, never what was typed) goes to the log (RF-67). */
+/** Hides the bar; `why` (a fixed code, never what was typed) goes to the log (RF-67). Closing the bar ends its voice
+ * session (RF-06): a blur that leaves it open never does. */
 export const hideBar = (why: string) => {
   invoke<void>("log_bar_close", { why, kept: false }).catch(() => {});
+  invoke<void>("cancel_dictation").catch(() => {});
   return getCurrentWindow().hide();
 };
 
@@ -15,13 +17,17 @@ export const logBarKept = (why: string) => invoke<void>("log_bar_close", { why, 
 /** Mirror `bar::WIDTH` and `bar::HEIGHT`: the design width and the input alone. */
 const WIDTH = 640;
 const MIN_HEIGHT = 56;
+/** RF-01: a long answer grows the bar up to this share of the screen's work area, then scrolls inside it. */
+const MAX_SHARE = 0.6;
 
 /**
- * Keeps the window as tall as `element`, at most the screen's work area: a taller window first moves up, and past
- * the whole work area the page scrolls. Returns the cleanup. One resize per frame, and only when the height really
- * changed: resizing on every observation made the bar oscillate.
+ * Keeps the window as tall as `bar` would be with all of `body` showing, at most `MAX_SHARE` of the screen's work
+ * area: past that `body` scrolls inside the bar (`bar-clamped`), which never outgrows the window. A taller window
+ * first moves up so its bottom stays on the screen. `content` is `body`'s only child: its height changes even while
+ * `body` is clamped. Returns the cleanup. One resize per frame, and only when the height really changed: resizing on
+ * every observation made the bar oscillate.
  */
-export function fitBarTo(element: HTMLElement) {
+export function fitBarTo(bar: HTMLElement, body: HTMLElement, content: HTMLElement) {
   const window = getCurrentWindow();
   let shown = 0;
   let frame = 0;
@@ -29,11 +35,12 @@ export function fitBarTo(element: HTMLElement) {
   const fit = async () => {
     const area = (await currentMonitor())?.workArea;
     const scale = await window.scaleFactor();
-    const max = area ? Math.floor(area.size.height / scale) : screen.availHeight;
-    const content = Math.max(Math.ceil(element.offsetHeight), MIN_HEIGHT);
-    const height = Math.min(content, max);
-    // Clamped, the page scrolls; otherwise no scrollbar takes the width while the window catches up.
-    document.documentElement.classList.toggle("bar-clamped", content > max);
+    const screenHeight = area ? area.size.height / scale : screen.availHeight;
+    const max = Math.floor(screenHeight * MAX_SHARE);
+    // What `body` hides while it is clamped or the window is catching up.
+    const natural = Math.ceil(bar.offsetHeight + body.scrollHeight - body.clientHeight);
+    const height = Math.max(MIN_HEIGHT, Math.min(natural, max));
+    document.documentElement.classList.toggle("bar-clamped", natural > max);
     if (height === shown) return;
     shown = height;
     // Centered when shown, the bar would grow past the screen's bottom (over the taskbar, cut off): it moves up.
@@ -53,7 +60,8 @@ export function fitBarTo(element: HTMLElement) {
       fitting = fitting.then(fit).catch(() => {});
     });
   });
-  observer.observe(element);
+  observer.observe(bar);
+  observer.observe(content);
   return () => {
     observer.disconnect();
     cancelAnimationFrame(frame);

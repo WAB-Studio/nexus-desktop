@@ -5,7 +5,7 @@ pub mod model;
 pub mod pack;
 pub mod server;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -56,21 +56,68 @@ impl WhisperStt {
         }
     }
 
+    /// Loads `model` ahead of a transcription with it.
+    pub fn prepare_with(&self, model: &Path) -> Result<(), PortError> {
+        self.with_model(model, |_| Ok(()))
+    }
+
+    /// Transcribes with `model` rather than the one chosen in Settings, and says which of `languages` it heard: the
+    /// bar's dictation runs `small` whatever the choice, and keeps the language of its first passes for the next ones.
+    pub fn transcribe_with(
+        &self,
+        model: &Path,
+        samples: &[f32],
+        languages: &[&str],
+    ) -> Result<(String, String), PortError> {
+        // A tag Whisper doesn't know (studyAid's page sends its own) would decode as nonsense: it detects instead.
+        // One with a NUL would panic inside whisper-rs, which aborts the app.
+        let known: Vec<&str> = languages
+            .iter()
+            .copied()
+            .filter(|language| {
+                !language.contains('\0') && whisper_rs::get_lang_id(language).is_some()
+            })
+            .collect();
+        let languages = match known.is_empty() {
+            true => &["auto"][..],
+            false => &known[..],
+        };
+        let [first, others @ ..] = languages else {
+            return Err(PortError::Failed("no language to transcribe in".into()));
+        };
+        let mut audio = trim_silence(samples).to_vec();
+        if audio.len() < MIN_SAMPLES {
+            audio.resize(MIN_SAMPLES, 0.0);
+        }
+        self.with_model(model, |state| {
+            let text = run(state, &audio, first)?;
+            if others.is_empty() {
+                return Ok((text, first.to_string()));
+            }
+            // Only after a first pass: language detection then reuses its short encoder window
+            // (whisper.cpp offers no other way), instead of encoding 30 s.
+            match most_likely(state, languages)? {
+                language if language == *first => Ok((text, language.to_string())),
+                language => Ok((run(state, &audio, language)?, language.to_string())),
+            }
+        })
+    }
+
     fn with_model<T>(
         &self,
+        path: &Path,
         run: impl FnOnce(&mut WhisperState) -> Result<T, PortError>,
     ) -> Result<T, PortError> {
         let mut loaded = self.loaded.lock().unwrap();
-        let path = self.model.lock().unwrap().clone();
-        if loaded.as_ref().is_some_and(|(file, _)| *file != path) {
+        if loaded.as_ref().is_some_and(|(file, _)| file != path) {
             loaded.take();
         }
         if loaded.is_none() {
             let mut parameters = WhisperContextParameters::default();
             // Faster on the CPU too, and nothing here needs DTW timestamps.
             parameters.flash_attn(true);
-            let context = WhisperContext::new_with_params(&path, parameters).map_err(failed)?;
-            *loaded = Some((path, context.create_state().map_err(failed)?));
+            let context = WhisperContext::new_with_params(path, parameters).map_err(failed)?;
+            *loaded = Some((path.to_path_buf(), context.create_state().map_err(failed)?));
         }
         let result = run(&mut loaded.as_mut().expect("loaded above").1);
         drop(loaded);
@@ -92,42 +139,13 @@ impl WhisperStt {
 
 impl SpeechToText for WhisperStt {
     fn prepare(&self) -> Result<(), PortError> {
-        self.with_model(|_| Ok(()))
+        let model = self.model.lock().unwrap().clone();
+        self.prepare_with(&model)
     }
 
     fn transcribe(&self, samples: &[f32], languages: &[&str]) -> Result<String, PortError> {
-        // A tag Whisper doesn't know (studyAid's page sends its own) would decode as nonsense: it detects instead.
-        // One with a NUL would panic inside whisper-rs, which aborts the app.
-        let known: Vec<&str> = languages
-            .iter()
-            .copied()
-            .filter(|language| {
-                !language.contains('\0') && whisper_rs::get_lang_id(language).is_some()
-            })
-            .collect();
-        let languages = match known.is_empty() {
-            true => &["auto"][..],
-            false => &known[..],
-        };
-        let [first, others @ ..] = languages else {
-            return Err(PortError::Failed("no language to transcribe in".into()));
-        };
-        let mut audio = trim_silence(samples).to_vec();
-        if audio.len() < MIN_SAMPLES {
-            audio.resize(MIN_SAMPLES, 0.0);
-        }
-        self.with_model(|state| {
-            let text = run(state, &audio, first)?;
-            if others.is_empty() {
-                return Ok(text);
-            }
-            // Only after a first pass: language detection then reuses its short encoder window
-            // (whisper.cpp offers no other way), instead of encoding 30 s.
-            match most_likely(state, languages)? {
-                language if language == *first => Ok(text),
-                language => run(state, &audio, language),
-            }
-        })
+        let model = self.model.lock().unwrap().clone();
+        Ok(self.transcribe_with(&model, samples, languages)?.0)
     }
 }
 

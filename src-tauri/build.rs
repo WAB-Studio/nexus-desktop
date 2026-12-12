@@ -157,6 +157,7 @@ const COMMANDS: &[&str] = &[
     "set_whisper_model",
     "download_whisper_model",
     "cancel_whisper_model",
+    "cancel_dictation",
     "whisper_gpu",
     "download_whisper_gpu",
     "cancel_whisper_gpu",
