@@ -56,8 +56,9 @@ fn the_apps_order_is_saved_and_a_new_app_goes_last() {
     enabled.reverse();
     let order = registry.reorder_enabled(&enabled).unwrap();
     assert_eq!(order[1], default[1]);
-    // The first slot takes the last enabled app (studyAid, last by default, starts off).
-    assert_eq!(order[0], enabled[0]);
+    // Meetings and studyAid start off, so the first enabled slot is the one that takes the last enabled app.
+    let first_on = default.iter().position(|id| enabled.contains(id)).unwrap();
+    assert_eq!(order[first_on], enabled[0]);
 
     // Saved with an app that no longer exists, and without one that is new (here: the first default one).
     let mut saved: Vec<String> = vec!["gone".into()];
