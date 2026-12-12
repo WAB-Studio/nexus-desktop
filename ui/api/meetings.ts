@@ -1,5 +1,5 @@
 // Tauri commands and events for the meetings area. Types mirror Rust.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 import { listen } from "@tauri-apps/api/event";
 import type { CommandStatus } from "./outbox";
 

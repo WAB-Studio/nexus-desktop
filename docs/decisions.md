@@ -14,7 +14,10 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
 - Lists several changes extend (the `windows` crate features, `COMMANDS` in `build.rs`, `generate_handler!` in
   `lib.rs`, Vite inputs) go one entry per line.
 - Logging through the `log` facade, never `eprintln!`. `tauri-plugin-log` writes `nexus.log` (1 MB × 5). Never log
-  payloads, notes, transcripts or keys; `logging::redact` is only the safety net.
+  payloads, notes, transcripts or keys; `logging::redact` is only the safety net. The log table (RF-67) is one
+  more `tauri-plugin-log` target: `nexus_lib` lines go through a bounded channel to one writer thread
+  (`log_table.rs`), never straight to the store. The UI calls commands only through `ui/api/invoke.ts`, which records
+  a failed command's name and `{ code, detail }` (never its arguments) with `log_ui_error`.
 
 ## Modules and commands
 

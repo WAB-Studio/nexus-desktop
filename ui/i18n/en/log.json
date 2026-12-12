@@ -1,0 +1,15 @@
+{
+  "level": "Level",
+  "area": "Area",
+  "all": "All",
+  "levels": {
+    "info": "Info",
+    "warn": "Warning",
+    "error": "Error"
+  },
+  "time": "Time",
+  "message": "Message",
+  "lines": "Log lines",
+  "empty": "No lines.",
+  "clear": "Clear"
+}

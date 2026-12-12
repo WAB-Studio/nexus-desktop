@@ -1,5 +1,6 @@
 // RF-61: the Inbox reviewed by talking to Claude. Types mirror `modules::homefund::review` in Rust.
-import { Channel, invoke } from "@tauri-apps/api/core";
+import { Channel } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 
 export interface ReviewItem {
   n: number;

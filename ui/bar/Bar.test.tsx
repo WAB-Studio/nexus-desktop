@@ -349,7 +349,8 @@ test("offline: a clear line, the phrase stays to try again and nothing else is c
   const input = typeAndEnter("41000 lunch");
   await screen.findByText(i18n.t("bar.down.offline"));
   expect((input as HTMLInputElement).value).toBe("41000 lunch");
-  expect(calls).toEqual(["interpret"]);
+  // The failure is only recorded in the log (RF-67).
+  expect(calls).toEqual(["interpret", "log_ui_error"]);
   expect(hideBar).not.toHaveBeenCalled();
   online.mockRestore();
 });

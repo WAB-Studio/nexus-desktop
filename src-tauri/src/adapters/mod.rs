@@ -10,6 +10,7 @@ pub mod deepgram;
 pub mod google;
 pub mod homefund_email;
 pub mod keyring;
+pub mod log_store;
 pub mod mcp;
 pub mod meeting_store;
 pub mod nodex_trash;

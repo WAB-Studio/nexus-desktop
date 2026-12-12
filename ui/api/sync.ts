@@ -1,5 +1,5 @@
 // The Sync view (RF-39): background jobs no one waits on. Types mirror `core::background`.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 
 export type SyncJob = "timelog" | "meetings" | "gmail" | "backup";
 

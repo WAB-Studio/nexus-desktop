@@ -1,5 +1,5 @@
 // The meetings' people, labels tree and types (RF-33). Types mirror Rust (`modules/meetings/directory.rs`).
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 
 export type Person = {
   id: string;

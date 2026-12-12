@@ -13,6 +13,7 @@ import { Data } from "./Data";
 import { Focus } from "./Focus";
 import { DeepgramKey } from "./DeepgramKey";
 import { GmailAccounts } from "./GmailAccounts";
+import { Log } from "./Log";
 import { Notifications } from "./Notifications";
 import { General, Models, Modules, Shortcut } from "./Preferences";
 import { Rules } from "./Rules";
@@ -37,7 +38,7 @@ const lastSection = (): Section => {
   return SECTIONS.find((section) => section === stored) ?? SECTIONS[0];
 };
 
-/** Settings (RF-14, RF-30, RF-40 to RF-43, RF-47, RF-50, RF-59, RF-60, RF-62, RF-66, RNF-05, RNF-14), one tab at a time. */
+/** Settings (RF-14, RF-30, RF-40 to RF-43, RF-47, RF-50, RF-59, RF-60, RF-62, RF-66, RF-67, RNF-05, RNF-14), one tab at a time. */
 export function Settings() {
   const { t } = useTranslation();
   const [current, setCurrent] = useState<Saved | null>(null);
@@ -128,6 +129,7 @@ export function Settings() {
         return (
           <>
             <Data onError={setError} />
+            <Log onError={setError} />
             <Backup />
             {current && <Update version={current.version} onError={setError} />}
             <TestMcpSwitch />

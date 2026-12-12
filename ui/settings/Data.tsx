@@ -1,8 +1,8 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
-import { databaseSize, deleteData, exportData, openLog } from "../api/settings";
-import { ActionButton, Button } from "../common/Button";
+import { databaseSize, deleteData, exportData } from "../api/settings";
+import { Button } from "../common/Button";
 import { DateField } from "../common/DateField";
 import { useAction } from "../common/useAction";
 
@@ -16,7 +16,7 @@ const range = (from: string, to: string): [number, number] => [
 export const megabytes = (bytes: number, locale: string) =>
   new Intl.NumberFormat(locale, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 }).format(bytes / 1e6);
 
-/** RF-42 (database) and RF-43 (log). */
+/** RF-42: the local database. */
 export function Data({ onError }: { onError: (code: string) => void }) {
   const { t, i18n } = useTranslation();
   const [size, setSize] = useState<number | null>(null);
@@ -108,15 +108,6 @@ export function Data({ onError }: { onError: (code: string) => void }) {
             {done}
           </p>
         )}
-      </fieldset>
-
-      <fieldset className="settings-group">
-        <legend>{t("settings.log")}</legend>
-        <div className="settings-row">
-          <ActionButton className="settings-button" action={() => openLog().catch(fail)}>
-            {t("settings.openLog")}
-          </ActionButton>
-        </div>
       </fieldset>
     </>
   );

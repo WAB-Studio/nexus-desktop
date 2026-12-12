@@ -1,0 +1,15 @@
+{
+  "level": "Nivel",
+  "area": "Área",
+  "all": "Todos",
+  "levels": {
+    "info": "Info",
+    "warn": "Aviso",
+    "error": "Error"
+  },
+  "time": "Hora",
+  "message": "Mensaje",
+  "lines": "Líneas del registro",
+  "empty": "No hay líneas.",
+  "clear": "Borrar"
+}

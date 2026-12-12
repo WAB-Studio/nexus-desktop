@@ -1,0 +1,16 @@
+{
+  "capabilities": [
+    {
+      "identifier": "app-log-main",
+      "description": "Main window: the log table in Settings (RF-67) and its failed commands, recorded there",
+      "webviews": ["main"],
+      "permissions": ["allow-log-ui-error", "allow-log-entries", "allow-clear-log"]
+    },
+    {
+      "identifier": "app-log-windows",
+      "description": "Bar, meeting prompt and tray menu: their failed commands, recorded in the log (RF-67)",
+      "windows": ["bar", "meeting-prompt", "tray-menu"],
+      "permissions": ["allow-log-ui-error"]
+    }
+  ]
+}

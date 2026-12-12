@@ -1,5 +1,5 @@
 // The test MCP's switch and indicator (RF-43, RNF-07). Types mirror `testing` in Rust.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 import { listen } from "@tauri-apps/api/event";
 
 export interface TestMcpStatus {

@@ -1,0 +1,45 @@
+/* Settings › System › Log: the newest lines of the log table, scrolled inside the group. */
+.log-scroll {
+  max-height: 50vh;
+  overflow: auto;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.log-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+}
+
+.log-table th,
+.log-table td {
+  padding: var(--space-1) var(--space-2);
+  text-align: start;
+  vertical-align: top;
+}
+
+.log-table th {
+  position: sticky;
+  top: 0;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-normal);
+}
+
+.log-table td:last-child {
+  overflow-wrap: anywhere;
+}
+
+.log-nowrap {
+  white-space: nowrap;
+}
+
+.log-warn {
+  color: var(--color-warning);
+}
+
+.log-error {
+  color: var(--color-danger);
+}

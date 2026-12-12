@@ -20,7 +20,10 @@ pub async fn backup_connect(app: AppHandle) -> Result<BackupStatus, BackupError>
             log::warn!("backup: could not open the browser: {e}");
         }
     };
-    runtime::drive(&app).connect(&open).await?;
+    runtime::drive(&app)
+        .connect(&open)
+        .await
+        .inspect_err(|e| log::warn!("backup: connect failed: {e}"))?;
     runtime::changed(&app);
     runtime::run_now(&app);
     Ok(runtime::status(&app))

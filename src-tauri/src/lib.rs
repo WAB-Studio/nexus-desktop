@@ -1,5 +1,6 @@
 pub mod adapters;
 pub mod core;
+pub mod log_table;
 pub mod logging;
 pub mod modules;
 pub mod ports;
@@ -252,6 +253,9 @@ pub fn run() {
             commands::backup::backup_copies,
             commands::backup::backup_restore,
             commands::backup::backup_disconnect,
+            commands::app_log::log_ui_error,
+            commands::app_log::log_entries,
+            commands::app_log::clear_log,
         ])
         .build(tauri::generate_context!());
     let app = match app {
@@ -322,6 +326,12 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     tray::set_muted(app.handle(), notifications::muted(app.handle()));
     adapters::keyring::setup(app);
     commands::outbox::setup(app)?;
+    // RF-67: the log table's writer, once the store is open.
+    log_table::start(
+        app.state::<Arc<adapters::store::SqlCipherStore>>()
+            .inner()
+            .clone(),
+    );
     // Before the runtimes whose background jobs report to it (RF-39).
     app.manage(core::background::BackgroundJobs::default());
     modules::reminders::runtime::setup(app);

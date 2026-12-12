@@ -20,7 +20,10 @@ pub struct DriveFile {
 #[async_trait]
 pub trait BackupDrive: Send + Sync {
     /// Signs in (the browser through `open`, or nothing for a fake) and keeps the access; returns the account.
-    async fn connect(&self, open: &(dyn for<'u> Fn(&'u str) + Send + Sync)) -> Result<String, PortError>;
+    async fn connect(
+        &self,
+        open: &(dyn for<'u> Fn(&'u str) + Send + Sync),
+    ) -> Result<String, PortError>;
     /// The connected account, `None` when not connected.
     fn account(&self) -> Result<Option<String>, PortError>;
     /// Forgets the access on this PC only: the grant stays with Google (Gmail shares the OAuth client).

@@ -1,5 +1,5 @@
 // Meetings' settings pages and search (`commands/meetings_settings.rs`). Types mirror Rust.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 import type { NoteRemoved } from "./meetings";
 
 export type MatchMode = "exact" | "ignore_case";

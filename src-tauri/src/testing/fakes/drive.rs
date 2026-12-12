@@ -72,7 +72,10 @@ impl State {
 
 #[async_trait]
 impl BackupDrive for FakeDrive {
-    async fn connect(&self, _open: &(dyn for<'u> Fn(&'u str) + Send + Sync)) -> Result<String, PortError> {
+    async fn connect(
+        &self,
+        _open: &(dyn for<'u> Fn(&'u str) + Send + Sync),
+    ) -> Result<String, PortError> {
         self.reach()?.connected = true;
         Ok(ACCOUNT.into())
     }

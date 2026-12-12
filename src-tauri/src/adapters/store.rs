@@ -99,6 +99,8 @@ const MIGRATIONS: &[&str] = &[
     super::meeting_store::NOTE_STATES,
     // RF-66: the meetings whose audio is already in the person's Drive.
     super::backup_store::SCHEMA,
+    // RF-67: the log table Settings lists.
+    super::log_store::SCHEMA,
 ];
 
 /// How many migrations this version knows: a backup from a newer store is not restored (RF-66).

@@ -1,5 +1,5 @@
 // Dictation events (RF-06). Types mirror `dictation::Update` in Rust.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 import { listen } from "@tauri-apps/api/event";
 
 export type Dictation =

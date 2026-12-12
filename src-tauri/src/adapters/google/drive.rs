@@ -85,7 +85,10 @@ impl Drive {
 
 #[async_trait]
 impl BackupDrive for Drive {
-    async fn connect(&self, open: &(dyn for<'u> Fn(&'u str) + Send + Sync)) -> Result<String, PortError> {
+    async fn connect(
+        &self,
+        open: &(dyn for<'u> Fn(&'u str) + Send + Sync),
+    ) -> Result<String, PortError> {
         // The Gmail account already connected is the likely one.
         let gmail: Option<Vec<String>> = self
             .secrets

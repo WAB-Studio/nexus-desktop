@@ -185,6 +185,9 @@ const COMMANDS: &[&str] = &[
     "backup_copies",
     "backup_restore",
     "backup_disconnect",
+    "log_ui_error",
+    "log_entries",
+    "clear_log",
 ];
 
 fn main() {

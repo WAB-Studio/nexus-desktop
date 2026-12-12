@@ -1,5 +1,5 @@
 // Backup to the person's own Google Drive (RF-66): Tauri commands and events. Types mirror the core's backup commands.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 import { listen } from "@tauri-apps/api/event";
 
 export interface BackupStatus {
