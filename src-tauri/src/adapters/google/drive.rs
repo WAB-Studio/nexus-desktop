@@ -284,7 +284,8 @@ async fn send(request: RequestBuilder) -> Result<Response, PortError> {
             PortError::Unavailable(format!("drive: {status}"))
         }
         _ if status.is_server_error() => PortError::Unavailable(format!("drive: {status}")),
-        _ => PortError::Failed(format!("drive: {status}")),
+        // Google's reason (e.g. accessNotConfigured when the Drive API is off) says what to fix; it never holds data.
+        _ => PortError::Failed(format!("drive: {status} {reason}")),
     })
 }
 
