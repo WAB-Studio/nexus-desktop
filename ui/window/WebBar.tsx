@@ -44,6 +44,7 @@ export function WebBar({ module }: { module: string }) {
   const choose = (front: boolean) => chooseWebTab(module, front).catch(() => {});
   const title = tab?.title || t("window.tabUntitled");
   const close = t("window.tabClose", { name: title });
+  const closeTab = () => closeWebTab(module).then(() => setTab(null), () => {});
   return (
     <div className="web-bar">
       {tab && (
@@ -57,7 +58,12 @@ export function WebBar({ module }: { module: string }) {
           >
             {name}
           </button>
-          <span className="web-tab web-tab-page">
+          {/* The middle click closes the page's tab, as in a browser; its mouse down would start autoscroll. */}
+          <span
+            className="web-tab web-tab-page"
+            onMouseDown={(e) => e.button === 1 && e.preventDefault()}
+            onAuxClick={(e) => e.button === 1 && closeTab()}
+          >
             <button
               type="button"
               role="tab"
@@ -71,7 +77,7 @@ export function WebBar({ module }: { module: string }) {
               className="web-tab-close"
               aria-label={close}
               title={close}
-              onClick={() => closeWebTab(module).then(() => setTab(null), () => {})}
+              onClick={closeTab}
             >
               <Icon svg={dismissIcon} small />
             </Button>
