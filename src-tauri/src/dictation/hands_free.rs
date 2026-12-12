@@ -1,0 +1,108 @@
+//! When a hands-free dictation is over (RF-56): at Deepgram's end of the phrase (`speech_final`, or `UtteranceEnd`
+//! where noise hides the pause) once it heard words. While Deepgram connects, or once it failed, the local fallback
+//! ends it at a pause in loudness (`endpoint`). Either way at most 30 s, and 4 s with no speech cancels it.
+
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use tauri::AppHandle;
+
+use super::endpoint::Endpoint;
+
+const MAX: Duration = Duration::from_secs(30);
+const NO_SPEECH: Duration = Duration::from_secs(4);
+/// Deepgram not connected by then: the loudness ends this dictation, whatever Deepgram does later.
+const CONNECT_LIMIT: Duration = Duration::from_secs(2);
+const TICK: Duration = Duration::from_millis(50);
+
+pub enum Signal {
+    /// Deepgram's stream opened.
+    Opened,
+    /// Deepgram heard speech start, or words.
+    Speech,
+    /// Deepgram's end of the phrase, after words, and which signal it was.
+    End(&'static str),
+    /// Deepgram failed for this dictation.
+    Failed,
+    /// The loudness changed: speech heard, and a pause after it.
+    Loud { speech: bool, paused: bool },
+}
+
+#[derive(Clone, Copy)]
+enum Mode {
+    Connecting,
+    /// Opened this long after the start: its 4 s with no speech count from there, as the audio waited for it.
+    Deepgram(Duration),
+    Local,
+}
+
+/// The microphone's tap for the loudness: sends `Loud` when it changes.
+pub fn loudness(signals: Sender<Signal>) -> impl FnMut(&[i16]) + Send {
+    let mut endpoint = Endpoint::default();
+    let mut last = (false, false);
+    move |read: &[i16]| {
+        endpoint.push(read);
+        let now = (endpoint.heard_speech(), endpoint.paused());
+        if now != last {
+            last = now;
+            let _ = signals.send(Signal::Loud {
+                speech: now.0,
+                paused: now.1,
+            });
+        }
+    }
+}
+
+/// Watches dictation `id` until it is over, then hands it on (`keep`) or cancels it. `cloud`: Deepgram is
+/// connecting. All senders gone means the microphone stopped: what it has is handed on.
+pub fn watch(app: AppHandle, id: u64, signals: Receiver<Signal>, cloud: bool) {
+    thread::spawn(move || {
+        let started = Instant::now();
+        let mut mode = if cloud { Mode::Connecting } else { Mode::Local };
+        let (mut heard, mut end) = (false, None);
+        let mut loud = (false, false);
+        let (keep, why) = loop {
+            let elapsed = started.elapsed();
+            if matches!(mode, Mode::Connecting) && elapsed >= CONNECT_LIMIT {
+                log::info!(
+                    "dictation: Deepgram not connected yet, the pause is judged by loudness"
+                );
+                mode = Mode::Local;
+            }
+            let (speech, over, since) = match mode {
+                Mode::Connecting => (true, None, elapsed),
+                Mode::Deepgram(opened) => (heard, end, elapsed.saturating_sub(opened)),
+                Mode::Local => (loud.0, loud.1.then_some("loudness pause"), elapsed),
+            };
+            if let Some(why) = over {
+                break (true, why);
+            }
+            if elapsed >= MAX {
+                break (true, "time limit");
+            }
+            if !speech && since >= NO_SPEECH {
+                break (false, "no speech");
+            }
+            match signals.recv_timeout(TICK) {
+                Ok(Signal::Opened) if matches!(mode, Mode::Connecting) => {
+                    mode = Mode::Deepgram(started.elapsed())
+                }
+                Ok(Signal::Speech) => heard = true,
+                Ok(Signal::End(signal)) => end = Some(signal),
+                Ok(Signal::Failed) if !matches!(mode, Mode::Local) => {
+                    log::info!("dictation: Deepgram failed, the pause is judged by loudness");
+                    mode = Mode::Local;
+                }
+                Ok(Signal::Loud { speech, paused }) => loud = (speech, paused),
+                Ok(_) | Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => break (true, "the microphone stopped"),
+            }
+        };
+        log::info!(
+            "dictation: hands-free end ({why}) after {} ms",
+            started.elapsed().as_millis()
+        );
+        super::end(&app, id, keep);
+    });
+}

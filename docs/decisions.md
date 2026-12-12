@@ -282,10 +282,15 @@ component and reaches every instance.
 - Dictation: whisper-rs on the CPU with 8-bit `q8_0` models (`small` by default), downloaded to `<app data>/whisper/`
   through a `.part` file checked by size and SHA-256, loaded on use and released after 60 s. Spanish first, English
   only if Whisper says so. Downloads can be cancelled.
-- The bar's dictation is live (`dictation/live.rs`): `small` on the CPU re-transcribes the uncommitted audio about
-  once a second; past 10 s it commits the words before the quietest 300 ms and goes on from there, so a pass never
-  covers more than ~10 s. The end of speech is 0.8 s under the room's noise floor (`dictation/endpoint.rs`), not a
-  fixed level. A voice session survives a blur; only Esc or × (`cancel_dictation`) ends it.
+- The bar's and Home's dictation stream the microphone to Deepgram live (`dictation/cloud.rs`, through the meetings'
+  `adapters/deepgram/live.rs` with `DICTATION_QUERY`: nova-3, `language=multi`, interim results, 300 ms endpointing,
+  `utterance_end_ms=1000`, `vad_events`). The socket opens at the press or the wake word and the audio waits in a
+  channel until it connects. Interim words show, final ones are committed. A hands-free dictation ends at Deepgram's
+  `speech_final` or `UtteranceEnd` after words (`dictation/hands_free.rs`); 30 s cap, 4 s with no speech cancels.
+  Without a key, or when the stream fails or doesn't connect in 2 s, Whisper `small` on the CPU transcribes the whole
+  recording at the end and the pause is judged by loudness against the room's noise floor (`dictation/endpoint.rs`).
+  The log keeps connect, first-words and total times and the end's trigger, never words. A voice session survives a
+  blur; only Esc or × (`cancel_dictation`) ends it.
 - Ctrl+Space is registered only while a field that dictates has the focus: the bar (its window's focus event) or
   Home's ask field (`dictation_field` on focus and blur, and the main window's blur). A session's updates go only to
   the window it started in (`emit_to`, listened with that window as target; "Hey Nexus" always dictates into the

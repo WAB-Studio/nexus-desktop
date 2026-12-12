@@ -12,7 +12,7 @@ use super::live::{self, Caption, Trouble};
 use super::recorder::Tap;
 use super::runtime::{CAPTIONS_CHANGED, CaptionsState, MeetingsState, lock, log_refresh};
 use super::service::start::LANGUAGES;
-use crate::adapters::deepgram::live::Said;
+use crate::adapters::deepgram::live::{Event, meeting_query};
 use crate::adapters::deepgram::{self, Deepgram};
 
 /// The recorder's tap: the stream ends with the recording, and so does its caption. A failure (no key yet, Deepgram
@@ -35,7 +35,8 @@ pub fn start(app: &AppHandle, id: Uuid, meeting: MeetingApp) -> Option<Tap> {
                 .language
                 .clone()
                 .filter(|l| LANGUAGES.contains(&l.as_str()));
-            let heard = |said: Said| {
+            let heard = |event: Event| {
+                let Event::Said(said) = event else { return };
                 // Only the others' voices are told apart: the microphone is me.
                 let (speaker, voice) = match said.channel {
                     1 => (Speaker::Me, None),
@@ -65,8 +66,8 @@ pub fn start(app: &AppHandle, id: Uuid, meeting: MeetingApp) -> Option<Tap> {
             };
             let ended = match &ready {
                 Some((key, listen)) => {
-                    deepgram::live::stream(listen, key, language.as_deref(), &mut audio, heard)
-                        .await
+                    let query = meeting_query(language.as_deref());
+                    deepgram::live::stream(listen, key, &query, &mut audio, heard).await
                 }
                 None => Err((Trouble::NoKey, "no Deepgram key".into())),
             };

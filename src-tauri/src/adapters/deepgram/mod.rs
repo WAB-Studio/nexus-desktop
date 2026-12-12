@@ -1,5 +1,5 @@
-//! Deepgram, only for meetings (RF-30): the final transcription of each recorded channel
-//! (pre-recorded API) and the live captions while recording (`live`). The key lives only in the
+//! Deepgram for meetings (RF-30) and the bar's dictation (RF-06): the final transcription of each recorded channel
+//! (pre-recorded API), and the live captions and dictation (`live`). The key lives only in the
 //! `SecretStore` (RNF-05) and goes in the `Authorization` header, never in a URL or a log.
 
 pub mod live;

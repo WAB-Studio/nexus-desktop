@@ -1,14 +1,17 @@
-//! Dictation (RF-06): with the bar open or Home's ask field focused, holding Ctrl+Space records the microphone, and
-//! Whisper `small` on this PC shows the words in that field as they are said (`live`); on release it takes the text
-//! as if it had been typed (RF-02). After "Hey Nexus" (RF-56) the same recording starts hands-free in the bar and
-//! ends at a pause. A session (recording or transcribing) outlives a blur: only Esc or × ends it.
+//! Dictation (RF-06): with the bar open or Home's ask field focused, holding Ctrl+Space records the microphone and
+//! streams it to Deepgram, which shows the words in that field as they are said (`cloud`; Whisper `small` on this PC
+//! without a key or when Deepgram fails); on release it takes the text as if it had been typed (RF-02). After
+//! "Hey Nexus" (RF-56) the same recording starts hands-free in the bar and ends with the phrase (`hands_free`).
+//! A session (recording or transcribing) outlives a blur: only Esc or × ends it.
 
-pub mod endpoint;
+mod cloud;
+mod endpoint;
 pub mod engine;
 pub mod gpu;
-pub mod live;
+mod hands_free;
 mod models;
 pub mod recorder;
+mod session;
 mod shortcut;
 
 use std::mem;
@@ -23,9 +26,8 @@ use serde::Serialize;
 use tauri::{App, AppHandle, Emitter, Manager, WindowEvent};
 
 use self::engine::Engine;
-use self::live::Live;
 pub use self::models::{ModelInfo, cancel_download, download_model, models, set_model};
-use self::recorder::Recorder;
+use self::session::{Local, Session};
 use crate::adapters::whisper::WhisperStt;
 use crate::adapters::whisper::model::{self, DEFAULT_MODEL, WhisperModel};
 use crate::bar;
@@ -34,13 +36,9 @@ use crate::settings::SettingsState;
 
 /// Event with each `Update`, for the window that dictates (a download's progress, for every window).
 pub const DICTATION_CHANGED: &str = "dictation-changed";
-/// The bar dictates with `small` on the CPU whatever Settings chose: measured on this PC it is faster than
-/// `large-v3-turbo`, and fast enough to show the words while they are said.
+/// Without Deepgram the bar dictates with `small` on the CPU whatever Settings chose: measured on this PC it is
+/// faster than `large-v3-turbo`.
 const BAR_MODEL: WhisperModel = WhisperModel::Small;
-/// Dictation is in Spanish or English whatever the UI language (SPEC).
-const LANGUAGES: &[&str] = &["es", "en"];
-/// Less than 0.3 s at 16 kHz is a tap, not speech.
-const MIN_SAMPLES: usize = 4_800;
 /// The bar never stays on "Transcribing…": past this it shows an error, whatever the model is doing.
 const TRANSCRIBE_LIMIT: Duration = Duration::from_secs(30);
 
@@ -49,7 +47,7 @@ const TRANSCRIBE_LIMIT: Duration = Duration::from_secs(30);
 #[serde(tag = "state", rename_all = "snake_case")]
 enum Update {
     Idle,
-    /// Ctrl+Space with no model on this PC: the bar asks before downloading it (`download_model`).
+    /// Ctrl+Space with no Deepgram key and no model on this PC: the bar asks before downloading it (`download_model`).
     Missing {
         size_mb: u64,
         model: &'static str,
@@ -91,16 +89,6 @@ enum DictationError {
     Transcription(String),
 }
 
-/// A recording under way, with its live transcription.
-struct Session {
-    recorder: Recorder,
-    live: Live,
-    hands_free: bool,
-    started: Instant,
-    /// The focus was already taken back once.
-    refocused: bool,
-}
-
 enum Phase {
     Idle,
     /// With its cancel switch.
@@ -112,7 +100,7 @@ enum Phase {
 
 pub struct Dictation {
     phase: Mutex<Phase>,
-    /// The last transcription's session.
+    /// The last session's id.
     sessions: AtomicU64,
     /// The window whose field has the focus (Ctrl+Space dictates into it), and the one the session dictates into.
     field: Mutex<Option<&'static str>>,
@@ -239,82 +227,66 @@ fn start(app: &AppHandle, hands_free: bool) {
         true => bar::LABEL,
         false => field.unwrap_or(bar::LABEL),
     };
-    let path = BAR_MODEL.path(&dictation.models_dir);
-    if !path.exists() {
-        send(
-            app,
-            Update::Missing {
-                size_mb: BAR_MODEL.size_mb(),
-                model: BAR_MODEL.name(),
-            },
-        );
+    let id = dictation.sessions.fetch_add(1, Ordering::SeqCst) + 1;
+    let Some(session) = Session::open(app, id, hands_free) else {
         return;
-    }
-    let capture = dictation.capture.clone();
-    let recorder = if hands_free {
-        let handle = app.clone();
-        Recorder::start_hands_free(
-            capture,
-            Box::new(move |speech| match speech {
-                true => release(&handle),
-                false => cancel(&handle),
-            }),
-        )
-    } else {
-        Recorder::start(capture)
     };
-    let handle = app.clone();
-    let live = Live::start(
-        dictation.cpu.clone(),
-        path.clone(),
-        recorder.audio(),
-        Box::new(move |text| send(&handle, Update::Partial { text })),
-    );
-    *phase = Phase::Recording(Session {
-        recorder,
-        live,
-        hands_free,
-        started: Instant::now(),
-        refocused: false,
-    });
-    log::info!(
-        "dictation: recording ({}) with {}",
-        if hands_free { "hands-free" } else { "held" },
-        BAR_MODEL.name()
-    );
-    let cpu = dictation.cpu.clone();
-    thread::spawn(move || {
-        if let Err(e) = cpu.prepare_with(&path) {
-            log::warn!("whisper model not loaded: {e}");
-        }
-    });
+    *phase = Phase::Recording(session);
     send(app, Update::Recording);
 }
 
+/// Session `id` is still the one recording or being transcribed: its words may show.
+fn current(app: &AppHandle, id: u64) -> bool {
+    match &*app.state::<Dictation>().phase.lock().unwrap() {
+        Phase::Recording(session) => session.id == id,
+        Phase::Transcribing(session) => *session == id,
+        Phase::Idle | Phase::Downloading(_) => false,
+    }
+}
+
+/// A hands-free recording is over: session `id`, if it still records, is handed on (`keep`) or cancelled.
+fn end(app: &AppHandle, id: u64, keep: bool) {
+    match keep {
+        true => release_if(app, Some(id)),
+        false => cancel_if(app, Some(id)),
+    }
+}
+
+/// Ctrl+Space released.
 fn release(app: &AppHandle) {
+    release_if(app, None);
+}
+
+fn release_if(app: &AppHandle, id: Option<u64>) {
     let dictation = app.state::<Dictation>();
-    let session = dictation.sessions.fetch_add(1, Ordering::SeqCst) + 1;
     let recording = {
         let mut phase = dictation.phase.lock().unwrap();
-        match mem::replace(&mut *phase, Phase::Transcribing(session)) {
-            Phase::Recording(recording) => recording,
+        match mem::replace(&mut *phase, Phase::Idle) {
+            Phase::Recording(recording) if id.is_none_or(|id| id == recording.id) => {
+                *phase = Phase::Transcribing(recording.id);
+                recording
+            }
             other => {
                 *phase = other;
                 return;
             }
         }
     };
+    let session = recording.id;
+    let recorded = recording.started.elapsed();
     log::info!(
         "dictation: transcribing after {} ms of recording",
-        recording.started.elapsed().as_millis()
+        recorded.as_millis()
     );
     send(app, Update::Transcribing);
+    let local = Local::of(&dictation);
     let app = app.clone();
     let (done, result) = mpsc::channel();
     thread::spawn(move || {
-        let _ = done.send(finish(recording));
+        let _ = done.send(recording.finish(local));
     });
     thread::spawn(move || {
+        let ended = Instant::now();
         let update = match result.recv_timeout(TRANSCRIBE_LIMIT) {
             Ok(Ok(text)) if text.is_empty() => Update::Idle,
             Ok(Ok(text)) => Update::Text { text },
@@ -330,6 +302,11 @@ fn release(app: &AppHandle) {
                 error: DictationError::Transcription("the transcription stopped".into()),
             },
         };
+        log::info!(
+            "dictation: text {} ms after the end, {} ms in all",
+            ended.elapsed().as_millis(),
+            (recorded + ended.elapsed()).as_millis()
+        );
         {
             let dictation = app.state::<Dictation>();
             let mut phase = dictation.phase.lock().unwrap();
@@ -347,47 +324,32 @@ fn release(app: &AppHandle) {
     });
 }
 
-fn finish(session: Session) -> Result<String, DictationError> {
-    let samples = match session.recorder.stop() {
-        Ok(samples) => samples,
-        Err(e) => {
-            session.live.cancel();
-            return Err(DictationError::Microphone(e.to_string()));
-        }
-    };
-    if samples.len() < MIN_SAMPLES {
-        session.live.cancel();
-        return Ok(String::new());
-    }
-    session
-        .live
-        .finish(&samples)
-        .map_err(|e| DictationError::Transcription(e.to_string()))
-}
-
 /// Esc or × (the bar's `cancel_dictation`), the bar losing the focus outside a session, or a hands-free recording
 /// that heard no speech: the session ends, its recording or the late text of its transcription dropped, and a
 /// finished notice is cleared; a download carries on. Never waits for the microphone.
 pub fn cancel(app: &AppHandle) {
+    cancel_if(app, None);
+}
+
+/// `cancel`, only while session `id` records when given.
+fn cancel_if(app: &AppHandle, id: Option<u64>) {
     let dictation = app.state::<Dictation>();
     let ended = {
         let mut phase = dictation.phase.lock().unwrap();
-        match mem::replace(&mut *phase, Phase::Idle) {
-            Phase::Downloading(cancel) => {
-                *phase = Phase::Downloading(cancel);
-                return;
-            }
-            ended => ended,
+        let ours = match &*phase {
+            Phase::Downloading(_) => false,
+            Phase::Recording(session) => id.is_none_or(|id| id == session.id),
+            Phase::Idle | Phase::Transcribing(_) => id.is_none(),
+        };
+        if !ours {
+            return;
         }
+        mem::replace(&mut *phase, Phase::Idle)
     };
     match ended {
         Phase::Recording(session) => {
             log::info!("dictation: cancelled while recording");
-            session.live.cancel();
-            // Its audio is not wanted; stopping it waits for the microphone's last read.
-            thread::spawn(move || {
-                let _ = session.recorder.stop();
-            });
+            session.cancel();
             crate::wake::cancelled(app);
         }
         Phase::Transcribing(_) => log::info!("dictation: cancelled while transcribing"),
