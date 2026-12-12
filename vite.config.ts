@@ -21,6 +21,7 @@ export default defineConfig({
         bar: fileURLToPath(new URL("ui/bar.html", import.meta.url)),
         "meeting-prompt": fileURLToPath(new URL("ui/meeting-prompt.html", import.meta.url)),
         "tray-menu": fileURLToPath(new URL("ui/tray-menu.html", import.meta.url)),
+        notice: fileURLToPath(new URL("ui/notice.html", import.meta.url)),
       },
     },
   },

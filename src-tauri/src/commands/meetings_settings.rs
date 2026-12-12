@@ -98,6 +98,11 @@ pub fn set_meetings_settings(
     {
         return Err(SettingsError::InvalidValue(model.into()));
     }
+    log::info!(
+        "settings: meetings saved (after a meeting {:?}, Nodex {})",
+        settings.after_meeting,
+        settings.sync_nodex
+    );
     apply(&app, &settings);
     state.update(|s| s.meetings = settings)
 }
@@ -185,7 +190,7 @@ pub async fn meeting_cost(root: State<'_, Root>, id: Uuid) -> Result<u64, Meetin
 #[tauri::command]
 pub async fn approve_meeting(app: AppHandle, id: Uuid) -> Result<(), MeetingError> {
     app.state::<MeetingsState>().lock().unwrap().approve(id)?;
-    let _ = runtime::refresh(&app);
+    runtime::log_refresh(&app);
     Ok(())
 }
 
@@ -230,6 +235,7 @@ pub async fn send_meeting_note(app: AppHandle, id: Uuid) -> Result<(), PortError
         sync::resend(id, &app.state::<Root>().0, &ports, &all, &history).await
     };
     // Meetings keeps its list in the view: sent from Meetings ⚙, an open meeting would still show its note unsent.
+    // An emit fails only while the app closes: nothing is left to tell.
     let _ = app.emit(runtime::HISTORY_CHANGED, ());
     sent
 }

@@ -49,6 +49,7 @@ pub fn read(path: &Path, default: &str) -> Option<String> {
         Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             if let Some(dir) = path.parent() {
+                // Writing the default below fails without it, and says so.
                 let _ = fs::create_dir_all(dir);
             }
             copy(path, default, &new);
@@ -62,8 +63,10 @@ pub fn read(path: &Path, default: &str) -> Option<String> {
     let hash = digest(&current);
     if hash == new {
         // Also after "Restore default" in the editor: from now on it follows the default again.
-        if fs::read_to_string(marker(path)).ok().as_deref() != Some(new.as_str()) {
-            let _ = fs::write(marker(path), &new);
+        if fs::read_to_string(marker(path)).ok().as_deref() != Some(new.as_str())
+            && let Err(e) = fs::write(marker(path), &new)
+        {
+            log::warn!("rules file: its default marker not written: {:?}", e.kind());
         }
         return Some(current);
     }
@@ -83,8 +86,9 @@ pub fn read(path: &Path, default: &str) -> Option<String> {
 }
 
 fn copy(path: &Path, default: &str, hash: &str) {
-    if fs::write(path, default).is_ok() {
-        let _ = fs::write(marker(path), hash);
+    let written = fs::write(path, default).and_then(|()| fs::write(marker(path), hash));
+    if let Err(e) = written {
+        log::warn!("rules file: its default not written: {:?}", e.kind());
     }
 }
 

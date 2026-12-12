@@ -141,6 +141,7 @@ pub fn setup(app: &App) {
     let handle = app.handle().clone();
     tauri::async_runtime::spawn(async move {
         let mut checked = None;
+        log::info!("studyAid: study reminder watch started");
         loop {
             tokio::time::sleep(TICK).await;
             let now = slot(SystemTime::now());

@@ -1,5 +1,5 @@
 // "Hey Nexus" (RF-56) and training it on the person's voice (RF-55). Mirrors `wake` in Rust.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 import { listen } from "@tauri-apps/api/event";
 
 export type TakeLabel = "pos" | "neg" | "room";

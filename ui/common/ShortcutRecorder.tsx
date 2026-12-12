@@ -89,7 +89,7 @@ export function ShortcutRecorder({
   }, [recording, value, onChange]);
 
   return (
-    <div className="shortcut" role="group" aria-label={label} ref={root} data-recording={recording || undefined}>
+    <div className="shortcut" role="group" aria-label={label} ref={root} data-action="shortcut" data-recording={recording || undefined}>
       <span className="shortcut-keys" aria-live="polite">
         {!recording ? (
           <Keys keys={value.split("+")} />

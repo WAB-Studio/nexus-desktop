@@ -1,5 +1,5 @@
 // Tauri commands and events for the modules area; the UI reaches the core only through `ui/api/`. Types mirror Rust.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 import { listen } from "@tauri-apps/api/event";
 
 // `local`: an app on this PC (studyAid), shown like a website once Nexus has started it.

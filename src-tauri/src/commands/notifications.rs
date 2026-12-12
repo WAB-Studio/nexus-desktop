@@ -12,5 +12,6 @@ pub fn notification_settings(app: AppHandle) -> NotificationsView {
 
 #[tauri::command]
 pub fn set_notification_kind(app: AppHandle, kind: String, on: bool) -> Result<(), SettingsError> {
+    log::info!("settings: notification {kind} → {on}");
     notifications::set_kind(&app, &kind, on)
 }

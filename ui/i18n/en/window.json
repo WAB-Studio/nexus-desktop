@@ -7,7 +7,8 @@
     "jobs": {
       "timelog": "TimeLog daily upload",
       "meetings": "Meeting notes to Nodex",
-      "gmail": "Gmail receipts to the Inbox"
+      "gmail": "Gmail receipts to the Inbox",
+      "backup": "Backup to Google Drive"
     },
     "state": {
       "ok": "Up to date",
@@ -46,7 +47,6 @@
       "wait": "Waiting",
       "fail": "Failing"
     },
-    "note": "Offline, Nexus tells you and doesn't queue phrases. Only background work waits here.",
     "gmailAccounts_one": "{{count}} account",
     "gmailAccounts_other": "{{count}} accounts",
     "gmailReconnect": "{{count}} to reconnect"

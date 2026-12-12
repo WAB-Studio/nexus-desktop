@@ -1,5 +1,5 @@
 // The full window's embedded websites: each one is a separate webview laid over the content area (RF-08).
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 import { listen } from "@tauri-apps/api/event";
 
 /** Physical pixels of the window: CSS pixels times `devicePixelRatio`, which follows the window's zoom too. */

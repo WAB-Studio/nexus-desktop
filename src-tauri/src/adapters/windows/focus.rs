@@ -45,6 +45,7 @@ impl Processes for WindowsProcesses {
                 PWSTR(path.as_mut_ptr()),
                 &mut size,
             );
+            // Closing a handle fails only for an invalid one: there is nothing to recover.
             let _ = CloseHandle(process);
             read.ok()?;
             Some(String::from_utf16_lossy(&path[..size as usize]))
@@ -56,6 +57,7 @@ impl Processes for WindowsProcesses {
         unsafe {
             let process = OpenProcess(PROCESS_TERMINATE, false, pid).map_err(failed)?;
             let killed = TerminateProcess(process, 1);
+            // Closing a handle fails only for an invalid one: there is nothing to recover.
             let _ = CloseHandle(process);
             killed.map_err(failed)
         }
@@ -105,6 +107,7 @@ impl AutoProxy for WinInetProxy {
                 None
             } else {
                 let text = url.to_string().ok();
+                // The text is already copied out; freeing fails only for an invalid handle.
                 let _ = GlobalFree(Some(HGLOBAL(url.0.cast())));
                 text
             };
@@ -139,6 +142,7 @@ impl AutoProxy for WinInetProxy {
             .map_err(failed)?;
             // Programs already running read the new settings.
             let _ = InternetSetOptionW(None, INTERNET_OPTION_SETTINGS_CHANGED, None, 0);
+            // Only a nudge: programs that miss it read the new proxy on their next connection.
             let _ = InternetSetOptionW(None, INTERNET_OPTION_REFRESH, None, 0);
         }
         Ok(())

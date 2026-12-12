@@ -1,5 +1,5 @@
 // The notification switches in Settings › Focus (RF-47). Types mirror `notifications::NotificationsView` in Rust.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 import { listen } from "@tauri-apps/api/event";
 
 /** The tray's mute: until a Unix ms, or until turned back on. */

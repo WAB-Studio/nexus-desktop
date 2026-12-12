@@ -85,6 +85,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     }));
     let handle = app.handle().clone();
     meetings.set_levels(Arc::new(move |level: super::meter::Level| {
+        // Many times a second; an emit fails only while the app closes.
         let _ = handle.emit(LEVEL_CHANGED, level);
         true
     }));
@@ -114,6 +115,7 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
     log_refresh(app);
     let mut last = Vec::new();
     let mut discord = DiscordGate::default();
+    log::info!("meetings: call detection started");
     loop {
         thread::sleep(TICK);
         let on = enabled(app);
@@ -176,10 +178,15 @@ async fn follow_default_mic(app: AppHandle, id: Uuid, moved: Moved) {
 }
 
 /// RF-37: the notifier everyone uses (`Arc<dyn Notifier>`) is `inner` behind a `HeldNotifier`,
-/// which holds while a meeting records, and the test MCP's recorder. The OS notification adapter registers through
-/// here, after `testing::setup`. Background loops notify through `Notices`, once per condition (RF-36).
-pub fn manage_notifier<R: Runtime>(app: &App<R>, inner: Arc<dyn Notifier>) {
-    let held = Arc::new(HeldNotifier::new(inner));
+/// which holds while a meeting records unless `elsewhere` says another screen takes them (RF-69), and the test MCP's
+/// recorder. The OS notification adapter registers through here, after `testing::setup`. Background loops notify
+/// through `Notices`, once per condition (RF-36).
+pub fn manage_notifier<R: Runtime>(
+    app: &App<R>,
+    inner: Arc<dyn Notifier>,
+    elsewhere: impl Fn() -> bool + Send + Sync + 'static,
+) {
+    let held = Arc::new(HeldNotifier::new(inner).with_elsewhere(elsewhere));
     app.manage(held.clone());
     let notifier = crate::testing::recording(app, held);
     let memory: Arc<dyn NoticeMemory> = app.state::<Arc<SqlCipherStore>>().inner().clone();
@@ -270,6 +277,7 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
             continue;
         }
         lock(&app.state::<MeetingsState>()).trying(&ids(&now), true);
+        log::info!("meeting processing started: {} meetings", now.len());
         log_refresh(&app);
         // A group that waited for Nodex follows the switch as it is now.
         ports.nodex = note_wait::on(&app);
@@ -289,7 +297,13 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
                     let state = app.state::<MeetingsState>();
                     let mut meetings = lock(&state);
                     for job in &now {
-                        let _ = meetings.processed(job.manifest.id);
+                        match meetings.processed(job.manifest.id) {
+                            Ok(()) => log::info!("meeting {}: processed, ready", job.manifest.id),
+                            Err(e) => log::warn!(
+                                "meeting {}: processed, but not marked ready: {e}",
+                                job.manifest.id
+                            ),
+                        }
                     }
                 }
                 jobs.retain(|job| !now.iter().any(|n| n.manifest.id == job.manifest.id));
@@ -394,7 +408,7 @@ pub fn stop_recordings(app: &AppHandle) {
             }
         }
     }
-    let _ = refresh(app);
+    log_refresh(app);
 }
 
 /// The prompt window stays open while there is something to ask or a recording's notification shows (RF-28). A

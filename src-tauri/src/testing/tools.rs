@@ -103,7 +103,7 @@ fn tools() -> Vec<Tool> {
         tool(
             "set_scenario",
             "Puts the fakes, Claude and the meetings in a state",
-            json!({ "name": { "type": "string", "enum": ["fake", "inbox_3", "homefund_down", "offline", "no_claude_session", "two_meetings"] } }),
+            json!({ "name": { "type": "string", "enum": ["fake", "inbox_3", "homefund_down", "offline", "no_claude_session", "two_meetings", "drive_down"] } }),
         ),
         tool(
             "real_meters",

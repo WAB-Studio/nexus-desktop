@@ -12,6 +12,7 @@ pub fn apply_bar_backdrop(bar: &WebviewWindow) -> bool {
         log::info!("no Mica: {e}");
         return false;
     }
+    // Only so acrylic can be tried next; a failed clear shows as acrylic failing below.
     let _ = clear_mica(bar);
     if let Err(e) = apply_acrylic(bar, None) {
         log::warn!("no Acrylic: {e}");

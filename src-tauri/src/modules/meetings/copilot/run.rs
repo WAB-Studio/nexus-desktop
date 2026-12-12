@@ -253,6 +253,7 @@ fn show<R: Runtime>(app: &AppHandle<R>, meeting: Uuid, answer: &Answer) {
 
 fn emit<R: Runtime>(app: &AppHandle<R>, event: Option<LiveEvent>) {
     if let Some(event) = event {
+        // An emit fails only while the app closes: nothing is left to tell.
         let _ = app.emit(LIVE_CHANGED, event);
     }
 }

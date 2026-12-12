@@ -4,6 +4,7 @@
   "windows": ["bar"],
   "permissions": [
     "allow-bar-focus-left-nexus",
+    "allow-log-bar-close",
     "allow-show-bar-result",
     "core:window:allow-hide",
     "core:window:allow-set-size",

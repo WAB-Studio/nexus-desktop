@@ -1,5 +1,5 @@
 // The meeting copilot (`commands/meeting_copilot.rs`, RF-44). Types mirror `copilot::board`.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 import { listen } from "@tauri-apps/api/event";
 
 export type Speaker = "others" | "me";

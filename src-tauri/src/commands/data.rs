@@ -33,6 +33,7 @@ pub async fn export_data(
         .add_filter("JSON", &["json"])
         .set_file_name("nexus-export.json")
         .save_file(move |path| {
+            // The command stopped waiting (its window closed): no one is left to take the file.
             let _ = picked.send(path);
         });
     let Some(path) = chosen.await.ok().flatten() else {
@@ -67,8 +68,9 @@ pub async fn delete_data(
         deleted
     };
     if !deleted.meetings.is_empty() {
+        // An emit fails only while the app closes: nothing is left to tell.
         let _ = app.emit(runtime::HISTORY_CHANGED, ());
-        let _ = runtime::refresh(&app);
+        runtime::log_refresh(&app);
     }
     // The kept views may show what was just deleted.
     db.forget_views()?;

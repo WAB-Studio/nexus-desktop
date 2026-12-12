@@ -4,14 +4,17 @@ import { errorCode } from "../api/errors";
 import { checkUpdate, installUpdate, settings, type Settings as Saved } from "../api/settings";
 import { Button, Saving } from "../common/Button";
 import { Skeleton } from "../common/Skeleton";
+import { useView } from "../journey/journey";
 import { TestMcpSwitch } from "../testing/TestMcpSwitch";
 import { moveFocus } from "../window/keys";
 import { Account } from "./Account";
+import { Backup } from "./Backup";
 import { ClaudeApps } from "./ClaudeApps";
 import { Data } from "./Data";
 import { Focus } from "./Focus";
 import { DeepgramKey } from "./DeepgramKey";
 import { GmailAccounts } from "./GmailAccounts";
+import { Log } from "./Log";
 import { Notifications } from "./Notifications";
 import { General, Models, Modules, Shortcut } from "./Preferences";
 import { Rules } from "./Rules";
@@ -36,12 +39,13 @@ const lastSection = (): Section => {
   return SECTIONS.find((section) => section === stored) ?? SECTIONS[0];
 };
 
-/** Settings (RF-14, RF-30, RF-40 to RF-43, RF-47, RF-50, RF-59, RF-60, RF-62, RNF-05, RNF-14), one tab at a time. */
+/** Settings (RF-14, RF-30, RF-40 to RF-43, RF-47, RF-50, RF-59, RF-60, RF-62, RF-66, RF-67, RNF-05, RNF-14), one tab at a time. */
 export function Settings() {
   const { t } = useTranslation();
   const [current, setCurrent] = useState<Saved | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [section, setSection] = useState<Section>(lastSection);
+  useView("settings", section);
   const queue = useRef(Promise.resolve());
   const [saving, setSaving] = useState(0);
 
@@ -127,6 +131,8 @@ export function Settings() {
         return (
           <>
             <Data onError={setError} />
+            <Log onError={setError} />
+            <Backup />
             {current && <Update version={current.version} onError={setError} />}
             <TestMcpSwitch />
           </>

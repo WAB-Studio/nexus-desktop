@@ -14,7 +14,12 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
 - Lists several changes extend (the `windows` crate features, `COMMANDS` in `build.rs`, `generate_handler!` in
   `lib.rs`, Vite inputs) go one entry per line.
 - Logging through the `log` facade, never `eprintln!`. `tauri-plugin-log` writes `nexus.log` (1 MB × 5). Never log
-  payloads, notes, transcripts or keys; `logging::redact` is only the safety net.
+  payloads, notes, transcripts or keys; `logging::redact` is only the safety net. The log table (RF-67) is one
+  more `tauri-plugin-log` target: `nexus_lib` lines go through a bounded channel to one writer thread
+  (`log_table.rs`), never straight to the store. The UI calls commands only through `ui/api/invoke.ts`, which records
+  each command's start, end and duration, and a failure's `{ code, detail }` (never its arguments), in the window's
+  journey (`ui/journey/`), sent in batches with `log_ui_events`.
+- Every view, action and failure is logged; no content.
 
 ## Modules and commands
 
@@ -59,11 +64,14 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
 - The outbox (`core/outbox.rs`) saves and sends only while the person waits: `confirm` upserts the command, sends it
   once, marks any error `failed` and returns it; the card stays with Retry/Cancel or the app's reason. Nothing typed
   is queued; with Claude unavailable the phrase stays in the input.
-- Background jobs (TimeLog upload, Gmail, meeting processing and notes, study blocks) keep their own retry loops and
+- Background jobs (TimeLog upload, Gmail, meeting processing and notes, study blocks, backup) keep their own retry loops and
   report to `core/background.rs` (`BackgroundJobs`), shown in the Sync view.
 - Background notifications go through `core::notices::Notices` (once per kind, remembered in the `notified` table).
   Every notification carries a kind from `core::notifications::KINDS`; `GatedNotifier` applies the switches and the
-  tray's mute, `HeldNotifier` holds everything while a meeting records.
+  tray's mute, `HeldNotifier` holds everything while a meeting records. The chain is `HeldNotifier` → `GatedNotifier`
+  → `OtherScreenNotifier` → the toast: during a fullscreen game on the main screen or a recording, with a second
+  screen, `other_screen.rs` shows the notification in its own `notice-<n>` window there instead (RF-69), and then
+  `HeldNotifier` lets it through.
 
 ## Claude
 
@@ -83,15 +91,45 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
 - One local store: SQLCipher (`rusqlite` with `bundled-sqlcipher-vendored-openssl`, append-only migrations in
   `adapters/store.rs`), key generated on first run and kept only in the credential store. If it can't open, Nexus
   doesn't start; never an unencrypted fallback.
-- Secrets only through `SecretStore` (Windows credential store): Supabase session, Deepgram key, Gmail tokens, meetings
-  MCP key, test MCP activation. Nothing secret in files or in `settings.json`.
+- Secrets only through `SecretStore` (Windows credential store): Supabase session, Deepgram key, Gmail tokens, Google
+  Drive tokens, meetings MCP key, test MCP activation. Nothing secret in files or in `settings.json`.
 - Settings in `<app config>/settings.json` (`core::settings::Settings`, `serde(default)`, temp file + rename); one
   command per change, which applies and saves it.
 - One sign-in: the Supabase session signs every app MCP, TimeLog's upload, the email webhook and Nodex's REST doors;
   embedded sites get it as their `@supabase/ssr` cookie with an empty refresh token.
 - The main window's last answers are kept in the store's `view_cache` (`ui/common/kept.ts`, `useKept`), never in
   localStorage; forgotten on sign-out, range delete and the end of a test run.
-- Nothing is collected before the privacy terms are accepted (`settings::consented`, RF-64).
+- Nothing is collected before the privacy terms are accepted (`settings::consented`, RF-64). A new third-party
+  processor (as Google Drive for the backup) bumps the terms version, so everyone accepts again.
+
+## Backup (RF-66)
+
+- Only what lives on this PC: the store, `settings.json` and the edited rules. Never `SecretStore` entries
+  (Supabase, Deepgram, Gmail, Drive), Whisper models, the GPU pack or the view cache.
+- A copy is `nexus-YYYY-MM-DD.age`: an `age` (X25519) encrypted zip with `manifest.json` (format, app version, date,
+  store migration, temporary store key), `store.db`, `settings.json` and `rules/`. `store.db` is exported hot with
+  `sqlcipher_export` into a copy under a fresh random key; the store is never plaintext on disk.
+- Keys: 32 random bytes, shown once as a 24-word `bip39` phrase (wordlist per UI language). Only the public key is
+  kept, in `settings.json`; the phrase and the private key are stored nowhere. "Change phrase" makes a new key; old
+  copies keep the old one.
+- Meeting audio (off by default) is incremental: one `audio/<meeting id>.flac.age` per meeting, tracked in
+  `backup_audio`; audio of a deleted meeting is deleted from Drive on the next run.
+- Daily, a background job in `BackgroundJobs`; it never runs while a meeting records. Copies older than 28 days are
+  deleted from the folder «Nexus — respaldo».
+- Restore stages first: decrypt to a temp dir, check the manifest, only then replace store, settings and rules,
+  rekey the store to this PC's key and restart. Any failure (a wrong phrase included) leaves everything as it was.
+- Drive behind the `BackupDrive` port; test mode uses a fake Drive (`drive_down` scenario).
+- Commands in `commands/backup.rs`: `backup_status`, `backup_connect`, `backup_activate`, `backup_confirm`,
+  `backup_now`, `backup_set_audio`, `backup_copies`, `backup_restore`, `backup_disconnect`; event `backup-changed`.
+
+## Google
+
+- One Google OAuth client (`NEXUS_GOOGLE_CLIENT_ID`/`SECRET`) for every build, Gmail and Drive alike: `drive.file`
+  only sees files created by that client, so a copy made by one build must be readable by the next.
+- Drive asks only `drive.file`, with `include_granted_scopes` and the Gmail account as `login_hint`.
+- Separate tokens per Google scope in `SecretStore`: Gmail's per account, Drive's on their own.
+- Disconnecting Gmail or Drive only deletes the local tokens; never call Google's revoke, which would drop both grants
+  of the shared client. Copies stay in Drive.
 
 ## Security
 
@@ -107,11 +145,13 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
 
 ## Windows and shell
 
-- One HTML page per window (`index.html` → `main`, `bar.html` → `bar`, `meeting-prompt.html`), each listed in
-  `vite.config.ts`.
+- One HTML page per window (`index.html` → `main`, `bar.html` → `bar`, `meeting-prompt.html`, `notice.html` →
+  `notice-<n>`), each listed in `vite.config.ts`.
 - `bar` is created hidden at start and only shown/hidden; after Enter it is a working card that a stray click
   doesn't cancel. `main` is created when opened and destroyed when closed (nothing at rest, RNF-02).
   `meeting-prompt` exists only while it has something to show and never takes the focus.
+- Watching other apps' windows without polling: one shell hook (`adapters/windows/shell_hook.rs`, a hidden window on
+  its own thread) and checks on the window it names; the Slack notice (RF-68) is the first.
 - Sidebar (`ui/window/entries.ts`): Home, Inbox, History, Sync, then the enabled apps, Settings at the foot;
   Ctrl+B toggles full ↔ rail. Native views are one centered column (`--page-max-width`). F6 moves between the
   sidebar and the content, also out of a website.
@@ -148,6 +188,8 @@ component and reaches every instance.
   follow Windows' theme and locale, not the app's.
 - Pop-ups (Picker lists, the calendar, menus) stack with `--z-popover`. In the bar a Picker's list opens in the flow
   (`.bar .picker-list`), since the window is only as tall as its content.
+- The bar's window is as tall as its content up to 60 % of the work area (`fitBarTo`); past it only `.bar-body`
+  scrolls, and `.bar` never outgrows the window, so nothing renders outside its background.
 - Long lists and transcripts render through `@tanstack/react-virtual`. Markdown through `ui/markdown/Markdown.tsx`
   (react-markdown, no raw HTML); links open in the default browser through `open_link`.
 
@@ -201,6 +243,10 @@ component and reaches every instance.
 - Dictation: whisper-rs on the CPU with 8-bit `q8_0` models (`small` by default), downloaded to `<app data>/whisper/`
   through a `.part` file checked by size and SHA-256, loaded on use and released after 60 s. Spanish first, English
   only if Whisper says so. Downloads can be cancelled.
+- The bar's dictation is live (`dictation/live.rs`): `small` on the CPU re-transcribes the uncommitted audio about
+  once a second; past 10 s it commits the words before the quietest 300 ms and goes on from there, so a pass never
+  covers more than ~10 s. The end of speech is 0.8 s under the room's noise floor (`dictation/endpoint.rs`), not a
+  fixed level. A voice session survives a blur; only Esc or × (`cancel_dictation`) ends it.
 - `.cargo/config.toml` sets CMake's MSVC Release flags (`/O2`) and `GGML_NATIVE=OFF`; without them a release build's
   whisper.cpp is unoptimized or uses CPU features other PCs lack.
 - GPU pack (RF-58): `whisper-server` built with Vulkan by `.github/workflows/whisper-vulkan.yml`, attached to every

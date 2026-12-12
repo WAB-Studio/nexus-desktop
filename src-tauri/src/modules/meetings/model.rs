@@ -218,7 +218,8 @@ pub struct Detail {
 
 /// Words any Spanish or English prose is full of: enough to tell which of the app's two languages a summary is in.
 const SPANISH_WORDS: &[&str] = &[
-    "el", "la", "los", "las", "de", "del", "que", "y", "en", "se", "por", "con", "una", "para", "yo",
+    "el", "la", "los", "las", "de", "del", "que", "y", "en", "se", "por", "con", "una", "para",
+    "yo",
 ];
 const ENGLISH_WORDS: &[&str] = &[
     "the", "and", "of", "to", "in", "that", "is", "was", "for", "with", "on", "i",

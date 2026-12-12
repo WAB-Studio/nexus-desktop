@@ -1,0 +1,17 @@
+{
+  "level": "Level",
+  "area": "Area",
+  "all": "All",
+  "levels": {
+    "info": "Info",
+    "warn": "Warning",
+    "error": "Error"
+  },
+  "time": "Time",
+  "message": "Message",
+  "lines": "Log lines",
+  "empty": "No lines.",
+  "clear": "Clear",
+  "journey": "Copy journey",
+  "journeyLabel": "The last 15 minutes of what you did and what Nexus did, oldest first, to paste where you report a problem"
+}

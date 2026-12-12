@@ -100,7 +100,7 @@ export function Calendar({
   };
 
   return (
-    <div className={up ? "calendar up" : "calendar"} ref={ref}>
+    <div className={up ? "calendar up" : "calendar"} ref={ref} data-action="calendar">
       <div className="calendar-header">
         <button
           type="button"

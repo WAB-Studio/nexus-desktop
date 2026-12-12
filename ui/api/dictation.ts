@@ -1,14 +1,16 @@
 // Dictation events (RF-06). Types mirror `dictation::Update` in Rust.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 import { listen } from "@tauri-apps/api/event";
 
 export type Dictation =
   | { state: "idle" }
-  | { state: "missing"; size_mb: number }
+  | { state: "missing"; size_mb: number; model: string }
   | { state: "downloading"; percent: number }
   | { state: "ready" }
   | { state: "cancelled" }
   | { state: "recording" }
+  /** The words heard so far, while recording or transcribing: the state stays as it was. */
+  | { state: "partial"; text: string }
   | { state: "transcribing" }
   | { state: "text"; text: string }
   | { state: "failed"; error: { code: string; detail: string } };
@@ -16,8 +18,11 @@ export type Dictation =
 export const onDictation = (handler: (dictation: Dictation) => void) =>
   listen<Dictation>("dictation-changed", (event) => handler(event.payload));
 
-/** The person's "Yes" to downloading the voice model; its progress arrives as `downloading`. */
-export const downloadWhisperModel = () => invoke<void>("download_whisper_model");
+/** The person's "Yes" to downloading a voice model (the bar's, or Settings' choice); its progress arrives as
+ * `downloading`. */
+export const downloadWhisperModel = (model: string) => invoke<void>("download_whisper_model", { model });
+/** RF-06: Esc or × ends the bar's voice session (recording or transcribing); a blur never does. */
+export const cancelDictation = () => invoke<void>("cancel_dictation");
 /** Stops it: ends as `cancelled`, with the last installed model chosen again. */
 export const cancelWhisperModel = () => invoke<void>("cancel_whisper_model");
 

@@ -111,5 +111,6 @@ fn change(app: &AppHandle, id: Uuid, change: impl FnOnce(&mut Caption)) {
     if let Some(caption) = captions.iter_mut().find(|c| c.id == id) {
         change(caption);
     }
+    // An emit fails only while the app closes: nothing is left to tell.
     let _ = app.emit(CAPTIONS_CHANGED, captions.clone());
 }

@@ -6,7 +6,8 @@ use serde::{Deserialize, Serialize};
 use super::settings::Settings;
 
 /// Raised whenever the policy text says something new about what is collected or sent.
-pub const POLICY_VERSION: u32 = 1;
+/// 2: the backup to the person's Google Drive (RF-66).
+pub const POLICY_VERSION: u32 = 2;
 
 /// The policy version the person accepted and when (RFC 3339).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

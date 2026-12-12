@@ -8,6 +8,7 @@ import { ChatPanel } from "../chat/ChatPanel";
 import { setChatOpen, useChatOpen } from "../chat/chatOpen";
 import { requestEdit } from "../inbox/Inbox";
 import { useInbox } from "../inbox/store";
+import { useView } from "../journey/journey";
 import { hideWebViews, onFocusSidebar, onNavigateTo, onToggleSidebar } from "../api/window";
 import { moduleViews, nativeEntries } from "./entries";
 import { routed } from "../meetings/settingsLink";
@@ -46,6 +47,8 @@ export function App() {
   useEffect(() => {
     if (signedIn === false || consent?.accepted === false) hideWebViews().catch(() => {});
   }, [signedIn, consent]);
+
+  useView("window", consent?.accepted === false ? "consent" : signedIn === false ? "signin" : "app");
 
   if (signedIn === undefined || consent === undefined) return null;
   if (!consent.accepted)
@@ -122,6 +125,8 @@ function Shell() {
   const ModuleView = module && moduleViews[module.id];
 
   useEffect(() => onNavigate(setSelected), []);
+  // RF-67: every sidebar entry opened, in the journey.
+  useView("main", current.id);
 
   // RF-61: the review belongs to Home and the Inbox, where it opens; leaving them closes it instead of squeezing
   // another view. The core keeps the conversation, so opening it again resumes it.

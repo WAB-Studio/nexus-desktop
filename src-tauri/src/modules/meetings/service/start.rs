@@ -103,6 +103,10 @@ impl Meetings {
         recording
             .ok_or(MeetingError::NotRecording(id))?
             .set_paused(paused);
+        log::info!(
+            "meeting {id}: {}",
+            if paused { "paused" } else { "resumed" }
+        );
         Ok(())
     }
 
@@ -157,7 +161,14 @@ impl Meetings {
             .map_err(MeetingError::from)
             .and_then(|()| Ok(self.store.begin(&manifest::new_meeting(&manifest))?));
         if let Err(e) = begun {
-            let _ = fs::remove_dir_all(&dir);
+            log::warn!("meeting {}: recording not started: {e}", session.id);
+            if let Err(gone) = fs::remove_dir_all(&dir) {
+                log::warn!(
+                    "meeting {}: its empty folder not deleted: {:?}",
+                    session.id,
+                    gone.kind()
+                );
+            }
             return Err(e);
         }
         let tap = self
@@ -176,6 +187,21 @@ impl Meetings {
             });
             levels
         });
+        // RF-67: what records, never a window's title.
+        log::info!(
+            "meeting {}: recording started ({:?}, {}, {}, test {test})",
+            session.id,
+            session.app,
+            match &others {
+                Others::All => "all audio",
+                Others::Program(_) => "one program",
+            },
+            if mic.is_some() {
+                "with a microphone"
+            } else {
+                "no microphone"
+            }
+        );
         let recording = Recording::start(dir, &capture, others, mic, tap, levels);
         Ok(session.record(recording)?)
     }

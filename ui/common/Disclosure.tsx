@@ -14,7 +14,7 @@ export function Disclosure(props: {
   children: ReactNode;
 }) {
   return (
-    <details className={["disclosure", props.className].filter(Boolean).join(" ")}>
+    <details className={["disclosure", props.className].filter(Boolean).join(" ")} data-action="disclosure">
       <summary className={["disclosure-summary", props.summaryClassName].filter(Boolean).join(" ")}>
         <Icon svg={chevronIcon} small className="disclosure-chevron" />
         {props.summary}

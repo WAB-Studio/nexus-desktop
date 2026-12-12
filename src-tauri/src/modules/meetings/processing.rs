@@ -76,9 +76,17 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
     }
     let mut heard = Vec::with_capacity(jobs.len());
     for job in jobs {
+        let id = job.manifest.id;
         let language = job.manifest.language.as_deref();
+        // RF-67: each transcription's start and end; a failure reaches the log through the processing loop.
+        log::info!("meeting {id}: transcription started");
+        let started = std::time::Instant::now();
         let app = transcript::heard(&job.dir, Channel::App, ports.transcriber, language).await?;
         let mic = transcript::heard(&job.dir, Channel::Mic, ports.transcriber, language).await?;
+        log::info!(
+            "meeting {id}: transcribed in {} ms",
+            started.elapsed().as_millis()
+        );
         heard.push((app, mic));
     }
     // RF-29: the whole group is attributed at once, so the verdicts can be reconciled. Its members already
@@ -129,8 +137,12 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
                 continue;
             }
             let labels = ports.suggest_labels.then_some(labels.as_slice());
+            log::info!("meeting {id}: summary started, {} turns", turns.len());
             match summary::extract_checked(&turns, labels, ports.extractor).await? {
-                (run, Ok(extraction)) => store.save_extraction(id, &run, &extraction)?,
+                (run, Ok(extraction)) => {
+                    log::info!("meeting {id}: summarised");
+                    store.save_extraction(id, &run, &extraction)?
+                }
                 // Kept refused, so the failed meeting says why; Retry asks Claude again.
                 (run, Err(e)) => {
                     store.refuse_extraction(id, &run, summary::NOT_THE_SCHEMA)?;

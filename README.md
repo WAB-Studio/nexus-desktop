@@ -37,7 +37,10 @@ meeting records.
      default; it needs studyAid installed on this PC).
    - **General**: language, theme, accent, start with Windows and the bar's shortcut. **Claude**: the model and the
      rules. **Voice**: Hey Nexus, the Whisper model and, on a PC with a 6 GB+ Vulkan graphics card, the GPU pack.
-     **Focus**: notifications and Focus mode. **System**: the local database, the log, updates and the test MCP.
+     **Focus**: notifications and Focus mode. **System**: the local database, Backup (connect Google Drive and turn it on; write down the 24-word recovery
+     phrase, it is shown only once), the log, updates and the test MCP.
+4. On a new PC, after accepting the terms and signing in, **Settings › System › Backup › Restore from Google Drive**
+   brings back a copy with its recovery phrase.
 
 ### Everyday use
 
@@ -56,7 +59,7 @@ reminders and today's Daybook. The sidebar has Home, Inbox, History, Sync, each 
 WordBook as their websites, Meetings and studyAid) and Settings. If you're offline or Claude isn't available, the bar
 says so and keeps what you typed so you can try again; nothing is saved. If an app doesn't answer when you press
 Enter, the card stays open with Retry and Cancel. Sync shows the background work that retries by itself (TimeLog's
-upload, meeting notes, Gmail receipts), with "Retry now".
+upload, meeting notes, Gmail receipts, the backup), with "Retry now".
 
 ## Develop
 
@@ -116,7 +119,7 @@ MCPs, daily) and **Whisper Vulkan pack** (called by the release). The model eval
 
 | Variable | For |
 | --- | --- |
-| `NEXUS_GOOGLE_CLIENT_ID`, `NEXUS_GOOGLE_CLIENT_SECRET` | Gmail receipts (read at build time; a Google "Desktop app" OAuth client). |
+| `NEXUS_GOOGLE_CLIENT_ID`, `NEXUS_GOOGLE_CLIENT_SECRET` | Gmail receipts and the Google Drive backup (read at build time; one Google "Desktop app" OAuth client for every build, with the Gmail and Drive APIs enabled and the `drive.file` scope on its consent screen). |
 | Deepgram API key | Meetings; entered in Settings, stored in Windows Credential Manager. |
 
 Secrets never go in files: tokens and keys live in Windows Credential Manager (`keyring`).
@@ -132,7 +135,7 @@ Secrets never go in files: tokens and keys live in Windows Credential Manager (`
    deletes its draft). Push no tag by hand.
 
 Running on `main` keeps the build caches there, so later releases only recompile Nexus itself. It needs the
-repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and, for Gmail,
+repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and, for Gmail and the Drive backup,
 `NEXUS_GOOGLE_CLIENT_ID` / `NEXUS_GOOGLE_CLIENT_SECRET`.
 
 ### How the project works

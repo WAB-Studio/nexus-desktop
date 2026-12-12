@@ -126,10 +126,22 @@ fn listen(
     let mut stream: Option<Box<dyn AudioStream>> = None;
     let mut checked: Option<Instant> = None;
     let mut failing = false;
+    let mut paused = false;
     while running.load(Ordering::Relaxed) {
         if checked.is_none_or(|at| at.elapsed() >= BUSY_CHECK) {
             checked = Some(Instant::now());
-            if busy() {
+            if busy() != paused {
+                paused = !paused;
+                log::info!(
+                    "wake word {}",
+                    if paused {
+                        "paused: the microphone is in use"
+                    } else {
+                        "resumed"
+                    }
+                );
+            }
+            if paused {
                 stream = None;
                 thread::sleep(BUSY_CHECK);
                 continue;
@@ -171,7 +183,7 @@ fn mic_failed(failing: &mut bool, error: &str) {
     thread::sleep(RETRY);
 }
 
-/// A meeting being recorded or a dictation under way has the microphone.
+/// A meeting being recorded, a dictation recording or a training take has the microphone.
 fn busy(app: &AppHandle) -> bool {
     let meeting = app.try_state::<MeetingsState>().is_some_and(|meetings| {
         !meetings
@@ -180,10 +192,11 @@ fn busy(app: &AppHandle) -> bool {
             .recording()
             .is_empty()
     });
-    meeting || !dictation::is_idle(app) || app.state::<Wake>().takes.is_recording()
+    meeting || dictation::is_recording(app) || app.state::<Wake>().takes.is_recording()
 }
 
-/// The bar opens listening, as the shortcut plus Ctrl+Space would, and shows that it heard.
+/// The bar opens listening, as the shortcut plus Ctrl+Space would, and shows that it heard. Told before it shows, so
+/// it clears the last request first: a new session never shows the old one.
 fn heard(app: &AppHandle, score: f32, clip: Vec<i16>) {
     let wake = app.state::<Wake>();
     let count = wake.heard.fetch_add(1, Ordering::Relaxed) + 1;
@@ -195,11 +208,11 @@ fn heard(app: &AppHandle, score: f32, clip: Vec<i16>) {
         .unwrap_or(true);
     *wake.last_hit.lock().unwrap_or_else(PoisonError::into_inner) =
         (learn && !clip.is_empty()).then(|| (Instant::now(), clip));
-    bar::show(app);
-    dictation::start_hands_free(app);
     if let Err(e) = app.emit_to(bar::LABEL, HEARD, Heard { score }) {
         log::warn!("wake word not told to the bar: {e}");
     }
+    bar::show(app);
+    dictation::start_hands_free(app);
 }
 
 /// The dictation a detection started ended in text: the detection was right (RF-55).
@@ -221,12 +234,19 @@ fn learn(app: &AppHandle, label: Label, within: Duration) {
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .take();
-    if let Some((at, clip)) = hit
-        && at.elapsed() <= within
-        && let Err(e) = wake.personal.add(label, Source::Use, &clip)
-    {
-        log::warn!("wake example not kept: {e}");
+    let Some((at, clip)) = hit else {
+        return;
+    };
+    if at.elapsed() > within {
+        return;
     }
+    // Off the caller's thread (the UI's, or the end of a dictation): the store may be busy, e.g. with a backup.
+    let personal = wake.personal.clone();
+    thread::spawn(move || {
+        if let Err(e) = personal.add(label, Source::Use, &clip) {
+            log::warn!("wake example not kept: {e}");
+        }
+    });
 }
 
 #[cfg(test)]

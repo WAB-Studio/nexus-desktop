@@ -55,6 +55,7 @@ pub fn processes() -> Result<Vec<ProcessInfo>, PortError> {
             });
             more = Process32NextW(snapshot, &mut entry).is_ok();
         }
+        // Closing a handle fails only for an invalid one: there is nothing to recover.
         let _ = CloseHandle(snapshot);
     }
     Ok(found)
@@ -63,6 +64,7 @@ pub fn processes() -> Result<Vec<ProcessInfo>, PortError> {
 fn windows() -> Vec<WindowInfo> {
     let mut found: Vec<WindowInfo> = Vec::new();
     unsafe {
+        // `visit` stops the enumeration early by returning FALSE, which Windows reports as an error.
         let _ = EnumWindows(Some(visit), LPARAM(&mut found as *mut _ as isize));
     }
     found
@@ -155,6 +157,7 @@ pub fn description(pid: u32) -> Option<String> {
             PWSTR(path.as_mut_ptr()),
             &mut size,
         );
+        // Closing a handle fails only for an invalid one: there is nothing to recover.
         let _ = CloseHandle(process);
         read.ok()?;
         let mut file = path[..size as usize].to_vec();

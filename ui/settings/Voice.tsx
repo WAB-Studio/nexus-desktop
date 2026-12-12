@@ -41,7 +41,7 @@ export function Voice({ settings, save, reload }: Props) {
   const download = () => {
     setFailed(null);
     setPercent(0);
-    downloadWhisperModel().catch(() => {
+    downloadWhisperModel(settings.whisperModel).catch(() => {
       setPercent(null);
       setFailed("download_failed");
     });

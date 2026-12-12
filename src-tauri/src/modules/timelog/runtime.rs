@@ -94,6 +94,7 @@ async fn uploads(app: AppHandle, store: Arc<dyn ActivityStore>, rules: PathBuf) 
     let http = Client::new();
     let device = gethostname::gethostname().to_string_lossy().into_owned();
     let jobs = app.state::<BackgroundJobs>();
+    log::info!("TimeLog: upload loop started");
     loop {
         // Held for the whole try; paused during a test run, whose TimeLog is a fake one.
         let gate = jobs.gate().await;

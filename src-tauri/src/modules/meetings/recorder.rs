@@ -179,7 +179,9 @@ impl Recording {
         self.set_paused(false);
         self.stop.store(true, Ordering::Relaxed);
         for thread in self.threads {
-            let _ = thread.join();
+            if thread.join().is_err() {
+                log::warn!("a recording channel's thread panicked while stopping");
+            }
         }
         self.dir
     }

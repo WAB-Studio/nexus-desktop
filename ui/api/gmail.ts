@@ -1,5 +1,5 @@
 // The Gmail reader's accounts (RF-14): Tauri commands from `commands/gmail.rs`.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 
 export interface GmailAccount {
   address: string;

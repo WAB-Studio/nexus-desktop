@@ -24,7 +24,10 @@ pub const KINDS: &[&str] = &[
     STUDY_REMINDER,
     FOCUS_CLOSED,
     REMINDER,
+    SLACK_MESSAGE,
 ];
+/// RF-68: Slack flashed its minimized window's taskbar button.
+pub const SLACK_MESSAGE: &str = "slack.message";
 /// Focus mode closed a game (RF-59).
 pub const FOCUS_CLOSED: &str = "focus.closed";
 /// A reminder the person or another Claude app set (RF-62); its switch also covers alarms.

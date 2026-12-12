@@ -1,5 +1,5 @@
 // RF-62: the reminders and alarms still to ring, and Nexus's local MCP for other Claude apps. Types mirror Rust.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 import { listen } from "@tauri-apps/api/event";
 
 export interface Reminder {

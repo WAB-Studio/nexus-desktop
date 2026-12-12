@@ -76,7 +76,7 @@ export function DateField(props: {
   };
 
   return (
-    <span className="date-field" ref={root}>
+    <span className="date-field" ref={root} data-action="date">
       <span className="date-box">
         <input
           id={props.id}

@@ -52,7 +52,7 @@ impl ForegroundWatcher for Win32Foreground {
 }
 
 /// `chrome.exe` for a Chrome window; None when the process can't be opened.
-unsafe fn process_name(window: HWND) -> Option<String> {
+pub(crate) unsafe fn process_name(window: HWND) -> Option<String> {
     let mut pid = 0;
     // SAFETY: the caller passes a window handle; the process handle is closed before returning.
     unsafe {
@@ -66,6 +66,7 @@ unsafe fn process_name(window: HWND) -> Option<String> {
             PWSTR(path.as_mut_ptr()),
             &mut size,
         );
+        // Closing a handle fails only for an invalid one: there is nothing to recover.
         let _ = CloseHandle(process);
         read.ok()?;
         let path = String::from_utf16_lossy(&path[..size as usize]);

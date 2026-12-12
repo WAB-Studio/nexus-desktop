@@ -22,6 +22,7 @@ vi.mock("../api/bar", () => ({
   onBarShown: () => Promise.resolve(() => {}),
   openMainWindow: () => Promise.resolve(),
   barFocusLeftNexus: () => Promise.resolve(true),
+  logBarKept: () => Promise.resolve(),
   reportBarState: () => {},
   showBarResult: vi.fn(() => Promise.resolve()),
 }));
@@ -349,7 +350,8 @@ test("offline: a clear line, the phrase stays to try again and nothing else is c
   const input = typeAndEnter("41000 lunch");
   await screen.findByText(i18n.t("bar.down.offline"));
   expect((input as HTMLInputElement).value).toBe("41000 lunch");
-  expect(calls).toEqual(["interpret"]);
+  // The failure is only recorded in the log (RF-67).
+  expect(calls).toEqual(["interpret", "log_ui_events"]);
   expect(hideBar).not.toHaveBeenCalled();
   online.mockRestore();
 });
@@ -422,7 +424,7 @@ test("a person already in HomeFund: the refusal reads in the person's language a
   expect(screen.getByDisplayValue("lunch")).toBeTruthy();
 });
 
-test("dictation: the transcribed text takes the same path as a typed phrase", async () => {
+test("dictation: the words show while said, a blur doesn't end it, and the text takes the same path as a typed phrase", async () => {
   const interpreted: unknown[] = [];
   mockIPC(
     (cmd, args) => {
@@ -435,11 +437,18 @@ test("dictation: the transcribed text takes the same path as a typed phrase", as
   );
   render(<Bar />);
 
-  // What Whisper sends from Rust after Ctrl+Space is released.
+  // What Whisper sends from Rust: the words while they are said, "Transcribing…" after the pause, then the text.
   await waitFor(async () => {
     await emit("dictation-changed", { state: "recording" });
     screen.getByText(i18n.t("dictation.recording"));
   });
+  await emit("dictation-changed", { state: "partial", text: "41000" });
+  await screen.findByDisplayValue("41000");
+  // RF-06: a window taking the focus (a game) never ends the dictation.
+  blur.current();
+  await emit("dictation-changed", { state: "transcribing" });
+  await screen.findByText(i18n.t("dictation.transcribing"));
+  expect(hideBar).not.toHaveBeenCalled();
   await emit("dictation-changed", { state: "text", text: "41000 almuerzo" });
 
   await screen.findByText("ok");
@@ -475,15 +484,19 @@ test("Esc while a card is being saved doesn't hide it: the bar says it is saving
   expect(confirmed).toHaveLength(1);
 });
 
-test("RF-56: 'Hey Nexus' shows 'I heard you' and a dictation that ends by itself", async () => {
+test("RF-56: 'Hey Nexus' starts clean, shows 'I heard you' and a dictation that ends by itself", async () => {
   mockIPC(() => undefined, { shouldMockEvents: true });
   render(<Bar />);
+  // What the last session left in the bar.
+  const input = screen.getByRole("textbox", { name: i18n.t("bar.input") });
+  fireEvent.change(input, { target: { value: "¿Me escuchas?" } });
 
   // What the wake-word listener sends from Rust, then the hands-free dictation it started.
   await waitFor(async () => {
     await emit("wake-word-heard", { score: 0.93 });
     screen.getByText(i18n.t("dictation.heard"));
   });
+  expect((input as HTMLTextAreaElement).value).toBe("");
   await emit("dictation-changed", { state: "recording" });
   await screen.findByText(i18n.t("dictation.recordingHandsFree"));
 });
