@@ -60,6 +60,25 @@ impl SqlCipherStore {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
+    /// The lines since `since` (Unix ms), oldest first, at most `limit`: the journey Settings copies.
+    pub fn log_since(&self, since: i64, limit: i64) -> Result<Vec<LogEntry>, PortError> {
+        let conn = self.conn();
+        let mut stmt = conn.prepare(
+            "SELECT at, level, area, message FROM
+               (SELECT id, at, level, area, message FROM app_log WHERE at >= ?1 ORDER BY at DESC, id DESC LIMIT ?2)
+             ORDER BY at, id",
+        )?;
+        let rows = stmt.query_map(params![since, limit], |row| {
+            Ok(LogEntry {
+                at: row.get(0)?,
+                level: row.get(1)?,
+                area: row.get(2)?,
+                message: row.get(3)?,
+            })
+        })?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
     /// The areas that have lines, for the filter.
     pub fn log_areas(&self) -> Result<Vec<String>, PortError> {
         let conn = self.conn();

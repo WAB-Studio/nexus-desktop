@@ -24,7 +24,7 @@ export function Tree(props: {
 }) {
   const group = useId();
   return (
-    <ul className="tree" aria-label={props.label}>
+    <ul className="tree" aria-label={props.label} data-action="tree">
       {props.items.map((item) => (
         <li key={item.value} className="tree-row" style={{ "--tree-depth": item.depth } as CSSProperties}>
           <label>

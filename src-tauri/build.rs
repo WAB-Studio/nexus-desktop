@@ -186,7 +186,8 @@ const COMMANDS: &[&str] = &[
     "backup_copies",
     "backup_restore",
     "backup_disconnect",
-    "log_ui_error",
+    "log_ui_events",
+    "log_journey",
     "log_entries",
     "clear_log",
 ];

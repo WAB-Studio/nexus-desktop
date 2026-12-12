@@ -4,13 +4,18 @@ import "../theme/tokens.css";
 import "../theme/base.css";
 import "../i18n";
 import { followAppearance } from "../theme/appearance";
+import { startJourney } from "../journey/journey";
 import { blockReload } from "../window/reloadState";
+import { ViewBoundary } from "../window/ViewBoundary";
 import { Notice } from "./Notice";
 
+startJourney();
 followAppearance();
 blockReload();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Notice />
+    <ViewBoundary>
+      <Notice />
+    </ViewBoundary>
   </StrictMode>,
 );

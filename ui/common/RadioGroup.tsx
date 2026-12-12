@@ -17,7 +17,7 @@ export function RadioGroup<T extends string>(props: {
   const { label, value, choices, onChange, disabled } = props;
   const name = useId();
   return (
-    <div className="radio-group" role="radiogroup" aria-label={label}>
+    <div className="radio-group" role="radiogroup" aria-label={label} data-action="radio-group">
       {choices.map((choice) => (
         <label key={choice.value} className="radio-row">
           <input

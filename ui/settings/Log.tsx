@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
-import { clearLog, logEntries, type LogLevel, type LogPage } from "../api/log";
+import { clearLog, logEntries, logJourney, type LogEntry, type LogLevel, type LogPage } from "../api/log";
 import { openLog } from "../api/settings";
 import { ActionButton } from "../common/Button";
 import { Copy } from "../common/Copy";
@@ -9,6 +9,18 @@ import { Picker } from "../common/Picker";
 import "./log.css";
 
 const LEVELS: LogLevel[] = ["info", "warn", "error"];
+const JOURNEY_MS = 15 * 60_000;
+
+/** The journey as plain text, oldest first: time, window (`core` for Nexus's own lines), area and event. */
+function journeyText(entries: LogEntry[], language: string) {
+  return entries
+    .map(({ at, level, area, message }) => {
+      const [, from, event] = message.match(/^\[([\w-]+)\] (.*)$/s) ?? [null, "core", message];
+      const time = new Date(at).toLocaleTimeString(language, { hour12: false });
+      return `${time} ${from} ${area}${level === "info" ? "" : ` ${level.toUpperCase()}`}: ${event}`;
+    })
+    .join("\n");
+}
 
 /** RF-43 (the log file) and RF-67 (the log table): the newest lines, filtered by level and area. */
 export function Log({ onError }: { onError: (code: string) => void }) {
@@ -60,6 +72,13 @@ export function Log({ onError }: { onError: (code: string) => void }) {
       </div>
       <div className="settings-row">
         <Copy text={text} />
+        {/* RF-67: what the person pastes when reporting a problem. */}
+        <Copy
+          text={() => logJourney(Date.now() - JOURNEY_MS).then((lines) => journeyText(lines, i18n.language))}
+          label={t("log.journeyLabel")}
+        >
+          {t("log.journey")}
+        </Copy>
         <ActionButton
           className="settings-button"
           disabled={entries.length === 0}

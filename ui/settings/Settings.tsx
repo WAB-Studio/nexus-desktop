@@ -4,6 +4,7 @@ import { errorCode } from "../api/errors";
 import { checkUpdate, installUpdate, settings, type Settings as Saved } from "../api/settings";
 import { Button, Saving } from "../common/Button";
 import { Skeleton } from "../common/Skeleton";
+import { useView } from "../journey/journey";
 import { TestMcpSwitch } from "../testing/TestMcpSwitch";
 import { moveFocus } from "../window/keys";
 import { Account } from "./Account";
@@ -44,6 +45,7 @@ export function Settings() {
   const [current, setCurrent] = useState<Saved | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [section, setSection] = useState<Section>(lastSection);
+  useView("settings", section);
   const queue = useRef(Promise.resolve());
   const [saving, setSaving] = useState(0);
 

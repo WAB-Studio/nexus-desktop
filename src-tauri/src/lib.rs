@@ -256,7 +256,8 @@ pub fn run() {
             commands::backup::backup_copies,
             commands::backup::backup_restore,
             commands::backup::backup_disconnect,
-            commands::app_log::log_ui_error,
+            commands::app_log::log_ui_events,
+            commands::app_log::log_journey,
             commands::app_log::log_entries,
             commands::app_log::clear_log,
         ])

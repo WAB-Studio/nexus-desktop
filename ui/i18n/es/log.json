@@ -11,5 +11,7 @@
   "message": "Mensaje",
   "lines": "Líneas del registro",
   "empty": "No hay líneas.",
-  "clear": "Borrar"
+  "clear": "Borrar",
+  "journey": "Copiar recorrido",
+  "journeyLabel": "Los últimos 15 minutos de lo que hiciste y lo que hizo Nexus, del más antiguo al más reciente, para pegarlo al reportar un problema"
 }

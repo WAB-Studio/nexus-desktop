@@ -78,7 +78,7 @@ export function Picker(props: {
   };
 
   return (
-    <div className="picker" ref={root}>
+    <div className="picker" ref={root} data-action="picker">
       <button
         ref={props.buttonRef}
         id={props.id}
