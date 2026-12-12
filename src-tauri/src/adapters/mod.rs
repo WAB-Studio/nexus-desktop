@@ -1,6 +1,7 @@
 //! Implementations of the `ports` traits, one file (or folder) per concern.
 
 pub mod activity_store;
+pub mod backup_store;
 pub mod bearer;
 pub mod browser_history;
 pub mod claude;
@@ -9,8 +10,10 @@ pub mod deepgram;
 pub mod google;
 pub mod homefund_email;
 pub mod keyring;
+pub mod log_store;
 pub mod mcp;
 pub mod meeting_store;
+pub mod nodex_trash;
 pub mod reminder_store;
 pub mod session;
 pub mod store;

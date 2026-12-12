@@ -1,5 +1,6 @@
 // Meetings' settings pages and search (`commands/meetings_settings.rs`). Types mirror Rust.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
+import type { NoteRemoved } from "./meetings";
 
 export type MatchMode = "exact" | "ignore_case";
 
@@ -42,7 +43,7 @@ export const findMeetings = (query: string) => invoke<SearchMatch[]>("find_meeti
 
 export type Effort = "high" | "medium" | "low";
 
-/** Settings › Meetings as saved (`core::settings::MeetingsSettings`). */
+/** Meetings settings as saved (`core::settings::MeetingsSettings`). */
 export type MeetingsPrefs = {
   /** Deepgram's language for every recording (`es`, `en`); `null` mixes them. The recorder's picker edits it too. */
   language: string | null;
@@ -65,7 +66,8 @@ export type AfterMeeting = "automatic" | "transcribe_only" | "ask" | "nothing";
 /** What the General, Deepgram and Summaries pages show (`MeetingsSettingsView`). */
 export type MeetingsSettingsView = {
   settings: MeetingsPrefs;
-  summaryModels: string[];
+  /** The same list as Settings › Claude (`claude::MODELS`). */
+  claudeModels: string[];
   defaultSummaryModel: string;
   /** `null` when the credential store could not be read: unknown, not "no key". */
   hasDeepgramKey: boolean | null;
@@ -97,6 +99,7 @@ export type NoteState = {
   /** Why Nodex refused it the last time. */
   last_error: string | null;
   tries: number;
+  removed: NoteRemoved | null;
 };
 
 export const meetingNotes = () => invoke<NoteState[]>("meeting_notes");

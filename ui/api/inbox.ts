@@ -1,5 +1,5 @@
 // HomeFund's Inbox (RF-12, RF-15): Tauri commands and events. Types mirror `list_inbox` and `modules::homefund`.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 import { listen } from "@tauri-apps/api/event";
 import type { Card } from "./interpret";
 

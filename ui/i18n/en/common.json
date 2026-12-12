@@ -1,6 +1,7 @@
 {
   "loading": "Loading…",
   "saving": "Saving…",
+  "cancelDownload": "Cancel download",
   "keys": {
     "Ctrl": "Ctrl",
     "Alt": "Alt",
@@ -20,5 +21,25 @@
     "alt": "Attached image",
     "remove": "Remove the attachment",
     "pdf": "PDF"
+  },
+  "copy": "Copy",
+  "copied": "Copied",
+  "date": {
+    "calendar": "Calendar",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "day": "Day",
+    "time": "Time",
+    "parts": {
+      "day": "dd",
+      "month": "mm",
+      "year": "yyyy",
+      "time": "hh:mm"
+    },
+    "errors": {
+      "shape": "Type the date as {{format}}.",
+      "missing": "Pick a real date, as {{format}}.",
+      "time": "Type the time as {{format}}."
+    }
   }
 }

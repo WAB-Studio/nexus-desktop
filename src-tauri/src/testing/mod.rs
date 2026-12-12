@@ -162,6 +162,12 @@ impl TestMcp {
         running.as_ref().map(|r| r.started_at_ms)
     }
 
+    /// The fake Google Drive while a test run is on (RF-66).
+    pub fn drive(&self) -> Option<Arc<fakes::drive::FakeDrive>> {
+        let running = self.running.lock().unwrap();
+        running.as_ref().map(|r| r.fakes.1.clone())
+    }
+
     /// The bar reports what it shows; kept only during a test run.
     pub fn report_bar(&self, state: serde_json::Value) {
         if self.testing() {

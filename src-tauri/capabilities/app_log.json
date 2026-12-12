@@ -1,0 +1,16 @@
+{
+  "capabilities": [
+    {
+      "identifier": "app-log-main",
+      "description": "Main window: the log table in Settings (RF-67), its Copy journey, and the window's own journey recorded there",
+      "webviews": ["main"],
+      "permissions": ["allow-log-ui-events", "allow-log-journey", "allow-log-entries", "allow-clear-log"]
+    },
+    {
+      "identifier": "app-log-windows",
+      "description": "Bar, meeting prompt, tray menu and the notice on another screen: their journey (views, clicks, commands, crashes), recorded in the log (RF-67)",
+      "windows": ["bar", "meeting-prompt", "tray-menu", "notice-*"],
+      "permissions": ["allow-log-ui-events"]
+    }
+  ]
+}

@@ -12,9 +12,7 @@
     "amount": "Escribe un monto mayor que 0, como 41000 o 12,50.",
     "failed": "Algo salió mal. Inténtalo de nuevo.",
     "invalid_payload": "Claude propuso algo que no se puede guardar. Dilo de otra forma.",
-    "date": "Escribe una fecha que exista, como {{format}}.",
     "amountTooLarge": "Ese monto es demasiado grande: el máximo es {{max}}.",
-    "dateShape": "Escribe la fecha como {{format}}.",
     "currency": "Esta cuenta es en {{account}}; el monto está en {{amount}}. Escribe el monto en {{sent}} o elige otra cuenta.",
     "image_too_big": "El archivo pesa más de 5 MB, aun reducido",
     "image_type": "Ese archivo no se puede leer como imagen ni como PDF."
@@ -31,12 +29,6 @@
   "saved": "Guardado en {{module}}.",
   "warnings": "{{module}} avisa que esto probablemente no sigue su modelo del dinero: {{warnings}} Corrígelo en {{module}}.",
   "missing": "Completa {{fields}} para guardar.",
-  "calendar": "Calendario",
-  "dateParts": {
-    "day": "dd",
-    "month": "mm",
-    "year": "aaaa"
-  },
   "splitsSum": "Los productos suman {{sum}}.",
   "useSum": "Usar {{sum}} como total",
   "options": {

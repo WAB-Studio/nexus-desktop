@@ -1,9 +1,9 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
-import { databaseSize, deleteData, exportData, openLog } from "../api/settings";
-import { DateField } from "../cards/DateField";
-import { ActionButton, Button } from "../common/Button";
+import { databaseSize, deleteData, exportData } from "../api/settings";
+import { Button } from "../common/Button";
+import { DateField } from "../common/DateField";
 import { useAction } from "../common/useAction";
 
 /** An empty date means no limit on that side. */
@@ -12,7 +12,11 @@ const range = (from: string, to: string): [number, number] => [
   to ? new Date(`${to}T23:59:59.999`).getTime() : Number.MAX_SAFE_INTEGER,
 ];
 
-/** RF-42 (database) and RF-43 (log). */
+/** A size in bytes as megabytes in the UI language ("1.8 MB"). */
+export const megabytes = (bytes: number, locale: string) =>
+  new Intl.NumberFormat(locale, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 }).format(bytes / 1e6);
+
+/** RF-42: the local database. */
 export function Data({ onError }: { onError: (code: string) => void }) {
   const { t, i18n } = useTranslation();
   const [size, setSize] = useState<number | null>(null);
@@ -29,11 +33,6 @@ export function Data({ onError }: { onError: (code: string) => void }) {
   }, [onError]);
 
   const fail = (e: unknown) => onError(errorCode(e));
-  const megabytes = new Intl.NumberFormat(i18n.language, {
-    style: "unit",
-    unit: "megabyte",
-    maximumFractionDigits: 1,
-  });
 
   const exporting = useAction(() => {
     setDone(null);
@@ -54,20 +53,19 @@ export function Data({ onError }: { onError: (code: string) => void }) {
       <fieldset className="settings-group">
         <legend>{t("settings.data")}</legend>
         {size !== null && (
-          <p className="settings-hint">{t("settings.size", { size: megabytes.format(size / 1e6) })}</p>
+          <p className="settings-hint">{t("settings.size", { size: megabytes(size, i18n.language) })}</p>
         )}
         <div className="settings-row">
           {/* The UI language's date order, never WebView2's (R3-16). */}
           <span className="settings-field">
             <label htmlFor={fromId}>{t("settings.from")}</label>
-            <DateField id={fromId} path="" value={from} optional onEdit={(_, day) => setFrom(day as string)} onSave={() => {}} />
+            <DateField id={fromId} value={from} optional onChange={setFrom} />
           </span>
           <span className="settings-field">
             <label htmlFor={toId}>{t("settings.to")}</label>
-            <DateField id={toId} path="" value={to} optional onEdit={(_, day) => setTo(day as string)} onSave={() => {}} />
+            <DateField id={toId} value={to} optional onChange={setTo} />
           </span>
         </div>
-        <p className="settings-hint">{t("settings.rangeHint")}</p>
         <div className="settings-row">
           <Button className="settings-button" pending={exporting.pending} onClick={() => void exporting.run()}>
             {t("settings.export")}
@@ -110,17 +108,6 @@ export function Data({ onError }: { onError: (code: string) => void }) {
             {done}
           </p>
         )}
-      </fieldset>
-
-      <fieldset className="settings-group">
-        <legend>{t("settings.log")}</legend>
-        <p className="settings-hint">{t("settings.logHint")}</p>
-        <div className="settings-row">
-          <ActionButton className="settings-button" action={() => openLog().catch(fail)}>
-            {t("settings.openLog")}
-          </ActionButton>
-
-        </div>
       </fieldset>
     </>
   );

@@ -38,7 +38,7 @@ const REQUESTS: &[&str] = &[
     "send me",
 ];
 
-/// Whether a line someone else said may ask me (`my_name`, from Settings › Meetings › Your name) something: by my
+/// Whether a line someone else said may ask me (`my_name`, from Meetings settings › General › Your name) something: by my
 /// name, with an explicit request, or with a real question (not a tag like "¿no?") of three words or more.
 pub fn may_ask_me(text: &str, my_name: Option<&str>) -> bool {
     let lower = text.to_lowercase();

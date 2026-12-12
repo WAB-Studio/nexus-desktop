@@ -35,12 +35,9 @@ export function Insights({ meeting, lines, onSeek, action }: Props) {
   const speaker = useSpeaker(meeting.voices);
   // Stale: the text only, so nothing seeks to a moment of the old transcript.
   const stale = isStale(meeting);
-  const sections: { key: string; items: { says: string; evidence: Evidence; due?: string | null }[] }[] = [
+  const sections: { key: string; items: { says: string; evidence: Evidence }[] }[] = [
     { key: "decided", items: meeting.decisions.map((d) => ({ says: d.statement, evidence: d.evidence })) },
-    {
-      key: "pending",
-      items: meeting.actions.map((a) => ({ says: a.statement, evidence: a.evidence, due: a.due_date })),
-    },
+    { key: "pending", items: meeting.actions.map((a) => ({ says: a.statement, evidence: a.evidence })) },
     { key: "questions", items: meeting.open_questions.map((q) => ({ says: q.question, evidence: q.evidence })) },
   ];
   return (
@@ -66,8 +63,8 @@ export function Insights({ meeting, lines, onSeek, action }: Props) {
                   <span className="meetings-said">
                     <WithVoices text={item.says} names={meeting.voices} />
                   </span>
-                  {/* MT prints no speaker under an item: its time chip leads to who said it (R6-21). */}
-                  {item.due && <span className="meetings-data">{t("meetings.detail.by", { when: item.due })}</span>}
+                  {/* MT prints no speaker under an item: its time chip leads to who said it (R6-21); an action's due
+                      date is in its controls' line. */}
                   {section.key === "pending" && action?.(index)}
                 </Item>
               ))}

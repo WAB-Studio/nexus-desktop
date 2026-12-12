@@ -25,7 +25,7 @@ const MAX_RETRY: Duration = Duration::from_secs(30 * 60);
 /// With nothing waiting it still looks now and then; a new wait wakes it at once.
 const IDLE: Duration = Duration::from_secs(10 * 60);
 
-/// Settings › Meetings › Nodex's "Sync to Nodex" (RF-32); on unless turned off.
+/// Meetings settings › Summaries › Nodex's "Sync to Nodex" (RF-32); on unless turned off.
 pub fn on(app: &AppHandle) -> bool {
     app.try_state::<SettingsState>()
         .is_none_or(|s| s.get().meetings.sync_nodex)
@@ -50,6 +50,7 @@ pub async fn follow(app: &AppHandle, id: Uuid) -> Result<Renoted, PortError> {
 /// Runs for the app's life, from the meetings' setup.
 pub async fn run(app: AppHandle) {
     let mut delay = FIRST_RETRY;
+    log::info!("meetings: waiting notes watch started");
     loop {
         let background = app.state::<BackgroundJobs>();
         let store = app.state::<Arc<dyn MeetingStore>>();
@@ -65,6 +66,7 @@ pub async fn run(app: AppHandle) {
                 }
             }
             if !waiting.is_empty() {
+                // An emit fails only while the app closes: nothing is left to tell.
                 let _ = app.emit(HISTORY_CHANGED, ());
             }
             background.wait(Job::Meetings, IDLE).await;
@@ -98,6 +100,7 @@ pub async fn run(app: AppHandle) {
                     match store.note_waits(id, false) {
                         // The open meeting's Nodex card stops saying it waits (R5-25).
                         Ok(()) => {
+                            // An emit fails only while the app closes: nothing is left to tell.
                             let _ = app.emit(HISTORY_CHANGED, ());
                         }
                         Err(e) => log::warn!("meeting {id}: its note still marked waiting: {e}"),

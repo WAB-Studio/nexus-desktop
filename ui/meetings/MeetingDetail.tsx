@@ -7,7 +7,7 @@ import { navigate } from "../window/navigate";
 import { Classification } from "./Classification";
 import "./Summary.css";
 import { errorCode, errorDetail } from "../api/errors";
-import { renameMeeting, retryMeeting, type CurrentMeeting, type PastMeeting } from "../api/meetings";
+import { checkMeetingNote, renameMeeting, retryMeeting, type CurrentMeeting, type PastMeeting } from "../api/meetings";
 import { openMeetingsSettings } from "./settingsLink";
 import { ActionControls } from "./ActionControls";
 import { Approval } from "./Approval";
@@ -59,6 +59,11 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
   const audio = useAudio(entry.id, entry.kind === "past" && entry.meeting.audio_removed);
   // An error belongs to the meeting it happened on.
   useEffect(() => setError(null), [entry.id]);
+  // RF-65: its note may have been trashed or deleted on Nodex's website meanwhile.
+  const noteSent = entry.kind === "past" && entry.meeting.note_sent;
+  useEffect(() => {
+    if (noteSent) checkMeetingNote(entry.id).then((changed) => changed && onChanged(), () => {});
+  }, [entry.id, noteSent]);
   const run = (call: () => Promise<unknown>, then?: () => void): Promise<unknown> =>
     call().then(
       () => {
@@ -136,7 +141,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
             <span>{[when(entry), t(`meetings.apps.${meeting.app}`), status(entry)[0]].filter(Boolean).join(" · ")}</span>
           </p>
         </div>
-        {done?.note && (
+        {done?.note_sent && !done.note_removed && (
           <button className="meetings-button" onClick={() => navigate("nodex")}>
             <img className="meetings-note-logo" src={nodexLogo} alt="" />
             {t("meetings.detail.note")}

@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use serde::Serialize;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use uuid::Uuid;
 
 use crate::adapters::claude::{self, ClaudeInterpreter};
@@ -19,7 +19,7 @@ use crate::modules::meetings::runtime::{self, MeetingsState, Root};
 use crate::modules::meetings::search::{self, Match};
 use crate::modules::meetings::service::MeetingError;
 use crate::modules::meetings::service::start::LANGUAGES;
-use crate::modules::meetings::sync::{self, NoteState};
+use crate::modules::meetings::sync::{self, NoteState, Removed};
 use crate::modules::meetings::{manifest, mcp, note_wait};
 use crate::ports::PortError;
 use crate::ports::extractor::Extractor;
@@ -34,7 +34,7 @@ use crate::testing::TestMcp;
 #[serde(rename_all = "camelCase")]
 pub struct MeetingsSettingsView {
     settings: MeetingsSettings,
-    summary_models: &'static [&'static str],
+    claude_models: &'static [&'static str],
     default_summary_model: &'static str,
     deepgram_model: &'static str,
     /// `None` when the credential store could not be read: unknown, not "no key".
@@ -63,7 +63,7 @@ pub fn meetings_settings(
     let testing = app.try_state::<TestMcp>().is_some_and(|t| t.testing());
     MeetingsSettingsView {
         settings: state.get().meetings,
-        summary_models: claude::SUMMARY_MODELS,
+        claude_models: claude::MODELS,
         default_summary_model: claude::EXTRACT_MODEL,
         deepgram_model: deepgram::MODEL,
         has_deepgram_key,
@@ -94,10 +94,15 @@ pub fn set_meetings_settings(
     if let Some(model) = settings
         .summary_model
         .as_deref()
-        .filter(|m| !claude::SUMMARY_MODELS.contains(m))
+        .filter(|m| !claude::MODELS.contains(m))
     {
         return Err(SettingsError::InvalidValue(model.into()));
     }
+    log::info!(
+        "settings: meetings saved (after a meeting {:?}, Nodex {})",
+        settings.after_meeting,
+        settings.sync_nodex
+    );
     apply(&app, &settings);
     state.update(|s| s.meetings = settings)
 }
@@ -185,11 +190,11 @@ pub async fn meeting_cost(root: State<'_, Root>, id: Uuid) -> Result<u64, Meetin
 #[tauri::command]
 pub async fn approve_meeting(app: AppHandle, id: Uuid) -> Result<(), MeetingError> {
     app.state::<MeetingsState>().lock().unwrap().approve(id)?;
-    let _ = runtime::refresh(&app);
+    runtime::log_refresh(&app);
     Ok(())
 }
 
-/// Every meeting's Nodex note state (Settings › Meetings › Nodex).
+/// Every meeting's Nodex note state (Meetings settings › Summaries › Nodex).
 #[tauri::command]
 pub async fn meeting_notes(
     library: State<'_, Arc<dyn MeetingLibrary>>,
@@ -197,17 +202,19 @@ pub async fn meeting_notes(
     library.notes()
 }
 
-/// Sends a summarised meeting's note to Nodex again, or for the first time (RF-32).
+/// Sends a summarised meeting's note to Nodex again, or for the first time (RF-32). A note gone from Nodex is the
+/// detail's "Send again" (RF-65): a new note, a click of its own, so it goes with "Sync to Nodex" off too.
 #[tauri::command]
 pub async fn send_meeting_note(app: AppHandle, id: Uuid) -> Result<(), PortError> {
-    if !note_wait::on(&app) {
+    let store = app.state::<Arc<dyn MeetingStore>>();
+    let gone = matches!(store.note_removed(id)?, Some((Removed::Gone, _)));
+    if !gone && !note_wait::on(&app) {
         return Err(PortError::Failed("sync to Nodex is off".into()));
     }
     let not_ready = || PortError::Unavailable("meetings are not set up".into());
     let transcriber = app.try_state::<Deepgram>().ok_or_else(not_ready)?;
     let extractor = app.try_state::<ClaudeInterpreter>().ok_or_else(not_ready)?;
     let outbox = app.try_state::<Arc<Outbox>>().ok_or_else(not_ready)?;
-    let store = app.state::<Arc<dyn MeetingStore>>();
     let ports = Ports {
         transcriber: transcriber.inner(),
         extractor: extractor.inner(),
@@ -221,6 +228,14 @@ pub async fn send_meeting_note(app: AppHandle, id: Uuid) -> Result<(), PortError
         nodex: true,
     };
     let all = ports.library.corrections()?;
-    let sent = app.state::<Arc<dyn Store>>().history().await?;
-    sync::resend(id, &app.state::<Root>().0, &ports, &all, &sent).await
+    let sent = if gone {
+        sync::send_again(id, &app.state::<Root>().0, &ports, &all).await
+    } else {
+        let history = app.state::<Arc<dyn Store>>().history().await?;
+        sync::resend(id, &app.state::<Root>().0, &ports, &all, &history).await
+    };
+    // Meetings keeps its list in the view: sent from Meetings ⚙, an open meeting would still show its note unsent.
+    // An emit fails only while the app closes: nothing is left to tell.
+    let _ = app.emit(runtime::HISTORY_CHANGED, ());
+    sent
 }

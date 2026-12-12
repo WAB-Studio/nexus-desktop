@@ -1,4 +1,4 @@
-//! Settings › Meetings › Storage, as Meeting Transcriber's: where the meetings are, their size, an export
+//! Meetings settings › Storage, as Meeting Transcriber's: where the meetings are, their size, an export
 //! to a folder the person picks, and freeing space by deleting old recordings' audio.
 
 use std::sync::Arc;
@@ -43,6 +43,7 @@ pub async fn export_meetings(
 ) -> Result<Option<String>, MeetingError> {
     let (picked, chosen) = oneshot::channel();
     app.dialog().file().pick_folder(move |path| {
+        // The command stopped waiting (its window closed): no one is left to take the folder.
         let _ = picked.send(path);
     });
     let Some(into) = chosen.await.ok().flatten() else {

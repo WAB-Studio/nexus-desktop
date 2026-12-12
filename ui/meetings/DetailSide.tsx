@@ -6,8 +6,11 @@ import {
   deleteMeeting,
   deleteMeetingAudio,
   deleteMeetingTranscript,
+  removeMeetingNote,
+  restoreMeetingNote,
   type PastMeeting,
 } from "../api/meetings";
+import { sendMeetingNote } from "../api/meetingsSettings";
 import { navigate } from "../window/navigate";
 import { CorrectionsCard } from "./CorrectionsCard";
 import type { MenuItem } from "./MoreMenu";
@@ -48,29 +51,31 @@ export function DetailSide(props: Props) {
       {lines && <CorrectionsCard id={meeting.id} lines={lines} onEdit={onCorrections} />}
       <section className="meetings-card">
         <h2 className="meetings-label">{t("meetings.detail.note")}</h2>
-        {meeting.note || meeting.note_waiting ? (
-          <>
-            {meeting.note && (
-              <p className="meetings-said">{[meeting.note.folder, meeting.note.title].filter(Boolean).join("/")}</p>
-            )}
-            <p className="meetings-data">
-              {meeting.note_waiting
-                ? t("meetings.detail.noteWaiting")
-                : meeting.note && t(`window.status.${meeting.note.status}`)}
-            </p>
-            <button className="meetings-button" onClick={() => navigate("nodex")}>
-              {t("meetings.detail.openNodex")}
-            </button>
-          </>
-        ) : (
-          <p className="meetings-data">{t("meetings.detail.noNote")}</p>
+        {meeting.note && (
+          <p className="meetings-said">{[meeting.note.folder, meeting.note.title].filter(Boolean).join("/")}</p>
+        )}
+        <p className="meetings-data">{noteState(meeting, t)}</p>
+        {meeting.note_sent && !meeting.note_removed && (
+          <button className="meetings-button" onClick={() => navigate("nodex")}>
+            {t("meetings.detail.openNodex")}
+          </button>
         )}
       </section>
     </aside>
   );
 }
 
-/** The ⋯ menu's items: summarise again (or stop it), archive, and what can be deleted, each delete asked first. */
+/** Where the meeting's note is: out of Nodex (RF-65), waiting for it, in it, or what became of the outbox's send. */
+function noteState(meeting: PastMeeting, t: TFunction) {
+  if (meeting.note_removed) return t(`meetings.detail.noteRemoved.${meeting.note_removed}`);
+  if (meeting.note_waiting) return t("meetings.detail.noteWaiting");
+  if (meeting.note_sent) return t("meetings.detail.noteSent");
+  if (meeting.note) return t(`window.status.${meeting.note.status}`);
+  return t("meetings.detail.noNote");
+}
+
+/** The ⋯ menu's items: summarise again (or stop it), archive, the Nodex note out of Nodex and back (RF-65), and what
+ * can be deleted, each removal asked first. */
 export function menuItems(
   entry: Entry,
   transcribed: boolean,
@@ -90,6 +95,19 @@ export function menuItems(
       label: t(meeting.archived ? "meetings.detail.unarchive" : "meetings.detail.archive"),
       onSelect: () => run(() => archiveMeeting(meeting.id, !meeting.archived), meeting.archived ? done.onChanged : done.onDeleted),
     });
+  if (meeting?.note_sent && !working) {
+    const id = meeting.id;
+    if (!meeting.note_removed)
+      items.push({
+        label: t("meetings.detail.removeNote"),
+        confirm: { ask: t("meetings.detail.removeNoteAsk"), yes: t("meetings.detail.removeNoteYes") },
+        onSelect: () => run(() => removeMeetingNote(id), done.onChanged),
+      });
+    else if (meeting.note_removed === "trashed")
+      items.push({ label: t("meetings.detail.restoreNote"), onSelect: () => run(() => restoreMeetingNote(id), done.onChanged) });
+    else if (meeting.summary)
+      items.push({ label: t("meetings.detail.sendNoteAgain"), onSelect: () => run(() => sendMeetingNote(id), done.onChanged) });
+  }
   if (meeting?.removable.audio && !working)
     items.push({
       label: t("meetings.detail.deleteAudio"),

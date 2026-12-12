@@ -52,10 +52,8 @@
     "yourName": "Your name",
     "mcp": "Meetings MCP",
     "mcpKey": "Key",
-    "copy": "Copy",
     "copy_url": "Copy the address",
     "copy_key": "Copy the key",
-    "copied": "Copied",
     "notifications": "Notifications",
     "recordingNotification": "Recording notification"
   },
@@ -107,7 +105,9 @@
       "refused": "Not written",
       "pending": "Waiting to send",
       "unsent": "Not in Nodex",
-      "unsummarised": "Not summarised yet"
+      "unsummarised": "Not summarised yet",
+      "trashed": "In Nodex's trash",
+      "gone": "Deleted in Nodex"
     }
   },
   "storage": {

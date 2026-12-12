@@ -2,6 +2,8 @@
 //! A new command also goes in `build.rs` (COMMANDS), in `lib.rs` (generate_handler) and in
 //! `capabilities/<area>.json` for the windows that use it (RNF-08).
 
+pub mod app_log;
+pub mod backup;
 pub mod bar;
 pub mod consent;
 pub mod data;
@@ -14,6 +16,7 @@ pub mod interpret;
 pub mod meeting_copilot;
 pub mod meeting_detail;
 pub mod meeting_directory;
+pub mod meeting_note;
 pub mod meeting_notification;
 pub mod meeting_player;
 pub mod meeting_words;

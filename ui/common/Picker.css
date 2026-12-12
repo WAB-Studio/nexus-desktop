@@ -1,8 +1,12 @@
 /* The themed drop-down: a control-height button with a chevron, and a list on the surface colour under it. */
+/* Shares the room its row leaves; a cramped row wraps it rather than cut its choice down to a letter. A plain
+   min-width, not `min(100%, …)`: a percentage counts as nothing when a fit-content row (the recorder's tools) measures
+   it, so that row came out too narrow and pushed its neighbours past the card. */
 .picker {
   position: relative;
   flex: 1;
-  min-width: 0;
+  min-width: var(--picker-least-width);
+  max-width: 100%;
 }
 
 .picker-button {
@@ -49,7 +53,7 @@
 
 .picker-list {
   position: absolute;
-  z-index: 10;
+  z-index: var(--z-popover);
   top: calc(100% + var(--space-1));
   /* At least the button's width, wider when a choice needs it ("Spanish + English"). */
   left: 0;

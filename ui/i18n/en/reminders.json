@@ -37,9 +37,6 @@
   },
   "claudeApps": {
     "legend": "Reminders from Claude",
-    "hint": "Claude Code and Claude Desktop can schedule notifications for you (\"at 11:10 check whether the release finished\"). Paste this line in a terminal once:",
-    "copy": "Copy",
-    "copied": "Copied",
     "failed": "Couldn't read the key from Windows' credential store."
   }
 }

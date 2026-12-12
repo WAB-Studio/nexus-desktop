@@ -1,5 +1,5 @@
 // Tauri commands and events for the meetings area. Types mirror Rust.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 import { listen } from "@tauri-apps/api/event";
 import type { CommandStatus } from "./outbox";
 
@@ -113,7 +113,10 @@ export type ActionProgress = { ordinal: number; state: ActionState; owner: strin
 export type SummaryVersion = { run: string; written_by: string; accepted_at_ms: number; shown: boolean };
 
 /** How the Nodex note went after the summary changed (`renote::Renoted`). */
-export type Renoted = "replaced" | "kept" | "refused" | "waiting" | "off";
+export type Renoted = "replaced" | "kept" | "refused" | "waiting" | "off" | "removed";
+
+/** RF-65: a meeting's note no longer in Nodex (`sync::Removed`). */
+export type NoteRemoved = "trashed" | "gone";
 
 /** A meeting in the store (`overview::Past`), in Meeting Transcriber's terms, with its Nodex note. */
 export type PastMeeting = {
@@ -153,6 +156,9 @@ export type PastMeeting = {
   note: { title: string; folder: string; status: CommandStatus } | null;
   /** Its note, or the edit for its new summary, waits for Nodex to answer (R4-02). */
   note_waiting: boolean;
+  /** Nodex took a note for it, wherever that note is now. */
+  note_sent: boolean;
+  note_removed: NoteRemoved | null;
 };
 
 /** One turn of the transcript (`model::Turn`); `confidence` 0 marks a line maybe said in another meeting (RF-29). */
@@ -302,6 +308,15 @@ export const setMeetingAction = (
 export const deleteMeetingAudio = (id: string) => invoke<void>("delete_meeting_audio", { id });
 
 export const deleteMeetingTranscript = (id: string) => invoke<void>("delete_meeting_transcript", { id });
+
+/** RF-65: the meeting's note to Nodex's trash. */
+export const removeMeetingNote = (id: string) => invoke<void>("remove_meeting_note", { id });
+
+/** RF-65: the note back from Nodex's trash, then up to date with the summary; fails `title_taken`. */
+export const restoreMeetingNote = (id: string) => invoke<Renoted>("restore_meeting_note", { id });
+
+/** RF-65: whether the note is still in Nodex (at most every 5 min per meeting); `true` when that changed. */
+export const checkMeetingNote = (id: string) => invoke<boolean>("check_meeting_note", { id });
 
 /** RF-28: whether a recording shows its notification while the main window is minimized or closed. */
 export const meetingNotification = () => invoke<boolean>("meeting_notification");

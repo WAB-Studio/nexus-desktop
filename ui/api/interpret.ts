@@ -1,5 +1,6 @@
 // Interpreter commands (T03 implements them in Rust). Types mirror `core::command`, `BarReply` and `core::options`.
-import { Channel, invoke } from "@tauri-apps/api/core";
+import { Channel } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 
 export interface Command {
   id: string;

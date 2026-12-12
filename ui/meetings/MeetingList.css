@@ -2,14 +2,22 @@
 /* The search and its tools, above the list. */
 .meetings-toolbar {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--space-3);
   align-items: center;
 }
 
+/* One line: the search takes what the tools leave, the label filter is as wide as its choice, the buttons fixed. */
+.meetings-toolbar > .picker {
+  flex: none;
+}
+
+.meetings-toolbar > .meetings-tool {
+  flex: none;
+}
+
 .meetings-find {
   display: flex;
-  flex: 1 1 var(--content-max-width);
+  flex: 1 1 0;
   gap: var(--space-3);
   align-items: center;
   min-width: 0;

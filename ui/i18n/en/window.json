@@ -7,7 +7,8 @@
     "jobs": {
       "timelog": "TimeLog daily upload",
       "meetings": "Meeting notes to Nodex",
-      "gmail": "Gmail receipts to the Inbox"
+      "gmail": "Gmail receipts to the Inbox",
+      "backup": "Backup to Google Drive"
     },
     "state": {
       "ok": "Up to date",
@@ -38,7 +39,7 @@
       "unavailable": "Couldn't reach the app or there's no connection.",
       "failed": "The app refused it.",
       "sign_in_required": "Sign in to Nexus again.",
-      "sign_in_required_gmail": "A Gmail account's access was revoked or expired. Reconnect it in Settings.",
+      "sign_in_required_gmail": "A Gmail account's access was revoked or expired. Reconnect it in Settings › Apps.",
       "unknown": "It didn't work this time."
     },
     "count": {
@@ -46,7 +47,6 @@
       "wait": "Waiting",
       "fail": "Failing"
     },
-    "note": "Offline, Nexus tells you and doesn't queue phrases. Only background work waits here.",
     "gmailAccounts_one": "{{count}} account",
     "gmailAccounts_other": "{{count}} accounts",
     "gmailReconnect": "{{count}} to reconnect"

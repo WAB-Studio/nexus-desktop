@@ -71,7 +71,9 @@ pub fn folders(root: &Path, store: &dyn MeetingStore) {
             Err(e) => {
                 log::warn!("meeting {} not moved to the store: {e}", m.id);
                 // Half a move would hide the rest next time.
-                let _ = store.delete(m.id);
+                if let Err(e) = store.delete(m.id) {
+                    log::warn!("meeting {}: its half-moved row not deleted: {e}", m.id);
+                }
             }
         }
     }

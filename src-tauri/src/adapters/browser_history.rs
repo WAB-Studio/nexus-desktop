@@ -78,6 +78,7 @@ impl FileHistory {
                     Err(error) => log::warn!("Browser history not read: {error}"),
                 }
             }
+            // A copy in the temporary folder: Windows clears what is left there.
             let _ = std::fs::remove_dir_all(&folder);
         }
         visits

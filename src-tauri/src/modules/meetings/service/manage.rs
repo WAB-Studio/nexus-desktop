@@ -85,6 +85,10 @@ impl Meetings {
         if !self.is_failed(id) {
             return Err(MeetingError::WrongAnswer(id));
         }
+        log::info!(
+            "meeting {id}: Retry, {} failed meetings go back",
+            self.failed.len()
+        );
         self.taken.retain(|t| !self.failed.contains(t));
         self.failed.clear();
         Ok(())
@@ -105,6 +109,7 @@ impl Meetings {
             return Err(e.into());
         }
         self.remove_folder(id);
+        log::info!("meeting {id}: deleted");
         Ok(())
     }
 

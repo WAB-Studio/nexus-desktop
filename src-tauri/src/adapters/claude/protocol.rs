@@ -60,7 +60,7 @@ impl<'a> From<&'a ModuleSpec> for Module<'a> {
 pub struct ExtractRequest<'a> {
     pub id: u64,
     pub model: &'a str,
-    /// `low`, `medium` or `high` (Settings › Meetings › Summaries).
+    /// `low`, `medium` or `high` (Meetings settings › Summaries).
     pub effort: &'a str,
     pub extract: Extract<'a>,
 }

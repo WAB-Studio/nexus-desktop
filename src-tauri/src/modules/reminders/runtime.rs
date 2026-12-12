@@ -46,9 +46,12 @@ pub fn start(app: &App) {
             (_, Some(id)) => Uuid::parse_str(id).map(|id| pressed.done(id)),
             _ => return,
         };
-        if let Ok(Err(e)) = done {
-            log::warn!("reminder button not applied: {e}");
+        match done {
+            Ok(Ok(())) => log::info!("reminder button pressed: {action}"),
+            Ok(Err(e)) => log::warn!("reminder button not applied: {e}"),
+            Err(_) => log::warn!("reminder button with an unreadable id"),
         }
+        // An emit fails only while the app closes: nothing is left to tell.
         let _ = handle.emit(CHANGED, ());
     });
 
@@ -60,6 +63,7 @@ pub fn start(app: &App) {
     let timer = reminders.clone();
     tauri::async_runtime::spawn(async move {
         let mut due = timer.start(notifier.as_ref());
+        log::info!("reminders: timer started");
         loop {
             let wait = match &due {
                 Ok(due) => timer.wait(due),
@@ -73,7 +77,13 @@ pub fn start(app: &App) {
                 _ = timer.changed() => true,
             };
             due = timer.ring_due(notifier.as_ref());
+            if let Ok(rang) = &due
+                && rang.rung > 0
+            {
+                log::info!("reminders: {} rang", rang.rung);
+            }
             if changed || due.as_ref().is_ok_and(|due| due.rung > 0) {
+                // An emit fails only while the app closes: nothing is left to tell.
                 let _ = handle.emit(CHANGED, ());
             }
         }

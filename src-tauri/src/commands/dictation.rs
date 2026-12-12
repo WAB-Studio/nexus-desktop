@@ -15,10 +15,23 @@ pub fn set_whisper_model(
     state.update(|s| s.whisper_model = Some(model.name().into()))
 }
 
-/// The bar's "Yes" to downloading the dictation model; its progress comes as `dictation-changed`.
+/// The person's "Yes" to downloading `model` (the bar's, or the one chosen in Settings); its progress comes as
+/// `dictation-changed`.
 #[tauri::command]
-pub fn download_whisper_model(app: AppHandle) {
-    dictation::download_model(&app);
+pub fn download_whisper_model(app: AppHandle, model: WhisperModel) {
+    dictation::download_model(&app, model);
+}
+
+/// RF-06: Esc or × on the bar ends its voice session; a blur never does.
+#[tauri::command]
+pub fn cancel_dictation(app: AppHandle) {
+    dictation::cancel(&app);
+}
+
+/// Stops the dictation model's download: its partial file is deleted and the last installed model stays chosen.
+#[tauri::command]
+pub fn cancel_whisper_model(app: AppHandle) {
+    dictation::cancel_download(&app);
 }
 
 /// RF-58: Settings' GPU pack.

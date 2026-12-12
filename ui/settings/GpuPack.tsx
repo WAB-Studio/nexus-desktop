@@ -8,6 +8,7 @@ import {
   whisperGpu,
   type WhisperGpu,
 } from "../api/dictation";
+import { DownloadProgress } from "../common/DownloadProgress";
 
 /**
  * RF-58: the GPU pack, offered only on a PC with a Vulkan GPU (or with the pack already here).
@@ -71,21 +72,18 @@ export function GpuPack({ onInstalled }: { onInstalled: () => void }) {
           <p className="settings-hint">{t("settings.gpu.model", { model })}</p>
         </>
       ) : busy ? (
-        <div className="settings-row">
-          <span className="settings-hint mono">{t("settings.gpu.downloading", { percent: percent ?? 0 })}</span>
-          <button type="button" className="settings-button" onClick={() => void cancelWhisperGpu()}>
-            {t("settings.gpu.cancel")}
-          </button>
+        <div className="settings-row settings-hint mono">
+          <DownloadProgress
+            label={t("settings.gpu.downloading", { percent: percent ?? 0 })}
+            onCancel={() => void cancelWhisperGpu()}
+          />
         </div>
       ) : (
-        <>
-          <div className="settings-row">
-            <button type="button" className="settings-button" onClick={download}>
-              {t("settings.gpu.use", { size: view.sizeMb })}
-            </button>
-          </div>
-          {view.gpu && <p className="settings-hint">{t("settings.gpu.useHint", { gpu: view.gpu })}</p>}
-        </>
+        <div className="settings-row">
+          <button type="button" className="settings-button" onClick={download}>
+            {t("settings.gpu.use", { size: view.sizeMb })}
+          </button>
+        </div>
       )}
       {error && (
         <p role="alert" className="settings-error">

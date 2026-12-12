@@ -36,7 +36,7 @@ export function Notifications({ save }: { save: Save }) {
       <legend>{t("notifications.title")}</legend>
       {muted && (
         <p className="settings-hint" role="status">
-          {muted} {t("notifications.mutedHint")}
+          {muted}
         </p>
       )}
       {view.kinds.map(({ kind, on }) => (

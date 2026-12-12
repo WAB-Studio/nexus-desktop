@@ -1,5 +1,5 @@
-//! The meetings' people, labels tree and types, as Meeting Transcriber's Settings › People and Labels
-//! show them (RF-33): what is listed and why a change is refused.
+//! The meetings' people, labels tree and types, as Meetings settings › People and labels
+//! shows them (RF-33): what is listed and why a change is refused.
 
 use serde::Serialize;
 use uuid::Uuid;

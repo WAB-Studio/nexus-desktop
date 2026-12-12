@@ -1,5 +1,5 @@
 // Settings commands (RF-40 to RF-43, RNF-14). Types mirror `commands/settings.rs`, `commands/data.rs` and `updater.rs`.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 import { listen } from "@tauri-apps/api/event";
 
 export type Language = "system" | "es" | "en";

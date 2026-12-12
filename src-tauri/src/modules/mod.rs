@@ -1,6 +1,7 @@
 //! One folder per app (homefund/, nodex/…) with its `spec()`; all of them are registered here.
 //! Its display name goes in `ui/i18n/{es,en}/<id>.json` as `name`.
 
+pub mod backup;
 pub mod focus;
 pub mod homefund;
 pub mod meetings;

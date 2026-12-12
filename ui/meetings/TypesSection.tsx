@@ -13,7 +13,7 @@ import { ClassRow, ClassesSection } from "./ClassesSection";
 import { useDirectoryList, type Run } from "./directoryData";
 import { MoreMenu } from "./MoreMenu";
 
-/** Settings › Labels › Types, as Meeting Transcriber's: what kind of meeting it was (#Demo), beside the projects. */
+/** Meetings settings › People and labels › Types, as Meeting Transcriber's: what kind of meeting it was (#Demo), beside the projects. */
 export function TypesSection() {
   const { t } = useTranslation();
   const { list: types, error, run } = useDirectoryList(meetingTypes);

@@ -1,10 +1,13 @@
 //! The microphone during a dictation (held Ctrl+Space, or hands-free after "Hey Nexus"), on its own thread: audio
-//! objects can't leave it.
+//! objects can't leave it. What it records so far is shared, so the bar's dictation can transcribe it while the
+//! person speaks.
 
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
+use std::time::Instant;
 
+use super::endpoint::{End, Endpoint};
 use crate::ports::PortError;
 use crate::ports::audio::{AudioCapture, AudioSource};
 
@@ -12,22 +15,43 @@ use crate::ports::audio::{AudioCapture, AudioSource};
 /// end (RNF-02); past it the rest is dropped.
 const MAX_SAMPLES: usize = 16_000 * 600;
 
-/// A hands-free recording (RF-56) ends after this much silence following speech...
-const TRAILING_SILENCE: usize = 16_000;
-/// ...or at this length...
-const HANDS_FREE_MAX: usize = 16_000 * 8;
-/// ...or here with no speech at all.
-const NO_SPEECH: usize = 16_000 * 4;
-/// A read's RMS from which it counts as speech (about -36 dBFS).
-const SPEECH_RMS: f64 = 500.0;
-
-/// Called once a hands-free recording ended by itself, with whether it heard speech; from another thread than
-/// the recording's, so it may `stop` the recorder.
+/// Called once a hands-free recording ended by itself, with whether there is something to hand on (speech, or the
+/// microphone's error); from another thread than the recording's, so it may `stop` the recorder.
 pub type OnEnd = Box<dyn FnOnce(bool) + Send>;
+
+/// What a recording holds so far.
+#[derive(Default)]
+pub struct Audio {
+    samples: Mutex<Vec<i16>>,
+    /// Where the last speech ended, in samples.
+    speech_end: AtomicUsize,
+}
+
+impl Audio {
+    /// How many samples so far.
+    pub fn recorded(&self) -> usize {
+        self.samples.lock().unwrap().len()
+    }
+
+    /// Samples `from..to`, as Whisper takes them: mono 16 kHz floats in [-1, 1].
+    pub fn between(&self, from: usize, to: usize) -> Vec<f32> {
+        let samples = self.samples.lock().unwrap();
+        let to = to.min(samples.len());
+        samples[from.min(to)..to]
+            .iter()
+            .map(|&s| to_float(s))
+            .collect()
+    }
+
+    pub fn speech_end(&self) -> usize {
+        self.speech_end.load(Ordering::Relaxed)
+    }
+}
 
 pub struct Recorder {
     stop: Arc<AtomicBool>,
-    thread: JoinHandle<Result<Vec<i16>, PortError>>,
+    audio: Arc<Audio>,
+    thread: JoinHandle<Result<(), PortError>>,
 }
 
 impl Recorder {
@@ -42,66 +66,78 @@ impl Recorder {
 
     fn record(capture: Arc<dyn AudioCapture>, mut on_end: Option<OnEnd>) -> Self {
         let stop = Arc::new(AtomicBool::new(false));
-        let stopped = stop.clone();
+        let audio = Arc::new(Audio::default());
+        let (stopped, recording) = (stop.clone(), audio.clone());
         let thread = thread::spawn(move || {
-            let mut stream = capture.open(AudioSource::Microphone(None))?;
-            let mut samples = Vec::new();
-            let mut endpoint = Endpoint::default();
-            while !stopped.load(Ordering::Relaxed) {
-                let read = stream.read()?;
-                if on_end.is_some()
-                    && let Some(speech) = endpoint.ended(&read)
-                {
-                    let on_end = on_end.take().expect("checked just above");
-                    thread::spawn(move || on_end(speech));
-                    stopped.store(true, Ordering::Relaxed);
-                }
-                let room = MAX_SAMPLES - samples.len();
-                samples.extend(read.into_iter().take(room));
+            let recorded = capture_until(&*capture, &stopped, &recording, &mut on_end);
+            // The microphone failed: a hands-free recording ends too, or nothing would ever stop it and the wake word
+            // would stay paused. `stop` hands its error on.
+            if recorded.is_err()
+                && let Some(on_end) = on_end
+            {
+                log::warn!("dictation: the microphone failed, the hands-free recording ends");
+                thread::spawn(move || on_end(true));
             }
-            Ok(samples)
+            recorded
         });
-        Self { stop, thread }
+        Self {
+            stop,
+            audio,
+            thread,
+        }
+    }
+
+    /// The recording so far, while it goes on.
+    pub fn audio(&self) -> Arc<Audio> {
+        self.audio.clone()
     }
 
     /// What was recorded, as Whisper takes it: mono 16 kHz floats in [-1, 1].
     pub fn stop(self) -> Result<Vec<f32>, PortError> {
         self.stop.store(true, Ordering::Relaxed);
-        let samples = self
-            .thread
+        self.thread
             .join()
             .map_err(|_| PortError::Failed("recording thread panicked".into()))??;
-        Ok(samples.iter().map(|&s| f32::from(s) / 32_768.0).collect())
+        Ok(self.audio.between(0, usize::MAX))
     }
 }
 
-/// When a hands-free recording is over.
-#[derive(Default)]
-struct Endpoint {
-    total: usize,
-    silence: usize,
-    speech: bool,
+fn to_float(sample: i16) -> f32 {
+    f32::from(sample) / 32_768.0
 }
 
-impl Endpoint {
-    /// `Some(heard speech)` once the recording should end.
-    fn ended(&mut self, read: &[i16]) -> Option<bool> {
-        if read.is_empty() {
-            return None;
+fn capture_until(
+    capture: &dyn AudioCapture,
+    stopped: &AtomicBool,
+    audio: &Audio,
+    on_end: &mut Option<OnEnd>,
+) -> Result<(), PortError> {
+    let mut stream = capture.open(AudioSource::Microphone(None))?;
+    let mut endpoint = Endpoint::default();
+    let started = Instant::now();
+    while !stopped.load(Ordering::Relaxed) {
+        let read = stream.read()?;
+        let end = endpoint.push(&read);
+        audio
+            .speech_end
+            .store(endpoint.speech_end(), Ordering::Relaxed);
+        {
+            let mut samples = audio.samples.lock().unwrap();
+            let room = MAX_SAMPLES - samples.len();
+            samples.extend(read.into_iter().take(room));
         }
-        let energy = read.iter().map(|&s| f64::from(s).powi(2)).sum::<f64>() / read.len() as f64;
-        if energy.sqrt() >= SPEECH_RMS {
-            self.speech = true;
-            self.silence = 0;
-        } else {
-            self.silence += read.len();
+        if let Some(end) = end
+            && let Some(on_end) = on_end.take()
+        {
+            log::info!(
+                "dictation: end of speech ({end:?}) after {} ms, the last speech {} ms before",
+                started.elapsed().as_millis(),
+                (endpoint.total() - endpoint.speech_end()) / 16,
+            );
+            let speech = end != End::NoSpeech;
+            thread::spawn(move || on_end(speech));
+            stopped.store(true, Ordering::Relaxed);
         }
-        self.total += read.len();
-        let over = if self.speech {
-            self.silence >= TRAILING_SILENCE || self.total >= HANDS_FREE_MAX
-        } else {
-            self.total >= NO_SPEECH
-        };
-        over.then_some(self.speech)
     }
+    Ok(())
 }

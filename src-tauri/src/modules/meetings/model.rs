@@ -4,9 +4,13 @@
 //! its labels and who each voice is.
 
 use std::collections::BTreeMap;
+use std::sync::LazyLock;
 
+use regex::{Captures, Regex};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
+
+use crate::i18n::text_in;
 
 /// The others' channel (the meeting app) and the microphone, as Deepgram numbers them in MT.
 pub const OTHERS: u8 = 0;
@@ -17,6 +21,36 @@ pub const ME: &str = "ch1:speaker_0";
 /// A voice in MT's form: `ch0:speaker_2`.
 pub fn speaker_label(channel: u8, speaker: u32) -> String {
     format!("ch{channel}:speaker_{speaker}")
+}
+
+/// A voice's label anywhere in a text, with its voice's number.
+static LABEL: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"ch\d+:speaker_(\d+)").expect("valid pattern"));
+
+/// A voice as the app names it (the UI's `useSpeaker`): the name "Who is who" gave it, else "Me" or "Speaker N".
+pub fn voice_name(voices: &BTreeMap<String, String>, label: &str, spanish: bool) -> String {
+    if let Some(name) = voices.get(label) {
+        return name.clone();
+    }
+    if label == ME {
+        return text_in(spanish, "meetings.detail.me");
+    }
+    let number = LABEL
+        .captures(label)
+        .filter(|c| c[0].len() == label.len())
+        .and_then(|c| c[1].parse::<u32>().ok());
+    match number {
+        Some(n) => text_in(spanish, "meetings.detail.speaker")
+            .replace("{{n}}", &n.saturating_add(1).to_string()),
+        None => label.to_owned(),
+    }
+}
+
+/// Claude's summary and statements name voices by their labels: each one as the app names it (the UI's `WithVoices`).
+pub fn with_voice_names(text: &str, voices: &BTreeMap<String, String>, spanish: bool) -> String {
+    LABEL
+        .replace_all(text, |c: &Captures| voice_name(voices, &c[0], spanish))
+        .into_owned()
 }
 
 /// A recording that just started.
@@ -180,6 +214,29 @@ pub struct Detail {
     pub mended: Vec<Mend>,
     /// MT's rule: a half may be deleted only while the other one stays.
     pub removable: Removable,
+}
+
+/// Words any Spanish or English prose is full of: enough to tell which of the app's two languages a summary is in.
+const SPANISH_WORDS: &[&str] = &[
+    "el", "la", "los", "las", "de", "del", "que", "y", "en", "se", "por", "con", "una", "para",
+    "yo",
+];
+const ENGLISH_WORDS: &[&str] = &[
+    "the", "and", "of", "to", "in", "that", "is", "was", "for", "with", "on", "i",
+];
+
+impl Detail {
+    /// The language Claude wrote the summary in (the prompt's "the language the meeting was held in", which the
+    /// meeting's audio language doesn't always match): its voices are named in it. `None` with nothing to tell by.
+    pub fn summary_in_spanish(&self) -> Option<bool> {
+        let text = self.summary.as_deref()?.to_lowercase();
+        let (mut spanish, mut english) = (0u32, 0u32);
+        for word in text.split(|c: char| !c.is_alphabetic()) {
+            spanish += u32::from(SPANISH_WORDS.contains(&word));
+            english += u32::from(ENGLISH_WORDS.contains(&word));
+        }
+        (spanish != english).then_some(spanish > english)
+    }
 }
 
 /// What became of an action item (MT's `ActionItemState`).

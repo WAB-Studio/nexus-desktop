@@ -13,7 +13,7 @@ interface Props {
   onDone: (saved: boolean) => void;
 }
 
-/** "Correct…" from the transcript: adds a correction as Settings › Meetings › Corrections does, for this meeting by
+/** "Correct…" from the transcript: adds a correction as Meetings settings › Transcription › Corrections does, for this meeting by
  * default, one of its labels or every meeting. */
 export function CorrectWord({ meeting, wrong: selected, onDone }: Props) {
   const { t } = useTranslation();

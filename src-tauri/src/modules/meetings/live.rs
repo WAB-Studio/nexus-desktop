@@ -29,7 +29,7 @@ pub const TURN_PAUSE_MS: u64 = 3_500;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Trouble {
-    /// No Deepgram key in Settings › Connections.
+    /// No Deepgram key (Meetings settings › Transcription).
     NoKey,
     /// Deepgram refused the key.
     Refused,

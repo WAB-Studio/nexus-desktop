@@ -21,11 +21,13 @@
     },
     "reminders": {
       "reminder": "Reminders"
+    },
+    "slack": {
+      "message": "Slack messages"
     }
   },
   "mutedUntil": "Everything is muted until {{time}}.",
   "mutedUntilOn": "Everything is muted until you turn it back on.",
-  "mutedHint": "From the tray icon: Mute notifications.",
   "mute": {
     "name": "Mute notifications",
     "hour": "For 1 hour",

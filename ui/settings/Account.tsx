@@ -116,7 +116,6 @@ export function Account() {
         <form className="account-step" onSubmit={sendCode}>
           <p className="account-step-count mono">{t("settings.account.step", { step: 1 })}</p>
           <h2 className="account-step-title">{t("settings.account.signInTitle")}</h2>
-          <p className="settings-hint">{t("settings.account.hint")}</p>
           <label className="settings-field">
             {t("settings.account.email")}
             <input

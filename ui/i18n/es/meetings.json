@@ -24,7 +24,7 @@
     "connecting": "Conectando los subtítulos en vivo…",
     "listening": "Escuchando…",
     "trouble": {
-      "no_key": "Sin subtítulos en vivo: Deepgram necesita una clave en Configuración › Conexiones. La grabación sigue.",
+      "no_key": "Sin subtítulos en vivo: Deepgram necesita una clave en Configuración de Reuniones › Transcripción. La grabación sigue.",
       "refused": "Sin subtítulos en vivo: Deepgram rechazó la clave. La grabación sigue.",
       "no_credit": "Sin subtítulos en vivo: la cuenta de Deepgram no tiene crédito. La grabación sigue.",
       "rate_limited": "Sin subtítulos en vivo: Deepgram está recibiendo demasiadas peticiones ahora. La grabación sigue.",
@@ -52,12 +52,12 @@
     "no_key": {
       "short": "Falta la clave de Deepgram",
       "said": "No se envió: falta la clave de Deepgram. No se cobró nada.",
-      "todo": "Agrega la clave en Configuración › Conexiones y se envía sola."
+      "todo": "Agrega la clave en Configuración de Reuniones › Transcripción y se envía sola."
     },
     "refused": {
       "short": "Deepgram no aceptó la clave",
       "said": "Deepgram no aceptó la clave. No se cobró nada.",
-      "todo": "Revisa o cambia la clave en Configuración › Conexiones y vuelve a intentarlo."
+      "todo": "Revisa o cambia la clave en Configuración de Reuniones › Transcripción y vuelve a intentarlo."
     },
     "no_credit": {
       "short": "Deepgram sin crédito",
@@ -96,7 +96,7 @@
     "recording": "Grabando…",
     "loadFailed": "No se pudieron leer las reuniones. Vuelve a abrir Reuniones en un momento.",
     "list": "Reuniones",
-    "search": "Buscar reuniones o #tipos",
+    "search": "Buscar reuniones",
     "tags": "Filtrar por tipo",
     "empty": "Aún no hay reuniones",
     "allArchived": "Las reuniones archivadas están ocultas: el botón de archivo las muestra.",
@@ -140,13 +140,13 @@
     "doubtful": "quizá de otra reunión",
     "note": "Nota en Nodex",
     "labels": "Etiquetas",
-    "noNote": "Sin nota en Nodex: Nodex estaba apagado o su revisión de privacidad la rechazó.",
+    "noNote": "Sin nota en Nodex",
+    "noteSent": "En Nodex",
     "openNodex": "Abrir Nodex",
     "status": "Estado",
     "processed": "Procesada",
-    "by": "para {{when}}",
-    "keyHelp": "Deepgram transcribe las reuniones grabadas. Agrega su clave en Configuración › Conexiones y esta reunión se transcribe sola.",
-    "openConnections": "Abrir Configuración de Reuniones › Deepgram",
+    "keyHelp": "Deepgram transcribe las reuniones grabadas. Agrega su clave en Configuración de Reuniones › Transcripción y esta reunión se transcribe sola.",
+    "openConnections": "Abrir Configuración de Reuniones › Transcripción",
     "failedHelp": "El procesamiento se detuvo por un error. Inténtalo de nuevo; si sigue fallando, el registro de Nexus dice por qué.",
     "retry": "Intentar de nuevo",
     "pausedHelp": "Con el MCP de prueba encendido solo se procesan sus propias grabaciones. Esta sigue sola cuando se apague.",
@@ -172,6 +172,15 @@
     "deleteTranscript": "Borrar la transcripción",
     "deleteTranscriptAsk": "¿Borrar la transcripción y el resumen de esta reunión de este PC? Transcribirla otra vez se paga otra vez. La nota de Nodex se queda.",
     "deleteTranscriptYes": "Sí, borrar la transcripción",
+    "removeNote": "Quitar de Nodex",
+    "removeNoteAsk": "¿Mover la nota de esta reunión a la papelera de Nodex?",
+    "removeNoteYes": "Quitar",
+    "restoreNote": "Restaurar",
+    "sendNoteAgain": "Enviar de nuevo",
+    "noteRemoved": {
+      "trashed": "En la papelera de Nodex",
+      "gone": "Borrada en Nodex"
+    },
     "play": "Reproducir",
     "pause": "Pausar",
     "volume": "Volumen",
@@ -190,9 +199,10 @@
       "kept": "La nota de Nodex conserva el resumen anterior: Nodex rechazó el cambio (¿se editó o se movió la nota allí?).",
       "refused": "Sin nota en Nodex: su revisión de privacidad la rechazó.",
       "waiting": "Resumen actualizado. Nodex no respondió: la nota se actualiza sola cuando responda (mira Sincronización).",
-      "off": "Resumen actualizado. La nota de Nodex no: Sincronizar con Nodex está apagado en la configuración de Reuniones."
+      "off": "Resumen actualizado. La nota de Nodex no: Sincronizar con Nodex está apagado en la configuración de Reuniones.",
+      "removed": "Resumen actualizado. No se envió a Nodex."
     },
-    "noteWaiting": "Esperando para enviarse a Nodex",
+    "noteWaiting": "Esperando a Nodex",
     "summariseAgain": "Resumir de nuevo",
     "summarising": "Resumiendo…",
     "refused": "Resumen rechazado. {{why}}",
@@ -229,7 +239,8 @@
     "reserved_name": "“Yo” es el nombre de tu micrófono: dale otro nombre a esta voz, o elige “Soy yo” en su lista.",
     "not_removable": "Ahora no: una reunión conserva su audio o su transcripción, y la otra parte ya no está.",
     "unavailable": "No se pudo contactar a Deepgram, Claude o Nodex (sin internet, o no respondió). Inténtalo más tarde.",
-    "sign_in_required": "Vuelve a iniciar sesión en Configuración › Conexiones e inténtalo otra vez.",
+    "sign_in_required": "Vuelve a iniciar sesión en Configuración › Cuenta e inténtalo otra vez.",
+    "title_taken": "Otra nota de Nodex ya tiene este título.",
     "dismiss": "Descartar"
   },
   "live": {
@@ -324,8 +335,8 @@
   },
   "labels": {
     "title": "Proyectos",
-    "search": "Busca un proyecto o escribe uno nuevo",
-    "searchBoth": "Busca un proyecto o un tipo, o escribe uno nuevo",
+    "search": "Proyecto",
+    "searchBoth": "Proyecto o tipo",
     "count_one": "{{count}} reunión",
     "count_other": "{{count}} reuniones",
     "create": "Agregar el proyecto «{{name}}»",

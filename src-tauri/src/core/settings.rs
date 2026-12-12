@@ -40,7 +40,7 @@ pub struct Settings {
     /// `None`: the bar's default shortcut.
     pub shortcut: Option<String>,
     pub language: Language,
-    /// A `#rrggbb` color; `None` follows the Windows accent.
+    /// A `#rrggbb` color; `None` keeps the default sage.
     pub accent: Option<String>,
     pub theme: Theme,
     /// `None`: the interpreter's default model.
@@ -69,6 +69,22 @@ pub struct Settings {
     pub web_zoom: BTreeMap<String, u32>,
     /// RF-64: the privacy policy accepted; `None` until the first-run screen's Accept.
     pub consent: Option<super::consent::Consent>,
+    /// RF-66: the backup to the person's Google Drive.
+    pub backup: BackupSettings,
+}
+
+/// RF-66: never the phrase or the private key, only the public key the copies are encrypted to.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct BackupSettings {
+    /// `age1…`; `None` while the backup is off.
+    pub public_key: Option<String>,
+    /// Meeting audio goes too.
+    pub audio: bool,
+    /// ISO instant of the last good run.
+    pub last: Option<String>,
+    /// Bytes the copies and the audio take in Drive after it.
+    pub size: Option<u64>,
 }
 
 /// Focus mode (RF-59): on or off, and what it blocks while on.
@@ -131,7 +147,7 @@ impl Default for StudySettings {
     }
 }
 
-/// Settings › Meetings, as Meeting Transcriber's settings pages.
+/// Meetings settings, as Meeting Transcriber's settings pages.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct MeetingsSettings {
@@ -264,6 +280,7 @@ impl Settings {
     /// A module that no longer exists is skipped; a new one goes after the saved order.
     pub fn apply_modules(&self, registry: &mut ModuleRegistry) {
         for (id, enabled) in &self.modules {
+            // A module that no longer exists is refused, and skipped as the doc says.
             let _ = registry.set_enabled(id, *enabled);
         }
         registry.set_order(self.module_order.clone());

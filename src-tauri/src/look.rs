@@ -1,15 +1,13 @@
-//! The Windows 11 look (RNF-13): backdrops behind the main window and the bar, and the Windows accent,
-//! which every window follows through `appearance-changed`.
+//! The Windows 11 look (RNF-13): backdrops behind the main window and the bar.
 
 use tauri::{App, AppHandle, Manager, WebviewWindow};
 
-use crate::adapters::windows::look::{self, AccentWatch};
-use crate::{bar, settings};
+use crate::adapters::windows::look;
+use crate::bar;
 
 pub struct Look {
     /// The main window and the bar have Mica and Acrylic behind a transparent page.
     pub backdrop: bool,
-    _accent: Option<AccentWatch>,
 }
 
 /// After the bar exists.
@@ -17,10 +15,8 @@ pub fn setup(app: &App) {
     let bar = app
         .get_webview_window(bar::LABEL)
         .expect("the bar is created before the look");
-    let handle = app.handle().clone();
     app.manage(Look {
         backdrop: look::apply_bar_backdrop(&bar),
-        _accent: look::watch_accent(move || settings::emit_appearance(&handle)),
     });
 }
 

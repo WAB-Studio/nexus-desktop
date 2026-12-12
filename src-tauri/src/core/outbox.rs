@@ -4,6 +4,7 @@
 
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
+use std::time::Instant;
 
 use serde::Serialize;
 use serde_json::Value;
@@ -83,14 +84,30 @@ impl Outbox {
     /// `confirm`, with the app's answer; `None` when the command had already been sent.
     pub async fn confirm_answer(&self, command: &Command) -> Result<Option<Value>, PortError> {
         let _sending = self.sending.lock().await;
+        let name = format!(
+            "{}.{} command {}",
+            command.module, command.action, command.id
+        );
         if !self
             .store
             .push_outbox(&self.without_secrets(command))
             .await?
         {
+            log::info!("send {name}: already sent, not sent again");
             return Ok(None);
         }
+        // RF-67: the send's start, end and failure, by the command's name and id; never its payload.
+        log::info!("send {name} started");
+        let started = Instant::now();
         let result = self.deliver(command).await;
+        let ms = started.elapsed().as_millis();
+        match &result {
+            Ok(answer) => log::info!(
+                "send {name}: sent in {ms} ms, {} warnings",
+                warnings(answer).len()
+            ),
+            Err(e) => log::warn!("send {name}: failed in {ms} ms: {}", e.summary()),
+        }
         if result.is_err() {
             self.store.mark_failed(command.id).await?;
         }

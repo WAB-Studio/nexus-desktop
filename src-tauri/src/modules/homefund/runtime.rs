@@ -108,6 +108,7 @@ fn arrived(app: &AppHandle, frame: Frame) {
         Frame::Inserted(record) => Delivery::from_record(&record),
         _ => None,
     };
+    // An emit fails only while the app closes: nothing is left to tell.
     let _ = app.emit(INBOX_CHANGED, &delivery);
     if let Some(delivery) = delivery {
         gather(app, delivery.notification());
@@ -121,6 +122,7 @@ async fn chosen(app: &AppHandle, choice: Choice) {
         Choice::Edit(id) => return edit(app, id),
     };
     let result = app.state::<Arc<Outbox>>().confirm(&command).await;
+    // An emit fails only while the app closes: nothing is left to tell.
     let _ = app.emit(INBOX_CHANGED, ());
     // Nothing retries it in the background (RF-39): the toast sends the person to the Inbox, which has Retry.
     // Refused is usually a field the message didn't give, edited there.
@@ -150,11 +152,13 @@ async fn chosen(app: &AppHandle, choice: Choice) {
 
 fn edit(app: &AppHandle, id: Uuid) {
     crate::main_window::open_inbox_edit(app, &id.to_string(), || {
+        // An emit fails only while the app closes: nothing is left to tell.
         let _ = app.emit(INBOX_EDIT, serde_json::json!({ "id": id }));
     });
 }
 
 async fn watch_alerts(app: &AppHandle) {
+    log::info!("homefund: alerts watch started");
     loop {
         if enabled(app)
             && let Err(e) = check_alerts(app).await
@@ -196,6 +200,7 @@ async fn check_alerts(app: &AppHandle) -> Result<(), PortError> {
     match told {
         Ok(0) => {}
         Ok(_) => {
+            // An emit fails only while the app closes: nothing is left to tell.
             let _ = app.emit(INBOX_CHANGED, ());
         }
         Err(e) => log::debug!("homefund subscriptions: {e}"),
@@ -206,6 +211,7 @@ async fn check_alerts(app: &AppHandle) -> Result<(), PortError> {
 /// A background job (RF-39): it retries by itself every round, and "Retry now" in the Sync view wakes it.
 async fn watch_gmail(app: &AppHandle) {
     let jobs = app.state::<BackgroundJobs>();
+    log::info!("gmail: receipts watch started");
     loop {
         // Held for the whole try; paused during a test run, whose Inbox is a fake one.
         let gate = jobs.gate().await;
@@ -215,7 +221,7 @@ async fn watch_gmail(app: &AppHandle) {
             match &result {
                 Ok(0) => {}
                 Ok(sent) => log::info!("gmail: {sent} messages sent to the Inbox"),
-                Err(PortError::Unavailable(e)) => log::debug!("gmail: {e}"),
+                Err(PortError::Unavailable(e)) => log::info!("gmail: waits: {e}"),
                 Err(e) => log::warn!("gmail: {e}"),
             }
             jobs.attempted_with(Job::Gmail, result.as_ref().err(), Some(gmail::EVERY));

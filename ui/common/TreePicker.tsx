@@ -78,7 +78,7 @@ export function TreePicker(props: {
   };
 
   return (
-    <div className="picker" ref={root}>
+    <div className="picker" ref={root} data-action="tree-picker">
       <button
         ref={(node) => {
           button.current = node;

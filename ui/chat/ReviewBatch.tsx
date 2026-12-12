@@ -11,8 +11,10 @@ export function ReviewBatch({ items }: { items: ReviewItem[] }) {
           <span className="review-n mono">{n}</span>
           <div className="item-text">
             <div className="review-line">
-              <span className="item-title">{show.description}</span>
-              <span className="mono">{show.amount}</span>
+              <span className="item-title" title={show.description}>
+                {show.description}
+              </span>
+              <span className="review-amount mono">{show.amount}</span>
             </div>
             <div className="item-meta">
               {[

@@ -15,6 +15,7 @@ import { Recorder } from "./Recorder";
 import { onMeetingsSettings, openMeetingsSettings, takeMeetingsSettings } from "./settingsLink";
 import { remember, restored } from "../window/reloadState";
 import { Icon } from "../common/Icon";
+import { useView } from "../journey/journey";
 
 // What the view showed, kept for a reload (F5) and dropped when the view is left.
 const OPENED_KEY = "meetings.opened";
@@ -100,6 +101,11 @@ export function MeetingsView() {
     close();
     setNotice("meetings.detail.gone");
   }, [missing]);
+
+  useView(
+    "meetings",
+    settingsPage ? `settings ${settingsPage}` : tag && !found ? "label" : found ? `detail ${found.id}` : "list",
+  );
 
   return (
     <section ref={scroller} className="view meetings theme-meetings">

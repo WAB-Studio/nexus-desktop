@@ -58,6 +58,15 @@ pub fn show_bar_result(app: AppHandle) {
     bar::show_inactive(&app);
 }
 
+/// RF-01: the bar closed, or a blur or Esc left it open, and why: one of the UI's fixed codes, never what was typed.
+#[tauri::command]
+pub fn log_bar_close(why: String, kept: bool) {
+    match kept {
+        true => log::info!("bar: close refused ({why})"),
+        false => log::info!("bar: closed ({why})"),
+    }
+}
+
 /// RF-01: the bar lost the focus; like a launcher it hides on a click anywhere else, Nexus's main window included.
 /// The meeting prompt taking it, the bar itself still in front (a blur inside its own window) or no window in front
 /// yet leave the bar open.

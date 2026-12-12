@@ -43,6 +43,7 @@ pub fn on_loaded(webview: &Webview, on_done: impl Fn(Load) + Send + 'static) -> 
             unsafe { args.NavigationId(&mut id)? };
             let mut status = 0;
             if let Ok(args) = args.cast::<ICoreWebView2NavigationCompletedEventArgs2>() {
+                // Unread, the status stays 0 and the load counts as failed.
                 let _ = unsafe { args.HttpStatusCode(&mut status) };
             }
             let mut source = PWSTR::null();

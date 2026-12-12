@@ -34,6 +34,7 @@ pub struct Microphone {
 
 impl WasapiCapture {
     pub fn microphones() -> Result<Vec<Microphone>, PortError> {
+        // Fails when this thread already joined COM, the usual case; a real failure fails the next call.
         let _ = wasapi::initialize_mta();
         let enumerator = DeviceEnumerator::new().map_err(failed)?;
         let default = enumerator
@@ -95,6 +96,7 @@ impl AudioCapture for WasapiCapture {
     }
 
     fn default_device(&self, microphone: bool) -> Option<Device> {
+        // As in `microphones`: a real COM failure fails the next call.
         let _ = wasapi::initialize_mta();
         let direction = if microphone {
             Direction::Capture
@@ -152,6 +154,7 @@ impl AudioStream for WasapiStream {
 
 impl Drop for WasapiStream {
     fn drop(&mut self) {
+        // Dropping the stream: a device already gone has nothing left to stop.
         let _ = self.client.stop_stream();
     }
 }

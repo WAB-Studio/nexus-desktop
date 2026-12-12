@@ -21,7 +21,7 @@ import { Icon } from "../common/Icon";
 /** The deepest a label can hold another one (three levels). */
 const DEEPEST_PARENT = 1;
 
-/** Settings › Labels, as Meeting Transcriber's: the projects tree with its counts, then the flat types. */
+/** The labels of Meetings settings › People and labels, as Meeting Transcriber's: the projects tree with its counts, then the flat types. */
 export function LabelsSettings() {
   return (
     <div className="classes-page">

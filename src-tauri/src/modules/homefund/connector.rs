@@ -96,9 +96,11 @@ impl ModuleConnector for HomeFundConnector {
         }
         let answer = self.0.execute(&command).await?;
         // HomeFund's own sign that what was written likely breaks its money model (RF-11).
+        // Only how many: their text can name accounts and amounts (RNF-11).
         if let Some(warnings) = answer.get("warnings").filter(|w| !w.is_null()) {
+            let count = warnings.as_array().map_or(1, Vec::len);
             log::warn!(
-                "homefund {} {}: warnings {warnings}",
+                "homefund {} {}: {count} warning(s)",
                 command.action,
                 command.id
             );

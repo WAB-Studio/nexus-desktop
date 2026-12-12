@@ -103,7 +103,7 @@ fn tools() -> Vec<Tool> {
         tool(
             "set_scenario",
             "Puts the fakes, Claude and the meetings in a state",
-            json!({ "name": { "type": "string", "enum": ["fake", "inbox_3", "homefund_down", "offline", "no_claude_session", "two_meetings"] } }),
+            json!({ "name": { "type": "string", "enum": ["fake", "inbox_3", "homefund_down", "offline", "no_claude_session", "two_meetings", "drive_down"] } }),
         ),
         tool(
             "real_meters",
@@ -114,6 +114,11 @@ fn tools() -> Vec<Tool> {
             "meeting_live_line",
             "Adds a finished line to a recording's live transcript, as if Deepgram heard it; a line of the others' that asks me something gets the fake copilot's answer (with [skip] in it, the fake says it asks nothing)",
             json!({ "meeting": { "type": "integer", "minimum": 0, "description": "The recording's place in start order, 0 the first" }, "speaker": { "type": "string", "enum": ["others", "me"] }, "text": text("What was said") }),
+        ),
+        tool(
+            "nodex_note",
+            "As the person on Nodex's website: moves a note the fake Nodex wrote in this run (its id or title) to the trash, restores it, or deletes it for good. Answers its id",
+            json!({ "note": text("The note's id or title"), "state": { "type": "string", "enum": ["trashed", "restored", "deleted"] } }),
         ),
         tool("app_version", "The version of Nexus running", json!({})),
         tool(
@@ -239,6 +244,12 @@ impl<R: Runtime> Tester<R> {
             "meeting_live_line" => {
                 test.started_at_ms().ok_or_else(super::off)?;
                 ok(&super::copilot::live_line(app, args)?)
+            }
+            "nodex_note" => {
+                let (fakes, _) = test.fakes().ok_or_else(super::off)?;
+                let note = args["note"].as_str().unwrap_or_default();
+                let to = args["state"].as_str().unwrap_or_default();
+                ok(&fakes.nodex_note(note, to).map_err(failed)?)
             }
             "app_version" => ok(&app.package_info().version.to_string()),
             "install_update" => {

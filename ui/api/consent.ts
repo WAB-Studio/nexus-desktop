@@ -1,5 +1,5 @@
 // RF-64: the first-run privacy screen. Types mirror `commands/consent.rs`.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 
 export interface ConsentStatus {
   accepted: boolean;

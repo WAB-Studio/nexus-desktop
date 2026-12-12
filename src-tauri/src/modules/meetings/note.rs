@@ -7,7 +7,7 @@ use chrono::{DateTime, Local};
 use serde_json::json;
 
 use super::manifest::Manifest;
-use super::model::Detail;
+use super::model::{Detail, with_voice_names};
 use crate::core::command::Command;
 use crate::i18n::{language, text_in};
 use crate::modules::nodex;
@@ -19,14 +19,17 @@ const FORBIDDEN: &[char] = &[
 ];
 const LONGEST_TITLE: usize = 120;
 
-/// In the meeting's language; a meeting in mixed languages (`multi`) in the person's.
+/// In the language the summary was written in, so its voices and headings match it; with none to tell by, the
+/// meeting's language, and a meeting in mixed languages (`multi`) in the person's.
 pub fn command(manifest: &Manifest, meeting: &Detail) -> Command {
     let listed = &meeting.listed;
-    let spanish = match listed.language.as_str() {
-        "es" => true,
-        "en" => false,
-        _ => language() == "es",
-    };
+    let spanish = meeting
+        .summary_in_spanish()
+        .unwrap_or_else(|| match listed.language.as_str() {
+            "es" => true,
+            "en" => false,
+            _ => language() == "es",
+        });
     let word = |key: &str| text_in(spanish, &format!("meetings.note.{key}"));
     let start = DateTime::from_timestamp_millis(listed.started_at_ms as i64)
         .unwrap_or_default()
@@ -39,6 +42,8 @@ pub fn command(manifest: &Manifest, meeting: &Detail) -> Command {
         spanish,
         &format!("meetings.apps.{}", app.as_str().unwrap_or_default()),
     );
+    // Claude names voices by their labels: the note names them as the app does.
+    let named = |said: &str| with_voice_names(said, &meeting.voices, spanish);
     // Who said it, when "Who is who" named the voice.
     let who = |label: &str| {
         meeting
@@ -62,7 +67,7 @@ pub fn command(manifest: &Manifest, meeting: &Detail) -> Command {
     body += &format!("- meeting_id: {}\n", listed.id);
     body += &format!(
         "\n{}\n",
-        meeting.summary.as_deref().unwrap_or_default().trim()
+        named(meeting.summary.as_deref().unwrap_or_default().trim())
     );
     section(
         &mut body,
@@ -70,20 +75,23 @@ pub fn command(manifest: &Manifest, meeting: &Detail) -> Command {
         meeting
             .decisions
             .iter()
-            .map(|d| format!("{}{}", d.statement, who(&d.evidence.speaker_label))),
+            .map(|d| format!("{}{}", named(&d.statement), who(&d.evidence.speaker_label))),
     );
     section(
         &mut body,
         &word("tasks"),
-        meeting.actions.iter().map(|a| match a.due_date.as_deref() {
-            Some(due) => format!("{} ({due}){}", a.statement, who(&a.evidence.speaker_label)),
-            None => format!("{}{}", a.statement, who(&a.evidence.speaker_label)),
+        meeting.actions.iter().map(|a| {
+            let said = named(&a.statement);
+            match a.due_date.as_deref() {
+                Some(due) => format!("{said} ({due}){}", who(&a.evidence.speaker_label)),
+                None => format!("{said}{}", who(&a.evidence.speaker_label)),
+            }
         }),
     );
     section(
         &mut body,
         &word("questions"),
-        meeting.open_questions.iter().map(|q| q.question.clone()),
+        meeting.open_questions.iter().map(|q| named(&q.question)),
     );
 
     let name = listed

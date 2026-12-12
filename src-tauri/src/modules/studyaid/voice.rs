@@ -91,6 +91,7 @@ impl Voice {
     /// Drops a recording, as when studyAid stops.
     pub fn cancel(&self) {
         if let Some(recorder) = self.recording.lock().unwrap().take() {
+            // Its audio is not wanted: studyAid stopped.
             let _ = recorder.stop();
         }
     }

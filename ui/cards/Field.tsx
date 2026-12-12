@@ -1,7 +1,7 @@
 import { useId, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { Card, CardProblems } from "../api/interpret";
-import { DateField } from "./DateField";
+import { DateField } from "../common/DateField";
 import { DateTimeField } from "./DateTimeField";
 import type { Edit } from "./edit";
 import { LongText } from "./LongText";
@@ -108,7 +108,7 @@ export function Field(props: Props) {
       />
     );
   } else if (format?.kind === "date" && (typeof value === "string" || empty)) {
-    control = <DateField id={id} path={path} value={value ?? ""} onEdit={onEdit} onSave={onSave} />;
+    control = <DateField id={id} value={value ?? ""} onChange={(day) => onEdit(path, day)} onEnter={onSave} />;
   } else if (format?.kind === "dateTime" && (typeof value === "string" || empty)) {
     control = <DateTimeField id={id} path={path} value={value ?? ""} onEdit={onEdit} onSave={onSave} />;
   } else if (empty || (label === undefined && (typeof value === "string" || typeof value === "number"))) {

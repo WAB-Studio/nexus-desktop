@@ -69,6 +69,7 @@
 
 .inbox-detail {
   flex: 1 1 var(--inbox-detail-min-width);
+  min-width: 0;
   padding: var(--space-6);
 }
 
@@ -146,7 +147,6 @@
 
 .inbox-message summary {
   color: var(--color-text-soft);
-  cursor: pointer;
 }
 
 .inbox-message p {

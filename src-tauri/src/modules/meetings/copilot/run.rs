@@ -152,7 +152,7 @@ pub fn ask<R: Runtime>(
 }
 
 /// A line that may ask me something: if Claude confirms it, the line is marked, the meeting chimes (at most once per
-/// `CHIME_GAP`, if Settings › Meetings lets it) and the suggested answer streams under it.
+/// `CHIME_GAP`, if Meetings settings lets it) and the suggested answer streams under it.
 async fn question<R: Runtime>(
     app: AppHandle<R>,
     meeting: Uuid,
@@ -253,11 +253,12 @@ fn show<R: Runtime>(app: &AppHandle<R>, meeting: Uuid, answer: &Answer) {
 
 fn emit<R: Runtime>(app: &AppHandle<R>, event: Option<LiveEvent>) {
     if let Some(event) = event {
+        // An emit fails only while the app closes: nothing is left to tell.
         let _ = app.emit(LIVE_CHANGED, event);
     }
 }
 
-/// Settings › Meetings › Your name.
+/// Meetings settings › General › Your name.
 fn my_name<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
     let directory = app.try_state::<Arc<dyn MeetingDirectory>>()?;
     let people = directory.people().ok()?;

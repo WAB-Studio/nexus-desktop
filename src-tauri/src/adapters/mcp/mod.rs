@@ -9,6 +9,7 @@ pub mod screen;
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
+use std::time::Instant;
 
 use serde_json::Value;
 use tokio::sync::Notify;
@@ -99,13 +100,25 @@ impl McpServers {
     ) -> Result<Value, PortError> {
         let url = format!("{}/mcp", self.app_url(module)?);
         let token = self.token().await?;
-        match call_tool(&url, &token, tool, arguments.clone(), command_id).await {
+        let started = Instant::now();
+        let result = match call_tool(&url, &token, tool, arguments.clone(), command_id).await {
             Err(PortError::SignInRequired(_)) if token != FAKE_TOKEN => {
+                log::info!("{module}.{tool}: session refreshed after a 401");
                 let token = self.auth.refresh(&token).await?;
                 call_tool(&url, &token, tool, arguments, command_id).await
             }
             result => result,
+        };
+        // RF-67: every call to an app, by its tool and command id; never its arguments or answer.
+        let ms = started.elapsed().as_millis();
+        let id = command_id
+            .map(|id| format!(" command {id}"))
+            .unwrap_or_default();
+        match &result {
+            Ok(_) => log::info!("{module}.{tool}{id} answered in {ms} ms"),
+            Err(e) => log::warn!("{module}.{tool}{id} failed in {ms} ms: {}", e.summary()),
         }
+        result
     }
 
     /// The app's tools as its `tools/list` gives them, read-only flags included (RF-05).

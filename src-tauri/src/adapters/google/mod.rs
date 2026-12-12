@@ -2,6 +2,7 @@
 //! only in the `SecretStore` (RNF-05), under its own key, plus an index of the addresses; access tokens only in
 //! memory.
 
+pub mod drive;
 mod oauth;
 
 use std::collections::HashMap;
@@ -63,7 +64,12 @@ impl Gmail {
 
     /// Adds an account; the same address again only renews its token. Returns its address.
     pub async fn add(&self, open: impl FnOnce(&str)) -> Result<String, PortError> {
-        let tokens = oauth::authorize(&self.http, open).await?;
+        let request = oauth::Request {
+            scope: oauth::GMAIL_SCOPE,
+            login_hint: None,
+            page: "gmail.connectedPage",
+        };
+        let tokens = oauth::authorize(&self.http, request, open).await?;
         let refresh_token = tokens
             .refresh_token
             .ok_or_else(|| PortError::Failed("google returned no refresh token".into()))?;
@@ -82,10 +88,8 @@ impl Gmail {
         Ok(address)
     }
 
+    /// Forgets the account on this PC only. Revoking would also end Drive's grant (RF-66): both share the client.
     pub async fn remove(&self, address: &str) -> Result<(), PortError> {
-        if let Some(account) = self.account(address)? {
-            oauth::revoke(&self.http, &account.refresh_token).await;
-        }
         self.access.lock().await.remove(address);
         self.secrets.delete(&account_key(address))?;
         let index: Vec<String> = self.index()?.into_iter().filter(|a| a != address).collect();

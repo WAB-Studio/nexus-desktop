@@ -9,6 +9,7 @@ use super::{actions, key, labels, ms, runs, types, uuid};
 use crate::modules::meetings::model::{
     Action, Decision, Detail, Evidence, Hit, Listed, Question, Removable, Run, Turn,
 };
+use crate::modules::meetings::summary;
 
 /// Lines a search returns per meeting.
 const HIT_LINES: usize = 5;
@@ -111,7 +112,9 @@ pub fn detail(conn: &Connection, id: Uuid) -> rusqlite::Result<Option<Detail>> {
                 |r| r.get::<_, Option<String>>(0),
             )
             .optional()?
-            .flatten(),
+            .flatten()
+            // Saved before Claude's breaks were mended when stored.
+            .map(|body| summary::paragraphs(&body)),
         None => None,
     };
     let run = run.unwrap_or_default();

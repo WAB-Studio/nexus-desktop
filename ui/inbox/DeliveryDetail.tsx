@@ -3,6 +3,8 @@ import type { InboxItem } from "../api/inbox";
 import { Button } from "../common/Button";
 import { stamp } from "../meetings/live";
 import { logoFor } from "../window/icons";
+import { Disclosure } from "../common/Disclosure";
+import { formatDay } from "../common/dates";
 import { amountOf, proposalOf } from "./delivery";
 import { RecipientForm } from "./RecipientForm";
 
@@ -31,7 +33,7 @@ export function DeliveryDetail({ item, verb, busy, editing, onSettle, onEdit, on
   const fields: [string, string | null | undefined][] = [
     ["account", [proposal.accountName, proposal.toAccountName].filter(Boolean).join(" → ")],
     ["category", proposal.categoryPath],
-    ["date", proposal.date],
+    ["date", proposal.date && formatDay(proposal.date.slice(0, 10), i18n.language)],
     ["description", proposal.description],
   ];
   return (
@@ -71,10 +73,9 @@ export function DeliveryDetail({ item, verb, busy, editing, onSettle, onEdit, on
           </p>
         )}
         {item.alreadyRecorded && <p className="inbox-warning">{t("inbox.alreadyRecorded")}</p>}
-        <details className="inbox-message">
-          <summary>{t("inbox.message")}</summary>
+        <Disclosure className="inbox-message" summary={t("inbox.message")}>
           <p>{item.rawText}</p>
-        </details>
+        </Disclosure>
         {item.extractedNumber && !item.recipientName && (
           <RecipientForm number={item.extractedNumber} onSave={onRecipient} />
         )}

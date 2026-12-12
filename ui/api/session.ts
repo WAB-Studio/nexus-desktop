@@ -1,5 +1,5 @@
 // The single sign-in (RNF-05, Session): Tauri commands from `commands/session.rs`.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 import { listen } from "@tauri-apps/api/event";
 
 /** Mirrors `SessionStatus` in `adapters/supabase/auth.rs`. */

@@ -87,6 +87,7 @@ fn inbox_changed(
     review: &Review,
     result: Result<(), PortError>,
 ) -> Result<ReviewView, PortError> {
+    // An emit fails only while the app closes: nothing is left to tell.
     let _ = app.emit(INBOX_CHANGED, ());
     result.map(|()| review.view())
 }

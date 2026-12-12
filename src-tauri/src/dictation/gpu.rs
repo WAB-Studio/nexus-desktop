@@ -1,4 +1,4 @@
-//! The GPU pack in Settings › Dictation (RF-58): offered only on a PC with a Vulkan GPU (AMD, NVIDIA or Intel),
+//! The GPU pack in Settings › Voice (RF-58): offered only on a PC with a Vulkan GPU (AMD, NVIDIA or Intel),
 //! downloaded with its model on the person's request, removable. While it is on, dictation runs on the GPU and the
 //! CPU waits with `small` in case the GPU fails.
 
@@ -142,10 +142,7 @@ pub fn download(app: &AppHandle) {
                 pack::download(&pack_dir, progress, &cancel).await?;
             }
             if !model.path(&models_dir).exists() {
-                tokio::select! {
-                    result = model::download(model, &models_dir, progress) => result.map(drop),
-                    () = cancelled(&cancel) => Err(PortError::Failed("cancelled".into())),
-                }?;
+                model::download(model, &models_dir, progress, &cancel).await?;
             }
             Ok::<_, PortError>(())
         });
@@ -163,25 +160,14 @@ pub fn download(app: &AppHandle) {
                     detail: e.to_string(),
                 },
             },
-            Err(_) if cancel.load(Ordering::SeqCst) => {
-                // A model download stopped half way leaves its `.part`; the pack's own is already gone.
-                if let Some(model) = model {
-                    let _ = std::fs::remove_file(model.path(&models_dir).with_extension("part"));
-                }
-                Update::Cancelled
-            }
+            // The download deleted what it had written.
+            Err(_) if cancel.load(Ordering::SeqCst) => Update::Cancelled,
             Err(e) => Update::Failed {
                 detail: e.to_string(),
             },
         };
         send(&app, update);
     });
-}
-
-async fn cancelled(cancel: &AtomicBool) {
-    while !cancel.load(Ordering::SeqCst) {
-        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
-    }
 }
 
 pub fn cancel(app: &AppHandle) {

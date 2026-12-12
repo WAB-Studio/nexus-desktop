@@ -80,15 +80,17 @@
 }
 
 /* Half the window's height, so its buttons stay in view in a small window without a second scrollbar; never
-   under 12 lines. The file's own line breaks are kept as written: soft-wrapping them as well left ragged lines. */
+   under 12 lines. The file's own line breaks are kept and a long line wraps at the edge: nothing scrolls sideways. */
 .settings-editor {
   box-sizing: border-box;
   width: 100%;
   height: 50vh;
   min-height: 12lh;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   resize: vertical;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   font-family: var(--font-family-mono);
   font-size: var(--font-size-sm);
 }
@@ -238,7 +240,7 @@ kbd {
   font-size: var(--font-size-sm);
 }
 
-/* Settings › Dictation and voice: each Whisper model as a tile, the chosen one outlined in the accent. */
+/* Settings › Voice: each Whisper model as a tile, the chosen one outlined in the accent. */
 .voice-models {
   display: grid;
   gap: var(--space-2);

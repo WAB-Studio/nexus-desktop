@@ -19,7 +19,7 @@ type Props = {
   children: ReactNode;
 };
 
-/** One section of Settings › Labels, as Meeting Transcriber's: its title and Add button over one card of rows. */
+/** One labels section of Meetings settings › People and labels, as Meeting Transcriber's: its title and Add button over one card of rows. */
 export function ClassesSection({ title, addLabel, placeholder, empty, onAdd, run, error, loading, children }: Props) {
   const { t } = useTranslation();
   const [adding, setAdding] = useState(false);

@@ -52,10 +52,8 @@
     "yourName": "Tu nombre",
     "mcp": "MCP de Reuniones",
     "mcpKey": "Clave",
-    "copy": "Copiar",
     "copy_url": "Copiar la dirección",
     "copy_key": "Copiar la clave",
-    "copied": "Copiado",
     "notifications": "Notificaciones",
     "recordingNotification": "Notificación de grabación"
   },
@@ -107,7 +105,9 @@
       "refused": "No se escribió",
       "pending": "Esperando para enviarse",
       "unsent": "No está en Nodex",
-      "unsummarised": "Todavía sin resumir"
+      "unsummarised": "Todavía sin resumir",
+      "trashed": "En la papelera de Nodex",
+      "gone": "Borrada en Nodex"
     }
   },
   "storage": {

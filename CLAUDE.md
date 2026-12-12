@@ -7,6 +7,7 @@ Meetings and studyAid.
 
 - `SPEC.md` is the source of truth. If a request clashes with it, ask.
 - `docs/decisions.md` has the patterns already chosen: use them.
+- `docs/flujo.md` is how work is run, tested and released (no local cargo: Rust compiles through `tauri:dev`).
 - Cite the requirement code (RF-xx, RNF-xx) in commits and PRs.
 
 ## Language
@@ -27,7 +28,7 @@ Meetings and studyAid.
 ## Tests: few
 
 - Only the fundamental flows from the `SPEC.md` test plan. No tests per component or per function.
-- `cargo test` for the core, Vitest for the UI; with the fake interpreter, never real Claude.
+- `cargo test` for the core (run by CI), Vitest for the UI; with the fake interpreter, never real Claude.
 
 ## Architecture
 
@@ -46,5 +47,6 @@ A pragmatic mix of hexagonal, DDD and clean, not purist hexagonal:
 - UI text names things, it never describes them. Titles are names ("Inbox", not "What came"); no explanatory
   line under a title, a switch or a field; empty states are one direct line ("Your Inbox is empty"). Check every
   string you add against this before finishing.
-- Controls come from the shared components in `ui/common` (`Picker`, `Switch`, `.check`), never a native or
-  one-off control. A fix to one control applies to every instance.
+- Controls come from the shared components in `ui/common` (`Picker`, `Switch`, `RadioGroup`, `.check`,
+  `DateField`…; the full list is in `docs/decisions.md`), never a native or one-off control. A fix to one control
+  applies to every instance.

@@ -1,6 +1,7 @@
-//! Fake HomeFund, Nodex, WordBook, TimeLog and Deepgram (RNF-07): in test mode every app points here, so nothing
+//! Fake HomeFund, Nodex, WordBook, TimeLog, Deepgram and Google Drive (RNF-07): in test mode every app points here, so nothing
 //! reaches Wilson's data. The apps' MCPs (`apps`) take the real tools' inputs and answer like them, with the rows in
-//! `fixtures.json`; everything received is kept for `read_state`.
+//! `fixtures.json`; Nodex also keeps the notes it wrote and its trash doors (`nodex`). Everything received is kept for
+//! `read_state`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, LazyLock, Mutex};
@@ -25,7 +26,9 @@ use apps::FakeApp;
 
 mod apps;
 mod contracts;
+pub mod drive;
 mod live;
+mod nodex;
 
 pub(crate) static FIXTURES: LazyLock<Value> = LazyLock::new(|| {
     serde_json::from_str(include_str!("fixtures.json")).expect("invalid testing/fixtures.json")
@@ -34,12 +37,12 @@ pub(crate) static FIXTURES: LazyLock<Value> = LazyLock::new(|| {
 /// Every fake, MCP apps and plain HTTP services alike.
 pub fn names() -> impl Iterator<Item = &'static str> {
     let apps = FIXTURES.as_object().expect("fixtures are an object").keys();
-    apps.map(String::as_str).chain(["deepgram"])
+    apps.map(String::as_str).chain(["deepgram", "drive"])
 }
 
-/// What the fakes received and how the scenario wants them to behave.
+/// What the fakes received and how the scenario wants them to behave; the fake Drive (RF-66) lives in memory.
 #[derive(Default)]
-pub struct Fakes(Mutex<FakeState>);
+pub struct Fakes(Mutex<FakeState>, pub Arc<drive::FakeDrive>);
 
 #[derive(Default)]
 struct FakeState {
@@ -50,14 +53,19 @@ struct FakeState {
     decided: BTreeSet<String>,
     /// (app, command id) → the tool and the answer it got, as the apps' `mcp_commands` keep it.
     commands: BTreeMap<(String, String), (String, CallToolResult)>,
+    /// The notes the fake Nodex wrote, live or in its trash.
+    notes: nodex::Notes,
 }
 
 impl Fakes {
-    /// `down` answer 503 like an app that doesn't respond; `inbox` fills HomeFund's Inbox.
+    /// `down` answer 503 like an app that doesn't respond; `inbox` fills HomeFund's Inbox. Nodex's trash is emptied
+    /// back into its notes.
     pub fn set(&self, down: &[&str], inbox: bool) {
         let mut state = self.0.lock().unwrap();
         state.down = down.iter().map(|s| s.to_string()).collect();
         state.inbox = inbox;
+        nodex::all_live(&mut state.notes);
+        self.1.set_down(down.contains(&"drive"));
     }
 
     pub fn received(&self) -> BTreeMap<String, Vec<Value>> {
@@ -69,6 +77,7 @@ impl Fakes {
         state.received.clear();
         state.decided.clear();
         state.commands.clear();
+        state.notes.clear();
     }
 
     fn record(&self, fake: &str, call: Value) {
@@ -102,6 +111,8 @@ pub async fn serve(
     }
     let router = router
         .route("/timelog/api/ingest", post(ingest))
+        .route("/nodex/api/notas/{id}/papelera", post(nodex::trash))
+        .route("/nodex/api/notas/{id}/restaurar", post(nodex::restore))
         // Recordings over ~1 min pass axum's 2 MB default body limit.
         .route(
             "/deepgram/v1/listen",

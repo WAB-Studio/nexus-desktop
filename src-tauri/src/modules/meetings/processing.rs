@@ -76,9 +76,17 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
     }
     let mut heard = Vec::with_capacity(jobs.len());
     for job in jobs {
+        let id = job.manifest.id;
         let language = job.manifest.language.as_deref();
+        // RF-67: each transcription's start and end; a failure reaches the log through the processing loop.
+        log::info!("meeting {id}: transcription started");
+        let started = std::time::Instant::now();
         let app = transcript::heard(&job.dir, Channel::App, ports.transcriber, language).await?;
         let mic = transcript::heard(&job.dir, Channel::Mic, ports.transcriber, language).await?;
+        log::info!(
+            "meeting {id}: transcribed in {} ms",
+            started.elapsed().as_millis()
+        );
         heard.push((app, mic));
     }
     // RF-29: the whole group is attributed at once, so the verdicts can be reconciled. Its members already
@@ -125,12 +133,16 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
                 continue;
             }
             if !ports.summarise {
-                log::info!("meeting {id}: transcribed only, as Settings › Meetings says");
+                log::info!("meeting {id}: transcribed only, as Meetings settings say");
                 continue;
             }
             let labels = ports.suggest_labels.then_some(labels.as_slice());
+            log::info!("meeting {id}: summary started, {} turns", turns.len());
             match summary::extract_checked(&turns, labels, ports.extractor).await? {
-                (run, Ok(extraction)) => store.save_extraction(id, &run, &extraction)?,
+                (run, Ok(extraction)) => {
+                    log::info!("meeting {id}: summarised");
+                    store.save_extraction(id, &run, &extraction)?
+                }
                 // Kept refused, so the failed meeting says why; Retry asks Claude again.
                 (run, Err(e)) => {
                     store.refuse_extraction(id, &run, summary::NOT_THE_SCHEMA)?;
@@ -142,9 +154,14 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
             }
         }
         if !ports.nodex {
-            log::info!("meeting {id}: not sent to Nodex, as Settings › Meetings says");
+            log::info!("meeting {id}: not sent to Nodex, as Meetings settings say");
             // A note left waiting from an earlier try goes neither: it is never sent later.
             store.note_waits(id, false)?;
+            continue;
+        }
+        // RF-65: a note in Nodex's trash or gone from it is never written again by itself.
+        if store.note_removed(id)?.is_some() {
+            log::info!("meeting {id}: its note was removed from Nodex, so it isn't sent");
             continue;
         }
         let mut meeting = store
@@ -222,12 +239,12 @@ pub(super) fn transcription(job: &Job, lines: &[Line]) -> Result<Transcription, 
 
 /// A note Nodex's checks refuse, or with Nodex off, isn't written: the meeting is still ready and
 /// its transcript stays on the PC. Only a Nodex that doesn't answer is an error, to try again later.
-/// Logs never carry the note's text (RNF-11).
+/// Logs never carry the note's text (RNF-11). `true` when Nodex wrote it now.
 pub(super) async fn send(
     id: Uuid,
     mut command: Command,
     ports: &Ports<'_>,
-) -> Result<(), PortError> {
+) -> Result<bool, PortError> {
     if let Some(meeting) = ports.store.detail(id)? {
         let started = meeting.listed.started_at_ms;
         note::unique(&mut command, started, |title| {
@@ -242,7 +259,7 @@ pub(super) async fn send(
         .is_ok();
     if !checked {
         log::warn!("meeting {id}: Nodex refused its note");
-        return Ok(());
+        return Ok(false);
     }
     let title = command.payload["title"]
         .as_str()
@@ -262,7 +279,7 @@ pub(super) async fn send(
             (None, Some(e.to_string()))
         }
         // Sent before (its id is the meeting's): this body never reached Nodex, so the note's state stays as it is.
-        Ok(None) => return Ok(()),
+        Ok(None) => return Ok(false),
         Ok(answer) => (answer, None),
     };
     // The note's state is bookkeeping: failing to write it never undoes a sent note. Edits go to the id Nodex
@@ -276,5 +293,5 @@ pub(super) async fn send(
     if let Err(e) = ports.store.note_sent(id, &sent) {
         log::warn!("meeting {id}: its note's state not saved: {e}");
     }
-    Ok(())
+    Ok(error.is_none())
 }

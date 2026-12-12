@@ -1,4 +1,4 @@
-//! Settings › People and Labels for the meetings (RF-33).
+//! Meetings settings › People and labels (RF-33).
 
 use std::sync::Arc;
 

@@ -1,0 +1,162 @@
+/* The shared date field: a control-height box with its calendar button inside, and the month grid over the page under
+   it (above it when the window has no room below), so the fields beside it stay put. The bar keeps it in the flow
+   (Bar.css): its window is only as tall as its content. */
+.date-field {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.date-box {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--control-height);
+  padding-inline-end: var(--space-1);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-control);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.date-box:focus-within {
+  border-color: var(--color-accent);
+}
+
+.date-box:has([aria-invalid="true"]),
+.date-box[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+.date-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--space-2);
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.date-input:focus-visible {
+  outline: none;
+}
+
+.date-box.time-input {
+  width: 10ch;
+}
+
+.date-button {
+  display: flex;
+  padding: var(--space-1);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.date-button:hover:not(:disabled) {
+  background: var(--color-control-hover);
+  color: var(--color-text);
+}
+
+.date-button:focus-visible,
+.calendar-day:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+}
+
+.date-error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}
+
+.date-time {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: start;
+}
+
+.date-time > .date-field:first-child {
+  flex: 1;
+}
+
+.calendar {
+  position: absolute;
+  z-index: var(--z-popover);
+  top: calc(100% + var(--space-1));
+  left: 0;
+  justify-self: start;
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.calendar.up {
+  top: auto;
+  bottom: calc(100% + var(--space-1));
+}
+
+.calendar-header {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  margin-block-end: var(--space-1);
+}
+
+.calendar-month {
+  font-weight: var(--font-weight-strong);
+}
+
+.calendar-month::first-letter {
+  text-transform: uppercase;
+}
+
+.calendar-week {
+  display: grid;
+  grid-template-columns: repeat(7, var(--control-height));
+  gap: var(--space-1);
+}
+
+.calendar-weekday {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: var(--control-height);
+  text-align: center;
+}
+
+.calendar-day {
+  width: var(--control-height);
+  height: var(--control-height);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.calendar-day:hover {
+  background: var(--color-subtle-hover);
+}
+
+.calendar-day.today {
+  box-shadow: inset 0 0 0 var(--border-width) var(--color-accent);
+}
+
+[aria-selected="true"] > .calendar-day {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}

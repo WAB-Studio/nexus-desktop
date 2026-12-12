@@ -1,4 +1,4 @@
-// A Settings › Labels list (projects or types) with its counts, read again whenever the meetings change.
+// A Meetings settings › People and labels list (projects or types) with its counts, read again whenever the meetings change.
 import { useEffect, useState } from "react";
 import { onMeetingsHistoryChanged, onMeetingsNowChanged } from "../api/meetings";
 import { useRefusal } from "./refusal";

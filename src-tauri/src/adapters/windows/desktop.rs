@@ -215,6 +215,7 @@ fn grab(rect: &RECT, paint: impl FnOnce(HDC, HDC) -> bool) -> Result<Frame, Port
             &mut info,
             DIB_RGB_COLORS,
         );
+        // Freeing GDI objects fails only for invalid ones: nothing to recover.
         let _ = DeleteObject(bitmap.into());
         let _ = DeleteDC(memory);
         ReleaseDC(None, screen);
@@ -360,6 +361,7 @@ mod tests {
                 None,
             )
             .unwrap();
+            // Returns whether it was visible before, not an error.
             let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
             hwnd
         }
@@ -382,6 +384,7 @@ mod tests {
         let png = screenshot(below.0 as isize);
         // SAFETY: windows created above.
         unsafe {
+            // Already destroyed with their owner is fine: they only have to be gone.
             let _ = DestroyWindow(over);
             let _ = DestroyWindow(below);
         }

@@ -35,14 +35,14 @@ const HOSTS: [&str; 2] = ["github.com", "api.github.com"];
 #[derive(Default)]
 struct Pending {
     update: Mutex<Option<Update>>,
-    /// The last install failed (Settings › Updates says so until one works).
+    /// The last install failed (Settings › System says so until one works).
     failed: AtomicBool,
     /// One install at a time: the tray, Settings and the loop could otherwise run two installers.
     installing: AtomicBool,
     /// A version whose download didn't verify against the signing key: it never will, so the loop doesn't
     /// download it again every 15 minutes; only another version (or a click in Settings) is tried.
     unsigned: Mutex<Option<String>>,
-    /// Installs in a row that failed on a full disk (Settings › Updates says so while it isn't 0).
+    /// Installs in a row that failed on a full disk (Settings › System says so while it isn't 0).
     disk_full: AtomicU32,
 }
 
@@ -74,6 +74,7 @@ pub fn setup(app: &App) {
     let app = app.handle().clone();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(FIRST_CHECK).await;
+        log::info!("update: check loop started");
         loop {
             let found = check(&app).await;
             let unsigned = app.state::<Pending>().unsigned.lock().await.clone();
@@ -106,7 +107,7 @@ pub fn setup(app: &App) {
 }
 
 /// An update never cuts a recording short (RF-28).
-fn recording(app: &AppHandle) -> bool {
+pub(crate) fn recording(app: &AppHandle) -> bool {
     use crate::modules::meetings::{overview::Stage, runtime};
     app.try_state::<runtime::MeetingsState>().is_some()
         && runtime::current(app)
@@ -134,6 +135,10 @@ pub async fn check(app: &AppHandle) -> Result<Option<String>, UpdateError> {
         trusted(&update.download_url)?;
     }
     let version = update.as_ref().map(|u| u.version.clone());
+    match &version {
+        Some(version) => log::info!("update: v{version} available"),
+        None => log::info!("update: up to date"),
+    }
     *app.state::<Pending>().update.lock().await = update;
     tray::refresh(app);
     Ok(version)
@@ -177,7 +182,7 @@ pub async fn install(app: &AppHandle) -> Result<(), UpdateError> {
     if pending.installing.swap(true, Ordering::SeqCst) {
         return Err(UpdateError::Installing);
     }
-    log::info!("installing an update");
+    log::info!("update: installing v{}", update.version);
     let installed = update.download_and_install(|_, _| {}, || {}).await;
     pending.failed.store(installed.is_err(), Ordering::Relaxed);
     if let Err(
@@ -198,6 +203,7 @@ pub async fn install(app: &AppHandle) -> Result<(), UpdateError> {
         _ => pending.disk_full.store(0, Ordering::Relaxed),
     }
     installed?;
+    log::info!("update: installed, restarting");
     app.restart()
 }
 

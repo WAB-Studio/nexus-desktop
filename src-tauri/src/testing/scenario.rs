@@ -30,6 +30,8 @@ pub enum Scenario {
     NoClaudeSession,
     /// Zoom and Teams in a call at once.
     TwoMeetings,
+    /// Every call to the fake Google Drive fails as unreachable (RF-66).
+    DriveDown,
 }
 
 pub fn apply<R: Runtime>(
@@ -40,6 +42,7 @@ pub fn apply<R: Runtime>(
     let all: Vec<&str> = fakes::names().collect();
     let down: &[&str] = match scenario {
         Scenario::HomefundDown => &["homefund"],
+        Scenario::DriveDown => &["drive"],
         Scenario::Offline => &all,
         _ => &[],
     };

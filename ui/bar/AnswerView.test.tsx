@@ -21,6 +21,7 @@ vi.mock("../api/bar", () => ({
   onBarShown: () => Promise.resolve(() => {}),
   openMainWindow: vi.fn(() => Promise.resolve()),
   barFocusLeftNexus: () => Promise.resolve(true),
+  logBarKept: () => Promise.resolve(),
   reportBarState: () => {},
 }));
 

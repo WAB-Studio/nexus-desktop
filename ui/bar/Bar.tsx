@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import dismiss from "@fluentui/svg-icons/icons/dismiss_20_regular.svg?raw";
 import {
   barFocusLeftNexus,
   fitBarTo,
   hideBar,
+  logBarKept,
   onBarBlur,
   onBarShown,
   onPhrase,
@@ -38,6 +40,8 @@ const COUNT_FROM = 3500;
 export function Bar() {
   const { t } = useTranslation();
   const root = useRef<HTMLElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const forgetTimer = useRef<number | undefined>(undefined);
   // A paste or a dictation was cut to `MAX_PHRASE`.
@@ -46,26 +50,30 @@ export function Bar() {
   const [waiting, setWaiting] = useState(false);
   const r = useRequest({
     input,
-    onDone: () => close(),
+    onDone: () => close("saved"),
     onSignIn: () => {
-      hideBar();
+      hideBar("sign_in");
       openMainWindow().catch(() => {});
     },
   });
   const { attachment, clear: clearAttachment, onPaste, onDragOver, onDrop } = r.attachments;
   const started = useRef(false);
   started.current = r.started;
+  // RF-06: a dictation is listening or transcribing, and whether the bar lost the focus meanwhile.
+  const dictating = useRef(false);
+  const blurredWhileDictating = useRef(false);
 
-  const close = () => {
+  const close = (why: string) => {
     r.reset();
-    hideBar();
+    hideBar(why);
   };
 
-  useEffect(() => fitBarTo(root.current!), []);
+  useEffect(() => fitBarTo(root.current!, body.current!, content.current!), []);
   // Shown again (the shortcut, even on a bar already open): the keyboard goes to the input, whatever had it, and what
   // was typed stays.
   useEffect(() => {
     const focus = () => {
+      blurredWhileDictating.current = false;
       window.clearTimeout(forgetTimer.current);
       setWaiting(false);
       input.current?.focus();
@@ -99,13 +107,19 @@ export function Bar() {
 
   // RF-01: like a launcher, a click outside (the main window too) or Alt+Tab hides the bar before Enter, keeping what
   // was typed for `KEEP_MS`. After Enter it stays: a stray click must never take the request away. The meeting
-  // prompt taking the focus leaves it open.
+  // prompt taking the focus leaves it open. RF-06: so does anything taking it during a dictation (a game over which
+  // "Hey Nexus" opened the bar): only Esc or × ends one.
   useEffect(() => {
     const stop = onBarBlur(() =>
       barFocusLeftNexus().then((left) => {
-        if (!left || started.current) return;
+        if (!left) return;
+        if (dictating.current) {
+          blurredWhileDictating.current = true;
+          return logBarKept("blur_dictating");
+        }
+        if (started.current) return logBarKept("blur_request_under_way");
         forgetLater();
-        hideBar();
+        hideBar("blur");
       }, () => {}),
     );
     return () => {
@@ -126,7 +140,7 @@ export function Bar() {
       }
       forgetLater();
     }
-    hideBar();
+    hideBar("close_button");
   };
 
   const outcome = r.reply !== null || r.notice !== null || r.sendError !== null || r.warnings.length > 0;
@@ -144,13 +158,42 @@ export function Bar() {
     };
   }, []);
 
-  const [dictation, dismissDictation] = useDictation((spoken) => {
-    const phrase = spoken.slice(0, MAX_PHRASE);
-    setCut(spoken.length > MAX_PHRASE);
-    r.setText(phrase);
-    r.sendPhrase(phrase);
-  });
-  const wake = useWakeWord(dictation);
+  const [dictation, dismissDictation] = useDictation(
+    (spoken) => {
+      // With its text the request goes on as a typed one, blurred or not.
+      blurredWhileDictating.current = false;
+      const phrase = spoken.slice(0, MAX_PHRASE);
+      setCut(spoken.length > MAX_PHRASE);
+      r.setText(phrase);
+      r.sendPhrase(phrase);
+    },
+    // RF-06: the words show in the input while they are said.
+    (heard) => r.setText(heard.slice(0, MAX_PHRASE)),
+  );
+  const running = dictation.state === "recording" || dictation.state === "transcribing";
+  dictating.current = running;
+  // A dictation that the blur left running and that ended with no text: the blur that was put off hides the bar now.
+  useEffect(() => {
+    if (running || !blurredWhileDictating.current) return;
+    blurredWhileDictating.current = false;
+    if (dictation.state === "idle" && !started.current && !document.hasFocus()) {
+      forgetLater();
+      hideBar("blur_after_dictation");
+    }
+  }, [running]);
+  // RF-56: each "Hey Nexus" is a new request. The core tells the bar before showing it, and the reset is committed
+  // at once, so nothing of the last request (phrase, answer, card, screen, a dictation's error) shows even for a frame.
+  const wake = useWakeWord(dictation, () =>
+    flushSync(() => {
+      if (r.thinking) cancelInterpret().catch(() => {});
+      window.clearTimeout(forgetTimer.current);
+      r.reset();
+      setCut(false);
+      setWaiting(false);
+      setScreen(null);
+      dismissDictation();
+    }),
+  );
 
   // RNF-07: what the bar shows, for the test MCP.
   const { card, reply, thinking, notice, sendError, saved } = r;
@@ -187,11 +230,11 @@ export function Bar() {
     }
     if (event.key !== "Escape") return;
     event.preventDefault();
-    if (r.sending) return;
+    if (r.sending) return logBarKept("esc_card_sending");
     // RF-05: Esc stops an answer still being written, too: the one explicit cancel.
     if (thinking) cancelInterpret().catch(() => {});
     if (reply || thinking || notice || sendError || r.info) r.back();
-    else close();
+    else close("esc");
   };
 
   return (
@@ -250,24 +293,28 @@ export function Bar() {
         />
         <kbd className="bar-esc">{t("bar.esc")}</kbd>
       </div>
-      {r.text.length >= COUNT_FROM && (
-        <p className="bar-line" aria-live="polite">
-          {t(cut ? "bar.tooLong" : "bar.count", { count: r.text.length, max: MAX_PHRASE })}
-        </p>
-      )}
-      {wake.heard && (
-        <p className="bar-line bar-heard" role="status">
-          {t("dictation.heard")}
-        </p>
-      )}
-      <DictationLine dictation={dictation} handsFree={wake.handsFree} onDismiss={dismissDictation} />
-      <RequestBody
-        request={r}
-        onOpen={(module) => {
-          openMainWindow(module).catch(() => {});
-          hideBar();
-        }}
-      />
+      <div className="bar-body" ref={body}>
+        <div className="bar-body-content" ref={content}>
+          {r.text.length >= COUNT_FROM && (
+            <p className="bar-line" aria-live="polite">
+              {t(cut ? "bar.tooLong" : "bar.count", { count: r.text.length, max: MAX_PHRASE })}
+            </p>
+          )}
+          {wake.heard && (
+            <p className="bar-line bar-heard" role="status">
+              {t("dictation.heard")}
+            </p>
+          )}
+          <DictationLine dictation={dictation} handsFree={wake.handsFree} onDismiss={dismissDictation} />
+          <RequestBody
+            request={r}
+            onOpen={(module) => {
+              openMainWindow(module).catch(() => {});
+              hideBar("open_app");
+            }}
+          />
+        </div>
+      </div>
     </main>
   );
 }

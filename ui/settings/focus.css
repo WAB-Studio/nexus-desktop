@@ -1,4 +1,4 @@
-/* Settings › Focus mode (RF-59): the games and sites lists and the suggestions. */
+/* Settings › Focus (RF-59): the games and sites lists and the suggestions. */
 .focus-list {
   display: grid;
   gap: var(--space-1);

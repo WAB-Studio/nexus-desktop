@@ -78,6 +78,7 @@ pub(super) fn run(run: &Run) {
                         heard: false,
                     };
                     stream = next;
+                    // The switch stopped waiting for the answer (it timed out): it already counts as failed.
                     let _ = answer.send(Ok(()));
                 }
                 Err(e) => {
@@ -85,6 +86,7 @@ pub(super) fn run(run: &Run) {
                     if stream.is_none() {
                         lock(&run.line.now).stopped_at_ms = Some(now_ms());
                     }
+                    // As above: a switch that timed out no longer waits.
                     let _ = answer.send(Err(e));
                 }
             }

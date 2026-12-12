@@ -1,5 +1,5 @@
 // Outbox commands. Types mirror `core::outbox`.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 import type { Command, Labels } from "./interpret";
 
 /** `pending`: being sent now. */

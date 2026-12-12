@@ -14,7 +14,7 @@ use super::corrections;
 use super::manifest::{self, Manifest};
 use super::model::Detail;
 use super::note;
-use super::sync::{NoteSent, SentNote};
+use super::sync::{self, NoteSent, SentNote};
 use crate::core::command::Command;
 use crate::core::outbox::{CommandStatus, HistoryEntry, Outbox};
 use crate::core::registry::ModuleRegistry;
@@ -47,10 +47,17 @@ pub enum Renoted {
     Waiting,
     /// "Sync to Nodex" is off: Nodex keeps what it had.
     Off,
+    /// RF-65: the note is in Nodex's trash or gone from Nodex: nothing is written, and nothing waits.
+    Removed,
 }
 
 /// `root` is the meetings folder. `Unavailable` when Nodex doesn't answer: the summary stays chosen.
 pub async fn replace(root: &Path, id: Uuid, ports: &NotePorts<'_>) -> Result<Renoted, PortError> {
+    // RF-65: never a write to a note in Nodex's trash or gone from it, and never a new note in its place.
+    if ports.store.note_removed(id)?.is_some() {
+        ports.store.note_waits(id, false)?;
+        return Ok(Renoted::Removed);
+    }
     let mut meeting = ports
         .store
         .detail(id)?
@@ -105,6 +112,8 @@ pub async fn replace(root: &Path, id: Uuid, ports: &NotePorts<'_>) -> Result<Ren
             fresh
         }
     };
+    // Only an id answers whether the note is in Nodex's trash or gone (shelf RC-105); a title never does.
+    let by_id = matches!(previous, Some((_, Some(_), _)));
     // The title the note has in Nodex: an edit keeps the old one.
     let title = match previous {
         Some((title, _, _)) => title,
@@ -125,7 +134,16 @@ pub async fn replace(root: &Path, id: Uuid, ports: &NotePorts<'_>) -> Result<Ren
     }
     let (answer, error) = match ports.outbox.confirm_answer(&command).await {
         Err(unavailable @ PortError::Unavailable(_)) => return Err(unavailable),
-        Err(e) => (None, Some(e.to_string())),
+        Err(e) => {
+            // RF-65: trashed or purged in Nodex (from its website too): the meeting says so and stops writing it.
+            if let Some(removed) = sync::removed_by(&e).filter(|_| by_id) {
+                log::info!("meeting {id}: its note is {removed:?} in Nodex, so it isn't edited");
+                ports.store.set_note_removed(id, Some(removed))?;
+                ports.store.note_waits(id, false)?;
+                return Ok(Renoted::Removed);
+            }
+            (None, Some(e.to_string()))
+        }
         Ok(answer) => (answer, None),
     };
     let sent = NoteSent {

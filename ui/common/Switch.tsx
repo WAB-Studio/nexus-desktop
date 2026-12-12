@@ -28,6 +28,7 @@ export function Switch(props: {
       <button
         type="button"
         role="switch"
+        data-action="switch"
         className="switch"
         aria-checked={checked}
         aria-labelledby={id}

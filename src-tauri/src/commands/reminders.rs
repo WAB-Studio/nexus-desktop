@@ -21,6 +21,7 @@ pub fn cancel_upcoming_reminder(
     reminders: State<Arc<Reminders>>,
     id: Uuid,
 ) -> Result<(), PortError> {
+    log::info!("reminder {id}: cancelled");
     reminders.cancel(id)
 }
 
@@ -31,6 +32,7 @@ pub fn move_reminder(
     id: Uuid,
     at_ms: i64,
 ) -> Result<(), PortError> {
+    log::info!("reminder {id}: moved");
     reminders.move_to(id, at_ms).map(|_| ())
 }
 

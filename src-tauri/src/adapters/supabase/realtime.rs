@@ -41,6 +41,7 @@ pub enum Frame {
 pub async fn listen(auth: &SupabaseAuth, subscription: &Subscription, mut on: impl FnMut(Frame)) {
     let mut delay = FIRST_RETRY;
     let mut tokens = auth.tokens();
+    log::info!("realtime: listening started");
     loop {
         // Signed out: no failed tries (and log lines) every minute, and the sign-in connects at once.
         while tokens.borrow_and_update().is_none() {

@@ -1,5 +1,5 @@
 // The tray menu window (`tray_menu.rs`). Types mirror `tray_menu::TrayMenuView`.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
 import { listen } from "@tauri-apps/api/event";
 
 export interface TrayMenuView {

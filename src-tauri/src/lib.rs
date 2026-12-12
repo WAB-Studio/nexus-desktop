@@ -1,5 +1,6 @@
 pub mod adapters;
 pub mod core;
+pub mod log_table;
 pub mod logging;
 pub mod modules;
 pub mod ports;
@@ -13,8 +14,10 @@ mod i18n;
 mod look;
 mod main_window;
 mod notifications;
+mod other_screen;
 mod placement;
 mod settings;
+mod slack;
 mod tray;
 mod tray_menu;
 pub mod updater;
@@ -81,6 +84,7 @@ pub fn run() {
             commands::bar::open_link,
             commands::bar::show_bar_result,
             commands::bar::bar_focus_left_nexus,
+            commands::bar::log_bar_close,
             commands::meetings::meeting_prompts,
             commands::meetings::answer_meeting_prompt,
             commands::meetings::fit_meeting_prompt,
@@ -129,6 +133,9 @@ pub fn run() {
             commands::meetings::delete_meeting_audio,
             commands::meetings::delete_meeting_transcript,
             commands::meeting_detail::archive_meeting,
+            commands::meeting_note::remove_meeting_note,
+            commands::meeting_note::restore_meeting_note,
+            commands::meeting_note::check_meeting_note,
             commands::meeting_detail::show_meeting_summary,
             commands::meeting_detail::summarise_meeting_again,
             commands::meeting_detail::stop_meeting_summary,
@@ -229,6 +236,8 @@ pub fn run() {
             commands::test_mcp::report_bar_state,
             commands::dictation::set_whisper_model,
             commands::dictation::download_whisper_model,
+            commands::dictation::cancel_whisper_model,
+            commands::dictation::cancel_dictation,
             commands::dictation::whisper_gpu,
             commands::dictation::download_whisper_gpu,
             commands::dictation::cancel_whisper_gpu,
@@ -239,6 +248,19 @@ pub fn run() {
             commands::reminders::cancel_upcoming_reminder,
             commands::reminders::move_reminder,
             commands::reminders::local_mcp,
+            commands::backup::backup_status,
+            commands::backup::backup_connect,
+            commands::backup::backup_activate,
+            commands::backup::backup_confirm,
+            commands::backup::backup_now,
+            commands::backup::backup_set_audio,
+            commands::backup::backup_copies,
+            commands::backup::backup_restore,
+            commands::backup::backup_disconnect,
+            commands::app_log::log_ui_events,
+            commands::app_log::log_journey,
+            commands::app_log::log_entries,
+            commands::app_log::clear_log,
         ])
         .build(tauri::generate_context!());
     let app = match app {
@@ -282,6 +304,7 @@ fn wait_for_send(app: &tauri::AppHandle, code: Option<i32>) -> bool {
     }
     let (app, outbox) = (app.clone(), outbox.inner().clone());
     tauri::async_runtime::spawn(async move {
+        // Waited at most `QUIT_WAIT`; past it Nexus quits anyway and the next start marks the send failed.
         let _ = tokio::time::timeout(QUIT_WAIT, outbox.idle()).await;
         app.exit(code.unwrap_or(0));
     });
@@ -291,7 +314,16 @@ fn wait_for_send(app: &tauri::AppHandle, code: Option<i32>) -> bool {
 /// Every part's setup, in order.
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     // First, so every line of this start follows it in the log.
-    log::info!("started");
+    log::info!(
+        "started, version v{}, session {}",
+        app.package_info().version,
+        log_table::SESSION.as_str()
+    );
+    // RF-66: a restored copy goes in place before anything reads the settings, the rules or the store.
+    modules::backup::restore::apply_at_start(
+        &app.path().app_data_dir()?,
+        &app.path().app_config_dir()?,
+    );
     // First: the modules' rules live in the config folder, and the other setups read the registry.
     app.manage(RwLock::new(modules::registry(
         &app.path().app_config_dir()?,
@@ -304,10 +336,18 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     tray::set_muted(app.handle(), notifications::muted(app.handle()));
     adapters::keyring::setup(app);
     commands::outbox::setup(app)?;
+    // RF-67: the log table's writer, once the store is open.
+    log_table::start(
+        app.state::<Arc<adapters::store::SqlCipherStore>>()
+            .inner()
+            .clone(),
+    );
     // Before the runtimes whose background jobs report to it (RF-39).
     app.manage(core::background::BackgroundJobs::default());
     modules::reminders::runtime::setup(app);
     testing::setup(app)?;
+    // After the store, the background jobs and the test MCP.
+    modules::backup::runtime::setup(app);
     app.manage(Arc::new(screen::HeldScreen::default()));
     app.manage(commands::review::ReviewState::default());
     bar::setup(app, saved.shortcut.as_deref())?;
@@ -330,6 +370,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     main_window::setup(app);
     modules::connect(app);
     adapters::windows::toast::setup(app);
+    slack::setup(app);
     modules::studyaid::reminder::setup(app);
     modules::reminders::runtime::start(app);
     modules::studyaid::study_time::setup(app);

@@ -20,12 +20,12 @@
     "labelsOf": "Labels of {{name}}"
   },
   "labels": {
-    "name": "Name of a new project",
+    "name": "New project",
     "addTop": "Add a project",
     "add": "Add",
     "move": "Move",
     "top": "At the top",
-    "nameInside": "Name of a new label inside {{name}}",
+    "nameInside": "New label in {{name}}",
     "newName": "New name for {{name}}",
     "moveTo": "Move {{name}} to…",
     "mergeAsk": "{{name}} already exists in {{where}}: the two merge, and {{meetings}} move.",
@@ -45,7 +45,7 @@
   },
   "types": {
     "title": "Types",
-    "name": "Name of a new type",
+    "name": "New type",
     "add": "Add a type",
     "empty": "No types yet",
     "newName": "New name for {{name}}",

@@ -88,7 +88,6 @@ export function Modules({ save }: { save: Save }) {
         <Button className="settings-button" pending={resetting.pending} onClick={() => void resetting.run()}>
           {t("settings.resetOrder")}
         </Button>
-        <p className="settings-hint">{t("settings.resetOrderHint")}</p>
       </div>
       {/* Meetings' own settings live in the Meetings view's gear, as Meeting Transcriber's. */}
       <p className="settings-hint">

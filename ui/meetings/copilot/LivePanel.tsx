@@ -8,6 +8,7 @@ import "./LivePanel.css";
 import { useLive } from "./useLive";
 import { Button } from "../../common/Button";
 import { useAction } from "../../common/useAction";
+import { useCopy } from "../../common/Copy";
 
 /** Lines this close to the bottom still count as "at the bottom": new ones scroll into view. */
 const STICKY_PX = 24;
@@ -71,11 +72,7 @@ export function LivePanel({ id }: { id: string }) {
 
 function Said({ line }: { line: LiveLine }) {
   const { t } = useTranslation();
-  const [copied, setCopied] = useState(false);
-  const copy = () =>
-    navigator.clipboard
-      .writeText(`[${stamp(line.at_ms)}] ${who(t, line.speaker, line.voice)}: ${line.text}`)
-      .then(() => setCopied(true), () => {});
+  const { copy, copied } = useCopy(`[${stamp(line.at_ms)}] ${who(t, line.speaker, line.voice)}: ${line.text}`);
   return (
     <p className={`copilot-line${line.question ? " question" : ""}`}>
       <button
@@ -83,8 +80,7 @@ function Said({ line }: { line: LiveLine }) {
         className="copilot-stamp"
         aria-label={t(copied ? "meetingCopilot.copied" : "meetingCopilot.copy")}
         title={t(copied ? "meetingCopilot.copied" : "meetingCopilot.copy")}
-        onClick={copy}
-        onBlur={() => setCopied(false)}
+        onClick={() => void copy()}
       >
         {stamp(line.at_ms)}
       </button>

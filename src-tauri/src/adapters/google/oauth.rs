@@ -1,5 +1,6 @@
 //! Google sign-in for an installed app, as the uploader does it: authorization code back to a loopback
-//! redirect with PKCE (S256), offline access for a refresh token, read-only Gmail scope.
+//! redirect with PKCE (S256), offline access for a refresh token. One OAuth client for Gmail (read-only) and Drive
+//! (`drive.file`, RF-66), each with its own refresh token.
 
 use std::collections::HashMap;
 use std::time::Duration;
@@ -19,8 +20,9 @@ use crate::ports::PortError;
 
 const AUTH_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
-const REVOKE_URL: &str = "https://oauth2.googleapis.com/revoke";
-const SCOPE: &str = "https://www.googleapis.com/auth/gmail.readonly";
+pub const GMAIL_SCOPE: &str = "https://www.googleapis.com/auth/gmail.readonly";
+/// Only the files Nexus itself created (RF-66).
+pub const DRIVE_SCOPE: &str = "https://www.googleapis.com/auth/drive.file";
 /// Time the person has to choose the account and approve in the browser.
 const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(300);
 pub(super) const TIMEOUT: Duration = Duration::from_secs(30);
@@ -48,32 +50,46 @@ pub struct Tokens {
     pub refresh_token: Option<String>,
 }
 
+/// What a sign-in asks for: the scope, the account to suggest and the text key of the page the browser lands on.
+pub struct Request<'a> {
+    pub scope: &'a str,
+    pub login_hint: Option<&'a str>,
+    pub page: &'a str,
+}
+
 /// Opens Google's consent page with `open` and waits for the browser to come back.
-pub async fn authorize(http: &Client, open: impl FnOnce(&str)) -> Result<Tokens, PortError> {
+pub async fn authorize(
+    http: &Client,
+    request: Request<'_>,
+    open: impl FnOnce(&str),
+) -> Result<Tokens, PortError> {
     let (id, secret) = client()?;
     let listener = TcpListener::bind("127.0.0.1:0").await.map_err(failed)?;
     let redirect = format!("http://{}", listener.local_addr().map_err(failed)?);
     let state = Uuid::new_v4().simple().to_string();
     let verifier = verifier()?;
-    let url = Url::parse_with_params(
-        AUTH_URL,
-        [
-            ("client_id", id),
-            ("redirect_uri", &redirect),
-            ("response_type", "code"),
-            ("scope", SCOPE),
-            ("access_type", "offline"),
-            // Without it, a second connection of the same account gets no refresh token.
-            ("prompt", "consent"),
-            ("state", &state),
-            ("code_challenge", &challenge(&verifier)),
-            ("code_challenge_method", "S256"),
-        ],
-    )
-    .map_err(failed)?;
+    let code_challenge = challenge(&verifier);
+    let mut params: Vec<(&str, &str)> = vec![
+        ("client_id", id),
+        ("redirect_uri", &redirect),
+        ("response_type", "code"),
+        ("scope", request.scope),
+        // The grant keeps the other scope already given to this client (Gmail and Drive share it).
+        ("include_granted_scopes", "true"),
+        ("access_type", "offline"),
+        // Without it, a second connection of the same account gets no refresh token.
+        ("prompt", "consent"),
+        ("state", &state),
+        ("code_challenge", &code_challenge),
+        ("code_challenge_method", "S256"),
+    ];
+    if let Some(hint) = request.login_hint {
+        params.push(("login_hint", hint));
+    }
+    let url = Url::parse_with_params(AUTH_URL, params).map_err(failed)?;
     open(url.as_str());
 
-    let query = tokio::time::timeout(SIGN_IN_TIMEOUT, callback(&listener))
+    let query = tokio::time::timeout(SIGN_IN_TIMEOUT, callback(&listener, request.page))
         .await
         .map_err(|_| PortError::Failed("google sign-in timed out".into()))??;
     let reply: HashMap<String, String> = form_urlencoded::parse(query.as_bytes())
@@ -111,13 +127,6 @@ pub async fn refresh(http: &Client, refresh_token: &str) -> Result<Tokens, PortE
     .await
 }
 
-/// Best effort: the token is forgotten locally either way.
-pub async fn revoke(http: &Client, refresh_token: &str) {
-    let _ = form(http.post(REVOKE_URL), &[("token", refresh_token)])
-        .send()
-        .await;
-}
-
 async fn token(http: &Client, params: &[(&str, &str)]) -> Result<Tokens, PortError> {
     let body = super::send(form(http.post(TOKEN_URL), params)).await?;
     serde_json::from_value::<Tokens>(body).map_err(failed)
@@ -136,7 +145,7 @@ fn form(request: RequestBuilder, params: &[(&str, &str)]) -> RequestBuilder {
 
 /// Waits for the browser's `GET /?code=…&state=…` (or `?error=…`), answers it with a plain page and returns
 /// the query.
-async fn callback(listener: &TcpListener) -> Result<String, PortError> {
+async fn callback(listener: &TcpListener, page: &str) -> Result<String, PortError> {
     loop {
         let (mut stream, _) = listener.accept().await.map_err(failed)?;
         let mut buffer = vec![0; 8192];
@@ -153,16 +162,18 @@ async fn callback(listener: &TcpListener) -> Result<String, PortError> {
             .map(|(_, query)| query.to_string())
             .filter(|query| query.contains("code=") || query.contains("error="));
         let Some(query) = query else {
+            // The browser tab only misses a page: the sign-in waits for the next request.
             let _ = stream
                 .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")
                 .await;
             continue;
         };
-        let body = i18n::text("gmail.connectedPage");
+        let body = i18n::text(page);
         let response = format!(
             "HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
             body.len()
         );
+        // The code is already read; a tab closed early only misses the "you can close this" page.
         let _ = stream.write_all(response.as_bytes()).await;
         return Ok(query);
     }

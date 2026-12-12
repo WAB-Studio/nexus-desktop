@@ -12,8 +12,12 @@ import { Switch } from "../../common/Switch";
 
 type Row = { meeting: PastMeeting; state: NoteState | undefined };
 
-/** Where a meeting's note is: in Nodex, refused, waiting, not sent, or nothing to send yet. */
-function status({ meeting, state }: Row): "synced" | "refused" | "pending" | "unsent" | "unsummarised" {
+type Status = "synced" | "refused" | "pending" | "unsent" | "unsummarised" | "trashed" | "gone";
+
+/** Where a meeting's note is: in Nodex, out of it (RF-65), refused, waiting, not sent, or nothing to send yet. */
+function status({ meeting, state }: Row): Status {
+  // Out of Nodex: only the meeting's own Restore or Send again writes it.
+  if (meeting.note_removed) return meeting.note_removed;
   // An edit Nodex didn't answer waits: the note isn't as the meeting shows it yet (R4-02).
   if (meeting.note_waiting) return "pending";
   if (state?.synced_at_ms || meeting.note?.status === "sent") return "synced";
@@ -95,7 +99,7 @@ export function Nodex({ prefs }: { prefs: ReturnType<typeof usePrefs> }) {
                 </span>
                 {now === "refused" && state?.last_error && <span className="settings-error">: {state.last_error}</span>}
               </span>
-              {syncing && now !== "unsummarised" && now !== "pending" && (
+              {syncing && !["unsummarised", "pending", "trashed", "gone"].includes(now) && (
                 <Button
                   className="settings-button"
                   pending={sending.includes(meeting.id)}

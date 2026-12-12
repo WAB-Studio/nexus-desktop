@@ -6,6 +6,7 @@ import { useInbox } from "../inbox/store";
 import { logoFor } from "../window/icons";
 import { batchTitle, feed } from "../window/feed";
 import { navigate } from "../window/navigate";
+import { Disclosure } from "../common/Disclosure";
 import { actionName, statusTone, summary } from "../window/summary";
 import { useHistoryEntries } from "../window/useHistoryEntries";
 
@@ -84,8 +85,7 @@ export function Timeline() {
             </span>
             <div className="item-text timeline-text">
               {moment.batch ? (
-                <details>
-                  <summary className="item-title">{moment.title}</summary>
+                <Disclosure summaryClassName="item-title" summary={moment.title}>
                   <ol className="timeline-batch">
                     {moment.batch.map((one) => (
                       <li key={one.key} className="item-meta">
@@ -93,7 +93,7 @@ export function Timeline() {
                       </li>
                     ))}
                   </ol>
-                </details>
+                </Disclosure>
               ) : (
                 <div className="item-title">{moment.title}</div>
               )}

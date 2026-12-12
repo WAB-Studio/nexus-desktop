@@ -81,7 +81,7 @@ fn context(text: &str, off: &[&str]) -> String {
     if !off.is_empty() {
         text += &format!(
             "\n(Turned off in Nexus: {}. If the phrase is clearly for one of them, answer that it is turned off \
-             in Settings › Modules, instead of using another module.)",
+             in Settings › Apps, instead of using another module.)",
             off.join(", ")
         );
     }

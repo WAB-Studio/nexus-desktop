@@ -1,261 +1,282 @@
 # Decisions
 
-The patterns the code follows, by area. Requirements (RF/RNF) are in `SPEC.md`; code rules (language, short code,
-tests, i18n, tokens) are in `CLAUDE.md`. Each pattern is stated once here; when one changes, edit its line.
+The patterns Nexus uses today. Follow them; when a change needs a new pattern, change the rule here in the same
+commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
 
-## Structure
+## Architecture
 
-- One Rust crate in `src-tauri/`. `core/` (use cases, no OS), `ports/` (traits, one file per concern), `adapters/`
-  (implementations; OS code in `adapters/windows/<concern>.rs` behind `#[cfg(windows)]`), `modules/<app>/` (one per
-  app), `commands/<area>.rs` (thin Tauri commands), `testing/` (test MCP and fakes).
-- Ports use `async-trait` so they work as `dyn`. TimeLog's capture and selection ports are synchronous: they run on
-  their own thread because UI Automation (COM) objects belong to the thread that made them.
-- Pinned toolchains: `rust-toolchain.toml`, `.nvmrc`, `package-lock.json`. `.gitattributes` forces LF.
-- Lists several changes extend (`COMMANDS` in `build.rs`, `generate_handler!` in `lib.rs`, `windows` crate features,
-  Vite inputs) go one entry per line.
-- Non-secret addresses live in `src-tauri/connections.json` (Supabase URL and publishable key, each app's base URL,
-  Deepgram's). An app's MCP is `<base>/mcp`. Secrets only in the credential store (`SecretStore`, `keyring`).
-- Logging goes through the `log` facade, never `eprintln!`. `logging::redact` masks bearer tokens, JWTs, long keys,
-  digit runs and long quoted text as a guard, but the rule is to never log payloads, notes, transcripts or keys.
+- Pragmatic mix of hexagonal, DDD and clean. Traits (in `src-tauri/src/ports/`, one file per port, `async-trait`
+  when used as `dyn`) only where the implementation changes: OS, apps, Claude, speech, storage, clock.
+- One crate in `src-tauri/`: `core/` (use cases), `ports/`, `adapters/` (OS adapters in `adapters/windows/`, behind
+  `#[cfg(windows)]`), `modules/<app>/`, `commands/<area>.rs`, `testing/`.
+- If a mature library solves it, use it. Pinned toolchain: `rust-toolchain.toml` (1.100.1, clippy, rustfmt),
+  `.nvmrc` (22), `package-lock.json`. `.gitattributes` forces LF.
+- Lists several changes extend (the `windows` crate features, `COMMANDS` in `build.rs`, `generate_handler!` in
+  `lib.rs`, Vite inputs) go one entry per line.
+- Logging through the `log` facade, never `eprintln!`. `tauri-plugin-log` writes `nexus.log` (1 MB × 5). Never log
+  payloads, notes, transcripts or keys; `logging::redact` is only the safety net. The log table (RF-67) is one
+  more `tauri-plugin-log` target: `nexus_lib` lines go through a bounded channel to one writer thread
+  (`log_table.rs`), never straight to the store. The UI calls commands only through `ui/api/invoke.ts`, which records
+  each command's start, end and duration, and a failure's `{ code, detail }` (never its arguments), in the window's
+  journey (`ui/journey/`), sent in batches with `log_ui_events`.
+- Every view, action and failure is logged; no content.
 
-## Core and UI
+## Modules and commands
 
-- Every Tauri command lives in `commands/<area>.rs`, is listed in `build.rs` (`COMMANDS`) and `lib.rs`, and gets its
-  `allow-<command>` in `capabilities/<area>.json`, which names the webviews that may call it (RNF-08). Main-window
-  capabilities name the `main` webview, not the window, so embedded sites match none.
-- The UI reaches Tauri only through `ui/api/<area>.ts`, with types copied by hand from Rust. Events are named by a
-  constant (`modules-changed`, `inbox-changed`, …).
-- Errors reach the UI as `{ code, detail }` (`serde(tag = "code", content = "detail")`); the UI translates
-  `<area>.errors.<code>` with a generic fallback (`ui/api/errors.ts`). `PortError` is `unavailable`, `failed`,
-  `sign_in_required` or `refused`.
-- One HTML page per window (`index.html` main, `bar.html`, `meeting-prompt.html`, `tray-menu.html`), each with its own
-  entry in `vite.config.ts`.
-- i18n: `i18next` with one file per area, `ui/i18n/{es,en}/<area>.json`. Rust (tray, toasts) reads the same files:
-  `build.rs` merges them and `i18n.rs` includes them. Card texts come from the module's file
-  (`<module>.actions.<action>`, `<module>.fields.<field>`).
-- A view starts from its last answer and reads again behind it (`ui/common/kept.ts`): answers are kept encrypted in
-  the store's `view_cache` (512 KB per key) and in sessionStorage for F5, never in localStorage. Forgotten on
-  sign-out, a range delete and a test run's end.
+- A module declares a `ModuleSpec` in `modules/<app>/` (id, actions with their JSON Schema, rules, view,
+  `enabled_by_default`, optional `check`) and is registered in `modules::registry()`. HomeFund, Nodex, TimeLog and
+  WordBook start on; Meetings and studyAid start off. `ModuleView::None`/`Hidden` (Focus, Reminders) keep a module
+  out of the sidebar and the Apps switches.
+- `Command { id: Uuid, module, action, payload }`; the typed name is `module.action`; the `id` is the idempotency key
+  end to end (the apps honour it as `_meta["nexus/commandId"]`).
+- Payloads are validated with `jsonschema` (schemas compiled at registration; an invalid one fails at startup), then
+  the module's `check`. Refusals name the field and rule with the value masked.
+- Rules files ship in `rules/<module>/` and are copied on first run to `<app config>/rules/<module>/`, the copy that
+  is read and that Settings opens.
+- Apps over MCP: a module declares `McpTools { actions, queries }`; `McpConnector` sends the validated payload as the
+  tool's arguments (actions mirror the tool's input). One MCP session per call, 20 s timeout. 401 → refresh once,
+  then `SignInRequired`; network/HTTP errors/timeouts → `Unavailable`; tool errors → `Failed`. A module that needs a
+  transform wraps it (`HomeFundConnector`, `NodexConnector`). Addresses live in `src-tauri/connections.json`.
+- HomeFund's money model is enforced by the schema (one action per movement kind) and by `modules/homefund/money.rs`.
+  Nodex's check (`modules/nodex/privacy.rs`) refuses secrets in note text; passwords go through `save_secret`, whose
+  value the outbox drops before saving the command (`ModuleConnector::secret_fields`).
 
-## Commands, cards and the outbox
+## Core ↔ UI
 
-- A command is `Command { id: Uuid, module, action, payload }`, named `module.action`. The `id` is the idempotency
-  key end to end: the outbox, `_meta["nexus/commandId"]` on the MCP call, and the apps' own write tools.
-- Each module declares a `ModuleSpec` (actions with JSON Schemas, rules, view, `enabled_by_default`, optional
-  `check`) registered in `modules::registry()`. Schemas compile at start; an invalid one fails startup. `ModuleView`
-  is `Web`, `Local` (studyAid), `Native` (Meetings) or `None` (Focus and Reminders: bar actions, never listed).
-- A module's `check` runs after the schema on every card and on confirm (Nodex's secret detector, HomeFund's money
-  model, Reminders' time in the past). Refusals are `CommandError::Refused { code, detail }` where `code` is an i18n
-  key and `detail` never holds the value. Schema refusals mask the value.
-- The interpreter returns `labels` beside the command: a JSON Pointer → display text map (an id's name, an amount's
-  currency). Labels are display only: never validated or sent, but kept with the command for the History.
-- Fields declare their card control in the schema as `"x-card"` (`money`, `options` with a read-only tool,
-  `dateTime`, `secret`). The sidecar strips `x-*` keywords before Claude sees the schema.
-- What blocks Save is decided in the core (`core::card_check`, command `card_problems`); the UI only asks and shows
-  it, and parses typed amounts into cents.
-- The outbox (`core/outbox.rs`) saves a confirmed command and sends it while the person waits. A failure marks it
-  `failed` and the card keeps Retry with the same id; there is no hidden retry of user commands. App warnings are
-  kept in `commands.warnings` and shown. `ModuleConnector::secret_fields` are dropped before saving, so a secret never
-  reaches the History or an export.
-- Background work no one waits on (TimeLog upload, meeting processing and its note, Gmail, study blocks) has its own
-  retry loop and reports to `core/background.rs` (`BackgroundJobs`), which feeds the Sync view and "Retry now".
-- One request flow for the bar and Home's ask field: `ui/bar/useRequest.ts` and `RequestBody`.
+- Tauri commands in `commands/<area>.rs`, thin. Each new command: one line in `build.rs` `COMMANDS`, one in
+  `lib.rs` `generate_handler!`, and its `allow-<command>` in `capabilities/<area>.json`, which names only the
+  webviews that use it (main-window capabilities name the `main` webview, never the window, so the websites inside
+  it match none).
+- The UI reaches Tauri only through `ui/api/<area>.ts` (types copied by hand from Rust); window operations through
+  `core:window:allow-*` in the same files. Events are named by constants.
+- Every command error is `{ code, detail }` (`serde(tag = "code", content = "detail")`); the UI reads it with
+  `errorCode` (`ui/api/errors.ts`) and translates `<area>.errors.<code>`. No Rust text reaches the screen.
+- Rules live in the core, the UI only displays: e.g. what keeps a card from saving is `core::card_check`, answered by
+  `card_problems`.
+
+## Commands, outbox and background work
+
+- The bar's flow (`ui/bar/useRequest.ts`, shared by the floating bar and Home's ask field): phrase (and optionally one
+  image or PDF) → `interpret` → card → `confirm`. Questions stream their answer; Esc cancels (`cancel_interpret`).
+- Cards: `Draft { command, labels }`; labels (JSON Pointer → display name or currency) are display only, never
+  validated or sent; History keeps them. A field's display is declared in its schema as `"x-card"` (`money`,
+  `options`, `secret`, `dateTime`). Values the app wouldn't take stay on the card with their reason.
+- The outbox (`core/outbox.rs`) saves and sends only while the person waits: `confirm` upserts the command, sends it
+  once, marks any error `failed` and returns it; the card stays with Retry/Cancel or the app's reason. Nothing typed
+  is queued; with Claude unavailable the phrase stays in the input.
+- Background jobs (TimeLog upload, Gmail, meeting processing and notes, study blocks, backup) keep their own retry loops and
+  report to `core/background.rs` (`BackgroundJobs`), shown in the Sync view.
+- Background notifications go through `core::notices::Notices` (once per kind, remembered in the `notified` table).
+  Every notification carries a kind from `core::notifications::KINDS`; `GatedNotifier` applies the switches and the
+  tray's mute, `HeldNotifier` holds everything while a meeting records. The chain is `HeldNotifier` → `GatedNotifier`
+  → `OtherScreenNotifier` → the toast: during a fullscreen game on the main screen or a recording, with a second
+  screen, `other_screen.rs` shows the notification in its own `notice-<n>` window there instead (RF-69), and then
+  `HeldNotifier` lets it through.
 
 ## Claude
 
-- The sidecar (`sidecar/claude`, Agent SDK) speaks JSON lines over stdin/stdout. It uses the PC's installed Claude
-  Code, never the SDK's bundled copy, with no built-in tools and no user settings. It is bundled with `esbuild` and
-  shipped with Node as `externalBin`; both are added only by `tauri.sidecar.json`, so plain `cargo` commands don't
-  need it.
-- Separate process slots so nothing waits behind another: the bar (interpret), background extraction (meeting
-  summaries), the meeting copilot and chat (Inbox review). Each starts on demand, keeps a warm spare Claude Code
-  process, and stops after 5 minutes idle.
-- The interpret reply is one structured output: one `anyOf` variant per action, plus `choices` and `answer`.
-  An answer's text streams as `{ id, chunk }` lines; a command never streams. Esc sends `{ cancel: id }`.
-- Claude never holds a write tool. For reads it gets Nexus's own read servers (`adapters/mcp/reads.rs`, 127.0.0.1, a
-  random key per start), which list and run only tools the module declares as queries and the app marks read-only.
-  App tokens stay in the core. The same servers carry `capture_screen` (RF-57) and `list_reminders`.
-- Conversations (Inbox review) are kept by the core and sent whole each turn (`ports::chat::Chat`); a write is a
-  batch Claude proposes, written by the core only after the person's yes to the batch last shown.
-- The default bar model is chosen by the eval (`SPEC.md` › Model eval) and lives in `adapters/claude/mod.rs`
-  (`DEFAULT_MODEL`). Summaries offer their own model list; the copilot uses the fastest model.
+- Nexus uses the person's Claude Code subscription through the Agent SDK sidecar (`sidecar/claude`, esbuild bundle +
+  `nexus-node`), merged only by `npm run tauri:dev` / `tauri:build` (`src-tauri/tauri.sidecar.json`). JSON lines over
+  stdin/stdout; separate process slots for the bar, extraction, the meetings copilot and chat; stopped after 5 min
+  idle, with a warm spare.
+- One model list, `claude::MODELS` (Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2); defaults `DEFAULT_MODEL` and
+  `EXTRACT_MODEL` (Opus 5.5), `COPILOT_MODEL` (Haiku 5.5).
+- Claude never holds app tokens or write tools. Nexus serves each module's read tools on 127.0.0.1
+  (`adapters/mcp/reads.rs`, a random key per start): a tool is offered only if its connector declares it a query and
+  the app marks it read-only. Writes are always a card (or a review batch the person accepts) through the outbox.
+- The sidecar drops `x-*` keywords from schemas before handing them to Claude Code.
 
-## Apps and the session
+## Storage and secrets
 
-- One Supabase session (emailed one-time code, GoTrue REST) signs every app MCP, TimeLog's upload, the Gmail
-  webhook and the embedded sites. It refreshes before expiry; a 401 refreshes once, a second is `SignInRequired`.
-- Apps are reached over MCP (`rmcp` streamable HTTP, `adapters/mcp/`). A module declares
-  `McpTools { actions: [(action, tool)], queries: [tool] }`; the validated payload is the tool's arguments. One MCP
-  session per call, 20 s timeout. Network, 5xx and timeouts are `Unavailable`; tool errors `Failed`. A module that
-  needs a small transform wraps `McpConnector` (`HomeFundConnector`, `NodexConnector`).
-- Embedded sites are child webviews (`web-<module>`) over the content area, not iframes. They open signed in by
-  writing the session as the site's `@supabase/ssr` cookie with an empty refresh token, so only Nexus rotates it.
-  Site webviews only navigate to `https`.
-- `testing/contracts.json` is shelf's `tools/list` for every tool Nexus calls, refreshed with
-  `scripts/mcp-contracts/refresh.mjs <shelf>`. Rust tests check every action mirrors its tool's input; the
-  `mcp-contracts` workflow fails when shelf no longer matches.
+- One local store: SQLCipher (`rusqlite` with `bundled-sqlcipher-vendored-openssl`, append-only migrations in
+  `adapters/store.rs`), key generated on first run and kept only in the credential store. If it can't open, Nexus
+  doesn't start; never an unencrypted fallback.
+- Secrets only through `SecretStore` (Windows credential store): Supabase session, Deepgram key, Gmail tokens, Google
+  Drive tokens, meetings MCP key, test MCP activation. Nothing secret in files or in `settings.json`.
+- Settings in `<app config>/settings.json` (`core::settings::Settings`, `serde(default)`, temp file + rename); one
+  command per change, which applies and saves it.
+- One sign-in: the Supabase session signs every app MCP, TimeLog's upload, the email webhook and Nodex's REST doors;
+  embedded sites get it as their `@supabase/ssr` cookie with an empty refresh token.
+- The main window's last answers are kept in the store's `view_cache` (`ui/common/kept.ts`, `useKept`), never in
+  localStorage; forgotten on sign-out, range delete and the end of a test run.
+- Nothing is collected before the privacy terms are accepted (`settings::consented`, RF-64). A new third-party
+  processor (as Google Drive for the backup) bumps the terms version, so everyone accepts again.
 
-## HomeFund
+## Backup (RF-66)
 
-- One action per kind of movement so the schema enforces the money model: `expense`, `income`, `transfer`
-  (`record_movement`), `debt_payment`, `settle_payment`, `reminder` (`create_planned_payment`), `already_owed`
-  (`create_person`). `modules/homefund/money.rs` also refuses wordings that break the model.
-- Inbox decisions are commands with a deterministic id (`Uuid::new_v5(delivery, action)`), so Accept on a toast and
-  in the view is one command. Edit opens the delivery as an `accept_delivery` card with a fresh id.
-- Realtime is our own small Phoenix client (`adapters/supabase/realtime.rs`): one `postgres_changes` subscription to
-  pending deliveries, heartbeat 25 s, backoff 5–60 s that resets after a socket that lasted a minute. A reconnect
-  emits `inbox-changed` so the view reloads.
-- Budgets, due payments and subscriptions are polled every 15 min from HomeFund's own reads; HomeFund does the
-  detection, Nexus only compares and notifies once (`Notices`).
-- Gmail: installed-app OAuth (`gmail.readonly`), one refresh token per account in the credential store. Every
-  10 min each account is searched with HomeFund's bank-email query; each message is posted to HomeFund's email
-  webhook with its `Message-ID` as `external_ref`, so one receipt in two mailboxes is one delivery. The client id and
-  secret come from `NEXUS_GOOGLE_CLIENT_ID` / `_SECRET` at build time.
+- Only what lives on this PC: the store, `settings.json` and the edited rules. Never `SecretStore` entries
+  (Supabase, Deepgram, Gmail, Drive), Whisper models, the GPU pack or the view cache.
+- A copy is `nexus-YYYY-MM-DD.age`: an `age` (X25519) encrypted zip with `manifest.json` (format, app version, date,
+  store migration, temporary store key), `store.db`, `settings.json` and `rules/`. `store.db` is exported hot with
+  `sqlcipher_export` into a copy under a fresh random key; the store is never plaintext on disk.
+- Keys: 32 random bytes, shown once as a 24-word `bip39` phrase (wordlist per UI language). Only the public key is
+  kept, in `settings.json`; the phrase and the private key are stored nowhere. "Change phrase" makes a new key; old
+  copies keep the old one.
+- Meeting audio (off by default) is incremental: one `audio/<meeting id>.flac.age` per meeting, tracked in
+  `backup_audio`; audio of a deleted meeting is deleted from Drive on the next run.
+- Daily, a background job in `BackgroundJobs`; it never runs while a meeting records. Copies older than 28 days are
+  deleted from the folder «Nexus — respaldo».
+- Restore stages first: decrypt to a temp dir, check the manifest, only then replace store, settings and rules,
+  rekey the store to this PC's key and restart. Any failure (a wrong phrase included) leaves everything as it was.
+- Drive behind the `BackupDrive` port; test mode uses a fake Drive (`drive_down` scenario).
+- Commands in `commands/backup.rs`: `backup_status`, `backup_connect`, `backup_activate`, `backup_confirm`,
+  `backup_now`, `backup_set_audio`, `backup_copies`, `backup_restore`, `backup_disconnect`; event `backup-changed`.
 
-## Nodex and WordBook
+## Google
 
-- Nodex actions mirror its write tools: `note` → `write_note`, `journal` → `append_diary`, `edit` → `edit_note`,
-  `save_secret`. `read_secret` is never offered (each read mails the person). A secret's missing note is created
-  first under `Uuid::new_v5(command id, "write_note")`.
-- `modules/nodex/privacy.rs` (ported from shelf) refuses secrets in a note's or journal's text; the refusal offers
-  "Save as a secret".
-- WordBook has one action, `save` → `save_word`. The selection for `Ctrl+Alt+W` is read with UI Automation's
-  TextPattern, or a Ctrl+C into a snapshot-restored clipboard; the sentence is cut with Unicode sentence boundaries.
-  The core hands the phrase to the bar with `bar::ask`.
+- One Google OAuth client (`NEXUS_GOOGLE_CLIENT_ID`/`SECRET`) for every build, Gmail and Drive alike: `drive.file`
+  only sees files created by that client, so a copy made by one build must be readable by the next.
+- Drive asks only `drive.file`, with `include_granted_scopes` and the Gmail account as `login_hint`.
+- Separate tokens per Google scope in `SecretStore`: Gmail's per account, Drive's on their own.
+- Disconnecting Gmail or Drive only deletes the local tokens; never call Google's revoke, which would drop both grants
+  of the shared client. Copies stay in Drive.
 
-## TimeLog
+## Security
 
-- The tracker samples every 5 s; away after 180 s without input; equal samples grow the open event; a silence over
-  15 s is a gap. Events are stored encrypted (`activity`).
-- Privacy rules (`modules/timelog/rules.rs`, ported from `timelog-sync`) run at capture and again when summarizing:
-  private windows and excluded apps leave nothing, URLs lose credentials, query and fragment, terminal titles are
-  dropped and Claude Code's become `Claude Code`.
-- The browser-history fallback copies the history file to a temp folder and reads the copy, at most once a minute.
-- The upload follows `timelog-sync`'s contract and device name (host name), per Bogotá day, capped and scaled to
-  24 h. It runs at start, hourly, and 5 min after a failure. Days up to the install day (`migration.log`'s first
-  line) are never uploaded, so the old uploader's fuller days aren't overwritten.
+- Updates (`tauri-plugin-updater`): signed, endpoint and installer only from `https://github.com/WAB-Studio/...`; a
+  signature without its version, or with another version, is refused (`tests/updater.rs`). Installs quietly by
+  itself; waits while a meeting records.
+- CSP for Nexus's pages: scripts only from `'self'`, no whole schemes, no `*`.
+- Websites (`web-<module>` child webviews) stay only on their own https origin (or the Supabase project's);
+  studyAid only on its exact `http://127.0.0.1:<port>`. Anything else opens in the default browser (http, https,
+  mailto only). Only `web-studyaid` has a capability, and only for its dictation (`tests/webview_capabilities.rs`).
+- Local servers (meetings/reminders MCP on 47615, read servers, test MCP) bind 127.0.0.1, need
+  `Authorization: Bearer <key>` (`adapters/bearer.rs`, constant-time) and refuse any request with `Origin`.
 
-## Meetings
+## Windows and shell
 
-- Audio: per recording, `app` (the others: system loopback or a program's process loopback) and `mic`, mono 16-bit
-  16 kHz in 60 s WAV chunks under `<app data>/meetings/<id>/`, header updated every ~100 ms so a cut loses at most
-  that. Gaps over 200 ms are written as silence so channels stay aligned. `manifest.json` is the crash-safe state.
-- Data: Meeting Transcriber's tables and FTS5 index in the encrypted store (`adapters/meeting_store/schema.sql`),
-  same names and columns, ids uppercase and instants in MT's format, so MT rows copy over with plain SQL
-  (`tools/mt-migration`). Behind the `MeetingStore` and `MeetingLibrary` ports.
-- States: `Detected → Asking → Recording → Processing → Ready`, each holding only what exists in it.
-- Detection every 3 s while Meetings is on: a known app's process tree with an active mic session; a browser only
-  with a `Meet - …` window. The prompt times out after 30 s as "Not now".
-- Processing: each channel whole in one Deepgram pre-recorded request (so voices keep one numbering), as FLAC
-  (`flac.rs`), results cached beside the audio. Overlapping meetings are processed together for RF-29. Claude's
-  extraction follows MT's instructions (`summary.rs`); a citation of a missing turn drops the item. Retries back off
-  30 s to 30 min.
-- Terminology corrections are applied when read, never written into turns.
-- Live captions and copilot: one Deepgram streaming socket, both channels interleaved (`multichannel`), diarization
-  on the others' channel only, endpointing 300 ms (100 ms with `multi`). Lines of the same voice within 3.5 s join.
-  Deepgram streaming was measured far more accurate than local Whisper streaming on Spanish meetings, so it stays.
-  The copilot makes one Claude call per candidate line, answering `SKIP` or the suggestion.
-- The recording notification (`notification.rs`) shows only while the main window is minimized or closed.
-- Meetings' own settings live behind the gear in the Meetings view (`ui/meetings/settingsLink.ts`); Meetings has its
-  own scoped look, `.theme-meetings` in `tokens.css`.
-- The local MCP (`adapters/mcp/local.rs`, 127.0.0.1:47615) needs `Authorization: Bearer <key>` (the `meetings-mcp-key`
-  in the credential store) and refuses any request with `Origin` (`adapters/bearer.rs`, shared with the test MCP).
-
-## studyAid
-
-- Found through its shortcut script, started in WSL with its own scripts and opened through `/api/unlock`; stopped
-  when its view is left for 10 min, when the window closes and when Nexus quits. A web Nexus didn't start is never
-  given the key.
-- Voice: only `web-studyaid` gets `studyaid_start_dictation` / `_stop_dictation`, exposed as `window.nexus.dictation`.
-- Study sessions go to TimeLog's `log_block` through the outbox with `uuid_v5(study namespace, session id)`. Goals
-  are read only while studyAid runs and the last reading is kept in the store.
-
-## Focus mode and reminders
-
-- Focus looks at processes every 1.5 s while on (Toolhelp snapshot, path only for new pids). Websites are blocked
-  with a PAC script on 127.0.0.1 set through WinInet's per-user proxy, because a per-user install can't write browser
-  policies or the hosts file. Nexus never replaces the person's own proxy and clears only its own.
-- Reminders are a module whose actions go through the card and outbox; the command id is the reminder's id. One timer
-  sleeps until the next due one, capped at 30 s so a sleep/wake recomputes. A reminder is shown, then marked rung.
-
-## Voice
-
-- Dictation: `SpeechToText` port, whisper-rs on the CPU. Ctrl+Space is registered only while the bar has focus.
-  Language is Spanish or English: transcribe in one, ask Whisper which is likelier, redo only if it's the other.
-  Models are `q8_0` files from Hugging Face, checked by size and SHA-256, loaded on use and released 60 s after.
-  A transcription that takes over 30 s ends with an error.
-- `.cargo/config.toml` sets CMake's MSVC Release flags (whisper.cpp ran unoptimized without them) and
-  `GGML_NATIVE=OFF` (code that runs on any AVX2 CPU).
-- GPU pack: `whisper-server` built with Vulkan in CI (`whisper-vulkan.yml`), its SHA-256 and size embedded at build
-  time (`NEXUS_WHISPER_VULKAN_SHA256` / `_SIZE`), run inside a kill-on-close Job Object. Any failure falls back to the
-  CPU for the session.
-- Hey Nexus: openWakeWord's pipeline on `tract-onnx` (`src-tauri/src/wake/`), models under `resources/wake/`. The
-  personal verifier is a logistic regression on the embeddings, examples kept encrypted. Training prompts are one
-  data file, `resources/wake/prompts.json`.
-
-## Notifications
-
-- Every notification goes through the `Notifier` port. In front of the Windows toast adapter: `GatedNotifier`
-  (kinds switched off and the tray's mute, `core::notifications::KINDS`), then `HeldNotifier` (held while a meeting
-  records). A new kind is one line in `KINDS` plus its label.
-- Background conditions are notified once per kind through `core::notices::Notices`, remembered in the store so a
-  restart never repeats them. Toast buttons come back as the `notification-action` event, by prefix.
-
-## Settings and storage
-
-- Settings are a typed struct in `<app config>/settings.json` (`serde(default)`), written through a temp file and
-  rename; each change has its own command. Nothing secret in it. Start with Windows lives only in the Run key.
-- Local store: SQLCipher (`rusqlite`, vendored static OpenSSL) with append-only migrations in `adapters/store.rs`.
-  The key is 32 random bytes in the credential store (`store-key`). If the store can't open, Nexus doesn't start.
-- Rules files ship in `rules/<module>/` (embedded) and are copied once to `<app config>/rules/`, which is what Claude
-  reads; Settings edits that copy and can restore the default.
-- A range export or delete (RF-42) covers commands, meetings and TimeLog activity in one transaction
-  (`adapters/data_range.rs`), then `VACUUM`.
-- Theme is applied by the core with `AppHandle::set_theme`, so every webview's `prefers-color-scheme` follows it and
-  `tokens.css` keeps one media query.
-
-## Windows and look
-
-- The bar window is created hidden at start and only shown or hidden (RNF-01). The main window is created when
-  opened and destroyed when closed (RNF-02). Start with Windows passes `--autostart` and stays in the tray.
-- F6 and Ctrl+B inside a website are taken from WebView2's `AcceleratorKeyPressed`, so no site keeps the keyboard.
-- App zoom uses WebView2's zoom keys, turned into 10 % steps and saved per app. Site bounds go to the core in
-  physical pixels.
-- Icons are `@fluentui/svg-icons` imported `?raw`, sized and colored by tokens. Fonts are bundled (OFL).
-- `ui/theme/tokens.test.ts` checks AA contrast for the token pairs in both themes and in Meetings' scope.
-- No hex, `px` or `rem` outside `tokens.css`, except the visually-hidden `1px` pattern and `@media`/`@container`
-  queries, where `var()` can't go.
+- One HTML page per window (`index.html` → `main`, `bar.html` → `bar`, `meeting-prompt.html`, `notice.html` →
+  `notice-<n>`), each listed in `vite.config.ts`.
+- `bar` is created hidden at start and only shown/hidden; after Enter it is a working card that a stray click
+  doesn't cancel. `main` is created when opened and destroyed when closed (nothing at rest, RNF-02).
+  `meeting-prompt` exists only while it has something to show and never takes the focus.
+- Watching other apps' windows without polling: one shell hook (`adapters/windows/shell_hook.rs`, a hidden window on
+  its own thread) and checks on the window it names; the Slack notice (RF-68) is the first.
+- Sidebar (`ui/window/entries.ts`): Home, Inbox, History, Sync, then the enabled apps, Settings at the foot;
+  Ctrl+B toggles full ↔ rail. Native views are one centered column (`--page-max-width`). F6 moves between the
+  sidebar and the content, also out of a website.
+- Settings tabs: General, Account, Apps, Claude, Voice, Focus, System. Meetings' own settings live behind the gear in
+  the Meetings view (General, Transcription, Summaries, People and labels, Storage).
+- Home: one column of full-width cards in a fixed order: Recording (only while recording), Inbox, Reminders,
+  Daybook. Each card is `.panel` + `.panel-header` + `.item` rows or one `.view-message`.
+- App zoom: 10 % steps (50–200 %) per app, kept in `settings.json`.
 
 ## UI controls
 
-- UI text names things; empty states are one direct line (`CLAUDE.md`).
-- Shared controls in `ui/common`: `Picker` (never a native select), `Switch` (on/off), `RadioGroup` (2–5 choices),
-  `.check` for tick lists, `ShortcutRecorder` for shortcuts, `Tree`/`TreePicker` for folders and labels, `Button`.
-- Long lists and transcripts render through `@tanstack/react-virtual`. Markdown renders with `react-markdown`, raw
-  HTML skipped; links open through `open_link` (`http`, `https`, `mailto` only).
+Every control comes from `ui/common`; never a native or one-off control. A fix to a control is made in its shared
+component and reaches every instance.
 
-## Testing and test mode
+| Need | Use |
+| --- | --- |
+| Button (with busy state) | `Button` (`Spinner`, `Saving`) |
+| Icon | `Icon` with a `@fluentui/svg-icons` `?raw` import |
+| Drop-down, long list of choices | `Picker` (never `<select>`) |
+| On/off setting | `Switch` (name left, toggle right, the row toggles; never a checkbox) |
+| One of 2–5 choices | `RadioGroup` |
+| Ticking items in a list | native checkbox with the `.check` class |
+| Date | `DateField` (own text box in the UI language's order + `Calendar`) |
+| Date and time | `DateTimeField` |
+| Show more | `Disclosure` (never a bare `<details>`) |
+| Copy to clipboard | `Copy`, or `useCopy` where the copy isn't a button |
+| Download with progress | `DownloadProgress` (percent and Cancel) |
+| Folder or label tree | `Tree`, `TreePicker` |
+| Image or PDF attached to a phrase | `AttachmentTile` (`useAttachment`) |
+| Keyboard shortcut | `ShortcutRecorder` |
+| Loading | `Skeleton` (only past 150 ms and only when nothing was kept) |
 
-- Rust flow tests live in `src-tauri/tests/`, one flow per file, sharing fakes in `tests/common/mod.rs`. UI tests run
-  in jsdom only where needed, with `mockIPC`.
-- Test mode switches URLs, not code: `McpServers::use_fakes` points every module, Claude's read servers and TimeLog's
-  upload at the fakes (`testing/fakes`, answering from `fixtures.json` in the real shapes). A module with no fake
-  fails rather than reaching a real app.
-- While the test MCP runs, background sync is paused behind a lock, only the run's own recordings are processed, and
-  everything the run saved (commands, meetings, reminders, Inbox notes, view cache) is deleted when it ends and on
-  the next start. The meeting copilot uses a canned fake, never real Claude.
-- The test MCP's activation (key, port, scenario, expiry) is kept only in the credential store, so it survives an
-  update; the tools touch only Nexus's own windows.
-- Performance is its own crate, `perf/`, run against a release build; the soak (`src-tauri/tests/soak/`) simulates
-  an 8-hour day and fails on growth.
+- No `<select>`, `type="date"`, `type="time"`, `type="datetime-local"` or native radio/checkbox look anywhere: they
+  follow Windows' theme and locale, not the app's.
+- Pop-ups (Picker lists, the calendar, menus) stack with `--z-popover`. In the bar a Picker's list opens in the flow
+  (`.bar .picker-list`), since the window is only as tall as its content.
+- The bar's window is as tall as its content up to 60 % of the work area (`fitBarTo`); past it only `.bar-body`
+  scrolls, and `.bar` never outgrows the window, so nothing renders outside its background.
+- Long lists and transcripts render through `@tanstack/react-virtual`. Markdown through `ui/markdown/Markdown.tsx`
+  (react-markdown, no raw HTML); links open in the default browser through `open_link`.
 
-## Build, release and updates
+## UI text
 
-- NSIS is the only package, per-user install. Its hook `src-tauri/installer/migration.nsh` runs once on the first
-  install: stops ActivityWatch, its uploader and Meeting Transcriber and turns off their autostart, writing
-  `migration.log`. Nothing is uninstalled.
-- The version lives only in `src-tauri/Cargo.toml`.
-- CI and releases build OpenSSL once and cache it (`.github/actions/openssl`).
-- Updates: `tauri-plugin-updater` reads `latest.json` from the latest GitHub Release, checked 30 s after start and
-  every 6 h, installed quietly (NSIS `/S`) and reopened; a recording delays it. Nexus also refuses an installer URL
-  that isn't GitHub over https and a signature without the signed version (`src-tauri/tests/updater.rs`).
+- No text written in a component: everything is in `ui/i18n/{es,en}/<area>.json` (keys `<area>.*`). Vitest compares
+  the keys of both languages. Rust reads the same files for the tray and notifications. Module texts:
+  `<module>.name`, `<module>.actions.<action>`, `<module>.fields.<field>`.
+- Text names things, it never describes them. Titles are names ("Inbox", "Decisions", "Storage"), never a sentence
+  about what the screen holds.
+- No explanatory line under a title, a switch or a field; no hint lines on cards ("Press a number", "Ctrl+Enter
+  saves").
+- Empty states are one short direct line, no period: "Your Inbox is empty".
+- Placeholders are a name or a short question ("Correction", "Search meetings", "What do you want to do?"), never an
+  example value.
+- Errors, confirmations and longer help may explain.
+
+## Theme
+
+- Every color, radius, shadow, spacing, border width, focus width, pop-up layer and font is a token in
+  `ui/theme/tokens.css`; no `px` or hex outside it (media queries and the 1 px visually-hidden pattern excepted).
+- One warm-grey family with a sage accent for both themes, following Windows' light/dark or Settings' theme
+  (`AppHandle::set_theme`; one `prefers-color-scheme` query in `tokens.css`). A custom accent overrides
+  `--color-accent`. Inter for text, Space Grotesk for headings, JetBrains Mono for amounts and times (bundled, OFL).
+- Pages are opaque. Meetings (the view and the prompt window) redeclare tokens under `.theme-meetings` with Meeting
+  Transcriber's look; derived (`color-mix`) tokens must be redeclared there too.
+- `ui/theme/tokens.test.ts` checks AA contrast for both themes, Meetings' included.
+
+## Meetings
+
+- Storage is Meeting Transcriber's data model (its meeting tables and FTS5 index, same names and types) in the
+  SQLCipher store behind `MeetingStore` and `MeetingLibrary`; ids uppercase, instants as `yyyy-MM-ddTHH:mm:ss.fffZ`.
+  MT meetings move over by copying rows (`SPEC.md` › Meetings data).
+- Recording: two channels (0 the others: one program or all audio; 1 the mic, or none), mono 16-bit 16 kHz WAV chunks
+  of 60 s under `<app data>/meetings/<id>/` with `manifest.json` as the crash-safe state. Never records without a
+  click (RF-27); up to two recordings from the view at once.
+- While a recording runs and the main window is minimized or closed, each recording shows as a notification card in
+  `meeting-prompt` (`modules/meetings/notification.rs`), switchable in Meetings ⚙ › General.
+- Final transcription: each channel whole in one Deepgram pre-recorded request as FLAC (`modules/meetings/flac.rs`),
+  never split; the answer is kept and never paid twice. After a meeting: `automatic`, `transcribe_only`, `ask`
+  (with Deepgram's estimate) or `nothing`.
+- Live captions: one Deepgram stream, both channels (`multichannel`), diarized for the others; lines of the same voice
+  within 3.5 s join. Copilot (RF-44) uses Haiku on the live transcript in its own sidecar slot.
+- Summaries use MT's extraction prompt (`modules/meetings/summary.rs`); a citation of a missing turn is mended or
+  dropped. The Nodex note is built in Rust and sent through the outbox with the meeting's id; "Sync to Nodex" off
+  sends nothing. A note in Nodex's trash or gone is never written again by itself (`docs/contracts/nodex-trash.md`).
+- Test recordings never reach real services and the person's never reach the fakes.
+
+## Voice
+
+- Dictation: whisper-rs on the CPU with 8-bit `q8_0` models (`small` by default), downloaded to `<app data>/whisper/`
+  through a `.part` file checked by size and SHA-256, loaded on use and released after 60 s. Spanish first, English
+  only if Whisper says so. Downloads can be cancelled.
+- The bar's dictation is live (`dictation/live.rs`): `small` on the CPU re-transcribes the uncommitted audio about
+  once a second; past 10 s it commits the words before the quietest 300 ms and goes on from there, so a pass never
+  covers more than ~10 s. The end of speech is 0.8 s under the room's noise floor (`dictation/endpoint.rs`), not a
+  fixed level. A voice session survives a blur; only Esc or × (`cancel_dictation`) ends it.
+- `.cargo/config.toml` sets CMake's MSVC Release flags (`/O2`) and `GGML_NATIVE=OFF`; without them a release build's
+  whisper.cpp is unoptimized or uses CPU features other PCs lack.
+- GPU pack (RF-58): `whisper-server` built with Vulkan by `.github/workflows/whisper-vulkan.yml`, attached to every
+  release; the app embeds its SHA-256 and size (`NEXUS_WHISPER_VULKAN_*`). Used only with a GPU of ≥ 6 GB
+  (`large-v3-turbo`), in a kill-on-close Job Object; any failure falls back to the CPU for the session.
+- Hey Nexus: openWakeWord models on `tract-onnx`, off by default, with a personal verifier trained from the person's
+  takes, stored encrypted.
+
+## Testing
+
+- Few tests: the `SPEC.md` test plan's flows only. Rust flow tests in `src-tauri/tests/` (shared fakes in
+  `tests/common/mod.rs`, one flow per file); UI tests with Vitest, jsdom only where needed, `mockIPC`. Never real
+  Claude.
+- Test MCP (`src-tauri/src/testing/`, RNF-07): 127.0.0.1, a new key per activation, off after 6 h, survives restarts.
+  Test mode points every module at local fakes and pauses background sync; a run leaves nothing behind.
+- The fakes follow the real MCPs' contracts (`testing/contracts.json`, refreshed by
+  `scripts/mcp-contracts/refresh.mjs`); CI's `mcp-contracts` workflow fails when shelf drifts.
+- Performance (`perf/`, RNF-01/02/03) runs on every PR and before a release is published. Soak
+  (`src-tauri/tests/soak/`, `soak.yml`) runs when what runs all day changes. The model eval (`eval/`) is a script,
+  never part of the tests.
+
+## Build, CI and release
+
+- Agents don't compile Rust locally; it compiles through the running `npm run tauri:dev -- --no-watch` (see
+  `docs/flujo.md`). CI runs `npm test`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and
+  `cargo test` on every PR, plus the release build and the performance check.
+- CI and releases take a prebuilt static OpenSSL from `.github/actions/openssl`. The Rust cache key is `v3-rust`
+  (bump the prefix when cached build output goes stale, as with the `/O2` fix).
+- The version lives only in `src-tauri/Cargo.toml`. Release: `release.yml`, run by hand on `main`; it builds the GPU
+  pack, creates the `v<version>` tag and a draft release, builds and signs the NSIS installer with updater
+  artifacts, runs the performance check and only then publishes. It refuses a version already released.
+- NSIS is the only package, per-user install. `src-tauri/installer/migration.nsh` turns off ActivityWatch, the
+  TimeLog uploader and Meeting Transcriber once, on the first install.

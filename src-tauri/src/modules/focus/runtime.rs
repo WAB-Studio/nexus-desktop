@@ -136,6 +136,7 @@ impl FocusState {
 /// Closes games while on. A test run starting or ending puts the real PC back in line with the switch.
 fn watch(app: AppHandle) {
     let mut was_testing = false;
+    log::info!("focus: game watch started");
     loop {
         std::thread::sleep(LOOK_EVERY);
         let testing = testing(&app);

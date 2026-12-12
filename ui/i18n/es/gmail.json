@@ -1,7 +1,6 @@
 {
   "title": "Correos del banco (Gmail)",
-  "connected": "Leyendo los comprobantes de estas cuentas y enviándolos a la Bandeja de HomeFund; uno que llegó a dos de ellas entra una sola vez.",
-  "notConnected": "Conecta una cuenta de Gmail para enviar sus comprobantes de bancos y pagos a la Bandeja de HomeFund.",
+  "notConnected": "Sin conectar",
   "connect": "Conectar Gmail",
   "add": "Agregar cuenta de Gmail",
   "waiting": "Esperando a Google…",

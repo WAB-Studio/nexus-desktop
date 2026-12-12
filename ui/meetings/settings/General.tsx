@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Copy } from "../../common/Copy";
 import { PageError } from "./Error";
 import { Notifications } from "./Notifications";
 import { usePrefs } from "./usePrefs";
@@ -10,18 +10,10 @@ import { YourName } from "./YourName";
 export function General() {
   const { t } = useTranslation();
   const { view, error } = usePrefs();
-  const [copied, setCopied] = useState<"url" | "key" | null>(null);
   const copyRow = (which: "url" | "key", text: string) => (
     <div className="settings-row">
       <code>{text}</code>
-      <button
-        type="button"
-        className="settings-button"
-        aria-label={t(`meetingsSettings.general.copy_${which}`)}
-        onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(which))}
-      >
-        {t(copied === which ? "meetingsSettings.general.copied" : "meetingsSettings.general.copy")}
-      </button>
+      <Copy text={text} label={t(`meetingsSettings.general.copy_${which}`)} />
     </div>
   );
   return (

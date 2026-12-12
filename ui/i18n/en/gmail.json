@@ -1,7 +1,6 @@
 {
   "title": "Bank emails (Gmail)",
-  "connected": "Reading the receipts of these accounts and sending them to HomeFund's Inbox; one sent to two of them arrives once.",
-  "notConnected": "Connect a Gmail account to send its bank and payment receipts to HomeFund's Inbox.",
+  "notConnected": "Not connected",
   "connect": "Connect Gmail",
   "add": "Add a Gmail account",
   "waiting": "Waiting for Google…",

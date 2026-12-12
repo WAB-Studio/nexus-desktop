@@ -60,7 +60,6 @@ export function Rules({ onError }: { onError: (code: string) => void }) {
   return (
     <fieldset className="settings-group">
       <legend>{t("settings.rules")}</legend>
-      <p className="settings-hint">{t("settings.rulesHint")}</p>
       {files.length === 0 && <p className="settings-hint">{t("settings.rulesEmpty")}</p>}
       {chosen && (
         <>

@@ -174,7 +174,7 @@ interface DialogProps {
   onClose: () => void;
 }
 
-/** A person's labels (Settings › People): find or name a label, tick it in the project tree. */
+/** A person's labels (Meetings settings › People and labels): find or name a label, tick it in the project tree. */
 export function LabelsDialog({ title, chosen, save, onChanged, onClose }: DialogProps) {
   const { t } = useTranslation();
   const [tags, setTags] = useState(chosen);

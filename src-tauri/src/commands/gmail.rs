@@ -53,12 +53,15 @@ pub async fn gmail_add(
                 log::warn!("gmail: could not open the browser: {e}");
             }
         })
-        .await?;
+        .await
+        .inspect_err(|e| log::warn!("gmail: account not added: {}", e.summary()))?;
+    log::info!("gmail: account added");
     jobs.retry_now(Job::Gmail);
     Ok(address)
 }
 
 #[tauri::command]
 pub async fn gmail_remove(gmail: State<'_, Gmail>, address: String) -> Result<(), PortError> {
+    log::info!("gmail: removing an account");
     gmail.remove(&address).await
 }

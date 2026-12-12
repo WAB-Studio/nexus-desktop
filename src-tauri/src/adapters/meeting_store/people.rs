@@ -1,4 +1,4 @@
-//! Settings › People over `people`, `speaker_assignments` and `person_labels`. Foreign keys are off in
+//! Meetings settings › People and labels: people over `people`, `speaker_assignments` and `person_labels`. Foreign keys are off in
 //! Nexus's connection, so a person's rows go with them by hand.
 
 use std::collections::BTreeMap;
