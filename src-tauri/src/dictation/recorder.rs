@@ -21,8 +21,8 @@ const NO_SPEECH: usize = 16_000 * 4;
 /// A read's RMS from which it counts as speech (about -36 dBFS).
 const SPEECH_RMS: f64 = 500.0;
 
-/// Called once a hands-free recording ended by itself, with whether it heard speech; from another thread than
-/// the recording's, so it may `stop` the recorder.
+/// Called once a hands-free recording ended by itself, with whether there is something to hand on (speech, or the
+/// microphone's error); from another thread than the recording's, so it may `stop` the recorder.
 pub type OnEnd = Box<dyn FnOnce(bool) + Send>;
 
 pub struct Recorder {
@@ -44,22 +44,16 @@ impl Recorder {
         let stop = Arc::new(AtomicBool::new(false));
         let stopped = stop.clone();
         let thread = thread::spawn(move || {
-            let mut stream = capture.open(AudioSource::Microphone(None))?;
-            let mut samples = Vec::new();
-            let mut endpoint = Endpoint::default();
-            while !stopped.load(Ordering::Relaxed) {
-                let read = stream.read()?;
-                if on_end.is_some()
-                    && let Some(speech) = endpoint.ended(&read)
-                {
-                    let on_end = on_end.take().expect("checked just above");
-                    thread::spawn(move || on_end(speech));
-                    stopped.store(true, Ordering::Relaxed);
-                }
-                let room = MAX_SAMPLES - samples.len();
-                samples.extend(read.into_iter().take(room));
+            let recorded = capture_until(&*capture, &stopped, &mut on_end);
+            // The microphone failed: a hands-free recording ends too, or nothing would ever stop it and the wake word
+            // would stay paused. `stop` hands its error on.
+            if recorded.is_err()
+                && let Some(on_end) = on_end
+            {
+                log::warn!("dictation: the microphone failed, the hands-free recording ends");
+                thread::spawn(move || on_end(true));
             }
-            Ok(samples)
+            recorded
         });
         Self { stop, thread }
     }
@@ -73,6 +67,29 @@ impl Recorder {
             .map_err(|_| PortError::Failed("recording thread panicked".into()))??;
         Ok(samples.iter().map(|&s| f32::from(s) / 32_768.0).collect())
     }
+}
+
+fn capture_until(
+    capture: &dyn AudioCapture,
+    stopped: &AtomicBool,
+    on_end: &mut Option<OnEnd>,
+) -> Result<Vec<i16>, PortError> {
+    let mut stream = capture.open(AudioSource::Microphone(None))?;
+    let mut samples = Vec::new();
+    let mut endpoint = Endpoint::default();
+    while !stopped.load(Ordering::Relaxed) {
+        let read = stream.read()?;
+        if on_end.is_some()
+            && let Some(speech) = endpoint.ended(&read)
+        {
+            let on_end = on_end.take().expect("checked just above");
+            thread::spawn(move || on_end(speech));
+            stopped.store(true, Ordering::Relaxed);
+        }
+        let room = MAX_SAMPLES - samples.len();
+        samples.extend(read.into_iter().take(room));
+    }
+    Ok(samples)
 }
 
 /// When a hands-free recording is over.

@@ -13,6 +13,7 @@ const COMMANDS: &[&str] = &[
     "open_link",
     "show_bar_result",
     "bar_focus_left_nexus",
+    "log_bar_close",
     "meeting_prompts",
     "answer_meeting_prompt",
     "fit_meeting_prompt",

@@ -8,7 +8,7 @@ pub mod recorder;
 
 use std::mem;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -85,11 +85,14 @@ enum Phase {
     /// With its cancel switch.
     Downloading(Arc<AtomicBool>),
     Recording(Recorder),
-    Transcribing,
+    /// With its session: a result that comes back after the bar moved on is dropped.
+    Transcribing(u64),
 }
 
 pub struct Dictation {
     phase: Mutex<Phase>,
+    /// The last transcription's session.
+    sessions: AtomicU64,
     /// The CPU model chosen in Settings, and the last chosen one that was on this PC: a cancelled download of a
     /// new choice goes back to it.
     model: Mutex<WhisperModel>,
@@ -139,6 +142,7 @@ pub fn setup(app: &App, capture: Arc<dyn AudioCapture>) -> tauri::Result<()> {
     crate::modules::studyaid::voice::setup(app, engine.clone(), capture.clone());
     app.manage(Dictation {
         phase: Mutex::new(Phase::Idle),
+        sessions: AtomicU64::new(0),
         model: Mutex::new(DEFAULT_MODEL),
         installed: Mutex::default(),
         cpu,
@@ -192,7 +196,9 @@ fn listen(app: &AppHandle, focused: bool) {
     let result = if focused && !shortcuts.is_registered(shortcut) {
         shortcuts.on_shortcut(shortcut, on_shortcut)
     } else if !focused && shortcuts.is_registered(shortcut) {
-        cancel(app);
+        // Off the UI thread: stopping a recording waits for the microphone, and the bar can't hide meanwhile.
+        let app = app.clone();
+        thread::spawn(move || cancel(&app));
         shortcuts.unregister(shortcut)
     } else {
         Ok(())
@@ -219,17 +225,23 @@ pub fn start_hands_free(app: &AppHandle) {
     start(app, true);
 }
 
-/// Nothing being recorded, transcribed or downloaded: the wake word may listen.
-pub fn is_idle(app: &AppHandle) -> bool {
+/// A dictation has the microphone: the wake word pauses. A transcription doesn't hold it, so "Hey Nexus" can start
+/// the next dictation while one is still being transcribed.
+pub fn is_recording(app: &AppHandle) -> bool {
     app.try_state::<Dictation>()
-        .is_none_or(|dictation| matches!(*dictation.phase.lock().unwrap(), Phase::Idle))
+        .is_some_and(|dictation| matches!(*dictation.phase.lock().unwrap(), Phase::Recording(_)))
 }
 
 fn start(app: &AppHandle, hands_free: bool) {
     let dictation = app.state::<Dictation>();
     let mut phase = dictation.phase.lock().unwrap();
-    if !matches!(*phase, Phase::Idle) {
-        return;
+    match *phase {
+        Phase::Idle => {}
+        // A slow or stuck transcription never holds the next dictation back: its late text is dropped.
+        Phase::Transcribing(_) => {
+            log::info!("dictation: a new one replaces the transcription under way")
+        }
+        Phase::Downloading(_) | Phase::Recording(_) => return,
     }
     let model = dictation.current_model();
     if !model.path(&dictation.models_dir).exists() {
@@ -255,6 +267,10 @@ fn start(app: &AppHandle, hands_free: bool) {
         Recorder::start(capture)
     };
     *phase = Phase::Recording(recorder);
+    log::info!(
+        "dictation: recording ({})",
+        if hands_free { "hands-free" } else { "held" }
+    );
     let stt = dictation.engine.clone();
     thread::spawn(move || {
         if let Err(e) = stt.prepare() {
@@ -266,13 +282,17 @@ fn start(app: &AppHandle, hands_free: bool) {
 
 fn release(app: &AppHandle) {
     let dictation = app.state::<Dictation>();
-    let Some(recorder) = take_recorder(&mut dictation.phase.lock().unwrap(), Phase::Transcribing)
-    else {
+    let session = dictation.sessions.fetch_add(1, Ordering::SeqCst) + 1;
+    let Some(recorder) = take_recorder(
+        &mut dictation.phase.lock().unwrap(),
+        Phase::Transcribing(session),
+    ) else {
         return;
     };
+    let model = dictation.current_model().name();
+    log::info!("dictation: transcribing with {model}");
     send(app, Update::Transcribing);
     let (app, stt) = (app.clone(), dictation.engine.clone());
-    let model = dictation.current_model().name();
     let (done, result) = mpsc::channel();
     thread::spawn(move || {
         let started = Instant::now();
@@ -284,10 +304,7 @@ fn release(app: &AppHandle) {
     thread::spawn(move || {
         let update = match result.recv_timeout(TRANSCRIBE_LIMIT) {
             Ok(Ok(text)) if text.is_empty() => Update::Idle,
-            Ok(Ok(text)) => {
-                crate::wake::confirmed(&app);
-                Update::Text { text }
-            }
+            Ok(Ok(text)) => Update::Text { text },
             Ok(Err(error)) => Update::Failed { error },
             // A late result is dropped: the bar has moved on.
             Err(RecvTimeoutError::Timeout) => Update::Failed {
@@ -300,7 +317,18 @@ fn release(app: &AppHandle) {
                 error: DictationError::Transcription("the transcription stopped".into()),
             },
         };
-        *app.state::<Dictation>().phase.lock().unwrap() = Phase::Idle;
+        {
+            let dictation = app.state::<Dictation>();
+            let mut phase = dictation.phase.lock().unwrap();
+            if !matches!(*phase, Phase::Transcribing(current) if current == session) {
+                log::info!("dictation: dropped a transcription the bar moved on from");
+                return;
+            }
+            *phase = Phase::Idle;
+        }
+        if matches!(update, Update::Text { .. }) {
+            crate::wake::confirmed(&app);
+        }
         send(&app, update);
     });
 }
@@ -316,21 +344,29 @@ fn transcribe(recorder: Recorder, stt: &dyn SpeechToText) -> Result<String, Dict
         .map_err(|e| DictationError::Transcription(e.to_string()))
 }
 
-/// The bar lost the focus: a recording is dropped and a finished notice cleared; a download or
-/// a transcription carries on.
+/// The bar lost the focus (Esc and a click outside hide it), or a hands-free recording heard no speech: the session
+/// ends, its recording or the late text of its transcription dropped, and a finished notice is cleared; a download
+/// carries on.
 fn cancel(app: &AppHandle) {
     let dictation = app.state::<Dictation>();
-    let recorder = {
+    let ended = {
         let mut phase = dictation.phase.lock().unwrap();
-        let recorder = take_recorder(&mut phase, Phase::Idle);
-        if recorder.is_none() && !matches!(*phase, Phase::Idle) {
-            return;
+        match mem::replace(&mut *phase, Phase::Idle) {
+            Phase::Downloading(cancel) => {
+                *phase = Phase::Downloading(cancel);
+                return;
+            }
+            ended => ended,
         }
-        recorder
     };
-    if let Some(recorder) = recorder {
-        let _ = recorder.stop();
-        crate::wake::cancelled(app);
+    match ended {
+        Phase::Recording(recorder) => {
+            log::info!("dictation: cancelled while recording");
+            let _ = recorder.stop();
+            crate::wake::cancelled(app);
+        }
+        Phase::Transcribing(_) => log::info!("dictation: cancelled while transcribing"),
+        Phase::Idle | Phase::Downloading(_) => {}
     }
     send(app, Update::Idle);
 }

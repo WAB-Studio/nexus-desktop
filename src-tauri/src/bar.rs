@@ -55,8 +55,19 @@ pub fn setup(app: &App, shortcut: Option<&str>) -> Result<(), Box<dyn std::error
     // RF-57: the bar closes when it loses the focus (RF-01), and a screen frame Claude didn't take goes with it.
     let handle = app.handle().clone();
     bar.on_window_event(move |event| {
-        if let WindowEvent::Focused(false) = event {
-            crate::screen::release(&handle);
+        if let WindowEvent::Focused(focused) = event {
+            // A bar shown without the focus gets no Esc and no blur: the log tells it apart.
+            log::info!(
+                "bar: {}",
+                if *focused {
+                    "focused"
+                } else {
+                    "lost the focus"
+                }
+            );
+            if !*focused {
+                crate::screen::release(&handle);
+            }
         }
     });
     app.manage(Registered(Mutex::new(None)));
@@ -115,6 +126,7 @@ pub fn show(app: &AppHandle) {
         crate::screen::grab(app);
     }
     on_cursor_monitor(app, &bar);
+    log::info!("bar: opened");
     if let Err(e) = bar.center().and(bar.show()).and(bar.set_focus()) {
         log::warn!("bar not shown: {e}");
     }

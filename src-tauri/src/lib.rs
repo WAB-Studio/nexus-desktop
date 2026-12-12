@@ -84,6 +84,7 @@ pub fn run() {
             commands::bar::open_link,
             commands::bar::show_bar_result,
             commands::bar::bar_focus_left_nexus,
+            commands::bar::log_bar_close,
             commands::meetings::meeting_prompts,
             commands::meetings::answer_meeting_prompt,
             commands::meetings::fit_meeting_prompt,

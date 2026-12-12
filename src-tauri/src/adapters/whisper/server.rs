@@ -22,6 +22,8 @@ use crate::ports::speech::SpeechToText;
 const STARTUP: Duration = Duration::from_secs(30);
 /// A phrase takes ~0.2 s on the GPU: much longer means it hung.
 const REQUEST: Duration = Duration::from_secs(20);
+/// One `/health` call: a server that takes the connection and never answers must not hold the start forever.
+const HEALTH: Duration = Duration::from_secs(2);
 
 pub struct ServerStt {
     exe: PathBuf,
@@ -167,7 +169,10 @@ fn wait_ready(mut server: Server, found: &Mutex<Option<String>>) -> Result<Serve
             )));
         }
         let ready = tauri::async_runtime::block_on(async {
-            reqwest::get(&health)
+            reqwest::Client::new()
+                .get(&health)
+                .timeout(HEALTH)
+                .send()
                 .await
                 .is_ok_and(|r| r.status().is_success())
         });

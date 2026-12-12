@@ -3,7 +3,14 @@ import { invoke } from "./invoke";
 import { listen } from "@tauri-apps/api/event";
 import { currentMonitor, getCurrentWindow, LogicalSize, PhysicalPosition } from "@tauri-apps/api/window";
 
-export const hideBar = () => getCurrentWindow().hide();
+/** Hides the bar; `why` (a fixed code, never what was typed) goes to the log (RF-67). */
+export const hideBar = (why: string) => {
+  invoke<void>("log_bar_close", { why, kept: false }).catch(() => {});
+  return getCurrentWindow().hide();
+};
+
+/** A blur or Esc that left the bar open, and why, for the log. */
+export const logBarKept = (why: string) => invoke<void>("log_bar_close", { why, kept: true }).catch(() => {});
 
 /** Mirror `bar::WIDTH` and `bar::HEIGHT`: the design width and the input alone. */
 const WIDTH = 640;

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import dismiss from "@fluentui/svg-icons/icons/dismiss_20_regular.svg?raw";
 import {
   barFocusLeftNexus,
   fitBarTo,
   hideBar,
+  logBarKept,
   onBarBlur,
   onBarShown,
   onPhrase,
@@ -46,9 +48,9 @@ export function Bar() {
   const [waiting, setWaiting] = useState(false);
   const r = useRequest({
     input,
-    onDone: () => close(),
+    onDone: () => close("saved"),
     onSignIn: () => {
-      hideBar();
+      hideBar("sign_in");
       openMainWindow().catch(() => {});
     },
   });
@@ -56,9 +58,9 @@ export function Bar() {
   const started = useRef(false);
   started.current = r.started;
 
-  const close = () => {
+  const close = (why: string) => {
     r.reset();
-    hideBar();
+    hideBar(why);
   };
 
   useEffect(() => fitBarTo(root.current!), []);
@@ -103,9 +105,10 @@ export function Bar() {
   useEffect(() => {
     const stop = onBarBlur(() =>
       barFocusLeftNexus().then((left) => {
-        if (!left || started.current) return;
+        if (!left) return;
+        if (started.current) return logBarKept("blur_request_under_way");
         forgetLater();
-        hideBar();
+        hideBar("blur");
       }, () => {}),
     );
     return () => {
@@ -126,7 +129,7 @@ export function Bar() {
       }
       forgetLater();
     }
-    hideBar();
+    hideBar("close_button");
   };
 
   const outcome = r.reply !== null || r.notice !== null || r.sendError !== null || r.warnings.length > 0;
@@ -150,7 +153,19 @@ export function Bar() {
     r.setText(phrase);
     r.sendPhrase(phrase);
   });
-  const wake = useWakeWord(dictation);
+  // RF-56: each "Hey Nexus" is a new request. The core tells the bar before showing it, and the reset is committed
+  // at once, so nothing of the last request (phrase, answer, card, screen, a dictation's error) shows even for a frame.
+  const wake = useWakeWord(dictation, () =>
+    flushSync(() => {
+      if (r.thinking) cancelInterpret().catch(() => {});
+      window.clearTimeout(forgetTimer.current);
+      r.reset();
+      setCut(false);
+      setWaiting(false);
+      setScreen(null);
+      dismissDictation();
+    }),
+  );
 
   // RNF-07: what the bar shows, for the test MCP.
   const { card, reply, thinking, notice, sendError, saved } = r;
@@ -187,11 +202,11 @@ export function Bar() {
     }
     if (event.key !== "Escape") return;
     event.preventDefault();
-    if (r.sending) return;
+    if (r.sending) return logBarKept("esc_card_sending");
     // RF-05: Esc stops an answer still being written, too: the one explicit cancel.
     if (thinking) cancelInterpret().catch(() => {});
     if (reply || thinking || notice || sendError || r.info) r.back();
-    else close();
+    else close("esc");
   };
 
   return (
@@ -265,7 +280,7 @@ export function Bar() {
         request={r}
         onOpen={(module) => {
           openMainWindow(module).catch(() => {});
-          hideBar();
+          hideBar("open_app");
         }}
       />
     </main>
