@@ -381,8 +381,8 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
     store
         .save_correction(&Correction {
             id: Uuid::new_v4(),
-            wrong: "spring".into(),
-            right: "summer".into(),
+            wrong: "reviewed".into(),
+            right: "checked".into(),
             match_mode: MatchMode::Exact,
             scope: Scope::Everywhere,
         })
