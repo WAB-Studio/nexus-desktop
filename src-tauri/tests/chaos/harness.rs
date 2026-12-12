@@ -68,7 +68,7 @@ impl Chaos {
         app.manage(db.clone());
         app.manage::<Arc<dyn Store>>(db.clone());
         testing::setup(&app).unwrap();
-        modules::meetings::runtime::manage_notifier(&app, Arc::new(Silent));
+        modules::meetings::runtime::manage_notifier(&app, Arc::new(Silent), || false);
         let meetings = Meetings::new(dir.join("app-meetings"), Arc::new(NoCapture), db);
         app.manage(Mutex::new(meetings));
         let config = SupabaseConfig {
