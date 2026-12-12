@@ -367,7 +367,7 @@ fn place(
             let keep_new = keep.clone();
             let (handle, opener) = (app.clone(), label.to_string());
             let builder = builder
-.on_navigation(move |url| keep(url) || open_outside(url))
+                .on_navigation(move |url| keep(url) || open_outside(url))
                 .on_new_window(move |url, _| {
                     log::info!("{opener}: new window asked for {}", url.path());
                     if !keep_new(&url) {

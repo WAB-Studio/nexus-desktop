@@ -22,9 +22,15 @@ fn a_failed_download_logs_its_reason() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let source = format!("http://{}/", listener.local_addr().unwrap());
         tauri::async_runtime::spawn(async move { axum::serve(listener, router).await });
-        let error = download_from(&source, WhisperModel::LargeV3Turbo, &dir, |_| {}, &AtomicBool::new(false))
-            .await
-            .unwrap_err();
+        let error = download_from(
+            &source,
+            WhisperModel::LargeV3Turbo,
+            &dir,
+            |_| {},
+            &AtomicBool::new(false),
+        )
+        .await
+        .unwrap_err();
         assert!(
             matches!(&error, PortError::Failed(reason) if reason == "HTTP 404 Not Found from 127.0.0.1"),
             "{error}"
@@ -34,9 +40,15 @@ fn a_failed_download_logs_its_reason() {
         let closed = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let source = format!("http://{}/", closed.local_addr().unwrap());
         drop(closed);
-        let error = download_from(&source, WhisperModel::LargeV3Turbo, &dir, |_| {}, &AtomicBool::new(false))
-            .await
-            .unwrap_err();
+        let error = download_from(
+            &source,
+            WhisperModel::LargeV3Turbo,
+            &dir,
+            |_| {},
+            &AtomicBool::new(false),
+        )
+        .await
+        .unwrap_err();
         assert!(
             matches!(&error, PortError::Unavailable(reason) if reason.starts_with("connect error with 127.0.0.1")),
             "{error}"
@@ -52,10 +64,19 @@ fn a_failed_download_logs_its_reason() {
         tauri::async_runtime::spawn(async move { axum::serve(listener, router).await });
         let cancel = AtomicBool::new(false);
         let model = WhisperModel::LargeV3Turbo;
-        let error = download_from(&source, model, &dir, |_| cancel.store(true, Ordering::SeqCst), &cancel)
-            .await
-            .unwrap_err();
-        assert!(matches!(&error, PortError::Failed(reason) if reason == "cancelled"), "{error}");
+        let error = download_from(
+            &source,
+            model,
+            &dir,
+            |_| cancel.store(true, Ordering::SeqCst),
+            &cancel,
+        )
+        .await
+        .unwrap_err();
+        assert!(
+            matches!(&error, PortError::Failed(reason) if reason == "cancelled"),
+            "{error}"
+        );
         assert!(!model.path(&dir).with_extension("part").exists());
     });
     assert!(!WhisperModel::LargeV3Turbo.path(&dir).exists());

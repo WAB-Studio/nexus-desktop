@@ -317,7 +317,9 @@ async fn start_docker(install: &Install) {
         log::info!("Docker already running");
         return;
     }
-    let (Some(program_files), Some(windows)) = (env::var_os("ProgramFiles"), env::var_os("SystemRoot")) else {
+    let (Some(program_files), Some(windows)) =
+        (env::var_os("ProgramFiles"), env::var_os("SystemRoot"))
+    else {
         return;
     };
     // Through the shell, as the Start menu does: Docker Desktop is the shell's process, not Nexus's, so closing or
