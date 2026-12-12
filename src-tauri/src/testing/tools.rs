@@ -253,6 +253,9 @@ impl<R: Runtime> Tester<R> {
             }
             "app_version" => ok(&app.package_info().version.to_string()),
             "install_update" => {
+                if cfg!(debug_assertions) {
+                    return ok("a dev build doesn't update");
+                }
                 let update = app
                     .updater()
                     .map_err(failed)?

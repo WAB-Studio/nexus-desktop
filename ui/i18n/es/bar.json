@@ -2,6 +2,7 @@
   "input": "¿Qué quieres hacer?",
   "correction": "Corrección",
   "thinking": "Pensando…",
+  "slow": "Esto está tardando un poco más…",
   "count": "{{count}} / {{max}} caracteres",
   "tooLong": "Las frases tienen un máximo de {{max}} caracteres: se cortó el resto.",
   "choices": "¿Para qué app es?",
@@ -15,7 +16,10 @@
     "amountTooLarge": "Ese monto es demasiado grande: el máximo es {{max}}.",
     "currency": "Esta cuenta es en {{account}}; el monto está en {{amount}}. Escribe el monto en {{sent}} o elige otra cuenta.",
     "image_too_big": "El archivo pesa más de 5 MB, aun reducido",
-    "image_type": "Ese archivo no se puede leer como imagen ni como PDF."
+    "image_type": "Ese archivo no se puede leer como imagen ni como PDF.",
+    "pasted_too_long": "El texto pegado pasa de 100.000 caracteres.",
+    "pasted_lines": "Las notas apuntan a líneas que el texto pegado no tiene. Inténtalo de nuevo.",
+    "no_pasted": "Las notas apuntan a un texto pegado que no está."
   },
   "send": {
     "unavailable": "{{module}} no responde.",
@@ -47,7 +51,6 @@
   "save": "Guardar",
   "close": "Cerrar",
   "esc": "Esc",
-  "escCancels": "Esc cancela",
   "down": {
     "offline": "No hay conexión a internet",
     "unavailable": "Claude no está disponible",
@@ -60,5 +63,6 @@
     "root": "Raíz",
     "search": "Buscar",
     "new": "Carpeta nueva «{{name}}»"
-  }
+  },
+  "remove": "Quitar {{item}}"
 }

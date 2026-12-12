@@ -16,7 +16,7 @@ type Status = "synced" | "refused" | "pending" | "unsent" | "unsummarised" | "tr
 
 /** Where a meeting's note is: in Nodex, out of it (RF-65), refused, waiting, not sent, or nothing to send yet. */
 function status({ meeting, state }: Row): Status {
-  // Out of Nodex: only the meeting's own Restore or Send again writes it.
+  // Out of Nodex: only the meeting's own Send to Nodex writes it.
   if (meeting.note_removed) return meeting.note_removed;
   // An edit Nodex didn't answer waits: the note isn't as the meeting shows it yet (R4-02).
   if (meeting.note_waiting) return "pending";

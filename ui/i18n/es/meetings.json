@@ -175,8 +175,7 @@
     "removeNote": "Quitar de Nodex",
     "removeNoteAsk": "¿Mover la nota de esta reunión a la papelera de Nodex?",
     "removeNoteYes": "Quitar",
-    "restoreNote": "Restaurar",
-    "sendNoteAgain": "Enviar de nuevo",
+    "sendToNodex": "Enviar a Nodex",
     "noteRemoved": {
       "trashed": "En la papelera de Nodex",
       "gone": "Borrada en Nodex"

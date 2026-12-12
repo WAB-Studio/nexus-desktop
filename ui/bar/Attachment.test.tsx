@@ -66,8 +66,8 @@ test("RF-49: Enter sends the receipt even without text; it stays after a failure
   await screen.findByText("ok");
   const image = { mediaType: "image/png", data: "ZmFrZQ==" };
   expect(interpreted).toEqual([
-    { text: "", previous: null, current: null, module: null, asSecret: false, image },
-    { text: "paid with the Visa", previous: null, current: null, module: null, asSecret: false, image },
+    { text: "", previous: null, current: null, module: null, asSecret: false, image, pasted: null },
+    { text: "paid with the Visa", previous: null, current: null, module: null, asSecret: false, image, pasted: null },
   ]);
   await waitFor(() => expect(screen.queryByRole("img", { name: i18n.t("common.attachment.alt") })).toBeNull());
 });
@@ -95,4 +95,32 @@ test("RF-49: a format Claude doesn't read is redrawn as a PNG before it is sent"
   await screen.findByText("ok");
   // "png" in base64.
   expect(interpreted[0].image).toEqual({ mediaType: "image/png", data: "cG5n" });
+});
+
+test("RF-49: a long pasted text becomes a tile, not the phrase, goes in full with it and stays after a failure", async () => {
+  const interpreted: { text: string; pasted: unknown }[] = [];
+  mockIPC((cmd, args) => {
+    if (cmd !== "interpret") return;
+    interpreted.push(args as { text: string; pasted: unknown });
+    if (interpreted.length === 1) return Promise.reject({ code: "unavailable", detail: "timeout" });
+    return { kind: "answer", text: "ok", sources: [] } satisfies BarReply;
+  }, { shouldMockEvents: true });
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+  render(<Bar />);
+
+  const summary = `${"First paragraph of the summary. ".repeat(20)}\n\n${"Second one. ".repeat(400)}`;
+  fireEvent.paste(input(), { clipboardData: { files: [], getData: () => summary } });
+  await screen.findByText(i18n.t("common.attachment.text"));
+  expect(input()).toHaveProperty("value", "");
+
+  fireEvent.change(input(), { target: { value: "save this in Nodex" } });
+  fireEvent.keyDown(input(), { key: "Enter" });
+  await screen.findByText(i18n.t("bar.down.unavailable"));
+  expect(input()).toHaveProperty("value", "save this in Nodex");
+  screen.getByText(i18n.t("common.attachment.text"));
+
+  fireEvent.keyDown(input(), { key: "Enter" });
+  await screen.findByText("ok");
+  const sent = { text: "save this in Nodex", pasted: summary };
+  expect(interpreted).toMatchObject([sent, sent]);
 });

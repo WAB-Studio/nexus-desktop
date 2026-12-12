@@ -4,11 +4,9 @@ import { Markdown } from "../markdown/Markdown";
 
 /** RF-05: the answer growing while Claude writes it; screen readers hear it as it comes. */
 export function Streaming({ text }: { text: string }) {
-  const { t } = useTranslation();
   return (
     <div className="bar-streaming" aria-live="polite">
       <Markdown text={text} className="bar-answer" />
-      <span className="bar-state-end">{t("bar.escCancels")}</span>
     </div>
   );
 }

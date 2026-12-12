@@ -2,6 +2,7 @@
   "name": "Nodex",
   "actions": {
     "note": "New note",
+    "notes": "New notes",
     "journal": "Journal",
     "edit": "Edit note",
     "save_secret": "Save secret"
@@ -15,10 +16,12 @@
     "passage": "Passage",
     "replacement": "Replace with",
     "value": "Secret",
-    "label": "Label"
+    "label": "Label",
+    "notes": "Notes"
   },
   "errors": {
-    "secret": "That looks like a password, a key or a card or account number, which doesn't go in a note's text or the journal. Save it as a secret: Nodex keeps it encrypted beside a note."
+    "secret": "That looks like a password, a key or a card or account number, which doesn't go in a note's text or the journal. Save it as a secret: Nodex keeps it encrypted beside a note.",
+    "sameTitle": "Two notes have the same title. Give each its own."
   },
   "saveAsSecret": "Save as a secret"
 }

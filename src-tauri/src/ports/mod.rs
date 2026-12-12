@@ -141,6 +141,12 @@ pub trait ModuleConnector: Send + Sync {
         &[]
     }
 
+    /// RF-70: the writes one card stands for (several Nodex notes), each with its name for the person, sent one by
+    /// one through the outbox; `None`: the command goes whole.
+    fn parts(&self, _command: &Command) -> Option<Vec<(String, Command)>> {
+        None
+    }
+
     /// Calls one of the app's read-only tools (the card's option lists, RF-03).
     async fn query(&self, tool: &str, _arguments: Value) -> Result<Value, PortError> {
         Err(PortError::Failed(format!(

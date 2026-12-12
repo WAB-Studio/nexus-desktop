@@ -128,7 +128,7 @@ fn a_question_is_answered_by_reading_only() {
         let pieces = Mutex::new(String::new());
         let piece = |text: &str| pieces.lock().unwrap().push_str(text);
         let question = "¿cuánto gasté en el mercado?";
-        let reply = propose(question, None, None, None, &asker, &registry, &piece).await;
+        let reply = propose(question, None, None, None, None, &asker, &registry, &piece).await;
 
         // An answer with its source, streamed, and no card.
         let Ok(BarReply::Answer(answer)) = reply else {

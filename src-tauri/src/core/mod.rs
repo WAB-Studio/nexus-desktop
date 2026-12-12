@@ -10,6 +10,7 @@ pub mod notices;
 pub mod notifications;
 pub mod options;
 pub mod outbox;
+pub mod pasted;
 pub mod propose;
 pub mod quoted;
 pub mod registry;

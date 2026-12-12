@@ -1,7 +1,7 @@
-import { useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode, errorDetail } from "../api/errors";
-import { interpret, type Attachment, type BarReply, type Card, type Draft, type Exchange } from "../api/interpret";
+import { interpret, MAX_PHRASE, type Attachment, type BarReply, type Card, type Draft, type Exchange } from "../api/interpret";
 import { confirm } from "../api/outbox";
 import type { Edit } from "../cards/edit";
 import { editCard, withGuesses } from "../cards/edit";
@@ -13,8 +13,8 @@ import type { SendError } from "./BarNotices";
 const NOTICE_MS = 2500;
 // RF-03: how long "Saved to <app>" shows before the request ends, so a save is told apart from Esc.
 const SAVED_MS = 700;
-// The longest phrase the bar takes; the core refuses longer ones too.
-export const MAX_PHRASE = 4000;
+// While Claude thinks, the line switches between "Thinking…" and "This is taking a little longer…" this often.
+const SLOW_MS = 30_000;
 
 interface Options {
   input: RefObject<HTMLTextAreaElement | HTMLInputElement | null>;
@@ -37,6 +37,7 @@ export function useRequest({ input, onDone, onSignIn }: Options) {
   // Remounts the card on every reply, so its fields start from the new values.
   const [replyCount, setReplyCount] = useState(0);
   const [thinking, setThinking] = useState(false);
+  const [slow, setSlow] = useState(false);
   // RF-05: an answer's text so far, while Claude writes it.
   const [streamed, setStreamed] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -49,14 +50,27 @@ export function useRequest({ input, onDone, onSignIn }: Options) {
   const [sending, setSending] = useState(false);
   // What the app flagged in what was just saved (RF-11): it stays on view so it can be read.
   const [warnings, setWarnings] = useState<string[]>([]);
-  // RF-49: an image pasted or dropped, sent with the next new phrase.
+  // RF-49: an image pasted or dropped, or a long pasted text, sent with the next new phrase.
   const attachments = useAttachment(setNotice);
-  const { attachment, clear: clearAttachment } = attachments;
+  const { attachment, pasted } = attachments;
+  const clearAttachments = () => {
+    attachments.clear();
+    attachments.clearPasted();
+  };
   const timer = useRef<number | undefined>(undefined);
   // Esc or a newer phrase discards the reply still on its way.
   const request = useRef(0);
   // The card as Claude gave it, before a list that couldn't load emptied its guesses (R4-08).
   const arrived = useRef<Card | null>(null);
+  // RF-70: the pasted text the card came from goes again with a correction, so its notes can still name its lines.
+  const cardPasted = useRef<string | null>(null);
+
+  useEffect(() => {
+    setSlow(false);
+    if (!thinking) return;
+    const timer = window.setInterval(() => setSlow((was) => !was), SLOW_MS);
+    return () => window.clearInterval(timer);
+  }, [thinking]);
 
   const card = reply?.kind === "card" ? reply.card : null;
 
@@ -67,6 +81,7 @@ export function useRequest({ input, onDone, onSignIn }: Options) {
     previous: Exchange | null = null,
     asSecret = false,
     image: Attachment | null = null,
+    pastedText: string | null = null,
   ) => {
     const id = ++request.current;
     setThinking(true);
@@ -79,7 +94,7 @@ export function useRequest({ input, onDone, onSignIn }: Options) {
     try {
       next = await interpret(phrase, current, module, previous, asSecret, (piece) => {
         if (id === request.current) setStreamed((text) => (text ?? "") + piece);
-      }, image);
+      }, image, pastedText);
     } catch (error) {
       if (id === request.current) {
         setThinking(false);
@@ -93,9 +108,12 @@ export function useRequest({ input, onDone, onSignIn }: Options) {
     if (id !== request.current) return;
     setThinking(false);
     setStreamed(null);
-    if (next.kind === "card") arrived.current = next.card;
-    // Picking one of the choices reads the image again.
-    if (next.kind !== "choices") clearAttachment();
+    if (next.kind === "card") {
+      arrived.current = next.card;
+      cardPasted.current = pastedText;
+    }
+    // Picking one of the choices reads the attachments again.
+    if (next.kind !== "choices") clearAttachments();
     setReply(next);
     setReplyCount((count) => count + 1);
     // An answer or the choices keep the phrase on view, selected: typing replaces it, a small edit fixes a typo.
@@ -126,7 +144,7 @@ export function useRequest({ input, onDone, onSignIn }: Options) {
   const reset = () => {
     cancel();
     setText("");
-    clearAttachment();
+    clearAttachments();
   };
 
   // RNF-05: signed out, it says so and then the main window opens, which shows only the sign-in.
@@ -182,9 +200,18 @@ export function useRequest({ input, onDone, onSignIn }: Options) {
     // RF-03: a phrase after a text answer follows up on it ("yes, with Test card").
     const previous = reply?.kind === "answer" ? { phrase: asked, answer: reply.text } : null;
     setAsked(phrase);
-    // An image starts a new card: it never goes as a correction of the one shown.
-    const current = attachment ? null : card && { command: card.command, labels: card.labels };
-    ask(phrase, current, null, previous, false, attachment);
+    // An attachment starts a new card: it never goes as a correction of the one shown.
+    const fresh = attachment !== null || pasted !== null;
+    const current = fresh ? null : card && { command: card.command, labels: card.labels };
+    ask(phrase, current, null, previous, false, attachment, fresh ? pasted : current && cardPasted.current);
+  };
+
+  // RF-06: a dictated phrase goes into the field and on as a typed one, cut to `MAX_PHRASE`; true when it was cut.
+  const dictated = (spoken: string) => {
+    const phrase = spoken.slice(0, MAX_PHRASE);
+    setText(phrase);
+    sendPhrase(phrase);
+    return spoken.length > MAX_PHRASE;
   };
 
   // RF-39: the app didn't answer, so it may already have applied the command under this id: a change now would be
@@ -196,7 +223,7 @@ export function useRequest({ input, onDone, onSignIn }: Options) {
     if (thinking || sending) return;
     if (unanswered && card) return save(card);
     const phrase = text.trim();
-    if (phrase || attachment) {
+    if (phrase || attachment || pasted) {
       sendPhrase(phrase);
     } else if (card) {
       save(card);
@@ -212,7 +239,7 @@ export function useRequest({ input, onDone, onSignIn }: Options) {
   const pick = (module: string) => {
     // The picked button goes away with the choices: the keyboard stays in the field (RNF-16).
     input.current?.focus();
-    ask(asked, null, module, null, false, attachment);
+    ask(asked, null, module, null, false, attachment, pasted);
   };
 
   // R4-08: the app answers again: the last card, with what the phrase gave, is read again against its lists, so
@@ -252,6 +279,7 @@ export function useRequest({ input, onDone, onSignIn }: Options) {
     replyCount,
     card,
     thinking,
+    slow,
     streamed,
     notice,
     sendError,
@@ -263,7 +291,7 @@ export function useRequest({ input, onDone, onSignIn }: Options) {
     unanswered,
     attachments,
     submit,
-    sendPhrase,
+    dictated,
     askFor,
     cancel,
     back,

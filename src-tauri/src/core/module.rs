@@ -46,6 +46,9 @@ pub enum FieldFormat {
     DateTime,
     /// A password or a key (RNF-09): masked on the card until the person shows it.
     Secret,
+    /// RF-70: a list of items each written on its own (several Nodex notes): each folded under its number and
+    /// first text, with a ✕ to leave it out.
+    Batch,
 }
 
 /// What the full window shows when the module is selected (RF-08).

@@ -120,15 +120,18 @@ mod tests {
                         input = &input["properties"]["deliveries"]["items"]
                     }
                     // Sent as `{ ids: [id] }`; Nodex's secret is saved as `{ note, label, value }` (their connectors).
-                    // `already_owed` is flat on the card and nested as `alreadyOwed` by the connector.
-                    ("homefund", "reject_delivery" | "already_owed") | ("nodex", "save_secret") => {
+                    // `already_owed` is flat on the card and nested as `alreadyOwed` by the connector. A batch of notes
+                    // goes as one `note` per item, whose fields `note` already mirrors.
+                    ("homefund", "reject_delivery" | "already_owed")
+                    | ("nodex", "save_secret" | "notes") => {
                         continue;
                     }
                     _ => {}
                 }
                 let taken = properties(input);
                 let given = properties(&action.schema);
-                for field in &given {
+                // The core copies a note's `body_lines` into `body` before the card (`core::pasted`): never sent.
+                for field in given.iter().filter(|field| field.as_str() != "body_lines") {
                     assert!(
                         taken.contains(field),
                         "{app}.{}: {tool} has no {field}",

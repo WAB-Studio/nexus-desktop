@@ -117,5 +117,7 @@
   "webNotLoadedTitle": "{{name}} didn't load",
   "zoomLevel": "Zoom {{percent}} %",
   "zoomReset": "Reset",
+  "tabClose": "Close {{name}}",
+  "tabUntitled": "New tab",
   "moved": "{{name}} moved to position {{position}} of {{count}}"
 }

@@ -1,6 +1,6 @@
-//! RF-60: the week as studyAid plans it, read from its local API while it runs (`GET /api/weekly`,
+//! RF-60: the week as studyAid plans it, read from its local API while its view is open (`GET /api/weekly`,
 //! `/api/focus/budget`, `/api/exercises`, `/api/cards/due`) and kept in the store, so the reminder and Settings have
-//! it while studyAid is stopped. Hours studied come from the sessions Nexus already keeps (RF-45).
+//! it while the view is closed. Hours studied come from the sessions Nexus already keeps (RF-45).
 
 use std::collections::HashMap;
 use std::sync::Arc;

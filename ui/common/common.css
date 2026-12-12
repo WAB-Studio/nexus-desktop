@@ -1,5 +1,6 @@
 /* A button's busy ring while its action runs; still when motion is reduced (the button is off, aria-busy says it). */
 .spinner {
+  display: inline-block;
   flex: none;
   box-sizing: border-box;
   width: var(--icon-size);

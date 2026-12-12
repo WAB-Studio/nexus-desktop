@@ -1,13 +1,29 @@
 {
-  "$schema": "../gen/schemas/desktop-schema.json",
-  "identifier": "dictation",
-  "description": "Bar: follow dictation (recording, transcribing, model download), start or stop the model's download when the person says so, take its text, and end it on Esc or ×",
-  "windows": ["bar"],
-  "permissions": [
-    "allow-download-whisper-model",
-    "allow-cancel-whisper-model",
-    "allow-cancel-dictation",
-    "core:event:allow-listen",
-    "core:event:allow-unlisten"
+  "capabilities": [
+    {
+      "identifier": "dictation",
+      "description": "Bar: follow dictation (recording, transcribing, model download), start or stop the model's download when the person says so, take its text, and end it on Esc or ×",
+      "windows": ["bar"],
+      "permissions": [
+        "allow-download-whisper-model",
+        "allow-cancel-whisper-model",
+        "allow-cancel-dictation",
+        "core:event:allow-listen",
+        "core:event:allow-unlisten"
+      ]
+    },
+    {
+      "identifier": "dictation-main",
+      "description": "Main window: Home's ask field takes Ctrl+Space while it has the focus and follows its dictation as the bar does",
+      "webviews": ["main"],
+      "permissions": [
+        "allow-dictation-field",
+        "allow-download-whisper-model",
+        "allow-cancel-whisper-model",
+        "allow-cancel-dictation",
+        "core:event:allow-listen",
+        "core:event:allow-unlisten"
+      ]
+    }
   ]
 }

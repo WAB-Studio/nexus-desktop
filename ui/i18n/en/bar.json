@@ -2,6 +2,7 @@
   "input": "What do you want to do?",
   "correction": "Correction",
   "thinking": "Thinking…",
+  "slow": "This is taking a little longer…",
   "count": "{{count}} / {{max}} characters",
   "tooLong": "Phrases are limited to {{max}} characters: the rest was cut.",
   "choices": "Which app is it for?",
@@ -15,7 +16,10 @@
     "amountTooLarge": "That amount is too large: at most {{max}}.",
     "currency": "This account is in {{account}}; the amount is in {{amount}}. Type the amount in {{sent}} or pick another account.",
     "image_too_big": "The file is over 5 MB, even scaled down",
-    "image_type": "That file can't be read as an image or a PDF."
+    "image_type": "That file can't be read as an image or a PDF.",
+    "pasted_too_long": "The pasted text is over 100,000 characters.",
+    "pasted_lines": "The notes point to lines the pasted text doesn't have. Try again.",
+    "no_pasted": "The notes point to a pasted text that isn't there."
   },
   "send": {
     "unavailable": "{{module}} isn't answering.",
@@ -47,7 +51,6 @@
   "save": "Save",
   "close": "Close",
   "esc": "Esc",
-  "escCancels": "Esc cancels",
   "down": {
     "offline": "No internet connection",
     "unavailable": "Claude isn't available",
@@ -60,5 +63,6 @@
     "root": "Root",
     "search": "Search",
     "new": "New folder “{{name}}”"
-  }
+  },
+  "remove": "Remove {{item}}"
 }

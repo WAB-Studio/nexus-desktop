@@ -76,13 +76,125 @@
   }
 }
 
-/* RF-63: an app not at 100 % says so above its website, with the way back. */
+/* One thin line above a website, only while it has something to show: studyAid's two tabs on the left (RF-34), the
+   zoom and Reset on the right (RF-63). */
+.web-bar {
+  display: flex;
+  gap: var(--space-3);
+  align-items: stretch;
+  padding: var(--space-1) var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+}
+
+/* The tabs sit on the line's bottom edge, so the chosen one joins the page under it. */
+.web-bar:has(.web-tabs) {
+  padding-block-end: 0;
+}
+
+.web-tabs {
+  display: flex;
+  min-width: 0;
+}
+
+/* A tab as in a browser: rounded on top; the chosen one takes the page's surface and flares into it at the bottom, the
+   other one stays on the line. */
+.web-tab {
+  position: relative;
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-width: 0;
+  padding: var(--web-tab-padding) var(--space-3);
+  border: none;
+  border-radius: var(--web-tab-radius) var(--web-tab-radius) 0 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.web-tab:hover {
+  background: var(--color-subtle-hover);
+  color: var(--color-text-soft);
+}
+
+.web-tab[aria-selected="true"],
+.web-tab-page:has([aria-selected="true"]) {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.web-tab[aria-selected="true"]::before,
+.web-tab[aria-selected="true"]::after,
+.web-tab-page:has([aria-selected="true"])::before,
+.web-tab-page:has([aria-selected="true"])::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: var(--web-tab-radius);
+  height: var(--web-tab-radius);
+  pointer-events: none;
+}
+
+.web-tab[aria-selected="true"]::before,
+.web-tab-page:has([aria-selected="true"])::before {
+  right: 100%;
+  background: radial-gradient(
+    circle at 0 0,
+    transparent var(--web-tab-radius),
+    var(--color-surface) var(--web-tab-radius)
+  );
+}
+
+.web-tab[aria-selected="true"]::after,
+.web-tab-page:has([aria-selected="true"])::after {
+  left: 100%;
+  background: radial-gradient(
+    circle at 100% 0,
+    transparent var(--web-tab-radius),
+    var(--color-surface) var(--web-tab-radius)
+  );
+}
+
+/* The second tab: its title is the click target up to the ✕. */
+.web-tab-page {
+  padding-inline-start: 0;
+  cursor: default;
+}
+
+.web-tab-title {
+  align-self: stretch;
+  max-width: var(--web-tab-max-width);
+  overflow: hidden;
+  padding: 0 0 0 var(--space-3);
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.web-tab-close {
+  display: inline-flex;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-round);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.web-tab-close:hover {
+  background: var(--color-control-hover);
+  color: var(--color-text);
+}
+
 .web-zoom {
   display: flex;
   gap: var(--space-3);
   align-items: center;
-  justify-content: flex-end;
-  padding: var(--space-1) var(--space-4);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-label);
+  margin-inline-start: auto;
 }

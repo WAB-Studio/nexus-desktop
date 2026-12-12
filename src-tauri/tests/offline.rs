@@ -114,13 +114,33 @@ fn offline_stores_nothing_and_an_app_down_waits_for_retry() {
 
     block_on(async {
         // Offline: a clear `unavailable` for the bar, which keeps the phrase; nothing is stored.
-        let reply = propose("41000 lunch", None, None, None, &claude, &registry, &|_| {}).await;
+        let reply = propose(
+            "41000 lunch",
+            None,
+            None,
+            None,
+            None,
+            &claude,
+            &registry,
+            &|_| {},
+        )
+        .await;
         assert!(matches!(reply, Err(ProposeError::Unavailable(_))));
         assert!(store.history().await.unwrap().is_empty());
 
         // Back: the same phrase, typed again, makes the card.
         claude.online.store(true, Ordering::SeqCst);
-        let reply = propose("41000 lunch", None, None, None, &claude, &registry, &|_| {}).await;
+        let reply = propose(
+            "41000 lunch",
+            None,
+            None,
+            None,
+            None,
+            &claude,
+            &registry,
+            &|_| {},
+        )
+        .await;
         let Ok(BarReply::Card { card }) = reply else {
             panic!("expected a card, got {reply:?}");
         };

@@ -20,7 +20,10 @@
   "attachment": {
     "alt": "Imagen adjunta",
     "remove": "Quitar el adjunto",
-    "pdf": "PDF"
+    "pdf": "PDF",
+    "text": "Texto pegado",
+    "words_one": "{{count, number}} palabra",
+    "words_other": "{{count, number}} palabras"
   },
   "copy": "Copiar",
   "copied": "Copiado",

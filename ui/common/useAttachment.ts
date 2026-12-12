@@ -1,11 +1,17 @@
 import { useState, type ClipboardEvent, type DragEvent } from "react";
-import type { Attachment } from "../api/interpret";
+import { MAX_PASTED, MAX_PHRASE, type Attachment } from "../api/interpret";
 
 // What Claude reads as it is; any other image is redrawn as a PNG.
 const READ: string[] = ["image/png", "image/jpeg", "image/webp"];
 const MAX_BYTES = 5 * 1024 * 1024;
 // Claude's vision works at this long edge at most; larger pictures only cost time and tokens.
 const LONG_EDGE = 1568;
+// A pasted text with a line break from this length on is a document to attach, not a phrase.
+const PARAGRAPHS_FROM = 500;
+
+/** A pasted text that becomes an attachment instead of the phrase: over `MAX_PHRASE`, or paragraphs. */
+const isDocument = (text: string) =>
+  text.length > MAX_PHRASE || (text.length >= PARAGRAPHS_FROM && /\n/.test(text.trim()));
 
 const base64 = (blob: Blob) =>
   new Promise<string>((resolve, reject) => {
@@ -36,10 +42,12 @@ async function read(file: File): Promise<Attachment> {
   return { mediaType: type, data: await base64(blob) };
 }
 
-/** RF-49: an image (a receipt, notes…) or a PDF pasted or dropped on the bar or Home's ask field, kept only in memory. `onRefused` gets an i18n code under
- * `bar.errors`. Other files are ignored, so a pasted text works as always. */
+/** RF-49: an image (a receipt, notes…) or a PDF pasted or dropped on the bar or Home's ask field, kept only in memory;
+ * a long pasted text (`isDocument`) is kept beside the phrase as `pasted` instead of filling it. `onRefused` gets an
+ * i18n code under `bar.errors`. Other files are ignored, and a short text pastes into the field as always. */
 export function useAttachment(onRefused: (code: string) => void) {
   const [attachment, setAttachment] = useState<Attachment | null>(null);
+  const [pasted, setPasted] = useState<string | null>(null);
 
   const take = (files: FileList | undefined) => {
     const file = Array.from(files ?? []).find((file) => file.type.startsWith("image/") || file.type === "application/pdf");
@@ -50,7 +58,12 @@ export function useAttachment(onRefused: (code: string) => void) {
   };
 
   const onPaste = (event: ClipboardEvent) => {
-    if (take(event.clipboardData?.files)) event.preventDefault();
+    if (take(event.clipboardData?.files)) return event.preventDefault();
+    const text = event.clipboardData?.getData("text/plain") ?? "";
+    if (!isDocument(text)) return;
+    event.preventDefault();
+    if (text.length > MAX_PASTED) onRefused("pasted_too_long");
+    else setPasted(text);
   };
   const onDragOver = (event: DragEvent) => event.preventDefault();
   const onDrop = (event: DragEvent) => {
@@ -58,5 +71,14 @@ export function useAttachment(onRefused: (code: string) => void) {
     take(event.dataTransfer?.files);
   };
 
-  return { attachment, attach: setAttachment, clear: () => setAttachment(null), onPaste, onDragOver, onDrop };
+  return {
+    attachment,
+    attach: setAttachment,
+    clear: () => setAttachment(null),
+    pasted,
+    clearPasted: () => setPasted(null),
+    onPaste,
+    onDragOver,
+    onDrop,
+  };
 }

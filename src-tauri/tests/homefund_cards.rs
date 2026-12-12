@@ -76,6 +76,7 @@ fn homefund_phrases_become_cards() {
             None,
             None,
             None,
+            None,
             &FakeInterpreter(Draft {
                 command,
                 labels,

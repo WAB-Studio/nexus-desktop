@@ -14,7 +14,7 @@ import {
   reportBarState,
   showBarResult,
 } from "../api/bar";
-import { cancelInterpret, type Attachment } from "../api/interpret";
+import { cancelInterpret, MAX_PHRASE, type Attachment } from "../api/interpret";
 import { onScreenShared } from "../api/screen";
 import { AttachmentTile } from "../common/AttachmentTile";
 import { brandLogo } from "../window/icons";
@@ -22,7 +22,7 @@ import { maskSecrets } from "../cards/SecretField";
 import { MicBadge } from "./BarStates";
 import { DictationLine } from "./DictationLine";
 import { RequestBody } from "./RequestBody";
-import { MAX_PHRASE, useRequest } from "./useRequest";
+import { useRequest } from "./useRequest";
 import { useDictation } from "./useDictation";
 import { useWakeWord } from "./useWakeWord";
 import "./Bar.css";
@@ -56,7 +56,7 @@ export function Bar() {
       openMainWindow().catch(() => {});
     },
   });
-  const { attachment, clear: clearAttachment, onPaste, onDragOver, onDrop } = r.attachments;
+  const { attachment, clear: clearAttachment, pasted, clearPasted, onPaste, onDragOver, onDrop } = r.attachments;
   const started = useRef(false);
   started.current = r.started;
   // RF-06: a dictation is listening or transcribing, and whether the bar lost the focus meanwhile.
@@ -159,13 +159,11 @@ export function Bar() {
   }, []);
 
   const [dictation, dismissDictation] = useDictation(
+    "bar",
     (spoken) => {
       // With its text the request goes on as a typed one, blurred or not.
       blurredWhileDictating.current = false;
-      const phrase = spoken.slice(0, MAX_PHRASE);
-      setCut(spoken.length > MAX_PHRASE);
-      r.setText(phrase);
-      r.sendPhrase(phrase);
+      setCut(r.dictated(spoken));
     },
     // RF-06: the words show in the input while they are said.
     (heard) => r.setText(heard.slice(0, MAX_PHRASE)),
@@ -256,9 +254,10 @@ export function Bar() {
           </button>
         </header>
       )}
-      {(attachment || screen) && (
+      {(attachment || pasted || screen) && (
         <div className="attachments">
           {attachment && <AttachmentTile attachment={attachment} onRemove={clearAttachment} />}
+          {pasted && <AttachmentTile attachment={{ text: pasted }} onRemove={clearPasted} />}
           {screen && <AttachmentTile attachment={screen} onRemove={() => setScreen(null)} />}
         </div>
       )}

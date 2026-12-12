@@ -103,10 +103,14 @@ export function menuItems(
         confirm: { ask: t("meetings.detail.removeNoteAsk"), yes: t("meetings.detail.removeNoteYes") },
         onSelect: () => run(() => removeMeetingNote(id), done.onChanged),
       });
-    else if (meeting.note_removed === "trashed")
-      items.push({ label: t("meetings.detail.restoreNote"), onSelect: () => run(() => restoreMeetingNote(id), done.onChanged) });
-    else if (meeting.summary)
-      items.push({ label: t("meetings.detail.sendNoteAgain"), onSelect: () => run(() => sendMeetingNote(id), done.onChanged) });
+    else if (meeting.note_removed === "trashed" || meeting.summary) {
+      // One item for both: out of the trash is a restore, deleted for good is a new note.
+      const trashed = meeting.note_removed === "trashed";
+      items.push({
+        label: t("meetings.detail.sendToNodex"),
+        onSelect: () => run(() => (trashed ? restoreMeetingNote(id) : sendMeetingNote(id)), done.onChanged),
+      });
+    }
   }
   if (meeting?.removable.audio && !working)
     items.push({

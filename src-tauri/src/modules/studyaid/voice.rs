@@ -88,10 +88,10 @@ impl Voice {
             .map_err(|e| VoiceError::Transcription(e.to_string()))
     }
 
-    /// Drops a recording, as when studyAid stops.
+    /// Drops a recording, as when studyAid's view closes.
     pub fn cancel(&self) {
         if let Some(recorder) = self.recording.lock().unwrap().take() {
-            // Its audio is not wanted: studyAid stopped.
+            // Its audio is not wanted: studyAid's view closed.
             let _ = recorder.stop();
         }
     }

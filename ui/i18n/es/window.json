@@ -117,5 +117,7 @@
   "webNotLoadedTitle": "{{name}} no cargó",
   "zoomLevel": "Zoom {{percent}} %",
   "zoomReset": "Restablecer",
+  "tabClose": "Cerrar {{name}}",
+  "tabUntitled": "Pestaña nueva",
   "moved": "{{name}} movida a la posición {{position}} de {{count}}"
 }

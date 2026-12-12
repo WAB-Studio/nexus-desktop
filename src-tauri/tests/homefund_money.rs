@@ -39,6 +39,7 @@ fn ask(action: &str, payload: Value) -> Result<BarReply, ProposeError> {
         None,
         None,
         None,
+        None,
         &FakeInterpreter(command),
         &RwLock::new(registry),
         &|_| {},

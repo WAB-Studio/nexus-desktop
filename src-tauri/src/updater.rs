@@ -1,5 +1,6 @@
 //! Updates (RNF-14): signed releases from GitHub, checked shortly after startup and every few hours. A new
-//! version installs by itself (download, verify, restart), except while a meeting records: then it waits.
+//! version installs by itself (download, verify, restart), except while a meeting records: then it waits. A dev build
+//! (`tauri:dev`, debug) never checks or installs: the release would replace it.
 
 use std::io;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -61,6 +62,8 @@ pub enum UpdateError {
     DiskFull,
     #[error("update: {0}")]
     Failed(String),
+    #[error("a dev build doesn't update")]
+    DevBuild,
 }
 
 impl From<tauri_plugin_updater::Error> for UpdateError {
@@ -71,6 +74,10 @@ impl From<tauri_plugin_updater::Error> for UpdateError {
 
 pub fn setup(app: &App) {
     app.manage(Pending::default());
+    if cfg!(debug_assertions) {
+        log::info!("update: dev build, no checks");
+        return;
+    }
     let app = app.handle().clone();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(FIRST_CHECK).await;
@@ -124,6 +131,9 @@ fn sending(app: &AppHandle) -> bool {
 
 /// The newer version, if there is one.
 pub async fn check(app: &AppHandle) -> Result<Option<String>, UpdateError> {
+    if cfg!(debug_assertions) {
+        return Err(UpdateError::DevBuild);
+    }
     let checker = app
         .updater_builder()
         .configure_client(|client| client.connect_timeout(STALL).read_timeout(STALL))
@@ -173,6 +183,9 @@ pub fn pending_version(app: &AppHandle) -> Option<String> {
 
 /// On Windows the installer closes Nexus and opens the new version.
 pub async fn install(app: &AppHandle) -> Result<(), UpdateError> {
+    if cfg!(debug_assertions) {
+        return Err(UpdateError::DevBuild);
+    }
     if recording(app) {
         return Err(UpdateError::Recording);
     }

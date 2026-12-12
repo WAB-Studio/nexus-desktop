@@ -21,6 +21,9 @@ overwrite it. Seeded from Nodex's own MCP instructions.
   fits best, as listed there; a new folder only when none fits. A folder is up to three names joined by `/`; empty
   is the root, only for a note that fits no folder. Titles are
   unique: if the note already exists, use `edit` instead.
+- Several new notes (`notes`, RF-70): only when the user asks for more than one note («una nota por documento»,
+  «a note for each»), at most 20; each one as a new note above, with its own folder, and no two with the same
+  title. A single note is always `note`.
 - Journal (`journal`): one line for today's journal, without line breaks. Nodex adds the date and the time.
 - Secret (`save_secret`): a phrase that gives a password, PIN or key («guarda la clave del wifi: abc123») is
   `save_secret`, never a note or the journal. `value` is the secret exactly as given; `label` says what it opens

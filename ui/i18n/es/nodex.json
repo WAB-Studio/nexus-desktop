@@ -2,6 +2,7 @@
   "name": "Nodex",
   "actions": {
     "note": "Nota nueva",
+    "notes": "Notas nuevas",
     "journal": "Diario",
     "edit": "Editar nota",
     "save_secret": "Guardar clave"
@@ -15,10 +16,12 @@
     "passage": "Pasaje",
     "replacement": "Reemplazar por",
     "value": "Clave",
-    "label": "Etiqueta"
+    "label": "Etiqueta",
+    "notes": "Notas"
   },
   "errors": {
-    "secret": "Eso parece una contraseña, una clave o un número de tarjeta o de cuenta, y no va en el texto de una nota ni en el diario. Guárdalo como clave: Nodex la cifra junto a una nota."
+    "secret": "Eso parece una contraseña, una clave o un número de tarjeta o de cuenta, y no va en el texto de una nota ni en el diario. Guárdalo como clave: Nodex la cifra junto a una nota.",
+    "sameTitle": "Dos notas tienen el mismo título. Dale a cada una el suyo."
   },
   "saveAsSecret": "Guardar como clave"
 }

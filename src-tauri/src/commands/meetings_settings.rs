@@ -203,7 +203,7 @@ pub async fn meeting_notes(
 }
 
 /// Sends a summarised meeting's note to Nodex again, or for the first time (RF-32). A note gone from Nodex is the
-/// detail's "Send again" (RF-65): a new note, a click of its own, so it goes with "Sync to Nodex" off too.
+/// detail's "Send to Nodex" (RF-65): a new note, a click of its own, so it goes with "Sync to Nodex" off too.
 #[tauri::command]
 pub async fn send_meeting_note(app: AppHandle, id: Uuid) -> Result<(), PortError> {
     let store = app.state::<Arc<dyn MeetingStore>>();

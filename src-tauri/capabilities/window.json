@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "window",
-  "description": "Main window: lay each app's website over the content area, and its zoom",
+  "description": "Main window: lay each app's website over the content area, its zoom and studyAid's tab",
   "webviews": ["main"],
-  "permissions": ["allow-show-web-view", "allow-hide-web-views", "allow-web-zoom", "allow-reset-web-zoom"]
+  "permissions": ["allow-show-web-view", "allow-hide-web-views", "allow-web-zoom", "allow-reset-web-zoom", "allow-web-tab", "allow-choose-web-tab", "allow-close-web-tab"]
 }

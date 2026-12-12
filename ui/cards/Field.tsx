@@ -1,6 +1,7 @@
 import { useId, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { Card, CardProblems } from "../api/interpret";
+import { Batch } from "./Batch";
 import { DateField } from "../common/DateField";
 import { DateTimeField } from "./DateTimeField";
 import type { Edit } from "./edit";
@@ -26,7 +27,7 @@ interface Props {
 
 // RF-03: one row per field, its name then its control; Tab walks them and Enter saves. An id is picked from its
 // app's list, an amount shows as money, a long text as Markdown across the card, and a list of objects (a receipt's
-// products) as a group of rows per item.
+// products) as a group of rows per item, folded per item in a batch (RF-70).
 export function Field(props: Props) {
   const { card, problems, path, name, value, onEdit, onSave, onRecovered } = props;
   const { t } = useTranslation();
@@ -42,6 +43,16 @@ export function Field(props: Props) {
     onSave();
   };
 
+  if (format?.kind === "batch" && Array.isArray(value) && value.every(isObject))
+    return (
+      <Batch id={id} title={title} path={path} items={value} onEdit={onEdit}>
+        {(item, index) =>
+          Object.entries(item).map(([key, inner]) => (
+            <Field {...props} key={key} path={child(child(path, index), key)} name={key} value={inner} />
+          ))
+        }
+      </Batch>
+    );
   if (Array.isArray(value) && value.every(isObject))
     return (
       <div className="card-row card-wide" role="group" aria-labelledby={id}>

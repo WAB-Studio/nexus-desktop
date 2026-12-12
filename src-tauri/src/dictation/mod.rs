@@ -1,7 +1,7 @@
-//! Dictation (RF-06): with the bar open, holding Ctrl+Space records the microphone, and Whisper `small` on this PC
-//! shows the words in the bar as they are said (`live`); on release the bar takes the text as if it had been typed
-//! (RF-02). After "Hey Nexus" (RF-56) the same recording starts hands-free and ends at a pause. A session (recording
-//! or transcribing) outlives a blur: only Esc or × ends it.
+//! Dictation (RF-06): with the bar open or Home's ask field focused, holding Ctrl+Space records the microphone, and
+//! Whisper `small` on this PC shows the words in that field as they are said (`live`); on release it takes the text
+//! as if it had been typed (RF-02). After "Hey Nexus" (RF-56) the same recording starts hands-free in the bar and
+//! ends at a pause. A session (recording or transcribing) outlives a blur: only Esc or × ends it.
 
 pub mod endpoint;
 pub mod engine;
@@ -32,7 +32,7 @@ use crate::bar;
 use crate::ports::audio::AudioCapture;
 use crate::settings::SettingsState;
 
-/// Event with each `Update`, for the bar.
+/// Event with each `Update`, for the window that dictates (a download's progress, for every window).
 pub const DICTATION_CHANGED: &str = "dictation-changed";
 /// The bar dictates with `small` on the CPU whatever Settings chose: measured on this PC it is faster than
 /// `large-v3-turbo`, and fast enough to show the words while they are said.
@@ -114,6 +114,9 @@ pub struct Dictation {
     phase: Mutex<Phase>,
     /// The last transcription's session.
     sessions: AtomicU64,
+    /// The window whose field has the focus (Ctrl+Space dictates into it), and the one the session dictates into.
+    field: Mutex<Option<&'static str>>,
+    owner: Mutex<&'static str>,
     /// The CPU model chosen in Settings (studyAid's dictation), and the last chosen one that was on this PC: a
     /// cancelled download of a new choice goes back to it.
     model: Mutex<WhisperModel>,
@@ -164,6 +167,8 @@ pub fn setup(app: &App, capture: Arc<dyn AudioCapture>) -> tauri::Result<()> {
     app.manage(Dictation {
         phase: Mutex::new(Phase::Idle),
         sessions: AtomicU64::new(0),
+        field: Mutex::default(),
+        owner: Mutex::new(bar::LABEL),
         model: Mutex::new(DEFAULT_MODEL),
         installed: Mutex::default(),
         cpu,
@@ -191,10 +196,17 @@ pub fn setup(app: &App, capture: Arc<dyn AudioCapture>) -> tauri::Result<()> {
         .expect("bar::setup runs first");
     bar.on_window_event(move |event| {
         if let WindowEvent::Focused(focused) = event {
-            shortcut::listen(&handle, *focused);
+            shortcut::listen(&handle, bar::LABEL, *focused);
         }
     });
     Ok(())
+}
+
+/// Home's ask field (in window `label`) took or left the focus; leaving the window counts as leaving it.
+pub fn field(app: &AppHandle, label: &'static str, focused: bool) {
+    if app.try_state::<Dictation>().is_some() {
+        shortcut::listen(app, label, focused);
+    }
 }
 
 /// RF-56: "Hey Nexus" was heard. Records as Ctrl+Space does, but ends by itself after a pause; with no speech
@@ -221,6 +233,12 @@ fn start(app: &AppHandle, hands_free: bool) {
         }
         Phase::Downloading(_) | Phase::Recording(_) => return,
     }
+    // "Hey Nexus" always dictates into the bar.
+    let field = *dictation.field.lock().unwrap();
+    *dictation.owner.lock().unwrap() = match hands_free {
+        true => bar::LABEL,
+        false => field.unwrap_or(bar::LABEL),
+    };
     let path = BAR_MODEL.path(&dictation.models_dir);
     if !path.exists() {
         send(
@@ -379,12 +397,26 @@ pub fn cancel(app: &AppHandle) {
     shortcut::back_if_unfocused(app);
 }
 
+/// `cancel`, asked by window `label`: only its own session ends.
+pub fn cancel_from(app: &AppHandle, label: &str) {
+    if *app.state::<Dictation>().owner.lock().unwrap() == label {
+        cancel(app);
+    }
+}
+
 fn send(app: &AppHandle, update: Update) {
     // The cause only: errors carry the device's or Whisper's message, never the transcript (RNF-11).
     if let Update::Failed { error } = &update {
         log::warn!("dictation failed: {error}");
     }
-    if let Err(e) = app.emit(DICTATION_CHANGED, update) {
+    let owner = *app.state::<Dictation>().owner.lock().unwrap();
+    let sent = match update {
+        Update::Downloading { .. } | Update::Ready | Update::Cancelled => {
+            app.emit(DICTATION_CHANGED, update)
+        }
+        _ => app.emit_to(owner, DICTATION_CHANGED, update),
+    };
+    if let Err(e) = sent {
         log::warn!("dictation update not sent: {e}");
     }
 }

@@ -1,7 +1,7 @@
 //! studyAid runs in WSL with Docker. Its repo's Windows shortcut installs
 //! `%LOCALAPPDATA%\studyAid\studyAid-window.ps1` with the WSL distro and the repo's path filled in;
-//! Nexus reads them there and starts and stops the app as that window does
-//! (`scripts/start.sh --background`, `scripts/stop.sh`).
+//! Nexus reads them there and starts the app as that window does (`scripts/start.sh --background`) when it isn't
+//! running. It keeps running after its view closes and after Nexus quits.
 
 use std::env;
 use std::os::windows::process::CommandExt;
@@ -9,16 +9,16 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
+use hmac::{Hmac, KeyInit, Mac};
 use regex::Regex;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use sha2::Sha256;
 use tauri::{App, AppHandle, Manager, Url};
 use tokio::io::AsyncWriteExt;
 use tokio::sync::Mutex;
 
 use super::voice::Voice;
 use super::{goals, study_time};
-use crate::adapters::windows::app_probe::WindowsAppProbe;
-use crate::ports::app_probe::AppProbe;
 
 /// `main_window` names each module's webview `web-<module>`; capabilities/studyaid.json grants it the voice.
 const WEBVIEW: &str = "web-studyaid";
@@ -26,7 +26,9 @@ const WEBVIEW: &str = "web-studyaid";
 const START_TIMEOUT: Duration = Duration::from_secs(600);
 /// A cold WSL boot takes seconds; a stuck `wsl.exe` must not hold the server's lock forever.
 const WSL_TIMEOUT: Duration = Duration::from_secs(90);
-/// How long studyAid keeps running with its view left.
+/// `docker info` answers at once with Docker up or down; longer means it isn't usable yet.
+const DOCKER_TIMEOUT: Duration = Duration::from_secs(20);
+/// How long its view stays open after it was left.
 const IDLE: Duration = Duration::from_secs(600);
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 /// The web's port and its API key, as `scripts/start.sh` finds them. Run in the repo's folder.
@@ -38,6 +40,8 @@ echo
 
 /// The address that gives the webview the API key.
 pub const UNLOCK_PATH: &str = "/api/unlock";
+/// The address that signs a nonce with the API key (studyAid's app/server/src/http/api-token.ts).
+const PROOF_PATH: &str = "/api/proof";
 
 /// Reaches the UI as `{ code, detail }`.
 #[derive(Debug, Serialize, thiserror::Error)]
@@ -107,43 +111,49 @@ pub async fn start(app: &AppHandle) -> Result<Url, StudyAidError> {
         }
     }
     let install = Install::find()?;
-    let (port, _) = install.settings().await?;
+    let (port, mut key) = install.settings().await?;
     let web = Url::parse(&format!("http://127.0.0.1:{port}/")).expect("valid address");
-    // The key and the voice go only to a web Nexus starts itself: any local process could be listening on the port
-    // (RNF-08). A studyAid started from its own shortcut stops here and starts again below; anything else keeps it.
-    if answers(&web).await {
-        log::info!("studyAid's port already answers: stopping it to start it from Nexus");
-        install.stop_and_wait().await;
-        if !gone(&web).await {
-            return Err(StudyAidError::PortTaken(port));
+    // The key and the voice go only to studyAid, never to another local process on its port (RNF-08): what answers
+    // there must prove it holds the key, without being sent it. A studyAid already running (its shortcut's, or one
+    // Nexus started before) is used as it is.
+    if answers(&web).await && proves(&web, &key).await {
+        log::info!("studyAid already running");
+    } else {
+        if answers(&web).await {
+            // A studyAid from before the proof stops here and starts again below; anything else keeps the port.
+            log::info!("studyAid's port answers without the proof: restarting it");
+            install.stop_and_wait().await;
+            if !gone(&web).await {
+                return Err(StudyAidError::PortTaken(port));
+            }
         }
+        start_docker(&install).await;
+        // Shown in Nexus's window: studyAid's start must not also open it in the browser (RF-34).
+        let start = install.wsl(&[
+            "env",
+            "STUDYAID_NO_BROWSER=1",
+            "bash",
+            "scripts/start.sh",
+            "--background",
+        ]);
+        let child = tokio::process::Command::from(start)
+            .spawn()
+            .map_err(|e| StudyAidError::NotInstalled(format!("wsl.exe: {e}")))?;
+        // A failed start leaves nothing running.
+        if let Err(e) = wait_until_up(&web, child).await {
+            install.stop();
+            return Err(e);
+        }
+        // start.sh writes the key before the server starts.
+        key = install.settings().await?.1;
+        log::info!("studyAid started");
     }
-    start_docker();
-    // Shown in Nexus's window: studyAid's start must not also open it in the browser (RF-34).
-    let start = install.wsl(&[
-        "env",
-        "STUDYAID_NO_BROWSER=1",
-        "bash",
-        "scripts/start.sh",
-        "--background",
-    ]);
-    let child = tokio::process::Command::from(start)
-        .spawn()
-        .map_err(|e| StudyAidError::NotInstalled(format!("wsl.exe: {e}")))?;
-    // A failed start leaves nothing running.
-    if let Err(e) = wait_until_up(&web, child).await {
-        install.stop();
-        return Err(e);
-    }
-    // start.sh writes the key before the server starts.
-    let (_, key) = install.settings().await?;
     let url = match key.len() {
         64 => web
             .join(&format!("{}?token={key}", &UNLOCK_PATH[1..]))
             .expect("valid path"),
         _ => web.clone(),
     };
-    log::info!("studyAid running");
     // What was studied while Nexus wasn't reading (its own shortcut, a stop before a session ended).
     let (handle, read_web, read_key) = (app.clone(), web.clone(), key.clone());
     tauri::async_runtime::spawn(async move {
@@ -159,7 +169,7 @@ pub async fn start(app: &AppHandle) -> Result<Url, StudyAidError> {
     Ok(url)
 }
 
-/// Its view was left: studyAid stops unless it shows again within `IDLE`.
+/// Its view was left: the view closes unless it shows again within `IDLE`.
 pub fn left(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -185,38 +195,28 @@ pub fn left(app: &AppHandle) {
     });
 }
 
-/// The window closed, the view idled or the module was turned off: its webview and any dictation go too.
+/// The window closed, the view idled or the module was turned off: its webview and any dictation go. studyAid itself
+/// keeps running, as Nexus does on quitting: the next open uses it at once (RF-34).
 pub async fn stop(app: &AppHandle) {
     let server = app.state::<Server>();
     let Some(running) = server.0.lock().await.running.take() else {
         return;
     };
-    if let Some(webview) = app.get_webview(WEBVIEW)
-        && let Err(e) = webview.close()
-    {
-        log::warn!("studyAid: its view not closed: {e}");
+    // Its tab (RF-34) first: it shows nothing without the page under it.
+    for label in [crate::web_tab::label(WEBVIEW), WEBVIEW.to_string()] {
+        if let Some(webview) = app.get_webview(&label)
+            && let Err(e) = webview.close()
+        {
+            log::warn!("studyAid: its view not closed: {e}");
+        }
     }
     if let Some(voice) = app.try_state::<Voice>() {
         voice.cancel();
     }
-    // The last session so far, before studyAid goes; one still open is read again next time, under the same id.
+    // The last session so far, before Nexus stops reading; one still open is read again next time, under the same id.
     study_time::sync(app, &running.web, &running.key).await;
     // What this sitting closed, so the reminder doesn't count it as missing.
     goals::sync(app, &running.web, &running.key).await;
-    running.install.stop();
-}
-
-/// Nexus quits: nothing can be awaited.
-pub fn stop_on_exit(app: &AppHandle) {
-    let server = app.state::<Server>();
-    let install = match server.0.try_lock() {
-        Ok(mut state) => state.running.take().map(|r| r.install),
-        // A start under way: stop.sh stops it too.
-        Err(_) => Install::find().ok(),
-    };
-    if let Some(install) = install {
-        install.stop();
-    }
 }
 
 impl Install {
@@ -242,7 +242,7 @@ impl Install {
         }
     }
 
-    /// A command in WSL at the repo, with no console window. A std one: `stop_on_exit` runs outside tokio.
+    /// A command in WSL at the repo, with no console window.
     fn wsl(&self, args: &[&str]) -> Command {
         let mut command = Command::new("wsl.exe");
         command
@@ -296,7 +296,7 @@ impl Install {
         }
     }
 
-    /// Fire and forget: it outlives Nexus when it quits.
+    /// Fire and forget: after a failed start.
     fn stop(&self) {
         if let Err(e) = self.wsl(&["bash", "scripts/stop.sh"]).spawn() {
             log::warn!("studyAid not stopped: {e}");
@@ -304,21 +304,29 @@ impl Install {
     }
 }
 
-/// start.sh waits for Docker but doesn't start it; studyAid's window does, and so does Nexus.
-fn start_docker() {
-    let running = WindowsAppProbe.snapshot().is_ok_and(|snapshot| {
-        snapshot
-            .processes
-            .iter()
-            .any(|p| p.name.eq_ignore_ascii_case("Docker Desktop.exe"))
-    });
-    let Some(program_files) = env::var_os("ProgramFiles") else {
+/// start.sh waits for Docker but doesn't start it; studyAid's window does, and so does Nexus. Docker is up when its
+/// engine answers in studyAid's distro; only then is it left alone. Otherwise Docker Desktop's own CLI starts it,
+/// which has no flag to keep its window down: whether its dashboard opens is its setting "Open Docker Dashboard when
+/// Docker Desktop starts".
+async fn start_docker(install: &Install) {
+    let mut info = tokio::process::Command::from(install.wsl(&["docker", "info"]));
+    let up = tokio::time::timeout(DOCKER_TIMEOUT, info.kill_on_drop(true).status())
+        .await
+        .is_ok_and(|ran| ran.is_ok_and(|status| status.success()));
+    if up {
+        log::info!("Docker already running");
+        return;
+    }
+    let (Some(program_files), Some(windows)) = (env::var_os("ProgramFiles"), env::var_os("SystemRoot")) else {
         return;
     };
-    let docker = PathBuf::from(program_files).join(r"Docker\Docker\Docker Desktop.exe");
-    if !running
-        && docker.exists()
-        && let Err(e) = Command::new(docker).spawn()
+    // Through the shell, as the Start menu does: Docker Desktop is the shell's process, not Nexus's, so closing or
+    // restarting Nexus never stops it.
+    let desktop = PathBuf::from(program_files).join(r"Docker\Docker\Docker Desktop.exe");
+    log::info!("Docker not running: starting Docker Desktop through the shell");
+    if let Err(e) = Command::new(PathBuf::from(windows).join("explorer.exe"))
+        .arg(desktop)
+        .spawn()
     {
         log::warn!("Docker Desktop not started: {e}");
     }
@@ -358,13 +366,42 @@ async fn gone(web: &Url) -> bool {
 
 /// At 127.0.0.1: WSL forwards it, not always `::1`.
 async fn answers(web: &Url) -> bool {
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(2))
-        .build()
-        .expect("http client");
-    client
+    client()
         .get(web.clone())
         .send()
         .await
         .is_ok_and(|response| response.status().is_success())
+}
+
+/// What answers at `web` holds `key`: it signs a fresh nonce with it (HMAC-SHA256), so the key is never sent.
+async fn proves(web: &Url, key: &str) -> bool {
+    #[derive(Deserialize)]
+    struct Proof {
+        proof: String,
+    }
+    let hex = |bytes: &[u8]| bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
+    let mut nonce = [0u8; 32];
+    if key.len() != 64 || getrandom::fill(&mut nonce).is_err() {
+        return false;
+    }
+    let nonce = hex(&nonce);
+    let address = web
+        .join(&format!("{}?nonce={nonce}", &PROOF_PATH[1..]))
+        .expect("valid path");
+    let Ok(response) = client().get(address).send().await else {
+        return false;
+    };
+    let Ok(Proof { proof }) = response.json::<Proof>().await else {
+        return false;
+    };
+    let mut mac = Hmac::<Sha256>::new_from_slice(key.as_bytes()).expect("HMAC takes any key");
+    mac.update(format!("studyaid-proof:{nonce}").as_bytes());
+    hex(&mac.finalize().into_bytes()) == proof
+}
+
+fn client() -> reqwest::Client {
+    reqwest::Client::builder()
+        .timeout(Duration::from_secs(2))
+        .build()
+        .expect("http client")
 }

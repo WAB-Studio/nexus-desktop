@@ -22,10 +22,17 @@ pub fn download_whisper_model(app: AppHandle, model: WhisperModel) {
     dictation::download_model(&app, model);
 }
 
-/// RF-06: Esc or × on the bar ends its voice session; a blur never does.
+/// RF-06: Esc or × ends the voice session of the window that dictates (the bar, Home's ask field); a blur never
+/// does, and another window's Esc leaves it alone.
 #[tauri::command]
-pub fn cancel_dictation(app: AppHandle) {
-    dictation::cancel(&app);
+pub fn cancel_dictation(app: AppHandle, window: tauri::Window) {
+    dictation::cancel_from(&app, window.label());
+}
+
+/// RF-06: Home's ask field took or left the focus; meanwhile Ctrl+Space dictates into it.
+#[tauri::command]
+pub fn dictation_field(app: AppHandle, focused: bool) {
+    dictation::field(&app, crate::main_window::LABEL, focused);
 }
 
 /// Stops the dictation model's download: its partial file is deleted and the last installed model stays chosen.

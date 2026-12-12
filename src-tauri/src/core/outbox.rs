@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 use std::time::Instant;
 
+use futures_util::future::join_all;
 use serde::Serialize;
 use serde_json::Value;
 use tokio::sync::Mutex;
@@ -48,10 +49,13 @@ pub fn warnings(answer: &Value) -> Vec<String> {
         .collect()
 }
 
+/// How many parts of a card (RF-70) are sent at once after the first.
+const PARTS_AT_ONCE: usize = 4;
+
 pub struct Outbox {
     store: Arc<dyn Store>,
     connectors: RwLock<HashMap<String, Arc<dyn ModuleConnector>>>,
-    // One delivery at a time: two Enters on the same command never send it twice.
+    // One delivery (or one card's parts) at a time: two Enters on the same command never send it twice.
     sending: Mutex<()>,
 }
 
@@ -84,6 +88,12 @@ impl Outbox {
     /// `confirm`, with the app's answer; `None` when the command had already been sent.
     pub async fn confirm_answer(&self, command: &Command) -> Result<Option<Value>, PortError> {
         let _sending = self.sending.lock().await;
+        self.send(command).await
+    }
+
+    /// `confirm_answer` without taking the `sending` lock, so a card's parts can go together under one lock. Each
+    /// store call takes its own connection lock and touches only this command's row, so parts may run concurrently.
+    async fn send(&self, command: &Command) -> Result<Option<Value>, PortError> {
         let name = format!(
             "{}.{} command {}",
             command.module, command.action, command.id
@@ -112,6 +122,64 @@ impl Outbox {
             self.store.mark_failed(command.id).await?;
         }
         result.map(Some)
+    }
+
+    /// Enter or Retry on a card (RF-39), answering the app's warnings. A card that stands for several writes (RF-70:
+    /// several Nodex notes) goes as one command per part, each its own row in the history; a part that fails doesn't
+    /// stop the rest, and a Retry skips the parts already sent. A part the app didn't answer makes the whole
+    /// `Unavailable` (Retry sends what is left); else the refused parts come back as one `Failed`, each by name with
+    /// its reason, in the card's order.
+    pub async fn confirm_card(&self, command: &Command) -> Result<Vec<String>, PortError> {
+        let parts = self
+            .connector(&command.module)
+            .and_then(|connector| connector.parts(command));
+        let Some(parts) = parts else {
+            let answer = self.confirm_answer(command).await?;
+            return Ok(answer.as_ref().map(warnings).unwrap_or_default());
+        };
+        let _sending = self.sending.lock().await;
+        // The first part goes alone, so a folder the parts share is created once; the rest go a few at a time.
+        let mut results = Vec::with_capacity(parts.len());
+        if let Some(first) = parts.first() {
+            results.push(self.send_part(first).await);
+        }
+        // Chunks joined in place rather than a stream of closures: a closure's borrowed future isn't general enough
+        // for the Send check a Tauri command makes.
+        for chunk in parts.get(1..).unwrap_or_default().chunks(PARTS_AT_ONCE) {
+            let mut sends = Vec::with_capacity(chunk.len());
+            for part in chunk {
+                sends.push(self.send_part(part));
+            }
+            results.extend(join_all(sends).await);
+        }
+        let mut flagged = Vec::new();
+        let mut unanswered = None;
+        let mut refused = Vec::new();
+        for (name, result) in results {
+            match result {
+                Ok(answer) => flagged.extend(answer.as_ref().map(warnings).unwrap_or_default()),
+                Err(e @ (PortError::Unavailable(_) | PortError::SignInRequired(_))) => {
+                    unanswered = unanswered.or(Some(e));
+                }
+                Err(PortError::Failed(detail) | PortError::Refused { detail, .. }) => {
+                    refused.push(format!("«{name}»: {detail}"));
+                }
+            }
+        }
+        if let Some(e) = unanswered {
+            return Err(e);
+        }
+        if !refused.is_empty() {
+            return Err(PortError::Failed(refused.join("; ")));
+        }
+        Ok(flagged)
+    }
+
+    async fn send_part<'a>(
+        &self,
+        (name, part): &'a (String, Command),
+    ) -> (&'a str, Result<Option<Value>, PortError>) {
+        (name.as_str(), self.send(part).await)
     }
 
     /// A command is being sent right now.
