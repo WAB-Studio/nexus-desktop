@@ -25,7 +25,7 @@ use crate::core::module::ModuleSpec;
 use crate::ports::extractor::Extractor;
 use crate::ports::{Image, Interpretation, Interpreter, PortError};
 
-/// The eval's pick (docs/eval-2026-12-10.md): the fastest model with at least 95 % accuracy. Settings (RF-40)
+/// The eval's pick (`SPEC.md` › Model eval): the fastest model with at least 95 % accuracy. Settings (RF-40)
 /// changes it.
 pub const DEFAULT_MODEL: &str = "claude-opus-5-5";
 /// The models Settings offers, fastest first.

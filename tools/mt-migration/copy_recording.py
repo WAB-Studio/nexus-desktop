@@ -13,7 +13,7 @@ import wave
 from datetime import datetime, timezone
 
 RATE = 16000
-CHUNK = 60 * RATE  # Nexus records 60 s chunks per channel (docs/decisions.md, "Meetings audio")
+CHUNK = 60 * RATE  # Nexus records 60 s chunks per channel (docs/decisions.md, Meetings)
 
 
 def iso(ms):
