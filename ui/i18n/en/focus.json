@@ -7,6 +7,7 @@
     "on": "On"
   },
   "closed": "Focus mode: closed {{game}}",
+  "blocked": "Focus mode: blocked {{site}}",
   "settings": {
     "switch": "Focus mode",
     "proxyInUse": "Sites aren't blocked: you have your own proxy set in Windows, and Nexus doesn't replace it.",

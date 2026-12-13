@@ -7,6 +7,7 @@
     "on": "Activado"
   },
   "closed": "Modo enfoque: cerré {{game}}",
+  "blocked": "Modo enfoque: bloqueé {{site}}",
   "settings": {
     "switch": "Modo enfoque",
     "proxyInUse": "Las páginas no se bloquean: tienes un proxy propio configurado en Windows y Nexus no lo reemplaza.",

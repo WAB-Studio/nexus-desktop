@@ -3,9 +3,10 @@
 //!
 //! Websites are blocked through the person's proxy settings, not the browsers' `URLBlocklist` policy: Windows
 //! lets only an administrator write `HKCU\Software\Policies`, and Nexus installs without one. Nexus serves a PAC
-//! script on 127.0.0.1 that sends the blocked domains to a closed port; Chrome, Edge, Brave and Firefox (on its
-//! default "use system proxy") all follow it. With Nexus closed the script can't be fetched and the browsers go
-//! direct, so nothing stays blocked behind its back.
+//! script on 127.0.0.1 that sends the blocked domains to a port of Nexus's own, which refuses every request and
+//! tells the person which site it blocked (a browser shows its own error for a proxy's answer to HTTPS, never a page
+//! of Nexus's); Chrome, Edge, Brave and Firefox (on its default "use system proxy") all follow it. With Nexus closed
+//! the script can't be fetched and the browsers go direct, so nothing stays blocked behind its back.
 
 pub mod runtime;
 pub mod suggestions;
@@ -162,9 +163,21 @@ pub fn domain_of(entry: &str) -> Option<String> {
     valid.then(|| host.to_string())
 }
 
-/// The PAC the browsers fetch: each blocked domain and its subdomains go to a closed port, so the page can't load;
-/// the rest go direct. Only the host is matched: browsers hide an HTTPS page's path from a PAC.
-pub fn pac_script(sites: &[String]) -> String {
+/// The listed site a request to Nexus's blocking port asked for: its first line, `CONNECT www.tiktok.com:443 …` for
+/// HTTPS or `GET http://tiktok.com/ …`, matched to the site or a subdomain of it.
+pub fn blocked_site(request: &[u8], sites: &[String]) -> Option<String> {
+    let line = String::from_utf8_lossy(request);
+    let host = domain_of(line.lines().next()?.split_whitespace().nth(1)?)?;
+    sites
+        .iter()
+        .map(String::as_str)
+        .filter_map(domain_of)
+        .find(|site| host == *site || host.ends_with(&format!(".{site}")))
+}
+
+/// The PAC the browsers fetch: each blocked domain and its subdomains go to Nexus's blocking port (`gate`), so the
+/// page can't load; the rest go direct. Only the host is matched: browsers hide an HTTPS page's path from a PAC.
+pub fn pac_script(sites: &[String], gate: u16) -> String {
     let blocked: Vec<String> = sites
         .iter()
         .map(String::as_str)
@@ -176,7 +189,7 @@ pub fn pac_script(sites: &[String]) -> String {
          function FindProxyForURL(url, host) {{\n\
          \x20 host = host.toLowerCase();\n\
          \x20 for (var i = 0; i < blocked.length; i++) {{\n\
-         \x20   if (host == blocked[i] || dnsDomainIs(host, \".\" + blocked[i])) return \"PROXY 127.0.0.1:9\";\n\
+         \x20   if (host == blocked[i] || dnsDomainIs(host, \".\" + blocked[i])) return \"PROXY 127.0.0.1:{gate}\";\n\
          \x20 }}\n\
          \x20 return \"DIRECT\";\n\
          }}\n"
@@ -211,6 +224,25 @@ mod tests {
         // Seen once, not closed again on the next look.
         assert!(guard.tick(&processes, &focus(true)).is_empty());
         assert_eq!(processes.killed(), [9]);
+    }
+
+    #[test]
+    fn a_request_to_the_blocking_port_names_its_listed_site() {
+        let sites = vec!["tiktok.com".to_string(), "x.com".to_string()];
+        let site = |line: &str| blocked_site(line.as_bytes(), &sites);
+        assert_eq!(
+            site("CONNECT www.tiktok.com:443 HTTP/1.1\r\nHost: www.tiktok.com:443\r\n\r\n")
+                .as_deref(),
+            Some("tiktok.com")
+        );
+        assert_eq!(
+            site("GET http://x.com/home HTTP/1.1\r\n").as_deref(),
+            Some("x.com")
+        );
+        // Not a subdomain, nor a request at all.
+        assert_eq!(site("CONNECT notx.com:443 HTTP/1.1\r\n"), None);
+        assert_eq!(site(""), None);
+        assert!(pac_script(&sites, 5123).contains("PROXY 127.0.0.1:5123"));
     }
 
     #[test]
