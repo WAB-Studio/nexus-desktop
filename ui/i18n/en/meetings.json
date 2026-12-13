@@ -1,5 +1,13 @@
 {
   "name": "Meetings",
+  "actions": {
+    "start_recording": "Start recording",
+    "stop_recording": "Stop recording"
+  },
+  "saved": "Done.",
+  "fromBar": {
+    "notRecording": "Nothing is recording."
+  },
   "question": {
     "record": "Record this meeting?",
     "recover": "A recording was cut short. Keep it?"

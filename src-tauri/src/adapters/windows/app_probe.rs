@@ -62,7 +62,12 @@ pub fn processes() -> Result<Vec<ProcessInfo>, PortError> {
 }
 
 fn windows() -> Vec<WindowInfo> {
-    let mut found: Vec<WindowInfo> = Vec::new();
+    top_windows().into_iter().map(|(_, info)| info).collect()
+}
+
+/// The visible top-level windows with their handles, front to back (`EnumWindows` follows the Z order).
+pub(crate) fn top_windows() -> Vec<(HWND, WindowInfo)> {
+    let mut found: Vec<(HWND, WindowInfo)> = Vec::new();
     unsafe {
         // `visit` stops the enumeration early by returning FALSE, which Windows reports as an error.
         let _ = EnumWindows(Some(visit), LPARAM(&mut found as *mut _ as isize));
@@ -71,9 +76,9 @@ fn windows() -> Vec<WindowInfo> {
 }
 
 unsafe extern "system" fn visit(window: HWND, found: LPARAM) -> BOOL {
-    let found = unsafe { &mut *(found.0 as *mut Vec<WindowInfo>) };
+    let found = unsafe { &mut *(found.0 as *mut Vec<(HWND, WindowInfo)>) };
     if let Some(info) = unsafe { window_info(window) } {
-        found.push(info);
+        found.push((window, info));
     }
     true.into()
 }

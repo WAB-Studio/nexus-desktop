@@ -116,8 +116,10 @@ pub fn show(app: &AppHandle) {
     let bar = app
         .get_webview_window(LABEL)
         .expect("the bar window lives as long as the app");
-    // RF-57: the screen as it is before the bar covers part of it, in case Claude needs to look at it.
+    // RF-57: the screen as it is before the bar covers part of it, in case Claude needs to look at it. RF-71: the
+    // window the person was in, which "minimize this" or a typed reply means.
     if !bar.is_visible().unwrap_or(false) {
+        crate::adapters::windows::window_control::remember_front();
         crate::screen::grab(app);
     }
     on_cursor_monitor(app, &bar);

@@ -1,5 +1,13 @@
 {
   "name": "Reuniones",
+  "actions": {
+    "start_recording": "Empezar a grabar",
+    "stop_recording": "Parar la grabación"
+  },
+  "saved": "Hecho.",
+  "fromBar": {
+    "notRecording": "No hay nada grabando."
+  },
   "question": {
     "record": "¿Grabo esta reunión?",
     "recover": "Una grabación quedó cortada. ¿Conservarla?"

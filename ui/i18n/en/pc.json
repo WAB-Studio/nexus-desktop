@@ -1,0 +1,17 @@
+{
+  "name": "PC",
+  "actions": {
+    "close_window": "Close window",
+    "lock": "Lock",
+    "sleep": "Sleep",
+    "type_text": "Type"
+  },
+  "fields": {
+    "window": "Window",
+    "text": "Text"
+  },
+  "saved": "Done.",
+  "errors": {
+    "password": "That's a password field: Nexus never types there."
+  }
+}

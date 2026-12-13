@@ -24,6 +24,7 @@ use rmcp::{ErrorData, ServerHandler};
 use serde_json::Value;
 
 use super::McpServers;
+use super::pc::{self, PcServer};
 use super::screen::{self, ScreenServer};
 use crate::adapters::claude::McpServer;
 use crate::modules::meetings;
@@ -38,6 +39,8 @@ pub struct Reads {
     screen: ScreenServer,
     /// RF-62: `list_reminders`.
     reminders: Option<ReminderTools>,
+    /// RF-71 to RF-73: the PC and Nexus's own views, always offered.
+    pc: Option<PcServer>,
     key: String,
     base: String,
     /// App address → the tools Claude may call there, so `tools/list` is read once per app.
@@ -51,6 +54,7 @@ impl Reads {
         meetings: Option<Arc<dyn MeetingStore>>,
         screen: ScreenServer,
         reminders: Option<ReminderTools>,
+        pc: Option<PcServer>,
     ) -> std::io::Result<(Arc<Self>, StdListener)> {
         let listener = StdListener::bind("127.0.0.1:0")?;
         listener.set_nonblocking(true)?;
@@ -59,6 +63,7 @@ impl Reads {
             meetings,
             screen,
             reminders,
+            pc,
             key: new_key()?,
             base: format!("http://{}", listener.local_addr()?),
             allowed: Mutex::default(),
@@ -97,6 +102,14 @@ impl Reads {
             );
             router = router.route_service(&format!("/{}/mcp", reminders::NAME), service);
         }
+        if let Some(tools) = self.pc.clone() {
+            let service = StreamableHttpService::new(
+                move || Ok(tools.clone()),
+                LocalSessionManager::default().into(),
+                config(),
+            );
+            router = router.route_service(&format!("/{}/mcp", pc::NAME), service);
+        }
         if let Some(store) = &self.meetings {
             router = router.nest(
                 &format!("/{}", meetings::ID),
@@ -108,7 +121,7 @@ impl Reads {
     }
 
     /// The servers Claude gets: one per module `enabled` lets through that has something to read, plus the
-    /// screen's when `screen` (RF-57).
+    /// screen's when `screen` (RF-57) and the PC's (RF-71).
     pub fn for_claude(&self, enabled: impl Fn(&str) -> bool, screen: bool) -> Vec<McpServer> {
         let apps = self.servers.targets().into_keys();
         let apps = apps.filter(|module| !self.servers.queries(module).is_empty());
@@ -117,9 +130,11 @@ impl Reads {
             .into_iter()
             .chain(self.reminders.as_ref().map(|_| reminders::NAME.to_string()));
         let screen = screen.then(|| screen::NAME.to_string());
+        let pc = self.pc.as_ref().map(|_| pc::NAME.to_string());
         apps.chain(local)
             .filter(|module| enabled(module))
             .chain(screen)
+            .chain(pc)
             .map(|module| McpServer {
                 url: format!("{}/{module}/mcp", self.base),
                 token: self.key.clone(),

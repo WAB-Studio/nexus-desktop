@@ -4,6 +4,7 @@
 mod client;
 mod connector;
 pub mod local;
+pub mod pc;
 pub mod reads;
 pub mod screen;
 

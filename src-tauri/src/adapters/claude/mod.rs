@@ -20,6 +20,7 @@ use tokio::sync::Notify;
 
 pub use protocol::McpServer;
 
+use crate::adapters::mcp::pc::NAME as PC;
 use crate::adapters::mcp::screen::NAME as SCREEN;
 use crate::core::command::Draft;
 use crate::core::module::ModuleSpec;
@@ -106,10 +107,14 @@ impl ClaudeInterpreter {
 }
 
 /// The read servers a phrase gets: only the offered modules', so a module that is off, or not the one picked, can't
-/// be consulted; plus the screen's (RF-57), which is no module and is in `all` only while Settings allow it.
+/// be consulted; plus the screen's (RF-57), which is no module and is in `all` only while Settings allow it, and the
+/// PC's (RF-71), which acts on Windows and Nexus whatever the phrase's module.
 pub fn servers_for(all: &[McpServer], modules: &[ModuleSpec]) -> Vec<McpServer> {
     all.iter()
-        .filter(|server| server.name == SCREEN || modules.iter().any(|m| m.id == server.name))
+        .filter(|server| {
+            [SCREEN, PC].contains(&server.name.as_str())
+                || modules.iter().any(|m| m.id == server.name)
+        })
         .cloned()
         .collect()
 }
