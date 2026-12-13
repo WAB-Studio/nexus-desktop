@@ -102,7 +102,7 @@ pub async fn interpret(
     )
     .await;
     // RF-57: a screen frame Claude didn't ask for is dropped with the request.
-    crate::screen::release(&app);
+    crate::screen::release(&app, "the request ended");
     let ms = started.elapsed().as_millis();
     match &reply {
         Ok(BarReply::Card { card }) => log::info!(

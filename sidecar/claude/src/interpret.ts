@@ -5,6 +5,7 @@ import { findClaude } from "./claude-path.js";
 import { userPrompt } from "./prompt.js";
 import type { Failure, Reply, Request } from "./protocol.js";
 import { classify } from "./reason.js";
+import { logRun } from "./run-log.js";
 import { options, prepare, run, withImage } from "./session.js";
 
 export class InterpretError extends Error {
@@ -35,6 +36,7 @@ export async function interpret(request: Request, piece: (text: string) => void)
     const query = await run(withImage(userPrompt(request), request.image), settings);
     running.set(request.id, query);
     for await (const message of query) {
+      logRun(message);
       stream.see(message);
       if (message.type === "result") result = message;
     }

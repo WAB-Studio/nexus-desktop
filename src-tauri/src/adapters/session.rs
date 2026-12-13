@@ -111,8 +111,11 @@ pub fn feed_claude(app: &AppHandle) {
     };
     let registry = app.state::<Registry>();
     let registry = registry.read().unwrap();
-    claude.set_mcp_servers(reads.for_claude(
+    let servers = reads.for_claude(
         |module| registry.enabled_module(module).is_ok(),
         crate::screen::enabled(app),
-    ));
+    );
+    let names: Vec<_> = servers.iter().map(|s| s.name.as_str()).collect();
+    log::info!("Claude's read servers: [{}]", names.join(", "));
+    claude.set_mcp_servers(servers);
 }

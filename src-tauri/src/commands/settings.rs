@@ -170,7 +170,7 @@ pub fn set_wake_screenshot(
     state.update(|s| s.wake_screenshot = Some(enabled))?;
     crate::adapters::session::feed_claude(&app);
     if !enabled {
-        crate::screen::release(&app);
+        crate::screen::release(&app, "Screenshot turned off");
     }
     Ok(())
 }

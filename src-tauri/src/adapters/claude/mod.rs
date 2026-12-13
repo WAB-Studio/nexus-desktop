@@ -20,6 +20,7 @@ use tokio::sync::Notify;
 
 pub use protocol::McpServer;
 
+use crate::adapters::mcp::screen::NAME as SCREEN;
 use crate::core::command::Draft;
 use crate::core::module::ModuleSpec;
 use crate::ports::extractor::Extractor;
@@ -104,6 +105,15 @@ impl ClaudeInterpreter {
     }
 }
 
+/// The read servers a phrase gets: only the offered modules', so a module that is off, or not the one picked, can't
+/// be consulted; plus the screen's (RF-57), which is no module and is in `all` only while Settings allow it.
+pub fn servers_for(all: &[McpServer], modules: &[ModuleSpec]) -> Vec<McpServer> {
+    all.iter()
+        .filter(|server| server.name == SCREEN || modules.iter().any(|m| m.id == server.name))
+        .cloned()
+        .collect()
+}
+
 #[async_trait]
 impl Interpreter for ClaudeInterpreter {
     async fn interpret(
@@ -120,15 +130,12 @@ impl Interpreter for ClaudeInterpreter {
                 "Claude is unreachable (test scenario)".into(),
             ));
         }
-        // Only the offered modules' read tools: a module that is off, or not the one picked, can't be consulted.
-        let mcp_servers: Vec<_> = self
-            .mcp_servers
-            .read()
-            .unwrap()
-            .iter()
-            .filter(|server| modules.iter().any(|m| m.id == server.name))
-            .cloned()
-            .collect();
+        let mcp_servers = servers_for(&self.mcp_servers.read().unwrap(), modules);
+        let names: Vec<_> = mcp_servers.iter().map(|s| s.name.as_str()).collect();
+        log::info!(
+            "interpret: Claude gets the read servers [{}]",
+            names.join(", ")
+        );
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let model = self.model.read().unwrap().clone();
         let request = protocol::Request {

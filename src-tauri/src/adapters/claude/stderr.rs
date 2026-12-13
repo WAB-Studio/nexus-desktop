@@ -1,5 +1,7 @@
 //! What the sidecar (or Claude Code through it) wrote to stderr, reduced to known failure kinds for the log.
 //! The raw text is never kept: it can echo the phrase, and `logging::redact` can't tell plain words apart (RNF-11).
+//! The one exception is the sidecar's own `nexus-log: ` lines (`sidecar/claude/src/run-log.ts`), which carry only
+//! server and tool names, and are logged as they are.
 
 use std::sync::{Arc, Mutex};
 
@@ -34,6 +36,9 @@ const KINDS: &[(&str, &[&str])] = &[
     ),
 ];
 
+/// `sidecar/claude/src/run-log.ts`'s `LOG_PREFIX`.
+const LOG_PREFIX: &str = "nexus-log: ";
+
 /// The kinds seen so far. It is always read: a full pipe would block the process.
 #[derive(Clone, Default)]
 pub struct Stderr(Arc<Mutex<Seen>>);
@@ -56,6 +61,10 @@ impl Stderr {
     }
 
     pub fn note(&self, line: &str) {
+        if let Some(run) = line.trim().strip_prefix(LOG_PREFIX) {
+            log::info!("claude: {run}");
+            return;
+        }
         let line = line.trim().to_lowercase();
         if line.is_empty() {
             return;

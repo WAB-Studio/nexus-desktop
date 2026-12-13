@@ -59,11 +59,15 @@ pub fn show_bar_result(app: AppHandle) {
 }
 
 /// RF-01: the bar closed, or a blur or Esc left it open, and why: one of the UI's fixed codes, never what was typed.
+/// RF-57: a screen frame Claude didn't take goes when the bar closes, not when a blur leaves it open.
 #[tauri::command]
-pub fn log_bar_close(why: String, kept: bool) {
+pub fn log_bar_close(app: AppHandle, why: String, kept: bool) {
     match kept {
         true => log::info!("bar: close refused ({why})"),
-        false => log::info!("bar: closed ({why})"),
+        false => {
+            log::info!("bar: closed ({why})");
+            crate::screen::release(&app, "the bar closed");
+        }
     }
 }
 

@@ -29,17 +29,21 @@ impl HeldScreen {
         *self.lock() = Some(frame);
     }
 
-    /// The request ended or the bar closed: the frame is gone.
-    pub fn drop_frame(&self) {
-        self.lock().take();
+    /// The request ended or the bar closed: the frame is gone. Whether there was one.
+    pub fn drop_frame(&self) -> bool {
+        self.lock().take().is_some()
     }
 
     /// The `capture_screen` tool: the held frame as a base64 PNG, scaled to `LONG_EDGE`. It is handed over once.
     pub fn share(&self) -> Result<String, PortError> {
         let frame = self.lock().take().ok_or_else(|| {
+            log::warn!("screen: Claude asked for it, but no frame is held");
             PortError::Failed("no screen was captured when the bar opened".into())
         })?;
-        Ok(STANDARD.encode(desktop::png(&scaled(frame))?))
+        let (width, height) = (frame.width, frame.height);
+        let png = STANDARD.encode(desktop::png(&scaled(frame))?);
+        log::info!("screen: {width}x{height} frame handed to Claude");
+        Ok(png)
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, Option<Frame>> {
@@ -60,10 +64,15 @@ pub fn grab(app: &AppHandle) {
         return;
     };
     if !enabled(app) {
-        return held.drop_frame();
+        held.drop_frame();
+        log::info!("screen: not grabbed, Settings' Screenshot is off");
+        return;
     }
     match desktop::monitor_under_cursor() {
-        Ok(frame) => held.hold(frame),
+        Ok(frame) => {
+            log::info!("screen: {}x{} frame held", frame.width, frame.height);
+            held.hold(frame);
+        }
         Err(e) => {
             held.drop_frame();
             log::warn!("screen not captured: {e}");
@@ -71,10 +80,13 @@ pub fn grab(app: &AppHandle) {
     }
 }
 
-/// Drops the frame Claude didn't ask for.
-pub fn release(app: &AppHandle) {
-    if let Some(held) = app.try_state::<Arc<HeldScreen>>() {
-        held.drop_frame();
+/// Drops the frame Claude didn't ask for; `why` says when, for the log.
+pub fn release(app: &AppHandle, why: &str) {
+    let dropped = app
+        .try_state::<Arc<HeldScreen>>()
+        .is_some_and(|held| held.drop_frame());
+    if dropped {
+        log::info!("screen: frame dropped ({why})");
     }
 }
 
@@ -84,6 +96,7 @@ pub fn shown(app: &AppHandle, png: &str) {
     struct Shared<'a> {
         data: &'a str,
     }
+    log::info!("screen: the bar shows the thumbnail");
     if let Err(e) = app.emit_to(bar::LABEL, SHARED, Shared { data: png }) {
         log::warn!("screen thumbnail not shown: {e}");
     }
