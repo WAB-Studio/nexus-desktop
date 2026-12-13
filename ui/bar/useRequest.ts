@@ -1,7 +1,17 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode, errorDetail } from "../api/errors";
-import { interpret, MAX_PHRASE, type Attachment, type BarReply, type Card, type Draft, type Exchange } from "../api/interpret";
+import {
+  interpret,
+  MAX_PHRASE,
+  onClaudeStep,
+  type Attachment,
+  type BarReply,
+  type Card,
+  type Draft,
+  type Exchange,
+  type Step,
+} from "../api/interpret";
 import { confirm } from "../api/outbox";
 import type { Edit } from "../cards/edit";
 import { editCard, withGuesses } from "../cards/edit";
@@ -38,6 +48,8 @@ export function useRequest({ input, onDone, onSignIn }: Options) {
   const [replyCount, setReplyCount] = useState(0);
   const [thinking, setThinking] = useState(false);
   const [slow, setSlow] = useState(false);
+  // RF-74: the tool Claude is calling now, shown instead of "Thinking…".
+  const [step, setStep] = useState<Step | null>(null);
   // RF-05: an answer's text so far, while Claude writes it.
   const [streamed, setStreamed] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -67,9 +79,14 @@ export function useRequest({ input, onDone, onSignIn }: Options) {
 
   useEffect(() => {
     setSlow(false);
+    setStep(null);
     if (!thinking) return;
     const timer = window.setInterval(() => setSlow((was) => !was), SLOW_MS);
-    return () => window.clearInterval(timer);
+    const unlisten = onClaudeStep(setStep);
+    return () => {
+      window.clearInterval(timer);
+      unlisten.then((stop) => stop());
+    };
   }, [thinking]);
 
   const card = reply?.kind === "card" ? reply.card : null;
@@ -280,6 +297,7 @@ export function useRequest({ input, onDone, onSignIn }: Options) {
     card,
     thinking,
     slow,
+    step,
     streamed,
     notice,
     sendError,

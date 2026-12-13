@@ -1,0 +1,17 @@
+{
+  "name": "PC",
+  "actions": {
+    "close_window": "Cerrar ventana",
+    "lock": "Bloquear",
+    "sleep": "Suspender",
+    "type_text": "Escribir"
+  },
+  "fields": {
+    "window": "Ventana",
+    "text": "Texto"
+  },
+  "saved": "Hecho.",
+  "errors": {
+    "password": "Es un campo de contraseña: Nexus nunca escribe ahí."
+  }
+}

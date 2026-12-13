@@ -4,6 +4,7 @@ import { cancelDictation, cancelWhisperModel, downloadWhisperModel, type Dictati
 import { ActionButton, Button } from "../common/Button";
 import { DownloadProgress } from "../common/DownloadProgress";
 import { Icon } from "../common/Icon";
+import { Dots } from "./BarStates";
 
 /**
  * RF-06: what dictation is doing, under the input. With no voice model on this PC it asks before downloading it
@@ -55,6 +56,8 @@ export function DictationLine({
   return (
     <p className={`bar-line bar-${dictation.state}`} role="status">
       <span className="download-progress">
+        {/* RF-74: the microphone closed; the words are on their way, so the line never looks stuck. */}
+        {dictation.state === "transcribing" && <Dots />}
         {t(`dictation.${key}`)}
         {running && (
           <Button

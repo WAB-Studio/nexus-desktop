@@ -8,18 +8,19 @@ mod protocol;
 pub mod stderr;
 
 use std::path::PathBuf;
-use std::sync::RwLock;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use async_trait::async_trait;
 use serde_json::Value;
 use tauri::path::BaseDirectory;
-use tauri::{App, Manager, Runtime};
+use tauri::{App, Emitter, Manager, Runtime};
 use tokio::sync::Notify;
 
-pub use protocol::McpServer;
+pub use protocol::{McpServer, Step};
 
+use crate::adapters::mcp::pc::NAME as PC;
 use crate::adapters::mcp::screen::NAME as SCREEN;
 use crate::core::command::Draft;
 use crate::core::module::ModuleSpec;
@@ -43,6 +44,8 @@ const REPLY_TIMEOUT: Duration = Duration::from_secs(90);
 const PASTED_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 /// A long meeting's transcript takes a while to read.
 const EXTRACT_TIMEOUT: Duration = Duration::from_secs(10 * 60);
+/// RF-74: to the bar and the main window (Home's ask field), each tool Claude calls for a phrase, `Step`.
+pub const STEP: &str = "claude-step";
 
 pub struct ClaudeInterpreter {
     node: PathBuf,
@@ -65,6 +68,8 @@ pub struct ClaudeInterpreter {
     reachable: AtomicBool,
     /// The `offline` scenario: the PC itself is online, so the bar can't tell from `navigator.onLine`.
     offline: AtomicBool,
+    /// RF-74: where a phrase's steps go.
+    on_step: Arc<dyn Fn(&Step) + Send + Sync>,
 }
 
 impl ClaudeInterpreter {
@@ -106,10 +111,14 @@ impl ClaudeInterpreter {
 }
 
 /// The read servers a phrase gets: only the offered modules', so a module that is off, or not the one picked, can't
-/// be consulted; plus the screen's (RF-57), which is no module and is in `all` only while Settings allow it.
+/// be consulted; plus the screen's (RF-57), which is no module and is in `all` only while Settings allow it, and the
+/// PC's (RF-71), which acts on Windows and Nexus whatever the phrase's module.
 pub fn servers_for(all: &[McpServer], modules: &[ModuleSpec]) -> Vec<McpServer> {
     all.iter()
-        .filter(|server| server.name == SCREEN || modules.iter().any(|m| m.id == server.name))
+        .filter(|server| {
+            [SCREEN, PC].contains(&server.name.as_str())
+                || modules.iter().any(|m| m.id == server.name)
+        })
         .cloned()
         .collect()
 }
@@ -158,7 +167,8 @@ impl Interpreter for ClaudeInterpreter {
         // Made before the phrase goes, so an Esc right away isn't missed.
         let cancelled = self.cancel.notified();
         let mut forward = |text: &str| piece(text);
-        let ask = process::ask(
+        let step = |called: &Step| (self.on_step)(called);
+        let ask = process::ask_with_steps(
             slot,
             &self.node,
             &self.script,
@@ -166,6 +176,7 @@ impl Interpreter for ClaudeInterpreter {
             &request,
             limit,
             &mut forward,
+            &step,
         );
         let outcome = tokio::select! {
             outcome = ask => Some(outcome),
@@ -224,6 +235,11 @@ pub fn setup<R: Runtime>(app: &App<R>, model: Option<String>) -> tauri::Result<(
     let script = app.path().resolve("sidecar.mjs", BaseDirectory::Resource)?;
     // Node can't load a Windows verbatim path (`\\?\C:\…`, as the resolver returns it): EISDIR on `C:`.
     let script = std::path::PathBuf::from(script.to_string_lossy().trim_start_matches(r"\\?\"));
+    let handle = app.handle().clone();
+    let on_step = Arc::new(move |step: &Step| {
+        // A window that is closed or not listening just misses it.
+        let _ = handle.emit(STEP, step);
+    });
     app.manage(ClaudeInterpreter {
         node,
         script,
@@ -243,6 +259,7 @@ pub fn setup<R: Runtime>(app: &App<R>, model: Option<String>) -> tauri::Result<(
         cancel: Notify::new(),
         reachable: AtomicBool::new(true),
         offline: AtomicBool::default(),
+        on_step,
     });
     Ok(())
 }

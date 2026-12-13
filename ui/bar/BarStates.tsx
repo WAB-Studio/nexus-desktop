@@ -3,19 +3,35 @@ import check from "@fluentui/svg-icons/icons/checkmark_20_regular.svg?raw";
 import mic from "@fluentui/svg-icons/icons/mic_20_regular.svg?raw";
 import noClaude from "@fluentui/svg-icons/icons/plug_disconnected_20_regular.svg?raw";
 import offline from "@fluentui/svg-icons/icons/wifi_off_20_regular.svg?raw";
+import type { Step } from "../api/interpret";
+import { stepText } from "./steps";
 
-/** RF-01: Claude reads the phrase; three pulsing dots. `slow`: the line saying it is taking longer (`useRequest`). */
-export function Thinking({ slow }: { slow: boolean }) {
+/**
+ * RF-01: Claude reads the phrase; three pulsing dots. RF-74: `step`, the tool it calls now, names what it is doing;
+ * else `slow` switches to the line saying it is taking longer (`useRequest`).
+ */
+export function Thinking({ slow, step }: { slow: boolean; step: Step | null }) {
   const { t } = useTranslation();
+  const named = step && stepText(step);
+  const line = named
+    ? t(named[0], { ...named[1], module: named[1].module && t(`${named[1].module}.name`, { defaultValue: named[1].module }) })
+    : t(slow ? "bar.slow" : "bar.thinking");
   return (
     <div className="bar-state" role="status">
-      <span className="bar-dots" aria-hidden>
-        <span />
-        <span />
-        <span />
-      </span>
-      <span className="bar-state-text bar-state-muted">{t(slow ? "bar.slow" : "bar.thinking")}</span>
+      <Dots />
+      <span className="bar-state-text bar-state-muted">{line}</span>
     </div>
+  );
+}
+
+/** Three pulsing dots: something is under way. */
+export function Dots() {
+  return (
+    <span className="bar-dots" aria-hidden>
+      <span />
+      <span />
+      <span />
+    </span>
   );
 }
 
@@ -25,7 +41,10 @@ export function Saved({ module }: { module: string }) {
   return (
     <div className="bar-state" role="status">
       <span className="bar-badge bar-badge-ok" aria-hidden dangerouslySetInnerHTML={{ __html: check }} />
-      <span className="bar-state-text">{t("bar.saved", { module: t(`${module}.name`, { defaultValue: module }) })}</span>
+      <span className="bar-state-text">
+        {/* A module that saves nowhere (the PC, a recording) says it is done instead. */}
+        {t([`${module}.saved`, "bar.saved"], { module: t(`${module}.name`, { defaultValue: module }) })}
+      </span>
     </div>
   );
 }

@@ -18,6 +18,7 @@ pub mod edit;
 pub mod export;
 pub mod flac;
 pub mod forget;
+pub mod from_bar;
 pub mod import;
 pub mod live;
 pub mod manifest;
@@ -45,15 +46,28 @@ pub mod sync;
 pub mod tombstone;
 pub mod transcript;
 
-use crate::core::module::{ModuleSpec, ModuleView};
+use serde_json::json;
+
+use crate::core::module::{ActionSpec, ModuleSpec, ModuleView};
 
 pub const ID: &str = "meetings";
+pub const START: &str = "start_recording";
+pub const STOP: &str = "stop_recording";
+
+/// RF-72: a recording from the bar is still a click away (RF-27): its card's Enter.
+const RULES: &str = "`start_recording` records a meeting now with all the PC's audio and the usual microphone («graba la reunión», «start recording»); `stop_recording` stops every recording («para la grabación»).";
 
 pub fn spec() -> ModuleSpec {
     ModuleSpec {
         id: ID,
-        actions: Vec::new(),
-        rules: String::new(),
+        actions: [START, STOP]
+            .into_iter()
+            .map(|name| ActionSpec {
+                name,
+                schema: json!({ "type": "object", "properties": {}, "additionalProperties": false }),
+            })
+            .collect(),
+        rules: RULES.to_string(),
         view: ModuleView::Native,
         enabled_by_default: false,
         check: None,

@@ -1,6 +1,8 @@
 //! Test plan, RF-05: a question is answered from the apps, streamed, with its sources and never as a card; while
 //! answering, Claude reaches the apps only through Nexus's read server, which lists and runs only the tools the
-//! app marks read-only, so a write is refused before it reaches the app. Fake interpreter, fake apps.
+//! app marks read-only, so a write is refused before it reaches the app. RF-71 to RF-73: the PC's tools come with
+//! every phrase and act at once, and closing a window is refused there (it is a card). Fake interpreter, fake apps,
+//! fake PC.
 
 mod common;
 
@@ -13,6 +15,7 @@ use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use common::{FakeSecrets, temp_store};
 use nexus_lib::adapters::claude::{McpServer, servers_for};
+use nexus_lib::adapters::mcp::pc::PcServer;
 use nexus_lib::adapters::mcp::reads::Reads;
 use nexus_lib::adapters::mcp::screen::ScreenServer;
 use nexus_lib::adapters::mcp::{McpConnector, McpServers};
@@ -23,15 +26,17 @@ use nexus_lib::core::module::ModuleSpec;
 use nexus_lib::core::propose::{BarReply, propose};
 use nexus_lib::core::registry::ModuleRegistry;
 use nexus_lib::modules::{homefund, meetings};
+use nexus_lib::ports::pc::Computer;
 use nexus_lib::ports::{Answer, Image, Interpretation, Interpreter, PortError, Source};
 use nexus_lib::screen::HeldScreen;
 use nexus_lib::testing::fakes::{self, Fakes};
+use nexus_lib::testing::pc::FakeComputer;
 use rmcp::RoleClient;
 use rmcp::model::{CallToolRequestParams, CallToolResult, ClientConfig};
 use rmcp::service::{RunningService, ServiceExt};
 use rmcp::transport::StreamableHttpClientTransport;
 use rmcp::transport::streamable_http_client::StreamableHttpClientTransportConfig;
-use serde_json::{Map, json};
+use serde_json::{Map, Value, json};
 use tauri::async_runtime::{block_on, spawn};
 
 async fn connect(server: &McpServer) -> RunningService<RoleClient, ClientConfig> {
@@ -42,8 +47,22 @@ async fn connect(server: &McpServer) -> RunningService<RoleClient, ClientConfig>
 }
 
 async fn call(client: &RunningService<RoleClient, ClientConfig>, tool: &str) -> CallToolResult {
-    let params = CallToolRequestParams::new(tool.to_string()).with_arguments(Map::new());
+    call_with(client, tool, json!({})).await
+}
+
+async fn call_with(
+    client: &RunningService<RoleClient, ClientConfig>,
+    tool: &str,
+    arguments: Value,
+) -> CallToolResult {
+    let arguments: Map<String, Value> = serde_json::from_value(arguments).unwrap();
+    let params = CallToolRequestParams::new(tool.to_string()).with_arguments(arguments);
     client.call_tool(params).await.unwrap()
+}
+
+/// A tool's answer, as Claude reads it.
+fn answer(result: &CallToolResult) -> Value {
+    serde_json::from_str(&result.content[0].as_text().expect("text").text).unwrap()
 }
 
 /// Claude answering a question: it tries a write, then reads, and writes its answer in two pieces.
@@ -114,7 +133,24 @@ fn a_question_is_answered_by_reading_only() {
                 move |_| *shared.lock().unwrap() += 1
             }),
         };
-        let (reads, listener) = Reads::new(servers, Some(temp_store()), screen, None).unwrap();
+        // RF-71 to RF-73: the PC, and the Nexus views it was asked to open.
+        let computer = Arc::new(FakeComputer::default());
+        let views = Arc::new(Mutex::new(Vec::<String>::new()));
+        let pc = PcServer {
+            computer: Arc::new({
+                let computer = computer.clone();
+                move || computer.clone() as Arc<dyn Computer>
+            }),
+            navigate: Arc::new({
+                let views = views.clone();
+                move |view: &str, _: Option<&str>| {
+                    views.lock().unwrap().push(view.to_string());
+                    Ok::<(), PortError>(())
+                }
+            }),
+        };
+        let (reads, listener) =
+            Reads::new(servers, Some(temp_store()), screen, None, Some(pc)).unwrap();
         spawn(reads.clone().serve(listener));
 
         let mut registry = ModuleRegistry::default();
@@ -131,11 +167,11 @@ fn a_question_is_answered_by_reading_only() {
         let reply = propose(question, None, None, None, None, &asker, &registry, &piece).await;
 
         // An answer with its source, streamed, and no card.
-        let Ok(BarReply::Answer(answer)) = reply else {
+        let Ok(BarReply::Answer(reply_answer)) = reply else {
             panic!("expected an answer, got {reply:?}");
         };
-        assert_eq!(*pieces.lock().unwrap(), answer.text);
-        assert_eq!(answer.sources[0].module, homefund::ID);
+        assert_eq!(*pieces.lock().unwrap(), reply_answer.text);
+        assert_eq!(reply_answer.sources[0].module, homefund::ID);
 
         // Only read-only tools were offered and the write was refused before reaching the app.
         let (refused, tools) = asker.seen.lock().unwrap().clone().unwrap();
@@ -177,6 +213,31 @@ fn a_question_is_answered_by_reading_only() {
         let offered = servers_for(&servers, &[homefund::spec(String::new())]);
         assert!(offered.iter().any(|s| s.name == "screen"));
         assert!(!offered.iter().any(|s| s.name == meetings::ID));
+
+        // RF-71 to RF-73: the PC's tools come with every phrase too, and act at once on the (fake) PC.
+        assert!(offered.iter().any(|s| s.name == "pc"));
+        let client = connect(servers.iter().find(|s| s.name == "pc").unwrap()).await;
+        let opened = call_with(&client, "open", json!({ "name": "spotify" })).await;
+        assert_eq!(answer(&opened), json!({ "opened": "Spotify" }));
+        // Several fit: Claude gets them to ask which, and nothing opens.
+        let several = call_with(&client, "open", json!({ "name": "visual studio" })).await;
+        assert_eq!(
+            answer(&several),
+            json!({ "candidates": ["Visual Studio Code", "Visual Studio 2022"] })
+        );
+        let paused = call_with(&client, "media", json!({ "action": "play_pause" })).await;
+        assert_ne!(paused.is_error, Some(true));
+        call_with(&client, "clipboard_write", json!({ "text": "hola" })).await;
+        assert_eq!(
+            answer(&call(&client, "clipboard_read").await),
+            json!({ "text": "hola" })
+        );
+        call_with(&client, "nexus", json!({ "view": "inbox" })).await;
+        assert_eq!(*views.lock().unwrap(), ["inbox"]);
+        // Closing needs the person's yes: never this tool, only the pc.close_window card.
+        let closed = call_with(&client, "window", json!({ "action": "close" })).await;
+        assert_eq!(closed.is_error, Some(true));
+        assert_eq!(computer.done(), ["open Spotify", "media PlayPause"]);
 
         // Without the key, nothing is read.
         let stranger = McpServer {

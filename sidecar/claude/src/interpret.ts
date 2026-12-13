@@ -3,9 +3,9 @@ import type { SDKResultMessage } from "@anthropic-ai/claude-agent-sdk";
 import { AnswerStream } from "./answer-stream.js";
 import { findClaude } from "./claude-path.js";
 import { userPrompt } from "./prompt.js";
-import type { Failure, Reply, Request } from "./protocol.js";
+import type { Failure, Reply, Request, Step } from "./protocol.js";
 import { classify } from "./reason.js";
-import { logRun } from "./run-log.js";
+import { logRun, stepsOf } from "./run-log.js";
 import { options, prepare, run, withImage } from "./session.js";
 
 export class InterpretError extends Error {
@@ -24,8 +24,12 @@ export function cancel(id: number) {
   running.get(id)?.close();
 }
 
-/** `piece`: each new bit of an answer's text, as Claude writes it. */
-export async function interpret(request: Request, piece: (text: string) => void): Promise<Reply> {
+/** `piece`: each new bit of an answer's text, as Claude writes it; `step`: each tool it calls (RF-74). */
+export async function interpret(
+  request: Request,
+  piece: (text: string) => void,
+  step: (called: Step) => void = () => undefined,
+): Promise<Reply> {
   const claude = findClaude();
   if (!claude) throw unavailable("not_installed");
   const settings = options(request, claude);
@@ -37,6 +41,7 @@ export async function interpret(request: Request, piece: (text: string) => void)
     running.set(request.id, query);
     for await (const message of query) {
       logRun(message);
+      stepsOf(message).forEach(step);
       stream.see(message);
       if (message.type === "result") result = message;
     }

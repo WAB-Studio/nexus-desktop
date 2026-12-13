@@ -283,6 +283,8 @@ pub async fn show_web(
         // A network call, before the new webview loads so it opens signed in.
         if app.get_webview(&label).is_none() {
             sign_in(app, std::slice::from_ref(&site)).await;
+            // RF-72: a Nodex note the bar asked for before Nodex's view was made.
+            return Ok(crate::nexus_views::first_page(app, module).unwrap_or(site));
         }
         Ok(site)
     };

@@ -9,6 +9,7 @@ use tauri::{App, AppHandle, Listener, Manager};
 
 use super::claude::ClaudeInterpreter;
 use super::mcp::McpServers;
+use super::mcp::pc::PcServer;
 use super::mcp::reads::Reads;
 use super::mcp::screen::ScreenServer;
 use super::supabase::{SupabaseAuth, SupabaseConfig};
@@ -76,7 +77,16 @@ pub fn setup(app: &App) {
     let reminders = app
         .try_state::<Arc<Reminders>>()
         .map(|r| ReminderTools::read_only(r.inner().clone()));
-    match Reads::new(mcp.clone(), meetings, screen, reminders) {
+    // RF-71 to RF-73: the PC (its fake while the test MCP is on) and Nexus's own views.
+    app.manage(crate::nexus_views::FirstPage::default());
+    let (handle, views) = (app.handle().clone(), app.handle().clone());
+    let pc = PcServer {
+        computer: Arc::new(move || crate::modules::pc::connector::computer(&handle)),
+        navigate: Arc::new(move |view: &str, note: Option<&str>| {
+            crate::nexus_views::open(&views, view, note)
+        }),
+    };
+    match Reads::new(mcp.clone(), meetings, screen, reminders, Some(pc)) {
         Ok((reads, listener)) => {
             app.manage(reads.clone());
             tauri::async_runtime::spawn(async move {
@@ -100,8 +110,8 @@ pub fn setup(app: &App) {
     app.listen(MODULES_CHANGED, move |_| feed_claude(&handle));
 }
 
-/// Claude answers questions (RF-05) by reading the enabled modules through `Reads`, and may look at the screen
-/// (RF-57). Called again when Settings' screenshot switch changes.
+/// Claude answers questions (RF-05) by reading the enabled modules through `Reads`, may look at the screen
+/// (RF-57) and acts on the PC and Nexus (RF-71 to RF-73). Called again when Settings' screenshot switch changes.
 pub fn feed_claude(app: &AppHandle) {
     let (Some(reads), Some(claude)) = (
         app.try_state::<Arc<Reads>>(),

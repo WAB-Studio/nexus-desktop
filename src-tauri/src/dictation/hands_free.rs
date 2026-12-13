@@ -1,6 +1,7 @@
-//! When a hands-free dictation is over (RF-56): at Deepgram's end of the phrase (`speech_final`, or `UtteranceEnd`
-//! where noise hides the pause) once it heard words. While Deepgram connects, or once it failed, the local fallback
-//! ends it at a pause in loudness (`endpoint`). Either way at most 30 s, and 4 s with no speech cancels it.
+//! When a hands-free dictation is over (RF-56, RF-74): once Deepgram heard words, at the first of its end of the
+//! phrase (`speech_final`, 300 ms of silence), a pause in loudness after them (`endpoint`, which also hears a pause
+//! that noise hides from Deepgram), or `UtteranceEnd` (1 s with no new word) as the last resort. While Deepgram
+//! connects, or once it failed, the loudness alone ends it. Either way at most 30 s, and 4 s with no speech cancels it.
 
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::thread;
@@ -19,8 +20,10 @@ const TICK: Duration = Duration::from_millis(50);
 pub enum Signal {
     /// Deepgram's stream opened.
     Opened,
-    /// Deepgram heard speech start, or words.
+    /// Deepgram heard speech start.
     Speech,
+    /// Deepgram gave words (interim or final).
+    Words,
     /// Deepgram's end of the phrase, after words, and which signal it was.
     End(&'static str),
     /// Deepgram failed for this dictation.
@@ -62,6 +65,7 @@ pub fn watch(app: AppHandle, id: u64, signals: Receiver<Signal>, cloud: bool) {
         let mut mode = if cloud { Mode::Connecting } else { Mode::Local };
         let (mut heard, mut end) = (false, None);
         let mut loud = (false, false);
+        let mut last_words: Option<Instant> = None;
         let (keep, why) = loop {
             let elapsed = started.elapsed();
             if matches!(mode, Mode::Connecting) && elapsed >= CONNECT_LIMIT {
@@ -72,7 +76,10 @@ pub fn watch(app: AppHandle, id: u64, signals: Receiver<Signal>, cloud: bool) {
             }
             let (speech, over, since) = match mode {
                 Mode::Connecting => (true, None, elapsed),
-                Mode::Deepgram(opened) => (heard, end, elapsed.saturating_sub(opened)),
+                Mode::Deepgram(opened) => {
+                    let paused = (last_words.is_some() && loud.1).then_some("loudness pause");
+                    (heard, end.or(paused), elapsed.saturating_sub(opened))
+                }
                 Mode::Local => (loud.0, loud.1.then_some("loudness pause"), elapsed),
             };
             if let Some(why) = over {
@@ -89,6 +96,10 @@ pub fn watch(app: AppHandle, id: u64, signals: Receiver<Signal>, cloud: bool) {
                     mode = Mode::Deepgram(started.elapsed())
                 }
                 Ok(Signal::Speech) => heard = true,
+                Ok(Signal::Words) => {
+                    heard = true;
+                    last_words = Some(Instant::now());
+                }
                 Ok(Signal::End(signal)) => end = Some(signal),
                 Ok(Signal::Failed) if !matches!(mode, Mode::Local) => {
                     log::info!("dictation: Deepgram failed, the pause is judged by loudness");
@@ -99,8 +110,11 @@ pub fn watch(app: AppHandle, id: u64, signals: Receiver<Signal>, cloud: bool) {
                 Err(RecvTimeoutError::Disconnected) => break (true, "the microphone stopped"),
             }
         };
+        let since_words = last_words
+            .map(|at| format!(", {} ms after the last words", at.elapsed().as_millis()))
+            .unwrap_or_default();
         log::info!(
-            "dictation: hands-free end ({why}) after {} ms",
+            "dictation: hands-free end ({why}) after {} ms{since_words}",
             started.elapsed().as_millis()
         );
         super::end(&app, id, keep);

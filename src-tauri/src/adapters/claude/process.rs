@@ -13,7 +13,7 @@ use tokio::time::{Instant, sleep, timeout};
 
 use serde::Serialize;
 
-use super::protocol::{Outcome, Response};
+use super::protocol::{Outcome, Response, Step};
 use super::stderr::{Stderr, failure_line};
 use crate::ports::PortError;
 
@@ -84,12 +84,14 @@ impl Sidecar {
         written.map_err(|_| PortError::Unavailable("sidecar_io".into()))
     }
 
-    /// `chunk` sees an answer's text as it comes (the bar's or the copilot's), before the outcome.
+    /// `chunk` sees an answer's text as it comes (the bar's or the copilot's), and `step` each tool Claude calls
+    /// (RF-74), before the outcome.
     async fn ask(
         &mut self,
         id: u64,
         request: &impl Serialize,
         chunk: &mut (dyn FnMut(&str) + Send),
+        step: &(dyn Fn(&Step) + Sync),
     ) -> Result<Outcome, PortError> {
         let broken = |code: &str| PortError::Unavailable(code.into());
         self.write(request).await?;
@@ -112,12 +114,13 @@ impl Sidecar {
             if response.id == id {
                 match response.outcome {
                     Outcome::Chunk(text) => chunk(&text),
+                    Outcome::Step(called) => step(&called),
                     outcome => return Ok(outcome),
                 }
                 continue;
             }
             // The rest of an answer cancelled with Esc.
-            if matches!(response.outcome, Outcome::Chunk(_)) {
+            if matches!(response.outcome, Outcome::Chunk(_) | Outcome::Step(_)) {
                 continue;
             }
             if response.id > id {
@@ -169,6 +172,22 @@ pub async fn ask(
     limit: Duration,
     chunk: &mut (dyn FnMut(&str) + Send),
 ) -> Result<Outcome, PortError> {
+    ask_with_steps(slot, node, script, id, request, limit, chunk, &|_| {}).await
+}
+
+/// `ask`, with each tool Claude calls handed to `step` as it happens (RF-74).
+// The slot's request and its two streams; grouping them in a struct would only rename them.
+#[allow(clippy::too_many_arguments)]
+pub async fn ask_with_steps(
+    slot: &Slot,
+    node: &Path,
+    script: &Path,
+    id: u64,
+    request: &(impl Serialize + Sync),
+    limit: Duration,
+    chunk: &mut (dyn FnMut(&str) + Send),
+    step: &(dyn Fn(&Step) + Sync),
+) -> Result<Outcome, PortError> {
     let mut guard = slot.lock().await;
     let stale = guard
         .as_ref()
@@ -187,7 +206,7 @@ pub async fn ask(
         }
     }
     let sidecar = guard.as_mut().expect("started above");
-    let result = match timeout(limit, sidecar.ask(id, request, chunk)).await {
+    let result = match timeout(limit, sidecar.ask(id, request, chunk, step)).await {
         Ok(result) => result,
         Err(_) => Err(PortError::Unavailable("timeout".into())),
     };

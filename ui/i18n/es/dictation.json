@@ -8,7 +8,7 @@
   "heard": "Te escuché",
   "recordingHandsFree": "Escuchando… termino cuando dejes de hablar",
   "cancel": "Cancelar el dictado",
-  "transcribing": "Transcribiendo…",
+  "transcribing": "Listo, transcribiendo…",
   "errors": {
     "microphone": "No se pudo usar el micrófono. Revisa que haya uno conectado.",
     "download": "No se pudo descargar el modelo de voz. Revisa la conexión e inténtalo de nuevo.",

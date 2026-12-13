@@ -85,6 +85,12 @@ export type McpServer = {
   token: string;
 };
 
+/**
+ * RF-74: a tool Claude calls while it handles a bar phrase, shown in the bar as what it is doing. `target` is what
+ * `open` opens: for the bar only, never logged.
+ */
+export type Step = { tool: string; target?: string };
+
 /** Where an answer's data came from: the module and the item, shown as a link that opens the module. */
 export type Source = { module: string; label: string };
 
@@ -104,4 +110,5 @@ export type Response =
   | { id: number; output: unknown }
   /** A piece of an answer's text, before its reply. */
   | { id: number; chunk: string }
+  | { id: number; step: Step }
   | { id: number; error: Failure };

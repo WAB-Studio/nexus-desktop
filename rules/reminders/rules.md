@@ -16,6 +16,8 @@ Reminders and alarms are Nexus's own: at their time the person gets a Windows no
 - `text`: what to remind, short, as the person said it ("sacar la ropa", "pagar el arriendo"), without "recuérdame"
   or the time. An alarm with no subject is "Alarma" (in English, "Alarm").
 - `alarm`: true when the person says alarma, alarm, despiértame or wake me up; false otherwise. Always include it.
+- A timer («pon un temporizador de 10 minutos», «timer for 5 minutes») is an alarm at now plus that time, with the
+  text «Temporizador» (in English, "Timer") unless the phrase says what it is for.
 - A HomeFund scheduled payment ("programa el pago del arriendo el 5") is HomeFund's, not a reminder: only "recuérdame"
   or "alarma" phrasing, or a plain time and a task, is a reminder.
 

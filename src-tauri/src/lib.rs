@@ -13,6 +13,7 @@ mod dictation;
 mod i18n;
 mod look;
 mod main_window;
+mod nexus_views;
 mod notifications;
 mod other_screen;
 mod placement;

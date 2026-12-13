@@ -100,9 +100,8 @@ impl Cloud {
                                 started.elapsed().as_millis()
                             );
                         }
-                        if words && !spoke {
-                            spoke = true;
-                            signal(Signal::Speech);
+                        if words {
+                            signal(Signal::Words);
                         }
                         let text = {
                             let mut heard = shared.lock().unwrap();

@@ -10,6 +10,7 @@ pub mod fakes;
 pub mod focus;
 mod keys;
 mod notices;
+pub mod pc;
 mod saved;
 mod scenario;
 mod server;

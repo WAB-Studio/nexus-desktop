@@ -1,5 +1,6 @@
 // Interpreter commands (T03 implements them in Rust). Types mirror `core::command`, `BarReply` and `core::options`.
 import { Channel } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { invoke } from "./invoke";
 
 export interface Command {
@@ -129,3 +130,13 @@ export const cardProblems = ({ command, labels, missing, currencies }: Card) =>
 /** RF-03: what an id field of the card can be changed to. */
 export const cardOptions = (module: string, action: string, field: string) =>
   invoke<FieldOption[]>("card_options", { module, action, field });
+
+/** RF-74: a tool Claude calls while it handles a phrase; `target` is what `open` opens. Mirrors `claude::Step`. */
+export interface Step {
+  tool: string;
+  target?: string;
+}
+
+/** RF-74: each step of the phrase being answered, as it happens. Mirrors `claude::STEP`. */
+export const onClaudeStep = (handler: (step: Step) => void) =>
+  listen<Step>("claude-step", (event) => handler(event.payload));

@@ -6,6 +6,7 @@ pub mod focus;
 pub mod homefund;
 pub mod meetings;
 pub mod nodex;
+pub mod pc;
 pub mod reminders;
 pub mod rules_file;
 pub mod studyaid;
@@ -64,6 +65,7 @@ pub fn registry(config_dir: &Path) -> ModuleRegistry {
     )));
     registry.register(studyaid::spec());
     registry.register(focus::spec());
+    registry.register(pc::spec());
     registry.register(reminders::spec(rules_file::load(
         &config_dir.join("rules/reminders/rules.md"),
         reminders::DEFAULT_RULES,
@@ -103,6 +105,11 @@ pub fn connect(app: &App) {
         wordbook::ID,
         wordbook::TOOLS,
         mcp,
+    )));
+    // RF-71, RF-73: the PC's cards are done on this PC; RF-72: a recording started or stopped from the bar.
+    outbox.connect(Arc::new(pc::connector::PcConnector(app.handle().clone())));
+    outbox.connect(Arc::new(meetings::from_bar::MeetingsConnector(
+        app.handle().clone(),
     )));
     // RF-62: reminders are saved on this PC.
     let saved = app.state::<Arc<Reminders>>().inner().clone();
