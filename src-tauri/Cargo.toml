@@ -1,6 +1,6 @@
 [package]
 name = "nexus"
-version = "0.1.25"
+version = "0.1.26"
 description = "Nexus Desktop"
 authors = ["WAB Studio"]
 license = "MIT"
