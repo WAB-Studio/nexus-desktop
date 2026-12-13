@@ -167,11 +167,11 @@ fn a_question_is_answered_by_reading_only() {
         let reply = propose(question, None, None, None, None, &asker, &registry, &piece).await;
 
         // An answer with its source, streamed, and no card.
-        let Ok(BarReply::Answer(answer)) = reply else {
+        let Ok(BarReply::Answer(reply_answer)) = reply else {
             panic!("expected an answer, got {reply:?}");
         };
-        assert_eq!(*pieces.lock().unwrap(), answer.text);
-        assert_eq!(answer.sources[0].module, homefund::ID);
+        assert_eq!(*pieces.lock().unwrap(), reply_answer.text);
+        assert_eq!(reply_answer.sources[0].module, homefund::ID);
 
         // Only read-only tools were offered and the write was refused before reaching the app.
         let (refused, tools) = asker.seen.lock().unwrap().clone().unwrap();
