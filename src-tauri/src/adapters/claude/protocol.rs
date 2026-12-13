@@ -135,7 +135,18 @@ pub enum Outcome {
     Output(Value),
     /// A piece of an answer's text (the bar's or the copilot's); the outcome still follows.
     Chunk(String),
+    /// RF-74: Claude calls a tool; the outcome still follows.
+    Step(Step),
     Error(Failure),
+}
+
+/// RF-74: a tool Claude calls while it handles a bar phrase, shown in the bar as what it is doing. `target` is what
+/// `open` opens, for the bar only: never logged (RNF-11).
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct Step {
+    pub tool: String,
+    #[serde(default)]
+    pub target: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -205,7 +216,7 @@ impl Outcome {
             })),
             Outcome::Reply(Reply::Choices { modules }) => Ok(Interpretation::Choices(modules)),
             Outcome::Reply(Reply::Answer(answer)) => Ok(Interpretation::Answer(answer)),
-            Outcome::Output(_) | Outcome::Chunk(_) => {
+            Outcome::Output(_) | Outcome::Chunk(_) | Outcome::Step(_) => {
                 Err(PortError::Failed("an output instead of a reply".into()))
             }
             Outcome::Error(failure) => Err(failure.into()),
@@ -215,7 +226,7 @@ impl Outcome {
     pub fn into_output(self) -> Result<Value, PortError> {
         match self {
             Outcome::Output(output) => Ok(output),
-            Outcome::Reply(_) | Outcome::Chunk(_) => {
+            Outcome::Reply(_) | Outcome::Chunk(_) | Outcome::Step(_) => {
                 Err(PortError::Failed("a reply instead of an output".into()))
             }
             Outcome::Error(failure) => Err(failure.into()),

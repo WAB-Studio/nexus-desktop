@@ -3,6 +3,18 @@
   "correction": "Correction",
   "thinking": "Thinking…",
   "slow": "This is taking a little longer…",
+  "steps": {
+    "read": "Searching {{module}}…",
+    "screen": "Looking at the screen…",
+    "open": "Opening {{target}}…",
+    "openAny": "Opening…",
+    "window": "Arranging the window…",
+    "media": "Adjusting playback…",
+    "clipboardRead": "Reading what you copied…",
+    "clipboardWrite": "Copying…",
+    "nexus": "Opening it in Nexus…",
+    "reply": "Almost there…"
+  },
   "count": "{{count}} / {{max}} characters",
   "tooLong": "Phrases are limited to {{max}} characters: the rest was cut.",
   "choices": "Which app is it for?",

@@ -1,5 +1,7 @@
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 
+import type { Step } from "./protocol.js";
+
 /** The stderr prefix the Rust core logs as it is (`adapters/claude/stderr.rs`); every other stderr line is only counted. */
 export const LOG_PREFIX = "nexus-log: ";
 
@@ -20,6 +22,17 @@ export function logRun(message: SDKMessage) {
   } else if (message.type === "result") {
     write(`run ended: ${message.subtype}, ${message.num_turns} turns, ${message.duration_ms} ms`);
   }
+}
+
+/** RF-74: the tools an assistant message calls, for the bar to show what Claude is doing. */
+export function stepsOf(message: SDKMessage): Step[] {
+  if (message.type !== "assistant") return [];
+  return message.message.content.flatMap((block) => {
+    if (block.type !== "tool_use") return [];
+    const input = block.input as { name?: unknown } | null;
+    const target = block.name === "mcp__pc__open" && typeof input?.name === "string" ? input.name : undefined;
+    return [target ? { tool: block.name, target } : { tool: block.name }];
+  });
 }
 
 function write(line: string) {

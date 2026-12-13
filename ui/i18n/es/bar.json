@@ -3,6 +3,18 @@
   "correction": "Corrección",
   "thinking": "Pensando…",
   "slow": "Esto está tardando un poco más…",
+  "steps": {
+    "read": "Buscando en {{module}}…",
+    "screen": "Mirando la pantalla…",
+    "open": "Abriendo {{target}}…",
+    "openAny": "Abriendo…",
+    "window": "Acomodando la ventana…",
+    "media": "Ajustando la reproducción…",
+    "clipboardRead": "Leyendo lo que copiaste…",
+    "clipboardWrite": "Copiando…",
+    "nexus": "Abriéndolo en Nexus…",
+    "reply": "Ya casi…"
+  },
   "count": "{{count}} / {{max}} caracteres",
   "tooLong": "Las frases tienen un máximo de {{max}} caracteres: se cortó el resto.",
   "choices": "¿Para qué app es?",

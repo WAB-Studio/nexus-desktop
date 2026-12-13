@@ -32,7 +32,7 @@ lines.on("line", async (line) => {
     if ("chat" in request) send({ id, output: await chat(request, piece) });
     else if ("copilot" in request) send({ id, output: await copilot(request, piece) });
     else if ("extract" in request) send({ id, output: await extract(request) });
-    else send({ id, reply: await interpret(request, piece) });
+    else send({ id, reply: await interpret(request, piece, (step) => send({ id, step })) });
   } catch (error) {
     const failure =
       error instanceof InterpretError
