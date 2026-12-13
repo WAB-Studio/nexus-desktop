@@ -56,7 +56,7 @@ impl Chat for FakeClaude {
 fn item(n: u32, delivery: &str, fields: Value, why: &str) -> Value {
     json!({
         "n": n, "deliveryId": delivery, "decision": "accept", "fields": fields, "recipient": null,
-        "show": { "kind": "", "amount": "", "account": "", "category": "", "person": "", "description": "" },
+        "show": { "kind": "", "amount": "", "account": "", "category": "", "person": "", "description": "", "when": "", "place": "" },
         "why": why, "doubt": "",
     })
 }

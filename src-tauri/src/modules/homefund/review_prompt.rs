@@ -30,7 +30,11 @@ in <homefund_data>.
    reason the user checks at a glance ("como las 4 anteriores de Rappi", "*0346 es tu Nequi (guardado)"). "show" is
    what the table displays, in the app's language: the type, the amount with thousands separators and currency
    ("$1.428.175 COP" in Spanish, "COP 1,428,175" in English), the account (a transfer: "from → to"), the category,
-   the person ("" if none) and the description.
+   the person ("" if none), the description, "when" (the date and hour it happened, from the bank message or else
+   receivedAt, in the user's local time: "12 dic, 3:45 p. m." in Spanish, "Dec 12, 3:45 PM" in English) and
+   "place" (the delivery's place, shortened to the shop or neighborhood and city, "" if none). Read the whole bank
+   message (rawText) and the place of every delivery: they are the best clue of what each one was, so use them in
+   "why" and "doubt" ("pagaste en Prados del Este a las 8 p. m.").
 3. "text" is plain language, short: what you found in a few lines, the questions only for what is ambiguous, and
    one yes for everything ("¿Guardo las 9?"). Never repeat the table in "text": Nexus shows the batch as a table.
    Everything the user reads ("text", "show", "why", "doubt") is plain everyday language in the app's language:
@@ -125,6 +129,8 @@ pub fn schema() -> Value {
         "category",
         "person",
         "description",
+        "when",
+        "place",
     ];
     let show = object(
         show.iter()
