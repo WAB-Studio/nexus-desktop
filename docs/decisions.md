@@ -23,14 +23,16 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
 - The sidecar's stderr is only counted and classified (`adapters/claude/stderr.rs`), except its own `nexus-log: `
   lines (`sidecar/claude/src/run-log.ts`): per run, the MCP servers with their status, the MCP tools Claude Code
   sees, each tool it calls and how the run ended, names only. The screen frame (RF-57) logs held, handed over,
-  refused and dropped with the reason, never the image.
+  refused and dropped with the reason, never the image. Each PC tool call (RF-71 to RF-73) logs its tool and
+  outcome (`pc: open candidates`), and each PC card its action and outcome, never a name, title or text.
 
 ## Modules and commands
 
 - A module declares a `ModuleSpec` in `modules/<app>/` (id, actions with their JSON Schema, rules, view,
   `enabled_by_default`, optional `check`) and is registered in `modules::registry()`. HomeFund, Nodex, TimeLog and
-  WordBook start on; Meetings and studyAid start off. `ModuleView::None`/`Hidden` (Focus, Reminders) keep a module
-  out of the sidebar and the Apps switches.
+  WordBook start on; Meetings and studyAid start off. `ModuleView::None`/`Hidden` (Focus, Reminders, PC) keep a
+  module out of the sidebar and the Apps switches. A module whose card is done on this PC (Focus, Reminders, PC,
+  Meetings' recording from the bar) has a plain `ModuleConnector` that acts locally.
 - `Command { id: Uuid, module, action, payload }`; the typed name is `module.action`; the `id` is the idempotency key
   end to end (the apps honour it as `_meta["nexus/commandId"]`).
 - Payloads are validated with `jsonschema` (schemas compiled at registration; an invalid one fails at startup), then
@@ -101,6 +103,15 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
 - Claude never holds app tokens or write tools. Nexus serves each module's read tools on 127.0.0.1
   (`adapters/mcp/reads.rs`, a random key per start): a tool is offered only if its connector declares it a query and
   the app marks it read-only. Writes are always a card (or a review batch the person accepts) through the outbox.
+- The PC and Nexus's own views (RF-71 to RF-73) are one more local server, `pc` (`adapters/mcp/pc.rs`), offered with
+  every phrase like the screen's: what is harmless and undoable happens at once (open, minimize/maximize/restore/move a
+  window, media, the clipboard, opening a view); what needs the person's yes is the `pc` module's card (close a window,
+  lock, sleep, type into another app) and Meetings' `start_recording`/`stop_recording`. The Windows side is the
+  `Computer` port (`ports/pc.rs`, `adapters/windows/{pc,launcher,window_control}.rs`), with `testing::pc::FakeComputer`
+  in tests and while the test MCP is on. "The window in front" is the one remembered when the bar shows.
+- RF-74: the sidecar sends each tool Claude calls for a bar phrase as a `step` line; the core emits it as
+  `claude-step` and the thinking line names it from `bar.steps.*` (`ui/bar/steps.ts`). Only tool names reach it, plus
+  what `open` opens; nothing of it is logged.
 - The sidecar drops `x-*` keywords from schemas before handing them to Claude Code.
 - A bar request is given 90 s (`REPLY_TIMEOUT`); one with a pasted text (its `<pasted>` block in the phrase) 5 min
   (`PASTED_TIMEOUT`). Past that, Claude counts as unavailable and the bar keeps the phrase and the attachments.
@@ -289,8 +300,9 @@ component and reaches every instance.
 - The bar's and Home's dictation stream the microphone to Deepgram live (`dictation/cloud.rs`, through the meetings'
   `adapters/deepgram/live.rs` with `DICTATION_QUERY`: nova-3, `language=multi`, interim results, 300 ms endpointing,
   `utterance_end_ms=1000`, `vad_events`). The socket opens at the press or the wake word and the audio waits in a
-  channel until it connects. Interim words show, final ones are committed. A hands-free dictation ends at Deepgram's
-  `speech_final` or `UtteranceEnd` after words (`dictation/hands_free.rs`); 30 s cap, 4 s with no speech cancels.
+  channel until it connects. Interim words show, final ones are committed. A hands-free dictation ends, once Deepgram gave
+  words, at the first of `speech_final`, a loudness pause (`dictation/endpoint.rs`) or `UtteranceEnd`
+  (`dictation/hands_free.rs`), logged with the time since the last words; 30 s cap, 4 s with no speech cancels.
   Without a key, or when the stream fails or doesn't connect in 2 s, Whisper `small` on the CPU transcribes the whole
   recording at the end and the pause is judged by loudness against the room's noise floor (`dictation/endpoint.rs`).
   The log keeps connect, first-words and total times and the end's trigger, never words. A voice session survives a
