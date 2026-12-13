@@ -5,6 +5,7 @@ import { findClaude } from "./claude-path.js";
 import { structuredOutput, unavailable } from "./interpret.js";
 import type { ChatRequest } from "./protocol.js";
 import { classify } from "./reason.js";
+import { logRun } from "./run-log.js";
 import { prepare, run, stopping } from "./session.js";
 
 // A conversation (RF-61) runs in its own sidecar process. Its system prompt and schema stay the same for the whole
@@ -47,6 +48,7 @@ export async function chat(request: ChatRequest, piece: (text: string) => void):
   let result;
   try {
     for await (const message of await run(request.chat.prompt, settings)) {
+      logRun(message);
       stream.see(message);
       if (message.type === "result") result = message;
     }

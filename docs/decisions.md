@@ -20,6 +20,10 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
   each command's start, end and duration, and a failure's `{ code, detail }` (never its arguments), in the window's
   journey (`ui/journey/`), sent in batches with `log_ui_events`.
 - Every view, action and failure is logged; no content.
+- The sidecar's stderr is only counted and classified (`adapters/claude/stderr.rs`), except its own `nexus-log: `
+  lines (`sidecar/claude/src/run-log.ts`): per run, the MCP servers with their status, the MCP tools Claude Code
+  sees, each tool it calls and how the run ended, names only. The screen frame (RF-57) logs held, handed over,
+  refused and dropped with the reason, never the image.
 
 ## Modules and commands
 

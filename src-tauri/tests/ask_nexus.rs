@@ -12,7 +12,7 @@ use async_trait::async_trait;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use common::{FakeSecrets, temp_store};
-use nexus_lib::adapters::claude::McpServer;
+use nexus_lib::adapters::claude::{McpServer, servers_for};
 use nexus_lib::adapters::mcp::reads::Reads;
 use nexus_lib::adapters::mcp::screen::ScreenServer;
 use nexus_lib::adapters::mcp::{McpConnector, McpServers};
@@ -173,6 +173,10 @@ fn a_question_is_answered_by_reading_only() {
                 .iter()
                 .any(|s| s.name == "screen")
         );
+        // The phrase gets the screen with its offered modules' servers: the screen is no module.
+        let offered = servers_for(&servers, &[homefund::spec(String::new())]);
+        assert!(offered.iter().any(|s| s.name == "screen"));
+        assert!(!offered.iter().any(|s| s.name == meetings::ID));
 
         // Without the key, nothing is read.
         let stranger = McpServer {

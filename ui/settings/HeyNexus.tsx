@@ -50,8 +50,7 @@ export function HeyNexus({ settings, save }: { settings: Settings; save: Save })
       />
       <Switch
         label={t("settings.heyNexus.screenshot")}
-        checked={settings.wakeWord && settings.wakeScreenshot}
-        disabled={!settings.wakeWord}
+        checked={settings.wakeScreenshot}
         onChange={(on) => save({ wakeScreenshot: on }, () => setWakeScreenshot(on))}
       />
       {training ? (
