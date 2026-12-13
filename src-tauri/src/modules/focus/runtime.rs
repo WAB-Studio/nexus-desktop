@@ -2,9 +2,10 @@
 //! games, and the PAC the browsers fetch from Nexus. On start it puts the PC back in line with the saved switch, so a
 //! crash while on or off leaves nothing behind. While the test MCP is on everything goes to fakes (RNF-07).
 
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use async_trait::async_trait;
 use axum::Router;
@@ -13,9 +14,12 @@ use axum::routing::get;
 use serde::Serialize;
 use serde_json::{Value, json};
 use tauri::{App, AppHandle, Emitter, Manager};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 use super::suggestions::{self, SPAN, Suggestion};
-use super::{GameGuard, ID, PAC_PATH, block_sites, domain_of, pac_script, unblock_sites};
+use super::{
+    GameGuard, ID, PAC_PATH, block_sites, blocked_site, domain_of, pac_script, unblock_sites,
+};
 use crate::adapters::store::SqlCipherStore;
 use crate::adapters::windows::focus::{WinInetProxy, WindowsProcesses};
 use crate::core::command::Command;
@@ -34,6 +38,8 @@ use crate::testing::focus::{FakeProcesses, FakeProxy};
 pub const FOCUS_CHANGED: &str = "focus-changed";
 /// Toolhelp's snapshot takes well under a millisecond, so a look every 1.5 s costs next to nothing.
 const LOOK_EVERY: Duration = Duration::from_millis(1500);
+/// A page makes many requests and reloads: one notice per site in this time.
+const TELL_AGAIN: Duration = Duration::from_secs(600);
 
 pub struct FocusState {
     guard: Mutex<GameGuard>,
@@ -41,6 +47,8 @@ pub struct FocusState {
     /// Part of the PAC's address: a new one makes the browsers fetch the list again.
     version: AtomicU64,
     sites_blocked: AtomicBool,
+    /// When each blocked site was last told.
+    told: Mutex<HashMap<String, Instant>>,
     processes: Arc<dyn Processes>,
     proxy: Arc<dyn AutoProxy>,
     fake_processes: Arc<FakeProcesses>,
@@ -62,6 +70,10 @@ pub fn setup(app: &App) -> Result<(), Box<dyn std::error::Error>> {
     let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
     listener.set_nonblocking(true)?;
     let port = listener.local_addr()?.port();
+    // Where the PAC sends the blocked sites: every request is refused, and its site told.
+    let gate = std::net::TcpListener::bind("127.0.0.1:0")?;
+    gate.set_nonblocking(true)?;
+    let gate_port = gate.local_addr()?.port();
     let handle = app.handle().clone();
     let router = Router::new().route(
         PAC_PATH,
@@ -70,7 +82,7 @@ pub fn setup(app: &App) -> Result<(), Box<dyn std::error::Error>> {
             async move {
                 (
                     [(header::CONTENT_TYPE, "application/x-ns-proxy-autoconfig")],
-                    pac_script(&sites),
+                    pac_script(&sites, gate_port),
                 )
             }
         }),
@@ -84,11 +96,46 @@ pub fn setup(app: &App) -> Result<(), Box<dyn std::error::Error>> {
             log::error!("focus: the PAC server stopped: {e}");
         }
     });
+    let handle = app.handle().clone();
+    tauri::async_runtime::spawn(async move {
+        let gate = match tokio::net::TcpListener::from_std(gate) {
+            Ok(gate) => gate,
+            Err(e) => return log::error!("focus: the blocking port did not start: {e}"),
+        };
+        loop {
+            let mut stream = match gate.accept().await {
+                Ok((stream, _)) => stream,
+                Err(e) => {
+                    log::warn!("focus: a blocked request was not read: {e}");
+                    continue;
+                }
+            };
+            let handle = handle.clone();
+            tauri::async_runtime::spawn(async move {
+                let mut request = [0u8; 1024];
+                let read =
+                    tokio::time::timeout(Duration::from_secs(5), stream.read(&mut request)).await;
+                let sites = handle.state::<SettingsState>().get().focus.sites;
+                if let Some(site) = blocked_site(
+                    &request[..read.ok().and_then(Result::ok).unwrap_or(0)],
+                    &sites,
+                ) {
+                    tell_blocked(&handle, &site);
+                }
+                let _ = stream
+                    .write_all(
+                        b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                    )
+                    .await;
+            });
+        }
+    });
     app.manage(FocusState {
         guard: Mutex::default(),
         port,
         version: AtomicU64::new(now_ms()),
         sites_blocked: AtomicBool::new(false),
+        told: Mutex::default(),
         processes: Arc::new(WindowsProcesses),
         proxy: Arc::new(WinInetProxy),
         fake_processes: Arc::default(),
@@ -157,13 +204,35 @@ fn watch(app: AppHandle) {
 }
 
 fn notify(app: &AppHandle, game: &str) {
+    toast(app, text("focus.closed").replace("{{game}}", game));
+}
+
+/// «Focus mode: blocked tiktok.com», once per site in `TELL_AGAIN`.
+fn tell_blocked(app: &AppHandle, site: &str) {
+    let now = Instant::now();
+    let state = app.state::<FocusState>();
+    let mut told = state.told.lock().unwrap();
+    if told
+        .get(site)
+        .is_some_and(|at| now.duration_since(*at) < TELL_AGAIN)
+    {
+        return;
+    }
+    told.insert(site.to_string(), now);
+    drop(told);
+    log::info!("focus: blocked a site");
+    toast(app, text("focus.blocked").replace("{{site}}", site));
+}
+
+/// A notice of focus mode, under its notification switch.
+fn toast(app: &AppHandle, body: String) {
     let Some(notifier) = app.try_state::<Arc<dyn Notifier>>() else {
         return;
     };
     let notification = Notification {
         kind: FOCUS_CLOSED.to_string(),
         title: text("app.name"),
-        body: text("focus.closed").replace("{{game}}", game),
+        body,
         actions: Vec::new(),
     };
     if let Err(e) = notifier.notify(notification) {
