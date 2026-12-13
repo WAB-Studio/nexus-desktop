@@ -16,6 +16,7 @@ export function ReviewBatch({ items }: { items: ReviewItem[] }) {
               </span>
               <span className="review-amount mono">{show.amount}</span>
             </div>
+            <div className="item-meta">{[show.when, show.place].filter(Boolean).join(" · ")}</div>
             <div className="item-meta">
               {[
                 decision === "accept" ? show.kind : t(`review.decisions.${decision}`),

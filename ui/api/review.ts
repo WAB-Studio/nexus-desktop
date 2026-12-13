@@ -6,7 +6,7 @@ export interface ReviewItem {
   n: number;
   deliveryId: string;
   decision: "accept" | "reject" | "debt_payment";
-  show: { kind: string; amount: string; account: string; category: string; person: string; description: string };
+  show: { kind: string; amount: string; account: string; category: string; person: string; description: string; when: string; place: string };
   why: string;
   /** Claude's question when unsure; empty when not. */
   doubt: string;
