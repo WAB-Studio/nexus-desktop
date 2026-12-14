@@ -5,8 +5,8 @@
 use tauri::WebviewWindow;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{
-    GWL_EXSTYLE, GWL_STYLE, GetWindowLongPtrW, SW_SHOWNOACTIVATE, SetWindowLongPtrW, ShowWindow,
-    WS_EX_TOOLWINDOW, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_SYSMENU,
+    GWL_EXSTYLE, GWL_STYLE, GetWindowLongPtrW, SW_HIDE, SW_SHOWNOACTIVATE, SetWindowLongPtrW,
+    ShowWindow, WS_EX_TOOLWINDOW, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_SYSMENU,
 };
 
 pub fn without_system_menu(window: &WebviewWindow) {
@@ -35,6 +35,18 @@ pub fn show_inactive(window: &WebviewWindow) -> tauri::Result<()> {
     unsafe {
         // Returns whether it was visible before, not an error.
         let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+    }
+    Ok(())
+}
+
+/// Hides a window `show_inactive` may have shown. That one goes around tao, whose `hide` then thinks the window is
+/// already hidden and does nothing: the bar stayed on screen however often it was closed.
+pub fn hide(window: &WebviewWindow) -> tauri::Result<()> {
+    window.hide()?;
+    let hwnd = HWND(window.hwnd()?.0);
+    // SAFETY: a plain Win32 call on a window this process owns; its result is the previous visibility.
+    unsafe {
+        let _ = ShowWindow(hwnd, SW_HIDE);
     }
     Ok(())
 }

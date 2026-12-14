@@ -1,6 +1,6 @@
-//! RF-56's shadow check: each detection's 2 s also go through the bar's local Whisper, to measure whether
-//! "Whisper heard Nexus" would filter the false ones before it decides anything. The bar still opens as before.
-//! Kept on this PC only, in the app data's `wake-shadow`: the clip as a WAV and one JSON line per detection and per
+//! RF-56's confirmation: each detection's 2 s also go through the bar's local Whisper. The bar opens at once; if
+//! Whisper didn't hear "Nexus" (a fan, music, someone else) it closes again and its dictation is dropped, before
+//! anything reaches Claude. If Whisper can't run, the bar stays. Each check is kept on this PC only, in the app data's `wake-shadow`: the clip as a WAV and one JSON line per detection and per
 //! outcome (`log.jsonl`), the last `KEEP` clips at most.
 
 use std::fs::{self, OpenOptions};
@@ -27,8 +27,15 @@ pub fn id() -> u64 {
         .map_or(0, |since| since.as_millis() as u64)
 }
 
-/// Saves `clip` and what Whisper hears in it, off the listener's thread.
-pub fn check(app: &AppHandle, id: u64, score: f32, clip: Vec<i16>) {
+/// What Whisper hears in `clip`, off the listener's thread: `rejected` runs when it isn't "Nexus". The clip and the
+/// answer are saved.
+pub fn check(
+    app: &AppHandle,
+    id: u64,
+    score: f32,
+    clip: Vec<i16>,
+    rejected: impl FnOnce(&AppHandle) + Send + 'static,
+) {
     let Ok(dir) = app.path().app_data_dir().map(|dir| dir.join(DIR)) else {
         return;
     };
@@ -36,7 +43,8 @@ pub fn check(app: &AppHandle, id: u64, score: f32, clip: Vec<i16>) {
     thread::spawn(move || {
         let started = Instant::now();
         let samples: Vec<f32> = clip.iter().map(|&s| f32::from(s) / 32768.0).collect();
-        let heard = crate::dictation::transcribe_clip(&app, &samples);
+        // English only: one pass, no language detection, for a phrase said in English.
+        let heard = crate::dictation::transcribe_clip(&app, &samples, &["en"]);
         let ms = started.elapsed().as_millis() as u64;
         let line = match &heard {
             Ok(text) => {
@@ -48,15 +56,14 @@ pub fn check(app: &AppHandle, id: u64, score: f32, clip: Vec<i16>) {
             log::warn!("wake shadow not saved: {e}");
         }
         match heard {
-            Ok(text) => log::info!(
-                "wake shadow: Whisper {} in {ms} ms",
-                if says_nexus(&text) {
-                    "heard Nexus"
-                } else {
-                    "did not hear Nexus"
-                }
-            ),
-            Err(e) => log::warn!("wake shadow: Whisper failed: {e}"),
+            Ok(text) if says_nexus(&text) => {
+                log::info!("wake confirm: Whisper heard Nexus in {ms} ms")
+            }
+            Ok(_) => {
+                log::info!("wake confirm: Whisper did not hear Nexus in {ms} ms, the bar closes");
+                rejected(&app);
+            }
+            Err(e) => log::warn!("wake confirm: Whisper failed, the bar stays: {e}"),
         }
     });
 }

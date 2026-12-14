@@ -142,6 +142,15 @@ pub fn show_inactive(app: &AppHandle) {
     }
 }
 
+/// The bar closing: hidden however it was shown (`show_inactive` goes around tao's own hide).
+pub fn hide(app: &AppHandle) {
+    if let Some(bar) = app.get_webview_window(LABEL)
+        && let Err(e) = tool_window::hide(&bar)
+    {
+        log::warn!("bar not hidden: {e}");
+    }
+}
+
 /// `center` uses the monitor the bar was last on, which may be unplugged or another screen than the one in use:
 /// the bar moves first onto the monitor under the cursor, so it takes that monitor's scale before centering.
 fn on_cursor_monitor(app: &AppHandle, bar: &tauri::WebviewWindow) {

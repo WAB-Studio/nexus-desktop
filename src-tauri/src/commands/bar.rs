@@ -67,6 +67,7 @@ pub fn log_bar_close(app: AppHandle, why: String, kept: bool) {
         false => {
             log::info!("bar: closed ({why})");
             crate::screen::release(&app, "the bar closed");
+            bar::hide(&app);
         }
     }
 }

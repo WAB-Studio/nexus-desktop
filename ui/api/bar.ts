@@ -3,8 +3,9 @@ import { invoke } from "./invoke";
 import { listen } from "@tauri-apps/api/event";
 import { currentMonitor, getCurrentWindow, LogicalSize, PhysicalPosition } from "@tauri-apps/api/window";
 
-/** Hides the bar; `why` (a fixed code, never what was typed) goes to the log (RF-67). Closing the bar ends its voice
- * session (RF-06): a blur that leaves it open never does. */
+/** Hides the bar; `why` (a fixed code, never what was typed) goes to the log (RF-67), and the core hides it too, as
+ * a bar shown without the focus isn't hidden by `hide` alone. Closing the bar ends its voice session (RF-06): a blur
+ * that leaves it open never does. */
 export const hideBar = (why: string) => {
   invoke<void>("log_bar_close", { why, kept: false }).catch(() => {});
   invoke<void>("cancel_dictation").catch(() => {});
