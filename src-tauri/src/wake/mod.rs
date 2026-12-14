@@ -218,7 +218,18 @@ fn heard(app: &AppHandle, score: f32, clip: Vec<i16>) {
             .last_shadow
             .lock()
             .unwrap_or_else(PoisonError::into_inner) = Some((id, Instant::now()));
-        shadow::check(app, id, score, clip.clone());
+        shadow::check(app, id, score, clip.clone(), move |app| {
+            // Only if the bar still follows this detection: a newer one, or the shortcut, may own it by now.
+            let wake = app.state::<Wake>();
+            let current = *wake
+                .last_shadow
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            if current.is_some_and(|(last, _)| last == id) {
+                dictation::cancel(app);
+                bar::hide(app);
+            }
+        });
     }
     *wake.last_hit.lock().unwrap_or_else(PoisonError::into_inner) =
         (learn && !clip.is_empty()).then(|| (Instant::now(), clip));

@@ -1,7 +1,8 @@
 //! When a hands-free dictation is over (RF-56, RF-74): once Deepgram heard words, at the first of its end of the
 //! phrase (`speech_final`, 300 ms of silence), a pause in loudness after them (`endpoint`, which also hears a pause
 //! that noise hides from Deepgram), or `UtteranceEnd` (1 s with no new word) as the last resort. While Deepgram
-//! connects, or once it failed, the loudness alone ends it. Either way at most 30 s, and 4 s with no speech cancels it.
+//! connects, or once it failed, the loudness alone ends it. Either way at most 30 s, and 5 s without a word cancels
+//! it and closes the bar: Deepgram's own "speech started" is set off by a fan or music, so only words count.
 
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::thread;
@@ -12,7 +13,7 @@ use tauri::AppHandle;
 use super::endpoint::Endpoint;
 
 const MAX: Duration = Duration::from_secs(30);
-const NO_SPEECH: Duration = Duration::from_secs(4);
+const NO_SPEECH: Duration = Duration::from_secs(5);
 /// Deepgram not connected by then: the loudness ends this dictation, whatever Deepgram does later.
 const CONNECT_LIMIT: Duration = Duration::from_secs(2);
 const TICK: Duration = Duration::from_millis(50);
@@ -35,7 +36,7 @@ pub enum Signal {
 #[derive(Clone, Copy)]
 enum Mode {
     Connecting,
-    /// Opened this long after the start: its 4 s with no speech count from there, as the audio waited for it.
+    /// Opened this long after the start: its 5 s with no speech count from there, as the audio waited for it.
     Deepgram(Duration),
     Local,
 }
@@ -95,7 +96,8 @@ pub fn watch(app: AppHandle, id: u64, signals: Receiver<Signal>, cloud: bool) {
                 Ok(Signal::Opened) if matches!(mode, Mode::Connecting) => {
                     mode = Mode::Deepgram(started.elapsed())
                 }
-                Ok(Signal::Speech) => heard = true,
+                // Not speech yet: noise sets it off, and it kept a false "Hey Nexus" listening for 22 s.
+                Ok(Signal::Speech) => {}
                 Ok(Signal::Words) => {
                     heard = true;
                     last_words = Some(Instant::now());
@@ -118,5 +120,9 @@ pub fn watch(app: AppHandle, id: u64, signals: Receiver<Signal>, cloud: bool) {
             started.elapsed().as_millis()
         );
         super::end(&app, id, keep);
+        // Only "Hey Nexus" starts a hands-free dictation: nobody spoke, so the bar goes too.
+        if why == "no speech" {
+            crate::bar::hide(&app);
+        }
     });
 }

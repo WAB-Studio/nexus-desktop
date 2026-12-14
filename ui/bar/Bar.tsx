@@ -43,6 +43,8 @@ export function Bar() {
   const body = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  // RF-56: the request under way comes from "Hey Nexus", not from typing; it ends with that request.
+  const fromWake = useRef(false);
   const forgetTimer = useRef<number | undefined>(undefined);
   // A paste or a dictation was cut to `MAX_PHRASE`.
   const [cut, setCut] = useState(false);
@@ -131,6 +133,15 @@ export function Bar() {
   // (a plain save only goes to the History). R7-15: an unconfirmed card doesn't come back on the shortcut, its phrase
   // does, so a later phrase is never read as a correction of it.
   const closeCard = () => {
+    // RF-56: closed while Claude reads what "Hey Nexus" dictated, maybe someone else's words after a false detection:
+    // the request is dropped and nothing comes back on screen.
+    if (fromWake.current && r.thinking) {
+      fromWake.current = false;
+      cancelInterpret().catch(() => {});
+      forgetLater();
+      hideBar("close_button_wake");
+      return;
+    }
     if (r.thinking || r.sending) {
       setWaiting(true);
     } else {
@@ -142,6 +153,12 @@ export function Bar() {
     }
     hideBar("close_button");
   };
+
+  const wasThinking = useRef(false);
+  useEffect(() => {
+    if (wasThinking.current && !r.thinking) fromWake.current = false;
+    wasThinking.current = r.thinking;
+  }, [r.thinking]);
 
   const outcome = r.reply !== null || r.notice !== null || r.sendError !== null || r.warnings.length > 0;
   useEffect(() => {
@@ -183,6 +200,7 @@ export function Bar() {
   // at once, so nothing of the last request (phrase, answer, card, screen, a dictation's error) shows even for a frame.
   const wake = useWakeWord(dictation, () =>
     flushSync(() => {
+      fromWake.current = true;
       if (r.thinking) cancelInterpret().catch(() => {});
       window.clearTimeout(forgetTimer.current);
       r.reset();
