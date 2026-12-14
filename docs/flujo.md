@@ -13,9 +13,14 @@ How work on Nexus is done, tested and released. (The file keeps its Spanish name
 - The app runs with `npm run tauri:dev -- --no-watch`. Rust compiles only there: after a change the dev app is
   restarted and its output is checked for compile errors.
 - Before a push, the one integrating runs `powershell -File scripts/check.ps1`: CI's checks on this PC at a low
-  priority (with the cache warm, ~5–10 min instead of ~17 in CI). It doesn't start while a competitive game runs
+  priority (with the cache warm, a few minutes). It doesn't start while a competitive game runs
   (Valorant, League, CS2, Fortnite, Apex…; idle games like Balatro don't count) and exits 2: then the PR's CI
-  checks. A game opened midway pauses the compilers until it closes.
+  checks. A game opened midway pauses the compilers until it closes. Passed on a commit with nothing uncommitted,
+  it pushes `refs/checked/<branch>` to it, and the PR's CI skips the checks for that exact commit: run it after the
+  commit and before pushing the branch.
+- The core's flow tests are one test program (`src-tauri/tests/flows/`, a module per file): each separate one linked
+  all of Nexus again. A new flow test is a module there; only `log_privacy.rs` (it sets the process's logger),
+  `chaos` and `soak` stay apart.
 - Agents working in parallel never run `cargo build`, `check`, `clippy` or `test` (parallel builds exhaust the PC).
   `npx tsc --noEmit` and `npm test -- --run` are fine.
 - The user tests every change in the running app before anything is pushed. Nothing untested reaches GitHub.
@@ -24,7 +29,7 @@ How work on Nexus is done, tested and released. (The file keeps its Spanish name
 
 - Push the rc branch and open its PR to `main`. CI (`.github/workflows/ci.yml`) runs `npm test`, `cargo fmt
   --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`, once: no run by hand on the branch before
-  the PR. The release build and the performance check (`perf/`) run only in the release. `mcp-contracts.yml` checks
+  the PR, and none at all when `check.ps1` marked that commit. The release build and the performance check (`perf/`) run only in the release. `mcp-contracts.yml` checks
   the fakes against shelf; `soak.yml` runs when the all-day parts change.
 - Fix a red run on the same branch.
 

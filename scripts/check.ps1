@@ -1,6 +1,8 @@
 # The CI checks on this PC (docs/flujo.md): UI tests, sidecar build, format, clippy and core tests, at a low
 # priority. Not while a competitive game runs: then it exits 2 and the PR's CI checks instead. A game opened midway
 # pauses the compilers until it closes. Run from the repo: powershell -File scripts/check.ps1
+# Passed on a commit with nothing uncommitted, it pushes refs/checked/<branch> to that commit: the PR's CI then
+# skips the checks it would repeat. Run it before pushing the branch, so the mark is there when the CI starts.
 
 $ErrorActionPreference = 'Stop'
 
@@ -68,9 +70,22 @@ if (-not $env:LIBCLANG_PATH) { $env:LIBCLANG_PATH = 'C:\Program Files\LLVM\bin' 
 $cargo = 'cargo'
 $manifest = '--manifest-path src-tauri/Cargo.toml'
 
+# What it checks is this commit only if nothing is uncommitted, now and at the end.
+$head = git rev-parse HEAD
+$branch = git branch --show-current
+$clean = -not (git status --porcelain)
+
 Invoke-Step 'UI tests' 'cmd.exe' '/c npm test'
 Invoke-Step 'Claude sidecar build' 'cmd.exe' '/c npm run build:sidecar'
 Invoke-Step 'Core format' $cargo "fmt $manifest --check"
 Invoke-Step 'Core clippy' $cargo "clippy $manifest --all-targets -- -D warnings"
 Invoke-Step 'Core tests' $cargo "test $manifest"
 Write-Host '== all checks passed'
+
+if ($clean -and $branch -and -not (git status --porcelain) -and (git rev-parse HEAD) -eq $head) {
+    git push -q -f origin "${head}:refs/checked/$branch"
+    if ($LASTEXITCODE -eq 0) { Write-Host "== marked as checked for the PR's CI: $branch at $($head.Substring(0, 8))" }
+    else { Write-Host '== not marked: the push failed; the PR''s CI checks instead' }
+} else {
+    Write-Host '== not marked: uncommitted changes or no branch; the PR''s CI checks instead'
+}
