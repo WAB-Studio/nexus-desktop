@@ -12,13 +12,13 @@ use crate::adapters::store::SqlCipherStore;
 use crate::core::consent;
 use crate::settings::SettingsState;
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn view_cache(db: State<Arc<SqlCipherStore>>) -> Result<BTreeMap<String, Value>, ErrorDto> {
     Ok(db.kept_views()?)
 }
 
 /// RF-64: nothing is kept before the privacy terms are accepted.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn keep_view(
     db: State<Arc<SqlCipherStore>>,
     settings: State<SettingsState>,

@@ -38,7 +38,7 @@ pub async fn meeting_microphones() -> Result<Vec<Microphone>, PortError> {
 }
 
 /// What the card starts with: the last Start's choices.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn meeting_recording_defaults(root: State<'_, Root>) -> Defaults {
     defaults::load(&root.0)
 }
@@ -142,7 +142,7 @@ pub async fn meeting_meter(app: AppHandle, others: Option<Others>, mic: Option<M
     );
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn stop_meeting_meter(meter: State<'_, MeterState>) {
     meter.lock().unwrap().stop();
 }

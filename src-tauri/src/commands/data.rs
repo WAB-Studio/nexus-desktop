@@ -13,7 +13,7 @@ use crate::modules::meetings::manifest::write_whole;
 use crate::modules::meetings::runtime::{self, MeetingsState};
 use crate::ports::PortError;
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn database_size(db: State<Arc<SqlCipherStore>>) -> Result<i64, ErrorDto> {
     Ok(db.size()?)
 }

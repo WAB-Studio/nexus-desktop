@@ -46,7 +46,7 @@ fn state(wake: &Wake) -> Result<TrainingState, PortError> {
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn wake_training_state(wake: State<Wake>) -> Result<TrainingState, ErrorDto> {
     Ok(state(&wake)?)
 }
@@ -73,7 +73,7 @@ pub async fn record_wake_take(
 }
 
 /// Keeps the waiting take; every 20 new clips the verifier trains again.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn save_wake_take(wake: State<Wake>) -> Result<TrainingState, ErrorDto> {
     if let Some((label, pcm)) = wake.takes.take_pending() {
         wake.personal.add(label, Source::Training, &pcm)?;
@@ -82,7 +82,7 @@ pub fn save_wake_take(wake: State<Wake>) -> Result<TrainingState, ErrorDto> {
 }
 
 /// Skip or redo: stops a take being recorded and drops the waiting one.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn cancel_wake_take(wake: State<Wake>) {
     wake.takes.cancel();
 }
@@ -97,7 +97,7 @@ pub async fn train_wake_verifier(app: AppHandle) -> Result<bool, ErrorDto> {
 }
 
 /// "Forget my voice": every clip and the verifier.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn forget_wake_voice(wake: State<Wake>) -> Result<(), ErrorDto> {
     Ok(wake.personal.forget()?)
 }

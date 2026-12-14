@@ -13,7 +13,6 @@ use uuid::Uuid;
 
 use super::detect::{DiscordGate, detect};
 use super::live::{Caption, Trouble};
-use super::manifest;
 use super::notification::{self, NotificationLock};
 use super::overview::{self, Current, Stage};
 use super::processing::{self, Job, Ports};
@@ -431,45 +430,21 @@ fn window_wanted(app: &AppHandle, now: &[Current]) -> bool {
 }
 
 /// "Recording: Zoom — 12:31" in the tray's tooltip, with "Stop recording" in its menu.
+/// The tray names what records, without its clock: a tooltip that changes every tick made the main thread redraw it
+/// every 3 s, and the recording's time is on the meeting's card.
 fn show_in_tray(app: &AppHandle, now: &[Current]) {
-    let now_ms = manifest::now_ms();
     let recording: Vec<String> = now
         .iter()
-        .filter_map(|m| match m.stage {
-            Stage::Recording {
-                started_at_ms,
-                paused_ms,
-                paused_at_ms,
-                ..
-            } => {
-                let app_name = serde_json::to_value(m.app).expect("apps serialize as strings");
-                let app_name = text(&format!(
-                    "meetings.apps.{}",
-                    app_name.as_str().unwrap_or_default()
-                ));
-                Some(format!(
-                    "{app_name} — {}",
-                    clock(
-                        paused_at_ms
-                            .unwrap_or(now_ms)
-                            .saturating_sub(started_at_ms)
-                            .saturating_sub(paused_ms)
-                    )
-                ))
-            }
-            _ => None,
+        .filter(|m| matches!(m.stage, Stage::Recording { .. }))
+        .map(|m| {
+            let app_name = serde_json::to_value(m.app).expect("apps serialize as strings");
+            text(&format!(
+                "meetings.apps.{}",
+                app_name.as_str().unwrap_or_default()
+            ))
         })
         .collect();
     tray::set_recording(app, (!recording.is_empty()).then(|| recording.join(", ")));
-}
-
-/// `m:ss`, or `h:mm:ss` from an hour on.
-fn clock(ms: u64) -> String {
-    let s = ms / 1000;
-    match s / 3600 {
-        0 => format!("{}:{:02}", s / 60, s % 60),
-        h => format!("{h}:{:02}:{:02}", s / 60 % 60, s % 60),
-    }
 }
 
 /// The prompts the person lets Nexus show (RF-47): a detected call or a cut recording is asked about only while

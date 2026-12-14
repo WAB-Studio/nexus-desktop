@@ -50,7 +50,7 @@ pub struct MeetingsSettingsView {
     mcp_key: Option<String>,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn meetings_settings(
     app: AppHandle,
     state: State<'_, SettingsState>,
@@ -78,7 +78,7 @@ pub fn meetings_settings(
 }
 
 /// Saves the pages' settings and applies them to the next summary and the next detected meeting.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_meetings_settings(
     app: AppHandle,
     state: State<'_, SettingsState>,

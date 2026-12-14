@@ -7,17 +7,17 @@ use crate::modules::focus::suggestions::Suggestion;
 use crate::ports::PortError;
 use crate::settings::SettingsError;
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn focus_state(app: AppHandle) -> FocusView {
     runtime::view(&app)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_focus(app: AppHandle, on: bool) -> Result<(), SettingsError> {
     runtime::set(&app, on)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_focus_lists(
     app: AppHandle,
     games: Vec<String>,

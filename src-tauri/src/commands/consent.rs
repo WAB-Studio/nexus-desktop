@@ -16,7 +16,7 @@ pub struct ConsentView {
     version: u32,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn consent(state: State<SettingsState>) -> ConsentView {
     ConsentView {
         accepted: consent::accepted(&state.get()),
@@ -25,7 +25,7 @@ pub fn consent(state: State<SettingsState>) -> ConsentView {
 }
 
 /// `version` is the one the screen showed: an older screen can't accept a newer policy.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn accept_terms(
     app: AppHandle,
     state: State<SettingsState>,
@@ -46,7 +46,7 @@ pub fn accept_terms(
 }
 
 /// The screen's Quit: nothing was accepted, so nothing ran.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn quit(app: AppHandle) {
     app.exit(0);
 }

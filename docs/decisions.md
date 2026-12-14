@@ -53,6 +53,14 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
   `lib.rs` `generate_handler!`, and its `allow-<command>` in `capabilities/<area>.json`, which names only the
   webviews that use it (main-window capabilities name the `main` webview, never the window, so the websites inside
   it match none).
+- No command runs on the main thread: a sync command is `#[tauri::command(async)]` (Tauri's thread pool), an
+  `async fn` stays as is. The main thread only draws and pumps messages, so nothing a command waits for can freeze
+  the window.
+- A lock is never held across a call that waits for another thread (a tray or window call from off the main thread,
+  a channel, a join) or for Windows (COM, audio devices, the network): copy what is needed, let the lock go, then
+  call. Holding the tray's badges across `set_tooltip` hung the window mid-recording.
+- What Windows can announce is listened to, not polled: the default audio devices come from
+  `IMMNotificationClient` (`adapters/windows/audio_defaults.rs`).
 - The UI reaches Tauri only through `ui/api/<area>.ts` (types copied by hand from Rust); window operations through
   `core:window:allow-*` in the same files. Events are named by constants.
 - Every command error is `{ code, detail }` (`serde(tag = "code", content = "detail")`); the UI reads it with

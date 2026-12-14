@@ -19,7 +19,7 @@ pub struct GmailAccount {
     error: Option<String>,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn gmail_accounts(app: AppHandle, gmail: State<Gmail>) -> Result<Vec<GmailAccount>, PortError> {
     let addresses = gmail.addresses()?;
     let progress = Progress::load(

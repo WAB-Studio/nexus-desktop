@@ -19,7 +19,7 @@ use crate::ports::meeting_store::MeetingStore;
 use crate::ports::{PortError, SecretStore, Store};
 use crate::settings;
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn meeting_prompts(app: AppHandle) -> Vec<Prompt> {
     runtime::shown_prompts(&app)
 }
@@ -53,13 +53,13 @@ pub async fn fit_meeting_prompt(app: AppHandle, height: f64) {
 }
 
 /// RF-30: what the live view shows now.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn meeting_captions(captions: State<'_, CaptionsState>) -> Vec<Caption> {
     captions.lock().unwrap().clone()
 }
 
 /// The meetings followed now (asking, recording, processing, cut short); then `meetings-now-changed`.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn meetings_now(app: AppHandle) -> Vec<Current> {
     runtime::current(&app)
 }
@@ -126,7 +126,7 @@ pub async fn delete_meeting(app: AppHandle, id: Uuid) -> Result<(), MeetingError
 /// The Deepgram key, kept only in the credential store (RNF-05) and read back before it counts as saved. An empty
 /// value is refused, never taken as "remove": only `remove_deepgram_key` deletes it. A saved key ends the "missing
 /// key" condition, so a later missing key is notified again (RF-30).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_deepgram_key(
     secrets: State<'_, Arc<dyn SecretStore>>,
     notices: State<'_, Notices>,
@@ -150,7 +150,7 @@ pub fn set_deepgram_key(
 }
 
 /// Settings' Remove: the only way the Deepgram key is deleted.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn remove_deepgram_key(secrets: State<'_, Arc<dyn SecretStore>>) -> Result<(), PortError> {
     secrets.delete(deepgram::KEY)?;
     log::info!("Deepgram key removed from the credential store");
