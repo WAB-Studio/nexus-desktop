@@ -2,10 +2,11 @@
 //! hearing the wake word opens the bar and starts a dictation that ends by itself. Nothing is recorded or sent
 //! before that, and the log keeps only how many detections there were and their score. RF-55: with "Learn my
 //! voice" on, a detection the person keeps or cancels becomes one of their examples, and a verifier trained on
-//! them must agree too.
+//! them must agree too. Each detection is also checked in the shadow by the local Whisper (`shadow`).
 
 pub mod detector;
 pub mod personal;
+pub mod shadow;
 pub mod takes;
 pub mod verifier;
 
@@ -40,6 +41,8 @@ const RETRY: Duration = Duration::from_secs(5);
 const CANCEL_WINDOW: Duration = Duration::from_secs(2);
 /// ...and one whose dictation ends in text this soon was right.
 const KEEP_WINDOW: Duration = Duration::from_secs(15);
+/// A dictation's end this long after a detection is still that detection's outcome, for the shadow check.
+const SHADOW_WINDOW: Duration = Duration::from_secs(60);
 
 pub struct Wake {
     /// The running listener's switch; `None` while off.
@@ -47,6 +50,8 @@ pub struct Wake {
     heard: AtomicU32,
     /// The last detection's 2 s, until its dictation says whether it was right.
     last_hit: Mutex<Option<(Instant, Vec<i16>)>>,
+    /// The last detection's shadow id, until its dictation ends.
+    last_shadow: Mutex<Option<(u64, Instant)>>,
     pub personal: Arc<Personal>,
     pub takes: Takes,
 }
@@ -65,6 +70,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
         running: Mutex::new(None),
         heard: AtomicU32::new(0),
         last_hit: Mutex::new(None),
+        last_shadow: Mutex::new(None),
         personal: Arc::new(Personal::new(store, featurizer)),
         takes: Takes::default(),
     });
@@ -206,6 +212,14 @@ fn heard(app: &AppHandle, score: f32, clip: Vec<i16>) {
         .get()
         .wake_learn
         .unwrap_or(true);
+    if !clip.is_empty() {
+        let id = shadow::id();
+        *wake
+            .last_shadow
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Some((id, Instant::now()));
+        shadow::check(app, id, score, clip.clone());
+    }
     *wake.last_hit.lock().unwrap_or_else(PoisonError::into_inner) =
         (learn && !clip.is_empty()).then(|| (Instant::now(), clip));
     if let Err(e) = app.emit_to(bar::LABEL, HEARD, Heard { score }) {
@@ -217,12 +231,28 @@ fn heard(app: &AppHandle, score: f32, clip: Vec<i16>) {
 
 /// The dictation a detection started ended in text: the detection was right (RF-55).
 pub fn confirmed(app: &AppHandle) {
+    shadow_outcome(app, "text");
     learn(app, Label::Pos, KEEP_WINDOW);
 }
 
 /// The person cancelled the dictation: a detection just before it was a false one (RF-55).
 pub fn cancelled(app: &AppHandle) {
+    shadow_outcome(app, "cancelled");
     learn(app, Label::Neg, CANCEL_WINDOW);
+}
+
+fn shadow_outcome(app: &AppHandle, outcome: &str) {
+    let Some(wake) = app.try_state::<Wake>() else {
+        return;
+    };
+    let last = wake
+        .last_shadow
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .take();
+    if let Some((id, at)) = last.filter(|(_, at)| at.elapsed() <= SHADOW_WINDOW) {
+        shadow::outcome(app, id, outcome, at.elapsed().as_millis() as u64);
+    }
 }
 
 fn learn(app: &AppHandle, label: Label, within: Duration) {

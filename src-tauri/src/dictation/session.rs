@@ -15,7 +15,7 @@ use super::{BAR_MODEL, Dictation, DictationError, Update, hands_free, send};
 use crate::adapters::whisper::WhisperStt;
 
 /// Dictation is in Spanish or English whatever the UI language (SPEC).
-const LANGUAGES: &[&str] = &["es", "en"];
+pub(super) const LANGUAGES: &[&str] = &["es", "en"];
 /// Less than 0.3 s at 16 kHz is a tap, not speech.
 const MIN_SAMPLES: usize = 4_800;
 
