@@ -57,6 +57,7 @@ function TypeRow({ type, types, run }: { type: MeetingType; types: MeetingType[]
           label: t("meetingsDirectory.delete"),
           onSelect: () => run(() => deleteMeetingType(type.id)),
           confirm: { ask: t("meetingsDirectory.types.deleteAsk", { name: type.name, meetings }), yes: t("meetingsDirectory.delete") },
+          danger: true,
         },
       ]}
     />

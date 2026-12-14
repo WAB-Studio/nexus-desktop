@@ -8,10 +8,12 @@ import { Icon } from "../common/Icon";
 
 export type MenuItem = {
   label: string;
-  /** What it starts; a promise keeps the "â‹¯" button busy until it ends. */
+  /** What it starts; a promise keeps the "⋯" button busy until it ends. */
   onSelect: () => unknown;
   /** Asks first, inside the menu: the question and its confirming button. */
   confirm?: { ask: string; yes: string };
+  /** It can't be undone: shown in the danger color, after a divider, last. */
+  danger?: boolean;
 };
 
 /**
@@ -83,28 +85,38 @@ export function MoreMenu({ label, items }: { label: string; items: MenuItem[] })
       </Button>
       {open &&
         (asking?.confirm ? (
-          <div ref={menu} className="more-menu-list" role="group" aria-label={asking.confirm.ask}>
+          <div ref={menu} className="more-menu-list more-menu-asking" role="group" aria-label={asking.confirm.ask}>
             <p className="more-menu-ask">{asking.confirm.ask}</p>
             <div className="more-menu-confirm">
+              <button className="row-button" onClick={() => setAsking(null)}>
+                {t("window.cancel")}
+              </button>
               <button
-                className="row-button row-danger"
+                className={asking.danger ? "row-button more-menu-yes-danger" : "row-button"}
                 onClick={() => {
                   close();
                   void selecting.run(asking);
                 }}
-
               >
                 {asking.confirm.yes}
-              </button>
-              <button className="row-button" onClick={() => setAsking(null)}>
-                {t("window.cancel")}
               </button>
             </div>
           </div>
         ) : (
           <div ref={menu} className="more-menu-list" role="menu" aria-label={label}>
-            {items.map((item) => (
-              <button key={item.label} role="menuitem" className="more-menu-item" onClick={() => pick(item)}>
+            {[...items.filter((item) => !item.danger), ...items.filter((item) => item.danger)].map((item, at, all) => (
+              <button
+                key={item.label}
+                role="menuitem"
+                className={[
+                  "more-menu-item",
+                  item.danger && "more-menu-danger",
+                  item.danger && !all[at - 1]?.danger && at > 0 && "more-menu-divided",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                onClick={() => pick(item)}
+              >
                 {item.label}
               </button>
             ))}
