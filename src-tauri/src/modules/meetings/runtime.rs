@@ -130,6 +130,10 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
         if let Some(test) = app.try_state::<TestMcp>() {
             seen.extend(test.meetings());
         }
+        // Asked of Windows' audio service before the lock: a slow answer must not hold the main thread's
+        // `meetings_now` waiting.
+        let capture = lock(&app.state::<MeetingsState>()).capture();
+        let defaults = (capture.default_device(false), capture.default_device(true));
         let (changed, jobs, moves) = {
             let state = app.state::<MeetingsState>();
             let mut meetings = lock(&state);
@@ -139,9 +143,7 @@ fn watch(app: &AppHandle, probe: &dyn AppProbe) {
                 let running: Vec<u32> = snapshot.processes.iter().map(|p| p.pid).collect();
                 meetings.programs_running(&running);
             }
-            let capture = meetings.capture();
-            let moves =
-                meetings.defaults_now(capture.default_device(false), capture.default_device(true));
+            let moves = meetings.defaults_now(defaults.0, defaults.1);
             (meetings.prompts() != before, meetings.take_jobs(), moves)
         };
         for (id, moved) in moves {

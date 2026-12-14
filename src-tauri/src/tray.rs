@@ -296,7 +296,10 @@ pub fn set_recording(app: &AppHandle, recording: Option<String>) {
         refresh(app); // the menu's "Stop recording" and the icon
     } else if let Some(tray) = app.tray_by_id(ID) {
         // A tooltip not changed keeps the last one until the next change.
-        let _ = tray.set_tooltip(Some(tooltip(&badges.0.lock().unwrap())));
+        // Never under the lock: off the main thread a tray call waits for it, and the main thread may be
+        // waiting for this lock (a minimize, the tray menu), which hung the window mid-recording.
+        let tip = tooltip(&badges.0.lock().unwrap());
+        let _ = tray.set_tooltip(Some(tip));
     }
 }
 
@@ -327,21 +330,25 @@ fn show_badges<R: Runtime>(app: &AppHandle<R>) {
     ) else {
         return;
     };
-    let badge = badges.0.lock().unwrap();
-    let mut icon = icon.clone();
-    if badge.testing || badge.recording.is_some() {
-        // The danger red of `tokens.css` (light theme), bottom right.
-        icon = with_dot(&icon, Corner::BottomRight, [0xc4, 0x2b, 0x1c, 0xff]);
-    }
-    if badge.muted.is_some() {
-        // The warning amber of `tokens.css` (light theme), top left: beside a recording's dot, not over it.
-        icon = with_dot(&icon, Corner::TopLeft, [0x8a, 0x5a, 0x12, 0xff]);
-    }
+    let (icon, tip) = {
+        let badge = badges.0.lock().unwrap();
+        let mut icon = icon.clone();
+        if badge.testing || badge.recording.is_some() {
+            // The danger red of `tokens.css` (light theme), bottom right.
+            icon = with_dot(&icon, Corner::BottomRight, [0xc4, 0x2b, 0x1c, 0xff]);
+        }
+        if badge.muted.is_some() {
+            // The warning amber of `tokens.css` (light theme), top left: beside a recording's dot, not over it.
+            icon = with_dot(&icon, Corner::TopLeft, [0x8a, 0x5a, 0x12, 0xff]);
+        }
+        (icon, tooltip(&badge))
+    };
+    // The lock is let go first, as in `set_recording`.
     if let Err(e) = tray.set_icon(Some(icon)) {
         log::warn!("tray icon not updated: {e}");
     }
     // A tooltip not changed keeps the last one until the next change.
-    let _ = tray.set_tooltip(Some(tooltip(&badge)));
+    let _ = tray.set_tooltip(Some(tip));
 }
 
 enum Corner {
