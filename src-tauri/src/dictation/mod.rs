@@ -140,6 +140,20 @@ impl Dictation {
     }
 }
 
+/// What the bar's local model hears in `samples` (mono, 16 kHz, in [-1, 1]): the wake word's shadow check (RF-56).
+pub fn transcribe_clip(app: &AppHandle, samples: &[f32]) -> Result<String, String> {
+    let dictation = app.state::<Dictation>();
+    let model = BAR_MODEL.path(&dictation.models_dir);
+    if !model.exists() {
+        return Err("the bar's local model isn't on this PC".into());
+    }
+    dictation
+        .cpu
+        .transcribe_with(&model, samples, session::LANGUAGES)
+        .map(|(text, _)| text)
+        .map_err(|e| e.to_string())
+}
+
 /// `capture`: the system's microphone (RNF-15).
 pub fn setup(app: &App, capture: Arc<dyn AudioCapture>) -> tauri::Result<()> {
     let app_data = app.path().app_data_dir()?;
