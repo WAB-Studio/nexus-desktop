@@ -172,12 +172,12 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
 ## Security
 
 - Updates (`tauri-plugin-updater`): signed, endpoint and installer only from `https://github.com/WAB-Studio/...`; a
-  signature without its version, or with another version, is refused (`tests/updater.rs`). Installs quietly by
+  signature without its version, or with another version, is refused (`tests/flows/updater.rs`). Installs quietly by
   itself; waits while a meeting records.
 - CSP for Nexus's pages: scripts only from `'self'`, no whole schemes, no `*`.
 - Websites (`web-<module>` child webviews) stay only on their own https origin (or the Supabase project's);
   studyAid only on its exact `http://127.0.0.1:<port>`. Anything else opens in the default browser (http, https,
-  mailto only). Only `web-studyaid` has a capability, and only for its dictation (`tests/webview_capabilities.rs`).
+  mailto only). Only `web-studyaid` has a capability, and only for its dictation (`tests/flows/webview_capabilities.rs`).
 - A new tab from a website never makes a popup: another app's own address loads in place; studyAid's loads in its
   tab `web-studyaid-tab` (`web_tab.rs`), a child webview over the same area, only studyAid's origin, no capability
   and no voice bridge. Choosing a tab (`choose_web_tab`) shows one webview and hides the other, so nothing reloads.

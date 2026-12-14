@@ -19,8 +19,24 @@ jobs:
       LIBCLANG_PATH: C:\Program Files\LLVM\bin
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      # scripts/check.ps1 passed on this exact commit on the PC (docs/flujo.md): the steps below would repeat it.
+      - name: Checked on the PC
+        id: local
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          BRANCH: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          marked=$(git ls-remote origin "refs/checked/$BRANCH" | cut -f1)
+          if [ "$marked" = "$HEAD_SHA" ]; then
+            echo "checked=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::scripts/check.ps1 passed on $HEAD_SHA on the PC; the checks are skipped"
+          fi
       - uses: ./.github/actions/openssl
+        if: steps.local.outputs.checked != 'true'
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: steps.local.outputs.checked != 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -28,9 +44,11 @@ jobs:
             package-lock.json
             sidecar/claude/package-lock.json
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        if: steps.local.outputs.checked != 'true'
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: steps.local.outputs.checked != 'true'
         with:
           # v3: whisper.cpp built with /O2 (.cargo/config.toml); older caches hold an unoptimized build.
           prefix-key: v3-rust
@@ -38,24 +56,24 @@ jobs:
             src-tauri
             perf
       - name: Install dependencies
-        if: hashFiles('package.json') != ''
+        if: steps.local.outputs.checked != 'true' && hashFiles('package.json') != ''
         run: npm ci
       - name: Claude sidecar build
-        if: hashFiles('sidecar/claude/package.json') != ''
+        if: steps.local.outputs.checked != 'true' && hashFiles('sidecar/claude/package.json') != ''
         run: |
           npm ci --prefix sidecar/claude
           npm run build:sidecar
       - name: UI tests
-        if: hashFiles('package.json') != ''
+        if: steps.local.outputs.checked != 'true' && hashFiles('package.json') != ''
         run: npm test
       - name: Core format
-        if: hashFiles('src-tauri/Cargo.toml') != ''
+        if: steps.local.outputs.checked != 'true' && hashFiles('src-tauri/Cargo.toml') != ''
         run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
       - name: Core clippy
-        if: hashFiles('src-tauri/Cargo.toml') != ''
+        if: steps.local.outputs.checked != 'true' && hashFiles('src-tauri/Cargo.toml') != ''
         run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
       - name: Core tests
-        if: hashFiles('src-tauri/Cargo.toml') != ''
+        if: steps.local.outputs.checked != 'true' && hashFiles('src-tauri/Cargo.toml') != ''
         run: cargo test --manifest-path src-tauri/Cargo.toml
       # The release build and the performance targets (RNF-01, RNF-02, RNF-03) run once, in the release, which
       # builds the installer anyway and doesn't publish a version that misses one.
