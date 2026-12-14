@@ -143,6 +143,8 @@ pub struct Meetings {
     /// RF-30: groups handed out but waiting for the person to approve paying Deepgram.
     awaiting: Vec<Vec<Uuid>>,
     approved: Vec<Uuid>,
+    /// Approved with "Transcribe only" (`false`) or "Transcribe and summarise" (`true`), over the setting.
+    summarise: Vec<(Uuid, bool)>,
     /// Gets the levels of every recording's channels.
     levels: Option<OnLevel>,
     /// While the test MCP is on: what recordings and meters hear instead of the PC (RNF-07).
@@ -176,6 +178,7 @@ impl Meetings {
             language: None,
             awaiting: Vec::new(),
             approved: Vec::new(),
+            summarise: Vec::new(),
             levels: None,
             test_capture: None,
             real_meters: false,

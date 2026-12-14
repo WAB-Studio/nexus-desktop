@@ -47,6 +47,8 @@ pub struct Ports<'a> {
     pub library: &'a dyn MeetingLibrary,
     /// `false`: MT's "Transcribe only", no summary and no note.
     pub summarise: bool,
+    /// RF-30: what the person chose per meeting when approving it, over `summarise`.
+    pub chosen: Vec<(Uuid, bool)>,
     /// MT's "Suggest labels".
     pub suggest_labels: bool,
     /// "Sync to Nodex" (RF-32): `false` keeps the meeting on the PC, no note written or queued.
@@ -132,8 +134,16 @@ pub async fn process(jobs: &[Job], ports: &Ports<'_>) -> Result<(), PortError> {
                 log::info!("meeting {id}: nothing was heard, so nothing is summarised");
                 continue;
             }
-            if !ports.summarise {
-                log::info!("meeting {id}: transcribed only, as Meetings settings say");
+            let chosen = ports.chosen.iter().find(|(m, _)| *m == id).map(|&(_, s)| s);
+            if !chosen.unwrap_or(ports.summarise) {
+                log::info!(
+                    "meeting {id}: transcribed only, as {}",
+                    if chosen.is_some() {
+                        "approved"
+                    } else {
+                        "Meetings settings say"
+                    }
+                );
                 continue;
             }
             let labels = ports.suggest_labels.then_some(labels.as_slice());

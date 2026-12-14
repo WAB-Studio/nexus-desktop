@@ -89,7 +89,9 @@ export const testMeetingSummaries = () => invoke<void>("test_meeting_summaries")
 export const meetingCost = (id: string) => invoke<number>("meeting_cost", { id });
 
 /** RF-30: pay for it (and the meetings held with it); processing goes on. */
-export const approveMeeting = (id: string) => invoke<void>("approve_meeting", { id });
+/** `summarise` `false`: "Transcribe only" for this meeting, whatever the setting says. */
+export const approveMeeting = (id: string, summarise: boolean) =>
+  invoke<void>("approve_meeting", { id, summarise });
 
 /** A meeting's note in Nodex (`sync::NoteState`, MT's `nodex_notes`). */
 export type NoteState = {

@@ -238,6 +238,17 @@ async fn process(app: AppHandle, mut jobs: Vec<Job>) {
         store: app.state::<Arc<dyn MeetingStore>>().inner().as_ref(),
         library: app.state::<Arc<dyn MeetingLibrary>>().inner().as_ref(),
         summarise: settings.after_meeting != AfterMeeting::TranscribeOnly,
+        chosen: {
+            let state = app.state::<MeetingsState>();
+            let meetings = lock(&state);
+            jobs.iter()
+                .filter_map(|job| {
+                    meetings
+                        .summarise_choice(job.manifest.id)
+                        .map(|s| (job.manifest.id, s))
+                })
+                .collect()
+        },
         suggest_labels: settings.suggest_labels,
         nodex: settings.sync_nodex,
     };

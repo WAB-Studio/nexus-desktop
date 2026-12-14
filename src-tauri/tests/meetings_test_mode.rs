@@ -111,6 +111,7 @@ fn the_persons_meeting_waits_for_the_test_run_to_end_and_never_reaches_the_fake(
         store: store.as_ref(),
         library: store.as_ref(),
         summarise: false,
+        chosen: Vec::new(),
         suggest_labels: false,
         nodex: true,
     };
