@@ -57,11 +57,5 @@ jobs:
       - name: Core tests
         if: hashFiles('src-tauri/Cargo.toml') != ''
         run: cargo test --manifest-path src-tauri/Cargo.toml
-      # Every PR and manual run measures the performance targets on the release build (RNF-01, RNF-02, RNF-03):
-      # median and p95 go to the job summary, a missed target fails the job. Not on pushes to main: the PR did it.
-      - name: Release build
-        if: github.event_name != 'push'
-        run: npx tauri build --no-bundle
-      - name: Performance
-        if: github.event_name != 'push'
-        run: cargo run --release --manifest-path perf/Cargo.toml -- src-tauri/target/release/nexus.exe
+      # The release build and the performance targets (RNF-01, RNF-02, RNF-03) run once, in the release, which
+      # builds the installer anyway and doesn't publish a version that misses one.

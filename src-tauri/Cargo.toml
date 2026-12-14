@@ -1,6 +1,6 @@
 [package]
 name = "nexus"
-version = "0.1.29"
+version = "0.1.30"
 description = "Nexus Desktop"
 authors = ["WAB Studio"]
 license = "MIT"
@@ -80,6 +80,8 @@ tauri-winrt-notification = "0.8"
 # Same versions as Tauri's own: Mica/Acrylic, and F6 inside a website's WebView2 (RNF-13, RNF-16).
 window-vibrancy = "0.8"
 webview2-com = "0.39"
+# `#[implement]` (a COM callback, `adapters/windows/audio_defaults.rs`) names `windows_core` directly.
+windows-core = "0.62"
 # One feature per line, so tasks adding Windows APIs don't collide on the same line.
 windows = { version = "0.62", features = [
     "Win32_Foundation",

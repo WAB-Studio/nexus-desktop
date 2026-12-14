@@ -21,7 +21,7 @@ impl Meetings {
 
     /// Approves the whole group the meeting waits with (they are decided together, RF-29); the next tick
     /// hands it out again.
-    pub fn approve(&mut self, id: Uuid) -> Result<(), MeetingError> {
+    pub fn approve(&mut self, id: Uuid, summarise: bool) -> Result<(), MeetingError> {
         let index = self
             .awaiting
             .iter()
@@ -29,12 +29,22 @@ impl Meetings {
             .ok_or(MeetingError::WrongAnswer(id))?;
         let group = self.awaiting.remove(index);
         self.taken.retain(|t| !group.contains(t));
+        self.summarise.extend(group.iter().map(|&m| (m, summarise)));
         self.approved.extend(group);
         Ok(())
     }
 
+    /// What the person chose for it when approving, if it was approved.
+    pub fn summarise_choice(&self, id: Uuid) -> Option<bool> {
+        self.summarise
+            .iter()
+            .find(|(m, _)| *m == id)
+            .map(|&(_, s)| s)
+    }
+
     pub(super) fn forget_approval(&mut self, id: Uuid) {
         self.approved.retain(|a| *a != id);
+        self.summarise.retain(|(m, _)| *m != id);
         for group in &mut self.awaiting {
             group.retain(|a| *a != id);
         }

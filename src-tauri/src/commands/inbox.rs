@@ -122,12 +122,12 @@ pub async fn save_recipient(
 }
 
 /// RF-46: Nexus' own Inbox items, newest first.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn inbox_notes(db: State<Arc<SqlCipherStore>>) -> Result<Vec<InboxNote>, PortError> {
     db.notes()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn dismiss_inbox_note(db: State<Arc<SqlCipherStore>>, kind: String) -> Result<(), PortError> {
     db.dismiss_note(&kind)
 }

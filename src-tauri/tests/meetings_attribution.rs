@@ -151,6 +151,7 @@ impl World {
             store: self.store.as_ref(),
             library: self.store.as_ref(),
             summarise,
+            chosen: Vec::new(),
             suggest_labels: false,
             nodex: true,
         };

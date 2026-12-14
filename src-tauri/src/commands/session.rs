@@ -31,7 +31,7 @@ pub async fn logout(
     db.forget_views()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn session_status(session: State<Session>) -> Result<SessionStatus, PortError> {
     session.supabase.status()
 }

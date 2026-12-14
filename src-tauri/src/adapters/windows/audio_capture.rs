@@ -103,12 +103,14 @@ impl AudioCapture for WasapiCapture {
         } else {
             Direction::Render
         };
-        let device = DeviceEnumerator::new()
-            .and_then(|e| e.get_default_device_for_role(direction, Role::Console))
-            .ok()?;
-        Some(Device {
-            id: device.get_id().ok()?,
-            name: device.get_friendlyname().unwrap_or_default(),
+        super::audio_defaults::known(microphone, || {
+            let device = DeviceEnumerator::new()
+                .and_then(|e| e.get_default_device_for_role(direction, Role::Console))
+                .ok()?;
+            Some(Device {
+                id: device.get_id().ok()?,
+                name: device.get_friendlyname().unwrap_or_default(),
+            })
         })
     }
 }

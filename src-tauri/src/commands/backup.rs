@@ -7,7 +7,7 @@ use crate::modules::backup::BackupError;
 use crate::modules::backup::job;
 use crate::modules::backup::runtime::{self, Activation, BackupCopy, BackupStatus};
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn backup_status(app: AppHandle) -> BackupStatus {
     runtime::status(&app)
 }
@@ -30,14 +30,14 @@ pub async fn backup_connect(app: AppHandle) -> Result<BackupStatus, BackupError>
 }
 
 /// Turn on and "Change phrase": a new phrase, used only once `backup_confirm` matches it.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn backup_activate(app: AppHandle) -> Result<Activation, BackupError> {
     log::info!("backup: a new phrase asked for");
     runtime::activate(&app)
 }
 
 /// The words at the positions `backup_activate` gave, in that order; `wrong_words` if they don't match.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn backup_confirm(app: AppHandle, words: Vec<String>) -> Result<BackupStatus, BackupError> {
     runtime::confirm(&app, &words)
         .inspect_err(|e| log::info!("backup: phrase not confirmed: {}", e.code()))?;
@@ -47,13 +47,13 @@ pub fn backup_confirm(app: AppHandle, words: Vec<String>) -> Result<BackupStatus
 }
 
 /// A run starts; its outcome comes through `backup-changed`.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn backup_now(app: AppHandle) {
     log::info!("backup: Back up now pressed");
     runtime::run_now(&app);
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn backup_set_audio(app: AppHandle, on: bool) -> Result<BackupStatus, BackupError> {
     log::info!("settings: backup audio → {on}");
     runtime::change(&app, |b| b.audio = on)?;

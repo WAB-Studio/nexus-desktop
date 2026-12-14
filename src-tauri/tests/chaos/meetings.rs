@@ -82,6 +82,7 @@ impl Processing {
             store,
             library: store,
             summarise: true,
+            chosen: Vec::new(),
             suggest_labels: false,
             nodex: true,
         };

@@ -141,7 +141,7 @@ fn reason(error: &ProposeError) -> String {
 }
 
 /// RF-05: Esc stops the answer being written; the bar no longer waits for it.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn cancel_interpret(interpreter: State<'_, ClaudeInterpreter>) {
     log::info!("interpret cancelled");
     interpreter.cancel();
@@ -187,7 +187,7 @@ pub async fn card_options(
 }
 
 /// What keeps the card from being saved, after each change the person makes: the core decides, the card shows it.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn card_problems(
     registry: State<'_, Registry>,
     card: CardState,

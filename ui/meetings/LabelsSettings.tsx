@@ -111,6 +111,7 @@ function ProjectRow({ label, tree, run, rows }: RowProps) {
           {
             label: t("meetingsDirectory.delete"),
             onSelect: () => run(() => deleteMeetingLabel(label.id)),
+            danger: true,
             confirm: {
               ask: t(label.inside ? "meetingsDirectory.labels.deleteWithInside" : "meetingsDirectory.labels.deleteAsk", {
                 name: label.name,

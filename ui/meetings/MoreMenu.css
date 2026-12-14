@@ -37,15 +37,56 @@
   outline: none;
 }
 
+.more-menu-danger {
+  color: var(--color-danger);
+}
+
+.more-menu-danger:hover,
+.more-menu-danger:focus-visible {
+  background: var(--color-danger-tint);
+}
+
+/* The irreversible ones sit apart, under a line. */
+.more-menu-divided {
+  position: relative;
+  margin-top: var(--space-2);
+}
+
+.more-menu-divided::before {
+  content: "";
+  position: absolute;
+  top: calc(-1 * var(--space-1) - var(--border-width));
+  right: calc(-1 * var(--space-1));
+  left: calc(-1 * var(--space-1));
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+/* Asking: a fixed width, so the question wraps instead of stretching the menu. */
+.more-menu-asking {
+  width: var(--popover-max-width);
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
 .more-menu-ask {
   margin: 0;
-  padding: var(--space-1) var(--space-2);
-  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  line-height: var(--line-height);
 }
 
 .more-menu-confirm {
   display: flex;
   gap: var(--space-2);
   justify-content: flex-end;
-  padding: var(--space-1);
+}
+
+.more-menu-yes-danger {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+  color: var(--color-on-danger);
+}
+
+.more-menu-yes-danger:hover:enabled {
+  border-color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 88%, var(--color-text));
 }

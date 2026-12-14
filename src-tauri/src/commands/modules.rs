@@ -11,12 +11,12 @@ pub type Registry = RwLock<ModuleRegistry>;
 /// Event carrying the new module list whenever one is turned on or off, or moved.
 pub const MODULES_CHANGED: &str = "modules-changed";
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn list_modules(registry: State<Registry>) -> Vec<ModuleInfo> {
     registry.read().unwrap().list()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_module_enabled(
     app: AppHandle,
     registry: State<Registry>,
@@ -40,7 +40,7 @@ pub fn set_module_enabled(
 }
 
 /// RF-07: the person dragged or moved an app in the sidebar; `order` is the enabled apps, in their new order.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_module_order(
     app: AppHandle,
     registry: State<Registry>,
@@ -56,7 +56,7 @@ pub fn set_module_order(
 }
 
 /// Settings › Apps: back to the default order.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn reset_module_order(
     app: AppHandle,
     registry: State<Registry>,

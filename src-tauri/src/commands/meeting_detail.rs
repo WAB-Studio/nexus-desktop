@@ -108,7 +108,7 @@ fn stops() -> MutexGuard<'static, HashMap<Uuid, Arc<Notify>>> {
 }
 
 /// MT's Stop beside a summary being made: the run is dropped and the summary shown stays.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn stop_meeting_summary(id: Uuid) {
     if let Some(stop) = stops().get(&id) {
         stop.notify_one();

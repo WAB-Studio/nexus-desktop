@@ -4,7 +4,7 @@ use tauri::{AppHandle, Manager, State};
 
 use crate::modules::studyaid::voice::{Voice, VoiceError};
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn studyaid_start_dictation(voice: State<Voice>) {
     voice.start();
 }

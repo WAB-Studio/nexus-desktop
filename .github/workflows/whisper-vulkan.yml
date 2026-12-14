@@ -27,12 +27,21 @@ jobs:
       sha256: ${{ steps.zip.outputs.sha256 }}
       size: ${{ steps.zip.outputs.size }}
     steps:
+      # The same whisper.cpp and Vulkan SDK build the same pack: built once, then taken from the cache (~5 min).
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: cache
+        with:
+          path: whisper-vulkan-x64.zip
+          # v1: bump it when the Build step's flags change (the job has no checkout to hash this file).
+          key: whisper-vulkan-v1-${{ env.WHISPER_COMMIT }}-${{ env.VULKAN_VERSION }}
       - name: whisper.cpp
+        if: steps.cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           git clone --depth 1 --branch "$WHISPER_TAG" https://github.com/ggml-org/whisper.cpp.git
           test "$(git -C whisper.cpp rev-parse HEAD)" = "$WHISPER_COMMIT"
       - name: Vulkan SDK
+        if: steps.cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
           curl.exe -sSfL -o "$env:RUNNER_TEMP\vulkan.exe" "https://sdk.lunarg.com/sdk/download/$env:VULKAN_VERSION/windows/vulkansdk-windows-X64-$env:VULKAN_VERSION.exe"
@@ -42,6 +51,7 @@ jobs:
       # One static exe: only vulkan-1.dll, which comes with every GPU driver, is loaded from the system. Not native,
       # so it runs on any x64 CPU with AVX2 (the CPU does little here; the GPU does the model).
       - name: Build
+        if: steps.cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           cmake -S whisper.cpp -B build -DGGML_VULKAN=ON -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF \
@@ -52,11 +62,13 @@ jobs:
         id: zip
         shell: bash
         run: |
-          mkdir pack && cp build/bin/Release/whisper-server.exe pack/
-          (cd pack && 7z a -tzip ../whisper-vulkan-x64.zip whisper-server.exe)
+          if [ ! -f whisper-vulkan-x64.zip ]; then
+            mkdir pack && cp build/bin/Release/whisper-server.exe pack/
+            (cd pack && 7z a -tzip ../whisper-vulkan-x64.zip whisper-server.exe)
+          fi
           echo "sha256=$(sha256sum whisper-vulkan-x64.zip | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "size=$(stat -c %s whisper-vulkan-x64.zip)" >> "$GITHUB_OUTPUT"
-          ls -l pack whisper-vulkan-x64.zip
+          ls -l whisper-vulkan-x64.zip
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: whisper-vulkan-x64

@@ -12,7 +12,8 @@ interface Props {
   short?: { durationMs: number; onDiscarded: () => void };
 }
 
-/** RF-30 "ask me first": what Deepgram will charge for this meeting, and the one click that pays for it. */
+/** RF-30 "ask me first": what Deepgram will charge for this meeting, and the click that pays for it, with or without
+ * Claude's summary. */
 export function Approval({ id, short }: Props) {
   const { t } = useTranslation();
   const dollars = useDollars();
@@ -41,9 +42,15 @@ export function Approval({ id, short }: Props) {
       <span className="meetings-actions">
         <ActionButton
           className="meetings-button primary"
-          action={() => approveMeeting(id).catch((e) => setError(errorCode(e)))}
+          action={() => approveMeeting(id, true).catch((e) => setError(errorCode(e)))}
         >
           {t(short ? "meetingsSettings.approval.process" : "meetingsSettings.approval.approve")}
+        </ActionButton>
+        <ActionButton
+          className="meetings-button"
+          action={() => approveMeeting(id, false).catch((e) => setError(errorCode(e)))}
+        >
+          {t("meetingsSettings.approval.transcribeOnly")}
         </ActionButton>
         {short && (
           <ActionButton

@@ -37,7 +37,7 @@ pub struct UiEvent {
 
 /// The journey lines a window buffered (`ui/journey/journey.ts`), with the window's label. Never fails, so the UI never
 /// has a failure of its own to record.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn log_ui_events(window: tauri::Window, events: Vec<UiEvent>) {
     for event in events.iter().take(MAX_BATCH) {
         log_table::record_ui(window.label(), event.at, &event.level, &event.message);
@@ -45,13 +45,13 @@ pub fn log_ui_events(window: tauri::Window, events: Vec<UiEvent>) {
 }
 
 /// The journey Settings › System › Log copies: every line since `since` (Unix ms), oldest first.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn log_journey(db: State<Arc<SqlCipherStore>>, since: i64) -> Result<Vec<LogEntry>, ErrorDto> {
     Ok(db.log_since(since, JOURNEY)?)
 }
 
 /// Newest first; `None` filters nothing.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn log_entries(
     db: State<Arc<SqlCipherStore>>,
     level: Option<String>,
@@ -63,7 +63,7 @@ pub fn log_entries(
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn clear_log(db: State<Arc<SqlCipherStore>>) -> Result<(), ErrorDto> {
     Ok(db.clear_log()?)
 }

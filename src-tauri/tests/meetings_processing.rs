@@ -250,6 +250,7 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
         store: store.as_ref(),
         library: store.as_ref(),
         summarise: true,
+        chosen: Vec::new(),
         suggest_labels: true,
         nodex: true,
     };
@@ -328,6 +329,7 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
         group,
         &Ports {
             nodex: false,
+            chosen: Vec::new(),
             ..ports
         },
     ))

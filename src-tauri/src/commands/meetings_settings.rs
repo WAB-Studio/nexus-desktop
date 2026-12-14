@@ -50,7 +50,7 @@ pub struct MeetingsSettingsView {
     mcp_key: Option<String>,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn meetings_settings(
     app: AppHandle,
     state: State<'_, SettingsState>,
@@ -78,7 +78,7 @@ pub fn meetings_settings(
 }
 
 /// Saves the pages' settings and applies them to the next summary and the next detected meeting.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_meetings_settings(
     app: AppHandle,
     state: State<'_, SettingsState>,
@@ -188,8 +188,15 @@ pub async fn meeting_cost(root: State<'_, Root>, id: Uuid) -> Result<u64, Meetin
 
 /// RF-30: the person approves paying for it (and the meetings held with it); processing goes on.
 #[tauri::command]
-pub async fn approve_meeting(app: AppHandle, id: Uuid) -> Result<(), MeetingError> {
-    app.state::<MeetingsState>().lock().unwrap().approve(id)?;
+pub async fn approve_meeting(
+    app: AppHandle,
+    id: Uuid,
+    summarise: bool,
+) -> Result<(), MeetingError> {
+    app.state::<MeetingsState>()
+        .lock()
+        .unwrap()
+        .approve(id, summarise)?;
     runtime::log_refresh(&app);
     Ok(())
 }
@@ -224,6 +231,7 @@ pub async fn send_meeting_note(app: AppHandle, id: Uuid) -> Result<(), PortError
         library: app.state::<Arc<dyn MeetingLibrary>>().inner().as_ref(),
         // Only the note is sent again.
         summarise: false,
+        chosen: Vec::new(),
         suggest_labels: false,
         nodex: true,
     };

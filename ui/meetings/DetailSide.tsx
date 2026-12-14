@@ -116,12 +116,14 @@ export function menuItems(
     items.push({
       label: t("meetings.detail.deleteAudio"),
       confirm: { ask: t("meetings.detail.deleteAudioAsk"), yes: t("meetings.detail.deleteAudioYes") },
+      danger: true,
       onSelect: () => run(() => deleteMeetingAudio(meeting.id), done.onChanged),
     });
   if (meeting?.removable.transcript && !working)
     items.push({
       label: t("meetings.detail.deleteTranscript"),
       confirm: { ask: t("meetings.detail.deleteTranscriptAsk"), yes: t("meetings.detail.deleteTranscriptYes") },
+      danger: true,
       onSelect: () => run(() => deleteMeetingTranscript(meeting.id), done.onTranscriptDeleted),
     });
   if (deletable(entry) && !working)
@@ -132,6 +134,7 @@ export function menuItems(
         yes: t(meeting ? "meetings.detail.deleteYes" : "meetings.detail.discardYes"),
       },
       onSelect: () => run(() => deleteMeeting(entry.id), done.onDeleted),
+      danger: true,
     });
   return items;
 }

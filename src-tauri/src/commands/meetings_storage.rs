@@ -24,7 +24,7 @@ pub async fn meetings_storage(
     storage::usage(meetings.inner().as_ref(), &root.0)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn open_meetings_folder(app: AppHandle, root: State<'_, Root>) -> Result<(), PortError> {
     std::fs::create_dir_all(&root.0).map_err(|e| PortError::Failed(e.to_string()))?;
     app.opener()

@@ -78,6 +78,7 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
     );
   const { meeting } = entry;
   const done = entry.kind === "past" ? entry.meeting : null;
+  const stopped = entry.kind === "current" && entry.meeting.stage.kind === "processing" ? entry.meeting.stage : null;
   const resummary = useResummary(done, run, onChanged);
   // No audio on this PC: times are shown, not offered to play (R3-08).
   const seek = audio.available === false ? undefined : audio.seek;
@@ -205,6 +206,8 @@ export default function MeetingDetail({ entry, atMs, scroller, onBack, onTag, on
         </div>
       </NameVoice.Provider>
       {done && <Player audio={audio} length={done.duration_ms ?? 0} marks={marks(done)} />}
+      {/* RF-32: its recording plays before it is transcribed, e.g. while it waits for approval. */}
+      {stopped && <Player audio={audio} length={stopped.duration_ms} />}
       {labels && done && (
         <LabelsPicker meeting={done} onChanged={onChanged} onClose={() => setLabels(false)} />
       )}

@@ -12,7 +12,7 @@ use crate::modules::meetings::state::MeetingState;
 use crate::modules::{backup, homefund, meetings, timelog};
 use crate::ports::meeting_store::MeetingStore;
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn sync_jobs(app: AppHandle) -> Vec<JobStatus> {
     list(&app)
 }

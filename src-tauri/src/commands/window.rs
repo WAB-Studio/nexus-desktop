@@ -22,18 +22,18 @@ pub async fn hide_web_views(app: AppHandle) -> Result<(), ViewError> {
 }
 
 /// RF-63: `module`'s website zoom, in percent.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn web_zoom(app: AppHandle, module: String) -> u32 {
     web_zoom::percent(&app, &module)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn reset_web_zoom(app: AppHandle, module: String) -> Result<(), SettingsError> {
     web_zoom::reset(&app, &module, &format!("{}{module}", main_window::WEB))
 }
 
 /// RF-34: `module`'s second tab, `None` without one.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn web_tab(app: AppHandle, module: String) -> Option<web_tab::Tab> {
     web_tab::tab(&app, &module)
 }

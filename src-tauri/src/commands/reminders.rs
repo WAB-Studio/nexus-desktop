@@ -11,12 +11,12 @@ use crate::modules::meetings::mcp;
 use crate::ports::reminders::Reminder;
 use crate::ports::{PortError, SecretStore};
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn upcoming_reminders(reminders: State<Arc<Reminders>>) -> Result<Vec<Reminder>, PortError> {
     reminders.upcoming()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn cancel_upcoming_reminder(
     reminders: State<Arc<Reminders>>,
     id: Uuid,
@@ -26,7 +26,7 @@ pub fn cancel_upcoming_reminder(
 }
 
 /// `at_ms`: the new time, Unix ms.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn move_reminder(
     reminders: State<Arc<Reminders>>,
     id: Uuid,
@@ -43,7 +43,7 @@ pub struct LocalMcpView {
 }
 
 /// Nexus's local MCP: its address and key, for `claude mcp add`.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn local_mcp(secrets: State<Arc<dyn SecretStore>>) -> Result<LocalMcpView, PortError> {
     Ok(LocalMcpView {
         url: format!("http://127.0.0.1:{}/mcp", mcp::PORT),

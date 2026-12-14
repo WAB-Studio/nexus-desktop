@@ -46,7 +46,7 @@ pub struct RulesFile {
     file: String,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn settings(app: AppHandle, state: State<SettingsState>) -> SettingsView {
     let current = state.get();
     SettingsView {
@@ -75,12 +75,12 @@ pub fn settings(app: AppHandle, state: State<SettingsState>) -> SettingsView {
 }
 
 /// Every window asks for it when it loads, then follows `appearance-changed`.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn appearance(app: AppHandle) -> Appearance {
     settings::appearance(&app)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_language(
     app: AppHandle,
     state: State<SettingsState>,
@@ -94,7 +94,7 @@ pub fn set_language(
 }
 
 /// `None` keeps the default sage; otherwise a `#rrggbb` color.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_accent(
     app: AppHandle,
     state: State<SettingsState>,
@@ -114,7 +114,7 @@ pub fn set_accent(
 }
 
 /// RF-50: applied to every window at once, no restart.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_theme(
     app: AppHandle,
     state: State<SettingsState>,
@@ -125,7 +125,7 @@ pub fn set_theme(
     state.update(|s| s.theme = theme)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_claude_model(
     interpreter: State<ClaudeInterpreter>,
     state: State<SettingsState>,
@@ -140,7 +140,7 @@ pub fn set_claude_model(
 }
 
 /// RF-56: "Hey Nexus" on or off; the microphone is listened to only while on.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_wake_word(
     app: AppHandle,
     state: State<SettingsState>,
@@ -153,14 +153,14 @@ pub fn set_wake_word(
 }
 
 /// RF-55: whether detections the person keeps or cancels teach the verifier.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_wake_learn(state: State<SettingsState>, enabled: bool) -> Result<(), SettingsError> {
     log::info!("settings: Hey Nexus learns → {enabled}");
     state.update(|s| s.wake_learn = Some(enabled))
 }
 
 /// RF-57: whether the bar grabs the screen when it opens and Claude is offered `capture_screen`.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_wake_screenshot(
     app: AppHandle,
     state: State<SettingsState>,
@@ -176,7 +176,7 @@ pub fn set_wake_screenshot(
 }
 
 /// RF-60: the study reminder, by studyAid's goals or after days without a session, or none.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_study_reminder(
     state: State<SettingsState>,
     enabled: bool,
@@ -198,7 +198,7 @@ pub async fn study_goals(app: AppHandle) -> Option<modules::studyaid::goals::Sum
 }
 
 /// Kept by Windows (the Run key); the settings file only remembers that the person chose.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), SettingsError> {
     log::info!("settings: start with Windows → {enabled}");
     let autostart = app.autolaunch();
@@ -211,7 +211,7 @@ pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), SettingsError>
         .update(|settings| settings.autostart_decided = true)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn rules_files(app: AppHandle) -> Result<Vec<RulesFile>, SettingsError> {
     let mut files = Vec::new();
     for module in read_dir(&rules_dir(&app)?) {
@@ -244,7 +244,7 @@ pub fn rules_files(app: AppHandle) -> Result<Vec<RulesFile>, SettingsError> {
 }
 
 /// The person's copy of a rules file (RF-41). Only a file `rules_files` lists: the UI can't name any other path.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn read_rules_file(
     app: AppHandle,
     module: String,
@@ -255,7 +255,7 @@ pub fn read_rules_file(
 }
 
 /// The rules shipped with Nexus, for "Restore default".
-#[tauri::command]
+#[tauri::command(async)]
 pub fn default_rules_file(module: String, file: String) -> Result<String, SettingsError> {
     modules::default_rules(&module, &file)
         .map(Into::into)
@@ -264,7 +264,7 @@ pub fn default_rules_file(module: String, file: String) -> Result<String, Settin
 
 /// Saves through a temporary file, so a failed write never leaves half a file; the next phrase already uses
 /// the new rules. TimeLog's exclusions are read again on every upload.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn write_rules_file(
     app: AppHandle,
     registry: State<Registry>,
@@ -296,7 +296,7 @@ fn listed(app: &AppHandle, module: String, file: String) -> Result<PathBuf, Sett
     Ok(rules_dir(app)?.join(&wanted.module).join(&wanted.file))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn open_log(app: AppHandle) -> Result<(), SettingsError> {
     let dir = app
         .path()

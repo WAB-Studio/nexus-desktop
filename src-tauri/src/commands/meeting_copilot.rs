@@ -8,13 +8,13 @@ use crate::modules::meetings::copilot::run;
 use crate::ports::PortError;
 
 /// `None` once the meeting no longer records.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn meeting_live(app: AppHandle, id: Uuid) -> Option<Live> {
     run::live(&app, id)
 }
 
 /// The answer's id; it streams on `meeting-live`.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn ask_meeting(app: AppHandle, id: Uuid, question: String) -> Result<u32, PortError> {
     run::ask(&app, id, question)
 }
