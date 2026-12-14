@@ -329,6 +329,7 @@ fn a_recorded_meeting_ends_as_a_nodex_note() {
         group,
         &Ports {
             nodex: false,
+            chosen: Vec::new(),
             ..ports
         },
     ))
