@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import type { Dictation } from "../api/dictation";
 import { onWakeWordHeard } from "../api/wake";
 
-/** How long "I heard you" stays, so the person can judge each detection (RF-56). */
-const HEARD_MS = 2000;
+/** How long "I heard you" stays, so the person can judge each detection (RF-56). It starts at the detection and the
+ * bar shows ~1.5 s later, once Whisper confirms it. */
+const HEARD_MS = 3500;
 
 /**
  * RF-56: `heard` while the "I heard you" pulse shows; `handsFree` while the dictation it started runs, which ends

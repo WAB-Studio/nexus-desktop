@@ -83,7 +83,8 @@ pub fn watch(app: AppHandle, id: u64, signals: Receiver<Signal>, cloud: bool) {
                 }
                 Mode::Local => (loud.0, loud.1.then_some("loudness pause"), elapsed),
             };
-            if let Some(why) = over {
+            // A "Hey Nexus" Whisper hasn't confirmed yet: its bar is hidden, so its text waits.
+            if let Some(why) = over.filter(|_| !crate::wake::confirming(&app)) {
                 break (true, why);
             }
             if elapsed >= MAX {

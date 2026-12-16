@@ -52,6 +52,8 @@ pub struct Wake {
     last_hit: Mutex<Option<(Instant, Vec<i16>)>>,
     /// The last detection's shadow id, until its dictation ends.
     last_shadow: Mutex<Option<(u64, Instant)>>,
+    /// The detection whose Whisper check hasn't answered yet: its bar is still hidden.
+    confirming: Mutex<Option<u64>>,
     pub personal: Arc<Personal>,
     pub takes: Takes,
 }
@@ -71,6 +73,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
         heard: AtomicU32::new(0),
         last_hit: Mutex::new(None),
         last_shadow: Mutex::new(None),
+        confirming: Mutex::new(None),
         personal: Arc::new(Personal::new(store, featurizer)),
         takes: Takes::default(),
     });
@@ -201,8 +204,8 @@ fn busy(app: &AppHandle) -> bool {
     meeting || dictation::is_recording(app) || app.state::<Wake>().takes.is_recording()
 }
 
-/// The bar opens listening, as the shortcut plus Ctrl+Space would, and shows that it heard. Told before it shows, so
-/// it clears the last request first: a new session never shows the old one.
+/// The dictation starts listening at once, as the shortcut plus Ctrl+Space would, and the bar is told so it clears
+/// the last request; it shows only once Whisper confirms the detection (RF-56), so a false one never shows.
 fn heard(app: &AppHandle, score: f32, clip: Vec<i16>) {
     let wake = app.state::<Wake>();
     let count = wake.heard.fetch_add(1, Ordering::Relaxed) + 1;
@@ -212,32 +215,54 @@ fn heard(app: &AppHandle, score: f32, clip: Vec<i16>) {
         .get()
         .wake_learn
         .unwrap_or(true);
-    if !clip.is_empty() {
-        let id = shadow::id();
-        *wake
-            .last_shadow
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner) = Some((id, Instant::now()));
-        shadow::check(app, id, score, clip.clone(), move |app| {
-            // Only if the bar still follows this detection: a newer one, or the shortcut, may own it by now.
-            let wake = app.state::<Wake>();
-            let current = *wake
-                .last_shadow
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner);
-            if current.is_some_and(|(last, _)| last == id) {
-                dictation::cancel(app);
-                bar::hide(app);
-            }
-        });
-    }
     *wake.last_hit.lock().unwrap_or_else(PoisonError::into_inner) =
-        (learn && !clip.is_empty()).then(|| (Instant::now(), clip));
+        (learn && !clip.is_empty()).then(|| (Instant::now(), clip.clone()));
     if let Err(e) = app.emit_to(bar::LABEL, HEARD, Heard { score }) {
         log::warn!("wake word not told to the bar: {e}");
     }
-    bar::show(app);
+    if clip.is_empty() {
+        dictation::start_hands_free(app);
+        bar::show(app);
+        return;
+    }
+    let id = shadow::id();
+    *wake
+        .last_shadow
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner) = Some((id, Instant::now()));
+    *wake
+        .confirming
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner) = Some(id);
     dictation::start_hands_free(app);
+    shadow::check(app, id, score, clip, move |app, open| {
+        // Only if the bar still follows this detection: a newer one may own it by now.
+        let wake = app.state::<Wake>();
+        let mut confirming = wake
+            .confirming
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if *confirming != Some(id) {
+            return;
+        }
+        *confirming = None;
+        drop(confirming);
+        match open {
+            true => bar::show(app),
+            false => dictation::cancel(app),
+        }
+    });
+}
+
+/// A detection's Whisper check hasn't answered: its hands-free dictation doesn't end yet, so no text reaches a hidden
+/// bar.
+pub fn confirming(app: &AppHandle) -> bool {
+    app.try_state::<Wake>().is_some_and(|wake| {
+        wake.confirming
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .is_some()
+    })
 }
 
 /// The dictation a detection started ended in text: the detection was right (RF-55).
