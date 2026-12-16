@@ -1,6 +1,7 @@
-//! RF-56's confirmation: each detection's 2 s also go through the bar's local Whisper. The bar opens at once; if
-//! Whisper didn't hear "Nexus" (a fan, music, someone else) it closes again and its dictation is dropped, before
-//! anything reaches Claude. If Whisper can't run, the bar stays. Each check is kept on this PC only, in the app data's `wake-shadow`: the clip as a WAV and one JSON line per detection and per
+//! RF-56's confirmation: each detection's 2 s also go through the bar's local Whisper before the bar shows. Its
+//! dictation records from the detection on, but the bar opens only once Whisper heard "Nexus"; if it didn't (a fan,
+//! music, someone else) the dictation is dropped and nothing shows. If Whisper can't run, the bar opens. Each check is
+//! kept on this PC only, in the app data's `wake-shadow`: the clip as a WAV and one JSON line per detection and per
 //! outcome (`log.jsonl`), the last `KEEP` clips at most.
 
 use std::fs::{self, OpenOptions};
@@ -27,14 +28,14 @@ pub fn id() -> u64 {
         .map_or(0, |since| since.as_millis() as u64)
 }
 
-/// What Whisper hears in `clip`, off the listener's thread: `rejected` runs when it isn't "Nexus". The clip and the
-/// answer are saved.
+/// What Whisper hears in `clip`, off the listener's thread: `decided` runs with `true` when the bar should open
+/// ("Nexus", or Whisper failed) and `false` when it shouldn't. The clip and the answer are saved.
 pub fn check(
     app: &AppHandle,
     id: u64,
     score: f32,
     clip: Vec<i16>,
-    rejected: impl FnOnce(&AppHandle) + Send + 'static,
+    decided: impl FnOnce(&AppHandle, bool) + Send + 'static,
 ) {
     let Ok(dir) = app.path().app_data_dir().map(|dir| dir.join(DIR)) else {
         return;
@@ -57,13 +58,19 @@ pub fn check(
         }
         match heard {
             Ok(text) if says_nexus(&text) => {
-                log::info!("wake confirm: Whisper heard Nexus in {ms} ms")
+                log::info!("wake confirm: Whisper heard Nexus in {ms} ms, the bar opens");
+                decided(&app, true);
             }
             Ok(_) => {
-                log::info!("wake confirm: Whisper did not hear Nexus in {ms} ms, the bar closes");
-                rejected(&app);
+                log::info!(
+                    "wake confirm: Whisper did not hear Nexus in {ms} ms, the bar stays hidden"
+                );
+                decided(&app, false);
             }
-            Err(e) => log::warn!("wake confirm: Whisper failed, the bar stays: {e}"),
+            Err(e) => {
+                log::warn!("wake confirm: Whisper failed, the bar opens: {e}");
+                decided(&app, true);
+            }
         }
     });
 }
