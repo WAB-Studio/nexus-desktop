@@ -19,7 +19,7 @@ use tauri::{
 use crate::adapters::session::Session;
 use crate::adapters::supabase::session_cookies;
 use crate::adapters::windows::webview_keys::{self, ShellKey};
-use crate::adapters::windows::webview_load;
+use crate::adapters::windows::{webview_load, webview_mic};
 use crate::commands::modules::Registry;
 use crate::core::module::ModuleView;
 use crate::modules::studyaid::{self, server::StudyAidError, voice};
@@ -404,6 +404,9 @@ fn place(
             web_zoom::follow(app, &webview, module)?;
             let (handle, module) = (app.clone(), module.to_string());
             webview_load::on_loaded(&webview, move |load| loaded(&handle, &module, load))?;
+            if local {
+                webview_mic::allow_microphone(&webview, site.clone())?;
+            }
             webview
         }
     };
