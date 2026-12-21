@@ -1,0 +1,202 @@
+/* A table with blanks. Fixed: its columns share the width, and each blank fits its own. */
+.rich-markdown .blank-table {
+  table-layout: fixed;
+}
+
+.blank-cell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+/* As wide as its text (6 characters at least), never stretched to fill the line nor squeezed below its text: one that
+   doesn't fit beside its words drops to the next line, and only one wider than the whole column wraps. */
+.blank {
+  box-sizing: border-box;
+  flex: none;
+  field-sizing: content;
+  min-width: calc(6ch + 2 * var(--space-2));
+  max-width: 100%;
+  padding: var(--border-width) var(--space-2);
+  resize: none;
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-control);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-label);
+  overflow-wrap: break-word;
+}
+
+/* A cell's formula, in the cell's own line. */
+.blank-table-text,
+.blank-table-text > p {
+  display: inline;
+  font-size: inherit;
+}
+
+/* What goes away and what comes in. */
+:is(.diff, .diff-value, .word-steps) :is(del, ins) {
+  border-radius: var(--radius-sm);
+}
+
+:is(.diff, .diff-value, .word-steps) del {
+  background: var(--color-danger-tint);
+  color: var(--color-danger);
+}
+
+:is(.diff, .diff-value, .word-steps) ins {
+  background: var(--color-success-tint);
+  color: var(--color-success);
+  text-decoration: none;
+}
+
+.diff-value {
+  white-space: pre-wrap;
+}
+
+.word-steps {
+  line-height: var(--line-height-loose);
+}
+
+/* Line by line, each with its sign. */
+.diff {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  font-variant-ligatures: none;
+  line-height: var(--line-height-loose);
+}
+
+.diff-line {
+  display: block;
+  padding-inline: var(--space-6) var(--space-3);
+  text-indent: calc(-1 * var(--space-4));
+  white-space: pre-wrap;
+}
+
+.diff-line::before {
+  display: inline-block;
+  width: var(--space-4);
+  text-indent: 0;
+  content: "";
+}
+
+del.diff-line::before {
+  content: "−";
+}
+
+ins.diff-line::before {
+  content: "+";
+}
+
+.diff .diff-line {
+  border-inline-start: var(--focus-width) solid transparent;
+  border-radius: 0;
+}
+
+.diff div.diff-line {
+  color: var(--color-text-muted);
+}
+
+.diff .diff-changed {
+  border-color: var(--color-warning);
+  color: var(--color-text);
+}
+
+.diff del.diff-line {
+  border-color: var(--color-danger);
+}
+
+.diff ins.diff-line {
+  border-color: var(--color-success);
+}
+
+.diff-note {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* A change suggested for a line of code: the line as it is and as it would be. */
+.suggestion {
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.rich-markdown .suggestion-title {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-block-end: var(--border-width) solid var(--color-border);
+  background: var(--color-layer);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.suggestion-lines {
+  display: grid;
+  min-width: 100%;
+  overflow-x: auto;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  font-variant-ligatures: none;
+  line-height: var(--line-height-loose);
+}
+
+.suggestion .diff-line {
+  color: var(--color-text);
+  text-decoration: none;
+  white-space: pre;
+}
+
+.suggestion del {
+  background: var(--color-danger-tint);
+}
+
+.suggestion ins {
+  background: var(--color-success-tint);
+}
+
+.suggestion del::before {
+  color: var(--color-danger);
+}
+
+.suggestion ins::before {
+  color: var(--color-success);
+}
+
+.format-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.format-group {
+  display: flex;
+}
+
+.format-group + .format-group {
+  padding-inline-start: var(--space-1);
+  border-inline-start: var(--border-width) solid var(--color-border);
+}
+
+.format-tool {
+  padding: var(--space-1);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.format-tool:hover {
+  background: var(--color-subtle-hover);
+  color: var(--color-text);
+}
