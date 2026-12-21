@@ -1,0 +1,208 @@
+/* The mark of the chosen tab is the bar's own, held to the tab: it slides to another one. */
+.tabs {
+  position: relative;
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+  anchor-scope: --tab;
+  overflow: auto hidden;
+  scrollbar-color: var(--color-scrollbar) transparent;
+  scrollbar-width: thin;
+}
+
+.tabs:has([aria-selected="true"])::before {
+  content: "";
+  position: absolute;
+  top: anchor(top);
+  left: anchor(left);
+  width: anchor-size(width);
+  height: anchor-size(height);
+  position-anchor: --tab;
+  pointer-events: none;
+  transition:
+    left var(--duration-slide) var(--ease-enter),
+    width var(--duration-slide) var(--ease-enter);
+}
+
+.tab {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-label);
+  white-space: nowrap;
+  cursor: pointer;
+  /* Over the mark. */
+  position: relative;
+  transition: color var(--duration-fast);
+}
+
+.tab:hover,
+.tab[aria-selected="true"] {
+  color: var(--color-text);
+}
+
+.tab[aria-selected="true"] {
+  anchor-name: --tab;
+}
+
+.tab:focus-visible {
+  border-radius: var(--radius-item);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.tab-warning,
+.tab-warning:hover,
+.tab-warning[aria-selected="true"] {
+  color: var(--color-warning);
+}
+
+.tab[data-dragging] {
+  opacity: var(--opacity-disabled);
+}
+
+.tabs-underline {
+  border-block-end: var(--border-width) solid var(--color-border);
+}
+
+.tabs-underline > .tab {
+  min-height: var(--nav-item-height);
+  padding-inline: var(--space-3);
+}
+
+.tabs-underline::before {
+  border-block-end: var(--focus-width) solid var(--color-accent);
+  box-sizing: border-box;
+}
+
+.tabs-underline:has(.tab-warning[aria-selected="true"])::before {
+  border-color: var(--color-warning);
+}
+
+/* A rail with a raised piece under the chosen one. */
+.tabs-segmented {
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: var(--space-1);
+  border-radius: var(--radius-lg);
+  background: var(--color-selected);
+}
+
+.tabs-segmented > .tab {
+  min-height: var(--control-height);
+  padding-inline: var(--space-3);
+}
+
+.tabs-segmented > .tab[aria-selected="true"] {
+  font-weight: var(--font-weight-medium);
+}
+
+.tabs-segmented::before {
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+/* The person's own, apart from the fixed ones. */
+.tab:not(.tab-closable) + .tab-closable {
+  margin-inline-start: calc(2 * var(--space-2) + var(--border-width));
+}
+
+.tab:not(.tab-closable) + .tab-closable::before {
+  position: absolute;
+  inset-block: var(--space-2);
+  inset-inline-start: calc(-1 * var(--space-2) - var(--border-width));
+  width: var(--border-width);
+  background: var(--color-border);
+  content: "";
+}
+
+/* Where the dragged one lands. */
+.tab[data-drop]::after {
+  position: absolute;
+  inset-block: var(--space-1);
+  width: var(--focus-width);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  content: "";
+}
+
+.tab[data-drop="before"]::after {
+  inset-inline-start: calc(var(--space-1) / -2 - var(--focus-width) / 2);
+}
+
+.tab[data-drop="after"]::after {
+  inset-inline-end: calc(var(--space-1) / -2 - var(--focus-width) / 2);
+}
+
+.tab-close {
+  display: inline-grid;
+  place-items: center;
+  width: var(--space-4);
+  height: var(--space-4);
+  margin-inline-end: calc(-1 * var(--space-1));
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+}
+
+.tab-close > * {
+  grid-area: 1 / 1;
+}
+
+.tab-close:hover {
+  background: var(--color-control-hover);
+  color: var(--color-text);
+}
+
+.tab-close svg {
+  width: var(--space-3);
+  height: var(--space-3);
+}
+
+/* The ✕ of the tab in use or under the pointer; an unsaved one's dot turns into it. */
+.tab-close > .icon {
+  opacity: 0;
+}
+
+.tab[aria-selected="true"] > .tab-close:not([data-dirty]) > .icon,
+.tab:hover > .tab-close > .icon {
+  opacity: 1;
+}
+
+.tab-dirty {
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: var(--radius-round);
+  background: var(--color-warning);
+}
+
+.tab:hover > .tab-close > .tab-dirty {
+  opacity: 0;
+}
+
+.tab-panel {
+  min-height: 0;
+  transition: opacity var(--duration-enter) var(--ease-enter);
+}
+
+.tab-panel[hidden] {
+  display: none;
+}
+
+.tab-panel:focus-visible {
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+/* Opacity alone: the code editor measures its place as it mounts. */
+@starting-style {
+  .tab-panel {
+    opacity: 0;
+  }
+}

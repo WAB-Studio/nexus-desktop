@@ -11,17 +11,19 @@ export function moved(ids: string[], id: string, at: number): string[] {
   return rest;
 }
 
-/** RF-07: drag the apps with plain pointer events, or Alt+Up/Down on a focused one. `onMove` gets the new order. */
-export function useReorder(ids: string[], onMove: (order: string[], id: string) => void) {
+/** RF-07: drag the items of a column (the apps) or a row (tabs) with plain pointer events, or with Alt and the arrows
+ * on a focused one. `onMove` gets the new order. */
+export function useReorder(ids: string[], onMove: (order: string[], id: string) => void, axis: "x" | "y" = "y") {
+  const along = (event: PointerEvent) => (axis === "x" ? event.clientX : event.clientY);
   const [drop, setDrop] = useState<{ id: string; at: number } | null>(null);
-  const press = useRef<{ id: string; y: number } | null>(null);
+  const press = useRef<{ id: string; from: number } | null>(null);
   const dragged = useRef(false);
 
-  const slot = (list: HTMLElement, y: number) => {
+  const slot = (list: HTMLElement, to: number) => {
     const items = [...list.querySelectorAll<HTMLElement>("[data-reorder]")];
     const at = items.findIndex((item) => {
       const box = item.getBoundingClientRect();
-      return y < box.top + box.height / 2;
+      return to < (axis === "x" ? box.left + box.width / 2 : box.top + box.height / 2);
     });
     return at === -1 ? items.length : at;
   };
@@ -35,10 +37,10 @@ export function useReorder(ids: string[], onMove: (order: string[], id: string) 
     onPointerMove: (event: PointerEvent<HTMLElement>) => {
       const start = press.current;
       if (!start) return;
-      if (!dragged.current && Math.abs(event.clientY - start.y) < DRAG_THRESHOLD_PX) return;
+      if (!dragged.current && Math.abs(along(event) - start.from) < DRAG_THRESHOLD_PX) return;
       if (!dragged.current) event.currentTarget.setPointerCapture?.(event.pointerId);
       dragged.current = true;
-      setDrop({ id: start.id, at: slot(event.currentTarget, event.clientY) });
+      setDrop({ id: start.id, at: slot(event.currentTarget, along(event)) });
     },
     onPointerUp: () => {
       if (drop) move(drop.id, drop.at);
@@ -63,17 +65,18 @@ export function useReorder(ids: string[], onMove: (order: string[], id: string) 
     "data-reorder": "",
     onPointerDown: (event: PointerEvent) => {
       if (event.button !== 0) return;
-      press.current = { id, y: event.clientY };
+      press.current = { id, from: along(event) };
       dragged.current = false;
     },
     onKeyDown: (event: KeyboardEvent) => {
-      if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
-      // Not the sidebar's own Up/Down, which only moves the focus.
+      const back = event.key === (axis === "x" ? "ArrowLeft" : "ArrowUp");
+      if (!event.altKey || (!back && event.key !== (axis === "x" ? "ArrowRight" : "ArrowDown"))) return;
+      // Not the list's own arrows, which only move the focus.
       event.preventDefault();
       event.stopPropagation();
       const from = ids.indexOf(id);
-      if (event.key === "ArrowUp" && from > 0) move(id, from - 1);
-      if (event.key === "ArrowDown" && from < ids.length - 1) move(id, from + 2);
+      if (back && from > 0) move(id, from - 1);
+      if (!back && from < ids.length - 1) move(id, from + 2);
     },
   });
 
