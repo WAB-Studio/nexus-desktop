@@ -1,0 +1,85 @@
+{
+  "common": {
+    "loading": "Chargement…",
+    "saving": "Enregistrement…",
+    "cancelDownload": "Annuler le téléchargement",
+    "keys": {
+      "Ctrl": "Ctrl",
+      "Alt": "Alt",
+      "Shift": "Maj",
+      "Space": "Espace",
+      "Super": "Win"
+    },
+    "shortcut": {
+      "change": "Modifier",
+      "cancel": "Annuler",
+      "press": "Appuie sur les touches…",
+      "noModifier": "Il manque Ctrl, Alt, Maj ou Win",
+      "noKey": "Il manque une touche",
+      "reserved": "Réservé par Windows"
+    },
+    "attachment": {
+      "alt": "Image jointe",
+      "remove": "Retirer la pièce jointe",
+      "pdf": "PDF",
+      "text": "Texte collé",
+      "words_one": "{{count, number}} mot",
+      "words_many": "{{count, number}} mots",
+      "words_other": "{{count, number}} mots"
+    },
+    "viewCrashed": "Un problème est survenu dans cette vue. Choisis une autre entrée et reviens, ou appuie sur F5.",
+    "copy": "Copier",
+    "copied": "Copié",
+    "date": {
+      "calendar": "Calendrier",
+      "previousMonth": "Mois précédent",
+      "nextMonth": "Mois suivant",
+      "day": "Jour",
+      "time": "Heure",
+      "parts": {
+        "day": "jj",
+        "month": "mm",
+        "year": "aaaa",
+        "time": "hh:mm"
+      },
+      "errors": {
+        "shape": "Écris la date comme {{format}}.",
+        "missing": "Écris une date qui existe, comme {{format}}.",
+        "time": "Écris l'heure comme {{format}}."
+      }
+    }
+  },
+  "studyaid": {
+    "name": "studyAid",
+    "view": {
+      "link": {
+        "unreachable": {
+          "title": "studyAid est injoignable",
+          "hint": "Vérifie la connexion internet et que le réseau privé (VPN) de ce PC est actif."
+        },
+        "restarting": {
+          "title": "studyAid redémarre",
+          "hint": "Il revient tout seul dans un instant."
+        },
+        "failed": {
+          "title": "studyAid a échoué",
+          "hint": "Le serveur a répondu par une erreur. Réessaie dans un instant."
+        },
+        "sign_in_required": {
+          "title": "Reconnecte-toi",
+          "hint": "studyAid n'accepte plus cette session. Déconnecte-toi puis reconnecte-toi dans les paramètres de Nexus, section du compte."
+        },
+        "not_allowed": {
+          "title": "Ce compte n'est pas celui d'un élève",
+          "hint": "Demande à la personne qui gère studyAid de l'ajouter."
+        },
+        "update_required": {
+          "title": "Mets Nexus à jour",
+          "hint": "Cette version ne fonctionne plus avec studyAid. La mise à jour est dans les paramètres de Nexus."
+        }
+      },
+      "settings": "Ouvrir les paramètres",
+      "textSize": "Taille du texte"
+    }
+  }
+}

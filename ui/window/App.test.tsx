@@ -56,21 +56,6 @@ test("the sidebar shows the native views, the enabled modules and Settings, and 
   expect(entries()).toEqual(order("meetings"));
 });
 
-test("studyAid's view says when it can't start (RF-34)", async () => {
-  mockIPC((cmd) => {
-    if (cmd === "list_modules") return [{ id: "studyaid", enabled: true, view: { kind: "local" } }];
-    if (cmd === "show_web_view") throw { code: "not_installed", detail: "no shortcut script" };
-    if (cmd === "consent") return { accepted: true, version: 1 };
-    if (cmd === "session_status") return { signedIn: true, email: "a@b.co" };
-    if (cmd === "settings") return { shortcut: "Ctrl+Alt+Space" };
-    if (cmd === "history") return [];
-  });
-  render(<App />);
-  const sidebar = await screen.findByRole("navigation", { name: i18n.t("window.sidebar") });
-  fireEvent.click(await within(sidebar).findByRole("button", { name: i18n.t("studyaid.name") }));
-  expect(await screen.findByText(i18n.t("studyaid.errors.not_installed"))).toBeTruthy();
-});
-
 test("turning a module off and on keeps the native entries, and picking it shows its website (RF-07, RF-08)", async () => {
   const shown: unknown[] = [];
   mockIPC(
@@ -197,6 +182,11 @@ test("the sidebar toggles full and rail with its button and Ctrl+B, and keeps th
   await act(async () => screen.getByRole("button", { name: i18n.t("window.sidebarToggle.rail") }).click());
   expect(mode()).toBe("full");
   fireEvent.keyDown(window, { key: "b", ctrlKey: true });
+  expect(mode()).toBe("rail");
+  // A field that used it (bold) keeps it.
+  const taken = new KeyboardEvent("keydown", { key: "b", ctrlKey: true, cancelable: true });
+  taken.preventDefault();
+  fireEvent(window, taken);
   expect(mode()).toBe("rail");
   // From inside a website, the core sends the shortcut as an event.
   await act(() => emit("toggle-sidebar"));

@@ -25,6 +25,7 @@
     "words_one": "{{count, number}} word",
     "words_other": "{{count, number}} words"
   },
+  "viewCrashed": "Something went wrong in this view. Choose another entry and come back, or press F5.",
   "copy": "Copy",
   "copied": "Copied",
   "date": {

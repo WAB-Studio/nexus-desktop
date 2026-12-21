@@ -1,0 +1,86 @@
+{
+  "common": {
+    "loading": "Загрузка…",
+    "saving": "Сохранение…",
+    "cancelDownload": "Отменить загрузку",
+    "keys": {
+      "Ctrl": "Ctrl",
+      "Alt": "Alt",
+      "Shift": "Shift",
+      "Space": "Пробел",
+      "Super": "Win"
+    },
+    "shortcut": {
+      "change": "Изменить",
+      "cancel": "Отмена",
+      "press": "Нажми клавиши…",
+      "noModifier": "Нужна Ctrl, Alt, Shift или Win",
+      "noKey": "Нужна ещё клавиша",
+      "reserved": "Занято Windows"
+    },
+    "attachment": {
+      "alt": "Прикреплённое изображение",
+      "remove": "Убрать вложение",
+      "pdf": "PDF",
+      "text": "Вставленный текст",
+      "words_one": "{{count, number}} слово",
+      "words_few": "{{count, number}} слова",
+      "words_many": "{{count, number}} слов",
+      "words_other": "{{count, number}} слова"
+    },
+    "viewCrashed": "В этом разделе что-то пошло не так. Выбери другой пункт и вернись или нажми F5.",
+    "copy": "Копировать",
+    "copied": "Скопировано",
+    "date": {
+      "calendar": "Календарь",
+      "previousMonth": "Предыдущий месяц",
+      "nextMonth": "Следующий месяц",
+      "day": "День",
+      "time": "Время",
+      "parts": {
+        "day": "дд",
+        "month": "мм",
+        "year": "гггг",
+        "time": "чч:мм"
+      },
+      "errors": {
+        "shape": "Напиши дату в виде {{format}}.",
+        "missing": "Напиши существующую дату в виде {{format}}.",
+        "time": "Напиши время в виде {{format}}."
+      }
+    }
+  },
+  "studyaid": {
+    "name": "studyAid",
+    "view": {
+      "link": {
+        "unreachable": {
+          "title": "Нет связи со studyAid",
+          "hint": "Проверь интернет и что частная сеть (VPN) на этом компьютере включена."
+        },
+        "restarting": {
+          "title": "studyAid перезапускается",
+          "hint": "Он сам вернётся через минуту."
+        },
+        "failed": {
+          "title": "Сбой studyAid",
+          "hint": "Сервер ответил ошибкой. Попробуй ещё раз чуть позже."
+        },
+        "sign_in_required": {
+          "title": "Войди снова",
+          "hint": "studyAid больше не принимает этот вход. Выйди и войди снова в настройках Nexus, в разделе аккаунта."
+        },
+        "not_allowed": {
+          "title": "Это не аккаунт ученика",
+          "hint": "Попроси того, кто управляет studyAid, добавить его."
+        },
+        "update_required": {
+          "title": "Обнови Nexus",
+          "hint": "Эта версия больше не работает со studyAid. Обновление — в настройках Nexus."
+        }
+      },
+      "settings": "Открыть настройки",
+      "textSize": "Размер текста"
+    }
+  }
+}

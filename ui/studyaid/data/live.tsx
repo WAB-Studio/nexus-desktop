@@ -1,0 +1,137 @@
+// What the core tells the module, also while its view is hidden: whether the server is there, the news, and the flows
+// that run. News refreshes the queries it makes stale and lets screens react (useNewsListener).
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { AppNotification } from "studyaid-client/api";
+import { onFlowsChanged, onLink, onNews, runningFlows, studyAidLink, type FlowInfo, type Link } from "../../api/studyaid";
+import { api, keys } from "./client";
+
+const KEEP = 50;
+/** Only for now: these change something on screen and are not listed. */
+const TRANSIENT = new Set(["generation_updated", "error_logged", "language_changed"]);
+
+type Listener = (news: AppNotification) => void;
+
+interface News {
+  /** Newest first. */
+  items: AppNotification[];
+  subscribe: (listener: Listener) => () => void;
+}
+
+/** `reached`: the server answered at least once since the view opened. */
+type Connection = Link & { reached: boolean };
+
+const LinkContext = createContext<Connection>({ state: "down", reached: false });
+const FlowsContext = createContext<FlowInfo[]>([]);
+const NewsContext = createContext<News>({ items: [], subscribe: () => () => {} });
+
+export const useLink = () => useContext(LinkContext);
+export const useRunningFlows = () => useContext(FlowsContext);
+export const useNews = () => useContext(NewsContext);
+
+/** Calls `listener` for every new notification while the component shows. */
+export function useNewsListener(listener: Listener) {
+  const { subscribe } = useNews();
+  const latest = useRef(listener);
+  useEffect(() => {
+    latest.current = listener;
+  });
+  useEffect(() => subscribe((news) => latest.current(news)), [subscribe]);
+}
+
+/** What the core knows and announces: listened to, then read once; an answer that an event overtook is dropped. */
+function follow<T>(read: () => Promise<T>, listen: (take: (value: T) => void) => Promise<() => void>, take: (value: T) => void) {
+  let current = true;
+  let heard = false;
+  const listening = listen((value) => {
+    heard = true;
+    if (current) take(value);
+  });
+  listening.then(read).then(
+    (value) => current && !heard && take(value),
+    () => {},
+  );
+  return () => {
+    current = false;
+    listening.then((stop) => stop());
+  };
+}
+
+/** Newest first, without duplicates (ids come from the same server process). */
+const merge = (a: AppNotification[], b: AppNotification[]) =>
+  [...new Map([...a, ...b].map((news) => [news.id, news])).values()].sort((x, y) => y.id - x.id).slice(0, KEEP);
+
+function refresh(queries: QueryClient, news: AppNotification) {
+  const stale = (...queryKeys: (readonly unknown[])[]) =>
+    queryKeys.forEach((queryKey) => void queries.invalidateQueries({ queryKey }));
+  if (news.type === "language_changed") return stale(keys.status);
+  if (news.type === "generation_updated") {
+    if (news.generation) queries.setQueryData(keys.generation, news.generation);
+    return;
+  }
+  if (news.exerciseId) {
+    stale(keys.transcript(news.exerciseId));
+    void queries.invalidateQueries({ queryKey: keys.exercise(news.exerciseId), exact: true });
+  }
+  if (news.type === "exercise_generated") stale(keys.exerciseLists);
+  // A proposal, or one applied by itself: the syllabus (and the designer's state under it) and the weekly plan.
+  if (news.type === "syllabus_proposal") stale(keys.curriculum, keys.weekly);
+  if (news.type === "manual_written") stale(keys.curriculum);
+}
+
+export function LiveProvider({ children }: { children: ReactNode }) {
+  const queries = useQueryClient();
+  const [link, setLink] = useState<Connection>({ state: "down", reached: false });
+  const [flows, setFlows] = useState<FlowInfo[]>([]);
+  const [items, setItems] = useState<AppNotification[]>([]);
+  const listeners = useRef(new Set<Listener>());
+
+  useEffect(() => follow(runningFlows, onFlowsChanged, setFlows), []);
+
+  useEffect(() => {
+    let up = false;
+    let reached = false;
+    return follow(studyAidLink, onLink, (next) => {
+      const back = next.state === "up" && !up;
+      up = next.state === "up";
+      setLink({ ...next, reached: reached || up });
+      if (!back) return;
+      // The server may have started again, and its ids with it: the old items go.
+      setItems([]);
+      api.recentNotifications().then(
+        (recent) => setItems((live) => merge(recent, live)),
+        () => {},
+      );
+      // What was sent while the link was down never arrived: everything is asked again.
+      void queries.invalidateQueries(reached ? undefined : { queryKey: keys.generation });
+      reached = true;
+    });
+  }, [queries]);
+
+  useEffect(() => {
+    const listening = onNews((news) => {
+      if (news.event === "agent_work" || news.event === "ping") return;
+      const { data } = news;
+      if (!TRANSIENT.has(data.type)) setItems((items) => merge(items, [data]));
+      refresh(queries, data);
+      listeners.current.forEach((listener) => listener(data));
+    });
+    return () => {
+      listening.then((stop) => stop());
+    };
+  }, [queries]);
+
+  const subscribe = useCallback((listener: Listener) => {
+    listeners.current.add(listener);
+    return () => void listeners.current.delete(listener);
+  }, []);
+  const news = useMemo(() => ({ items, subscribe }), [items, subscribe]);
+
+  return (
+    <LinkContext value={link}>
+      <FlowsContext value={flows}>
+        <NewsContext value={news}>{children}</NewsContext>
+      </FlowsContext>
+    </LinkContext>
+  );
+}

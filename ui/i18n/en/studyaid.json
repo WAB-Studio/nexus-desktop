@@ -1,10 +1,34 @@
 {
   "name": "studyAid",
-  "starting": "Starting the local server · the first time takes a while",
-  "errors": {
-    "not_installed": "studyAid isn't installed on this PC. Install it from its repo (its Windows shortcut) and open it again.",
-    "start_failed": "studyAid didn't start. Its log is in WSL at ~/.local/state/studyaid/start.log.",
-    "port_taken": "Another program is using studyAid's port, so Nexus won't open it there. Close that program and open studyAid again."
+  "view": {
+    "link": {
+      "unreachable": {
+        "title": "studyAid can't be reached",
+        "hint": "Check the internet connection and that this PC's private network (VPN) is on."
+      },
+      "restarting": {
+        "title": "studyAid is restarting",
+        "hint": "It comes back by itself in a moment."
+      },
+      "failed": {
+        "title": "studyAid failed",
+        "hint": "The server answered with an error. Try again in a moment."
+      },
+      "sign_in_required": {
+        "title": "Sign in again",
+        "hint": "studyAid no longer accepts this session. Sign out and in again in Settings › Account."
+      },
+      "not_allowed": {
+        "title": "This account isn't a student's",
+        "hint": "Ask whoever runs studyAid to add it."
+      },
+      "update_required": {
+        "title": "Update Nexus",
+        "hint": "This version no longer works with studyAid. The update is in Settings › System."
+      }
+    },
+    "settings": "Open Settings",
+    "textSize": "Text size"
   },
   "reminder": {
     "title": "studyAid",

@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import { lazy, type ComponentType } from "react";
 import { Home } from "../home/Home";
 import { Inbox } from "../inbox/Inbox";
 import { MeetingsView } from "../meetings/MeetingsView";
@@ -27,4 +27,10 @@ export const nativeEntries: NativeEntry[] = [
 // The views of modules whose view is `native`, by module id.
 export const moduleViews: Record<string, ComponentType> = {
   meetings: MeetingsView,
+};
+
+/** Native views that stay mounted once opened, hidden while another entry shows; their code loads with the first
+ * opening. */
+export const keptViews: Record<string, ComponentType<{ shown: boolean }>> = {
+  studyaid: lazy(() => import("../studyaid/StudyAidView")),
 };

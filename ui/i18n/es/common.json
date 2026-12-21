@@ -25,6 +25,7 @@
     "words_one": "{{count, number}} palabra",
     "words_other": "{{count, number}} palabras"
   },
+  "viewCrashed": "Algo falló en esta vista. Elige otra entrada y vuelve, o pulsa F5.",
   "copy": "Copiar",
   "copied": "Copiado",
   "date": {

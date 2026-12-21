@@ -56,7 +56,6 @@
   "loadFailed": "Couldn't read the local database.",
   "noView": "This module has no view.",
   "webFailed": "This view couldn't open.",
-  "viewCrashed": "Something went wrong in this view. Choose another entry and come back, or press F5.",
   "status": {
     "pending": "Pending",
     "sent": "Sent",
@@ -117,7 +116,5 @@
   "webNotLoadedTitle": "{{name}} didn't load",
   "zoomLevel": "Zoom {{percent}} %",
   "zoomReset": "Reset",
-  "tabClose": "Close {{name}}",
-  "tabUntitled": "New tab",
   "moved": "{{name}} moved to position {{position}} of {{count}}"
 }

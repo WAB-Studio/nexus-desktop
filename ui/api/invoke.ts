@@ -25,18 +25,24 @@ const QUIET = new Set([
   "wake_training_state",
 ]);
 
-export async function invoke<T>(command: string, args?: InvokeArgs, options?: InvokeOptions): Promise<T> {
-  const quiet = QUIET.has(command);
+/** `journey`: what the call is called there and whether only its failure is recorded, for a command that does many
+ * things; else the command's name. */
+export async function invoke<T>(
+  command: string,
+  args?: InvokeArgs,
+  options?: InvokeOptions,
+  { name = command, quiet = QUIET.has(command) }: { name?: string; quiet?: boolean } = {},
+): Promise<T> {
   const started = performance.now();
   const ms = () => `${Math.round(performance.now() - started)} ms`;
-  if (!quiet) track(`${command} started`);
+  if (!quiet) track(`${name} started`);
   try {
     const result = await tauriInvoke<T>(command, args, options);
-    if (!quiet) track(`${command} ok ${ms()}`);
+    if (!quiet) track(`${name} ok ${ms()}`);
     return result;
   } catch (error) {
     const detail = typeof error === "string" ? error : errorDetail(error);
-    track(`${command} failed ${ms()}: ${errorCode(error)}${detail ? `: ${detail}` : ""}`, "warn");
+    track(`${name} failed ${ms()}: ${errorCode(error)}${detail ? `: ${detail}` : ""}`, "warn");
     throw error;
   }
 }

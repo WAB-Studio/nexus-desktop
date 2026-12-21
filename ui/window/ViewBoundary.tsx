@@ -25,7 +25,7 @@ function Failed() {
   const { t } = useTranslation();
   return (
     <p className="view view-message" role="alert">
-      {t("window.viewCrashed")}
+      {t("common.viewCrashed")}
     </p>
   );
 }

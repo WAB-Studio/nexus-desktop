@@ -56,7 +56,6 @@
   "loadFailed": "No se pudo leer la base de datos local.",
   "noView": "Este módulo no tiene vista.",
   "webFailed": "No se pudo abrir esta vista.",
-  "viewCrashed": "Algo falló en esta vista. Elige otra entrada y vuelve, o pulsa F5.",
   "status": {
     "pending": "Pendiente",
     "sent": "Enviado",
@@ -117,7 +116,5 @@
   "webNotLoadedTitle": "{{name}} no cargó",
   "zoomLevel": "Zoom {{percent}} %",
   "zoomReset": "Restablecer",
-  "tabClose": "Cerrar {{name}}",
-  "tabUntitled": "Pestaña nueva",
   "moved": "{{name}} movida a la posición {{position}} de {{count}}"
 }

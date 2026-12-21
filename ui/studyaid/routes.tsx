@@ -1,0 +1,58 @@
+import type { ComponentType } from "react";
+import { createMemoryRouter, createPath, useRouteError } from "react-router";
+import { remember, restored } from "../window/reloadState";
+import { queryClient } from "./data/query";
+import { Layout, NotFound } from "./Layout";
+
+export interface Screen {
+  /** Its name in the journey: never what it shows. */
+  name: string;
+  /** It draws its own header instead of the module's. */
+  ownHeader?: boolean;
+}
+
+interface Route extends Screen {
+  path: string;
+  /** `lazy(() => import("./home/HomePage"))`: each screen loads when it first opens. */
+  View?: ComponentType;
+}
+
+/** Every screen of studyAid. A page keeps what a reload must bring back in its address. */
+const ROUTES: Route[] = [
+  { path: "/", name: "home" },
+  { path: "/exercises/:id", name: "exercise", ownHeader: true },
+  { path: "/roadmap", name: "roadmap" },
+  { path: "/review", name: "review" },
+  { path: "/habits", name: "habits" },
+  { path: "/reading", name: "reading" },
+  { path: "/manual/:track/:level", name: "manual" },
+  { path: "/settings", name: "settings" },
+  { path: "*", name: "not-found", View: NotFound },
+];
+
+// A layout that throws is the window's to show (ViewBoundary), not the router's.
+function Rethrow(): never {
+  throw useRouteError();
+}
+
+/** The last place, for a reload (F5); another sidebar entry leaves the router as it is. */
+const PLACE = "studyaid.place";
+
+/** Nexus's window has one address: studyAid's live here, in memory. */
+export const router = createMemoryRouter(
+  [
+    {
+      element: <Layout />,
+      errorElement: <Rethrow />,
+      children: ROUTES.map(({ path, View, ...screen }) => ({ path, handle: screen, element: View ? <View /> : <></> })),
+    },
+  ],
+  { initialEntries: [restored(PLACE) ?? "/"] },
+);
+router.subscribe(({ location }) => remember(PLACE, createPath(location)));
+
+/** Another person signs in, or the test MCP changes whose data this is: nothing read before shows again. */
+export function startOver() {
+  void router.navigate("/", { replace: true });
+  void queryClient.resetQueries();
+}

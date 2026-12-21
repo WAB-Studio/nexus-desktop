@@ -202,12 +202,14 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
   the Meetings view (General, Transcription, Summaries, People and labels, Storage).
 - Home: one column of full-width cards in a fixed order: Recording (only while recording), Inbox, Reminders,
   Daybook. Each card is `.panel` + `.panel-header` + `.item` rows or one `.view-message`.
-- App zoom: 10 % steps (50–200 %) per app, kept in `settings.json`; only the websites' webviews (and studyAid's tab)
-  get `zoom_hotkeys_enabled(true)`. Every Nexus window keeps WebView2's zoom off (Tauri's default, explicit on
+- App zoom: 10 % steps (50–200 %) per app, kept in `settings.json`; only the websites' webviews get
+  `zoom_hotkeys_enabled(true)`. Every Nexus window keeps WebView2's zoom off (Tauri's default, explicit on
   `main`), so Nexus's own UI never zooms.
-- `ui/window/WebBar.tsx` is the one line above a website: studyAid's two tabs (`role="tab"`, drawn as a browser's:
-  the chosen one in `--color-surface`, flaring into the page under it) and the zoom with Reset; it renders nothing
-  when it has neither. Every command it sends needs its `allow-*` in `capabilities/window.json`.
+- `ui/window/WebBar.tsx` is the one line above a website: its zoom with Reset; at 100 % it renders nothing. Every
+  command it sends needs its `allow-*` in `capabilities/window.json`.
+- A native view is unmounted when another entry is chosen, except those of `keptViews` (`ui/window/entries.ts`,
+  studyAid): mounted at their first opening, then only hidden with React's `<Activity>`.
+- A shortcut on `window` leaves alone a key press a field already used (`event.defaultPrevented`): Ctrl+B is also bold.
 - The opener plugin runs with `open_js_links_on_click(false)`: its link script would catch every `target="_blank"`
   click in every webview and send it to a command no website may call. A website's new tab goes through its
   webview's new-window handler; Nexus's own UI opens links through its commands.
@@ -299,6 +301,34 @@ component and reaches every instance.
   dropped. The Nodex note is built in Rust and sent through the outbox with the meeting's id; "Sync to Nodex" off
   sends nothing. A note in Nodex's trash or gone is never written again by itself (`docs/contracts/nodex-trash.md`).
 - Test recordings never reach real services and the person's never reach the fakes.
+
+## studyAid
+
+- `ui/studyaid/` is its view, built on what no other view of Nexus uses: TanStack Query (`data/`), React Router in
+  memory (`routes.tsx`, the one table of its screens) and studyAid's own package. All of it, and each heavy library
+  (Monaco, Mermaid, KaTeX, MathLive, mathjs, Excalidraw), loads with the view that needs it: nothing in the first load
+  imports from `ui/studyaid/`, nor `ui/api/studyaid.ts`.
+- `studyaid-client` (`vendor/`, refreshed with `scripts/studyaid-client.mjs`) is the server's contract: the API's types,
+  the flows and the texts in five languages. Nothing of it is copied by hand. A module with zod schemas is imported
+  with `import type` unless its schemas are used.
+- Hidden, a screen's effects are undone and run again when it is back, so no timer, shortcut or listener goes on, and
+  whatever an effect builds it must be able to build again (an editor, from its model). What must go on while hidden
+  (news, the link, the flows) is in `data/live.tsx`, above the `<Activity>`.
+- `ui/api/studyaid.ts` is its door: `url` builds every address, encoding each value and keeping the shape the journey
+  logs. A failure is an `ApiError`: `message` is for the student (the server answers in their language, so it is shown as
+  it comes) and only `code` is logged.
+- What needs an agent is a flow, which the core runs: `useFlow` where a screen shows it (it finds it again after the
+  window was closed), `flowValue` where only its answer matters.
+- Language: the student's, in an i18next instance of its own (`ui/studyaid/i18n`), never Nexus's; outside a component
+  import that one, not `i18next`. Its default namespace has Nexus's shared controls and the module's frame: `common`
+  and `studyaid.view` from `ui/i18n` in Spanish and English, `ui/studyaid/i18n/{fr,it,ru}.json` for the rest.
+- Its texts teach: they may explain, unlike «UI text» asks; titles, settings and buttons follow it.
+- Look: `.theme-studyaid` in `tokens.css` (green accent, highlight, six track colours, the text size setting's scale) and
+  the named animations of `ui/studyaid/motion.css`.
+- Every link in it goes through `followLink` (`Layout.tsx`): studyAid's own addresses to its router, the web's to the
+  browser.
+- The activity log listens to the module's element, only while it shows, and keeps the length of what is copied or
+  pasted, never the text.
 
 ## Voice
 
