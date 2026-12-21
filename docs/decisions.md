@@ -184,7 +184,10 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
   studyAid's page and its tab get `web_tab::NO_MIDDLE_CLICK`, which prevents `auxclick`'s default on links: WebView2
   raises the same new-window request for a middle click as for the page's own `window.open`.
 - Local servers (meetings/reminders MCP on 47615, read servers, test MCP) bind 127.0.0.1, need
-  `Authorization: Bearer <key>` (`adapters/bearer.rs`, constant-time) and refuse any request with `Origin`.
+  `Authorization: Bearer <key>` (`adapters/bearer.rs`, constant-time) and refuse any request with `Origin`. The one
+  exception is the Chrome extension's socket (47616, RF-75): it takes only `Origin:
+  chrome-extension://pdldbplkloodihpoalhloefliooknpbm` (the id the `key` in its manifest fixes) and a loopback
+  `Host`, since an extension can hold no secret; a web page can't send that origin.
 
 ## Windows and shell
 
@@ -299,6 +302,15 @@ component and reaches every instance.
   dropped. The Nodex note is built in Rust and sent through the outbox with the meeting's id; "Sync to Nodex" off
   sends nothing. A note in Nodex's trash or gone is never written again by itself (`docs/contracts/nodex-trash.md`).
 - Test recordings never reach real services and the person's never reach the fakes.
+- One Chrome tab (RF-75): Windows can't split Chrome's audio by tab, so the extension (`extension/chrome/`, Manifest
+  V3, plain JS, no build) captures it with `chrome.tabCapture` in an offscreen document, plays it on to the speakers
+  and sends 16 kHz mono 16-bit samples over a loopback WebSocket (`modules/meetings/tab_link.rs`,
+  `ws://127.0.0.1:47616`). WebSocket, not native messaging: native messaging needs a host registered per browser in
+  the registry and a relay process, caps messages at 1 MB and carries only JSON (base64 audio); the socket carries
+  binary frames straight into Nexus, as its other local servers do. One connection is one meeting
+  (`AudioSource::Tab`, `Others::Tab`); `modules/meetings/tabs.rs` wraps the WASAPI capture so a channel reads a tab
+  as it reads a device. The folder is a Tauri resource, so it updates with Nexus (Chrome loads the new files when the
+  extension is reloaded or Chrome restarts). Its few strings are English only.
 
 ## Voice
 

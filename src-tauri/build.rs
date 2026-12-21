@@ -85,6 +85,8 @@ const COMMANDS: &[&str] = &[
     "send_meeting_note",
     "meetings_storage",
     "open_meetings_folder",
+    "chrome_extension_folder",
+    "open_chrome_extension_folder",
     "export_meetings",
     "free_meetings_audio",
     "set_deepgram_key",

@@ -1,5 +1,5 @@
-// The recorder's pickers: their values and what they stand for. "The others" is `all` or a program's
-// process id; "me" is `none`, `default` or a microphone's id.
+// The recorder's pickers: their values and what they stand for. "The others" is `all`, a program's
+// process id or `tab-<id>` (only the tab recorded now); "me" is `none`, `default` or a microphone's id.
 import type { TFunction } from "i18next";
 import type { Mic, Microphone, Others, RecordingDefaults, Source } from "../api/meetings";
 
@@ -7,7 +7,8 @@ export const ALL = "all";
 export const NO_MIC = "none";
 export const DEFAULT_MIC = "default";
 
-export const othersValue = (others: Others) => (others.kind === "all" ? ALL : String(others.process_id));
+export const othersValue = (others: Others) =>
+  others.kind === "all" ? ALL : others.kind === "tab" ? `tab-${others.id}` : String(others.process_id);
 
 export const micValue = (mic: Mic | null) => (mic === null ? NO_MIC : (mic.id ?? DEFAULT_MIC));
 
@@ -42,10 +43,11 @@ export function rememberedMic(defaults: RecordingDefaults | null): string {
 
 type T = TFunction;
 
-/** The others' picker: all audio, the program recorded now if its window is gone, then every program. */
-export const othersChoices = (t: T, sources: Source[], picked: string, recorded: Source | null) => [
+/** The others' picker: all audio, the tab or the program recorded now if its window is gone, then every program. */
+export const othersChoices = (t: T, sources: Source[], picked: string, recorded: Others | null) => [
   { value: ALL, label: t("meetings.recorder.allAudio") },
-  ...(recorded && !sources.some((s) => s.process_id === recorded.process_id)
+  ...(recorded?.kind === "tab" ? [{ value: picked, label: recorded.name }] : []),
+  ...(recorded?.kind === "program" && !sources.some((s) => s.process_id === recorded.process_id)
     ? [{ value: picked, label: recorded.title || recorded.name }]
     : []),
   ...sources.map((s) => ({

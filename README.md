@@ -39,7 +39,10 @@ meeting records.
      rules. **Voice**: Hey Nexus, the Whisper model and, on a PC with a 6 GB+ Vulkan graphics card, the GPU pack.
      **Focus**: notifications and Focus mode. **System**: the local database, Backup (connect Google Drive and turn it on; write down the 24-word recovery
      phrase, it is shown only once), the log, updates and the test MCP.
-4. On a new PC, after accepting the terms and signing in, **Settings › System › Backup › Restore from Google Drive**
+4. To record a meeting in a Chrome tab without the other tabs: **Meetings ⚙ › General › Chrome extension › Open
+   the folder**, then in `chrome://extensions` turn on **Developer mode**, choose **Load unpacked** and pick that
+   folder (once per Chrome profile). The extension's icon on a tab starts and stops its recording.
+5. On a new PC, after accepting the terms and signing in, **Settings › System › Backup › Restore from Google Drive**
    brings back a copy with its recovery phrase.
 
 ### Everyday use

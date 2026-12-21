@@ -38,7 +38,6 @@ export function RecordingColumn(props: {
   const [notice, setNotice] = useState<{ key: string; name?: string } | null>(null);
   const title = meeting.title || name(meeting) || t("meetings.untitled");
   const picked = othersValue(stage.others);
-  const recorded = stage.others.kind === "program" ? stage.others : null;
 
   // A choice changes what the recording hears.
   const change = (call: Promise<void>, failure: { key: string; name?: string }) => {
@@ -90,7 +89,7 @@ export function RecordingColumn(props: {
             disabled={switching}
             onOpen={devices.reload}
             onChange={pickOthers}
-            choices={othersChoices(t, devices.sources, picked, recorded)}
+            choices={othersChoices(t, devices.sources, picked, stage.others)}
           />
         </span>
         <DoubleAudio stage={stage} others={props.others} onOnlyOne={() => othersPicker.current?.focus()} />
