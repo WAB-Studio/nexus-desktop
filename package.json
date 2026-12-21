@@ -12,14 +12,31 @@
     "tauri:build": "tauri build --config src-tauri/tauri.sidecar.json"
   },
   "dependencies": {
+    "@excalidraw/excalidraw": "^0.18.1",
     "@fluentui/svg-icons": "^1.1.348",
+    "@tanstack/react-query": "^5.107.1",
     "@tanstack/react-virtual": "^3.14.33",
     "@tauri-apps/api": "^2.13.0",
+    "hast-util-from-html-isomorphic": "^2.0.0",
+    "highlight.js": "^11.12.0",
     "i18next": "^27.2.11",
+    "katex": "^0.19.1",
+    "mathjs": "^15.2.0",
+    "mathlive": "^0.111.4",
+    "mermaid": "^11.17.2",
+    "monaco-editor": "^0.57.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.3",
-    "react-markdown": "^10.1.0"
+    "react-markdown": "^10.1.0",
+    "react-resizable-panels": "^4.21.0",
+    "react-router": "^8.5.1",
+    "rehype-highlight": "^7.0.2",
+    "rehype-katex": "^7.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
+    "sonner": "^2.0.7",
+    "studyaid-client": "file:vendor/studyaid-client-0.1.0.tgz"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.0",
@@ -33,5 +50,18 @@
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "react": "$react",
+    "react-dom": "$react-dom",
+    "dompurify": "^3.4.17",
+    "katex": "$katex",
+    "lodash-es": "^4.18.0",
+    "@excalidraw/excalidraw": {
+      "nanoid": "^3.3.18"
+    },
+    "@excalidraw/mermaid-to-excalidraw": {
+      "nanoid": "^5.1.16"
+    }
   }
 }
