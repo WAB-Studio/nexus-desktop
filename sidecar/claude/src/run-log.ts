@@ -35,6 +35,6 @@ export function stepsOf(message: SDKMessage): Step[] {
   });
 }
 
-function write(line: string) {
+export function write(line: string) {
   process.stderr.write(`${LOG_PREFIX}${line}\n`);
 }
