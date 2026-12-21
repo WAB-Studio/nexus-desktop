@@ -246,6 +246,8 @@ component and reaches every instance.
 | Folder or label tree | `Tree`, `TreePicker` |
 | Image or PDF attached to a phrase | `AttachmentTile` (`useAttachment`) |
 | Keyboard shortcut | `ShortcutRecorder` |
+| Dialog | `Dialog`, open while it is mounted (`title`, `description`, `size`, `actions`, `onClose`) |
+| Question before an action | `useConfirm` (`ask`, `dialog`); a plain yes or no beside its button: `Discard` |
 | Loading | `Skeleton` (only past 150 ms and only when nothing was kept) |
 
 - No `<select>`, `type="date"`, `type="time"`, `type="datetime-local"` or native radio/checkbox look anywhere: they

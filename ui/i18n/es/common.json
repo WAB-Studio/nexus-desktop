@@ -1,6 +1,8 @@
 {
   "loading": "Cargando…",
   "saving": "Guardando…",
+  "cancel": "Cancelar",
+  "close": "Cerrar",
   "cancelDownload": "Cancelar descarga",
   "keys": {
     "Ctrl": "Ctrl",

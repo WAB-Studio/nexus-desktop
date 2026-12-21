@@ -2,6 +2,8 @@
   "common": {
     "loading": "Загрузка…",
     "saving": "Сохранение…",
+    "cancel": "Отмена",
+    "close": "Закрыть",
     "cancelDownload": "Отменить загрузку",
     "keys": {
       "Ctrl": "Ctrl",

@@ -2,6 +2,8 @@
   "common": {
     "loading": "Chargement…",
     "saving": "Enregistrement…",
+    "cancel": "Annuler",
+    "close": "Fermer",
     "cancelDownload": "Annuler le téléchargement",
     "keys": {
       "Ctrl": "Ctrl",

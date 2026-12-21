@@ -2,6 +2,8 @@
   "common": {
     "loading": "Caricamento…",
     "saving": "Salvataggio…",
+    "cancel": "Annulla",
+    "close": "Chiudi",
     "cancelDownload": "Annulla il download",
     "keys": {
       "Ctrl": "Ctrl",
