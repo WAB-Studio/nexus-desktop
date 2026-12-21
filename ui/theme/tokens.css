@@ -160,6 +160,16 @@
   /* Selected text and scrollbars in the theme, not Windows' blue and grey. */
   --color-selection: color-mix(in srgb, var(--color-accent) 30%, transparent);
   --color-scrollbar: var(--color-control-border);
+  /* Code, in the editor and in texts. Plain hex: the editor reads them. */
+  --color-code-keyword: #0000ff;
+  --color-code-string: #a31515;
+  --color-code-number: #116644;
+  --color-code-type: #1f5c45;
+  --color-code-function: #795e26;
+  --color-code-comment: #4f6853;
+  --color-code-variable: #001080;
+  --color-code-meta: #8a00b8;
+  --color-code-attribute: #0451a5;
 
   --radius-sm: 4px;
   --radius-md: 8px;
@@ -432,6 +442,15 @@
     --color-knob: #f4f2ee;
     --color-card-border: var(--color-border);
     --color-meter-active: #6fc49a;
+    --color-code-keyword: #8fb8ff;
+    --color-code-string: #f0b860;
+    --color-code-number: #c9a8ff;
+    --color-code-type: #8fd3b0;
+    --color-code-function: #e3b34d;
+    --color-code-comment: #a39f96;
+    --color-code-variable: #eceae5;
+    --color-code-meta: #f08cbf;
+    --color-code-attribute: #8fb8ff;
 
     --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.26);
     --shadow-popup: 0 4px 12px rgb(0 0 0 / 0.4);

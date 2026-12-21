@@ -84,6 +84,15 @@ test("AA contrast of studyAid's own colors: its green as text, the highlight and
   }
 });
 
+test("AA contrast of code, also on the lines a diff adds and removes", () => {
+  const over = ["--color-surface", "--color-layer", "--color-control", "--color-success-tint", "--color-danger-tint"];
+  for (const tokens of Object.values(themes)) {
+    const code = Object.keys(tokens).filter((name) => name.startsWith("--color-code-"));
+    expect(code).toHaveLength(9);
+    expect(failing(tokens, code.flatMap((fg) => over.map((bg) => [fg, bg])), 4.5)).toEqual([]);
+  }
+});
+
 // RNF-13: no hand-written color, radius, shadow or spacing outside tokens.css. Allowed: 1px in the visually-hidden
 // pattern, and the px of @media and @container queries, where var() can't go.
 test("styles and components use tokens, never hand-written values", () => {
