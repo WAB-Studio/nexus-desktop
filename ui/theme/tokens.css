@@ -225,6 +225,9 @@
   --meetings-page-max-width: 1600px;
   --side-column-width: 320px;
   --main-column-min-width: 420px;
+  /* A dialog: a question or a short form, and one that holds a list or a document. */
+  --dialog-width: 512px;
+  --dialog-width-wide: 672px;
   /* The chat panel at the window's right edge (RF-61). */
   --chat-panel-width: 520px;
   /* Dragging its edge keeps it between these, and the view beside it at least this wide. */
@@ -304,6 +307,8 @@
   --picker-least-width: 16ch;
   /* What opens over the page (a drop-down's list, the calendar, a menu): above the content, below a dialog. */
   --z-popover: 10;
+  /* A floating card, over its view and under what opens from it: the last one touched, the highest of the few open. */
+  --z-card: 1;
   --button-principal-height: 46px;
   --button-square-size: 42px;
   /* A meeting's player, as MT's: the track, its thumb, and the item ticks above it. */
