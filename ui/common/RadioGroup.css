@@ -1,13 +1,65 @@
-/* One row per option, as the labels dialog's rows: the radio, then its name, one row height. */
+/* One row per option, as the labels dialog's rows: the radio, then its name, one row height; a name of several lines
+   goes down from the radio's own. */
 .radio-group {
   display: grid;
-  justify-items: start;
+}
+
+.radio-group-inline {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
 }
 
 .radio-row {
   display: flex;
   gap: var(--space-3);
-  align-items: center;
-  min-height: var(--control-height);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.radio-choice {
+  display: flex;
+  gap: var(--space-3);
+  align-items: start;
+  min-width: 0;
+  padding-block: calc((var(--control-height) - 1lh) / 2);
   cursor: pointer;
+}
+
+.radio-choice > .check {
+  /* So `lh` is the name's, not the input's own. */
+  font: inherit;
+  margin-block-start: calc((1lh - var(--check-size)) / 2);
+}
+
+.radio-choice:has(:disabled) {
+  cursor: default;
+}
+
+.radio-label {
+  min-width: 0;
+}
+
+/* Graded: the row in a box of its color, which its text reaches as before. */
+.radio-row[data-tone] {
+  --tone: var(--color-success);
+  margin-inline: calc(-1 * var(--space-2));
+  padding-inline: calc(var(--space-2) - var(--border-width));
+  border: var(--border-width) solid color-mix(in srgb, var(--tone) 50%, transparent);
+  border-radius: var(--radius-item);
+  background: color-mix(in srgb, var(--tone) 10%, transparent);
+}
+
+.radio-row[data-tone="wrong"] {
+  --tone: var(--color-danger);
+}
+
+.radio-note {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.radio-row[data-tone] > .radio-note {
+  color: var(--tone);
 }

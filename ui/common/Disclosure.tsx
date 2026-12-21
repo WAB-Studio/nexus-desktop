@@ -11,10 +11,16 @@ export function Disclosure(props: {
   summary: ReactNode;
   className?: string;
   summaryClassName?: string;
+  /** Opens or closes it when it changes; in between, the person does. */
+  open?: boolean;
   children: ReactNode;
 }) {
   return (
-    <details className={["disclosure", props.className].filter(Boolean).join(" ")} data-action="disclosure">
+    <details
+      className={["disclosure", props.className].filter(Boolean).join(" ")}
+      open={props.open}
+      data-action="disclosure"
+    >
       <summary className={["disclosure-summary", props.summaryClassName].filter(Boolean).join(" ")}>
         <Icon svg={chevronIcon} small className="disclosure-chevron" />
         {props.summary}

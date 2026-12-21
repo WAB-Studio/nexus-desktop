@@ -24,3 +24,12 @@
 .disclosure[open] > .disclosure-summary > .disclosure-chevron {
   transform: rotate(90deg);
 }
+
+.disclosure::details-content {
+  opacity: 0;
+}
+
+.disclosure[open]::details-content {
+  opacity: 1;
+  transition: opacity var(--duration-enter) var(--ease-enter);
+}

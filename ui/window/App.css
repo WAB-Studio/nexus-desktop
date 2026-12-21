@@ -135,8 +135,19 @@ body,
   cursor: pointer;
 }
 
-.button:hover:enabled {
+.button:hover:not(:disabled) {
   background: var(--color-subtle-hover);
+}
+
+/* A link drawn as a button keeps the button's ink. */
+a.button:not(.button-primary):hover {
+  color: var(--color-text);
+}
+
+/* One that stays on (a panel it opened, a slower voice). */
+.button[aria-pressed="true"],
+.button[aria-expanded="true"] {
+  background: var(--color-selected);
 }
 
 .button:disabled {
@@ -155,6 +166,12 @@ body,
 .button-icon {
   width: var(--row-control-height);
   padding: 0;
+}
+
+/* A quiet one, among others or in a row: no outline until it is pointed at. */
+.button-ghost {
+  border-color: transparent;
+  color: var(--color-text-soft);
 }
 
 .button-danger {
@@ -184,6 +201,28 @@ body,
 .chip-fail {
   background: var(--color-danger-tint);
   color: var(--color-danger);
+}
+
+/* A fact, not a state: a size, a type; the one in course; and how many are new. */
+.chip-neutral {
+  background: var(--color-selected);
+  color: var(--color-text-soft);
+}
+
+.chip-outline {
+  border: var(--border-width) solid var(--color-control-border);
+  color: var(--color-text-muted);
+}
+
+.chip-accent {
+  background: var(--color-tint-calm);
+  color: var(--color-link);
+}
+
+.chip-count {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-variant-numeric: tabular-nums;
 }
 
 /* A row of a card's list: logo, text, and what is at its end; rows split by a line. */

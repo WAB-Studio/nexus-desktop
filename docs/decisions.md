@@ -232,15 +232,23 @@ component and reaches every instance.
 
 | Need | Use |
 | --- | --- |
-| Button (with busy state) | `Button` (`Spinner`, `Saving`) |
+| Button (with busy state) | `Button` (`Spinner`, `Saving`); a view's look by class: `.button` with `-primary`, `-ghost`, `-danger`, `-small`, `-icon`, also on a link; `aria-pressed` or `aria-expanded` show it on |
 | Icon | `Icon` with a `@fluentui/svg-icons` `?raw` import |
 | Drop-down, long list of choices | `Picker` (never `<select>`) |
+| Actions of a row or a view | `Menu`, the "⋯" button; Meetings still has its own `MoreMenu` |
 | On/off setting | `Switch` (name left, toggle right, the row toggles; never a checkbox) |
-| One of 2–5 choices | `RadioGroup` |
+| One of 2–5 choices | `RadioGroup` (`inline` on a line; a choice may be several lines, and marked right or wrong) |
 | Ticking items in a list | native checkbox with the `.check` class |
+| Text | `TextField` (one line), `TextBox` (several); `fit` as wide as the answer, `grow` as tall as the text |
+| Number | `NumberField` (never `type="number"`): empty is `null`, not a number it takes is `NaN` |
+| Place along a length | `Slider` |
 | Date | `DateField` (own text box in the UI language's order + `Calendar`) |
 | Date and time | `DateTimeField` |
 | Show more | `Disclosure` (never a bare `<details>`) |
+| Tabs | `Tabs` with a `TabPanel` each (`keep` leaves it mounted); `look="segmented"` for views of one thing |
+| Panes the person sizes | `SplitPanes` |
+| Tool beside the work | `FloatingCard`; it stays in the nearest positioned box |
+| Status, type or count beside a name | `.chip` with `-ok`, `-wait`, `-fail`, `-neutral`, `-outline`, `-accent`, `-count` |
 | Copy to clipboard | `Copy`, or `useCopy` where the copy isn't a button |
 | Download with progress | `DownloadProgress` (percent and Cancel) |
 | Folder or label tree | `Tree`, `TreePicker` |
@@ -248,12 +256,17 @@ component and reaches every instance.
 | Keyboard shortcut | `ShortcutRecorder` |
 | Dialog | `Dialog`, open while it is mounted (`title`, `description`, `size`, `actions`, `onClose`) |
 | Question before an action | `useConfirm` (`ask`, `dialog`); a plain yes or no beside its button: `Discard` |
+| What could not be read | `LoadError`, with Try again |
 | Loading | `Skeleton` (only past 150 ms and only when nothing was kept) |
 
 - No `<select>`, `type="date"`, `type="time"`, `type="datetime-local"` or native radio/checkbox look anywhere: they
   follow Windows' theme and locale, not the app's.
-- Pop-ups (Picker lists, the calendar, menus) stack with `--z-popover`. In the bar a Picker's list opens in the flow
-  (`.bar .picker-list`), since the window is only as tall as its content.
+- What opens over the page is in the browser's top layer: a dialog, and a Picker's list or a menu through `usePopup`,
+  placed by `.popup` beside its control, up or down as it fits. Never a portal: written where it opens, it keeps its
+  view's theme and language. The calendar and a floating card stack with `--z-popover` over `--z-card`. In the bar a
+  Picker's list opens in the flow (`.bar .picker-list`), since the window is only as tall as its content.
+- Esc closes the top one only: whoever uses it prevents its default and stops it there.
+- Tests that open a dialog call `standInForLayers()` first: jsdom has none.
 - The bar's window is as tall as its content up to 60 % of the work area (`fitBarTo`); past it only `.bar-body`
   scrolls, and `.bar` never outgrows the window, so nothing renders outside its background.
 - Long lists and transcripts render through `@tanstack/react-virtual`. Markdown through `ui/markdown/Markdown.tsx`
