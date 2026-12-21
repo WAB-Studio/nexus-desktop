@@ -40,7 +40,6 @@ export function Tabs(props: {
 }) {
   const { id, tabs, value, onChange, onClose } = props;
   const { t } = useTranslation();
-  const bar = useRef<HTMLDivElement>(null);
   // A tab closed from the keyboard leaves the focus on the one that takes its place.
   const follow = useRef(false);
   const own = tabs.filter((tab) => tab.closable).map((tab) => tab.value);
@@ -70,7 +69,6 @@ export function Tabs(props: {
 
   return (
     <div
-      ref={bar}
       role="tablist"
       aria-label={props.label}
       className={`tabs tabs-${props.look ?? "underline"}`}
