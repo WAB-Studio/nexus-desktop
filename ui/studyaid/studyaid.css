@@ -3,6 +3,8 @@
   display: flex;
   flex-direction: column;
   height: 100%;
+  /* The box its floating cards stay in. */
+  position: relative;
   /* The page's sizes come from the body, above the ones this theme scales. */
   font-size: var(--font-size-md);
 }
@@ -92,15 +94,25 @@
   font-weight: var(--font-weight-medium);
 }
 
-/* sonner's own names. */
-.study-toasts {
+/* sonner's own names, with more weight than its sheet, which comes after this one. */
+.study .study-toasts[data-sonner-toaster] {
   --normal-bg: var(--color-surface);
   --normal-text: var(--color-text);
   --normal-border: var(--color-border);
   --border-radius: var(--radius-lg);
 }
 
-.study-toasts [data-sonner-toast] {
+.study .study-toasts [data-sonner-toast][data-styled="true"] {
   font-family: var(--font-family);
   font-size: var(--font-size-label);
+}
+
+.study .study-toasts[data-sonner-toaster] [data-description] {
+  color: var(--color-text-muted);
+}
+
+.study .study-toasts [data-sonner-toast][data-styled="true"] [data-button] {
+  height: auto;
+  min-height: var(--space-6);
+  font-size: var(--font-size-sm);
 }

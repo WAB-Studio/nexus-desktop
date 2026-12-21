@@ -27,7 +27,7 @@ export const Layout = () => (
 
 /** The frame of every screen: its header, what is wrong with the server, and the toasts. */
 function Frame() {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const root = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -54,7 +54,15 @@ function Frame() {
         {/* A section starts over when it is opened; moving inside it (another exercise, a tab) keeps it. */}
         <Page key={pathname.split("/")[1]} />
       </LinkGate>
-      <Toaster position="bottom-right" theme="system" visibleToasts={4} closeButton className="study-toasts" />
+      <Toaster
+        position="bottom-right"
+        theme="system"
+        visibleToasts={4}
+        closeButton
+        className="study-toasts"
+        containerAriaLabel={t("common.notices")}
+        toastOptions={{ closeButtonAriaLabel: t("common.close") }}
+      />
     </div>
   );
 }
