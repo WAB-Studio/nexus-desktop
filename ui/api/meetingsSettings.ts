@@ -119,6 +119,9 @@ export type Freed = { meetings: number; bytes: number };
 
 export const meetingsStorage = () => invoke<MeetingsUsage>("meetings_storage");
 export const openMeetingsFolder = () => invoke<void>("open_meetings_folder");
+/** RF-75: the Chrome extension's folder, in Nexus's install folder. */
+export const chromeExtensionFolder = () => invoke<string>("chrome_extension_folder");
+export const openChromeExtensionFolder = () => invoke<void>("open_chrome_extension_folder");
 /** Into a folder the person picks; `null` if the dialog was closed, else the export's folder. */
 export const exportMeetings = (kinds: ExportKinds) => invoke<string | null>("export_meetings", { kinds });
 /** The audio of transcribed meetings older than `days`; `dryRun` only counts. */

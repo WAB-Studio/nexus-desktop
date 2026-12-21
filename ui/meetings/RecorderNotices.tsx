@@ -28,7 +28,7 @@ export function RecorderNotices(props: { id: string; stage: Recording; time: num
   const { id, stage, time } = props;
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ key: string; at: number } | null>(null);
-  const others = stage.others.kind === "program" ? stage.others.name : t("meetings.recorder.allAudio");
+  const others = stage.others.kind === "all" ? t("meetings.recorder.allAudio") : stage.others.name;
   const mic = stage.mic?.name || t("meetings.recorder.defaultOnly");
 
   const run = (call: Promise<void>, done: string, failed: string) => {

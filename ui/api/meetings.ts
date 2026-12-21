@@ -178,8 +178,11 @@ export type Turn = {
  */
 export type Source = { process_id: number; name: string; title: string; window: string; playing: boolean };
 
-/** "The others": everything the machine plays, or one program (`sources::Others`). */
-export type Others = { kind: "all" } | ({ kind: "program" } & Source);
+/** A Chrome tab the Nexus extension records (`sources::Tab`): `name` its title, `app` the call app its site is. */
+export type Tab = { id: number; name: string; app: MeetingApp };
+
+/** "The others": everything the machine plays, one program, or one Chrome tab (`sources::Others`). */
+export type Others = { kind: "all" } | ({ kind: "program" } & Source) | ({ kind: "tab" } & Tab);
 
 /** "Me": a microphone, `id` `null` the default one (`sources::Mic`); no microphone is `null` where it is taken. */
 export type Mic = { id: string | null; name: string };

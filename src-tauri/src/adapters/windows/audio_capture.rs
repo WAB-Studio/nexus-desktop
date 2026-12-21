@@ -74,6 +74,10 @@ impl AudioCapture for WasapiCapture {
                     None => e.get_default_device_for_role(Direction::Capture, Role::Console),
                 })
                 .and_then(|device| device.get_iaudioclient()),
+            // Chrome tabs come through the extension (`meetings::tabs`), never from Windows.
+            AudioSource::Tab(_) => {
+                return Err(PortError::Failed("a tab isn't a Windows source".into()));
+            }
         }
         .map_err(failed)?;
         let format = WaveFormat::new(16, 16, SampleType::Int, SAMPLE_RATE as usize, 1, None);

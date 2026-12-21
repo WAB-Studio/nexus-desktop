@@ -21,7 +21,8 @@ use super::service::manage::Wait;
 use super::service::{Meetings, Prompt};
 use super::sources::{Mic, Moved};
 use super::state::MeetingState;
-use super::{ID, approval, captions, import, note_wait, notice};
+use super::tabs::Tabs;
+use super::{ID, approval, captions, import, note_wait, notice, tab_link};
 use crate::adapters::claude::ClaudeInterpreter;
 use crate::adapters::deepgram::Deepgram;
 use crate::adapters::store::SqlCipherStore;
@@ -77,7 +78,9 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     let store: Arc<dyn MeetingStore> = app.state::<Arc<SqlCipherStore>>().inner().clone();
     // Before the meetings look for what to process: a moved meeting is already processed.
     import::folders(&root, store.as_ref());
-    let mut meetings = Meetings::new(root.clone(), Arc::new(WasapiCapture), store.clone());
+    // RF-75: Chrome tabs come through the extension's connection; everything else is WASAPI.
+    let tabs = Tabs::new(Arc::new(WasapiCapture));
+    let mut meetings = Meetings::new(root.clone(), tabs.clone(), store.clone());
     let handle = app.handle().clone();
     meetings.set_live_captions(Box::new(move |id, meeting| {
         captions::start(&handle, id, meeting)
@@ -89,6 +92,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
         true
     }));
     app.manage(Mutex::new(meetings));
+    app.manage(tabs);
     app.manage(CaptionsState::default());
     app.manage(super::copilot::run::CopilotState::default());
     app.manage(MeterState::default());
@@ -103,6 +107,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     let handle = app.handle().clone();
     thread::spawn(move || watch(&handle, &WindowsAppProbe));
     tauri::async_runtime::spawn(note_wait::run(app.handle().clone()));
+    tauri::async_runtime::spawn(tab_link::serve(app.handle().clone()));
     Ok(())
 }
 
@@ -369,7 +374,7 @@ fn waiting(app: &AppHandle, jobs: &[Job], why: Wait) {
     log_refresh(app);
 }
 
-fn enabled(app: &AppHandle) -> bool {
+pub(super) fn enabled(app: &AppHandle) -> bool {
     let Some(registry) = app.try_state::<Registry>() else {
         return false;
     };

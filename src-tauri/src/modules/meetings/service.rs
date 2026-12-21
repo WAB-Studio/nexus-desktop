@@ -16,6 +16,7 @@ use super::manifest::{self, Manifest};
 use super::meter::OnLevel;
 use super::processing::Job;
 use super::recorder::Tap;
+use super::sources::Others;
 use super::state::{MeetingState, Session, WrongState};
 use crate::ports::PortError;
 use crate::ports::audio::{AudioCapture, Device};
@@ -250,10 +251,13 @@ impl Meetings {
 
         for meeting in seen.iter().filter(|m| m.recognized) {
             let followed = |app, pid| app == meeting.app && pid == meeting.process_id;
+            // A tab the extension records (RF-75) is that app's call in the browser: not asked about again.
             let known = self.sessions.iter().any(|s| {
                 s.is_live()
                     && (followed(s.app, s.process_id)
-                        || (s.manual && s.process_id == meeting.process_id))
+                        || (s.manual && s.process_id == meeting.process_id)
+                        || (s.app == meeting.app
+                            && matches!(&s.state, MeetingState::Recording(r) if matches!(r.others, Others::Tab(_)))))
             }) || self.declined.iter().any(|d| followed(d.app, d.process_id));
             if !known {
                 let mut session = Session::detected(meeting);

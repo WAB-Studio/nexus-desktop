@@ -26,7 +26,7 @@ impl AudioCapture for ToneCapture {
                 seed: 7,
                 at: 0,
             },
-            AudioSource::Process(_) | AudioSource::System => Tone {
+            AudioSource::Process(_) | AudioSource::System | AudioSource::Tab(_) => Tone {
                 hz: 440.0,
                 phrase: 4 * RATE as u64,
                 pause: RATE as u64,

@@ -55,7 +55,11 @@
     "copy_url": "Copy the address",
     "copy_key": "Copy the key",
     "notifications": "Notifications",
-    "recordingNotification": "Recording notification"
+    "recordingNotification": "Recording notification",
+    "chrome": "Chrome extension",
+    "chromeStep": "In chrome://extensions, turn on Developer mode, choose Load unpacked and pick this folder.",
+    "copyFolder": "Copy the folder",
+    "openFolder": "Open the folder"
   },
   "deepgram": {
     "testing": "Test run: fake Deepgram"

@@ -1,9 +1,10 @@
 //! What a recording listens to (RF-28), as Meeting Transcriber's "Record a meeting" card offers it:
-//! "the others" as one program's audio or everything the machine plays, and "me" as a microphone or
-//! none at all.
+//! "the others" as one program's audio or everything the machine plays (or a Chrome tab, RF-75), and "me" as a
+//! microphone or none at all.
 
 use serde::{Deserialize, Serialize};
 
+use super::detect::MeetingApp;
 use crate::ports::app_probe::AppSnapshot;
 use crate::ports::audio::AudioSource;
 
@@ -99,6 +100,17 @@ pub enum Others {
     All,
     /// One program's audio, its whole process tree.
     Program(Source),
+    /// One Chrome tab, as the Nexus extension sends it (RF-75).
+    Tab(Tab),
+}
+
+/// A tab the extension records: `id` its connection (`tabs::Tabs`), `name` the tab's title when it started.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Tab {
+    pub id: u64,
+    pub name: String,
+    /// The call app its site is, `Other` for any other site.
+    pub app: MeetingApp,
 }
 
 impl Others {
@@ -106,6 +118,7 @@ impl Others {
         match self {
             Self::All => AudioSource::System,
             Self::Program(s) => AudioSource::Process(s.process_id),
+            Self::Tab(t) => AudioSource::Tab(t.id),
         }
     }
 
@@ -114,21 +127,22 @@ impl Others {
         match self {
             Self::All => WHOLE_MACHINE.into(),
             Self::Program(s) => s.name.clone(),
+            Self::Tab(t) => t.name.clone(),
         }
     }
 
-    /// MT's capture mode (`capture_source_changes.mode`).
+    /// MT's capture mode (`capture_source_changes.mode`); MT has none for a tab, which is one program's audio too.
     pub fn mode(&self) -> &'static str {
         match self {
             Self::All => "whole_machine",
-            Self::Program(_) => "one_program",
+            Self::Program(_) | Self::Tab(_) => "one_program",
         }
     }
 
-    /// The followed program's process; 0 for the whole machine.
+    /// The followed program's process; 0 for the whole machine or a tab.
     pub fn process_id(&self) -> u32 {
         match self {
-            Self::All => 0,
+            Self::All | Self::Tab(_) => 0,
             Self::Program(s) => s.process_id,
         }
     }

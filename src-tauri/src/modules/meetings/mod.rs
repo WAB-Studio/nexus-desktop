@@ -43,6 +43,8 @@ pub mod state;
 pub mod storage;
 pub mod summary;
 pub mod sync;
+pub mod tab_link;
+pub mod tabs;
 pub mod tombstone;
 pub mod transcript;
 

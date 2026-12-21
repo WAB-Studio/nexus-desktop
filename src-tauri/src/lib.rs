@@ -166,6 +166,8 @@ pub fn run() {
             commands::meetings_settings::send_meeting_note,
             commands::meetings_storage::meetings_storage,
             commands::meetings_storage::open_meetings_folder,
+            commands::meetings_storage::chrome_extension_folder,
+            commands::meetings_storage::open_chrome_extension_folder,
             commands::meetings_storage::export_meetings,
             commands::meetings_storage::free_meetings_audio,
             commands::interpret::interpret,

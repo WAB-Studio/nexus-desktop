@@ -1,12 +1,14 @@
 use super::PortError;
 
-/// What to record: one app's audio (its whole process tree), everything the machine plays, or a
-/// microphone (its device id; `None` is Sound settings' default microphone).
+/// What to record: one app's audio (its whole process tree), everything the machine plays, a microphone (its
+/// device id; `None` is Sound settings' default microphone), or one Chrome tab the Nexus extension sends (the id
+/// Nexus gave its connection, RF-75).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AudioSource {
     Process(u32),
     System,
     Microphone(Option<String>),
+    Tab(u64),
 }
 
 /// An audio device as Windows names it.

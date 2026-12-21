@@ -55,7 +55,11 @@
     "copy_url": "Copiar la dirección",
     "copy_key": "Copiar la clave",
     "notifications": "Notificaciones",
-    "recordingNotification": "Notificación de grabación"
+    "recordingNotification": "Notificación de grabación",
+    "chrome": "Extensión de Chrome",
+    "chromeStep": "En chrome://extensions, activa el Modo de desarrollador, elige Cargar descomprimida y escoge esta carpeta.",
+    "copyFolder": "Copiar la carpeta",
+    "openFolder": "Abrir la carpeta"
   },
   "deepgram": {
     "testing": "Prueba: Deepgram simulado"
