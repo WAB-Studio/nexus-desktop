@@ -4,6 +4,16 @@
     "saving": "Enregistrement…",
     "cancel": "Annuler",
     "close": "Fermer",
+    "retry": "Réessayer",
+    "unsaved": "Non enregistré",
+    "notices": "Avis",
+    "resizePanes": "Redimensionner les panneaux",
+    "card": {
+      "move": "Déplacer : fais-la glisser ou utilise les flèches",
+      "resize": "Redimensionner : fais-la glisser ou utilise les flèches",
+      "minimize": "Réduire",
+      "restore": "Afficher {{title}}"
+    },
     "cancelDownload": "Annuler le téléchargement",
     "keys": {
       "Ctrl": "Ctrl",

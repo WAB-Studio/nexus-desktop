@@ -3,6 +3,16 @@
   "saving": "Saving…",
   "cancel": "Cancel",
   "close": "Close",
+  "retry": "Try again",
+  "unsaved": "Unsaved",
+  "notices": "Notices",
+  "resizePanes": "Resize the panels",
+  "card": {
+    "move": "Move: drag it or use the arrows",
+    "resize": "Resize: drag it or use the arrows",
+    "minimize": "Minimize",
+    "restore": "Show {{title}}"
+  },
   "cancelDownload": "Cancel download",
   "keys": {
     "Ctrl": "Ctrl",

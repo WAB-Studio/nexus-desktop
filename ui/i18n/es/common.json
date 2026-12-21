@@ -3,6 +3,16 @@
   "saving": "Guardando…",
   "cancel": "Cancelar",
   "close": "Cerrar",
+  "retry": "Reintentar",
+  "unsaved": "Sin guardar",
+  "notices": "Avisos",
+  "resizePanes": "Cambiar el tamaño de los paneles",
+  "card": {
+    "move": "Mover: arrástrala o usa las flechas",
+    "resize": "Cambiar el tamaño: arrástrala o usa las flechas",
+    "minimize": "Minimizar",
+    "restore": "Mostrar {{title}}"
+  },
   "cancelDownload": "Cancelar descarga",
   "keys": {
     "Ctrl": "Ctrl",

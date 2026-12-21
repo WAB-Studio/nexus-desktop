@@ -150,7 +150,9 @@ html.bar-clamped .bar-body {
 .bar .picker-list {
   position: static;
   width: auto;
-  margin-top: var(--space-1);
+  max-width: none;
+  max-height: calc(10 * var(--control-height));
+  margin-block-end: 0;
 }
 
 /* The same for the date field's calendar. */

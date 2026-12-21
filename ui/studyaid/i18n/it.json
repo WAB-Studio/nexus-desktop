@@ -4,6 +4,16 @@
     "saving": "Salvataggio…",
     "cancel": "Annulla",
     "close": "Chiudi",
+    "retry": "Riprova",
+    "unsaved": "Non salvato",
+    "notices": "Avvisi",
+    "resizePanes": "Ridimensiona i pannelli",
+    "card": {
+      "move": "Sposta: trascinala o usa le frecce",
+      "resize": "Ridimensiona: trascinala o usa le frecce",
+      "minimize": "Riduci a icona",
+      "restore": "Mostra {{title}}"
+    },
     "cancelDownload": "Annulla il download",
     "keys": {
       "Ctrl": "Ctrl",
