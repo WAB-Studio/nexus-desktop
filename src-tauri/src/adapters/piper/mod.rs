@@ -156,6 +156,16 @@ impl Piper {
         Ok((rate, joined))
     }
 
+    /// All that was said. Blocking: a sound being made ends first.
+    pub fn forget_spoken(&self) {
+        let _making = self.making.lock().unwrap();
+        if self.spoken.exists()
+            && let Err(e) = fs::remove_dir_all(&self.spoken)
+        {
+            log::warn!("studyAid's sounds not deleted: {e}");
+        }
+    }
+
     fn forget_oldest(&self) {
         let mut files: Vec<_> = (fs::read_dir(&self.spoken).into_iter().flatten().flatten())
             .filter_map(|entry| {

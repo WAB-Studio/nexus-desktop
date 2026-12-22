@@ -19,7 +19,7 @@ use nexus_lib::adapters::store::{KEY_NAME, SqlCipherStore};
 use nexus_lib::adapters::studyaid::{Backend, StudyAidError};
 use nexus_lib::adapters::studyaid_store::Change;
 use nexus_lib::adapters::supabase::{SupabaseAuth, SupabaseConfig};
-use nexus_lib::modules::studyaid::saves::{Edit, FileOf, Keep, UnsavedFile, Unsent};
+use nexus_lib::modules::studyaid::saves::{Edit, FileOf, Keep, OpenedFile, UnsavedFile, Unsent};
 use nexus_lib::modules::studyaid::unsent::Saves;
 use nexus_lib::ports::SecretStore;
 use serde_json::{Value, json};
@@ -417,7 +417,8 @@ fn a_conflict_waits_for_the_student_with_both_texts() {
 fn what_the_server_does_not_take_is_told_and_kept() {
     block_on(async {
         let (server, backend) = server().await;
-        let core = Core::start(&folder(), &backend);
+        let dir = folder();
+        let core = Core::start(&dir, &backend);
         let version = core.saves.open(name("loops")).await.unwrap().version;
         *server.refusal.lock().unwrap() = Some((409, "The exercise is closed"));
         core.edit("too late", &version);
@@ -440,6 +441,21 @@ fn what_the_server_does_not_take_is_told_and_kept() {
         core.edit("shorter", &version);
         core.until(None).await;
         assert_eq!(server.has("loops/work.json").as_deref(), Some("shorter"));
+        // Discarded, it is gone here; the server, which may no longer have its exercise, is not asked.
+        *server.refusal.lock().unwrap() = Some((404, "No such exercise"));
+        core.edit("lost", &version);
+        core.until(Some(Unsent::Refused)).await;
+        let file = core.saves.resolve(name("loops"), Keep::Theirs).await;
+        let nothing = OpenedFile {
+            content: None,
+            version: None,
+        };
+        assert_eq!(file, Ok(nothing));
+        assert_eq!(core.saves.unsaved(), Ok(Vec::new()));
+        assert_eq!(server.writes().last().unwrap(), "lost");
+        core.end().await;
+        let core = Core::start(&dir, &backend);
+        assert_eq!(core.saves.unsaved(), Ok(Vec::new()), "nor in the store");
     });
 }
 

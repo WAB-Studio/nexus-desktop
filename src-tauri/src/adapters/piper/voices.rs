@@ -3,6 +3,7 @@
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::{Deserialize, Serialize};
 
@@ -128,15 +129,18 @@ impl Voices {
 
     /// Downloads what is missing, one after the other, telling `changed` as it goes; nothing while it already does.
     pub async fn fetch(&self, changed: impl Fn()) {
-        if self.missing().is_empty() || self.download.start().is_none() {
+        if self.missing().is_empty() {
             return;
         }
+        let Some(stopped) = self.download.start() else {
+            return;
+        };
         self.standing.lock().unwrap().1 = false;
         let mut tried: Vec<String> = Vec::new();
         // Read again after each one: another language may have been asked for meanwhile.
         while let Some(voice) = (self.missing().into_iter()).find(|v| !tried.contains(&v.name)) {
             tried.push(voice.name.clone());
-            let result = self.get(&voice, &changed).await;
+            let result = self.get(&voice, &changed, &stopped).await;
             let mut standing = self.standing.lock().unwrap();
             standing.0 = None;
             if let Err(e) = &result {
@@ -146,14 +150,24 @@ impl Voices {
             drop(standing);
             changed();
             // With no connection, no other would come either.
-            if matches!(result, Err(PortError::Unavailable(_))) {
+            if stopped.load(Ordering::SeqCst) || matches!(result, Err(PortError::Unavailable(_))) {
                 break;
             }
         }
         self.download.end();
     }
 
-    async fn get(&self, voice: &Voice, changed: &impl Fn()) -> Result<(), PortError> {
+    /// Ends the downloads: asking again goes on with them.
+    pub fn stop(&self) {
+        self.download.cancel();
+    }
+
+    async fn get(
+        &self,
+        voice: &Voice,
+        changed: &impl Fn(),
+        stopped: &AtomicBool,
+    ) -> Result<(), PortError> {
         let remote = voice.remote();
         let remote = remote.ok_or_else(|| PortError::Failed("not a voice".into()))?;
         let progress = |percent| {
@@ -162,7 +176,7 @@ impl Voices {
             changed();
         };
         let file = self.dir.join(voice.file());
-        download::download(&remote, &file, progress, &Default::default()).await?;
+        download::download(&remote, &file, progress, stopped).await?;
         // The same voice as it was trained before.
         let of = format!("{}.", voice.name);
         for entry in fs::read_dir(&self.dir).into_iter().flatten().flatten() {

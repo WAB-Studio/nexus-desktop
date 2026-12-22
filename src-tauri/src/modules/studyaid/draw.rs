@@ -76,12 +76,12 @@ struct Now {
 pub async fn picture(app: &AppHandle, drawing: Drawing) -> Result<Vec<u8>, StudyAidError> {
     let kind = drawing.kind;
     let drawings = app.state::<Drawings>();
+    let _closes = ClosesLater(app);
     let drawn = async {
         let _turn = drawings.turn.lock().await;
         draw(app, &drawings, drawing).await
     };
     let made = timeout(LIMIT, drawn).await;
-    close_later(app, &drawings);
     match made.unwrap_or_else(|_| Err("it took too long".into())) {
         Ok(png) => {
             log::info!("studyAid: {kind:?} drawn, {} KB", png.len() / 1024);
@@ -139,21 +139,25 @@ async fn open(app: &AppHandle) -> Result<(), Box<dyn std::error::Error + Send + 
     Ok(there.await??)
 }
 
-/// Unless there is another one by then.
-fn close_later(app: &AppHandle, drawings: &Drawings) {
-    let app = app.clone();
-    let last = drawings.now.lock().unwrap().id;
-    tauri::async_runtime::spawn(async move {
-        sleep(IDLE).await;
-        let drawings = app.state::<Drawings>();
-        let _turn = drawings.turn.lock().await;
-        if drawings.now.lock().unwrap().id == last
-            && let Some(window) = app.get_webview_window(LABEL)
-            && let Err(e) = window.destroy()
-        {
-            log::warn!("studyAid's drawing window not closed: {e}");
-        }
-    });
+/// Closes the window once nothing more is drawn. Dropped, since an agent that is stopped leaves its picture halfway.
+struct ClosesLater<'a>(&'a AppHandle);
+
+impl Drop for ClosesLater<'_> {
+    fn drop(&mut self) {
+        let app = self.0.clone();
+        let last = app.state::<Drawings>().now.lock().unwrap().id;
+        tauri::async_runtime::spawn(async move {
+            sleep(IDLE).await;
+            let drawings = app.state::<Drawings>();
+            let _turn = drawings.turn.lock().await;
+            if drawings.now.lock().unwrap().id == last
+                && let Some(window) = app.get_webview_window(LABEL)
+                && let Err(e) = window.destroy()
+            {
+                log::warn!("studyAid's drawing window not closed: {e}");
+            }
+        });
+    }
 }
 
 /// The drawing its page was opened for.

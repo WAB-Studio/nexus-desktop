@@ -15,7 +15,8 @@ use nexus_lib::adapters::piper::voices::Voice as PiperVoice;
 use nexus_lib::adapters::piper::{Piper, Recipe, SpeakError};
 use nexus_lib::adapters::studyaid::StudyAidError;
 use nexus_lib::adapters::whisper::WhisperStt;
-use nexus_lib::modules::studyaid::voice::{Microphone, Voice, VoiceError};
+use nexus_lib::modules::studyaid::listening::{Listening, Microphone};
+use nexus_lib::modules::studyaid::voice::{Voice, VoiceError};
 use nexus_lib::ports::PortError;
 use nexus_lib::ports::audio::{AudioCapture, AudioSource, AudioStream};
 use nexus_lib::ports::speech::{Heard, Listener, SpeechToText, Word};
@@ -82,14 +83,12 @@ impl Listener for Ear {
     }
 }
 
-fn voice(microphone: &Microphone) -> Voice {
-    let nowhere = std::env::temp_dir().join("nexus-no-voices");
-    let piper = Piper::new(nowhere.join("onnxruntime.dll"), &nowhere);
-    Voice::new(Arc::new(Ear::default()), microphone.clone(), piper)
+fn listening(microphone: &Microphone) -> Listening {
+    Listening::new(Arc::new(Ear::default()), microphone.clone())
 }
 
 /// Records until `seconds` of it, which come faster than they would.
-fn record(voice: &Voice, seconds: f64) {
+fn record(voice: &Listening, seconds: f64) {
     let (told, levels) = std::sync::mpsc::channel();
     voice
         .start(move |level| {
@@ -130,7 +129,7 @@ fn an_answer_waits_until_the_server_has_it() {
     let keep = Arc::new(keep);
     let route = post(async move |form: Bytes| keep(form).await);
     let microphone = Microphone::new(Arc::new(Mic(None)));
-    let voice = voice(&microphone);
+    let voice = listening(&microphone);
     record(&voice, 1.0);
     // One at a time: the bar can't dictate, and "Hey Nexus" pauses.
     assert!(microphone.taken());
@@ -154,8 +153,8 @@ fn an_answer_waits_until_the_server_has_it() {
     let took = took.lock().unwrap();
     assert_eq!(took[0], took[1]);
     assert_eq!(took[1].1["language"], "en-US");
-    assert_eq!(voice.sound(&take.path).as_ref(), Some(&took[1].0));
-    assert_eq!(voice.sound("/voice/taken/another"), None);
+    assert_eq!(voice.taken(&take.path).as_ref(), Some(&took[1].0));
+    assert_eq!(voice.taken("/voice/taken/another"), None);
     assert!(matches!(
         voice.answer("en-US", None),
         Err(VoiceError::NotRecording)
@@ -165,7 +164,7 @@ fn an_answer_waits_until_the_server_has_it() {
 #[test]
 fn a_dictation_is_only_its_text_and_a_failed_microphone_says_so() {
     let microphone = Microphone::new(Arc::new(Mic(None)));
-    let there = voice(&microphone);
+    let there = listening(&microphone);
     record(&there, 0.5);
     // What was said is not lost with the first try.
     let error = there.stop("es-ES").unwrap_err();
@@ -177,7 +176,7 @@ fn a_dictation_is_only_its_text_and_a_failed_microphone_says_so() {
 
     let failed = |why| {
         let microphone = Microphone::new(Arc::new(Mic(Some(why))));
-        let error = voice(&microphone).start(|_| {}).unwrap_err();
+        let error = listening(&microphone).start(|_| {}).unwrap_err();
         assert!(!microphone.taken());
         serde_json::to_value(error).unwrap()
     };
@@ -187,6 +186,27 @@ fn a_dictation_is_only_its_text_and_a_failed_microphone_says_so() {
     );
     let denied = failed("Access is denied. (0x80070005)");
     assert_eq!(denied, json!({ "code": "microphone_denied" }));
+}
+
+#[test]
+fn signing_out_leaves_the_voices_and_nothing_said() {
+    let dir = std::env::temp_dir().join(format!("nexus-voice-{}", uuid::Uuid::new_v4()));
+    let (said, there) = (dir.join("spoken/abc.flac"), dir.join("voices/en.onnx"));
+    // A FLAC's header: 1 s at 16 kHz.
+    let mut flac = b"fLaC".to_vec();
+    flac.resize(18, 0);
+    flac.extend(((16_000u64 << 44) | 16_000).to_be_bytes());
+    for (file, text) in [(&said, &flac[..]), (&there, b"a voice")] {
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, text).unwrap();
+    }
+    let piper = Piper::new(dir.join("onnxruntime.dll"), &dir);
+    let voice = Voice::new(listening(&Microphone::new(Arc::new(Mic(None)))), piper);
+    assert_eq!(voice.sound("/voice/spoken/abc"), Some(flac));
+    voice.forget();
+    assert_eq!(voice.sound("/voice/spoken/abc"), None);
+    assert!(there.exists());
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 /// A folder with `onnxruntime.dll`, `voices.json` (the voices as the page gives them) and `recipes.json`. The voices are

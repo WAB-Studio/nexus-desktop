@@ -162,7 +162,7 @@ pub fn conflict(app: &AppHandle, file: &FileOf) -> Result<Conflict, StudyAidErro
     saves(app)?.conflict(file)
 }
 
-/// Ends a conflict and answers the file as it is now.
+/// Ends a conflict and answers the file as it is now. `Theirs` of one the server refused discards it: it answers no file.
 pub async fn resolve(
     app: &AppHandle,
     file: FileOf,

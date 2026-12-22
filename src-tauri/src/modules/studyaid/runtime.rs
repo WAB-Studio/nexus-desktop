@@ -10,7 +10,7 @@ use super::draw::Drawings;
 use super::flows;
 use super::news::{Heard, Link, News};
 use super::streams::Streams;
-use super::voice::Voice;
+use super::voice::{self, Voice};
 use super::{ID, goals, saves, study_time, time, work};
 use crate::adapters::session::Session;
 use crate::adapters::store::SqlCipherStore;
@@ -51,10 +51,11 @@ pub fn setup(app: &App) {
     tauri::async_runtime::spawn(async move {
         while tokens.changed().await.is_ok() {
             // Not at each refresh: only what `follow` looks at counts.
-            if tokens.borrow_and_update().is_none() {
+            let out = tokens.borrow_and_update().is_none();
+            follow(&handle);
+            if out {
                 signed_out(&handle);
             }
-            follow(&handle);
         }
     });
     let handle = app.handle().clone();
@@ -87,6 +88,7 @@ fn look(app: &AppHandle, now: Option<String>) {
         // All of it was with the server before.
         page_gone(app);
         flows::stop_all(app);
+        voice::stop_fetching(app);
     }
 }
 
@@ -140,7 +142,7 @@ pub fn page_gone(app: &AppHandle) {
         streams.stop_all();
     }
     if let Some(voice) = app.try_state::<Voice>() {
-        voice.cancel();
+        voice.listening.cancel();
     }
     time::page_gone(app);
 }
@@ -155,11 +157,12 @@ pub fn window_closed(app: &AppHandle) {
     });
 }
 
-/// What was read of this account goes with it.
+/// What was read, heard and said of this account goes with it.
 fn signed_out(app: &AppHandle) {
     let store = app.state::<Arc<SqlCipherStore>>();
     if let Err(e) = store.forget_study_goals() {
         log::warn!("studyAid goals not forgotten: {e}");
     }
+    voice::signed_out(app);
     saves::signed_out(app);
 }

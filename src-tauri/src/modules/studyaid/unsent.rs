@@ -192,20 +192,21 @@ impl Saves {
             let Some(work) = &mut file.work else {
                 return Ok(None);
             };
-            let Phase::Conflict(theirs, _) = &work.phase else {
-                return Ok(None);
+            let theirs = match (&work.phase, keep) {
+                (Phase::Conflict(theirs, _), _) => Some(theirs.clone()),
+                // Not asked for: its exercise may be gone.
+                (Phase::Refused(_), Keep::Theirs) => None,
+                _ => return Ok(None),
             };
-            let theirs = theirs.clone();
+            let (content, version) = theirs.map(|file| (file.content, file.version)).unzip();
             if let Keep::Theirs = keep {
                 forget(&self.store, &state.account, &name)?;
                 file.work = None;
-                file.over(Some(theirs.version));
-                let version = file.opened.clone();
-                let content = Some(theirs.content);
+                file.over(version.clone());
                 return Ok(Some(OpenedFile { content, version }));
             }
             (work.phase, work.due) = (Phase::Waiting, Some(Instant::now()));
-            file.head = Some(theirs.version);
+            file.head = version;
             file.sent.clear();
             // Not kept, the student is asked again if Nexus dies before it is sent.
             let _ = file.keep(&self.store, &state.account, &name);
@@ -214,7 +215,7 @@ impl Saves {
         self.wake.notify_one();
         match opened {
             Some(opened) => Ok(opened),
-            // The conflict ended by itself.
+            // It ended by itself.
             None => self.open(name).await,
         }
     }

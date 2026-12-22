@@ -110,7 +110,16 @@ impl Work {
             let wait = if *gate && !self.tested.load(Ordering::Relaxed) {
                 EVERY
             } else {
-                match self.look(backend, flows, &mut started).await {
+                let looked = tokio::select! {
+                    // First: nothing starts for a server that has just gone.
+                    biased;
+                    changed = server.changed() => match changed {
+                        Ok(()) => continue,
+                        Err(_) => return,
+                    },
+                    looked = self.look(backend, flows, &mut started) => looked,
+                };
+                match looked {
                     Ok(wait) => {
                         jobs.attempted_with(Job::Studyaid, None, Some(wait));
                         wait
