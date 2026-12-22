@@ -101,6 +101,8 @@ const MIGRATIONS: &[&str] = &[
     super::backup_store::SCHEMA,
     // RF-67: the log table Settings lists.
     super::log_store::SCHEMA,
+    // RF-34: what the student did in studyAid and its server doesn't have yet.
+    super::studyaid_store::SCHEMA,
 ];
 
 /// How many migrations this version knows: a backup from a newer store is not restored (RF-66).
@@ -178,6 +180,7 @@ impl SqlCipherStore {
         conn.execute("DELETE FROM reminders WHERE saved_at >= ?1", [saved_at])?;
         // What the views kept during the run came from the fakes.
         conn.execute("DELETE FROM view_cache", [])?;
+        super::studyaid_store::forget_test(&conn)?;
         Ok(())
     }
 

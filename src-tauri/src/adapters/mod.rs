@@ -19,6 +19,7 @@ pub mod reminder_store;
 pub mod session;
 pub mod store;
 pub mod studyaid;
+pub mod studyaid_store;
 pub mod supabase;
 pub mod timelog_ingest;
 pub mod view_cache;

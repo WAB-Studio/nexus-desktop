@@ -3,6 +3,7 @@
 //! what the student studies.
 
 pub mod events;
+pub mod files;
 pub mod flow;
 pub mod proxy;
 

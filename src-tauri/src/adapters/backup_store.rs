@@ -17,7 +17,8 @@ pub const SCHEMA: &str = "CREATE TABLE backup_audio (
 
 impl SqlCipherStore {
     /// Copies the whole store into a new file at `path`, encrypted with `key` (64 hex digits), without the main
-    /// window's kept answers; never a plaintext copy. Returns the store's migration count, which the copy keeps.
+    /// window's kept answers nor studyAid's unsent time; never a plaintext copy. Returns the store's migration count,
+    /// which the copy keeps.
     pub fn export_to(&self, path: &Path, key: &str) -> Result<i64, PortError> {
         let conn = self.conn();
         let target = path.to_string_lossy().to_string();
@@ -72,6 +73,8 @@ impl SqlCipherStore {
 fn export(conn: &Connection) -> Result<i64, PortError> {
     conn.query_row("SELECT sqlcipher_export('backup')", [], |_| Ok(()))?;
     conn.execute("DELETE FROM backup.view_cache", [])?;
+    // This PC still sends it: from a restored copy it would count twice.
+    conn.execute("DELETE FROM backup.studyaid_time", [])?;
     // `sqlcipher_export` leaves the version behind; the migrations read it on the restored store.
     let version: i64 = conn.query_row("PRAGMA main.user_version", [], |row| row.get(0))?;
     conn.execute_batch(&format!("PRAGMA backup.user_version = {version};"))?;
