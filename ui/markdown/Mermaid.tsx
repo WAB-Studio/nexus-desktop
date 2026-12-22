@@ -1,5 +1,5 @@
 import type { MermaidConfig } from "mermaid";
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Dialog } from "../common/Dialog";
 import { DiagramViewer } from "./DiagramViewer";
@@ -37,7 +37,11 @@ const TOKENS: Record<string, string[]> = {
   "--font-family": ["fontFamily"],
 };
 
-async function draw(id: string, code: string, place: Element) {
+/** Each drawing has an id of its own: Mermaid takes one with the same id off the page, and a hidden view's is drawn again
+ * when it is back. */
+let drawings = 0;
+
+async function draw(code: string, place: Element) {
   const mermaid = await load();
   const style = getComputedStyle(place);
   const theme: MermaidConfig = {
@@ -48,7 +52,7 @@ async function draw(id: string, code: string, place: Element) {
   };
   // Its configuration is global: set before each drawing.
   mermaid.initialize({ ...theme, startOnLoad: false, securityLevel: "strict", suppressErrorRendering: true });
-  return mermaid.render(id, code);
+  return mermaid.render(`mermaid-${++drawings}`, code);
 }
 
 /**
@@ -58,7 +62,6 @@ async function draw(id: string, code: string, place: Element) {
 export function Mermaid({ code }: { code: string }) {
   // studyAid's texts: no other view draws diagrams.
   const { t } = useTranslation("settings");
-  const id = `mermaid-${useId().replace(/\W/g, "")}`;
   const place = useRef<HTMLDivElement>(null);
   const [svg, setSvg] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -66,14 +69,14 @@ export function Mermaid({ code }: { code: string }) {
 
   useEffect(() => {
     let current = true;
-    draw(id, code, place.current!).then(
+    draw(code, place.current!).then(
       (drawn) => current && setSvg(drawn.svg),
       () => current && setSvg(null),
     );
     return () => {
       current = false;
     };
-  }, [id, code, isDark]);
+  }, [code, isDark]);
 
   return (
     <div ref={place} className="mermaid-diagram">
