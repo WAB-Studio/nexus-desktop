@@ -7,13 +7,10 @@ import { settings } from "../../api/settings";
 type Whisper = "here" | "coming" | "missing";
 const KEY = ["whisper"];
 
+const read = async (): Promise<Whisper> => ((await settings()).whisperModels.some(({ downloaded }) => downloaded) ? "here" : "missing");
+
 /** `undefined` while it is asked. */
-export const useWhisper = (): Whisper | undefined =>
-  useQuery({
-    queryKey: KEY,
-    queryFn: async (): Promise<Whisper> => ((await settings()).whisperModels.some(({ downloaded }) => downloaded) ? "here" : "missing"),
-    staleTime: "static",
-  }).data;
+export const useWhisper = () => useQuery({ queryKey: KEY, queryFn: read, staleTime: "static" }).data;
 
 /** Once, above every screen: a download goes on whatever shows. */
 export function useWhisperNews() {
@@ -22,7 +19,7 @@ export function useWhisperNews() {
     const listening = onDictation(({ state }) => {
       // Another model may be here already: only without one does it matter that this one comes.
       if (state === "downloading") queries.setQueryData<Whisper>(KEY, (now) => (now === "here" ? now : "coming"));
-      else if (["ready", "cancelled", "failed"].includes(state)) void queries.resetQueries({ queryKey: KEY });
+      else if (["ready", "cancelled", "failed"].includes(state)) read().then((now) => queries.setQueryData(KEY, now), () => {});
     });
     return () => {
       listening.then((stop) => stop());

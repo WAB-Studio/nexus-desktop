@@ -37,7 +37,6 @@ export const stopDictation = (language: string) => call<string>("studyaid_stop_d
 /** A recording the server keeps, with what was heard in it. One it could not get (the error is not of `WHY`) waits in the
  * core: asked again, it is sent again. `path` plays it back until the next one. */
 export const stopRecording = (language: string) => call<KeptRecording & { path: string }>("studyaid_stop_recording", { language });
-export const cancelRecording = () => call<void>("studyaid_cancel_recording");
 export const waitsInTheCore = ({ code }: ApiError) => !(code in WHY);
 
 /** Ten times a second while it records. */
