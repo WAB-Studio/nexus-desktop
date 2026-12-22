@@ -47,7 +47,9 @@ export function Tabs(props: {
 
   useLayoutEffect(() => {
     const active = document.getElementById(tabId(id, value));
-    active?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    // The bar alone scrolls to it: what the tabs are in stays where it was.
+    const bar = active?.parentElement;
+    if (bar) bar.scrollLeft = Math.min(active!.offsetLeft, Math.max(bar.scrollLeft, active!.offsetLeft + active!.offsetWidth - bar.clientWidth));
     if (follow.current) active?.focus();
     follow.current = false;
   }, [id, value]);
