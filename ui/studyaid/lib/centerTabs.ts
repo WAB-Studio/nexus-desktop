@@ -19,8 +19,17 @@ export interface CenterTabs {
 
 export const fileKey = (f: OpenFile): TabKey => `${f.source}:${f.path}`;
 
+/** Only on screen once the solution is open. A tab this version doesn't know is not. */
+const isAfterSolution = (key: TabKey) => key in TABS && !!TABS[key as Tab].afterSolution;
+
+/** The tabs on screen now. */
+export const shownTabs = (view: View, solutionOpen: boolean) => view.filter((tab) => solutionOpen || !isAfterSolution(tab));
+
+/** The one that appears with the solution; none with an editor, which opens its files. */
+export const solutionTab = (view: View) => view.find(isAfterSolution);
+
 /** A tab of `view` that is always on screen (not the editor, which is its files, nor one shown after the solution). */
-const isFixedTab = (view: View, key: TabKey): key is Tab => key !== "editor" && view.includes(key as Tab) && !TABS[key as Tab].afterSolution;
+const isFixedTab = (view: View, key: TabKey): key is Tab => key !== "editor" && view.includes(key as Tab) && !isAfterSolution(key);
 
 /** Where the student works: the first fixed tab after "Start here". */
 export const mainTab = (view: View): Tab => view.find((t) => t !== "start-here" && isFixedTab(view, t)) ?? "start-here";

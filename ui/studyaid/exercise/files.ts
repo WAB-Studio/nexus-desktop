@@ -33,8 +33,9 @@ export function useEdit() {
   );
 }
 
-/** One file. `text` is `undefined` until it is read, and empty when there is none yet; it may change under the student
- * when another computer saved it, or when they chose that one. `edit` takes the whole text, at every change. */
+/** One file. `text` is `undefined` until it is read, and empty when there is none yet. `edit` takes the whole text, at
+ * every change. The text may also change from outside: another computer saved the file, or the student chose that one.
+ * `version` changes only then, so it is the `key` of what keeps a copy of its own. */
 export function useFile(path: string) {
   const { exercise } = useExercise().detail;
   const file = fileQuery(exercise.id, path);
@@ -50,7 +51,7 @@ export function useFile(path: string) {
     },
     [write, path],
   );
-  return { text: data && (data.content ?? ""), error: data ? null : error, refetch, edit };
+  return { text: data && (data.content ?? ""), version: data?.version, error: data ? null : error, refetch, edit };
 }
 
 /**
@@ -59,7 +60,7 @@ export function useFile(path: string) {
  * over it.
  */
 export function useJsonFile<T>(path: string, parse: (raw: unknown) => T) {
-  const { text, error, refetch, edit } = useFile(path);
+  const { text, version, error, refetch, edit } = useFile(path);
   // What was written last, so its own text coming back is not parsed into other objects.
   const written = useRef<{ text: string; value: T }>(undefined);
   const { value, invalid } = useMemo(() => {
@@ -86,7 +87,7 @@ export function useJsonFile<T>(path: string, parse: (raw: unknown) => T) {
     },
     [edit],
   );
-  return { value, update, error, invalid, refetch };
+  return { value, version, update, error, invalid, refetch };
 }
 
 /** The exercise's edits that are not on the server. */
