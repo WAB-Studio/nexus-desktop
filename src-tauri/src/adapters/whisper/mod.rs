@@ -174,7 +174,9 @@ fn run(state: &mut WhisperState, audio: &[f32], language: &str) -> Result<String
 /// The most likely of `languages`. Whisper's own detection picks among ~100 languages and on a
 /// short phrase often lands on a neighbour (Spanish heard as Portuguese or Galician).
 fn most_likely<'a>(state: &WhisperState, languages: &[&'a str]) -> Result<&'a str, PortError> {
-    let (_, probabilities) = state.lang_detect(0, threads(PHRASE_THREADS)).map_err(failed)?;
+    let (_, probabilities) = state
+        .lang_detect(0, threads(PHRASE_THREADS))
+        .map_err(failed)?;
     let probability = |language: &str| {
         whisper_rs::get_lang_id(language).map_or(0.0, |id| probabilities[id as usize])
     };

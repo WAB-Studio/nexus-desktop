@@ -374,11 +374,19 @@ mod tests {
     fn the_release_bundles_the_models_where_setup_looks() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
         let mut base = serde_json::Map::new();
-        for name in ["tauri.conf.json", "tauri.sidecar.json", "tauri.release.json"] {
+        for name in [
+            "tauri.conf.json",
+            "tauri.sidecar.json",
+            "tauri.release.json",
+        ] {
             let file = std::fs::read_to_string(dir.join(name)).unwrap();
             let file: serde_json::Value = serde_json::from_str(&file).unwrap();
             let resources = file["bundle"]["resources"].as_object();
-            base.extend(resources.expect("a map, or the merge drops the others").clone());
+            base.extend(
+                resources
+                    .expect("a map, or the merge drops the others")
+                    .clone(),
+            );
         }
         let (glob, target) = base
             .iter()
