@@ -1,4 +1,4 @@
-//! RNF-08: the embedded websites reach no Tauri command; studyAid's local page reaches only its voice (RF-35).
+//! RNF-08: the embedded websites reach no Tauri command, and Nexus's pages load nothing from the web.
 //! Read from capabilities/*.json, so a capability added later can't quietly widen them.
 
 use std::fs;
@@ -29,7 +29,7 @@ fn labels<'a>(capability: &'a Value, key: &str) -> Vec<&'a str> {
 }
 
 #[test]
-fn websites_get_no_ipc_and_studyaid_only_its_voice() {
+fn no_website_has_a_capability() {
     let all = capabilities();
     for capability in &all {
         let id = capability["identifier"].as_str().unwrap();
@@ -38,38 +38,20 @@ fn websites_get_no_ipc_and_studyaid_only_its_voice() {
             !labels(capability, "windows").contains(&"main"),
             "{id} grants the main window's websites"
         );
-        let webs: Vec<_> = labels(capability, "webviews")
+        // Neither by its label nor by a pattern that takes it.
+        for label in labels(capability, "windows")
             .into_iter()
-            .filter(|l| l.starts_with("web-"))
-            .collect();
-        let windows: Vec<_> = labels(capability, "windows")
-            .into_iter()
-            .filter(|l| l.starts_with("web-"))
-            .collect();
-        assert!(windows.is_empty(), "{id} names a website as a window");
-        if id == "studyaid" {
-            // Exact: no pattern reaches its tab `web-studyaid-tab` (RF-34).
-            assert_eq!(webs, ["web-studyaid"]);
-            assert_eq!(labels(capability, "windows"), Vec::<&str>::new());
-            // Literal loopback only: a rebinding name (127.0.0.1.nip.io, localhost) doesn't match it.
-            assert_eq!(
-                capability["remote"]["urls"],
-                serde_json::json!(["http://127.0.0.1:*/*"])
-            );
-            assert_eq!(
-                labels(capability, "permissions"),
-                [
-                    "allow-studyaid-start-dictation",
-                    "allow-studyaid-stop-dictation"
-                ]
-            );
-        } else {
-            assert!(webs.is_empty(), "{id} grants a website {webs:?}");
+            .chain(labels(capability, "webviews"))
+        {
             assert!(
-                capability.get("remote").is_none(),
-                "{id} grants a remote origin"
+                !label.starts_with("web-") && !label.starts_with('*'),
+                "{id} grants {label}"
             );
         }
+        assert!(
+            capability.get("remote").is_none(),
+            "{id} grants a remote origin"
+        );
         // No plugin's default set (opener, updater, dialog…) and no core set beyond events and window sizing.
         for permission in labels(capability, "permissions") {
             assert!(
@@ -80,30 +62,38 @@ fn websites_get_no_ipc_and_studyaid_only_its_voice() {
             );
         }
     }
-    assert!(all.iter().any(|c| c["identifier"] == "studyaid"));
+    assert!(!all.is_empty());
 }
 
 #[test]
 fn the_app_pages_csp_loads_nothing_from_the_web() {
     let conf: Value = serde_json::from_str(include_str!("../../tauri.conf.json")).unwrap();
     let csp = conf["app"]["security"]["csp"].as_str().unwrap();
-    assert!(csp.starts_with("default-src 'self';"), "{csp}");
-    // script-src falls back to 'self'; no source opens a whole scheme or the web.
-    let sources: Vec<&str> = csp.split([' ', ';']).collect();
-    for unsafe_source in [
-        "'unsafe-eval'",
-        "script-src",
-        "https:",
-        "http:",
-        "*",
-        "data:",
-        "blob:",
-    ] {
-        assert!(
-            !sources.contains(&unsafe_source),
-            "{unsafe_source} in {csp}"
-        );
-    }
+    // Every directive with all it allows. Scripts, workers and fonts fall back to `default-src`: Nexus's own files. Data
+    // made in the page is only for images and sounds (studyAid's captures, canvas and recordings), and no source opens
+    // the web.
+    let allowed = [
+        ("default-src", "'self'"),
+        ("style-src", "'self' 'unsafe-inline'"),
+        ("connect-src", "'self' ipc: http://ipc.localhost"),
+        (
+            "img-src",
+            "'self' data: blob: studyaid-media: http://studyaid-media.localhost",
+        ),
+        (
+            "media-src",
+            "'self' data: blob: meeting-audio: http://meeting-audio.localhost studyaid-media: \
+             http://studyaid-media.localhost",
+        ),
+        ("base-uri", "'self'"),
+        // Every native form handles its submit in script; none posts anywhere.
+        ("form-action", "'none'"),
+    ];
+    let directives: Vec<_> = csp
+        .split(';')
+        .filter_map(|d| d.trim().split_once(' '))
+        .collect();
+    assert_eq!(directives, allowed);
     assert_ne!(conf["app"]["withGlobalTauri"], true);
     assert!(
         conf["app"]["security"]
