@@ -3,6 +3,7 @@
 import { lazy } from "react";
 import type { Tab } from "studyaid-client/views";
 import type { Places, TabContent } from "./contracts";
+import { ReviewBadge } from "./review/ReviewBadge";
 
 const Empty = () => null;
 
@@ -11,12 +12,12 @@ export const TAB_CONTENT: Record<Exclude<Tab, "speak">, TabContent> = {
   "start-here": { Content: lazy(() => import("./start/StartHere")) },
   work: { Content: lazy(() => import("./work/WorkTab")), problem: true },
   canvas: { Content: Empty, problem: true, always: true },
-  pr: { Content: Empty, problem: true },
-  screen: { Content: Empty, problem: true },
+  pr: { Content: lazy(() => import("./review/PrTab")), Badge: ReviewBadge, problem: true },
+  screen: { Content: lazy(() => import("./review/ScreenTab")), Badge: ReviewBadge, problem: true },
   editor: { Content: Empty, problem: true, always: true },
   solution: { Content: lazy(() => import("./start/Solution").then(({ Solution }) => ({ default: Solution }))) },
   rubric: { Content: lazy(() => import("./start/Solution").then(({ Rubric }) => ({ default: Rubric }))) },
-  reference: { Content: Empty },
+  reference: { Content: lazy(() => import("./review/Reference")) },
 };
 
 export const PLACES: Places = {
