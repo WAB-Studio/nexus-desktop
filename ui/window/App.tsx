@@ -17,13 +17,14 @@ import { Sidebar } from "./Sidebar";
 import { Consent } from "./Consent";
 import { SignIn } from "./SignIn";
 import { remember, restored } from "./reloadState";
+import { useModelChoice, VoiceModel } from "./VoiceModel";
 import { nextMode, saveMode, savedMode, type SidebarMode } from "./sidebarMode";
 import { ViewBoundary } from "./ViewBoundary";
 import { WebView } from "./WebView";
 import "./App.css";
 
 /** RF-64: the Terms and Privacy screen comes first, once. RNF-05: signed out, the window is only the sign-in; it becomes the
- * app as soon as the session exists. */
+ * app as soon as the session exists, once it knows which model writes down what is said. */
 export function App() {
   // `undefined` while the first status is read.
   const [signedIn, setSignedIn] = useState<boolean | undefined>(undefined);
@@ -44,16 +45,21 @@ export function App() {
     };
   }, []);
 
-  useEffect(() => {
-    if (signedIn === false || consent?.accepted === false) hideWebViews().catch(() => {});
-  }, [signedIn, consent]);
+  const ready = !!signedIn && !!consent?.accepted;
+  const { models, done } = useModelChoice(ready);
 
-  useView("window", consent?.accepted === false ? "consent" : signedIn === false ? "signin" : "app");
+  useEffect(() => {
+    if (signedIn === false || consent?.accepted === false || models) hideWebViews().catch(() => {});
+  }, [signedIn, consent, models]);
+
+  useView("window", consent?.accepted === false ? "consent" : signedIn === false ? "signin" : models ? "voice-model" : "app");
 
   if (signedIn === undefined || consent === undefined) return null;
   if (!consent.accepted)
     return <Consent version={consent.version} onAccepted={() => setConsent({ ...consent, accepted: true })} />;
-  return signedIn ? <Shell /> : <SignIn />;
+  if (!signedIn) return <SignIn />;
+  if (models === undefined) return null;
+  return models ? <VoiceModel models={models} onDone={done} /> : <Shell />;
 }
 
 const VIEW_KEY = "window.view";

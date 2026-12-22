@@ -19,6 +19,7 @@ import { Notifications } from "./Notifications";
 import { General, Models, Modules, Shortcut } from "./Preferences";
 import { Rules } from "./Rules";
 import { HeyNexus } from "./HeyNexus";
+import { keepSection, lastSection, SECTIONS, type Section } from "./sections";
 import { StudyReminder } from "./StudyReminder";
 import { Voice } from "./Voice";
 import "./settings.css";
@@ -28,16 +29,6 @@ import "./settings.css";
  * another, so a quick on-off reaches the core in order; the promise ends when this one has.
  */
 export type Save = (change: Partial<Saved>, call: () => Promise<unknown>) => Promise<void>;
-
-const SECTIONS = ["general", "account", "apps", "claude", "voice", "focus", "system"] as const;
-type Section = (typeof SECTIONS)[number];
-
-// The last section chosen opens again next time; one that no longer exists opens the first.
-const STORAGE_KEY = "settings.section";
-const lastSection = (): Section => {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  return SECTIONS.find((section) => section === stored) ?? SECTIONS[0];
-};
 
 /** Settings (RF-14, RF-30, RF-40 to RF-43, RF-47, RF-50, RF-59, RF-60, RF-62, RF-66, RF-67, RNF-05, RNF-14), one tab at a time. */
 export function Settings() {
@@ -52,7 +43,7 @@ export function Settings() {
   const choose = (next: Section) => {
     setSection(next);
     setError(null);
-    localStorage.setItem(STORAGE_KEY, next);
+    keepSection(next);
   };
 
   const reload = () => settings().then(setCurrent, (e) => setError(errorCode(e)));

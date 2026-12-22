@@ -140,8 +140,11 @@
   "checkAgain": "Buscar de nuevo",
   "meetingsMoved": "Configuración de Reuniones",
   "shortcuts": "Atajos",
-  "whisperSize": "Whisper {{model}} · {{size}} MB",
-  "whisperSizeSlow": "Whisper {{model}} · {{size}} MB · Lento",
+  "whisperNotes": {
+    "small": "{{size}} MB · Rápido",
+    "medium": "{{size}} MB · Lento",
+    "large-v3-turbo": "{{size}} MB · Lento, el más preciso"
+  },
   "whisperInstalled": "Instalado",
   "whisperDownload": "Descargar",
   "whisperDownloading": "Descargando… {{percent}}%",

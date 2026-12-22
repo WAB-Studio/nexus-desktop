@@ -117,5 +117,9 @@
   "webNotLoadedTitle": "{{name}} didn't load",
   "zoomLevel": "Zoom {{percent}} %",
   "zoomReset": "Reset",
-  "moved": "{{name}} moved to position {{position}} of {{count}}"
+  "moved": "{{name}} moved to position {{position}} of {{count}}",
+  "voiceModel": {
+    "title": "Speech recognition",
+    "install": "Install"
+  }
 }
