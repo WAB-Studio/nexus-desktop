@@ -1,0 +1,190 @@
+/* The home: the exercises, and beside them the week, the courses and the news, or under them where there is no room. */
+.home {
+  container-type: inline-size;
+}
+
+.home-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--side-column-width);
+  gap: var(--space-8);
+  align-items: start;
+  box-sizing: border-box;
+  max-width: calc(var(--page-max-width) + 2 * var(--space-6));
+  margin-inline: auto;
+  padding: var(--space-8) var(--space-6) var(--space-12);
+}
+
+@container (max-width: 900px) {
+  .home-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.home-main,
+.home-aside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.home h1 {
+  font-size: var(--font-size-figure);
+}
+
+.home h1:focus-visible {
+  outline-offset: var(--space-1);
+}
+
+.home-generate {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: end;
+}
+
+.home-reviews {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  color: var(--color-text);
+}
+
+.home-reviews:hover {
+  background: var(--color-selected);
+  color: var(--color-text);
+}
+
+.home-reviews > .icon {
+  color: var(--color-accent);
+}
+
+.home-reviews > .icon-sm {
+  margin-inline-start: auto;
+  color: var(--color-text-muted);
+}
+
+.home-note {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The courses. */
+.home-courses,
+.home-courses ul,
+.home-others > ul,
+.home-done {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-courses {
+  gap: var(--space-5);
+}
+
+.home-course {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.home-course-name {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  font-weight: var(--font-weight-strong);
+  overflow-wrap: anywhere;
+}
+
+.home-course-share {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-topics {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.home-courses .home-topics {
+  gap: var(--space-1);
+}
+
+.home-topics > li {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.home-topics > li > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-others {
+  margin-block-start: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+}
+
+.home-others > ul {
+  padding-block-start: var(--space-3);
+  color: var(--color-text);
+}
+
+.home-others li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: start;
+}
+
+.home-others .home-note {
+  display: block;
+}
+
+.home-completed {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-strong);
+}
+
+.home-done > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+}
+
+.home-done .icon {
+  color: var(--color-success);
+}
+
+/* A new student's: the conversation takes the height there is. */
+.welcome {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  max-width: var(--dialog-width-wide);
+  height: 100%;
+  margin-inline: auto;
+  padding: var(--space-6);
+}
+
+.welcome h1 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-figure);
+}
+
+.welcome-chat {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-card);
+}

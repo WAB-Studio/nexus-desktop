@@ -1,0 +1,227 @@
+/* The exercises on one line: a logo or a dot on it, and what hangs from each. */
+.exercise-line {
+  --rail: var(--logo-size-lg);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exercise-line > li {
+  position: relative;
+  padding-inline-start: calc(var(--rail) + var(--space-4));
+}
+
+/* The line, under what is on it; it ends at the last closed one. */
+.exercise-line > li::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc((var(--rail) - var(--focus-width)) / 2);
+  width: var(--focus-width);
+  background: var(--color-control-border);
+}
+
+.exercise-line > .exercise-heading:first-child::before,
+.exercise-line > .exercise-error::before {
+  display: none;
+}
+
+.exercise-line > li:last-child:not(.exercise-heading)::before {
+  inset-block-end: auto;
+  height: var(--space-6);
+}
+
+.exercise-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  min-height: var(--row-control-height);
+  padding-block-end: var(--space-2);
+}
+
+.exercise-heading > h2 {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-strong);
+}
+
+.exercise-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+  margin-inline-start: auto;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.exercise-open > .course-logo {
+  position: absolute;
+  inset-inline-start: 0;
+  /* Over the line. */
+  outline: var(--space-1) solid var(--color-layer);
+}
+
+.exercise-bubble {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin-block-end: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: var(--focus-width) solid transparent;
+  border-radius: var(--radius-xl);
+  background: color-mix(in oklab, var(--track) 13%, var(--color-layer));
+  color: var(--color-text);
+  transition: box-shadow var(--duration-open) var(--ease-enter);
+}
+
+.exercise-bubble:hover {
+  color: var(--color-text);
+  box-shadow: var(--shadow-popup);
+}
+
+.exercise-bubble[data-current] {
+  border-color: var(--track);
+}
+
+.exercise-track {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  color: color-mix(in oklab, var(--track) 60%, var(--color-text));
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-strong);
+}
+
+.exercise-topic {
+  font-weight: var(--font-weight-medium);
+}
+
+.exercise-depth {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-inline-start: auto;
+}
+
+.exercise-title {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-tight);
+}
+
+.exercise-hook {
+  color: var(--color-text-soft);
+  font-size: var(--font-size-input);
+  line-height: var(--line-height-loose);
+  text-wrap: pretty;
+}
+
+.exercise-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+}
+
+.exercise-kind {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+/* The way in, drawn as the main button; the whole bubble is the link. */
+.exercise-go {
+  margin-inline-start: auto;
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+.exercise-bubble:hover .exercise-go {
+  background: var(--color-primary-hover);
+}
+
+/* The jobs' own bubbles, each with its dot on the line. */
+.exercise-written .generation-job {
+  position: relative;
+}
+
+.exercise-written .generation-job::before {
+  content: "";
+  position: absolute;
+  inset-block-start: var(--space-4);
+  inset-inline-start: calc(-1 * (var(--space-4) + (var(--rail) + var(--check-size)) / 2));
+  box-sizing: border-box;
+  width: var(--check-size);
+  height: var(--check-size);
+  border: var(--focus-width) dashed var(--job-color);
+  border-radius: var(--radius-round);
+  background: var(--color-layer);
+}
+
+.exercise-closed,
+.exercise-closed > a {
+  font-size: var(--font-size-input);
+}
+
+/* Beside the title's first line. */
+.exercise-check {
+  display: grid;
+  position: absolute;
+  inset-block-start: calc(var(--space-2) + (1lh - var(--icon-size)) / 2);
+  inset-inline-start: calc((var(--rail) - var(--icon-size)) / 2);
+  box-sizing: border-box;
+  place-items: center;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  border: var(--focus-width) solid var(--track);
+  border-radius: var(--radius-round);
+  background: color-mix(in oklab, var(--track) 13%, var(--color-layer));
+  color: var(--track);
+}
+
+.exercise-closed > a {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  align-items: baseline;
+  padding-block: var(--space-2);
+  color: var(--color-text);
+}
+
+.exercise-closed > a:hover > .exercise-closed-title {
+  text-decoration: underline;
+}
+
+.exercise-closed-title {
+  min-width: 0;
+  font-weight: var(--font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.exercise-closed .exercise-track {
+  flex: none;
+}
+
+.exercise-closed .exercise-kind {
+  margin-inline-start: auto;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+}
+
+/* The page before, while the one asked loads. */
+.exercise-closed[data-stale] {
+  opacity: var(--opacity-faded);
+}
