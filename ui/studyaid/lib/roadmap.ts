@@ -49,6 +49,10 @@ export function phases(data: Curriculum): Map<string, number> {
   return phase;
 }
 
+const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+/** A phase's number as the student reads it. */
+export const roman = (phase: number) => ROMAN[phase - 1] ?? String(phase);
+
 /** A built course's unit → unit prerequisites: A → B when a topic of B requires one of A, without the ones implied by others (A → C when A → … → C). */
 export function unitEdges(c: Course): [string, string][] {
   const unitOf = new Map(c.units.flatMap((u) => u.topics.map((t) => [t.id, u.id] as const)));

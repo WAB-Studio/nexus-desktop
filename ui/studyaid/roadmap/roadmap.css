@@ -1,0 +1,171 @@
+/* The roadmap fills the page: its header, and under it the map or the syllabus with the designer beside. */
+.roadmap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  container-type: inline-size;
+}
+
+.roadmap-header {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  align-items: center;
+  padding: var(--space-4) var(--space-6);
+  border-block-end: var(--border-width) solid var(--color-border);
+}
+
+.roadmap-header > h1 {
+  margin: 0;
+  font-size: var(--font-size-figure);
+}
+
+.roadmap-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+.roadmap-waiting {
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: var(--radius-round);
+  background: var(--color-accent);
+}
+
+@container (max-width: 760px) {
+  .roadmap-action-name {
+    display: none;
+  }
+}
+
+.roadmap-body {
+  flex: 1;
+  min-height: 0;
+}
+
+.roadmap-map {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.roadmap-programs {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  align-items: center;
+  padding-inline: var(--space-4);
+  border-block-end: var(--border-width) solid var(--color-border);
+}
+
+/* Its line is the row's. */
+.roadmap-programs > .tabs {
+  flex: 1;
+  min-width: 0;
+  border: none;
+}
+
+.roadmap-program {
+  flex: 1;
+}
+
+.roadmap-message {
+  margin: 0;
+  padding: var(--space-6);
+}
+
+.roadmap-curriculum {
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--space-6);
+  overflow: auto;
+}
+
+.roadmap-designer {
+  height: 100%;
+}
+
+/* A course opened from the map. */
+.course-detail {
+  display: grid;
+  gap: var(--space-5);
+  justify-items: start;
+}
+
+.course-detail-head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  /* Beside the ✕. */
+  padding-inline-end: var(--space-8);
+}
+
+.course-detail-head h2 {
+  margin: 0;
+  font-size: var(--font-size-h2);
+  line-height: var(--line-height-tight);
+}
+
+.course-detail-facts {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+}
+
+.course-detail-outline {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-6);
+}
+
+.course-detail-outline > li::marker {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.unit-list {
+  display: flex;
+  width: 100%;
+}
+
+.unit-list > svg {
+  flex: none;
+}
+
+.unit-list-gap {
+  fill: var(--color-surface);
+}
+
+.unit-list > ol {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.unit-list li {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.unit-list-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-tight);
+}
+
+.unit-list li[data-state="started"] > .unit-list-name {
+  font-weight: var(--font-weight-strong);
+}
+
+.unit-list li[data-state="locked"] > .unit-list-name {
+  color: var(--color-text-muted);
+}

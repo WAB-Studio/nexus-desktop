@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import { lazy, type ComponentType } from "react";
 import { createMemoryRouter, createPath, useRouteError } from "react-router";
 import { remember, restored } from "../window/reloadState";
 import { queryClient } from "./data/query";
@@ -21,7 +21,7 @@ interface Route extends Screen {
 const ROUTES: Route[] = [
   { path: "/", name: "home" },
   { path: "/exercises/:id", name: "exercise", ownHeader: true },
-  { path: "/roadmap", name: "roadmap" },
+  { path: "/roadmap", name: "roadmap", View: lazy(() => import("./roadmap/RoadmapPage")) },
   { path: "/review", name: "review" },
   { path: "/habits", name: "habits" },
   { path: "/reading", name: "reading" },
