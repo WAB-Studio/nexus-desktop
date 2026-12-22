@@ -16,6 +16,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use futures_util::{StreamExt, stream};
 use nexus_lib::adapters::mcp::McpServers;
+use nexus_lib::adapters::piper::{Recipe, SpeakError};
 use nexus_lib::adapters::studyaid::{ApiRequest, Backend, StudyAidError, Verb};
 use nexus_lib::adapters::supabase::{SupabaseAuth, SupabaseConfig};
 use nexus_lib::modules::studyaid::media;
@@ -336,19 +337,29 @@ fn sounds_and_images_reach_the_page_with_their_errors() {
     block_on(async {
         let file =
             |kind: &'static str| get(async move || ([(header::CONTENT_TYPE, kind)], "0123456789"));
+        let recipe = |voice: &'static str| {
+            let turns = json!([{ "voice": voice, "sentences": [[1, 5, 2]] }]);
+            get(async move || Json(json!({ "key": "k", "turns": turns })))
+        };
+        // Joe is on this PC.
+        let say = |recipe: Recipe| match recipe.turns[0].voice.as_str() {
+            "joe" => Ok(b"0123456789".to_vec()),
+            _ => Err(SpeakError::NotHere),
+        };
         let missing = async |Path(status): Path<u16>, headers: HeaderMap| {
             assert!(!headers.contains_key(header::RANGE));
             let error = json!({ "error": "No voice for it" });
             (StatusCode::from_u16(status).unwrap(), Json(error))
         };
         let routes = Router::new()
-            .route("/api/cards/1/audio", file("audio/ogg; codecs=opus"))
+            .route("/api/cards/1/audio", recipe("joe"))
+            .route("/api/cards/2/audio", recipe("amy"))
             .route("/api/image", file("image/png"))
             .route("/api/profile", file("application/json"))
             .route("/api/missing/{status}", get(missing));
         let (backend, _) = studyaid(routes).await;
         let ask = async |path: &str, range: Option<&str>| {
-            let answer = media::answer(&backend, path, range).await;
+            let answer = media::answer(&backend, say, path, range).await;
             let kind = answer.headers().get("content-type").cloned();
             let kind = kind.map(|kind| kind.to_str().unwrap().to_string());
             (answer.status().as_u16(), kind, answer.into_body())
@@ -359,14 +370,15 @@ fn sounds_and_images_reach_the_page_with_their_errors() {
             (200, png, b"0123456789".into())
         );
         // The player goes to a point of the sound.
-        let ogg = Some("audio/ogg".to_string());
+        let flac = Some("audio/flac".to_string());
         let part = ask("/api/cards/1/audio", Some("bytes=4-")).await;
-        assert_eq!(part, (206, ogg, b"456789".into()));
+        assert_eq!(part, (206, flac, b"456789".into()));
         let past = ask("/api/cards/1/audio", Some("bytes=50-40")).await;
         assert_eq!(past, (416, None, vec![]));
         // The page falls back to another voice on either.
         assert_eq!(ask("/api/missing/404", None).await, (404, None, vec![]));
         assert_eq!(ask("/api/missing/503", None).await, (503, None, vec![]));
+        assert_eq!(ask("/api/cards/2/audio", None).await, (503, None, vec![]));
         assert_eq!(ask("/api/profile", None).await, (404, None, vec![]));
         assert_eq!(ask("/mcp", None).await, (404, None, vec![]));
     });

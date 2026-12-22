@@ -1,9 +1,9 @@
 //! The GPU pack in Settings › Voice (RF-58): offered only on a PC with a Vulkan GPU (AMD, NVIDIA or Intel),
-//! downloaded with its model on the person's request, removable. While it is on, dictation runs on the GPU and the
-//! CPU waits with `small` in case the GPU fails.
+//! downloaded with its model on the person's request, removable. While it is on, studyAid's dictation runs on the GPU and
+//! the CPU waits in case it fails.
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::Ordering;
 use std::thread;
 
 use serde::Serialize;
@@ -74,7 +74,7 @@ pub fn view(app: &AppHandle) -> GpuView {
         active: enabled && dictation.engine.on_gpu(),
         failure: dictation.engine.failure(),
         model: dictation.current_model().name(),
-        downloading: dictation.gpu_download.lock().unwrap().is_some(),
+        downloading: dictation.gpu_download.now(),
     }
 }
 
@@ -113,21 +113,14 @@ pub fn set_enabled(app: &AppHandle, enabled: bool) {
         ))
     });
     dictation.engine.set_gpu(gpu);
-    let cpu = dictation.cpu_model();
-    dictation.cpu.set_model(cpu.path(&dictation.models_dir));
 }
 
 /// The person's opt-in: downloads what is missing (the pack, then the model), then turns it on.
 pub fn download(app: &AppHandle) {
     let dictation = app.state::<Dictation>();
-    let cancel = Arc::new(AtomicBool::new(false));
-    {
-        let mut running = dictation.gpu_download.lock().unwrap();
-        if running.is_some() {
-            return;
-        }
-        *running = Some(cancel.clone());
-    }
+    let Some(cancel) = dictation.gpu_download.start() else {
+        return;
+    };
     let (app, pack_dir, models_dir) = (
         app.clone(),
         dictation.pack_dir.clone(),
@@ -146,7 +139,9 @@ pub fn download(app: &AppHandle) {
             }
             Ok::<_, PortError>(())
         });
-        app.state::<Dictation>().gpu_download.lock().unwrap().take();
+        let dictation = app.state::<Dictation>();
+        dictation.gpu_download.end();
+        dictation.settle_model();
         let update = match result {
             Ok(()) => match app
                 .state::<SettingsState>()
@@ -171,9 +166,7 @@ pub fn download(app: &AppHandle) {
 }
 
 pub fn cancel(app: &AppHandle) {
-    if let Some(cancel) = &*app.state::<Dictation>().gpu_download.lock().unwrap() {
-        cancel.store(true, Ordering::SeqCst);
-    }
+    app.state::<Dictation>().gpu_download.cancel();
 }
 
 /// Off, and the pack's folder deleted; the model stays, as Settings lists it with the others.

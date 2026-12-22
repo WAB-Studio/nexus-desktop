@@ -5,16 +5,16 @@
 use std::sync::{Arc, Mutex};
 
 use crate::ports::PortError;
-use crate::ports::speech::SpeechToText;
+use crate::ports::speech::{Heard, Listener, SpeechToText};
 
 pub struct Engine {
-    cpu: Arc<dyn SpeechToText>,
+    cpu: Arc<dyn Listener>,
     gpu: Mutex<Option<Arc<dyn SpeechToText>>>,
     failure: Mutex<Option<String>>,
 }
 
 impl Engine {
-    pub fn new(cpu: Arc<dyn SpeechToText>) -> Self {
+    pub fn new(cpu: Arc<dyn Listener>) -> Self {
         Self {
             cpu,
             gpu: Mutex::default(),
@@ -72,6 +72,18 @@ impl SpeechToText for Engine {
     }
 }
 
+/// Always on the CPU: how sure the pack's server is of a word was never measured, and what a learner is told rests on it.
+impl Listener for Engine {
+    fn words(
+        &self,
+        samples: &[f32],
+        language: &str,
+        prompt: Option<&str>,
+    ) -> Result<Heard, PortError> {
+        self.cpu.words(samples, language, prompt)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
@@ -88,6 +100,12 @@ mod tests {
 
         fn transcribe(&self, _: &[f32], _: &[&str]) -> Result<String, PortError> {
             Ok("hola".into())
+        }
+    }
+
+    impl Listener for FakeCpu {
+        fn words(&self, _: &[f32], _: &str, _: Option<&str>) -> Result<Heard, PortError> {
+            unreachable!("only a dictation here")
         }
     }
 

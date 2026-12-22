@@ -1,1 +1,244 @@
-//! RF-35: what the student says is heard on this PC, and what they hear is made there.
+//! RF-35: what the student says is heard on this PC, and what they hear is made there. The two tests with real models
+//! are opt-in; what they need is in each one's comment.
+
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use axum::body::Bytes;
+use axum::http::StatusCode;
+use axum::routing::post;
+use axum::{Json, Router};
+use nexus_lib::adapters::piper::voices::Voice as PiperVoice;
+use nexus_lib::adapters::piper::{Piper, Recipe, SpeakError};
+use nexus_lib::adapters::studyaid::StudyAidError;
+use nexus_lib::adapters::whisper::WhisperStt;
+use nexus_lib::modules::studyaid::voice::{Microphone, Voice, VoiceError};
+use nexus_lib::ports::PortError;
+use nexus_lib::ports::audio::{AudioCapture, AudioSource, AudioStream};
+use nexus_lib::ports::speech::{Heard, Listener, SpeechToText, Word};
+use serde_json::{Value, json};
+use tauri::async_runtime::block_on;
+
+use crate::studyaid_backend::studyaid;
+
+/// A microphone, or none.
+struct Mic(bool);
+
+struct Hum;
+
+impl AudioStream for Hum {
+    fn sample_rate(&self) -> u32 {
+        16_000
+    }
+    fn read(&mut self) -> Result<Vec<i16>, PortError> {
+        thread::sleep(Duration::from_millis(1));
+        Ok(vec![3_277; 1_600])
+    }
+}
+
+impl AudioCapture for Mic {
+    fn open(&self, _: AudioSource) -> Result<Box<dyn AudioStream>, PortError> {
+        match self.0 {
+            true => Ok(Box::new(Hum)),
+            false => Err(PortError::Failed("no device".into())),
+        }
+    }
+}
+
+struct Ear;
+
+impl SpeechToText for Ear {
+    fn prepare(&self) -> Result<(), PortError> {
+        Ok(())
+    }
+    fn transcribe(&self, _: &[f32], languages: &[&str]) -> Result<String, PortError> {
+        Ok(format!(" in {languages:?} "))
+    }
+}
+
+impl Listener for Ear {
+    fn words(&self, _: &[f32], _: &str, prompt: Option<&str>) -> Result<Heard, PortError> {
+        // A learner's mistakes stay as they were said.
+        assert!(prompt.is_some_and(|prompt| prompt.contains("She don't")));
+        Ok(Heard {
+            model: "small",
+            text: "I goed".into(),
+            words: [("I", 0.75), (" goed", 0.5)]
+                .map(|(word, probability)| Word {
+                    word: word.into(),
+                    probability,
+                })
+                .into(),
+            pauses: 1,
+            seconds: 1.5,
+        })
+    }
+}
+
+fn voice(microphone: &Microphone) -> Voice {
+    let nowhere = std::env::temp_dir().join("nexus-no-voices");
+    let piper = Piper::new(nowhere.join("onnxruntime.dll"), &nowhere);
+    Voice::new(Arc::new(Ear), microphone.clone(), piper)
+}
+
+/// Records until `seconds` of it, which come faster than they would.
+fn record(voice: &Voice, seconds: f64) {
+    let (told, levels) = std::sync::mpsc::channel();
+    voice
+        .start(move |level| {
+            let _ = told.send(level);
+        })
+        .unwrap();
+    let level = levels.iter().find(|level| level.seconds >= seconds);
+    assert!((level.unwrap().db - -20.0).abs() < 0.1);
+}
+
+/// What a form has under `name`.
+fn part(form: &[u8], name: &str) -> Vec<u8> {
+    let find = |all: &[u8], what: &[u8]| all.windows(what.len()).position(|at| at == what).unwrap();
+    let head = format!("name=\"{name}\"");
+    let from = &form[find(form, head.as_bytes())..];
+    let body = &from[find(from, b"\r\n\r\n") + 4..];
+    body[..find(body, b"\r\n--")].to_vec()
+}
+
+#[test]
+fn an_answer_waits_until_the_server_has_it() {
+    let took: Arc<Mutex<Vec<(Vec<u8>, Value)>>> = Arc::default();
+    let (tries, server) = (AtomicUsize::new(0), took.clone());
+    let keep = async move |form: Bytes| {
+        let audio = part(&form, "audio");
+        let recording: Value = serde_json::from_slice(&part(&form, "recording")).unwrap();
+        let heard = recording["heard"].clone();
+        server.lock().unwrap().push((audio, recording));
+        match tries.fetch_add(1, Ordering::SeqCst) {
+            0 => Err(StatusCode::SERVICE_UNAVAILABLE),
+            _ => Ok(Json(
+                json!({ "recording": "20261221-101500-abc123", "heard": heard }),
+            )),
+        }
+    };
+    let keep = Arc::new(keep);
+    let route = post(async move |form: Bytes| keep(form).await);
+    let microphone = Microphone::new(Arc::new(Mic(true)));
+    let voice = voice(&microphone);
+    record(&voice, 1.0);
+    // One at a time: the bar can't dictate, and "Hey Nexus" pauses.
+    assert!(microphone.taken());
+    assert!(microphone.record(1, Box::new(|_| {})).is_none());
+    let take = block_on(async {
+        let routes = Router::new().route("/api/speech/recordings", route);
+        let (backend, _) = studyaid(routes).await;
+        let answer = voice.answer("en-US").unwrap();
+        assert!(!microphone.taken());
+        let error = voice.send(&backend, answer).await.unwrap_err();
+        assert!(
+            matches!(error, VoiceError::Server(StudyAidError::Restarting)),
+            "{error}"
+        );
+        // Asked again with nothing recording: the same one goes.
+        let answer = voice.answer("en-US").unwrap();
+        voice.send(&backend, answer).await.unwrap()
+    });
+    assert_eq!(take.heard["words"][1]["word"], " goed");
+    let took = took.lock().unwrap();
+    assert_eq!(took[0], took[1]);
+    assert_eq!(took[1].1["language"], "en-US");
+    assert_eq!(voice.sound(&take.path).as_ref(), Some(&took[1].0));
+    assert_eq!(voice.sound("/voice/taken/another"), None);
+    assert!(matches!(
+        voice.answer("en-US"),
+        Err(VoiceError::NotRecording)
+    ));
+}
+
+#[test]
+fn a_dictation_is_only_its_text_and_a_failed_microphone_says_so() {
+    let microphone = Microphone::new(Arc::new(Mic(true)));
+    let there = voice(&microphone);
+    record(&there, 0.5);
+    assert_eq!(there.stop("es-ES").unwrap(), r#"in ["es"]"#);
+    record(&there, 0.5);
+    there.cancel();
+    assert!(matches!(there.stop("es"), Err(VoiceError::NotRecording)));
+
+    let microphone = Microphone::new(Arc::new(Mic(false)));
+    let error = voice(&microphone).start(|_| {}).unwrap_err();
+    assert!(
+        matches!(&error, VoiceError::Microphone(why) if why == "no device"),
+        "{error}"
+    );
+    assert!(!microphone.taken());
+}
+
+/// A folder with `onnxruntime.dll`, `voices.json` (the voices as the page gives them) and `recipes.json`. The voices are
+/// downloaded into its `voices/`, and what they say goes to its `spoken/`:
+/// `NEXUS_PIPER=<folder> cargo test --test flows a_recipe_becomes_a_sound -- --ignored --nocapture`
+#[test]
+#[ignore = "needs ONNX Runtime and Piper's voices"]
+fn a_recipe_becomes_a_sound() {
+    let dir = PathBuf::from(std::env::var_os("NEXUS_PIPER").expect("NEXUS_PIPER"));
+    let read = |name: &str| std::fs::read(dir.join(name)).unwrap();
+    let recipes: Vec<Recipe> = serde_json::from_slice(&read("recipes.json")).unwrap();
+    let voices: Vec<PiperVoice> = serde_json::from_slice(&read("voices.json")).unwrap();
+    let piper = Piper::new(dir.join("onnxruntime.dll"), &dir);
+    let mut recipe = recipes[0].clone();
+    assert!(matches!(piper.speak(&recipe), Err(SpeakError::NotHere)));
+    piper.voices.ask(voices);
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+    block_on(piper.voices.fetch(|| {}));
+    let standing = piper.voices.standing();
+    assert_eq!(standing, Default::default());
+    recipe.key = "../outside".into();
+    assert!(matches!(piper.speak(&recipe), Err(SpeakError::Failed(_))));
+    for recipe in &recipes {
+        let started = Instant::now();
+        let made = piper.speak(recipe).unwrap();
+        let first = started.elapsed();
+        let started = Instant::now();
+        let again = piper.speak(recipe).unwrap();
+        assert_eq!(made.seconds, again.seconds);
+        println!(
+            "{}: {:.2} s of sound in {} ms, then in {} ms",
+            recipe.key,
+            made.seconds,
+            first.as_millis(),
+            started.elapsed().as_millis()
+        );
+    }
+}
+
+/// What each clip was heard as, to compare with what it says:
+/// `NEXUS_WHISPER_MODEL=<ggml file> NEXUS_WHISPER_CLIPS=<folder with clips.json> cargo test …`. `clips.json`:
+/// `[{ file, language, text, pauses }]`, 16 kHz mono WAVs; the answer goes to `heard-<model>.json` beside it.
+#[test]
+#[ignore = "needs a Whisper model and clips"]
+fn clips_are_heard_word_by_word() {
+    let model = std::env::var_os("NEXUS_WHISPER_MODEL").expect("NEXUS_WHISPER_MODEL");
+    let clips = std::env::var_os("NEXUS_WHISPER_CLIPS").expect("NEXUS_WHISPER_CLIPS");
+    let dir = Path::new(&clips);
+    let list = std::fs::read(dir.join("clips.json")).unwrap();
+    let mut list: Vec<Value> = serde_json::from_slice(&list).unwrap();
+    let stt = WhisperStt::new(model.into());
+    let mut name = "";
+    for clip in &mut list {
+        let file = dir.join(format!("{}.wav", clip["file"].as_str().unwrap()));
+        let samples: Vec<f32> = hound::WavReader::open(file)
+            .unwrap()
+            .into_samples::<i16>()
+            .map(|s| f32::from(s.unwrap()) / 32_768.0)
+            .collect();
+        let language = clip["language"].as_str().unwrap().to_string();
+        let prompt = clip["prompt"].as_str().map(str::to_string);
+        let started = Instant::now();
+        let heard = stt.words(&samples, &language, prompt.as_deref()).unwrap();
+        clip["ms"] = json!(started.elapsed().as_millis() as u64);
+        name = heard.model;
+        clip["heard"] = json!(heard);
+    }
+    let answer = serde_json::to_vec_pretty(&list).unwrap();
+    std::fs::write(dir.join(format!("heard-{name}.json")), answer).unwrap();
+}

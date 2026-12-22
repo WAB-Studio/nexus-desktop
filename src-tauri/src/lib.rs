@@ -275,6 +275,7 @@ pub fn run() {
             commands::studyaid_voice::studyaid_stop_dictation,
             commands::studyaid_voice::studyaid_cancel_recording,
             commands::studyaid_voice::studyaid_say,
+            commands::studyaid_voice::studyaid_voices,
             commands::studyaid_draw::studyaid_drawing,
             commands::studyaid_draw::studyaid_drawn,
             commands::reminders::upcoming_reminders,
