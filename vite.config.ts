@@ -23,6 +23,7 @@ export default defineConfig({
         "meeting-prompt": fileURLToPath(new URL("ui/meeting-prompt.html", import.meta.url)),
         "tray-menu": fileURLToPath(new URL("ui/tray-menu.html", import.meta.url)),
         notice: fileURLToPath(new URL("ui/notice.html", import.meta.url)),
+        "studyaid-draw": fileURLToPath(new URL("ui/studyaid-draw.html", import.meta.url)),
       },
     },
   },

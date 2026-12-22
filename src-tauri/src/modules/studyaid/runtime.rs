@@ -6,6 +6,7 @@ use serde_json::json;
 use tauri::{App, AppHandle, Emitter, Listener, Manager};
 use tokio::sync::watch;
 
+use super::draw::Drawings;
 use super::flows;
 use super::news::{Heard, Link, News};
 use super::streams::Streams;
@@ -37,6 +38,7 @@ pub fn setup(app: &App) {
     app.manage(Arc::new(Backend::new(mcp, auth)));
     app.manage(Arc::new(Streams::default()));
     app.manage(Arc::new(News::default()));
+    app.manage(Drawings::default());
     flows::setup(app);
     app.manage(Ready(watch::Sender::new(None)));
     follow(app.handle());

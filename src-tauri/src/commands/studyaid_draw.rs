@@ -3,14 +3,14 @@
 use tauri::AppHandle;
 
 use crate::adapters::studyaid::StudyAidError;
-use crate::modules::studyaid::draw::{self, Drawing, Drawn};
+use crate::modules::studyaid::draw::{self, Asked, Drawn};
 
 #[tauri::command(async)]
-pub fn studyaid_drawing(app: AppHandle) -> Result<Drawing, StudyAidError> {
+pub fn studyaid_drawing(app: AppHandle) -> Result<Asked, StudyAidError> {
     draw::drawing(&app)
 }
 
 #[tauri::command(async)]
-pub fn studyaid_drawn(app: AppHandle, drawn: Drawn) -> Result<(), StudyAidError> {
-    draw::drawn(&app, drawn)
+pub fn studyaid_drawn(app: AppHandle, id: u64, drawn: Drawn) {
+    draw::drawn(&app, id, drawn);
 }
