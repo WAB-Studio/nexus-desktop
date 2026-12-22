@@ -12,24 +12,24 @@ pub fn studyaid_start_recording(app: AppHandle) -> Result<(), VoiceError> {
     voice::start(&app)
 }
 
-/// `language`: BCP-47, the one spoken. After a failure of the server's, again: what was recorded is still here.
+/// `language`: BCP-47, the one spoken; `prompt`: the package's for it, if it has one. After a failure of the server's,
+/// again: what was recorded is still here.
 #[tauri::command]
-pub async fn studyaid_stop_recording(app: AppHandle, language: String) -> Result<Take, VoiceError> {
-    voice::keep(&app, language).await
+pub async fn studyaid_stop_recording(
+    app: AppHandle,
+    language: String,
+    prompt: Option<String>,
+) -> Result<Take, VoiceError> {
+    voice::keep(&app, language, prompt).await
 }
 
-/// The text heard; the recording is dropped.
+/// The text heard; the recording is dropped. After a `transcription` failure, again: it is still here.
 #[tauri::command(async)]
 pub fn studyaid_stop_dictation(
     voice: State<Voice>,
     language: String,
 ) -> Result<String, VoiceError> {
     voice.stop(&language)
-}
-
-#[tauri::command(async)]
-pub fn studyaid_cancel_recording(voice: State<Voice>) {
-    voice.cancel();
 }
 
 /// `request`: what the server answers with something to say.

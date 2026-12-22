@@ -24,7 +24,6 @@
     "allow-studyaid-start-recording",
     "allow-studyaid-stop-recording",
     "allow-studyaid-stop-dictation",
-    "allow-studyaid-cancel-recording",
     "allow-studyaid-say",
     "allow-studyaid-voices",
     "core:event:allow-listen",

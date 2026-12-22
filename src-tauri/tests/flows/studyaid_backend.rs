@@ -21,6 +21,7 @@ use nexus_lib::adapters::studyaid::{ApiRequest, Backend, StudyAidError, Verb};
 use nexus_lib::adapters::supabase::{SupabaseAuth, SupabaseConfig};
 use nexus_lib::modules::studyaid::media;
 use nexus_lib::modules::studyaid::streams::Streams;
+use nexus_lib::modules::studyaid::voice::RECIPE;
 use nexus_lib::ports::SecretStore;
 use serde_json::{Value, json};
 use tauri::async_runtime::block_on;
@@ -339,7 +340,11 @@ fn sounds_and_images_reach_the_page_with_their_errors() {
             |kind: &'static str| get(async move || ([(header::CONTENT_TYPE, kind)], "0123456789"));
         let recipe = |voice: &'static str| {
             let turns = json!([{ "voice": voice, "sentences": [[1, 5, 2]] }]);
-            get(async move || Json(json!({ "key": "k", "turns": turns })))
+            let recipe = json!({ "key": "k", "turns": turns }).to_string();
+            get(async move |headers: HeaderMap| {
+                assert_eq!(headers[header::ACCEPT], RECIPE);
+                ([(header::CONTENT_TYPE, RECIPE)], recipe)
+            })
         };
         // Joe is on this PC.
         let say = |recipe: Recipe| match recipe.turns[0].voice.as_str() {

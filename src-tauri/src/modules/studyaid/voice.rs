@@ -8,15 +8,16 @@ use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::thread;
 
-use reqwest::Method;
+use reqwest::header::ACCEPT;
 use reqwest::multipart::{Form, Part};
+use reqwest::{Method, RequestBuilder};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::{App, AppHandle, Emitter, Manager};
 
 use crate::adapters::piper::voices::{Standing, Voice as PiperVoice};
 use crate::adapters::piper::{Piper, Recipe, SpeakError};
-use crate::adapters::studyaid::{ApiRequest, Backend, StudyAidError};
+use crate::adapters::studyaid::{ApiRequest, Backend, Reply, StudyAidError};
 pub use crate::dictation::recorder::Microphone;
 use crate::dictation::recorder::{RATE, Recorder};
 use crate::dictation::{self, LocalModel, MIN_SAMPLES};
@@ -29,6 +30,8 @@ use crate::ports::speech::{Heard, Listener};
 const RECORDING: &str = "studyaid-recording";
 /// To the window, a `Standing`, when it changes.
 const VOICES: &str = "studyaid-voices";
+/// A recipe's type (`SPOKEN_TYPE`, `app/shared/speech.ts`).
+pub const RECIPE: &str = "application/vnd.studyaid.spoken+json";
 /// The longest answer: what comes after is not kept.
 const MOST_SECONDS: usize = 180;
 /// This PC's own sounds, in the media scheme.
@@ -48,6 +51,9 @@ pub enum VoiceError {
     NothingRecorded,
     #[error("microphone: {0}")]
     Microphone(String),
+    /// Windows' privacy settings keep it from Nexus.
+    #[error("microphone denied")]
+    MicrophoneDenied,
     /// The bar or Home is dictating.
     #[error("the microphone is in use")]
     MicrophoneInUse,
@@ -66,6 +72,16 @@ pub enum VoiceError {
     #[serde(untagged)]
     #[error(transparent)]
     Server(#[from] StudyAidError),
+}
+
+impl VoiceError {
+    fn microphone(error: PortError) -> Self {
+        match error.to_string() {
+            // E_ACCESSDENIED.
+            why if why.contains("0x80070005") => Self::MicrophoneDenied,
+            why => Self::Microphone(why),
+        }
+    }
 }
 
 impl From<SpeakError> for VoiceError {
@@ -132,12 +148,19 @@ impl Answer {
     }
 }
 
+/// What was said and is not where it goes yet: stopping again tries again.
+enum Waiting {
+    /// Its text could not be written down.
+    Dictation(Vec<f32>),
+    /// The server does not have it.
+    Answer(Answer),
+}
+
 pub struct Voice {
     stt: Arc<dyn Listener>,
     microphone: Microphone,
     recording: Mutex<Option<Recorder>>,
-    /// An answer the server does not have yet: stopping again sends it again.
-    waiting: Mutex<Option<Answer>>,
+    waiting: Mutex<Option<Waiting>>,
     /// The last one it keeps, to be heard again.
     taken: Mutex<Option<(String, Vec<u8>)>>,
     piper: Piper,
@@ -208,32 +231,59 @@ impl Voice {
             return Ok(None);
         };
         let samples = recorder.stop();
-        let samples = samples.map_err(|e| VoiceError::Microphone(e.to_string()))?;
+        let samples = samples.map_err(VoiceError::microphone)?;
         match samples.len() {
             ..MIN_SAMPLES => Err(VoiceError::NothingRecorded),
             _ => Ok(Some(samples)),
         }
     }
 
-    /// The text of a dictation, which is not kept. Blocking. `language` is the page's BCP-47 tag (`es-ES`); Whisper
+    /// The text of a dictation, which is not kept once it is written down. Blocking. `language` is the page's BCP-47 tag (`es-ES`); Whisper
     /// takes its ISO 639-1 part.
     pub fn stop(&self, language: &str) -> Result<String, VoiceError> {
-        let samples = self.recorded()?.ok_or(VoiceError::NotRecording)?;
+        let samples = match self.recorded()? {
+            Some(samples) => samples,
+            None => self.waiting(|waiting| match waiting {
+                Waiting::Dictation(samples) => Ok(samples),
+                other => Err(other),
+            })?,
+        };
         let language = primary(language);
-        self.stt
-            .transcribe(&samples, &[&language])
-            .map(|text| text.trim().to_string())
-            .map_err(|e| VoiceError::Transcription(e.to_string()))
+        match self.stt.transcribe(&samples, &[&language]) {
+            Ok(text) => Ok(text.trim().to_string()),
+            Err(e) => {
+                *self.waiting.lock().unwrap() = Some(Waiting::Dictation(samples));
+                Err(VoiceError::Transcription(e.to_string()))
+            }
+        }
     }
 
-    /// Ends an answer and hears it, or takes the one still waiting. Blocking.
-    pub fn answer(&self, language: &str) -> Result<Answer, VoiceError> {
+    /// Takes what waits if it is of the kind asked for.
+    fn waiting<T>(
+        &self,
+        kind: impl FnOnce(Waiting) -> Result<T, Waiting>,
+    ) -> Result<T, VoiceError> {
+        let mut waiting = self.waiting.lock().unwrap();
+        match waiting.take().map(kind) {
+            Some(Ok(mine)) => Ok(mine),
+            other => {
+                *waiting = other.and_then(Result::err);
+                Err(VoiceError::NotRecording)
+            }
+        }
+    }
+
+    /// Ends an answer and hears it, or takes the one still waiting. Blocking. `prompt`: a text in the style Whisper should
+    /// write it down in (`WHISPER_PROMPTS`, `app/shared/recordings.ts`).
+    pub fn answer(&self, language: &str, prompt: Option<&str>) -> Result<Answer, VoiceError> {
         let Some(samples) = self.recorded()? else {
-            let waiting = self.waiting.lock().unwrap().take();
-            return waiting.ok_or(VoiceError::NotRecording);
+            return self.waiting(|waiting| match waiting {
+                Waiting::Answer(answer) => Ok(answer),
+                other => Err(other),
+            });
         };
         // Kept all the same: what was said is still theirs.
-        let heard = (self.stt.words(&samples, language, prompt(language)))
+        let heard = (self.stt.words(&samples, language, prompt))
             .inspect_err(|e| log::warn!("studyAid: an answer could not be heard: {e}"));
         Answer::new(&samples, language, heard.ok())
             .map_err(|e| VoiceError::Transcription(e.to_string()))
@@ -254,7 +304,7 @@ impl Voice {
         let Kept { recording, heard } = match kept {
             Ok(kept) => kept,
             Err(e) => {
-                *self.waiting.lock().unwrap() = Some(answer);
+                *self.waiting.lock().unwrap() = Some(Waiting::Answer(answer));
                 return Err(e.into());
             }
         };
@@ -267,7 +317,7 @@ impl Voice {
         })
     }
 
-    /// Drops a recording and an answer that waits, as when Nexus's window closes.
+    /// Drops a recording and what waits, as when Nexus's window closes.
     pub fn cancel(&self) {
         self.waiting.lock().unwrap().take();
         let recorder = self.recording.lock().unwrap().take();
@@ -323,27 +373,28 @@ impl Meter {
     }
 }
 
-/// Whisper tidies speech up: a hesitant text before it keeps a learner's hesitations and mistakes in English, and one in
-/// simplified characters keeps Chinese in them.
-fn prompt(language: &str) -> Option<&'static str> {
-    match primary(language).as_str() {
-        "en" => Some(
-            "Um, so, uh, yesterday I go to the, the shop and, um, I buy two apple. She don't like it.",
-        ),
-        "zh" => Some("以下是普通话的句子。"),
-        _ => None,
-    }
-}
-
 fn primary(language: &str) -> String {
     let primary = language.split('-').next().unwrap_or_default();
     primary.to_lowercase()
 }
 
+/// The server's answer to who may say aloud what it says, which is this core and never a page: it gives away what a
+/// dictation asks.
+pub async fn asked(backend: &Backend, request: &ApiRequest) -> Result<Reply, StudyAidError> {
+    let fill = |ours: RequestBuilder| {
+        let ours = ours.header(ACCEPT, RECIPE);
+        match &request.body {
+            Some(body) => ours.json(body),
+            None => ours,
+        }
+    };
+    (backend.whole(request.method.into(), &request.path, fill)).await
+}
+
 /// The sound of what `request` answers to say (a word, a card, a turn of a conversation).
 pub async fn say(app: &AppHandle, request: ApiRequest) -> Result<Said, VoiceError> {
     let backend = app.state::<Arc<Backend>>().inner().clone();
-    let recipe: Recipe = backend.send(&request).await?.accepted()?.json()?;
+    let recipe: Recipe = asked(&backend, &request).await?.accepted()?.json()?;
     let handle = app.clone();
     let key = recipe.key.clone();
     let sound = blocking(move || Ok(handle.state::<Voice>().piper.speak(&recipe)?)).await;
@@ -385,9 +436,17 @@ pub fn start(app: &AppHandle) -> Result<(), VoiceError> {
 }
 
 /// Stops an answer and gives it to the server with the words heard in it.
-pub async fn keep(app: &AppHandle, language: String) -> Result<Take, VoiceError> {
+pub async fn keep(
+    app: &AppHandle,
+    language: String,
+    prompt: Option<String>,
+) -> Result<Take, VoiceError> {
     let handle = app.clone();
-    let answer = blocking(move || handle.state::<Voice>().answer(&language)).await?;
+    let answer = move || {
+        let voice = handle.state::<Voice>();
+        voice.answer(&language, prompt.as_deref())
+    };
+    let answer = blocking(answer).await?;
     let backend = app.state::<Arc<Backend>>().inner().clone();
     app.state::<Voice>().send(&backend, answer).await
 }

@@ -134,14 +134,13 @@ fn back_to_installed(app: &AppHandle) {
     }
 }
 
-/// Settings' list (RF-40): each model with its size, whether it is already on this PC and whether it is slow there.
+/// Settings' list (RF-40): each model with its size, whether it is already on this PC.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ModelInfo {
     name: &'static str,
     size_mb: u64,
     downloaded: bool,
-    slow: bool,
 }
 
 pub fn models(app: &AppHandle) -> Vec<ModelInfo> {
@@ -152,7 +151,6 @@ pub fn models(app: &AppHandle) -> Vec<ModelInfo> {
             name: m.name(),
             size_mb: m.size_mb(),
             downloaded: m.path(dir).exists(),
-            slow: m.slow(),
         })
         .collect()
 }

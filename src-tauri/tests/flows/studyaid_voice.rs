@@ -24,8 +24,8 @@ use tauri::async_runtime::block_on;
 
 use crate::studyaid_backend::studyaid;
 
-/// A microphone, or none.
-struct Mic(bool);
+/// A microphone, or why there is none.
+struct Mic(Option<&'static str>);
 
 struct Hum;
 
@@ -42,27 +42,31 @@ impl AudioStream for Hum {
 impl AudioCapture for Mic {
     fn open(&self, _: AudioSource) -> Result<Box<dyn AudioStream>, PortError> {
         match self.0 {
-            true => Ok(Box::new(Hum)),
-            false => Err(PortError::Failed("no device".into())),
+            None => Ok(Box::new(Hum)),
+            Some(why) => Err(PortError::Failed(why.into())),
         }
     }
 }
 
-struct Ear;
+/// Fails the first time.
+#[derive(Default)]
+struct Ear(AtomicUsize);
 
 impl SpeechToText for Ear {
     fn prepare(&self) -> Result<(), PortError> {
         Ok(())
     }
     fn transcribe(&self, _: &[f32], languages: &[&str]) -> Result<String, PortError> {
+        if self.0.fetch_add(1, Ordering::SeqCst) == 0 {
+            return Err(PortError::Failed("out of memory".into()));
+        }
         Ok(format!(" in {languages:?} "))
     }
 }
 
 impl Listener for Ear {
     fn words(&self, _: &[f32], _: &str, prompt: Option<&str>) -> Result<Heard, PortError> {
-        // A learner's mistakes stay as they were said.
-        assert!(prompt.is_some_and(|prompt| prompt.contains("She don't")));
+        assert_eq!(prompt, Some("She don't like it."));
         Ok(Heard {
             model: "small",
             text: "I goed".into(),
@@ -81,7 +85,7 @@ impl Listener for Ear {
 fn voice(microphone: &Microphone) -> Voice {
     let nowhere = std::env::temp_dir().join("nexus-no-voices");
     let piper = Piper::new(nowhere.join("onnxruntime.dll"), &nowhere);
-    Voice::new(Arc::new(Ear), microphone.clone(), piper)
+    Voice::new(Arc::new(Ear::default()), microphone.clone(), piper)
 }
 
 /// Records until `seconds` of it, which come faster than they would.
@@ -107,7 +111,9 @@ fn part(form: &[u8], name: &str) -> Vec<u8> {
 
 #[test]
 fn an_answer_waits_until_the_server_has_it() {
-    let took: Arc<Mutex<Vec<(Vec<u8>, Value)>>> = Arc::default();
+    /// The sound, and what was heard in it.
+    type Sent = (Vec<u8>, Value);
+    let took: Arc<Mutex<Vec<Sent>>> = Arc::default();
     let (tries, server) = (AtomicUsize::new(0), took.clone());
     let keep = async move |form: Bytes| {
         let audio = part(&form, "audio");
@@ -123,7 +129,7 @@ fn an_answer_waits_until_the_server_has_it() {
     };
     let keep = Arc::new(keep);
     let route = post(async move |form: Bytes| keep(form).await);
-    let microphone = Microphone::new(Arc::new(Mic(true)));
+    let microphone = Microphone::new(Arc::new(Mic(None)));
     let voice = voice(&microphone);
     record(&voice, 1.0);
     // One at a time: the bar can't dictate, and "Hey Nexus" pauses.
@@ -132,15 +138,16 @@ fn an_answer_waits_until_the_server_has_it() {
     let take = block_on(async {
         let routes = Router::new().route("/api/speech/recordings", route);
         let (backend, _) = studyaid(routes).await;
-        let answer = voice.answer("en-US").unwrap();
+        let answer = voice.answer("en-US", Some("She don't like it.")).unwrap();
         assert!(!microphone.taken());
         let error = voice.send(&backend, answer).await.unwrap_err();
         assert!(
             matches!(error, VoiceError::Server(StudyAidError::Restarting)),
             "{error}"
         );
-        // Asked again with nothing recording: the same one goes.
-        let answer = voice.answer("en-US").unwrap();
+        // Asked again with nothing recording: the same one goes, and only as what it is.
+        assert!(matches!(voice.stop("en"), Err(VoiceError::NotRecording)));
+        let answer = voice.answer("en-US", None).unwrap();
         voice.send(&backend, answer).await.unwrap()
     });
     assert_eq!(take.heard["words"][1]["word"], " goed");
@@ -150,28 +157,36 @@ fn an_answer_waits_until_the_server_has_it() {
     assert_eq!(voice.sound(&take.path).as_ref(), Some(&took[1].0));
     assert_eq!(voice.sound("/voice/taken/another"), None);
     assert!(matches!(
-        voice.answer("en-US"),
+        voice.answer("en-US", None),
         Err(VoiceError::NotRecording)
     ));
 }
 
 #[test]
 fn a_dictation_is_only_its_text_and_a_failed_microphone_says_so() {
-    let microphone = Microphone::new(Arc::new(Mic(true)));
+    let microphone = Microphone::new(Arc::new(Mic(None)));
     let there = voice(&microphone);
     record(&there, 0.5);
+    // What was said is not lost with the first try.
+    let error = there.stop("es-ES").unwrap_err();
+    assert!(matches!(error, VoiceError::Transcription(_)), "{error}");
     assert_eq!(there.stop("es-ES").unwrap(), r#"in ["es"]"#);
     record(&there, 0.5);
     there.cancel();
     assert!(matches!(there.stop("es"), Err(VoiceError::NotRecording)));
 
-    let microphone = Microphone::new(Arc::new(Mic(false)));
-    let error = voice(&microphone).start(|_| {}).unwrap_err();
-    assert!(
-        matches!(&error, VoiceError::Microphone(why) if why == "no device"),
-        "{error}"
+    let failed = |why| {
+        let microphone = Microphone::new(Arc::new(Mic(Some(why))));
+        let error = voice(&microphone).start(|_| {}).unwrap_err();
+        assert!(!microphone.taken());
+        serde_json::to_value(error).unwrap()
+    };
+    assert_eq!(
+        failed("no device"),
+        json!({ "code": "microphone", "detail": "no device" })
     );
-    assert!(!microphone.taken());
+    let denied = failed("Access is denied. (0x80070005)");
+    assert_eq!(denied, json!({ "code": "microphone_denied" }));
 }
 
 /// A folder with `onnxruntime.dll`, `voices.json` (the voices as the page gives them) and `recipes.json`. The voices are

@@ -202,7 +202,7 @@
     "downloading": "Descargando… {{percent}} %",
     "active": "Activo en {{gpu}}",
     "activeNoName": "Activo",
-    "failed": "La tarjeta gráfica falló y el dictado sigue en el procesador con small: {{reason}}",
+    "failed": "La tarjeta gráfica falló y el dictado sigue en el procesador: {{reason}}",
     "model": "Modelo en uso: {{model}}",
     "remove": "Quitar",
     "downloadFailed": "No se pudo descargar el paquete de la tarjeta gráfica. Revisa la conexión e inténtalo de nuevo.",

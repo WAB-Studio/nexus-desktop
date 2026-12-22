@@ -8,6 +8,7 @@ use tauri::http::{Response, StatusCode, header};
 use crate::adapters::piper::{Recipe, SpeakError};
 use crate::adapters::studyaid::{ApiRequest, Backend, StudyAidError};
 use crate::core::byte_range;
+use crate::modules::studyaid::voice::{RECIPE, asked};
 
 pub const SCHEME: &str = "studyaid-media";
 
@@ -21,7 +22,7 @@ pub async fn answer(
     path: &str,
     range: Option<&str>,
 ) -> Response<Vec<u8>> {
-    let reply = match backend.send(&ApiRequest::get(path)).await {
+    let reply = match asked(backend, &ApiRequest::get(path)).await {
         Ok(reply) => reply,
         Err(StudyAidError::Failed) => return status(StatusCode::NOT_FOUND),
         Err(StudyAidError::SignInRequired) => return status(StatusCode::UNAUTHORIZED),
@@ -35,7 +36,8 @@ pub async fn answer(
         return shown(&reply.kind, &reply.body, range);
     }
     // Nothing else of the server is shown by its address.
-    let Ok(recipe) = reply.json::<Recipe>() else {
+    let recipe = (reply.kind == RECIPE).then(|| reply.json::<Recipe>());
+    let Some(Ok(recipe)) = recipe else {
         return status(StatusCode::NOT_FOUND);
     };
     match tauri::async_runtime::spawn_blocking(move || speak(recipe)).await {

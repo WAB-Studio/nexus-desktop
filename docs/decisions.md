@@ -199,10 +199,12 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
 ## Windows and shell
 
 - One HTML page per window (`index.html` → `main`, `bar.html` → `bar`, `meeting-prompt.html`, `notice.html` →
-  `notice-<n>`), each listed in `vite.config.ts`.
+  `notice-<n>`, `studyaid-draw.html` → `studyaid-draw`), each listed in `vite.config.ts`.
 - `bar` is created hidden at start and only shown/hidden; after Enter it is a working card that a stray click
   doesn't cancel. `main` is created when opened and destroyed when closed (nothing at rest, RNF-02).
   `meeting-prompt` exists only while it has something to show and never takes the focus.
+- A picture of a page that must not show is asked of its webview (`adapters/windows/webview_picture.rs`): WebView2 draws a
+  hidden window's page for it, however tall. `PrintWindow` (`desktop::screenshot`) needs the window on screen.
 - Watching other apps' windows without polling: one shell hook (`adapters/windows/shell_hook.rs`, a hidden window on
   its own thread) and checks on the window it names; the Slack notice (RF-68) is the first.
 - Sidebar (`ui/window/entries.ts`): Home, Inbox, History, Sync, then the enabled apps, Settings at the foot;
@@ -356,6 +358,9 @@ component and reaches every instance.
   window was closed), `flowValue` where only its answer matters.
 - The link (`modules/studyaid/news.rs`) is down only when the server does not answer. Its news alone failing leaves it up,
   with `news` false, and it tries again; when they come back everything is asked again, as after a cut.
+- What an agent looks at before the student (`preview_blocks`, `save_logos`) is drawn by `ui/studyaid/draw/` with the
+  screens' own components, in a window that never shows (`modules/studyaid/draw.rs`): the page loads anew for each, one at a
+  time, and the window closes after 2 min. What the agent wrote may hold anything: a logo is only ever an `<img>`.
 - A chat with an agent (the tutor, the course designer) is made of `ui/studyaid/chat/`: `useTurn` follows the turn that
   runs, whoever started it, and `ChatLog`, `Bubble`, `LiveReply`, `Composer` and `QuoteChips` draw it. What is typed is
   the screen's, kept with `useKept`, and leaves the box only once the server has it.
@@ -416,6 +421,7 @@ component and reaches every instance.
   where to cut a long recording come from its loudness. The recording says which model heard it: the thresholds are the
   model's, in studyAid's package. Always on the CPU, since the GPU pack's probabilities were never measured.
 - studyAid's voice (`adapters/piper/`): its server makes phoneme ids, the core turns them into sound, the page only plays it.
+  The core asks for them by their own type (`voice::asked`); a page never gets one, as they give away what is asked.
   Nothing of Piper or espeak-ng, which are GPL, is linked, copied or shipped. ONNX Runtime is loaded by its full path from
   beside `nexus.exe`, where `scripts/onnxruntime.ps1` and `tauri.release.json` put it with the Visual C++ runtime; for a
   voice in development, that script's comment says how. The voices asked for come from the page, out of studyAid's catalog.
@@ -448,7 +454,18 @@ component and reaches every instance.
   `tests/common/mod.rs`, one flow per file); UI tests with Vitest, jsdom only where needed (what it lacks for every
   test is in `ui/testing/setup.ts`), `mockIPC`. Never real Claude.
 - Test MCP (`src-tauri/src/testing/`, RNF-07): 127.0.0.1, a new key per activation, off after 6 h, survives restarts.
-  Test mode points every module at local fakes and pauses background sync; a run leaves nothing behind.
+  Test mode points every module at local fakes and pauses background sync; a run leaves nothing behind. What it offers
+  is in `testing/catalog.rs`.
+- studyAid has no fake server: its hundred routes would drift. `testing/fakes/studyaid.rs` passes everything to its real
+  one on fixtures, which whoever tests starts on this PC (`node scripts/studyaid-round.mjs <its repo in WSL>` starts both),
+  with the address and token of `NEXUS_STUDYAID_FIXTURES_URL` and `_TOKEN`: debug builds only, and only an address of this
+  PC. Without them the module says it is not in the test run. The scenarios refuse and cut on that way.
+- Its agents answer `testing/studyaid.json` (`testing/tasks.rs`), by agent and task, with the server's tools they call: the
+  server does all it does with them, so an answer it would refuse has to be mended there. A message with `[slow]` in it
+  takes 30 s, to stop it or see it wait. Its pending work waits, but in `studyaid_work`.
+- In a test run a dictation gets tones, not the microphone (`testing/hearing.rs`), and studyAid hears what `studyaid_say` gave.
+- `testing::LEAVING` goes out before the apps point elsewhere: studyAid's flows, streams and edits end with the server they
+  were with.
 - The fakes follow the real MCPs' contracts (`testing/contracts.json`, refreshed by
   `scripts/mcp-contracts/refresh.mjs`); CI's `mcp-contracts` workflow fails when shelf drifts.
 - Performance (`perf/`, RNF-01/02/03) runs on every PR and before a release is published. Soak

@@ -273,7 +273,6 @@ pub fn run() {
             commands::studyaid_voice::studyaid_start_recording,
             commands::studyaid_voice::studyaid_stop_recording,
             commands::studyaid_voice::studyaid_stop_dictation,
-            commands::studyaid_voice::studyaid_cancel_recording,
             commands::studyaid_voice::studyaid_say,
             commands::studyaid_voice::studyaid_voices,
             commands::studyaid_draw::studyaid_drawing,
@@ -366,7 +365,10 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     });
     dictation::setup(
         app,
-        Arc::new(adapters::windows::audio_capture::WasapiCapture),
+        Arc::new(testing::hearing::Microphone {
+            app: app.handle().clone(),
+            real: adapters::windows::audio_capture::WasapiCapture,
+        }),
     )?;
     modules::timelog::setup(app)?;
     modules::meetings::runtime::setup(app)?;

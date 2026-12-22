@@ -24,17 +24,16 @@ impl Engine {
     pub fn load(library: &Path, file: &Path) -> Result<Self, PortError> {
         let threads = thread::available_parallelism().map_or(THREADS, |n| n.get().min(THREADS));
         // Its arena and memory pattern keep up to 300 MB for a few milliseconds less.
-        let session = Session::builder(environment(library)?)
-            .and_then(|builder| {
-                Ok(builder
-                    .with_execution_providers([ep::CPU::default()
-                        .with_arena_allocator(false)
-                        .build()])?
-                    .with_memory_pattern(false)?
-                    .with_intra_threads(threads)?
-                    .commit_from_file(file)?)
-            })
-            .map_err(failed)?;
+        let cpu = ep::CPU::default().with_arena_allocator(false).build();
+        let environment = environment(library)?;
+        let open = || -> ort::Result<Session> {
+            Session::builder(environment)?
+                .with_execution_providers([cpu])?
+                .with_memory_pattern(false)?
+                .with_intra_threads(threads)?
+                .commit_from_file(file)
+        };
+        let session = open().map_err(failed)?;
         Ok(Self {
             file: file.to_path_buf(),
             session,

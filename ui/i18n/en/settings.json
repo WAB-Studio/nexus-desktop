@@ -202,7 +202,7 @@
     "downloading": "Downloading… {{percent}}%",
     "active": "Active on {{gpu}}",
     "activeNoName": "Active",
-    "failed": "The graphics card failed and dictation carries on on the processor with small: {{reason}}",
+    "failed": "The graphics card failed and dictation carries on on the processor: {{reason}}",
     "model": "Model in use: {{model}}",
     "remove": "Remove",
     "downloadFailed": "The graphics card pack couldn't be downloaded. Check the connection and try again.",
