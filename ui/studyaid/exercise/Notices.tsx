@@ -7,7 +7,6 @@ import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { ExerciseDetail } from "studyaid-client/api";
-import { STATEMENT_TABLES_FILE, TABS, tabLabelKey, type Tab } from "studyaid-client/views";
 import { resolveFile, unsavedError, type UnsavedFile } from "../../api/studyaidSaves";
 import { ActionButton, Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
@@ -15,6 +14,7 @@ import { useExercise } from "./contracts";
 import { ConflictDialog } from "./ConflictDialog";
 import { fileQuery } from "./files";
 import type { Submission } from "./submission/useSubmission";
+import { useFileName } from "./useFileName";
 import type { Start } from "./useStart";
 
 type Tone = "ok" | "warning" | "danger";
@@ -101,16 +101,6 @@ function NotSubmitted(props: { failed: NonNullable<Submission["failed"]>; taken:
       </Button>
     </Notice>
   );
-}
-
-/** The student's name for a file of the exercise: the tab it is, when it is one. */
-function useFileName() {
-  const { t } = useTranslation("catalog");
-  return (path: string) => {
-    if (path === STATEMENT_TABLES_FILE) return t("uiLabels.startHere");
-    const tab = (Object.keys(TABS) as Tab[]).find((tab) => TABS[tab].file === path) as Exclude<Tab, "editor"> | undefined;
-    return tab ? t(`uiLabels.${tabLabelKey(tab)}`) : path;
-  };
 }
 
 /** The work that is not on the server, but for what is on its way. */

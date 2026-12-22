@@ -19,6 +19,7 @@ import { GenerateControl } from "./GenerateControl";
 import "./home.css";
 import { useExercises } from "./useExercises";
 import { Week } from "./Week";
+import { LostWork } from "./LostWork";
 import { Welcome } from "./Welcome";
 
 /** The exercises on a line, and beside them the week, the courses and the news; for a new student, the welcome. */
@@ -53,6 +54,7 @@ export default function HomePage() {
             </h1>
             {nothing && queue && underWay(queue).length === 0 && <GenerateControl onAsked={() => title.current?.focus()} />}
           </div>
+          <LostWork />
           <ReviewsToday />
           <HabitsToday />
           <ProposalsPanel />

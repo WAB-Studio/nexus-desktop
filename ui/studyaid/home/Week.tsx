@@ -29,14 +29,16 @@ interface Seen {
 /** The exercises closed this week against each track's target. A track that met its own gets no more by itself:
  * «Practice more» asks for one. */
 export function Week() {
-  const { t } = useTranslation("home");
+  const { t, i18n } = useTranslation("home");
   const id = useId();
+  // Both are days, with no time: read in UTC they stay the ones they are.
+  const days = new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "short", timeZone: "UTC" });
   const { data, error, refetch } = useQuery({ queryKey: keys.weekly, queryFn: api.weekly });
   return (
     <section className="panel week" aria-labelledby={id}>
       <div className="panel-header">
         <h2 id={id}>{t("weekly.heading")}</h2>
-        {data && <span className="home-note">{t("weekly.range", { start: data.weekStart, end: data.weekEnd })}</span>}
+        {data && <span className="home-note">{days.formatRange(new Date(data.weekStart), new Date(data.weekEnd))}</span>}
       </div>
       {!data && (error ? <LoadError message={error.message} onRetry={refetch} /> : <Skeleton shape="lines" />)}
       {data?.met && (
