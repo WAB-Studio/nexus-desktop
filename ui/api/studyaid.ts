@@ -130,14 +130,20 @@ export const onFlowsChanged = (handler: (flows: FlowInfo[]) => void) =>
 /** The error a flow ended with. */
 export const flowError = (message: { kind: "failed" } & Failure) => failure(message);
 
-/** Runs a flow for its value, for one whose answer nobody looks for later (a word looked up). */
-export const flowValue = <F extends FlowName>(flow: F, args: FlowArgs<F>) =>
+/** The value of the flow that `open` starts or finds. */
+const valueOf = <F extends FlowName>(open: (onMessage: OnFlow<F>) => Promise<unknown>) =>
   new Promise<FlowValue<F>>((resolve, reject) => {
-    runFlow(flow, args, (message) => {
+    open((message) => {
       if (message.kind === "done") resolve(message.value);
       else if (message.kind === "failed") reject(failure(message));
     }).catch(reject);
   });
+
+/** Runs a flow for its value, for one whose answer is all that matters (a word looked up). */
+export const flowValue = <F extends FlowName>(flow: F, args: FlowArgs<F>) => valueOf<F>((take) => runFlow(flow, args, take));
+
+/** The value of one that runs already. */
+export const watchedValue = <F extends FlowName>(id: string) => valueOf<F>((take) => watchFlow(id, take));
 
 /** Whether the server is there. `code`, a `StudyAidError`'s: why not; without it, the core is still trying. */
 export interface Link {

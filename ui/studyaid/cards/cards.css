@@ -1,0 +1,96 @@
+.view.cards {
+  max-width: calc(var(--content-max-width) + 2 * var(--space-12));
+}
+
+.cards-tools {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.cards-left {
+  color: var(--color-text-muted);
+}
+
+.cards-place {
+  border-radius: var(--radius-card);
+}
+
+.cards-done {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+
+.study-card,
+.card-shadow {
+  display: grid;
+  gap: var(--space-4);
+}
+
+:is(.cards-done, .study-card) :is(p, h3) {
+  margin: 0;
+}
+
+.card-front {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.study-card .card-front > h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-figure);
+}
+
+.card-remove {
+  margin-inline-start: auto;
+}
+
+.card-hint {
+  color: var(--color-text-muted);
+}
+
+.card-back {
+  line-height: var(--line-height-loose);
+  white-space: pre-line;
+}
+
+.card-action {
+  justify-self: start;
+}
+
+.card-ratings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10ch, 1fr));
+  gap: var(--space-2);
+}
+
+.card-verdict {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.card-grade {
+  font-weight: var(--font-weight-strong);
+}
+
+.card-error {
+  color: var(--color-danger);
+}
+
+.card-shadow {
+  gap: var(--space-3);
+  padding-block-start: var(--space-4);
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.card-shadow > h3 {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-strong);
+}
+
+.card-recording > .icon {
+  color: var(--color-recording);
+}
