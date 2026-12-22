@@ -16,6 +16,18 @@
   }
 }
 
+@container (max-width: 43em) {
+  .canvas-piece .button > .icon {
+    display: none;
+  }
+}
+
+@container (max-width: 30em) {
+  .canvas-pieces .button {
+    padding-inline: var(--space-1);
+  }
+}
+
 .canvas > nexus-lasting {
   flex: 1;
   min-height: 0;

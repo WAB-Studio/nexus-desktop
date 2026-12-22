@@ -26,8 +26,9 @@ export class Sheet {
   private version: string | null = null;
 
   constructor(
-    host: HTMLElement,
-    private readonly props: () => CanvasProps,
+    private readonly host: HTMLElement,
+    /** `menu`: the name of Excalidraw's menu, which it leaves without one. */
+    private readonly props: () => CanvasProps & { menu: string },
     /** The drawing is on the canvas: from here on one can add to it. */
     private readonly onLoad: (api: ExcalidrawImperativeAPI) => void,
     onError: (error: unknown) => void,
@@ -49,6 +50,8 @@ export class Sheet {
   }
 
   private readonly onChange: ExcalidrawProps["onChange"] = (elements, { cursorButton }, files) => {
+    // It comes back without it when the canvas gets narrow or wide.
+    this.host.querySelector(".main-menu-trigger")?.setAttribute("aria-label", this.props().menu);
     if (!this.loaded) {
       this.loaded = true;
       this.onLoad(this.api!);

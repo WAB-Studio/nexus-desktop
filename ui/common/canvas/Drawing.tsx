@@ -1,6 +1,7 @@
 import "@excalidraw/excalidraw/index.css";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { useLayoutEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useLasting } from "../code/lasting";
 import type { CanvasProps } from "./Canvas";
 import "./canvas.css";
@@ -11,9 +12,11 @@ export default function Drawing(props: CanvasProps) {
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
   const [failed, setFailed] = useState<{ error: unknown } | null>(null);
   if (failed) throw failed.error;
-  const latest = useRef(props);
+  const { t } = useTranslation();
+  const named = { ...props, menu: t("common.menu") };
+  const latest = useRef(named);
   useLayoutEffect(() => {
-    latest.current = props;
+    latest.current = named;
   });
   const [host, sheet] = useLasting(
     (element) => new Sheet(element, () => latest.current, setApi, (error) => setFailed({ error })),

@@ -25,6 +25,10 @@
   overflow-wrap: anywhere;
 }
 
+.tests-status:empty {
+  flex-basis: 0;
+}
+
 .tests-error {
   margin: 0;
   color: var(--color-danger);

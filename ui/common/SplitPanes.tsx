@@ -7,9 +7,17 @@ export interface Pane {
   id: string;
   /** Percent of the whole: at first, and the least it can be. */
   size?: number;
+  /** In rem, the most it takes at first in a large window. */
+  most?: number;
   least: number;
   children: ReactNode;
 }
+
+const firstSize = ({ size, most }: Pane) => {
+  if (!size) return;
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  return most && (size / 100) * innerWidth > most * rem ? `${most}rem` : `${size}%`;
+};
 
 /**
  * Panes side by side, or one over another, that the person sizes by dragging the line between two or with the arrows on
@@ -42,7 +50,7 @@ export function SplitPanes(props: {
       {panes.map((pane, index) => (
         <Fragment key={pane.id}>
           {index > 0 && <Separator className="split-line" aria-label={t("common.resizePanes")} />}
-          <Panel id={`${id}-${pane.id}`} defaultSize={pane.size && `${pane.size}%`} minSize={`${pane.least}%`}>
+          <Panel id={`${id}-${pane.id}`} defaultSize={firstSize(pane)} minSize={`${pane.least}%`}>
             {pane.children}
           </Panel>
         </Fragment>

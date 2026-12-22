@@ -119,11 +119,12 @@ export function Screen({ detail }: { detail: ExerciseDetail }) {
                 <SplitPanes
                   id={editor && !learning ? "exercise.files" : "exercise"}
                   panes={[
-                    editor && !learning && { id: "files", size: 16, least: 10, children: <Place><Files /></Place> },
+                    editor && !learning && { id: "files", size: 16, most: 17, least: 10, children: <Place><Files /></Place> },
                     main,
                     withTutor && {
                       id: "tutor",
                       size: editor ? 30 : 35,
+                      most: 34,
                       least: 20,
                       children: (
                         <Place className="slide-from-end">
