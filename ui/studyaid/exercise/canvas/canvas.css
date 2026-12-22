@@ -1,0 +1,20 @@
+/* Excalidraw's layers stay under what is over the screen. */
+.canvas-tab {
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.canvas-tab > :last-child {
+  flex: 1;
+  min-height: 0;
+}
+
+.canvas-large {
+  flex: none;
+  margin: 0;
+  padding: var(--space-1) var(--space-4);
+  background: var(--color-danger-tint);
+  color: var(--color-danger);
+}
