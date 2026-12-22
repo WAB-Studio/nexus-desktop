@@ -28,7 +28,9 @@ const IDLE = { transcript: [], proposal: null, profileProposal: null, habitPropo
 
 let designer: CurriculumAgentState;
 let sent: string[];
-beforeAll(() => {
+beforeAll(async () => {
+  // The route's own import can take longer than a query waits, with the whole suite running.
+  await import("./RoadmapPage");
   standInForLayers();
   vi.stubGlobal(
     "ResizeObserver",
