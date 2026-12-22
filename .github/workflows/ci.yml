@@ -60,14 +60,16 @@ jobs:
         run: npm ci
       - name: Claude sidecar build
         if: steps.local.outputs.checked != 'true' && hashFiles('sidecar/claude/package.json') != ''
+        shell: bash # PowerShell goes on after a command that fails.
         run: |
           npm ci --prefix sidecar/claude
           npm run build:sidecar
       - name: UI tests
         if: steps.local.outputs.checked != 'true' && hashFiles('package.json') != ''
-        run: |
-          npm test
-          npm test --prefix sidecar/claude
+        run: npm test
+      - name: Claude sidecar tests
+        if: steps.local.outputs.checked != 'true' && hashFiles('sidecar/claude/package.json') != ''
+        run: npm test --prefix sidecar/claude
       - name: Core format
         if: steps.local.outputs.checked != 'true' && hashFiles('src-tauri/Cargo.toml') != ''
         run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
