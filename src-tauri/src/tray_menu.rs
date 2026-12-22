@@ -15,6 +15,7 @@ use tauri::{
 use crate::core::background::JobState;
 use crate::i18n::text;
 use crate::settings::SettingsState;
+use crate::updater::Waits;
 use crate::{bar, tray, updater};
 
 pub const LABEL: &str = "tray-menu";
@@ -40,6 +41,8 @@ pub struct TrayMenuView {
     /// Items the background jobs still wait to send (RF-39); none and nothing failing is "All synced".
     pending: usize,
     failing: bool,
+    /// RF-64: everything waits for the terms to be accepted.
+    paused: bool,
     /// The bar's shortcut (RF-01), as saved: `Ctrl+Alt+Space`.
     shortcut: String,
     /// RF-47: notifications are muted, so the menu offers to end it.
@@ -48,8 +51,8 @@ pub struct TrayMenuView {
     focus: bool,
     /// RF-24: TimeLog's lines.
     lines: Vec<String>,
-    /// A downloaded update; `false` while a meeting records (RF-28).
-    update: Option<(String, bool)>,
+    /// An update to install, and what it waits for (RF-28, RF-34).
+    update: Option<(String, Option<Waits>)>,
 }
 
 pub fn view(app: &AppHandle) -> TrayMenuView {
@@ -59,6 +62,7 @@ pub fn view(app: &AppHandle) -> TrayMenuView {
         version: app.package_info().version.to_string(),
         pending: jobs.iter().map(|job| job.pending).sum(),
         failing: jobs.iter().any(|job| job.state == JobState::Failing),
+        paused: !crate::settings::consented(app),
         shortcut: app
             .state::<SettingsState>()
             .get()
@@ -67,7 +71,7 @@ pub fn view(app: &AppHandle) -> TrayMenuView {
         muted: state.muted,
         focus: crate::modules::focus::runtime::is_on(app),
         lines: state.lines,
-        update: updater::pending_version(app).map(|version| (version, !state.recording)),
+        update: updater::pending(app, state.recording),
     }
 }
 

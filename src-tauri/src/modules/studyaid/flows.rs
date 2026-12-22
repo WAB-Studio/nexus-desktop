@@ -95,6 +95,7 @@ pub fn setup(app: &App) {
         if let Err(e) = handle.emit(CHANGED, running) {
             log::warn!("studyAid's flows not told to the windows: {e}");
         }
+        crate::tray::refresh(&handle);
     });
     let backend = app.state::<Arc<Backend>>().inner().clone();
     let runner = app.state::<Arc<Runner>>().inner().clone();

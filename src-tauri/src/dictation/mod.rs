@@ -27,7 +27,8 @@ use tauri::{App, AppHandle, Emitter, Manager, WindowEvent};
 
 use self::engine::Engine;
 pub use self::models::{
-    Local as LocalModel, ModelInfo, cancel_download, download_model, local_model, models, set_model,
+    Local as LocalModel, ModelInfo, asks_for_model, cancel_download, download_model, local_model,
+    models, set_model,
 };
 use self::recorder::Microphone;
 pub use self::session::MIN_SAMPLES;

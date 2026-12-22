@@ -200,11 +200,27 @@ pub fn disk_full(app: &AppHandle) -> bool {
     app.state::<Pending>().disk_full.load(Ordering::Relaxed) > 0
 }
 
-/// The version waiting to be installed, for the tray menu.
-pub fn pending_version(app: &AppHandle) -> Option<String> {
-    let pending = app.try_state::<Pending>()?;
-    let update = pending.update.try_lock().ok()?;
-    update.as_ref().map(|u| u.version.clone())
+/// What an update waits for, for the tray to say it.
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Waits {
+    Meeting,
+    Study,
+}
+
+/// The version to install, for the tray menu. `recording`: as the tray has it, which may be telling it now.
+pub fn pending(app: &AppHandle, recording: bool) -> Option<(String, Option<Waits>)> {
+    let version = {
+        let pending = app.try_state::<Pending>()?;
+        let update = pending.update.try_lock().ok()?;
+        update.as_ref()?.version.clone()
+    };
+    let waits = match () {
+        () if recording => Some(Waits::Meeting),
+        () if studying(app) => Some(Waits::Study),
+        () => None,
+    };
+    Some((version, waits))
 }
 
 /// On Windows the installer closes Nexus and opens the new version.

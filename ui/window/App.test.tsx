@@ -153,17 +153,17 @@ test("until the privacy policy is accepted the window is only the privacy screen
   expect(accepted).toEqual([{ version: 3 }]);
 });
 
-test("with no speech model and none chosen, which one to install is asked once, before the app (RF-06)", async () => {
+test("which speech model to install is asked before the app when Nexus needs one, also once studyAid is on (RF-06)", async () => {
   const done: unknown[] = [];
   const small = { name: "small", sizeMb: 252, downloaded: false };
-  const pc = { whisperChosen: false, whisperModels: [small, { name: "medium", sizeMb: 785, downloaded: false }] };
+  const pc = { whisperAsks: true, whisperModels: [small, { name: "medium", sizeMb: 785, downloaded: false }] };
   mockIPC((cmd, args) => {
     if (cmd === "consent") return { accepted: true, version: 1 };
     if (cmd === "session_status") return { signedIn: true, email: "a@b.co" };
     if (cmd === "settings") return { shortcut: "Ctrl+Alt+Space", ...pc };
     if (cmd.includes("whisper_model")) done.push([cmd, args]);
     if (cmd === "list_modules" || cmd === "history") return [];
-  });
+  }, { shouldMockEvents: true });
   render(<App />);
   expect(await screen.findByRole<HTMLInputElement>("radio", { name: /small/, checked: true })).toBeTruthy();
   expect(screen.queryByRole("navigation", { name: i18n.t("window.sidebar") })).toBeNull();
@@ -176,11 +176,14 @@ test("with no speech model and none chosen, which one to install is asked once, 
     ["download_whisper_model", { model: "medium" }],
   ]);
 
-  // Never chosen, but one is here since before it was asked.
+  // Nothing needs one, until studyAid is turned on.
   cleanup();
-  pc.whisperModels[0] = { ...small, downloaded: true };
+  pc.whisperAsks = false;
   render(<App />);
   await screen.findByRole("navigation", { name: i18n.t("window.sidebar") });
+  pc.whisperAsks = true;
+  await act(() => emit("modules-changed", []));
+  await screen.findByRole("radio", { name: /small/, checked: true });
 });
 
 test("the sidebar toggles full and rail with its button and Ctrl+B, and keeps the choice (RF-07)", async () => {

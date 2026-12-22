@@ -1,5 +1,6 @@
 {
   "title": "Nexus {{version}}",
+  "terms": "En pausa hasta que aceptes los términos",
   "synced": "Todo sincronizado",
   "pending_one": "{{count}} pendiente",
   "pending_other": "{{count}} pendientes",

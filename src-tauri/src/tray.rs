@@ -9,7 +9,8 @@ use tauri::{App, AppHandle, Manager, Runtime, Wry};
 use crate::core::notifications::Mute;
 use crate::i18n::text;
 use crate::notifications::MuteFor;
-use crate::{bar, main_window, modules, notifications, tray_menu, updater};
+use crate::updater::Waits;
+use crate::{bar, main_window, modules, notifications, settings, tray_menu, updater};
 
 const ID: &str = "nexus";
 const OPEN: &str = "open";
@@ -146,7 +147,8 @@ pub fn add_status_lines(app: &AppHandle, lines: &[&MenuItem<Wry>]) {
     refresh(app);
 }
 
-/// After the language changes or an update turns up (RNF-14). The redesign's menu reads its state when it opens.
+/// After the language changes, the terms are accepted (RF-64), an update turns up (RNF-14) or what it waits for begins or
+/// ends. The redesign's menu reads its state when it opens.
 pub fn refresh(app: &AppHandle) {
     let Some(tray) = app.tray_by_id(ID) else {
         return;
@@ -161,6 +163,11 @@ pub fn refresh(app: &AppHandle) {
 
 fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let menu = Menu::new(app)?;
+    if !settings::consented(app) {
+        let paused = MenuItem::new(app, text("tray.terms"), false, None::<&str>)?;
+        menu.append(&paused)?;
+        menu.append(&PredefinedMenuItem::separator(app)?)?;
+    }
     let recording = app
         .state::<Badges>()
         .0
@@ -222,18 +229,19 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         true,
         None::<&str>,
     )?)?;
-    if let Some(version) = updater::pending_version(app) {
-        // RF-28: while a meeting records, the update says it waits and can't be clicked.
-        let (key, enabled) = match recording {
-            true => ("app.updateAfterMeeting", false),
-            false => ("app.update", true),
+    if let Some((version, waits)) = updater::pending(app, recording) {
+        // RF-28, RF-34: one that waits says for what and can't be clicked.
+        let key = match waits {
+            Some(Waits::Meeting) => "app.updateAfterMeeting",
+            Some(Waits::Study) => "app.updateAfterStudy",
+            None => "app.update",
         };
         let label = text(key).replace("{{version}}", &version);
         menu.append(&MenuItem::with_id(
             app,
             UPDATE,
             label,
-            enabled,
+            waits.is_none(),
             None::<&str>,
         )?)?;
     }
@@ -298,12 +306,16 @@ pub fn set_recording(app: &AppHandle, recording: Option<String>) {
         // A tooltip not changed keeps the last one until the next change.
         // Never under the lock: off the main thread a tray call waits for it, and the main thread may be
         // waiting for this lock (a minimize, the tray menu), which hung the window mid-recording.
-        let tip = tooltip(&badges.0.lock().unwrap());
+        let consented = settings::consented(app);
+        let tip = tooltip(&badges.0.lock().unwrap(), consented);
         let _ = tray.set_tooltip(Some(tip));
     }
 }
 
-fn tooltip(badge: &Badge) -> String {
+fn tooltip(badge: &Badge, consented: bool) -> String {
+    if !consented {
+        return text("tray.terms");
+    }
     match (&badge.recording, badge.muted, badge.testing) {
         (Some(meetings), ..) => text("meetings.tray.recording").replace("{{meetings}}", meetings),
         (None, Some(Mute::Until(ms)), _) => {
@@ -330,6 +342,7 @@ fn show_badges<R: Runtime>(app: &AppHandle<R>) {
     ) else {
         return;
     };
+    let consented = settings::consented(app);
     let (icon, tip) = {
         let badge = badges.0.lock().unwrap();
         let mut icon = icon.clone();
@@ -341,7 +354,7 @@ fn show_badges<R: Runtime>(app: &AppHandle<R>) {
             // The warning amber of `tokens.css` (light theme), top left: beside a recording's dot, not over it.
             icon = with_dot(&icon, Corner::TopLeft, [0x8a, 0x5a, 0x12, 0xff]);
         }
-        (icon, tooltip(&badge))
+        (icon, tooltip(&badge, consented))
     };
     // The lock is let go first, as in `set_recording`.
     if let Err(e) = tray.set_icon(Some(icon)) {

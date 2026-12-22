@@ -18,6 +18,12 @@ const MUTE_LENGTHS = [
   ["mute-until-on", "notifications.mute.untilOn"],
 ] as const;
 
+const UPDATE = {
+  now: "app.update",
+  meeting: "app.updateAfterMeeting",
+  study: "app.updateAfterStudy",
+} as const;
+
 /** `Ctrl+Alt+Space` as the design writes a shortcut: `Ctrl Alt ␣`. */
 const keys = (shortcut: string) => shortcut.replaceAll("+", " ").replace(/\bSpace\b/, "␣");
 
@@ -73,7 +79,10 @@ export function TrayMenu() {
   };
 
   if (!view) return null;
-  const synced = view.pending === 0 && !view.failing;
+  const state = () => {
+    if (view.paused) return t("tray.terms");
+    return view.pending === 0 && !view.failing ? t("tray.synced") : t("tray.pending", { count: view.pending });
+  };
   const item = (action: TrayAction, label: string) => (
     <button role="menuitem" className="tray-item" onClick={() => act(action)}>
       {label}
@@ -85,7 +94,7 @@ export function TrayMenu() {
         <img className="tray-logo" src={brandLogo} alt="" />
         <div>
           <div className="tray-name">{t("tray.title", { version: view.version })}</div>
-          <div className="tray-sync">{synced ? t("tray.synced") : t("tray.pending", { count: view.pending })}</div>
+          <div className="tray-sync">{state()}</div>
         </div>
       </div>
       <div role="separator" className="tray-separator" />
@@ -140,8 +149,8 @@ export function TrayMenu() {
         </span>
       </button>
       {view.update && (
-        <button role="menuitem" className="tray-item" disabled={!view.update[1]} onClick={() => act("update")}>
-          {t(view.update[1] ? "app.update" : "app.updateAfterMeeting", { version: view.update[0] })}
+        <button role="menuitem" className="tray-item" disabled={view.update[1] !== null} onClick={() => act("update")}>
+          {t(UPDATE[view.update[1] ?? "now"], { version: view.update[0] })}
         </button>
       )}
       {item("settings", t("tray.settings"))}

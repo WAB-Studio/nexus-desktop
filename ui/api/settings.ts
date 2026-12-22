@@ -15,7 +15,7 @@ export interface Settings {
   claudeModels: string[];
   whisperModel: string;
   /** The person chose it: until then, with none on this PC, Nexus asks which one to install. */
-  whisperChosen: boolean;
+  whisperAsks: boolean;
   /** Each dictation model with its download size and whether it is on this PC already. */
   whisperModels: { name: string; sizeMb: number; downloaded: boolean }[];
   /** RF-56: "Hey Nexus" listens on the microphone; off by default. */

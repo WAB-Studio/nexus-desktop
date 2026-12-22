@@ -9,9 +9,15 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, EventTarget, Manager};
 
 use super::{DICTATION_CHANGED, Dictation, DictationError, Phase, Update};
-use crate::adapters::whisper::model::{self, DEFAULT_MODEL, WhisperModel};
+use crate::adapters::whisper::model::{self, WhisperModel};
+use crate::commands::modules::Registry;
+use crate::core::consent;
+use crate::modules::studyaid;
 use crate::ports::PortError;
-use crate::settings::{self, SettingsState};
+use crate::settings::{SettingsState, consented};
+
+/// Before a download that failed is tried again by itself, in seconds.
+const A_DAY: u64 = 24 * 60 * 60;
 
 /// Whether studyAid can listen now.
 pub enum Local {
@@ -40,6 +46,21 @@ pub fn set_model(app: &AppHandle, model: WhisperModel) {
     dictation.settle_model();
 }
 
+/// Whether to ask which model to install: a new Nexus always has one, and one from before only once studyAid, which listens
+/// with it, is on.
+pub fn asks_for_model(app: &AppHandle) -> bool {
+    let settings = app.state::<SettingsState>().get();
+    let studies = || {
+        let registry = app.state::<Registry>();
+        let registry = registry.read().unwrap();
+        registry.enabled_module(studyaid::ID).is_ok()
+    };
+    let dictation = app.state::<Dictation>();
+    settings.whisper_model.is_none()
+        && !dictation.cpu_model().path(&dictation.models_dir).exists()
+        && (consent::new_here(&settings) || studies())
+}
+
 /// The person's "Yes" to downloading `model` (the bar's for its dictation, Settings' for the chosen one): never
 /// without it.
 pub fn download_model(app: &AppHandle, model: WhisperModel) {
@@ -51,6 +72,8 @@ pub fn download_model(app: &AppHandle, model: WhisperModel) {
         return;
     };
     let app = app.clone();
+    // Cut by closing Nexus, it goes on at the next start.
+    retry_from(&app, None);
     thread::spawn(move || {
         let dictation = app.state::<Dictation>();
         let progress = |percent| tell(&app, Update::Downloading { percent });
@@ -66,27 +89,45 @@ pub fn download_model(app: &AppHandle, model: WhisperModel) {
             Ok(_) => Update::Ready,
             Err(_) if cancel.load(Ordering::SeqCst) => {
                 back_to_installed(&app);
+                retry_from(&app, Some(u64::MAX));
                 Update::Cancelled
             }
-            Err(PortError::Unavailable(e)) => Update::Failed {
-                error: DictationError::Download(e),
-            },
-            Err(e) => Update::Failed {
-                error: DictationError::DownloadFailed(e.to_string()),
-            },
+            Err(e) => {
+                retry_from(&app, Some(now() + A_DAY));
+                let error = match e {
+                    PortError::Unavailable(e) => DictationError::Download(e),
+                    e => DictationError::DownloadFailed(e.to_string()),
+                };
+                Update::Failed { error }
+            }
         };
         tell(&app, update);
     });
 }
 
+fn now() -> u64 {
+    chrono::Utc::now().timestamp().max(0) as u64
+}
+
+fn retry_from(app: &AppHandle, at: Option<u64>) {
+    let settings = app.state::<SettingsState>();
+    if settings.get().whisper_retry != at
+        && let Err(e) = settings.update(|s| s.whisper_retry = at)
+    {
+        log::warn!("whisper model: its next download not saved: {e}");
+    }
+}
+
 /// Someone who chose a model and has none on this PC: its download was cut or failed, and their "Yes" still stands.
 pub(super) fn resume_download(app: &AppHandle) {
     let dictation = app.state::<Dictation>();
-    let chosen = app.state::<SettingsState>().get().whisper_model;
+    let settings = app.state::<SettingsState>().get();
+    let chosen = settings.whisper_model;
     let none = !dictation.cpu_model().path(&dictation.models_dir).exists();
     if let Some(model) = chosen.as_deref().and_then(WhisperModel::from_name)
         && none
-        && settings::consented(app)
+        && settings.whisper_retry.is_none_or(|at| at <= now())
+        && consented(app)
     {
         download_model(app, model);
     }
@@ -116,7 +157,7 @@ pub fn cancel_download(app: &AppHandle) {
 }
 
 /// After a cancelled download, a chosen model that isn't on this PC gives way to the last chosen one that is (or
-/// any that is), in Settings too; with none, none is chosen.
+/// any that is), in Settings too; with none, it stays chosen, to be downloaded from there.
 fn back_to_installed(app: &AppHandle) {
     let dictation = app.state::<Dictation>();
     let dir = &dictation.models_dir;
@@ -124,11 +165,14 @@ fn back_to_installed(app: &AppHandle) {
         return;
     }
     let remembered = *dictation.installed.lock().unwrap();
-    let here = Some(dictation.here(remembered.as_slice())).filter(|m| m.path(dir).exists());
-    set_model(app, here.unwrap_or(DEFAULT_MODEL));
+    let here = dictation.here(remembered.as_slice());
+    if !here.path(dir).exists() {
+        return;
+    }
+    set_model(app, here);
     if let Err(e) = app
         .state::<SettingsState>()
-        .update(|s| s.whisper_model = here.map(|model| model.name().into()))
+        .update(|s| s.whisper_model = Some(here.name().into()))
     {
         log::warn!("whisper model not saved: {e}");
     }

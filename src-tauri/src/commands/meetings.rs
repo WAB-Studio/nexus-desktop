@@ -31,9 +31,12 @@ pub async fn answer_meeting_prompt(
     id: Uuid,
     answer: Answer,
 ) -> Result<(), MeetingError> {
-    // RF-64: nothing records before the privacy policy is accepted; "Record" then counts as "Not now".
+    // RF-64: nothing records before the privacy policy is accepted; "Record" then counts as "Not now", and shows it.
     let answer = match answer {
-        Answer::Record if !settings::consented(&app) => Answer::NotNow,
+        Answer::Record if !settings::consented(&app) => {
+            crate::main_window::open(&app);
+            Answer::NotNow
+        }
         answer => answer,
     };
     app.state::<MeetingsState>()

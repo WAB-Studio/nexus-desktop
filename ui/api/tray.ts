@@ -7,6 +7,8 @@ export interface TrayMenuView {
   /** Items the background jobs still wait to send (RF-39). */
   pending: number;
   failing: boolean;
+  /** Everything waits for the terms to be accepted (RF-64). */
+  paused: boolean;
   /** The bar's shortcut as saved: `Ctrl+Alt+Space`. */
   shortcut: string;
   muted: boolean;
@@ -14,8 +16,8 @@ export interface TrayMenuView {
   focus: boolean;
   /** TimeLog's lines (RF-24). */
   lines: string[];
-  /** A downloaded update's version, and whether it can be installed now (not while a meeting records). */
-  update: [string, boolean] | null;
+  /** The version of an update to install, and what it waits for: a recording's end, or studyAid's agents'. */
+  update: [string, "meeting" | "study" | null] | null;
 }
 
 /** `tray::act`'s entries, and `close` to only hide the menu. */

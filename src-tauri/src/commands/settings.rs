@@ -26,8 +26,8 @@ pub struct SettingsView {
     claude_model: String,
     claude_models: &'static [&'static str],
     whisper_model: String,
-    /// The person chose it: until then Nexus asks which one to install.
-    whisper_chosen: bool,
+    /// Nexus needs one and none is here nor chosen: it asks which to install.
+    whisper_asks: bool,
     whisper_models: Vec<dictation::ModelInfo>,
     wake_word: bool,
     wake_learn: bool,
@@ -63,7 +63,7 @@ pub fn settings(app: AppHandle, state: State<SettingsState>) -> SettingsView {
             .filter(|m| claude::MODELS.contains(&m.as_str()))
             .unwrap_or_else(|| claude::DEFAULT_MODEL.into()),
         claude_models: claude::MODELS,
-        whisper_chosen: current.whisper_model.is_some(),
+        whisper_asks: dictation::asks_for_model(&app),
         whisper_model: current
             .whisper_model
             .unwrap_or_else(|| model::DEFAULT_MODEL.name().into()),
