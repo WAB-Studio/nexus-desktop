@@ -137,7 +137,8 @@ Secrets never go in files: tokens and keys live in Windows Credential Manager (`
 
 Running on `main` keeps the build caches there, so later releases only recompile Nexus itself. It needs the
 repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and, for Gmail and the Drive backup,
-`NEXUS_GOOGLE_CLIENT_ID` / `NEXUS_GOOGLE_CLIENT_SECRET`.
+`NEXUS_GOOGLE_CLIENT_ID` / `NEXUS_GOOGLE_CLIENT_SECRET`; and the repository variable `NEXUS_STUDYAID_URL`, the https address of
+studyAid's server.
 
 ### How the project works
 
