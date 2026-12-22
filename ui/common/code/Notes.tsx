@@ -43,6 +43,8 @@ export function Note({ editor, line, children }: { editor: Editor; line: number;
     };
     box.addEventListener("wheel", scroll, { passive: false });
     return () => {
+      // A form that goes with the focus in it leaves it on the code it was about.
+      if (box.contains(document.activeElement)) editor.focus();
       box.removeEventListener("wheel", scroll);
       laidOut.dispose();
       resized.disconnect();

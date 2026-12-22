@@ -6,6 +6,8 @@ export interface Option<T extends string> {
   value: T;
   /** Its text, or what it shows (a formula, several lines). */
   label: ReactNode;
+  /** Its accessible name, when what it shows gives none (a formula). */
+  name?: string;
   /** Once it is graded: the row is marked. */
   tone?: "right" | "wrong";
   /** At its end ("Your answer"). */
@@ -40,6 +42,7 @@ export function RadioGroup<T extends string>(props: {
               name={name}
               checked={choice.value === value}
               disabled={disabled}
+              aria-label={choice.name}
               aria-describedby={choice.note ? `${name}-${choice.value}` : undefined}
               onChange={() => onChange(choice.value)}
             />

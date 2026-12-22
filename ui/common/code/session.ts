@@ -117,6 +117,8 @@ export class Session {
       domReadOnly: this.readOnly,
       tabFocusMode: this.leaving || this.readOnly,
       wordWrap: this.editor.getModel()?.getLanguageId() === "markdown" ? "on" : "off",
+      // Monaco's own least is 5.
+      lineNumbersMinChars: Math.max(5, ...(file?.lines ?? []).map(({ number }) => number.length)),
       lineNumbers: file?.lines ? (line) => file.lines![line - 1]?.number ?? "" : "on",
     });
     this.marks.set(
