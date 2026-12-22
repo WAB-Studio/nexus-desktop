@@ -4,6 +4,7 @@
 //! reminder follows its weekly goals (RF-60).
 
 pub mod draw;
+pub mod flow;
 pub mod flows;
 pub mod goals;
 pub mod media;

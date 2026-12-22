@@ -6,7 +6,7 @@ use serde_json::json;
 use tauri::{App, AppHandle, Emitter, Listener, Manager};
 use tokio::sync::watch;
 
-use super::flows::{self, Flows};
+use super::flows;
 use super::news::{Heard, Link, News};
 use super::streams::Streams;
 use super::voice::Voice;
@@ -37,7 +37,7 @@ pub fn setup(app: &App) {
     app.manage(Arc::new(Backend::new(mcp, auth)));
     app.manage(Arc::new(Streams::default()));
     app.manage(Arc::new(News::default()));
-    app.manage(Flows::default());
+    flows::setup(app);
     app.manage(Ready(watch::Sender::new(None)));
     follow(app.handle());
     let handle = app.handle().clone();
@@ -127,6 +127,7 @@ fn tell(app: &AppHandle, heard: Heard) {
 
 /// What the page follows or records goes with it: it closed, or loads again. The flows go on.
 pub fn page_gone(app: &AppHandle) {
+    flows::page_gone(app);
     if let Some(streams) = app.try_state::<Arc<Streams>>() {
         streams.stop_all();
     }

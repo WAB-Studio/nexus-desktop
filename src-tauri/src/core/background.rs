@@ -25,9 +25,18 @@ pub enum Job {
     Gmail,
     /// The daily encrypted copy to the person's Google Drive (RF-66).
     Backup,
+    /// What studyAid's server has to do with the student's Claude and no one asking (RF-34).
+    Studyaid,
 }
 
-pub const JOBS: [Job; 4] = [Job::Timelog, Job::Meetings, Job::Gmail, Job::Backup];
+/// In the order of `Job`.
+pub const JOBS: [Job; 5] = [
+    Job::Timelog,
+    Job::Meetings,
+    Job::Gmail,
+    Job::Backup,
+    Job::Studyaid,
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]

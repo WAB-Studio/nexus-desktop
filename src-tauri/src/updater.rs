@@ -1,16 +1,18 @@
 //! Updates (RNF-14): signed releases from GitHub, checked shortly after startup and every few hours. A new
-//! version installs by itself (download, verify, restart), except while a meeting records: then it waits. A dev build
-//! (`tauri:dev`, debug) never checks or installs: the release would replace it.
+//! version installs by itself (download, verify, restart), except while a meeting records or studyAid's agents work:
+//! then it waits. A dev build (`tauri:dev`, debug) never checks or installs: the release would replace it.
 
 use std::io;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use tauri::{App, AppHandle, Manager, Url};
 use tauri_plugin_updater::{Update, UpdaterExt};
 use tokio::sync::Mutex;
 
+use crate::modules::studyaid::flows::{self, FlowInfo};
+use crate::modules::studyaid::saves;
 use crate::tray;
 
 /// Late enough not to slow the start (RNF-03).
@@ -18,8 +20,15 @@ const FIRST_CHECK: Duration = Duration::from_secs(30);
 const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 /// A check that takes longer fails, so Settings never stays on "Looking for updates…".
 const CHECK_LIMIT: Duration = Duration::from_secs(30);
-/// While a meeting records or a command is being sent, the install waits and tries again this often.
+/// While a meeting records, studyAid's agents work or a command is being sent, the install waits and tries again this often.
 const BUSY_RETRY: Duration = Duration::from_secs(10 * 60);
+/// How long studyAid's pending work, one item after another, may put an update off. What it cuts then is done again by
+/// itself; what the student asked for ends in minutes, and is never cut.
+const PUT_OFF: Duration = Duration::from_secs(6 * 60 * 60);
+/// A downloaded update looks this often whether it can go on.
+const LOOK: Duration = Duration::from_secs(5);
+/// What the student wrote and studyAid's server doesn't have yet: kept on this PC anyway.
+const FLUSH: Duration = Duration::from_secs(10);
 /// After a failed install the update stays pending and is tried again this soon.
 const FAILED_RETRY: Duration = Duration::from_secs(15 * 60);
 /// A download that found the disk full waits this long, then `DISK_FULL_AGAIN` for every later one: the
@@ -43,6 +52,8 @@ struct Pending {
     /// A version whose download didn't verify against the signing key: it never will, so the loop doesn't
     /// download it again every 15 minutes; only another version (or a click in Settings) is tried.
     unsigned: Mutex<Option<String>>,
+    /// Since when studyAid's agents put the update off.
+    put_off: std::sync::Mutex<Option<Instant>>,
     /// Installs in a row that failed on a full disk (Settings › System says so while it isn't 0).
     disk_full: AtomicU32,
 }
@@ -56,6 +67,9 @@ pub enum UpdateError {
     /// A meeting is recording: the install would cut it short (RF-28).
     #[error("a meeting is recording")]
     Recording,
+    /// studyAid's agents are working: the install would cut them (RF-34).
+    #[error("studyAid's agents are working")]
+    Studying,
     #[error("the update is already installing")]
     Installing,
     #[error("not enough disk space for the update")]
@@ -87,7 +101,7 @@ pub fn setup(app: &App) {
             let unsigned = app.state::<Pending>().unsigned.lock().await.clone();
             let wait = match found {
                 Ok(Some(version)) if unsigned.as_ref() == Some(&version) => EVERY,
-                Ok(Some(_)) if recording(&app) || sending(&app) => BUSY_RETRY,
+                Ok(Some(_)) if recording(&app) || studying(&app) || sending(&app) => BUSY_RETRY,
                 Ok(Some(_)) => match install(&app).await {
                     Ok(()) => EVERY,
                     Err(UpdateError::DiskFull) => {
@@ -120,6 +134,18 @@ pub(crate) fn recording(app: &AppHandle) -> bool {
         && runtime::current(app)
             .iter()
             .any(|m| matches!(m.stage, Stage::Recording { .. }))
+}
+
+/// Whether an update must wait for studyAid's flows (RF-34). `put_off`: how long they have made it wait.
+pub fn waits_for(flows: &[FlowInfo], put_off: Duration) -> bool {
+    (flows.iter()).any(|flow| !flow.background || put_off < PUT_OFF)
+}
+
+fn studying(app: &AppHandle) -> bool {
+    let flows = flows::under_way(app);
+    let pending = app.state::<Pending>();
+    let mut since = pending.put_off.lock().unwrap();
+    !flows.is_empty() && waits_for(&flows, since.get_or_insert_with(Instant::now).elapsed())
 }
 
 /// RF-39: a restart while a confirmed command is being sent would leave it failed although the app may have
@@ -189,6 +215,9 @@ pub async fn install(app: &AppHandle) -> Result<(), UpdateError> {
     if recording(app) {
         return Err(UpdateError::Recording);
     }
+    if studying(app) {
+        return Err(UpdateError::Studying);
+    }
     let pending = app.state::<Pending>();
     let update = pending.update.lock().await.clone();
     let update = update.ok_or(UpdateError::NoUpdate)?;
@@ -196,7 +225,17 @@ pub async fn install(app: &AppHandle) -> Result<(), UpdateError> {
         return Err(UpdateError::Installing);
     }
     log::info!("update: installing v{}", update.version);
-    let installed = update.download_and_install(|_, _| {}, || {}).await;
+    let installed = match update.download(|_, _| {}, || {}).await {
+        Ok(installer) => {
+            // The download took a while: what began meanwhile isn't cut either.
+            while recording(app) || studying(app) {
+                tokio::time::sleep(LOOK).await;
+            }
+            let _ = tokio::time::timeout(FLUSH, saves::flush(app, None)).await;
+            update.install(installer)
+        }
+        Err(e) => Err(e),
+    };
     pending.failed.store(installed.is_err(), Ordering::Relaxed);
     if let Err(
         tauri_plugin_updater::Error::Minisign(_)
