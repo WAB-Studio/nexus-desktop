@@ -9,6 +9,7 @@ export function TextSizeSetting() {
   const percent = new Intl.NumberFormat(i18n.language, { style: "percent" });
   return (
     <RadioGroup
+      inline
       label={t("studyaid.view.textSize")}
       value={size}
       choices={TEXT_SIZES.map((value) => ({ value, label: percent.format(Number(value) / 100) }))}

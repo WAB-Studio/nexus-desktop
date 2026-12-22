@@ -21,10 +21,12 @@ const post = <T = void>(address: Url, body: unknown = {}, quiet = false) => requ
 const put = <T = void>(address: Url, body: unknown) => request<T>("PUT", address, body);
 
 export const api = {
-  status: () => get<types.Status>(url`/api/status`),
+  /** `zone`: where the student's days are told, by its IANA name. */
+  status: () => get<types.Status & { zone?: string }>(url`/api/status`),
   profile: () => get<types.ProfileContent>(url`/api/profile`),
   saveProfile: (content: string) => put<types.ProfileContent>(url`/api/profile`, { content } satisfies Body<"ContentBody">),
   setLanguage: (language: Locale) => put(url`/api/settings/language`, { language } satisfies Body<"LanguageBody">),
+  setZone: (zone: string) => put(url`/api/settings/zone`, { zone }),
   /** Newest first: `level` and the more severe ones; `before` pages to older rows. */
   logs: (level: types.LogLevel, before?: number) =>
     get<types.LogRow[]>(before ? url`/api/logs?level=${level}&before=${before}` : url`/api/logs?level=${level}`),

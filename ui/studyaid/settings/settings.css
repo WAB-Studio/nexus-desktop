@@ -1,0 +1,61 @@
+.study-settings {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.study-setting {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.study-setting > :is(h2, label),
+.study-settings-title {
+  margin: 0;
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-strong);
+}
+
+.study-settings-title {
+  font-size: var(--font-size-section);
+}
+
+.study-setting-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.study-profile,
+.study-profile > form,
+.study-logs {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.study-profile {
+  padding-block-start: var(--space-5);
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+/* A document in the page, which has its own titles. */
+.study-profile-text h1 {
+  font-size: var(--font-size-h2);
+}
+
+.study-logs {
+  justify-items: start;
+  padding-block-start: var(--space-3);
+}
+
+.study-logs > .log-scroll {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.study-log-detail {
+  margin: var(--space-1) 0;
+  white-space: pre-wrap;
+}

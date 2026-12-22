@@ -14,7 +14,7 @@ export interface Screen {
 interface Route extends Screen {
   path: string;
   /** `lazy(() => import("./home/HomePage"))`: each screen loads when it first opens. */
-  View?: ComponentType;
+  View: ComponentType;
 }
 
 /** Every screen of studyAid. A page keeps what a reload must bring back in its address. */
@@ -26,7 +26,7 @@ const ROUTES: Route[] = [
   { path: "/habits", name: "habits", View: lazy(() => import("./habits/HabitsPage")) },
   { path: "/reading", name: "reading", View: lazy(() => import("./reading/ReadingPage")) },
   { path: "/manual/:track/:level", name: "manual", View: lazy(() => import("./manual/ManualPage")) },
-  { path: "/settings", name: "settings" },
+  { path: "/settings", name: "settings", View: lazy(() => import("./settings/SettingsPage")) },
   { path: "*", name: "not-found", View: NotFound },
 ];
 
@@ -44,7 +44,7 @@ export const router = createMemoryRouter(
     {
       element: <Layout />,
       errorElement: <Rethrow />,
-      children: ROUTES.map(({ path, View, ...screen }) => ({ path, handle: screen, element: View ? <View /> : <></> })),
+      children: ROUTES.map(({ path, View, ...screen }) => ({ path, handle: screen, element: <View /> })),
     },
   ],
   { initialEntries: [restored(PLACE) ?? "/"] },
