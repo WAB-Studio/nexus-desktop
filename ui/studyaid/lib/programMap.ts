@@ -133,7 +133,8 @@ export function layoutMap(data: Curriculum): ProgramMap {
     y += h + GAP.row;
     return row;
   });
-  let x = PAD.left;
+  // Without other tracks there are no names to leave room for.
+  let x = tracks.length > 1 ? PAD.left : 0;
   const columns = Array.from({ length: Math.max(...phase.values()) }, (_, i) => {
     const column = { phase: i + 1, x, w: Math.max(...data.courses.filter((c) => phaseOf(c) === i + 1).map((c) => subs.get(c)!.w)) };
     x += column.w + GAP.col;

@@ -10,23 +10,27 @@ import { percent } from "../lib/syllabus";
 const ZOOM = { least: 0.2, most: 2, step: 1.2 };
 const PAN = 60;
 const MARGIN = 16;
-/** Smaller than this its text can't be read. */
+/** Smaller than this its text can't be read; a small one opens this much closer, not lost in its box. */
 const LEGIBLE = 0.6;
+const CLOSE = 1.4;
 /** The pointer moves this far before it drags. */
 const DRAG = 3;
 
 /** Pan and zoom of a `w` × `h` stage, and what the box that shows it listens to. Hidden and shown again it is where it was:
- * it is fitted when it first shows and when its size changes. `whole`: the scale it opens at when it all fits. `start`:
+ * it is fitted when it first shows and when its size changes. `whole`: the scale its text is read at. `start`:
  * where it opens from when all of it would be too small to read. */
 function useViewport(w: number, h: number, whole: number, start: number) {
   const box = useRef<HTMLDivElement>(null);
+  const asFitted = useRef(true);
   const [view, setView] = useState({ x: 0, y: 0, k: 1 });
   const fit = useCallback(
     (least = ZOOM.least) => {
       const { clientWidth, clientHeight } = box.current!;
-      const k = Math.min(whole, Math.max(least, Math.min((clientWidth - 2 * MARGIN) / w, (clientHeight - 2 * MARGIN) / h)));
+      const k = Math.min(CLOSE * whole, Math.max(least, Math.min((clientWidth - 2 * MARGIN) / w, (clientHeight - 2 * MARGIN) / h)));
       const room = clientWidth - w * k;
-      setView({ k, x: room > 2 * MARGIN ? room / 2 : Math.max(room - MARGIN, Math.min(MARGIN, MARGIN - start * k)), y: MARGIN });
+      const under = clientHeight - h * k;
+      asFitted.current = true;
+      setView({ k, x: room > 2 * MARGIN ? room / 2 : Math.max(room - MARGIN, Math.min(MARGIN, MARGIN - start * k)), y: Math.max(MARGIN, Math.min(3 * MARGIN, under / 2)) });
     },
     [w, h, whole, start],
   );
@@ -34,11 +38,19 @@ function useViewport(w: number, h: number, whole: number, start: number) {
   useLayoutEffect(() => {
     if (fitted.current !== fit) fit(LEGIBLE * whole);
     fitted.current = fit;
+    // The panel beside it opened, or the window changed: again, unless the person has moved it.
+    const resized = new ResizeObserver(() => asFitted.current && fit(LEGIBLE * whole));
+    resized.observe(box.current!);
+    return () => resized.disconnect();
   }, [fit, whole]);
 
-  const pan = useCallback((x: number, y: number) => setView((v) => ({ ...v, x: v.x + x, y: v.y + y })), []);
+  const pan = useCallback((x: number, y: number) => {
+    asFitted.current &&= !x && !y;
+    setView((v) => ({ ...v, x: v.x + x, y: v.y + y }));
+  }, []);
   /** By `factor`, with the point (`px`, `py`) of the box still; its middle without one. */
   const zoom = useCallback((factor: number, px?: number, py?: number) => {
+    asFitted.current = false;
     const { clientWidth, clientHeight } = box.current!;
     const [cx, cy] = [px ?? clientWidth / 2, py ?? clientHeight / 2];
     setView((v) => {

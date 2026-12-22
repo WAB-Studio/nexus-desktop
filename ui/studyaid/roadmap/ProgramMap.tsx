@@ -49,12 +49,14 @@ export function ProgramMap({ program, data, progress, states, inFocus, onAbout }
       {map.tracks.slice(1).map(({ id, y }) => (
         <span key={id} className="map-row-line" style={{ top: y - 32 }} />
       ))}
-      {map.tracks.map(({ id, y }) => (
-        <span key={id} className="map-track" style={{ top: y }}>
-          <span className="map-track-color" style={{ background: trackColor(data, id) }} />
-          {data.tracks.find((track) => track.id === id)?.name}
-        </span>
-      ))}
+      {/* One alone says no more than its card. */}
+      {map.tracks.length > 1 &&
+        map.tracks.map(({ id, y }) => (
+          <span key={id} className="map-track" style={{ top: y }}>
+            <span className="map-track-color" style={{ background: trackColor(data, id) }} />
+            {data.tracks.find((track) => track.id === id)?.name}
+          </span>
+        ))}
       {map.cards.map((card) => (
         <MapCard key={courseKey(card.course)} card={card} data={data} progress={progress} states={states} onAbout={onAbout} />
       ))}
