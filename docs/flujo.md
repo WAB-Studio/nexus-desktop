@@ -37,7 +37,7 @@ How work on Nexus is done, tested and released. (The file keeps its Spanish name
 
 1. Merge the rc PR into `main`.
 2. On `main`, a commit "Version 0.1.x" that bumps `version` in `src-tauri/Cargo.toml` and `Cargo.lock`.
-3. `gh workflow run release.yml --ref main`. It needs the repository variable `NEXUS_STUDYAID_URL` (studyAid's server, https).
+3. `gh workflow run release.yml --ref main`. It needs the repository secret `NEXUS_STUDYAID_URL` (studyAid's server, https).
    The workflow takes the Vulkan GPU pack from its cache (built again only
    for another whisper.cpp or Vulkan SDK), creates the `v0.1.x` tag and a
    draft release, builds and signs the installer, runs the performance check and publishes the release, which the

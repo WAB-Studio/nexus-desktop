@@ -27,10 +27,12 @@ jobs:
     steps:
       # RF-34: the build carries the address of studyAid's server, which is not in the repo (`studyaid_url`, https only).
       - name: studyAid's server
-        if: ${{ !startsWith(vars.NEXUS_STUDYAID_URL, 'https://') }}
+        env:
+          NEXUS_STUDYAID_URL: ${{ secrets.NEXUS_STUDYAID_URL }}
         shell: bash
         run: |
-          echo "::error::The repository variable NEXUS_STUDYAID_URL is missing or not an https address (Settings › Secrets and variables › Actions › Variables)"
+          [[ $NEXUS_STUDYAID_URL == https://* ]] && exit 0
+          echo "::error::The repository secret NEXUS_STUDYAID_URL is missing or not an https address (Settings › Secrets and variables › Actions › Secrets)"
           exit 1
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Version from Cargo.toml, not released yet
@@ -93,7 +95,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           NEXUS_GOOGLE_CLIENT_ID: ${{ secrets.NEXUS_GOOGLE_CLIENT_ID }}
           NEXUS_GOOGLE_CLIENT_SECRET: ${{ secrets.NEXUS_GOOGLE_CLIENT_SECRET }}
-          NEXUS_STUDYAID_URL: ${{ vars.NEXUS_STUDYAID_URL }}
+          NEXUS_STUDYAID_URL: ${{ secrets.NEXUS_STUDYAID_URL }}
         with:
           releaseId: ${{ steps.release.outputs.id }}
           args: --config src-tauri/tauri.sidecar.json --config src-tauri/tauri.release.json

@@ -487,7 +487,7 @@ component and reaches every instance.
 - CI and releases take a prebuilt static OpenSSL from `.github/actions/openssl`. The Rust cache key is `v3-rust`
   (bump the prefix when cached build output goes stale, as with the `/O2` fix).
 - The version lives only in `src-tauri/Cargo.toml`. Release: `release.yml`, run by hand on `main`; it builds the GPU
-  pack, takes studyAid's address from the repository variable `NEXUS_STUDYAID_URL` (it stops without one), creates the
+  pack, takes studyAid's address from the repository secret `NEXUS_STUDYAID_URL` (it stops without one), creates the
   `v<version>` tag and a draft release, builds and signs the NSIS installer with updater
   artifacts, runs the performance check and only then publishes. It refuses a version already released.
 - NSIS is the only package, per-user install. `src-tauri/installer/migration.nsh` turns off ActivityWatch, the
