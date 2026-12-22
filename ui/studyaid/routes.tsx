@@ -23,7 +23,7 @@ const ROUTES: Route[] = [
   { path: "/exercises/:id", name: "exercise", ownHeader: true },
   { path: "/roadmap", name: "roadmap", View: lazy(() => import("./roadmap/RoadmapPage")) },
   { path: "/review", name: "review", View: lazy(() => import("./cards/CardsPage")) },
-  { path: "/habits", name: "habits" },
+  { path: "/habits", name: "habits", View: lazy(() => import("./habits/HabitsPage")) },
   { path: "/reading", name: "reading" },
   { path: "/manual/:track/:level", name: "manual" },
   { path: "/settings", name: "settings" },

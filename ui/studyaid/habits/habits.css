@@ -1,0 +1,166 @@
+.habits h1:focus-visible {
+  outline-offset: var(--space-1);
+}
+
+.habit-list {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.habit-card,
+.habit-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+:is(.habit-card, .habit-form) :is(p, h3) {
+  margin: 0;
+}
+
+.habit-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.habit-head > .item-text {
+  flex-basis: 24ch;
+}
+
+.habit-head h2 {
+  overflow-wrap: anywhere;
+}
+
+.habit-week {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+  font-size: var(--font-size-bar);
+}
+
+.habit-field {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.habit-field > .text-box {
+  max-width: var(--content-max-width);
+}
+
+.habit-field > :is(label, .habit-legend) {
+  font-weight: var(--font-weight-medium);
+}
+
+.habit-field > h3,
+.habit-weeks,
+.habit-hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+}
+
+.habit-field > h3 {
+  font-weight: var(--font-weight-medium);
+}
+
+.habit-weeks,
+.habit-strip,
+.habit-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.habit-weeks {
+  gap: var(--space-1) var(--space-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.habit-days {
+  gap: var(--space-2) var(--space-4);
+}
+
+.habit-days > label,
+.habit-times {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.habit-times > .picker {
+  flex: none;
+  width: var(--picker-least-width);
+}
+
+.habit-track {
+  display: flex;
+  width: min(var(--picker-min-width), 100%);
+}
+
+/* A day not done is an empty box, never a failure's colour. */
+.habit-day {
+  display: block;
+  box-sizing: border-box;
+  width: var(--check-size);
+  height: var(--check-size);
+  padding: 0;
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+}
+
+.habit-day[data-mark="done"] {
+  background: var(--color-accent);
+}
+
+.habit-day[data-mark="open"] {
+  border-color: var(--color-control-border);
+}
+
+.habit-day[data-mark="free"] {
+  background: var(--color-border);
+}
+
+button.habit-day {
+  cursor: pointer;
+}
+
+button.habit-day:not([data-mark="done"]) {
+  border-color: var(--color-text-faint);
+}
+
+button.habit-day[data-mark="before"] {
+  border-style: dashed;
+}
+
+button.habit-day:hover {
+  box-shadow: 0 0 0 var(--focus-width) var(--color-selection);
+}
+
+.habit-list > .item {
+  flex-wrap: wrap;
+}
+
+.habit-list:has(> .item) {
+  gap: 0;
+}
+
+.habit-list > .item:first-child {
+  border-top: none;
+}
+
+.habit-name {
+  overflow-wrap: anywhere;
+}
+
+.habit-today > .item-text {
+  flex-basis: 20ch;
+}
