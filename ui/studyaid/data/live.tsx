@@ -4,8 +4,10 @@ import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { AppNotification } from "studyaid-client/api";
 import { onFlowsChanged, onLink, onNews, runningFlows, studyAidLink, type FlowInfo, type Link } from "../../api/studyaid";
+import { useVoicesNews } from "../voice/voices";
 import { useWhisperNews } from "../voice/whisper";
 import { api, keys } from "./client";
+import { follow } from "./follow";
 
 const KEEP = 50;
 /** Only for now: these change something on screen and are not listed. */
@@ -40,24 +42,6 @@ export function useNewsListener(listener: Listener) {
   useEffect(() => subscribe((news) => latest.current(news)), [subscribe]);
 }
 
-/** What the core knows and announces: listened to, then read once; an answer that an event overtook is dropped. */
-export function follow<T>(read: () => Promise<T>, listen: (take: (value: T) => void) => Promise<() => void>, take: (value: T) => void) {
-  let current = true;
-  let heard = false;
-  const listening = listen((value) => {
-    heard = true;
-    if (current) take(value);
-  });
-  listening.then(read).then(
-    (value) => current && !heard && take(value),
-    () => {},
-  );
-  return () => {
-    current = false;
-    listening.then((stop) => stop());
-  };
-}
-
 /** Newest first, without duplicates (ids come from the same server process). */
 const merge = (a: AppNotification[], b: AppNotification[]) =>
   [...new Map([...a, ...b].map((news) => [news.id, news])).values()].sort((x, y) => y.id - x.id).slice(0, KEEP);
@@ -87,6 +71,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<AppNotification[]>([]);
   const listeners = useRef(new Set<Listener>());
   useWhisperNews();
+  useVoicesNews();
 
   useEffect(() => follow(runningFlows, onFlowsChanged, setFlows), []);
 

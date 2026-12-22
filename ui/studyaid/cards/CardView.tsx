@@ -12,6 +12,7 @@ import { useConfirm } from "../../common/useConfirm";
 import { api } from "../data/client";
 import { useLatest } from "../lib/useLatest";
 import { sayWord } from "../voice/sound";
+import { VoiceNote } from "../voice/VoiceNote";
 import { ShadowPanel } from "./ShadowPanel";
 import { useCardAudio } from "./useCardAudio";
 import { UseCard } from "./UseCard";
@@ -92,6 +93,7 @@ export function CardView(props: {
           <Icon svg={deleteIcon} />
         </Button>
       </div>
+      {language && <VoiceNote language={language} />}
       {card.mode === "listen" && mode === "recall" && <p className="card-hint">{t("review.noAudio")}</p>}
       {hidden && <p className="card-hint">{t("review.listenHint")}</p>}
       {/* Only of a word with another card: which sense this one asks for, without its meaning. */}

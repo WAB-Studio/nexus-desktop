@@ -46,7 +46,7 @@ export function PartCard({ part, note, answer = null, children }: {
       <PartAnswerContext value={answer}>
         <StudyMarkdown math text={part.ask} className="part-ask" />
       </PartAnswerContext>
-      {plays(part) && <Player url={() => media.part(id, part.id)} heard={() => api.heardPart(id, part.id)} />}
+      {plays(part) && <Player url={() => media.part(id, part.id)} heard={() => api.heardPart(id, part.id)} language={detail.targetLanguage} />}
       {children}
       {closed && plays(part) && <HeardText part={part.id} />}
     </section>

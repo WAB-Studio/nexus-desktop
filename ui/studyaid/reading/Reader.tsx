@@ -9,6 +9,7 @@ import { RadioGroup } from "../../common/RadioGroup";
 import { TextBox } from "../../common/TextBox";
 import { typingProps } from "../keyboard/typing";
 import { segment, selectionText, tap, type Selection } from "../lib/segment";
+import { VoiceNote } from "../voice/VoiceNote";
 import { CoverageTest } from "./CoverageTest";
 import { MarkedWords } from "./MarkedWords";
 import { ReadingEntry } from "./ReadingEntry";
@@ -103,6 +104,7 @@ export function Reader({ track, book, chapter }: { track: Track; book?: SourceVi
               />
             </p>
           </div>
+          <VoiceNote language={language} />
           <p className="word-quiet">{t("reading.tapHint")}</p>
         </div>
       )}

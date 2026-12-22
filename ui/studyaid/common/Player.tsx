@@ -10,6 +10,7 @@ import { Slider } from "../../common/Slider";
 import { saySystem } from "../lib/systemVoice";
 import { clock } from "../lib/time";
 import { claimSound, isStopped, SLOW, stopSound } from "../voice/sound";
+import { VoiceNote } from "../voice/VoiceNote";
 import "./Player.css";
 
 /** About a sentence. */
@@ -20,7 +21,13 @@ const BACK_SECONDS = 5;
  * are always there: it is how one practises, not a help. `url` is asked at each play from the start, which `play` counts,
  * for a source that changes voices. `heard`: its text, for Windows' own voice when the app's can't say it.
  */
-export function Player({ url, heard }: { url: (play: number) => string; heard: () => Promise<{ text: string; language: string }> }) {
+export function Player(props: {
+  url: (play: number) => string;
+  heard: () => Promise<{ text: string; language: string }>;
+  /** BCP-47. */
+  language: string | null;
+}) {
+  const { url, heard, language } = props;
   const { t } = useTranslation("exercise");
   const audio = useRef<HTMLAudioElement>(null);
   const plays = useRef(0);
@@ -101,6 +108,7 @@ export function Player({ url, heard }: { url: (play: number) => string; heard: (
         <Icon svg={slowIcon} small />
         {t("work.heard.slower")}
       </Button>
+      {language && <VoiceNote language={language} />}
       <p role="status" className="player-problem">
         {unplayable && t("work.heard.unplayable")}
       </p>

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import { toast } from "sonner";
 import { editFile, onUnsavedFiles, openFile, unsavedFiles, type OpenedFile, type UnsavedFile } from "../../api/studyaidSaves";
 import { keys } from "../data/client";
-import { follow } from "../data/live";
+import { follow } from "../data/follow";
 import i18n from "../i18n";
 import { useExercise } from "./contracts";
 
@@ -90,9 +90,9 @@ export function useJsonFile<T>(path: string, parse: (raw: unknown) => T) {
   return { value, version, update, error, invalid, refetch };
 }
 
-/** The exercise's edits that are not on the server. */
-export function useUnsavedFiles(exerciseId: string) {
+/** The edits that are not on the server, of an exercise or of all. */
+export function useUnsavedFiles(exerciseId?: string) {
   const [files, setFiles] = useState<UnsavedFile[]>([]);
   useEffect(() => follow(unsavedFiles, onUnsavedFiles, setFiles), []);
-  return useMemo(() => files.filter((file) => file.exerciseId === exerciseId), [files, exerciseId]);
+  return useMemo(() => files.filter((file) => !exerciseId || file.exerciseId === exerciseId), [files, exerciseId]);
 }

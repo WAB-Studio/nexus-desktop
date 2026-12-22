@@ -17,6 +17,7 @@ import { joinSpoken } from "../../voice/Dictated";
 import { VoiceSettings } from "../../voice/MicButton";
 import { PlayMine } from "../../voice/SpokenBox";
 import { MOST_RECORDINGS, useMicrophone } from "../../voice/useMicrophone";
+import { VoiceNote } from "../../voice/VoiceNote";
 import { useWhisper } from "../../voice/whisper";
 import { useExercise } from "../contracts";
 import "./conversation.css";
@@ -65,6 +66,7 @@ export default function Conversation() {
         {busy && !reply && <ChatNote>{t("speak.answering")}</ChatNote>}
       </ChatLog>
       {error && <ActionError>{error.message}</ActionError>}
+      <VoiceNote language={language} />
       {!closed && <Turn exercise={detail.exercise.id} language={language} busy={busy} onSend={send} />}
     </div>
   );

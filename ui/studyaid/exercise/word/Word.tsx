@@ -1,6 +1,7 @@
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { answerOf } from "../../reading/useLookup";
 import { SaveWord, WordEntry } from "../../reading/WordEntry";
+import { VoiceNote } from "../../voice/VoiceNote";
 import { useExercise, type Word as Selected } from "../contracts";
 
 /** The sentence is part of what is asked: the same word may have another sense in it. Asked once: a card shown again, or a
@@ -38,6 +39,8 @@ export default function Word({ word }: { word: Selected }) {
           />
         )
       }
-    />
+    >
+      {entry && <VoiceNote language={entry.word.language} />}
+    </WordEntry>
   );
 }

@@ -19,6 +19,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.player > :is(.voice-note, .action-error) {
+  flex-basis: 100%;
+}
+
 .player-problem {
   flex-basis: 100%;
   margin: 0;

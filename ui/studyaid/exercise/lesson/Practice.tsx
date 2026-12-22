@@ -41,7 +41,8 @@ export function Practice({ item, practising }: { item: LessonItemView; practisin
 
 function Case({ value, item, index, practising }: { value: LessonCaseView; item: string; index: number; practising?: Practising }) {
   const { t } = useTranslation("exercise");
-  const { id } = useExercise().detail.exercise;
+  const { exercise, targetLanguage } = useExercise().detail;
+  const { id } = exercise;
   const which = index === 0 ? "first" : "follow-up";
   const { input, status, answered } = value;
   const open = status === "open" || status === "retry";
@@ -59,7 +60,9 @@ function Case({ value, item, index, practising }: { value: LessonCaseView; item:
   return (
     <>
       <StudyMarkdown math text={value.prompt} />
-      {value.listen && <Player url={(play) => media.lesson(id, item, which, play)} heard={() => api.lessonHeard(id, item, which)} />}
+      {value.listen && (
+        <Player url={(play) => media.lesson(id, item, which, play)} heard={() => api.lessonHeard(id, item, which)} language={targetLanguage} />
+      )}
       {input === "choice" && (
         <Options
           value={value}

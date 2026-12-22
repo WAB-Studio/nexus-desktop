@@ -95,7 +95,19 @@
         }
       },
       "settings": "Apri le impostazioni",
-      "textSize": "Dimensione del testo"
+      "textSize": "Dimensione del testo",
+      "voice": {
+        "coming": "Scaricamento della voce…",
+        "failed": "Non è stato possibile scaricare la voce.",
+        "none": "studyAid non ha una voce per questa lingua."
+      },
+      "lost": {
+        "line": "«{{file}}» non è arrivato a studyAid: il suo esercizio non esiste più.",
+        "open": "Vedi cosa hai scritto",
+        "discard": "Scarta",
+        "ask": "Scartare «{{file}}»?",
+        "final": "Quello che hai scritto non si può recuperare."
+      }
     }
   }
 }

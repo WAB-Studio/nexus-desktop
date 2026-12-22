@@ -32,7 +32,19 @@
       }
     },
     "settings": "Open Settings",
-    "textSize": "Text size"
+    "textSize": "Text size",
+    "voice": {
+      "coming": "Downloading the voice…",
+      "failed": "The voice couldn't be downloaded.",
+      "none": "studyAid has no voice for this language."
+    },
+    "lost": {
+      "line": "“{{file}}” never reached studyAid: its exercise no longer exists.",
+      "open": "See what you wrote",
+      "discard": "Discard",
+      "ask": "Discard “{{file}}”?",
+      "final": "What you wrote can't be recovered."
+    }
   },
   "quit": {
     "title": "Quit Nexus?",
