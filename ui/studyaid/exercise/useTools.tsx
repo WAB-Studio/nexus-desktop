@@ -87,7 +87,7 @@ export function useTools(detail: ExerciseDetail) {
           onClose={() => setManual(null)}
         >
           <Card>
-            <Manual {...manual} />
+            <Manual {...manual} opening={manual} />
           </Card>
         </FloatingCard>
       )}

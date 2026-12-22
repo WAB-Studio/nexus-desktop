@@ -6,7 +6,7 @@ import i18n from "../i18n";
 import { designerLink } from "./roadmap";
 import type { Sound } from "./sounds";
 
-export interface ToastSpec {
+interface ToastSpec {
   tone: "success" | "error" | "info";
   title: (n: AppNotification) => string;
   /** Where the toast's button goes. */

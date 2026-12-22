@@ -6,12 +6,11 @@
 .home-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--side-column-width);
-  gap: var(--space-8);
   align-items: start;
-  box-sizing: border-box;
-  max-width: calc(var(--page-max-width) + 2 * var(--space-6));
-  margin-inline: auto;
-  padding: var(--space-8) var(--space-6) var(--space-12);
+}
+
+.home > .view {
+  gap: var(--space-8);
 }
 
 @container (max-width: 900px) {
@@ -27,13 +26,6 @@
   gap: var(--space-5);
 }
 
-.home h1 {
-  font-size: var(--font-size-figure);
-}
-
-.home h1:focus-visible {
-  outline-offset: var(--space-1);
-}
 
 .home-generate {
   display: grid;
@@ -178,7 +170,6 @@
 
 .welcome h1 {
   margin: 0 0 var(--space-1);
-  font-size: var(--font-size-figure);
 }
 
 .welcome-chat {

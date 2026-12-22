@@ -1,5 +1,5 @@
 .view.cards {
-  max-width: calc(var(--content-max-width) + 2 * var(--space-12));
+  max-width: calc(var(--content-max-width) + 2 * var(--space-6));
 }
 
 .cards-tools {

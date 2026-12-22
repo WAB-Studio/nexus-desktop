@@ -10,24 +10,31 @@ import { percent } from "../lib/syllabus";
 const ZOOM = { least: 0.2, most: 2, step: 1.2 };
 const PAN = 60;
 const MARGIN = 16;
+/** Smaller than this its text can't be read. */
+const LEGIBLE = 0.6;
 /** The pointer moves this far before it drags. */
 const DRAG = 3;
 
 /** Pan and zoom of a `w` × `h` stage, and what the box that shows it listens to. Hidden and shown again it is where it was:
- * it is fitted when it first shows and when its size changes. `whole`: the scale it opens at when it all fits. */
-function useViewport(w: number, h: number, whole: number) {
+ * it is fitted when it first shows and when its size changes. `whole`: the scale it opens at when it all fits. `start`:
+ * where it opens from when all of it would be too small to read. */
+function useViewport(w: number, h: number, whole: number, start: number) {
   const box = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ x: 0, y: 0, k: 1 });
-  const fit = useCallback(() => {
-    const { clientWidth, clientHeight } = box.current!;
-    const k = Math.min(whole, Math.max(ZOOM.least, Math.min((clientWidth - 2 * MARGIN) / w, (clientHeight - 2 * MARGIN) / h)));
-    setView({ k, x: Math.max(MARGIN, (clientWidth - w * k) / 2), y: MARGIN });
-  }, [w, h, whole]);
+  const fit = useCallback(
+    (least = ZOOM.least) => {
+      const { clientWidth, clientHeight } = box.current!;
+      const k = Math.min(whole, Math.max(least, Math.min((clientWidth - 2 * MARGIN) / w, (clientHeight - 2 * MARGIN) / h)));
+      const room = clientWidth - w * k;
+      setView({ k, x: room > 2 * MARGIN ? room / 2 : Math.max(room - MARGIN, Math.min(MARGIN, MARGIN - start * k)), y: MARGIN });
+    },
+    [w, h, whole, start],
+  );
   const fitted = useRef<typeof fit>(null);
   useLayoutEffect(() => {
-    if (fitted.current !== fit) fit();
+    if (fitted.current !== fit) fit(LEGIBLE * whole);
     fitted.current = fit;
-  }, [fit]);
+  }, [fit, whole]);
 
   const pan = useCallback((x: number, y: number) => setView((v) => ({ ...v, x: v.x + x, y: v.y + y })), []);
   /** By `factor`, with the point (`px`, `py`) of the box still; its middle without one. */
@@ -120,13 +127,14 @@ function useViewport(w: number, h: number, whole: number) {
 }
 
 /**
- * A stage of a fixed size that the person moves: it opens fitted, at the top. Drag or scroll to pan; pinch, Ctrl and the
- * wheel, its buttons or + − 0 to zoom; the arrows pan. It is scaled with a transform, so its text stays text.
+ * A stage of a fixed size that the person moves: it opens fitted, or as small as can be read, at the top. Drag or scroll
+ * to pan; pinch, Ctrl and the wheel, its buttons or + − 0 to zoom; the arrows pan. It is scaled with a transform, so its
+ * text stays text.
  */
-export function Viewport(props: { label: string; w: number; h: number; whole: number; children: ReactNode }) {
-  const { label, w, h, whole, children } = props;
+export function Viewport(props: { label: string; w: number; h: number; whole: number; start: number; children: ReactNode }) {
+  const { label, w, h, whole, start, children } = props;
   const { t } = useTranslation("home");
-  const { box, view, fit, zoom, handlers } = useViewport(w, h, whole);
+  const { box, view, fit, zoom, handlers } = useViewport(w, h, whole, start);
   return (
     <div className="viewport">
       <div ref={box} {...handlers} role="group" tabIndex={0} aria-label={label} className="viewport-box">
@@ -142,7 +150,7 @@ export function Viewport(props: { label: string; w: number; h: number; whole: nu
         <Button className="button button-ghost button-icon" aria-label={t("roadmap.zoomIn")} title={t("roadmap.zoomIn")} onClick={() => zoom(ZOOM.step)}>
           <Icon svg={addIcon} />
         </Button>
-        <Button className="button button-ghost button-icon" aria-label={t("roadmap.fit")} title={t("roadmap.fit")} onClick={fit}>
+        <Button className="button button-ghost button-icon" aria-label={t("roadmap.fit")} title={t("roadmap.fit")} onClick={() => fit()}>
           <Icon svg={fitIcon} />
         </Button>
       </div>

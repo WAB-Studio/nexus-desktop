@@ -1,3 +1,5 @@
+import { inEditor } from "../../common/code/inEditor";
+
 export type Box = HTMLTextAreaElement | HTMLInputElement;
 
 const TYPED = ["text", "search"];
@@ -6,7 +8,7 @@ const TYPED = ["text", "search"];
  * keyboard's own. */
 export function asBox(target: EventTarget | null): Box | null {
   const text = target instanceof HTMLTextAreaElement || (target instanceof HTMLInputElement && TYPED.includes(target.type));
-  if (!text || !target.closest(".study") || target.closest(".monaco-editor, [data-keyboard], [role=spinbutton]")) return null;
+  if (!text || !target.closest(".study") || inEditor(target) || target.closest("[data-keyboard], [role=spinbutton]")) return null;
   return isOpen(target) ? target : null;
 }
 

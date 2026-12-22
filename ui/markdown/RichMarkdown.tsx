@@ -8,6 +8,7 @@ import "./markdown.css";
 import { Mermaid } from "./Mermaid";
 import "./rich.css";
 import { rehypeSvg } from "./svg";
+import { Wide } from "./Wide";
 
 /** What draws a fenced block, by its language: ```mermaid. */
 export type Fences = Record<string, ComponentType<{ code: string }>>;
@@ -62,13 +63,13 @@ const ELEMENTS: Components = {
     const fences = use(FencesContext);
     const fence = fenceOf(node);
     const Fence = fence && Object.hasOwn(fences, fence.language) ? fences[fence.language] : null;
-    return Fence ? <Fence code={fence!.code} /> : <pre {...rest} />;
+    return Fence ? <Fence code={fence!.code} /> : <Wide as="pre" {...rest} />;
   },
   // One wider than its column scrolls sideways.
   table: ({ node: _node, ...rest }) => (
-    <div className="markdown-scroll">
+    <Wide as="div" className="markdown-scroll">
       <table {...rest} />
-    </div>
+    </Wide>
   ),
   a: Link,
   // Its address may be anywhere on the web, which these pages never load.

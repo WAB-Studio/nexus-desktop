@@ -103,20 +103,27 @@
   margin-inline: auto;
 }
 
-.mermaid-open {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
+.mermaid-diagram {
+  position: relative;
+}
+
+.mermaid-drawing {
   padding: var(--space-3);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
-  color: inherit;
-  font: inherit;
+}
+
+.mermaid-open {
+  position: absolute;
+  inset: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
   cursor: zoom-in;
 }
 
-.mermaid-open > svg {
+.mermaid-drawing > svg {
   display: block;
   height: auto;
   margin-inline: auto;

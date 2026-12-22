@@ -32,14 +32,6 @@ beforeAll(async () => {
   // The route's own import can take longer than a query waits, with the whole suite running.
   await import("./RoadmapPage");
   standInForLayers();
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 });
 beforeEach(async () => {

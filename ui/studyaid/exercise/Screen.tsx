@@ -64,6 +64,13 @@ export function Screen({ detail }: { detail: ExerciseDetail }) {
     () => ({ detail, closed, center, flush, prepareTurn, addImage }),
     [detail, closed, center, flush, prepareTurn, addImage],
   );
+  const doubt = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(tutor.open);
+  useEffect(() => {
+    // Closed from inside, the focus was in it.
+    if (wasOpen.current && document.activeElement === document.body) doubt.current?.focus();
+    wasOpen.current = tutor.open;
+  }, [tutor.open]);
   const dirty = useMemo(() => new Set(unsaved.map(({ path }) => path)), [unsaved]);
   const withTutor = !exercise.diagnostic && tutor.open;
 
@@ -129,11 +136,13 @@ export function Screen({ detail }: { detail: ExerciseDetail }) {
                   ]}
                 />
                 {!exercise.diagnostic && !tutor.open && (
-                  <Button className="exercise-doubt slide-from-end" onClick={tutor.show}>
-                    <Icon svg={doubtIcon} small />
-                    {t("tutorPanel.open")}
-                    {unread > 0 && <span className="chip chip-count">{unread}</span>}
-                  </Button>
+                  <div className="exercise-edge">
+                    <Button ref={doubt} className="exercise-doubt slide-from-end" onClick={tutor.show}>
+                      <Icon svg={doubtIcon} small />
+                      {t("tutorPanel.open")}
+                      {unread > 0 && <span className="chip chip-count">{unread}</span>}
+                    </Button>
+                  </div>
                 )}
               </div>
               <SelectionBar

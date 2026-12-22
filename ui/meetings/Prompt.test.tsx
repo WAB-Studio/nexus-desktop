@@ -1,18 +1,10 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from "@testing-library/react";
 import { mockIPC } from "@tauri-apps/api/mocks";
-import { beforeAll, expect, test } from "vitest";
+import { expect, test } from "vitest";
 import type { MeetingPrompt } from "../api/meetings";
 import i18n from "../i18n";
 import { Prompt } from "./Prompt";
-
-beforeAll(() => {
-  globalThis.ResizeObserver = class {
-    observe() {}
-    disconnect() {}
-    unobserve() {}
-  };
-});
 
 test("a Record that fails says why, so it never looks like it records (RF-27, RF-28)", async () => {
   const prompt: MeetingPrompt = { kind: "record", id: "p1", app: "zoom", title: "Weekly sync" };

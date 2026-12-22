@@ -32,7 +32,14 @@ export function ProgramMap({ program, data, progress, states, inFocus, onAbout }
     phase === now ? t("roadmap.whenNow") : phase === now + 1 ? t("roadmap.whenNext") : phase > now ? t("roadmap.whenLater") : "";
   return (
     // The map's own sizes are fixed, so a bigger text opens it closer instead.
-    <Viewport label={t("roadmap.mapLabel")} w={map.w} h={map.h} whole={Number(textSize) / 100}>
+    <Viewport
+      label={t("roadmap.mapLabel")}
+      w={map.w}
+      h={map.h}
+      whole={Number(textSize) / 100}
+      // From the phase before the one in course, what that one builds on; from the tracks' names for the first two.
+      start={map.columns.slice(1).find(({ phase }) => phase === now - 1)?.x ?? 0}
+    >
       {map.columns.map(({ phase, x, w }) => (
         <h2 key={phase} className="map-phase" style={{ left: x, width: w }}>
           {t("roadmap.phase", { phase: roman(phase) })}

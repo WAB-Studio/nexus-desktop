@@ -98,8 +98,8 @@ export interface Places {
   Calculator: ComponentType;
   Conversation: ComponentType;
   Word: ComponentType<{ word: Word }>;
-  /** `at`: the topic, or the block in it, that a link names. */
-  Manual: ComponentType<{ track: string; level: number; at?: string }>;
+  /** `at`: the topic, or the block in it, that a link names; `opening`, that link, new each time it is followed. */
+  Manual: ComponentType<{ track: string; level: number; at?: string; opening: object }>;
 }
 
 /** A word or a short phrase to look up, with the sentence it was read in. */

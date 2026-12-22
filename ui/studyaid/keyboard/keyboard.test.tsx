@@ -1,19 +1,12 @@
 // @vitest-environment jsdom
 import { act, cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
-import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, expect, test } from "vitest";
 import i18n from "../i18n";
 import { typingProps } from "./typing";
 import { useKeyboard } from "./useKeyboard";
 
 beforeAll(async () => {
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      disconnect() {}
-    },
-  );
   // jsdom has none: the keyboard then writes by itself.
   document.execCommand = () => false;
   await i18n.changeLanguage("en");

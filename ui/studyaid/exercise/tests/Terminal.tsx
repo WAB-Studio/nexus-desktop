@@ -43,7 +43,7 @@ export function Terminal({ shown, input }: { shown: boolean; input: RefObject<HT
           autoComplete="off"
         />
         <span role="status">{run.position > 0 && t("tests.queued", { position: run.position })}</span>
-        {run.running && <StopRun runner={runner} ask={() => api.stopCommand(id)} />}
+        {(run.running || run.taken) && <StopRun runner={runner} ask={() => api.stopCommand(id)} />}
       </form>
     </Log>
   );

@@ -1,4 +1,5 @@
 import backIcon from "@fluentui/svg-icons/icons/arrow_left_16_regular.svg?raw";
+import pausedIcon from "@fluentui/svg-icons/icons/pause_16_regular.svg?raw";
 import timerIcon from "@fluentui/svg-icons/icons/timer_16_regular.svg?raw";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -41,7 +42,7 @@ export function Header({ children }: { children: ReactNode }) {
   );
 }
 
-/** Dimmed while it does not count. */
+/** With another icon, and fainter, while it does not count. */
 export function ActiveTimer({ minutes, active }: { minutes: number; active: boolean }) {
   const { t } = useTranslation("exercise");
   const time = formatMinutes(minutes);
@@ -53,7 +54,7 @@ export function ActiveTimer({ minutes, active }: { minutes: number; active: bool
       title={t(active ? "timer.active" : "timer.paused")}
       aria-label={t(active ? "timer.label" : "timer.labelPaused", { time })}
     >
-      <Icon svg={timerIcon} small />
+      <Icon svg={active ? timerIcon : pausedIcon} small />
       {time}
     </span>
   );

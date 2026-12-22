@@ -45,7 +45,7 @@ export default function HomePage() {
   const nothing = exercises && !exercises.open.some(({ onHold }) => !onHold);
   return (
     <div className="home">
-      <div className="home-columns">
+      <div className="view home-columns">
         <div className="home-main">
           <div className="view-header">
             <h1 ref={title} tabIndex={-1}>

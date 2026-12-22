@@ -85,14 +85,11 @@ export function Mermaid({ code }: { code: string }) {
           <code className="language-mermaid">{code}</code>
         </pre>
       ) : (
-        <button
-          type="button"
-          className="mermaid-open"
-          title={t("diagram.openFull")}
-          aria-label={t("diagram.openFullLabel")}
-          onClick={() => setOpen(true)}
-          dangerouslySetInnerHTML={{ __html: svg }}
-        />
+        <>
+          <div className="mermaid-drawing" dangerouslySetInnerHTML={{ __html: svg }} />
+          {/* Over it, not around it: what the diagram says is read on its own. */}
+          <button type="button" className="mermaid-open" title={t("diagram.openFull")} aria-label={t("diagram.openFullLabel")} onClick={() => setOpen(true)} />
+        </>
       )}
       {open && svg !== null && (
         <Dialog title={t("diagram.title")} size="full" onClose={() => setOpen(false)}>

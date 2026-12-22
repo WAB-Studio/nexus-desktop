@@ -6,7 +6,7 @@ import { mockIPC } from "@tauri-apps/api/mocks";
 import { useMemo, useState } from "react";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, test } from "vitest";
 import type { ExerciseDetail, TranscriptEntry } from "studyaid-client/api";
 import { LiveProvider } from "../../data/live";
 import { queryClient } from "../../data/query";
@@ -15,13 +15,6 @@ import { ExerciseContext, TutorContext, type ExerciseScreen, type Tutor, type Tu
 import Panel from "./Panel";
 
 beforeAll(() => {
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      disconnect() {}
-    },
-  );
 });
 beforeEach(() => i18n.changeLanguage("en"));
 afterEach(() => {

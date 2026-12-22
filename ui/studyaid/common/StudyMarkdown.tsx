@@ -3,6 +3,7 @@ import type { Components, ExtraProps } from "react-markdown";
 import { useNavigate } from "react-router";
 import { textOf } from "../../markdown/hast";
 import { RichMarkdown, type Fences } from "../../markdown/RichMarkdown";
+import { Wide } from "../../markdown/Wide";
 import { tableModel } from "../lib/fillableTable";
 import { stripMarks } from "../lib/tutorMarks";
 import { AnswerTable, PartAnswerContext } from "./FillableTable";
@@ -31,9 +32,9 @@ function Table({ node, ...rest }: ComponentProps<"table"> & ExtraProps) {
     return { model: tableModel(cells.header, cells.body), before: tableModel(before.header, before.body) };
   }, [answer?.tables, node]);
   return (
-    <div className="markdown-scroll">
+    <Wide as="div" className="markdown-scroll">
       {answer && models && models.model.blanks > 0 ? <AnswerTable {...models} answer={answer} /> : <table {...rest} />}
-    </div>
+    </Wide>
   );
 }
 

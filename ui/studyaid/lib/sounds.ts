@@ -6,7 +6,7 @@
 import { useSyncExternalStore } from "react";
 
 export const SOUND_LEVELS = ["off", "low", "medium", "high"] as const;
-export type SoundLevel = (typeof SOUND_LEVELS)[number];
+type SoundLevel = (typeof SOUND_LEVELS)[number];
 export type Sound = "ready" | "proposal" | "review" | "error" | "right" | "wrong";
 
 const KEY = "studyaid.sounds";

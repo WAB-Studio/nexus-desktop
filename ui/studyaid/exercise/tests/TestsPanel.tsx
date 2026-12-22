@@ -71,7 +71,7 @@ export default function TestsPanel() {
           {!run.running && <Icon svg={playIcon} small />}
           {run.running ? t("tests.running") : t("uiLabels.runTests", { ns: "catalog" })}
         </Button>
-        {run.running && <StopRun runner={runner} ask={() => api.stopTests(id)} />}
+        {(run.running || run.taken) && <StopRun runner={runner} ask={() => api.stopTests(id)} />}
         <p role="status" className="tests-status">
           <Status run={run} last={last} />
         </p>

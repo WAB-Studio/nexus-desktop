@@ -28,6 +28,21 @@
   overflow: auto;
 }
 
+/* One column and one title size for every page. */
+.study .view {
+  gap: var(--space-5);
+  max-width: calc(var(--page-max-width) + 2 * var(--space-6));
+  padding: var(--space-8) var(--space-6) var(--space-12);
+}
+
+:where(.study) h1 {
+  font-size: var(--font-size-figure);
+}
+
+:where(.study) h1:focus-visible {
+  outline-offset: var(--space-1);
+}
+
 .study-header {
   display: flex;
   flex: none;

@@ -5,7 +5,7 @@
 // Pure logic: no React, no DOM.
 
 /** A body cell: the fixed text around its blanks. `n` blanks give `n + 1` parts; a cell without blanks has one. */
-export type Cell = string[];
+type Cell = string[];
 
 export interface TableModel {
   header: string[];

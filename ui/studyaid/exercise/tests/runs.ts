@@ -3,7 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { OUTPUT_TAIL, type TestId, type TestsView } from "studyaid-client/api";
 import type { ConsoleEvent, TestsEvent } from "studyaid-client/stream-events";
-import { failure } from "../../../api/studyaid";
+import { failure, type ApiError } from "../../../api/studyaid";
 import { api, keys } from "../../data/client";
 import { queryClient } from "../../data/query";
 
@@ -25,6 +25,8 @@ const IDLE = {
   /** Why it could not run. */
   error: null as string | null,
   stopped: false,
+  /** Refused: the server is still at one whose window closed, which can only be stopped. */
+  taken: false,
   /** The test that ran alone. */
   alone: null as TestId | null,
   /** The tests after it. */
@@ -75,7 +77,7 @@ export class Runner {
     end: (event: Exclude<E, { event: "output" }>) => void,
   ) {
     this.stopping = false;
-    this.set({ position: 0, error: null, stopped: false, alone: null, tests: null, ...start, running: true, count: this.run.count + 1 });
+    this.set({ position: 0, error: null, stopped: false, taken: false, alone: null, tests: null, ...start, running: true, count: this.run.count + 1 });
     let ended = false;
     try {
       await flush();
@@ -94,16 +96,17 @@ export class Runner {
       // The server went in the middle of it.
       if (!ended) throw failure({ code: "failed" });
     } catch (error) {
-      this.set({ error: (error as Error).message });
+      this.set({ error: (error as Error).message, taken: (error as ApiError).status === 409 });
     } finally {
       this.set({ running: false, position: 0 });
     }
   }
 
   /** `ask` tells the server, which may not have the run yet. */
-  stop(ask: () => Promise<void>) {
+  async stop(ask: () => Promise<void>) {
     this.stopping = true;
-    return ask();
+    await ask();
+    if (this.run.taken) this.set({ taken: false, error: null, stopped: true });
   }
 }
 

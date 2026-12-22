@@ -5,7 +5,7 @@ import i18n from "../i18n";
 import { api } from "../data/client";
 
 /** "Part c is empty", "Parts b and c are empty", or null. */
-export function emptyPartsWarning(parts: string[]): string | null {
+function emptyPartsWarning(parts: string[]): string | null {
   if (parts.length === 0) return null;
   const list = new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(parts);
   return i18n.t("emptyParts.parts", { ns: "exercise", count: parts.length, list });
@@ -15,7 +15,7 @@ export function emptyPartsWarning(parts: string[]): string | null {
  * The ids of the parts without an answer in a work.json's text: no final answer, and for an image part no capture sent
  * (`captured`, the parts with an `image_added`), since its answer is the capture, never `final`.
  */
-export function emptyWorkParts(content: string, captured: ReadonlySet<string> = new Set()): string[] {
+function emptyWorkParts(content: string, captured: ReadonlySet<string> = new Set()): string[] {
   try {
     const parts = (JSON.parse(content || "{}") as { parts?: { id?: unknown; final?: unknown }[] }).parts;
     return Array.isArray(parts)

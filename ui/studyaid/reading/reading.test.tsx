@@ -7,7 +7,7 @@ import { Activity, StrictMode } from "react";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter } from "react-router";
 import type { ReadingLookup } from "studyaid-client/reading";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test } from "vitest";
 import type { FlowMessage } from "../../api/studyaid";
 import { queryClient } from "../data/query";
 import i18n from "../i18n";
@@ -20,7 +20,6 @@ beforeEach(async () => {
   asked = [];
   // jsdom has no layout; closed, the keyboard's card is not drawn.
   localStorage.setItem("studyaid.keyboard.open", "off");
-  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   await i18n.changeLanguage("en");
   mockIPC((cmd, args) => {
     if (cmd === "studyaid_flows") return [];

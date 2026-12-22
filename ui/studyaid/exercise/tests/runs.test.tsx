@@ -23,11 +23,12 @@ afterEach(() => {
 const NO_TESTS: TestsView = { last: null, failing: [], never: [], passing: [] };
 
 /** Nexus's core: a run says what the test says, and each command is noted. */
-function fakeCore() {
+function fakeCore(refusal?: string) {
   const commands: string[] = [];
   let stream: Channel<unknown> | undefined;
   mockIPC((command, args) => {
     if (command === "studyaid_stream") {
+      if (refusal) throw { code: "refused", detail: { status: 409, message: refusal } };
       stream = (args as { onEvent: Channel<unknown> }).onEvent;
       commands.push("run");
     }
@@ -95,6 +96,17 @@ test("nothing runs over work that is not saved, and a run the server left halfwa
   await press("Run tests");
   await core.end();
   expect(screen.getByRole("status").textContent).toBe("studyAid failed");
+});
+
+test("a run whose window closed is still the server's, and can be stopped from the next one", async () => {
+  const core = fakeCore("The tests are already running");
+  render(page());
+  await press("Run tests");
+  expect(screen.getByRole("status").textContent).toBe("The tests are already running");
+  await press("Stop");
+  expect(core.commands).toEqual(["stop /api/exercises/pairs/tests"]);
+  expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+  expect(screen.getByRole("status").textContent).not.toContain("already");
 });
 
 test("a command that prints without end draws the screen a few times a second, and only its end is kept", async () => {

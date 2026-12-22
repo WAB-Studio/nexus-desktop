@@ -19,14 +19,6 @@ import ExercisePage from "./ExercisePage";
 
 beforeAll(async () => {
   standInForLayers();
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
   vi.spyOn(document, "hasFocus").mockReturnValue(true);
   await i18n.changeLanguage("en");
 });

@@ -257,6 +257,7 @@
   -webkit-line-clamp: 2;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-strong);
+  line-height: var(--line-height-tight);
   overflow-wrap: anywhere;
 }
 
@@ -264,18 +265,13 @@
   color: var(--color-text-muted);
 }
 
+/* How many are placed, beside or under them. */
 .map-unit-topics {
   display: flex;
-  gap: var(--space-2);
-  overflow: hidden;
+  flex-wrap: wrap;
+  column-gap: var(--space-2);
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-/* How many are placed gives way first. */
-.map-unit-topics > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: var(--line-height-tight);
 }

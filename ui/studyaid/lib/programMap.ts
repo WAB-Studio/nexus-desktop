@@ -13,11 +13,11 @@ import { courseLinks, isSketch, phases, unitEdges, unitLinks } from "./roadmap";
 
 export const CARD = { w: 300, head: 64 };
 /** A unit node inside a map card, the gaps between layers and rows, a sketch's outline line and width. */
-export const NODE = { w: 160, h: 56, layer: 36, row: 12, pad: 18, line: 30, sketch: 340 };
+export const NODE = { w: 160, h: 64, layer: 36, row: 12, pad: 18, line: 30, sketch: 340 };
 const GAP = { col: 112, row: 64 };
 const PAD = { left: 168, top: 40 };
 
-export interface Rect {
+interface Rect {
   x: number;
   y: number;
   w: number;
@@ -25,7 +25,7 @@ export interface Rect {
 }
 export type Point = [number, number];
 /** A course's own map, in card coordinates: its unit nodes and the links between them. */
-export interface SubMap {
+interface SubMap {
   w: number;
   h: number;
   nodes: (Rect & { unit: Unit; layer: number; row: number })[];
@@ -35,7 +35,7 @@ export interface Card extends Rect {
   course: Course;
   sub: SubMap;
 }
-export interface Edge {
+interface Edge {
   kind: "course" | "unit" | "alongside";
   /** The track whose color it takes (a unit another course waits for). */
   track?: string;
@@ -82,7 +82,7 @@ function grid(c: Course, edges: [string, string][]) {
 }
 
 /** A course's map inside its card: units by layer left to right, each link along its source's row and turning in the gap before its target; a sketch, its outline one per line. */
-export function subMap(c: Course): SubMap {
+function subMap(c: Course): SubMap {
   if (isSketch(c)) return { w: NODE.sketch, h: CARD.head + 8 + c.outline.length * NODE.line + NODE.pad, nodes: [], edges: [] };
   const edges = unitEdges(c);
   const g = grid(c, edges);

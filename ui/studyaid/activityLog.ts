@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, type RefObject } from "react";
 import { useLocation } from "react-router";
 import { localTs, type LogEntry } from "studyaid-client/activity-log";
 import { ApiError } from "../api/studyaid";
+import { inEditor } from "../common/code/inEditor";
 import { api } from "./data/client";
 
 const FLUSH_MS = 10_000;
@@ -59,7 +60,7 @@ function describe(element: Element) {
 /** Where the student is typing: the code editor, or the field's label. */
 function typingTarget(target: EventTarget | null) {
   if (!(target instanceof Element)) return "page";
-  if (target.closest(".monaco-editor")) return "editor";
+  if (inEditor(target)) return "editor";
   const field = target.closest("textarea, input, [contenteditable=true]");
   if (!field) return "page";
   const label = ["aria-label", "placeholder", "name"].map((name) => field.getAttribute(name)).find(Boolean);

@@ -5,7 +5,7 @@ import { Button } from "../../../common/Button";
 import { Icon } from "../../../common/Icon";
 import type { Runner } from "./runs";
 
-/** There while something runs. It ends when the server says so. */
+/** There while something runs, here or on the server alone. It ends when the server says so. */
 export function StopRun({ runner, ask }: { runner: Runner; ask: () => Promise<void> }) {
   const { t } = useTranslation("settings");
   const { mutate, isPending } = useMutation({ mutationFn: () => runner.stop(ask) });

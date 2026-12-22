@@ -1,5 +1,5 @@
 .view.reading {
-  max-width: calc(48em + 2 * var(--space-12));
+  max-width: calc(48em + 2 * var(--space-6));
 }
 
 .reading :is(p, h2, ul) {

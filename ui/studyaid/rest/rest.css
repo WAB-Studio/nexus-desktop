@@ -28,13 +28,6 @@
   margin: 0;
 }
 
-.rest-center > h1 {
-  font-size: var(--font-size-figure);
-}
-
-.rest-center > h1:focus-visible {
-  outline-offset: var(--space-1);
-}
 
 .rest-reason {
   max-width: 32em;
@@ -75,8 +68,7 @@
 }
 
 .capybara-body {
-  /* Brown in both themes. */
-  fill: color-mix(in srgb, color-mix(in srgb, var(--color-track-6) 45%, var(--color-track-3)) 60%, var(--color-text-faint));
+  fill: var(--color-capybara);
   animation: capybara-bob var(--bob) ease-in-out infinite;
 }
 

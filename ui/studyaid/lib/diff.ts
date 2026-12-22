@@ -42,7 +42,7 @@ export function diffWords(before: string, after: string): Piece[] {
 }
 
 /** Lines changed, as hunks with `context` unchanged lines around them; the rest is folded. */
-export type Hunk = { pieces: Piece[]; skippedBefore: number };
+type Hunk = { pieces: Piece[]; skippedBefore: number };
 
 export function hunks(pieces: Piece[], context = 2): { hunks: Hunk[]; skippedAfter: number } {
   const keep = pieces.map(() => false);

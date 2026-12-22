@@ -102,6 +102,8 @@ export function DesignerPanel(props: {
         <h2>{t("curriculumAgent.title")}</h2>
         <Button
           className="button button-small button-ghost"
+          aria-label={t("curriculumAgent.reset.confirm")}
+          title={t("curriculumAgent.reset.confirm")}
           disabled={busy || reset.isPending || entries.length === 0}
           onClick={() =>
             confirm.ask({
@@ -113,7 +115,7 @@ export function DesignerPanel(props: {
           }
         >
           <Icon svg={newIcon} />
-          {t("curriculumAgent.reset.confirm")}
+          <span className="designer-reset">{t("curriculumAgent.reset.confirm")}</span>
         </Button>
         {onClose && (
           <Button

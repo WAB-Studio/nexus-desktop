@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { useTranslation } from "react-i18next";
 import { MAX_CONTEXT_CHARS, MAX_SELECTED_CHARS, MAX_SELECTED_WORDS } from "studyaid-client/reading";
 import { Button } from "../../common/Button";
+import { inEditor } from "../../common/code/inEditor";
 import { Icon } from "../../common/Icon";
 import { quoteOf } from "../lib/quoteOf";
 import type { Quote } from "../lib/tutorQuotes";
@@ -26,7 +27,7 @@ function picked(screen: HTMLElement, asks: boolean, looksUp: boolean): Picked | 
   if (!selection?.rangeCount || selection.isCollapsed || !text) return null;
   const range = selection.getRangeAt(0);
   const start = range.startContainer instanceof Element ? range.startContainer : range.startContainer.parentElement;
-  if (!start || !screen.contains(range.commonAncestorContainer) || start.closest(".monaco-editor, textarea, input")) return null;
+  if (!start || !screen.contains(range.commonAncestorContainer) || inEditor(start) || start.closest("textarea, input")) return null;
   const at = range.getBoundingClientRect();
   if (!at.width && !at.height) return null;
   const quote = asks ? quoteOf(range, text) : null;
@@ -86,7 +87,17 @@ function Bar({ x, y, children }: { x: number; y: number; children: ReactNode }) 
     const element = bar.current!;
     // jsdom has none.
     element.showPopover?.();
-    return () => element.hidePopover?.();
+    // From the selection the next Tab is here: it is far in the page's order.
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Tab" || event.shiftKey || event.ctrlKey || event.altKey || element.contains(document.activeElement)) return;
+      event.preventDefault();
+      element.querySelector("button")!.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      element.hidePopover?.();
+    };
   }, []);
   return (
     <div

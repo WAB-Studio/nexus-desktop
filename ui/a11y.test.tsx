@@ -24,14 +24,6 @@ vi.mock("./api/bar", () => ({
 }));
 
 beforeAll(() => {
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   for (const size of ["clientHeight", "clientWidth"])
     Object.defineProperty(HTMLElement.prototype, size, { configurable: true, value: 800 });

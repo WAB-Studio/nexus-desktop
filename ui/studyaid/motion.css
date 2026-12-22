@@ -60,11 +60,6 @@
   animation: slide var(--duration-slide) var(--ease-enter) backwards;
 }
 
-.slide-from-start {
-  --from: calc(-1 * var(--distance-slide));
-  animation: slide var(--duration-slide) var(--ease-enter) backwards;
-}
-
 /* A quantity, so the eye reads how much. */
 .fill {
   transform-origin: left;

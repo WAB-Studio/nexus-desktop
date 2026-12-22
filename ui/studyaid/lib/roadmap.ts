@@ -69,7 +69,7 @@ export function unitEdges(c: Course): [string, string][] {
 }
 
 /** A link between units of different courses, `from` → `to` by unit id. */
-export interface UnitLink {
+interface UnitLink {
   from: string;
   to: string;
   kind: "after" | "related";
@@ -105,7 +105,7 @@ export function unitLinks(data: Curriculum): UnitLink[] {
 }
 
 /** A link between whole courses by key: the previous course of the track and each `after` not drawn between units, or an `alongside`; once per pair. */
-export interface CourseLink {
+interface CourseLink {
   from: string;
   to: string;
   kind: "after" | "alongside";

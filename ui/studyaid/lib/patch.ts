@@ -1,7 +1,7 @@
 // A unified git diff (diff.patch) as files → hunks → lines, with the line
 // numbers of both sides. Comments are anchored to the new-file number.
 
-export interface DiffLine {
+interface DiffLine {
   type: "add" | "del" | "ctx";
   /** Line number in the old file; null on an added line. */
   oldNo: number | null;
@@ -10,7 +10,7 @@ export interface DiffLine {
   text: string;
 }
 
-export interface DiffHunk {
+interface DiffHunk {
   header: string;
   lines: DiffLine[];
 }

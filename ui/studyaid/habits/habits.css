@@ -1,6 +1,3 @@
-.habits h1:focus-visible {
-  outline-offset: var(--space-1);
-}
 
 .habit-list {
   display: grid;
