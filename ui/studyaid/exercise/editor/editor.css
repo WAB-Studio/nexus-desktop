@@ -1,0 +1,80 @@
+.editor {
+  height: 100%;
+}
+
+.files {
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: var(--space-3) var(--space-2);
+  background: var(--color-surface);
+  font-size: var(--font-size-label);
+}
+
+.files > h2 {
+  margin: 0;
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  color: var(--color-text-muted);
+  font-family: var(--font-family);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-strong);
+}
+
+.files > .files-list + h2 {
+  margin-block-start: var(--space-4);
+}
+
+.files-list {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-family-mono);
+  list-style: none;
+}
+
+.files-list .files-list {
+  padding-inline-start: var(--space-4);
+}
+
+.files-list .disclosure-summary {
+  padding: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.files-list .disclosure-summary:hover {
+  color: var(--color-text);
+}
+
+.files-file {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: none;
+  border-radius: var(--radius-item);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.files-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.files-file:hover {
+  background: var(--color-subtle-hover);
+}
+
+.files-file[aria-current] {
+  background: var(--color-selected);
+  font-weight: var(--font-weight-medium);
+}
+
+.files-file > [role="img"] {
+  flex: none;
+  color: var(--color-text-muted);
+}
