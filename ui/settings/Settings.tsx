@@ -1,8 +1,9 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { checkUpdate, installUpdate, settings, type Settings as Saved } from "../api/settings";
 import { Button, Saving } from "../common/Button";
+import { Disclosure } from "../common/Disclosure";
 import { Skeleton } from "../common/Skeleton";
 import { useView } from "../journey/journey";
 import { TestMcpSwitch } from "../testing/TestMcpSwitch";
@@ -23,6 +24,8 @@ import { keepSection, lastSection, SECTIONS, type Section } from "./sections";
 import { StudyReminder } from "./StudyReminder";
 import { Voice } from "./Voice";
 import "./settings.css";
+
+const VoiceCredits = lazy(() => import("./VoiceCredits"));
 
 /**
  * Sets one setting: shows it at once, and on failure shows why and reloads what is really saved. Saves run one after
@@ -108,6 +111,14 @@ export function Settings() {
             <>
               <HeyNexus settings={current} save={save} />
               <Voice settings={current} save={save} reload={reload} />
+              <fieldset className="settings-group">
+                <legend>{t("settings.studyAidVoices")}</legend>
+                <Disclosure lazy summary={t("settings.voiceCredits")}>
+                  <Suspense>
+                    <VoiceCredits />
+                  </Suspense>
+                </Disclosure>
+              </fieldset>
             </>
           )
         );

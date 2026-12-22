@@ -271,3 +271,22 @@ kbd {
   color: var(--color-success);
   font-size: var(--font-size-sm);
 }
+
+/* Settings → Voice: who made studyAid's voices. */
+.voice-credits {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding-block-start: var(--space-3);
+  font-size: var(--font-size-label);
+}
+
+.voice-credits dt {
+  font-weight: var(--font-weight-strong);
+}
+
+.voice-credits dd {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}

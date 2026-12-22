@@ -145,6 +145,8 @@
     "medium": "{{size}} MB · Slow",
     "large-v3-turbo": "{{size}} MB · Slow, most accurate"
   },
+  "studyAidVoices": "studyAid's voices",
+  "voiceCredits": "Credits",
   "whisperInstalled": "Installed",
   "whisperDownload": "Download",
   "whisperDownloading": "Downloading… {{percent}}%",
