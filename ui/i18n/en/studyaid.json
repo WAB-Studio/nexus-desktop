@@ -25,6 +25,10 @@
       "update_required": {
         "title": "Update Nexus",
         "hint": "This version no longer works with studyAid. The update is in Settings › System."
+      },
+      "test_run": {
+        "title": "studyAid isn't in this test run",
+        "hint": "Its server with fixtures was not given to Nexus."
       }
     },
     "settings": "Open Settings",

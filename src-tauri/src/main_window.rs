@@ -159,10 +159,11 @@ pub fn open_inbox_edit(app: &AppHandle, id: &str, event: impl FnOnce()) {
     }
 }
 
-/// Opens the window on a view: a native entry (`settings`, `inbox`…) or a module's id. An open window gets
-/// `navigate`; a new one reads it from its address, so only a plain id is taken.
+/// Opens the window on a view: a native entry (`settings`, `inbox`…), a module's id or a place inside studyAid
+/// (`studyaid/roadmap`). An open window gets `navigate`; a new one reads it from its address, so only what one can hold
+/// as it is is taken.
 pub fn open_view(app: &AppHandle, view: &str) {
-    let id = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '-';
+    let id = |c: char| c.is_ascii_alphanumeric() || "_-/".contains(c);
     if view.is_empty() || !view.chars().all(id) {
         open(app);
     } else if app.get_window(LABEL).is_some() {

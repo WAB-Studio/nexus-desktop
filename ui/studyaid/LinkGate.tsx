@@ -8,7 +8,7 @@ import { useLink } from "./data/live";
 
 /** With these nothing works until the person does something in Nexus. */
 const IN_SETTINGS = ["sign_in_required", "update_required"];
-const FINAL = [...IN_SETTINGS, "not_allowed"];
+const FINAL = [...IN_SETTINGS, "not_allowed", "test_run"];
 const KNOWN = [...FINAL, "unreachable", "restarting"];
 
 /** The screens, while the server is there. Without it they go on under a line that says so, hidden only when there is
@@ -35,7 +35,7 @@ function Problem({ code, whole }: { code: string; whole: boolean }) {
       {t("studyaid.view.settings")}
     </Button>
   ) : (
-    code !== "not_allowed" && (
+    !FINAL.includes(code) && (
       <ActionButton className={button} action={() => reconnect().catch(() => {})}>
         {t("retry", { ns: "common" })}
       </ActionButton>

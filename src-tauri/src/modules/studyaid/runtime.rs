@@ -18,6 +18,7 @@ use crate::adapters::studyaid::Backend;
 use crate::commands::modules::{MODULES_CHANGED, Registry};
 use crate::main_window::LABEL;
 use crate::ports::activity::ActivityStore;
+use crate::testing::LEAVING;
 
 /// To the window, a `Link`, when it changes.
 const LINK: &str = "studyaid-link";
@@ -45,6 +46,8 @@ pub fn setup(app: &App) {
     let handle = app.handle().clone();
     app.listen(MODULES_CHANGED, move |_| follow(&handle));
     let handle = app.handle().clone();
+    app.listen(LEAVING, move |_| look(&handle, None));
+    let handle = app.handle().clone();
     tauri::async_runtime::spawn(async move {
         while tokens.changed().await.is_ok() {
             // Not at each refresh: only what `follow` looks at counts.
@@ -68,10 +71,13 @@ pub fn setup(app: &App) {
 
 /// Called when anything `server` looks at may have changed: the switch, the terms, the sign-in, a test run.
 pub fn follow(app: &AppHandle) {
+    look(app, server(app));
+}
+
+fn look(app: &AppHandle, now: Option<String>) {
     let Some(ready) = app.try_state::<Ready>() else {
         return;
     };
-    let now = server(app);
     let changed = ready.0.send_if_modified(|was| {
         let changed = *was != now;
         *was = now;

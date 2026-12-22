@@ -38,6 +38,7 @@ use crate::adapters::whisper::model::{DEFAULT_MODEL, MODELS, WhisperModel};
 use crate::bar;
 use crate::ports::audio::AudioCapture;
 use crate::settings::SettingsState;
+use crate::testing::hearing::Ears;
 
 /// Event with each `Update`, for the window that dictates (a download's, for every window that doesn't).
 pub const DICTATION_CHANGED: &str = "dictation-changed";
@@ -194,7 +195,11 @@ pub fn setup(app: &App, capture: Arc<dyn AudioCapture>) -> tauri::Result<()> {
     let engine = Arc::new(Engine::new(cpu.clone()));
     let microphone = Microphone::new(capture);
     // studyAid listens with the same engine and model (RF-35).
-    crate::modules::studyaid::voice::setup(app, engine.clone(), microphone.clone())?;
+    let ears = Ears {
+        app: app.handle().clone(),
+        real: engine.clone(),
+    };
+    crate::modules::studyaid::voice::setup(app, Arc::new(ears), microphone.clone())?;
     app.manage(Dictation {
         phase: Mutex::new(Phase::Idle),
         sessions: AtomicU64::new(0),

@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
 
 use chrono::{DateTime, Days, Local, NaiveTime, Utc};
@@ -32,6 +32,8 @@ pub struct Work {
     wake: Notify,
     /// Offered and not started.
     left: AtomicUsize,
+    /// A test run pauses every job; a scenario may want this one.
+    tested: AtomicBool,
 }
 
 #[derive(Deserialize)]
@@ -81,6 +83,11 @@ impl Work {
         self.wake.notify_one();
     }
 
+    pub fn test(&self, on: bool) {
+        self.tested.store(on, Ordering::Relaxed);
+        self.wake();
+    }
+
     /// For as long as Nexus runs. `server`: as in `News::listen`.
     pub async fn follow(
         &self,
@@ -100,7 +107,7 @@ impl Work {
                 continue;
             }
             let gate = jobs.gate().await;
-            let wait = if *gate {
+            let wait = if *gate && !self.tested.load(Ordering::Relaxed) {
                 EVERY
             } else {
                 match self.look(backend, flows, &mut started).await {

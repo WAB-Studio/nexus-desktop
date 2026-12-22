@@ -25,6 +25,10 @@
       "update_required": {
         "title": "Actualiza Nexus",
         "hint": "Esta versión ya no funciona con studyAid. La actualización está en Configuración › Sistema."
+      },
+      "test_run": {
+        "title": "studyAid no está en esta prueba",
+        "hint": "No se le dio a Nexus su servidor con datos de ejemplo."
       }
     },
     "settings": "Abrir Configuración",

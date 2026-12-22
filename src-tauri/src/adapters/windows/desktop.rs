@@ -5,7 +5,7 @@
 use std::io::Cursor;
 use std::time::{Duration, Instant};
 
-use uiautomation::inputs::{Keyboard, Mouse};
+use uiautomation::inputs::{Keyboard, Mouse, MouseButton};
 use uiautomation::types::{Handle, Point};
 use uiautomation::{UIAutomation, UIElement, UITreeWalker};
 use windows::Win32::Foundation::{HWND, POINT, RECT};
@@ -16,12 +16,12 @@ use windows::Win32::Graphics::Gdi::{
 };
 use windows::Win32::Storage::Xps::{PRINT_WINDOW_FLAGS, PrintWindow};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, SendInput,
-    VIRTUAL_KEY,
+    INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE,
+    MOUSEEVENTF_WHEEL, MOUSEINPUT, SendInput, VIRTUAL_KEY,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     GetCursorPos, GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId,
-    PW_RENDERFULLCONTENT,
+    PW_RENDERFULLCONTENT, WHEEL_DELTA,
 };
 
 use crate::ports::PortError;
@@ -31,6 +31,8 @@ use crate::ports::PortError;
 const MAX_DEPTH: usize = 25;
 const MAX_NODES: usize = 800;
 const MAX_TIME: Duration = Duration::from_secs(5);
+/// What the page takes to scroll, smoothly, before it is looked at again.
+const SCROLLED: Duration = Duration::from_millis(400);
 
 #[derive(Debug, Clone)]
 pub struct Node {
@@ -42,13 +44,6 @@ pub struct Node {
     pub rect: [i32; 4],
     pub focused: bool,
     pub enabled: bool,
-}
-
-impl Node {
-    pub fn center(&self) -> (i32, i32) {
-        let [x, y, w, h] = self.rect;
-        (x + w / 2, y + h / 2)
-    }
 }
 
 /// The control view of each window, depth first; offscreen elements are left out. `true`: the tree was cut.
@@ -250,6 +245,40 @@ pub fn png(frame: &Frame) -> Result<Vec<u8>, PortError> {
 
 pub fn click(x: i32, y: i32) -> Result<(), PortError> {
     Mouse::new().click(&Point::new(x, y)).map_err(failed)
+}
+
+/// The left button pressed at `from`, moved to `to` as a hand would and let go there.
+pub fn drag(from: (i32, i32), to: (i32, i32)) -> Result<(), PortError> {
+    let point = |(x, y)| Point::new(x, y);
+    Mouse::set_cursor_pos(&point(from)).map_err(failed)?;
+    Mouse::new()
+        .drag_to(MouseButton::LEFT, &point(to))
+        .map_err(failed)
+}
+
+/// The wheel turned over `at` to move what is under it by `pixels` of the page; down when positive.
+pub fn scroll(at: (i32, i32), pixels: f64) -> Result<(), PortError> {
+    /// `WHEEL_DELTA` is a notch, which Chromium takes as this many pixels with Windows' own setting.
+    const NOTCH: f64 = 100.0;
+    let (x, y) = at;
+    Mouse::set_cursor_pos(&Point::new(x, y)).map_err(failed)?;
+    let turn = (-pixels / NOTCH * f64::from(WHEEL_DELTA)) as i32;
+    let wheel = INPUT {
+        r#type: INPUT_MOUSE,
+        Anonymous: INPUT_0 {
+            mi: MOUSEINPUT {
+                mouseData: turn as u32,
+                dwFlags: MOUSEEVENTF_WHEEL,
+                ..Default::default()
+            },
+        },
+    };
+    // SAFETY: plain Win32 call with a local array of the declared size.
+    if unsafe { SendInput(&[wheel], size_of::<INPUT>() as i32) } != 1 {
+        return Err(failed("input blocked"));
+    }
+    std::thread::sleep(SCROLLED);
+    Ok(())
 }
 
 /// Literal text, no special keys. Every character goes as a Unicode key event, whatever the keyboard layout: the

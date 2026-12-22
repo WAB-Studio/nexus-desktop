@@ -1,5 +1,6 @@
 import { lazy, type ComponentType } from "react";
 import { createMemoryRouter, createPath, useRouteError } from "react-router";
+import { onStudyAidPlace, STUDYAID_PLACE } from "../window/navigate";
 import { remember, restored } from "../window/reloadState";
 import { queryClient } from "./data/query";
 import { Layout, NotFound } from "./Layout";
@@ -35,10 +36,8 @@ function Rethrow(): never {
   throw useRouteError();
 }
 
-/** The last place, for a reload (F5); another sidebar entry leaves the router as it is. */
-const PLACE = "studyaid.place";
-
-/** Nexus's window has one address: studyAid's live here, in memory. */
+/** Nexus's window has one address: studyAid's live here, in memory; the last one is for a reload (F5), as another sidebar
+ * entry leaves the router as it is. */
 export const router = createMemoryRouter(
   [
     {
@@ -47,9 +46,10 @@ export const router = createMemoryRouter(
       children: ROUTES.map(({ path, View, ...screen }) => ({ path, handle: screen, element: <View /> })),
     },
   ],
-  { initialEntries: [restored(PLACE) ?? "/"] },
+  { initialEntries: [restored(STUDYAID_PLACE) ?? "/"] },
 );
-router.subscribe(({ location }) => remember(PLACE, createPath(location)));
+router.subscribe(({ location }) => remember(STUDYAID_PLACE, createPath(location)));
+onStudyAidPlace((address) => void router.navigate(address));
 
 /** Another person signs in, or the test MCP changes whose data this is: nothing read before shows again. */
 export function startOver() {

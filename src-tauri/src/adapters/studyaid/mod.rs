@@ -47,15 +47,15 @@ pub enum StudyAidError {
     NotAllowed,
     #[error("this version is too old")]
     UpdateRequired,
+    /// No server on fixtures was given to the test run (`testing::fakes::studyaid`).
+    #[error("not in this test run")]
+    TestRun,
     /// `message` is the server's, for the student.
     #[error("refused with {status}")]
     Refused { status: u16, message: String },
     /// An error of the server's own, or an answer that can't be read.
     #[error("failed")]
     Failed,
-    /// Laid out and not written yet. It goes with the last command that answers it.
-    #[error("not built yet")]
-    NotBuilt,
 }
 
 impl StudyAidError {
@@ -67,9 +67,9 @@ impl StudyAidError {
             Self::SignInRequired => "sign_in_required",
             Self::NotAllowed => "not_allowed",
             Self::UpdateRequired => "update_required",
+            Self::TestRun => "test_run",
             Self::Refused { .. } => "refused",
             Self::Failed => "failed",
-            Self::NotBuilt => "not_built",
         }
     }
 }
@@ -181,6 +181,7 @@ pub fn refusal(status: u16, body: &[u8]) -> StudyAidError {
     match (status, code) {
         (401, _) => StudyAidError::SignInRequired,
         (403, Some("not_invited")) => StudyAidError::NotAllowed,
+        (403, Some("test_run")) => StudyAidError::TestRun,
         (426, _) => StudyAidError::UpdateRequired,
         (502..=504, _) => StudyAidError::Restarting,
         (400..=499, _) => answer.map_or(StudyAidError::Failed, |a| StudyAidError::Refused {

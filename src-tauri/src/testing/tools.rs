@@ -8,17 +8,19 @@ use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use rmcp::model::{
     CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, ListToolsResult,
-    PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool,
+    PaginatedRequestParams, ServerCapabilities, ServerConfig,
 };
 use rmcp::service::{RequestContext, RoleServer};
 use rmcp::{ErrorData, ServerHandler};
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tauri_plugin_global_shortcut::GlobalShortcutExt;
 use tauri_plugin_updater::UpdaterExt;
 
+use super::catalog::{MAX_WAIT, tools};
+use super::hearing::Speech;
 use super::keys::{self, Keys, type_in_nexus};
-use super::{Scenario, TestMcp, reset};
+use super::{Scenario, TestMcp, reset, studyaid};
 use crate::adapters::deepgram::Deepgram;
 use crate::adapters::session::Session;
 use crate::adapters::windows::desktop;
@@ -33,106 +35,6 @@ const HISTORY_ROWS: usize = 50;
 const LOG_LINES: usize = 200;
 /// A tool call that takes longer answers with an error instead of hanging the session.
 const CALL_LIMIT: Duration = Duration::from_secs(20);
-/// `wait_bar`'s longest wait, inside `CALL_LIMIT`.
-const MAX_WAIT: Duration = Duration::from_secs(15);
-
-fn tools() -> Vec<Tool> {
-    let window = json!({ "type": "string", "enum": ["main", "bar", "meeting-prompt"], "description": "Nexus window; the one in front if left out" });
-    let text = |description: &str| json!({ "type": "string", "description": description });
-    let tool = |name: &'static str, description: &'static str, properties: Value| {
-        let required: Vec<&String> = properties
-            .as_object()
-            .unwrap()
-            .keys()
-            .filter(|k| *k != "window" && *k != "view")
-            .collect();
-        let schema = json!({ "type": "object", "properties": properties, "required": required });
-        Tool::new(
-            name,
-            description,
-            serde_json::from_value::<Map<String, Value>>(schema).unwrap(),
-        )
-    };
-    vec![
-        tool(
-            "screenshot",
-            "PNG of a Nexus window",
-            json!({ "window": window }),
-        ),
-        tool(
-            "ui_tree",
-            "UI Automation tree of the visible Nexus windows (or one): role, name, automation id, rectangle, focus. Each line starts with the [ref] that `click` takes",
-            json!({ "window": window }),
-        ),
-        tool(
-            "click",
-            "Clicks the center of an element from the last ui_tree",
-            json!({ "ref": { "type": "integer", "minimum": 0 } }),
-        ),
-        tool(
-            "type",
-            "Types literal text into the Nexus window in front",
-            json!({ "text": text("Text to type") }),
-        ),
-        tool(
-            "press",
-            "Presses one key in the Nexus window in front",
-            json!({ "key": text("Any single character, or a name: enter, esc, tab, space, up, down, left, right, backspace, delete, home, end, pageup, pagedown, f1…f12") }),
-        ),
-        tool(
-            "hotkey",
-            "Presses a key combination in the Nexus window in front, or one of Nexus's global shortcuts anywhere",
-            json!({ "keys": text("Like ctrl+shift+k or alt+space") }),
-        ),
-        tool(
-            "read_state",
-            "The bar (closed, idle, thinking, card with its action and fields, answer, choices, error with its code), background sync jobs, history, modules, notifications, meetings, the server each module points to and what the fakes received",
-            json!({}),
-        ),
-        tool(
-            "wait_bar",
-            "Waits until the bar isn't thinking (at most timeout_ms, up to 15000) and returns what it shows, as read_state's bar",
-            json!({ "timeout_ms": { "type": "integer", "minimum": 0, "maximum": 15000 } }),
-        ),
-        tool(
-            "open_main_window",
-            "Opens the main window or brings it to the front, on a view if given",
-            json!({ "view": text("Optional: settings, inbox, history, sync, or a module's id (homefund, nodex, meetings…)") }),
-        ),
-        tool("read_logs", "Last lines of Nexus's log file", json!({})),
-        tool(
-            "set_scenario",
-            "Puts the fakes, Claude and the meetings in a state",
-            json!({ "name": { "type": "string", "enum": ["fake", "inbox_3", "homefund_down", "offline", "no_claude_session", "two_meetings", "drive_down"] } }),
-        ),
-        tool(
-            "real_meters",
-            "Meetings' meters before recording hear this PC's real microphone and audio (on) or the fake tones (off, the default). Recordings always hear the fake tones; the meters only measure, nothing is kept or sent. Reopen the Meetings view or change a source to apply",
-            json!({ "on": { "type": "boolean" } }),
-        ),
-        tool(
-            "meeting_live_line",
-            "Adds a finished line to a recording's live transcript, as if Deepgram heard it; a line of the others' that asks me something gets the fake copilot's answer (with [skip] in it, the fake says it asks nothing)",
-            json!({ "meeting": { "type": "integer", "minimum": 0, "description": "The recording's place in start order, 0 the first" }, "speaker": { "type": "string", "enum": ["others", "me"] }, "text": text("What was said") }),
-        ),
-        tool(
-            "nodex_note",
-            "As the person on Nodex's website: moves a note the fake Nodex wrote in this run (its id or title) to the trash, restores it, or deletes it for good. Answers its id",
-            json!({ "note": text("The note's id or title"), "state": { "type": "string", "enum": ["trashed", "restored", "deleted"] } }),
-        ),
-        tool("app_version", "The version of Nexus running", json!({})),
-        tool(
-            "install_update",
-            "Checks for a newer signed version now; if there is one it downloads, installs and restarts Nexus (the test MCP comes back on with the same key and scenario, on the address in test-mcp-address.txt if the port changed). Returns what it found",
-            json!({}),
-        ),
-        tool(
-            "reset",
-            "Clears what the fakes received and the history saved in this test run; back to the fake scenario",
-            json!({}),
-        ),
-    ]
-}
 
 #[derive(Clone)]
 pub struct Tester<R: Runtime>(AppHandle<R>);
@@ -161,7 +63,7 @@ impl<R: Runtime> Tester<R> {
                     return Err(failed("no Nexus window is open"));
                 }
                 let (nodes, cut) = blocking(move || desktop::tree(&windows)).await?;
-                *test.targets.lock().unwrap() = nodes.iter().map(desktop::Node::center).collect();
+                *test.targets.lock().unwrap() = nodes.iter().map(|node| node.rect).collect();
                 let mut text = render(&nodes);
                 if cut {
                     text += "\n… cut: the tree was too deep, too large or too slow to read";
@@ -169,13 +71,29 @@ impl<R: Runtime> Tester<R> {
                 ok(&text)
             }
             "click" => {
-                self.nexus_in_front()?;
-                let target = args["ref"]
-                    .as_u64()
-                    .and_then(|r| test.targets.lock().unwrap().get(r as usize).copied());
-                let (x, y) = target.ok_or_else(|| failed("unknown ref: call ui_tree first"))?;
+                let middle = json!({ "x": 0.5, "y": 0.5 });
+                let (x, y) = self.point(args, &middle)?;
                 blocking(move || desktop::click(x, y)).await?;
                 ok("clicked")
+            }
+            "click_at" => {
+                let (x, y) = self.point(args, args)?;
+                blocking(move || desktop::click(x, y)).await?;
+                ok("clicked")
+            }
+            "drag" => {
+                let from = self.point(args, &args["from"])?;
+                let to = self.point(args, &args["to"])?;
+                blocking(move || desktop::drag(from, to)).await?;
+                ok("dragged")
+            }
+            "scroll" => {
+                let at = self.point(args, &json!({ "x": 0.5, "y": 0.5 }))?;
+                let [.., height] = self.element(args)?;
+                let pixels = args["pages"].as_f64().unwrap_or(1.0) * f64::from(height);
+                let pixels = pixels / self.scale();
+                blocking(move || desktop::scroll(at, pixels)).await?;
+                ok("scrolled")
             }
             "type" => {
                 self.nexus_in_front()?;
@@ -203,12 +121,25 @@ impl<R: Runtime> Tester<R> {
             }
             "read_state" => ok(&serde_json::to_string_pretty(&self.state().await?).unwrap()),
             "wait_bar" => {
-                let wait = Duration::from_millis(args["timeout_ms"].as_u64().unwrap_or(10_000));
                 let state = match self.bar_open() {
-                    true => test.bar.settled(wait.min(MAX_WAIT)).await,
+                    true => test.bar.settled(waited(args)).await,
                     false => closed(),
                 };
                 ok(&serde_json::to_string_pretty(&state).unwrap())
+            }
+            "wait_studyaid" => {
+                let state = studyaid::settled(app, waited(args)).await;
+                ok(&serde_json::to_string_pretty(&state).unwrap())
+            }
+            "studyaid_say" => {
+                test.started_at_ms().ok_or_else(super::off)?;
+                let unsure = args["unsure"].as_array().into_iter().flatten();
+                let unsure = unsure.filter_map(Value::as_str).map(Into::into);
+                test.speaker.say(Speech {
+                    text: args["text"].as_str().unwrap_or_default().into(),
+                    unsure: unsure.collect(),
+                });
+                ok("said from now on")
             }
             "open_main_window" => {
                 app.emit(main_window::OPEN_REQUESTED, args["view"].as_str())
@@ -314,6 +245,42 @@ impl<R: Runtime> Tester<R> {
             .is_some_and(|w| w.is_visible().unwrap_or(false))
     }
 
+    /// Where the element `ref` of the last `ui_tree` is.
+    fn element(&self, args: &Value) -> Result<[i32; 4], PortError> {
+        let test = self.0.state::<TestMcp>();
+        let targets = test.targets.lock().unwrap();
+        let target = args["ref"]
+            .as_u64()
+            .and_then(|r| targets.get(r as usize).copied());
+        target.ok_or_else(|| failed("unknown ref: call ui_tree first"))
+    }
+
+    /// A point of that element, `{ x, y }` from 0 to 1, on the screen: only with Nexus in front, as it gets the input.
+    fn point(&self, args: &Value, inside: &Value) -> Result<(i32, i32), PortError> {
+        self.nexus_in_front()?;
+        let [left, top, width, height] = self.element(args)?;
+        let along = |from: i32, length: i32, part: &Value| -> Result<i32, PortError> {
+            let part = part.as_f64().filter(|part| (0.0..=1.0).contains(part));
+            let part = part.ok_or_else(|| failed("x and y go from 0 to 1"))?;
+            // Its last pixel, not the first one past it.
+            Ok(from + (f64::from(length - 1) * part).round() as i32)
+        };
+        Ok((
+            along(left, width, &inside["x"])?,
+            along(top, height, &inside["y"])?,
+        ))
+    }
+
+    /// Of the window in front: its pixels for each of the page's.
+    fn scale(&self) -> f64 {
+        let front = desktop::foreground_window();
+        let windows = self.0.windows().into_values();
+        windows
+            .filter(|w| w.hwnd().is_ok_and(|hwnd| hwnd.0 as isize == front))
+            .find_map(|w| w.scale_factor().ok())
+            .unwrap_or(1.0)
+    }
+
     fn nexus_in_front(&self) -> Result<(), PortError> {
         if desktop::foreground_process() != std::process::id() {
             return Err(failed("no Nexus window is in front: open one first"));
@@ -356,6 +323,7 @@ impl<R: Runtime> Tester<R> {
             "meetings": meetings,
             "meetingPrompts": prompts,
             "notifications": test.notices.list(),
+            "studyaid": studyaid::state(app),
         }))
     }
 
@@ -443,6 +411,11 @@ pub(super) async fn blocking<T: Send + 'static>(
     tauri::async_runtime::spawn_blocking(work)
         .await
         .map_err(failed)?
+}
+
+fn waited(args: &Value) -> Duration {
+    let wait = args["timeout_ms"].as_u64().unwrap_or(10_000);
+    Duration::from_millis(wait).min(MAX_WAIT)
 }
 
 fn closed() -> Value {

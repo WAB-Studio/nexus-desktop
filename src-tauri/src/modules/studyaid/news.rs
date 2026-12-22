@@ -115,10 +115,14 @@ impl News {
             if started.elapsed() > MAX_RETRY {
                 delay = FIRST_RETRY;
             }
-            // Only an update or another account helps: no use trying by itself.
+            // Only an update, another account or another test run helps: no use trying by itself.
             let settled = matches!(
                 down,
-                Some(StudyAidError::UpdateRequired | StudyAidError::NotAllowed)
+                Some(
+                    StudyAidError::UpdateRequired
+                        | StudyAidError::NotAllowed
+                        | StudyAidError::TestRun
+                )
             );
             tokio::select! {
                 () = sleep(delay), if !settled => delay = (delay * 2).min(MAX_RETRY),

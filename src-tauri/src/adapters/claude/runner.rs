@@ -19,6 +19,7 @@ use tokio::time::{Instant, sleep, timeout};
 
 use super::process::{IDLE, Output, Process, STOP_GRACE};
 use crate::ports::PortError;
+use crate::testing::{self, FakeClaude};
 
 /// How long past its own limit (`limits.timeoutMs`, which the sidecar keeps) a task may go on.
 const BACKSTOP: Duration = Duration::from_secs(2 * 60);
@@ -44,6 +45,8 @@ pub struct Runner {
     cwd: PathBuf,
     /// Off in the test MCP's scenarios without Claude.
     reachable: Arc<AtomicBool>,
+    /// In a test run: who answers instead of Claude.
+    fake: Mutex<Option<FakeClaude>>,
     next_id: AtomicU64,
     state: Mutex<State>,
 }
@@ -108,9 +111,14 @@ impl Runner {
             script,
             cwd,
             reachable,
+            fake: Mutex::default(),
             next_id: AtomicU64::default(),
             state: Mutex::default(),
         }
+    }
+
+    pub fn pretend(&self, fake: Option<FakeClaude>) {
+        *self.fake.lock().unwrap() = fake;
     }
 
     /// Runs a task (`AgentTask`) and answers its `TaskResult`, whatever happens to it. `stop` turning true is the
@@ -122,6 +130,10 @@ impl Runner {
         mut stop: watch::Receiver<bool>,
         said: &UnboundedSender<Said>,
     ) -> Value {
+        let fake = *self.fake.lock().unwrap();
+        if let Some(fake) = fake {
+            return testing::tasks::run(fake, &task, back, &mut stop, said).await;
+        }
         let started = Utc::now();
         let session = Session::of(&task);
         let limit = task["limits"]["timeoutMs"].as_u64();

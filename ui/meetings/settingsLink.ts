@@ -1,6 +1,6 @@
 // Meetings' settings live in the Meetings view, behind its gear, as Meeting Transcriber's. A link from anywhere (the
 // key banner, a notification, Settings) opens them there on one page.
-import { navigate } from "../window/navigate";
+import { goInStudyAid, navigate } from "../window/navigate";
 
 /** The view id a notification or the core sends for a page: `meetings-settings` or `meetings-settings-<page>`. */
 const PREFIX = "meetings-settings";
@@ -32,8 +32,13 @@ export function onMeetingsSettings(listener: Listener) {
   };
 }
 
-/** A view id from the core: `meetings-settings[-page]` opens Meetings ⚙ and becomes `meetings`. */
+/** A view id from the core: `meetings-settings[-page]` opens Meetings ⚙ and becomes `meetings`; `studyaid/<address>` opens
+ * studyAid there. */
 export function routed(view: string | null): string | null {
+  if (view?.startsWith("studyaid/")) {
+    goInStudyAid(view.slice("studyaid".length));
+    return "studyaid";
+  }
   if (view === null || !view.startsWith(PREFIX)) return view;
   pending = view.slice(PREFIX.length + 1) || null;
   listeners.forEach((listener) => listener(pending ?? null));

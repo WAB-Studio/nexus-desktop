@@ -5,15 +5,19 @@
 
 mod audio;
 mod bar_state;
+mod catalog;
 mod copilot;
 pub mod fakes;
 pub mod focus;
+pub mod hearing;
 mod keys;
 mod notices;
 pub mod pc;
 mod saved;
 mod scenario;
 mod server;
+mod studyaid;
+pub mod tasks;
 mod tools;
 
 use std::fs;
@@ -27,6 +31,7 @@ use tauri::{App, AppHandle, Emitter, Manager, Runtime};
 
 use crate::adapters::bearer::{new_key, same};
 use crate::adapters::claude::ClaudeInterpreter;
+use crate::adapters::claude::runner::Runner;
 use crate::adapters::session::Session;
 use crate::adapters::store::SqlCipherStore;
 use crate::core::background::{BackgroundJobs, JOBS};
@@ -34,6 +39,7 @@ use crate::core::held_notifier::HeldNotifier;
 use crate::modules::meetings::detect::DetectedMeeting;
 use crate::modules::meetings::runtime::MeetingsState;
 use crate::modules::meetings::{self, forget, manifest};
+use crate::modules::studyaid::work::Work;
 use crate::ports::meeting_store::MeetingStore;
 use crate::ports::{Notifier, PortError};
 use crate::tray;
@@ -44,9 +50,13 @@ pub use notices::Notices;
 use notices::RecordingNotifier;
 use saved::Saved;
 pub use scenario::{Scenario, recorded};
+pub use tasks::FakeClaude;
 
 /// `TestMcpStatus`, whenever it turns on or off.
 pub const TEST_MCP_CHANGED: &str = "test-mcp-changed";
+/// To studyAid's module, before the apps point to other servers: nothing of one may reach the other. It looks for its
+/// server again once they do.
+pub const LEAVING: &str = "test-mcp-leaving";
 const LIFETIME: Duration = Duration::from_secs(6 * 60 * 60);
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -84,10 +94,11 @@ pub struct TestMcp {
     running: Mutex<Option<Running>>,
     /// Meetings the `two_meetings` scenario adds to what the OS reports.
     meetings: Mutex<Vec<DetectedMeeting>>,
-    /// Center of each element of the last `ui_tree`, by its ref.
-    targets: Mutex<Vec<(i32, i32)>>,
+    /// Each element of the last `ui_tree`, by its ref: its left, top, width and height on the screen.
+    targets: Mutex<Vec<[i32; 4]>>,
     pub notices: Arc<Notices>,
     bar: BarState,
+    speaker: hearing::Speaker,
     /// One tool call at a time: two at once (UI Automation, input) left one hung and lost the session.
     calls: tokio::sync::Mutex<()>,
 }
@@ -265,7 +276,8 @@ async fn activate<R: Runtime>(
         expires_at_ms,
         scenario,
     } = saved;
-    let fakes = Arc::new(Fakes::default());
+    let studyaid = fakes::studyaid::Fixtures::given();
+    let fakes = Arc::new(Fakes::default().with_studyaid(studyaid));
     let (fakes_url, fakes_task) = fakes::serve(fakes.clone()).await.map_err(failed)?;
     let (port, server_task) = match server::serve(app.clone(), port).await {
         Ok(served) => served,
@@ -308,6 +320,9 @@ async fn activate<R: Runtime>(
     }
     app.state::<Arc<SqlCipherStore>>()
         .set_test_run(Some(started_at_ms as i64));
+    leaving(app);
+    app.state::<Arc<Runner>>()
+        .pretend(Some(FakeClaude::Answers));
     app.state::<Session>().mcp.use_fakes(Some(fakes_url));
     if let Some(meetings) = app.try_state::<MeetingsState>() {
         meetings
@@ -350,6 +365,7 @@ pub async fn stop<R: Runtime>(app: &AppHandle<R>) -> Result<(), PortError> {
     test.meetings.lock().unwrap().clear();
     test.notices.stop();
     test.bar.clear();
+    test.speaker.say(Default::default());
     if let Some(meetings) = app.try_state::<MeetingsState>() {
         meetings
             .lock()
@@ -358,6 +374,10 @@ pub async fn stop<R: Runtime>(app: &AppHandle<R>) -> Result<(), PortError> {
     }
     app.state::<ClaudeInterpreter>().set_reachable(true);
     changed(app);
+    leaving(app);
+    if let Some(work) = app.try_state::<Arc<Work>>() {
+        work.test(false);
+    }
     // The run's own meetings may still be processing against the fakes: their tries end first.
     let jobs = app.try_state::<BackgroundJobs>();
     let mut sync = match &jobs {
@@ -370,6 +390,7 @@ pub async fn stop<R: Runtime>(app: &AppHandle<R>) -> Result<(), PortError> {
             let _ = fs::remove_file(marker);
         }
         app.state::<Session>().mcp.use_fakes(None);
+        app.state::<Arc<Runner>>().pretend(None);
         app.state::<Arc<SqlCipherStore>>().set_test_run(None);
         if let (Some(paused), Some(jobs)) = (sync.as_mut(), &jobs) {
             **paused = false;
@@ -387,6 +408,7 @@ fn reset<R: Runtime>(app: &AppHandle<R>, since: u64) -> Result<(), PortError> {
     let test = app.state::<TestMcp>();
     if let Some((fakes, _)) = test.fakes() {
         fakes.clear();
+        test.speaker.say(Default::default());
         test.notices.start();
     }
     forget_since(app, since)
@@ -444,6 +466,10 @@ fn changed<R: Runtime>(app: &AppHandle<R>) {
     let status = app.state::<TestMcp>().status();
     tray::set_testing(app, status.on);
     let _ = app.emit(TEST_MCP_CHANGED, status);
+}
+
+fn leaving<R: Runtime>(app: &AppHandle<R>) {
+    let _ = app.emit(LEAVING, ());
 }
 
 fn off() -> PortError {
