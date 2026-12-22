@@ -1,0 +1,82 @@
+.formula {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.formula-switch {
+  justify-self: start;
+}
+
+.formula-field {
+  /* MathLive's text for screen readers, placed against the page, would stretch it. */
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--button-height);
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-item);
+  background: var(--color-control);
+  color: var(--color-text);
+  font-size: var(--font-size-section);
+  --caret-color: var(--color-accent);
+  --selection-background-color: var(--color-selection);
+  --selection-color: var(--color-text);
+  --contains-highlight-background-color: var(--color-subtle-hover);
+}
+
+.formula-field::part(placeholder) {
+  color: var(--color-text-muted);
+}
+
+.formula-field::part(virtual-keyboard-toggle),
+.formula-field::part(menu-toggle) {
+  color: var(--color-text-muted);
+}
+
+.formula-field::part(virtual-keyboard-toggle):hover,
+.formula-field::part(menu-toggle):hover {
+  background: var(--color-subtle-hover);
+  color: var(--color-text);
+}
+
+.formula-field:focus-within {
+  border-color: var(--color-accent);
+  outline: var(--border-width) solid var(--color-accent);
+}
+
+.formula-field[read-only] {
+  background: transparent;
+}
+
+.formula-preview {
+  overflow-x: auto;
+}
+
+/* MathLive's keyboard is at the window's foot, and makes room for itself with the body's padding: inside its height, so
+   the page gets shorter instead of the window scrolling. */
+body {
+  box-sizing: border-box;
+}
+
+.ML__keyboard {
+  --keyboard-background: var(--color-sidebar);
+  --keyboard-border: var(--color-border);
+  --keyboard-accent-color: var(--color-accent);
+  --keyboard-toolbar-text: var(--color-text-soft);
+  --keyboard-toolbar-text-active: var(--color-accent);
+  --keyboard-toolbar-background-hover: var(--color-control-hover);
+  --keycap-background: var(--color-surface);
+  --keycap-background-hover: var(--color-control-hover);
+  --keycap-text: var(--color-text);
+  --keycap-shift-text: var(--color-link);
+  --keycap-border: var(--color-border);
+  --keycap-border-bottom: var(--color-control-border);
+  --keycap-secondary-background: var(--color-selected);
+  --keycap-secondary-background-hover: var(--color-control-hover);
+  --keycap-secondary-text: var(--color-text);
+  --keycap-secondary-border: var(--color-border);
+  --keycap-secondary-border-bottom: var(--color-control-border);
+}

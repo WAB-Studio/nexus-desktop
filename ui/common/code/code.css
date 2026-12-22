@@ -1,0 +1,72 @@
+.code {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+.code-grow {
+  height: auto;
+}
+
+.code-box {
+  height: 100%;
+}
+
+/* Monaco takes numbers, not styles: it reads its letters' size from here. */
+.code-measure {
+  position: absolute;
+  display: inline-block;
+  width: 1em;
+  height: 1lh;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-loose);
+  visibility: hidden;
+}
+
+/* A diff's lines: a sign says it too, not only the colour. */
+.code-added {
+  background: var(--color-success-tint);
+}
+
+.code-removed {
+  background: var(--color-danger-tint);
+}
+
+.code-header {
+  background: var(--color-tint-calm);
+}
+
+.code-sign-added::before {
+  color: var(--color-success);
+  content: "+";
+}
+
+.code-sign-removed::before {
+  color: var(--color-danger);
+  content: "−";
+}
+
+.code-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  cursor: pointer;
+}
+
+.code-add::before {
+  content: "+";
+}
+
+/* Over Monaco's text, which can't be selected as a page's. */
+.code-note {
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height);
+  user-select: text;
+}
