@@ -10,11 +10,14 @@ import { useConfirm } from "../../common/useConfirm";
 import { ActionError } from "../common/ActionError";
 import { api, keys } from "../data/client";
 import { CourseLogo } from "./CourseLogo";
+import { useCurriculum } from "./useCurriculum";
 
 /** The saved versions of a track's courses, or of all, newest first. Restoring one makes it a new version. */
 export function Versions({ track, onClose }: { track: string | null; onClose: () => void }) {
   const { t, i18n } = useTranslation("settings");
   const queries = useQueryClient();
+  const { data: curriculum } = useCurriculum();
+  const trackName = (id: string) => curriculum?.tracks.find((each) => each.id === id)?.name ?? id;
   const { data, error, refetch } = useQuery({ queryKey: keys.curriculumHistory, queryFn: api.curriculumHistory });
   const restore = useMutation({
     mutationFn: api.restoreCurriculum,
@@ -25,7 +28,7 @@ export function Versions({ track, onClose }: { track: string | null; onClose: ()
   const versions = data?.filter((version) => track === null || version.track === track);
   return (
     <Dialog
-      title={track === null ? t("curriculum.allVersions") : t("curriculum.versionsOf", { track })}
+      title={track === null ? t("curriculum.allVersions") : t("curriculum.versionsOf", { track: trackName(track) })}
       description={t("curriculum.versionsHint")}
       size="wide"
       onClose={onClose}
@@ -38,7 +41,7 @@ export function Versions({ track, onClose }: { track: string | null; onClose: ()
       {versions?.length === 0 && <p className="view-message">{t("curriculum.noVersions")}</p>}
       <ul className="syllabus-versions">
         {versions?.map((version) => {
-          const name = t("curriculum.version", { track: version.track, level: version.level, version: version.version });
+          const name = t("curriculum.version", { track: trackName(version.track), level: version.level, version: version.version });
           return (
             <li key={version.id} className="item">
               <CourseLogo track={version.track} level={version.level} />
@@ -56,7 +59,7 @@ export function Versions({ track, onClose }: { track: string | null; onClose: ()
                 onClick={() =>
                   confirm.ask({
                     title: t("curriculum.restore.title", { version: version.version }),
-                    description: t("curriculum.restore.description", { track: version.track, level: version.level }),
+                    description: t("curriculum.restore.description", { track: trackName(version.track), level: version.level }),
                     confirm: t("curriculum.restore.confirm"),
                     onConfirm: () => restore.mutate(version.id),
                   })

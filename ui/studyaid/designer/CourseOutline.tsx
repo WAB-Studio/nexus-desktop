@@ -3,6 +3,7 @@ import { sizeOf, type CurriculumProposal, type FieldChange } from "studyaid-clie
 import { courseKey } from "studyaid-client/programs";
 import { CourseLogo } from "../curriculum/CourseLogo";
 import { Relations } from "../curriculum/Relations";
+import { courseName } from "../lib/roadmap";
 import { Change, Fields, type Mark } from "./Change";
 
 /** A course as the proposal leaves it: its units and topics with their size, what is new or changed marked, and what goes
@@ -46,7 +47,7 @@ export function CourseOutline({ proposal, course: key }: { proposal: CurriculumP
     <div className="proposal-box">
       <p className="proposal-row">
         <CourseLogo track={course.track} level={course.level} preview={course} />
-        <span className="proposal-name">{key}</span>
+        <span className="proposal-name">{courseName(course, proposal.curriculum)}</span>
         <span className="proposal-note">
           {course.outline.length
             ? t("proposal.sketch", { outline: course.outline.join(", ") })
