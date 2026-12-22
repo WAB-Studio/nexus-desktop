@@ -73,6 +73,10 @@ jobs:
         run: |
           echo "$NEXUS_WHISPER_VULKAN_SHA256  whisper-vulkan-x64.zip" | sha256sum -c
           gh release upload "${{ steps.version.outputs.tag }}" whisper-vulkan-x64.zip
+      # RF-35: what studyAid's voices run on, which tauri.release.json puts beside nexus.exe.
+      - name: ONNX Runtime
+        shell: pwsh
+        run: scripts/onnxruntime.ps1
       # tauri.sidecar.json's beforeBuildCommand builds the UI and the sidecar.
       - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # action-v1.0.0
         env:

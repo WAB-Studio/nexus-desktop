@@ -169,7 +169,10 @@ fn listen(
         };
         match open.read() {
             Ok(samples) => {
-                if let Some(score) = detector.push(&samples) {
+                // Whoever took the microphone since the last check is talking to someone else.
+                if let Some(score) = detector.push(&samples)
+                    && !busy()
+                {
                     heard(score, detector.clip());
                     // The dictation it starts takes the microphone: check now, not in a second.
                     checked = None;
@@ -365,20 +368,18 @@ mod tests {
         assert_eq!(opened.get(), Some(0.9));
     }
 
-    /// The release merges `tauri.sidecar.json` over `tauri.conf.json` as a JSON merge patch: a list of resources
-    /// there was replaced by the sidecar's map, and 0.1.18 shipped without the models.
+    /// The release merges its two files over `tauri.conf.json` as JSON merge patches: a list of resources there was
+    /// replaced by the sidecar's map, and 0.1.18 shipped without the models.
     #[test]
     fn the_release_bundles_the_models_where_setup_looks() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-        let read = |name: &str| -> serde_json::Value {
-            serde_json::from_str(&std::fs::read_to_string(dir.join(name)).unwrap()).unwrap()
-        };
-        let mut resources = read("tauri.conf.json")["bundle"]["resources"].clone();
-        let sidecar = read("tauri.sidecar.json")["bundle"]["resources"].clone();
-        let (Some(base), Some(extra)) = (resources.as_object_mut(), sidecar.as_object()) else {
-            panic!("bundle.resources must be maps in both files, or the merge drops one");
-        };
-        base.extend(extra.clone());
+        let mut base = serde_json::Map::new();
+        for name in ["tauri.conf.json", "tauri.sidecar.json", "tauri.release.json"] {
+            let file = std::fs::read_to_string(dir.join(name)).unwrap();
+            let file: serde_json::Value = serde_json::from_str(&file).unwrap();
+            let resources = file["bundle"]["resources"].as_object();
+            base.extend(resources.expect("a map, or the merge drops the others").clone());
+        }
         let (glob, target) = base
             .iter()
             .find(|(_, target)| target.as_str() == Some(&format!("{MODELS}/")))
@@ -392,5 +393,7 @@ mod tests {
             assert!(source.join(file).is_file(), "{file} missing for {target}");
         }
         assert!(base.contains_key("../sidecar/claude/dist/sidecar.mjs"));
+        let library = "onnxruntime.dll";
+        assert_eq!(base["binaries/voice/onnxruntime.dll"], library);
     }
 }
