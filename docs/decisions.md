@@ -390,6 +390,12 @@ component and reaches every instance.
 - The manual (`manual/Manual`) is one component, for its page and for a card beside an exercise. `opening` says which link
   was followed: a new one goes to its section, the same one comes back to where it was left. It counts no time: the
   exercise's screen counts all that is used in it.
+- Whoever takes what the student says uses `voice/`: `DictatedBox` for their own words, `useChatDictation` in a chat's box,
+  `SpokenBox` for an answer in the language they study, whose recording the server keeps, `useMicrophone` for anything
+  else. The microphone is one: opened for another box, it first gives the last one its words. Leaving a screen, typing or an
+  error never drops what was said.
+- What studyAid plays goes through `voice/sound.ts`, one thing at a time and nothing while it records: the app's voice, and
+  Windows' own when that one can't say it.
 - What the student is writing and has not sent is kept with `useKept`, under a key a finished draft empties, never only in
   its component.
 
