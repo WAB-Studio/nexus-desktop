@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "./Button";
 import { Dialog } from "./Dialog";
@@ -30,7 +31,8 @@ export function useConfirm() {
           <Button
             className="button button-primary"
             onClick={() => {
-              close();
+              // The focus is back where it was before the action may turn that off.
+              flushSync(close);
               asked.onConfirm();
             }}
           >

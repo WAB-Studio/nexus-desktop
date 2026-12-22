@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import { useImperativeHandle, useLayoutEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useAction } from "./useAction";
 import "./common.css";
@@ -17,16 +17,28 @@ export function Saving({ children }: { children?: ReactNode }) {
   );
 }
 
-/** A button that can show it is working: `pending` adds a spinner, sets aria-busy and turns it off. */
+/** A button that can show it is working: `pending` adds a spinner, sets aria-busy and turns it off. Off, it loses the
+ * focus: it has it back once it ends, unless the person went elsewhere. */
 export function Button({
   pending = false,
   disabled,
   children,
   type = "button",
+  ref,
   ...rest
 }: ComponentProps<"button"> & { pending?: boolean }) {
+  const own = useRef<HTMLButtonElement>(null);
+  useImperativeHandle(ref, () => own.current!);
+  const focused = useRef(false);
+  // Read before the commit that turns it off, which already takes the focus away.
+  if (pending && own.current && !own.current.disabled) focused.current = document.activeElement === own.current;
+  useLayoutEffect(() => {
+    if (pending || !focused.current) return;
+    focused.current = false;
+    if (document.activeElement === document.body) own.current?.focus();
+  }, [pending]);
   return (
-    <button {...rest} type={type} disabled={disabled || pending} aria-busy={pending || undefined}>
+    <button {...rest} ref={own} type={type} disabled={disabled || pending} aria-busy={pending || undefined}>
       {pending && <Spinner />}
       {children}
     </button>
