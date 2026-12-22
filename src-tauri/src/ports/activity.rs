@@ -72,4 +72,6 @@ pub trait ActivityStore: Send + Sync {
     /// RF-60: what studyAid said of the week when it was last read; it replaces the one kept.
     fn save_study_goals(&self, goals: &StudyGoals) -> Result<(), PortError>;
     fn study_goals(&self) -> Result<Option<StudyGoals>, PortError>;
+    /// They were another account's.
+    fn forget_study_goals(&self) -> Result<(), PortError>;
 }

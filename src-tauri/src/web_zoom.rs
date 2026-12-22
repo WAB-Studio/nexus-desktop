@@ -22,7 +22,7 @@ pub fn percent(app: &AppHandle, module: &str) -> u32 {
     app.state::<SettingsState>().get().zoom_of(module)
 }
 
-/// Opens `webview` (the module's website or its tab) at `module`'s saved zoom and follows the person's zooming
+/// Opens `webview` (the module's website) at `module`'s saved zoom and follows the person's zooming
 /// from then on.
 pub fn follow(app: &AppHandle, webview: &Webview, module: &str) -> tauri::Result<()> {
     webview.set_zoom(factor(percent(app, module)))?;
@@ -64,20 +64,15 @@ fn set(app: &AppHandle, module: &str, percent: u32) -> Result<(), SettingsError>
     Ok(())
 }
 
-/// On the website `label` and its tab (RF-34), if open.
+/// On the website `label`, if open.
 fn apply(app: &AppHandle, label: &str, percent: u32) {
     // Off WebView2's zoom event, like the focus change in `main_window::focus_sidebar`.
-    let (app, labels) = (
-        app.clone(),
-        [label.to_string(), crate::web_tab::label(label)],
-    );
+    let (app, label) = (app.clone(), label.to_string());
     tauri::async_runtime::spawn(async move {
-        for label in labels {
-            if let Some(webview) = app.get_webview(&label)
-                && let Err(e) = webview.set_zoom(factor(percent))
-            {
-                log::warn!("website zoom not set: {e}");
-            }
+        if let Some(webview) = app.get_webview(&label)
+            && let Err(e) = webview.set_zoom(factor(percent))
+        {
+            log::warn!("website zoom not set: {e}");
         }
     });
 }

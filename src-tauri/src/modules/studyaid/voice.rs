@@ -1,26 +1,18 @@
-//! Nexus's local voice for studyAid's page (RF-35): the page starts the microphone, then stops it
-//! and gets the text, transcribed on this PC by the same engine as the bar's dictation (RF-06).
-//! Only studyAid's webview can call it (capabilities/studyaid.json, RNF-08).
+//! studyAid's voice, all of it on this PC (RF-35). Listening: the page starts the microphone, then stops it and gets the
+//! text, heard by the same engine as the bar's dictation (RF-06), or a recording kept with its words. Speaking: what
+//! the server says to say, as a sound the page plays through the media scheme.
 
 use std::sync::{Arc, Mutex};
 use std::thread;
 
 use serde::Serialize;
-use tauri::{App, Manager};
+use serde_json::Value;
+use tauri::{App, AppHandle, Manager};
 
+use crate::adapters::studyaid::{ApiRequest, StudyAidError};
 use crate::dictation::recorder::Recorder;
 use crate::ports::audio::AudioCapture;
 use crate::ports::speech::SpeechToText;
-
-/// `window.nexus.dictation` in studyAid's page: it detects Nexus by it and uses it instead of the
-/// browser's voice. Errors reject with `{ code, detail }`.
-pub const BRIDGE: &str = r#"Object.defineProperty(window, "nexus", { value: Object.freeze({
-  dictation: Object.freeze({
-    start: () => window.__TAURI_INTERNALS__.invoke("studyaid_start_dictation"),
-    stop: (language) => window.__TAURI_INTERNALS__.invoke("studyaid_stop_dictation", { language }),
-    cancel: () => window.__TAURI_INTERNALS__.invoke("studyaid_stop_dictation", { language: null }),
-  }),
-}) });"#;
 
 /// Reaches the page as `{ code, detail }`.
 #[derive(Debug, Serialize, thiserror::Error)]
@@ -32,6 +24,28 @@ pub enum VoiceError {
     Microphone(String),
     #[error("transcription: {0}")]
     Transcription(String),
+    #[serde(untagged)]
+    #[error(transparent)]
+    Server(#[from] StudyAidError),
+}
+
+/// A recording the server keeps (`KeptRecording`, `app/shared/recordings.ts`).
+#[derive(Debug, Clone, Serialize)]
+pub struct Take {
+    pub recording: String,
+    /// As the server keeps it; `null` when it could not be heard.
+    pub heard: Value,
+    /// Plays it back, through the media scheme.
+    pub path: String,
+}
+
+/// A sound ready to play.
+#[derive(Debug, Clone, Serialize)]
+pub struct Said {
+    /// For the media scheme.
+    pub path: String,
+    /// How long it is, which is what shadowing compares with.
+    pub seconds: f64,
 }
 
 pub struct Voice {
@@ -88,11 +102,21 @@ impl Voice {
             .map_err(|e| VoiceError::Transcription(e.to_string()))
     }
 
-    /// Drops a recording, as when studyAid's view closes.
+    /// Drops a recording, as when Nexus's window closes.
     pub fn cancel(&self) {
         if let Some(recorder) = self.recording.lock().unwrap().take() {
-            // Its audio is not wanted: studyAid's view closed.
+            // Its audio is not wanted.
             let _ = recorder.stop();
         }
     }
+}
+
+/// Stops the recording and keeps it on the server with the words heard in it. Blocking work goes off this task.
+pub async fn keep(_app: &AppHandle, _language: String) -> Result<Take, VoiceError> {
+    Err(StudyAidError::NotBuilt.into())
+}
+
+/// The sound of what `request` answers to say (a word, a card, a turn of a conversation).
+pub async fn say(_app: &AppHandle, _request: ApiRequest) -> Result<Said, VoiceError> {
+    Err(StudyAidError::NotBuilt.into())
 }

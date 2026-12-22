@@ -16,6 +16,7 @@ use super::supabase::{SupabaseAuth, SupabaseConfig};
 use crate::commands::modules::{MODULES_CHANGED, Registry};
 use crate::core::reminders::Reminders;
 use crate::modules::reminders::mcp::ReminderTools;
+use crate::modules::studyaid;
 use crate::ports::meeting_store::MeetingStore;
 use crate::ports::{PortError, SecretStore};
 use crate::screen::HeldScreen;
@@ -53,8 +54,11 @@ impl Session {
 /// Needs the `SecretStore` and the meetings' store already managed (`adapters::keyring::setup`, meetings' runtime).
 pub fn setup(app: &App) {
     let secrets = app.state::<Arc<dyn SecretStore>>();
-    let connections: Connections = serde_json::from_str(include_str!("../../connections.json"))
+    let mut connections: Connections = serde_json::from_str(include_str!("../../connections.json"))
         .expect("invalid connections.json");
+    if let Some(url) = studyaid_url() {
+        connections.apps.insert(studyaid::ID.into(), url);
+    }
     let supabase = Arc::new(SupabaseAuth::new(
         connections.supabase,
         secrets.inner().clone(),
@@ -103,11 +107,23 @@ pub fn setup(app: &App) {
     tauri::async_runtime::spawn(async move {
         loop {
             feed_claude(&handle);
+            studyaid::runtime::follow(&handle);
             mcp.declared.notified().await;
         }
     });
     let handle = app.handle().clone();
     app.listen(MODULES_CHANGED, move |_| feed_claude(&handle));
+}
+
+/// studyAid's server, which is not in the repo: it comes with the build, and a debug build takes another at run time.
+/// Only https in a release: the token goes with every request.
+fn studyaid_url() -> Option<String> {
+    let given = cfg!(debug_assertions)
+        .then(|| std::env::var("NEXUS_STUDYAID_URL").ok())
+        .flatten();
+    let url = given.or_else(|| option_env!("NEXUS_STUDYAID_URL").map(Into::into))?;
+    // A build without it leaves the module without a server.
+    (url.starts_with("https://") || (cfg!(debug_assertions) && !url.is_empty())).then_some(url)
 }
 
 /// Claude answers questions (RF-05) by reading the enabled modules through `Reads`, may look at the screen

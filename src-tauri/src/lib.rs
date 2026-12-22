@@ -17,18 +17,16 @@ mod nexus_views;
 mod notifications;
 mod other_screen;
 mod placement;
+mod quit;
 mod settings;
 mod slack;
 mod tray;
 mod tray_menu;
 pub mod updater;
 mod wake;
-mod web_tab;
 mod web_zoom;
 
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
-use std::time::Duration;
 
 use tauri::Manager;
 
@@ -54,8 +52,8 @@ pub fn run() {
         // Right after: everything below can log.
         .plugin(logging::plugin())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        // Its link script would catch every `target="_blank"` click in every webview, studyAid's included, and send
-        // it to a command no webview may call: studyAid's manual never opened (RF-34). Nexus opens links itself.
+        // Its link script would catch every `target="_blank"` click in every webview and send it to a command no webview
+        // may call. Nexus opens links itself.
         .plugin(
             tauri_plugin_opener::Builder::new()
                 .open_js_links_on_click(false)
@@ -71,6 +69,10 @@ pub fn run() {
         .register_asynchronous_uri_scheme_protocol(
             commands::meeting_player::SCHEME,
             commands::meeting_player::serve,
+        )
+        .register_asynchronous_uri_scheme_protocol(
+            modules::studyaid::media::SCHEME,
+            commands::studyaid_media::serve,
         )
         .setup(|app| {
             // A failed start says why in the log before Nexus exits (RNF-11).
@@ -198,9 +200,6 @@ pub fn run() {
             commands::window::hide_web_views,
             commands::window::web_zoom,
             commands::window::reset_web_zoom,
-            commands::window::web_tab,
-            commands::window::choose_web_tab,
-            commands::window::close_web_tab,
             commands::settings::settings,
             commands::settings::appearance,
             commands::settings::set_language,
@@ -254,8 +253,30 @@ pub fn run() {
             commands::dictation::download_whisper_gpu,
             commands::dictation::cancel_whisper_gpu,
             commands::dictation::remove_whisper_gpu,
-            commands::studyaid::studyaid_start_dictation,
-            commands::studyaid::studyaid_stop_dictation,
+            commands::studyaid::studyaid_request,
+            commands::studyaid::studyaid_stream,
+            commands::studyaid::studyaid_stop_stream,
+            commands::studyaid::studyaid_link,
+            commands::studyaid::studyaid_reconnect,
+            commands::studyaid_flows::studyaid_run_flow,
+            commands::studyaid_flows::studyaid_watch_flow,
+            commands::studyaid_flows::studyaid_stop_flow,
+            commands::studyaid_flows::studyaid_flows,
+            commands::studyaid_files::studyaid_open_file,
+            commands::studyaid_files::studyaid_edit_file,
+            commands::studyaid_files::studyaid_flush_work,
+            commands::studyaid_files::studyaid_unsaved_files,
+            commands::studyaid_files::studyaid_file_conflict,
+            commands::studyaid_files::studyaid_resolve_file,
+            commands::studyaid_files::studyaid_active,
+            commands::studyaid_files::studyaid_away,
+            commands::studyaid_voice::studyaid_start_recording,
+            commands::studyaid_voice::studyaid_stop_recording,
+            commands::studyaid_voice::studyaid_stop_dictation,
+            commands::studyaid_voice::studyaid_cancel_recording,
+            commands::studyaid_voice::studyaid_say,
+            commands::studyaid_draw::studyaid_drawing,
+            commands::studyaid_draw::studyaid_drawn,
             commands::reminders::upcoming_reminders,
             commands::reminders::cancel_upcoming_reminder,
             commands::reminders::move_reminder,
@@ -285,7 +306,7 @@ pub fn run() {
     };
     app.run(|app, event| {
         if let tauri::RunEvent::ExitRequested { code, api, .. } = &event
-            && wait_for_send(app, *code)
+            && quit::held(app, *code)
         {
             api.prevent_exit();
             return;
@@ -295,30 +316,6 @@ pub fn run() {
             modules::meetings::runtime::end_on_exit(app);
         }
     });
-}
-
-/// RF-09: a quit while a confirmed phrase is being sent waits for the app's answer (at most `QUIT_WAIT`, once),
-/// so it is recorded as sent or failed instead of left for the next start to mark failed. An update's restart
-/// can't be held: Tauri ignores `prevent_exit` then.
-fn wait_for_send(app: &tauri::AppHandle, code: Option<i32>) -> bool {
-    const QUIT_WAIT: Duration = Duration::from_secs(10);
-    static WAITED: AtomicBool = AtomicBool::new(false);
-    let Some(outbox) = app.try_state::<Arc<crate::core::outbox::Outbox>>() else {
-        return false;
-    };
-    if code == Some(tauri::RESTART_EXIT_CODE)
-        || !outbox.sending()
-        || WAITED.swap(true, Ordering::SeqCst)
-    {
-        return false;
-    }
-    let (app, outbox) = (app.clone(), outbox.inner().clone());
-    tauri::async_runtime::spawn(async move {
-        // Waited at most `QUIT_WAIT`; past it Nexus quits anyway and the next start marks the send failed.
-        let _ = tokio::time::timeout(QUIT_WAIT, outbox.idle()).await;
-        app.exit(code.unwrap_or(0));
-    });
-    true
 }
 
 /// Every part's setup, in order.
@@ -376,7 +373,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     adapters::claude::setup(app, saved.claude_model)?;
     commands::meetings_settings::apply(app.handle(), &saved.meetings);
     adapters::session::setup(app);
-    modules::studyaid::server::setup(app);
+    modules::studyaid::runtime::setup(app);
     main_window::setup(app);
     modules::connect(app);
     adapters::windows::toast::setup(app);

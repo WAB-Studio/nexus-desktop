@@ -5,6 +5,9 @@
   },
   "bundle": {
     "externalBin": ["binaries/nexus-node"],
-    "resources": { "../sidecar/claude/dist/sidecar.mjs": "sidecar.mjs" }
+    "resources": {
+      "../sidecar/claude/dist/sidecar.mjs": "sidecar.mjs",
+      "../sidecar/claude/dist/studyaid.mjs": "studyaid.mjs"
+    }
   }
 }

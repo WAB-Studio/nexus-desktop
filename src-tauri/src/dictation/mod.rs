@@ -168,7 +168,7 @@ pub fn setup(app: &App, capture: Arc<dyn AudioCapture>) -> tauri::Result<()> {
     crate::adapters::whisper::pack::discard_parts(&pack_dir);
     let cpu = Arc::new(WhisperStt::new(DEFAULT_MODEL.path(&models_dir)));
     let engine = Arc::new(Engine::new(cpu.clone()));
-    // studyAid's page dictates with the same engine and model (RF-35).
+    // studyAid's view dictates with the same engine and model (RF-35).
     crate::modules::studyaid::voice::setup(app, engine.clone(), capture.clone());
     app.manage(Dictation {
         phase: Mutex::new(Phase::Idle),
