@@ -142,7 +142,7 @@ test("a turn started before the window closed is found again with all it said, a
   };
   type Message = FlowMessage<"tutor-turn">;
   const watchers: Channel<Message>[] = [];
-  const said: Message[] = [{ kind: "event", event: "delta", data: { text: "Because " } }];
+  const said: Message[] = [{ kind: "event", atMs: 0, event: "delta", data: { text: "Because " } }];
   mockIPC(
     (cmd, args) => {
       if (cmd === "studyaid_flows") return [turn];
@@ -177,7 +177,7 @@ test("a turn started before the window closed is found again with all it said, a
   await screen.findByText("Because");
   cleanup();
 
-  said.push({ kind: "event", event: "delta", data: { text: "it loops" } });
+  said.push({ kind: "event", atMs: 0, event: "delta", data: { text: "it loops" } });
   open();
   await screen.findByText("Because it loops");
   await act(async () => watchers.at(-1)!.onmessage({ kind: "done", value: null }));

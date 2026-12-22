@@ -105,7 +105,8 @@ export interface FlowInfo<F extends FlowName = FlowName> {
 }
 
 export type FlowMessage<F extends FlowName> =
-  | ({ kind: "event" } & FlowEvent<F>)
+  /** `atMs`: when it was said, also for one heard again. */
+  | ({ kind: "event"; atMs: number } & FlowEvent<F>)
   | { kind: "done"; value: FlowValue<F> }
   | ({ kind: "failed" } & Failure);
 
