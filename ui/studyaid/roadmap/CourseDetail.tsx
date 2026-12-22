@@ -9,7 +9,6 @@ import { rounded, unitLanes, type Point } from "../lib/programMap";
 import { courseName, courseShare, isSketch, phases, roman, topicCounts, type UnitState } from "../lib/roadmap";
 import { percent } from "../lib/syllabus";
 import { TRACK_LOCKED, trackColor } from "../lib/trackColor";
-import { useTextSize } from "../textSize";
 import { DOT, UnitDot } from "./UnitDot";
 
 interface Props {
@@ -66,15 +65,13 @@ const LANE = { first: DOT, gap: 20, step: 12, after: 18 };
 
 /** A built course's units top to bottom, a dot each on one line; a link that skips rows takes a lane beside it. */
 function UnitList({ course, data, progress, states }: Props) {
-  const [textSize] = useTextSize();
-  const row = (ROW * Number(textSize)) / 100;
   const color = trackColor(data, course.track);
   const { units, links, lanes } = unitLanes(course);
   const gutter = LANE.first + (lanes ? LANE.gap + (lanes - 1) * LANE.step : 0) + LANE.after;
-  const middle = (index: number) => index * row + row / 2;
+  const middle = (index: number) => index * ROW + ROW / 2;
   return (
     <div className="unit-list">
-      <svg width={gutter} height={units.length * row} aria-hidden>
+      <svg width={gutter} height={units.length * ROW} aria-hidden>
         {links.map(({ from, to, lane }) => {
           const x = LANE.first + LANE.gap + lane * LANE.step;
           const [start, end]: Point[] = [[LANE.first, middle(from)], [LANE.first, middle(to)]];
@@ -100,7 +97,7 @@ function UnitList({ course, data, progress, states }: Props) {
         {units.map((unit) => {
           const count = topicCounts(unit.topics.filter((topic) => !topic.retired), progress?.topics);
           return (
-            <li key={unit.id} data-state={states.get(unit.id)} style={{ height: row }}>
+            <li key={unit.id} data-state={states.get(unit.id)} style={{ height: ROW }}>
               <span className="unit-list-name" title={unit.name}>
                 {unit.name}
               </span>

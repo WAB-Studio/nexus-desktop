@@ -94,17 +94,6 @@
   --color-brand-active: var(--color-accent);
 }
 
-/* Its sizes are fixed: the bars and menus follow the text size as a whole; the panel beside the drawing, whose height it
-   works out itself, only in its text. */
-.excalidraw .App-toolbar-container,
-.excalidraw .main-menu-trigger,
-.excalidraw .App-menu_top__left .dropdown-menu,
-.excalidraw .layer-ui__wrapper__footer,
-.excalidraw .Island:has(.properties-content),
-.excalidraw .context-menu {
-  zoom: var(--text-scale, 1);
-}
-
 .excalidraw .App-menu__left :is(h3, legend, label) {
   font-size: var(--font-size-sm);
 }

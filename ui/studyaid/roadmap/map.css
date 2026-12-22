@@ -20,19 +20,7 @@
   outline-offset: calc(-1 * var(--focus-width));
 }
 
-/* The map's boxes have fixed sizes, so its text does too, whatever the text size setting: one zooms instead. */
-.viewport-box {
-  --map-font-xs: calc(var(--font-size-xs) / var(--text-scale));
-  --map-font-sm: calc(var(--font-size-sm) / var(--text-scale));
-  --map-font-label: calc(var(--font-size-label) / var(--text-scale));
-  --map-font-md: calc(var(--font-size-md) / var(--text-scale));
-}
-
 .viewport-stage {
-  --font-size-xs: var(--map-font-xs);
-  --font-size-sm: var(--map-font-sm);
-  --font-size-label: var(--map-font-label);
-  --font-size-md: var(--map-font-md);
   position: relative;
   font-size: var(--font-size-label);
   line-height: var(--line-height-tight);

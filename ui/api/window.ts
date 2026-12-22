@@ -1,6 +1,7 @@
 // The full window's embedded websites: each one is a separate webview laid over the content area (RF-08).
 import { invoke } from "./invoke";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 
 /** Physical pixels of the window: CSS pixels times `devicePixelRatio`, which follows the window's zoom too. */
 export interface Bounds {
@@ -25,7 +26,13 @@ export const webZoom = (module: string) => invoke<number>("web_zoom", { module }
 
 export const resetWebZoom = (module: string) => invoke<void>("reset_web_zoom", { module });
 
-/** A website's zoom changed (`web_zoom::WEB_ZOOM`). */
+/** One step closer, or away. A website does its own: this is for a view of Nexus. */
+export const stepWebZoom = (module: string, closer: boolean) => invoke<void>("step_web_zoom", { module, closer });
+
+/** Of this whole window. */
+export const zoomWindow = (percent: number) => getCurrentWebview().setZoom(percent / 100);
+
+/** The zoom of a website or of studyAid changed (`web_zoom::WEB_ZOOM`). */
 export const onWebZoom = (handler: (module: string, percent: number) => void) =>
   listen<{ module: string; percent: number }>("web-zoom", (event) =>
     handler(event.payload.module, event.payload.percent),

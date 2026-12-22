@@ -17,32 +17,31 @@ const CLOSE = 1.4;
 const DRAG = 3;
 
 /** Pan and zoom of a `w` × `h` stage, and what the box that shows it listens to. Hidden and shown again it is where it was:
- * it is fitted when it first shows and when its size changes. `whole`: the scale its text is read at. `start`:
- * where it opens from when all of it would be too small to read. */
-function useViewport(w: number, h: number, whole: number, start: number) {
+ * it is fitted when it first shows and when its size changes. `start`: where it opens from when all of it would be too small to read. */
+function useViewport(w: number, h: number, start: number) {
   const box = useRef<HTMLDivElement>(null);
   const asFitted = useRef(true);
   const [view, setView] = useState({ x: 0, y: 0, k: 1 });
   const fit = useCallback(
     (least = ZOOM.least) => {
       const { clientWidth, clientHeight } = box.current!;
-      const k = Math.min(CLOSE * whole, Math.max(least, Math.min((clientWidth - 2 * MARGIN) / w, (clientHeight - 2 * MARGIN) / h)));
+      const k = Math.min(CLOSE, Math.max(least, Math.min((clientWidth - 2 * MARGIN) / w, (clientHeight - 2 * MARGIN) / h)));
       const room = clientWidth - w * k;
       const under = clientHeight - h * k;
       asFitted.current = true;
       setView({ k, x: room > 2 * MARGIN ? room / 2 : Math.max(room - MARGIN, Math.min(MARGIN, MARGIN - start * k)), y: Math.max(MARGIN, Math.min(3 * MARGIN, under / 2)) });
     },
-    [w, h, whole, start],
+    [w, h, start],
   );
   const fitted = useRef<typeof fit>(null);
   useLayoutEffect(() => {
-    if (fitted.current !== fit) fit(LEGIBLE * whole);
+    if (fitted.current !== fit) fit(LEGIBLE);
     fitted.current = fit;
     // The panel beside it opened, or the window changed: again, unless the person has moved it.
-    const resized = new ResizeObserver(() => asFitted.current && fit(LEGIBLE * whole));
+    const resized = new ResizeObserver(() => asFitted.current && fit(LEGIBLE));
     resized.observe(box.current!);
     return () => resized.disconnect();
-  }, [fit, whole]);
+  }, [fit]);
 
   const pan = useCallback((x: number, y: number) => {
     asFitted.current &&= !x && !y;
@@ -143,10 +142,10 @@ function useViewport(w: number, h: number, whole: number, start: number) {
  * to pan; pinch, Ctrl and the wheel, its buttons or + − 0 to zoom; the arrows pan. It is scaled with a transform, so its
  * text stays text.
  */
-export function Viewport(props: { label: string; w: number; h: number; whole: number; start: number; children: ReactNode }) {
-  const { label, w, h, whole, start, children } = props;
+export function Viewport(props: { label: string; w: number; h: number; start: number; children: ReactNode }) {
+  const { label, w, h, start, children } = props;
   const { t } = useTranslation("home");
-  const { box, view, fit, zoom, handlers } = useViewport(w, h, whole, start);
+  const { box, view, fit, zoom, handlers } = useViewport(w, h, start);
   return (
     <div className="viewport">
       <div ref={box} {...handlers} role="group" tabIndex={0} aria-label={label} className="viewport-box">

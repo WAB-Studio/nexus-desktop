@@ -117,6 +117,7 @@ const COMMANDS: &[&str] = &[
     "hide_web_views",
     "web_zoom",
     "reset_web_zoom",
+    "step_web_zoom",
     "settings",
     "appearance",
     "set_language",

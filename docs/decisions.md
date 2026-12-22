@@ -217,7 +217,8 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
   Daybook. Each card is `.panel` + `.panel-header` + `.item` rows or one `.view-message`.
 - App zoom: 10 % steps (50–200 %) per app, kept in `settings.json`; only the websites' webviews get
   `zoom_hotkeys_enabled(true)`. Every Nexus window keeps WebView2's zoom off (Tauri's default, explicit on
-  `main`), so Nexus's own UI never zooms.
+  `main`), so Nexus's own UI never zooms, but studyAid: `ui/studyaid/zoom.ts` zooms the main webview while it is on
+  screen, since CSS `zoom` misplaces the editors' pointer, and the sidebar undoes it.
 - `ui/window/WebBar.tsx` is the one line above a website: its zoom with Reset; at 100 % it renders nothing. Every
   command it sends needs its `allow-*` in `capabilities/window.json`.
 - A native view is unmounted when another entry is chosen, except those of `keptViews` (`ui/window/entries.ts`,
@@ -373,7 +374,7 @@ component and reaches every instance.
   and `studyaid.view` from `ui/i18n` in Spanish and English, `ui/studyaid/i18n/{fr,it,ru}.json` for the rest.
 - One line of Settings › Apps explains, unlike «UI text» asks: that studyAid spends the person's Claude with nobody asking.
 - Its texts teach: they may explain, unlike «UI text» asks; titles, settings and buttons follow it.
-- Look: `.theme-studyaid` in `tokens.css` (green accent, highlight, six track colours, the text size setting's scale) and
+- Look: `.theme-studyaid` in `tokens.css` (green accent, highlight, six track colours) and
   the named animations of `ui/studyaid/motion.css`. A page is a `.view` with its `h1`, whose column and size are set once
   in `studyaid.css`; the roadmap, the manual and the exercise fill the module instead.
 - What went wrong is said in one of three ways: `LoadError` where something could not be read, `ActionError` beside what

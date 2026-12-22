@@ -2,15 +2,13 @@ import type { Block, Drawing, Logo } from "../../api/studyaidDraw";
 import "../common/book.css";
 import { StudyMarkdown } from "../common/StudyMarkdown";
 import { dataUri } from "../curriculum/CourseLogo";
-import { useTextSize } from "../textSize";
 import "./draw.css";
 
 /** What an agent wrote, as the student will see it: of a section, its blocks as the manual has them; of the logos, a
  * sheet with each at its sizes over both themes. */
 export function Drawn(props: Drawing) {
-  const [textSize] = useTextSize();
   return (
-    <div className="study theme-studyaid drawn" data-text-size={textSize}>
+    <div className="study theme-studyaid drawn">
       {props.kind === "blocks" ? <Blocks {...props.input} /> : <Logos {...props.input} />}
     </div>
   );

@@ -32,7 +32,6 @@
       }
     },
     "settings": "Open Settings",
-    "textSize": "Text size",
     "voice": {
       "coming": "Downloading the voice…",
       "failed": "The voice couldn't be downloaded.",

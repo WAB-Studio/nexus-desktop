@@ -7,6 +7,7 @@ import { Button } from "../common/Button";
 import { Skeleton } from "../common/Skeleton";
 import { useView } from "../journey/journey";
 import { ViewBoundary } from "../window/ViewBoundary";
+import { WebBar } from "../window/WebBar";
 import { useActivityLog } from "./activityLog";
 import { useStatus } from "./data/status";
 import { Header } from "./Header";
@@ -14,7 +15,7 @@ import { useLanguage } from "./i18n";
 import { LinkGate } from "./LinkGate";
 import { NewsAlerts } from "./notifications/NewsAlerts";
 import type { Screen } from "./routes";
-import { useTextSize } from "./textSize";
+import { useZoom } from "./zoom";
 
 /** Whether studyAid is the sidebar entry on screen. */
 export const Shown = createContext(true);
@@ -36,23 +37,23 @@ function Frame() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { name, ownHeader } = useMatches().at(-1)!.handle as Screen;
-  const [textSize] = useTextSize();
   useLanguage(useStatus().data?.language);
   useView("studyaid", name);
   useBackKeys(navigate);
   useActivityLog(root);
+  useZoom();
 
   return (
     <div
       ref={root}
       className="study theme-studyaid"
-      data-text-size={textSize}
       lang={i18n.language}
       // It would underline the answers with the wrong dictionary.
       spellCheck={false}
       onClick={(event) => followLink(event, navigate)}
       onAuxClick={(event) => followLink(event, navigate)}
     >
+      <WebBar module="studyaid" />
       <LinkGate>
         {!ownHeader && <Header />}
         {/* A section starts over when it is opened; moving inside it (another exercise, a tab) keeps it. */}

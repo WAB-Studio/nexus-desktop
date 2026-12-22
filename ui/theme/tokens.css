@@ -590,38 +590,7 @@
   /* The break's capybara: brown in both themes. */
   --color-capybara: #a8743f;
 
-  /* The text size setting, over Nexus's own sizes. */
-  --text-scale: 1;
-  --font-size-xs: calc(11px * var(--text-scale));
-  --font-size-sm: calc(12px * var(--text-scale));
-  --font-size-label: calc(13px * var(--text-scale));
-  --font-size-md: calc(14px * var(--text-scale));
-  --font-size-input: calc(15px * var(--text-scale));
-  --font-size-bar: calc(16px * var(--text-scale));
-  --font-size-section: calc(17px * var(--text-scale));
-  --font-size-h2: calc(18px * var(--text-scale));
-  --font-size-lg: calc(20px * var(--text-scale));
-  --font-size-figure: calc(22px * var(--text-scale));
-  --font-size-stat: calc(30px * var(--text-scale));
-  --font-size-xl: calc(34px * var(--text-scale));
-
   --study-header-height: 56px;
-}
-
-.theme-studyaid[data-text-size="90"] {
-  --text-scale: 0.9;
-}
-
-.theme-studyaid[data-text-size="110"] {
-  --text-scale: 1.1;
-}
-
-.theme-studyaid[data-text-size="125"] {
-  --text-scale: 1.25;
-}
-
-.theme-studyaid[data-text-size="150"] {
-  --text-scale: 1.5;
 }
 
 /* Space Grotesk has no Cyrillic. */

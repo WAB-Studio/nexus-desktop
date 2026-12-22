@@ -10,7 +10,6 @@ import { api, keys } from "../data/client";
 import { useStatus } from "../data/status";
 import { designerLink } from "../lib/roadmap";
 import { SoundSetting } from "../notifications/SoundSetting";
-import { TextSizeSetting } from "../TextSizeSetting";
 import { Logs } from "./Logs";
 import { Profile } from "./Profile";
 import "./settings.css";
@@ -30,9 +29,6 @@ export default function SettingsPage() {
       <div className="study-settings">
         <LanguageSetting />
         {status?.zone && <ZoneSetting key={status.zone} zone={status.zone} />}
-        <Setting title={t("studyaid.view.textSize", { ns: "translation" })}>
-          <TextSizeSetting />
-        </Setting>
         <Setting title={t("sounds.label")}>
           <SoundSetting />
         </Setting>

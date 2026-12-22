@@ -96,7 +96,6 @@
         }
       },
       "settings": "Apri le impostazioni",
-      "textSize": "Dimensione del testo",
       "voice": {
         "coming": "Scaricamento della voce…",
         "failed": "Non è stato possibile scaricare la voce.",

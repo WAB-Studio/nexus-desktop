@@ -32,7 +32,6 @@
       }
     },
     "settings": "Abrir Configuración",
-    "textSize": "Tamaño del texto",
     "voice": {
       "coming": "Descargando la voz…",
       "failed": "No se pudo descargar la voz.",

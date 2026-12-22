@@ -200,6 +200,7 @@ pub fn run() {
             commands::window::hide_web_views,
             commands::window::web_zoom,
             commands::window::reset_web_zoom,
+            commands::window::step_web_zoom,
             commands::settings::settings,
             commands::settings::appearance,
             commands::settings::set_language,

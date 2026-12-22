@@ -5,7 +5,6 @@ import { courseKey } from "studyaid-client/programs";
 import { layoutMap, rounded } from "../lib/programMap";
 import { roman, type UnitState } from "../lib/roadmap";
 import { trackColor } from "../lib/trackColor";
-import { useTextSize } from "../textSize";
 import "./map.css";
 import { MapCard } from "./MapCard";
 import { Viewport } from "./Viewport";
@@ -24,19 +23,16 @@ interface ProgramMapProps {
 /** A program's courses as a map: phases left to right, a row per track, each course a card with its units, and the links. */
 export function ProgramMap({ program, data, progress, states, inFocus, onAbout }: ProgramMapProps) {
   const { t } = useTranslation("home");
-  const [textSize] = useTextSize();
   const map = useMemo(() => layoutMap(program), [program]);
   // Without a course in focus no phase has a when.
   const now = Math.min(...inFocus.map((key) => map.phase.get(key) ?? Infinity));
   const when = (phase: number) =>
     phase === now ? t("roadmap.whenNow") : phase === now + 1 ? t("roadmap.whenNext") : phase > now ? t("roadmap.whenLater") : "";
   return (
-    // The map's own sizes are fixed, so a bigger text opens it closer instead.
     <Viewport
       label={t("roadmap.mapLabel")}
       w={map.w}
       h={map.h}
-      whole={Number(textSize) / 100}
       // From the phase before the one in course, what that one builds on; from the tracks' names for the first two.
       start={map.columns.slice(1).find(({ phase }) => phase === now - 1)?.x ?? 0}
     >

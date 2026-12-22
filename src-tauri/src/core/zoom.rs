@@ -11,6 +11,16 @@ pub fn clamp(percent: f64) -> u32 {
     steps.saturating_mul(STEP).clamp(MIN, MAX)
 }
 
+/// One step from `current`, closer or away.
+pub fn step(current: u32, closer: bool) -> u32 {
+    let next = if closer {
+        current + STEP
+    } else {
+        current.saturating_sub(STEP)
+    };
+    next.clamp(MIN, MAX)
+}
+
 /// WebView2 zooms by its own steps (… 90, 100, 110, 125, 150 …) on Ctrl +/− and Ctrl+wheel: Nexus keeps the
 /// direction and makes it one 10 % step from `current`. Landing on 100 % is Ctrl 0 or a step onto 100 %: 100 %.
 /// `native` is WebView2's factor (1.0 is 100 %); one equal to `current` is Nexus's own and changes nothing.
@@ -20,9 +30,9 @@ pub fn follow(current: u32, native: f64) -> u32 {
     if (native - f64::from(DEFAULT)).abs() < 0.5 {
         DEFAULT
     } else if native > current_f + 0.5 {
-        clamp(f64::from(current + STEP))
+        step(current, true)
     } else if native < current_f - 0.5 {
-        clamp(f64::from(current.saturating_sub(STEP)))
+        step(current, false)
     } else {
         current
     }

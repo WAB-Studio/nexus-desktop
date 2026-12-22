@@ -34,9 +34,11 @@ interface Asked {
 }
 
 /** Nexus's window with studyAid on; `answer` is its server. */
-function fakeNexus(answer: (request: Asked) => unknown = () => null) {
+function fakeNexus(answer: (request: Asked) => unknown = () => null, core: (cmd: string, args: unknown) => unknown = () => undefined) {
   mockIPC(
     (cmd, args) => {
+      const own = core(cmd, args);
+      if (own !== undefined) return own;
       if (cmd === "list_modules") return [{ id: "studyaid", enabled: true, view: { kind: "native" } }];
       if (cmd === "consent") return { accepted: true, version: 1 };
       if (cmd === "session_status") return { signedIn: true, email: "a@b.co" };
@@ -109,6 +111,32 @@ test("the activity log has what happens in studyAid, the length of what is paste
   expect(within(nav).getByRole("link", { name: "Roadmap" }).getAttribute("aria-current")).toBe("page");
   fireEvent.click(await sidebarEntry(nexus.t("inbox.title")));
   await waitFor(() => expect(logged.map(({ type }) => type)).toEqual(["visible", "hidden"]));
+});
+
+test("studyAid zooms as a website does, and the rest of Nexus stays at 100 % (RF-63)", async () => {
+  let percent = 110;
+  const window: number[] = [];
+  fakeNexus(({ path }) => (path === "/api/status" ? { language: "en" } : []), (cmd, args) => {
+    if (cmd === "web_zoom") return percent;
+    if (cmd === "step_web_zoom") percent += (args as { closer: boolean }).closer ? 10 : -10;
+    if (cmd === "step_web_zoom") return emit("web-zoom", { module: "studyaid", percent });
+    if (cmd === "plugin:webview|set_webview_zoom") return window.push((args as { value: number }).value * 100);
+  });
+  const inbox = await sidebarEntry(nexus.t("inbox.title"));
+  await openStudyAid();
+  const nav = await screen.findByRole("navigation", { name: "studyAid" });
+  await waitFor(() => expect(window.at(-1)).toBeCloseTo(110));
+  fireEvent.keyDown(nav, { key: "+", ctrlKey: true });
+  await waitFor(() => expect(window.at(-1)).toBeCloseTo(120));
+  // Half a notch, twice; without Ctrl it scrolls.
+  fireEvent.wheel(nav, { deltaY: 200 });
+  fireEvent.wheel(nav, { deltaY: 50, ctrlKey: true });
+  fireEvent.wheel(nav, { deltaY: 50, ctrlKey: true });
+  await waitFor(() => expect(window.at(-1)).toBeCloseTo(110));
+  fireEvent.click(inbox);
+  await waitFor(() => expect(window.at(-1)).toBe(100));
+  fireEvent.keyDown(inbox, { key: "+", ctrlKey: true });
+  expect(percent).toBe(110);
 });
 
 test("a refusal is read in the server's words and logged without them", async () => {

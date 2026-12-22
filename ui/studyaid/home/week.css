@@ -20,10 +20,9 @@
   align-items: center;
 }
 
-/* It grows with the text size setting, and its letters with it. */
 .week-ring {
   flex: none;
-  width: calc(4 * var(--control-height) * var(--text-scale));
+  width: calc(4 * var(--control-height));
 }
 
 .week-piece {

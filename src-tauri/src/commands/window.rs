@@ -31,3 +31,8 @@ pub fn web_zoom(app: AppHandle, module: String) -> u32 {
 pub fn reset_web_zoom(app: AppHandle, module: String) -> Result<(), SettingsError> {
     web_zoom::reset(&app, &module, &format!("{}{module}", main_window::WEB))
 }
+
+#[tauri::command(async)]
+pub fn step_web_zoom(app: AppHandle, module: String, closer: bool) -> Result<(), SettingsError> {
+    web_zoom::step(&app, &module, closer)
+}

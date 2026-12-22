@@ -48,6 +48,11 @@ pub fn reset(app: &AppHandle, module: &str, label: &str) -> Result<(), SettingsE
     set(app, module, zoom::DEFAULT)
 }
 
+/// For a view of Nexus: it is the window that zooms, when it is told (`ui/studyaid/zoom.ts`).
+pub fn step(app: &AppHandle, module: &str, closer: bool) -> Result<(), SettingsError> {
+    set(app, module, zoom::step(percent(app, module), closer))
+}
+
 fn set(app: &AppHandle, module: &str, percent: u32) -> Result<(), SettingsError> {
     let settings = app.state::<SettingsState>();
     if settings.get().zoom_of(module) == percent {
