@@ -27,6 +27,8 @@ export function Composer(props: {
   /** Enter or Send, when `canSend`. */
   onSend: () => void;
   canSend: boolean;
+  /** It is on its way to the server. */
+  sending?: boolean;
   /** While a turn runs that can be stopped: Send becomes Stop. */
   onStop?: () => void;
   /** Nothing can be written now. */
@@ -39,7 +41,7 @@ export function Composer(props: {
   actions?: ReactNode;
   dictation?: Dictation;
 }) {
-  const { value, onChange, canSend, onStop, disabled, dictation } = props;
+  const { value, onChange, canSend, sending, onStop, disabled, dictation } = props;
   const { t } = useTranslation("settings");
   const send = () => {
     if (!canSend) return;
@@ -83,7 +85,7 @@ export function Composer(props: {
             {t("chat.stop")}
           </Button>
         ) : (
-          <Button type="submit" className="button button-small button-primary" disabled={!canSend}>
+          <Button type="submit" className="button button-small button-primary" pending={sending} disabled={!canSend}>
             {t("chat.send")}
           </Button>
         )}

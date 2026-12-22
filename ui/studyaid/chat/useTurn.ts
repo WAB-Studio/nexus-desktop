@@ -9,7 +9,7 @@ export type TurnEvent = FlowEvent<TurnFlow>;
 
 export interface Turn {
   /** What the student sent; none in a retry, nor in a turn the agent takes on its own. */
-  sent?: { text: string; documents: string[] };
+  sent?: { text: string; documents: string[]; image: boolean };
   /** The reply so far. */
   text: string;
   /** What the agent did so far, the last one still going until the reply starts. */
@@ -43,11 +43,14 @@ export function useTurn(
   },
 ) {
   const { live, info, error, start, stop } = useFlow(flows, { ...options, initial: NOTHING, reduce: listen });
-  const args = info?.args as { text?: string; documents?: { name: string }[] } | undefined;
+  const args = info?.args as { text?: string; documents?: { name: string }[]; image?: unknown } | undefined;
   const turn: Turn | null = live && {
     ...live,
     startedAt: info!.startedMs,
-    sent: args?.text === undefined ? undefined : { text: args.text, documents: (args.documents ?? []).map(({ name }) => name) },
+    sent:
+      args?.text === undefined
+        ? undefined
+        : { text: args.text, documents: (args.documents ?? []).map(({ name }) => name), image: !!args.image },
   };
   return { turn, error, start, stop };
 }
