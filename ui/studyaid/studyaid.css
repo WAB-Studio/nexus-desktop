@@ -109,6 +109,19 @@
   font-weight: var(--font-weight-medium);
 }
 
+/* What the toasts, which are fixed, take for the window: the module, and not the rest of Nexus. */
+.study-notices {
+  position: absolute;
+  z-index: var(--z-popover);
+  inset: 0;
+  contain: layout;
+  pointer-events: none;
+}
+
+.study-notices [data-sonner-toast] {
+  pointer-events: auto;
+}
+
 /* sonner's own names, with more weight than its sheet, which comes after this one. */
 .study .study-toasts[data-sonner-toaster] {
   --normal-bg: var(--color-surface);

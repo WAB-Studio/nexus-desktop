@@ -53,8 +53,13 @@ export function SubmissionActions(props: { submission: Submission; minutes: numb
     </Button>
   );
   const openClose = (which: "close" | "revise", label: string, primary = true) => (
-    <Button className={`button button-small${primary ? " button-primary" : ""}`} disabled={submission.running !== null} onClick={() => setDialog(which)}>
+    <Button className={`button button-small${primary ? " button-primary" : ""}`} onClick={() => setDialog(which)}>
       {name(label)}
+    </Button>
+  );
+  const underWay = (submission.running === "close" || submission.running === "revision") && (
+    <Button className="button button-small button-primary" pending>
+      {t(submission.running === "close" ? "finish.closing" : "submission.grading")}
     </Button>
   );
   const closing = (dialog === "close" || dialog === "revise") && (
@@ -78,14 +83,15 @@ export function SubmissionActions(props: { submission: Submission; minutes: numb
   if (detail.submission?.state === "feedback")
     return (
       <>
-        {perfect ? (
-          openClose("close", "closeExercise")
-        ) : (
-          <>
-            {openClose("close", "closeWithoutRevising", false)}
-            {openClose("revise", "submitRevision")}
-          </>
-        )}
+        {underWay ||
+          (perfect ? (
+            openClose("close", "closeExercise")
+          ) : (
+            <>
+              {openClose("close", "closeWithoutRevising", false)}
+              {openClose("revise", "submitRevision")}
+            </>
+          ))}
         {closing}
       </>
     );
@@ -93,7 +99,7 @@ export function SubmissionActions(props: { submission: Submission; minutes: numb
     return (
       <>
         {again}
-        {openClose("close", "closeExercise")}
+        {underWay || openClose("close", "closeExercise")}
         {closing}
       </>
     );

@@ -8,7 +8,8 @@
       "timelog": "TimeLog daily upload",
       "meetings": "Meeting notes to Nodex",
       "gmail": "Gmail receipts to the Inbox",
-      "backup": "Backup to Google Drive"
+      "backup": "Backup to Google Drive",
+      "studyaid": "studyAid's pending work"
     },
     "state": {
       "ok": "Up to date",

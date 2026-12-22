@@ -39,9 +39,9 @@ export function PartCard({ part, note, answer = null, children }: {
   return (
     <section aria-label={name} className="panel part">
       <header className="part-head">
-        <h2>{name}</h2>
-        <PartBadge part={part.id} />
-        {note}
+        <h2>
+          {name} <PartBadge part={part.id} /> {note}
+        </h2>
       </header>
       <PartAnswerContext value={answer}>
         <StudyMarkdown math text={part.ask} className="part-ask" />

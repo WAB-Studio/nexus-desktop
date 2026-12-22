@@ -30,6 +30,13 @@
     "settings": "Open Settings",
     "textSize": "Text size"
   },
+  "quit": {
+    "title": "Quit Nexus?",
+    "submission": "studyAid is grading your submission. If you quit now nothing is recorded and you will have to submit it again.",
+    "close": "studyAid is closing an exercise. If you quit now, it will finish when you open Nexus again.",
+    "leave": "Quit",
+    "stay": "Stay"
+  },
   "reminder": {
     "title": "studyAid",
     "body": "You haven't studied for {{days}} days. A short session today?",

@@ -58,15 +58,18 @@ function Frame() {
         {/* A section starts over when it is opened; moving inside it (another exercise, a tab) keeps it. */}
         <Page key={pathname.split("/")[1]} />
       </LinkGate>
-      <Toaster
-        position="bottom-right"
-        theme="system"
-        visibleToasts={4}
-        closeButton
-        className="study-toasts"
-        containerAriaLabel={t("common.notices")}
-        toastOptions={{ closeButtonAriaLabel: t("common.close") }}
-      />
+      {/* Where a screen has the least: on the right are the tutor's box and what runs the tests. */}
+      <div className="study-notices">
+        <Toaster
+          position="bottom-left"
+          theme="system"
+          visibleToasts={4}
+          closeButton
+          className="study-toasts"
+          containerAriaLabel={t("common.notices")}
+          toastOptions={{ closeButtonAriaLabel: t("common.close") }}
+        />
+      </div>
     </div>
   );
 }

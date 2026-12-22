@@ -30,6 +30,13 @@
     "settings": "Abrir Configuración",
     "textSize": "Tamaño del texto"
   },
+  "quit": {
+    "title": "¿Salir de Nexus?",
+    "submission": "studyAid está corrigiendo tu entrega. Si sales ahora no se registra nada y tendrás que enviarla de nuevo.",
+    "close": "studyAid está cerrando un ejercicio. Si sales ahora, terminará cuando vuelvas a abrir Nexus.",
+    "leave": "Salir",
+    "stay": "Quedarme"
+  },
   "reminder": {
     "title": "studyAid",
     "body": "Hace {{days}} días que no estudias. ¿Una sesión corta hoy?",

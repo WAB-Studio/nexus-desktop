@@ -1,7 +1,7 @@
 // The Sync view (RF-39): background jobs no one waits on. Types mirror `core::background`.
 import { invoke } from "./invoke";
 
-export type SyncJob = "timelog" | "meetings" | "gmail" | "backup";
+export type SyncJob = "timelog" | "meetings" | "gmail" | "backup" | "studyaid";
 
 export interface SyncStatus {
   job: SyncJob;

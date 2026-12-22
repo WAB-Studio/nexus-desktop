@@ -8,7 +8,8 @@
       "timelog": "Subida diaria a TimeLog",
       "meetings": "Notas de reuniones a Nodex",
       "gmail": "Recibos de Gmail a la Bandeja",
-      "backup": "Respaldo en Google Drive"
+      "backup": "Respaldo en Google Drive",
+      "studyaid": "Trabajo pendiente de studyAid"
     },
     "state": {
       "ok": "Al día",
