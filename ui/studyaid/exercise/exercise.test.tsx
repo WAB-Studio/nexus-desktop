@@ -1,0 +1,208 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import type { Channel } from "@tauri-apps/api/core";
+import { emit } from "@tauri-apps/api/event";
+import { mockIPC } from "@tauri-apps/api/mocks";
+import { Activity } from "react";
+import { I18nextProvider } from "react-i18next";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import type { ExerciseDetail } from "studyaid-client/api";
+import type { PartStatus } from "studyaid-client/exercise";
+import type { FlowInfo, FlowMessage } from "../../api/studyaid";
+import { standInForLayers } from "../../common/browserLayers";
+import { LiveProvider } from "../data/live";
+import { queryClient } from "../data/query";
+import i18n from "../i18n";
+import ExercisePage from "./ExercisePage";
+
+beforeAll(async () => {
+  standInForLayers();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  vi.spyOn(document, "hasFocus").mockReturnValue(true);
+  await i18n.changeLanguage("en");
+});
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  queryClient.clear();
+});
+
+const README = "# Loops\n\n## Context\n\nTwelve operators.\n\n## The problem\n\nWrite the goals.\n";
+const DETAIL: ExerciseDetail = {
+  exercise: {
+    id: "loops",
+    title: "Loops",
+    summary: "",
+    track: "algorithms",
+    kind: "problems",
+    kindLabel: "Problems",
+    kindIcon: "problem",
+    topics: [{ id: "loops", role: "main" }],
+    depth: 1,
+    scaffolding: "high",
+    language: null,
+    case: "",
+    created_at: "2026-12-01T10:00:00Z",
+    status: "in_progress",
+  },
+  view: ["start-here", "work", "solution"],
+  screen: { work: "work.json", canvasPieces: null, calculator: [], conversation: false, tips: [] },
+  submission: { state: "none", parts: [] },
+  targetLanguage: null,
+  writtenInTarget: null,
+  math: false,
+  events: [],
+  chatOpen: true,
+  activeSeconds: 0,
+  learn: { order: "problem", phase: "solve", explanation: "shown", attempted: false, lesson: null },
+};
+const feedback = (...statuses: PartStatus[]): Partial<ExerciseDetail> => ({
+  submission: { state: "feedback", parts: statuses.map((status, index) => ({ part: "ab"[index], status })) },
+});
+
+/** Nexus's core with one exercise; `change` is what its server says of it from then on. */
+function fakeNexus(first: Partial<ExerciseDetail> = {}) {
+  let detail = { ...DETAIL, ...first };
+  let unsaved: object | null = null;
+  let flows: FlowInfo[] = [];
+  const watchers: Channel<FlowMessage<"submission">>[] = [];
+  const commands: string[] = [];
+  mockIPC(
+    (command, args) => {
+      if (command.startsWith("studyaid_")) commands.push(command);
+      if (command === "studyaid_link") return { state: "up" };
+      if (command === "studyaid_flows") return flows;
+      if (command === "studyaid_unsaved_files") return [];
+      if (command === "studyaid_open_file")
+        return (args as { file: { path: string } }).file.path === "README.md" ? { content: README, version: "1" } : { content: null, version: null };
+      if (command === "studyaid_flush_work" && unsaved) throw unsaved;
+      if (command === "studyaid_run_flow" || command === "studyaid_watch_flow") {
+        const { onEvent, ...given } = args as { onEvent: Channel<FlowMessage<"submission">>; flow: "submission"; args: { exerciseId: string } };
+        watchers.push(onEvent);
+        if (command === "studyaid_watch_flow") return;
+        const info = { id: "f1", flow: given.flow, args: given.args, background: false, startedMs: 0 };
+        flows = [info];
+        return info;
+      }
+      if (command !== "studyaid_request") return;
+      const { path } = (args as { request: { path: string } }).request;
+      if (path === "/api/exercises/loops") return detail;
+      if (path === "/api/exercises/loops/files/work.json")
+        return { path: "work.json", version: "1", content: `{"parts":[{"id":"a","final":"x"},{"id":"b","final":""}]}` };
+      if (path.startsWith("/api/curriculum")) return { tracks: [], courses: [], topics: {} };
+      return [];
+    },
+    { shouldMockEvents: true },
+  );
+  return {
+    commands,
+    change: (next: Partial<ExerciseDetail>) => void (detail = { ...detail, ...next }),
+    refuseSaves: (error: object | null) => void (unsaved = error),
+    end: async (message: FlowMessage<"submission">) => {
+      flows = [];
+      await act(async () => watchers.at(-1)!.onmessage(message));
+      await act(() => emit("studyaid-flows-changed", flows));
+    },
+  };
+}
+
+const page = (shown = true) => (
+  <I18nextProvider i18n={i18n}>
+    <QueryClientProvider client={queryClient}>
+      <LiveProvider>
+        <MemoryRouter initialEntries={["/exercises/loops"]}>
+          <Activity mode={shown ? "visible" : "hidden"}>
+            <Routes>
+              <Route path="/exercises/:id" element={<ExercisePage />} />
+            </Routes>
+          </Activity>
+        </MemoryRouter>
+      </LiveProvider>
+    </QueryClientProvider>
+  </I18nextProvider>
+);
+const button = (name: string) => screen.findByRole("button", { name });
+const press = async (name: string) => fireEvent.click(await button(name));
+/** Submit and its question, which names what is empty. */
+async function submit() {
+  await press("Submit");
+  const question = await screen.findByRole("dialog");
+  await within(question).findByText(/Part b is empty/);
+  fireEvent.click(within(question).getByRole("button", { name: "Submit" }));
+  await button("Grading…");
+}
+
+test("nothing of the problem shows before the lesson is done, and a tab of a newer server asks to update", async () => {
+  const nexus = fakeNexus({ learn: { ...DETAIL.learn, order: "learn", phase: "learn" } });
+  render(page());
+  await screen.findByRole("heading", { name: "Loops" });
+  await button("I have a doubt");
+  for (const gone of ["tab", "tabpanel"]) expect(screen.queryByRole(gone)).toBeNull();
+  for (const gone of ["Submit", "More actions"]) expect(screen.queryByRole("button", { name: gone })).toBeNull();
+
+  nexus.change({ learn: DETAIL.learn, view: ["start-here", "hologram", "work"] as unknown as ExerciseDetail["view"] });
+  await act(() => queryClient.invalidateQueries());
+  await screen.findByText("Write the goals.");
+  fireEvent.click(screen.getByRole("tab", { name: "hologram" }));
+  await screen.findByRole("heading", { name: "Update Nexus" });
+});
+
+test("nothing is submitted over work that is not saved", async () => {
+  const nexus = fakeNexus();
+  nexus.refuseSaves({ code: "refused", detail: { status: 413, message: "The drawing is too large" } });
+  render(page());
+  await press("Submit");
+  expect((await screen.findByRole("alert")).textContent).toContain("The drawing is too large");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  nexus.refuseSaves(null);
+  await submit();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("a submission found again after a reload: cut, it says so and can be sent again; with every part met, the close offers itself once", async () => {
+  const nexus = fakeNexus();
+  render(page());
+  await submit();
+  cleanup();
+  queryClient.clear();
+  render(page());
+  await button("Grading…");
+  await nexus.end({ kind: "failed", code: "refused", detail: { status: 410, message: "" } });
+  await screen.findByRole("alert");
+  await submit();
+  expect(screen.queryByRole("alert")).toBeNull();
+
+  nexus.change(feedback("met", "met"));
+  await nexus.end({ kind: "done", value: null });
+  fireEvent(await screen.findByRole("dialog", { name: "Close the exercise?" }), new Event("cancel", { cancelable: true }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await act(() => queryClient.invalidateQueries());
+  await button("Close exercise");
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("the exercise's time counts only while its screen shows", async () => {
+  const { commands } = fakeNexus();
+  const { rerender } = render(page());
+  await screen.findByText("Write the goals.");
+  const reports = () => commands.splice(0).filter((command) => /active|away/.test(command));
+  expect(reports()).toContain("studyaid_active");
+  rerender(page(false));
+  expect(reports()).toEqual(["studyaid_away"]);
+  fireEvent.keyDown(document.body, { key: "a" });
+  expect(reports()).toEqual([]);
+  rerender(page());
+  expect(reports()).toEqual(["studyaid_active"]);
+});

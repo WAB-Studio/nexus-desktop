@@ -20,7 +20,7 @@ interface Route extends Screen {
 /** Every screen of studyAid. A page keeps what a reload must bring back in its address. */
 const ROUTES: Route[] = [
   { path: "/", name: "home", View: lazy(() => import("./home/HomePage")) },
-  { path: "/exercises/:id", name: "exercise", ownHeader: true },
+  { path: "/exercises/:id", name: "exercise", ownHeader: true, View: lazy(() => import("./exercise/ExercisePage")) },
   { path: "/roadmap", name: "roadmap", View: lazy(() => import("./roadmap/RoadmapPage")) },
   { path: "/review", name: "review", View: lazy(() => import("./cards/CardsPage")) },
   { path: "/habits", name: "habits", View: lazy(() => import("./habits/HabitsPage")) },
