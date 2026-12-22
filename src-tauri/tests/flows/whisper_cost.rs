@@ -42,6 +42,24 @@ fn a_short_dictation_is_cheap() {
     );
 }
 
+/// The state is reused, so a phrase must be heard the same after a long recording as with the model just loaded. The
+/// first clip is the long one (a minute); each of the others is heard after it.
+#[test]
+#[ignore = "needs a Whisper model and WAV phrases"]
+fn a_long_recording_leaves_nothing_in_the_next_ones() {
+    let model =
+        PathBuf::from(std::env::var_os("NEXUS_WHISPER_MODEL").expect("NEXUS_WHISPER_MODEL"));
+    let clips = std::env::var("NEXUS_WHISPER_CLIPS").expect("NEXUS_WHISPER_CLIPS");
+    let (long, phrases) = clips.split_once(';').expect("a long clip and a phrase");
+    let hear = |stt: &WhisperStt, clip| stt.transcribe(&padded(clip), &["en"]).unwrap();
+    for phrase in phrases.split(';') {
+        let stt = WhisperStt::new(model.clone());
+        let alone = hear(&stt, phrase);
+        hear(&stt, long);
+        assert_eq!(hear(&stt, phrase), alone, "{phrase}");
+    }
+}
+
 /// The phrase with a second of silence before and after.
 fn padded(clip: &str) -> Vec<f32> {
     let reader = hound::WavReader::open(clip).unwrap();

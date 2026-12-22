@@ -182,7 +182,7 @@ fn params(language: &str, samples: usize) -> FullParams<'_, '_> {
     // 20 ms) plus a margin, which makes it several times faster. medium and large-v3-turbo loop on
     // the phrase until the token cap with a margin of 64; 512 keeps them correct (Spanish test set:
     // turbo WER 332% → 14%) and is still ~1.7x faster than the full window.
-    params.set_audio_ctx((samples / 320 + 512).min(1500) as i32);
+    params.set_audio_ctx(window(samples) as i32);
     // Speech is ~3 tokens a second; the cap stops a decoder stuck repeating itself.
     params.set_max_tokens((samples / 16_000 * 6 + 16) as i32);
     params.set_n_threads(threads() as i32);
@@ -198,6 +198,12 @@ fn params(language: &str, samples: usize) -> FullParams<'_, '_> {
     params.set_print_special(false);
     params.set_print_timestamps(false);
     params
+}
+
+/// The encoder's positions for a phrase. With flash attention the decoder reads them rounded up to 256, with no mask:
+/// without rounding here too, past the phrase it heard what an earlier, longer recording left in the state.
+fn window(samples: usize) -> usize {
+    (samples / 320 + 512).next_multiple_of(256).min(1500)
 }
 
 /// whisper.cpp's own default: more threads than this only spin for a short phrase.
