@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import type { AgentWorkItem } from "studyaid-client/agent-work";
 import type { FlowInfo } from "../../api/studyaid";
 import { api, keys } from "../data/client";
@@ -20,5 +21,12 @@ export function useDesignerState() {
     queryFn: api.curriculumAgent,
     refetchInterval: ({ state }) => (running || state.data?.busy ? POLL_MS : false),
   });
+  // The last answer is from before it ended, or from before the view was hidden.
+  const { refetch } = query;
+  const ran = useRef(running);
+  useEffect(() => {
+    if (ran.current && !running) void refetch();
+    ran.current = running;
+  }, [running, refetch]);
   return { ...query, busy: running || Boolean(query.data?.busy), pending: pendingOf(query.data) };
 }

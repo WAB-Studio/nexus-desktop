@@ -59,10 +59,7 @@
 
 .track-logos {
   display: inline-flex;
-}
-
-.track-logos > * + * {
-  margin-inline-start: calc(-1 * var(--space-1));
+  gap: var(--space-1);
 }
 
 .course-bar {
@@ -152,4 +149,14 @@
 .course-intro-units span:not(.course-intro-unit) {
   color: var(--color-text-muted);
   font-size: var(--font-size-label);
+}
+
+/* A unit's topics done out of all, and apart the placed ones. */
+.unit-list-count {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
 }

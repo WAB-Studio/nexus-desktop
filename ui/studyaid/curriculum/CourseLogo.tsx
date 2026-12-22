@@ -36,7 +36,7 @@ export function CourseLogo(props: {
   );
 }
 
-/** The logos of a program's tracks, one over the next. */
+/** The logos of a program's tracks. */
 export const TrackLogos = ({ tracks, size }: { tracks: { id: string }[]; size?: "sm" | "md" }) => (
   <span className="track-logos">
     {tracks.map(({ id }) => (
