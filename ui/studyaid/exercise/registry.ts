@@ -22,8 +22,8 @@ export const TAB_CONTENT: Record<Exclude<Tab, "speak">, TabContent> = {
 export const PLACES: Places = {
   Rest: ({ children }) => children,
   Tutor: lazy(() => import("./tutor/Panel")),
-  Lesson: Empty,
-  LessonAgain: Empty,
+  Lesson: lazy(() => import("./lesson/Lesson")),
+  LessonAgain: lazy(() => import("./lesson/LessonAgain")),
   Files: Empty,
   Tests: Empty,
   Calculator: Empty,
