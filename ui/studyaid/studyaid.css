@@ -140,8 +140,14 @@
 }
 
 .study .study-toasts [data-sonner-toast][data-styled="true"] {
+  flex-wrap: wrap;
   font-family: var(--font-family);
   font-size: var(--font-size-label);
+}
+
+/* A whole line for its text; its button goes under it. */
+.study .study-toasts [data-sonner-toast][data-styled="true"] [data-content] {
+  flex-basis: 75%;
 }
 
 .study .study-toasts[data-sonner-toaster] [data-description] {

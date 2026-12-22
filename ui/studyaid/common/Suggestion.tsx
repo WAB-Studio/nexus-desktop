@@ -2,6 +2,7 @@ import suggestIcon from "@fluentui/svg-icons/icons/document_edit_20_regular.svg?
 import { createContext, use } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../common/Icon";
+import { Wide } from "../../markdown/Wide";
 import "./common.css";
 
 /** The code of the line a review comment is on: its ```suggestion blocks show it as the lines they replace. */
@@ -16,7 +17,7 @@ export function Suggestion({ code }: { code: string }) {
       <p className="suggestion-title">
         <Icon svg={suggestIcon} small /> {t("markdownField.suggested")}
       </p>
-      <div className="suggestion-lines">
+      <Wide as="div" className="suggestion-lines">
         {base?.split("\n").map((line, i) => (
           <del key={i} className="diff-line">
             {line}
@@ -27,7 +28,7 @@ export function Suggestion({ code }: { code: string }) {
             {line}
           </ins>
         ))}
-      </div>
+      </Wide>
     </div>
   );
 }

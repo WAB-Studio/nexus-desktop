@@ -1,4 +1,4 @@
-import { Activity, createContext, Suspense, useContext, useEffect, useRef, useState, type MouseEvent as Click } from "react";
+import { Activity, createContext, Suspense, useContext, useEffect, useRef, useState, type CSSProperties, type MouseEvent as Click } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, useLocation, useMatches, useNavigate, type NavigateFunction } from "react-router";
 import { Toaster } from "sonner";
@@ -66,6 +66,7 @@ function Frame() {
           visibleToasts={4}
           closeButton
           className="study-toasts"
+          style={{ "--width": "calc(27 * var(--font-size-label))" } as CSSProperties}
           containerAriaLabel={t("common.notices")}
           toastOptions={{ closeButtonAriaLabel: t("common.close") }}
         />
