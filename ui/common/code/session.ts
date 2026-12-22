@@ -1,6 +1,7 @@
 import type { CodeEditorProps, CodeFile } from "./CodeEditor";
 import { Echo } from "./echo";
-import { languageOf } from "./languages";
+import { languageOf } from "./languageOf";
+import "./languages";
 import * as monaco from "./monaco";
 
 type Position = monaco.IPosition | monaco.IRange;
@@ -130,13 +131,13 @@ export class Session {
     );
   }
 
-  private give({ path, text, language, readOnly }: CodeFile) {
+  private give({ path, text, version, language, readOnly }: CodeFile) {
     const open = this.files.get(path);
     if (!open) {
       const model = monaco.editor.createModel(text, language ?? languageOf(path), this.uri(path));
       // On Windows a text with no line end yet would get Windows' own.
       if (!text.includes("\r\n")) model.setEOL(monaco.editor.EndOfLineSequence.LF);
-      const entry: Open = { model, echo: new Echo(text), readOnly };
+      const entry: Open = { model, echo: new Echo(text, version), readOnly };
       model.onDidChangeContent(() => {
         if (this.replacing || entry.readOnly) return;
         const text = model.getValue();
@@ -147,7 +148,7 @@ export class Session {
       return;
     }
     open.readOnly = readOnly;
-    if (!open.echo.isNews(text, open.model.getValue())) return;
+    if (!open.echo.isNews(text, open.model.getValue(), version)) return;
     this.replacing = true;
     open.model.pushStackElement();
     open.model.pushEditOperations([], [{ range: open.model.getFullModelRange(), text }], () => null);

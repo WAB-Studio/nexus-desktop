@@ -21,6 +21,8 @@ export interface CodeFile {
   /** What it says when it is opened. Give back what `onChange` gave, or leave this as it was: any other text later
    * replaces what is in the editor, as an edit one can undo. */
   text: string;
+  /** Where the text comes from, for one that knows: it alone says when the text is another, whatever the text is. */
+  version?: string | null;
   /** From the path's extension when absent. */
   language?: CodeLanguage;
   readOnly?: boolean;

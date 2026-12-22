@@ -13,3 +13,12 @@ test("a text typed and given back late never replaces what was typed after it, a
   expect(echo.isNews("ab", "abcd")).toBe(false);
   expect(echo.isNews("other", "abcd")).toBe(true);
 });
+
+test("a text with a version replaces the editor's when that changes, also by one typed a moment ago", () => {
+  const echo = new Echo("a", "v1");
+  echo.tell("ab");
+  echo.tell("abc");
+  expect(echo.isNews("ab", "abc", "v1")).toBe(false);
+  expect(echo.isNews("ab", "abc", "v2")).toBe(true);
+  expect(echo.isNews("ab", "abcd", "v2")).toBe(false);
+});

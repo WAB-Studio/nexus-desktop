@@ -11,46 +11,8 @@ import * as shell from "monaco-editor/languages/definitions/shell/shell";
 import * as typescript from "monaco-editor/languages/definitions/typescript/typescript";
 import * as xml from "monaco-editor/languages/definitions/xml/xml";
 import * as yaml from "monaco-editor/languages/definitions/yaml/yaml";
-import type { CodeLanguage } from "./CodeEditor";
 
 const GRAMMARS = { cpp, java, javascript, markdown, python, ruby, shell, typescript, xml, yaml };
-
-const BY_EXTENSION: Record<string, CodeLanguage> = {
-  rb: "ruby",
-  rake: "ruby",
-  gemspec: "ruby",
-  py: "python",
-  ts: "typescript",
-  tsx: "typescript",
-  mts: "typescript",
-  cts: "typescript",
-  js: "javascript",
-  jsx: "javascript",
-  mjs: "javascript",
-  cjs: "javascript",
-  c: "cpp",
-  cc: "cpp",
-  cpp: "cpp",
-  cxx: "cpp",
-  h: "cpp",
-  hpp: "cpp",
-  java: "java",
-  md: "markdown",
-  json: "json",
-  sh: "shell",
-  bash: "shell",
-  yml: "yaml",
-  yaml: "yaml",
-  xml: "xml",
-};
-
-/** CMake has no grammar: shell is the closest (# comments, ${vars}). */
-const BY_NAME: Record<string, CodeLanguage> = { "CMakeLists.txt": "shell", Gemfile: "ruby", Rakefile: "ruby" };
-
-export function languageOf(path: string) {
-  const name = path.split("/").pop()!;
-  return BY_NAME[name] ?? BY_EXTENSION[name.split(".").pop()!.toLowerCase()] ?? "plaintext";
-}
 
 for (const [id, { conf, language }] of Object.entries(GRAMMARS)) {
   monaco.languages.register({ id });
