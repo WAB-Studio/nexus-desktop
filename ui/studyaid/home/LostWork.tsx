@@ -2,16 +2,14 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TABS } from "studyaid-client/views";
-import { openFile, resolveFile, unsavedError, type UnsavedFile } from "../../api/studyaidSaves";
+import { openFile, unsavedError, type UnsavedFile } from "../../api/studyaidSaves";
 import { Button } from "../../common/Button";
 import { Copy } from "../../common/Copy";
 import { Dialog } from "../../common/Dialog";
 import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
-import { useAction } from "../../common/useAction";
-import { useConfirm } from "../../common/useConfirm";
-import { ActionError } from "../common/ActionError";
 import { keys } from "../data/client";
+import { DiscardWork } from "../exercise/DiscardWork";
 import { useUnsavedFiles } from "../exercise/files";
 import { useFileName } from "../exercise/useFileName";
 import { parseWork } from "../exercise/work/workFile";
@@ -22,15 +20,13 @@ export const LostWork = () =>
     .filter((file) => file.state === "refused" && unsavedError(file)?.status === 404)
     .map((file) => <Lost key={`${file.exerciseId}/${file.path}`} file={file} />);
 
-function Lost({ file: { exerciseId, path } }: { file: UnsavedFile }) {
+function Lost({ file }: { file: UnsavedFile }) {
+  const { exerciseId, path } = file;
   const { t } = useTranslation();
   const name = useFileName()(path);
   const [open, setOpen] = useState(false);
-  const { ask, dialog } = useConfirm();
-  const discard = useAction(() => resolveFile({ exerciseId, path }, "theirs"));
   return (
     <section className="panel home-lost rise">
-      {dialog}
       <p>{t("studyaid.view.lost.line", { file: name })}</p>
       {/* A drawing's text says nothing to whoever drew it. */}
       {path !== TABS.canvas.file && (
@@ -38,21 +34,7 @@ function Lost({ file: { exerciseId, path } }: { file: UnsavedFile }) {
           {t("studyaid.view.lost.open")}
         </Button>
       )}
-      <Button
-        className="button button-small button-ghost"
-        pending={discard.pending}
-        onClick={() =>
-          ask({
-            title: t("studyaid.view.lost.ask", { file: name }),
-            description: t("studyaid.view.lost.final"),
-            confirm: t("studyaid.view.lost.discard"),
-            onConfirm: () => void discard.run(),
-          })
-        }
-      >
-        {t("studyaid.view.lost.discard")}
-      </Button>
-      {discard.error !== null && <ActionError>{(discard.error as Error).message}</ActionError>}
+      <DiscardWork file={file} name={name} />
       {open && <Written exerciseId={exerciseId} path={path} name={name} onClose={() => setOpen(false)} />}
     </section>
   );

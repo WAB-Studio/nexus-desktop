@@ -19,6 +19,8 @@ const LABEL_CHARS = 80;
 const PRESSED = 'button, a, [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], summary';
 
 let pending: LogEntry[] = [];
+/** Changes with whose they are. */
+let whose = 0;
 /** When the view was last hidden; it is `null` while it shows and before it first does. */
 let leftAt: number | null = null;
 /** The page on screen; empty before the first. */
@@ -36,14 +38,22 @@ function log(type: LogEntry["type"], fields: Omit<LogEntry, "ts" | "type"> = {},
   pending = pending.slice(-MAX_PENDING);
 }
 
+/** What was not sent was of who signed out: the next one's log starts empty. */
+export function forgetActivity() {
+  whose++;
+  pending = [];
+  leftAt = null;
+}
+
 async function flush() {
   if (pending.length === 0) return;
+  const mine = whose;
   const entries = pending.splice(0, MAX_BATCH);
   try {
     await api.log(entries);
   } catch (error) {
-    // Refused, it would be again; without a server, later.
-    if ((error as ApiError).code !== "refused") pending.unshift(...entries);
+    // Refused, it would be again; signed out, it has nobody to go to; without a server, later.
+    if (mine === whose && !["refused", "sign_in_required"].includes((error as ApiError).code)) pending.unshift(...entries);
   }
 }
 

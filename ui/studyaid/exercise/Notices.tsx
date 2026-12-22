@@ -12,6 +12,7 @@ import { ActionButton, Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
 import { useExercise } from "./contracts";
 import { ConflictDialog } from "./ConflictDialog";
+import { DiscardWork } from "./DiscardWork";
 import { fileQuery } from "./files";
 import type { Submission } from "./submission/useSubmission";
 import { useFileName } from "./useFileName";
@@ -137,6 +138,7 @@ function Unsaved({ files, onResolved }: { files: UnsavedFile[]; onResolved: () =
             <ActionButton className="button button-small" action={() => flush().catch(() => {})}>
               {t("retry", { ns: "common" })}
             </ActionButton>
+            {refused && <DiscardWork file={file} name={name} onDone={onResolved} />}
           </Notice>
         );
       })}
