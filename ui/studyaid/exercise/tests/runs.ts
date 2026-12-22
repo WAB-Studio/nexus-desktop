@@ -10,9 +10,7 @@ import { queryClient } from "../../data/query";
 /** What prints without end shows this often: each time is a screen drawn again. */
 const SHOW_MS = 100;
 
-/** Of both streams, in studyAid's next package: its place in the queue (1, the next one; 0, its turn came), and that the
- * student stopped it. */
-type QueueEvent = { event: "queued"; data: { position: number } } | { event: "stopped"; data: Record<string, never> };
+type Ending<E> = Extract<E, { event: "result" | "error" }>;
 
 const IDLE = {
   /** How many there have been. */
@@ -73,8 +71,8 @@ export class Runner {
   async follow<E extends TestsEvent | ConsoleEvent>(
     start: Partial<Run>,
     flush: () => Promise<void>,
-    open: () => AsyncIterable<E | QueueEvent>,
-    end: (event: Exclude<E, { event: "output" }>) => void,
+    open: () => AsyncIterable<E>,
+    end: (event: Ending<E>) => void,
   ) {
     this.stopping = false;
     this.set({ position: 0, error: null, stopped: false, taken: false, alone: null, tests: null, ...start, running: true, count: this.run.count + 1 });
@@ -90,7 +88,7 @@ export class Runner {
           this.set({ stopped: true });
         } else if (event.event === "result" || event.event === "error") {
           ended = true;
-          end(event as Exclude<E, { event: "output" }>);
+          end(event as Ending<E>);
         }
       }
       // The server went in the middle of it.
@@ -117,10 +115,7 @@ export async function runTests(runner: Runner, id: string, flush: () => Promise<
     if (event.event === "result") {
       queryClient.setQueryData(keys.lastTests(id), event.data);
       runner.set({ tests: event.data });
-    } else {
-      const { message, output } = event.data;
-      runner.set({ error: message, ...(output && { log: output }) });
-    }
+    } else runner.set({ error: event.data.message });
   });
   void queryClient.invalidateQueries({ queryKey: keys.exercise(id), exact: true });
 }

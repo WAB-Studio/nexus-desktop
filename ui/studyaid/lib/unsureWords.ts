@@ -1,10 +1,8 @@
 // The words Whisper was unsure it heard right, marked where they stand in an answer box so the student checks them
 // before sending. More words than the grader, the server's, lets pass: that one must not blame the student for the
-// recognizer's error, while the box asks them to look, since Whisper writes the form it expects.
-import type { Heard, WhisperModel } from "studyaid-client/recordings";
-
-/** Words below this probability are underlined, by the model that heard them: each is sure in its own measure. */
-const CHECK_BELOW: Record<WhisperModel, number> = { small: 0.8, medium: 0.8, "large-v3-turbo": 0.7 };
+// recognizer's error, while the box asks them to look, since Whisper writes the form it expects. Each model is sure in
+// its own measure.
+import { SURE_ABOVE, type Heard } from "studyaid-client/recordings";
 
 /** A marked word: its place in the box's text (`start` to `end`, exclusive). */
 export interface Mark {
@@ -28,7 +26,7 @@ export function unsureMarks(text: string, { model, words }: { model: Heard["mode
     const at = text.indexOf(word, from);
     if (at < 0) continue;
     from = at + word.length;
-    if (w.probability < CHECK_BELOW[model]) marks.push({ start: offset + at, end: offset + at + word.length });
+    if (w.probability < SURE_ABOVE[model].check) marks.push({ start: offset + at, end: offset + at + word.length });
   }
   return marks;
 }

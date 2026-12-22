@@ -5,8 +5,8 @@ import type { Tab } from "studyaid-client/views";
 import type { Places, TabContent } from "./contracts";
 import { ReviewBadge } from "./review/ReviewBadge";
 
-/** By the names the server gives them, but the conversation's: it is always in its card. */
-export const TAB_CONTENT: Record<Exclude<Tab, "speak">, TabContent> = {
+/** By the names the server gives them. */
+export const TAB_CONTENT: Record<Tab, TabContent> = {
   "start-here": { Content: lazy(() => import("./start/StartHere")) },
   work: { Content: lazy(() => import("./work/WorkTab")), problem: true },
   canvas: { Content: lazy(() => import("./canvas/CanvasTab")), problem: true, always: true },

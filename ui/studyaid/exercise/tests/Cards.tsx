@@ -32,7 +32,7 @@ export function Cards({ tests, run, onRun }: Props) {
   return (
     <div className="tests-groups rise-list">
       {last && !last.junit && (
-        <p className="tests-note">{last.stopped ? t(`tests.stopped.${last.stopped}`) : t("tests.didNotFinish", { code: last.exitCode })}</p>
+        <p className="tests-note">{last.stopped ? t(`tests.stopped.${last.late?.test ? "timeIn" : last.stopped}`, { ...last.late }) : t("tests.didNotFinish", { code: last.exitCode })}</p>
       )}
       {!last && failed + never.length + passing.length === 0 && <p className="tests-note">{t("tests.noRun")}</p>}
       {failed > 0 && (

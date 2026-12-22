@@ -6,7 +6,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Suspense, useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ExerciseDetail } from "studyaid-client/api";
-import type { View } from "studyaid-client/views";
 import { flushWork } from "../../api/studyaidSaves";
 import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
@@ -38,13 +37,11 @@ const NO_TIPS = [] as const;
 
 export function Screen({ detail }: { detail: ExerciseDetail }) {
   const { t } = useTranslation("exercise");
-  const { exercise, learn } = detail;
+  const { exercise, learn, view } = detail;
   const { id, status } = exercise;
   const closed = status === "closed";
   // Not started, whether the lesson goes first is not decided: the problem stays off the screen, as in the lesson.
   const learning = learn.phase === "learn" || status === "pending";
-  // A conversation is in its card, whatever the kind.
-  const view = useMemo<View>(() => detail.view.filter((tab) => tab !== "speak"), [detail.view]);
   const editor = view.includes("editor");
   const root = useRef<HTMLDivElement>(null);
 

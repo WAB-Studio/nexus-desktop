@@ -15,8 +15,8 @@ import { SpokenBox } from "./SpokenBox";
 beforeAll(() => i18n.changeLanguage("en"));
 afterEach(cleanup);
 
-const word = (word: string, probability = 0.9) => ({ word, start: 0, end: 1, probability });
-const heard: Heard = { model: "small", text: " I missed it.", duration: 1, words: [word(" I"), word(" missed", 0.6), word(" it.")] };
+const word = (word: string, probability = 0.9) => ({ word, probability });
+const heard: Heard = { model: "small", text: " I missed it.", pauses: 0, seconds: 1, words: [word(" I"), word(" missed", 0.6), word(" it.")] };
 
 function Boxes({ kept }: { kept: string[] }) {
   const [answer, setAnswer] = useState("Well,");
