@@ -7,7 +7,8 @@
 
 .player-place {
   display: flex;
-  flex: 1 1 calc(var(--space-12) * 4);
+  flex: 1 1 calc(var(--space-12) * 3);
+  min-width: 0;
   gap: var(--space-3);
   align-items: center;
 }

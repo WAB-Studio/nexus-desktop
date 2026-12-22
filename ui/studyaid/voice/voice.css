@@ -50,7 +50,7 @@
 }
 
 /* Behind the box, with its same text in the same places. */
-.spoken-marks {
+.text-box.spoken-marks {
   position: absolute;
   inset: 0;
   height: 100%;
@@ -67,7 +67,7 @@
   text-underline-offset: var(--space-1);
 }
 
-.spoken-marks + .text-box {
+.spoken-marks + .text-box.text-box {
   position: relative;
   background: transparent;
 }

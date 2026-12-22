@@ -91,12 +91,6 @@ export function Player(props: {
         <Icon svg={backIcon} small />
         {t("work.heard.back")}
       </Button>
-      <span className="player-place">
-        <Slider label={t("work.heard.position")} value={at} max={length || 1} step={0.1} valueText={clock(at)} disabled={!length} onChange={seek} />
-        <span className="player-time">
-          {clock(at)} / {clock(length)}
-        </span>
-      </span>
       <Button
         className="button button-small button-ghost"
         aria-pressed={slow}
@@ -108,6 +102,12 @@ export function Player(props: {
         <Icon svg={slowIcon} small />
         {t("work.heard.slower")}
       </Button>
+      <span className="player-place">
+        <Slider label={t("work.heard.position")} value={at} max={length || 1} step={0.1} valueText={clock(at)} disabled={!length} onChange={seek} />
+        <span className="player-time">
+          {clock(at)} / {clock(length)}
+        </span>
+      </span>
       {language && <VoiceNote language={language} />}
       <p role="status" className="player-problem">
         {unplayable && t("work.heard.unplayable")}

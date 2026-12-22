@@ -54,9 +54,13 @@
   }
 }
 
-/* In a card, whose own margin is enough. */
-.floating-body .manual {
+/* In a card it scrolls to its edges. */
+.floating-body:has(> .manual) {
   padding: 0;
+}
+
+.floating-body > .manual {
+  padding: var(--space-4) var(--space-5);
 }
 
 .manual-contents,

@@ -1,3 +1,4 @@
+import infoIcon from "@fluentui/svg-icons/icons/info_20_regular.svg?raw";
 import { useTranslation } from "react-i18next";
 import type { Course, Curriculum, CurriculumProgress } from "studyaid-client/api";
 import { CourseLogo } from "../curriculum/CourseLogo";
@@ -9,6 +10,7 @@ import { percent } from "../lib/syllabus";
 import { TRACK_LOCKED, trackColor } from "../lib/trackColor";
 import { DOT, UnitDot } from "./UnitDot";
 import { Button } from "../../common/Button";
+import { Icon } from "../../common/Icon";
 
 interface MapCardProps {
   card: Card;
@@ -46,8 +48,13 @@ export function MapCard({ card, data, progress, states, onAbout }: MapCardProps)
           </span>
         </div>
         <ManualLink course={course} progress={progress} iconOnly />
-        <Button className="button button-small" aria-label={`${t("roadmap.about")}: ${name}`} onClick={() => onAbout(course)}>
-          {t("roadmap.about")}
+        <Button
+          className="button button-small button-icon"
+          aria-label={`${t("roadmap.about")}: ${name}`}
+          title={t("roadmap.about")}
+          onClick={() => onAbout(course)}
+        >
+          <Icon svg={infoIcon} />
         </Button>
       </header>
       {sketch ? (

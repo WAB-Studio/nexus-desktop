@@ -13,8 +13,9 @@ import { FloatingCard } from "../../common/FloatingCard";
 import { Icon } from "../../common/Icon";
 import { Skeleton } from "../../common/Skeleton";
 import { ViewBoundary } from "../../window/ViewBoundary";
-import { useCurriculumProgress, useExerciseNames } from "../curriculum/useCurriculum";
+import { useCurriculum, useCurriculumProgress, useExerciseNames } from "../curriculum/useCurriculum";
 import { useKeyboard } from "../keyboard/useKeyboard";
+import { courseName } from "../lib/roadmap";
 import { useLatest } from "../lib/useLatest";
 import type { Word } from "./contracts";
 import { PLACES } from "./registry";
@@ -43,6 +44,8 @@ export function useTools(detail: ExerciseDetail) {
   const keyboard = useKeyboard(closed ? [] : [detail.targetLanguage], !closed && detail.math);
   const { level } = useExerciseNames(exercise);
   const progress = useCurriculumProgress().data;
+  const curriculum = useCurriculum().data;
+  const course = curriculum?.courses.find((course) => manual && courseKey(course) === courseKey(manual));
   const hasManual = level !== null && !!progress?.courses[courseKey({ track: exercise.track, level })]?.manual;
   const hasCalculator = screen.calculator.length > 0;
   useCalculatorKey(hasCalculator, () => setCalculator((open) => !open));
@@ -51,7 +54,7 @@ export function useTools(detail: ExerciseDetail) {
     <>
       {hasManual && (
         <Button
-          className="button button-small button-ghost"
+          className="button button-small"
           aria-expanded={manual !== null}
           onClick={() => setManual(manual ? null : { track: exercise.track, level, at: exercise.topics.find(({ role }) => role === "main")?.id })}
         >
@@ -80,7 +83,7 @@ export function useTools(detail: ExerciseDetail) {
       {manual && (
         <FloatingCard
           id="studyaid.manual"
-          title={t("manual.open", { ns: "home" })}
+          title={course ? courseName(course, curriculum!) : t("manual.open", { ns: "home" })}
           icon={bookIcon}
           size={{ w: 560, h: 560 }}
           reveal={manual}

@@ -154,18 +154,20 @@
 .map-card-text {
   display: grid;
   flex: 1;
-  gap: var(--space-1);
+  gap: var(--focus-width);
   min-width: 0;
   margin-inline-start: var(--space-1);
 }
 
 .map-card-name {
+  display: -webkit-box;
   margin: 0;
   overflow: hidden;
-  font-size: var(--font-size-md);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--font-size-label);
   font-weight: var(--font-weight-strong);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 .map-card-size {

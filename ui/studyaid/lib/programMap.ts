@@ -86,13 +86,15 @@ function subMap(c: Course): SubMap {
   if (isSketch(c)) return { w: NODE.sketch, h: CARD.head + 8 + c.outline.length * NODE.line + NODE.pad, nodes: [], edges: [] };
   const edges = unitEdges(c);
   const g = grid(c, edges);
+  // One under another, as wide as their card.
+  const wide = g.depth === 1 ? CARD.w - 2 * NODE.pad : NODE.w;
   const nodes = c.units.map((u) => ({
     unit: u,
     layer: g.layer.get(u.id)!,
     row: g.row.get(u.id)!,
     x: NODE.pad + g.layer.get(u.id)! * (NODE.w + NODE.layer),
     y: CARD.head + 8 + g.row.get(u.id)! * (NODE.h + NODE.row),
-    w: NODE.w,
+    w: wide,
     h: NODE.h,
   }));
   const at = new Map(nodes.map((n) => [n.unit.id, n]));
@@ -205,7 +207,7 @@ export function layoutMap(data: Curriculum): ProgramMap {
     let points: Point[];
     if ((top || bottom) && B.layer === 0 && B.card.x > A.card.x) {
       const ch = top ? A.card.y + CARD.head - 2 : A.card.y + A.card.h + 16;
-      const [ax, by] = [A.x + NODE.w / 2, B.y + NODE.h / 2];
+      const [ax, by] = [A.x + A.w / 2, B.y + NODE.h / 2];
       const x = bendX(phaseOf(A.card.course) - 1, ch, by);
       points = [[ax, top ? A.y : A.y + NODE.h], [ax, ch], ...(top ? [[A.card.x + A.card.w, ch] as Point] : []), [x, ch], [x, by], [B.x, by]];
     } else points = cardToCard(A.card, B.card);
