@@ -1,0 +1,77 @@
+/* A word's entry, wherever it is looked up. */
+.word {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.word :is(p, h2, h3) {
+  margin: 0;
+}
+
+.word-head {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+/* In the text's face: the display one lacks the letters of many languages. */
+.word-head > h2 {
+  font-family: var(--font-family);
+  font-size: var(--font-size-h2);
+  overflow-wrap: anywhere;
+}
+
+.word h3 {
+  margin-block-end: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-strong);
+}
+
+.word-quiet {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.word-sound {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.word-sound > :not(:last-child)::after {
+  color: var(--color-text-muted);
+  content: " ·" / "";
+}
+
+.word-saved {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.word-error {
+  color: var(--color-danger);
+}
+
+.word-examples {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.word-examples > li {
+  display: flex;
+  gap: var(--space-1);
+  align-items: start;
+}
+
+/* Level with the button's icon. */
+.word-examples > li > div {
+  padding-block-start: calc((var(--row-control-height) - 1lh) / 2);
+}
