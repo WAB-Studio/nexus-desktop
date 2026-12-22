@@ -146,3 +146,13 @@ repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PA
   `ui/theme/tokens.css`, controls from `ui/common`.
 - Layout: `src-tauri/src/` (Rust core: `core/`, `ports/`, `adapters/`, `modules/`, `commands/`, `testing/`), `ui/`
   (React), `sidecar/claude/` (Agent SDK process), `rules/` (per-app rules passed to Claude), `eval/`, `perf/`.
+
+## License
+
+MIT (`LICENSE`), but for what it carries of others, whose notices the app shows in Settings › Voice:
+
+- `ui/studyaid/lib/pinyin/pinyin-words.json`, made from CC-CEDICT: CC BY-SA 4.0.
+- `ui/studyaid/lib/pinyin/pinyin.json` and `alphabets.json` in `vendor/`'s package, made from Unicode's data: Unicode License v3.
+- The fonts in `ui/assets/fonts/` and `ui/public/excalidraw/`: SIL Open Font License 1.1, their texts beside them.
+- In the installer: ONNX Runtime (MIT) and the Visual C++ runtime (Microsoft's own terms). studyAid's voices are not in it:
+  each is downloaded, under its own licence.

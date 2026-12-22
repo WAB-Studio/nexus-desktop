@@ -26,6 +26,7 @@ import { Voice } from "./Voice";
 import "./settings.css";
 
 const VoiceCredits = lazy(() => import("./VoiceCredits"));
+const Licences = lazy(() => import("./Licences"));
 
 /**
  * Sets one setting: shows it at once, and on failure shows why and reloads what is really saved. Saves run one after
@@ -116,6 +117,11 @@ export function Settings() {
                 <Disclosure lazy summary={t("settings.voiceCredits")}>
                   <Suspense>
                     <VoiceCredits />
+                  </Suspense>
+                </Disclosure>
+                <Disclosure lazy summary={t("settings.licences")}>
+                  <Suspense>
+                    <Licences />
                   </Suspense>
                 </Disclosure>
               </fieldset>

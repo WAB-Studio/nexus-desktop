@@ -147,6 +147,8 @@
   },
   "studyAidVoices": "Voces de studyAid",
   "voiceCredits": "Créditos",
+  "licences": "Otras licencias",
+  "licenceText": "Licencia",
   "whisperInstalled": "Instalado",
   "whisperDownload": "Descargar",
   "whisperDownloading": "Descargando… {{percent}}%",

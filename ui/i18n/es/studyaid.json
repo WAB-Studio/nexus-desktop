@@ -65,6 +65,7 @@
     "open": "Abrir studyAid"
   },
   "settings": {
+    "background": "Mientras Nexus esté abierto, studyAid prepara ejercicios y manuales por su cuenta con tu Claude, dentro del límite de tu plan.",
     "legend": "Estudio",
     "reminder": "Recordatorio de estudio",
     "goals": "Metas de studyAid",
