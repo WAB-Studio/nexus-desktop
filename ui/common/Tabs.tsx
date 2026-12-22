@@ -135,10 +135,12 @@ export function TabPanel(props: {
   shown: boolean;
   /** Hidden, it stays mounted and its effects go on: from its first showing (`visited`), or from the start. */
   keep?: "visited" | "always";
+  /** `false` when its content starts with something that takes the focus. */
+  focusable?: boolean;
   className?: string;
   children: ReactNode;
 }) {
-  const { shown, keep } = props;
+  const { shown, keep, focusable = true } = props;
   const [mounted, setMounted] = useState(shown || keep === "always");
   if (shown && !mounted) setMounted(true);
   if (!shown && !(keep && mounted)) return null;
@@ -148,7 +150,7 @@ export function TabPanel(props: {
       id={panelId(props.tabs, props.value)}
       aria-labelledby={tabId(props.tabs, props.value)}
       className={["tab-panel", props.className].filter(Boolean).join(" ")}
-      tabIndex={0}
+      tabIndex={focusable ? 0 : undefined}
       hidden={!shown}
     >
       {props.children}
