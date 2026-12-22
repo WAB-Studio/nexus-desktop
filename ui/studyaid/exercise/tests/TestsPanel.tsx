@@ -7,6 +7,7 @@ import type { TestId, TestReport } from "studyaid-client/api";
 import { Button } from "../../../common/Button";
 import { Icon } from "../../../common/Icon";
 import { LoadError } from "../../../common/LoadError";
+import { Skeleton } from "../../../common/Skeleton";
 import { TabPanel, Tabs } from "../../../common/Tabs";
 import { api, keys } from "../../data/client";
 import { afterRun, type RunView } from "../../lib/testRun";
@@ -86,7 +87,13 @@ export default function TestsPanel() {
       </div>
       <Quotable label={t("tests.tabs.tests")} className="tests-body">
         <TabPanel {...tab("tests")}>
-          {tests ? <Cards tests={tests} run={run} onRun={start} /> : error && <LoadError message={error.message} onRetry={refetch} />}
+          {tests ? (
+            <Cards tests={tests} run={run} onRun={start} />
+          ) : error ? (
+            <LoadError message={error.message} onRetry={refetch} />
+          ) : (
+            <Skeleton shape="lines" />
+          )}
         </TabPanel>
         <TabPanel {...tab("output")} focusable={false}>
           <Log label={t("tests.tabs.output")} shown={view === "output"} text={run.log || nothing || ""} />
