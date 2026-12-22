@@ -228,7 +228,7 @@ fn an_answer_says_what_the_page_can_do() {
 }
 
 /// Says when what holds it is dropped.
-struct Connection(mpsc::UnboundedSender<()>);
+pub struct Connection(pub mpsc::UnboundedSender<()>);
 
 impl Drop for Connection {
     fn drop(&mut self) {
@@ -237,7 +237,7 @@ impl Drop for Connection {
 }
 
 /// A page's channel, and what reaches it.
-fn page<T>() -> (Channel<T>, mpsc::UnboundedReceiver<Value>) {
+pub fn page<T>() -> (Channel<T>, mpsc::UnboundedReceiver<Value>) {
     let (sent, received) = mpsc::unbounded_channel();
     let channel = Channel::new(move |body| {
         let InvokeResponseBody::Json(text) = body else {
