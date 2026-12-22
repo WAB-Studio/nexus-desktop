@@ -24,8 +24,8 @@ const ROUTES: Route[] = [
   { path: "/roadmap", name: "roadmap", View: lazy(() => import("./roadmap/RoadmapPage")) },
   { path: "/review", name: "review", View: lazy(() => import("./cards/CardsPage")) },
   { path: "/habits", name: "habits", View: lazy(() => import("./habits/HabitsPage")) },
-  { path: "/reading", name: "reading" },
-  { path: "/manual/:track/:level", name: "manual" },
+  { path: "/reading", name: "reading", View: lazy(() => import("./reading/ReadingPage")) },
+  { path: "/manual/:track/:level", name: "manual", View: lazy(() => import("./manual/ManualPage")) },
   { path: "/settings", name: "settings" },
   { path: "*", name: "not-found", View: NotFound },
 ];

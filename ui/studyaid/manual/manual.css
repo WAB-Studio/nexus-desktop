@@ -1,0 +1,114 @@
+/* The manual in its page or its card: its index beside the text, or folded over it where there is no room. */
+.manual {
+  box-sizing: border-box;
+  height: 100%;
+  margin: 0;
+  padding: var(--space-8);
+  overflow: auto;
+  container-type: size;
+}
+
+.manual-columns {
+  display: grid;
+  grid-template-columns: 18em minmax(0, 1fr);
+  gap: var(--space-12);
+  align-items: start;
+  max-width: 74em;
+  margin-inline: auto;
+}
+
+.manual-folded {
+  display: none;
+}
+
+.manual-beside {
+  position: sticky;
+  inset-block-start: 0;
+  max-height: 100cqb;
+  overflow-y: auto;
+}
+
+.manual .book {
+  min-width: 0;
+  max-width: 50em;
+}
+
+/* Of the text's size, so a bigger one folds it sooner. */
+@container (max-width: 60em) {
+  .manual-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .manual-folded {
+    display: block;
+  }
+
+  .manual-folded > nav {
+    padding-block: var(--space-3);
+    padding-inline-start: var(--space-5);
+  }
+
+  .manual-beside {
+    display: none;
+  }
+}
+
+/* In a card, whose own margin is enough. */
+.floating-body .manual {
+  padding: 0;
+}
+
+.manual-contents,
+.manual-contents ol {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.manual-contents ol {
+  gap: var(--space-1);
+  margin-block-start: var(--space-2);
+  padding-inline-start: var(--space-3);
+  border-inline-start: var(--border-width) solid var(--color-border);
+}
+
+.manual-contents p {
+  margin: 0;
+}
+
+.manual-contents a {
+  color: var(--color-text-soft);
+}
+
+.manual-contents a:hover {
+  color: var(--color-link);
+  text-decoration: underline;
+}
+
+.manual-contents .manual-chapter {
+  color: var(--color-text);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+}
+
+.manual-number {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-caps);
+  text-transform: uppercase;
+}
+
+.manual-pending {
+  color: var(--color-text-faint);
+  font-size: var(--font-size-sm);
+}
+
+.manual-shown {
+  display: inline-block;
+  margin-inline-start: var(--space-2);
+  color: var(--color-text-faint);
+}
