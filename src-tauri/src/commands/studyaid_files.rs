@@ -18,11 +18,12 @@ pub fn studyaid_edit_file(app: AppHandle, edit: Edit) -> Result<(), StudyAidErro
     saves::edit(&app, edit)
 }
 
-/// Its files, then its seconds: neither can count for work the server doesn't have.
+/// Its files, all of them, then what seconds get there: those left are kept and are no reason to stop the student.
 #[tauri::command]
 pub async fn studyaid_flush_work(app: AppHandle, exercise_id: String) -> Result<(), StudyAidError> {
     saves::flush(&app, Some(&exercise_id)).await?;
-    time::flush(&app, &exercise_id).await
+    time::flush(&app, &exercise_id).await;
+    Ok(())
 }
 
 #[tauri::command(async)]
@@ -30,12 +31,9 @@ pub fn studyaid_unsaved_files(app: AppHandle) -> Result<Vec<UnsavedFile>, StudyA
     saves::unsaved(&app)
 }
 
-#[tauri::command]
-pub async fn studyaid_file_conflict(
-    app: AppHandle,
-    file: FileOf,
-) -> Result<Conflict, StudyAidError> {
-    saves::conflict(&app, file).await
+#[tauri::command(async)]
+pub fn studyaid_file_conflict(app: AppHandle, file: FileOf) -> Result<Conflict, StudyAidError> {
+    saves::conflict(&app, &file)
 }
 
 #[tauri::command]

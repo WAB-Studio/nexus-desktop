@@ -45,6 +45,7 @@ mod studyaid_proxy;
 mod studyaid_saves;
 mod studyaid_server;
 mod studyaid_test_mode;
+mod studyaid_time;
 mod studyaid_voice;
 mod studyaid_work;
 mod test_mcp;

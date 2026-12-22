@@ -1,15 +1,23 @@
 //! The student's files (`app/shared/work-files.ts`): each edit reaches the core as it is made; the core keeps it
 //! encrypted, sends the latest and tries again by itself.
 
-use serde::{Deserialize, Serialize};
-use tauri::{App, AppHandle};
+use std::sync::Arc;
 
-use crate::adapters::studyaid::StudyAidError;
+use serde::{Deserialize, Serialize};
+use tauri::{App, AppHandle, Emitter, Manager};
+use tokio::sync::mpsc;
+
+use super::unsent::Saves;
+use super::{runtime, time};
+use crate::adapters::session::Session;
+use crate::adapters::store::SqlCipherStore;
+use crate::adapters::studyaid::{Backend, StudyAidError};
+use crate::adapters::studyaid_store::TEST_ACCOUNT;
 
 /// To every window, all of `unsaved`, when it changes.
 pub const CHANGED: &str = "studyaid-unsaved-files";
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FileOf {
     pub exercise_id: String,
@@ -46,7 +54,7 @@ pub enum Unsent {
 }
 
 /// An edit that is not on the server.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct UnsavedFile {
     #[serde(flatten)]
     pub file: FileOf,
@@ -57,7 +65,7 @@ pub struct UnsavedFile {
 }
 
 /// Both sides of a conflict.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Conflict {
     pub mine: String,
     pub theirs: String,
@@ -71,43 +79,94 @@ pub enum Keep {
 }
 
 /// Needs the store: what an earlier run left unsent goes on.
-pub fn setup(_app: &App) {}
+pub fn setup(app: &App) {
+    let store = app.state::<Arc<SqlCipherStore>>().inner().clone();
+    let backend = app.state::<Arc<Backend>>().inner().clone();
+    let (tell, mut told) = mpsc::unbounded_channel();
+    let handle = app.handle().clone();
+    let saves = Arc::new(Saves::new(store, backend, move || account(&handle), tell));
+    app.manage(saves.clone());
+    tauri::async_runtime::spawn(saves.run());
+    let handle = app.handle().clone();
+    tauri::async_runtime::spawn(async move {
+        while let Some(files) = told.recv().await {
+            if let Err(e) = handle.emit(CHANGED, &files) {
+                log::warn!("studyAid's unsent files not told to the window: {e}");
+            }
+        }
+    });
+    let mut server = runtime::watch(app.handle());
+    let handle = app.handle().clone();
+    tauri::async_runtime::spawn(async move {
+        while server.changed().await.is_ok() {
+            back(&handle);
+        }
+    });
+}
+
+/// Whose work goes to the server now; `None` while there is no server to send it to.
+pub fn account(app: &AppHandle) -> Option<String> {
+    if !runtime::ready(app) {
+        return None;
+    }
+    let session = app.state::<Session>();
+    match session.mcp.fake_key() {
+        Some(_) => Some(TEST_ACCOUNT.into()),
+        None => session.supabase.person(),
+    }
+}
+
+fn saves(app: &AppHandle) -> Result<Arc<Saves>, StudyAidError> {
+    let saves = app.try_state::<Arc<Saves>>();
+    Ok(saves.ok_or(StudyAidError::Failed)?.inner().clone())
+}
 
 /// The link is back.
-pub fn back(_app: &AppHandle) {}
+pub fn back(app: &AppHandle) {
+    if let Ok(saves) = saves(app) {
+        saves.back();
+    }
+    time::back(app);
+}
 
-/// What this account had unsent must not reach another's.
-pub fn signed_out(_app: &AppHandle) {}
+/// What this account had unsent stays in the store for it, and is neither sent nor shown until it is back.
+pub fn signed_out(app: &AppHandle) {
+    back(app);
+}
 
 /// With what is not sent yet, else as the server has it.
-pub async fn open(_app: &AppHandle, _file: FileOf) -> Result<OpenedFile, StudyAidError> {
-    Err(StudyAidError::NotBuilt)
+pub async fn open(app: &AppHandle, file: FileOf) -> Result<OpenedFile, StudyAidError> {
+    saves(app)?.open(file).await
 }
 
 /// Answers once it is in the encrypted store.
-pub fn edit(_app: &AppHandle, _edit: Edit) -> Result<(), StudyAidError> {
-    Err(StudyAidError::NotBuilt)
+pub fn edit(app: &AppHandle, edit: Edit) -> Result<(), StudyAidError> {
+    saves(app)?.edit(edit)
 }
 
 /// Sends an exercise's files now, all of them without one; an error when any is not on the server, a conflict included.
-pub async fn flush(_app: &AppHandle, _exercise: Option<&str>) -> Result<(), StudyAidError> {
-    Err(StudyAidError::NotBuilt)
+pub async fn flush(app: &AppHandle, exercise: Option<&str>) -> Result<(), StudyAidError> {
+    if exercise.is_none() {
+        // Nexus is about to end: what was counted is kept too.
+        time::page_gone(app);
+    }
+    saves(app)?.flush(exercise).await
 }
 
 /// Of every exercise.
-pub fn unsaved(_app: &AppHandle) -> Result<Vec<UnsavedFile>, StudyAidError> {
-    Err(StudyAidError::NotBuilt)
+pub fn unsaved(app: &AppHandle) -> Result<Vec<UnsavedFile>, StudyAidError> {
+    saves(app)?.unsaved()
 }
 
-pub async fn conflict(_app: &AppHandle, _file: FileOf) -> Result<Conflict, StudyAidError> {
-    Err(StudyAidError::NotBuilt)
+pub fn conflict(app: &AppHandle, file: &FileOf) -> Result<Conflict, StudyAidError> {
+    saves(app)?.conflict(file)
 }
 
 /// Ends a conflict and answers the file as it is now.
 pub async fn resolve(
-    _app: &AppHandle,
-    _file: FileOf,
-    _keep: Keep,
+    app: &AppHandle,
+    file: FileOf,
+    keep: Keep,
 ) -> Result<OpenedFile, StudyAidError> {
-    Err(StudyAidError::NotBuilt)
+    saves(app)?.resolve(file, keep).await
 }

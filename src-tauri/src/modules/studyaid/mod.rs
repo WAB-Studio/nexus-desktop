@@ -3,6 +3,8 @@
 //! Nexus's own. Off by default, with no actions in the bar. Its sessions count as study time in TimeLog (RF-45), and a
 //! reminder follows its weekly goals (RF-60).
 
+pub mod active_time;
+pub mod drafts;
 pub mod draw;
 pub mod flow;
 pub mod flows;
@@ -16,6 +18,7 @@ pub mod sessions;
 pub mod streams;
 pub mod study_time;
 pub mod time;
+pub mod unsent;
 pub mod voice;
 pub mod work;
 

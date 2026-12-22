@@ -144,6 +144,9 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
   embedded sites get it as their `@supabase/ssr` cookie with an empty refresh token.
 - The main window's last answers are kept in the store's `view_cache` (`ui/common/kept.ts`, `useKept`), never in
   localStorage; forgotten on sign-out, range delete and the end of a test run.
+- studyAid's unsent work (RF-34) is in `studyaid_files`, `studyaid_texts` and `studyaid_time`, by the account's id: an edit is
+  answered once it is there, a large file's as a change over its whole text. Signing out keeps it for that account, which
+  sends it when it is back; it is never shown or sent for another. The test run's goes with the run.
 - Nothing is collected before the privacy terms are accepted (`settings::consented`, RF-64). A new third-party
   processor (as Google Drive for the backup) bumps the terms version, so everyone accepts again.
 
