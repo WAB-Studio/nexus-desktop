@@ -1,12 +1,15 @@
 /* A chat with an agent: its messages scroll between what is above and the box. */
 .study-chat-log {
-  display: flex;
   flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+}
+
+.study-chat-messages {
+  display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  min-height: 0;
   padding: var(--space-4);
-  overflow: hidden auto;
   line-height: var(--line-height-loose);
 }
 

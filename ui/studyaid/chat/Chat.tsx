@@ -5,19 +5,49 @@ import "./chat.css";
 import { Steps } from "./Steps";
 import type { Turn } from "./useTurn";
 
-/** The messages of a chat with an agent. It goes to its end each time `follow` changes: what was said so far. */
+/** Closer to its end than this, the log is at it. */
+const NEAR = 24;
+
+/**
+ * The messages of a chat with an agent. It goes to its end each time `follow` changes (a message, a proposal), and stays
+ * there while what is in it grows, unless the student went back up to read.
+ */
 export function ChatLog({ label, follow, children }: { label: string; follow: string; children: ReactNode }) {
   const log = useRef<HTMLDivElement>(null);
+  const messages = useRef<HTMLDivElement>(null);
+  const atEnd = useRef(true);
+  const top = useRef(0);
   const seen = useRef<string>(undefined);
+  const toEnd = () => (log.current!.scrollTop = log.current!.scrollHeight);
   useEffect(() => {
     // Shown again after it was hidden, it stays where it was.
     if (seen.current === follow) return;
     seen.current = follow;
-    log.current!.scrollTop = log.current!.scrollHeight;
+    atEnd.current = true;
+    toEnd();
   }, [follow]);
+  useEffect(() => {
+    const growing = new ResizeObserver(() => atEnd.current && toEnd());
+    growing.observe(messages.current!);
+    return () => growing.disconnect();
+  }, []);
   return (
-    <div ref={log} className="study-chat-log" role="log" aria-label={label} tabIndex={0}>
-      {children}
+    <div
+      ref={log}
+      className="study-chat-log"
+      role="log"
+      aria-label={label}
+      tabIndex={0}
+      onScroll={({ currentTarget: { scrollTop, clientHeight, scrollHeight } }) => {
+        // Only the student goes up: what grows below leaves it where it was.
+        if (scrollHeight - scrollTop - clientHeight < NEAR) atEnd.current = true;
+        else if (scrollTop < top.current) atEnd.current = false;
+        top.current = scrollTop;
+      }}
+    >
+      <div ref={messages} className="study-chat-messages">
+        {children}
+      </div>
     </div>
   );
 }
