@@ -1,0 +1,278 @@
+.calc {
+  --cell: calc(var(--space-6) + 1.4 * var(--font-size-label));
+  --gap: var(--space-1);
+  display: flex;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  height: 100%;
+  overflow: hidden;
+}
+
+.calc > form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  /* Room for a calculation; with everything beside, less will do. */
+  min-width: calc(6 * var(--cell));
+  min-height: 0;
+}
+
+.calc[data-wide] > form {
+  min-width: calc(5 * var(--cell));
+}
+
+.calc-row {
+  display: flex;
+  gap: var(--gap);
+}
+
+.calc-input {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-size-section);
+  font-variant-numeric: tabular-nums;
+}
+
+.calc-key {
+  box-sizing: border-box;
+  flex: none;
+  min-width: var(--cell);
+  height: var(--row-control-height);
+  padding: 0 var(--space-1);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-md);
+  background: var(--color-control);
+  color: var(--color-text);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.calc-key:hover {
+  background: var(--color-control-hover);
+}
+
+.calc-key[data-look="digit"] {
+  font-size: var(--font-size-input);
+  font-weight: var(--font-weight-medium);
+}
+
+.calc-key[data-look="sign"] {
+  background: var(--color-layer);
+  font-size: var(--font-size-input);
+}
+
+.calc-key[data-look="sign"]:hover {
+  background: var(--color-subtle-hover);
+}
+
+.calc-key[data-look="equals"],
+.calc-key[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.calc-key[data-look="equals"]:hover,
+.calc-key[aria-pressed="true"]:hover {
+  background: var(--color-accent-hover);
+}
+
+.calc-key[aria-disabled] {
+  background: transparent;
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+
+/* The pad's four columns, and each module's as many as it takes down the same five rows. */
+.calc-pad,
+.calc-module {
+  display: grid;
+  flex: none;
+  grid-template-rows: repeat(5, var(--row-control-height));
+  grid-auto-columns: var(--cell);
+  gap: var(--gap);
+}
+
+.calc-pad {
+  grid-template-columns: repeat(4, var(--cell));
+}
+
+.calc-functions {
+  display: flex;
+  flex: none;
+  gap: var(--gap);
+}
+
+.calc-module {
+  grid-auto-flow: column;
+}
+
+.calc-module > .calc-key {
+  grid-column: span var(--span);
+  padding: 0;
+  font-size: var(--font-size-label);
+}
+
+/* Every other module in another tone, so where one ends shows. */
+.calc-module:nth-child(even) > .calc-key {
+  background: var(--color-tint-calm);
+}
+
+.calc-module:nth-child(even) > .calc-key:hover {
+  background: var(--color-selected);
+}
+
+/* Alone, across: a module that doesn't fit in what is left of a row starts another. */
+.calc-functions[data-across] {
+  flex: 2;
+  flex-wrap: wrap;
+  align-content: start;
+  min-width: calc(4 * var(--cell) + 3 * var(--gap));
+  overflow-y: auto;
+}
+
+[data-across] > .calc-module {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+}
+
+[data-across] > .calc-module > .calc-key {
+  width: calc(var(--span) * (var(--cell) + var(--gap)) - var(--gap));
+}
+
+/* As tall as the biggest of the three things it may have: nothing under it moves while typing. */
+.calc-result,
+.calc-suggested,
+.calc-error {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--row-control-height);
+  margin: 0;
+}
+
+.calc-suggested {
+  gap: var(--gap);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.calc-suggested > .calc-key {
+  padding-inline: var(--space-2);
+}
+
+.calc-error {
+  flex-wrap: wrap;
+  color: var(--color-danger);
+}
+
+.calc-result {
+  align-items: baseline;
+  padding-inline: var(--space-1);
+}
+
+.calc-result > .calc-value {
+  font-size: var(--font-size-figure);
+}
+
+.calc-sign {
+  color: var(--color-text-muted);
+}
+
+.calc-name {
+  flex: none;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-selected);
+  font-size: var(--font-size-label);
+}
+
+.calc-value {
+  overflow: hidden;
+  font-weight: var(--font-weight-strong);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calc-empty,
+.calc-history {
+  flex: 1;
+  margin: 0;
+  padding: var(--space-1) 0 0;
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.calc-empty {
+  padding-block-start: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+}
+
+.calc-history {
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.calc-history > li {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-sm);
+}
+
+.calc-history > li:hover {
+  background: var(--color-subtle-hover);
+}
+
+.calc-again {
+  flex: none;
+  padding: var(--space-1);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  opacity: 0;
+  cursor: pointer;
+}
+
+.calc-again:hover {
+  color: var(--color-text);
+}
+
+li:hover > .calc-again,
+.calc-again:focus-visible {
+  opacity: 1;
+}
+
+.calc-line {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  align-items: baseline;
+  min-width: 0;
+  padding: var(--space-1);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.calc-line > .calc-expression {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calc-line > .calc-value {
+  flex: none;
+  max-width: 60%;
+  font-size: var(--font-size-input);
+}

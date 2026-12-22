@@ -1,6 +1,7 @@
 // What the student looks up while reading. The server records every lookup it answers as a fact, a repeated one too, so
 // only a press asks: never a screen shown again, a reconnection or a second render. The answers stay while the window does.
 import { hashKey, queryOptions, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import type { FlowArgs, FlowValue } from "studyaid-client/flows";
 import type { OtherSense, ReadingLookup, ReadingPlace } from "studyaid-client/reading";
 import { flowValue, runningFlows, watchedValue } from "../../api/studyaid";
 import { keys } from "../data/client";
@@ -15,15 +16,18 @@ export interface Selected extends ReadingPlace {
 
 const LOOKUPS = ["reading-lookup"];
 
+/** One asked for before the window was closed goes on in the core. */
+export async function answerOf<F extends "lookup" | "reading-lookup">(flow: F, args: FlowArgs<F>): Promise<FlowValue<F>> {
+  const running = (await runningFlows()).find((other) => other.flow === flow && hashKey([other.args]) === hashKey([args]));
+  return running ? watchedValue<F>(running.id) : flowValue(flow, args);
+}
+
 /** Only watched with it (`enabled: false`): `lookUp` does the asking. */
 export const lookupQuery = (selected: Selected) =>
   queryOptions({
     queryKey: [...LOOKUPS, selected],
     queryFn: async ({ client }): Promise<ReadingLookup> => {
-      // One asked for before the window was closed goes on in the core.
-      const same = (args: unknown) => hashKey([args]) === hashKey([selected]);
-      const running = (await runningFlows()).find(({ flow, args }) => flow === "reading-lookup" && same(args));
-      const answer = await (running ? watchedValue<"reading-lookup">(running.id) : flowValue("reading-lookup", selected));
+      const answer = await answerOf("reading-lookup", selected);
       void client.invalidateQueries({ queryKey: keys.reading });
       return answer;
     },
