@@ -58,7 +58,8 @@ export function Screen({ detail }: { detail: ExerciseDetail }) {
   const counting = status === "in_progress";
   const { minutes, active } = useActiveTime(id, counting, detail.activeSeconds);
   const tools = useTools(detail);
-  useTips(id, closed ? NO_TIPS : detail.screen.tips);
+  // They are about solving it.
+  useTips(id, closed || learning ? NO_TIPS : detail.screen.tips);
 
   const screen = useMemo<ExerciseScreen>(
     () => ({ detail, closed, center, flush, prepareTurn, addImage }),

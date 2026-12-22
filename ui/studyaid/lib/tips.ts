@@ -43,7 +43,7 @@ const save = (tip: Tip, state: TipState) => {
   }
 };
 
-/** Shows the exercise's tips that are due (`openTip`) as info toasts at the bottom right. */
+/** Shows the exercise's tips that are due (`openTip`) as info toasts. */
 export function useTips(exerciseId: string, tips: readonly Tip[]) {
   const { t } = useTranslation("exercise");
   useEffect(() => {
