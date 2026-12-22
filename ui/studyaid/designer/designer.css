@@ -1,0 +1,263 @@
+/* The course designer: it fills what holds it, a panel beside the roadmap or a new student's first screen. */
+.designer {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  background: var(--color-surface);
+}
+
+.designer-header {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+  align-items: center;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-block-end: var(--border-width) solid var(--color-border);
+}
+
+.designer-header > h2 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-size-section);
+}
+
+.designer-empty {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.designer-empty > p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.designer-document {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  color: var(--color-text-soft);
+  font-size: var(--font-size-sm);
+}
+
+.designer-interrupted {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* The first line of the box, not a setting among others. */
+.designer .switch-row {
+  padding-block-start: 0;
+  border-block-start: none;
+}
+
+.designer .switch-label {
+  flex: 0 1 auto;
+  font-size: var(--font-size-sm);
+}
+
+.designer .switch {
+  margin-inline-start: auto;
+}
+
+/* Over the panel while a file is held over it; the file goes to what is under it. */
+.designer-drop {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: var(--space-2);
+  margin: 0;
+  border: var(--focus-width) dashed var(--color-accent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+  font-weight: var(--font-weight-medium);
+  pointer-events: none;
+}
+
+/* What it proposes. */
+.proposal {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--border-width) solid color-mix(in srgb, var(--color-accent) 40%, var(--color-border));
+  border-radius: var(--radius-lg);
+  background: var(--color-tint-calm);
+  overflow-wrap: anywhere;
+}
+
+.proposal p {
+  margin: 0;
+}
+
+.proposal-heading {
+  color: var(--color-accent);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-strong);
+}
+
+.proposal-summary,
+.proposal-name {
+  font-weight: var(--font-weight-medium);
+}
+
+.proposal-reason {
+  font-size: var(--font-size-label);
+}
+
+.proposal-note {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.proposal-waits {
+  color: var(--color-accent);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.proposal-warning {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  color: var(--color-warning);
+  font-size: var(--font-size-sm);
+}
+
+.proposal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.proposal-box {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.proposal-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+}
+
+.proposal-list,
+.proposal-fields,
+.outline,
+.outline-topics {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proposal-list,
+.outline {
+  gap: var(--space-2);
+}
+
+.proposal-fields {
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+}
+
+.proposal-fields code {
+  color: var(--color-text-muted);
+  font-family: var(--font-family-mono);
+}
+
+.proposal-views {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+/* The student's profile: as long as it is, it scrolls here. */
+.proposal-text {
+  box-sizing: border-box;
+  width: 100%;
+  max-height: calc(10 * var(--button-height));
+  padding: var(--space-2) var(--space-3);
+  overflow: auto;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+/* A logo that changes, on the background it is drawn for whatever the theme: its ink, or its paper. */
+.proposal-logo {
+  box-sizing: border-box;
+  width: var(--logo-size);
+  height: var(--logo-size);
+  padding: var(--focus-width);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  vertical-align: middle;
+}
+
+.proposal-logo[data-dark] {
+  background: var(--color-text);
+}
+
+@media (prefers-color-scheme: dark) {
+  .proposal-logo {
+    background: var(--color-text);
+  }
+
+  .proposal-logo[data-dark] {
+    background: var(--color-surface);
+  }
+}
+
+/* A course's units and topics. */
+.outline-topics {
+  padding-inline-start: var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.outline .outline-topics {
+  margin-block-start: var(--space-1);
+}
+
+.outline-line {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-1);
+  border-radius: var(--radius-sm);
+}
+
+.outline-line[data-mark="added"] {
+  background: var(--color-success-tint);
+}
+
+.outline-line[data-mark="changed"] {
+  background: var(--color-warning-tint);
+}
+
+.outline-line[data-mark="removed"] {
+  background: var(--color-danger-tint);
+  color: var(--color-danger);
+}
+
+.outline .proposal-fields {
+  padding-inline-start: var(--space-6);
+}
+
+.outline-size {
+  padding-inline: var(--space-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
