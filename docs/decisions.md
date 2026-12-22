@@ -337,6 +337,9 @@ component and reaches every instance.
 - A chat with an agent (the tutor, the course designer) is made of `ui/studyaid/chat/`: `useTurn` follows the turn that
   runs, whoever started it, and `ChatLog`, `Bubble`, `LiveReply`, `Composer` and `QuoteChips` draw it. What is typed is
   the screen's, kept with `useKept`, and leaves the box only once the server has it.
+- What each of the server's news does is declared in `ui/studyaid/lib/notifications.ts` (toast, sound) and `data/live.tsx`
+  (what it refreshes). `notifications/NewsAlerts` says it, above the `<Activity>`: the sound at once, the toast when
+  studyAid shows. No Windows notification.
 - Language: the student's, in an i18next instance of its own (`ui/studyaid/i18n`), never Nexus's; outside a component
   import that one, not `i18next`. Its default namespace has Nexus's shared controls and the module's frame: `common`
   and `studyaid.view` from `ui/i18n` in Spanish and English, `ui/studyaid/i18n/{fr,it,ru}.json` for the rest.

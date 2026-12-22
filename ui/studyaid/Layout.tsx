@@ -12,6 +12,7 @@ import { useStatus } from "./data/status";
 import { Header } from "./Header";
 import { useLanguage } from "./i18n";
 import { LinkGate } from "./LinkGate";
+import { NewsAlerts } from "./notifications/NewsAlerts";
 import type { Screen } from "./routes";
 import { useTextSize } from "./textSize";
 
@@ -20,9 +21,12 @@ export const Shown = createContext(true);
 
 /** Under the router, so a place changed while hidden is the one that shows. */
 export const Layout = () => (
-  <Activity mode={useContext(Shown) ? "visible" : "hidden"}>
-    <Frame />
-  </Activity>
+  <>
+    <Activity mode={useContext(Shown) ? "visible" : "hidden"}>
+      <Frame />
+    </Activity>
+    <NewsAlerts />
+  </>
 );
 
 /** The frame of every screen: its header, what is wrong with the server, and the toasts. */

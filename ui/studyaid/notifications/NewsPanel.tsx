@@ -1,0 +1,117 @@
+import type { TFunction } from "i18next";
+import { useId, type CSSProperties, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import type { AppNotification, NotificationType } from "studyaid-client/api";
+import { StudyMarkdown } from "../common/StudyMarkdown";
+import { useLink, useNews } from "../data/live";
+import { firstLine, reviewed } from "../lib/notifications";
+import { timeAgo } from "../lib/time";
+import { useNow } from "../lib/useNow";
+import "./news.css";
+
+/** Each one's color, on its dot and its label; `null`, never listed. */
+const TONES: Record<NotificationType, string | null> = {
+  work_reviewed: "text-muted",
+  memory_updated: "success",
+  data_committed: "text-muted",
+  generation_started: "warning",
+  exercise_generated: "success",
+  generation_failed: "danger",
+  syllabus_proposal: "success",
+  task_failed: "danger",
+  manual_writing: "warning",
+  manual_written: "success",
+  manual_failed: "danger",
+  generation_updated: null,
+  error_logged: null,
+  language_changed: null,
+};
+
+/** A text with its `<link>` drawn. By hand: `Trans` reads that name as HTML's own, which holds nothing. */
+function linked(text: string, to: string) {
+  const [before, name, after] = text.split(/<\/?link>/);
+  return (
+    <>
+      {before}
+      <Link to={to}>{name}</Link>
+      {after}
+    </>
+  );
+}
+
+/** The ones that say it all in a sentence, with the way to what they name; the others show their text. */
+function sentence(t: TFunction, news: AppNotification): ReactNode {
+  const { type, track, level, exerciseId } = news;
+  const course = news.title || `${track} ${level}`;
+  const reason = firstLine(news.text);
+  if (type === "manual_writing") return t("notifications.manualWriting", { course });
+  if (type === "manual_failed") return t("notifications.manualFailed", { course, reason });
+  if (type === "generation_failed") return t("notifications.generationFailed", { reason });
+  if (type === "generation_started") return track ? t("notifications.generatingTrack", { track }) : t("notifications.generatingNext");
+  if (type === "manual_written") return linked(t("notifications.manualReadyLink", { course, count: news.count }), `/manual/${track}/${level}`);
+  if (type === "exercise_generated")
+    return linked(t("notifications.exerciseReadyLink", { title: news.title ?? exerciseId }), `/exercises/${exerciseId}`);
+  return null;
+}
+
+/** Only the newest line of each course's manual: it is written, or failed, or still being written. */
+function listed(items: AppNotification[]) {
+  const manuals = new Set<string>();
+  return items.filter(({ type, track, level }) => {
+    if (!TONES[type]) return false;
+    if (!type.startsWith("manual_")) return true;
+    const course = `${track}/${level}`;
+    return !manuals.has(course) && manuals.add(course);
+  });
+}
+
+/** What happened lately with no one asking, the newest first; nothing while there is nothing. */
+export function NewsPanel() {
+  const { t } = useTranslation("settings");
+  const id = useId();
+  const items = listed(useNews().items);
+  const live = useLink().state === "up";
+  // «5 min ago» goes on by itself.
+  useNow(items.length > 0, 30_000);
+  if (items.length === 0) return null;
+  return (
+    <section className="panel" aria-labelledby={id}>
+      <div className="panel-header">
+        <h2 id={id}>{t("notifications.title")}</h2>
+        <span className="news-link" data-live={live || undefined}>
+          {t(live ? "notifications.live" : "notifications.reconnecting")}
+        </span>
+      </div>
+      <ul className="news rise-list">
+        {items.map((news) => (
+          <News key={`${news.id} ${news.ts}`} news={news} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function News({ news }: { news: AppNotification }) {
+  const { t } = useTranslation("settings");
+  const { type, ts, exerciseId, track, text } = news;
+  const said = sentence(t, news);
+  return (
+    <li style={{ "--tone": `var(--color-${TONES[type]})` } as CSSProperties}>
+      <div className="news-head">
+        <span className="news-label">{type === "work_reviewed" ? reviewed(news) : t(`notifications.label.${type}`)}</span>
+        {!said && exerciseId && (
+          <Link to={`/exercises/${exerciseId}`} className="news-exercise mono">
+            {exerciseId}
+          </Link>
+        )}
+        {!said && !exerciseId && track && <span className="news-time">{track}</span>}
+        <time dateTime={ts} className="news-time news-when">
+          {timeAgo(ts)}
+        </time>
+      </div>
+      {said && <p className="news-text">{said}</p>}
+      {text && type !== "generation_failed" && type !== "manual_failed" && <StudyMarkdown className="news-text news-more" text={text} />}
+    </li>
+  );
+}
