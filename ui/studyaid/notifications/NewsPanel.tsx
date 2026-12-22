@@ -70,7 +70,8 @@ export function NewsPanel() {
   const { t } = useTranslation("settings");
   const id = useId();
   const items = listed(useNews().items);
-  const live = useLink().state === "up";
+  const { state, news } = useLink();
+  const live = state === "up" && news !== false;
   // «5 min ago» goes on by itself.
   useNow(items.length > 0, 30_000);
   if (items.length === 0) return null;

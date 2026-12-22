@@ -116,7 +116,7 @@ fn tell(app: &AppHandle, heard: Heard) {
         log::warn!("studyAid's news not sent to the window: {e}");
     }
     match heard {
-        Heard::Link(Link::Up) => {
+        Heard::Link(Link::Up { .. }) => {
             saves::back(app);
             work::wake(app);
         }

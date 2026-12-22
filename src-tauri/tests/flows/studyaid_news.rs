@@ -1,7 +1,8 @@
 //! RF-34: studyAid's news come from one connection that tries again by itself. Nothing is told twice, and the page learns
 //! when the server is there and why it isn't.
 
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::convert::Infallible;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -18,6 +19,7 @@ use tokio::sync::watch;
 use crate::studyaid_backend::{events, studyaid};
 
 const DOWN: Link = Link::Down { code: None };
+const UP: Link = Link::Up { news: true };
 
 #[test]
 fn the_news_go_on_after_a_cut_and_none_is_told_twice() {
@@ -74,16 +76,58 @@ fn the_news_go_on_after_a_cut_and_none_is_told_twice() {
 
         server.send_replace(Some("a".into()));
         let first = wait(4).await;
-        assert_eq!(told(&first), [r#"{"state":"up"}"#, "1", "2", restarting]);
+        assert_eq!(
+            told(&first),
+            [r#"{"state":"up","news":true}"#, "1", "2", restarting]
+        );
         // Asked to try now, it answers how it went: still down, then up, each without waiting for its own next try.
         let still = news.reconnect().await;
         assert_eq!(serde_json::to_string(&still).unwrap(), restarting);
-        assert_eq!(news.reconnect().await, Link::Up);
-        assert_eq!(told(&wait(2).await), [r#"{"state":"up"}"#, "3"]);
+        assert_eq!(news.reconnect().await, UP);
+        assert_eq!(told(&wait(2).await), [r#"{"state":"up","news":true}"#, "3"]);
         assert_eq!(tries.load(Ordering::SeqCst), 3);
 
         server.send_replace(None);
         assert_eq!(told(&wait(1).await), [r#"{"state":"down"}"#]);
+        task.abort();
+    });
+}
+
+#[test]
+fn a_server_that_answers_is_there_though_its_news_do_not_come() {
+    block_on(async {
+        let [streams, answers] = [false, true].map(|on| Arc::new(AtomicBool::new(on)));
+        let (stream_on, answer_on) = (streams.clone(), answers.clone());
+        let news = get(async move || match stream_on.load(Ordering::SeqCst) {
+            true => events(Body::from_stream(stream::pending::<
+                Result<String, Infallible>,
+            >())),
+            false => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+        });
+        let recent = get(async move || match answer_on.load(Ordering::SeqCst) {
+            true => "[]".into_response(),
+            false => StatusCode::BAD_GATEWAY.into_response(),
+        });
+        let routes = Router::new()
+            .route("/api/notifications", news)
+            .route("/api/notifications/recent", recent);
+        let (backend, _) = studyaid(routes).await;
+        let news = Arc::new(News::default());
+        let (_server, watched) = watch::channel(Some("a".into()));
+        let task = tokio::spawn({
+            let news = news.clone();
+            async move { news.listen(&backend, watched, |_| {}).await }
+        });
+        while news.link() == DOWN {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        assert_eq!(news.link(), Link::Up { news: false });
+        // Now nothing answers; then all does.
+        answers.store(false, Ordering::SeqCst);
+        let code = Some("restarting");
+        assert_eq!(news.reconnect().await, Link::Down { code });
+        streams.store(true, Ordering::SeqCst);
+        assert_eq!(news.reconnect().await, UP);
         task.abort();
     });
 }

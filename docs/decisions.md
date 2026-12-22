@@ -91,8 +91,9 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
 - The outbox (`core/outbox.rs`) saves and sends only while the person waits: `confirm` upserts the command, sends it
   once, marks any error `failed` and returns it; the card stays with Retry/Cancel or the app's reason. Nothing typed
   is queued; with Claude unavailable the phrase stays in the input.
-- Background jobs (TimeLog upload, Gmail, meeting processing and notes, study blocks, backup) keep their own retry loops and
-  report to `core/background.rs` (`BackgroundJobs`), shown in the Sync view.
+- Background jobs (TimeLog upload, Gmail, meeting processing and notes, study blocks, backup, studyAid's pending work) keep
+  their own retry loops and report to `core/background.rs` (`BackgroundJobs`), shown in the Sync view. The gate is held for a
+  try, never for a job that lasts: studyAid's work holds it only while it asks for the list.
 - Background notifications go through `core::notices::Notices` (once per kind, remembered in the `notified` table).
   Every notification carries a kind from `core::notifications::KINDS`; `GatedNotifier` applies the switches and the
   tray's mute, `HeldNotifier` holds everything while a meeting records. The chain is `HeldNotifier` → `GatedNotifier`
@@ -108,6 +109,10 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
   idle, with a warm spare.
 - studyAid's agents run in a bundle and a process of their own (`sidecar/claude/src/studyaid/`, `dist/studyaid.mjs`): a
   line per task, several at once, with the server's tools, files and session through the core's proxy.
+  `adapters/claude/runner.rs` runs that process: a task always ends with a result, also when the process dies, and
+  studyAid's server is who reads it. The four slots above answer one request at a time; this one never waits.
+- `adapters/studyaid/proxy.rs` is that proxy, on 127.0.0.1 with a key of its own: bytes as they come, no limit of time (Claude
+  Code has its own), the student's token put on the way, and only the tools, the SDK sessions and the pictures.
 - One model list, `claude::MODELS` (Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2); defaults `DEFAULT_MODEL` and
   `EXTRACT_MODEL` (Opus 5.5), `COPILOT_MODEL` (Haiku 5.5).
 - Claude never holds app tokens or write tools. Nexus serves each module's read tools on 127.0.0.1
@@ -175,7 +180,7 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
 
 - Updates (`tauri-plugin-updater`): signed, endpoint and installer only from `https://github.com/WAB-Studio/...`; a
   signature without its version, or with another version, is refused (`tests/flows/updater.rs`). Installs quietly by
-  itself; waits while a meeting records.
+  itself; waits while a meeting records or studyAid's agents work, at most 6 h for the work nobody asked for.
 - CSP for Nexus's pages: scripts only from `'self'`, no whole schemes, no `*`.
 - Websites (`web-<module>` child webviews) stay only on their own https origin (or the Supabase project's);
   studyAid only on its exact `http://127.0.0.1:<port>`. Anything else opens in the default browser (http, https,
@@ -340,8 +345,14 @@ component and reaches every instance.
 - `ui/api/studyaid.ts` is its door: `url` builds every address, encoding each value and keeping the shape the journey
   logs. A failure is an `ApiError`: `message` is for the student (the server answers in their language, so it is shown as
   it comes) and only `code` is logged.
+- A flow is one thing the server does with the student's Claude, step by step (`modules/studyaid/{flows,flow}.rs`,
+  `adapters/studyaid/flow.rs`). Each is its own driver for the server, so one left behind is cut there by itself. The core knows
+  none by name but those it asks about before quitting (`cut_by_quitting`) and the server's pending work (`work.rs`: three at
+  once, the ones the student waits for first).
 - What needs an agent is a flow, which the core runs: `useFlow` where a screen shows it (it finds it again after the
   window was closed), `flowValue` where only its answer matters.
+- The link (`modules/studyaid/news.rs`) is down only when the server does not answer. Its news alone failing leaves it up,
+  with `news` false, and it tries again; when they come back everything is asked again, as after a cut.
 - A chat with an agent (the tutor, the course designer) is made of `ui/studyaid/chat/`: `useTurn` follows the turn that
   runs, whoever started it, and `ChatLog`, `Bubble`, `LiveReply`, `Composer` and `QuoteChips` draw it. What is typed is
   the screen's, kept with `useKept`, and leaves the box only once the server has it.

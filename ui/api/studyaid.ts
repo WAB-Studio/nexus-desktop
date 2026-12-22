@@ -145,9 +145,11 @@ export const flowValue = <F extends FlowName>(flow: F, args: FlowArgs<F>) => val
 /** The value of one that runs already. */
 export const watchedValue = <F extends FlowName>(id: string) => valueOf<F>((take) => watchFlow(id, take));
 
-/** Whether the server is there. `code`, a `StudyAidError`'s: why not; without it, the core is still trying. */
+/** Whether the server is there. `code`, a `StudyAidError`'s: why not; without it, the core is still trying. `news`: false
+ * while it answers and only its news do not come. */
 export interface Link {
   state: "up" | "down";
+  news?: boolean;
   code?: string;
 }
 

@@ -89,12 +89,15 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   useEffect(() => follow(runningFlows, onFlowsChanged, setFlows), []);
 
   useEffect(() => {
-    let up = false;
+    let heard = false;
     let reached = false;
     return follow(studyAidLink, onLink, (next) => {
-      const back = next.state === "up" && !up;
-      up = next.state === "up";
-      setLink({ ...next, reached: reached || up });
+      const up = next.state === "up";
+      const first = !reached;
+      reached ||= up;
+      const back = up && next.news !== false && !heard;
+      heard = up && next.news !== false;
+      setLink({ ...next, reached });
       if (!back) return;
       // The server may have started again, and its ids with it: the old items go.
       setItems([]);
@@ -102,9 +105,8 @@ export function LiveProvider({ children }: { children: ReactNode }) {
         (recent) => setItems((live) => merge(recent, live)),
         () => {},
       );
-      // What was sent while the link was down never arrived: everything is asked again.
-      void queries.invalidateQueries(reached ? undefined : { queryKey: keys.generation });
-      reached = true;
+      // What was sent while the news did not come never arrived: everything is asked again.
+      void queries.invalidateQueries(first ? { queryKey: keys.generation } : undefined);
     });
   }, [queries]);
 
