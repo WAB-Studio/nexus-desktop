@@ -68,7 +68,7 @@ const open = async (address: string) => {
   );
   await screen.findByRole("tablist", { name: "Views" });
 };
-const panel = () => screen.queryByRole("complementary", { name: "Curriculum agent" });
+const panel = () => screen.queryByRole("complementary", { name: "Course designer" });
 
 test("what a link asks of the designer is taken once and leaves the address", async () => {
   await open("/roadmap?view=curriculum&designer=open&ask=Hello%20there");

@@ -38,6 +38,8 @@ export function CardView(props: {
   const mode = asked ?? (card.mode === "listen" && audio.unplayable ? "recall" : card.mode);
   const hidden = mode === "listen" && !asked;
   const answer = useRef<HTMLParagraphElement>(null);
+  /** Of this review: sent again because its answer was lost, it counts once. */
+  const review = useRef(crypto.randomUUID());
 
   const { play } = audio;
   const answered = useLatest(asked);
@@ -53,6 +55,9 @@ export function CardView(props: {
         throw error;
       });
       await onDone();
+    },
+    onSuccess: () => {
+      review.current = crypto.randomUUID();
     },
   });
   const remove = () =>
@@ -119,7 +124,7 @@ export function CardView(props: {
                 key={rating}
                 className="button"
                 disabled={finish.isPending}
-                onClick={() => finish.mutate(() => api.reviewCard(card.id, (index + 1) as 1 | 2 | 3 | 4, mode))}
+                onClick={() => finish.mutate(() => api.reviewCard(card.id, review.current, (index + 1) as 1 | 2 | 3 | 4, mode))}
               >
                 {t(`review.ratings.${rating}`)}
               </Button>

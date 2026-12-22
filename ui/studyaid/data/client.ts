@@ -37,9 +37,9 @@ export const api = {
   /** `text` and `context`: exactly those looked up, whose answer the card comes from. */
   saveCard: (card: Omit<Body<"SaveCardBody">, "source">) =>
     post<types.Card>(url`/api/cards`, { source: "lookup", ...card } satisfies Body<"SaveCardBody">),
-  /** `mode` listen when the front was heard, not read. */
-  reviewCard: (id: string, rating: 1 | 2 | 3 | 4, mode: "recall" | "listen" = "recall") =>
-    post(url`/api/cards/${id}/review`, { rating, mode } satisfies Body<"CardReviewBody">),
+  /** `mode` listen when the front was heard, not read. `key`: of this review, the same when it is sent again. */
+  reviewCard: (id: string, key: string, rating: 1 | 2 | 3 | 4, mode: "recall" | "listen") =>
+    post(url`/api/cards/${id}/review`, { key, rating, mode } satisfies Body<"CardReviewBody">),
   /** The recording `recording`, said after the voice, which took `modelSeconds`. */
   shadowCard: (id: string, recording: string, modelSeconds?: number) =>
     post<types.Shadowing>(url`/api/cards/${id}/shadow`, { recording, modelSeconds } satisfies Body<"CardShadowBody">),

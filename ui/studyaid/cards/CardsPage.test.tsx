@@ -37,7 +37,7 @@ const card = (id: string, more: Partial<DueCard> = {}): DueCard => ({
 });
 
 /** The page over a server with `queue`, which the test changes; what is sent to it. */
-function open(queue: DueCard[]) {
+function open(queue: DueCard[], lost = 0) {
   const sent: unknown[] = [];
   const judging: Channel<FlowMessage<"card-use">>[] = [];
   mockIPC(
@@ -55,6 +55,7 @@ function open(queue: DueCard[]) {
       if (path === "/api/cards/due") return { cards: [...queue], due: queue.length, minutes: 1 };
       if (method === "GET") return [];
       sent.push([path, body]);
+      if (lost-- > 0) throw { code: "unreachable" };
       queue.shift();
       return null;
     },
@@ -103,6 +104,24 @@ test("a card being used stays, with its sentence, while the queue changes and un
   await screen.findByRole("heading", { name: "tree" });
 });
 
+test("a review whose answer was lost is the same one when it is sent again, and the next card has another", async () => {
+  const { sent } = open([card("bank"), card("tree")], 1);
+  const good = async (times: number) => {
+    fireEvent.click(await screen.findByRole("button", { name: "Good" }));
+    await waitFor(() => expect(sent).toHaveLength(times));
+  };
+  fireEvent.click(await screen.findByRole("button", { name: "Show answer" }));
+  await good(1);
+  await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Good" }).disabled).toBe(false));
+  await good(2);
+  await screen.findByRole("heading", { name: "tree" });
+  fireEvent.click(await screen.findByRole("button", { name: "Show answer" }));
+  await good(3);
+  const [first, again, next] = sent.map((sent) => (sent as [string, { key: string }])[1].key);
+  expect(again).toBe(first);
+  expect(next).not.toBe(first);
+});
+
 test("a card counts as heard only if something could say it", async () => {
   const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValueOnce();
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
@@ -119,7 +138,7 @@ test("a card counts as heard only if something could say it", async () => {
     if (front === "bank") await screen.findByText("This card cannot be played here, so it is shown instead.");
   }
   expect(sent.map((sent) => (sent as unknown[])[1])).toEqual([
-    { rating: 3, mode: "listen" },
-    { rating: 3, mode: "recall" },
+    { key: expect.any(String), rating: 3, mode: "listen" },
+    { key: expect.any(String), rating: 3, mode: "recall" },
   ]);
 });
