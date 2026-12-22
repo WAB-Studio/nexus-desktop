@@ -87,13 +87,15 @@ fn everything_goes_to_the_server_with_fixtures_and_a_scenario_cuts_it() {
             .unwrap();
         assert!(matches!(news.next().await, Ok(Some(Event { .. }))));
         fakes.refuse_studyaid(Some(Refuses::Outdated));
-        assert!(matches!(news.next().await, Ok(None)), "the server left");
+        assert_eq!(news.next().await, Err(StudyAidError::Unreachable));
         assert_eq!(ask().await, Err(StudyAidError::UpdateRequired));
         fakes.refuse_studyaid(Some(Refuses::NotInvited));
         assert_eq!(ask().await, Err(StudyAidError::NotAllowed));
         fakes.refuse_studyaid(None);
         fakes.set(&["studyaid"], false);
-        assert_eq!(ask().await, Err(StudyAidError::Restarting));
+        assert_eq!(ask().await, Err(StudyAidError::Unreachable));
+        let news = backend.events(&ApiRequest::get("/api/notifications")).await;
+        assert_eq!(news.err(), Some(StudyAidError::Unreachable));
         fakes.set(&[], false);
         assert_eq!(ask().await.unwrap(), asked);
     });

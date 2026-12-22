@@ -2,14 +2,16 @@
 //! token come from the environment, in debug builds only. Everything passes to it as it comes, with that token on the way,
 //! so the module's own client is what is tested. Without one, the module says it is not there in a test run.
 
+use std::future::ready;
+use std::io;
 use std::sync::{Arc, LazyLock};
 
 use axum::Json;
-use axum::body::{self, Body};
+use axum::body::{self, Body, Bytes};
 use axum::extract::{Request, State};
 use axum::http::{HeaderMap, Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use futures_util::StreamExt;
+use futures_util::{StreamExt, TryStreamExt, stream};
 use reqwest::{Client, Url};
 use serde_json::{Value, json};
 use tokio::sync::Notify;
@@ -72,7 +74,7 @@ pub enum Refuses {
 pub struct StudyAid {
     fixtures: Option<Fixtures>,
     refuses: Option<Refuses>,
-    /// Told when the scenario changes: what was being said ends there, as when a server goes.
+    /// Told when the scenario changes: what was being said breaks there, as when a server goes.
     changed: Arc<Notify>,
 }
 
@@ -119,7 +121,7 @@ pub(super) async fn pass(State(fakes): State<Arc<Fakes>>, request: Request) -> R
     let path = path.strip_prefix("/studyaid").unwrap_or(path);
     url.set_path(path);
     url.set_query(parts.uri.query());
-    let cut = changed.notified_owned();
+    let cut = stream::once(changed.notified_owned()).map(|()| Some(Err(broken())));
     let answer = HTTP
         .request(parts.method.clone(), url)
         .headers(passing(&parts.headers))
@@ -144,8 +146,20 @@ pub(super) async fn pass(State(fakes): State<Arc<Fakes>>, request: Request) -> R
         return status.into_response();
     };
     let headers = passing(answer.headers());
-    let said = answer.bytes_stream().take_until(cut);
+    let said = answer.bytes_stream().map_err(io::Error::other).map(Some);
+    let said = said.chain(stream::iter([None]));
+    let said = stream::select(said, cut).scan((), |(), said| ready(said));
     (status, headers, Body::from_stream(said)).into_response()
+}
+
+/// A server that is off: the connection breaks with no answer that can be read.
+pub(super) fn off() -> Response {
+    let broken = stream::iter([Err::<Bytes, _>(broken())]);
+    (StatusCode::SERVICE_UNAVAILABLE, Body::from_stream(broken)).into_response()
+}
+
+fn broken() -> io::Error {
+    io::ErrorKind::ConnectionReset.into()
 }
 
 /// All but what is of each connection.

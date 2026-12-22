@@ -136,11 +136,14 @@ pub async fn serve(
     Ok((base, task))
 }
 
-/// A fake the scenario took down answers like a server that is there but failing; an app's MCP like shelf's
-/// `unavailable()`, when Supabase Auth doesn't answer.
+/// A fake the scenario took down answers like a server that is there but failing (an app's MCP like shelf's
+/// `unavailable()`, when Supabase Auth doesn't answer), and studyAid's like one that is off.
 async fn down(State(fakes): State<Arc<Fakes>>, request: Request, next: Next) -> Response {
     let fake = request.uri().path().split('/').nth(1).unwrap_or_default();
     if fakes.0.lock().unwrap().down.contains(fake) {
+        if fake == "studyaid" {
+            return studyaid::off();
+        }
         if FIXTURES.get(fake).is_none() {
             return StatusCode::SERVICE_UNAVAILABLE.into_response();
         }

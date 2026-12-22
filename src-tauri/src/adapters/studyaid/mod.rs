@@ -328,7 +328,7 @@ impl Backend {
             .map_err(|_| StudyAidError::Unreachable)??;
         let status = response.status();
         if !status.is_success() {
-            let body = response.bytes().await.unwrap_or_default();
+            let body = response.bytes().await.map_err(unreachable)?;
             return Err(refusal(status.as_u16(), &body));
         }
         Ok(Events::of(response))
