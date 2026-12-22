@@ -145,12 +145,6 @@
   margin-inline-start: auto;
 }
 
-.study-composer-error {
-  margin: 0;
-  color: var(--color-danger);
-  font-size: var(--font-size-sm);
-}
-
 .study-stop {
   color: var(--color-danger);
 }

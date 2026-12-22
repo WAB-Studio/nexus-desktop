@@ -7,6 +7,7 @@ import { flowValue, watchedValue, type ApiError, type FlowInfo } from "../../api
 import { ActionButton, Button } from "../../common/Button";
 import { useKept } from "../../common/kept";
 import { TextBox } from "../../common/TextBox";
+import { ActionError } from "../common/ActionError";
 import { keys } from "../data/client";
 import { useRunningFlows } from "../data/live";
 import { typingProps } from "../keyboard/typing";
@@ -88,9 +89,7 @@ export function UseCard({ card, onDone }: { card: DueCard; onDone: () => Promise
             {t(judge.isPending ? "review.checking" : prompt ? "review.checkAgain" : "review.check")}
           </Button>
           {error && (
-            <p role="alert" className="card-error rise">
-              {error.status === 503 ? t("review.checkFailed") : error.message}
-            </p>
+            <ActionError>{error.status === 503 ? t("review.checkFailed") : error.message}</ActionError>
           )}
         </>
       )}

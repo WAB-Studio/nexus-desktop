@@ -4,6 +4,7 @@ import type { Track } from "studyaid-client/api";
 import { knownShare, MAX_PAGE_CHARS, type SourceView } from "studyaid-client/reading";
 import { Button } from "../../common/Button";
 import { TextBox } from "../../common/TextBox";
+import { ActionError } from "../common/ActionError";
 import { api } from "../data/client";
 import { typingProps } from "../keyboard/typing";
 import { coverage, segment, wordKey } from "../lib/segment";
@@ -95,9 +96,7 @@ export function CoverageTest({ track, book, onClose }: { track: Track; book?: So
               </span>
             )}
             {write.error && (
-              <span role="alert" className="word-error rise">
-                {write.error.message}
-              </span>
+              <ActionError>{write.error.message}</ActionError>
             )}
           </div>
         </>

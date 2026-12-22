@@ -1,8 +1,8 @@
 import offIcon from "@fluentui/svg-icons/icons/image_off_20_regular.svg?raw";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Button } from "../../../common/Button";
 import { Icon } from "../../../common/Icon";
+import { ActionError } from "../../common/ActionError";
 import { CapturePicker, captureOf } from "../../common/CapturePicker";
 import { api, keys, media } from "../../data/client";
 import { unreadableRevision } from "../../lib/submission";
@@ -45,14 +45,7 @@ export function ImagePart({ part, readOnly }: PartProps) {
           {send.isPending && t("work.image.sending")}
         </CapturePicker>
       )}
-      {send.error && (
-        <div role="alert" className="part-failed rise">
-          <p>{send.error.message}</p>
-          <Button className="button button-small" onClick={() => send.mutate(send.variables!)}>
-            {t("tryAgain", { ns: "common" })}
-          </Button>
-        </div>
-      )}
+      {send.error && <ActionError onRetry={() => send.mutate(send.variables!)}>{send.error.message}</ActionError>}
       {!readOnly && submission?.state !== "grading" && graded?.status === "unreadable" && (
         <p className="part-unsure">{t("work.image.retake", { action: t("uiLabels.submitRevision", { ns: "catalog" }) })}</p>
       )}

@@ -12,7 +12,8 @@ import { useKept } from "../../../common/kept";
 import { LoadError } from "../../../common/LoadError";
 import { Skeleton } from "../../../common/Skeleton";
 import { ChatLog, ChatNote, LiveReply } from "../../chat/Chat";
-import { Composer, ComposerError } from "../../chat/Composer";
+import { Composer } from "../../chat/Composer";
+import { ActionError } from "../../common/ActionError";
 import { QuoteChips } from "../../chat/Quotes";
 import { stillSending } from "../../chat/useTurn";
 import { captureOf } from "../../common/CapturePicker";
@@ -114,8 +115,8 @@ export default function Panel() {
         box={boxRef}
         top={
           <>
-            {error && <ComposerError>{error.message}</ComposerError>}
-            {unreadable && <ComposerError>{unreadable}</ComposerError>}
+            {error && <ActionError>{error.message}</ActionError>}
+            {unreadable && <ActionError>{unreadable}</ActionError>}
             {active && !busy && unanswered && (
               <div className="tutor-unanswered rise">
                 {!error && <span>{t("tutorPanel.unanswered")}</span>}

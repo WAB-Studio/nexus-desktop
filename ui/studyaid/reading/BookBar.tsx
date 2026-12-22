@@ -8,6 +8,7 @@ import { Icon } from "../../common/Icon";
 import { NumberField } from "../../common/NumberField";
 import { Picker } from "../../common/Picker";
 import { useConfirm } from "../../common/useConfirm";
+import { ActionError } from "../common/ActionError";
 import { api } from "../data/client";
 import { BookForm, NO_BOOK, type BookDraft } from "./BookForm";
 import { useDraft, useReadingWrite } from "./useReading";
@@ -115,9 +116,7 @@ export function BookBar(props: {
         </p>
       )}
       {write.error && (
-        <p role="alert" className="word-error rise">
-          {write.error.message}
-        </p>
+        <ActionError>{write.error.message}</ActionError>
       )}
       {draft && (
         <BookForm

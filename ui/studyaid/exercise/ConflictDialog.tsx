@@ -7,6 +7,7 @@ import { Dialog } from "../../common/Dialog";
 import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
 import { useAction } from "../../common/useAction";
+import { ActionError } from "../common/ActionError";
 import { TextDiff } from "../common/Diff";
 import { keys } from "../data/client";
 
@@ -55,9 +56,7 @@ export function ConflictDialog(props: {
           <Skeleton shape="lines" />
         ))}
       {error !== null && (
-        <p className="exercise-error" role="alert">
-          {(error as Error).message}
-        </p>
+        <ActionError>{(error as Error).message}</ActionError>
       )}
     </Dialog>
   );

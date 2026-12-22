@@ -10,6 +10,7 @@ import { Button } from "../../../common/Button";
 import { Dialog } from "../../../common/Dialog";
 import { Icon } from "../../../common/Icon";
 import { Menu } from "../../../common/Menu";
+import { ActionError } from "../../common/ActionError";
 import { api, keys } from "../../data/client";
 import { allMet, solutionViewed } from "../../lib/submission";
 import { useExercise, useTutor } from "../contracts";
@@ -156,9 +157,7 @@ export function SubmissionActions(props: { submission: Submission; minutes: numb
         >
           <p className="submission-aside">{t("solution.ask")}</p>
           {solution.error && (
-            <p className="submission-error rise" role="alert">
-              {solution.error.message}
-            </p>
+            <ActionError>{solution.error.message}</ActionError>
           )}
         </Dialog>
       )}

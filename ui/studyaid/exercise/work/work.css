@@ -175,18 +175,6 @@ ul.part-hint {
   object-fit: contain;
 }
 
-.part-failed {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
-  align-items: center;
-  color: var(--color-danger);
-}
-
-.part-failed > p {
-  margin: 0;
-}
-
 .work-results {
   padding: var(--space-3) var(--space-5);
   border: var(--border-width) solid var(--color-accent);

@@ -133,6 +133,6 @@
   color: var(--color-success);
 }
 
-.week-tracks li > .generate-error {
+.week-tracks li > :is(.action-error, .view-message) {
   flex-basis: 100%;
 }

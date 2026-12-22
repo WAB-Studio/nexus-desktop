@@ -6,6 +6,7 @@ import type { LessonView } from "studyaid-client/learn";
 import { Button } from "../../../common/Button";
 import { Icon } from "../../../common/Icon";
 import { StudyMarkdown } from "../../common/StudyMarkdown";
+import { ActionError } from "../../common/ActionError";
 import { api } from "../../data/client";
 import { useExercise } from "../contracts";
 import { Quotable } from "../Quotable";
@@ -45,9 +46,7 @@ export default function LessonAgain({ lesson, onBack }: { lesson: LessonView; on
           </Button>
           {!attempted && <p className="lesson-hint">{t("learn.attemptFirst")}</p>}
           {reopen.error && (
-            <p role="alert" className="lesson-error rise">
-              {reopen.error.message}
-            </p>
+            <ActionError>{reopen.error.message}</ActionError>
           )}
         </div>
       ) : (

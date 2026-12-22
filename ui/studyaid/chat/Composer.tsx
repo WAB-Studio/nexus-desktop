@@ -3,6 +3,7 @@ import type { KeyboardEvent, ReactNode, Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
+import { ActionError } from "../common/ActionError";
 import { TextBox } from "../../common/TextBox";
 import "./chat.css";
 
@@ -76,7 +77,7 @@ export function Composer(props: {
         }}
         onKeyDown={onKeyDown}
       />
-      {dictation?.error && <ComposerError>{dictation.error}</ComposerError>}
+      {dictation?.error && <ActionError>{dictation.error}</ActionError>}
       <div className="study-composer-row">
         {onStop ? (
           // Where Send was: the second press of a double click is not a Stop.
@@ -95,10 +96,3 @@ export function Composer(props: {
     </form>
   );
 }
-
-/** Why something didn't go, above the box. */
-export const ComposerError = ({ children }: { children: ReactNode }) => (
-  <p className="study-composer-error rise" role="alert">
-    {children}
-  </p>
-);

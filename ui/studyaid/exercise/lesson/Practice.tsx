@@ -81,7 +81,7 @@ function Case({ value, item, index, practising }: { value: LessonCaseView; item:
           {!judging && status === "retry" && (value.missing || value.hint) && (
             <StudyMarkdown math className="practice-miss rise" text={[t("learn.notYet"), value.missing, value.hint].filter(Boolean).join(" ")} />
           )}
-          {failed && input !== "image" && <p className="lesson-error rise">{failed}</p>}
+          {failed && input !== "image" && <p className="action-error rise">{failed}</p>}
         </div>
       )}
       {!open && (

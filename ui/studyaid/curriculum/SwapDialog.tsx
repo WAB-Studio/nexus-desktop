@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Track } from "studyaid-client/api";
 import { Button } from "../../common/Button";
 import { Dialog } from "../../common/Dialog";
+import { ActionError } from "../common/ActionError";
 import { api, keys } from "../data/client";
 import type { TrackInfo } from "../lib/syllabus";
 import { CourseLogo } from "./CourseLogo";
@@ -33,9 +34,7 @@ export function SwapDialog({ incoming, inCourse, onClose }: { incoming: Track; i
         ))}
       </ul>
       {swap.error && (
-        <p role="alert" className="syllabus-error">
-          {swap.error.message}
-        </p>
+        <ActionError>{swap.error.message}</ActionError>
       )}
     </Dialog>
   );

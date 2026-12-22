@@ -26,11 +26,6 @@
   font-size: var(--font-size-sm);
 }
 
-.syllabus-error {
-  margin: 0;
-  color: var(--color-danger);
-}
-
 .syllabus-tracks,
 .track-detail {
   display: grid;

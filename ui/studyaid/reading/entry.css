@@ -53,10 +53,6 @@
   color: var(--color-text-muted);
 }
 
-.word-error {
-  color: var(--color-danger);
-}
-
 .word-examples {
   display: grid;
   gap: var(--space-2);

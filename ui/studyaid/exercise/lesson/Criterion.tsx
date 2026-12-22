@@ -9,6 +9,7 @@ import { Button } from "../../../common/Button";
 import { Icon } from "../../../common/Icon";
 import { TextBox } from "../../../common/TextBox";
 import { StudyMarkdown } from "../../common/StudyMarkdown";
+import { ActionError } from "../../common/ActionError";
 import { api, keys } from "../../data/client";
 import { useLatest } from "../../lib/useLatest";
 import { useExercise } from "../contracts";
@@ -74,9 +75,7 @@ export function Criterion(props: {
           />
           {!lesson.practised && <p className="lesson-hint">{t("learn.practiseFirst")}</p>}
           {judge.failed && (
-            <p role="alert" className="lesson-error rise">
-              {judge.failed.message}
-            </p>
+            <ActionError>{judge.failed.message}</ActionError>
           )}
           <Button
             className="button button-primary"
@@ -91,9 +90,7 @@ export function Criterion(props: {
         </>
       )}
       {start.error && (
-        <p role="alert" className="lesson-error rise">
-          {start.error.message}
-        </p>
+        <ActionError>{start.error.message}</ActionError>
       )}
       {(accepted || canStart) && (
         <Button className={accepted ? "button button-primary" : "button"} disabled={judging} pending={start.isPending} onClick={() => start.mutate()}>

@@ -9,8 +9,7 @@
 }
 
 .lesson header > p,
-.lesson-hint,
-.lesson-error {
+.lesson-hint {
   margin: 0;
 }
 
@@ -23,10 +22,6 @@
 .lesson-hint {
   color: var(--color-text-muted);
   font-size: var(--font-size-label);
-}
-
-.lesson-error {
-  color: var(--color-danger);
 }
 
 .lesson-block,
@@ -146,13 +141,6 @@ li.practice-option:not([data-tone]) {
 }
 
 .practice-written,
-.practice-failed {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
-  align-items: center;
-}
-
 .practice-said:empty {
   position: absolute;
 }

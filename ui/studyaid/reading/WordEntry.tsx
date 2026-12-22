@@ -9,6 +9,7 @@ import { markedReading, shownWord, type LookupResult, type WordLookup } from "st
 import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
 import { LoadError } from "../../common/LoadError";
+import { ActionError } from "../common/ActionError";
 import { api, keys } from "../data/client";
 import { languageName } from "../keyboard/typing";
 import { saySystem } from "../lib/systemVoice";
@@ -159,9 +160,7 @@ export function SaveWord(props: { card: Parameters<typeof api.saveCard>[0]; save
         {t("word.save")}
       </Button>
       {save.error && (
-        <span role="alert" className="word-error rise">
-          {save.error.message}
-        </span>
+        <ActionError>{save.error.message}</ActionError>
       )}
     </div>
   );

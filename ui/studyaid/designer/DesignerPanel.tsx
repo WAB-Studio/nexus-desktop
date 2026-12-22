@@ -17,7 +17,8 @@ import { Skeleton } from "../../common/Skeleton";
 import { Switch } from "../../common/Switch";
 import { useConfirm } from "../../common/useConfirm";
 import { ChatLog, LiveReply } from "../chat/Chat";
-import { Composer, ComposerError } from "../chat/Composer";
+import { Composer } from "../chat/Composer";
+import { ActionError } from "../common/ActionError";
 import { stillSending } from "../chat/useTurn";
 import { useCurriculum } from "../curriculum/useCurriculum";
 import { api } from "../data/client";
@@ -193,8 +194,8 @@ export function DesignerPanel(props: {
                 <Icon svg={infoIcon} small />
               </span>
             </Switch>
-            {error && <ComposerError>{error.message}</ComposerError>}
-            {problem && <ComposerError>{t(`curriculumAgent.attach.${problem}`)}</ComposerError>}
+            {error && <ActionError>{error.message}</ActionError>}
+            {problem && <ActionError>{t(`curriculumAgent.attach.${problem}`)}</ActionError>}
             {pdf && (
               <div className="attachments">
                 <AttachmentTile

@@ -7,6 +7,7 @@ import { Icon } from "../../common/Icon";
 import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
 import { useConfirm } from "../../common/useConfirm";
+import { ActionError } from "../common/ActionError";
 import { api, keys } from "../data/client";
 import { CourseLogo } from "./CourseLogo";
 
@@ -31,9 +32,7 @@ export function Versions({ track, onClose }: { track: string | null; onClose: ()
     >
       {confirm.dialog}
       {restore.error && (
-        <p role="alert" className="syllabus-error">
-          {restore.error.message}
-        </p>
+        <ActionError>{restore.error.message}</ActionError>
       )}
       {!versions && (error ? <LoadError message={error.message} onRetry={refetch} /> : <Skeleton />)}
       {versions?.length === 0 && <p className="view-message">{t("curriculum.noVersions")}</p>}

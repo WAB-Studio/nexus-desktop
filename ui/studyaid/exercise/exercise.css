@@ -111,11 +111,6 @@
   color: var(--color-danger);
 }
 
-.exercise-error {
-  margin: 0;
-  color: var(--color-danger);
-}
-
 .exercise-body {
   display: flex;
   flex: 1;

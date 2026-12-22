@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { CardSense } from "studyaid-client/cards";
 import type { OtherSense } from "studyaid-client/reading";
 import { Button } from "../../common/Button";
+import { ActionError } from "../common/ActionError";
 import { lookUp, lookupQuery, markSaved, useSense, type Selected } from "./useLookup";
 import { SaveWord, WordEntry } from "./WordEntry";
 
@@ -61,9 +62,7 @@ export function ReadingEntry({ selected }: { selected: Selected }) {
             ))}
           </ul>
           {sense.error && (
-            <p role="alert" className="word-error rise">
-              {sense.error.message}
-            </p>
+            <ActionError>{sense.error.message}</ActionError>
           )}
         </section>
       )}

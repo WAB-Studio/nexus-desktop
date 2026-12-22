@@ -76,10 +76,6 @@
   font-weight: var(--font-weight-strong);
 }
 
-.card-error {
-  color: var(--color-danger);
-}
-
 .card-shadow {
   gap: var(--space-3);
   padding-block-start: var(--space-4);

@@ -9,6 +9,7 @@ import type { Shadowing } from "studyaid-client/api";
 import type { KeptRecording } from "studyaid-client/recordings";
 import { ActionButton, Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
+import { ActionError } from "../common/ActionError";
 import { WordSteps } from "../common/WordSteps";
 import { api } from "../data/client";
 
@@ -105,9 +106,7 @@ export function ShadowPanel(props: {
       </div>
       {state.step === "checking" && <p className="card-hint rise">{t("review.shadow.checking")}</p>}
       {state.step === "failed" && (
-        <p role="alert" className="card-error rise">
-          {state.error}
-        </p>
+        <ActionError>{state.error}</ActionError>
       )}
       {facts && (
         <div role="status" className="card-verdict rise">

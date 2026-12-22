@@ -109,6 +109,15 @@
   font-weight: var(--font-weight-medium);
 }
 
+.action-error {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  margin: 0;
+  color: var(--color-danger);
+}
+
 /* What the toasts, which are fixed, take for the window: the module, and not the rest of Nexus. */
 .study-notices {
   position: absolute;

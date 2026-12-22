@@ -6,6 +6,7 @@ import { Dialog } from "../../../common/Dialog";
 import { useKept } from "../../../common/kept";
 import { RadioGroup } from "../../../common/RadioGroup";
 import { TextBox } from "../../../common/TextBox";
+import { ActionError } from "../../common/ActionError";
 import { emptyWorkWarning } from "../../lib/emptyParts";
 import { useExercise } from "../contracts";
 import type { Submission } from "./useSubmission";
@@ -91,9 +92,7 @@ export function CloseDialog(props: {
           />
         </div>
         {submission.failed && (
-          <p className="submission-error rise" role="alert">
-            {submission.failed.error.message}
-          </p>
+          <ActionError>{submission.failed.error.message}</ActionError>
         )}
       </div>
     </Dialog>
