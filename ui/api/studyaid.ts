@@ -22,19 +22,19 @@ export class ApiError extends Error {
 }
 
 /** Mirrors `StudyAidError`: `detail` only with `refused`, the server's answer. */
-interface Failure {
+export interface Failure {
   code: string;
   detail?: { status: number; message: string };
 }
 
-function failure(error: unknown): ApiError {
+export function failure(error: unknown): ApiError {
   const code = errorCode(error);
   const { detail } = error as Failure;
   if (code === "refused" && detail) return new ApiError(code, detail.message, detail.status);
   return new ApiError(code, i18n.t([`studyaid.view.link.${code}.title`, "studyaid.view.link.failed.title"]));
 }
 
-const call = <T>(command: string, args: Record<string, unknown>, journey?: { name: string; quiet?: boolean }) =>
+export const call = <T>(command: string, args: Record<string, unknown>, journey?: { name: string; quiet?: boolean }) =>
   invoke<T>(command, args, undefined, journey).catch((error) => {
     throw failure(error);
   });

@@ -40,7 +40,7 @@ export function useNewsListener(listener: Listener) {
 }
 
 /** What the core knows and announces: listened to, then read once; an answer that an event overtook is dropped. */
-function follow<T>(read: () => Promise<T>, listen: (take: (value: T) => void) => Promise<() => void>, take: (value: T) => void) {
+export function follow<T>(read: () => Promise<T>, listen: (take: (value: T) => void) => Promise<() => void>, take: (value: T) => void) {
   let current = true;
   let heard = false;
   const listening = listen((value) => {
