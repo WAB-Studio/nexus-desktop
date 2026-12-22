@@ -12,7 +12,7 @@ import { LoadError } from "../../common/LoadError";
 import { ActionError } from "../common/ActionError";
 import { api, keys } from "../data/client";
 import { languageName } from "../keyboard/typing";
-import { saySystem } from "../lib/systemVoice";
+import { sayWord, stopSound } from "../voice/sound";
 import "./entry.css";
 
 /** Says a word or a sentence. */
@@ -21,7 +21,7 @@ export const Play = ({ text, language, label }: { text: string; language: string
     className="button button-small button-icon button-ghost"
     aria-label={label}
     title={label}
-    onClick={() => saySystem(text, language, { anyVoice: true })}
+    onClick={() => void sayWord(text, language)}
   >
     <Icon svg={speakerIcon} />
   </Button>
@@ -41,6 +41,7 @@ export function WordEntry(props: {
 }) {
   const { result, error } = props;
   const { t } = useTranslation("exercise");
+  useEffect(() => stopSound, []);
   if (error) return <LoadError message={error.message} onRetry={props.onRetry} />;
   if (!result)
     return (

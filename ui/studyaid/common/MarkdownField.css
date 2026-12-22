@@ -4,7 +4,7 @@
   background: var(--color-control);
 }
 
-.markdown-field:has(> .tab-panel > .text-box:focus-visible) {
+.markdown-field:has(.markdown-field-box:focus-visible) {
   border-color: var(--color-accent);
   outline: var(--border-width) solid var(--color-accent);
 }
@@ -20,12 +20,12 @@
 }
 
 /* The field has the frame and the focus, also inside the code editor, which draws its own on its boxes. */
-.markdown-field > .tab-panel > .markdown-field-box.text-box {
+.markdown-field > .tab-panel .markdown-field-box.text-box {
   border-color: transparent;
   background: transparent;
 }
 
-.markdown-field > .tab-panel > .markdown-field-box.text-box:focus {
+.markdown-field > .tab-panel .markdown-field-box.text-box:focus {
   outline: none;
 }
 

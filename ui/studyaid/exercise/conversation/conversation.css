@@ -1,0 +1,68 @@
+/* Up to the card's edges, as the tutor's panel. */
+.talk {
+  display: flex;
+  flex-direction: column;
+  height: calc(100% + 2 * var(--space-3));
+  margin: calc(-1 * var(--space-3));
+}
+
+.talk > .action-error {
+  padding: var(--space-2) var(--space-4);
+}
+
+.talk p,
+.talk h3 {
+  margin: 0;
+}
+
+.talk h3 {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.talk-listen {
+  display: flex;
+  margin-block-start: var(--space-1);
+  margin-inline: calc(-1 * var(--space-2));
+}
+
+.talk-turn,
+.talk-off {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+  /* A long turn scrolls, and never takes the conversation's place. */
+  max-height: 60%;
+  padding: var(--space-3) var(--space-4);
+  overflow-y: auto;
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.talk-off {
+  align-items: start;
+}
+
+.talk .talk-heard {
+  margin-block-start: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-item);
+}
+
+.talk-line {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+}
+
+.talk-line:empty {
+  position: absolute;
+}
+
+.talk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}

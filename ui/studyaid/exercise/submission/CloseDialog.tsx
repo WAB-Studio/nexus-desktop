@@ -5,8 +5,8 @@ import { ActionButton } from "../../../common/Button";
 import { Dialog } from "../../../common/Dialog";
 import { useKept } from "../../../common/kept";
 import { RadioGroup } from "../../../common/RadioGroup";
-import { TextBox } from "../../../common/TextBox";
 import { ActionError } from "../../common/ActionError";
+import { DictatedBox } from "../../voice/Dictated";
 import { emptyWorkWarning } from "../../lib/emptyParts";
 import { useExercise } from "../contracts";
 import type { Submission } from "./useSubmission";
@@ -82,13 +82,13 @@ export function CloseDialog(props: {
         </div>
         <div className="submission-field">
           <label htmlFor={box}>{t("finish.reflection")}</label>
-          <TextBox
+          <DictatedBox
             id={box}
             grow
             value={reflection}
             maxLength={MAX_REFLECTION_CHARS}
             placeholder={t("finish.reflectionPlaceholder")}
-            onChange={(event) => keep({ selfAssessment, reflection: event.target.value })}
+            onChange={(reflection) => keep({ selfAssessment, reflection })}
           />
         </div>
         {submission.failed && (

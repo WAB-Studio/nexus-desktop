@@ -18,6 +18,7 @@ import { QuoteChips } from "../../chat/Quotes";
 import { stillSending } from "../../chat/useTurn";
 import { captureOf } from "../../common/CapturePicker";
 import { composeMessage } from "../../lib/tutorQuotes";
+import { useChatDictation } from "../../voice/Dictated";
 import { useExercise, useTutor } from "../contracts";
 import { Conversation, isSaid, Message } from "./Conversation";
 import "./tutor.css";
@@ -46,9 +47,11 @@ export default function Panel() {
     if (document.activeElement === document.body) toBox();
   }, []);
 
+  const { text, quotes } = message;
   // Closed, the student still asks about the corrections and the solution, once the close is written.
   const active = !closing && (closed || detail.chatOpen);
-  const { text, quotes } = message;
+  const write = (text: string) => setMessage((message) => ({ ...message, text }));
+  const dictation = useChatDictation(text, write, { target: detail.targetLanguage, disabled: !active });
   const entries = transcript.data ?? [];
   // What came after the tutor's last answer: the same words may have been sent before it.
   const asked = entries.slice(entries.findLastIndex(({ role, kind }) => role === "tutor" && kind === "message") + 1);
@@ -106,7 +109,8 @@ export default function Panel() {
 
       <Composer
         value={text}
-        onChange={(text) => setMessage((message) => ({ ...message, text }))}
+        onChange={write}
+        dictation={dictation}
         onSend={() => void onSend()}
         canSend={active && !busy && (text.trim() !== "" || quotes.length > 0 || !!image)}
         sending={preparing}

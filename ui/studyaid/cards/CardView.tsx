@@ -10,9 +10,9 @@ import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
 import { useConfirm } from "../../common/useConfirm";
 import { api } from "../data/client";
-import { saySystem } from "../lib/systemVoice";
 import { useLatest } from "../lib/useLatest";
-import { ShadowPanel, type Recorder } from "./ShadowPanel";
+import { sayWord } from "../voice/sound";
+import { ShadowPanel } from "./ShadowPanel";
 import { useCardAudio } from "./useCardAudio";
 import { UseCard } from "./UseCard";
 
@@ -26,10 +26,8 @@ export function CardView(props: {
   card: DueCard;
   /** It is reviewed, or gone: the next one comes. */
   onDone: () => Promise<void>;
-  /** Without one, a sentence heard is not practised aloud. */
-  recorder?: Recorder;
 }) {
-  const { card, onDone, recorder } = props;
+  const { card, onDone } = props;
   const { front, language } = card;
   const { t } = useTranslation("home");
   const audio = useCardAudio(card);
@@ -79,7 +77,7 @@ export function CardView(props: {
             className="button button-icon button-ghost"
             aria-label={t("review.play", { text: front })}
             title={t("review.play", { text: front })}
-            onClick={() => saySystem(front, language, { anyVoice: true })}
+            onClick={() => void sayWord(front, language)}
           >
             <Icon svg={speakerIcon} />
           </Button>
@@ -110,8 +108,8 @@ export function CardView(props: {
           <p ref={answer} tabIndex={-1} className="card-back rise">
             {card.back}
           </p>
-          {recorder && mode === "listen" && card.listen && language && (
-            <ShadowPanel card={card.id} language={language} voice={audio} recorder={recorder} />
+          {mode === "listen" && card.listen && language && (
+            <ShadowPanel card={card.id} language={language} voice={audio} />
           )}
           <div className="card-ratings rise-list">
             {RATINGS.map((rating, index) => (

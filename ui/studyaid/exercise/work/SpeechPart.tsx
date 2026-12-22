@@ -1,7 +1,6 @@
-import { use } from "react";
 import { useTranslation } from "react-i18next";
 import { TextBox } from "../../../common/TextBox";
-import { RecorderContext, SpokenBox } from "../../common/SpokenBox";
+import { SpokenBox } from "../../voice/SpokenBox";
 import { useExercise } from "../contracts";
 import { PartCard, type PartProps } from "./PartCard";
 
@@ -9,9 +8,8 @@ import { PartCard, type PartProps } from "./PartCard";
 export function SpeechPart({ part, onChange, readOnly }: PartProps) {
   const { t } = useTranslation("exercise");
   const { targetLanguage } = useExercise().detail;
-  const spoken = !!use(RecorderContext);
   const write = (final: string) => onChange((part) => ({ ...part, final }));
-  const box = { "aria-label": t("work.answerLabel", { part: part.id }), placeholder: t(spoken ? "work.speech.placeholder" : "work.answerPlaceholder"), value: part.final, readOnly };
+  const box = { "aria-label": t("work.answerLabel", { part: part.id }), placeholder: t(targetLanguage ? "work.speech.placeholder" : "work.answerPlaceholder"), value: part.final, readOnly };
   return (
     <PartCard part={part}>
       {targetLanguage ? (

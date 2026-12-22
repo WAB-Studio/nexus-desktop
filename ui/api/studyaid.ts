@@ -92,7 +92,9 @@ export async function* stream<E extends { event: string; data: unknown }>(
 }
 
 /** The address of a sound or an image of the server for `<audio>` and `<img>`, which the core fetches. */
-export const mediaUrl = ({ path }: Url) => convertFileSrc("", "studyaid-media") + path.slice(1);
+export const mediaUrl = ({ path }: Url) => soundUrl(path);
+/** The same for a sound of this PC, by the path the core gave it (studyaidVoice.ts). */
+export const soundUrl = (path: string) => convertFileSrc("", "studyaid-media") + path.slice(1);
 
 /** A flow running in the core, which outlives the view and the window. Mirrors `FlowInfo`. */
 export interface FlowInfo<F extends FlowName = FlowName> {

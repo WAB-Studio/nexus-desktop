@@ -1,31 +1,18 @@
 import repeatIcon from "@fluentui/svg-icons/icons/arrow_counterclockwise_20_regular.svg?raw";
 import micIcon from "@fluentui/svg-icons/icons/mic_20_regular.svg?raw";
-import playIcon from "@fluentui/svg-icons/icons/play_20_regular.svg?raw";
 import stopIcon from "@fluentui/svg-icons/icons/record_stop_20_regular.svg?raw";
 import speakerIcon from "@fluentui/svg-icons/icons/speaker_2_20_regular.svg?raw";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { Shadowing } from "studyaid-client/api";
-import type { KeptRecording } from "studyaid-client/recordings";
-import { ActionButton, Button } from "../../common/Button";
+import { stopRecording } from "../../api/studyaidVoice";
+import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
 import { ActionError } from "../common/ActionError";
 import { WordSteps } from "../common/WordSteps";
 import { api } from "../data/client";
-
-/** Who records the student and writes down what it hears, on this PC. Both reject with why not, for the student. */
-export interface Recorder {
-  start: (language: string) => Promise<void>;
-  /** `url` plays it back. */
-  stop: () => Promise<KeptRecording & { url: string }>;
-  /** Nothing is kept of it. */
-  cancel: () => void;
-}
-
-type State =
-  | { step: "idle" | "recording" | "checking" }
-  | { step: "done"; facts: Shadowing; url: string }
-  | { step: "failed"; error: string };
+import { PlayMine } from "../voice/SpokenBox";
+import { useMicrophone } from "../voice/useMicrophone";
 
 /** A sentence heard, said after the voice: what was heard of it against it, how long it took and how often it stopped.
  * Practice, never a grade. */
@@ -33,49 +20,25 @@ export function ShadowPanel(props: {
   card: string;
   language: string;
   voice: { play: () => Promise<void>; seconds: RefObject<number | undefined> };
-  recorder: Recorder;
 }) {
-  const { language, voice, recorder } = props;
+  const { card, language, voice } = props;
   const { t } = useTranslation("home");
-  const [state, setState] = useState<State>({ step: "idle" });
-  const failed = (error: string) => setState({ step: "failed", error });
-
-  const recording = useRef(false);
-  useEffect(
-    () => () => {
-      // Left while it records.
-      if (!recording.current) return;
-      recording.current = false;
-      recorder.cancel();
-      setState({ step: "idle" });
+  const [mine, setMine] = useState<{ path: string; checking?: true; facts?: Shadowing; error?: string } | null>(null);
+  const mic = useMicrophone({
+    end: () => stopRecording(language),
+    onHeard: ({ recording, heard, path }) => {
+      setMine({ path, ...(heard?.text && { checking: true }) });
+      if (!heard?.text) return t("spoken.notHeard", { ns: "settings" });
+      api.shadowCard(card, recording, voice.seconds.current).then(
+        (facts) => setMine({ path, facts }),
+        ({ message }: Error) => setMine({ path, error: t("review.shadow.failed", { error: message }) }),
+      );
     },
-    [recorder],
-  );
-
-  const start = async () => {
-    recording.current = true;
-    try {
-      await recorder.start(language);
-      if (recording.current) setState({ step: "recording" });
-    } catch (error) {
-      recording.current = false;
-      failed((error as Error).message);
-    }
-  };
-  const stop = async () => {
-    recording.current = false;
-    setState({ step: "checking" });
-    try {
-      const { recording: id, heard, url } = await recorder.stop();
-      if (!heard?.text) return failed(t("spoken.notHeard", { ns: "settings" }));
-      setState({ step: "done", url, facts: await api.shadowCard(props.card, id, voice.seconds.current) });
-    } catch (error) {
-      failed(t("review.shadow.failed", { error: (error as Error).message }));
-    }
-  };
-
-  const facts = state.step === "done" ? state.facts : null;
-  // The synthesis knows how long it took; else, as it played here.
+  });
+  const { state, problem } = mic;
+  const facts = state === "idle" ? mine?.facts : undefined;
+  const checking = state === "writing" || !!mine?.checking;
+  // The server may know how long the voice took; else, as it played here.
   const model = facts?.modelSeconds ?? voice.seconds.current;
   return (
     <div className="card-shadow">
@@ -86,28 +49,22 @@ export function ShadowPanel(props: {
           <Icon svg={speakerIcon} />
           {t("review.shadow.play")}
         </Button>
-        {state.step === "recording" ? (
-          <Button className="button button-small card-recording" onClick={() => void stop()}>
-            <Icon svg={stopIcon} />
-            {t("review.shadow.stop")}
-          </Button>
-        ) : (
-          <ActionButton className="button button-small" disabled={state.step === "checking"} action={start}>
-            <Icon svg={facts ? repeatIcon : micIcon} />
-            {t(facts ? "review.shadow.again" : "review.shadow.record")}
-          </ActionButton>
-        )}
-        {state.step === "done" && (
-          <Button className="button button-small" onClick={() => void new Audio(state.url).play().catch(() => {})}>
-            <Icon svg={playIcon} />
-            {t("review.shadow.playMine")}
-          </Button>
-        )}
+        {/* The same button, so it keeps the focus. */}
+        <Button
+          ref={mic.meter}
+          className="button button-small mic"
+          aria-pressed={state === "listening"}
+          pending={state === "opening" || checking}
+          onClick={state === "listening" ? mic.stop : mic.start}
+        >
+          <Icon svg={state === "listening" ? stopIcon : facts ? repeatIcon : micIcon} />
+          {t(state === "listening" ? "review.shadow.stop" : facts ? "review.shadow.again" : "review.shadow.record")}
+        </Button>
+        {mine && state === "idle" && <PlayMine path={mine.path} />}
       </div>
-      {state.step === "checking" && <p className="card-hint rise">{t("review.shadow.checking")}</p>}
-      {state.step === "failed" && (
-        <ActionError>{state.error}</ActionError>
-      )}
+      {checking && <p className="card-hint rise">{t("review.shadow.checking")}</p>}
+      {problem && <ActionError onRetry={problem.retry}>{problem.text}</ActionError>}
+      {state === "idle" && mine?.error && <ActionError>{mine.error}</ActionError>}
       {facts && (
         <div role="status" className="card-verdict rise">
           <p>{t("review.shadow.matched", { matched: facts.matched, total: facts.total })}</p>

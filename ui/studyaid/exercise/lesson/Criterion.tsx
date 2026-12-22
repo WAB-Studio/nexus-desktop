@@ -7,9 +7,9 @@ import { useTranslation } from "react-i18next";
 import type { LessonView } from "studyaid-client/learn";
 import { Button } from "../../../common/Button";
 import { Icon } from "../../../common/Icon";
-import { TextBox } from "../../../common/TextBox";
 import { StudyMarkdown } from "../../common/StudyMarkdown";
 import { ActionError } from "../../common/ActionError";
+import { DictatedBox } from "../../voice/Dictated";
 import { api, keys } from "../../data/client";
 import { useLatest } from "../../lib/useLatest";
 import { useExercise } from "../contracts";
@@ -62,7 +62,7 @@ export function Criterion(props: {
       {!accepted && (
         <>
           <p className="lesson-hint">{t("learn.criterionJudged")}</p>
-          <TextBox
+          <DictatedBox
             grow
             rows={2}
             maxLength={MOST_CHARS}
@@ -71,7 +71,7 @@ export function Criterion(props: {
             value={draft}
             disabled={!lesson.practised}
             readOnly={judging}
-            onChange={(event) => onDraft(event.target.value)}
+            onChange={onDraft}
           />
           {!lesson.practised && <p className="lesson-hint">{t("learn.practiseFirst")}</p>}
           {judge.failed && (

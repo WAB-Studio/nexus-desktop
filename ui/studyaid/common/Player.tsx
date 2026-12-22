@@ -9,13 +9,11 @@ import { Icon } from "../../common/Icon";
 import { Slider } from "../../common/Slider";
 import { saySystem } from "../lib/systemVoice";
 import { clock } from "../lib/time";
+import { claimSound, isStopped, SLOW, stopSound } from "../voice/sound";
 import "./Player.css";
 
-/** Still connected speech, with time to tell its words apart. */
-const SLOW = 0.75;
 /** About a sentence. */
 const BACK_SECONDS = 5;
-
 
 /**
  * What a listening exercise plays, in the app's voice: heard, never written here. Pausing, going back, seeking and slower
@@ -36,7 +34,7 @@ export function Player({ url, heard }: { url: (play: number) => string; heard: (
     const element = audio.current!;
     return () => {
       element.pause();
-      if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
+      stopSound();
     };
   }, []);
 
@@ -51,11 +49,11 @@ export function Player({ url, heard }: { url: (play: number) => string; heard: (
     if (!element.src || element.ended || element.error) element.src = url(plays.current++);
     setRate(slow);
     setUnplayable(false);
+    claimSound(element);
     try {
       await element.play();
     } catch (error) {
-      // Paused before it began, or not allowed before the first click.
-      if (["AbortError", "NotAllowedError"].includes((error as Error).name)) return;
+      if (isStopped(error)) return;
       const said = await heard().then(
         ({ text, language }) => saySystem(text, language, { rate: slow ? SLOW : 1 }),
         () => false,

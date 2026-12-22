@@ -11,6 +11,8 @@ import { ActionError } from "../common/ActionError";
 import { keys } from "../data/client";
 import { useRunningFlows } from "../data/live";
 import { typingProps } from "../keyboard/typing";
+import { SpokenBox } from "../voice/SpokenBox";
+import { MOST_RECORDINGS } from "../voice/useMicrophone";
 
 type Judging = FlowArgs<"card-use">;
 
@@ -21,6 +23,8 @@ export function UseCard({ card, onDone }: { card: DueCard; onDone: () => Promise
   const queries = useQueryClient();
   // Out of the component, which goes with its screen: one draft, of the card it says.
   const [draft, setDraft] = useKept<{ card: string; text: string } | null>("studyaid.sentence");
+  /** What was recorded of this try; a second one sends its own. */
+  const [spoken, setSpoken] = useKept<{ card: string; recordings: string[]; seconds: number } | null>("studyaid.sentence.spoken");
   const [said, setSaid] = useState<string>();
   const judge = useMutation({
     mutationFn: ({ flow, ...sentence }: Judging & { flow?: string }) =>
@@ -28,6 +32,7 @@ export function UseCard({ card, onDone }: { card: DueCard; onDone: () => Promise
     onSuccess: (answer) => {
       if ("prompt" in answer) setSaid(answer.prompt);
       else setDraft(null);
+      setSpoken(null);
       // It is already reviewed, or waits for its second try, also for who leaves now.
       void queries.invalidateQueries({ queryKey: keys.cardsDue });
     },
@@ -52,16 +57,24 @@ export function UseCard({ card, onDone }: { card: DueCard; onDone: () => Promise
   }, [result]);
   const error = judge.error as ApiError | null;
 
+  const mine = spoken?.card === card.id ? spoken : { recordings: [], seconds: 0 };
+  const write = (text: string) => setDraft({ card: card.id, text });
+  const box = { "aria-label": t("review.sentence"), placeholder: t("review.sentence"), value: text, readOnly: judge.isPending || !!result };
   return (
     <>
-      <TextBox
-        aria-label={t("review.sentence")}
-        placeholder={t("review.sentence")}
-        value={text}
-        readOnly={judge.isPending || !!result}
-        onChange={(event) => setDraft({ card: card.id, text: event.target.value })}
-        {...typingProps(card.language ? "phonetic" : null, card.language)}
-      />
+      {card.language ? (
+        <SpokenBox
+          {...box}
+          {...typingProps("phonetic")}
+          language={card.language}
+          onChange={write}
+          onRecorded={(recording, seconds) =>
+            setSpoken({ card: card.id, recordings: [...mine.recordings, recording].slice(-MOST_RECORDINGS), seconds: mine.seconds + seconds })
+          }
+        />
+      ) : (
+        <TextBox {...box} onChange={(event) => write(event.target.value)} />
+      )}
       {result ? (
         <>
           <div ref={verdict} tabIndex={-1} className="card-verdict rise">
@@ -84,7 +97,10 @@ export function UseCard({ card, onDone }: { card: DueCard; onDone: () => Promise
             className="button button-primary card-action"
             disabled={!text.trim()}
             pending={judge.isPending}
-            onClick={() => mutate({ cardId: card.id, text: text.trim() })}
+            onClick={() => {
+              const { recordings, seconds } = mine;
+              mutate({ cardId: card.id, text: text.trim(), ...(recordings.length > 0 && { spoken: { recordings, seconds } }) });
+            }}
           >
             {t(judge.isPending ? "review.checking" : prompt ? "review.checkAgain" : "review.check")}
           </Button>

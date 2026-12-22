@@ -24,6 +24,7 @@ import { useCurriculum } from "../curriculum/useCurriculum";
 import { api } from "../data/client";
 import { designerExamples } from "../lib/proposal";
 import { useLatest } from "../lib/useLatest";
+import { useChatDictation } from "../voice/Dictated";
 import { Conversation, Message } from "./Conversation";
 import "./designer.css";
 import { Warning } from "./ProposalCard";
@@ -66,6 +67,7 @@ export function DesignerPanel(props: {
     write(request.text);
   });
 
+  const dictation = useChatDictation(draft, setDraft);
   const send = async (message: string) => {
     const text = message.trim();
     if (!text || busy) return;
@@ -177,6 +179,7 @@ export function DesignerPanel(props: {
       <Composer
         value={draft}
         onChange={setDraft}
+        dictation={dictation}
         onSend={() => void send(draft)}
         canSend={!busy && draft.trim() !== ""}
         onStop={turn ? stop : undefined}

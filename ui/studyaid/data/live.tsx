@@ -4,6 +4,7 @@ import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { AppNotification } from "studyaid-client/api";
 import { onFlowsChanged, onLink, onNews, runningFlows, studyAidLink, type FlowInfo, type Link } from "../../api/studyaid";
+import { useWhisperNews } from "../voice/whisper";
 import { api, keys } from "./client";
 
 const KEEP = 50;
@@ -85,6 +86,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   const [flows, setFlows] = useState<FlowInfo[]>([]);
   const [items, setItems] = useState<AppNotification[]>([]);
   const listeners = useRef(new Set<Listener>());
+  useWhisperNews();
 
   useEffect(() => follow(runningFlows, onFlowsChanged, setFlows), []);
 

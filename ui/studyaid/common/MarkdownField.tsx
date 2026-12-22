@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TabPanel, Tabs } from "../../common/Tabs";
-import { TextBox } from "../../common/TextBox";
+import { DictatedBox } from "../voice/Dictated";
 import { FormatToolbar, useFormatting } from "./FormatToolbar";
 import "./MarkdownField.css";
 import { StudyMarkdown } from "./StudyMarkdown";
@@ -46,7 +46,7 @@ export function MarkdownField(props: {
         {view === "write" && <FormatToolbar onFormat={format} onSuggest={suggestion === undefined ? undefined : () => suggest(suggestion)} />}
       </div>
       <TabPanel tabs={id} value="write" shown={view === "write"} keep="always" focusable={false}>
-        <TextBox
+        <DictatedBox
           ref={box}
           grow
           rows={props.rows ?? 4}
@@ -54,7 +54,7 @@ export function MarkdownField(props: {
           aria-label={label}
           placeholder={props.placeholder}
           value={value}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={onChange}
           onKeyDown={onKeyDown}
         />
       </TabPanel>

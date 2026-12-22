@@ -1,11 +1,9 @@
 // What fills each place of the exercise's screen. A part has its line here, `lazy(() => import("./tutor/Panel"))`, and
-// loads when it is first needed; until it has one, its place shows empty.
+// loads when it is first needed.
 import { lazy } from "react";
 import type { Tab } from "studyaid-client/views";
 import type { Places, TabContent } from "./contracts";
 import { ReviewBadge } from "./review/ReviewBadge";
-
-const Empty = () => null;
 
 /** By the names the server gives them, but the conversation's: it is always in its card. */
 export const TAB_CONTENT: Record<Exclude<Tab, "speak">, TabContent> = {
@@ -27,8 +25,8 @@ export const PLACES: Places = {
   LessonAgain: lazy(() => import("./lesson/LessonAgain")),
   Files: lazy(() => import("./editor/Files")),
   Tests: lazy(() => import("./tests/TestsPanel")),
-  Calculator: Empty,
-  Conversation: Empty,
-  Word: Empty,
+  Calculator: lazy(() => import("./calculator/Calculator")),
+  Conversation: lazy(() => import("./conversation/Conversation")),
+  Word: lazy(() => import("./word/Word")),
   Manual: lazy(() => import("../manual/Manual")),
 };

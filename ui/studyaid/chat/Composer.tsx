@@ -12,10 +12,12 @@ export interface Dictation {
   /** The microphone, and its language where there is a choice. */
   button: ReactNode;
   listening: boolean;
+  /** Words are still to come: they are waited for before the message goes. */
+  busy: boolean;
   /** Why it could not. */
   error: string | null;
-  /** Closes the microphone and drops what was still coming: the student types, or sends. */
-  cancel: () => void;
+  /** Ends it, and what was said goes to the box. */
+  stop: () => void;
 }
 
 /**
@@ -42,12 +44,11 @@ export function Composer(props: {
   actions?: ReactNode;
   dictation?: Dictation;
 }) {
-  const { value, onChange, canSend, sending, onStop, disabled, dictation } = props;
+  const { value, onChange, sending, onStop, disabled, dictation } = props;
+  const canSend = props.canSend && !dictation?.busy;
   const { t } = useTranslation("settings");
   const send = () => {
-    if (!canSend) return;
-    dictation?.cancel();
-    props.onSend();
+    if (canSend) props.onSend();
   };
   const onKeyDown = (event: KeyboardEvent) => {
     // While composing (Chinese, Japanese), Enter is the word's.
@@ -72,7 +73,8 @@ export function Composer(props: {
         disabled={disabled}
         placeholder={dictation?.listening ? t("dictation.listening") : props.placeholder}
         onChange={(event) => {
-          dictation?.cancel();
+          // Typing takes over from the microphone.
+          if (dictation?.listening) dictation.stop();
           onChange(event.target.value);
         }}
         onKeyDown={onKeyDown}
