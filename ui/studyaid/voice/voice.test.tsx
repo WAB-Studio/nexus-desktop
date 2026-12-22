@@ -5,12 +5,14 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { I18nextProvider } from "react-i18next";
+import type { Curriculum } from "studyaid-client/api";
 import type { Heard } from "studyaid-client/recordings";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { queryClient } from "../data/query";
 import i18n from "../i18n";
 import { DictatedBox } from "./Dictated";
 import { SpokenBox } from "./SpokenBox";
+import { voicesFor } from "./voices";
 
 beforeAll(() => i18n.changeLanguage("en"));
 afterEach(cleanup);
@@ -86,4 +88,10 @@ test("a recording the server did not get is sent again when asked", async () => 
   expect(asked).toEqual(["start_recording", "stop_recording", "stop_recording"]);
   expect(box("answer").value).toBe("Well, I missed it.");
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("every language has its first voice before any has its second, and what is paused comes last", () => {
+  const tracks = [["de-DE", false], [null, true], ["en-US", true], ["ko-KR", true]].map(([targetLanguage, active]) => ({ targetLanguage, active }));
+  const [first, second, third] = voicesFor({ tracks, courses: [] } as unknown as Curriculum);
+  expect([first, second, third].map((name) => name.slice(0, 2))).toEqual(["en", "de", "en"]);
 });

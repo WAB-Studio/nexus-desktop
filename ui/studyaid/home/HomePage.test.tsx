@@ -25,6 +25,14 @@ const exercise = (id: string, status: string) => ({
   onHold: null,
 });
 
+/** Work the server does not take: of an exercise that is gone, or that says why itself. */
+const refused = (exerciseId: string, status: number) => ({
+  exerciseId,
+  path: `${exerciseId}.py`,
+  state: "refused",
+  error: { code: "refused", detail: { status, message: "" } },
+});
+
 test("what the home shows outlives a failed refresh, a page that fails is said in its place, and «Practice more» says why it can't", async () => {
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   await i18n.changeLanguage("en");
@@ -46,6 +54,7 @@ test("what the home shows outlives a failed refresh, a page that fails is said i
     (cmd, args) => {
       if (cmd === "studyaid_flows") return [];
       if (cmd === "studyaid_link") return { state: "up" };
+      if (cmd === "studyaid_unsaved_files") return [refused("gone", 404), refused("open one", 400)];
       if (cmd !== "studyaid_request") return;
       const { method, path } = (args as { request: { method: string; path: string } }).request;
       asked(path);
@@ -66,6 +75,8 @@ test("what the home shows outlives a failed refresh, a page that fails is said i
     </I18nextProvider>,
   );
   await screen.findByText("closed one");
+  await screen.findByText(/“gone.py” never reached studyAid/);
+  expect(screen.queryByText(/open one.py/)).toBeNull();
   fireEvent.click(await screen.findByRole("button", { name: "Practice more" }));
   expect((await screen.findByRole("alert")).textContent).toBe("no /api/generate");
 

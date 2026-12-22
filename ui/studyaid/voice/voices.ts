@@ -5,31 +5,34 @@ import { useEffect } from "react";
 import type { Curriculum } from "studyaid-client/api";
 import { VOICES, voicesOf } from "studyaid-client/voices";
 import { askVoices, onVoices, type Voices } from "../../api/studyaidVoice";
-import { useCurriculum } from "../curriculum/useCurriculum";
-import { keys } from "../data/client";
+import { api, keys } from "../data/client";
 import { follow } from "../data/follow";
 
 const KEY = ["voices"];
 
-/** The first voice of each language before the others, which only tell people apart. */
-export function inOrder(languages: string[]) {
-  const names = languages.map(voicesOf);
-  return [...new Set([...names.flatMap((of) => of.slice(0, 1)), ...names.flat()])].map((name) => VOICES[name]);
+/** Those of what the courses teach, the ones under way first; and of each language its first voice before the others,
+ * which only tell people apart. */
+export function voicesFor({ tracks }: Curriculum): string[] {
+  const languages = tracks.toSorted((a, b) => Number(b.active) - Number(a.active)).map(({ targetLanguage }) => voicesOf(targetLanguage ?? ""));
+  return [...new Set([...languages.flatMap((names) => names.slice(0, 1)), ...languages.flat()])];
 }
 
-/** What the courses teach, those under way first. */
-const learned = ({ tracks }: Curriculum) =>
-  tracks.toSorted((a, b) => Number(b.active) - Number(a.active)).flatMap(({ targetLanguage }) => targetLanguage ?? []);
+const ask = (names: string[]) => askVoices(names.map((name) => VOICES[name]));
 
 /** Once, above every screen: asks for them, and again when the courses teach another language. */
 export function useVoicesNews() {
   const queries = useQueryClient();
-  const { data } = useCurriculum();
-  const languages = data && learned(data).join();
+  const { data } = useQuery({ queryKey: keys.curriculum, queryFn: api.curriculum, select: voicesFor });
   useEffect(() => {
-    if (!languages) return;
-    return follow(() => askVoices(inOrder(languages.split(","))), onVoices, (voices) => queries.setQueryData(KEY, voices));
-  }, [languages, queries]);
+    if (!data?.length) return;
+    return follow(() => ask(data), onVoices, (voices) => queries.setQueryData(KEY, voices));
+  }, [data, queries]);
+}
+
+/** The ones that did not come. */
+export async function askAgain(queries: QueryClient) {
+  const curriculum = queries.getQueryData<Curriculum>(keys.curriculum);
+  if (curriculum) await ask(voicesFor(curriculum)).catch(() => {});
 }
 
 /** How a language's voices stand: `percent`, of the one that comes now. `undefined` when they are here or it is not known yet. */
@@ -40,10 +43,4 @@ export function useVoices(language: string): { state: "none" | "failed" | "comin
   if (!data?.missing.some((name) => names.includes(name))) return;
   if (data.failed && !data.downloading) return { state: "failed" };
   return { state: "coming", percent: data.downloading && names.includes(data.downloading.voice) ? data.downloading.percent : undefined };
-}
-
-/** The ones that did not come. */
-export async function askAgain(queries: QueryClient) {
-  const curriculum = queries.getQueryData<Curriculum>(keys.curriculum);
-  if (curriculum) await askVoices(inOrder(learned(curriculum))).catch(() => {});
 }
