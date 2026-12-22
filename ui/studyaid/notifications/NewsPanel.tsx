@@ -14,7 +14,6 @@ import "./news.css";
 const TONES: Record<NotificationType, string | null> = {
   work_reviewed: "text-muted",
   memory_updated: "success",
-  data_committed: "text-muted",
   generation_started: "warning",
   exercise_generated: "success",
   generation_failed: "danger",

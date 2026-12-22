@@ -24,13 +24,15 @@ const job = (change: Partial<GenerationJob>): GenerationJob => ({
   exerciseId: null,
   title: null,
   error: null,
+  silentSince: null,
+  cutAt: null,
   steps: [],
   ...change,
 });
 
-test("a job is being written only while this Nexus writes it, and one that failed is asked again or dismissed", async () => {
+test("a job is being written only while the Nexus that writes it is there, and one that failed is asked again or dismissed", async () => {
   await i18n.changeLanguage("en");
-  let queue: GenerationSnapshot = { running: [job({})], queued: [], recent: [], max: 8 };
+  let queue: GenerationSnapshot = { running: [job({ silentSince: "2026-12-21T10:01:00Z" })], queued: [], recent: [], max: 8 };
   let refused = true;
   mockIPC(
     (cmd, args) => {
@@ -59,13 +61,11 @@ test("a job is being written only while this Nexus writes it, and one that faile
   expect(screen.queryByRole("timer")).toBeNull();
   expect(screen.queryByText("Writing")).toBeNull();
 
-  const flow = { id: "f", flow: "agent-work", args: { id: "w", kind: "generation", waited: false }, background: true, startedMs: 0 };
-  await act(() => emit("studyaid-flows-changed", [flow]));
-  expect(screen.getByRole("timer")).toBeTruthy();
+  await said({ running: [job({})], queued: [], recent: [], max: 8 });
+  await screen.findByRole("timer");
   expect(screen.getByText("Writing")).toBeTruthy();
 
-  // Its Nexus closed: the server queues it again.
-  await act(() => emit("studyaid-flows-changed", []));
+  // Cut, the server queues it again.
   await said({ running: [], queued: [job({ status: "queued", startedAt: null })], recent: [], max: 8 });
   await screen.findByText("Queued");
 

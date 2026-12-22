@@ -2,26 +2,19 @@
 // a new step number starts a step, the same number says more of it (what the tool works on, the size written so far).
 
 import type { TFunction } from "i18next";
+import type { ActivityEvent } from "studyaid-client/stream-events";
 
-/** What the agent is doing. */
-export interface Activity {
-  /** Counted per run of the agent, from 1; one turn can run it more than once. */
-  step?: number;
-  /** The tool's name; null while it thinks. */
-  tool: string | null;
-  /** What the tool works on: a search, a page, a file. */
-  detail?: string;
-  /** How much of what the tool takes is written. */
-  chars?: number;
-}
+/** What the agent is doing: `tool` is null while it thinks, and `step` counts from 1 per run of the agent, which one turn
+ * can run more than once. */
+type Activity = ActivityEvent["data"];
 
-export interface Step extends Activity {
+export type Step = Activity & {
   /** Its place in the turn, from 1: unique, unlike `step`. */
   id: number;
   startedAt: number;
   /** Set when the next step starts or the reply text begins. */
   endedAt?: number;
-}
+};
 
 export function addActivity(steps: Step[], a: Activity, now: number): Step[] {
   const last = steps.at(-1);

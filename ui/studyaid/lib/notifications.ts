@@ -35,7 +35,6 @@ export const TOASTS: Record<NotificationType, ToastSpec | null> = {
   error_logged: { tone: "error", title: (n) => firstLine(n.text) || tr("notifications.serverError") },
   // Quiet: the panel and the generation card show them.
   memory_updated: null,
-  data_committed: null,
   generation_started: null,
   generation_updated: null,
   manual_writing: null,
@@ -58,7 +57,6 @@ export const NOTIFICATION_SOUNDS: Record<NotificationType, Sound | null> = {
   manual_written: null,
   manual_failed: null,
   memory_updated: null,
-  data_committed: null,
   language_changed: null,
   /** Debug mode only. */
   error_logged: null,

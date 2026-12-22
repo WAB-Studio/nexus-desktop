@@ -106,6 +106,8 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
   `nexus-node`), merged only by `npm run tauri:dev` / `tauri:build` (`src-tauri/tauri.sidecar.json`). JSON lines over
   stdin/stdout; separate process slots for the bar, extraction, the meetings copilot and chat; stopped after 5 min
   idle, with a warm spare.
+- studyAid's agents run in a bundle and a process of their own (`sidecar/claude/src/studyaid/`, `dist/studyaid.mjs`): a
+  line per task, several at once, with the server's tools, files and session through the core's proxy.
 - One model list, `claude::MODELS` (Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2); defaults `DEFAULT_MODEL` and
   `EXTRACT_MODEL` (Opus 5.5), `COPILOT_MODEL` (Haiku 5.5).
 - Claude never holds app tokens or write tools. Nexus serves each module's read tools on 127.0.0.1
@@ -409,7 +411,7 @@ component and reaches every instance.
 ## Build, CI and release
 
 - Agents don't compile Rust locally; it compiles through the running `npm run tauri:dev -- --no-watch` (see
-  `docs/flujo.md`). CI runs `npm test`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and
+  `docs/flujo.md`). CI runs `npm test` (the sidecar's too), `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and
   `cargo test` on every PR, plus the release build and the performance check.
 - CI and releases take a prebuilt static OpenSSL from `.github/actions/openssl`. The Rust cache key is `v3-rust`
   (bump the prefix when cached build output goes stale, as with the `/O2` fix).

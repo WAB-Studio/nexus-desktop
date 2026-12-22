@@ -15,7 +15,7 @@ import { elapsed } from "../lib/time";
 import { useNow } from "../lib/useNow";
 import { GenerateError } from "./GenerateError";
 import "./generation.css";
-import { underWay, useGenerate, useGeneration, useWritingHere } from "./useGeneration";
+import { underWay, useGenerate, useGeneration } from "./useGeneration";
 
 const SHOWN_STEPS = 6;
 
@@ -24,7 +24,6 @@ const SHOWN_STEPS = 6;
 export function GenerationCard({ children }: { children?: ReactNode }) {
   const { t } = useTranslation("home");
   const { data } = useGeneration();
-  const here = useWritingHere();
   const nameOf = useTrackNames();
   // With when it was asked: the server may count its jobs from 1 again.
   const idOf = ({ id, queuedAt }: GenerationJob) => `${id} ${queuedAt}`;
@@ -40,7 +39,7 @@ export function GenerationCard({ children }: { children?: ReactNode }) {
     <>
       <div ref={root} tabIndex={-1} className="generation" aria-live="polite">
         {active.map((job) => (
-          <ActiveJob key={idOf(job)} job={job} here={here} />
+          <ActiveJob key={idOf(job)} job={job} />
         ))}
         {failed && (
           <FailedJob
@@ -70,14 +69,14 @@ function useTrackNames() {
 
 const colored = (color: string) => ({ "--job-color": color }) as CSSProperties;
 
-/** One that waits, is written here, or was being written by a Nexus that is not this one. */
-function ActiveJob({ job, here }: { job: GenerationJob; here: boolean }) {
+/** One that waits, is being written, or was, by a Nexus that says nothing any more. */
+function ActiveJob({ job }: { job: GenerationJob }) {
   const { t } = useTranslation("home");
   const track = jobTrack(job);
   const name = useTrackNames()(track);
   const color = useTrackColor(track);
   const queued = job.status === "queued";
-  const writing = !queued && here;
+  const writing = !queued && !job.silentSince;
   const now = useNow(writing);
   const since = job.startedAt ?? job.queuedAt;
   const steps = job.steps.slice(-SHOWN_STEPS).reverse();

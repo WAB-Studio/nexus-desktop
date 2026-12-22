@@ -65,7 +65,9 @@ jobs:
           npm run build:sidecar
       - name: UI tests
         if: steps.local.outputs.checked != 'true' && hashFiles('package.json') != ''
-        run: npm test
+        run: |
+          npm test
+          npm test --prefix sidecar/claude
       - name: Core format
         if: steps.local.outputs.checked != 'true' && hashFiles('src-tauri/Cargo.toml') != ''
         run: cargo fmt --manifest-path src-tauri/Cargo.toml --check

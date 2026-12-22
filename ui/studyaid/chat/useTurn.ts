@@ -2,7 +2,7 @@
 // does and its reply so far. A flow, so it goes on with the view hidden or the window closed, and is found again.
 import type { FlowArgs, FlowEvent } from "studyaid-client/flows";
 import { useFlow } from "../data/flow";
-import { addActivity, closeSteps, type Activity, type Step } from "../lib/agentSteps";
+import { addActivity, closeSteps, type Step } from "../lib/agentSteps";
 
 export type TurnFlow = "tutor-turn" | "tutor-retry" | "designer-turn" | "designer-retry" | "agent-work";
 export type TurnEvent = FlowEvent<TurnFlow>;
@@ -21,7 +21,7 @@ type Said = Pick<Turn, "text" | "steps">;
 const NOTHING: Said = { text: "", steps: [] };
 
 function listen(said: Said, { event, data }: TurnEvent, atMs: number): Said {
-  if (event === "activity") return { ...said, steps: addActivity(said.steps, data as unknown as Activity, atMs) };
+  if (event === "activity") return { ...said, steps: addActivity(said.steps, data, atMs) };
   if (event !== "delta" && event !== "done") return said;
   // At the end, the whole reply stands in place of what was streamed.
   return { text: event === "done" ? data.text : said.text + data.text, steps: closeSteps(said.steps, atMs) };
