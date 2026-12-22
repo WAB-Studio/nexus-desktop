@@ -347,6 +347,11 @@ component and reaches every instance.
   browser.
 - The activity log listens to the module's element, only while it shows, and keeps the length of what is copied or
   pasted, never the text.
+- A page whose student writes in the language they study has one keyboard for all its boxes (`keyboard/useKeyboard`: its
+  `button` in the header, its `card` anywhere); a box says how it is typed with `typingProps`. It takes physical keys only
+  of studyAid's own boxes, while the view shows and no composition is open.
+- What the student is writing and has not sent is kept with `useKept`, under a key a finished draft empties, never only in
+  its component.
 
 ## Voice
 
