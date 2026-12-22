@@ -254,6 +254,10 @@ component and reaches every instance.
 | Copy to clipboard | `Copy`, or `useCopy` where the copy isn't a button |
 | Download with progress | `DownloadProgress` (percent and Cancel) |
 | Folder or label tree | `Tree`, `TreePicker` |
+| Code to read or write, with its files, definitions and notes under lines | `CodeEditor` (`ui/common/code`, Monaco) |
+| Drawing | `Canvas` (`ui/common/canvas`, Excalidraw) |
+| Formula | `FormulaField` (`ui/common/formula`, MathLive) |
+| Block wider than its column (code, a table) | `Wide` (`ui/markdown`): it scrolls, by keyboard too |
 | Image or PDF attached to a phrase | `AttachmentTile` (`useAttachment`) |
 | Keyboard shortcut | `ShortcutRecorder` |
 | Dialog | `Dialog`, open while it is mounted (`title`, `description`, `size`, `actions`, `onClose`) |
@@ -272,7 +276,9 @@ component and reaches every instance.
 - The bar's window is as tall as its content up to 60 % of the work area (`fitBarTo`); past it only `.bar-body`
   scrolls, and `.bar` never outgrows the window, so nothing renders outside its background.
 - Long lists and transcripts render through `@tanstack/react-virtual`. Markdown through `ui/markdown/Markdown.tsx`
-  (react-markdown, no raw HTML); links open in the default browser through `open_link`.
+  (react-markdown, no raw HTML); links open in the default browser through `open_link`. What is read at length (tables,
+  maths, code in colours, diagrams) through `RichMarkdown`, whose only raw HTML is a drawing (`<svg>`), cleaned tag by tag
+  (`ui/markdown/svg.ts`).
 
 ## UI text
 
@@ -350,7 +356,13 @@ component and reaches every instance.
   and `studyaid.view` from `ui/i18n` in Spanish and English, `ui/studyaid/i18n/{fr,it,ru}.json` for the rest.
 - Its texts teach: they may explain, unlike «UI text» asks; titles, settings and buttons follow it.
 - Look: `.theme-studyaid` in `tokens.css` (green accent, highlight, six track colours, the text size setting's scale) and
-  the named animations of `ui/studyaid/motion.css`.
+  the named animations of `ui/studyaid/motion.css`. A page is a `.view` with its `h1`, whose column and size are set once
+  in `studyaid.css`; the roadmap, the manual and the exercise fill the module instead.
+- What went wrong is said in one of three ways: `LoadError` where something could not be read, `ActionError` beside what
+  was pressed (its mutation has `meta.inlineError`), and a toast for any other action. Toasts stay in the module's box, at
+  its left: the right has the tutor's box and what runs the tests.
+- The student's text boxes are also inside the code editor (a comment under a line): whoever asks where they are uses
+  `inEditor` (`ui/common/code`), never `.monaco-editor` alone.
 - Every link in it goes through `followLink` (`Layout.tsx`): studyAid's own addresses to its router, the web's to the
   browser.
 - The activity log listens to the module's element, only while it shows, and keeps the length of what is copied or
@@ -398,8 +410,8 @@ component and reaches every instance.
 ## Testing
 
 - Few tests: the `SPEC.md` test plan's flows only. Rust flow tests in `src-tauri/tests/` (shared fakes in
-  `tests/common/mod.rs`, one flow per file); UI tests with Vitest, jsdom only where needed, `mockIPC`. Never real
-  Claude.
+  `tests/common/mod.rs`, one flow per file); UI tests with Vitest, jsdom only where needed (what it lacks for every
+  test is in `ui/testing/setup.ts`), `mockIPC`. Never real Claude.
 - Test MCP (`src-tauri/src/testing/`, RNF-07): 127.0.0.1, a new key per activation, off after 6 h, survives restarts.
   Test mode points every module at local fakes and pauses background sync; a run leaves nothing behind.
 - The fakes follow the real MCPs' contracts (`testing/contracts.json`, refreshed by
@@ -411,8 +423,8 @@ component and reaches every instance.
 ## Build, CI and release
 
 - Agents don't compile Rust locally; it compiles through the running `npm run tauri:dev -- --no-watch` (see
-  `docs/flujo.md`). CI runs `npm test` (the sidecar's too), `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and
-  `cargo test` on every PR, plus the release build and the performance check.
+  `docs/flujo.md`). CI runs `npm test` (the sidecar's too), `cargo fmt --check`, `cargo clippy --all-targets -- -D
+  warnings` and `cargo test` on every PR, plus the release build and the performance check.
 - CI and releases take a prebuilt static OpenSSL from `.github/actions/openssl`. The Rust cache key is `v3-rust`
   (bump the prefix when cached build output goes stale, as with the `/O2` fix).
 - The version lives only in `src-tauri/Cargo.toml`. Release: `release.yml`, run by hand on `main`; it builds the GPU
