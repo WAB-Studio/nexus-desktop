@@ -337,6 +337,9 @@ component and reaches every instance.
 - A chat with an agent (the tutor, the course designer) is made of `ui/studyaid/chat/`: `useTurn` follows the turn that
   runs, whoever started it, and `ChatLog`, `Bubble`, `LiveReply`, `Composer` and `QuoteChips` draw it. What is typed is
   the screen's, kept with `useKept`, and leaves the box only once the server has it.
+- A run of the tests or a command belongs to the window (`exercise/tests/runs.ts`): a screen hidden or left finds it as it
+  is. What it prints is drawn ten times a second at most, and the server is asked to stop it.
+- A file of an exercise replaces what an editor has only when its `version` changes, never by comparing texts.
 - What each of the server's news does is declared in `ui/studyaid/lib/notifications.ts` (toast, sound) and `data/live.tsx`
   (what it refreshes). `notifications/NewsAlerts` says it, above the `<Activity>`: the sound at once, the toast when
   studyAid shows. No Windows notification.

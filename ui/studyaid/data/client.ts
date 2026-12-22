@@ -121,6 +121,9 @@ export const api = {
     stream<TestsEvent>(url`/api/exercises/${id}/tests`, { test } satisfies Body<"TestsBody">, signal),
   runCommand: (id: string, command: string, signal?: AbortSignal) =>
     stream<ConsoleEvent>(url`/api/exercises/${id}/console`, { command } satisfies Body<"CommandBody">, signal),
+  /** Its stream says `stopped` once it has; without a run, nothing. */
+  stopTests: (id: string) => request<void>("DELETE", url`/api/exercises/${id}/tests`),
+  stopCommand: (id: string) => request<void>("DELETE", url`/api/exercises/${id}/console`),
   conversation: (id: string) => get<types.ConversationState>(url`/api/exercises/${id}/conversation`),
   calculations: (id: string) => get<Calculation[]>(url`/api/exercises/${id}/calculations`),
   addCalculation: (id: string, body: Body<"CalculationBody">) =>
