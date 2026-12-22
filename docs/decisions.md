@@ -401,16 +401,31 @@ component and reaches every instance.
 
 ## Voice
 
-- Dictation: whisper-rs on the CPU with 8-bit `q8_0` models (`small` by default), downloaded to `<app data>/whisper/`
-  through a `.part` file checked by size and SHA-256, loaded on use and released after 60 s. Spanish first, English
-  only if Whisper says so. Downloads can be cancelled.
+- Dictation: whisper-rs on the CPU with 8-bit `q8_0` models (`small` by default) in `<app data>/whisper/`. Spanish first,
+  English only if Whisper says so.
+- What is heavy (a Whisper model, the GPU pack's server, a Piper voice) is held by an `adapters/resident.rs`: loaded on
+  use, one at a time, released after 60 s.
+- Every large file (models, voices, the GPU pack) comes through `adapters/download.rs`: a `.part` file that takes its name
+  only once its size and SHA-256 match, cancellable. A download has a state of its own and holds nothing back: dictation
+  and "Hey Nexus" go on meanwhile. A chosen model whose download was cut starts again with Nexus when no model is here.
+- Nothing may assume that `small` is here: `Dictation::bar_model` and `cpu_model` say which model to use.
+- One recording at a time in all of Nexus: `dictation::recorder::Microphone` gives it out, and the wake word waits.
+- The encoder's window is a multiple of 256: with flash attention the decoder reads it rounded up, and past the phrase
+  is what an earlier recording left in the reused state.
+- What a learner says (`whisper/words.rs`): each word with its tokens' mean probability, no timestamps; pauses, seconds and
+  where to cut a long recording come from its loudness. The recording says which model heard it: the thresholds are the
+  model's, in studyAid's package. Always on the CPU, since the GPU pack's probabilities were never measured.
+- studyAid's voice (`adapters/piper/`): its server makes phoneme ids, the core turns them into sound, the page only plays it.
+  Nothing of Piper or espeak-ng, which are GPL, is linked, copied or shipped. ONNX Runtime is loaded by its full path from
+  beside `nexus.exe`, where `scripts/onnxruntime.ps1` and `tauri.release.json` put it with the Visual C++ runtime; for a
+  voice in development, that script's comment says how. The voices asked for come from the page, out of studyAid's catalog.
 - The bar's and Home's dictation stream the microphone to Deepgram live (`dictation/cloud.rs`, through the meetings'
   `adapters/deepgram/live.rs` with `DICTATION_QUERY`: nova-3, `language=multi`, interim results, 300 ms endpointing,
   `utterance_end_ms=1000`, `vad_events`). The socket opens at the press or the wake word and the audio waits in a
   channel until it connects. Interim words show, final ones are committed. A hands-free dictation ends, once Deepgram gave
   words, at the first of `speech_final`, a loudness pause (`dictation/endpoint.rs`) or `UtteranceEnd`
   (`dictation/hands_free.rs`), logged with the time since the last words; 30 s cap, 4 s with no speech cancels.
-  Without a key, or when the stream fails or doesn't connect in 2 s, Whisper `small` on the CPU transcribes the whole
+  Without a key, or when the stream fails or doesn't connect in 2 s, Whisper on the CPU transcribes the whole
   recording at the end and the pause is judged by loudness against the room's noise floor (`dictation/endpoint.rs`).
   The log keeps connect, first-words and total times and the end's trigger, never words. A voice session survives a
   blur; only Esc or × (`cancel_dictation`) ends it.
