@@ -9,7 +9,7 @@ const Empty = () => null;
 /** By the names the server gives them, but the conversation's: it is always in its card. */
 export const TAB_CONTENT: Record<Exclude<Tab, "speak">, TabContent> = {
   "start-here": { Content: lazy(() => import("./start/StartHere")) },
-  work: { Content: Empty, problem: true },
+  work: { Content: lazy(() => import("./work/WorkTab")), problem: true },
   canvas: { Content: Empty, problem: true, always: true },
   pr: { Content: Empty, problem: true },
   screen: { Content: Empty, problem: true },
