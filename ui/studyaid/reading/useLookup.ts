@@ -15,7 +15,7 @@ export interface Selected extends ReadingPlace {
 
 const LOOKUPS = ["reading-lookup"];
 
-/** Only read with it (`enabled: false`): `useAsk` and `useAskAll` do the asking. */
+/** Only watched with it (`enabled: false`): `lookUp` does the asking. */
 export const lookupQuery = (selected: Selected) =>
   queryOptions({
     queryKey: [...LOOKUPS, selected],
