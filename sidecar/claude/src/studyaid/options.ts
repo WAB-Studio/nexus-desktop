@@ -33,7 +33,8 @@ export function options(task: AgentTask, run: Run, { claude, skills, store, draw
     settingSources: [],
     strictMcpConfig: true,
     tools: [...task.builtins, ...(skills ? ["Skill"] : [])],
-    // `tools` is not enough: Claude Code adds to the prompt any file of the PC that the message names with an `@`.
+    // `tools` is not enough: Claude Code adds to the prompt any file or folder of the PC that the message names with an `@`.
+    // This refuses it in every form it takes: from a drive, the folder, the home or another PC, quoted or not.
     disallowedTools: ["Read(//**)"],
     plugins: skills?.plugins.map((path) => ({ type: "local", path })) ?? [],
     skills: skills?.names ?? [],

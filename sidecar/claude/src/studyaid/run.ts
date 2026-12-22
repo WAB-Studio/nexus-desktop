@@ -15,9 +15,13 @@ import { Account, failCode, failed, type Outcome } from "./outcome.js";
 import { writeSkills } from "./plugins.js";
 import { Session } from "./sessions.js";
 import { Turn } from "./stream.js";
+import { sweepSessions } from "./sweep.js";
 
 /** How long the SDK may take to end once the call is over (its result came, or it was stopped) before it is left behind. */
 const GRACE_MS = 5_000;
+
+/** Once for the process, with the first task, which says where they are. */
+let swept: Promise<void> | undefined;
 
 /** Who asked for a task: how they stop it, and where what it says goes, to the view and to the log. */
 interface Caller {
@@ -63,6 +67,7 @@ async function perform(task: AgentTask, run: Run, account: Account, caller: Call
   const claude = await usableClaude();
   if ("code" in claude) return { outcome: failed(claude.code, claude.message), sessionId: null };
   await mkdir(run.cwd, { recursive: true });
+  swept ??= sweepSessions(run.cwd);
   // A session of this flow that was kept on this PC only.
   if (session.kind === "resume" && !session.stored && !(await getSessionInfo(session.id, { dir: run.cwd })))
     return { outcome: failed("session_missing", "the session is not on this computer"), sessionId: null };

@@ -1,15 +1,17 @@
-import { deleteSession, type Options, query, type SDKMessage, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
+import { deleteSession, listSessions, type Options, type SDKSessionInfo, query, type SDKMessage, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import type { AgentTask, TaskResult } from "studyaid-client/agent-task";
 import { TaskResultSchema } from "studyaid-client/agent-task";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { TaskEvent } from "./lines.js";
 import { runTask } from "./run.js";
+import { sweepSessions } from "./sweep.js";
 
 vi.mock("@anthropic-ai/claude-agent-sdk", async (original) => ({
   ...(await original<object>()),
   query: vi.fn(),
   deleteSession: vi.fn(async () => undefined),
+  listSessions: vi.fn(async () => []),
 }));
 vi.mock("./claude.js", () => ({ usableClaude: async () => ({ path: "claude.exe" }), environment: () => ({}), signedIn: async () => ({ email: "ana@home.example", orgId: "org-1" }) }));
 vi.mock("node:fs/promises", async (original) => ({ ...(await original<object>()), mkdir: vi.fn() }));
@@ -302,6 +304,14 @@ describe("a session kept on the server", () => {
     } } });
     await start({ session: { kind: "resume", id: "s-1", fork: false, stored: true } }).done;
     expect(loaded).toEqual(entries.slice(1));
+  });
+
+  it("that a cut flow left on this PC is deleted, and never one that may be in use", async () => {
+    const session = (sessionId: string, hours: number): SDKSessionInfo => ({ sessionId, summary: "", lastModified: Date.now() - hours * 3_600_000 });
+    vi.mocked(listSessions).mockResolvedValueOnce([session("cut", 7), session("now", 1)]);
+    vi.mocked(deleteSession).mockClear();
+    await sweepSessions("C:\\nowhere");
+    expect(vi.mocked(deleteSession).mock.calls).toEqual([["cut", { dir: "C:\\nowhere" }]]);
   });
 
   it("is not a reply when it could not be sent", async () => {
