@@ -1,0 +1,220 @@
+/* The break, instead of the exercise: it fills the screen. */
+.rest {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: var(--space-4) var(--space-6) var(--space-12);
+}
+
+.rest-back {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  align-self: start;
+  color: var(--color-text-soft);
+  font-weight: var(--font-weight-medium);
+}
+
+.rest-center {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+  margin: auto;
+  text-align: center;
+}
+
+.rest-center > :is(h1, p) {
+  margin: 0;
+}
+
+.rest-center > h1 {
+  font-size: var(--font-size-figure);
+}
+
+.rest-center > h1:focus-visible {
+  outline-offset: var(--space-1);
+}
+
+.rest-reason {
+  max-width: 32em;
+  color: var(--color-text-muted);
+}
+
+.rest-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: center;
+}
+
+.rest-clock {
+  font-size: var(--font-size-stat);
+  font-weight: var(--font-weight-strong);
+}
+
+/* The drawing. It moves for as long as it is there, very slowly: it is what the student rests their eyes on. */
+.capybara {
+  --bob: 4s;
+  width: var(--side-column-width);
+  max-width: 100%;
+  overflow: visible;
+}
+
+.capybara[data-mood="break"] {
+  --bob: 6s;
+}
+
+.capybara[data-mood="sleep"] {
+  --bob: 9s;
+}
+
+.capybara :is(g, path, text) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.capybara-body {
+  /* Brown in both themes. */
+  fill: color-mix(in srgb, color-mix(in srgb, var(--color-track-6) 45%, var(--color-track-3)) 60%, var(--color-text-faint));
+  animation: capybara-bob var(--bob) ease-in-out infinite;
+}
+
+@keyframes capybara-bob {
+  50% {
+    transform: translateY(-3%);
+  }
+}
+
+.capybara-eye {
+  fill: var(--color-bg);
+  animation: capybara-blink 8s ease-in-out infinite;
+}
+
+.capybara[data-mood="sleep"] .capybara-eye {
+  transform: scaleY(0.3);
+  animation: none;
+}
+
+@keyframes capybara-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+
+.capybara-water {
+  fill: var(--color-accent);
+}
+
+.capybara-water > path {
+  animation: capybara-ripple 5s ease-in-out infinite;
+}
+
+.capybara-water > [data-part="ripple-1"] {
+  animation-name: capybara-front;
+}
+
+.capybara-water > [data-part="ripple-2"] {
+  animation-delay: 0.8s;
+}
+
+.capybara-water > [data-part="dash-3"] {
+  animation-delay: 1.2s;
+}
+
+.capybara-water > :is([data-part="dash-1"], [data-part="dash-2"]) {
+  animation-delay: 1.6s;
+}
+
+@keyframes capybara-ripple {
+  50% {
+    opacity: 0.6;
+    transform: scaleX(0.94);
+  }
+}
+
+@keyframes capybara-front {
+  50% {
+    transform: scaleX(0.98);
+  }
+}
+
+.capybara-steam {
+  opacity: 0;
+  fill: none;
+  stroke: var(--color-text);
+  stroke-linecap: round;
+  stroke-opacity: 0.75;
+  stroke-width: 24;
+  animation: capybara-steam 4.8s ease-in-out infinite;
+  animation-delay: calc((sibling-index() - 1) * 1.6s);
+}
+
+@keyframes capybara-steam {
+  0% {
+    opacity: 0;
+    transform: translateY(15%);
+  }
+
+  40% {
+    opacity: 0.8;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-37%);
+  }
+}
+
+.capybara-snore {
+  opacity: 0;
+  fill: var(--color-text);
+  font-family: var(--font-family-mono);
+  font-weight: var(--font-weight-strong);
+  animation: capybara-snore 4.2s ease-out infinite;
+  animation-delay: calc((sibling-index() - 3) * 1.4s);
+}
+
+.capybara-snore:nth-of-type(odd) {
+  rotate: -12deg;
+}
+
+.capybara-snore:nth-of-type(even) {
+  rotate: 8deg;
+}
+
+@keyframes capybara-snore {
+  0% {
+    opacity: 0;
+    transform: translate(-20%, 20%) scale(0.6);
+  }
+
+  25% {
+    opacity: 0.9;
+  }
+
+  70% {
+    opacity: 0.6;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(45%, -50%) scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .capybara * {
+    animation: none;
+  }
+
+  .capybara :is(.capybara-steam, .capybara-snore) {
+    opacity: 0.5;
+  }
+}
