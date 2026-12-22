@@ -101,11 +101,13 @@ function Strip({ habit: { id, strip }, earliest }: { habit: HabitView; earliest:
   const write = useHabitWrite();
   const press = (day: string, mark: DayMark) =>
     write.isPending || write.mutate(() => (mark === "done" ? api.uncheckHabit(id, day) : api.checkHabit(id, day)));
+  // A day before the habit has nothing to show, unless it can still be checked.
+  const days = strip.filter(({ day, mark }) => mark !== "before" || day >= earliest);
   return (
     <div className="habit-field">
       <h3>{t("habits.lastDays")}</h3>
       <ol className="habit-strip rise-list">
-        {strip.map(({ day, mark }) => {
+        {days.map(({ day, mark }) => {
           const name = `${dayName(day)}: ${t(`habits.mark.${mark}`)}`;
           const look = { className: "habit-day", "data-mark": mark, "aria-label": name, title: name };
           return (
