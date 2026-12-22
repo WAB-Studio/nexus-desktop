@@ -3,6 +3,7 @@
 
 import type { TFunction } from "i18next";
 import type { ActivityEvent } from "studyaid-client/stream-events";
+import { clock } from "./time";
 
 /** What the agent is doing: `tool` is null while it thinks, and `step` counts from 1 per run of the agent, which one turn
  * can run more than once. */
@@ -61,9 +62,5 @@ export function stepText(t: TFunction, { tool, detail, chars }: Activity): strin
   return chars ? t("activity.size", { label, size: Math.round(chars / 1000) }) : t("activity.running", { label });
 }
 
-/** "0:42", "1:05" for a duration in milliseconds; "" under a second. */
-export function duration(ms: number): string {
-  const s = Math.floor(ms / 1000);
-  if (s < 1) return "";
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-}
+/** How long it took, in milliseconds; "" under a second. */
+export const duration = (ms: number) => (ms < 1000 ? "" : clock(ms / 1000));

@@ -8,6 +8,7 @@ import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
 import { Slider } from "../../common/Slider";
 import { saySystem } from "../lib/systemVoice";
+import { clock } from "../lib/time";
 import "./Player.css";
 
 /** Still connected speech, with time to tell its words apart. */
@@ -15,7 +16,6 @@ const SLOW = 0.75;
 /** About a sentence. */
 const BACK_SECONDS = 5;
 
-const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
 /**
  * What a listening exercise plays, in the app's voice: heard, never written here. Pausing, going back, seeking and slower

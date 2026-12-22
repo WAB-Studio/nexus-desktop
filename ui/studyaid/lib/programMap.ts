@@ -13,7 +13,7 @@ import { courseLinks, isSketch, phases, unitEdges, unitLinks } from "./roadmap";
 
 export const CARD = { w: 300, head: 64 };
 /** A unit node inside a map card, the gaps between layers and rows, a sketch's outline line and width. */
-export const NODE = { w: 160, h: 64, layer: 36, row: 12, pad: 18, line: 30, sketch: 340 };
+export const NODE = { w: 160, h: 68, layer: 36, row: 12, pad: 18, line: 30, sketch: 340 };
 const GAP = { col: 112, row: 64 };
 const PAD = { left: 168, top: 40 };
 
