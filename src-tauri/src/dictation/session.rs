@@ -1,5 +1,5 @@
 //! One recording of the bar's or Home's dictation (RF-06, RF-56): Deepgram's live stream when it has a key, Whisper
-//! `small` on this PC otherwise or when the stream fails. The log says which and why, never the words.
+//! on this PC otherwise or when the stream fails. The log says which and why, never the words.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -11,13 +11,16 @@ use tauri::{AppHandle, Manager};
 
 use super::cloud::Cloud;
 use super::recorder::{Recorder, Tap};
-use super::{BAR_MODEL, Dictation, DictationError, Update, hands_free, send};
+use super::{Dictation, DictationError, Update, hands_free, send};
 use crate::adapters::whisper::WhisperStt;
+use crate::adapters::whisper::model::WhisperModel;
 
 /// Dictation is in Spanish or English whatever the UI language (SPEC).
 pub(super) const LANGUAGES: &[&str] = &["es", "en"];
 /// Less than 0.3 s at 16 kHz is a tap, not speech.
-const MIN_SAMPLES: usize = 4_800;
+pub const MIN_SAMPLES: usize = 4_800;
+/// A dictation is a phrase; this is a key stuck down.
+const MOST_SECONDS: usize = 600;
 
 pub(super) struct Session {
     pub id: u64,
@@ -32,14 +35,17 @@ pub(super) struct Session {
 /// The local fallback's model and engine.
 pub(super) struct Local {
     cpu: Arc<WhisperStt>,
-    model: PathBuf,
+    model: WhisperModel,
+    path: PathBuf,
 }
 
 impl Local {
     pub fn of(dictation: &Dictation) -> Self {
+        let model = dictation.bar_model();
         Self {
             cpu: dictation.cpu.clone(),
-            model: BAR_MODEL.path(&dictation.models_dir),
+            model,
+            path: model.path(&dictation.models_dir),
         }
     }
 }
@@ -67,14 +73,17 @@ impl Session {
             Some((cloud, audio)) => (Some(cloud), Some(audio)),
             None => (None, None),
         };
-        if cloud.is_none() && !local.model.exists() {
-            send(
-                app,
-                Update::Missing {
-                    size_mb: BAR_MODEL.size_mb(),
-                    model: BAR_MODEL.name(),
-                },
-            );
+        if cloud.is_none() && !local.path.exists() {
+            // On its way already: its progress shows by itself.
+            if !dictation.model_download.now() {
+                send(
+                    app,
+                    Update::Missing {
+                        size_mb: local.model.size_mb(),
+                        model: local.model.name(),
+                    },
+                );
+            }
             return None;
         }
         let mut loud = signals.map(hands_free::loudness);
@@ -86,7 +95,11 @@ impl Session {
                 loud(read);
             }
         });
-        let recorder = Recorder::tapped(dictation.capture.clone(), tap);
+        let Some(recorder) = dictation.microphone.record(MOST_SECONDS, tap) else {
+            let error = DictationError::MicrophoneInUse;
+            send(app, Update::Failed { error });
+            return None;
+        };
         if let Some(watched) = watched {
             hands_free::watch(app.clone(), id, watched, cloud.is_some());
         }
@@ -96,13 +109,13 @@ impl Session {
             if cloud.is_some() {
                 "Deepgram"
             } else {
-                BAR_MODEL.name()
+                local.model.name()
             }
         );
         // Without Deepgram the model loads while the person speaks.
         if cloud.is_none() {
             thread::spawn(move || {
-                if let Err(e) = local.cpu.prepare_with(&local.model) {
+                if let Err(e) = local.cpu.prepare_with(&local.path) {
                     log::warn!("whisper model not loaded: {e}");
                 }
             });
@@ -142,7 +155,7 @@ impl Session {
             }
             None => String::new(),
         };
-        if !local.model.exists() {
+        if !local.path.exists() {
             log::warn!("dictation: no local model, the words Deepgram heard are kept");
             return match heard.is_empty() {
                 true => Err(DictationError::Transcription(
@@ -153,7 +166,7 @@ impl Session {
         }
         local
             .cpu
-            .transcribe_with(&local.model, &samples, LANGUAGES)
+            .transcribe_with(&local.path, &samples, LANGUAGES)
             .map(|(text, _)| text)
             .map_err(|e| DictationError::Transcription(e.to_string()))
     }

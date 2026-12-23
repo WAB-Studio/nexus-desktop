@@ -22,7 +22,7 @@ pub fn percent(app: &AppHandle, module: &str) -> u32 {
     app.state::<SettingsState>().get().zoom_of(module)
 }
 
-/// Opens `webview` (the module's website or its tab) at `module`'s saved zoom and follows the person's zooming
+/// Opens `webview` (the module's website) at `module`'s saved zoom and follows the person's zooming
 /// from then on.
 pub fn follow(app: &AppHandle, webview: &Webview, module: &str) -> tauri::Result<()> {
     webview.set_zoom(factor(percent(app, module)))?;
@@ -48,6 +48,11 @@ pub fn reset(app: &AppHandle, module: &str, label: &str) -> Result<(), SettingsE
     set(app, module, zoom::DEFAULT)
 }
 
+/// For a view of Nexus: it is the window that zooms, when it is told (`ui/studyaid/zoom.ts`).
+pub fn step(app: &AppHandle, module: &str, closer: bool) -> Result<(), SettingsError> {
+    set(app, module, zoom::step(percent(app, module), closer))
+}
+
 fn set(app: &AppHandle, module: &str, percent: u32) -> Result<(), SettingsError> {
     let settings = app.state::<SettingsState>();
     if settings.get().zoom_of(module) == percent {
@@ -64,20 +69,15 @@ fn set(app: &AppHandle, module: &str, percent: u32) -> Result<(), SettingsError>
     Ok(())
 }
 
-/// On the website `label` and its tab (RF-34), if open.
-fn apply(app: &AppHandle, label: &str, percent: u32) {
+/// On the webview `label`, if open.
+pub fn apply(app: &AppHandle, label: &str, percent: u32) {
     // Off WebView2's zoom event, like the focus change in `main_window::focus_sidebar`.
-    let (app, labels) = (
-        app.clone(),
-        [label.to_string(), crate::web_tab::label(label)],
-    );
+    let (app, label) = (app.clone(), label.to_string());
     tauri::async_runtime::spawn(async move {
-        for label in labels {
-            if let Some(webview) = app.get_webview(&label)
-                && let Err(e) = webview.set_zoom(factor(percent))
-            {
-                log::warn!("website zoom not set: {e}");
-            }
+        if let Some(webview) = app.get_webview(&label)
+            && let Err(e) = webview.set_zoom(factor(percent))
+        {
+            log::warn!("website zoom not set: {e}");
         }
     });
 }

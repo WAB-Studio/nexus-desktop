@@ -1,12 +1,11 @@
 //! `SpeechToText` on the GPU pack (RF-58): the pack's `whisper-server.exe` as a child process on
-//! 127.0.0.1 and a random port. It starts on the first dictation and is killed after the same `IDLE` as the CPU
-//! model, so the GPU's memory and the RAM are free while not dictating (RNF-02).
+//! 127.0.0.1 and a random port. It starts on the first dictation and is killed a minute after the last, as the CPU
+//! model is let go, so the GPU's memory and the RAM are free while not dictating (RNF-02).
 
 use std::io::{BufRead, BufReader, Cursor};
 use std::net::TcpListener;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -14,7 +13,8 @@ use std::time::{Duration, Instant};
 use reqwest::multipart::{Form, Part};
 use serde::Deserialize;
 
-use super::{IDLE, MIN_SAMPLES, trim_silence};
+use super::{language_known, phrase};
+use crate::adapters::resident::Resident;
 use crate::ports::PortError;
 use crate::ports::speech::SpeechToText;
 
@@ -28,8 +28,7 @@ const HEALTH: Duration = Duration::from_secs(2);
 pub struct ServerStt {
     exe: PathBuf,
     model: PathBuf,
-    running: Arc<Mutex<Option<Server>>>,
-    uses: Arc<AtomicU64>,
+    running: Resident<Server>,
     /// The GPU Vulkan picked, as its server's log names it, for Settings.
     device: Arc<Mutex<Option<String>>>,
 }
@@ -61,8 +60,7 @@ impl ServerStt {
         Self {
             exe,
             model,
-            running: Arc::default(),
-            uses: Arc::default(),
+            running: Resident::default(),
             device,
         }
     }
@@ -71,22 +69,12 @@ impl ServerStt {
         &self,
         run: impl FnOnce(&Server) -> Result<T, PortError>,
     ) -> Result<T, PortError> {
-        let mut running = self.running.lock().unwrap();
-        // None yet, or the last one exited.
-        if running
-            .as_mut()
-            .is_none_or(|s| !matches!(s.child.try_wait(), Ok(None)))
-        {
-            *running = Some(self.start()?);
-        }
-        let result = run(running.as_ref().expect("started above"));
-        if result.is_err() {
-            // A crash or a hang: the next use starts a new one.
-            running.take();
-        }
-        drop(running);
-        self.release_later();
-        result
+        self.running.with(
+            // Unless it exited.
+            |server| matches!(server.child.try_wait(), Ok(None)),
+            || self.start(),
+            |server| run(server),
+        )
     }
 
     fn start(&self) -> Result<Server, PortError> {
@@ -139,23 +127,12 @@ impl ServerStt {
         };
         wait_ready(server, &found)
     }
-
-    fn release_later(&self) {
-        let this_use = self.uses.fetch_add(1, Ordering::SeqCst) + 1;
-        let (uses, running) = (self.uses.clone(), self.running.clone());
-        thread::spawn(move || {
-            thread::sleep(IDLE);
-            if uses.load(Ordering::SeqCst) == this_use {
-                running.lock().unwrap().take();
-            }
-        });
-    }
 }
 
-/// Turned off or failed: the server stops now, not after `IDLE` (its folder can't be removed while it runs).
+/// Turned off or failed: the server stops now, not a minute later (its folder can't be removed while it runs).
 impl Drop for ServerStt {
     fn drop(&mut self) {
-        self.running.lock().unwrap().take();
+        self.running.release();
     }
 }
 
@@ -202,14 +179,10 @@ impl SpeechToText for ServerStt {
         let known: Vec<&str> = languages
             .iter()
             .copied()
-            .filter(|l| !l.contains('\0') && whisper_rs::get_lang_id(l).is_some())
+            .filter(|language| language_known(language))
             .collect();
         let first = known.first().copied().unwrap_or("auto");
-        let mut audio = trim_silence(samples).to_vec();
-        if audio.len() < MIN_SAMPLES {
-            audio.resize(MIN_SAMPLES, 0.0);
-        }
-        let wav = wav(&audio)?;
+        let wav = wav(&phrase(samples))?;
         self.with_server(|server| {
             let transcript = request(server, &wav, first)?;
             // The server's language probabilities come from the same pass; another pass only if the other

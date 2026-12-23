@@ -1,0 +1,83 @@
+/* highlight.js's names in the code tokens, which the code editor takes too. */
+.hljs-comment,
+.hljs-quote {
+  color: var(--color-code-comment);
+  font-style: italic;
+}
+
+.hljs-keyword,
+.hljs-literal,
+.hljs-selector-tag,
+.hljs-name,
+.hljs-doctag {
+  color: var(--color-code-keyword);
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-char,
+.hljs-link,
+.hljs-code {
+  color: var(--color-code-string);
+}
+
+.hljs-number,
+.hljs-symbol,
+.hljs-bullet {
+  color: var(--color-code-number);
+}
+
+.hljs-type,
+.hljs-built_in,
+.hljs-title.class_,
+.hljs-section {
+  color: var(--color-code-type);
+}
+
+.hljs-title {
+  color: var(--color-code-function);
+}
+
+.hljs-variable,
+.hljs-template-variable,
+.hljs-params {
+  color: var(--color-code-variable);
+}
+
+.hljs-meta {
+  color: var(--color-code-meta);
+}
+
+.hljs-attr,
+.hljs-attribute,
+.hljs-property,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-selector-attr,
+.hljs-selector-pseudo {
+  color: var(--color-code-attribute);
+}
+
+/* What stands inside another one's colour goes back to the text's. */
+.hljs-subst {
+  color: var(--color-text);
+}
+
+.hljs-addition {
+  background: var(--color-success-tint);
+  color: var(--color-success);
+}
+
+.hljs-deletion {
+  background: var(--color-danger-tint);
+  color: var(--color-danger);
+}
+
+.hljs-section,
+.hljs-strong {
+  font-weight: var(--font-weight-strong);
+}
+
+.hljs-emphasis {
+  font-style: italic;
+}

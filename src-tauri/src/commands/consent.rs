@@ -1,13 +1,13 @@
-//! RF-64: the first-run privacy screen. Accepting starts what waited for it: TimeLog's tracker and, if switched on,
-//! Hey Nexus.
+//! RF-64: the first-run privacy screen. Accepting starts what waited for it: TimeLog's tracker, studyAid's connection
+//! and, if switched on, Hey Nexus.
 
 use serde::Serialize;
 use tauri::{AppHandle, State};
 
 use crate::core::consent::{self, Consent, POLICY_VERSION};
-use crate::modules::timelog;
+use crate::modules::{studyaid, timelog};
 use crate::settings::{SettingsError, SettingsState};
-use crate::wake;
+use crate::{tray, wake};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -38,10 +38,13 @@ pub fn accept_terms(
         s.consent = Some(Consent {
             version,
             accepted_at: chrono::Utc::now().to_rfc3339(),
+            first: s.consent.as_ref().map_or(version, |before| before.first),
         })
     })?;
     timelog::runtime::follow_switch(&app);
+    studyaid::runtime::follow(&app);
     wake::set_enabled(&app, state.get().wake_word);
+    tray::refresh(&app);
     Ok(())
 }
 

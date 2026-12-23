@@ -23,6 +23,7 @@ const ENDS: Record<SyncJob, [string | undefined, string | undefined]> = {
   timelog: [logoFor("timelog"), logoFor("timelog")],
   // RF-66: Nexus's data to the person's Google Drive.
   backup: [brandLogo, driveLogo],
+  studyaid: [brandLogo, logoFor("studyaid")],
 };
 
 /** How a job reads, here and on Home, so both always say the same. */

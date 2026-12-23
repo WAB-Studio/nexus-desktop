@@ -1,0 +1,34 @@
+.markdown-field {
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-item);
+  background: var(--color-control);
+}
+
+.markdown-field:has(.markdown-field-box:focus-visible) {
+  border-color: var(--color-accent);
+  outline: var(--border-width) solid var(--color-accent);
+}
+
+.markdown-field-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-1);
+  border-block-end: var(--border-width) solid var(--color-border);
+}
+
+/* The field has the frame and the focus, also inside the code editor, which draws its own on its boxes. */
+.markdown-field > .tab-panel .markdown-field-box.text-box {
+  border-color: transparent;
+  background: transparent;
+}
+
+.markdown-field > .tab-panel .markdown-field-box.text-box:focus {
+  outline: none;
+}
+
+.markdown-field-preview {
+  padding: var(--space-2) var(--space-3);
+}

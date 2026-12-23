@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { consentStatus, type ConsentStatus } from "../api/consent";
 import { onInboxEdit } from "../api/inbox";
@@ -10,20 +10,21 @@ import { requestEdit } from "../inbox/Inbox";
 import { useInbox } from "../inbox/store";
 import { useView } from "../journey/journey";
 import { hideWebViews, onFocusSidebar, onNavigateTo, onToggleSidebar } from "../api/window";
-import { moduleViews, nativeEntries } from "./entries";
+import { keptViews, moduleViews, nativeEntries } from "./entries";
 import { routed } from "../meetings/settingsLink";
 import { onNavigate } from "./navigate";
 import { Sidebar } from "./Sidebar";
 import { Consent } from "./Consent";
 import { SignIn } from "./SignIn";
 import { remember, restored } from "./reloadState";
+import { useModelChoice, VoiceModel } from "./VoiceModel";
 import { nextMode, saveMode, savedMode, type SidebarMode } from "./sidebarMode";
 import { ViewBoundary } from "./ViewBoundary";
 import { WebView } from "./WebView";
 import "./App.css";
 
 /** RF-64: the Terms and Privacy screen comes first, once. RNF-05: signed out, the window is only the sign-in; it becomes the
- * app as soon as the session exists. */
+ * app as soon as the session exists, once it knows which model writes down what is said. */
 export function App() {
   // `undefined` while the first status is read.
   const [signedIn, setSignedIn] = useState<boolean | undefined>(undefined);
@@ -44,16 +45,21 @@ export function App() {
     };
   }, []);
 
-  useEffect(() => {
-    if (signedIn === false || consent?.accepted === false) hideWebViews().catch(() => {});
-  }, [signedIn, consent]);
+  const ready = !!signedIn && !!consent?.accepted;
+  const { models, done } = useModelChoice(ready);
 
-  useView("window", consent?.accepted === false ? "consent" : signedIn === false ? "signin" : "app");
+  useEffect(() => {
+    if (signedIn === false || consent?.accepted === false || models) hideWebViews().catch(() => {});
+  }, [signedIn, consent, models]);
+
+  useView("window", consent?.accepted === false ? "consent" : signedIn === false ? "signin" : models ? "voice-model" : "app");
 
   if (signedIn === undefined || consent === undefined) return null;
   if (!consent.accepted)
     return <Consent version={consent.version} onAccepted={() => setConsent({ ...consent, accepted: true })} />;
-  return signedIn ? <Shell /> : <SignIn />;
+  if (!signedIn) return <SignIn />;
+  if (models === undefined) return null;
+  return models ? <VoiceModel models={models} onDone={done} /> : <Shell />;
 }
 
 const VIEW_KEY = "window.view";
@@ -101,10 +107,12 @@ function Shell() {
   useEffect(() => saveMode(sidebarMode), [sidebarMode]);
   // The choice, not the view on screen: while the modules load a restored app shows Home, and must not overwrite it.
   useEffect(() => remember(VIEW_KEY, selected), [selected]);
-  // RF-07: Ctrl+B here, or inside a website where the core catches it and sends `toggle-sidebar`.
+  // RF-07: Ctrl+B here, or inside a website where the core catches it and sends `toggle-sidebar`. A field that already
+  // used it (bold) keeps it.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (!event.ctrlKey || event.altKey || event.shiftKey || event.key.toLowerCase() !== "b") return;
+      if (event.defaultPrevented || !event.ctrlKey || event.altKey || event.shiftKey) return;
+      if (event.key.toLowerCase() !== "b") return;
       event.preventDefault();
       toggleSidebar();
     };
@@ -123,6 +131,7 @@ function Shell() {
   const current = module ?? native ?? nativeEntries[0];
   const web = "view" in current && current.view.kind !== "native";
   const ModuleView = module && moduleViews[module.id];
+  const kept = module && module.id in keptViews;
 
   useEffect(() => onNavigate(setSelected), []);
   // RF-67: every sidebar entry opened, in the journey.
@@ -178,22 +187,41 @@ function Shell() {
       />
       <div className="window-body">
         <main ref={content} className={web ? "content content-web" : "content"} tabIndex={-1}>
+          {enabled.map(({ id }) => id in keptViews && <Kept key={id} id={id} shown={current.id === id} />)}
           {/* Keyed by the entry, so choosing another one gets a fresh view after a failure. */}
-          <ViewBoundary key={current.id}>
-            {"View" in current ? (
-              <current.View key={opened} />
-            ) : ModuleView ? (
-              <ModuleView />
-            ) : web ? (
-              <WebView key={current.id} module={current.id} local={current.view.kind === "local"} focus={webFocus} />
-            ) : (
-              <p className="view view-message">{t("window.noView")}</p>
-            )}
-          </ViewBoundary>
+          {!kept && (
+            <ViewBoundary key={current.id}>
+              {"View" in current ? (
+                <current.View key={opened} />
+              ) : ModuleView ? (
+                <ModuleView />
+              ) : web ? (
+                <WebView key={current.id} module={current.id} focus={webFocus} />
+              ) : (
+                <p className="view view-message">{t("window.noView")}</p>
+              )}
+            </ViewBoundary>
+          )}
         </main>
         {/* RF-61: beside the view, which narrows; a website's bounds follow it. */}
         {chat && <ChatPanel />}
       </div>
     </div>
+  );
+}
+
+/** A view of `keptViews`, from its first opening on. */
+function Kept({ id, shown }: { id: string; shown: boolean }) {
+  const [opened, setOpened] = useState(shown);
+  if (shown && !opened) setOpened(true);
+  const View = keptViews[id];
+  return (
+    opened && (
+      <ViewBoundary fallback={shown ? undefined : <></>}>
+        <Suspense>
+          <View shown={shown} />
+        </Suspense>
+      </ViewBoundary>
+    )
   );
 }

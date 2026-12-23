@@ -1,0 +1,35 @@
+.split {
+  width: 100%;
+  height: 100%;
+}
+
+.split-line {
+  position: relative;
+  background: var(--color-border);
+}
+
+.split-line[aria-orientation="vertical"] {
+  width: var(--border-width);
+}
+
+.split-line[aria-orientation="horizontal"] {
+  height: var(--border-width);
+}
+
+.split-line:focus-visible {
+  outline: none;
+}
+
+/* As the chat's edge: a line in the accent while it is pointed at, held or focused. */
+.split-line::after {
+  position: absolute;
+  z-index: 1;
+  inset: calc((var(--border-width) - var(--focus-width)) / 2);
+  background: var(--color-accent);
+  opacity: 0;
+  content: "";
+}
+
+.split-line:is(:hover, :focus-visible, [data-separator="active"], [data-separator="hover"])::after {
+  opacity: 1;
+}

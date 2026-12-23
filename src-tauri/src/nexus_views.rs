@@ -30,7 +30,7 @@ pub fn open(app: &AppHandle, view: &str, note: Option<&str>) -> Result<(), PortE
         match registry.enabled_module(view).map(|m| m.view.clone()) {
             _ if NATIVE.contains(&view) => None,
             Ok(ModuleView::Web { url }) => Url::parse(url).ok(),
-            Ok(ModuleView::Native | ModuleView::Local) => None,
+            Ok(ModuleView::Native) => None,
             Ok(ModuleView::None) | Err(_) => {
                 return Err(PortError::Failed(format!(
                     "no view {view}, or its app is off"

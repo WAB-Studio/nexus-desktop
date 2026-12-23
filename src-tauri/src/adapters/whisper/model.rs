@@ -1,20 +1,16 @@
 //! Whisper models: downloaded on first use from whisper.cpp's official repository into the app
 //! data folder, and kept only if their size and SHA-256 match the published ones.
 
-use std::fs::{self, File};
-use std::io::{BufWriter, Write};
+use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::sync::atomic::AtomicBool;
 
 use serde::Deserialize;
-use sha2::{Digest, Sha256};
 
+use crate::adapters::download::{self, Remote};
 use crate::ports::PortError;
 
 const SOURCE: &str = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/";
-/// A stalled connection fails the download instead of leaving dictation "downloading" until a restart.
-const STALL: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -26,8 +22,12 @@ pub enum WhisperModel {
 
 /// SPEC: ships with `small` (~250 MB); Settings picks another with `set_whisper_model` (RF-40).
 pub const DEFAULT_MODEL: WhisperModel = WhisperModel::Small;
-/// What Settings offers, smallest first; the same names `WhisperModel` deserializes from.
-pub const MODELS: &[&str] = &["small", "medium", "large-v3-turbo"];
+/// What Settings offers, smallest first.
+pub const MODELS: [WhisperModel; 3] = [
+    WhisperModel::Small,
+    WhisperModel::Medium,
+    WhisperModel::LargeV3Turbo,
+];
 
 impl WhisperModel {
     pub fn name(self) -> &'static str {
@@ -69,12 +69,6 @@ impl WhisperModel {
         }
     }
 
-    /// Settings' models run on the CPU, where the bigger ones take several times as long: an English phrase took
-    /// 2.4 s with `small` and 10.6 s with `large-v3-turbo` on a Ryzen 7 9800X3D.
-    pub fn slow(self) -> bool {
-        self != Self::Small
-    }
-
     /// Its download size in MB (MiB, as Windows shows file sizes).
     pub fn size_mb(self) -> u64 {
         self.expected().0 / (1024 * 1024)
@@ -83,11 +77,16 @@ impl WhisperModel {
     pub fn path(self, dir: &Path) -> PathBuf {
         dir.join(self.file())
     }
+
+    /// The model `path` holds.
+    pub fn at(path: &Path) -> Option<Self> {
+        MODELS
+            .into_iter()
+            .find(|model| path.ends_with(model.file()))
+    }
 }
 
-/// Downloads `model` into `dir`, telling `progress` each new percent; `cancel` stops it. It is written to a `.part`
-/// file that only takes the final name once verified, so a cut or corrupt download is never loaded, and a download
-/// that fails or is cancelled deletes it.
+/// Downloads `model` into `dir`, telling `progress` each new percent; `cancel` stops it.
 pub async fn download(
     model: WhisperModel,
     dir: &Path,
@@ -105,128 +104,15 @@ pub async fn download_from(
     progress: impl Fn(u8),
     cancel: &AtomicBool,
 ) -> Result<PathBuf, PortError> {
-    let part = model.path(dir).with_extension("part");
-    // Cancelled even while the connection waits for its next chunk.
-    let result = tokio::select! {
-        result = fetch(source, model, dir, progress) => result,
-        () = cancelled(cancel) => Err(PortError::Failed("cancelled".into())),
-    };
-    if result.is_err() {
-        // A `.part` left behind is deleted at the next start (`discard_parts`).
-        let _ = fs::remove_file(&part);
-    }
-    result
-}
-
-async fn fetch(
-    source: &str,
-    model: WhisperModel,
-    dir: &Path,
-    progress: impl Fn(u8),
-) -> Result<PathBuf, PortError> {
     let (size, sha256) = model.expected();
+    let file = Remote {
+        url: format!("{source}{}", model.file()),
+        size,
+        sha256,
+    };
     let path = model.path(dir);
-    let part = path.with_extension("part");
-    fs::create_dir_all(dir).map_err(failed)?;
-    let http = reqwest::Client::builder()
-        .connect_timeout(STALL)
-        .read_timeout(STALL)
-        .build()
-        .map_err(reason)?;
-    let mut response = http
-        .get(format!("{source}{}", model.file()))
-        .send()
-        .await
-        .and_then(|r| r.error_for_status())
-        .map_err(reason)?;
-    let mut file = BufWriter::new(File::create(&part).map_err(failed)?);
-    let mut hasher = Sha256::new();
-    let (mut done, mut shown) = (0u64, None);
-    while let Some(chunk) = response.chunk().await.map_err(reason)? {
-        file.write_all(&chunk).map_err(failed)?;
-        hasher.update(&chunk);
-        done += chunk.len() as u64;
-        let percent = (done * 100 / size).min(100) as u8;
-        if shown != Some(percent) {
-            shown = Some(percent);
-            progress(percent);
-        }
-    }
-    file.flush().map_err(failed)?;
-    drop(file);
-    let digest: String = hasher
-        .finalize()
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
-    if done != size || digest != sha256 {
-        return Err(PortError::Failed(format!(
-            "{} failed its integrity check",
-            model.file()
-        )));
-    }
-    fs::rename(&part, &path).map_err(failed)?;
+    download::download(&file, &path, progress, cancel).await?;
     // The full-precision file earlier versions downloaded, now unused.
     let _ = fs::remove_file(dir.join(model.file().replace("-q8_0", "")));
     Ok(path)
-}
-
-/// Waits until `cancel` is set.
-pub async fn cancelled(cancel: &AtomicBool) {
-    while !cancel.load(Ordering::SeqCst) {
-        tokio::time::sleep(Duration::from_millis(200)).await;
-    }
-}
-
-/// Deletes the `.part` files a download cut by closing the app left behind.
-pub fn discard_parts(dir: &Path) {
-    for name in MODELS {
-        if let Some(model) = WhisperModel::from_name(name) {
-            // Most models were never downloaded, so most of these files don't exist.
-            let _ = fs::remove_file(model.path(dir).with_extension("part"));
-        }
-    }
-}
-
-/// What the log needs to tell a dropped connection from a refused or moved file: the error's kind, the HTTP
-/// status and the host that answered (never the whole URL, whose query carries a signed token). Only the network
-/// kinds are `Unavailable`, the ones the person can fix by checking the connection.
-fn reason(e: reqwest::Error) -> PortError {
-    let host = e
-        .url()
-        .and_then(|url| url.host_str())
-        .unwrap_or("unknown host")
-        .to_owned();
-    if let Some(status) = e.status() {
-        return PortError::Failed(format!("HTTP {status} from {host}"));
-    }
-    let kind = if e.is_timeout() {
-        "timeout"
-    } else if e.is_connect() {
-        "connect"
-    } else if e.is_body() || e.is_decode() {
-        "body"
-    } else if e.is_request() {
-        "request"
-    } else if e.is_redirect() {
-        "redirect"
-    } else {
-        "other"
-    };
-    let e = e.without_url();
-    let mut detail = e.to_string();
-    let mut cause = std::error::Error::source(&e);
-    while let Some(inner) = cause {
-        detail = format!("{detail}: {inner}");
-        cause = inner.source();
-    }
-    let reason = format!("{kind} error with {host}: {detail}");
-    match kind {
-        "timeout" | "connect" | "body" | "request" => PortError::Unavailable(reason),
-        _ => PortError::Failed(reason),
-    }
-}
-
-fn failed(e: std::io::Error) -> PortError {
-    PortError::Failed(e.to_string())
 }

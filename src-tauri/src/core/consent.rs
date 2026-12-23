@@ -7,7 +7,11 @@ use super::settings::Settings;
 
 /// Raised whenever the policy text says something new about what is collected or sent.
 /// 2: the backup to the person's Google Drive (RF-66).
-pub const POLICY_VERSION: u32 = 2;
+/// 3: studyAid's server (RF-34), Hugging Face and Tailscale; the bar's dictation through Deepgram (RF-06).
+pub const POLICY_VERSION: u32 = 3;
+
+/// The first policy a new Nexus asks which speech model to install with (`dictation::asks_for_model`).
+const ASKS_FOR_MODEL: u32 = 3;
 
 /// The policy version the person accepted and when (RFC 3339).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -15,6 +19,15 @@ pub const POLICY_VERSION: u32 = 2;
 pub struct Consent {
     pub version: u32,
     pub accepted_at: String,
+    /// The first version they accepted on this PC; 0: one before 3.
+    #[serde(default)]
+    pub first: u32,
+}
+
+/// Nexus was new on this PC when it began to ask for a speech model.
+pub fn new_here(settings: &Settings) -> bool {
+    let consent = settings.consent.as_ref();
+    consent.is_some_and(|c| c.first >= ASKS_FOR_MODEL)
 }
 
 /// The current policy is accepted.

@@ -1,0 +1,79 @@
+.with-mic {
+  flex: 1;
+  min-width: 0;
+}
+
+.with-mic-box {
+  position: relative;
+}
+
+.with-mic-box > .text-box {
+  padding-inline-end: calc(var(--row-control-height) + var(--space-2));
+}
+
+.with-mic-box > .mic {
+  position: absolute;
+  inset-block-start: var(--space-1);
+  inset-inline-end: var(--space-1);
+}
+
+.mic[data-without] {
+  color: var(--color-text-faint);
+}
+
+/* While it listens, a halo as wide as the voice is loud (`--level`, 0 to 1). */
+.mic[aria-pressed="true"] {
+  background: var(--color-surface);
+  color: var(--color-recording);
+  box-shadow: 0 0 0 calc(var(--level, 0) * var(--space-2)) color-mix(in srgb, var(--color-recording) 30%, transparent);
+  transition: box-shadow var(--duration-feedback) linear;
+}
+
+.mic-line {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+}
+
+.mic-line:empty {
+  position: absolute;
+}
+
+.spoken {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.spoken > .with-mic {
+  width: 100%;
+}
+
+/* Behind the box, with its same text in the same places. */
+.text-box.spoken-marks {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  padding-block: var(--space-2);
+  overflow: hidden;
+  border-color: transparent;
+  color: transparent;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+.spoken-marks > u {
+  text-decoration: var(--focus-width) underline wavy var(--color-warning);
+  text-underline-offset: var(--space-1);
+}
+
+.spoken-marks + .text-box.text-box {
+  position: relative;
+  background: transparent;
+}
+
+.voice-note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+}

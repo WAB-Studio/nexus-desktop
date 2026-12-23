@@ -1,0 +1,33 @@
+/* The course designer's on the home. */
+.home-proposal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.home-proposal h2 {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-strong);
+  overflow-wrap: anywhere;
+}
+
+.home-proposal-ready {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  border-color: color-mix(in srgb, var(--color-accent) 40%, var(--color-border));
+  background: var(--color-tint-calm);
+}
+
+.home-proposal-ready > .icon {
+  color: var(--color-accent);
+}
+
+.home-proposal-ready > .item-text {
+  flex-basis: 24ch;
+}
+
+.home-proposal-ready p {
+  margin-block-end: 0;
+}

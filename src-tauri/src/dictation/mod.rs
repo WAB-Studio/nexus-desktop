@@ -1,5 +1,5 @@
 //! Dictation (RF-06): with the bar open or Home's ask field focused, holding Ctrl+Space records the microphone and
-//! streams it to Deepgram, which shows the words in that field as they are said (`cloud`; Whisper `small` on this PC
+//! streams it to Deepgram, which shows the words in that field as they are said (`cloud`; Whisper on this PC
 //! without a key or when Deepgram fails); on release it takes the text as if it had been typed (RF-02). After
 //! "Hey Nexus" (RF-56) the same recording starts hands-free in the bar and ends with the phrase (`hands_free`).
 //! A session (recording or transcribing) outlives a blur: only Esc or × ends it.
@@ -26,18 +26,25 @@ use serde::Serialize;
 use tauri::{App, AppHandle, Emitter, Manager, WindowEvent};
 
 use self::engine::Engine;
-pub use self::models::{ModelInfo, cancel_download, download_model, models, set_model};
+pub use self::models::{
+    Local as LocalModel, ModelInfo, asks_for_model, cancel_download, download_model, local_model,
+    models, set_model,
+};
+use self::recorder::Microphone;
+pub use self::session::MIN_SAMPLES;
 use self::session::{Local, Session};
+use crate::adapters::download::{self, Running};
 use crate::adapters::whisper::WhisperStt;
-use crate::adapters::whisper::model::{self, DEFAULT_MODEL, WhisperModel};
+use crate::adapters::whisper::model::{DEFAULT_MODEL, MODELS, WhisperModel};
 use crate::bar;
 use crate::ports::audio::AudioCapture;
 use crate::settings::SettingsState;
+use crate::testing::hearing::Ears;
 
-/// Event with each `Update`, for the window that dictates (a download's progress, for every window).
+/// Event with each `Update`, for the window that dictates (a download's, for every window that doesn't).
 pub const DICTATION_CHANGED: &str = "dictation-changed";
-/// Without Deepgram the bar dictates with `small` on the CPU whatever Settings chose: measured on this PC it is
-/// faster than `large-v3-turbo`.
+/// Without Deepgram the bar dictates with `small` on the CPU, when it is here, whatever Settings chose: measured on this
+/// PC it is faster than `large-v3-turbo`.
 const BAR_MODEL: WhisperModel = WhisperModel::Small;
 /// The bar never stays on "Transcribing…": past this it shows an error, whatever the model is doing.
 const TRANSCRIBE_LIMIT: Duration = Duration::from_secs(30);
@@ -79,6 +86,9 @@ enum Update {
 enum DictationError {
     #[error("microphone: {0}")]
     Microphone(String),
+    /// An answer is being recorded in studyAid.
+    #[error("the microphone is in use")]
+    MicrophoneInUse,
     /// A network error: the person checks the connection.
     #[error("model download: {0}")]
     Download(String),
@@ -91,8 +101,6 @@ enum DictationError {
 
 enum Phase {
     Idle,
-    /// With its cancel switch.
-    Downloading(Arc<AtomicBool>),
     Recording(Session),
     /// With its session: a result that comes back after the bar moved on is dropped.
     Transcribing(u64),
@@ -110,28 +118,46 @@ pub struct Dictation {
     model: Mutex<WhisperModel>,
     installed: Mutex<Option<WhisperModel>>,
     models_dir: PathBuf,
-    capture: Arc<dyn AudioCapture>,
+    /// A model's download: it holds nothing else back.
+    model_download: Running,
+    microphone: Microphone,
     cpu: Arc<WhisperStt>,
     engine: Arc<Engine>,
     /// RF-58: the GPU pack's folder, whether it is on, the model it runs on this GPU (when ready), the GPU's name
-    /// from its server's log, and its download's cancel switch while one runs.
+    /// from its server's log, and its download.
     pack_dir: PathBuf,
     gpu_enabled: AtomicBool,
     gpu_model: Mutex<Option<WhisperModel>>,
     gpu_name: Arc<Mutex<Option<String>>>,
-    gpu_download: Mutex<Option<Arc<AtomicBool>>>,
+    gpu_download: Running,
 }
 
 impl Dictation {
-    /// While the GPU pack is on, the CPU stands by with `small` (RF-58); otherwise it runs the chosen model.
-    fn cpu_model(&self) -> WhisperModel {
-        match self.gpu_enabled.load(Ordering::SeqCst) {
-            true => WhisperModel::Small,
-            false => *self.model.lock().unwrap(),
-        }
+    /// The first of these on this PC, or any that is; with none, the chosen one, which is the one to download.
+    fn here(&self, first: &[WhisperModel]) -> WhisperModel {
+        let mut models = first.iter().chain(&MODELS);
+        let here = models.find(|model| model.path(&self.models_dir).exists());
+        here.copied().unwrap_or(*self.model.lock().unwrap())
     }
 
-    /// The model studyAid's next dictation needs on this PC (the bar's is always `BAR_MODEL`).
+    /// The bar's, and the wake word's check.
+    fn bar_model(&self) -> WhisperModel {
+        let chosen = *self.model.lock().unwrap();
+        self.here(&[BAR_MODEL, chosen])
+    }
+
+    /// studyAid's, and what stands by for the GPU.
+    fn cpu_model(&self) -> WhisperModel {
+        let chosen = *self.model.lock().unwrap();
+        self.here(&[chosen])
+    }
+
+    /// Whatever changed it: the choice in Settings, or a file that came.
+    fn settle_model(&self) {
+        self.cpu.set_model(self.cpu_model().path(&self.models_dir));
+    }
+
+    /// The model studyAid's next dictation uses.
     fn current_model(&self) -> WhisperModel {
         match *self.gpu_model.lock().unwrap() {
             Some(model) if self.engine.on_gpu() => model,
@@ -147,7 +173,7 @@ pub fn transcribe_clip(
     languages: &[&str],
 ) -> Result<String, String> {
     let dictation = app.state::<Dictation>();
-    let model = BAR_MODEL.path(&dictation.models_dir);
+    let model = dictation.bar_model().path(&dictation.models_dir);
     if !model.exists() {
         return Err("the bar's local model isn't on this PC".into());
     }
@@ -164,12 +190,17 @@ pub fn setup(app: &App, capture: Arc<dyn AudioCapture>) -> tauri::Result<()> {
     let models_dir = app_data.join("whisper");
     let pack_dir = crate::adapters::whisper::pack::dir(&app_data);
     // What a download cut by closing the app left: never loaded, only taking space.
-    model::discard_parts(&models_dir);
+    download::discard_parts(&models_dir);
     crate::adapters::whisper::pack::discard_parts(&pack_dir);
     let cpu = Arc::new(WhisperStt::new(DEFAULT_MODEL.path(&models_dir)));
     let engine = Arc::new(Engine::new(cpu.clone()));
-    // studyAid's page dictates with the same engine and model (RF-35).
-    crate::modules::studyaid::voice::setup(app, engine.clone(), capture.clone());
+    let microphone = Microphone::new(capture);
+    // studyAid listens with the same engine and model (RF-35).
+    let ears = Ears {
+        app: app.handle().clone(),
+        real: engine.clone(),
+    };
+    crate::modules::studyaid::voice::setup(app, Arc::new(ears), microphone.clone())?;
     app.manage(Dictation {
         phase: Mutex::new(Phase::Idle),
         sessions: AtomicU64::new(0),
@@ -180,12 +211,13 @@ pub fn setup(app: &App, capture: Arc<dyn AudioCapture>) -> tauri::Result<()> {
         cpu,
         engine,
         models_dir,
-        capture,
+        model_download: Running::default(),
+        microphone,
         pack_dir,
         gpu_enabled: AtomicBool::new(false),
         gpu_model: Mutex::default(),
         gpu_name: Arc::default(),
-        gpu_download: Mutex::default(),
+        gpu_download: Running::default(),
     });
     let saved = app.state::<SettingsState>().get();
     if let Some(model) = saved
@@ -195,7 +227,9 @@ pub fn setup(app: &App, capture: Arc<dyn AudioCapture>) -> tauri::Result<()> {
     {
         set_model(app.handle(), model);
     }
+    app.state::<Dictation>().settle_model();
     gpu::set_enabled(app.handle(), saved.whisper_gpu);
+    models::resume_download(app.handle());
     let handle = app.handle().clone();
     let bar = app
         .get_webview_window(bar::LABEL)
@@ -221,11 +255,11 @@ pub fn start_hands_free(app: &AppHandle) {
     start(app, true);
 }
 
-/// A dictation has the microphone: the wake word pauses. A transcription doesn't hold it, so "Hey Nexus" can start
+/// A dictation or an answer in studyAid has the microphone: the wake word pauses. A transcription doesn't hold it, so "Hey Nexus" can start
 /// the next dictation while one is still being transcribed.
 pub fn is_recording(app: &AppHandle) -> bool {
     app.try_state::<Dictation>()
-        .is_some_and(|dictation| matches!(*dictation.phase.lock().unwrap(), Phase::Recording(_)))
+        .is_some_and(|dictation| dictation.microphone.taken())
 }
 
 fn start(app: &AppHandle, hands_free: bool) {
@@ -237,7 +271,7 @@ fn start(app: &AppHandle, hands_free: bool) {
         Phase::Transcribing(_) => {
             log::info!("dictation: a new one replaces the transcription under way")
         }
-        Phase::Downloading(_) | Phase::Recording(_) => return,
+        Phase::Recording(_) => return,
     }
     // "Hey Nexus" always dictates into the bar.
     let field = *dictation.field.lock().unwrap();
@@ -258,7 +292,7 @@ fn current(app: &AppHandle, id: u64) -> bool {
     match &*app.state::<Dictation>().phase.lock().unwrap() {
         Phase::Recording(session) => session.id == id,
         Phase::Transcribing(session) => *session == id,
-        Phase::Idle | Phase::Downloading(_) => false,
+        Phase::Idle => false,
     }
 }
 
@@ -355,7 +389,6 @@ fn cancel_if(app: &AppHandle, id: Option<u64>) {
     let ended = {
         let mut phase = dictation.phase.lock().unwrap();
         let ours = match &*phase {
-            Phase::Downloading(_) => false,
             Phase::Recording(session) => id.is_none_or(|id| id == session.id),
             Phase::Idle | Phase::Transcribing(_) => id.is_none(),
         };
@@ -371,7 +404,7 @@ fn cancel_if(app: &AppHandle, id: Option<u64>) {
             crate::wake::cancelled(app);
         }
         Phase::Transcribing(_) => log::info!("dictation: cancelled while transcribing"),
-        Phase::Idle | Phase::Downloading(_) => {}
+        Phase::Idle => {}
     }
     send(app, Update::Idle);
     shortcut::back_if_unfocused(app);
@@ -390,13 +423,7 @@ fn send(app: &AppHandle, update: Update) {
         log::warn!("dictation failed: {error}");
     }
     let owner = *app.state::<Dictation>().owner.lock().unwrap();
-    let sent = match update {
-        Update::Downloading { .. } | Update::Ready | Update::Cancelled => {
-            app.emit(DICTATION_CHANGED, update)
-        }
-        _ => app.emit_to(owner, DICTATION_CHANGED, update),
-    };
-    if let Err(e) = sent {
+    if let Err(e) = app.emit_to(owner, DICTATION_CHANGED, update) {
         log::warn!("dictation update not sent: {e}");
     }
 }

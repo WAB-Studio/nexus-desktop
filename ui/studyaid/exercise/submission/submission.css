@@ -1,0 +1,52 @@
+.part-feedback {
+  margin-block-start: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.part-feedback-title {
+  margin: 0 0 var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.submission-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.submission-field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.submission-field > :is(h3, label) {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-strong);
+}
+
+.submission-time {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.submission-aside {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-tint-calm);
+  font-weight: var(--font-weight-medium);
+}
+
+.submission-warning {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-tint);
+  color: var(--color-warning);
+}
+

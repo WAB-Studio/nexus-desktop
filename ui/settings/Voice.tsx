@@ -5,6 +5,7 @@ import { setWhisperModel, type Settings } from "../api/settings";
 import { DownloadProgress } from "../common/DownloadProgress";
 import { GpuPack } from "./GpuPack";
 import type { Save } from "./Settings";
+import { WhisperModels } from "./WhisperModels";
 
 interface Props {
   settings: Settings;
@@ -55,45 +56,25 @@ export function Voice({ settings, save, reload }: Props) {
         <legend>{t("settings.whisperModel")}</legend>
         {/* A model saved by another version that this one doesn't offer: said so, so the person picks one. */}
         {!known && <p className="settings-hint">{t("settings.whisperUnknown", { model: settings.whisperModel })}</p>}
-        <div className="voice-models">
-          {settings.whisperModels.map(({ name, sizeMb, downloaded, slow }) => {
-            const chosen = name === settings.whisperModel;
-            return (
-              <label key={name} className="voice-model" data-chosen={chosen || undefined}>
-                <input
-                  type="radio"
-                  name="whisper"
-                  className="check"
-                  checked={chosen}
-                  onChange={() => save({ whisperModel: name }, () => setWhisperModel(name))}
-                />
-                <span className="voice-model-text">
-                  {t(`settings.models.${name}`, { defaultValue: name })}
-                  <span className="settings-hint">
-                    {t(slow ? "settings.whisperSizeSlow" : "settings.whisperSize", { model: name, size: sizeMb })}
-                  </span>
-                </span>
-                {downloaded ? (
-                  <span className="voice-installed">{t("settings.whisperInstalled")}</span>
-                ) : chosen && percent !== null ? (
-                  <span className="settings-hint mono">
-                    <DownloadProgress
-                      label={t("settings.whisperDownloading", { percent })}
-                      onCancel={() => void cancelWhisperModel()}
-                    />
-                  </span>
-                ) : (
-                  chosen && (
-                    // Pressed, it gives way to the progress at once: no second press.
-                    <button type="button" className="button button-small" onClick={download}>
-                      {t("settings.whisperDownload")}
-                    </button>
-                  )
-                )}
-              </label>
-            );
-          })}
-        </div>
+        <WhisperModels
+          models={settings.whisperModels}
+          value={settings.whisperModel}
+          onChange={(name) => void save({ whisperModel: name }, () => setWhisperModel(name))}
+          standing={({ name, downloaded }) =>
+            downloaded ? (
+              <span className="voice-installed">{t("settings.whisperInstalled")}</span>
+            ) : name !== settings.whisperModel ? null : percent !== null ? (
+              <span className="settings-hint mono">
+                <DownloadProgress label={t("settings.whisperDownloading", { percent })} onCancel={() => void cancelWhisperModel()} />
+              </span>
+            ) : (
+              // Pressed, it gives way to the progress at once: no second press.
+              <button type="button" className="button button-small" onClick={download}>
+                {t("settings.whisperDownload")}
+              </button>
+            )
+          }
+        />
       </fieldset>
       <GpuPack onInstalled={reload} />
       {failed && (

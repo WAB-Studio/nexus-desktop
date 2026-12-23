@@ -1,0 +1,88 @@
+/* A text to read, in a column of its own. */
+.statement {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  align-items: flex-start;
+  box-sizing: border-box;
+  max-width: calc(var(--dialog-width-wide) + 2 * var(--space-6));
+  margin-inline: auto;
+  padding: var(--space-5) var(--space-6);
+}
+
+.statement > :not(.button) {
+  width: 100%;
+}
+
+.statement-text {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.statement .rich-markdown,
+.problem .rich-markdown {
+  font-size: var(--font-size-input);
+  line-height: var(--line-height-loose);
+}
+
+.statement :is(h2, h3) {
+  margin: 0 0 var(--space-1);
+}
+
+.statement h2 {
+  font-size: var(--font-size-h2);
+}
+
+.statement-more {
+  padding-block-start: var(--space-3);
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.statement-more > h3 {
+  font-size: var(--font-size-md);
+}
+
+/* The challenge, wherever it shows. */
+.problem-box {
+  padding: var(--space-4) var(--space-5);
+  border: var(--border-width) solid var(--color-accent);
+  border-radius: var(--radius-lg);
+  background: var(--color-tint-calm);
+}
+
+.problem-title {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  color: var(--color-accent);
+  font-size: var(--font-size-h2);
+}
+
+.problem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--space-4) var(--space-5);
+  overflow: auto;
+}
+
+.problem-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.problem h3 {
+  margin: 0 0 var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-md);
+}
+
+.problem .problem-box {
+  padding: var(--space-3) var(--space-4);
+}

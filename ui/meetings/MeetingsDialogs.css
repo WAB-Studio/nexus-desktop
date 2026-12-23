@@ -106,8 +106,7 @@
 }
 
 .meetings-voice-name .picker-list {
-  right: 0;
-  left: auto;
+  position-area: bottom span-left;
   max-width: var(--popover-max-width);
 }
 

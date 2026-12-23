@@ -1,6 +1,19 @@
 {
   "loading": "Loading…",
   "saving": "Saving…",
+  "cancel": "Cancel",
+  "close": "Close",
+  "menu": "Menu",
+  "retry": "Try again",
+  "unsaved": "Unsaved",
+  "notices": "Notices",
+  "resizePanes": "Resize the panels",
+  "card": {
+    "move": "Move: drag it or use the arrows",
+    "resize": "Resize: drag it or use the arrows",
+    "minimize": "Minimize",
+    "restore": "Show {{title}}"
+  },
   "cancelDownload": "Cancel download",
   "keys": {
     "Ctrl": "Ctrl",
@@ -25,6 +38,7 @@
     "words_one": "{{count, number}} word",
     "words_other": "{{count, number}} words"
   },
+  "viewCrashed": "Something went wrong in this view. Choose another entry and come back, or press F5.",
   "copy": "Copy",
   "copied": "Copied",
   "date": {

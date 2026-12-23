@@ -5,7 +5,7 @@ import { TestMcpBadge } from "../testing/TestMcpBadge";
 import { brandLogo, expandIcon, iconFor, logoFor, toggleIcon } from "./icons";
 import { moveFocus } from "./keys";
 import type { SidebarMode } from "./sidebarMode";
-import { useReorder } from "./useReorder";
+import { useReorder } from "../common/useReorder";
 import { useAction } from "../common/useAction";
 import "./sidebar.css";
 

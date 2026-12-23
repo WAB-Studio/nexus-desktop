@@ -13,7 +13,8 @@ const PARAGRAPHS_FROM = 500;
 const isDocument = (text: string) =>
   text.length > MAX_PHRASE || (text.length >= PARAGRAPHS_FROM && /\n/.test(text.trim()));
 
-const base64 = (blob: Blob) =>
+/** A file's bytes as base64, without the `data:` before them. */
+export const base64 = (blob: Blob) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");

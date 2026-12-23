@@ -5,6 +5,7 @@ mod chat;
 mod copilot;
 mod process;
 mod protocol;
+pub mod runner;
 pub mod stderr;
 
 use std::path::PathBuf;
@@ -65,7 +66,7 @@ pub struct ClaudeInterpreter {
     /// Esc in the bar stops the phrase being answered (RF-05).
     cancel: Notify,
     /// Off only in the test MCP's `offline` and `no_claude_session` scenarios (RNF-07).
-    reachable: AtomicBool,
+    reachable: Arc<AtomicBool>,
     /// The `offline` scenario: the PC itself is online, so the bar can't tell from `navigator.onLine`.
     offline: AtomicBool,
     /// RF-74: where a phrase's steps go.
@@ -232,9 +233,20 @@ pub fn setup<R: Runtime>(app: &App<R>, model: Option<String>) -> tauri::Result<(
     // Tauri puts `externalBin` binaries next to the app's executable, without the target triple.
     let exe = std::env::current_exe()?;
     let node = exe.with_file_name("nexus-node.exe");
-    let script = app.path().resolve("sidecar.mjs", BaseDirectory::Resource)?;
-    // Node can't load a Windows verbatim path (`\\?\C:\…`, as the resolver returns it): EISDIR on `C:`.
-    let script = std::path::PathBuf::from(script.to_string_lossy().trim_start_matches(r"\\?\"));
+    let bundle = |name: &str| {
+        let script = app.path().resolve(name, BaseDirectory::Resource)?;
+        // Node can't load a Windows verbatim path (`\\?\C:\…`, as the resolver returns it): EISDIR on `C:`.
+        let script = script.to_string_lossy();
+        Ok::<_, tauri::Error>(PathBuf::from(script.trim_start_matches(r"\\?\")))
+    };
+    let script = bundle("sidecar.mjs")?;
+    let reachable = Arc::new(AtomicBool::new(true));
+    app.manage(Arc::new(runner::Runner::new(
+        node.clone(),
+        bundle("studyaid.mjs")?,
+        app.path().app_data_dir()?.join("studyaid").join("claude"),
+        reachable.clone(),
+    )));
     let handle = app.handle().clone();
     let on_step = Arc::new(move |step: &Step| {
         // A window that is closed or not listening just misses it.
@@ -257,7 +269,7 @@ pub fn setup<R: Runtime>(app: &App<R>, model: Option<String>) -> tauri::Result<(
         chat: process::Slot::default(),
         next_id: AtomicU64::default(),
         cancel: Notify::new(),
-        reachable: AtomicBool::new(true),
+        reachable,
         offline: AtomicBool::default(),
         on_step,
     });

@@ -1,0 +1,186 @@
+/* The syllabus: its tracks, archived programs and dialogs; the chosen track is in course.css. */
+.syllabus {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+  max-width: var(--page-max-width);
+  margin-inline: auto;
+  container-type: inline-size;
+}
+
+.syllabus h2 {
+  margin: 0;
+  font-size: var(--font-size-h2);
+  line-height: var(--line-height-tight);
+}
+
+.syllabus h3 {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-strong);
+}
+
+.syllabus-note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.syllabus-tracks,
+.track-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.syllabus-header {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.syllabus-hours > form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  min-height: var(--button-height);
+  margin-block-end: var(--space-1);
+  font-weight: var(--font-weight-medium);
+}
+
+.syllabus-list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  list-style: none;
+}
+
+.syllabus-list > li + li {
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.track-row {
+  display: flex;
+  align-items: center;
+  padding-inline-end: var(--space-2);
+}
+
+.track-row[data-selected] {
+  background: var(--color-selected);
+  box-shadow: inset var(--indicator-width) 0 var(--color-accent);
+}
+
+.track-row-choose {
+  display: flex;
+  flex: 1;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: start;
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.track-row:not([data-selected]) > .track-row-choose:hover {
+  background: var(--color-subtle-hover);
+}
+
+.track-row-choose:focus-visible {
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.track-row-text {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.track-row-name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  font-weight: var(--font-weight-medium);
+}
+
+.track-row-name > [data-paused] {
+  color: var(--color-text-muted);
+}
+
+.track-row-name > .chip {
+  padding-block: var(--border-width);
+  font-weight: var(--font-weight-normal);
+}
+
+.track-row-name .icon {
+  color: var(--color-text-muted);
+}
+
+.track-row-course {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.track-row-mastered {
+  display: grid;
+  flex: none;
+  gap: var(--space-1);
+  justify-items: end;
+  min-width: calc(2 * var(--space-12));
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.syllabus-archived > .disclosure-summary {
+  gap: var(--space-2);
+}
+
+.syllabus-archived > .syllabus-list {
+  margin-block-start: var(--space-3);
+}
+
+.syllabus-program {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+}
+
+.syllabus-swap,
+.syllabus-versions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.syllabus-swap .button {
+  gap: var(--space-3);
+  justify-content: start;
+  width: 100%;
+}
+
+.syllabus-versions > li:first-child {
+  border: none;
+}
+
+.syllabus-json {
+  margin: 0;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+}

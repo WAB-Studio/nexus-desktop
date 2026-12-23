@@ -1,8 +1,32 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "studyaid",
-  "description": "studyAid's web view, the local app only: dictate with Nexus's local voice (RF-35). No other website gets a command (RNF-08)",
-  "webviews": ["web-studyaid"],
-  "remote": { "urls": ["http://127.0.0.1:*/*"] },
-  "permissions": ["allow-studyaid-start-dictation", "allow-studyaid-stop-dictation"]
+  "description": "Main window: studyAid's view, with its server, its agents, the student's work and the voice (RF-34, RF-35)",
+  "webviews": ["main"],
+  "permissions": [
+    "allow-studyaid-request",
+    "allow-studyaid-stream",
+    "allow-studyaid-stop-stream",
+    "allow-studyaid-link",
+    "allow-studyaid-reconnect",
+    "allow-studyaid-run-flow",
+    "allow-studyaid-watch-flow",
+    "allow-studyaid-stop-flow",
+    "allow-studyaid-flows",
+    "allow-studyaid-open-file",
+    "allow-studyaid-edit-file",
+    "allow-studyaid-flush-work",
+    "allow-studyaid-unsaved-files",
+    "allow-studyaid-file-conflict",
+    "allow-studyaid-resolve-file",
+    "allow-studyaid-active",
+    "allow-studyaid-away",
+    "allow-studyaid-start-recording",
+    "allow-studyaid-stop-recording",
+    "allow-studyaid-stop-dictation",
+    "allow-studyaid-say",
+    "allow-studyaid-voices",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
+  ]
 }

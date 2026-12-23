@@ -1,4 +1,4 @@
-//! RF-45: studyAid's study sessions become study blocks in TimeLog. While studyAid runs, Nexus reads its sessions
+//! RF-45: studyAid's study sessions become study blocks in TimeLog. Nexus reads its sessions
 //! (`GET /api/study-sessions`: course and time only) into the store, one per id. Each finished one goes to TimeLog's
 //! `log_block` through the outbox under a command id derived from the session's, so a retry, a restart or a second
 //! read never logs it twice; while TimeLog is down it waits in the store and is sent on a later try.
@@ -6,12 +6,11 @@
 use std::time::{Duration, SystemTime};
 
 use chrono::{DateTime, Utc};
-use reqwest::Client;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use tauri::Url;
 use uuid::Uuid;
 
+use crate::adapters::studyaid::Backend;
 use crate::core::command::Command;
 use crate::core::options::list_rows;
 use crate::core::outbox::Outbox;
@@ -20,15 +19,12 @@ use crate::modules::timelog::event::{Activity, ActivityEvent, StudySession};
 use crate::ports::PortError;
 use crate::ports::activity::ActivityStore;
 
-/// How often sessions are read while studyAid runs, and unsent ones tried again.
+/// How often sessions are read, and unsent ones tried again.
 pub const INTERVAL: Duration = Duration::from_secs(5 * 60);
 pub const ACTION: &str = "log_block";
 /// Study blocks' own namespace of command ids, apart from meetings'.
 const NAMESPACE: Uuid = Uuid::from_u128(0x6b1f_2c7e_9a4d_4e0b_8f3a_5d2c_1e9b_7a40);
-/// studyAid's API key header (`app/server/src/http/api-token.ts`).
-pub(super) const TOKEN_HEADER: &str = "x-studyaid-token";
-pub(super) const TIMEOUT: Duration = Duration::from_secs(10);
-/// How far back sessions are read: a week studied away from Nexus still arrives.
+/// How far back sessions are read: a month studied on another PC still arrives.
 const LOOKBACK: Duration = Duration::from_secs(31 * 86_400);
 
 #[derive(Deserialize)]
@@ -46,34 +42,14 @@ struct Session {
     finished: bool,
 }
 
-/// Reads studyAid's recent sessions at `web` and saves them. Returns how many changed.
+/// Reads studyAid's recent sessions and saves them. Returns how many changed.
 pub async fn read(
-    http: &Client,
-    web: &Url,
-    key: &str,
+    backend: &Backend,
     store: &dyn ActivityStore,
     now: SystemTime,
 ) -> Result<usize, PortError> {
-    let mut url = web.join("api/study-sessions").expect("valid path");
-    url.query_pairs_mut()
-        .append_pair("since", &iso(now - LOOKBACK));
-    let response = http
-        .get(url)
-        .header(TOKEN_HEADER, key)
-        .timeout(TIMEOUT)
-        .send()
-        .await
-        .map_err(|e| PortError::Unavailable(e.to_string()))?;
-    if !response.status().is_success() {
-        return Err(PortError::Unavailable(format!(
-            "studyAid sessions: {}",
-            response.status()
-        )));
-    }
-    let read: Sessions = response
-        .json()
-        .await
-        .map_err(|e| PortError::Failed(e.to_string()))?;
+    let path = format!("/api/study-sessions?since={}", iso(now - LOOKBACK));
+    let read: Sessions = backend.read(&path).await?;
     store.save_study(&sessions_of(read.sessions))
 }
 
@@ -124,22 +100,13 @@ pub fn command(session: &StudySession, project: Option<&str>, tracked: Duration)
     }
 }
 
-/// What the tracker already counted in studyAid's window during the session: Nexus's window (studyAid is embedded
-/// there) or a browser page on this PC (studyAid opened from its own shortcut). TimeLog relabels it as study instead
-/// of adding it again.
+/// What the tracker already counted in studyAid's window, Nexus's, during the session. TimeLog relabels it as study
+/// instead of adding it again.
 pub fn tracked(events: &[ActivityEvent], from: SystemTime, to: SystemTime) -> Duration {
-    let local = |url: &str| {
-        Url::parse(url)
-            .ok()
-            .and_then(|u| u.host_str().map(|h| h == "127.0.0.1" || h == "localhost"))
-            .unwrap_or(false)
-    };
     events
         .iter()
         .filter(|e| match &e.activity {
-            Activity::Window { app, url, .. } => {
-                app.eq_ignore_ascii_case("nexus.exe") || url.as_deref().is_some_and(local)
-            }
+            Activity::Window { app, .. } => app.eq_ignore_ascii_case("nexus.exe"),
             Activity::Afk => false,
         })
         .filter_map(|e| e.end.min(to).duration_since(e.start.max(from)).ok())

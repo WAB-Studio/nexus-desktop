@@ -1,0 +1,320 @@
+{
+  "tutor": {
+    "blocks": [
+      "This is the fake tutor's answer.",
+      "It has **bold**, `code` and a list:\n\n- one\n- two"
+    ]
+  },
+  "steps": {
+    "output": {
+      "part": "main",
+      "step": 0,
+      "why": "The fake reply checker."
+    }
+  },
+  "conversation": {
+    "blocks": [
+      "This is the fake partner. Why did you choose this one?"
+    ]
+  },
+  "grader close": {
+    "output": {
+      "parts": [
+        {
+          "part": "main",
+          "met": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          "unreadable": false,
+          "reason": "The fake grader: the last criterion is not met."
+        },
+        {
+          "part": "ux-states",
+          "met": [
+            true
+          ],
+          "unreadable": false,
+          "reason": "The fake grader: met."
+        }
+      ],
+      "summary": "## Worked on\n\nThe fake grader's summary.",
+      "difficulty": "same",
+      "difficultyWhy": "",
+      "nextExercise": [],
+      "topicMemories": [],
+      "studentMemory": null,
+      "closing": "**Next time:** the fake grader's closing."
+    }
+  },
+  "grader": {
+    "output": {
+      "parts": [
+        {
+          "part": "main",
+          "met": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          "unreadable": false,
+          "reason": "The fake grader: the last criterion is not met."
+        },
+        {
+          "part": "ux-states",
+          "met": [
+            true
+          ],
+          "unreadable": false,
+          "reason": "The fake grader: met."
+        }
+      ],
+      "feedback": [
+        {
+          "part": "main",
+          "text": "The fake grader's feedback on the design."
+        },
+        {
+          "part": "ux-states",
+          "text": "The fake grader's feedback on the states."
+        }
+      ],
+      "overall": "The fake grader's overall feedback."
+    }
+  },
+  "curriculum": {
+    "calls": [
+      {
+        "tool": "propose_curriculum",
+        "input": {
+          "summary": "The fake designer's course",
+          "basis": "A test run.",
+          "courses": [
+            {
+              "track": "ux",
+              "level": 2,
+              "name": "Forms people finish",
+              "source": "",
+              "why": "What a test run proposes.",
+              "intro": "",
+              "outline": [
+                "Fields",
+                "Errors",
+                "Payment"
+              ],
+              "after": [],
+              "alongside": [],
+              "conversation": null,
+              "archived": false,
+              "units": []
+            }
+          ],
+          "reasons": [
+            {
+              "ref": "course:ux/2",
+              "reason": "A test run proposes it."
+            }
+          ]
+        }
+      }
+    ],
+    "blocks": [
+      "This is the fake designer. I propose one more course."
+    ]
+  },
+  "logo": {
+    "output": {
+      "courses": [
+        "ux/2"
+      ]
+    },
+    "logos": [
+      {
+        "course": "ux/2",
+        "logo": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><rect width=\"24\" height=\"24\" rx=\"5\" fill=\"#2f6f5e\"/><circle cx=\"12\" cy=\"12\" r=\"6\" fill=\"#ffffff\"/></svg>",
+        "logoDark": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><rect width=\"24\" height=\"24\" rx=\"5\" fill=\"#8fd3b0\"/><circle cx=\"12\" cy=\"12\" r=\"6\" fill=\"#18181a\"/></svg>"
+      }
+    ]
+  },
+  "lookup": {
+    "output": {
+      "sense": 0,
+      "entry": {
+        "lemma": "word",
+        "language": "en-US",
+        "ipa": "wɜːrd",
+        "meaning": "The fake dictionary's meaning.",
+        "meaningTranslation": "The fake dictionary's translated meaning.",
+        "translation": "palabra",
+        "otherSenses": [
+          "A promise."
+        ],
+        "examples": [
+          {
+            "text": "She did not say a word.",
+            "translation": "No dijo una palabra.",
+            "sense": 0
+          }
+        ]
+      }
+    }
+  },
+  "lookup translation": {
+    "output": {
+      "translation": "palabra",
+      "meaningTranslation": "The fake dictionary's translated meaning.",
+      "examples": [
+        "No dijo una palabra."
+      ],
+      "otherSenses": [
+        "Una promesa."
+      ]
+    }
+  },
+  "cards": {
+    "output": {
+      "grade": "good",
+      "prompt": null,
+      "corrected": "She did not say a word.",
+      "why": "The fake card grader."
+    }
+  },
+  "criterion judge": {
+    "output": {
+      "accepted": true,
+      "reply": "",
+      "why": "The fake judge."
+    }
+  },
+  "criterion answer": {
+    "output": {
+      "right": true,
+      "feedback": "",
+      "why": "The fake judge."
+    }
+  },
+  "criterion capture": {
+    "output": {
+      "met": true,
+      "missing": "",
+      "why": "The fake judge."
+    }
+  },
+  "manual": {
+    "output": {
+      "preface": "The fake manual's preface.",
+      "sections": [
+        {
+          "topic": "",
+          "blocks": [
+            {
+              "id": "formula",
+              "heading": "A formula and a table",
+              "body": "Fitts's law says how long it takes to reach a target: $T = a + b\\log_2(1 + D/W)$.\n\n| Target | Time |\n| --- | --- |\n| Small | Long |\n| Large | Short |"
+            },
+            {
+              "id": "diagram",
+              "heading": "A diagram and code",
+              "body": "The payment waits for the bank before it says anything.\n\n```mermaid\nflowchart LR\n  A[Pay] --> B{Bank}\n  B -->|yes| C[Done]\n  B -->|no| D[Try again]\n```\n\n```css\n.pay { color: white; }\n```"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "manual-check": {
+    "output": {
+      "findings": []
+    }
+  },
+  "kind": {
+    "output": {
+      "kind": "ui-design",
+      "reason": "The fake chooser."
+    }
+  },
+  "generator": {
+    "calls": [
+      {
+        "tool": "write",
+        "input": {
+          "file_path": "exercises/2026-01-01-en-canned-01/exercise.json",
+          "content": "{\n  \"id\": \"2026-01-01-en-canned-01\",\n  \"kind\": \"problems\",\n  \"title\": \"A canned diagnostic\",\n  \"summary\": \"What a test run's generator writes.\",\n  \"hook\": \"Two questions a test run made up.\",\n  \"track\": \"english\",\n  \"topics\": [\n    {\n      \"id\": \"en-past-experience\",\n      \"role\": \"main\"\n    },\n    {\n      \"id\": \"en-questions\",\n      \"role\": \"support\"\n    }\n  ],\n  \"depth\": 1,\n  \"scaffolding\": \"high\",\n  \"case\": \"A job interview\",\n  \"diagnostic\": true\n}"
+        }
+      },
+      {
+        "tool": "write",
+        "input": {
+          "file_path": "exercises/2026-01-01-en-canned-01/README.md",
+          "content": "## The problem\n\nAnswer each question."
+        }
+      },
+      {
+        "tool": "write",
+        "input": {
+          "file_path": "exercises/2026-01-01-en-canned-01/work.json",
+          "content": "{\n  \"parts\": [\n    {\n      \"id\": \"a\",\n      \"ask\": \"Which sentence is right in a job interview, when it speaks of a job that ended?\",\n      \"input\": \"choice\",\n      \"options\": [\n        \"She worked there for two years.\",\n        \"She has work there for two years.\",\n        \"She works there for two years.\"\n      ],\n      \"steps\": [],\n      \"final\": \"\"\n    },\n    {\n      \"id\": \"b\",\n      \"ask\": \"Which sentence is right in a job interview, when it speaks of a job that ended?\",\n      \"input\": \"choice\",\n      \"options\": [\n        \"Where did you work?\",\n        \"Where you worked?\",\n        \"Where do you worked?\"\n      ],\n      \"steps\": [],\n      \"final\": \"\"\n    }\n  ]\n}"
+        }
+      },
+      {
+        "tool": "write",
+        "input": {
+          "file_path": "solutions/2026-01-01-en-canned-01/exercise.json",
+          "content": "{\n  \"id\": \"2026-01-01-en-canned-01\",\n  \"kind\": \"problems\",\n  \"title\": \"A canned diagnostic\",\n  \"summary\": \"What a test run's generator writes.\",\n  \"hook\": \"Two questions a test run made up.\",\n  \"track\": \"english\",\n  \"topics\": [\n    {\n      \"id\": \"en-past-experience\",\n      \"role\": \"main\"\n    },\n    {\n      \"id\": \"en-questions\",\n      \"role\": \"support\"\n    }\n  ],\n  \"depth\": 1,\n  \"scaffolding\": \"high\",\n  \"case\": \"A job interview\",\n  \"diagnostic\": true\n}"
+        }
+      },
+      {
+        "tool": "write",
+        "input": {
+          "file_path": "solutions/2026-01-01-en-canned-01/answer.json",
+          "content": "{\n  \"parts\": [\n    {\n      \"id\": \"a\",\n      \"topic\": \"en-past-experience\",\n      \"depth\": 1,\n      \"check\": {\n        \"type\": \"choice\",\n        \"correct\": 0,\n        \"explain\": \"The past simple, for what ended.\"\n      },\n      \"reference\": \"She worked there for two years.\"\n    },\n    {\n      \"id\": \"b\",\n      \"topic\": \"en-questions\",\n      \"depth\": 1,\n      \"check\": {\n        \"type\": \"choice\",\n        \"correct\": 0,\n        \"explain\": \"The past simple, for what ended.\"\n      },\n      \"reference\": \"Where did you work?\"\n    }\n  ]\n}"
+        }
+      },
+      {
+        "tool": "write",
+        "input": {
+          "file_path": "solutions/2026-01-01-en-canned-01/solution.md",
+          "content": "The past simple, for what ended."
+        }
+      }
+    ],
+    "blocks": [
+      "Ready."
+    ]
+  },
+  "verifier solve": {
+    "output": {
+      "asks": [
+        {
+          "where": "main",
+          "ask": "the design",
+          "answer": "A screen.",
+          "visible": null,
+          "computes": false
+        }
+      ],
+      "decimals": [],
+      "terms": []
+    }
+  },
+  "verifier examine": {
+    "output": {
+      "asks": [
+        {
+          "where": "main",
+          "ask": "the design",
+          "graded_by": "main",
+          "verdict": "agrees",
+          "leak": false,
+          "detail": ""
+        }
+      ],
+      "unasked": []
+    }
+  }
+}

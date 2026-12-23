@@ -1,0 +1,162 @@
+import { Activity, createContext, Suspense, useContext, useEffect, useRef, useState, type CSSProperties, type MouseEvent as Click } from "react";
+import { useTranslation } from "react-i18next";
+import { Outlet, useLocation, useMatches, useNavigate, type NavigateFunction } from "react-router";
+import { Toaster } from "sonner";
+import { openLink } from "../api/links";
+import { Button } from "../common/Button";
+import { inEditor } from "../common/code/inEditor";
+import { Skeleton } from "../common/Skeleton";
+import { useView } from "../journey/journey";
+import { ViewBoundary } from "../window/ViewBoundary";
+import { WebBar } from "../window/WebBar";
+import { useActivityLog } from "./activityLog";
+import { useStatus } from "./data/status";
+import { Header } from "./Header";
+import { useLanguage } from "./i18n";
+import { LinkGate } from "./LinkGate";
+import { NewsAlerts } from "./notifications/NewsAlerts";
+import type { Screen } from "./routes";
+import { useZoom } from "./zoom";
+
+/** Whether studyAid is the sidebar entry on screen. */
+export const Shown = createContext(true);
+
+/** Under the router, so a place changed while hidden is the one that shows. */
+export const Layout = () => (
+  <>
+    <Activity mode={useContext(Shown) ? "visible" : "hidden"}>
+      <Frame />
+    </Activity>
+    <NewsAlerts />
+  </>
+);
+
+/** The frame of every screen: its header, what is wrong with the server, and the toasts. */
+function Frame() {
+  const { t, i18n } = useTranslation();
+  const root = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { name, ownHeader } = useMatches().at(-1)!.handle as Screen;
+  useLanguage(useStatus().data?.language);
+  useView("studyaid", name);
+  useBackKeys(navigate);
+  useSelectAll();
+  useActivityLog(root);
+  useZoom();
+
+  return (
+    <div
+      ref={root}
+      className="study theme-studyaid"
+      lang={i18n.language}
+      // It would underline the answers with the wrong dictionary.
+      spellCheck={false}
+      onClick={(event) => followLink(event, navigate)}
+      onAuxClick={(event) => followLink(event, navigate)}
+    >
+      <WebBar module="studyaid" />
+      <LinkGate>
+        {!ownHeader && <Header />}
+        {/* A section starts over when it is opened; moving inside it (another exercise, a tab) keeps it. */}
+        <Page key={pathname.split("/")[1]} />
+      </LinkGate>
+      {/* Where a screen has the least: on the right are the tutor's box and what runs the tests. */}
+      <div className="study-notices">
+        <Toaster
+          position="bottom-left"
+          theme="system"
+          visibleToasts={4}
+          closeButton
+          className="study-toasts"
+          style={{ "--width": "calc(27 * var(--font-size-label))" } as CSSProperties}
+          containerAriaLabel={t("common.notices")}
+          toastOptions={{ closeButtonAriaLabel: t("common.close") }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function Page() {
+  const { t } = useTranslation(["settings", "common"]);
+  const [attempt, setAttempt] = useState(0);
+  return (
+    <div className="study-page fade">
+      <ViewBoundary
+        key={attempt}
+        fallback={
+          <div className="web-state" role="alert">
+            <p className="web-title">{t("routeError.failed")}</p>
+            <Button className="button" onClick={() => setAttempt((count) => count + 1)}>
+              {t("tryAgain", { ns: "common" })}
+            </Button>
+          </div>
+        }
+      >
+        <Suspense fallback={<Skeleton shape="cards" />}>
+          <Outlet />
+        </Suspense>
+      </ViewBoundary>
+    </div>
+  );
+}
+
+export function NotFound() {
+  const { t } = useTranslation("settings");
+  return (
+    <div className="web-state">
+      <h1 className="web-title">{t("router.notFound")}</h1>
+    </div>
+  );
+}
+
+/** Every link of the module, whatever drew it and however it is pressed: Nexus's window never leaves its page nor
+ * opens another. The router's own have already moved by now. */
+function followLink(event: Click, navigate: NavigateFunction) {
+  const href = (event.target as Element).closest("a[href]")?.getAttribute("href");
+  // `#…` stays: the page scrolls to it. Button 2 is the right one.
+  if (!href || href.startsWith("#") || event.defaultPrevented || event.button === 2) return;
+  event.preventDefault();
+  if (href.startsWith("/")) void navigate(href);
+  else openLink(href).catch(() => {});
+}
+
+/** Alt+← and Alt+→, and the mouse's side buttons, as in a browser. */
+function useBackKeys(navigate: NavigateFunction) {
+  useEffect(() => {
+    const go = (event: Event, step: number | undefined) => {
+      if (!step || event.defaultPrevented) return;
+      event.preventDefault();
+      void navigate(step);
+    };
+    const onKey = (event: KeyboardEvent) =>
+      go(event, event.altKey ? { ArrowLeft: -1, ArrowRight: 1 }[event.key] : undefined);
+    const onMouse = (event: MouseEvent) => go(event, { 3: -1, 4: 1 }[event.button]);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("mouseup", onMouse);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mouseup", onMouse);
+    };
+  }, [navigate]);
+}
+
+/** Ctrl+A outside a box takes the text the last press was in, or nothing: never the whole interface. */
+function useSelectAll() {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      // By its number, as Windows does: with Russian letters its `key` is not an A.
+      if (event.defaultPrevented || !event.ctrlKey || event.altKey || event.shiftKey || event.keyCode !== 65) return;
+      const target = event.target as Element;
+      if (target.closest("textarea, input:not([type=checkbox], [type=radio]), math-field, [contenteditable=true]") || inEditor(target)) return;
+      event.preventDefault();
+      const selection = getSelection();
+      const place = selection?.anchorNode?.parentElement;
+      const text = place?.closest(".book") ?? place?.closest(".markdown, .log");
+      if (text) selection!.selectAllChildren(text);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+}

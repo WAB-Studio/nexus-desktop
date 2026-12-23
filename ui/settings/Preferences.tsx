@@ -84,6 +84,8 @@ export function Modules({ save }: { save: Save }) {
           {turning === id && <Spinner />}
         </Switch>
       ))}
+      {/* It spends their Claude with nobody asking: said before it is turned on. */}
+      {modules?.some(({ id }) => id === "studyaid") && <p className="settings-hint">{t("studyaid.settings.background")}</p>}
       <div className="settings-field">
         <Button className="settings-button" pending={resetting.pending} onClick={() => void resetting.run()}>
           {t("settings.resetOrder")}

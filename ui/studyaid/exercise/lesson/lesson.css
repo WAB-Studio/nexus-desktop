@@ -1,0 +1,204 @@
+/* Over the statement's own column (start.css). */
+.lesson :is(p, h1, h2) {
+  margin-block-start: 0;
+}
+
+/* In the column itself, its frame is inside the width. */
+.lesson > .problem-box {
+  box-sizing: border-box;
+}
+
+.lesson header > p,
+.lesson-hint {
+  margin: 0;
+}
+
+.lesson-name {
+  margin: 0 0 var(--space-1);
+  color: var(--color-accent);
+  font-size: var(--font-size-h2);
+}
+
+.lesson-hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+}
+
+.lesson-block,
+.lesson-hidden,
+.criterion {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.lesson-hidden,
+.criterion {
+  justify-items: start;
+}
+
+.criterion > :not(.button) {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.criterion {
+  padding-block-start: var(--space-5);
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.criterion-question {
+  font-weight: var(--font-weight-medium);
+}
+
+.lesson .rich-markdown > :first-child {
+  margin-block-start: 0;
+}
+
+.lesson .rich-markdown > :last-child {
+  margin-block-end: 0;
+}
+
+/* Something to do, apart from what is read. */
+.practice {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: var(--border-width) solid color-mix(in srgb, var(--color-accent) 40%, transparent);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  transition: border-color var(--duration-enter);
+}
+
+.practice[data-done] {
+  border-color: var(--color-border);
+  background: transparent;
+}
+
+.practice-case {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.practice > .practice-name {
+  margin-block-end: calc(-1 * var(--space-2));
+}
+
+.practice-name {
+  margin: 0;
+  color: var(--color-accent);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-strong);
+}
+
+.practice-options {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.practice-option {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  min-height: var(--button-height);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-item);
+  text-align: start;
+}
+
+li.practice-option:not([data-tone]) {
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.practice-option > .rich-markdown {
+  flex: 1;
+  min-width: 0;
+}
+
+.practice-mark {
+  flex: none;
+  font-size: var(--font-size-sm);
+}
+
+:is(.practice-option, .attempt-verdict)[data-tone] {
+  --tone: var(--color-success);
+  border-color: color-mix(in srgb, var(--tone) 60%, transparent);
+  background: color-mix(in srgb, var(--tone) 10%, transparent);
+}
+
+:is(.practice-option, .attempt-verdict)[data-tone="wrong"] {
+  --tone: var(--color-danger);
+}
+
+.practice-option[data-tone] > .practice-mark {
+  color: var(--tone);
+}
+
+.practice-written {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+
+.practice-said:empty {
+  position: absolute;
+}
+
+.practice-settled {
+  display: grid;
+  gap: var(--space-1);
+}
+
+:is(.practice-settled, .attempt):focus {
+  outline: none;
+}
+
+.lesson .practice-right {
+  color: var(--color-success);
+}
+
+.lesson .practice-miss {
+  color: var(--color-danger);
+}
+
+.practice-settled > :is(.practice-right, .practice-miss) {
+  font-weight: var(--font-weight-strong);
+}
+
+.attempt {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.attempt-text {
+  justify-self: end;
+  max-width: 85%;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-selected);
+  overflow-wrap: anywhere;
+}
+
+.attempt-verdict {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-lg);
+}
+
+.attempt-verdict > p {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  margin: 0;
+  font-weight: var(--font-weight-strong);
+}

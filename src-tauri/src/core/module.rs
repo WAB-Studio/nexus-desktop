@@ -58,8 +58,7 @@ pub enum ModuleView {
     Web {
         url: &'static str,
     },
-    /// An app that runs on this PC (studyAid): started when its view opens, at an address known only then.
-    Local,
+    /// A view of Nexus's own (Meetings, studyAid).
     Native,
     /// A part of Nexus with bar actions but no view and no switch (Focus mode, RF-59): never listed.
     None,

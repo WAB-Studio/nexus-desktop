@@ -1,6 +1,19 @@
 {
   "loading": "Cargando…",
   "saving": "Guardando…",
+  "cancel": "Cancelar",
+  "close": "Cerrar",
+  "menu": "Menú",
+  "retry": "Reintentar",
+  "unsaved": "Sin guardar",
+  "notices": "Avisos",
+  "resizePanes": "Cambiar el tamaño de los paneles",
+  "card": {
+    "move": "Mover: arrástrala o usa las flechas",
+    "resize": "Cambiar el tamaño: arrástrala o usa las flechas",
+    "minimize": "Minimizar",
+    "restore": "Mostrar {{title}}"
+  },
   "cancelDownload": "Cancelar descarga",
   "keys": {
     "Ctrl": "Ctrl",
@@ -25,6 +38,7 @@
     "words_one": "{{count, number}} palabra",
     "words_other": "{{count, number}} palabras"
   },
+  "viewCrashed": "Algo falló en esta vista. Elige otra entrada y vuelve, o pulsa F5.",
   "copy": "Copiar",
   "copied": "Copiado",
   "date": {

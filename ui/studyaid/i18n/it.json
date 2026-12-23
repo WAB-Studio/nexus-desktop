@@ -1,0 +1,115 @@
+{
+  "common": {
+    "loading": "Caricamento…",
+    "saving": "Salvataggio…",
+    "cancel": "Annulla",
+    "close": "Chiudi",
+    "menu": "Menu",
+    "retry": "Riprova",
+    "unsaved": "Non salvato",
+    "notices": "Avvisi",
+    "resizePanes": "Ridimensiona i pannelli",
+    "card": {
+      "move": "Sposta: trascinala o usa le frecce",
+      "resize": "Ridimensiona: trascinala o usa le frecce",
+      "minimize": "Riduci a icona",
+      "restore": "Mostra {{title}}"
+    },
+    "cancelDownload": "Annulla il download",
+    "keys": {
+      "Ctrl": "Ctrl",
+      "Alt": "Alt",
+      "Shift": "Maiusc",
+      "Space": "Spazio",
+      "Super": "Win"
+    },
+    "shortcut": {
+      "change": "Cambia",
+      "cancel": "Annulla",
+      "press": "Premi i tasti…",
+      "noModifier": "Manca Ctrl, Alt, Maiusc o Win",
+      "noKey": "Manca un tasto",
+      "reserved": "Riservata da Windows"
+    },
+    "attachment": {
+      "alt": "Immagine allegata",
+      "remove": "Rimuovi l'allegato",
+      "pdf": "PDF",
+      "text": "Testo incollato",
+      "words_one": "{{count, number}} parola",
+      "words_many": "{{count, number}} parole",
+      "words_other": "{{count, number}} parole"
+    },
+    "viewCrashed": "Qualcosa è andato storto in questa vista. Scegli un'altra voce e torna, o premi F5.",
+    "copy": "Copia",
+    "copied": "Copiato",
+    "date": {
+      "calendar": "Calendario",
+      "previousMonth": "Mese precedente",
+      "nextMonth": "Mese successivo",
+      "day": "Giorno",
+      "time": "Ora",
+      "parts": {
+        "day": "gg",
+        "month": "mm",
+        "year": "aaaa",
+        "time": "hh:mm"
+      },
+      "errors": {
+        "shape": "Scrivi la data come {{format}}.",
+        "missing": "Scrivi una data che esista, come {{format}}.",
+        "time": "Scrivi l'ora come {{format}}."
+      }
+    }
+  },
+  "studyaid": {
+    "name": "studyAid",
+    "view": {
+      "link": {
+        "unreachable": {
+          "title": "studyAid non è raggiungibile",
+          "hint": "Controlla la connessione a internet e che la rete privata (VPN) di questo PC sia attiva."
+        },
+        "restarting": {
+          "title": "studyAid si sta riavviando",
+          "hint": "Torna da solo tra un momento."
+        },
+        "failed": {
+          "title": "studyAid non ha funzionato",
+          "hint": "Il server ha risposto con un errore. Riprova tra un momento."
+        },
+        "sign_in_required": {
+          "title": "Accedi di nuovo",
+          "hint": "studyAid non accetta più questa sessione. Esci e accedi di nuovo nelle impostazioni di Nexus, sezione dell'account."
+        },
+        "not_allowed": {
+          "title": "Questo account non è di uno studente",
+          "hint": "Chiedi a chi gestisce studyAid di aggiungerlo."
+        },
+        "update_required": {
+          "title": "Aggiorna Nexus",
+          "hint": "Questa versione non funziona più con studyAid. L'aggiornamento è nelle impostazioni di Nexus."
+        },
+        "test_run": {
+          "title": "studyAid non è in questa prova",
+          "hint": "Il suo server con dati di esempio non è stato dato a Nexus."
+        }
+      },
+      "settings": "Apri le impostazioni",
+      "voice": {
+        "coming": "Scaricamento della voce…",
+        "failed": "Non è stato possibile scaricare la voce.",
+        "none": "studyAid non ha una voce per questa lingua."
+      },
+      "notSent": "Non è stato inviato nulla. Puoi inviarlo di nuovo.",
+      "manualAgain": "studyAid riprova da solo domani, o quando chiudi un esercizio del corso.",
+      "lost": {
+        "line": "«{{file}}» non è arrivato a studyAid: il suo esercizio non esiste più.",
+        "open": "Vedi cosa hai scritto",
+        "discard": "Scarta",
+        "ask": "Scartare «{{file}}»?",
+        "final": "Quello che hai scritto non si può recuperare."
+      }
+    }
+  }
+}

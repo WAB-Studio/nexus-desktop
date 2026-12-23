@@ -1,0 +1,183 @@
+/* What long texts add to markdown.css: tables, tasks, formulas, code in its box, diagrams and drawings. */
+.rich-markdown {
+  line-height: var(--line-height-loose);
+  overflow-wrap: break-word;
+}
+
+.rich-markdown > * {
+  margin-block: var(--space-3);
+}
+
+.rich-markdown :is(h1, h2) {
+  font-size: var(--font-size-bar);
+}
+
+.rich-markdown :is(h3, h4) {
+  color: var(--color-text-muted);
+}
+
+.rich-markdown :is(ul, ol) {
+  padding-inline-start: var(--space-5);
+}
+
+.rich-markdown li {
+  margin-block: var(--space-1);
+}
+
+.rich-markdown li > :is(ul, ol) {
+  margin-block: 0;
+}
+
+/* A task list: its boxes are the bullets. */
+.rich-markdown .contains-task-list {
+  padding-inline-start: var(--space-1);
+  list-style: none;
+}
+
+.rich-markdown .check {
+  vertical-align: middle;
+}
+
+/* `->` and `=>` as they are typed, not as JetBrains Mono joins them. */
+.rich-markdown code {
+  font-variant-ligatures: none;
+}
+
+/* As big as the text it is in: a heading's, a book's. */
+.rich-markdown :not(pre) > code {
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-selected);
+  font-size: 0.85em;
+}
+
+.rich-markdown pre {
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  overflow-wrap: normal;
+}
+
+.rich-markdown hr {
+  border: none;
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.markdown-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.rich-markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.rich-markdown th {
+  text-align: start;
+}
+
+.rich-markdown :is(th, td) {
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+}
+
+/* The footnotes' title, which only a screen reader needs. */
+.rich-markdown .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A drawing of the text itself: in the middle, never wider than its column. */
+.rich-markdown > svg,
+.rich-markdown > p > svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+
+.mermaid-diagram {
+  position: relative;
+}
+
+.mermaid-drawing {
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.mermaid-open {
+  position: absolute;
+  inset: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  cursor: zoom-in;
+}
+
+.mermaid-drawing > svg {
+  display: block;
+  height: auto;
+  margin-inline: auto;
+}
+
+.diagram-viewer {
+  position: relative;
+  height: 100%;
+}
+
+.diagram-box {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: grab;
+  touch-action: none;
+}
+
+.diagram-box:active {
+  cursor: grabbing;
+}
+
+.diagram-content {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 100%;
+  transform-origin: top left;
+}
+
+.diagram-content > svg {
+  display: block;
+  height: auto;
+}
+
+.diagram-tools {
+  position: absolute;
+  inset-block-end: var(--space-3);
+  inset-inline-end: var(--space-3);
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.diagram-scale {
+  min-width: 5ch;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}

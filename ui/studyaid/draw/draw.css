@@ -1,0 +1,46 @@
+/* The page is as tall as what it draws, and none of it scrolls: its picture is all of it. */
+html:has(.drawn) {
+  overflow: hidden;
+}
+
+.study.drawn {
+  width: max-content;
+  max-width: 100vw;
+  height: auto;
+  background: var(--color-window);
+}
+
+/* The manual's column (`.manual .book`). */
+.drawn-blocks {
+  width: 50em;
+  max-width: calc(100vw - 2 * var(--space-6));
+  padding: var(--space-6);
+}
+
+.drawn-blocks > section:first-child > h4 {
+  margin-block-start: 0;
+}
+
+.drawn-logos {
+  border-collapse: collapse;
+}
+
+.drawn-logos tr {
+  border-block-end: var(--border-width) solid var(--color-border);
+}
+
+.drawn-logos th {
+  padding-inline: var(--space-3);
+  text-align: start;
+}
+
+/* Each over its theme's own background, whatever the student's is. */
+.drawn-logos td {
+  padding: var(--space-3);
+  background: Canvas;
+}
+
+.drawn-logos img {
+  margin-inline-end: var(--space-5);
+  vertical-align: middle;
+}

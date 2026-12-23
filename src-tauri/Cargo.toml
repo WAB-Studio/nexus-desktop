@@ -54,8 +54,10 @@ whisper-rs = { version = "0.16", features = ["log_backend"] }
 # "Hey Nexus" (RF-56): runs the openWakeWord ONNX models in pure Rust, with no native library to ship.
 tract-onnx = "0.23"
 sha2 = "0.11"
-# RF-34: checks that what answers on studyAid's port holds its key before sending it there.
-hmac = "0.13"
+# RF-34: the events studyAid's server answers with; the one `rmcp` uses.
+sse-stream = "0.2"
+# RF-35: Piper's voices on ONNX Runtime, whose library is loaded from Nexus's own folder.
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["api-24", "load-dynamic"] }
 flacenc = { version = "0.5.1", default-features = false }
 # RF-58: unpacks the GPU pack's release zip.
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
@@ -85,6 +87,7 @@ windows-core = "0.62"
 # One feature per line, so tasks adding Windows APIs don't collide on the same line.
 windows = { version = "0.62", features = [
     "Win32_Foundation",
+    "Win32_Globalization",
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Dxgi",
     "Win32_Graphics_Gdi",

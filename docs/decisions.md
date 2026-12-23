@@ -91,8 +91,9 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
 - The outbox (`core/outbox.rs`) saves and sends only while the person waits: `confirm` upserts the command, sends it
   once, marks any error `failed` and returns it; the card stays with Retry/Cancel or the app's reason. Nothing typed
   is queued; with Claude unavailable the phrase stays in the input.
-- Background jobs (TimeLog upload, Gmail, meeting processing and notes, study blocks, backup) keep their own retry loops and
-  report to `core/background.rs` (`BackgroundJobs`), shown in the Sync view.
+- Background jobs (TimeLog upload, Gmail, meeting processing and notes, study blocks, backup, studyAid's pending work) keep
+  their own retry loops and report to `core/background.rs` (`BackgroundJobs`), shown in the Sync view. The gate is held for a
+  try, never for a job that lasts: studyAid's work holds it only while it asks for the list.
 - Background notifications go through `core::notices::Notices` (once per kind, remembered in the `notified` table).
   Every notification carries a kind from `core::notifications::KINDS`; `GatedNotifier` applies the switches and the
   tray's mute, `HeldNotifier` holds everything while a meeting records. The chain is `HeldNotifier` → `GatedNotifier`
@@ -106,6 +107,13 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
   `nexus-node`), merged only by `npm run tauri:dev` / `tauri:build` (`src-tauri/tauri.sidecar.json`). JSON lines over
   stdin/stdout; separate process slots for the bar, extraction, the meetings copilot and chat; stopped after 5 min
   idle, with a warm spare.
+- studyAid's agents run in a bundle and a process of their own (`sidecar/claude/src/studyaid/`, `dist/studyaid.mjs`): a
+  line per task, several at once, with the server's tools, files and session through the core's proxy.
+  `adapters/claude/runner.rs` runs that process: a task always ends with a result, also when the process dies, and
+  studyAid's server is who reads it. The four slots above answer one request at a time; this one never waits. A session
+  that stays on this PC is of one flow, whose end deletes it; what a cut flow left goes at a later start of the process.
+- `adapters/studyaid/proxy.rs` is that proxy, on 127.0.0.1 with a key of its own: bytes as they come, no limit of time (Claude
+  Code has its own), the student's token put on the way, and only the tools, the SDK sessions and the pictures.
 - One model list, `claude::MODELS` (Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2); defaults `DEFAULT_MODEL` and
   `EXTRACT_MODEL` (Opus 5.5), `COPILOT_MODEL` (Haiku 5.5).
 - Claude never holds app tokens or write tools. Nexus serves each module's read tools on 127.0.0.1
@@ -137,6 +145,9 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
   embedded sites get it as their `@supabase/ssr` cookie with an empty refresh token.
 - The main window's last answers are kept in the store's `view_cache` (`ui/common/kept.ts`, `useKept`), never in
   localStorage; forgotten on sign-out, range delete and the end of a test run.
+- studyAid's unsent work (RF-34) is in `studyaid_files`, `studyaid_texts` and `studyaid_time`, by the account's id: an edit is
+  answered once it is there, a large file's as a change over its whole text. Signing out keeps it for that account, which
+  sends it when it is back; it is never shown or sent for another. The test run's goes with the run.
 - Nothing is collected before the privacy terms are accepted (`settings::consented`, RF-64). A new third-party
   processor (as Google Drive for the backup) bumps the terms version, so everyone accepts again.
 
@@ -173,26 +184,28 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
 
 - Updates (`tauri-plugin-updater`): signed, endpoint and installer only from `https://github.com/WAB-Studio/...`; a
   signature without its version, or with another version, is refused (`tests/flows/updater.rs`). Installs quietly by
-  itself; waits while a meeting records.
+  itself; waits while a meeting records or studyAid's agents work, at most 6 h for the work nobody asked for, and the
+  tray says for which.
 - CSP for Nexus's pages: scripts only from `'self'`, no whole schemes, no `*`.
-- Websites (`web-<module>` child webviews) stay only on their own https origin (or the Supabase project's);
-  studyAid only on its exact `http://127.0.0.1:<port>`. Anything else opens in the default browser (http, https,
-  mailto only). Only `web-studyaid` has a capability, and only for its dictation (`tests/flows/webview_capabilities.rs`).
-- A new tab from a website never makes a popup: another app's own address loads in place; studyAid's loads in its
-  tab `web-studyaid-tab` (`web_tab.rs`), a child webview over the same area, only studyAid's origin, no capability
-  and no voice bridge. Choosing a tab (`choose_web_tab`) shows one webview and hides the other, so nothing reloads.
-  studyAid's page and its tab get `web_tab::NO_MIDDLE_CLICK`, which prevents `auxclick`'s default on links: WebView2
-  raises the same new-window request for a middle click as for the page's own `window.open`.
+- Websites (`web-<module>` child webviews) stay only on their own https origin (or the Supabase project's). Anything
+  else opens in the default browser (http, https, mailto only). None has a capability
+  (`tests/flows/webview_capabilities.rs`).
+- A new tab from a website never makes a popup: another app's own address loads in place.
+- studyAid's token goes only to the address its `Backend` was built with (`Address`, made by `api` and `mcp`), never through a
+  redirect. That address is not in the repo: `NEXUS_STUDYAID_URL`, given to the build, https only in a release. What it answers
+  is never logged. Its sounds and pictures come through `studyaid-media://`, which only Nexus's own page may ask.
 - Local servers (meetings/reminders MCP on 47615, read servers, test MCP) bind 127.0.0.1, need
   `Authorization: Bearer <key>` (`adapters/bearer.rs`, constant-time) and refuse any request with `Origin`.
 
 ## Windows and shell
 
 - One HTML page per window (`index.html` → `main`, `bar.html` → `bar`, `meeting-prompt.html`, `notice.html` →
-  `notice-<n>`), each listed in `vite.config.ts`.
+  `notice-<n>`, `studyaid-draw.html` → `studyaid-draw`), each listed in `vite.config.ts`.
 - `bar` is created hidden at start and only shown/hidden; after Enter it is a working card that a stray click
   doesn't cancel. `main` is created when opened and destroyed when closed (nothing at rest, RNF-02).
   `meeting-prompt` exists only while it has something to show and never takes the focus.
+- A picture of a page that must not show is asked of its webview (`adapters/windows/webview_picture.rs`): WebView2 draws a
+  hidden window's page for it, however tall. `PrintWindow` (`desktop::screenshot`) needs the window on screen.
 - Watching other apps' windows without polling: one shell hook (`adapters/windows/shell_hook.rs`, a hidden window on
   its own thread) and checks on the window it names; the Slack notice (RF-68) is the first.
 - Sidebar (`ui/window/entries.ts`): Home, Inbox, History, Sync, then the enabled apps, Settings at the foot;
@@ -202,26 +215,20 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
   the Meetings view (General, Transcription, Summaries, People and labels, Storage).
 - Home: one column of full-width cards in a fixed order: Recording (only while recording), Inbox, Reminders,
   Daybook. Each card is `.panel` + `.panel-header` + `.item` rows or one `.view-message`.
-- App zoom: 10 % steps (50–200 %) per app, kept in `settings.json`; only the websites' webviews (and studyAid's tab)
-  get `zoom_hotkeys_enabled(true)`. Every Nexus window keeps WebView2's zoom off (Tauri's default, explicit on
-  `main`), so Nexus's own UI never zooms.
-- `ui/window/WebBar.tsx` is the one line above a website: studyAid's two tabs (`role="tab"`, drawn as a browser's:
-  the chosen one in `--color-surface`, flaring into the page under it) and the zoom with Reset; it renders nothing
-  when it has neither. Every command it sends needs its `allow-*` in `capabilities/window.json`.
+- App zoom: 10 % steps (50–200 %) per app, kept in `settings.json`; only the websites' webviews get
+  `zoom_hotkeys_enabled(true)`. Every Nexus window keeps WebView2's zoom off (Tauri's default, explicit on
+  `main`), so Nexus's own UI never zooms, but studyAid: `ui/studyaid/zoom.ts` zooms the main webview while it is on
+  screen, since CSS `zoom` misplaces the editors' pointer, and the sidebar undoes it.
+- `ui/window/WebBar.tsx` is the one line above a website: its zoom with Reset; at 100 % it renders nothing. Every
+  command it sends needs its `allow-*` in `capabilities/window.json`.
+- A native view is unmounted when another entry is chosen, except those of `keptViews` (`ui/window/entries.ts`,
+  studyAid): mounted at their first opening, then only hidden with React's `<Activity>`.
+- A shortcut on `window` leaves alone a key press a field already used (`event.defaultPrevented`): Ctrl+B is also bold.
 - The opener plugin runs with `open_js_links_on_click(false)`: its link script would catch every `target="_blank"`
   click in every webview and send it to a command no website may call. A website's new tab goes through its
   webview's new-window handler; Nexus's own UI opens links through its commands.
-- studyAid's Docker: `docker info` in its WSL distro (20 s at most) says whether Docker runs; only if not, Nexus opens
-  Docker Desktop.exe through `explorer.exe`, as the Start menu does, so it is the shell's process and never stops
-  with Nexus. Docker has no flag to keep its window down:
-  its dashboard opens or not by its own "Open Docker Dashboard when Docker Desktop starts" setting.
-- studyAid's server (`modules/studyaid/server.rs`): when its port answers, Nexus checks it is studyAid before giving
-  it the API key (read from `~/.local/state/studyaid/api-token-<port>` in WSL) and the voice: it sends a fresh
-  random nonce to `GET /api/proof?nonce=` and the answer must be `HMAC-SHA256(key, "studyaid-proof:<nonce>")`, so the
-  key never goes to whatever is on the port. Proven: used as it runs (no stop, no Docker check, no `start.sh`). Not
-  proven: `scripts/stop.sh`, and if the port still answers, "something else answers on studyAid's port"; then
-  Docker and `start.sh --background`. Nexus never stops a running studyAid: closing its view (or the window, or 10
-  minutes away from it) closes only its webviews and the dictation, and quitting Nexus leaves it running.
+- Quitting is held in one place (`quit.rs`): it asks while a submission or a close of studyAid's runs, then waits 10 s at
+  most for a command being sent and for studyAid's files. An update's restart can't be held: it waits before installing.
 
 ## UI controls
 
@@ -230,30 +237,51 @@ component and reaches every instance.
 
 | Need | Use |
 | --- | --- |
-| Button (with busy state) | `Button` (`Spinner`, `Saving`) |
+| Button (with busy state) | `Button` (`Spinner`, `Saving`); a view's look by class: `.button` with `-primary`, `-ghost`, `-danger`, `-small`, `-icon`, also on a link; `aria-pressed` or `aria-expanded` show it on |
 | Icon | `Icon` with a `@fluentui/svg-icons` `?raw` import |
 | Drop-down, long list of choices | `Picker` (never `<select>`) |
+| Actions of a row or a view | `Menu`, the "⋯" button; Meetings still has its own `MoreMenu` |
 | On/off setting | `Switch` (name left, toggle right, the row toggles; never a checkbox) |
-| One of 2–5 choices | `RadioGroup` |
+| One of 2–5 choices | `RadioGroup` (`inline` on a line; a choice may be several lines, and marked right or wrong) |
 | Ticking items in a list | native checkbox with the `.check` class |
+| Text | `TextField` (one line), `TextBox` (several); `fit` as wide as the answer, `grow` as tall as the text |
+| Number | `NumberField` (never `type="number"`): empty is `null`, not a number it takes is `NaN` |
+| Place along a length | `Slider` |
 | Date | `DateField` (own text box in the UI language's order + `Calendar`) |
 | Date and time | `DateTimeField` |
 | Show more | `Disclosure` (never a bare `<details>`) |
+| Tabs | `Tabs` with a `TabPanel` each (`keep` leaves it mounted); `look="segmented"` for views of one thing |
+| Panes the person sizes | `SplitPanes` |
+| Tool beside the work | `FloatingCard`; it stays in the nearest positioned box |
+| Status, type or count beside a name | `.chip` with `-ok`, `-wait`, `-fail`, `-neutral`, `-outline`, `-accent`, `-count` |
 | Copy to clipboard | `Copy`, or `useCopy` where the copy isn't a button |
 | Download with progress | `DownloadProgress` (percent and Cancel) |
 | Folder or label tree | `Tree`, `TreePicker` |
+| Code to read or write, with its files, definitions and notes under lines | `CodeEditor` (`ui/common/code`, Monaco) |
+| Drawing | `Canvas` (`ui/common/canvas`, Excalidraw) |
+| Formula | `FormulaField` (`ui/common/formula`, MathLive) |
+| Block wider than its column (code, a table) | `Wide` (`ui/markdown`): it scrolls, by keyboard too |
 | Image or PDF attached to a phrase | `AttachmentTile` (`useAttachment`) |
 | Keyboard shortcut | `ShortcutRecorder` |
+| Dialog | `Dialog`, open while it is mounted (`title`, `description`, `size`, `actions`, `onClose`) |
+| Question before an action | `useConfirm` (`ask`, `dialog`); a plain yes or no beside its button: `Discard` |
+| What could not be read | `LoadError`, with Try again |
 | Loading | `Skeleton` (only past 150 ms and only when nothing was kept) |
 
 - No `<select>`, `type="date"`, `type="time"`, `type="datetime-local"` or native radio/checkbox look anywhere: they
   follow Windows' theme and locale, not the app's.
-- Pop-ups (Picker lists, the calendar, menus) stack with `--z-popover`. In the bar a Picker's list opens in the flow
-  (`.bar .picker-list`), since the window is only as tall as its content.
+- What opens over the page is in the browser's top layer: a dialog, and a Picker's list or a menu through `usePopup`,
+  placed by `.popup` beside its control, up or down as it fits. Never a portal: written where it opens, it keeps its
+  view's theme and language. The calendar and a floating card stack with `--z-popover` over `--z-card`. In the bar a
+  Picker's list opens in the flow (`.bar .picker-list`), since the window is only as tall as its content.
+- Esc closes the top one only: whoever uses it prevents its default and stops it there.
+- Tests that open a dialog call `standInForLayers()` first: jsdom has none.
 - The bar's window is as tall as its content up to 60 % of the work area (`fitBarTo`); past it only `.bar-body`
   scrolls, and `.bar` never outgrows the window, so nothing renders outside its background.
 - Long lists and transcripts render through `@tanstack/react-virtual`. Markdown through `ui/markdown/Markdown.tsx`
-  (react-markdown, no raw HTML); links open in the default browser through `open_link`.
+  (react-markdown, no raw HTML); links open in the default browser through `open_link`. What is read at length (tables,
+  maths, code in colours, diagrams) through `RichMarkdown`, whose only raw HTML is a drawing (`<svg>`), cleaned tag by tag
+  (`ui/markdown/svg.ts`).
 
 ## UI text
 
@@ -300,18 +328,116 @@ component and reaches every instance.
   sends nothing. A note in Nodex's trash or gone is never written again by itself (`docs/contracts/nodex-trash.md`).
 - Test recordings never reach real services and the person's never reach the fakes.
 
+## studyAid
+
+- `modules/studyaid/runtime.rs` says whether there is a server to talk to: the module on, the terms accepted and a session. When
+  it changes, all that was with the last one ends (flows, streams, a recording, the voices' downloads), and what runs all day
+  waits on `runtime::watch`. Signing out also deletes what was read, heard and said of that account; its unsent work stays.
+- What the student writes (`saves.rs`, `unsent.rs`, `drafts.rs`): one request at a time per file, made over the version it was
+  opened at. One the server refuses is told and kept, never tried again by itself, until it is edited or discarded, which asks
+  the server nothing; one another PC also saved waits for the student to choose.
+- `ui/studyaid/` is its view, built on what no other view of Nexus uses: TanStack Query (`data/`), React Router in
+  memory (`routes.tsx`, the one table of its screens) and studyAid's own package. All of it, and each heavy library
+  (Monaco, Mermaid, KaTeX, MathLive, mathjs, Excalidraw), loads with the view that needs it: nothing in the first load
+  imports from `ui/studyaid/`, nor `ui/api/studyaid.ts`.
+- `studyaid-client` (`vendor/`, refreshed with `scripts/studyaid-client.mjs`) is the server's contract: the API's types,
+  the flows and the texts in five languages. Nothing of it is copied by hand. A module with zod schemas is imported
+  with `import type` unless its schemas are used.
+- Hidden, a screen's effects are undone and run again when it is back, so no timer, shortcut or listener goes on, and
+  whatever an effect builds it must be able to build again (an editor, from its model). What must go on while hidden
+  (news, the link, the flows) is in `data/live.tsx`, above the `<Activity>`.
+- `ui/api/studyaid.ts` is its door: `url` builds every address, encoding each value and keeping the shape the journey
+  logs. A failure is an `ApiError`: `message` is for the student (the server answers in their language, so it is shown as
+  it comes) and only `code` is logged.
+- A flow is one thing the server does with the student's Claude, step by step (`modules/studyaid/{flows,flow}.rs`,
+  `adapters/studyaid/flow.rs`). Each is its own driver for the server, so one left behind is cut there by itself. The core knows
+  none by name but those it asks about before quitting (`cut_by_quitting`) and the server's pending work (`work.rs`: three at
+  once, the ones the student waits for first).
+- What needs an agent is a flow, which the core runs: `useFlow` where a screen shows it (it finds it again after the
+  window was closed), `flowValue` where only its answer matters.
+- The link (`modules/studyaid/news.rs`) is down only when the server does not answer. Its news alone failing leaves it up,
+  with `news` false, and it tries again; meanwhile what shows is asked for every 15 s, and when they come back everything is
+  asked again, as after a cut.
+- What an agent looks at before the student (`preview_blocks`, `save_logos`) is drawn by `ui/studyaid/draw/` with the
+  screens' own components, in a window that never shows (`modules/studyaid/draw.rs`): the page loads anew for each, one at a
+  time, and the window closes after 2 min. What the agent wrote may hold anything: a logo is only ever an `<img>`.
+- A chat with an agent (the tutor, the course designer) is made of `ui/studyaid/chat/`: `useTurn` follows the turn that
+  runs, whoever started it, and `ChatLog`, `Bubble`, `LiveReply`, `Composer` and `QuoteChips` draw it. What is typed is
+  the screen's, kept with `useKept`, and leaves the box only once the server has it.
+- A run of the tests or a command belongs to the window (`exercise/tests/runs.ts`): a screen hidden or left finds it as it
+  is. What it prints is drawn ten times a second at most, and the server is asked to stop it.
+- A file of an exercise replaces what an editor has only when its `version` changes, never by comparing texts.
+- What each of the server's news does is declared in `ui/studyaid/lib/notifications.ts` (toast, sound) and `data/live.tsx`
+  (what it refreshes). `notifications/NewsAlerts` says it, above the `<Activity>`: the sound at once, the toast when
+  studyAid shows. No Windows notification.
+- Language: the student's, in an i18next instance of its own (`ui/studyaid/i18n`), never Nexus's; outside a component
+  import that one, not `i18next`. Its default namespace has Nexus's shared controls and the module's frame: `common`
+  and `studyaid.view` from `ui/i18n` in Spanish and English, `ui/studyaid/i18n/{fr,it,ru}.json` for the rest.
+- One line of Settings › Apps explains, unlike «UI text» asks: that studyAid spends the person's Claude with nobody asking.
+- Its texts teach: they may explain, unlike «UI text» asks; titles, settings and buttons follow it.
+- Look: `.theme-studyaid` in `tokens.css` (green accent, highlight, six track colours) and
+  the named animations of `ui/studyaid/motion.css`. A page is a `.view` with its `h1`, whose column and size are set once
+  in `studyaid.css`; the roadmap, the manual and the exercise fill the module instead.
+- What went wrong is said in one of three ways: `LoadError` where something could not be read, `ActionError` beside what
+  was pressed (its mutation has `meta.inlineError`), and a toast for any other action. Toasts stay in the module's box, at
+  its left: the right has the tutor's box and what runs the tests.
+- The student's text boxes are also inside the code editor (a comment under a line): whoever asks where they are uses
+  `inEditor` (`ui/common/code`), never `.monaco-editor` alone.
+- Every link in it goes through `followLink` (`Layout.tsx`): studyAid's own addresses to its router, the web's to the
+  browser.
+- The activity log listens to the module's element, only while it shows, and keeps the length of what is copied or
+  pasted, never the text.
+- A page whose student writes in the language they study has one keyboard for all its boxes (`keyboard/useKeyboard`: its
+  `button` in the header, its `card` anywhere); a box says how it is typed with `typingProps`. It takes physical keys only
+  of studyAid's own boxes, while the view shows and no composition is open.
+- A word looked up while reading is a fact on the server each time it answers, so only a press asks for it
+  (`reading/useLookup.ts`: queries that are only watched, and never stale), never a render, a hidden screen that is back or
+  a reconnection. Every screen that looks words up draws them with `reading/WordEntry`.
+- The manual (`manual/Manual`) is one component, for its page and for a card beside an exercise. `opening` says which link
+  was followed: a new one goes to its section, the same one comes back to where it was left. It counts no time: the
+  exercise's screen counts all that is used in it.
+- Whoever takes what the student says uses `voice/`: `DictatedBox` for their own words, `useChatDictation` in a chat's box,
+  `SpokenBox` for an answer in the language they study, whose recording the server keeps, `useMicrophone` for anything
+  else. The microphone is one: opened for another box, it first gives the last one its words. Leaving a screen, typing or an
+  error never drops what was said.
+- What studyAid plays goes through `voice/sound.ts`, one thing at a time and nothing while it records: the app's voice, and
+  Windows' own when that one can't say it.
+- What the student is writing and has not sent is kept with `useKept`, under a key a finished draft empties, never only in
+  its component.
+
 ## Voice
 
-- Dictation: whisper-rs on the CPU with 8-bit `q8_0` models (`small` by default), downloaded to `<app data>/whisper/`
-  through a `.part` file checked by size and SHA-256, loaded on use and released after 60 s. Spanish first, English
-  only if Whisper says so. Downloads can be cancelled.
+- Dictation: whisper-rs on the CPU with 8-bit `q8_0` models (`small` by default) in `<app data>/whisper/`. Spanish first,
+  English only if Whisper says so.
+- What is heavy (a Whisper model, the GPU pack's server, a Piper voice) is held by an `adapters/resident.rs`: loaded on
+  use, one at a time, released after 60 s.
+- Every large file (models, voices, the GPU pack) comes through `adapters/download.rs`: a `.part` file that takes its name
+  only once its size and SHA-256 match, cancellable. A download has a state of its own and holds nothing back: dictation
+  and "Hey Nexus" go on meanwhile. A chosen model whose download was cut starts again with Nexus when no model is here.
+- Nothing may assume that `small` is here: `Dictation::bar_model` and `cpu_model` say which model to use.
+- Whether to ask which model to install is the core's to say (`dictation::asks_for_model`): a new Nexus is one whose first
+  accepted terms were version 3 or later (`Consent::first`). `whisper_retry` says when a chosen model that isn't here may be
+  downloaded without being asked for.
+- One recording at a time in all of Nexus: `dictation::recorder::Microphone` gives it out, and the wake word waits.
+- The encoder's window is a multiple of 256: with flash attention the decoder reads it rounded up, and past the phrase
+  is what an earlier recording left in the reused state.
+- What a learner says (`whisper/words.rs`): each word with its tokens' mean probability, no timestamps; pauses, seconds and
+  where to cut a long recording come from its loudness. The recording says which model heard it: the thresholds are the
+  model's, in studyAid's package. Always on the CPU, since the GPU pack's probabilities were never measured.
+- studyAid's voice (`adapters/piper/`): its server makes phoneme ids, the core turns them into sound, the page only plays it.
+  The core asks for them by their own type (`voice::asked`); a page never gets one, as they give away what is asked.
+  Nothing of Piper or espeak-ng, which are GPL, is linked, copied or shipped. The voices are only those whose licence allows it,
+  pinned to a revision; who made each is in Settings › Voice (`VoiceCredits`), out of the catalog: some licences ask for it.
+  They stay at a sign-out, since they are nobody's; the sounds made with them go. ONNX Runtime is loaded by its full path from
+  beside `nexus.exe`, where `scripts/onnxruntime.ps1` and `tauri.release.json` put it with the Visual C++ runtime; for a
+  voice in development, that script's comment says how. The voices asked for come from the page, out of studyAid's catalog.
 - The bar's and Home's dictation stream the microphone to Deepgram live (`dictation/cloud.rs`, through the meetings'
   `adapters/deepgram/live.rs` with `DICTATION_QUERY`: nova-3, `language=multi`, interim results, 300 ms endpointing,
   `utterance_end_ms=1000`, `vad_events`). The socket opens at the press or the wake word and the audio waits in a
   channel until it connects. Interim words show, final ones are committed. A hands-free dictation ends, once Deepgram gave
   words, at the first of `speech_final`, a loudness pause (`dictation/endpoint.rs`) or `UtteranceEnd`
   (`dictation/hands_free.rs`), logged with the time since the last words; 30 s cap, 4 s with no speech cancels.
-  Without a key, or when the stream fails or doesn't connect in 2 s, Whisper `small` on the CPU transcribes the whole
+  Without a key, or when the stream fails or doesn't connect in 2 s, Whisper on the CPU transcribes the whole
   recording at the end and the pause is judged by loudness against the room's noise floor (`dictation/endpoint.rs`).
   The log keeps connect, first-words and total times and the end's trigger, never words. A voice session survives a
   blur; only Esc or × (`cancel_dictation`) ends it.
@@ -331,10 +457,22 @@ component and reaches every instance.
 ## Testing
 
 - Few tests: the `SPEC.md` test plan's flows only. Rust flow tests in `src-tauri/tests/` (shared fakes in
-  `tests/common/mod.rs`, one flow per file); UI tests with Vitest, jsdom only where needed, `mockIPC`. Never real
-  Claude.
+  `tests/common/mod.rs`, one flow per file); UI tests with Vitest, jsdom only where needed (what it lacks for every
+  test is in `ui/testing/setup.ts`), `mockIPC`. Never real Claude.
 - Test MCP (`src-tauri/src/testing/`, RNF-07): 127.0.0.1, a new key per activation, off after 6 h, survives restarts.
-  Test mode points every module at local fakes and pauses background sync; a run leaves nothing behind.
+  Test mode points every module at local fakes and pauses background sync; a run leaves nothing behind. What it offers
+  is in `testing/catalog.rs`.
+- studyAid has no fake server: its hundred routes would drift. `testing/fakes/studyaid.rs` passes everything to its real
+  one on fixtures, which whoever tests starts on this PC (`node scripts/studyaid-round.mjs <its repo in WSL>` starts both),
+  with the address and token of `NEXUS_STUDYAID_FIXTURES_URL` and `_TOKEN`: debug builds only, and only an address of this
+  PC. Without them the module says it is not in the test run. The scenarios refuse and cut on that way; `studyaid_down`
+  breaks each connection, as a server that is off.
+- Its agents answer `testing/studyaid.json` (`testing/tasks.rs`), by agent and task, with the server's tools they call: the
+  server does all it does with them, so an answer it would refuse has to be mended there. A message with `[slow]` in it
+  takes 30 s, to stop it or see it wait. Its pending work waits, but in `studyaid_work`.
+- In a test run a dictation gets tones, not the microphone (`testing/hearing.rs`), and studyAid hears what `studyaid_say` gave.
+- `testing::LEAVING` goes out before the apps point elsewhere: studyAid's flows, streams and edits end with the server they
+  were with.
 - The fakes follow the real MCPs' contracts (`testing/contracts.json`, refreshed by
   `scripts/mcp-contracts/refresh.mjs`); CI's `mcp-contracts` workflow fails when shelf drifts.
 - Performance (`perf/`, RNF-01/02/03) runs on every PR and before a release is published. Soak
@@ -343,13 +481,16 @@ component and reaches every instance.
 
 ## Build, CI and release
 
+- What Nexus carries under a licence that asks for its notice is in Settings › Voice (`ui/settings/Licences.tsx`), with its text
+  beside its files, and in the README's exceptions to MIT.
 - Agents don't compile Rust locally; it compiles through the running `npm run tauri:dev -- --no-watch` (see
-  `docs/flujo.md`). CI runs `npm test`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and
-  `cargo test` on every PR, plus the release build and the performance check.
+  `docs/flujo.md`). CI runs `npm test` (the sidecar's too), `cargo fmt --check`, `cargo clippy --all-targets -- -D
+  warnings` and `cargo test` on every PR, plus the release build and the performance check.
 - CI and releases take a prebuilt static OpenSSL from `.github/actions/openssl`. The Rust cache key is `v3-rust`
   (bump the prefix when cached build output goes stale, as with the `/O2` fix).
 - The version lives only in `src-tauri/Cargo.toml`. Release: `release.yml`, run by hand on `main`; it builds the GPU
-  pack, creates the `v<version>` tag and a draft release, builds and signs the NSIS installer with updater
+  pack, takes studyAid's address from the repository secret `NEXUS_STUDYAID_URL` (it stops without one), creates the
+  `v<version>` tag and a draft release, builds and signs the NSIS installer with updater
   artifacts, runs the performance check and only then publishes. It refuses a version already released.
 - NSIS is the only package, per-user install. `src-tauri/installer/migration.nsh` turns off ActivityWatch, the
   TimeLog uploader and Meeting Transcriber once, on the first install.

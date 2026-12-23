@@ -1,24 +1,24 @@
-//! `SpeechToText` with whisper.cpp on the CPU. The model is loaded only while dictating and
-//! released after `IDLE`, so it doesn't count against the RAM at rest (RNF-02).
+//! `SpeechToText` with whisper.cpp on the CPU. The model is loaded only while it is used (RNF-02).
 
 pub mod model;
 pub mod pack;
 pub mod server;
+mod words;
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 use std::thread;
-use std::time::Duration;
 
 use whisper_rs::{
     FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters, WhisperState,
+    WhisperTokenId,
 };
 
+use self::model::WhisperModel;
+use super::resident::Resident;
 use crate::ports::PortError;
-use crate::ports::speech::SpeechToText;
+use crate::ports::speech::{Heard, Listener, SpeechToText};
 
-const IDLE: Duration = Duration::from_secs(60);
 /// whisper.cpp returns nothing for less than a second of audio: shorter clips get silence.
 const MIN_SAMPLES: usize = 17_600;
 /// Loudness is measured over 20 ms frames; a frame 30 dB under the loudest one counts as silence.
@@ -26,14 +26,21 @@ const FRAME: usize = 320;
 const SILENCE: f32 = 0.001;
 /// Kept around the speech so a soft first or last sound isn't cut.
 const MARGIN: usize = 3_200;
+/// More than this only spins for a short phrase: whisper.cpp's own default.
+const PHRASE_THREADS: usize = 4;
 
 pub struct WhisperStt {
     model: Mutex<PathBuf>,
-    /// The loaded model, as one state reused by every transcription (it keeps its context alive), with the file
-    /// it came from. A state per call allocated ~650 MB again each time.
-    loaded: Arc<Mutex<Option<(PathBuf, WhisperState)>>>,
-    /// Bumped on every use: a release timer only fires if nothing used the model after it.
-    uses: Arc<AtomicU64>,
+    loaded: Resident<Loaded>,
+}
+
+/// A model as one state reused by every transcription (it keeps its context alive): a state per call allocated
+/// ~650 MB again each time.
+struct Loaded {
+    file: PathBuf,
+    state: WhisperState,
+    /// The first token that is no text.
+    end: WhisperTokenId,
 }
 
 impl WhisperStt {
@@ -42,18 +49,13 @@ impl WhisperStt {
         whisper_rs::install_logging_hooks();
         Self {
             model: Mutex::new(model),
-            loaded: Arc::default(),
-            uses: Arc::default(),
+            loaded: Resident::default(),
         }
     }
 
-    /// Another model file (Settings, RF-40). Never waits for a transcription under way (Settings calls it on the
-    /// main thread): the next use finds the loaded one is another file and swaps it.
+    /// Another model file (Settings, RF-40): the next use finds the loaded one is another file and swaps it.
     pub fn set_model(&self, path: PathBuf) {
         *self.model.lock().unwrap() = path;
-        if let Ok(mut loaded) = self.loaded.try_lock() {
-            loaded.take();
-        }
     }
 
     /// Loads `model` ahead of a transcription with it.
@@ -61,22 +63,17 @@ impl WhisperStt {
         self.with_model(model, |_| Ok(()))
     }
 
-    /// Transcribes with `model` rather than the one chosen in Settings, and says which of `languages` it heard: the
-    /// bar's dictation runs `small` whatever the choice, and keeps the language of its first passes for the next ones.
+    /// Transcribes with `model` rather than the one chosen in Settings, and says which of `languages` it heard.
     pub fn transcribe_with(
         &self,
         model: &Path,
         samples: &[f32],
         languages: &[&str],
     ) -> Result<(String, String), PortError> {
-        // A tag Whisper doesn't know (studyAid's page sends its own) would decode as nonsense: it detects instead.
-        // One with a NUL would panic inside whisper-rs, which aborts the app.
         let known: Vec<&str> = languages
             .iter()
             .copied()
-            .filter(|language| {
-                !language.contains('\0') && whisper_rs::get_lang_id(language).is_some()
-            })
+            .filter(|language| language_known(language))
             .collect();
         let languages = match known.is_empty() {
             true => &["auto"][..],
@@ -85,11 +82,8 @@ impl WhisperStt {
         let [first, others @ ..] = languages else {
             return Err(PortError::Failed("no language to transcribe in".into()));
         };
-        let mut audio = trim_silence(samples).to_vec();
-        if audio.len() < MIN_SAMPLES {
-            audio.resize(MIN_SAMPLES, 0.0);
-        }
-        self.with_model(model, |state| {
+        let audio = phrase(samples);
+        self.with_model(model, |Loaded { state, .. }| {
             let text = run(state, &audio, first)?;
             if others.is_empty() {
                 return Ok((text, first.to_string()));
@@ -106,34 +100,20 @@ impl WhisperStt {
     fn with_model<T>(
         &self,
         path: &Path,
-        run: impl FnOnce(&mut WhisperState) -> Result<T, PortError>,
+        run: impl FnOnce(&mut Loaded) -> Result<T, PortError>,
     ) -> Result<T, PortError> {
-        let mut loaded = self.loaded.lock().unwrap();
-        if loaded.as_ref().is_some_and(|(file, _)| file != path) {
-            loaded.take();
-        }
-        if loaded.is_none() {
+        let load = || {
             let mut parameters = WhisperContextParameters::default();
             // Faster on the CPU too, and nothing here needs DTW timestamps.
             parameters.flash_attn(true);
             let context = WhisperContext::new_with_params(path, parameters).map_err(failed)?;
-            *loaded = Some((path.to_path_buf(), context.create_state().map_err(failed)?));
-        }
-        let result = run(&mut loaded.as_mut().expect("loaded above").1);
-        drop(loaded);
-        self.release_later();
-        result
-    }
-
-    fn release_later(&self) {
-        let this_use = self.uses.fetch_add(1, Ordering::SeqCst) + 1;
-        let (uses, loaded) = (self.uses.clone(), self.loaded.clone());
-        thread::spawn(move || {
-            thread::sleep(IDLE);
-            if uses.load(Ordering::SeqCst) == this_use {
-                loaded.lock().unwrap().take();
-            }
-        });
+            Ok(Loaded {
+                file: path.to_path_buf(),
+                state: context.create_state().map_err(failed)?,
+                end: context.token_eot(),
+            })
+        };
+        self.loaded.with(|loaded| loaded.file == path, load, run)
     }
 }
 
@@ -149,9 +129,40 @@ impl SpeechToText for WhisperStt {
     }
 }
 
+impl Listener for WhisperStt {
+    fn words(
+        &self,
+        samples: &[f32],
+        language: &str,
+        prompt: Option<&str>,
+    ) -> Result<Heard, PortError> {
+        let path = self.model.lock().unwrap().clone();
+        let model = WhisperModel::at(&path)
+            .ok_or_else(|| PortError::Failed("not one of the models offered".into()))?;
+        self.with_model(&path, |loaded| {
+            words::hear(loaded, model, samples, language, prompt)
+        })
+    }
+}
+
+/// A tag Whisper doesn't know (studyAid's page sends its own) would decode as nonsense: it detects instead. One with a
+/// NUL would panic inside whisper-rs, which aborts the app.
+fn language_known(language: &str) -> bool {
+    !language.contains('\0') && whisper_rs::get_lang_id(language).is_some()
+}
+
+/// What Whisper gets of a phrase: its speech, and silence up to the least it takes.
+fn phrase(samples: &[f32]) -> Vec<f32> {
+    let mut audio = trim_silence(samples).to_vec();
+    if audio.len() < MIN_SAMPLES {
+        audio.resize(MIN_SAMPLES, 0.0);
+    }
+    audio
+}
+
 fn run(state: &mut WhisperState, audio: &[f32], language: &str) -> Result<String, PortError> {
     state
-        .full(params(language, audio.len()), audio)
+        .full(params(language, audio.len(), PHRASE_THREADS), audio)
         .map_err(failed)?;
     let mut text = String::new();
     for segment in state.as_iter() {
@@ -163,7 +174,9 @@ fn run(state: &mut WhisperState, audio: &[f32], language: &str) -> Result<String
 /// The most likely of `languages`. Whisper's own detection picks among ~100 languages and on a
 /// short phrase often lands on a neighbour (Spanish heard as Portuguese or Galician).
 fn most_likely<'a>(state: &WhisperState, languages: &[&'a str]) -> Result<&'a str, PortError> {
-    let (_, probabilities) = state.lang_detect(0, threads()).map_err(failed)?;
+    let (_, probabilities) = state
+        .lang_detect(0, threads(PHRASE_THREADS))
+        .map_err(failed)?;
     let probability = |language: &str| {
         whisper_rs::get_lang_id(language).map_or(0.0, |id| probabilities[id as usize])
     };
@@ -175,17 +188,17 @@ fn most_likely<'a>(state: &WhisperState, languages: &[&'a str]) -> Result<&'a st
 }
 
 /// One short phrase: a single segment, no timestamps, no "[music]"-like tokens.
-fn params(language: &str, samples: usize) -> FullParams<'_, '_> {
+fn params(language: &str, samples: usize, most_threads: usize) -> FullParams<'_, '_> {
     let mut params = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
     params.set_language(Some(language));
     // The encoder sees 30 s by default; a phrase needs only its own length (one position per
     // 20 ms) plus a margin, which makes it several times faster. medium and large-v3-turbo loop on
     // the phrase until the token cap with a margin of 64; 512 keeps them correct (Spanish test set:
     // turbo WER 332% → 14%) and is still ~1.7x faster than the full window.
-    params.set_audio_ctx((samples / 320 + 512).min(1500) as i32);
+    params.set_audio_ctx(window(samples) as i32);
     // Speech is ~3 tokens a second; the cap stops a decoder stuck repeating itself.
     params.set_max_tokens((samples / 16_000 * 6 + 16) as i32);
-    params.set_n_threads(threads() as i32);
+    params.set_n_threads(threads(most_threads) as i32);
     // The state is reused: without this the previous dictation would be the prompt of the next.
     params.set_no_context(true);
     params.set_no_timestamps(true);
@@ -200,9 +213,14 @@ fn params(language: &str, samples: usize) -> FullParams<'_, '_> {
     params
 }
 
-/// whisper.cpp's own default: more threads than this only spin for a short phrase.
-fn threads() -> usize {
-    thread::available_parallelism().map_or(4, |n| n.get().min(4))
+/// The encoder's positions for a phrase. With flash attention the decoder reads them rounded up to 256, with no mask:
+/// without rounding here too, past the phrase it heard what an earlier, longer recording left in the state.
+fn window(samples: usize) -> usize {
+    (samples / 320 + 512).next_multiple_of(256).min(1500)
+}
+
+fn threads(most: usize) -> usize {
+    thread::available_parallelism().map_or(4, |n| n.get().min(most))
 }
 
 /// The samples from 200 ms before the first loud frame to 200 ms after the last: the encoder and the decoder

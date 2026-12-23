@@ -1,0 +1,46 @@
+// The voices studyAid speaks with on this PC, those of the languages the student learns: they come by themselves, and
+// Windows' own speak meanwhile.
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import type { Curriculum } from "studyaid-client/api";
+import { VOICES, voicesOf } from "studyaid-client/voices";
+import { askVoices, onVoices, type Voices } from "../../api/studyaidVoice";
+import { api, keys } from "../data/client";
+import { follow } from "../data/follow";
+
+const KEY = ["voices"];
+
+/** Those of what the courses teach, the ones under way first; and of each language its first voice before the others,
+ * which only tell people apart. */
+export function voicesFor({ tracks }: Curriculum): string[] {
+  const languages = tracks.toSorted((a, b) => Number(b.active) - Number(a.active)).map(({ targetLanguage }) => voicesOf(targetLanguage ?? ""));
+  return [...new Set([...languages.flatMap((names) => names.slice(0, 1)), ...languages.flat()])];
+}
+
+const ask = (names: string[]) => askVoices(names.map((name) => VOICES[name]));
+
+/** Once, above every screen: asks for them, and again when the courses teach another language. */
+export function useVoicesNews() {
+  const queries = useQueryClient();
+  const { data } = useQuery({ queryKey: keys.curriculum, queryFn: api.curriculum, select: voicesFor });
+  useEffect(() => {
+    if (!data?.length) return;
+    return follow(() => ask(data), onVoices, (voices) => queries.setQueryData(KEY, voices));
+  }, [data, queries]);
+}
+
+/** The ones that did not come. */
+export async function askAgain(queries: QueryClient) {
+  const curriculum = queries.getQueryData<Curriculum>(keys.curriculum);
+  if (curriculum) await ask(voicesFor(curriculum)).catch(() => {});
+}
+
+/** How a language's voices stand: `percent`, of the one that comes now. `undefined` when they are here or it is not known yet. */
+export function useVoices(language: string): { state: "none" | "failed" | "coming"; percent?: number } | undefined {
+  const { data } = useQuery<Voices>({ queryKey: KEY, enabled: false });
+  const names = voicesOf(language);
+  if (!names.length) return { state: "none" };
+  if (!data?.missing.some((name) => names.includes(name))) return;
+  if (data.failed && !data.downloading) return { state: "failed" };
+  return { state: "coming", percent: data.downloading && names.includes(data.downloading.voice) ? data.downloading.percent : undefined };
+}

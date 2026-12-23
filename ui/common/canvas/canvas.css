@@ -1,0 +1,114 @@
+.canvas {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  container-type: inline-size;
+}
+
+/* Two rows of pieces instead of three. */
+@container (max-width: 52em) {
+  .canvas-pieces .button {
+    padding-inline: var(--space-2);
+  }
+
+  .canvas-piece-fill {
+    display: none;
+  }
+}
+
+@container (max-width: 43em) {
+  .canvas-piece .button > .icon {
+    display: none;
+  }
+}
+
+@container (max-width: 30em) {
+  .canvas-pieces .button {
+    padding-inline: var(--space-1);
+  }
+}
+
+.canvas > nexus-lasting {
+  flex: 1;
+  min-height: 0;
+}
+
+.canvas-sheet {
+  height: 100%;
+}
+
+.canvas-pieces {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border-block-end: var(--border-width) solid var(--color-border);
+}
+
+.canvas-piece {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.canvas-piece-fill {
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: var(--radius-round);
+}
+
+.canvas-piece .number-field {
+  width: 8ch;
+}
+
+/* Excalidraw's own names for the app's face and colours; twice the class, over those of its dark theme. The drawing
+   keeps its own. */
+.excalidraw.excalidraw {
+  --ui-font: var(--font-family);
+  --island-bg-color: var(--color-surface);
+  --default-bg-color: var(--color-surface);
+  --default-border-color: var(--color-border);
+  --input-bg-color: var(--color-control);
+  --input-border-color: var(--color-control-border);
+  --text-primary-color: var(--color-text);
+  --popup-text-color: var(--color-text);
+  --popup-text-inverted-color: var(--color-on-accent);
+  --popup-secondary-bg-color: var(--color-surface);
+  --select-highlight-color: var(--color-accent);
+  --color-on-surface: var(--color-text);
+  --color-surface-lowest: var(--color-surface);
+  --color-surface-low: var(--color-control);
+  --color-surface-mid: var(--color-control);
+  --color-surface-high: var(--color-control-hover);
+  --color-surface-primary-container: var(--color-selected);
+  --color-on-primary-container: var(--color-accent);
+  --color-primary: var(--color-accent);
+  --color-primary-hover: var(--color-accent-hover);
+  --color-primary-darker: var(--color-accent-hover);
+  --color-primary-darkest: var(--color-accent-hover);
+  --color-primary-light: var(--color-selected);
+  --color-primary-light-darker: var(--color-selected);
+  --color-brand-hover: var(--color-accent-hover);
+  --color-brand-active: var(--color-accent);
+}
+
+.excalidraw .App-menu__left :is(h3, legend, label) {
+  font-size: var(--font-size-sm);
+}
+
+/* What leads out of the app or can't work in it: web pages and diagrams put in the drawing, its library, links, SVG
+   (it needs `eval`), and its own site. No option turns them off. */
+.excalidraw .App-toolbar__extra-tools-dropdown [data-testid="toolbar-embeddable"],
+.excalidraw .App-toolbar__extra-tools-dropdown div[style*="font-weight"],
+.excalidraw .default-sidebar-trigger,
+.excalidraw .sidebar-triggers,
+.excalidraw .context-menu [data-testid="copyAsSvg"],
+.excalidraw .context-menu [data-testid="addToLibrary"],
+.excalidraw .context-menu [data-testid="hyperlink"],
+.excalidraw .context-menu [data-testid="copyElementLink"],
+.excalidraw button[title$="Ctrl+K"],
+.excalidraw .HelpDialog__header {
+  display: none;
+}

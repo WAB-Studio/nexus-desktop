@@ -1,6 +1,7 @@
 //! Domain and use cases. No dependencies on Tauri, Windows, the apps or Claude.
 
 pub mod background;
+pub mod byte_range;
 pub mod card_check;
 pub mod command;
 pub mod consent;

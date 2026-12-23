@@ -1,0 +1,200 @@
+// studyAid's API, one function per endpoint. What needs an agent is not here: it is a flow (flow.ts). Neither is what
+// the core does itself: saving files, recording and the app's voice.
+import type * as types from "studyaid-client/api";
+import type * as bodies from "studyaid-client/api-bodies";
+import type { LogEntry } from "studyaid-client/activity-log";
+import type { Calculation } from "studyaid-client/calculator";
+import type { HabitChange, HabitDefinition, HabitsView } from "studyaid-client/habits";
+import type { Locale } from "studyaid-client/i18n";
+import type { LearnState } from "studyaid-client/learn";
+import type { Program } from "studyaid-client/programs";
+import type { ReadingView, SourceDefinition } from "studyaid-client/reading";
+import type { ConsoleEvent, TestsEvent } from "studyaid-client/stream-events";
+import type { VersionedFile } from "studyaid-client/work-files";
+import { mediaUrl, request, stream, url, type Url } from "../../api/studyaid";
+
+type Body<K extends keyof typeof bodies> = bodies.Input<(typeof bodies)[K]>;
+type Focus = Program<types.CourseView>[];
+
+const get = <T>(address: Url) => request<T>("GET", address);
+const post = <T = void>(address: Url, body: unknown = {}, quiet = false) => request<T>("POST", address, body, quiet);
+const put = <T = void>(address: Url, body: unknown) => request<T>("PUT", address, body);
+
+export const api = {
+  /** `zone`: where the student's days are told, by its IANA name. */
+  status: () => get<types.Status & { zone?: string }>(url`/api/status`),
+  profile: () => get<types.ProfileContent>(url`/api/profile`),
+  saveProfile: (content: string) => put<types.ProfileContent>(url`/api/profile`, { content } satisfies Body<"ContentBody">),
+  setLanguage: (language: Locale) => put(url`/api/settings/language`, { language } satisfies Body<"LanguageBody">),
+  setZone: (zone: string) => put(url`/api/settings/zone`, { zone }),
+  /** Newest first: `level` and the more severe ones; `before` pages to older rows. */
+  logs: (level: types.LogLevel, before?: number) =>
+    get<types.LogRow[]>(before ? url`/api/logs?level=${level}&before=${before}` : url`/api/logs?level=${level}`),
+  /** The activity log (activityLog.ts). */
+  log: (entries: LogEntry[]) => post(url`/api/log`, { entries } as Body<"LogBody">, true),
+
+  dueCards: () => get<types.CardsDue>(url`/api/cards/due`),
+  /** `text` and `context`: exactly those looked up, whose answer the card comes from. */
+  saveCard: (card: Omit<Body<"SaveCardBody">, "source">) =>
+    post<types.Card>(url`/api/cards`, { source: "lookup", ...card } satisfies Body<"SaveCardBody">),
+  /** `mode` listen when the front was heard, not read. `key`: of this review, the same when it is sent again. */
+  reviewCard: (id: string, key: string, rating: 1 | 2 | 3 | 4, mode: "recall" | "listen") =>
+    post(url`/api/cards/${id}/review`, { key, rating, mode } satisfies Body<"CardReviewBody">),
+  /** The recording `recording`, said after the voice, which took `modelSeconds`. */
+  shadowCard: (id: string, recording: string, modelSeconds?: number) =>
+    post<types.Shadowing>(url`/api/cards/${id}/shadow`, { recording, modelSeconds } satisfies Body<"CardShadowBody">),
+  removeCard: (id: string) => request<void>("DELETE", url`/api/cards/${id}`),
+
+  habits: () => get<HabitsView>(url`/api/habits`),
+  createHabit: (definition: HabitDefinition) =>
+    post<HabitsView>(url`/api/habits`, definition satisfies Body<"HabitBody">),
+  /** From today on. */
+  changeHabit: (id: string, change: HabitChange) =>
+    request<HabitsView>("PATCH", url`/api/habits/${id}`, change satisfies Body<"HabitChangeBody">),
+  retireHabit: (id: string) => post<HabitsView>(url`/api/habits/${id}/retire`),
+  /** `day`: today when absent (up to 7 days back); `minutes`: another number than the planned one. */
+  checkHabit: (id: string, day?: string, minutes?: number) =>
+    post<HabitsView>(url`/api/habits/${id}/check`, { day, minutes } satisfies Body<"HabitCheckBody">),
+  uncheckHabit: (id: string, day?: string) =>
+    post<HabitsView>(url`/api/habits/${id}/uncheck`, { day } satisfies Body<"HabitUncheckBody">),
+
+  reading: () => get<ReadingView>(url`/api/reading`),
+  addSource: (source: SourceDefinition) =>
+    post<ReadingView>(url`/api/reading/sources`, source satisfies Body<"SourceBody">),
+  retireSource: (id: string) => post<ReadingView>(url`/api/reading/sources/${id}/retire`),
+  /** «Chapter read», today: it checks the habit the book names. */
+  readChapter: (id: string, chapter: number) =>
+    post<ReadingView>(url`/api/reading/sources/${id}/chapter`, { chapter } satisfies Body<"ChapterReadBody">),
+  sampleCoverage: (sample: Body<"CoverageBody">) => post<ReadingView>(url`/api/reading/coverage`, sample),
+
+  curriculum: () => get<types.Curriculum>(url`/api/curriculum`),
+  curriculumProgress: () => get<types.CurriculumProgress>(url`/api/curriculum/progress`),
+  /** A course's manual; null until it is written. */
+  manual: (track: string, level: number) => get<types.ManualView | null>(url`/api/manual/${track}/${level}`),
+  curriculumHistory: () => get<types.SyllabusVersion[]>(url`/api/curriculum/history`),
+  restoreCurriculum: (id: number) => post<types.CurriculumApplied>(url`/api/curriculum/history/${id}/restore`),
+  /** Archives the program that holds `course` (a course key), or brings back the archived one that holds it, paused. */
+  archiveProgram: (course: string, archived: boolean) =>
+    post<types.CurriculumApplied>(url`/api/curriculum/programs/${archived ? "archive" : "unarchive"}`, {
+      course,
+    } satisfies Body<"ProgramBody">),
+
+  curriculumAgent: () => get<types.CurriculumAgentState>(url`/api/curriculum/agent`),
+  resetCurriculumAgent: () => post(url`/api/curriculum/agent/reset`),
+  setAutoApply: (on: boolean) => put(url`/api/curriculum/agent/auto-apply`, { on } satisfies Body<"AutoApplyBody">),
+  applyCurriculumProposal: (id: string) =>
+    post<types.CurriculumApplied>(url`/api/curriculum/agent/proposal/${id}/apply`),
+  dismissCurriculumProposal: (id: string) => post(url`/api/curriculum/agent/proposal/${id}/dismiss`),
+  applyProfileProposal: (id: string) =>
+    post<types.ProfileContent>(url`/api/curriculum/agent/profile-proposal/${id}/apply`),
+  dismissProfileProposal: (id: string) => post(url`/api/curriculum/agent/profile-proposal/${id}/dismiss`),
+  /** Creates the designer's proposed habit; answers with the habits as they are now. */
+  applyHabitProposal: (id: string) => post<HabitsView>(url`/api/curriculum/agent/habit-proposal/${id}/apply`),
+  dismissHabitProposal: (id: string) => post(url`/api/curriculum/agent/habit-proposal/${id}/dismiss`),
+  /** Asks the course designer to review all the student's work for weak spots, or their habits: pending work, which the core starts. */
+  reviewWeaknesses: () => post(url`/api/curriculum/agent/weakness-review`),
+  reviewHabits: () => post(url`/api/curriculum/agent/habit-review`),
+
+  weekly: () => get<types.WeeklyProgress>(url`/api/weekly`),
+  restAdvice: (exercise: string) => get<types.RestAdvice>(url`/api/rest-advice?exercise=${exercise}`),
+  restDecision: (
+    { level, minutes, signals }: Extract<types.RestAdvice, { suggest: true }>,
+    choice: "break" | "continue",
+  ) => post(url`/api/rest-advice/decision`, { level, minutes, signals, choice } satisfies Body<"RestDecisionBody">),
+  focus: () => get<Focus>(url`/api/focus`),
+  focusBudget: () => get<types.FocusBudget>(url`/api/focus/budget`),
+  setStudyHours: (hours: number | null) =>
+    put<types.FocusBudget>(url`/api/focus/hours`, { hours } satisfies Body<"StudyHoursBody">),
+  setPinned: (pinned: string[]) => put<Focus>(url`/api/focus/pinned`, { pinned } satisfies Body<"PinnedBody">),
+  swapFocus: (out: string, incoming: string) =>
+    post<Focus>(url`/api/focus/swap`, { out, in: incoming } satisfies Body<"SwapBody">),
+
+  exercises: (page: number) => get<types.ExerciseList>(url`/api/exercises?page=${page}`),
+  exercise: (id: string) => get<types.ExerciseDetail>(url`/api/exercises/${id}`),
+  start: (id: string) => post(url`/api/exercises/${id}/start`),
+  tree: (id: string) => get<types.TreeEntry[]>(url`/api/exercises/${id}/files`),
+  file: (id: string, path: string) => get<VersionedFile>(url`/api/exercises/${id}/files/${path.split("/")}`),
+  transcript: (id: string) => get<types.TranscriptEntry[]>(url`/api/exercises/${id}/transcript`),
+  tutorStatus: (id: string) => get<types.TutorStatus>(url`/api/exercises/${id}/tutor`),
+  viewSolution: (id: string) => post<types.SolutionFiles>(url`/api/exercises/${id}/solution`),
+  lastTests: (id: string) => get<types.TestsView>(url`/api/exercises/${id}/tests/last`),
+  /** Every test, or only `test` (its card's ▶). */
+  runTests: (id: string, test?: types.TestId, signal?: AbortSignal) =>
+    stream<TestsEvent>(url`/api/exercises/${id}/tests`, { test } satisfies Body<"TestsBody">, signal),
+  runCommand: (id: string, command: string, signal?: AbortSignal) =>
+    stream<ConsoleEvent>(url`/api/exercises/${id}/console`, { command } satisfies Body<"CommandBody">, signal),
+  /** Its stream says `stopped` once it has; without a run, nothing. */
+  stopTests: (id: string) => request<void>("DELETE", url`/api/exercises/${id}/tests`),
+  stopCommand: (id: string) => request<void>("DELETE", url`/api/exercises/${id}/console`),
+  conversation: (id: string) => get<types.ConversationState>(url`/api/exercises/${id}/conversation`),
+  calculations: (id: string) => get<Calculation[]>(url`/api/exercises/${id}/calculations`),
+  addCalculation: (id: string, body: Body<"CalculationBody">) =>
+    post<Calculation>(url`/api/exercises/${id}/calculations`, body),
+  /** The text of what a part plays, to read once the exercise is closed. */
+  heardPart: (id: string, part: string) => get<types.HeardPart>(url`/api/exercises/${id}/parts/${part}/heard`),
+  /** Sends the capture of an image part: it becomes the part's answer, and an earlier one is kept. */
+  addPartImage: (id: string, part: string, body: Body<"ImageBody">) =>
+    post<types.Accepted>(url`/api/exercises/${id}/parts/${part}/image`, body),
+  learn: (id: string) => get<LearnState>(url`/api/exercises/${id}/learn`),
+  lessonHeard: (id: string, item: string, which: "first" | "follow-up") =>
+    get<{ text: string; language: string }>(url`/api/exercises/${id}/lesson/${item}/${which}/heard`),
+  finishLesson: (id: string) => post<LearnState>(url`/api/exercises/${id}/lesson/finish`),
+  reopenExplanation: (id: string) => post<LearnState>(url`/api/exercises/${id}/explanation/reopen`),
+  /** The answers of a closed diagnostic (finished or skipped): chosen, correct and why, per question. */
+  diagnosticResults: (id: string) => get<types.DiagnosticResult[]>(url`/api/exercises/${id}/diagnostic-results`),
+  /** Heartbeat with the active seconds since the previous one. */
+  activity: (id: string, seconds: number) =>
+    post<types.ActivityRecorded>(url`/api/exercises/${id}/activity`, { seconds } satisfies Body<"ActivityBody">, true),
+
+  generate: (track: string) =>
+    post<types.GenerationRequested>(url`/api/generate`, { track } satisfies Body<"GenerateBody">),
+  generation: () => get<types.GenerationSnapshot>(url`/api/generation`),
+  recentNotifications: () => get<types.AppNotification[]>(url`/api/notifications/recent`),
+};
+
+/** The addresses `<audio>` and `<img>` take. */
+export const media = {
+  card: (id: string) => mediaUrl(url`/api/cards/${id}/audio`),
+  part: (id: string, part: string) => mediaUrl(url`/api/exercises/${id}/parts/${part}/audio`),
+  /** An image part's last capture; `v` (its event id) makes a new capture a new address. */
+  partImage: (id: string, part: string, v: number) => mediaUrl(url`/api/exercises/${id}/parts/${part}/image?v=${v}`),
+  /** A lesson case that plays: `play` counts the plays, so each takes the next voice. */
+  lesson: (id: string, item: string, which: "first" | "follow-up", play: number) =>
+    mediaUrl(url`/api/exercises/${id}/lesson/${item}/${which}/audio?play=${play}`),
+};
+
+/** Query keys, in one place so invalidations match: each prefix refreshes what is under it. */
+export const keys = {
+  status: ["status"] as const,
+  profile: ["profile"] as const,
+  logs: (level: string) => ["logs", level] as const,
+  curriculum: ["curriculum"] as const,
+  curriculumProgress: ["curriculum", "progress"] as const,
+  curriculumHistory: ["curriculum", "history"] as const,
+  curriculumAgent: ["curriculum", "agent"] as const,
+  /** Under curriculum: a syllabus change, which rewrites manuals, refreshes them. */
+  manual: (track: string, level: number) => ["curriculum", "manual", track, level] as const,
+  exercises: ["exercises"] as const,
+  /** The list's pages (open exercises and a page of the closed ones), apart from each exercise's id. */
+  exerciseLists: ["exercises", "list"] as const,
+  exerciseList: (page: number) => ["exercises", "list", page] as const,
+  weekly: ["weekly"] as const,
+  /** Under weekly: whatever refreshes the weekly plan refreshes the focus too. */
+  focus: ["weekly", "focus"] as const,
+  /** Under the focus: what refreshes the focus refreshes how it is sized. */
+  focusBudget: ["weekly", "focus", "budget"] as const,
+  exercise: (id: string) => ["exercises", id] as const,
+  tree: (id: string) => ["exercises", id, "tree"] as const,
+  file: (id: string, path: string) => ["exercises", id, "file", path] as const,
+  transcript: (id: string) => ["exercises", id, "transcript"] as const,
+  conversation: (id: string) => ["exercises", id, "conversation"] as const,
+  tutorStatus: (id: string) => ["exercises", id, "tutor"] as const,
+  lastTests: (id: string) => ["exercises", id, "tests"] as const,
+  diagnosticResults: (id: string) => ["exercises", id, "diagnostic-results"] as const,
+  heardPart: (id: string, part: string) => ["exercises", id, "heard", part] as const,
+  calculations: (id: string) => ["exercises", id, "calculations"] as const,
+  generation: ["generation"] as const,
+  cardsDue: ["cards", "due"] as const,
+  habits: ["habits"] as const,
+  reading: ["reading"] as const,
+};

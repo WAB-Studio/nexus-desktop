@@ -1,0 +1,214 @@
+/* The exercise fills the view: a header, the lines under it, and panes that scroll by themselves. */
+.exercise {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  container-type: inline-size;
+}
+
+.exercise-header {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  padding: var(--space-2) var(--space-4);
+  border-block-end: var(--border-width) solid var(--color-border);
+}
+
+.exercise-back {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-1);
+  align-items: center;
+  color: var(--color-text-soft);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+}
+
+.exercise-title {
+  display: flex;
+  flex: 1 1 calc(var(--space-12) * 4);
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+}
+
+.exercise-title > h1 {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--font-size-section);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.exercise-level {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+@container (max-width: 1100px) {
+  .exercise-level {
+    display: none;
+  }
+}
+
+.exercise-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-inline-start: auto;
+}
+
+.exercise-timer {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.exercise-timer[data-paused] {
+  color: var(--color-text-faint);
+}
+
+.exercise-notices {
+  flex: none;
+}
+
+.exercise-notices:focus {
+  outline: none;
+}
+
+.exercise-notice {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-1) var(--space-4);
+  border-block-end: var(--border-width) solid var(--color-border);
+}
+
+.exercise-notice > p {
+  margin: 0;
+}
+
+.exercise-notice-ok {
+  background: var(--color-success-tint);
+  color: var(--color-success);
+}
+
+.exercise-notice-warning {
+  background: var(--color-warning-tint);
+  color: var(--color-warning);
+}
+
+.exercise-notice-danger {
+  background: var(--color-danger-tint);
+  color: var(--color-danger);
+}
+
+.exercise-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.exercise-body > .split {
+  flex: 1;
+  min-width: 0;
+}
+
+.exercise-place {
+  box-sizing: border-box;
+  height: 100%;
+  overflow: auto;
+}
+
+.exercise-center {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.exercise-tabs {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  align-items: center;
+  padding-inline: var(--space-3);
+  border-block-end: var(--border-width) solid var(--color-border);
+}
+
+/* Their line is the row's. */
+.exercise-tabs > .tabs {
+  flex: 1;
+  min-width: 0;
+  border: none;
+}
+
+.exercise-file {
+  font-family: var(--font-family-mono);
+}
+
+.exercise-beside {
+  flex: 1;
+  min-height: 0;
+}
+
+.exercise-tab {
+  height: 100%;
+  overflow: auto;
+}
+
+/* Beside the panes, over none of them. */
+.exercise-edge {
+  flex: none;
+  padding: var(--space-4) var(--space-2);
+  border-inline-start: var(--border-width) solid var(--color-border);
+}
+
+/* Its sides are the screen's, not its vertical text's. */
+.exercise-doubt {
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-1);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-item);
+  background: var(--color-surface);
+  color: var(--color-text-soft);
+  box-shadow: var(--shadow-sm);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  writing-mode: vertical-rl;
+  cursor: pointer;
+}
+
+.exercise-doubt:hover {
+  background: var(--color-control-hover);
+  color: var(--color-text);
+}
+
+.exercise-doubt > .chip {
+  padding-inline: var(--space-2);
+  writing-mode: horizontal-tb;
+}
+
+.selection-bar {
+  position: fixed;
+  inset: calc(var(--y) + var(--space-2)) auto auto clamp(var(--space-2), var(--x), calc(100vw - var(--space-2)));
+  margin: 0;
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-popup);
+  translate: -50%;
+}
+
+.selection-bar:popover-open {
+  display: flex;
+}

@@ -8,6 +8,7 @@ export default defineConfig({
   // Tauri expects a fixed port and its errors kept on the console.
   clearScreen: false,
   server: { port: 1420, strictPort: true, watch: { ignored: ["**/src-tauri/**"] } },
+  test: { setupFiles: "testing/setup.ts" },
   build: {
     outDir: "../dist",
     emptyOutDir: true,
@@ -22,6 +23,7 @@ export default defineConfig({
         "meeting-prompt": fileURLToPath(new URL("ui/meeting-prompt.html", import.meta.url)),
         "tray-menu": fileURLToPath(new URL("ui/tray-menu.html", import.meta.url)),
         notice: fileURLToPath(new URL("ui/notice.html", import.meta.url)),
+        "studyaid-draw": fileURLToPath(new URL("ui/studyaid-draw.html", import.meta.url)),
       },
     },
   },

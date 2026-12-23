@@ -76,6 +76,7 @@ $branch = git branch --show-current
 $clean = -not (git status --porcelain)
 
 Invoke-Step 'UI tests' 'cmd.exe' '/c npm test'
+Invoke-Step 'Claude sidecar tests' 'cmd.exe' '/c npm test --prefix sidecar/claude'
 Invoke-Step 'Claude sidecar build' 'cmd.exe' '/c npm run build:sidecar'
 Invoke-Step 'Core format' $cargo "fmt $manifest --check"
 Invoke-Step 'Core clippy' $cargo "clippy $manifest --all-targets -- -D warnings"

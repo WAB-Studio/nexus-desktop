@@ -17,27 +17,26 @@ use super::protocol::{Outcome, Response, Step};
 use super::stderr::{Stderr, failure_line};
 use crate::ports::PortError;
 
-const IDLE: Duration = Duration::from_secs(5 * 60);
+pub(super) const IDLE: Duration = Duration::from_secs(5 * 60);
 /// Time for the sidecar to close its waiting Claude Code process before it is killed.
-const STOP_GRACE: Duration = Duration::from_secs(5);
+pub(super) const STOP_GRACE: Duration = Duration::from_secs(5);
 
+pub(super) type Output = Lines<BufReader<ChildStdout>>;
 pub type Slot = Arc<Mutex<Option<Sidecar>>>;
 
-pub struct Sidecar {
+/// A sidecar's Node and all it starts, which end with it.
+pub(super) struct Process {
     child: Child,
-    stdin: ChildStdin,
-    stdout: Lines<BufReader<ChildStdout>>,
-    stderr: Stderr,
-    last_used: Instant,
-    /// The wall clock at `last_used`: after the PC slept, the idle stop may not have run (its timer can stand
-    /// still while asleep) and the process holds a connection that died with the network.
-    last_used_at: SystemTime,
+    pub(super) stderr: Stderr,
     #[cfg(windows)]
     job: Option<crate::adapters::windows::job::Job>,
 }
 
-impl Sidecar {
-    fn start(node: &Path, script: &Path) -> Result<Self, PortError> {
+impl Process {
+    pub(super) fn start(
+        node: &Path,
+        script: &Path,
+    ) -> Result<(Self, ChildStdin, Output), PortError> {
         let mut command = Command::new(node);
         command
             .arg(script)
@@ -65,15 +64,61 @@ impl Sidecar {
         }
         let stderr = Stderr::default();
         stderr.follow(child.stderr.take().expect("piped stderr"));
-        Ok(Self {
-            stdin: child.stdin.take().expect("piped stdin"),
-            stdout: BufReader::new(child.stdout.take().expect("piped stdout")).lines(),
-            stderr,
+        let stdin = child.stdin.take().expect("piped stdin");
+        let stdout = BufReader::new(child.stdout.take().expect("piped stdout")).lines();
+        let process = Self {
             child,
-            last_used: Instant::now(),
-            last_used_at: SystemTime::now(),
+            stderr,
             #[cfg(windows)]
             job,
+        };
+        Ok((process, stdin, stdout))
+    }
+
+    pub(super) fn exit(&mut self) -> String {
+        match self.child.try_wait() {
+            Ok(Some(status)) => status.to_string(),
+            _ => "running".into(),
+        }
+    }
+
+    /// Once its stdin is closed, which lets the sidecar close its Claude Code processes and exit; killing it outright
+    /// would leave them behind, so the job then kills the rest of the tree.
+    /// Answers how it exited.
+    pub(super) async fn end(mut self) -> String {
+        let exit = match timeout(STOP_GRACE, self.child.wait()).await {
+            Ok(Ok(status)) => status.to_string(),
+            _ => {
+                // It may have exited just now; `kill_on_drop` ends it with the handle anyway.
+                let _ = self.child.kill().await;
+                "killed".into()
+            }
+        };
+        #[cfg(windows)]
+        drop(self.job.take());
+        exit
+    }
+}
+
+pub struct Sidecar {
+    process: Process,
+    stdin: ChildStdin,
+    stdout: Output,
+    last_used: Instant,
+    /// The wall clock at `last_used`: after the PC slept, the idle stop may not have run (its timer can stand
+    /// still while asleep) and the process holds a connection that died with the network.
+    last_used_at: SystemTime,
+}
+
+impl Sidecar {
+    fn start(node: &Path, script: &Path) -> Result<Self, PortError> {
+        let (process, stdin, stdout) = Process::start(node, script)?;
+        Ok(Self {
+            process,
+            stdin,
+            stdout,
+            last_used: Instant::now(),
+            last_used_at: SystemTime::now(),
         })
     }
 
@@ -133,23 +178,9 @@ impl Sidecar {
         }
     }
 
-    /// Closing stdin lets the sidecar close its Claude Code processes and exit; killing it outright
-    /// would leave them behind, so the job then kills the rest of the tree.
     async fn stop(self) {
-        let Self {
-            mut child,
-            stdin,
-            #[cfg(windows)]
-            job,
-            ..
-        } = self;
-        drop(stdin);
-        if timeout(STOP_GRACE, child.wait()).await.is_err() {
-            // It may have exited just now; `kill_on_drop` ends it with the handle anyway.
-            let _ = child.kill().await;
-        }
-        #[cfg(windows)]
-        drop(job);
+        drop(self.stdin);
+        self.process.end().await;
     }
 }
 
@@ -225,13 +256,10 @@ pub async fn ask_with_steps(
         Err(PortError::Refused { code, .. }) => Some(code.to_string()),
     };
     if let Some(cause) = failure {
-        let exit = match sidecar.child.try_wait() {
-            Ok(Some(status)) => status.to_string(),
-            _ => "running".into(),
-        };
+        let exit = sidecar.process.exit();
         log::warn!(
             "{}",
-            failure_line(unavailable, &cause, &exit, &sidecar.stderr)
+            failure_line(unavailable, &cause, &exit, &sidecar.process.stderr)
         );
     }
     if unavailable {

@@ -1,4 +1,4 @@
-/* The themed drop-down: a control-height button with a chevron, and a list on the surface colour under it. */
+/* The themed drop-down: a control-height button with a chevron, and a list on the surface colour beside it. */
 /* Shares the room its row leaves; a cramped row wraps it rather than cut its choice down to a letter. A plain
    min-width, not `min(100%, …)`: a percentage counts as nothing when a fit-content row (the recorder's tools) measures
    it, so that row came out too narrow and pushed its neighbours past the card. */
@@ -52,21 +52,9 @@
 }
 
 .picker-list {
-  position: absolute;
-  z-index: var(--z-popover);
-  top: calc(100% + var(--space-1));
   /* At least the button's width, wider when a choice needs it ("Spanish + English"). */
-  left: 0;
-  width: max-content;
-  min-width: 100%;
-  max-height: calc(10 * var(--control-height));
-  margin: 0;
+  min-width: anchor-size(width);
   padding: var(--space-1);
-  overflow-y: auto;
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
   list-style: none;
 }
 

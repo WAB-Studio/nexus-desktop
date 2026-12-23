@@ -1,0 +1,58 @@
+/* The app's text boxes. The face weighs nothing here, so `.mono` changes it. */
+:where(.text-box) {
+  font-family: inherit;
+}
+
+.text-box {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--row-control-height);
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-item);
+  background: var(--color-control);
+  color: var(--color-text);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height);
+  scrollbar-color: var(--color-scrollbar) transparent;
+}
+
+textarea.text-box {
+  display: block;
+  min-height: calc(var(--rows) * 1lh + 2 * var(--space-2) + 2 * var(--border-width));
+  padding-block: var(--space-2);
+  resize: vertical;
+}
+
+.text-box:focus-visible {
+  border-color: var(--color-accent);
+  outline: var(--border-width) solid var(--color-accent);
+  outline-offset: 0;
+}
+
+.text-box:disabled {
+  color: var(--color-text-disabled);
+}
+
+.text-box:read-only {
+  background: transparent;
+}
+
+.text-box[aria-invalid="true"] {
+  border-color: var(--color-danger);
+  outline-color: var(--color-danger);
+}
+
+textarea.text-box-grow {
+  max-height: calc(12 * var(--control-height));
+  field-sizing: content;
+  resize: none;
+}
+
+/* `ch` is a digit's width, wider than most letters: the answer's length in it fits the answer. */
+.text-box-fit {
+  width: auto;
+  min-width: min(var(--chars) * 1ch + 2 * var(--space-3) + 2 * var(--border-width), 100%);
+  max-width: 100%;
+  field-sizing: content;
+}

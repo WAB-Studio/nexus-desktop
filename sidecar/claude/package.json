@@ -4,10 +4,14 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "build": "tsc && esbuild src/main.ts --bundle --platform=node --format=esm --minify --outfile=dist/sidecar.mjs && node stage-node.mjs"
+    "build": "tsc && esbuild sidecar=src/main.ts studyaid=src/studyaid/main.ts --bundle --platform=node --format=esm --minify --outdir=dist --out-extension:.js=.mjs && node stage-node.mjs",
+    "test": "vitest run"
   },
   "dependencies": {
-    "@anthropic-ai/claude-agent-sdk": "0.3.337"
+    "@anthropic-ai/claude-agent-sdk": "0.3.337",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "studyaid-client": "file:../../vendor/studyaid-client-0.1.0.tgz",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

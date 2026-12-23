@@ -1,0 +1,10 @@
+pinyin-words.json is adapted from CC-CEDICT, the community maintained free Chinese-English dictionary, published by
+MDBG: https://www.mdbg.net/chinese/dictionary?page=cc-cedict (version of 2026-11-22). CC-CEDICT references CEDICT,
+Copyright (C) 1997, 1998 Paul Andrew Denisowski.
+
+Changes: only the simplified headwords of two or three characters are kept, keyed by their pinyin without tones,
+without the definitions, the surnames and the variants, and ordered by the Unihan frequency of their characters
+(scripts/build-pinyin.py).
+
+CC-CEDICT is licensed under the Creative Commons Attribution-ShareAlike 4.0 International License, and so is
+pinyin-words.json: https://creativecommons.org/licenses/by-sa/4.0/

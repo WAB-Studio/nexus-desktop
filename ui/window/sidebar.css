@@ -3,7 +3,7 @@
    it looks like the rail too (labels kept for screen readers). The website's bounds follow through WebView's
    ResizeObserver. */
 .window[data-sidebar="rail"] {
-  grid-template-columns: var(--sidebar-rail-width) minmax(0, 1fr);
+  grid-template-columns: calc(var(--sidebar-rail-width) / var(--window-zoom, 1)) minmax(0, 1fr);
 }
 
 .window[data-sidebar="rail"] .sidebar {
@@ -12,7 +12,7 @@
 
 @media (max-width: 900px) {
   .window[data-sidebar="full"] {
-    grid-template-columns: var(--sidebar-rail-width) minmax(0, 1fr);
+    grid-template-columns: calc(var(--sidebar-rail-width) / var(--window-zoom, 1)) minmax(0, 1fr);
   }
 
   .window[data-sidebar="full"] .sidebar {

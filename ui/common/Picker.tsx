@@ -1,14 +1,17 @@
 import chevronIcon from "@fluentui/svg-icons/icons/chevron_down_20_regular.svg?raw";
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type Ref } from "react";
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import "./Picker.css";
 import { Icon } from "./Icon";
+import { usePopup } from "./usePopup";
+import { useTypeahead } from "./useTypeahead";
 
-export type Choice = { value: string; label: string };
+/** `lang`: the language of a name written in its own ("Français"), for a screen reader. */
+export type Choice = { value: string; label: string; lang?: string };
 
 /**
  * The app's drop-down, used instead of every native select (R5-02): the native select's popup follows Windows' light
- * theme and font, not ours. Focus stays on the button; the list follows it with the arrows, Enter picks, Esc closes
- * only the list.
+ * theme and font, not ours. Focus stays on the button; the list follows it with the arrows and with what is typed,
+ * Enter picks, Esc closes only the list.
  */
 export function Picker(props: {
   label: string;
@@ -34,18 +37,22 @@ export function Picker(props: {
   const [active, setActive] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const id = useId();
+  const list = useRef<HTMLUListElement>(null);
+  const find = useTypeahead(choices.map((choice) => choice.label));
   const chosen = choices.findIndex((c) => c.value === value);
 
-  useEffect(() => {
-    if (!open) return;
-    const away = (event: MouseEvent) => root.current?.contains(event.target as Node) || setOpen(false);
-    document.addEventListener("mousedown", away);
-    return () => document.removeEventListener("mousedown", away);
+  usePopup(open, () => setOpen(false), root, list);
+  const go = (index: number) => {
+    setActive(index);
+    list.current?.children[index]?.scrollIntoView?.({ block: "nearest" });
+  };
+  useLayoutEffect(() => {
+    if (open) go(active);
   }, [open]);
 
-  const show = () => {
+  const show = (at = Math.max(0, chosen)) => {
     props.onOpen?.();
-    setActive(Math.max(0, chosen));
+    setActive(at);
     setOpen(true);
   };
   const pick = (index: number) => {
@@ -55,18 +62,20 @@ export function Picker(props: {
   };
   const keys = (event: KeyboardEvent) => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (!open) props.onKeyDown?.(event);
+    if (event.defaultPrevented) return;
+    const found = find(event, open ? active : chosen);
     if (!open) {
-      props.onKeyDown?.(event);
-      if (event.defaultPrevented) return;
-      if (step || event.key === "Enter" || event.key === " ") {
+      if (step || found !== -1 || event.key === "Enter" || event.key === " ") {
         event.preventDefault();
-        show();
+        show(found === -1 ? undefined : found);
       }
       return;
     }
-    if (step) setActive((at) => Math.min(choices.length - 1, Math.max(0, at + step)));
-    else if (event.key === "Home") setActive(0);
-    else if (event.key === "End") setActive(choices.length - 1);
+    if (step) go(Math.min(choices.length - 1, Math.max(0, active + step)));
+    else if (found !== -1) go(found);
+    else if (event.key === "Home") go(0);
+    else if (event.key === "End") go(choices.length - 1);
     else if (event.key === "Enter" || event.key === " ") pick(active);
     else if (event.key === "Escape") {
       // The list only: the view's own Esc must not leave the page too.
@@ -99,16 +108,19 @@ export function Picker(props: {
         onClick={() => (open ? setOpen(false) : show())}
         onKeyDown={keys}
       >
-        <span className="picker-value">{choices[chosen]?.label ?? props.placeholder ?? ""}</span>
+        <span className="picker-value" lang={choices[chosen]?.lang}>
+          {choices[chosen]?.label ?? props.placeholder ?? ""}
+        </span>
         <Icon svg={chevronIcon} className="picker-chevron" />
       </button>
       {open && (
-        <ul className="picker-list" role="listbox" id={id} aria-label={label}>
+        <ul ref={list} className="popup picker-list" role="listbox" id={id} aria-label={label}>
           {choices.map((choice, index) => (
             <li
               key={choice.value}
               id={`${id}-${index}`}
               role="option"
+              lang={choice.lang}
               aria-selected={index === chosen}
               className={index === active ? "active" : undefined}
               onMouseEnter={() => setActive(index)}

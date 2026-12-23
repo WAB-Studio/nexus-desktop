@@ -2,7 +2,8 @@
    Nexus's own look (the 2026-12 redesign): warm greys with a sage accent, dark as designed and a paper-toned light
    theme in the same family, following Windows' light/dark through `prefers-color-scheme`. tokens.test.ts checks AA
    contrast. Faces bundled with their OFL licences (ui/assets/fonts), variable: every weight in one file. Inter for
-   text, Space Grotesk for headings, JetBrains Mono for amounts and times, Fraunces for the owl's display titles. */
+   text, Space Grotesk for headings, JetBrains Mono for amounts and times, Fraunces for the owl's display titles,
+   Source Serif 4 for studyAid's manual: in the parts Google Fonts serves, each read only for its letters. */
 @font-face {
   font-family: "Inter";
   font-weight: 100 900;
@@ -25,6 +26,58 @@
   font-family: "JetBrains Mono";
   font-weight: 100 800;
   src: url("../assets/fonts/JetBrainsMono.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 200 900;
+  src: url("../assets/fonts/SourceSerif4-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 200 900;
+  src: url("../assets/fonts/SourceSerif4-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 200 900;
+  src: url("../assets/fonts/SourceSerif4-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: italic;
+  font-weight: 200 900;
+  src: url("../assets/fonts/SourceSerif4-latin-italic.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: italic;
+  font-weight: 200 900;
+  src: url("../assets/fonts/SourceSerif4-latin-ext-italic.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: italic;
+  font-weight: 200 900;
+  src: url("../assets/fonts/SourceSerif4-cyrillic-italic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 
 :root {
@@ -107,6 +160,16 @@
   /* Selected text and scrollbars in the theme, not Windows' blue and grey. */
   --color-selection: color-mix(in srgb, var(--color-accent) 30%, transparent);
   --color-scrollbar: var(--color-control-border);
+  /* Code, in the editor and in texts. Plain hex: the editor reads them. */
+  --color-code-keyword: #0000ff;
+  --color-code-string: #a31515;
+  --color-code-number: #116644;
+  --color-code-type: #1f5c45;
+  --color-code-function: #795e26;
+  --color-code-comment: #4f6853;
+  --color-code-variable: #001080;
+  --color-code-meta: #8a00b8;
+  --color-code-attribute: #0451a5;
 
   --radius-sm: 4px;
   --radius-md: 8px;
@@ -168,16 +231,13 @@
   /* Settings' category list. */
   --settings-nav-width: 200px;
   --content-max-width: 640px;
-  /* RF-34: a website's second tab, before its title is cut. */
-  --web-tab-max-width: 240px;
-  /* The room above the tabs and around each tab's text: with no bottom padding, the line keeps the zoom's height. */
-  --web-tab-padding: 2px;
-  /* A tab's top corners and the curve it flares into the page with. */
-  --web-tab-radius: var(--radius-md);
   /* Every Meetings page (list, a meeting, its words, settings): the window's width next to the sidebar, up to this. */
   --meetings-page-max-width: 1600px;
   --side-column-width: 320px;
   --main-column-min-width: 420px;
+  /* A dialog: a question or a short form, and one that holds a list or a document. */
+  --dialog-width: 512px;
+  --dialog-width-wide: 672px;
   /* The chat panel at the window's right edge (RF-61). */
   --chat-panel-width: 520px;
   /* Dragging its edge keeps it between these, and the view beside it at least this wide. */
@@ -257,6 +317,8 @@
   --picker-least-width: 16ch;
   /* What opens over the page (a drop-down's list, the calendar, a menu): above the content, below a dialog. */
   --z-popover: 10;
+  /* A floating card, over its view and under what opens from it: the last one touched, the highest of the few open. */
+  --z-card: 1;
   --button-principal-height: 46px;
   --button-square-size: 42px;
   /* A meeting's player, as MT's: the track, its thumb, and the item ticks above it. */
@@ -277,6 +339,8 @@
   --font-family-display: "Space Grotesk", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
   /* The owl's display serif (the meeting prompt's question). */
   --font-family-serif: "Fraunces", Georgia, serif;
+  /* A course's manual, set like a printed book. */
+  --font-family-book: "Source Serif 4", Georgia, serif;
   /* Amounts, times and durations: tabular figures. */
   --font-family-mono: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
   --font-size-xs: 11px;
@@ -327,6 +391,20 @@
   --duration-pulse: 700ms;
   /* A loading skeleton's line of text. */
   --skeleton-line: 12px;
+
+  /* Motion (studyaid/motion.css): what enters slows down as it arrives, what leaves speeds up as it goes, and the time
+     grows with the distance: a surface that opens from its trigger, one over the page or new content, a panel from its
+     edge, a quantity that fills from zero, a list's items one after another. */
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --duration-open: 160ms;
+  --duration-enter: 220ms;
+  --duration-slide: 280ms;
+  --duration-fill: 900ms;
+  --duration-stagger: 45ms;
+  --distance-rise: 6px;
+  --distance-pop: 8px;
+  --distance-slide: 24px;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -364,6 +442,15 @@
     --color-knob: #f4f2ee;
     --color-card-border: var(--color-border);
     --color-meter-active: #6fc49a;
+    --color-code-keyword: #8fb8ff;
+    --color-code-string: #f0b860;
+    --color-code-number: #c9a8ff;
+    --color-code-type: #8fd3b0;
+    --color-code-function: #e3b34d;
+    --color-code-comment: #a39f96;
+    --color-code-variable: #eceae5;
+    --color-code-meta: #f08cbf;
+    --color-code-attribute: #8fb8ff;
 
     --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.26);
     --shadow-popup: 0 4px 12px rgb(0 0 0 / 0.4);
@@ -374,6 +461,11 @@
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-fast: 0ms;
+    --duration-open: 0ms;
+    --duration-enter: 0ms;
+    --duration-slide: 0ms;
+    --duration-fill: 0ms;
+    --duration-stagger: 0ms;
   }
 }
 
@@ -468,5 +560,61 @@
     --color-voice-2: #9cc2ae;
     --color-voice-3: #e3c590;
     --color-voice-4: #a9c0c6;
+  }
+}
+
+/* studyAid: Nexus's greys, faces and controls with its own green as the accent, a colour per track and a text size of
+   its own. Derived tokens are declared again, as a var() resolves where it is declared. */
+.theme-studyaid {
+  --color-accent: #1f5c45;
+  --color-on-accent: #ffffff;
+  --color-accent-hover: color-mix(in srgb, var(--color-accent) 90%, var(--color-text));
+  --color-link: #1f5c45;
+  --color-link-hover: #17432f;
+  --color-focus: #1f5c45;
+  --color-tint-calm: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface));
+  --color-selection: color-mix(in srgb, var(--color-accent) 30%, transparent);
+  /* What to look at now: a mark, its background and the text on it. */
+  --color-highlight: #b7791f;
+  --color-highlight-tint: #fdf1d8;
+  --color-highlight-text: #7a4f0b;
+  /* One per track, by its place: lines, dots and bars. As text, mixed with the text colour. */
+  --color-track-1: #0e7490;
+  --color-track-2: #4d7c0f;
+  --color-track-3: #b7791f;
+  --color-track-4: #be185d;
+  --color-track-5: #6d28d9;
+  --color-track-6: #c2410c;
+  /* A locked unit's line: decoration, the lock says it. */
+  --color-track-locked: #a9b1ac;
+  /* The break's capybara: brown in both themes. */
+  --color-capybara: #a8743f;
+
+  --study-header-height: 56px;
+}
+
+/* Space Grotesk has no Cyrillic. */
+.theme-studyaid:lang(ru) {
+  --font-family-display: var(--font-family);
+}
+
+@media (prefers-color-scheme: dark) {
+  .theme-studyaid {
+    --color-accent: #8fd3b0;
+    --color-on-accent: #0f1a14;
+    --color-link: #8fd3b0;
+    --color-link-hover: #b5e6cb;
+    --color-focus: #8fd3b0;
+    --color-highlight: #e3b34d;
+    --color-highlight-tint: #3a3220;
+    --color-highlight-text: #f0c870;
+    --color-track-1: #5cc8dc;
+    --color-track-2: #a3d063;
+    --color-track-3: #e3b34d;
+    --color-track-4: #f08cbf;
+    --color-track-5: #b9a0ff;
+    --color-track-6: #f59e6b;
+    --color-track-locked: #55555c;
+    --color-capybara: #c08552;
   }
 }

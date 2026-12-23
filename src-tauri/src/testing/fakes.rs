@@ -1,7 +1,7 @@
-//! Fake HomeFund, Nodex, WordBook, TimeLog, Deepgram and Google Drive (RNF-07): in test mode every app points here, so nothing
-//! reaches Wilson's data. The apps' MCPs (`apps`) take the real tools' inputs and answer like them, with the rows in
-//! `fixtures.json`; Nodex also keeps the notes it wrote and its trash doors (`nodex`). Everything received is kept for
-//! `read_state`.
+//! Fake HomeFund, Nodex, WordBook, TimeLog, Deepgram and Google Drive (RNF-07): in test mode every app points here, so
+//! nothing reaches Wilson's data. The apps' MCPs (`apps`) take the real tools' inputs and answer like them, with the rows
+//! in `fixtures.json`; Nodex also keeps the notes it wrote and its trash doors (`nodex`). studyAid's is no fake but the way
+//! to its server on fixtures (`studyaid`). Everything received is kept for `read_state`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, LazyLock, Mutex};
@@ -13,7 +13,7 @@ use axum::http::StatusCode;
 use axum::http::header::{AUTHORIZATION, CACHE_CONTROL, HOST, WWW_AUTHENTICATE};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
-use axum::routing::post;
+use axum::routing::{any, post};
 use rmcp::model::CallToolResult;
 use rmcp::transport::streamable_http_server::{
     StreamableHttpService, session::local::LocalSessionManager,
@@ -29,6 +29,7 @@ mod contracts;
 pub mod drive;
 mod live;
 mod nodex;
+pub mod studyaid;
 
 pub(crate) static FIXTURES: LazyLock<Value> = LazyLock::new(|| {
     serde_json::from_str(include_str!("fixtures.json")).expect("invalid testing/fixtures.json")
@@ -37,7 +38,8 @@ pub(crate) static FIXTURES: LazyLock<Value> = LazyLock::new(|| {
 /// Every fake, MCP apps and plain HTTP services alike.
 pub fn names() -> impl Iterator<Item = &'static str> {
     let apps = FIXTURES.as_object().expect("fixtures are an object").keys();
-    apps.map(String::as_str).chain(["deepgram", "drive"])
+    apps.map(String::as_str)
+        .chain(["deepgram", "drive", "studyaid"])
 }
 
 /// What the fakes received and how the scenario wants them to behave; the fake Drive (RF-66) lives in memory.
@@ -55,6 +57,7 @@ struct FakeState {
     commands: BTreeMap<(String, String), (String, CallToolResult)>,
     /// The notes the fake Nodex wrote, live or in its trash.
     notes: nodex::Notes,
+    studyaid: studyaid::StudyAid,
 }
 
 impl Fakes {
@@ -118,6 +121,7 @@ pub async fn serve(
             "/deepgram/v1/listen",
             post(listen).layer(DefaultBodyLimit::disable()),
         )
+        .route("/studyaid/{*path}", any(studyaid::pass))
         .with_state(fakes.clone())
         .layer(middleware::from_fn_with_state(fakes.clone(), down));
     let listener = TcpListener::bind("127.0.0.1:0").await?;
@@ -132,11 +136,14 @@ pub async fn serve(
     Ok((base, task))
 }
 
-/// A fake the scenario took down answers like a server that is there but failing; an app's MCP like shelf's
-/// `unavailable()`, when Supabase Auth doesn't answer.
+/// A fake the scenario took down answers like a server that is there but failing (an app's MCP like shelf's
+/// `unavailable()`, when Supabase Auth doesn't answer), and studyAid's like one that is off.
 async fn down(State(fakes): State<Arc<Fakes>>, request: Request, next: Next) -> Response {
     let fake = request.uri().path().split('/').nth(1).unwrap_or_default();
     if fakes.0.lock().unwrap().down.contains(fake) {
+        if fake == "studyaid" {
+            return studyaid::off();
+        }
         if FIXTURES.get(fake).is_none() {
             return StatusCode::SERVICE_UNAVAILABLE.into_response();
         }

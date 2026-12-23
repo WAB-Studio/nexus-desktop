@@ -52,11 +52,12 @@ export function useView(scope: string, name: string) {
 
 /** An error's kind and message and where it was thrown; a command's failure by its code, never its detail. */
 export function describe(error: unknown): string {
+  if (typeof error === "object" && error !== null && "code" in error && typeof error.code === "string")
+    return `code ${error.code}`;
   if (error instanceof Error) {
     const where = error.stack?.match(/(ui\/[\w/.-]+|assets\/[\w.-]+):(\d+)/);
     return `${error.name}: ${error.message.slice(0, 200)}${where ? ` at ${where[1]}:${where[2]}` : ""}`;
   }
-  if (typeof error === "object" && error !== null && "code" in error) return `code ${String(error.code)}`;
   return typeof error;
 }
 

@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { emit } from "@tauri-apps/api/event";
 import { mockIPC } from "@tauri-apps/api/mocks";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, expect, test } from "vitest";
 import type { ModuleInfo } from "../api/modules";
 import i18n from "../i18n";
 import { App } from "./App";
@@ -14,13 +14,6 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
-vi.stubGlobal(
-  "ResizeObserver",
-  class {
-    observe() {}
-    disconnect() {}
-  },
-);
 
 const nodex = (enabled: boolean): ModuleInfo => ({
   id: "nodex",
@@ -54,21 +47,6 @@ test("the sidebar shows the native views, the enabled modules and Settings, and 
 
   await act(() => emit("modules-changed", [meetings(true), nodex(false)]));
   expect(entries()).toEqual(order("meetings"));
-});
-
-test("studyAid's view says when it can't start (RF-34)", async () => {
-  mockIPC((cmd) => {
-    if (cmd === "list_modules") return [{ id: "studyaid", enabled: true, view: { kind: "local" } }];
-    if (cmd === "show_web_view") throw { code: "not_installed", detail: "no shortcut script" };
-    if (cmd === "consent") return { accepted: true, version: 1 };
-    if (cmd === "session_status") return { signedIn: true, email: "a@b.co" };
-    if (cmd === "settings") return { shortcut: "Ctrl+Alt+Space" };
-    if (cmd === "history") return [];
-  });
-  render(<App />);
-  const sidebar = await screen.findByRole("navigation", { name: i18n.t("window.sidebar") });
-  fireEvent.click(await within(sidebar).findByRole("button", { name: i18n.t("studyaid.name") }));
-  expect(await screen.findByText(i18n.t("studyaid.errors.not_installed"))).toBeTruthy();
 });
 
 test("turning a module off and on keeps the native entries, and picking it shows its website (RF-07, RF-08)", async () => {
@@ -175,6 +153,39 @@ test("until the privacy policy is accepted the window is only the privacy screen
   expect(accepted).toEqual([{ version: 3 }]);
 });
 
+test("which speech model to install is asked before the app when Nexus needs one, also once studyAid is on (RF-06)", async () => {
+  const done: unknown[] = [];
+  const small = { name: "small", sizeMb: 252, downloaded: false };
+  const pc = { whisperAsks: true, whisperModels: [small, { name: "medium", sizeMb: 785, downloaded: false }] };
+  mockIPC((cmd, args) => {
+    if (cmd === "consent") return { accepted: true, version: 1 };
+    if (cmd === "session_status") return { signedIn: true, email: "a@b.co" };
+    if (cmd === "settings") return { shortcut: "Ctrl+Alt+Space", ...pc };
+    if (cmd.includes("whisper_model")) done.push([cmd, args]);
+    if (cmd === "list_modules" || cmd === "history") return [];
+  }, { shouldMockEvents: true });
+  render(<App />);
+  expect(await screen.findByRole<HTMLInputElement>("radio", { name: /small/, checked: true })).toBeTruthy();
+  expect(screen.queryByRole("navigation", { name: i18n.t("window.sidebar") })).toBeNull();
+  fireEvent.click(screen.getByRole("radio", { name: /medium/ }));
+  fireEvent.click(screen.getByRole("button", { name: i18n.t("window.voiceModel.install") }));
+  // The app opens at once: the download goes on behind it.
+  await screen.findByRole("navigation", { name: i18n.t("window.sidebar") });
+  expect(done).toEqual([
+    ["set_whisper_model", { model: "medium" }],
+    ["download_whisper_model", { model: "medium" }],
+  ]);
+
+  // Nothing needs one, until studyAid is turned on.
+  cleanup();
+  pc.whisperAsks = false;
+  render(<App />);
+  await screen.findByRole("navigation", { name: i18n.t("window.sidebar") });
+  pc.whisperAsks = true;
+  await act(() => emit("modules-changed", []));
+  await screen.findByRole("radio", { name: /small/, checked: true });
+});
+
 test("the sidebar toggles full and rail with its button and Ctrl+B, and keeps the choice (RF-07)", async () => {
   mockIPC(
     (cmd) => {
@@ -197,6 +208,11 @@ test("the sidebar toggles full and rail with its button and Ctrl+B, and keeps th
   await act(async () => screen.getByRole("button", { name: i18n.t("window.sidebarToggle.rail") }).click());
   expect(mode()).toBe("full");
   fireEvent.keyDown(window, { key: "b", ctrlKey: true });
+  expect(mode()).toBe("rail");
+  // A field that used it (bold) keeps it.
+  const taken = new KeyboardEvent("keydown", { key: "b", ctrlKey: true, cancelable: true });
+  taken.preventDefault();
+  fireEvent(window, taken);
   expect(mode()).toBe("rail");
   // From inside a website, the core sends the shortcut as an event.
   await act(() => emit("toggle-sidebar"));

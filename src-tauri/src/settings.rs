@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use serde::Serialize;
-use tauri::{App, AppHandle, Emitter, Manager};
+use tauri::{App, AppHandle, Emitter, Manager, Runtime};
 use tauri_plugin_autostart::ManagerExt;
 
 use crate::commands::modules::Registry;
@@ -119,7 +119,7 @@ pub fn emit_appearance(app: &AppHandle) {
 }
 
 /// RF-64: the privacy policy is accepted. Until then nothing is tracked, recorded, listened to or read.
-pub fn consented(app: &AppHandle) -> bool {
+pub fn consented<R: Runtime>(app: &AppHandle<R>) -> bool {
     app.try_state::<SettingsState>()
         .is_some_and(|state| consent::accepted(&state.current.lock().unwrap()))
 }

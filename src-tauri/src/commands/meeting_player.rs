@@ -8,6 +8,7 @@ use tauri::http::{Request, Response, StatusCode, header};
 use tauri::{Manager, Runtime, UriSchemeContext, UriSchemeResponder};
 use uuid::Uuid;
 
+use crate::core::byte_range;
 use crate::modules::meetings::player;
 use crate::modules::meetings::runtime::Root;
 
@@ -57,18 +58,10 @@ fn answer(root: &std::path::Path, id: Uuid, range: Option<&str>) -> Response<Cow
             .body(Cow::Borrowed(&[][..]))
             .expect("a fixed response always builds")
     };
-    let Some(start) = range.map_or(Some(0), first_byte).filter(|&s| s < size) else {
+    let Some((start, end)) = byte_range::asked(range, size) else {
         return not_satisfiable();
     };
-    let end = range
-        .and_then(last_byte)
-        .map_or(size, |last| last.saturating_add(1))
-        .min(size)
-        .min(start + MOST);
-    // `bytes=100-50`: an end before the start would underflow the reads (an abort in release).
-    if end <= start {
-        return not_satisfiable();
-    }
+    let end = end.min(start + MOST);
     match audio.read(start, end) {
         Ok(bytes) => Response::builder()
             .status(StatusCode::PARTIAL_CONTENT)
@@ -86,27 +79,6 @@ fn answer(root: &std::path::Path, id: Uuid, range: Option<&str>) -> Response<Cow
             status(StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
-}
-
-/// `bytes=a-b` or `bytes=a-`; a suffix range (`bytes=-n`) isn't asked for by the webview's player.
-fn first_byte(range: &str) -> Option<u64> {
-    range
-        .strip_prefix("bytes=")?
-        .split('-')
-        .next()?
-        .trim()
-        .parse()
-        .ok()
-}
-
-fn last_byte(range: &str) -> Option<u64> {
-    range
-        .strip_prefix("bytes=")?
-        .split('-')
-        .nth(1)?
-        .trim()
-        .parse()
-        .ok()
 }
 
 fn status(code: StatusCode) -> Response<Cow<'static, [u8]>> {

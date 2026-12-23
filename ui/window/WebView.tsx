@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { errorCode } from "../api/errors";
 import { hideWebViews, onWebLoaded, showWebView } from "../api/window";
 import { useTestMcp } from "../testing/useTestMcp";
 import { logoFor } from "./icons";
@@ -16,13 +15,13 @@ let live: ((focus: boolean) => Promise<void>) | null = null;
 /**
  * The area the module's website covers; the website itself is a separate webview drawn on top of it once its first
  * page loaded (RF-08). Until then this area shows the loading state, and an error line if the page couldn't load.
- * A `local` app (studyAid) is started first. A new `focus` value gives the website the keyboard again.
+ * A new `focus` value gives the website the keyboard again.
  * While the test MCP is on no website shows: they hold the person's real data (RNF-07).
  */
-export function WebView({ module, local, focus }: { module: string; local: boolean; focus: number }) {
+export function WebView({ module, focus }: { module: string; focus: number }) {
   const { t } = useTranslation();
   const area = useRef<HTMLDivElement>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
   // `null` while the first page loads.
   const [loaded, setLoaded] = useState<boolean | null>(null);
   // "Try again" asks for the website once more; the core loads a failed one again.
@@ -54,11 +53,11 @@ export function WebView({ module, local, focus }: { module: string; local: boole
       await (live ? live(false) : hideWebViews());
     };
     live = place;
-    setError(null);
+    setError(false);
     setLoaded(null);
     setSlow(false);
     const slowTimer = window.setTimeout(() => setSlow(true), SLOW_MS);
-    place(true).catch((e) => setError(errorCode(e)));
+    place(true).catch(() => setError(true));
     const replace = () => place(false).catch(() => {});
     // The window's size and its display's scale both change the bounds.
     const observer = new ResizeObserver(replace);
@@ -68,7 +67,7 @@ export function WebView({ module, local, focus }: { module: string; local: boole
       if (loadedModule !== module) return;
       if (!current) return;
       // Shown now that it has a page; the loading state stays until it is placed, so the area never shows blank.
-      if (ok) place(!shown).catch((e) => setError(errorCode(e)));
+      if (ok) place(!shown).catch(() => setError(true));
       else setLoaded(false);
     });
     return () => {
@@ -96,7 +95,7 @@ export function WebView({ module, local, focus }: { module: string; local: boole
             {logo && <img className="web-logo web-logo-failed" src={logo} alt="" />}
             <h2 className="web-title">{t("window.webNotLoadedTitle", { name })}</h2>
             <p className="web-hint">
-              {error ? t([`${module}.errors.${error}`, "window.webFailed"]) : t("window.webNotLoaded")}
+              {t(error ? "window.webFailed" : "window.webNotLoaded")}
             </p>
             <button type="button" className="button button-primary" onClick={() => setAttempt((count) => count + 1)}>
               {t("window.webRetry")}
@@ -108,11 +107,7 @@ export function WebView({ module, local, focus }: { module: string; local: boole
               {logo && <img className="web-logo" src={logo} alt="" />}
               <h2 className="web-title">{t("window.webLoading", { name })}</h2>
               <span className="web-progress" aria-hidden />
-              {local ? (
-                <p className="web-hint web-hint-small">{t(`${module}.starting`)}</p>
-              ) : (
-                slow && <p className="web-hint web-hint-small">{t("window.webSlow")}</p>
-              )}
+              {slow && <p className="web-hint web-hint-small">{t("window.webSlow")}</p>}
             </div>
           )
         )}

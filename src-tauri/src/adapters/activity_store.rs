@@ -175,6 +175,11 @@ impl ActivityStore for SqlCipherStore {
         json.map(|json| serde_json::from_str(&json).map_err(failed))
             .transpose()
     }
+
+    fn forget_study_goals(&self) -> Result<(), PortError> {
+        self.conn().execute("DELETE FROM study_goals", [])?;
+        Ok(())
+    }
 }
 
 fn event(row: &Row) -> rusqlite::Result<ActivityEvent> {

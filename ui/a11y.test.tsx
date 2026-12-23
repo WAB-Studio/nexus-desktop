@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // RNF-16: the main screens have no ARIA, name or role errors (axe). Contrast is tokens.test.ts's: jsdom lays nothing out.
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import axe from "axe-core";
 import type { ReactElement } from "react";
@@ -24,26 +24,22 @@ vi.mock("./api/bar", () => ({
 }));
 
 beforeAll(() => {
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   for (const size of ["clientHeight", "clientWidth"])
     Object.defineProperty(HTMLElement.prototype, size, { configurable: true, value: 800 });
 });
 afterEach(cleanup);
 
-const fake = (signedIn: boolean) =>
+const fake = (signedIn: boolean, link: object = { state: "up" }) =>
   mockIPC(
     (cmd) => {
       if (cmd === "consent") return { accepted: true, version: 1 };
       if (cmd === "session_status") return { signedIn, email: "a@b.co" };
       if (cmd === "settings") return { shortcut: "Ctrl+Space" };
-      if (cmd === "list_modules") return [{ id: "meetings", enabled: true, view: { kind: "native" } }];
+      if (cmd === "list_modules")
+        return ["meetings", "studyaid"].map((id) => ({ id, enabled: true, view: { kind: "native" } }));
+      if (cmd === "studyaid_link") return link;
+      if (cmd === "studyaid_flows" || cmd === "studyaid_request") return [];
       if (cmd === "meetings_settings")
         return { settings: { language: null, summaryModel: null, summaryEffort: "high", afterMeeting: "automatic", suggestLabels: true } };
       if (cmd === "meeting_sources" || cmd === "meeting_microphones") return [];
@@ -71,5 +67,25 @@ test("the sign-in, the Inbox, the bar and Meetings pass axe (RNF-16)", async () 
   cleanup();
   expect(
     await violations(<MeetingsView />, () => screen.findByRole("button", { name: i18n.t("meetings.recorder.start") })),
+  ).toEqual([]);
+});
+
+test("studyAid's frame, and what it shows without its server, pass axe (RNF-16)", async () => {
+  const open = async () =>
+    fireEvent.click(await screen.findByRole("button", { name: i18n.t("studyaid.name") }));
+  fake(true);
+  expect(
+    await violations(<App />, async () => {
+      await open();
+      await screen.findByRole("navigation", { name: "studyAid" });
+    }),
+  ).toEqual([]);
+  cleanup();
+  fake(true, { state: "down", code: "unreachable" });
+  expect(
+    await violations(<App />, async () => {
+      await open();
+      await screen.findByRole("heading", { name: i18n.t("studyaid.view.link.unreachable.title") });
+    }),
   ).toEqual([]);
 });

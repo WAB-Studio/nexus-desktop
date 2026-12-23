@@ -129,7 +129,7 @@ fn slot(now: SystemTime) -> Option<(NaiveDate, usize)> {
     Some((day_of(now), slot))
 }
 
-/// Checks once in each slot, with the week read again first if studyAid runs; the notification (or its button)
+/// Checks once in each slot, with the week read again first; the notification (or its button)
 /// opens studyAid's view.
 pub fn setup(app: &App) {
     let handle = app.handle().clone();

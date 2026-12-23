@@ -12,7 +12,8 @@ export function AttachmentTile({
   attachment,
   onRemove,
 }: {
-  attachment: Attachment | { text: string };
+  /** `name`: the file's, shown on a PDF. */
+  attachment: (Attachment & { name?: string }) | { text: string };
   onRemove: () => void;
 }) {
   const { t } = useTranslation();
@@ -28,7 +29,11 @@ export function AttachmentTile({
           </span>
         </span>
       ) : attachment.mediaType === "application/pdf" ? (
-        <span className="attachment-tile attachment-pdf">{t("common.attachment.pdf")}</span>
+        <span className="attachment-tile attachment-pdf">
+          <span className="attachment-name" title={attachment.name}>
+            {attachment.name ?? t("common.attachment.pdf")}
+          </span>
+        </span>
       ) : (
         <button type="button" className="attachment-tile" aria-expanded={open} onClick={() => setOpen(!open)}>
           <img

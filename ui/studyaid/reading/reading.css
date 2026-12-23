@@ -1,0 +1,203 @@
+.view.reading {
+  max-width: calc(48em + 2 * var(--space-6));
+}
+
+.reading :is(p, h2, ul) {
+  margin: 0;
+}
+
+.reading ul {
+  padding: 0;
+  list-style: none;
+}
+
+.reading .view-actions {
+  align-items: center;
+}
+
+.reading-field {
+  display: grid;
+  flex: none;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.reading-field > label {
+  font-weight: var(--font-weight-medium);
+}
+
+.reading-pick {
+  display: flex;
+  align-items: center;
+  min-height: var(--row-control-height);
+  width: min(var(--picker-min-width), 100%);
+}
+
+.reading-book,
+.reading-form,
+.reading-reader,
+.reading-test {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.reading-reader {
+  gap: var(--space-5);
+}
+
+.reading-book-row,
+.reading-chapter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.reading-book-row {
+  gap: var(--space-4);
+}
+
+.reading-form {
+  padding-block-start: var(--space-4);
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.reading-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.reading-sentence {
+  display: flex;
+  gap: var(--space-1);
+  align-items: start;
+}
+
+.reading-text {
+  border-radius: var(--radius-sm);
+  line-height: var(--line-height-loose);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.reading-sentence > .reading-text {
+  padding-block-start: calc((var(--row-control-height) - 1lh) / 2);
+  font-size: var(--font-size-h2);
+}
+
+.reading-tap {
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background var(--duration-fast);
+}
+
+.reading-tap:hover {
+  background: var(--color-subtle-hover);
+}
+
+.reading-tap[aria-pressed="true"] {
+  background: var(--color-selection);
+  text-decoration: underline var(--color-accent) var(--focus-width);
+  text-underline-offset: 0.2em;
+}
+
+.reading-act {
+  justify-self: start;
+}
+
+.reading-word {
+  font-weight: var(--font-weight-medium);
+}
+
+.reading-senses {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.reading .reading-senses {
+  margin-block-start: var(--space-2);
+}
+
+.reading-senses .link {
+  text-align: start;
+}
+
+.reading-marked li {
+  display: grid;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+}
+
+.reading-marked li + li {
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.reading-marked li:last-child {
+  padding-block-end: 0;
+}
+
+.reading-facts {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.reading-facts h2 {
+  font-size: var(--font-size-md);
+}
+
+.reading-facts h2:not(:first-child),
+.reading-facts > section {
+  margin-block-start: var(--space-3);
+}
+
+.reading-facts ul {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.reading-read {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.reading-facts .disclosure {
+  margin-block-start: var(--space-2);
+}
+
+.reading-words {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.reading-facts .reading-words {
+  padding-block: var(--space-1);
+  padding-inline-start: var(--space-6);
+}
+
+.reading-words > li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.reading-words .reading-word {
+  color: var(--color-text);
+}
+
+.reading-meaning {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

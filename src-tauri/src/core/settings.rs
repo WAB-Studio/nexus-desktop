@@ -47,6 +47,8 @@ pub struct Settings {
     pub claude_model: Option<String>,
     /// `None`: dictation's default Whisper model.
     pub whisper_model: Option<String>,
+    /// Its download doesn't start by itself before this (Unix s): a day after it failed, never after it was cancelled.
+    pub whisper_retry: Option<u64>,
     /// RF-58: dictation on the GPU pack, once downloaded.
     pub whisper_gpu: bool,
     /// "Hey Nexus" (RF-56): off until the person switches it on.

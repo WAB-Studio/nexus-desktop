@@ -1,14 +1,21 @@
 //! `set_scenario`: each scenario is a whole state of the fakes, Claude and the meetings, not a change on top of the
 //! previous one.
 
+use std::sync::Arc;
+
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
+use super::FakeClaude;
+use super::fakes::studyaid::Refuses;
 use super::fakes::{self, Fakes};
+use super::studyaid;
 use crate::adapters::claude::ClaudeInterpreter;
+use crate::adapters::claude::runner::Runner;
 use crate::modules::homefund::runtime::INBOX_CHANGED;
 use crate::modules::meetings::detect::{DetectedMeeting, MeetingApp};
 use crate::modules::meetings::manifest::Manifest;
+use crate::modules::studyaid::work::Work;
 
 /// The calls `two_meetings` reports. Real calls aren't detected during a run, so these are its only recordings.
 const MEETINGS: [(MeetingApp, &str); 2] = [
@@ -32,6 +39,16 @@ pub enum Scenario {
     TwoMeetings,
     /// Every call to the fake Google Drive fails as unreachable (RF-66).
     DriveDown,
+    /// studyAid's server does not answer.
+    StudyaidDown,
+    /// It no longer takes this version of Nexus.
+    StudyaidOutdated,
+    /// The account is not a student's.
+    StudyaidNotInvited,
+    /// Its pending work runs, which the others leave waiting.
+    StudyaidWork,
+    /// The student's Claude plan is at its limit: only studyAid's agents say so.
+    ClaudeUsageLimit,
 }
 
 pub fn apply<R: Runtime>(
@@ -43,10 +60,26 @@ pub fn apply<R: Runtime>(
     let down: &[&str] = match scenario {
         Scenario::HomefundDown => &["homefund"],
         Scenario::DriveDown => &["drive"],
+        Scenario::StudyaidDown => &["studyaid"],
         Scenario::Offline => &all,
         _ => &[],
     };
     fakes.set(down, scenario == Scenario::Inbox3);
+    fakes.refuse_studyaid(match scenario {
+        Scenario::StudyaidOutdated => Some(Refuses::Outdated),
+        Scenario::StudyaidNotInvited => Some(Refuses::NotInvited),
+        _ => None,
+    });
+    studyaid::look_again(app);
+    app.state::<Arc<Runner>>().pretend(Some(match scenario {
+        Scenario::ClaudeUsageLimit => FakeClaude::Limited,
+        Scenario::NoClaudeSession => FakeClaude::SignedOut,
+        Scenario::Offline => FakeClaude::Offline,
+        _ => FakeClaude::Answers,
+    }));
+    if let Some(work) = app.try_state::<Arc<Work>>() {
+        work.test(scenario == Scenario::StudyaidWork);
+    }
     // The Inbox view reads its list again.
     let _ = app.emit(INBOX_CHANGED, ());
     let claude = app.state::<ClaudeInterpreter>();

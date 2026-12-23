@@ -1,6 +1,8 @@
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use base64::Engine;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use reqwest::{Client, RequestBuilder};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -143,6 +145,17 @@ impl SupabaseAuth {
     /// Changes on sign-in, every refresh and sign-out.
     pub fn tokens(&self) -> watch::Receiver<Option<String>> {
         self.token.subscribe()
+    }
+
+    /// Whose the session is: Supabase's id of the person, which no refresh or new address changes.
+    pub fn person(&self) -> Option<String> {
+        #[derive(Deserialize)]
+        struct Claims {
+            sub: String,
+        }
+        let token = self.token.borrow().clone()?;
+        let claims = URL_SAFE_NO_PAD.decode(token.split('.').nth(1)?).ok()?;
+        Some(serde_json::from_slice::<Claims>(&claims).ok()?.sub)
     }
 
     /// Refreshes ahead of expiry for as long as the app runs, so a token already handed out (to Claude)

@@ -271,3 +271,28 @@ kbd {
   color: var(--color-success);
   font-size: var(--font-size-sm);
 }
+
+/* Settings → Voice: who made studyAid's voices, and what else Nexus carries. */
+.credits {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding-block-start: var(--space-3);
+  font-size: var(--font-size-label);
+}
+
+.credits dt {
+  font-weight: var(--font-weight-strong);
+}
+
+.credits dd {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.credits-text {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-sm);
+  white-space: pre-wrap;
+}

@@ -1,0 +1,224 @@
+/* A chat with an agent: its messages scroll between what is above and the box. */
+.study-chat-log {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+}
+
+.study-chat-messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  line-height: var(--line-height-loose);
+}
+
+.study-chat-log:focus-visible {
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.study-bubble {
+  flex: none;
+  align-self: flex-start;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 90%;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+.study-bubble-student {
+  align-self: flex-end;
+  border-color: transparent;
+  background: var(--color-selected);
+  white-space: pre-wrap;
+}
+
+/* What it holds that is Markdown keeps its own lines. */
+.study-bubble .markdown {
+  white-space: normal;
+}
+
+.study-bubble .markdown > :first-child {
+  margin-block-start: 0;
+}
+
+.study-bubble .markdown > :last-child {
+  margin-block-end: 0;
+}
+
+.study-bubble-label {
+  margin: 0 0 var(--space-1);
+  color: var(--color-accent);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-strong);
+}
+
+.study-chat-note {
+  align-self: center;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+/* What the agent does. */
+.study-steps {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.study-step {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.study-step[aria-current] {
+  color: var(--color-text);
+}
+
+.study-step > :is(.icon, .spinner) {
+  align-self: center;
+}
+
+.study-step .spinner {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+}
+
+.study-step-done {
+  color: var(--color-success);
+}
+
+.study-step-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.study-step-time {
+  flex: none;
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.study-steps-folded {
+  margin-block-end: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.study-steps-folded > .study-steps {
+  margin-block-start: var(--space-1);
+}
+
+/* The box, with what goes with the message above it and its buttons below. */
+.study-composer {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.study-composer-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.study-composer-voice {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-inline-start: auto;
+}
+
+.study-stop {
+  color: var(--color-danger);
+}
+
+/* The quotes that go with the next message. */
+.study-quotes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.study-quote-chip {
+  display: inline-flex;
+  flex: 0 1 auto;
+  gap: var(--space-1);
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding-inline-end: var(--space-1);
+}
+
+.study-quote-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.study-quote-remove {
+  flex: none;
+  padding: var(--space-1);
+  border: none;
+  border-radius: var(--radius-round);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.study-quote-remove:hover {
+  background: var(--color-subtle-hover);
+}
+
+/* A quote in a sent message: where it came from, then its text. */
+.study-quote {
+  min-width: 0;
+  margin: 0 0 var(--space-2);
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: var(--font-size-sm);
+}
+
+.study-quote > figcaption {
+  padding: var(--space-1) var(--space-3);
+  overflow: hidden;
+  border-block-end: var(--border-width) solid var(--color-control-border);
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.study-quote > :is(blockquote, pre) {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+}
+
+.study-quote > pre {
+  overflow-x: auto;
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  white-space: pre;
+}

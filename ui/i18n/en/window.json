@@ -8,7 +8,8 @@
       "timelog": "TimeLog daily upload",
       "meetings": "Meeting notes to Nodex",
       "gmail": "Gmail receipts to the Inbox",
-      "backup": "Backup to Google Drive"
+      "backup": "Backup to Google Drive",
+      "studyaid": "studyAid's pending work"
     },
     "state": {
       "ok": "Up to date",
@@ -56,7 +57,6 @@
   "loadFailed": "Couldn't read the local database.",
   "noView": "This module has no view.",
   "webFailed": "This view couldn't open.",
-  "viewCrashed": "Something went wrong in this view. Choose another entry and come back, or press F5.",
   "status": {
     "pending": "Pending",
     "sent": "Sent",
@@ -117,7 +117,9 @@
   "webNotLoadedTitle": "{{name}} didn't load",
   "zoomLevel": "Zoom {{percent}} %",
   "zoomReset": "Reset",
-  "tabClose": "Close {{name}}",
-  "tabUntitled": "New tab",
-  "moved": "{{name}} moved to position {{position}} of {{count}}"
+  "moved": "{{name}} moved to position {{position}} of {{count}}",
+  "voiceModel": {
+    "title": "Speech recognition",
+    "install": "Install"
+  }
 }

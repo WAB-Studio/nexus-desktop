@@ -6,17 +6,16 @@ use std::fs::{self, File};
 use std::io::{self, BufReader, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
-use std::time::Duration;
 
 use sha2::{Digest, Sha256};
 
+use crate::adapters::download::{self, Remote};
 use crate::ports::PortError;
 
 /// Built by `.github/workflows/whisper-vulkan.yml` and attached to this version's release, which embeds its
 /// SHA-256 and size at build time. A build without them (development, CI) offers no pack.
 const SHA256: Option<&str> = option_env!("NEXUS_WHISPER_VULKAN_SHA256");
 const SIZE: Option<&str> = option_env!("NEXUS_WHISPER_VULKAN_SIZE");
-const STALL: Duration = Duration::from_secs(30);
 
 /// One static exe: Vulkan itself (`vulkan-1.dll`) comes with the GPU driver.
 pub const SERVER: &str = "whisper-server.exe";
@@ -56,48 +55,21 @@ pub async fn download(
 ) -> Result<(), PortError> {
     let (sha256, size) =
         pinned().ok_or_else(|| PortError::Failed("this build has no GPU pack".into()))?;
-    let zip = dir.with_extension("zip.part");
-    let result = tokio::select! {
-        result = fetch(&zip, size, progress) => result,
-        () = super::model::cancelled(cancel) => Err(PortError::Failed("cancelled".into())),
+    let file = Remote {
+        url: format!(
+            "https://github.com/WAB-Studio/nexus-desktop/releases/download/v{}/whisper-vulkan-x64.zip",
+            env!("CARGO_PKG_VERSION")
+        ),
+        size,
+        sha256,
     };
-    let result = result.and_then(|()| install(&zip, sha256, dir));
+    let zip = dir.with_extension("zip");
+    download::download(&file, &zip, progress, cancel).await?;
+    let result = install(&zip, sha256, dir);
     if let Err(e) = fs::remove_file(&zip) {
         log::warn!("GPU pack: its downloaded zip not deleted: {:?}", e.kind());
     }
     result
-}
-
-async fn fetch(zip: &Path, size: u64, progress: impl Fn(u8)) -> Result<(), PortError> {
-    if let Some(parent) = zip.parent() {
-        fs::create_dir_all(parent).map_err(failed)?;
-    }
-    let http = reqwest::Client::builder()
-        .connect_timeout(STALL)
-        .read_timeout(STALL)
-        .build()
-        .map_err(unavailable)?;
-    let mut response = http
-        .get(format!(
-            "https://github.com/WAB-Studio/nexus-desktop/releases/download/v{}/whisper-vulkan-x64.zip",
-            env!("CARGO_PKG_VERSION")
-        ))
-        .send()
-        .await
-        .and_then(|r| r.error_for_status())
-        .map_err(unavailable)?;
-    let mut file = BufWriter::new(File::create(zip).map_err(failed)?);
-    let (mut done, mut shown) = (0u64, None);
-    while let Some(chunk) = response.chunk().await.map_err(unavailable)? {
-        file.write_all(&chunk).map_err(failed)?;
-        done += chunk.len() as u64;
-        let percent = (done * 100 / size).min(100) as u8;
-        if shown != Some(percent) {
-            shown = Some(percent);
-            progress(percent);
-        }
-    }
-    file.flush().map_err(failed)
 }
 
 /// Extracts the pack's files from `zip` into `dir`, only if the zip's SHA-256 is `sha256`. They go to a temporary
@@ -111,12 +83,7 @@ pub fn install(zip: &Path, sha256: &str, dir: &Path) -> Result<(), PortError> {
             read => hasher.update(&buffer[..read]),
         }
     }
-    let digest: String = hasher
-        .finalize()
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
-    if digest != sha256 {
+    if download::hex(&hasher.finalize()) != sha256 {
         return Err(PortError::Failed(
             "the GPU pack failed its integrity check".into(),
         ));
@@ -152,18 +119,17 @@ pub fn install(zip: &Path, sha256: &str, dir: &Path) -> Result<(), PortError> {
 
 /// Deletes the zip and the half-extracted folder a download cut by closing the app left behind.
 pub fn discard_parts(dir: &Path) {
-    // Usually neither exists: only a download cut by closing the app leaves them.
-    let _ = fs::remove_file(dir.with_extension("zip.part"));
-    let _ = remove(&dir.with_extension("part"));
+    // Usually none exists: only a download cut by closing the app leaves them.
+    let part = dir.with_extension("part");
+    for file in [dir.with_extension("zip"), part.clone()] {
+        let _ = fs::remove_file(file);
+    }
+    let _ = remove(&part);
 }
 
 /// The pack's folder under the app data folder.
 pub fn dir(app_data: &Path) -> PathBuf {
     app_data.join("whisper-gpu")
-}
-
-fn unavailable(e: reqwest::Error) -> PortError {
-    PortError::Unavailable(e.to_string())
 }
 
 fn bad_zip(e: zip::result::ZipError) -> PortError {

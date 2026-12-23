@@ -14,7 +14,7 @@
 .consent-title {
   margin: 0;
   font-family: var(--font-family-display);
-  font-size: var(--font-size-title);
+  font-size: var(--font-size-figure);
   font-weight: var(--font-weight-medium);
 }
 
@@ -34,4 +34,9 @@
   gap: var(--space-3);
   justify-content: flex-end;
   margin-top: var(--space-8);
+}
+
+/* The speech model's choice, on the same column. */
+.consent-title + .voice-models {
+  margin-top: var(--space-6);
 }

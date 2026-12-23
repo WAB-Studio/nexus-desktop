@@ -58,7 +58,7 @@ fn keep_through_blur(app: &AppHandle) -> bool {
             refocus
         }
         Phase::Transcribing(_) => false,
-        Phase::Idle | Phase::Downloading(_) => return false,
+        Phase::Idle => return false,
     };
     drop(phase);
     log::info!("dictation: kept through a blur");

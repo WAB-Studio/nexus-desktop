@@ -19,6 +19,6 @@ pub mod toast;
 pub mod tool_window;
 pub mod webview_keys;
 pub mod webview_load;
-pub mod webview_mic;
+pub mod webview_picture;
 pub mod webview_zoom;
 pub mod window_control;

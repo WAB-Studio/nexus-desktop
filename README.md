@@ -34,7 +34,8 @@ meeting records.
 3. Optional, in **Settings**:
    - **Apps**: turn on **Meetings** (off by default) and paste your Deepgram API key; connect one or more Gmail
      accounts under **Bank emails (Gmail)** to send bank receipts to HomeFund's Inbox; turn on **studyAid** (off by
-     default; it needs studyAid installed on this PC).
+     default; it needs an invitation to its server and [Tailscale](https://tailscale.com/download) on this PC). What you
+     study is kept on that server, which WAB Studio runs; the Terms say what and who can read it.
    - **General**: language, theme, accent, start with Windows and the bar's shortcut. **Claude**: the model and the
      rules. **Voice**: Hey Nexus, the Whisper model and, on a PC with a 6 GB+ Vulkan graphics card, the GPU pack.
      **Focus**: notifications and Focus mode. **System**: the local database, Backup (connect Google Drive and turn it on; write down the 24-word recovery
@@ -56,10 +57,10 @@ meeting records.
 
 The main window opens on **Home**: an ask field that works like the bar, then what is recording, the Inbox, your
 reminders and today's Daybook. The sidebar has Home, Inbox, History, Sync, each app (HomeFund, Nodex, TimeLog and
-WordBook as their websites, Meetings and studyAid) and Settings. If you're offline or Claude isn't available, the bar
-says so and keeps what you typed so you can try again; nothing is saved. If an app doesn't answer when you press
+WordBook as their websites, Meetings and studyAid as Nexus's own views) and Settings. If you're offline or Claude
+isn't available, the bar says so and keeps what you typed so you can try again; nothing is saved. If an app doesn't answer when you press
 Enter, the card stays open with Retry and Cancel. Sync shows the background work that retries by itself (TimeLog's
-upload, meeting notes, Gmail receipts, the backup), with "Retry now".
+upload, meeting notes, Gmail receipts, studyAid's pending work, the backup), with "Retry now".
 
 ## Develop
 
@@ -136,7 +137,8 @@ Secrets never go in files: tokens and keys live in Windows Credential Manager (`
 
 Running on `main` keeps the build caches there, so later releases only recompile Nexus itself. It needs the
 repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and, for Gmail and the Drive backup,
-`NEXUS_GOOGLE_CLIENT_ID` / `NEXUS_GOOGLE_CLIENT_SECRET`.
+`NEXUS_GOOGLE_CLIENT_ID` / `NEXUS_GOOGLE_CLIENT_SECRET`; and the repository secret `NEXUS_STUDYAID_URL`, the https address of
+studyAid's server.
 
 ### How the project works
 
@@ -145,3 +147,13 @@ repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PA
   `ui/theme/tokens.css`, controls from `ui/common`.
 - Layout: `src-tauri/src/` (Rust core: `core/`, `ports/`, `adapters/`, `modules/`, `commands/`, `testing/`), `ui/`
   (React), `sidecar/claude/` (Agent SDK process), `rules/` (per-app rules passed to Claude), `eval/`, `perf/`.
+
+## License
+
+MIT (`LICENSE`), but for what it carries of others, whose notices the app shows in Settings › Voice:
+
+- `ui/studyaid/lib/pinyin/pinyin-words.json`, made from CC-CEDICT: CC BY-SA 4.0.
+- `ui/studyaid/lib/pinyin/pinyin.json` and `alphabets.json` in `vendor/`'s package, made from Unicode's data: Unicode License v3.
+- The fonts in `ui/assets/fonts/` and `ui/public/excalidraw/`: SIL Open Font License 1.1, their texts beside them.
+- In the installer: ONNX Runtime (MIT) and the Visual C++ runtime (Microsoft's own terms). studyAid's voices are not in it:
+  each is downloaded, under its own licence.

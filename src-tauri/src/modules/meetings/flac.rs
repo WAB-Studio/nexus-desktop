@@ -23,11 +23,23 @@ pub fn write(
     sample_rate: usize,
     samples: impl Iterator<Item = i16>,
 ) -> io::Result<u64> {
+    let mut file = BufWriter::new(File::create(path)?);
+    let count = encode(&mut file, channels, sample_rate, samples)?;
+    file.flush()?;
+    Ok(count)
+}
+
+/// `write` to anything, as memory for a short sound.
+pub fn encode(
+    mut file: impl Write + Seek,
+    channels: usize,
+    sample_rate: usize,
+    samples: impl Iterator<Item = i16>,
+) -> io::Result<u64> {
     let config = config::Encoder::default()
         .into_verified()
         .map_err(|(_, e)| other(e))?;
     let mut stream = Stream::new(sample_rate, channels, BITS).map_err(other)?;
-    let mut file = BufWriter::new(File::create(path)?);
     // The header goes first and again at the end: only then are the length, MD5 and frame sizes known.
     put(&mut file, &stream)?;
     let mut buffers = (
@@ -55,7 +67,6 @@ pub fn write(
         .set_md5_digest(&buffers.1.md5_digest());
     file.seek(SeekFrom::Start(0))?;
     put(&mut file, &stream)?;
-    file.flush()?;
     Ok(stream.stream_info().total_samples() as u64)
 }
 

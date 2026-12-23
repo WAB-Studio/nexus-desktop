@@ -1,0 +1,189 @@
+.work {
+  display: grid;
+  gap: var(--space-5);
+  box-sizing: border-box;
+  max-width: calc(var(--dialog-width-wide) + 2 * var(--space-12));
+  margin-inline: auto;
+  padding: var(--space-5) var(--space-6);
+}
+
+.work-part {
+  min-width: 0;
+  scroll-margin-block-start: var(--space-4);
+}
+
+.work-part:focus {
+  outline: none;
+}
+
+.part {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.part > :not(.button, img) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+.part-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.part-head > h2 {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.part :is(.part-head > h2, h3) {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-strong);
+}
+
+.part h3 {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+}
+
+.part .rich-markdown > :first-child {
+  margin-block-start: 0;
+}
+
+.part .rich-markdown > :last-child {
+  margin-block-end: 0;
+}
+
+.part-ask {
+  font-size: var(--font-size-input);
+}
+
+.part-hint,
+.part-heard,
+.part-unsure,
+.part-grade {
+  margin: 0;
+}
+
+.part-hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+}
+
+ul.part-hint {
+  padding-inline-start: var(--space-5);
+}
+
+.part-heard {
+  white-space: pre-line;
+}
+
+.part-good {
+  color: var(--color-success);
+}
+
+.part-unsure {
+  color: var(--color-warning);
+}
+
+.part-bad {
+  color: var(--color-danger);
+}
+
+.part-grade {
+  font-weight: var(--font-weight-medium);
+}
+
+.part-mark {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  font-size: var(--font-size-sm);
+}
+
+/* Under the answer, apart from it. */
+.part-after {
+  display: grid;
+  gap: var(--space-2);
+  padding-block-start: var(--space-3);
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.part-steps {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.part-steps > ol {
+  display: grid;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.part-steps li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: start;
+}
+
+/* On the line of its field. */
+.part-steps li > :is(.part-step-number, .button) {
+  height: var(--button-height);
+}
+
+.part-step-number {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.part-drawn {
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-item);
+}
+
+.part-code {
+  height: calc(var(--space-12) * 5);
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-item);
+  isolation: isolate;
+}
+
+.part-capture {
+  max-width: 100%;
+  max-height: calc(var(--space-12) * 9);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-item);
+  object-fit: contain;
+}
+
+.work-results {
+  padding: var(--space-3) var(--space-5);
+  border: var(--border-width) solid var(--color-accent);
+  border-radius: var(--radius-lg);
+  background: var(--color-tint-calm);
+}
+
+.work-results-count {
+  margin: 0 0 var(--space-1);
+  color: var(--color-accent);
+  font-weight: var(--font-weight-strong);
+}

@@ -46,6 +46,35 @@
   justify-content: center;
 }
 
+/* What a control opens (`usePopup`): over everything, beside the control, on the other side of it where it doesn't fit.
+   Never taller than one of the two sides. */
+.popup {
+  position: fixed;
+  inset: auto;
+  position-area: bottom span-right;
+  position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--space-2));
+  max-height: min(10 * var(--control-height), 50vh - var(--control-height));
+  margin: var(--space-1) 0;
+  overflow-y: auto;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-sm);
+  font-weight: var(--font-weight-normal);
+  scrollbar-color: var(--color-scrollbar) transparent;
+  transition: opacity var(--duration-open) var(--ease-enter);
+}
+
+@starting-style {
+  .popup {
+    opacity: 0;
+  }
+}
+
 /* "Saving…" or what else is happening, with its spinner, in one line. */
 .saving {
   display: inline-flex;

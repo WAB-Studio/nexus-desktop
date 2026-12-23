@@ -3,5 +3,6 @@
   "open": "Open Nexus",
   "quit": "Quit",
   "updateAfterMeeting": "Update to {{version}} after the meeting",
+  "updateAfterStudy": "Update to {{version}} when studyAid finishes",
   "update": "Update to {{version}}"
 }

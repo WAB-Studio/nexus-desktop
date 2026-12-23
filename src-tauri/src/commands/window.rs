@@ -2,7 +2,7 @@ use tauri::AppHandle;
 
 use crate::main_window::{self, Bounds, ViewError};
 use crate::settings::SettingsError;
-use crate::{web_tab, web_zoom};
+use crate::web_zoom;
 
 /// `focus` moves the keyboard into the website: on a selection, not on a resize. `None` while its first page
 /// loads, else whether it loaded.
@@ -32,19 +32,13 @@ pub fn reset_web_zoom(app: AppHandle, module: String) -> Result<(), SettingsErro
     web_zoom::reset(&app, &module, &format!("{}{module}", main_window::WEB))
 }
 
-/// RF-34: `module`'s second tab, `None` without one.
 #[tauri::command(async)]
-pub fn web_tab(app: AppHandle, module: String) -> Option<web_tab::Tab> {
-    web_tab::tab(&app, &module)
+pub fn step_web_zoom(app: AppHandle, module: String, closer: bool) -> Result<(), SettingsError> {
+    web_zoom::step(&app, &module, closer)
 }
 
-/// `front`: the second tab shows, else the website.
+/// The main window's own zoom, while the view on screen has one.
 #[tauri::command]
-pub async fn choose_web_tab(app: AppHandle, module: String, front: bool) -> Result<(), ViewError> {
-    Ok(web_tab::choose(&app, &module, front).await?)
-}
-
-#[tauri::command]
-pub async fn close_web_tab(app: AppHandle, module: String) -> Result<(), ViewError> {
-    Ok(web_tab::close(&app, &module).await?)
+pub fn zoom_window(app: AppHandle, percent: u32) {
+    web_zoom::apply(&app, main_window::LABEL, percent);
 }

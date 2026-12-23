@@ -15,11 +15,15 @@ const darkTokens = { ...light, ...declarations(css.slice(dark, css.indexOf("}", 
 const block = (from: number) => declarations(css.slice(from, css.indexOf("}", from)));
 const meetings = css.indexOf(".theme-meetings {");
 const meetingsDark = css.indexOf(".theme-meetings {", meetings + 1);
+const studyAid = css.indexOf(".theme-studyaid {");
+const studyAidDark = css.indexOf(".theme-studyaid {", studyAid + 1);
 const themes = {
   light,
   dark: darkTokens,
   "Meetings light": { ...light, ...block(meetings) },
   "Meetings dark": { ...darkTokens, ...block(meetings), ...block(meetingsDark) },
+  "studyAid light": { ...light, ...block(studyAid) },
+  "studyAid dark": { ...darkTokens, ...block(studyAid), ...block(studyAidDark) },
 };
 
 /** `#rrggbb`, following `var(--x, fallback)` as a window without the Windows accent would. */
@@ -57,16 +61,37 @@ const marks = ["--color-focus", "--color-accent"].flatMap((fg) =>
   ["--color-bg", "--color-layer", "--color-surface"].map((bg) => [fg, bg]),
 );
 
+const failing = (tokens: Record<string, string>, pairs: string[][], minimum: number) =>
+  pairs
+    .map(([fg, bg]) => ({ pair: `${fg} on ${bg}`, ratio: contrast(color(tokens, fg), color(tokens, bg)) }))
+    .filter(({ ratio }) => ratio < minimum);
+
 for (const [theme, tokens] of Object.entries(themes)) {
   test(`AA contrast in the ${theme} theme`, () => {
-    const failing = (pairs: string[][], minimum: number) =>
-      pairs
-        .map(([fg, bg]) => ({ pair: `${fg} on ${bg}`, ratio: contrast(color(tokens, fg), color(tokens, bg)) }))
-        .filter(({ ratio }) => ratio < minimum);
-    expect(failing([...text, ...onFills], 4.5)).toEqual([]);
-    expect(failing(marks, 3)).toEqual([]);
+    expect(failing(tokens, [...text, ...onFills], 4.5)).toEqual([]);
+    expect(failing(tokens, marks, 3)).toEqual([]);
   });
 }
+
+test("AA contrast of studyAid's own colors: its green as text, the highlight and the tracks", () => {
+  const pages = ["--color-layer", "--color-surface"];
+  const over = (names: string[]) => names.flatMap((fg) => pages.map((bg) => [fg, bg]));
+  const tracks = [1, 2, 3, 4, 5, 6].map((place) => `--color-track-${place}`);
+  for (const theme of ["studyAid light", "studyAid dark"] as const) {
+    const green = [...over(["--color-accent", "--color-link", "--color-link-hover"]), ["--color-accent", "--color-selected"]];
+    expect(failing(themes[theme], [...green, ["--color-highlight-text", "--color-highlight-tint"]], 4.5)).toEqual([]);
+    expect(failing(themes[theme], over(["--color-highlight", ...tracks]), 3)).toEqual([]);
+  }
+});
+
+test("AA contrast of code, also on the lines a diff adds and removes", () => {
+  const over = ["--color-surface", "--color-layer", "--color-control", "--color-success-tint", "--color-danger-tint"];
+  for (const tokens of Object.values(themes)) {
+    const code = Object.keys(tokens).filter((name) => name.startsWith("--color-code-"));
+    expect(code).toHaveLength(9);
+    expect(failing(tokens, code.flatMap((fg) => over.map((bg) => [fg, bg])), 4.5)).toEqual([]);
+  }
+});
 
 // RNF-13: no hand-written color, radius, shadow or spacing outside tokens.css. Allowed: 1px in the visually-hidden
 // pattern, and the px of @media and @container queries, where var() can't go.

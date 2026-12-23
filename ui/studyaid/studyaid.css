@@ -1,0 +1,165 @@
+/* studyAid's frame. It fills the content and each screen scrolls by itself: a page's column is the screen's own. */
+.study {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  /* The box its floating cards stay in. */
+  position: relative;
+  /* The page's sizes come from the body, above the ones this theme scales. */
+  font-size: var(--font-size-md);
+}
+
+.study * {
+  scrollbar-color: var(--color-scrollbar) transparent;
+}
+
+.study ::selection {
+  background: var(--color-selection);
+}
+
+/* MathLive's text for screen readers, placed against the page, would stretch it. */
+.study math-field {
+  position: relative;
+}
+
+.study-page {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* One column and one title size for every page. */
+.study .view {
+  gap: var(--space-5);
+  max-width: calc(var(--page-max-width) + 2 * var(--space-6));
+  padding: var(--space-8) var(--space-6) var(--space-12);
+}
+
+.study .view-header {
+  align-items: center;
+}
+
+:where(.study) h1 {
+  font-size: var(--font-size-figure);
+}
+
+:where(.study) h1:focus-visible {
+  outline-offset: var(--space-1);
+}
+
+.study-header {
+  display: flex;
+  flex: none;
+  gap: var(--space-6);
+  align-items: center;
+  min-height: var(--study-header-height);
+  padding-inline: var(--space-6);
+  border-block-end: var(--border-width) solid var(--color-border);
+}
+
+.study-brand {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--color-text);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-section);
+  font-weight: var(--font-weight-medium);
+}
+
+.study-nav {
+  display: flex;
+  flex: 1;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.study-nav-link {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  box-sizing: border-box;
+  min-height: var(--row-control-height);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-item);
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-medium);
+}
+
+.study-nav-link:hover {
+  background: var(--color-subtle-hover);
+  color: var(--color-text);
+}
+
+.study-nav-link[aria-current="page"] {
+  background: var(--color-selected);
+  color: var(--color-accent);
+}
+
+.study-gear {
+  margin-inline-start: auto;
+}
+
+/* The server went while something is open: said above it. */
+.study-banner {
+  display: flex;
+  flex: none;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2) var(--space-6);
+  background: var(--color-warning-tint);
+  color: var(--color-warning);
+  font-weight: var(--font-weight-medium);
+}
+
+.action-error {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  margin: 0;
+  color: var(--color-danger);
+}
+
+/* What the toasts, which are fixed, take for the window: the module, and not the rest of Nexus. */
+.study-notices {
+  position: absolute;
+  z-index: var(--z-popover);
+  inset: 0;
+  contain: layout;
+  pointer-events: none;
+}
+
+.study-notices [data-sonner-toast] {
+  pointer-events: auto;
+}
+
+/* sonner's own names, with more weight than its sheet, which comes after this one. */
+.study .study-toasts[data-sonner-toaster] {
+  --normal-bg: var(--color-surface);
+  --normal-text: var(--color-text);
+  --normal-border: var(--color-border);
+  --border-radius: var(--radius-lg);
+}
+
+.study .study-toasts [data-sonner-toast][data-styled="true"] {
+  flex-wrap: wrap;
+  font-family: var(--font-family);
+  font-size: var(--font-size-label);
+}
+
+/* A whole line for its text; its button goes under it. */
+.study .study-toasts [data-sonner-toast][data-styled="true"] [data-content] {
+  flex-basis: 75%;
+}
+
+.study .study-toasts[data-sonner-toaster] [data-description] {
+  color: var(--color-text-muted);
+}
+
+.study .study-toasts [data-sonner-toast][data-styled="true"] [data-button] {
+  height: auto;
+  min-height: var(--space-6);
+  font-size: var(--font-size-sm);
+}

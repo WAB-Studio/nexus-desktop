@@ -1,0 +1,67 @@
+/* The module's motion, over the tokens: named animations a screen puts on by class. Sober and short, and nothing loops;
+   with reduced motion the tokens are zero and all happens at once. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--distance-rise));
+  }
+}
+
+/* Opacity alone, for a page or a tab: a transform would carry the floating cards along, and the code editor measures
+   its place as it mounts. */
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(var(--distance-pop)) scale(0.98);
+  }
+}
+
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Content that appears; `rise-list` for each child in turn, the first eight apart and the rest with the eighth. */
+.rise,
+.rise-list > * {
+  animation: rise var(--duration-enter) var(--ease-enter) backwards;
+}
+
+.rise-list > * {
+  animation-delay: calc((min(sibling-index(), 9) - 1) * var(--duration-stagger));
+}
+
+.fade {
+  animation: fade var(--duration-enter) var(--ease-enter) backwards;
+}
+
+/* A surface over the page. */
+.pop {
+  animation: pop var(--duration-enter) var(--ease-enter) backwards;
+}
+
+/* A panel beside the page, from the edge it is at. */
+.slide-from-end {
+  --from: var(--distance-slide);
+  animation: slide var(--duration-slide) var(--ease-enter) backwards;
+}
+
+/* A quantity, so the eye reads how much. */
+.fill {
+  transform-origin: left;
+  animation: fill var(--duration-fill) var(--ease-enter) backwards;
+}

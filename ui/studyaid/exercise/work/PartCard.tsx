@@ -1,0 +1,54 @@
+// A part: what it asks and what it plays, its answer, and what the grading says of it. Each way to answer has its file,
+// which draws its answer inside a `PartCard`.
+import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import type { DiagnosticResult } from "studyaid-client/api";
+import { PartAnswerContext, type PartAnswer } from "../../common/FillableTable";
+import { Player } from "../../common/Player";
+import { StudyMarkdown } from "../../common/StudyMarkdown";
+import { api, media } from "../../data/client";
+import type { Typing } from "../../keyboard/typing";
+import { useExercise } from "../contracts";
+import { PartBadge } from "../submission/PartState";
+import { HeardText } from "./HeardText";
+import { plays, type Part } from "./workFile";
+
+export interface PartProps {
+  part: Part;
+  onChange: (change: (part: Part) => Part) => void;
+  /** Closed, being graded, or already met. */
+  readOnly: boolean;
+  /** How its box is typed, in a language that needs it. */
+  typing: Typing | null;
+  /** A closed diagnostic's answer to it. */
+  result?: DiagnosticResult;
+}
+
+export function PartCard({ part, note, answer = null, children }: {
+  part: Part;
+  /** Beside how it stands. */
+  note?: ReactNode;
+  /** The tables of what it asks are its answer. */
+  answer?: PartAnswer | null;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation("exercise");
+  const { detail, closed } = useExercise();
+  const { id } = detail.exercise;
+  const name = t("part", { part: part.id });
+  return (
+    <section aria-label={name} className="panel part">
+      <header className="part-head">
+        <h2>
+          {name} <PartBadge part={part.id} /> {note}
+        </h2>
+      </header>
+      <PartAnswerContext value={answer}>
+        <StudyMarkdown math text={part.ask} className="part-ask" />
+      </PartAnswerContext>
+      {plays(part) && <Player url={() => media.part(id, part.id)} heard={() => api.heardPart(id, part.id)} language={detail.targetLanguage} />}
+      {children}
+      {closed && plays(part) && <HeardText part={part.id} />}
+    </section>
+  );
+}

@@ -1,10 +1,58 @@
 {
   "name": "studyAid",
-  "starting": "Arrancando el servidor local · la primera vez tarda un poco",
-  "errors": {
-    "not_installed": "studyAid no está instalado en este PC. Instálalo desde su repositorio (su acceso directo de Windows) y ábrelo de nuevo.",
-    "start_failed": "studyAid no arrancó. Su registro está en WSL, en ~/.local/state/studyaid/start.log.",
-    "port_taken": "Otro programa está usando el puerto de studyAid, así que Nexus no lo abre ahí. Cierra ese programa y abre studyAid de nuevo."
+  "view": {
+    "link": {
+      "unreachable": {
+        "title": "No se puede conectar con studyAid",
+        "hint": "Revisa la conexión a internet y que la red privada (VPN) de este PC esté activa."
+      },
+      "restarting": {
+        "title": "studyAid se está reiniciando",
+        "hint": "Vuelve solo en un momento."
+      },
+      "failed": {
+        "title": "studyAid falló",
+        "hint": "El servidor respondió con un error. Prueba de nuevo en un momento."
+      },
+      "sign_in_required": {
+        "title": "Vuelve a iniciar sesión",
+        "hint": "studyAid ya no acepta esta sesión. Cierra sesión y vuelve a entrar en Configuración › Cuenta."
+      },
+      "not_allowed": {
+        "title": "Esta cuenta no es de un estudiante",
+        "hint": "Pide a quien administra studyAid que la agregue."
+      },
+      "update_required": {
+        "title": "Actualiza Nexus",
+        "hint": "Esta versión ya no funciona con studyAid. La actualización está en Configuración › Sistema."
+      },
+      "test_run": {
+        "title": "studyAid no está en esta prueba",
+        "hint": "No se le dio a Nexus su servidor con datos de ejemplo."
+      }
+    },
+    "settings": "Abrir Configuración",
+    "voice": {
+      "coming": "Descargando la voz…",
+      "failed": "No se pudo descargar la voz.",
+      "none": "studyAid no tiene voz para este idioma."
+    },
+    "notSent": "No se envió nada. Puedes enviarlo de nuevo.",
+    "manualAgain": "studyAid lo intenta de nuevo por su cuenta mañana, o cuando cierres un ejercicio del curso.",
+    "lost": {
+      "line": "«{{file}}» no llegó a studyAid: su ejercicio ya no existe.",
+      "open": "Ver lo que escribiste",
+      "discard": "Descartar",
+      "ask": "¿Descartar «{{file}}»?",
+      "final": "Lo que escribiste no se puede recuperar."
+    }
+  },
+  "quit": {
+    "title": "¿Salir de Nexus?",
+    "submission": "studyAid está corrigiendo tu entrega. Si sales ahora no se registra nada y tendrás que enviarla de nuevo.",
+    "close": "studyAid está cerrando un ejercicio. Si sales ahora, terminará cuando vuelvas a abrir Nexus.",
+    "leave": "Salir",
+    "stay": "Quedarme"
   },
   "reminder": {
     "title": "studyAid",
@@ -18,6 +66,7 @@
     "open": "Abrir studyAid"
   },
   "settings": {
+    "background": "Mientras Nexus esté abierto, studyAid prepara ejercicios y manuales por su cuenta con tu Claude, dentro del límite de tu plan.",
     "legend": "Estudio",
     "reminder": "Recordatorio de estudio",
     "goals": "Metas de studyAid",

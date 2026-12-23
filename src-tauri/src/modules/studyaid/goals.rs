@@ -1,21 +1,20 @@
-//! RF-60: the week as studyAid plans it, read from its local API while its view is open (`GET /api/weekly`,
-//! `/api/focus/budget`, `/api/exercises`, `/api/cards/due`) and kept in the store, so the reminder and Settings have
-//! it while the view is closed. Hours studied come from the sessions Nexus already keeps (RF-45).
+//! RF-60: the week as studyAid plans it, read from its server (`GET /api/weekly`, `/api/focus/budget`,
+//! `/api/exercises`, `/api/cards/due`) and kept in the store, so the reminder and Settings have it while the server
+//! can't be reached. Hours studied come from the sessions Nexus already keeps (RF-45).
 
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use chrono::{Datelike, NaiveDate};
-use reqwest::Client;
-use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tauri::{AppHandle, Manager, Url};
+use tauri::{AppHandle, Manager};
 
-use super::server;
-use super::sessions::{TIMEOUT, TOKEN_HEADER};
+use super::runtime;
 use crate::adapters::store::SqlCipherStore;
+use crate::adapters::studyaid::Backend;
+use crate::core::background::BackgroundJobs;
 use crate::modules::timelog::summary::{day_of, period_of};
 use crate::ports::PortError;
 use crate::ports::activity::ActivityStore;
@@ -137,17 +136,12 @@ struct Cards {
     due: u32,
 }
 
-/// Reads the week from studyAid at `web` and keeps it.
-pub async fn read(
-    http: &Client,
-    web: &Url,
-    key: &str,
-    store: &dyn ActivityStore,
-) -> Result<StudyGoals, PortError> {
-    let weekly: Weekly = get(http, web, key, "api/weekly").await?;
-    let budget: Budget = get(http, web, key, "api/focus/budget").await?;
-    let exercises: Exercises = get(http, web, key, "api/exercises").await?;
-    let cards: Cards = get(http, web, key, "api/cards/due").await?;
+/// Reads the week from studyAid and keeps it.
+pub async fn read(backend: &Backend, store: &dyn ActivityStore) -> Result<StudyGoals, PortError> {
+    let weekly: Weekly = backend.read("/api/weekly").await?;
+    let budget: Budget = backend.read("/api/focus/budget").await?;
+    let exercises: Exercises = backend.read("/api/exercises").await?;
+    let cards: Cards = backend.read("/api/cards/due").await?;
     let mut open = HashMap::<String, u32>::new();
     for exercise in exercises.open.iter().filter(|e| e.on_hold.is_null()) {
         *open.entry(exercise.track.clone()).or_default() += 1;
@@ -182,7 +176,7 @@ pub struct Summary {
     pub reviews: u32,
 }
 
-/// Read again if studyAid runs, else as last read; none before studyAid was ever read.
+/// Read again if the server answers, else as last read; none before studyAid was ever read.
 pub async fn summary(app: &AppHandle) -> Option<Summary> {
     refresh(app).await;
     let store = app.state::<Arc<SqlCipherStore>>().inner().clone();
@@ -195,42 +189,16 @@ pub async fn summary(app: &AppHandle) -> Option<Summary> {
     })
 }
 
-/// Reads the week again if studyAid runs; otherwise what was kept stays.
+/// Reads the week again; when it can't, what was kept stays. Not in a test run, whose server is a fake one.
 pub async fn refresh(app: &AppHandle) {
-    if let Some((web, key)) = server::api(app).await {
-        sync(app, &web, &key).await;
+    let jobs = app.state::<BackgroundJobs>();
+    let paused = jobs.gate().await;
+    if *paused || !runtime::ready(app) {
+        return;
     }
-}
-
-/// Reads the week from studyAid at `web` into the store. When it starts and before it stops, like its sessions.
-pub async fn sync(app: &AppHandle, web: &Url, key: &str) {
+    let backend = app.state::<Arc<Backend>>().inner().clone();
     let store = app.state::<Arc<SqlCipherStore>>().inner().clone();
-    if let Err(e) = read(&Client::new(), web, key, store.as_ref()).await {
+    if let Err(e) = read(&backend, store.as_ref()).await {
         log::info!("studyAid goals not read: {e}");
     }
-}
-
-async fn get<T: DeserializeOwned>(
-    http: &Client,
-    web: &Url,
-    key: &str,
-    path: &str,
-) -> Result<T, PortError> {
-    let response = http
-        .get(web.join(path).expect("valid path"))
-        .header(TOKEN_HEADER, key)
-        .timeout(TIMEOUT)
-        .send()
-        .await
-        .map_err(|e| PortError::Unavailable(e.to_string()))?;
-    if !response.status().is_success() {
-        return Err(PortError::Unavailable(format!(
-            "studyAid {path}: {}",
-            response.status()
-        )));
-    }
-    response
-        .json()
-        .await
-        .map_err(|e| PortError::Failed(format!("studyAid {path}: {e}")))
 }
