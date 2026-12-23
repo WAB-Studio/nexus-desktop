@@ -4,6 +4,7 @@ import { Outlet, useLocation, useMatches, useNavigate, type NavigateFunction } f
 import { Toaster } from "sonner";
 import { openLink } from "../api/links";
 import { Button } from "../common/Button";
+import { inEditor } from "../common/code/inEditor";
 import { Skeleton } from "../common/Skeleton";
 import { useView } from "../journey/journey";
 import { ViewBoundary } from "../window/ViewBoundary";
@@ -40,6 +41,7 @@ function Frame() {
   useLanguage(useStatus().data?.language);
   useView("studyaid", name);
   useBackKeys(navigate);
+  useSelectAll();
   useActivityLog(root);
   useZoom();
 
@@ -138,4 +140,23 @@ function useBackKeys(navigate: NavigateFunction) {
       window.removeEventListener("mouseup", onMouse);
     };
   }, [navigate]);
+}
+
+/** Ctrl+A outside a box takes the text the last press was in, or nothing: never the whole interface. */
+function useSelectAll() {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      // By its number, as Windows does: with Russian letters its `key` is not an A.
+      if (event.defaultPrevented || !event.ctrlKey || event.altKey || event.shiftKey || event.keyCode !== 65) return;
+      const target = event.target as Element;
+      if (target.closest("textarea, input:not([type=checkbox], [type=radio]), math-field, [contenteditable=true]") || inEditor(target)) return;
+      event.preventDefault();
+      const selection = getSelection();
+      const place = selection?.anchorNode?.parentElement;
+      const text = place?.closest(".book") ?? place?.closest(".markdown, .log");
+      if (text) selection!.selectAllChildren(text);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 }
