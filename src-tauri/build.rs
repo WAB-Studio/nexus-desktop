@@ -107,6 +107,8 @@ const COMMANDS: &[&str] = &[
     "inbox_reject",
     "inbox_card",
     "save_recipient",
+    "inbox_notes",
+    "dismiss_inbox_note",
     "gmail_accounts",
     "gmail_add",
     "gmail_remove",

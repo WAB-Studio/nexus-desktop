@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "inbox",
-  "description": "Main window: HomeFund's Inbox, its edit card (corrected by text, saved with confirm), its review with Claude (RF-61) and its events",
+  "description": "Main window: HomeFund's Inbox and Nexus's own notes in it (RF-46), its edit card (corrected by text, saved with confirm), its review with Claude (RF-61) and its events",
   "webviews": ["main"],
   "permissions": [
     "allow-inbox-list",
@@ -10,6 +10,8 @@
     "allow-inbox-reject",
     "allow-inbox-card",
     "allow-save-recipient",
+    "allow-inbox-notes",
+    "allow-dismiss-inbox-note",
     "allow-review-open",
     "allow-review-send",
     "allow-review-apply",

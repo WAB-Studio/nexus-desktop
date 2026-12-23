@@ -65,6 +65,24 @@ fn no_website_has_a_capability() {
     assert!(!all.is_empty());
 }
 
+/// Without one, Tauri refuses it to Nexus's own pages too. The build checks that what a capability allows is in `build.rs`.
+#[test]
+fn every_command_is_allowed_to_some_page() {
+    let all = capabilities();
+    let allowed: Vec<_> = all.iter().flat_map(|c| labels(c, "permissions")).collect();
+    let lib = include_str!("../../src/lib.rs");
+    let (_, handler) = lib.split_once("generate_handler![").unwrap();
+    let (list, _) = handler.split_once(']').unwrap();
+    let commands = list
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("commands::")?.strip_suffix(','))
+        .map(|path| path.rsplit("::").next().unwrap().replace('_', "-"));
+    let refused: Vec<_> = commands
+        .filter(|name| !allowed.contains(&format!("allow-{name}").as_str()))
+        .collect();
+    assert_eq!(refused, [""; 0]);
+}
+
 #[test]
 fn the_app_pages_csp_loads_nothing_from_the_web() {
     let conf: Value = serde_json::from_str(include_str!("../../tauri.conf.json")).unwrap();
