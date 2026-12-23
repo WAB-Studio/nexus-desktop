@@ -99,12 +99,24 @@
   font-weight: var(--font-weight-strong);
 }
 
+/* One line in the bubble: what does not fit is in its tooltip. */
+.exercise-bubble > .exercise-track {
+  flex-wrap: nowrap;
+}
+
+.exercise-names {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .exercise-topic {
   font-weight: var(--font-weight-medium);
 }
 
 .exercise-depth {
   display: inline-flex;
+  flex: none;
   gap: var(--space-2);
   align-items: center;
   margin-inline-start: auto;

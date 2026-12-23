@@ -129,8 +129,10 @@ function OpenExercise({ exercise, current }: { exercise: ListedExercise; current
       <CourseLogo track={track} level={names.level} size="lg" />
       <Link to={`/exercises/${id}`} className="exercise-bubble" data-current={current}>
         <span className="exercise-track">
-          <span>{names.track}</span>
-          {names.topic && <span className="exercise-topic">· {names.topic}</span>}
+          <span className="exercise-names" title={names.topic ? `${names.track} · ${names.topic}` : undefined}>
+            {names.track}
+            {names.topic && <span className="exercise-topic"> · {names.topic}</span>}
+          </span>
           <span className="exercise-depth">
             <DepthBars reached={depth} color={color} />
             {DEPTH_NAMES[depth]}

@@ -1,11 +1,13 @@
 /* The home: the exercises, and beside them the week, the courses and the news, or under them where there is no room. */
 .home {
+  /* Room in the week's card for its courses beside the ring. */
+  --home-aside: calc(var(--side-column-width) + var(--space-12) + var(--space-3));
   container-type: inline-size;
 }
 
 .home-columns {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--side-column-width);
+  grid-template-columns: minmax(0, 1fr) var(--home-aside);
   align-items: start;
 }
 
@@ -13,7 +15,7 @@
   gap: var(--space-8);
 }
 
-@container (max-width: 900px) {
+@container (max-width: 960px) {
   .home-columns {
     grid-template-columns: minmax(0, 1fr);
   }

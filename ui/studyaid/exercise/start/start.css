@@ -22,6 +22,10 @@
 .statement .rich-markdown,
 .problem .rich-markdown {
   font-size: var(--font-size-input);
+  line-height: var(--line-height-study);
+}
+
+:is(.statement, .problem) .rich-markdown pre {
   line-height: var(--line-height-loose);
 }
 
