@@ -1,6 +1,7 @@
 import addIcon from "@fluentui/svg-icons/icons/add_16_regular.svg?raw";
 import removeIcon from "@fluentui/svg-icons/icons/dismiss_16_regular.svg?raw";
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { decimalSeparator } from "studyaid-client/i18n";
 import { Button } from "../../../common/Button";
@@ -15,6 +16,7 @@ export function FormulaPart({ part, onChange, readOnly }: PartProps) {
   const [keys, setKeys] = useState(() => part.steps.map((_, index) => index));
   const next = useRef(part.steps.length);
   const add = useRef<HTMLButtonElement>(null);
+  const steps = useRef<HTMLOListElement>(null);
   const field = (label: string, placeholder: string, value: string, change: (latex: string) => void) => (
     <FormulaField
       value={value}
@@ -32,7 +34,7 @@ export function FormulaPart({ part, onChange, readOnly }: PartProps) {
       <div className="part-steps">
         {part.steps.length > 0 && <h3>{t("work.steps")}</h3>}
         {part.steps.length > 0 && (
-          <ol>
+          <ol ref={steps}>
             {part.steps.map((step, index) => (
               <li key={keys[index]} className="rise">
                 <span className="part-step-number" aria-hidden>
@@ -65,8 +67,12 @@ export function FormulaPart({ part, onChange, readOnly }: PartProps) {
             ref={add}
             className="button button-small button-ghost"
             onClick={() => {
-              setKeys([...keys, next.current++]);
-              onChange((part) => ({ ...part, steps: [...part.steps, ""] }));
+              // To write in it at once.
+              flushSync(() => {
+                setKeys([...keys, next.current++]);
+                onChange((part) => ({ ...part, steps: [...part.steps, ""] }));
+              });
+              steps.current?.querySelector<HTMLElement>("li:last-child math-field")?.focus();
             }}
           >
             <Icon svg={addIcon} small />
