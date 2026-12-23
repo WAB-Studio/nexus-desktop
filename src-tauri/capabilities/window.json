@@ -3,5 +3,5 @@
   "identifier": "window",
   "description": "Main window: lay each app's website over the content area, its zoom and studyAid's",
   "webviews": ["main"],
-  "permissions": ["allow-show-web-view", "allow-hide-web-views", "allow-web-zoom", "allow-reset-web-zoom", "allow-step-web-zoom", "core:webview:allow-set-webview-zoom"]
+  "permissions": ["allow-show-web-view", "allow-hide-web-views", "allow-web-zoom", "allow-reset-web-zoom", "allow-step-web-zoom", "allow-zoom-window"]
 }

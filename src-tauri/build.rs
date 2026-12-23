@@ -120,6 +120,7 @@ const COMMANDS: &[&str] = &[
     "web_zoom",
     "reset_web_zoom",
     "step_web_zoom",
+    "zoom_window",
     "settings",
     "appearance",
     "set_language",

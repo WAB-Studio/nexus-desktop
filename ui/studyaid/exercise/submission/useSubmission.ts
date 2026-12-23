@@ -1,5 +1,5 @@
 // The submission, its one revision and the close: flows of the core, which go on with the window closed. Nothing is sent
-// over work that is not saved, and one that was not sent, or is cut, says so until the server is back or it is sent again.
+// over work that is not saved, and one that was not sent says so until the server is back; one that is cut, until it is sent again.
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -33,11 +33,13 @@ export function useSubmission(exerciseId: string, { flush, prepareTurn }: Pick<E
   const [unsaved, setUnsaved] = useState<Error | null>(null);
   const [seen, setSeen] = useState<Error | null>(null);
   const failed = unsaved ?? error;
-  // The server said nothing against it: it did not get there, or was lost on its way.
+  // The server said nothing against it: it did not get there, or was lost on its way (`cut`).
   const lost = [undefined, 410].includes((failed as ApiError | null)?.status);
+  const cut = lost && !!taken && !unsaved;
   const up = useLink().state === "up";
   useEffect(() => {
-    if (up && lost) setSeen(failed);
+    // One that was cut had begun: they read that it has to be sent again, wherever they were.
+    if (up && lost && !cut) setSeen(failed);
   }, [up]);
 
   /** Before asking anything of the student: whether their work is saved. */
@@ -70,7 +72,7 @@ export function useSubmission(exerciseId: string, { flush, prepareTurn }: Pick<E
 
   const why = (failed: Error) => {
     if (!lost) return failed.message;
-    return taken && !unsaved ? t(`submission.cut.${taken}`) : `${t("studyaid.view.notSent", { ns: "translation" })} ${failed.message}`;
+    return cut ? t(`submission.cut.${taken}`) : `${t("studyaid.view.notSent", { ns: "translation" })} ${failed.message}`;
   };
 
   return {

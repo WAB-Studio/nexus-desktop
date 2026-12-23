@@ -120,19 +120,19 @@ test("studyAid zooms as a website does, and the rest of Nexus stays at 100 % (RF
     if (cmd === "web_zoom") return percent;
     if (cmd === "step_web_zoom") percent += (args as { closer: boolean }).closer ? 10 : -10;
     if (cmd === "step_web_zoom") return emit("web-zoom", { module: "studyaid", percent });
-    if (cmd === "plugin:webview|set_webview_zoom") return window.push((args as { value: number }).value * 100);
+    if (cmd === "zoom_window") return window.push((args as { percent: number }).percent);
   });
   const inbox = await sidebarEntry(nexus.t("inbox.title"));
   await openStudyAid();
   const nav = await screen.findByRole("navigation", { name: "studyAid" });
-  await waitFor(() => expect(window.at(-1)).toBeCloseTo(110));
+  await waitFor(() => expect(window.at(-1)).toBe(110));
   fireEvent.keyDown(nav, { key: "+", ctrlKey: true });
-  await waitFor(() => expect(window.at(-1)).toBeCloseTo(120));
+  await waitFor(() => expect(window.at(-1)).toBe(120));
   // Half a notch, twice; without Ctrl it scrolls.
   fireEvent.wheel(nav, { deltaY: 200 });
   fireEvent.wheel(nav, { deltaY: 50, ctrlKey: true });
   fireEvent.wheel(nav, { deltaY: 50, ctrlKey: true });
-  await waitFor(() => expect(window.at(-1)).toBeCloseTo(110));
+  await waitFor(() => expect(window.at(-1)).toBe(110));
   fireEvent.click(inbox);
   await waitFor(() => expect(window.at(-1)).toBe(100));
   fireEvent.keyDown(inbox, { key: "+", ctrlKey: true });

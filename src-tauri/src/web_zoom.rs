@@ -69,8 +69,8 @@ fn set(app: &AppHandle, module: &str, percent: u32) -> Result<(), SettingsError>
     Ok(())
 }
 
-/// On the website `label`, if open.
-fn apply(app: &AppHandle, label: &str, percent: u32) {
+/// On the webview `label`, if open.
+pub fn apply(app: &AppHandle, label: &str, percent: u32) {
     // Off WebView2's zoom event, like the focus change in `main_window::focus_sidebar`.
     let (app, label) = (app.clone(), label.to_string());
     tauri::async_runtime::spawn(async move {

@@ -36,3 +36,9 @@ pub fn reset_web_zoom(app: AppHandle, module: String) -> Result<(), SettingsErro
 pub fn step_web_zoom(app: AppHandle, module: String, closer: bool) -> Result<(), SettingsError> {
     web_zoom::step(&app, &module, closer)
 }
+
+/// The main window's own zoom, while the view on screen has one.
+#[tauri::command]
+pub fn zoom_window(app: AppHandle, percent: u32) {
+    web_zoom::apply(&app, main_window::LABEL, percent);
+}
