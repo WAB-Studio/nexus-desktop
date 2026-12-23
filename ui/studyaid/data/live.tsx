@@ -10,6 +10,8 @@ import { api, keys } from "./client";
 import { follow } from "./follow";
 
 const KEEP = 50;
+/** How often what shows is asked again while the server answers and its news do not come. */
+const WITHOUT_NEWS_MS = 15_000;
 /** Only for now: these change something on screen and are not listed. */
 const TRANSIENT = new Set(["generation_updated", "error_logged", "language_changed"]);
 
@@ -96,6 +98,13 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       void queries.invalidateQueries(first ? { queryKey: keys.generation } : undefined);
     });
   }, [queries]);
+
+  const without = link.state === "up" && link.news === false;
+  useEffect(() => {
+    if (!without) return;
+    const timer = setInterval(() => void queries.invalidateQueries(), WITHOUT_NEWS_MS);
+    return () => clearInterval(timer);
+  }, [queries, without]);
 
   useEffect(() => {
     const listening = onNews((news) => {

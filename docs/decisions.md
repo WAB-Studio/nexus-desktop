@@ -356,7 +356,8 @@ component and reaches every instance.
 - What needs an agent is a flow, which the core runs: `useFlow` where a screen shows it (it finds it again after the
   window was closed), `flowValue` where only its answer matters.
 - The link (`modules/studyaid/news.rs`) is down only when the server does not answer. Its news alone failing leaves it up,
-  with `news` false, and it tries again; when they come back everything is asked again, as after a cut.
+  with `news` false, and it tries again; meanwhile what shows is asked for every 15 s, and when they come back everything is
+  asked again, as after a cut.
 - What an agent looks at before the student (`preview_blocks`, `save_logos`) is drawn by `ui/studyaid/draw/` with the
   screens' own components, in a window that never shows (`modules/studyaid/draw.rs`): the page loads anew for each, one at a
   time, and the window closes after 2 min. What the agent wrote may hold anything: a logo is only ever an `<img>`.

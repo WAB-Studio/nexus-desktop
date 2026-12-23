@@ -103,6 +103,10 @@ impl News {
                 }
             };
             log::info!("studyAid: news ended: {ended}");
+            // One that lasted: the next try comes soon. A try that never connected may take as long.
+            if self.link() == (Link::Up { news: true }) && started.elapsed() > delay {
+                delay = FIRST_RETRY;
+            }
             let down = self.down(backend, ended).await;
             let link = match &down {
                 None => Link::Up { news: false },
@@ -111,10 +115,6 @@ impl News {
                 },
             };
             self.say(link, &on);
-            // One that lasted: the next try comes soon.
-            if started.elapsed() > MAX_RETRY {
-                delay = FIRST_RETRY;
-            }
             // Only an update, another account or another test run helps: no use trying by itself.
             let settled = matches!(
                 down,
