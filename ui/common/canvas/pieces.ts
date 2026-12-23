@@ -81,9 +81,13 @@ function shapes(id: PieceId, label: string, x: number, y: number, replicas: numb
 /** Puts a piece in the `placed`-th place of a grid round the middle of the view, selected, as one step to undo. */
 export function addPiece(api: ExcalidrawImperativeAPI, id: PieceId, label: string, replicas: number, placed: number) {
   const { scrollX, scrollY, width, height, zoom } = api.getAppState();
-  const slot = placed % (COLUMNS * ROWS);
-  const x = -scrollX + width / 2 / zoom.value + ((slot % COLUMNS) - COLUMNS / 2) * (W + GAP);
-  const y = -scrollY + height / 2 / zoom.value + (Math.floor(slot / COLUMNS) - ROWS / 2) * (H + GAP);
+  // Only as many as the view shows whole, or a narrow one would hide the first.
+  const fit = (most: number, room: number, each: number) => Math.max(1, Math.min(most, Math.floor(room / zoom.value / (each + GAP))));
+  const columns = fit(COLUMNS, width, W);
+  const rows = fit(ROWS, height, H);
+  const slot = placed % (columns * rows);
+  const x = -scrollX + width / 2 / zoom.value + ((slot % columns) - columns / 2) * (W + GAP);
+  const y = -scrollY + height / 2 / zoom.value + (Math.floor(slot / columns) - rows / 2) * (H + GAP);
   if (!api.getFiles()[fileOf(id)]) api.addFiles([iconFile(id)]);
   const created = convertToExcalidrawElements(shapes(id, label, x, y, replicas));
   api.updateScene({
