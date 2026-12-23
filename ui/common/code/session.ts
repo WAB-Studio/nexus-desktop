@@ -45,6 +45,8 @@ export class Session {
       fontFamily,
       minimap: { enabled: false },
       scrollBeyondLastLine: false,
+      // Enter is always a new line; Tab takes the suggestion.
+      acceptSuggestionOnEnter: "off",
       // At its end, or with nothing to scroll, the wheel is the page's. Only taken as it is made.
       scrollbar: { alwaysConsumeMouseWheel: false },
       tabSize: 4,
