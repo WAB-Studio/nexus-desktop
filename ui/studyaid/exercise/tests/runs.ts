@@ -77,8 +77,10 @@ export class Runner {
     this.stopping = false;
     this.set({ position: 0, error: null, stopped: false, taken: false, alone: null, tests: null, ...start, running: true, count: this.run.count + 1 });
     let ended = false;
+    let saved = false;
     try {
       await flush();
+      saved = true;
       if (this.stopping) return this.set({ stopped: true });
       for await (const event of open()) {
         if (event.event === "output") this.print(event.data.text);
@@ -94,7 +96,7 @@ export class Runner {
       // The server went in the middle of it.
       if (!ended) throw failure({ code: "failed" });
     } catch (error) {
-      this.set({ error: (error as Error).message, taken: (error as ApiError).status === 409 });
+      this.set({ error: (error as Error).message, taken: saved && (error as ApiError).status === 409 });
     } finally {
       this.set({ running: false, position: 0 });
     }
