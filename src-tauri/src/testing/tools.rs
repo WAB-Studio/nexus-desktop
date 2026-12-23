@@ -20,7 +20,7 @@ use tauri_plugin_updater::UpdaterExt;
 use super::catalog::{MAX_WAIT, tools};
 use super::hearing::Speech;
 use super::keys::{self, Keys, type_in_nexus};
-use super::{Scenario, TestMcp, reset, studyaid};
+use super::{Scenario, Target, TestMcp, reset, studyaid};
 use crate::adapters::deepgram::Deepgram;
 use crate::adapters::session::Session;
 use crate::adapters::windows::desktop;
@@ -63,7 +63,7 @@ impl<R: Runtime> Tester<R> {
                     return Err(failed("no Nexus window is open"));
                 }
                 let (nodes, cut) = blocking(move || desktop::tree(&windows)).await?;
-                *test.targets.lock().unwrap() = nodes.iter().map(|node| node.rect).collect();
+                *test.targets.lock().unwrap() = targets(&nodes);
                 let mut text = render(&nodes);
                 if cut {
                     text += "\n… cut: the tree was too deep, too large or too slow to read";
@@ -89,7 +89,7 @@ impl<R: Runtime> Tester<R> {
             }
             "scroll" => {
                 let at = self.point(args, &json!({ "x": 0.5, "y": 0.5 }))?;
-                let [.., height] = self.element(args)?;
+                let [[.., height], _] = self.element(args)?;
                 let pixels = args["pages"].as_f64().unwrap_or(1.0) * f64::from(height);
                 let pixels = pixels / self.scale();
                 blocking(move || desktop::scroll(at, pixels)).await?;
@@ -245,8 +245,8 @@ impl<R: Runtime> Tester<R> {
             .is_some_and(|w| w.is_visible().unwrap_or(false))
     }
 
-    /// Where the element `ref` of the last `ui_tree` is.
-    fn element(&self, args: &Value) -> Result<[i32; 4], PortError> {
+    /// Where the element `ref` of the last `ui_tree` is, and its window.
+    fn element(&self, args: &Value) -> Result<Target, PortError> {
         let test = self.0.state::<TestMcp>();
         let targets = test.targets.lock().unwrap();
         let target = args["ref"]
@@ -255,20 +255,29 @@ impl<R: Runtime> Tester<R> {
         target.ok_or_else(|| failed("unknown ref: call ui_tree first"))
     }
 
-    /// A point of that element, `{ x, y }` from 0 to 1, on the screen: only with Nexus in front, as it gets the input.
+    /// A point of that element, `{ x, y }` from 0 to 1, on the screen: only with Nexus in front and inside the
+    /// element's window, as what is there gets the input.
     fn point(&self, args: &Value, inside: &Value) -> Result<(i32, i32), PortError> {
         self.nexus_in_front()?;
-        let [left, top, width, height] = self.element(args)?;
+        let [[left, top, width, height], window] = self.element(args)?;
+        if width <= 0 || height <= 0 {
+            return Err(failed(
+                "that element has no size: use click_at on the one that holds it",
+            ));
+        }
         let along = |from: i32, length: i32, part: &Value| -> Result<i32, PortError> {
             let part = part.as_f64().filter(|part| (0.0..=1.0).contains(part));
             let part = part.ok_or_else(|| failed("x and y go from 0 to 1"))?;
             // Its last pixel, not the first one past it.
             Ok(from + (f64::from(length - 1) * part).round() as i32)
         };
-        Ok((
-            along(left, width, &inside["x"])?,
-            along(top, height, &inside["y"])?,
-        ))
+        let x = along(left, width, &inside["x"])?;
+        let y = along(top, height, &inside["y"])?;
+        let [left, top, width, height] = window;
+        if !(left..left + width).contains(&x) || !(top..top + height).contains(&y) {
+            return Err(failed("that place is outside its window: scroll to it"));
+        }
+        Ok((x, y))
     }
 
     /// Of the window in front: its pixels for each of the page's.
@@ -377,6 +386,18 @@ impl<R: Runtime> ServerHandler for Tester<R> {
         }
         .into())
     }
+}
+
+/// Each element with the window it is in: the last one with no depth.
+fn targets(nodes: &[desktop::Node]) -> Vec<Target> {
+    let mut window = [0; 4];
+    let mut target = |node: &desktop::Node| {
+        if node.depth == 0 {
+            window = node.rect;
+        }
+        [node.rect, window]
+    };
+    nodes.iter().map(&mut target).collect()
 }
 
 /// One line per element, indented by depth: `[ref] role "name" #automationId (x,y wxh) focused disabled`.

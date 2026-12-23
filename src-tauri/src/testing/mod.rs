@@ -89,13 +89,16 @@ struct Running {
     tasks: Vec<JoinHandle<()>>,
 }
 
+/// An element and its window: the left, top, width and height of each on the screen.
+type Target = [[i32; 4]; 2];
+
 #[derive(Default)]
 pub struct TestMcp {
     running: Mutex<Option<Running>>,
     /// Meetings the `two_meetings` scenario adds to what the OS reports.
     meetings: Mutex<Vec<DetectedMeeting>>,
-    /// Each element of the last `ui_tree`, by its ref: its left, top, width and height on the screen.
-    targets: Mutex<Vec<[i32; 4]>>,
+    /// Each element of the last `ui_tree`, by its ref.
+    targets: Mutex<Vec<Target>>,
     pub notices: Arc<Notices>,
     bar: BarState,
     speaker: hearing::Speaker,
