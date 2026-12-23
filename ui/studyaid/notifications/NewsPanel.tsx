@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { AppNotification, NotificationType } from "studyaid-client/api";
 import { StudyMarkdown } from "../common/StudyMarkdown";
+import { useExercises } from "../home/useExercises";
 import { useLink, useNews } from "../data/live";
 import { firstLine, reviewed } from "../lib/notifications";
 import { timeAgo } from "../lib/time";
@@ -96,13 +97,14 @@ function News({ news }: { news: AppNotification }) {
   const { t } = useTranslation("settings");
   const { type, ts, exerciseId, track, text } = news;
   const said = sentence(t, news);
+  const { data: exercises } = useExercises();
   return (
     <li style={{ "--tone": `var(--color-${TONES[type]})` } as CSSProperties}>
       <div className="news-head">
         <span className="news-label">{type === "work_reviewed" ? reviewed(news) : t(`notifications.label.${type}`)}</span>
         {!said && exerciseId && (
-          <Link to={`/exercises/${exerciseId}`} className="news-exercise mono">
-            {exerciseId}
+          <Link to={`/exercises/${exerciseId}`} className="news-exercise">
+            {exercises && ([...exercises.open, ...exercises.closed].find(({ id }) => id === exerciseId)?.title ?? exerciseId)}
           </Link>
         )}
         {!said && !exerciseId && track && <span className="news-time">{track}</span>}
