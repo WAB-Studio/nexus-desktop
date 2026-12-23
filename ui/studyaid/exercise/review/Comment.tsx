@@ -40,8 +40,14 @@ function CommentForm(props: {
   const { remark, onChange } = props;
   const { t } = useTranslation(["exercise", "common"]);
   const body = remark.body.trim();
+  // The focus brings only its box into view: its buttons too.
+  const form = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // A block body: WebView2's answers a promise, no cleanup.
+    form.current?.scrollIntoView?.({ block: "nearest" });
+  }, []);
   return (
-    <div className="comment-form">
+    <div ref={form} className="comment-form">
       <MarkdownField
         autoFocus
         rows={3}
