@@ -10,8 +10,8 @@ import { percent } from "../lib/syllabus";
 const ZOOM = { least: 0.2, most: 2, step: 1.2 };
 const PAN = 60;
 const MARGIN = 16;
-/** Smaller than this its text can't be read; a small one opens this much closer, not lost in its box. */
-const LEGIBLE = 0.6;
+/** Smaller than this its smallest text, of 11 px, can't be read; a small one opens this much closer, not lost in its box. */
+const LEGIBLE = 0.9;
 const CLOSE = 1.4;
 /** The pointer moves this far before it drags. */
 const DRAG = 3;
