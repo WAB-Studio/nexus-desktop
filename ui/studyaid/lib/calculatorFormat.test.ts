@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { CALCULATOR, CALCULATOR_MODULES } from "studyaid-client/calculator";
+import { CATALOGS } from "studyaid-client/catalogs";
 import { decimalSeparator, makeCalculator } from "./calculator";
-import { deleteBack, fixFor, insertAt, keySpan, keysOf, listSeparator, nameAtCaret, padKeyAllowed, prettyExpression, roundResult, splitAssignment, suggestions, toAscii, toShown } from "./calculatorFormat";
+import { deleteBack, fixFor, insertAt, keySpan, keysOf, listSeparator, nameAtCaret, padKeyAllowed, prettyExpression, roundResult, splitAssignment, suggestions, toAscii, toShown, wordsOf } from "./calculatorFormat";
 
 describe("calculator display", () => {
   it("rounds a result to four significant digits and says when it did", () => {
@@ -131,6 +132,30 @@ describe("calculator keys", () => {
         expect(r.ok, `${m}: ${expr} ${r.ok ? "" : JSON.stringify(r.error)}`).toBe(true);
       }
     }
+  });
+});
+
+describe("calculator words", () => {
+  it("reads what every key says and writes in every language, as well as mathjs's name", () => {
+    for (const [lng, { catalog }] of Object.entries(CATALOGS)) {
+      const keys = (catalog as { calculatorKeys: Record<string, string> }).calculatorKeys;
+      const words = wordsOf(CALCULATOR_MODULES, (word) => keys[word]!);
+      const calc = makeCalculator(CALCULATOR_MODULES, decimalSeparator(lng), words);
+      for (const [name, word] of words) {
+        const [mathjs, ...own] = [name, word, word.toLowerCase()].map((typed) => calc.evaluate(`${typed}(3; 1; 2; 1)`, new Map()));
+        for (const result of own) expect(result, `${lng} ${word}`).toEqual(mathjs);
+      }
+      expect(words.has("mean")).toBe(true);
+    }
+  });
+
+  it("suggests them, and leaves the student's own function with its name", () => {
+    const words = new Map([["mean", "media"], ["median", "mediana"]]);
+    expect(suggestions(["statistics"], "media", words).map((s) => s.name)).toEqual(["mediana"]);
+    expect(suggestions(["statistics"], "mea", words).map((s) => s.name)).toEqual(["media"]);
+    const scope = new Map();
+    makeCalculator(["arithmetic"]).evaluate("media(x) = 2x", scope);
+    expect(makeCalculator(["arithmetic", "statistics"], ".", words).evaluate("media(4)", scope)).toMatchObject({ ok: true, text: "8" });
   });
 });
 

@@ -129,15 +129,26 @@ export function fixFor(error: CalcError, input: string): { shown: string; value:
   return null;
 }
 
+/** The modules' functions in the student's words, by mathjs's name: `mean` is `media`. Only those a key says and that can
+ * be typed («+ días» can't). `wordOf` gives what the key says. */
+export function wordsOf(modules: readonly CalculatorModule[], wordOf: (word: string) => string): ReadonlyMap<string, string> {
+  const keys = modules.flatMap((m) => CALCULATOR[m].keys).flatMap((key) => ("word" in key ? [[/^\w+/.exec(key.insert)![0], wordOf(key.word)] as const] : []));
+  return new Map(keys.filter(([, word]) => /^\p{L}/u.test(word)));
+}
+
+/** An expression with its functions in the student's words, as they read them on the keys. */
+export const inWords = (expr: string, words: ReadonlyMap<string, string>) => expr.replace(/[A-Za-z]\w*(?=\()/g, (name) => words.get(name) ?? name);
+
 /** The name being typed just before the cursor (`me` in `2 * me|`), or null. */
 export function nameAtCaret(value: string, caret: number): { name: string; start: number } | null {
-  const m = /[A-Za-z_]\w*$/.exec(value.slice(0, caret));
+  const m = /[\p{L}_][\p{L}\w]*$/u.exec(value.slice(0, caret));
   if (!m || /\d/.test(value[m.index - 1] ?? "")) return null;
   return { name: m[0], start: m.index };
 }
 
-/** The functions and constants of the modules that start with what is typed (not what is already whole), at most `max`. */
-export function suggestions(modules: readonly CalculatorModule[], typed: string, max = 5): { name: string; call: boolean }[] {
+/** The functions, in the student's `words`, and the constants of the modules that start with what is typed in either name
+ * (not what is already whole), at most `max`. */
+export function suggestions(modules: readonly CalculatorModule[], typed: string, words: ReadonlyMap<string, string> = new Map(), max = 5): { name: string; call: boolean }[] {
   if (typed.length < 1) return [];
   const seen = new Set<string>();
   const out: { name: string; call: boolean }[] = [];
@@ -145,9 +156,10 @@ export function suggestions(modules: readonly CalculatorModule[], typed: string,
     const spec = CALCULATOR[m];
     for (const [names, call] of [[spec.functions, true], [spec.symbols ?? [], false]] as const) {
       for (const name of names) {
-        if (name === "to" || seen.has(name) || name === typed || !name.toLowerCase().startsWith(typed.toLowerCase())) continue;
+        const word = words.get(name) ?? name;
+        if (name === "to" || seen.has(name) || [name, word].includes(typed) || ![name, word].some((x) => x.toLowerCase().startsWith(typed.toLowerCase()))) continue;
         seen.add(name);
-        out.push({ name, call });
+        out.push({ name: word, call });
       }
     }
   }

@@ -37,7 +37,7 @@ export default function Calculator() {
             ref={box}
             className="calc-input"
             aria-label={t("calculator.input")}
-            placeholder={t("calculator.placeholder", { example: prettyExpression(localize(exampleFor(modules, turn), decimal)) })}
+            placeholder={t("calculator.placeholder", { example: prettyExpression(localize(calculator.inWords(exampleFor(modules, turn)), decimal)) })}
             autoComplete="off"
             value={input}
             onChange={(event) => calculator.type(event.target)}
@@ -117,7 +117,7 @@ function Status({ calculator }: { calculator: CalculatorState }) {
     const { code } = error;
     switch (code) {
       case "separator":
-        return t("calculator.errors.separator", { list: listSeparator(decimal), example: localize("mean(1, 2, 3)", decimal) });
+        return t("calculator.errors.separator", { list: listSeparator(decimal), example: localize(calculator.inWords("mean(1, 2, 3)"), decimal) });
       case "decimalPoint":
         return t("calculator.errors.decimalPoint", { example: "0.7" });
       case "notDate":

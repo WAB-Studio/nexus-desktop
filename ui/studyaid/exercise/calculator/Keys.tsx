@@ -62,12 +62,13 @@ export function ModuleKeys({ calculator, across }: { calculator: CalculatorState
         <div key={module} className="calc-module">
           {keys.map((key) => {
             const label = labelOf(key);
+            const written = calculator.inWords(key.insert);
             return (
               <Key
                 key={key.insert}
-                title={`${t(`calculatorModules.${module}`, { ns: "catalog" })} · ${key.insert.trim()}`}
+                title={`${t(`calculatorModules.${module}`, { ns: "catalog" })} · ${written.trim()}`}
                 style={{ "--span": keySpan(label) } as CSSProperties}
-                onClick={() => calculator.write(key.insert)}
+                onClick={() => calculator.write(written)}
               >
                 {label}
               </Key>

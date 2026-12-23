@@ -7,16 +7,17 @@ import type { Calculation } from "studyaid-client/calculator";
 import { useKept } from "../../../common/kept";
 import { api, keys } from "../../data/client";
 import { decimalSeparator, makeCalculator, type CalcError } from "../../lib/calculator";
-import { ASSIGNMENT, deleteBack, insertAt, nameAtCaret, suggestions, toAscii, toShown, type Edit } from "../../lib/calculatorFormat";
+import { ASSIGNMENT, deleteBack, insertAt, inWords, nameAtCaret, suggestions, toAscii, toShown, wordsOf, type Edit } from "../../lib/calculatorFormat";
 import { useExercise } from "../contracts";
 
 export function useCalculator() {
   const { detail, closed } = useExercise();
-  const { i18n } = useTranslation("exercise");
+  const { t, i18n } = useTranslation("catalog");
   const { id } = detail.exercise;
   const modules = detail.screen.calculator;
   const decimal = decimalSeparator(i18n.language);
-  const calculator = useMemo(() => makeCalculator(modules, decimal), [modules, decimal]);
+  const words = useMemo(() => wordsOf(modules, (word) => t(`calculatorKeys.${word}`)), [modules, t]);
+  const calculator = useMemo(() => makeCalculator(modules, decimal, words), [modules, decimal, words]);
   const queries = useQueryClient();
   const history = useQuery({ queryKey: keys.calculations(id), queryFn: () => api.calculations(id) });
 
@@ -71,6 +72,8 @@ export function useCalculator() {
   return {
     decimal,
     modules,
+    /** An expression of the calculator's own, as the student reads its functions. */
+    inWords: (expr: string) => inWords(expr, words),
     history,
     newestFirst,
     input,
@@ -79,7 +82,7 @@ export function useCalculator() {
     live,
     error,
     /** The names that what is being typed may be. */
-    suggested: typing ? suggestions(modules, typing.name) : [],
+    suggested: typing ? suggestions(modules, typing.name, words) : [],
     /** Typed by the student, who has the cursor where it goes. */
     type: ({ value, selectionStart }: HTMLInputElement) => {
       setWalked(-1);

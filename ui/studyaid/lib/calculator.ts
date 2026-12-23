@@ -234,8 +234,13 @@ export interface Calculator {
   evaluate(expr: string, scope: Map<string, unknown>): CalcResult;
 }
 
-export function makeCalculator(modules: readonly CalculatorModule[], decimal: "." | "," = "."): Calculator {
+/** `words`: the student's own names of the functions (calculatorFormat's `wordsOf`), read as well as mathjs's. */
+export function makeCalculator(modules: readonly CalculatorModule[], decimal: "." | "," = ".", words: ReadonlyMap<string, string> = new Map()): Calculator {
   const allowed = allowedOf(modules);
+  const named = new Map([...words].map(([name, word]) => [word.toLowerCase(), name]));
+  /** A function the student defined keeps its name. */
+  const inMathjs = (expr: string, scope: Map<string, unknown>) =>
+    expr.replace(/[\p{L}_][\p{L}\w.]*(?=\()/gu, (word) => (scope.has(word) ? word : (named.get(word.toLowerCase()) ?? word)));
   const plain = instance(false, allowed.complex);
   const exact = allowed.exact ? instance(true, allowed.complex) : null;
 
@@ -297,7 +302,7 @@ export function makeCalculator(modules: readonly CalculatorModule[], decimal: ".
 
   return {
     evaluate(expr, scope) {
-      const source = normalize(expr.trim(), decimal, allowed.suffixes);
+      const source = normalize(inMathjs(expr.trim(), scope), decimal, allowed.suffixes);
       if (!source) return { ok: false, error: { code: "empty" } };
       if (source.length > MAX_LENGTH) return { ok: false, error: { code: "tooLong", max: MAX_LENGTH } };
       const ambiguous = misread(expr, decimal);
