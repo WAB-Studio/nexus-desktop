@@ -46,7 +46,11 @@ function sentence(t: TFunction, news: AppNotification): ReactNode {
   const course = news.title || `${track} ${level}`;
   const reason = firstLine(news.text);
   if (type === "manual_writing") return t("notifications.manualWriting", { course });
-  if (type === "manual_failed") return t("notifications.manualFailed", { course, reason });
+  if (type === "manual_failed") {
+    // What the writer answered wrong comes as JSON, which says nothing to the student.
+    const readable = reason && !/^[[{]/.test(reason);
+    return t("notifications.manualFailed", { course, reason: readable ? reason : t("studyaid.view.manualAgain", { ns: "translation" }) });
+  }
   if (type === "generation_failed") return t("notifications.generationFailed", { reason });
   if (type === "generation_started") return track ? t("notifications.generatingTrack", { track }) : t("notifications.generatingNext");
   if (type === "manual_written") return linked(t("notifications.manualReadyLink", { course, count: news.count }), `/manual/${track}/${level}`);

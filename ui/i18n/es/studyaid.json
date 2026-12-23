@@ -38,6 +38,7 @@
       "none": "studyAid no tiene voz para este idioma."
     },
     "notSent": "No se envió nada. Puedes enviarlo de nuevo.",
+    "manualAgain": "studyAid lo intenta de nuevo por su cuenta mañana, o cuando cierres un ejercicio del curso.",
     "lost": {
       "line": "«{{file}}» no llegó a studyAid: su ejercicio ya no existe.",
       "open": "Ver lo que escribiste",
