@@ -120,7 +120,7 @@ export function useKeyboard(languages: readonly (string | null | undefined)[], m
       id="studyaid.keyboard"
       title={shown ? t("inputMethod.title", { language: languageName(shown.language) }) : t("inputMethod.mathTitle")}
       icon={keyboardIcon}
-      size={{ w: 520, h: 300 }}
+      size={{ w: 520, h: methods.length > 0 ? 300 : 150 }}
       onClose={toggle}
     >
       <KeyboardPanel
