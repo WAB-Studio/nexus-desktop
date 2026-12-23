@@ -15,7 +15,7 @@ export function useDesignerPanel() {
   const [params, setParams] = useSearchParams();
   const open = params.get("designer") === "open";
   // A new object each time, so the same text can be asked again.
-  const [request, setRequest] = useState<{ text: string } | null>(null);
+  const [request, setRequest] = useState<{ text?: string } | null>(null);
   const setOpen = useCallback(
     (next: boolean) =>
       setParams(
@@ -75,7 +75,11 @@ export function useDesignerPanel() {
     busy: busy || review.isPending || habits.isPending,
     /** A proposal waits. */
     waiting: pending !== null,
-    show: () => setOpen(true),
+    /** Opens it ready to write in. */
+    show: () => {
+      setRequest({});
+      setOpen(true);
+    },
     close: () => {
       closedOn.current = pending;
       setRequest(null);

@@ -34,8 +34,8 @@ import { usePdf } from "./usePdf";
 
 export function DesignerPanel(props: {
   /** What a button elsewhere asks for (build a course): it is written in the box, a new object each time, and the student
-   * sends it. */
-  request?: { text: string } | null;
+   * sends it. Without a text, only the box takes the focus. */
+  request?: { text?: string } | null;
   /** The first conversation of a new student, which the designer opens: their profile, then their first course. */
   welcome?: boolean;
   /** Where it is a panel beside something: its ✕. */
@@ -56,8 +56,8 @@ export function DesignerPanel(props: {
   const { pdf, attach, clear, problem, dragging, drop } = usePdf(busy);
   const confirm = useConfirm();
 
-  const write = (text: string) => {
-    setDraft(text);
+  const write = (text?: string) => {
+    if (text !== undefined) setDraft(text);
     box.current?.focus();
   };
   const filled = useRef<typeof request>(null);
