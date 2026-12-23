@@ -45,6 +45,8 @@ export class Session {
       fontFamily,
       minimap: { enabled: false },
       scrollBeyondLastLine: false,
+      // At its end, or with nothing to scroll, the wheel is the page's. Only taken as it is made.
+      scrollbar: { alwaysConsumeMouseWheel: false },
       tabSize: 4,
       padding: { top: 12 },
       // A list of suggestions is not cut by a small editor's edge.
