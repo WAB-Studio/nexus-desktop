@@ -4,8 +4,8 @@
 //! (it presses the shortcut) and an executable with the UI inside, from `npx tauri build --no-bundle` (plain
 //! `cargo build` loads the UI from the dev server). From the repository's root:
 //! `cargo run --release --manifest-path perf/Cargo.toml -- src-tauri/target/release/nexus.exe`
-//! It turns every module on in the person's `settings.json` and puts the file back afterwards. Nothing is
-//! interpreted: no phrase reaches Claude or an app.
+//! It turns every module on and the terms accepted in the person's `settings.json`, and puts the file back
+//! afterwards. Nothing is interpreted: no phrase reaches Claude or an app.
 
 use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
@@ -262,7 +262,7 @@ fn percentile(sorted: &[f64], p: usize) -> f64 {
     sorted[(sorted.len() * p).div_ceil(100) - 1]
 }
 
-/// Every module on (RNF-02), in the settings Nexus reads at start; the person's file comes back on drop.
+/// Every module on (RNF-02) and running, in the settings Nexus reads at start; the person's file comes back on drop.
 struct AllModulesOn {
     path: PathBuf,
     before: Option<String>,
@@ -280,6 +280,8 @@ impl AllModulesOn {
         for module in MODULES {
             settings["modules"][module] = true.into();
         }
+        // Terms to accept keep the modules stopped and open the window at every start (RF-64). Any later policy too.
+        settings["consent"] = serde_json::json!({ "version": u32::MAX, "acceptedAt": "" });
         std::fs::create_dir_all(dir).unwrap();
         std::fs::write(&path, settings.to_string()).unwrap();
         Self { path, before }
