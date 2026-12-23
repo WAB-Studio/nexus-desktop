@@ -97,6 +97,9 @@ export function NewsPanel() {
   );
 }
 
+/** `$…$` with something in it, neither a price nor two shell variables: outside its exercise nothing says if it writes maths. */
+const MATH = /\$(?!\d)[^$\n]+?(?<!\s)\$(?!\d)/;
+
 function News({ news }: { news: AppNotification }) {
   const { t } = useTranslation("settings");
   const { type, ts, exerciseId, track, text } = news;
@@ -117,7 +120,7 @@ function News({ news }: { news: AppNotification }) {
         </time>
       </div>
       {said && <p className="news-text">{said}</p>}
-      {text && type !== "generation_failed" && type !== "manual_failed" && <StudyMarkdown className="news-text news-more" text={text} />}
+      {text && type !== "generation_failed" && type !== "manual_failed" && <StudyMarkdown math={MATH.test(text)} className="news-text news-more" text={text} />}
     </li>
   );
 }
