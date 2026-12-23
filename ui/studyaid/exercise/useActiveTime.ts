@@ -58,6 +58,8 @@ export function useActiveTime(exerciseId: string, counting: boolean, recorded: n
     };
   }, [exerciseId, counting, latest]);
 
-  const seconds = Math.max(recorded, time?.seconds ?? 0) + (active ? Math.max(0, now - time.since!) / 1000 : 0);
+  // What the server had when the exercise was last asked for may count some of what runs: never over it.
+  const counted = (time?.seconds ?? 0) + (active ? Math.max(0, now - time.since!) / 1000 : 0);
+  const seconds = Math.max(recorded, counted);
   return { active, minutes: Math.floor(seconds / 60) };
 }
