@@ -32,6 +32,8 @@ export function Note({ editor, line, children }: { editor: Editor; line: number;
       editor.changeViewZones((zones) => zones.layoutZone(zone));
     };
     fit();
+    // Made outside the page, the box of its form could not take the focus by itself.
+    box.querySelector("textarea")?.focus({ preventScroll: true });
     const resized = new ResizeObserver(fit);
     resized.observe(box);
     const laidOut = editor.onDidLayoutChange(fit);
