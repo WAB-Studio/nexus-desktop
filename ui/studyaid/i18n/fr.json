@@ -101,6 +101,7 @@
         "failed": "La voix n'a pas pu être téléchargée.",
         "none": "studyAid n'a pas de voix pour cette langue."
       },
+      "notSent": "Rien n'a été envoyé. Tu peux l'envoyer à nouveau.",
       "lost": {
         "line": "« {{file}} » n'est pas arrivé à studyAid : son exercice n'existe plus.",
         "open": "Voir ce que tu as écrit",

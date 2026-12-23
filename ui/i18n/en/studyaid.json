@@ -37,6 +37,7 @@
       "failed": "The voice couldn't be downloaded.",
       "none": "studyAid has no voice for this language."
     },
+    "notSent": "Nothing was submitted. You can submit it again.",
     "lost": {
       "line": "“{{file}}” never reached studyAid: its exercise no longer exists.",
       "open": "See what you wrote",

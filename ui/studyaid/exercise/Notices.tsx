@@ -34,7 +34,7 @@ export function Notices({ start, submission, unsaved }: { start: Start; submissi
     <div ref={place} tabIndex={-1} className="exercise-notices">
       {useExercise().closed && <Closed />}
       {start.failed && <NotStarted error={start.failed} onStart={start.start} />}
-      {submission.failed && <NotSubmitted failed={submission.failed} taken={submission.taken} onDismiss={() => (onGone(), submission.dismiss())} />}
+      {submission.failed && <NotSubmitted why={submission.failed} onDismiss={() => (onGone(), submission.dismiss())} />}
       <Unsaved files={unsaved} onResolved={onGone} />
     </div>
   );
@@ -86,16 +86,15 @@ function NotStarted({ error, onStart }: { error: Error; onStart: () => Promise<v
 }
 
 /** A submission, a revision or a close that was not sent, or was cut on its way. */
-function NotSubmitted(props: { failed: NonNullable<Submission["failed"]>; taken: Submission["taken"]; onDismiss: () => void }) {
-  const { failed, taken, onDismiss } = props;
-  const { t } = useTranslation(["exercise", "common"]);
+function NotSubmitted({ why, onDismiss }: { why: string; onDismiss: () => void }) {
+  const { t } = useTranslation("common");
   return (
     <Notice tone="danger">
-      <p>{failed.cut ? t(`submission.cut.${taken}`) : failed.error.message}</p>
+      <p>{why}</p>
       <Button
         className="button button-small button-ghost button-icon"
-        aria-label={t("close", { ns: "common" })}
-        title={t("close", { ns: "common" })}
+        aria-label={t("close")}
+        title={t("close")}
         onClick={onDismiss}
       >
         <Icon svg={dismissIcon} />

@@ -163,6 +163,18 @@ test("nothing is submitted over work that is not saved", async () => {
   expect(screen.queryByRole("alert")).toBeNull();
 });
 
+test("with no connection the submission says that nothing was sent, until the server is back", async () => {
+  const nexus = fakeNexus();
+  nexus.refuseSaves({ code: "unreachable" });
+  render(page());
+  await press("Submit");
+  expect((await screen.findByRole("alert")).textContent).toContain("Nothing was submitted.");
+  await act(() => emit("studyaid-link", { state: "down", code: "unreachable" }));
+  screen.getByRole("alert");
+  await act(() => emit("studyaid-link", { state: "up", news: true }));
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
 test("a submission found again after a reload: cut, it says so and can be sent again; with every part met, the close offers itself once", async () => {
   const nexus = fakeNexus();
   render(page());

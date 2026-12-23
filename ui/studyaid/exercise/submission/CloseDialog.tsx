@@ -91,9 +91,7 @@ export function CloseDialog(props: {
             onChange={(reflection) => keep({ selfAssessment, reflection })}
           />
         </div>
-        {submission.failed && (
-          <ActionError>{submission.failed.error.message}</ActionError>
-        )}
+        {submission.failed && <ActionError>{submission.failed}</ActionError>}
       </div>
     </Dialog>
   );

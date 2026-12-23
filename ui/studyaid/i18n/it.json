@@ -101,6 +101,7 @@
         "failed": "Non è stato possibile scaricare la voce.",
         "none": "studyAid non ha una voce per questa lingua."
       },
+      "notSent": "Non è stato inviato nulla. Puoi inviarlo di nuovo.",
       "lost": {
         "line": "«{{file}}» non è arrivato a studyAid: il suo esercizio non esiste più.",
         "open": "Vedi cosa hai scritto",

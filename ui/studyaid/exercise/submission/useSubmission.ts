@@ -1,10 +1,13 @@
 // The submission, its one revision and the close: flows of the core, which go on with the window closed. Nothing is sent
-// over work that is not saved, and one that is cut says so: it recorded nothing.
+// over work that is not saved, and one that was not sent, or is cut, says so until the server is back or it is sent again.
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { FlowArgs } from "studyaid-client/flows";
+import type { ApiError } from "../../../api/studyaid";
 import { keys } from "../../data/client";
 import { useFlow } from "../../data/flow";
+import { useLink } from "../../data/live";
 import type { ExerciseScreen } from "../contracts";
 
 const FLOWS = ["submission", "revision", "close"] as const;
@@ -14,6 +17,7 @@ type Answers<F extends SubmissionFlow> = Omit<FlowArgs<F>, "exerciseId" | "canva
 export type Submission = ReturnType<typeof useSubmission>;
 
 export function useSubmission(exerciseId: string, { flush, prepareTurn }: Pick<ExerciseScreen, "flush" | "prepareTurn">) {
+  const { t } = useTranslation(["exercise", "translation"]);
   const queries = useQueryClient();
   const refresh = () =>
     Promise.all([keys.exercises, keys.weekly].map((queryKey) => queries.invalidateQueries({ queryKey })));
@@ -29,10 +33,17 @@ export function useSubmission(exerciseId: string, { flush, prepareTurn }: Pick<E
   const [unsaved, setUnsaved] = useState<Error | null>(null);
   const [seen, setSeen] = useState<Error | null>(null);
   const failed = unsaved ?? error;
+  // The server said nothing against it: it did not get there, or was lost on its way.
+  const lost = [undefined, 410].includes((failed as ApiError | null)?.status);
+  const up = useLink().state === "up";
+  useEffect(() => {
+    if (up && lost) setSeen(failed);
+  }, [up]);
 
   /** Before asking anything of the student: whether their work is saved. */
   const save = async () => {
     setUnsaved(null);
+    setSeen(error);
     try {
       await flush();
       return true;
@@ -57,13 +68,18 @@ export function useSubmission(exerciseId: string, { flush, prepareTurn }: Pick<E
     return true;
   };
 
+  const why = (failed: Error) => {
+    if (!lost) return failed.message;
+    return taken && !unsaved ? t(`submission.cut.${taken}`) : `${t("studyaid.view.notSent", { ns: "translation" })} ${failed.message}`;
+  };
+
   return {
     save,
     send,
     taken,
     running: running ? (info?.flow ?? null) : null,
-    /** Why it was not sent, or did not end well; `cut`: it was taken and then lost, with no words from the server. */
-    failed: failed && failed !== seen ? { error: failed, cut: !!taken && !unsaved && [undefined, 410].includes(error?.status) } : null,
+    /** Why it was not sent, or did not end well, as the student reads it. */
+    failed: failed && failed !== seen ? why(failed) : null,
     /** The student has read why. */
     dismiss: useCallback(() => setSeen(failed), [failed]),
   };
