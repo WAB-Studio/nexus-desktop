@@ -59,8 +59,10 @@ export function SelectionBar(props: { screen: RefObject<HTMLElement | null>; onA
   if (!at) return null;
   const { quote, word } = at;
   const then = (act: () => void) => () => {
-    act();
+    // First: what it opens takes the focus once the selection and this bar are gone.
     window.getSelection()?.removeAllRanges();
+    setAt(null);
+    act();
   };
   return (
     <Bar x={at.x} y={at.y}>

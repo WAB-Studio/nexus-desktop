@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useKept } from "../../common/kept";
 import { useLogTab } from "../activityLog";
 import { useNewsListener } from "../data/live";
@@ -14,8 +14,13 @@ export function useTutorState(exerciseId: string, closing: boolean) {
   const message = kept ?? NO_MESSAGE;
   const latest = useLatest(message);
   const box = useRef<HTMLTextAreaElement>(null);
-  /** A quote waits for the box, which may not be there yet. */
+  /** A quote waits for the box, which may not be there yet, and for the button that asked to be gone. */
   const wanted = useRef(false);
+  useEffect(() => {
+    if (!wanted.current || !box.current) return;
+    wanted.current = false;
+    box.current.focus();
+  }, [message]);
   useLogTab("right", open ? "tutor" : null);
   useNewsListener((news) => {
     if (news.exerciseId === exerciseId && news.task && !open) setUnread((count) => count + 1);
@@ -38,8 +43,7 @@ export function useTutorState(exerciseId: string, closing: boolean) {
         if (!quote.text.trim()) return;
         setMessage((message) => ({ ...message, quotes: [...message.quotes, quote] }));
         show();
-        if (box.current) box.current.focus();
-        else wanted.current = true;
+        wanted.current = true;
       }) satisfies Tutor["ask"],
       box: (element: HTMLTextAreaElement | null) => {
         box.current = element;

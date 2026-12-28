@@ -203,6 +203,27 @@ test("a submission found again after a reload: cut, it says so and can be sent a
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
+test("asking the tutor about what is selected leaves the cursor in its box, with the panel closed or open", async () => {
+  fakeNexus();
+  // jsdom lays nothing out.
+  Range.prototype.getBoundingClientRect = () => new DOMRect(10, 10, 50, 10);
+  render(page());
+  const problem = await screen.findByText("Write the goals.");
+  for (const quotes of [1, 2]) {
+    (document.activeElement as HTMLElement).blur();
+    act(() => {
+      window.getSelection()!.selectAllChildren(problem);
+      document.dispatchEvent(new Event("selectionchange"));
+    });
+    // Its popover counts as hidden here.
+    fireEvent.click(await screen.findByText("Ask tutor about this"));
+    const box = await screen.findByPlaceholderText(/^Ask your doubt/);
+    await waitFor(() => expect(document.activeElement).toBe(box));
+    expect(document.querySelectorAll(".study-quote-remove")).toHaveLength(quotes);
+    expect(document.querySelector(".selection-bar")).toBeNull();
+  }
+});
+
 test("the exercise's time counts only while its screen shows", async () => {
   const { commands } = fakeNexus();
   const { rerender } = render(page());
