@@ -136,7 +136,7 @@ async function submit() {
   await button("Grading…");
 }
 
-test("nothing of the problem shows before the lesson is done, and a tab of a newer server asks to update", async () => {
+test("nothing of the problem shows before the lesson is done, a tab of a newer server asks to update, and the problem leads to the work", async () => {
   const nexus = fakeNexus({ learn: { ...DETAIL.learn, order: "learn", phase: "learn" } });
   render(page());
   await screen.findByRole("heading", { name: "Loops" });
@@ -149,6 +149,12 @@ test("nothing of the problem shows before the lesson is done, and a tab of a new
   await screen.findByText("Write the goals.");
   fireEvent.click(screen.getByRole("tab", { name: "hologram" }));
   await screen.findByRole("heading", { name: "Update Nexus" });
+
+  nexus.change({ view: DETAIL.view });
+  await act(() => queryClient.invalidateQueries());
+  fireEvent.click(await screen.findByRole("tab", { name: "Start here" }));
+  await press("Go to the exercise");
+  expect(screen.getByRole("tab", { name: "Work" }).getAttribute("aria-selected")).toBe("true");
 });
 
 test("nothing is submitted over work that is not saved", async () => {

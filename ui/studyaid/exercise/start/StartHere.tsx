@@ -10,7 +10,6 @@ import { LoadError } from "../../../common/LoadError";
 import { Skeleton } from "../../../common/Skeleton";
 import { PartAnswerContext, usePartAnswer } from "../../common/FillableTable";
 import { ExerciseCourseIntro } from "../../curriculum/CourseIntro";
-import { mainTab } from "../../lib/centerTabs";
 import { useExercise } from "../contracts";
 import { useFile } from "../files";
 import { Quotable } from "../Quotable";
@@ -29,7 +28,8 @@ export default function StartHere() {
 }
 
 function Statement({ onLesson }: { onLesson?: () => void }) {
-  const { t } = useTranslation(["exercise", "catalog"]);
+  const { t } = useTranslation(["exercise", "catalog", "translation"]);
+  const { center } = useExercise();
   const readme = useFile(README);
   const tables = useFile(STATEMENT_TABLES_FILE);
   const error = readme.error ?? tables.error;
@@ -46,11 +46,17 @@ function Statement({ onLesson }: { onLesson?: () => void }) {
       ) : readme.text === undefined || tables.text === undefined ? (
         <Skeleton shape="lines" />
       ) : (
-        <Quotable label={t("uiLabels.startHere", { ns: "catalog" })} className="statement-text rise-list">
-          <FilledTables key={tables.version} filled={tables.text} onFilled={tables.edit}>
-            <Readme text={readme.text} />
-          </FilledTables>
-        </Quotable>
+        <>
+          <Quotable label={t("uiLabels.startHere", { ns: "catalog" })} className="statement-text rise-list">
+            <FilledTables key={tables.version} filled={tables.text} onFilled={tables.edit}>
+              <Readme text={readme.text} />
+            </FilledTables>
+          </Quotable>
+          <Button className="button button-primary statement-next" onClick={center.work}>
+            {t("studyaid.view.toExercise", { ns: "translation" })}
+            <Icon svg={nextIcon} small />
+          </Button>
+        </>
       )}
     </div>
   );
@@ -70,7 +76,7 @@ function Diagnostic() {
     <div className="statement">
       <ExerciseCourseIntro exercise={detail.exercise} />
       {error ? <LoadError message={error.message} onRetry={refetch} /> : text === undefined ? <Skeleton shape="lines" /> : <Readme text={text} />}
-      <Button className="button button-primary" onClick={() => center.show(mainTab(detail.view))}>
+      <Button className="button button-primary" onClick={center.work}>
         {t("startHere.goToQuestions")}
         <Icon svg={nextIcon} small />
       </Button>
