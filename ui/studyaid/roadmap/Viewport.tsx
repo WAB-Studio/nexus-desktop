@@ -83,6 +83,8 @@ function useViewport(w: number, h: number, start: number) {
   const release = (event: PointerEvent) => void pointers.current.delete(event.pointerId);
   const handlers = {
     onPointerDown: (event: PointerEvent) => {
+      // The browser would drag the text selected from outside, not the map.
+      getSelection()?.removeAllRanges();
       pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (pointers.current.size === 1) moved.current = false;
     },
