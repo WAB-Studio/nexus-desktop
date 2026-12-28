@@ -3,6 +3,7 @@
 
 import i18n from "../i18n";
 import { api } from "../data/client";
+import { isVoid } from "./submission";
 
 /** "Part c is empty", "Parts b and c are empty", or null. */
 function emptyPartsWarning(parts: string[], diagnostic: boolean): string | null {
@@ -41,7 +42,7 @@ export async function emptyWorkWarning(exerciseId: string, work: string | null):
     // The facts as they are now: a capture sent a moment ago counts, whatever the page last loaded.
     const [file, detail] = await Promise.all([api.file(exerciseId, work!), api.exercise(exerciseId)]);
     const captured = detail.events.flatMap((e) => (e.type === "image_added" ? [e.data.part] : []));
-    const voided = detail.reports.flatMap(({ part, verdict }) => (verdict === "stands" ? [] : [part]));
+    const voided = detail.reports.flatMap(({ part }) => (isVoid(detail.reports, part) ? [part] : []));
     return empty(file.content, new Set([...captured, ...voided]), !!detail.exercise.diagnostic);
   } catch {
     // A missing or broken file is not a reason to block closing.

@@ -4,10 +4,12 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { DiagnosticResult } from "studyaid-client/api";
 import { PartAnswerContext, type PartAnswer } from "../../common/FillableTable";
+import { Disclosure } from "../../../common/Disclosure";
 import { Player } from "../../common/Player";
 import { StudyMarkdown } from "../../common/StudyMarkdown";
 import { api, media } from "../../data/client";
 import type { Typing } from "../../keyboard/typing";
+import { isVoid } from "../../lib/submission";
 import { useExercise } from "../contracts";
 import { PartBadge } from "../submission/PartState";
 import { ReportPart } from "../submission/ReportPart";
@@ -17,7 +19,7 @@ import { plays, type Part } from "./workFile";
 export interface PartProps {
   part: Part;
   onChange: (change: (part: Part) => Part) => void;
-  /** Closed, being graded, or already met. */
+  /** Closed, being graded, already met, or void. */
   readOnly: boolean;
   /** How its box is typed, in a language that needs it. */
   typing: Typing | null;
@@ -37,20 +39,43 @@ export function PartCard({ part, note, answer = null, children }: {
   const { detail, closed } = useExercise();
   const { id } = detail.exercise;
   const name = t("part", { part: part.id });
-  return (
-    <section aria-label={name} className="panel part">
-      <header className="part-head">
-        <h2>
-          {name} <PartBadge part={part.id} /> {note}
-        </h2>
-        <ReportPart part={part.id} />
-      </header>
+  const voided = isVoid(detail.reports, part.id) && detail.reports.find((report) => report.part === part.id);
+  // A capture is not in the part.
+  const answered = part.input === "image" || !!part.final.trim() || part.steps.some((step) => step.trim());
+  const head = (
+    <header className="part-head">
+      <h2>
+        {name} <PartBadge part={part.id} /> {note}
+      </h2>
+      <ReportPart part={part.id} />
+    </header>
+  );
+  const body = (
+    <>
       <PartAnswerContext value={answer}>
         <StudyMarkdown math text={part.ask} className="part-ask" />
       </PartAnswerContext>
       {plays(part) && <Player url={() => media.part(id, part.id)} heard={() => api.heardPart(id, part.id)} language={detail.targetLanguage} />}
-      {children}
+      {(!voided || answered) && children}
       {closed && plays(part) && <HeardText part={part.id} />}
+    </>
+  );
+  return (
+    <section aria-label={name} className="panel part">
+      {voided ? (
+        // It counts for nothing: out of the way, and there to read.
+        <Disclosure summary={head}>
+          <div className="part-void">
+            <p>{t(`report.verdicts.${voided.verdict}`)}</p>
+            {body}
+          </div>
+        </Disclosure>
+      ) : (
+        <>
+          {head}
+          {body}
+        </>
+      )}
     </section>
   );
 }
