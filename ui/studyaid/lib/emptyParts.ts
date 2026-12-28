@@ -1,13 +1,14 @@
-// The warning before submitting when some parts are empty: each counts as wrong. The student may submit anyway.
+// The warning before submitting when some parts are empty: each counts as wrong, but in a diagnostic, where leaving one
+// is how to say «I don't know». The student may submit anyway.
 
 import i18n from "../i18n";
 import { api } from "../data/client";
 
 /** "Part c is empty", "Parts b and c are empty", or null. */
-function emptyPartsWarning(parts: string[]): string | null {
+function emptyPartsWarning(parts: string[], diagnostic: boolean): string | null {
   if (parts.length === 0) return null;
   const list = new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(parts);
-  return i18n.t("emptyParts.parts", { ns: "exercise", count: parts.length, list });
+  return i18n.t(diagnostic ? "emptyParts.parts" : "emptyParts.wrong", { ns: "exercise", count: parts.length, list });
 }
 
 /**
@@ -26,8 +27,8 @@ function emptyWorkParts(content: string, answered: ReadonlySet<string> = new Set
 }
 
 /** What makes each work file empty: no final answer in a part, or no comment in the review. */
-const EMPTY: Record<string, (content: string, answered: ReadonlySet<string>) => string | null> = {
-  "work.json": (content, answered) => emptyPartsWarning(emptyWorkParts(content, answered)),
+const EMPTY: Record<string, (content: string, answered: ReadonlySet<string>, diagnostic: boolean) => string | null> = {
+  "work.json": (content, answered, diagnostic) => emptyPartsWarning(emptyWorkParts(content, answered), diagnostic),
   "review.json": (content) =>
     (JSON.parse(content || "{}") as { comments?: unknown[] }).comments?.length ? null : i18n.t("emptyParts.review", { ns: "exercise" }),
 };
@@ -41,7 +42,7 @@ export async function emptyWorkWarning(exerciseId: string, work: string | null):
     const [file, detail] = await Promise.all([api.file(exerciseId, work!), api.exercise(exerciseId)]);
     const captured = detail.events.flatMap((e) => (e.type === "image_added" ? [e.data.part] : []));
     const voided = detail.reports.flatMap(({ part, verdict }) => (verdict === "stands" ? [] : [part]));
-    return empty(file.content, new Set([...captured, ...voided]));
+    return empty(file.content, new Set([...captured, ...voided]), !!detail.exercise.diagnostic);
   } catch {
     // A missing or broken file is not a reason to block closing.
   }
