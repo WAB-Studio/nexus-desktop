@@ -31,8 +31,8 @@ export function useCenter(detail: ExerciseDetail, view: View) {
   });
   const [kept, setTabs] = useState<CenterTabs | null>(editor ? null : initial);
   const tree = useQuery({ queryKey: keys.tree(id), queryFn: () => api.tree(id), enabled: editor });
-  if (!kept && tree.data) {
-    const existing = tree.data.flatMap(({ type, path }) => (type === "file" && !INTERNAL_FILES.has(path) ? [path] : []));
+  const existing = useMemo(() => tree.data?.flatMap(({ type, path }) => (type === "file" && !INTERNAL_FILES.has(path) ? [path] : [])), [tree.data]);
+  if (!kept && existing) {
     const restored = restoreTabs(remembered(key), view, new Set(existing), initial);
     setTabs(justLearned ? { ...restored, active: initial.active } : restored);
   }
@@ -50,11 +50,12 @@ export function useCenter(detail: ExerciseDetail, view: View) {
       tabs,
       solution,
       show: (tab) => change((now) => activate(now, tab)),
+      work: () => change((now) => (existing?.[0] ? openTab(now, now.files[0] ?? { source: "exercise", path: existing[0] }) : activate(now, mainTab(view)))),
       open: (file) => change((now) => openTab(now, file)),
       close: (tab) => change((now) => closeTab(now, tab)),
       move: (tab, to) => change((now) => moveTab(now, tab, to)),
     };
-  }, [tabs, solution, initial]);
+  }, [tabs, solution, initial, existing, view]);
 
   /** The solution came: its tab to the front or, in the editor, the solution of the file on screen, else its first. */
   const showSolution = useCallback(

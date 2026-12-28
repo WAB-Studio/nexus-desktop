@@ -34,6 +34,8 @@ export interface Center {
   tabs: CenterTabs;
   /** Brings a tab of the view (`work`) or an open file (`fileKey`) to the front. */
   show: (tab: TabKey) => void;
+  /** Goes where the student works: its tab or, with an editor, a file. */
+  work: () => void;
   /** Opens a file at the end, or shows its tab. */
   open: (file: OpenFile) => void;
   close: (tab: TabKey) => void;

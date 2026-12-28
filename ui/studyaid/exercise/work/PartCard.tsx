@@ -10,6 +10,7 @@ import { api, media } from "../../data/client";
 import type { Typing } from "../../keyboard/typing";
 import { useExercise } from "../contracts";
 import { PartBadge } from "../submission/PartState";
+import { ReportPart } from "../submission/ReportPart";
 import { HeardText } from "./HeardText";
 import { plays, type Part } from "./workFile";
 
@@ -42,6 +43,7 @@ export function PartCard({ part, note, answer = null, children }: {
         <h2>
           {name} <PartBadge part={part.id} /> {note}
         </h2>
+        <ReportPart part={part.id} />
       </header>
       <PartAnswerContext value={answer}>
         <StudyMarkdown math text={part.ask} className="part-ask" />

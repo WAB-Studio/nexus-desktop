@@ -32,6 +32,7 @@
       }
     },
     "settings": "Open Settings",
+    "toExercise": "Go to the exercise",
     "voice": {
       "coming": "Downloading the voice…",
       "failed": "The voice couldn't be downloaded.",

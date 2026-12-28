@@ -14,6 +14,7 @@ const LOOK: Record<PartStatus, string> = {
   not_met: "chip-fail",
   unanswered: "chip-neutral",
   unreadable: "chip-wait",
+  void: "chip-neutral",
 };
 
 /** Beside the part's name, from the feedback on. */

@@ -96,6 +96,7 @@
         }
       },
       "settings": "Apri le impostazioni",
+      "toExercise": "Vai all'esercizio",
       "voice": {
         "coming": "Scaricamento della voce…",
         "failed": "Non è stato possibile scaricare la voce.",
