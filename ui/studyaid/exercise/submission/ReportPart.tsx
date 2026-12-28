@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import type { ExerciseDetail } from "studyaid-client/api";
 import type { FlowArgs } from "studyaid-client/flows";
 import { flowValue, watchedValue, type FlowInfo } from "../../../api/studyaid";
-import { Button } from "../../../common/Button";
+import { Button, Spinner } from "../../../common/Button";
 import { Dialog } from "../../../common/Dialog";
 import { Menu } from "../../../common/Menu";
 import { TextBox } from "../../../common/TextBox";
@@ -18,9 +18,10 @@ import { useExercise } from "../contracts";
 
 const MAX_NOTE = 500;
 
-/** At the end of the part's head, in a menu, so it is not one more thing to look at; under it, what the review found. */
+/** At the end of the part's head, in a menu, so it is not one more thing to look at; then, that it is being reviewed
+ * and then what the review found, as a label beside the part's name. */
 export function ReportPart({ part }: { part: string }) {
-  const { t } = useTranslation(["exercise", "translation"]);
+  const { t } = useTranslation(["exercise", "catalog", "translation"]);
   const { exercise, submission, reports } = useExercise().detail;
   const queries = useQueryClient();
   const [asking, setAsking] = useState(false);
@@ -44,19 +45,29 @@ export function ReportPart({ part }: { part: string }) {
 
   const report = reports.find((one) => one.part === part);
   if (report) {
-    const found = t(`report.verdicts.${report.verdict}`);
-    return <StudyMarkdown className="part-report rise" text={report.manual ? `${found} [${t("report.manual")}](${report.manual})` : found} />;
+    const stands = report.verdict === "stands";
+    return (
+      <>
+        <span className={`chip ${stands ? "chip-ok" : "chip-neutral"} pop`} title={t(`report.verdicts.${report.verdict}`)}>
+          {stands ? t("studyaid.view.partStands", { ns: "translation" }) : t("partStatuses.void", { ns: "catalog" })}
+        </span>
+        {report.manual && <StudyMarkdown className="part-manual" text={`[${t("report.manual")}](${report.manual})`} />}
+      </>
+    );
   }
   // Without a submission of its own, a diagnostic: not knowing is an answer there.
   if (exercise.status !== "in_progress" || submission?.state !== "none") return null;
+  if (judge.isPending)
+    return (
+      <span role="status" className="chip chip-neutral part-reviewing" title={t("report.judging")}>
+        <Spinner />
+        {t("studyaid.view.partReviewing", { ns: "translation" })}
+      </span>
+    );
   return (
     <>
       <div className="part-menu">
-        {judge.isPending ? (
-          <span role="status">{t("report.judging")}</span>
-        ) : (
-          <Menu label={t("submission.more")} items={[{ label: t("report.action"), icon: reportIcon, onSelect: () => setAsking(true) }]} />
-        )}
+        <Menu label={t("submission.more")} items={[{ label: t("report.action"), icon: reportIcon, onSelect: () => setAsking(true) }]} />
       </div>
       {judge.error && <ActionError>{judge.error.message}</ActionError>}
       {asking && (

@@ -97,6 +97,8 @@
       },
       "settings": "Apri le impostazioni",
       "toExercise": "Vai all'esercizio",
+      "partReviewing": "Controllo…",
+      "partStands": "Posta bene",
       "voice": {
         "coming": "Scaricamento della voce…",
         "failed": "Non è stato possibile scaricare la voce.",

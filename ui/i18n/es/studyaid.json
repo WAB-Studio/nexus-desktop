@@ -33,6 +33,8 @@
     },
     "settings": "Abrir Configuración",
     "toExercise": "Ir al ejercicio",
+    "partReviewing": "Revisando…",
+    "partStands": "Bien planteada",
     "voice": {
       "coming": "Descargando la voz…",
       "failed": "No se pudo descargar la voz.",

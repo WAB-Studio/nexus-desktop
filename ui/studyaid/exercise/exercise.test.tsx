@@ -181,12 +181,15 @@ test("a reported part says what the review found, once, and is no longer asked f
   fireEvent.click((await more())[1]!);
   fireEvent.click(await screen.findByRole("menuitem", { name: "Report this part" }));
   fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Report" }));
-  await screen.findByText("Reviewing this part…");
+  await screen.findByText("Reviewing…");
   const report = { part: "b", verdict: "compound" as const };
   nexus.change({ reports: [report] });
   await nexus.end({ kind: "done", value: report } as unknown as FlowMessage<"submission">);
-  await screen.findByText(/^Void: it asked several things at once/);
+  const label = await screen.findByText("Void");
+  expect(label.title).toMatch(/^Void: it asked several things at once/);
+  expect(label.closest("details")!.open).toBe(false);
   expect((await more()).map(Boolean)).toEqual([true, false]);
+  expect(screen.getAllByRole("textbox", { name: /^Part ., your answer/ })).toHaveLength(1);
   await press("Submit");
   expect((await screen.findByRole("dialog")).textContent).not.toContain("is empty");
 });

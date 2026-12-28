@@ -22,6 +22,8 @@ export function PartBadge({ part }: { part: string }) {
   const { t } = useTranslation("catalog");
   const { submission } = useExercise().detail;
   const status = submission?.state === "grading" ? undefined : submission?.parts.find((one) => one.part === part)?.status;
+  // Its report's own label says so.
+  if (status === "void") return null;
   return status && <span className={`chip ${LOOK[status]}`}>{t(`partStatuses.${status}`)}</span>;
 }
 

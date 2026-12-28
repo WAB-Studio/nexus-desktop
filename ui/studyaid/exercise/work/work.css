@@ -16,13 +16,13 @@
   outline: none;
 }
 
-.part {
+:is(.part, .part-void) {
   display: grid;
   gap: var(--space-3);
   justify-items: start;
 }
 
-.part > :not(.button, img) {
+:is(.part, .part-void) > :not(.button, img) {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -41,9 +41,28 @@
   margin-inline-start: auto;
 }
 
-/* What its report found: a line of its own. */
-.part-report {
-  flex-basis: 100%;
+.part-reviewing {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.part-reviewing > .spinner {
+  width: 1em;
+  height: 1em;
+}
+
+.part-manual {
+  font-size: var(--font-size-label);
+}
+
+.part-void {
+  margin-block-start: var(--space-3);
+  opacity: var(--opacity-faded);
+}
+
+.part-void > p {
+  margin: 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-label);
 }
