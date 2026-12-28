@@ -1,7 +1,9 @@
 /* The news, on a line like the exercises': a dot in each one's color, its label, when, and what it says. */
 .news {
+  max-height: calc(10 * var(--button-height));
   margin: 0;
   padding: 0;
+  overflow: auto;
   list-style: none;
 }
 
@@ -77,7 +79,7 @@
 
 .news-more {
   color: var(--color-text-muted);
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 2;
 }
 
 .news-link {
