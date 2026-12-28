@@ -32,6 +32,7 @@ afterEach(() => {
 });
 
 const README = "# Loops\n\n## Context\n\nTwelve operators.\n\n## The problem\n\nWrite the goals.\n";
+const WORK = `{"parts":[{"id":"a","ask":"One.","input":"text","steps":[],"final":"x"},{"id":"b","ask":"Two.","input":"text","steps":[],"final":""}]}`;
 const DETAIL: ExerciseDetail = {
   exercise: {
     id: "loops",
@@ -56,6 +57,7 @@ const DETAIL: ExerciseDetail = {
   writtenInTarget: null,
   math: false,
   events: [],
+  reports: [],
   chatOpen: true,
   activeSeconds: 0,
   learn: { order: "problem", phase: "solve", explanation: "shown", attempted: false, lesson: null },
@@ -77,8 +79,10 @@ function fakeNexus(first: Partial<ExerciseDetail> = {}) {
       if (command === "studyaid_link") return { state: "up" };
       if (command === "studyaid_flows") return flows;
       if (command === "studyaid_unsaved_files") return [];
-      if (command === "studyaid_open_file")
-        return (args as { file: { path: string } }).file.path === "README.md" ? { content: README, version: "1" } : { content: null, version: null };
+      if (command === "studyaid_open_file") {
+        const content = { "README.md": README, "work.json": WORK }[(args as { file: { path: string } }).file.path] ?? null;
+        return { content, version: content && "1" };
+      }
       if (command === "studyaid_flush_work" && unsaved) throw unsaved;
       if (command === "studyaid_run_flow" || command === "studyaid_watch_flow") {
         const { onEvent, ...given } = args as { onEvent: Channel<FlowMessage<"submission">>; flow: "submission"; args: { exerciseId: string } };
@@ -92,7 +96,7 @@ function fakeNexus(first: Partial<ExerciseDetail> = {}) {
       const { path } = (args as { request: { path: string } }).request;
       if (path === "/api/exercises/loops") return detail;
       if (path === "/api/exercises/loops/files/work.json")
-        return { path: "work.json", version: "1", content: `{"parts":[{"id":"a","final":"x"},{"id":"b","final":""}]}` };
+        return { path: "work.json", version: "1", content: WORK };
       if (path.startsWith("/api/curriculum")) return { tracks: [], courses: [], topics: {} };
       return [];
     },
@@ -167,6 +171,24 @@ test("nothing is submitted over work that is not saved", async () => {
   nexus.refuseSaves(null);
   await submit();
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("a reported part says what the review found, once, and is no longer asked for", async () => {
+  const nexus = fakeNexus();
+  render(page());
+  fireEvent.click(await screen.findByRole("tab", { name: "Work" }));
+  const more = async () => (await screen.findAllByRole("region", { name: /^Part / })).map((part) => within(part).queryByRole("button", { name: "More actions" }));
+  fireEvent.click((await more())[1]!);
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Report this part" }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Report" }));
+  await screen.findByText("Reviewing this part…");
+  const report = { part: "b", verdict: "compound" as const };
+  nexus.change({ reports: [report] });
+  await nexus.end({ kind: "done", value: report } as unknown as FlowMessage<"submission">);
+  await screen.findByText(/^Void: it asked several things at once/);
+  expect((await more()).map(Boolean)).toEqual([true, false]);
+  await press("Submit");
+  expect((await screen.findByRole("dialog")).textContent).not.toContain("is empty");
 });
 
 test("with no connection the submission says that nothing was sent, until the server is back", async () => {

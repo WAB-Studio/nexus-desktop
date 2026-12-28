@@ -1,5 +1,4 @@
-// The warning before closing when some parts are empty: an empty part is no evidence of
-// mastery, so it will not count. The student may close anyway.
+// The warning before submitting when some parts are empty: each counts as wrong. The student may submit anyway.
 
 import i18n from "../i18n";
 import { api } from "../data/client";
@@ -12,14 +11,14 @@ function emptyPartsWarning(parts: string[]): string | null {
 }
 
 /**
- * The ids of the parts without an answer in a work.json's text: no final answer, and for an image part no capture sent
- * (`captured`, the parts with an `image_added`), since its answer is the capture, never `final`.
+ * The ids of the parts without an answer in a work.json's text: no final answer, but the `answered` ones: an image part
+ * with a capture sent (`image_added`), which is its answer, and a part void after their report, which needs none.
  */
-function emptyWorkParts(content: string, captured: ReadonlySet<string> = new Set()): string[] {
+function emptyWorkParts(content: string, answered: ReadonlySet<string> = new Set()): string[] {
   try {
     const parts = (JSON.parse(content || "{}") as { parts?: { id?: unknown; final?: unknown }[] }).parts;
     return Array.isArray(parts)
-      ? parts.filter((p) => !String(p?.final ?? "").trim() && !captured.has(String(p?.id))).map((p) => String(p?.id ?? "?"))
+      ? parts.filter((p) => !String(p?.final ?? "").trim() && !answered.has(String(p?.id))).map((p) => String(p?.id ?? "?"))
       : [];
   } catch {
     return [];
@@ -27,8 +26,8 @@ function emptyWorkParts(content: string, captured: ReadonlySet<string> = new Set
 }
 
 /** What makes each work file empty: no final answer in a part, or no comment in the review. */
-const EMPTY: Record<string, (content: string, captured: ReadonlySet<string>) => string | null> = {
-  "work.json": (content, captured) => emptyPartsWarning(emptyWorkParts(content, captured)),
+const EMPTY: Record<string, (content: string, answered: ReadonlySet<string>) => string | null> = {
+  "work.json": (content, answered) => emptyPartsWarning(emptyWorkParts(content, answered)),
   "review.json": (content) =>
     (JSON.parse(content || "{}") as { comments?: unknown[] }).comments?.length ? null : i18n.t("emptyParts.review", { ns: "exercise" }),
 };
@@ -40,8 +39,9 @@ export async function emptyWorkWarning(exerciseId: string, work: string | null):
     if (!empty) return null;
     // The facts as they are now: a capture sent a moment ago counts, whatever the page last loaded.
     const [file, detail] = await Promise.all([api.file(exerciseId, work!), api.exercise(exerciseId)]);
-    const captured = new Set(detail.events.flatMap((e) => (e.type === "image_added" ? [e.data.part] : [])));
-    return empty(file.content, captured);
+    const captured = detail.events.flatMap((e) => (e.type === "image_added" ? [e.data.part] : []));
+    const voided = detail.reports.flatMap(({ part, verdict }) => (verdict === "stands" ? [] : [part]));
+    return empty(file.content, new Set([...captured, ...voided]));
   } catch {
     // A missing or broken file is not a reason to block closing.
   }

@@ -35,6 +35,19 @@
   align-items: center;
 }
 
+/* As tall as the name beside it. */
+.part-menu {
+  margin-block: calc(-1 * var(--space-2));
+  margin-inline-start: auto;
+}
+
+/* What its report found: a line of its own. */
+.part-report {
+  flex-basis: 100%;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+}
+
 .part-head > h2 {
   display: flex;
   gap: var(--space-2);
