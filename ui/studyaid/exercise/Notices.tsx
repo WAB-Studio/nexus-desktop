@@ -46,7 +46,7 @@ function Closed() {
   const summary = useSummary(detail);
   return (
     <Notice tone="ok">
-      <p>{summary ? t("closedBanner.withSummary", { summary }) : t("closedBanner.title")}</p>
+      <p>{detail.exercise.void ? t("closedBanner.void") : summary ? t("closedBanner.withSummary", { summary }) : t("closedBanner.title")}</p>
       <Link className="button button-small" to="/">
         {t("page.backArrow")}
       </Link>

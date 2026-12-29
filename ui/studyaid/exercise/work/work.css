@@ -41,17 +41,6 @@
   margin-inline-start: auto;
 }
 
-.part-reviewing {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.part-reviewing > .spinner {
-  width: 1em;
-  height: 1em;
-}
-
 .part-manual {
   font-size: var(--font-size-label);
 }

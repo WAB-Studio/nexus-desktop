@@ -99,6 +99,9 @@
       "toExercise": "Vai all'esercizio",
       "partReviewing": "Controllo…",
       "partStands": "Posta bene",
+      "exerciseStands": "Posto bene",
+      "exerciseUpheld": "Avevi ragione",
+      "exerciseVoid": "Annullato",
       "voice": {
         "coming": "Scaricamento della voce…",
         "failed": "Non è stato possibile scaricare la voce.",

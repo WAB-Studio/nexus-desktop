@@ -50,3 +50,13 @@
   color: var(--color-warning);
 }
 
+.report-judging {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.report-judging > .spinner {
+  width: 1em;
+  height: 1em;
+}

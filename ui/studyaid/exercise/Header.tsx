@@ -30,7 +30,7 @@ export function Header({ children }: { children: ReactNode }) {
       <div className="exercise-title" title={[about, exercise.hook].filter(Boolean).join("\n")}>
         <CourseLogo track={exercise.track} level={names.level} />
         <h1>{exercise.title}</h1>
-        {closed && <span className="chip chip-ok">{t("header.closed")}</span>}
+        {closed && <span className={`chip ${exercise.void ? "chip-neutral" : "chip-ok"}`}>{exercise.void ? t("studyaid.view.exerciseVoid", { ns: "translation" }) : t("header.closed")}</span>}
       </div>
       {!exercise.diagnostic && (
         <span className="exercise-level">

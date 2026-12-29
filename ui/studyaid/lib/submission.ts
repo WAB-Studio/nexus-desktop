@@ -1,8 +1,8 @@
 import type { ExerciseEvent } from "studyaid-client/api";
 import type { PartReport, PartStatus, Submission } from "studyaid-client/exercise";
 
-/** Whether the student reported the part and was right: it counts for nothing, so there is nothing to answer. */
-export const isVoid = (reports: readonly PartReport[], part: string) => reports.some((report) => report.part === part && report.verdict !== "stands");
+/** The student's report that left the part void: it counts for nothing, so there is nothing to answer. */
+export const voidedBy = (reports: readonly PartReport[], part: string) => reports.find((report) => report.void?.includes(part));
 
 /** Nothing left to do in it: met, or void after the student's report. */
 const settled = (status?: PartStatus) => status === "met" || status === "void";

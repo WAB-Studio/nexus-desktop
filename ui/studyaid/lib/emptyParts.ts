@@ -3,7 +3,6 @@
 
 import i18n from "../i18n";
 import { api } from "../data/client";
-import { isVoid } from "./submission";
 
 /** "Part c is empty", "Parts b and c are empty", or null. */
 function emptyPartsWarning(parts: string[], diagnostic: boolean): string | null {
@@ -13,14 +12,14 @@ function emptyPartsWarning(parts: string[], diagnostic: boolean): string | null 
 }
 
 /**
- * The ids of the parts without an answer in a work.json's text: no final answer, but the `answered` ones: an image part
+ * The ids of the parts without an answer in a work.json's text: no final answer nor steps, but the `answered` ones: an image part
  * with a capture sent (`image_added`), which is its answer, and a part void after their report, which needs none.
  */
 function emptyWorkParts(content: string, answered: ReadonlySet<string> = new Set()): string[] {
   try {
-    const parts = (JSON.parse(content || "{}") as { parts?: { id?: unknown; final?: unknown }[] }).parts;
+    const parts = (JSON.parse(content || "{}") as { parts?: { id?: unknown; final?: unknown; steps?: unknown[] }[] }).parts;
     return Array.isArray(parts)
-      ? parts.filter((p) => !String(p?.final ?? "").trim() && !answered.has(String(p?.id))).map((p) => String(p?.id ?? "?"))
+      ? parts.filter((p) => !String(p?.final ?? "").trim() && !p?.steps?.some((step) => String(step).trim()) && !answered.has(String(p?.id))).map((p) => String(p?.id ?? "?"))
       : [];
   } catch {
     return [];
@@ -42,7 +41,7 @@ export async function emptyWorkWarning(exerciseId: string, work: string | null):
     // The facts as they are now: a capture sent a moment ago counts, whatever the page last loaded.
     const [file, detail] = await Promise.all([api.file(exerciseId, work!), api.exercise(exerciseId)]);
     const captured = detail.events.flatMap((e) => (e.type === "image_added" ? [e.data.part] : []));
-    const voided = detail.reports.flatMap(({ part }) => (isVoid(detail.reports, part) ? [part] : []));
+    const voided = detail.reports.flatMap((report) => report.void ?? []);
     return empty(file.content, new Set([...captured, ...voided]), !!detail.exercise.diagnostic);
   } catch {
     // A missing or broken file is not a reason to block closing.

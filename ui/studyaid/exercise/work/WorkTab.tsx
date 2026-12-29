@@ -11,7 +11,7 @@ import { Skeleton } from "../../../common/Skeleton";
 import { api, keys } from "../../data/client";
 import { typingProps, type Typing } from "../../keyboard/typing";
 import { grading } from "../../lib/diagnosticResults";
-import { isVoid, locked, partAnchor } from "../../lib/submission";
+import { voidedBy, locked, partAnchor } from "../../lib/submission";
 import { useExercise } from "../contracts";
 import { useJsonFile } from "../files";
 import { Quotable } from "../Quotable";
@@ -93,7 +93,7 @@ function Parts({ work: { parts }, update }: { work: Work; update: (change: (work
             <Answer
               part={part}
               onChange={(change) => update((work) => ({ ...work, parts: work.parts.map((one, at) => (at === index ? change(one) : one)) }))}
-              readOnly={closed || locked(submission, part.id) || isVoid(detail.reports, part.id)}
+              readOnly={closed || locked(submission, part.id) || !!voidedBy(detail.reports, part.id)}
               typing={typing}
               result={grading(results.data) ? undefined : results.data?.find((one) => one.part === part.id)}
             />

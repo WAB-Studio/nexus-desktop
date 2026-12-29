@@ -9,10 +9,10 @@ import { Player } from "../../common/Player";
 import { StudyMarkdown } from "../../common/StudyMarkdown";
 import { api, media } from "../../data/client";
 import type { Typing } from "../../keyboard/typing";
-import { isVoid } from "../../lib/submission";
+import { voidedBy } from "../../lib/submission";
 import { useExercise } from "../contracts";
 import { PartBadge } from "../submission/PartState";
-import { ReportPart } from "../submission/ReportPart";
+import { ReportPart } from "../submission/Report";
 import { HeardText } from "./HeardText";
 import { plays, type Part } from "./workFile";
 
@@ -39,7 +39,7 @@ export function PartCard({ part, note, answer = null, children }: {
   const { detail, closed } = useExercise();
   const { id } = detail.exercise;
   const name = t("part", { part: part.id });
-  const voided = isVoid(detail.reports, part.id) && detail.reports.find((report) => report.part === part.id);
+  const voided = voidedBy(detail.reports, part.id);
   // A capture is not in the part.
   const answered = part.input === "image" || !!part.final.trim() || part.steps.some((step) => step.trim());
   const head = (
