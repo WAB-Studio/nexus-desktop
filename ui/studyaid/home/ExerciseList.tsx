@@ -154,6 +154,7 @@ function OpenExercise({ exercise, current }: { exercise: ListedExercise; current
 }
 
 function ClosedExercise({ exercise, stale }: { exercise: ListedExercise; stale: boolean }) {
+  const { t } = useTranslation();
   const names = useExerciseNames(exercise);
   return (
     <li className="exercise-closed" style={colored(useTrackColor(exercise.track))} data-stale={stale || undefined}>
@@ -162,6 +163,7 @@ function ClosedExercise({ exercise, stale }: { exercise: ListedExercise; stale: 
       </span>
       <Link to={`/exercises/${exercise.id}`}>
         <span className="exercise-closed-title">{exercise.title}</span>
+        {exercise.void && <span className="chip chip-neutral">{t("studyaid.view.exerciseVoid")}</span>}
         <span className="exercise-track">{names.track}</span>
         <KindName exercise={exercise} />
       </Link>

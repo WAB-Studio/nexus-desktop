@@ -182,7 +182,7 @@ test("a reported part says what the review found, once, and is no longer asked f
   fireEvent.click(await screen.findByRole("menuitem", { name: "Report this part" }));
   fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Report" }));
   await screen.findByText("Reviewing…");
-  const report = { part: "b", verdict: "compound" as const };
+  const report = { part: "b", verdict: "compound" as const, void: ["b"] };
   nexus.change({ reports: [report] });
   await nexus.end({ kind: "done", value: report } as unknown as FlowMessage<"submission">);
   const label = await screen.findByText("Void");
@@ -192,6 +192,24 @@ test("a reported part says what the review found, once, and is no longer asked f
   expect(screen.getAllByRole("textbox", { name: /^Part ., your answer/ })).toHaveLength(1);
   await press("Submit");
   expect((await screen.findByRole("dialog")).textContent).not.toContain("is empty");
+});
+
+test("the exercise is reported from beside Submit, saying what is wrong; void whole, it is closed and says why", async () => {
+  const nexus = fakeNexus();
+  render(page());
+  fireEvent.click((await screen.findAllByRole("button", { name: "More actions" }))[0]!);
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Report this exercise" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  const send = dialog.getByRole<HTMLButtonElement>("button", { name: "Report" });
+  expect(send.disabled).toBe(true);
+  fireEvent.change(dialog.getByRole("textbox"), { target: { value: "Its figures contradict each other" } });
+  fireEvent.click(send);
+  await screen.findByText("Reviewing…");
+  const report = { verdict: "upheld" as const };
+  nexus.change({ reports: [report], exercise: { ...DETAIL.exercise, status: "closed", void: true }, submission: { state: "closed", parts: [] } });
+  await nexus.end({ kind: "done", value: report } as unknown as FlowMessage<"submission">);
+  await screen.findByText(/^Exercise void/);
+  expect(screen.queryByRole("button", { name: "Submit" })).toBeNull();
 });
 
 test("with no connection the submission says that nothing was sent, until the server is back", async () => {

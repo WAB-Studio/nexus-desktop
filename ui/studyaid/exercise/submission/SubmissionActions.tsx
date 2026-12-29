@@ -15,6 +15,7 @@ import { api, keys } from "../../data/client";
 import { allMet, solutionViewed } from "../../lib/submission";
 import { useExercise, useTutor } from "../contracts";
 import { CloseDialog } from "./CloseDialog";
+import { useExerciseReport } from "./Report";
 import "./submission.css";
 import type { Submission } from "./useSubmission";
 import { useWorkQuestion } from "./useWorkQuestion";
@@ -27,6 +28,7 @@ export function SubmissionActions(props: { submission: Submission; minutes: numb
   const tutor = useTutor();
   const queries = useQueryClient();
   const question = useWorkQuestion(submission);
+  const report = useExerciseReport();
   const { exercise } = detail;
   const [dialog, setDialog] = useState<"close" | "revise" | "solution" | null>(null);
   const perfect = allMet(detail.submission);
@@ -113,7 +115,9 @@ export function SubmissionActions(props: { submission: Submission; minutes: numb
   return (
     <>
       {question.dialog}
-      <Menu label={t("submission.more")} disabled={off} items={[{ label: name("viewSolution"), icon: eyeIcon, onSelect: () => setDialog("solution") }]} />
+      {report.dialog}
+      {report.state}
+      <Menu label={t("submission.more")} disabled={off} items={[...(report.item ? [report.item] : []), { label: name("viewSolution"), icon: eyeIcon, onSelect: () => setDialog("solution") }]} />
       {grading ? (
         <Button className="button button-small button-primary" pending>
           {t("submission.grading")}

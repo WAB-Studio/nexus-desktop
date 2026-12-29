@@ -35,6 +35,9 @@
     "toExercise": "Go to the exercise",
     "partReviewing": "Reviewing…",
     "partStands": "Well posed",
+    "exerciseStands": "Well posed",
+    "exerciseUpheld": "You were right",
+    "exerciseVoid": "Void",
     "voice": {
       "coming": "Downloading the voice…",
       "failed": "The voice couldn't be downloaded.",
