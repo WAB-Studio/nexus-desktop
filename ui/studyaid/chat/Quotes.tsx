@@ -32,6 +32,9 @@ export function QuoteChips({ quotes, onRemove }: { quotes: readonly Quote[]; onR
 /** A Markdown table's header and separator: a table sent from a fillable one (older transcripts). */
 const TABLE = /^\|.*\|\s*\n\|[\s:|-]+\|\s*$/m;
 
+/** A code block or a formula; «$5 and $6» is none. */
+const DRAWN = /^```|^\$\$$|(?<!\\)\$[^\s$]([^$\n]*[^\s$\\])?\$/m;
+
 /** The student's message as it was written, with each quote it starts with in a box with where it came from, and a table
  * in it drawn as one. */
 export function StudentText({ text }: { text: string }) {
@@ -46,8 +49,8 @@ export function StudentText({ text }: { text: string }) {
           {language !== undefined ? (
             <pre tabIndex={0}>{text}</pre>
           ) : (
-            // Drawn only when it has code, so the code shows as code; anything else is shown as it was read.
-            <blockquote>{/^```/m.test(text) ? <StudyMarkdown text={text} /> : text}</blockquote>
+            // Drawn only when it has code or formulas, so they show as such; anything else is shown as it was read.
+            <blockquote>{DRAWN.test(text) ? <StudyMarkdown text={text} /> : text}</blockquote>
           )}
         </figure>
       ))}
