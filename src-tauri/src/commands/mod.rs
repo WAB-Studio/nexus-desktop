@@ -5,6 +5,7 @@
 pub mod app_log;
 pub mod backup;
 pub mod bar;
+pub mod claude_code;
 pub mod consent;
 pub mod data;
 pub mod dictation;

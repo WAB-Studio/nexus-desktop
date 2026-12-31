@@ -12,7 +12,7 @@ use crate::ports::PortError;
 use crate::ports::assistant::Assistant;
 
 /// The fastest model; a suggested answer is short and only needs the transcript.
-pub const COPILOT_MODEL: &str = "claude-haiku-5-5";
+pub const COPILOT_MODEL: &str = "haiku";
 /// A short answer; past this it is no use in the conversation anyway.
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(30);
 

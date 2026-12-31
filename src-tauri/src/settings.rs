@@ -7,6 +7,7 @@ use serde::Serialize;
 use tauri::{App, AppHandle, Emitter, Manager, Runtime};
 use tauri_plugin_autostart::ManagerExt;
 
+use crate::adapters::claude::code::family;
 use crate::commands::modules::Registry;
 use crate::core::consent;
 use crate::core::settings::{Settings, Theme};
@@ -68,6 +69,13 @@ pub fn setup(app: &App) -> Result<(), Box<dyn std::error::Error>> {
     let path = app.path().app_config_dir()?.join("settings.json");
     let loaded = Settings::load(&path);
     let mut settings = loaded.unwrap_or_default();
+    // An older version saved explicit ids (`claude-opus-5-5`), which would stay on that version for ever.
+    for model in [
+        &mut settings.claude_model,
+        &mut settings.meetings.summary_model,
+    ] {
+        *model = model.as_deref().and_then(family).map(Into::into);
+    }
     settings.apply_modules(&mut app.state::<Registry>().write().unwrap());
     i18n::set_language(settings.language);
     // Before any window exists, so each one opens in its theme.

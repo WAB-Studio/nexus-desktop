@@ -105,17 +105,21 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
 
 - Nexus uses the person's Claude Code subscription through the Agent SDK sidecar (`sidecar/claude`, esbuild bundle +
   `nexus-node`), merged only by `npm run tauri:dev` / `tauri:build` (`src-tauri/tauri.sidecar.json`). JSON lines over
-  stdin/stdout; separate process slots for the bar, extraction, the meetings copilot and chat; stopped after 5 min
-  idle, with a warm spare.
+  stdin/stdout; separate process slots for the bar, extraction, the meetings copilot, chat and Claude Code itself;
+  stopped after 5 min idle, with a warm spare.
 - studyAid's agents run in a bundle and a process of their own (`sidecar/claude/src/studyaid/`, `dist/studyaid.mjs`): a
   line per task, several at once, with the server's tools, files and session through the core's proxy.
   `adapters/claude/runner.rs` runs that process: a task always ends with a result, also when the process dies, and
-  studyAid's server is who reads it. The four slots above answer one request at a time; this one never waits. A session
+  studyAid's server is who reads it. The slots above answer one request at a time; this one never waits. A session
   that stays on this PC is of one flow, whose end deletes it; what a cut flow left goes at a later start of the process.
 - `adapters/studyaid/proxy.rs` is that proxy, on 127.0.0.1 with a key of its own: bytes as they come, no limit of time (Claude
   Code has its own), the student's token put on the way, and only the tools, the SDK sessions and the pictures.
-- One model list, `claude::MODELS` (Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2); defaults `DEFAULT_MODEL` and
-  `EXTRACT_MODEL` (Opus 5.5), `COPILOT_MODEL` (Haiku 5.5).
+- Models are Claude Code's aliases (`haiku`, `sonnet`, `opus`, `fable`), never versions written by hand, which went
+  stale: `adapters/claude/code.rs` has the families and reads what each means today from the SDK's `supportedModels()`,
+  which spends nothing. Defaults: `DEFAULT_MODEL` and `EXTRACT_MODEL` (`opus`), `COPILOT_MODEL` (`haiku`). The eval checks
+  a new version after it arrives instead of choosing it before. Every model picker is `ui/settings/ClaudeModel.tsx`.
+- Claude Code updates itself only while it is open in a terminal, not when the SDK runs it, so a PC that uses it only
+  through Nexus stays behind: `claude_code.rs` runs `claude update` through the sidecar, in a fifth slot.
 - Claude never holds app tokens or write tools. Nexus serves each module's read tools on 127.0.0.1
   (`adapters/mcp/reads.rs`, a random key per start): a tool is offered only if its connector declares it a query and
   the app marks it read-only. Writes are always a card (or a review batch the person accepts) through the outbox.

@@ -24,7 +24,7 @@ pub struct SettingsView {
     accent: Option<String>,
     theme: Theme,
     claude_model: String,
-    claude_models: &'static [&'static str],
+    claude_auto_update: bool,
     whisper_model: String,
     /// Nexus needs one and none is here nor chosen: it asks which to install.
     whisper_asks: bool,
@@ -60,9 +60,8 @@ pub fn settings(app: AppHandle, state: State<SettingsState>) -> SettingsView {
         theme: current.theme,
         claude_model: current
             .claude_model
-            .filter(|m| claude::MODELS.contains(&m.as_str()))
             .unwrap_or_else(|| claude::DEFAULT_MODEL.into()),
-        claude_models: claude::MODELS,
+        claude_auto_update: current.claude_auto_update.unwrap_or(true),
         whisper_asks: dictation::asks_for_model(&app),
         whisper_model: current
             .whisper_model
@@ -134,7 +133,7 @@ pub fn set_claude_model(
     state: State<SettingsState>,
     model: String,
 ) -> Result<(), SettingsError> {
-    if !claude::MODELS.contains(&model.as_str()) {
+    if claude::code::family(&model) != Some(model.as_str()) {
         return Err(SettingsError::InvalidValue(model));
     }
     log::info!("settings: Claude model → {model}");
