@@ -32,6 +32,10 @@
       }
     },
     "settings": "Abrir Configuración",
+    "cards": {
+      "study": "Estudio",
+      "general": "General"
+    },
     "toExercise": "Ir al ejercicio",
     "partReviewing": "Revisando…",
     "partStands": "Bien planteada",
