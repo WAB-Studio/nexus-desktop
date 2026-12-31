@@ -14,6 +14,7 @@ use super::time::ActiveTime;
 use crate::adapters::store::SqlCipherStore;
 use crate::adapters::studyaid::{ApiRequest, Backend, StudyAidError, Verb};
 use crate::adapters::studyaid_store::KeptTime;
+use crate::ports::PortError;
 
 const IDLE: Duration = Duration::from_secs(3 * 60);
 /// Between two looks at the clocks while it counts, and what says that the PC slept in between.
@@ -148,6 +149,13 @@ impl Times {
         }
     }
 
+    /// The student deleted their data: none of it is kept nor sent.
+    pub fn forget(&self, account: &str) -> Result<(), PortError> {
+        let mut state = self.state();
+        *state = State::default();
+        self.store.forget_work(account)
+    }
+
     /// Sends what an exercise has. What the server will never take is no reason to wait.
     pub async fn flush(&self, exercise: &str) -> Result<(), StudyAidError> {
         let _turn = self.turn.lock().await;
@@ -263,8 +271,8 @@ impl Times {
             }
             Err(e @ StudyAidError::Refused { .. }) => self.dropped(&account, exercise, e),
             Err(e) => {
-                use StudyAidError::{NotAllowed, SignInRequired, UpdateRequired};
-                if let NotAllowed | SignInRequired | UpdateRequired = e {
+                use StudyAidError::{NotAllowed, NotJoined, SignInRequired, UpdateRequired};
+                if let NotAllowed | NotJoined | SignInRequired | UpdateRequired = e {
                     // Turned away before it could count.
                     self.settle(&account, exercise, 0, None)?;
                 }

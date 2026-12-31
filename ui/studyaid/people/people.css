@@ -1,0 +1,397 @@
+/* A student as others see them: in a list, and their profile with its paths. */
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--avatar);
+  height: var(--avatar);
+  overflow: hidden;
+  border-radius: var(--radius-round);
+  background: color-mix(in srgb, var(--color-accent) 15%, var(--color-surface));
+  color: var(--color-accent);
+  font-size: calc(var(--avatar) * 0.4);
+  font-weight: var(--font-weight-strong);
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.avatar > img,
+.cover-banner > :is(img, svg) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+  container-type: inline-size;
+}
+
+.cover,
+.profile-who {
+  --avatar: calc(3 * var(--avatar-size));
+  /* The ring that parts it from the banner. */
+  --ring: var(--space-1);
+  --avatar-room: calc(var(--avatar) + 2 * var(--ring));
+}
+
+.cover {
+  position: relative;
+}
+
+.cover-banner {
+  position: relative;
+  aspect-ratio: 5;
+  min-height: calc(3 * var(--button-height));
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+}
+
+.cover-avatar {
+  position: absolute;
+  inset-block-end: calc(var(--avatar-room) / -2);
+  inset-inline-start: var(--space-6);
+  overflow: hidden;
+  border: var(--ring) solid var(--color-layer);
+  border-radius: var(--radius-round);
+  background: var(--color-layer);
+}
+
+.dialog .cover {
+  margin-block-end: calc(var(--avatar-room) / 2);
+}
+
+.dialog .cover-avatar {
+  border-color: var(--color-surface);
+  background: var(--color-surface);
+}
+
+/* Over what is being drawn again. */
+.cover-busy {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: color-mix(in srgb, var(--color-surface) 70%, transparent);
+}
+
+.cover-change-banner,
+.cover-change-avatar {
+  position: absolute;
+  background: var(--color-surface);
+}
+
+:is(.cover-change-banner, .cover-change-avatar):hover:not(:disabled) {
+  background: var(--color-control-hover);
+}
+
+.cover-change-banner {
+  inset-block-start: var(--space-3);
+  inset-inline-end: var(--space-3);
+}
+
+/* On the avatar's edge, at its lower right. */
+.cover-change-avatar {
+  inset-block-end: calc(var(--avatar-room) / -2);
+  inset-inline-start: calc(var(--space-6) + var(--avatar-room) - var(--row-control-height));
+  border-radius: var(--radius-round);
+}
+
+.transit-map {
+  background: color-mix(in oklab, var(--color-accent) 20%, var(--color-surface));
+  fill: none;
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.transit-map > circle {
+  fill: var(--color-surface);
+  stroke: var(--color-text);
+  stroke-width: 4;
+}
+
+/* The name beside the avatar, under the banner. */
+.profile-who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+  margin-block-start: calc(-1 * var(--space-4));
+}
+
+.profile-name {
+  flex: 1;
+  min-width: calc(var(--avatar-room) + 4 * var(--space-12));
+  min-height: calc(var(--avatar-room) / 2 - var(--space-4));
+  padding-inline-start: calc(var(--avatar-room) + var(--space-10));
+}
+
+.profile-name > h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.profile-name > p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  margin: 0;
+}
+
+.profile-line {
+  flex-basis: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.person-handle {
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 560px) {
+  .cover,
+  .profile-who {
+    --avatar: calc(2 * var(--avatar-size));
+  }
+
+  .cover-avatar {
+    inset-inline-start: var(--space-3);
+  }
+
+  .cover-change-avatar {
+    inset-inline-start: calc(var(--space-3) + var(--avatar-room) - var(--row-control-height));
+  }
+
+  .profile-who {
+    margin-block-start: calc(var(--avatar-room) / 2 - var(--space-5));
+  }
+
+  .profile-name {
+    min-width: calc(4 * var(--space-12));
+    min-height: 0;
+    padding-inline-start: 0;
+  }
+}
+
+.profile-section,
+.people-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.profile-section > h2 {
+  margin: 0;
+  font-size: var(--font-size-h2);
+}
+
+.path-cards,
+.people-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min-width)), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.path-cards:empty {
+  display: none;
+}
+
+.path-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.path-card:not([data-published]) {
+  border-style: dashed;
+  background: none;
+}
+
+.path-card[data-published]:hover {
+  border-color: var(--color-control-border);
+}
+
+.path-card-title {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.path-card-title > div {
+  min-width: 0;
+}
+
+.path-card-title h3 {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-section);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-tight);
+  overflow-wrap: anywhere;
+}
+
+.path-card-title a {
+  color: inherit;
+  font-size: inherit;
+}
+
+/* The whole card opens it. */
+.path-card-title a::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+  content: "";
+}
+
+.path-card-title a:focus-visible {
+  outline: none;
+}
+
+.path-card-title a:focus-visible::after {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--border-width);
+}
+
+.path-card-title p {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.path-card-goal {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.path-card-courses {
+  margin: 0;
+  padding: 0;
+  font-size: var(--font-size-label);
+  list-style: none;
+}
+
+.path-card-courses > li {
+  padding-block: var(--space-2);
+  border-block-start: var(--border-width) solid var(--color-border);
+  overflow-wrap: anywhere;
+}
+
+/* At the card's foot, over the link that covers it. */
+.path-card-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: auto;
+}
+
+.path-card-actions > .button {
+  flex: 1;
+}
+
+.person {
+  --avatar: var(--avatar-size);
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  color: var(--color-text);
+}
+
+a.person {
+  height: 100%;
+}
+
+a.person:hover {
+  background: var(--color-selected);
+  color: var(--color-text);
+}
+
+.person-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-size-label);
+}
+
+.person-name {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.person-line {
+  margin-block-start: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.blocked-list {
+  margin: 0;
+  padding-block: 0;
+  list-style: none;
+}
+
+.blocked-list > li {
+  padding-block: var(--space-3);
+}
+
+.blocked-list > li + li {
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.profile-new {
+  max-width: var(--dialog-width);
+}
+
+.people-field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.people-field > label {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+}
+
+.people-box {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--color-text-muted);
+}
+
+.people-wrong {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--font-size-label);
+}
+
+.people-form-actions,
+.art-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.art-remove {
+  margin-inline-start: auto;
+}
+
+.people-form-actions {
+  justify-content: flex-end;
+}
+
+.art-stop {
+  color: var(--color-danger);
+}

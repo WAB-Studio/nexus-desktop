@@ -13,6 +13,7 @@ use super::saves::account;
 use crate::adapters::store::SqlCipherStore;
 use crate::adapters::studyaid::{Backend, StudyAidError};
 use crate::main_window::LABEL;
+use crate::ports::PortError;
 
 /// To the window, an `ActiveTime`, when it starts, stops, or the server answers another total.
 pub const CHANGED: &str = "studyaid-active-time";
@@ -75,6 +76,10 @@ pub async fn flush(app: &AppHandle, exercise: &str) {
     if let Ok(times) = times(app) {
         let _ = timeout(FLUSH, times.flush(exercise)).await;
     }
+}
+
+pub fn forget(app: &AppHandle, account: &str) -> Result<(), PortError> {
+    (app.try_state::<Arc<Times>>()).map_or(Ok(()), |times| times.forget(account))
 }
 
 /// Away from whatever exercise it was at.

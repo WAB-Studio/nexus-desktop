@@ -1,30 +1,33 @@
 import { useTranslation } from "react-i18next";
 import type { CurriculumChange, CurriculumProposal } from "studyaid-client/api";
+import { Disclosure } from "../../common/Disclosure";
 import { coursesTouched } from "../lib/proposal";
+import { AdaptedPath } from "../paths/AdaptedPath";
 import { Change, Fields } from "./Change";
 import { CourseOutline } from "./CourseOutline";
 import { announced, ProposalCard, Warning, type Answer } from "./ProposalCard";
 
-/** A change of the syllabus: each course it touches as it would be, then the tracks and the study hours. `autoApply`: the
+/** A change of the syllabus: each course it touches as it would be, then the tracks and the study hours. One that adapts a
+ * published path shows what it did with each of its topics, and the courses folded. `autoApply`: the
  * student lets the designer's changes in as they come, so one that waits says why. */
 export function CourseProposalCard(props: { proposal: CurriculumProposal; autoApply: boolean; answer: Answer }) {
   const { proposal, autoApply, answer } = props;
-  const { t } = useTranslation("settings");
-  const { summary, diff, stale, rewrites, next, manual, held } = proposal;
+  const { t } = useTranslation(["settings", "paths"]);
+  const { summary, diff, stale, rewrites, next, manual, held, adaptation } = proposal;
   const tracks = diff.changes.filter((change) => change.kind === "track");
-  const waits = held?.length ? autoApply && "proposal.held" : manual && "proposal.needsApproval";
+  const own = adaptation ? "paths:adapted.waits" : manual && !held?.length && "proposal.needsApproval";
+  const waits = held?.length && autoApply ? "proposal.held" : own;
+  const outlines = coursesTouched(proposal).map((course) => <CourseOutline key={course} proposal={proposal} course={course} />);
   return (
     <ProposalCard
-      heading={t("proposal.changeHeading")}
+      heading={t(adaptation ? "paths:adapted.heading" : "proposal.changeHeading")}
       summary={summary}
       stale={stale && t("proposal.syllabusStale")}
       apply={t("proposal.apply")}
       answer={answer}
     >
       {diff.large.length > 0 && <Warning>{t("proposal.large", { what: diff.large.join("; ") })}</Warning>}
-      {coursesTouched(proposal).map((course) => (
-        <CourseOutline key={course} proposal={proposal} course={course} />
-      ))}
+      {adaptation ? <AdaptedPath {...adaptation} /> : outlines}
       {tracks.length > 0 && (
         <ul className="proposal-list">
           {tracks.map((change) => (
@@ -46,6 +49,11 @@ export function CourseProposalCard(props: { proposal: CurriculumProposal; autoAp
             </div>
           ),
       )}
+      {adaptation && (
+        <Disclosure lazy summary={t("paths:adapted.whole")} summaryClassName="proposal-note">
+          <div className="proposal-whole">{outlines}</div>
+        </Disclosure>
+      )}
       {rewrites?.map(({ topic, name, reopens }) => (
         <p key={topic} className="proposal-note">
           {t(reopens ? "proposal.rewritesReopens" : "proposal.rewrites", { name })}
@@ -53,7 +61,7 @@ export function CourseProposalCard(props: { proposal: CurriculumProposal; autoAp
       ))}
       {next && (
         <p className="proposal-note">
-          {t(manual && !held ? "proposal.nextReview" : "proposal.next", { next: announced(next) })}
+          {t(manual && !held && !adaptation ? "proposal.nextReview" : "proposal.next", { next: announced(next) })}
         </p>
       )}
       {waits && <p className="proposal-waits">{t(waits)}</p>}

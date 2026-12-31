@@ -18,11 +18,16 @@ const remembered = (key: string): unknown => {
   }
 };
 
+const REMEMBERED = "studyaid.tabs.";
+
+/** The student deleted their data: their exercises are no more. */
+export const forgetTabs = () => Object.keys(localStorage).forEach((key) => key.startsWith(REMEMBERED) && localStorage.removeItem(key));
+
 export function useCenter(detail: ExerciseDetail, view: View) {
   const { exercise, learn } = detail;
   const { id } = exercise;
   const editor = view.includes("editor");
-  const key = `studyaid.tabs.${id}`;
+  const key = REMEMBERED + id;
   // The problem has just appeared after its lesson: it goes first, whatever was open before.
   const justLearned = learn.order === "learn" && learn.phase === "solve" && !learn.attempted;
   const [initial] = useState<CenterTabs>(() => {

@@ -8,7 +8,8 @@ use super::settings::Settings;
 /// Raised whenever the policy text says something new about what is collected or sent.
 /// 2: the backup to the person's Google Drive (RF-66).
 /// 3: studyAid's server (RF-34), Hugging Face and Tailscale; the bar's dictation through Deepgram (RF-06).
-pub const POLICY_VERSION: u32 = 3;
+/// 4: studyAid's public profile and published paths, seen by its other students (RF-34).
+pub const POLICY_VERSION: u32 = 4;
 
 /// The first policy a new Nexus asks which speech model to install with (`dictation::asks_for_model`).
 const ASKS_FOR_MODEL: u32 = 3;

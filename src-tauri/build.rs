@@ -175,6 +175,8 @@ const COMMANDS: &[&str] = &[
     "studyaid_stop_stream",
     "studyaid_link",
     "studyaid_reconnect",
+    "studyaid_export",
+    "studyaid_delete_data",
     "studyaid_run_flow",
     "studyaid_watch_flow",
     "studyaid_stop_flow",

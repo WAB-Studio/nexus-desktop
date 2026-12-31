@@ -48,6 +48,7 @@
 }
 
 .study-header {
+  container-type: inline-size;
   display: flex;
   flex: none;
   gap: var(--space-6);
@@ -100,6 +101,31 @@
   margin-inline-start: auto;
 }
 
+/* Their avatar: the way to their profile. */
+.study-me {
+  --avatar: var(--logo-size-md);
+  display: flex;
+  margin-inline-start: var(--space-1);
+  border-radius: var(--radius-round);
+}
+
+.study-me:is(:hover, [aria-current="page"]) {
+  outline: var(--focus-width) solid var(--color-accent);
+  outline-offset: var(--border-width);
+}
+
+/* No room for all of it: the sections keep their names. */
+@container (max-width: 620px) {
+  .study-brand > span,
+  .study-nav-link:not(.study-gear) > .icon {
+    display: none;
+  }
+
+  .study-nav-link {
+    padding-inline: var(--space-2);
+  }
+}
+
 /* The server went while something is open: said above it. */
 .study-banner {
   display: flex;
@@ -111,6 +137,25 @@
   background: var(--color-warning-tint);
   color: var(--color-warning);
   font-weight: var(--font-weight-medium);
+}
+
+/* In the middle of the module, as what is wrong with the server is. */
+.study-join {
+  display: grid;
+  gap: var(--space-2);
+  width: min(var(--sign-in-form-width), 100%);
+  margin-block-start: var(--space-3);
+  color: var(--color-text);
+  text-align: start;
+}
+
+.study-join .picker-button {
+  min-height: var(--row-control-height);
+  border-radius: var(--radius-item);
+}
+
+.study-join > .button {
+  margin-block-start: var(--space-4);
 }
 
 .action-error {

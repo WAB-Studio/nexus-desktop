@@ -226,13 +226,22 @@ impl SqlCipherStore {
         }
         Ok(())
     }
+
+    /// All that waits of an account.
+    pub fn forget_work(&self, account: &str) -> Result<(), PortError> {
+        Ok(forget(&self.conn(), account)?)
+    }
 }
 
 /// What a test run left.
 pub(super) fn forget_test(conn: &Connection) -> rusqlite::Result<()> {
+    forget(conn, TEST_ACCOUNT)
+}
+
+fn forget(conn: &Connection, account: &str) -> rusqlite::Result<()> {
     for table in ["studyaid_files", "studyaid_texts", "studyaid_time"] {
         let sql = format!("DELETE FROM {table} WHERE account = ?1");
-        conn.execute(&sql, [TEST_ACCOUNT])?;
+        conn.execute(&sql, [account])?;
     }
     Ok(())
 }

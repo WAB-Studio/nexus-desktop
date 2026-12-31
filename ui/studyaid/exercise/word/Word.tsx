@@ -1,15 +1,22 @@
-import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
-import { answerOf } from "../../reading/useLookup";
-import { SaveWord, WordEntry } from "../../reading/WordEntry";
+import { hashKey, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { FlowArgs, FlowValue } from "studyaid-client/flows";
+import { flowValue, runningFlows, watchedValue } from "../../../api/studyaid";
 import { VoiceNote } from "../../voice/VoiceNote";
 import { useExercise, type Word as Selected } from "../contracts";
+import { SaveWord, WordEntry } from "./WordEntry";
+
+/** One asked for before the window was closed goes on in the core. */
+async function answerOf(args: FlowArgs<"lookup">): Promise<FlowValue<"lookup">> {
+  const running = (await runningFlows()).find((other) => other.flow === "lookup" && hashKey([other.args]) === hashKey([args]));
+  return running ? watchedValue<"lookup">(running.id) : flowValue("lookup", args);
+}
 
 /** The sentence is part of what is asked: the same word may have another sense in it. Asked once: a card shown again, or a
  * reconnection, is no new question. */
 const wordQuery = (track: string, { text, context }: Selected) =>
   queryOptions({
     queryKey: ["lookup", track, text.toLowerCase(), context],
-    queryFn: () => answerOf("lookup", { text, track, ...(context && { context }) }),
+    queryFn: () => answerOf({ text, track, ...(context && { context }) }),
     staleTime: "static",
     gcTime: Infinity,
     retry: false,

@@ -1,6 +1,7 @@
 //! The local database by hand (RF-42, RNF-10): its size, an export to a file the person picks, and deleting a
 //! date range. `from` and `to` are Unix milliseconds, both included.
 
+use std::path::PathBuf;
 use std::sync::{Arc, PoisonError};
 
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -27,25 +28,34 @@ pub async fn export_data(
     to: i64,
 ) -> Result<bool, ErrorDto> {
     let export = db.export(from, to)?;
-    let (picked, chosen) = oneshot::channel();
-    app.dialog()
-        .file()
-        .add_filter("JSON", &["json"])
-        .set_file_name("nexus-export.json")
-        .save_file(move |path| {
-            // The command stopped waiting (its window closed): no one is left to take the file.
-            let _ = picked.send(path);
-        });
-    let Some(path) = chosen.await.ok().flatten() else {
+    let Some(path) = save_as(&app, "JSON", "json", "nexus-export.json").await? else {
         return Ok(false);
     };
-    let path = path
-        .into_path()
-        .map_err(|e| PortError::Failed(e.to_string()))?;
     let json = serde_json::to_vec_pretty(&export).expect("the export always serializes");
     // All or nothing: a full disk never leaves an earlier export there cut short.
     write_whole(&path, &json).map_err(|e| PortError::Failed(e.to_string()))?;
     Ok(true)
+}
+
+/// Where the person wants the file; `None` if they closed the dialog.
+pub(super) async fn save_as(
+    app: &AppHandle,
+    kind: &str,
+    extension: &str,
+    name: &str,
+) -> Result<Option<PathBuf>, PortError> {
+    let (picked, chosen) = oneshot::channel();
+    app.dialog()
+        .file()
+        .add_filter(kind, &[extension])
+        .set_file_name(name)
+        .save_file(move |path| {
+            // The command stopped waiting (its window closed): no one is left to take the file.
+            let _ = picked.send(path);
+        });
+    let path = chosen.await.ok().flatten().map(|path| path.into_path());
+    path.transpose()
+        .map_err(|e| PortError::Failed(e.to_string()))
 }
 
 /// How many commands were deleted; the range's meetings and TimeLog activity go too, but a meeting that records or

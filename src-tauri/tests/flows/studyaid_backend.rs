@@ -17,7 +17,7 @@ use axum::{Json, Router};
 use futures_util::{StreamExt, stream};
 use nexus_lib::adapters::mcp::McpServers;
 use nexus_lib::adapters::piper::{Recipe, SpeakError};
-use nexus_lib::adapters::studyaid::{ApiRequest, Backend, StudyAidError, Verb};
+use nexus_lib::adapters::studyaid::{ApiRequest, Backend, StudyAidError, Verb, refusal};
 use nexus_lib::adapters::supabase::{SupabaseAuth, SupabaseConfig};
 use nexus_lib::modules::studyaid::media;
 use nexus_lib::modules::studyaid::streams::Streams;
@@ -222,6 +222,8 @@ fn an_answer_says_what_the_page_can_do() {
             assert_eq!(answer, expected, "{status}");
         }
         assert_eq!(ask("/api/invited").await, Err(StudyAidError::NotAllowed));
+        let open = refusal(403, br#"{"error":"Who?","code":"not_joined"}"#);
+        assert_eq!(open, StudyAidError::NotJoined);
         assert_eq!(
             serde_json::to_value(refused(404, "No")).unwrap(),
             json!({ "code": "refused", "detail": { "status": 404, "message": "No" } })

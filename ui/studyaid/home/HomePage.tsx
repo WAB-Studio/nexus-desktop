@@ -10,7 +10,6 @@ import { useCurriculum } from "../curriculum/useCurriculum";
 import { useDesignerState } from "../curriculum/useDesignerState";
 import { api, keys } from "../data/client";
 import { underWay, useGeneration } from "../generation/useGeneration";
-import { HabitsToday } from "../habits/HabitsToday";
 import { NewsPanel } from "../notifications/NewsPanel";
 import { ProposalsPanel } from "../proposals/ProposalsPanel";
 import { Courses } from "./Courses";
@@ -56,7 +55,6 @@ export default function HomePage() {
           </div>
           <LostWork />
           <ReviewsToday />
-          <HabitsToday />
           <ProposalsPanel />
           <ExerciseList />
         </div>

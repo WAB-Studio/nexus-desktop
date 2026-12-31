@@ -35,7 +35,7 @@ function open(props: { welcome?: boolean } = {}) {
       if (cmd === "studyaid_flows") return core.flows;
       if (cmd === "studyaid_request")
         return request.path === "/api/curriculum/agent"
-          ? { transcript: core.transcript, proposal: null, profileProposal: null, habitProposal: null, busy: false, activity: [], interrupted: false, autoApply: false, weaknessReview: false }
+          ? { transcript: core.transcript, proposal: null, profileProposal: null, busy: false, activity: [], interrupted: false, autoApply: false, weaknessReview: false }
           : request.path === "/api/curriculum"
             ? { tracks: [], courses: [] }
             : [];

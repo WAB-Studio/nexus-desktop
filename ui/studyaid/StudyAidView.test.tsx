@@ -44,7 +44,10 @@ function fakeNexus(answer: (request: Asked) => unknown = () => null, core: (cmd:
       if (cmd === "session_status") return { signedIn: true, email: "a@b.co" };
       if (cmd === "settings") return { shortcut: "Ctrl+Alt+Space" };
       if (cmd === "studyaid_link") return { state: "up" };
-      if (cmd === "studyaid_request") return answer((args as { request: Asked }).request);
+      if (cmd === "studyaid_request") {
+        const { request } = args as { request: Asked };
+        return request.path === "/api/community/me" ? null : answer(request);
+      }
       if (cmd === "studyaid_flows" || cmd === "history" || cmd.startsWith("inbox_")) return [];
     },
     { shouldMockEvents: true },
