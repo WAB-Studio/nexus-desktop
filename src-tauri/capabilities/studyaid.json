@@ -9,6 +9,8 @@
     "allow-studyaid-stop-stream",
     "allow-studyaid-link",
     "allow-studyaid-reconnect",
+    "allow-studyaid-export",
+    "allow-studyaid-delete-data",
     "allow-studyaid-run-flow",
     "allow-studyaid-watch-flow",
     "allow-studyaid-stop-flow",

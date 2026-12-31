@@ -4,6 +4,7 @@ import type * as types from "studyaid-client/api";
 import type * as bodies from "studyaid-client/api-bodies";
 import type { LogEntry } from "studyaid-client/activity-log";
 import type { Calculation } from "studyaid-client/calculator";
+import type { AccountInfo, JoinBody } from "studyaid-client/community";
 import type { Locale } from "studyaid-client/i18n";
 import type { LearnState } from "studyaid-client/learn";
 import type { Program } from "studyaid-client/programs";
@@ -25,6 +26,10 @@ export const api = {
   saveProfile: (content: string) => put<types.ProfileContent>(url`/api/profile`, { content } satisfies Body<"ContentBody">),
   setLanguage: (language: Locale) => put(url`/api/settings/language`, { language } satisfies Body<"LanguageBody">),
   setZone: (zone: string) => put(url`/api/settings/zone`, { zone }),
+  /** Taking a copy and deleting are the core's (api/studyaid.ts). */
+  account: () => get<AccountInfo>(url`/api/account`),
+  /** Makes a student of an account that is not one. */
+  join: (body: bodies.Input<typeof JoinBody>) => post(url`/api/account/join`, body),
   /** Newest first: `level` and the more severe ones; `before` pages to older rows. */
   logs: (level: types.LogLevel, before?: number) =>
     get<types.LogRow[]>(before ? url`/api/logs?level=${level}&before=${before}` : url`/api/logs?level=${level}`),
@@ -139,6 +144,7 @@ export const media = {
 export const keys = {
   status: ["status"] as const,
   profile: ["profile"] as const,
+  account: ["account"] as const,
   logs: (level: string) => ["logs", level] as const,
   curriculum: ["curriculum"] as const,
   curriculumProgress: ["curriculum", "progress"] as const,

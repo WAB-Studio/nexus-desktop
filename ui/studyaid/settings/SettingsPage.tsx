@@ -16,6 +16,7 @@ import { setSoundLevel, SOUND_LEVELS, useSoundLevel } from "../lib/sounds";
 import { Logs } from "./Logs";
 import { Profile } from "./Profile";
 import "./settings.css";
+import { YourData } from "./YourData";
 import { ZoneSetting } from "./ZoneSetting";
 
 const SAVED_MS = 2000;
@@ -40,6 +41,7 @@ export default function SettingsPage() {
         <Sounds />
       </Card>
       <Profile />
+      <YourData />
       {/* Whoever runs studyAid turned them on. */}
       {status?.debug && (
         <Disclosure lazy summary={t("page.logsTab")} summaryClassName="study-settings-title">

@@ -113,6 +113,25 @@
   font-weight: var(--font-weight-medium);
 }
 
+/* In the middle of the module, as what is wrong with the server is. */
+.study-join {
+  display: grid;
+  gap: var(--space-2);
+  width: min(var(--sign-in-form-width), 100%);
+  margin-block-start: var(--space-3);
+  color: var(--color-text);
+  text-align: start;
+}
+
+.study-join .picker-button {
+  min-height: var(--row-control-height);
+  border-radius: var(--radius-item);
+}
+
+.study-join > .button {
+  margin-block-start: var(--space-4);
+}
+
 .action-error {
   display: flex;
   flex-wrap: wrap;

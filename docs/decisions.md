@@ -333,6 +333,7 @@ component and reaches every instance.
 - `modules/studyaid/runtime.rs` says whether there is a server to talk to: the module on, the terms accepted and a session. When
   it changes, all that was with the last one ends (flows, streams, a recording, the voices' downloads), and what runs all day
   waits on `runtime::watch`. Signing out also deletes what was read, heard and said of that account; its unsent work stays.
+  Deleting their data (`runtime::delete_data`) takes the unsent work too.
 - What the student writes (`saves.rs`, `unsent.rs`, `drafts.rs`): one request at a time per file, made over the version it was
   opened at. One the server refuses is told and kept, never tried again by itself, until it is edited or discarded, which asks
   the server nothing; one another PC also saved waits for the student to choose.

@@ -57,6 +57,12 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 export const request = <T>(method: Method, { path, shape }: Url, body?: unknown, quiet = false) =>
   call<T>("studyaid_request", { request: { method, path, body } }, { name: `${method} ${shape}`, quiet });
 
+/** All the student has in studyAid, in a file where they choose; `false` if they closed that dialog. */
+export const exportData = () => call<boolean>("studyaid_export", {});
+
+/** Deletes all of it, there and here. `confirm`: what the server asks them to write (`AccountInfo`). */
+export const deleteData = (confirm: string) => call<void>("studyaid_delete_data", { confirm });
+
 type StreamMessage<E> = ({ kind: "event" } & E) | { kind: "end" } | ({ kind: "failed" } & Failure);
 
 /** Posts and yields the events of the answer. It stops when the loop is left or `signal` aborts; a refusal is thrown

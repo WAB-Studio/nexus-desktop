@@ -32,6 +32,7 @@ pub mod review;
 pub mod session;
 pub mod settings;
 pub mod studyaid;
+pub mod studyaid_account;
 pub mod studyaid_draw;
 pub mod studyaid_files;
 pub mod studyaid_flows;
