@@ -28,7 +28,8 @@ export function PublishPath({ track, onClose }: { track: string; onClose: () => 
   const draft = useQuery({ queryKey: keys.pathDraft(track), queryFn: () => api.pathDraft(track), retry: unlessGone, gcTime: 0 });
   const [written, setWritten] = useKept<string>(`studyaid.publish.${track}`);
   const goal = written ?? draft.data?.goal ?? "";
-  const [approach, setApproach] = useState(false);
+  const [chosen, setChosen] = useState<boolean>();
+  const approach = chosen ?? draft.data?.approachShown ?? false;
   const publish = useMutation({
     mutationFn: () => api.publishPath(track, { goal, approach }),
     meta: { inlineError: true },
@@ -73,7 +74,7 @@ export function PublishPath({ track, onClose }: { track: string; onClose: () => 
           {!me.data!.profile!.on && <p className="path-note">{t("publish.profileOff")}</p>}
           <Goal value={goal} onChange={setWritten} />
           <Preview draft={ready} />
-          {ready.approach && <Approach text={ready.approach} included={approach} onChange={setApproach} />}
+          {ready.approach && <Approach text={ready.approach} included={approach} onChange={setChosen} />}
           {publish.error && <ActionError>{publish.error.message}</ActionError>}
         </div>
       ) : failed ? (

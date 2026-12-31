@@ -16,7 +16,7 @@ import { PublishPath } from "./PublishPath";
 
 const DRAFT: PathDraft = {
   ...{ name: "SQL", goal: "", courses: ["Queries"], topics: 1, logo: null, languages: [], targetLanguage: null },
-  ...{ kinds: [{ kind: "coding", weight: 1 }], approach: "Short sessions at night" },
+  ...{ kinds: [{ kind: "coding", weight: 1 }], approach: "Short sessions at night", approachShown: false },
   built: [
     {
       ...{ level: 1, name: "Queries", source: "", outline: [] },
@@ -26,16 +26,18 @@ const DRAFT: PathDraft = {
 };
 
 let sent: unknown[];
+let draft: PathDraft;
 beforeAll(standInForLayers);
 beforeEach(async () => {
   sent = [];
+  draft = DRAFT;
   sessionStorage.clear();
   await i18n.changeLanguage("en");
   mockIPC((cmd, args) => {
     if (cmd !== "studyaid_request") return null;
     const { method, path, body } = (args as { request: { method: string; path: string; body: unknown } }).request;
     if (method === "PUT") sent.push(body);
-    if (path.endsWith("/me/paths/sql") && method === "GET") return DRAFT;
+    if (path.endsWith("/me/paths/sql") && method === "GET") return draft;
     if (path.startsWith("/api/community/me")) return { profile: { on: true }, tracks: [], blocked: [] };
     if (path.startsWith("/api/community/people/")) throw { code: "refused", detail: { status: 404, message: "Gone" } };
     return { tracks: [], courses: [] };
@@ -55,7 +57,12 @@ const show = (children: ReactNode) =>
     </I18nextProvider>,
   );
 
-test.each([false, true])("publishing sends how the track is worked only when it is checked (%s)", async (approach) => {
+test.each([
+  { shown: false, click: false },
+  { shown: false, click: true },
+  { shown: true, click: false },
+])("publishing sends how the track is worked only when it is checked, as it was the last time ($shown, $click)", async ({ shown, click }) => {
+  draft = { ...DRAFT, approachShown: shown };
   const onClose = vi.fn();
   show(<PublishPath track="sql" onClose={onClose} />);
   // Nothing goes without a goal for others.
@@ -64,10 +71,10 @@ test.each([false, true])("publishing sends how the track is worked only when it 
   fireEvent.change(screen.getByRole("textbox", { name: "Public goal" }), { target: { value: "Pass interviews" } });
   // It is read whole before it is included.
   screen.getByText(DRAFT.approach);
-  if (approach) fireEvent.click(screen.getByRole("checkbox"));
+  if (click) fireEvent.click(screen.getByRole("checkbox"));
   fireEvent.click(publish);
   await waitFor(() => expect(onClose).toHaveBeenCalled());
-  expect(sent).toEqual([{ goal: "Pass interviews", approach }]);
+  expect(sent).toEqual([{ goal: "Pass interviews", approach: shown || click }]);
 });
 
 test("an adapted path shows each topic with what was done and why, and waits for Apply with auto-apply on", async () => {

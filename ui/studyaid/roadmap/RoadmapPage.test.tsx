@@ -46,7 +46,7 @@ beforeEach(async () => {
       if (path === "/api/curriculum") return SYLLABUS;
       if (path === "/api/curriculum/progress") return { origins: {}, tracks: {}, courses: {}, topics: {} };
       if (path === "/api/curriculum/agent") return designer;
-      return path === "/api/focus/budget" ? null : [];
+      return ["/api/focus/budget", "/api/community/me"].includes(path) ? null : [];
     },
     { shouldMockEvents: true },
   );

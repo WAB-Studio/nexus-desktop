@@ -4,8 +4,9 @@ import type * as types from "studyaid-client/api";
 import type * as bodies from "studyaid-client/api-bodies";
 import type { LogEntry } from "studyaid-client/activity-log";
 import type { Calculation } from "studyaid-client/calculator";
-import type { AccountInfo, JoinBody } from "studyaid-client/community";
-import type { MyCommunity, PathDraft, PublicProfile, PublishBody, PublishedPath, ReportBody } from "studyaid-client/community";
+import type {
+  AccountInfo, Art, ArtSlot, JoinBody, MyCommunity, PathDraft, PersonCard, ProfileBody, PublicProfile, PublishBody, PublishedPath, ReportBody,
+} from "studyaid-client/community";
 import type { Locale } from "studyaid-client/i18n";
 import type { LearnState } from "studyaid-client/learn";
 import type { Program } from "studyaid-client/programs";
@@ -141,6 +142,14 @@ export const api = {
     post<types.GenerationRequested>(url`/api/generate`, { track } satisfies Body<"GenerateBody">),
   generation: () => get<types.GenerationSnapshot>(url`/api/generation`),
   recentNotifications: () => get<types.AppNotification[]>(url`/api/notifications/recent`),
+
+  savePublicProfile: (profile: bodies.Input<typeof ProfileBody>) => put<MyCommunity>(url`/api/community/me`, profile),
+  /** `null` takes it away. */
+  setArt: (slot: ArtSlot, art: Art | null) => put<MyCommunity>(url`/api/community/me/art/${slot}`, { art }),
+  unpublishPath: (track: string) => request<MyCommunity>("DELETE", url`/api/community/me/paths/${track}`),
+  people: () => get<PersonCard[]>(url`/api/community/people`),
+  setBlocked: (handle: string, blocked: boolean) =>
+    request<void>(blocked ? "PUT" : "DELETE", url`/api/community/people/${handle}/block`),
 };
 
 /** The addresses `<audio>` and `<img>` take. */
@@ -193,4 +202,5 @@ export const keys = {
   calculations: (id: string) => ["exercises", id, "calculations"] as const,
   generation: ["generation"] as const,
   cardsDue: ["cards", "due"] as const,
+  people: ["community", "people"] as const,
 };

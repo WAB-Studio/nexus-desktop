@@ -362,6 +362,9 @@ component and reaches every instance.
 - What an agent looks at before the student (`preview_blocks`, `save_logos`) is drawn by `ui/studyaid/draw/` with the
   screens' own components, in a window that never shows (`modules/studyaid/draw.rs`): the page loads anew for each, one at a
   time, and the window closes after 2 min. What the agent wrote may hold anything: a logo is only ever an `<img>`.
+- What another student shows (`people/Art.tsx`: avatar, banner, a path's logo) is checked with the server's own rules and is
+  only ever an `<img>`; one that does not pass is not drawn. An image of theirs is always drawn again before it is sent
+  (`people/cropImage.ts`), which drops where it was taken.
 - A chat with an agent (the tutor, the course designer) is made of `ui/studyaid/chat/`: `useTurn` follows the turn that
   runs, whoever started it, and `ChatLog`, `Bubble`, `LiveReply`, `Composer` and `QuoteChips` draw it. What is typed is
   the screen's, kept with `useKept`, and leaves the box only once the server has it.
