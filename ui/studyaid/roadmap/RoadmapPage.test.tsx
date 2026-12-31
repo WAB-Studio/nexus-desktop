@@ -44,7 +44,7 @@ beforeEach(async () => {
       const { path } = (args as { request: { path: string } }).request;
       if (path === "/api/status") return { language: "en" };
       if (path === "/api/curriculum") return SYLLABUS;
-      if (path === "/api/curriculum/progress") return { tracks: {}, courses: {}, topics: {} };
+      if (path === "/api/curriculum/progress") return { origins: {}, tracks: {}, courses: {}, topics: {} };
       if (path === "/api/curriculum/agent") return designer;
       return path === "/api/focus/budget" ? null : [];
     },

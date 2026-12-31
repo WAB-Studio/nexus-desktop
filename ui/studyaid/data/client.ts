@@ -5,6 +5,7 @@ import type * as bodies from "studyaid-client/api-bodies";
 import type { LogEntry } from "studyaid-client/activity-log";
 import type { Calculation } from "studyaid-client/calculator";
 import type { AccountInfo, JoinBody } from "studyaid-client/community";
+import type { MyCommunity, PathDraft, PublicProfile, PublishBody, PublishedPath, ReportBody } from "studyaid-client/community";
 import type { Locale } from "studyaid-client/i18n";
 import type { LearnState } from "studyaid-client/learn";
 import type { Program } from "studyaid-client/programs";
@@ -71,6 +72,19 @@ export const api = {
   dismissProfileProposal: (id: string) => post(url`/api/curriculum/agent/profile-proposal/${id}/dismiss`),
   /** Asks the course designer to review all the student's work for weak spots: pending work, which the core starts. */
   reviewWeaknesses: () => post(url`/api/curriculum/agent/weakness-review`),
+
+  /** Their public profile, their tracks as others would see them and whom they blocked; every change answers it anew. */
+  community: () => get<MyCommunity>(url`/api/community/me`),
+  /** What publishing the track would show. */
+  pathDraft: (track: string) => get<PathDraft>(url`/api/community/me/paths/${track}`),
+  /** Again: with the track as it is now. */
+  publishPath: (track: string, body: bodies.Input<typeof PublishBody>) =>
+    put<MyCommunity>(url`/api/community/me/paths/${track}`, body),
+  person: (handle: string) => get<PublicProfile>(url`/api/community/people/${handle}`),
+  publishedPath: (id: string) => get<PublishedPath>(url`/api/community/paths/${id}`),
+  /** Asks the course designer to adapt it to the student: pending work, which the core starts. */
+  adaptPath: (id: string) => post(url`/api/community/paths/${id}/adapt`),
+  report: (report: bodies.Input<typeof ReportBody>) => post(url`/api/community/reports`, report),
 
   weekly: () => get<types.WeeklyProgress>(url`/api/weekly`),
   restAdvice: (exercise: string) => get<types.RestAdvice>(url`/api/rest-advice?exercise=${exercise}`),
@@ -152,6 +166,12 @@ export const keys = {
   curriculumAgent: ["curriculum", "agent"] as const,
   /** Under curriculum: a syllabus change, which rewrites manuals, refreshes them. */
   manual: (track: string, level: number) => ["curriculum", "manual", track, level] as const,
+  /** Under curriculum: a syllabus change is a change of what would be published. */
+  pathDraft: (track: string) => ["curriculum", "path-draft", track] as const,
+  community: ["community"] as const,
+  myCommunity: ["community", "me"] as const,
+  person: (handle: string) => ["community", "people", handle] as const,
+  publishedPath: (id: string) => ["community", "path", id] as const,
   exercises: ["exercises"] as const,
   /** The list's pages (open exercises and a page of the closed ones), apart from each exercise's id. */
   exerciseLists: ["exercises", "list"] as const,
