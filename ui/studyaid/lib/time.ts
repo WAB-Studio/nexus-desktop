@@ -41,9 +41,6 @@ export const localDate = (day: string) => {
   return new Date(y, m - 1, d);
 };
 
-/** The short name of an ISO weekday (Monday 1) in the interface language. */
-export const weekdayName = (iso: number) => new Date(2026, 10, 15 + iso).toLocaleDateString(i18n.language, { weekday: "short" });
-
 export const dayName = (day: string) => localDate(day).toLocaleDateString(i18n.language, { weekday: "short", day: "numeric", month: "short" });
 
 export const shortDate = (day: string) => localDate(day).toLocaleDateString(i18n.language, { day: "numeric", month: "short" });

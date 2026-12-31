@@ -1,4 +1,4 @@
-/* A word's entry, wherever it is looked up. */
+/* A word's entry. */
 .word {
   display: grid;
   gap: var(--space-4);

@@ -31,7 +31,6 @@ export function StudyHours() {
   const changed = hours !== data.studyHours;
   const one = (number: number) => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }).format(number);
   const budget = data.budget !== null && [
-    data.habitHours > 0 && t("curriculum.hours.habits", { hours: one(data.habitHours) }),
     t("curriculum.hours.budget", { budget: one(data.budget), load: one(data.load), min: MIN_WEEKLY }),
     data.load > data.budget && t("curriculum.hours.over"),
   ];

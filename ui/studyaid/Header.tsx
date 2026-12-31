@@ -1,4 +1,3 @@
-import habitsIcon from "@fluentui/svg-icons/icons/calendar_checkmark_20_regular.svg?raw";
 import roadmapIcon from "@fluentui/svg-icons/icons/map_20_regular.svg?raw";
 import gearIcon from "@fluentui/svg-icons/icons/settings_20_regular.svg?raw";
 import exercisesIcon from "@fluentui/svg-icons/icons/task_list_ltr_20_regular.svg?raw";
@@ -10,7 +9,6 @@ import { Icon } from "../common/Icon";
 const SECTIONS = [
   { to: "/", icon: exercisesIcon, label: "nav.exercises" },
   { to: "/roadmap", icon: roadmapIcon, label: "nav.roadmap" },
-  { to: "/habits", icon: habitsIcon, label: "nav.habits" },
 ];
 
 export function Header() {

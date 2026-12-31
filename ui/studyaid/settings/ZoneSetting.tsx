@@ -5,7 +5,7 @@ import { Button } from "../../common/Button";
 import { Picker } from "../../common/Picker";
 import { api } from "../data/client";
 
-/** Where the student's days begin and end: their goals, their habits and their reviews. It is theirs, not this PC's:
+/** Where the student's days begin and end: their goals and their reviews. It is theirs, not this PC's:
  * travelling never changes it, only choosing another and saving it. */
 export function ZoneSetting({ zone }: { zone: string }) {
   const { t, i18n } = useTranslation(["settings", "common"]);

@@ -44,9 +44,8 @@ test("what the home shows outlives a failed refresh, a page that fails is said i
     "/api/weekly": { weekStart: "2026-12-21", weekEnd: "2026-12-27", met: false, tracks: [{ track: "en", name: "English", done: 2, target: 2 }] },
     "/api/focus": [],
     "/api/generation": { running: [], queued: [], recent: [], max: 8 },
-    "/api/curriculum/agent": { transcript: [], proposal: null, profileProposal: null, habitProposal: null, busy: false },
+    "/api/curriculum/agent": { transcript: [], proposal: null, profileProposal: null, busy: false },
     "/api/cards/due": { cards: [], due: 0, minutes: 0 },
-    "/api/habits": { habits: [] },
     "/api/notifications/recent": [],
     "/api/exercises?page=0": { open: [exercise("open one", "pending")], closed: [exercise("closed one", "closed")], closedTotal: 11, pageSize: 10 },
   };

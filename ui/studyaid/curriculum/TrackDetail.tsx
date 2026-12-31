@@ -13,7 +13,7 @@ import "./course.css";
 import { CourseLogo } from "./CourseLogo";
 import { CourseSummary } from "./CourseSummary";
 import { CourseUnits } from "./CourseUnits";
-import { ManualLink, ReadLink } from "./links";
+import { ManualLink } from "./links";
 import { Facts } from "./TopicRow";
 
 const COURSES = "syllabus-courses";
@@ -53,7 +53,6 @@ export function TrackDetail({ info, progress, onBuild }: { info: TrackInfo; prog
           <h2>{track.name}</h2>
           <p className="syllabus-note">{course ? courseHeadline(t, course, progress) : t("curriculum.noCourse")}</p>
         </div>
-        <ReadLink track={track.id} />
         {course && <ManualLink course={course} progress={progress} />}
       </header>
       <Disclosure summary={t("curriculum.detailsSummary")} summaryClassName="syllabus-note">

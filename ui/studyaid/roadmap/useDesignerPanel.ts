@@ -7,7 +7,7 @@ import { api, keys } from "../data/client";
 /**
  * The course designer beside the roadmap. The address says whether it is open (`?designer=open`), so a reload keeps it. It
  * opens by itself on a new proposal, and on what a link asks for: a text in its composer (`?ask=…`), which the student
- * sends, or the review of their habits (`?review=habits`).
+ * sends.
  */
 export function useDesignerPanel() {
   const queries = useQueryClient();
@@ -43,36 +43,31 @@ export function useDesignerPanel() {
       return refresh();
     },
   });
-  const habits = useMutation({ mutationFn: api.reviewHabits, onSettled: refresh });
-  const reviewHabits = habits.mutate;
 
   // What a link asks for, once per navigation (its key: an effect also runs again, in development and when the view is
   // shown), and out of the address in one change: two in a row would each start from the same address.
   const asked = params.get("ask");
-  const habitsAsked = params.get("review") === "habits";
   const { key: navigation } = useLocation();
   const taken = useRef<string | null>(null);
   useEffect(() => {
-    if ((!asked && !habitsAsked) || taken.current === navigation) return;
+    if (!asked || taken.current === navigation) return;
     taken.current = navigation;
     setParams(
       (now) => {
         now.delete("ask");
-        now.delete("review");
         now.set("designer", "open");
         return now;
       },
       { replace: true },
     );
-    if (asked) setRequest({ text: asked });
-    if (habitsAsked) reviewHabits();
-  }, [asked, habitsAsked, navigation, setParams, reviewHabits]);
+    setRequest({ text: asked });
+  }, [asked, navigation, setParams]);
 
   return {
     open,
     request,
     /** It works, or was just asked to. */
-    busy: busy || review.isPending || habits.isPending,
+    busy: busy || review.isPending,
     /** A proposal waits. */
     waiting: pending !== null,
     /** Opens it ready to write in. */

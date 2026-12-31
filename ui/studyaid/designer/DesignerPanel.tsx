@@ -1,4 +1,4 @@
-// The conversation with the course designer. What it proposes (a change of the syllabus, the student's profile, a habit)
+// The conversation with the course designer. What it proposes (a change of the syllabus, the student's profile)
 // waits for the student's Apply, unless they let course changes in as they come. It is also a new student's first screen.
 import newIcon from "@fluentui/svg-icons/icons/chat_add_20_regular.svg?raw";
 import attachIcon from "@fluentui/svg-icons/icons/attach_16_regular.svg?raw";
@@ -97,7 +97,7 @@ export function DesignerPanel(props: {
 
   /** What it says it is at when it has not said it: after an app's line, it goes on with the plan. */
   const continuing = last?.role === "app" ? t("curriculumAgent.waiting.continuing") : undefined;
-  const proposed = [data?.proposal?.id, data?.profileProposal?.id, data?.habitProposal?.id];
+  const proposed = [data?.proposal?.id, data?.profileProposal?.id];
   return (
     <div className="designer" {...drop}>
       {confirm.dialog}

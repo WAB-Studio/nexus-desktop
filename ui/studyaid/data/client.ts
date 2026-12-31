@@ -4,11 +4,9 @@ import type * as types from "studyaid-client/api";
 import type * as bodies from "studyaid-client/api-bodies";
 import type { LogEntry } from "studyaid-client/activity-log";
 import type { Calculation } from "studyaid-client/calculator";
-import type { HabitChange, HabitDefinition, HabitsView } from "studyaid-client/habits";
 import type { Locale } from "studyaid-client/i18n";
 import type { LearnState } from "studyaid-client/learn";
 import type { Program } from "studyaid-client/programs";
-import type { ReadingView, SourceDefinition } from "studyaid-client/reading";
 import type { ConsoleEvent, TestsEvent } from "studyaid-client/stream-events";
 import type { VersionedFile } from "studyaid-client/work-files";
 import { mediaUrl, request, stream, url, type Url } from "../../api/studyaid";
@@ -45,28 +43,6 @@ export const api = {
     post<types.Shadowing>(url`/api/cards/${id}/shadow`, { recording, modelSeconds } satisfies Body<"CardShadowBody">),
   removeCard: (id: string) => request<void>("DELETE", url`/api/cards/${id}`),
 
-  habits: () => get<HabitsView>(url`/api/habits`),
-  createHabit: (definition: HabitDefinition) =>
-    post<HabitsView>(url`/api/habits`, definition satisfies Body<"HabitBody">),
-  /** From today on. */
-  changeHabit: (id: string, change: HabitChange) =>
-    request<HabitsView>("PATCH", url`/api/habits/${id}`, change satisfies Body<"HabitChangeBody">),
-  retireHabit: (id: string) => post<HabitsView>(url`/api/habits/${id}/retire`),
-  /** `day`: today when absent (up to 7 days back); `minutes`: another number than the planned one. */
-  checkHabit: (id: string, day?: string, minutes?: number) =>
-    post<HabitsView>(url`/api/habits/${id}/check`, { day, minutes } satisfies Body<"HabitCheckBody">),
-  uncheckHabit: (id: string, day?: string) =>
-    post<HabitsView>(url`/api/habits/${id}/uncheck`, { day } satisfies Body<"HabitUncheckBody">),
-
-  reading: () => get<ReadingView>(url`/api/reading`),
-  addSource: (source: SourceDefinition) =>
-    post<ReadingView>(url`/api/reading/sources`, source satisfies Body<"SourceBody">),
-  retireSource: (id: string) => post<ReadingView>(url`/api/reading/sources/${id}/retire`),
-  /** «Chapter read», today: it checks the habit the book names. */
-  readChapter: (id: string, chapter: number) =>
-    post<ReadingView>(url`/api/reading/sources/${id}/chapter`, { chapter } satisfies Body<"ChapterReadBody">),
-  sampleCoverage: (sample: Body<"CoverageBody">) => post<ReadingView>(url`/api/reading/coverage`, sample),
-
   curriculum: () => get<types.Curriculum>(url`/api/curriculum`),
   curriculumProgress: () => get<types.CurriculumProgress>(url`/api/curriculum/progress`),
   /** A course's manual; null until it is written. */
@@ -88,12 +64,8 @@ export const api = {
   applyProfileProposal: (id: string) =>
     post<types.ProfileContent>(url`/api/curriculum/agent/profile-proposal/${id}/apply`),
   dismissProfileProposal: (id: string) => post(url`/api/curriculum/agent/profile-proposal/${id}/dismiss`),
-  /** Creates the designer's proposed habit; answers with the habits as they are now. */
-  applyHabitProposal: (id: string) => post<HabitsView>(url`/api/curriculum/agent/habit-proposal/${id}/apply`),
-  dismissHabitProposal: (id: string) => post(url`/api/curriculum/agent/habit-proposal/${id}/dismiss`),
-  /** Asks the course designer to review all the student's work for weak spots, or their habits: pending work, which the core starts. */
+  /** Asks the course designer to review all the student's work for weak spots: pending work, which the core starts. */
   reviewWeaknesses: () => post(url`/api/curriculum/agent/weakness-review`),
-  reviewHabits: () => post(url`/api/curriculum/agent/habit-review`),
 
   weekly: () => get<types.WeeklyProgress>(url`/api/weekly`),
   restAdvice: (exercise: string) => get<types.RestAdvice>(url`/api/rest-advice?exercise=${exercise}`),
@@ -195,6 +167,4 @@ export const keys = {
   calculations: (id: string) => ["exercises", id, "calculations"] as const,
   generation: ["generation"] as const,
   cardsDue: ["cards", "due"] as const,
-  habits: ["habits"] as const,
-  reading: ["reading"] as const,
 };

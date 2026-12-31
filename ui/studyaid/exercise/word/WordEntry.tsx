@@ -1,22 +1,22 @@
-// A word looked up, as its dictionary entry, and saving it as a card: for whatever screen looks words up.
+// A word looked up, as its dictionary entry, and saving it as a card.
 import bookmarkIcon from "@fluentui/svg-icons/icons/bookmark_20_regular.svg?raw";
 import bookmarkAddIcon from "@fluentui/svg-icons/icons/bookmark_add_20_regular.svg?raw";
 import speakerIcon from "@fluentui/svg-icons/icons/speaker_2_20_regular.svg?raw";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { markedReading, shownWord, type LookupResult, type WordLookup } from "studyaid-client/lookup";
-import { Button } from "../../common/Button";
-import { Icon } from "../../common/Icon";
-import { LoadError } from "../../common/LoadError";
-import { ActionError } from "../common/ActionError";
-import { api, keys } from "../data/client";
-import { languageName } from "../keyboard/typing";
-import { sayWord, stopSound } from "../voice/sound";
+import { Button } from "../../../common/Button";
+import { Icon } from "../../../common/Icon";
+import { LoadError } from "../../../common/LoadError";
+import { ActionError } from "../../common/ActionError";
+import { api, keys } from "../../data/client";
+import { languageName } from "../../keyboard/typing";
+import { sayWord, stopSound } from "../../voice/sound";
 import "./entry.css";
 
 /** Says a word or a sentence. */
-export const Play = ({ text, language, label }: { text: string; language: string; label: string }) => (
+const Play = ({ text, language, label }: { text: string; language: string; label: string }) => (
   <Button
     className="button button-small button-icon button-ghost"
     aria-label={label}
@@ -37,7 +37,6 @@ export function WordEntry(props: {
   save: ReactNode;
   /** Between the meaning and the examples. */
   children?: ReactNode;
-  headingRef?: Ref<HTMLHeadingElement>;
 }) {
   const { result, error } = props;
   const { t } = useTranslation("exercise");
@@ -64,9 +63,7 @@ export function WordEntry(props: {
     <div className="word rise">
       <div>
         <div className="word-head">
-          <h2 ref={props.headingRef} tabIndex={-1} lang={word.language}>
-            {shownWord(word)}
-          </h2>
+          <h2 lang={word.language}>{shownWord(word)}</h2>
           <Play text={word.text} language={word.language} label={t("word.play", { word: word.text })} />
         </div>
         <Pronunciation key={word.text} word={word} />
@@ -131,14 +128,14 @@ function Pronunciation({ word }: { word: WordLookup }) {
 }
 
 /** Saves a word looked up as a card of its track. `saved`: one keeps this sense already. */
-export function SaveWord(props: { card: Parameters<typeof api.saveCard>[0]; saved?: boolean; onSaved?: () => void }) {
+export function SaveWord(props: { card: Parameters<typeof api.saveCard>[0]; saved?: boolean; onSaved: () => void }) {
   const { t } = useTranslation("exercise");
   const queries = useQueryClient();
   const save = useMutation({
     mutationFn: () => api.saveCard(props.card),
     onSuccess: () => {
-      props.onSaved?.();
-      for (const queryKey of [keys.cardsDue, keys.reading]) void queries.invalidateQueries({ queryKey });
+      props.onSaved();
+      void queries.invalidateQueries({ queryKey: keys.cardsDue });
     },
     meta: { inlineError: true },
   });

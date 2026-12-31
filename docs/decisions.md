@@ -390,9 +390,8 @@ component and reaches every instance.
 - A page whose student writes in the language they study has one keyboard for all its boxes (`keyboard/useKeyboard`: its
   `button` in the header, its `card` anywhere); a box says how it is typed with `typingProps`. It takes physical keys only
   of studyAid's own boxes, while the view shows and no composition is open.
-- A word looked up while reading is a fact on the server each time it answers, so only a press asks for it
-  (`reading/useLookup.ts`: queries that are only watched, and never stale), never a render, a hidden screen that is back or
-  a reconnection. Every screen that looks words up draws them with `reading/WordEntry`.
+- A word looked up in an exercise is asked for once (`exercise/word/Word.tsx`: a query never stale), never again by a
+  render, a hidden screen that is back or a reconnection.
 - The manual (`manual/Manual`) is one component, for its page and for a card beside an exercise. `opening` says which link
   was followed: a new one goes to its section, the same one comes back to where it was left. It counts no time: the
   exercise's screen counts all that is used in it.

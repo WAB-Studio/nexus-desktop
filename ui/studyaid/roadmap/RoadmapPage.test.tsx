@@ -27,7 +27,6 @@ const SYLLABUS: Curriculum = { tracks: ["a", "b", "old"].map(track), courses: [c
 const IDLE = { transcript: [], proposal: null, profileProposal: null, habitProposal: null, busy: false, activity: [], interrupted: false, autoApply: false, weaknessReview: false };
 
 let designer: CurriculumAgentState;
-let sent: string[];
 beforeAll(async () => {
   // The route's own import can take longer than a query waits, with the whole suite running.
   await import("./RoadmapPage");
@@ -36,15 +35,13 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   designer = IDLE;
-  sent = [];
   await i18n.changeLanguage("en");
   mockIPC(
     (cmd, args) => {
       if (cmd === "studyaid_link") return { state: "up" };
       if (cmd === "studyaid_flows") return [];
       if (cmd !== "studyaid_request") return null;
-      const { method, path } = (args as { request: { method: string; path: string } }).request;
-      if (method === "POST" && path !== "/api/log") sent.push(path);
+      const { path } = (args as { request: { path: string } }).request;
       if (path === "/api/status") return { language: "en" };
       if (path === "/api/curriculum") return SYLLABUS;
       if (path === "/api/curriculum/progress") return { tracks: {}, courses: {}, topics: {} };
@@ -74,10 +71,6 @@ test("what a link asks of the designer is taken once and leaves the address", as
   await open("/roadmap?view=curriculum&designer=open&ask=Hello%20there");
   await waitFor(() => expect(within(panel()!).getByRole<HTMLTextAreaElement>("textbox").value).toBe("Hello there"));
   expect(router.state.location.search).toBe("?view=curriculum&designer=open");
-
-  await act(() => router.navigate("/roadmap?review=habits"));
-  await waitFor(() => expect(router.state.location.search).toBe("?designer=open"));
-  await waitFor(() => expect(sent).toEqual(["/api/curriculum/agent/habit-review"]));
 });
 
 test("a proposal opens the designer, but not the one it was closed on", async () => {
