@@ -190,7 +190,8 @@ pub fn refusal(status: u16, body: &[u8]) -> StudyAidError {
         (403, Some("test_run")) => StudyAidError::TestRun,
         (426, _) => StudyAidError::UpdateRequired,
         (502..=504, _) => StudyAidError::Restarting,
-        (400..=499, _) => answer.map_or(StudyAidError::Failed, |a| StudyAidError::Refused {
+        // 507: their folder is full, which only its text says.
+        (400..=499 | 507, _) => answer.map_or(StudyAidError::Failed, |a| StudyAidError::Refused {
             status,
             message: a.error,
         }),
