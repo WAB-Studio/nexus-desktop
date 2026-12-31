@@ -48,6 +48,7 @@
 }
 
 .study-header {
+  container-type: inline-size;
   display: flex;
   flex: none;
   gap: var(--space-6);
@@ -98,6 +99,31 @@
 
 .study-gear {
   margin-inline-start: auto;
+}
+
+/* Their avatar: the way to their profile. */
+.study-me {
+  --avatar: var(--logo-size-md);
+  display: flex;
+  margin-inline-start: var(--space-1);
+  border-radius: var(--radius-round);
+}
+
+.study-me:is(:hover, [aria-current="page"]) {
+  outline: var(--focus-width) solid var(--color-accent);
+  outline-offset: var(--border-width);
+}
+
+/* No room for all of it: the sections keep their names. */
+@container (max-width: 620px) {
+  .study-brand > span,
+  .study-nav-link:not(.study-gear) > .icon {
+    display: none;
+  }
+
+  .study-nav-link {
+    padding-inline: var(--space-2);
+  }
 }
 
 /* The server went while something is open: said above it. */

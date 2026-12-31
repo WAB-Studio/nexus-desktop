@@ -32,13 +32,14 @@ afterEach(cleanup);
 
 const fake = (signedIn: boolean, link: object = { state: "up" }) =>
   mockIPC(
-    (cmd) => {
+    (cmd, args) => {
       if (cmd === "consent") return { accepted: true, version: 1 };
       if (cmd === "session_status") return { signedIn, email: "a@b.co" };
       if (cmd === "settings") return { shortcut: "Ctrl+Space" };
       if (cmd === "list_modules")
         return ["meetings", "studyaid"].map((id) => ({ id, enabled: true, view: { kind: "native" } }));
       if (cmd === "studyaid_link") return link;
+      if (cmd === "studyaid_request" && (args as { request: { path: string } }).request.path === "/api/community/me") return null;
       if (cmd === "studyaid_flows" || cmd === "studyaid_request") return [];
       if (cmd === "meetings_settings")
         return { settings: { language: null, summaryModel: null, summaryEffort: "high", afterMeeting: "automatic", suggestLabels: true } };

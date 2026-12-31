@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import { Link, NavLink } from "react-router";
 import logo from "../assets/logos/studyaid.svg";
 import { Icon } from "../common/Icon";
+import { Avatar } from "./people/Art";
+import { useMyCommunity } from "./people/useCommunity";
 
 const SECTIONS = [
   { to: "/", icon: exercisesIcon, label: "nav.exercises" },
@@ -14,11 +16,13 @@ const SECTIONS = [
 export function Header() {
   const { t } = useTranslation("settings");
   const name = t("studyaid.name", { ns: "translation" });
+  const mine = useMyCommunity().data;
+  const profile = t("title", { ns: "community" });
   return (
     <header className="study-header">
-      <Link to="/" className="study-brand">
+      <Link to="/" className="study-brand" aria-label={name}>
         <img className="logo" src={logo} alt="" />
-        {name}
+        <span>{name}</span>
       </Link>
       <nav className="study-nav" aria-label={name}>
         {SECTIONS.map(({ to, icon, label }) => (
@@ -29,6 +33,9 @@ export function Header() {
         ))}
         <NavLink to="/settings" className="study-nav-link study-gear" aria-label={t("page.title")} title={t("page.title")}>
           <Icon svg={gearIcon} />
+        </NavLink>
+        <NavLink to="/me" className="study-me" aria-label={profile} title={profile}>
+          <Avatar name={mine?.profile?.name ?? mine?.suggested.name ?? ""} avatar={mine?.profile?.avatar} />
         </NavLink>
       </nav>
     </header>

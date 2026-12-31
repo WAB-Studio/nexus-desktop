@@ -4,6 +4,7 @@ import type * as types from "studyaid-client/api";
 import type * as bodies from "studyaid-client/api-bodies";
 import type { LogEntry } from "studyaid-client/activity-log";
 import type { Calculation } from "studyaid-client/calculator";
+import type { Art, ArtSlot, MyCommunity, PersonCard, ProfileBody, PublicProfile, ReportBody } from "studyaid-client/community";
 import type { Locale } from "studyaid-client/i18n";
 import type { LearnState } from "studyaid-client/learn";
 import type { Program } from "studyaid-client/programs";
@@ -122,6 +123,18 @@ export const api = {
     post<types.GenerationRequested>(url`/api/generate`, { track } satisfies Body<"GenerateBody">),
   generation: () => get<types.GenerationSnapshot>(url`/api/generation`),
   recentNotifications: () => get<types.AppNotification[]>(url`/api/notifications/recent`),
+
+  /** Their public profile, their tracks as others would see them and whom they blocked; every change answers it anew. */
+  community: () => get<MyCommunity>(url`/api/community/me`),
+  savePublicProfile: (profile: bodies.Input<typeof ProfileBody>) => put<MyCommunity>(url`/api/community/me`, profile),
+  /** `null` takes it away. */
+  setArt: (slot: ArtSlot, art: Art | null) => put<MyCommunity>(url`/api/community/me/art/${slot}`, { art }),
+  unpublishPath: (track: string) => request<MyCommunity>("DELETE", url`/api/community/me/paths/${track}`),
+  people: () => get<PersonCard[]>(url`/api/community/people`),
+  person: (handle: string) => get<PublicProfile>(url`/api/community/people/${handle}`),
+  setBlocked: (handle: string, blocked: boolean) =>
+    request<void>(blocked ? "PUT" : "DELETE", url`/api/community/people/${handle}/block`),
+  report: (report: bodies.Input<typeof ReportBody>) => post(url`/api/community/reports`, report),
 };
 
 /** The addresses `<audio>` and `<img>` take. */
@@ -167,4 +180,9 @@ export const keys = {
   calculations: (id: string) => ["exercises", id, "calculations"] as const,
   generation: ["generation"] as const,
   cardsDue: ["cards", "due"] as const,
+  /** All that students show each other: a block or a change of the profile refreshes it whole. */
+  community: ["community"] as const,
+  myCommunity: ["community", "me"] as const,
+  people: ["community", "people"] as const,
+  person: (handle: string) => ["community", "people", handle] as const,
 };
