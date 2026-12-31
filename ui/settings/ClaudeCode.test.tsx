@@ -23,7 +23,7 @@ function open(section: string, claudeAutoUpdate = true) {
     (cmd) => {
       calls.push(cmd);
       if (cmd === "settings") return { claudeModel: "opus", claudeAutoUpdate, version: "1.0.0" };
-      if (cmd === "claude_code") return code(null);
+      if (cmd === "claude_code") return new Promise((answer) => setTimeout(() => answer(code(null)), 20));
       if (cmd === "local_mcp") return { url: "", key: "" };
       if (cmd === "rules_files") return [];
       if (cmd === "check_update") return { version: null, installFailed: false, diskFull: false };
@@ -48,11 +48,14 @@ test("the picker offers the families, then the version each one is once Claude C
 });
 
 test("Claude Code is updated by hand only when Nexus doesn't, or when it failed (RF-40)", async () => {
-  open("system");
+  const asked = open("system");
   await screen.findByRole("switch", { name: i18n.t("settings.claudeAutoUpdate"), checked: true });
   const button = () => screen.queryByRole("button", { name: i18n.t("settings.claudeUpdate") });
   expect(button()).toBeNull();
+  // It says so while its first answer is still on the way.
+  await waitFor(() => expect(asked).toContain("claude_code"));
   await act(() => emit("claude-code-changed", code("345", { failed: true })));
+  await new Promise((later) => setTimeout(later, 40));
   expect(screen.getByText(i18n.t("settings.claudeUpdateFailed"))).toBeTruthy();
   expect(button()).toBeTruthy();
   cleanup();

@@ -7,9 +7,12 @@ import { Picker } from "../common/Picker";
 export function useClaudeCode() {
   const [code, setCode] = useState<ClaudeCode | null>(null);
   useEffect(() => {
-    // Listening first: what it reads again comes as the event.
+    // Listening first: what it reads again comes as the event, which its first answer never replaces.
     const unlisten = onClaudeCodeChanged(setCode);
-    void unlisten.then(claudeCode).then(setCode, () => {});
+    void unlisten.then(claudeCode).then(
+      (first) => setCode((known) => known ?? first),
+      () => {},
+    );
     return () => void unlisten.then((stop) => stop());
   }, []);
   return code;
