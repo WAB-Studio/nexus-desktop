@@ -32,6 +32,10 @@
       }
     },
     "settings": "Open Settings",
+    "cards": {
+      "study": "Study",
+      "general": "General"
+    },
     "toExercise": "Go to the exercise",
     "partReviewing": "Reviewing…",
     "partStands": "Well posed",

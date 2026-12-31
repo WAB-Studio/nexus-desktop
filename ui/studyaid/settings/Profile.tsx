@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../common/Button";
+import { Disclosure } from "../../common/Disclosure";
 import { useKept } from "../../common/kept";
 import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
@@ -14,6 +15,7 @@ import { api, keys } from "../data/client";
 export function Profile() {
   const { t } = useTranslation(["settings", "common"]);
   const queries = useQueryClient();
+  const title = useId();
   const { data, error, refetch } = useQuery({ queryKey: keys.profile, queryFn: api.profile });
   /** What is being written; `null`, it is read. */
   const [draft, setDraft] = useKept<string | null>("studyaid.profile");
@@ -33,21 +35,14 @@ export function Profile() {
     if (edited.current && !editing) edit.current?.focus();
     edited.current = editing;
   }, [editing]);
-  if (error && !data) return <LoadError message={error.message} onRetry={refetch} />;
-  if (!data) return <Skeleton shape="lines" />;
-  const changed = draft !== null && draft !== data.content;
+  const changed = data !== undefined && editing && draft !== data.content;
+  const heading = <h2 id={title}>{t("page.profileTab")}</h2>;
   return (
-    <section className="study-profile">
-      <div className="view-header">
-        <h2 className="study-settings-title">{t("page.profileTab")}</h2>
-        {!editing && (
-          <Button ref={edit} className="button button-small" onClick={() => setDraft(data.content)}>
-            {t("profile.edit")}
-          </Button>
-        )}
-      </div>
-      <p className="view-message">{t("profile.hint")}</p>
-      {editing ? (
+    <section className="settings-group study-profile" aria-labelledby={title}>
+      {(editing || (error && !data)) && heading}
+      {error && !data ? (
+        <LoadError message={error.message} onRetry={refetch} />
+      ) : editing ? (
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -79,7 +74,14 @@ export function Profile() {
           </div>
         </form>
       ) : (
-        <StudyMarkdown text={data.content} className="study-profile-text" />
+        <>
+          <Disclosure lazy summary={heading}>
+            {data ? <StudyMarkdown text={data.content} className="study-profile-text" /> : <Skeleton shape="lines" />}
+          </Disclosure>
+          <Button ref={edit} className="button button-small" disabled={!data} onClick={() => setDraft(data!.content)}>
+            {t("profile.edit")}
+          </Button>
+        </>
       )}
     </section>
   );
