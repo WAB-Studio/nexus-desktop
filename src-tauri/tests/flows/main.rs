@@ -28,6 +28,7 @@ mod meetings_processing;
 mod meetings_recording;
 mod meetings_search;
 mod meetings_sleep;
+mod meetings_tabs;
 mod meetings_test_mode;
 mod nodex_batch;
 mod nodex_phrase;

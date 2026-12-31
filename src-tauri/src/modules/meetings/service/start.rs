@@ -1,5 +1,5 @@
 //! Where every recording starts (RF-27: only from the user's click). From the Meetings view: "the others" as
-//! a program or all audio, "me" as a microphone or none; detection doesn't end it, only Stop does. From a detected call: its app's audio. Also pausing a recording.
+//! a program or all audio, "me" as a microphone or none; detection doesn't end it, only Stop does. From a detected call: its app's audio. From the Chrome extension's icon: its tab (RF-75). Also pausing a recording.
 
 use std::fs;
 use std::sync::Arc;
@@ -39,6 +39,7 @@ impl Meetings {
                 MeetingApp::of(&s.name).unwrap_or(MeetingApp::Other),
                 String::new(),
             ),
+            Others::Tab(t) => (t.app, String::new()),
         };
         let mut session = Session::detected(&DetectedMeeting {
             app,
@@ -52,11 +53,13 @@ impl Meetings {
         self.sessions.push(session);
         let index = self.sessions.len() - 1;
         let chosen = Defaults::chosen(&others, mic.as_ref());
+        let tab = matches!(others, Others::Tab(_));
         if let Err(e) = self.record(index, others, mic) {
             self.sessions.pop();
             return Err(e);
         }
-        if let Err(e) = defaults::save(&self.root, &chosen) {
+        // A tab is never a choice of the view's picker: the choices stay as they were.
+        if !tab && let Err(e) = defaults::save(&self.root, &chosen) {
             log::warn!("the recorder's choices not remembered: {:?}", e.kind());
         }
         Ok(id)
@@ -195,6 +198,7 @@ impl Meetings {
             match &others {
                 Others::All => "all audio",
                 Others::Program(_) => "one program",
+                Others::Tab(_) => "a Chrome tab",
             },
             if mic.is_some() {
                 "with a microphone"

@@ -17,7 +17,7 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
-    "resources": { "resources/wake/*.onnx": "resources/wake/" },
+    "resources": { "resources/wake/*.onnx": "resources/wake/", "../extension/chrome/": "extension/chrome/" },
     "windows": {
       "nsis": {
         "installMode": "currentUser",

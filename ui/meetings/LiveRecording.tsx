@@ -34,7 +34,7 @@ function Live({ id, stage, run, onDiscarded }: { id: string; stage: Recording; r
   const time = useClock(true);
   const readings = useLevels(id, stage.others, stage.mic);
   const caption = useCaptions().find((c) => c.id === id);
-  const others = stage.others.kind === "program" ? stage.others.name : t("meetings.recorder.allAudio");
+  const others = stage.others.kind === "all" ? t("meetings.recorder.allAudio") : stage.others.name;
   const pausing = useAction(() => run(() => pauseMeeting(id, !stage.paused)));
   const stopping = useAction(() => run(() => stopMeeting(id).then((kept) => kept || onDiscarded())));
 

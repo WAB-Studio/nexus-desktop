@@ -44,6 +44,23 @@ impl MeetingApp {
         let name = name.trim_end_matches(".exe");
         APPS.into_iter().find(|app| app.processes().contains(&name))
     }
+
+    /// The call app a website is (RF-75's tabs): `meet.google.com` is Meet; any other site is `Other`.
+    pub fn of_site(address: &str) -> Self {
+        let host = url::Url::parse(address)
+            .ok()
+            .and_then(|u| u.host_str().map(str::to_lowercase))
+            .unwrap_or_default();
+        let is = |site: &str| host == site || host.ends_with(&format!(".{site}"));
+        match () {
+            _ if is("meet.google.com") => Self::Meet,
+            _ if is("teams.microsoft.com") || is("teams.live.com") => Self::Teams,
+            _ if is("zoom.us") => Self::Zoom,
+            _ if is("slack.com") => Self::Slack,
+            _ if is("discord.com") => Self::Discord,
+            _ => Self::Other,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

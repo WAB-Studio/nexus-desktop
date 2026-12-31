@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::oneshot;
@@ -29,6 +29,30 @@ pub fn open_meetings_folder(app: AppHandle, root: State<'_, Root>) -> Result<(),
     std::fs::create_dir_all(&root.0).map_err(|e| PortError::Failed(e.to_string()))?;
     app.opener()
         .open_path(root.0.to_string_lossy(), None::<&str>)
+        .map_err(|e| PortError::Failed(e.to_string()))
+}
+
+/// RF-75: the Chrome extension's folder in Nexus's install folder (a Tauri resource, so it updates with Nexus),
+/// for Chrome's "Load unpacked".
+#[tauri::command(async)]
+pub fn chrome_extension_folder(app: AppHandle) -> Result<String, PortError> {
+    let folder = app
+        .path()
+        .resource_dir()
+        .map_err(|e| PortError::Failed(e.to_string()))?
+        .join("extension")
+        .join("chrome");
+    // Chrome's folder picker doesn't take the `\\?\` form.
+    Ok(folder
+        .to_string_lossy()
+        .trim_start_matches(r"\\?\")
+        .to_string())
+}
+
+#[tauri::command(async)]
+pub fn open_chrome_extension_folder(app: AppHandle) -> Result<(), PortError> {
+    app.opener()
+        .open_path(chrome_extension_folder(app.clone())?, None::<&str>)
         .map_err(|e| PortError::Failed(e.to_string()))
 }
 

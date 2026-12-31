@@ -19,6 +19,8 @@
     "allow-send-meeting-note",
     "allow-meetings-storage",
     "allow-open-meetings-folder",
+    "allow-chrome-extension-folder",
+    "allow-open-chrome-extension-folder",
     "allow-export-meetings",
     "allow-free-meetings-audio"
   ]

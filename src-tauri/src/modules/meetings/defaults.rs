@@ -40,7 +40,7 @@ impl Defaults {
     pub fn chosen(others: &Others, mic: Option<&Mic>) -> Self {
         Self {
             program: match others {
-                Others::All => None,
+                Others::All | Others::Tab(_) => None,
                 Others::Program(source) => Some(source.name.clone()),
             },
             mic: match mic {

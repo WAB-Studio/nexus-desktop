@@ -46,7 +46,7 @@ impl AudioCapture for FakeCapture {
     fn open(&self, source: AudioSource) -> Result<Box<dyn AudioStream>, PortError> {
         let sample = match source {
             AudioSource::Process(pid) => pid as i16,
-            AudioSource::System => 0,
+            AudioSource::System | AudioSource::Tab(_) => 0,
             AudioSource::Microphone(_) => -1,
         };
         Ok(Box::new(FakeStream {

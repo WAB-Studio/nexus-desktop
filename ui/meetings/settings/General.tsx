@@ -1,12 +1,13 @@
 import { useTranslation } from "react-i18next";
 import { Copy } from "../../common/Copy";
+import { ChromeExtension } from "./ChromeExtension";
 import { PageError } from "./Error";
 import { Notifications } from "./Notifications";
 import { usePrefs } from "./usePrefs";
 import { YourName } from "./YourName";
 
 /** Meetings ⚙ › General: your name, as Meeting Transcriber's (its language and theme are Nexus's own Settings ›
- * General); the notifications; and where other apps read the meetings from. */
+ * General); the notifications; the Chrome extension (RF-75); and where other apps read the meetings from. */
 export function General() {
   const { t } = useTranslation();
   const { view, error } = usePrefs();
@@ -20,6 +21,7 @@ export function General() {
     <>
       <YourName />
       <Notifications />
+      <ChromeExtension />
       <section className="settings-group" aria-label={t("meetingsSettings.general.mcp")}>
         <PageError code={error} />
         {view && (

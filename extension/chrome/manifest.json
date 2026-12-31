@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Nexus",
+  "description": "Records a tab's audio into a Nexus meeting.",
+  "version": "1.0.0",
+  "minimum_chrome_version": "116",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0pE2az5kVs5L/RRBRf3bYD/QXQv17DFlb8zFaezeclqjWBWLKz+ZA//s4fMrWWLZwURc0GxbVaGSMOoKKnbLskIeDUCAPG4N5NacOkPc3Q0gGDvkpHS1hgWBM+475q+hhhrqckRGw4wN/QogYoTEEICI4sQqLEIiSICgIgmd3ZUikKCR2iXCVquQWK0h6aWaVNmph4zeGAy6m7veeg+GqnUyCQ9iq4GzhQ67XX02/beLIZX4HTGXB+L0UfV6GjDK6uB6FI7jO6oPUrLAmqfVP/tLhGv9ncNzTsB6wRZLPzIisbcjgCUMmAg3afymuoK83/b2hwK/HJURrbOuxYz+dQIDAQAB",
+  "permissions": ["activeTab", "tabCapture", "offscreen"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_title": "Record this tab in Nexus",
+    "default_icon": { "32": "icon-32.png", "128": "icon-128.png" }
+  },
+  "icons": { "32": "icon-32.png", "128": "icon-128.png" }
+}
