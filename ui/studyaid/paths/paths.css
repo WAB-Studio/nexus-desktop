@@ -1,0 +1,228 @@
+/* A published path: its page, publishing one, reporting one, and what the designer did to adapt it. Its courses look as
+   the syllabus's do (curriculum.css, course.css). */
+.path-note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.path-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: center;
+}
+
+/* As wide as leaves the actions a line of their own in a narrow window. */
+.path-title {
+  flex: 1;
+  min-width: min(100% - var(--logo-size-xl) - var(--space-4), var(--card-min-width));
+  overflow-wrap: anywhere;
+}
+
+.path-title > h1 {
+  margin: 0;
+}
+
+.path-actions {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.path-goal {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-h2);
+  overflow-wrap: anywhere;
+}
+
+.path-lines {
+  margin: 0;
+  line-height: var(--line-height-loose);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.path-approach {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.path-approach > h2 {
+  margin: 0;
+  font-size: var(--font-size-h2);
+}
+
+/* A course, folded to its name. */
+.path-course {
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.path-course > .disclosure-summary {
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}
+
+.path-course-name,
+.path-unit-name {
+  margin: 0;
+  font-size: var(--font-size-md);
+  overflow-wrap: anywhere;
+}
+
+.path-course-name {
+  flex: 1;
+}
+
+.path-unit-name {
+  font-weight: var(--font-weight-medium);
+}
+
+.path-units {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+/* Read before it is published or learned: whole. */
+.path-course .topic-name {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.path-course .topic-line {
+  padding-block: var(--space-1);
+}
+
+.path-form,
+.path-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.path-preview {
+  gap: var(--space-3);
+}
+
+.path-preview > h3 {
+  margin: 0;
+  font-size: var(--font-size-section);
+}
+
+.path-preview > .facts {
+  margin: 0;
+}
+
+.path-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.path-field > label {
+  font-weight: var(--font-weight-medium);
+}
+
+.path-check {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  cursor: pointer;
+}
+
+.path-card {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  margin: 0;
+  font-weight: var(--font-weight-medium);
+}
+
+.path-card .path-note {
+  display: block;
+  font-weight: var(--font-weight-normal);
+}
+
+.path-quote {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-layer);
+  font-size: var(--font-size-label);
+}
+
+/* The path as the designer leaves it: a line of topics or courses, each with what was done with it and why. */
+.adapted {
+  gap: var(--space-3);
+}
+
+.adapted-line {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adapted-line > li {
+  display: grid;
+  position: relative;
+  grid-template-columns: var(--dot-size) minmax(0, 1fr) auto;
+  gap: 0 var(--space-3);
+  align-items: center;
+  padding-block: var(--space-1);
+}
+
+.adapted-line > li::before {
+  z-index: 1;
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: var(--radius-round);
+  background: var(--color-accent);
+  content: "";
+}
+
+/* From its dot to the next one's. */
+.adapted-line > li:not(:last-child)::after {
+  position: absolute;
+  inset-block: calc(var(--space-1) + 1lh / 2) calc(-1 * (var(--space-1) + 1lh / 2));
+  inset-inline-start: calc((var(--dot-size) - var(--focus-width)) / 2);
+  width: var(--focus-width);
+  background: var(--color-control-border);
+  content: "";
+}
+
+.adapted .chip {
+  flex: initial;
+  overflow-wrap: normal;
+}
+
+.adapted-line .chip {
+  padding-block: var(--border-width);
+}
+
+.adapted-line .proposal-note {
+  grid-column: 2 / -1;
+}
+
+/* The panel in a narrow window: the mark goes under the name. */
+@container (max-width: 26em) {
+  .adapted-line .chip {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+.adapted-line > :is([data-change="deeper"], [data-change="lighter"], [data-change="changed"])::before {
+  background: var(--color-highlight);
+}
+
+.adapted-line > [data-change="dropped"] {
+  color: var(--color-text-muted);
+}
+
+.adapted-line > :is([data-change="dropped"], [data-change="outlined"])::before {
+  box-sizing: border-box;
+  border: var(--focus-width) solid var(--color-text-muted);
+  background: var(--color-surface);
+}

@@ -8,11 +8,20 @@ const SVG_NS = 'xmlns="http://www.w3.org/2000/svg"';
 export const dataUri = (svg: string) =>
   `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.includes("xmlns=") ? svg : svg.replace("<svg", `<svg ${SVG_NS}`))}`;
 
+type Size = "sm" | "md" | "lg" | "xl";
+
 /**
- * A course's logo from the syllabus, or the track's initial when it has none. In the dark theme it shows its dark pair;
- * a course without one shows the light logo on a light plate, so dark shapes stay visible. Decorative: the name is
- * beside it.
+ * A logo, or the initial of `name` without one. In the dark theme it shows its dark pair; without one, the light logo on
+ * a light plate, so dark shapes stay visible. Decorative: the name is beside it.
  */
+export const Logo = ({ name, logo, logoDark, size }: Pick<Course, "logo" | "logoDark"> & { name: string; size: Size }) => (
+  <span aria-hidden className={`course-logo course-logo-${size}`} data-look={logo ? (logoDark ? "pair" : "plate") : "initial"}>
+    {logo ? <img src={dataUri(logo)} alt="" draggable={false} /> : name.charAt(0)}
+    {logo && logoDark && <img src={dataUri(logoDark)} alt="" draggable={false} />}
+  </span>
+);
+
+/** A course's logo from the syllabus, or the track's initial when it has none. */
 export function CourseLogo(props: {
   track: string;
   /** The course's level; without it, the track's first course. */
@@ -20,7 +29,7 @@ export function CourseLogo(props: {
   /** Logos not saved yet (a pending proposal); without a `logo`, they come from the syllabus. */
   preview?: Pick<Course, "logo" | "logoDark">;
   /** `sm`, beside a line of text, by default. */
-  size?: "sm" | "md" | "lg" | "xl";
+  size?: Size;
 }) {
   const { track, level, preview, size = "sm" } = props;
   const { data } = useCurriculum();
@@ -28,12 +37,7 @@ export function CourseLogo(props: {
   const saved = level == null ? courses[0] : courses.find((course) => course.level === level);
   const { logo, logoDark } = (preview?.logo ? preview : saved) ?? {};
   const name = data?.tracks.find(({ id }) => id === track)?.name ?? track;
-  return (
-    <span aria-hidden className={`course-logo course-logo-${size}`} data-look={logo ? (logoDark ? "pair" : "plate") : "initial"}>
-      {logo ? <img src={dataUri(logo)} alt="" draggable={false} /> : name.charAt(0)}
-      {logo && logoDark && <img src={dataUri(logoDark)} alt="" draggable={false} />}
-    </span>
-  );
+  return <Logo name={name} logo={logo} logoDark={logoDark} size={size} />;
 }
 
 /** The logos of a program's tracks. */
