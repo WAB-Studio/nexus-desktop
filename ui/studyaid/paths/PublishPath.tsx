@@ -112,7 +112,7 @@ function Preview({ draft }: { draft: PathDraft }) {
   return (
     <section className="path-preview" aria-labelledby={id}>
       <h3 id={id}>{t("publish.preview")}</h3>
-      <p className="path-card">
+      <p className="path-summary">
         <PathLogo path={draft} size="lg" />
         <span>
           {draft.name}

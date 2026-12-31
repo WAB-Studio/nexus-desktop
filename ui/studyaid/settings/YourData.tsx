@@ -58,7 +58,7 @@ function CopyOfAll() {
 }
 
 const GOES = ["study", "unsent", "published"] as const;
-const STAYS = ["nexus", "backups", "adapted"] as const;
+const STAYS = ["nexus", "backups", "adapted", "others"] as const;
 
 function DeleteAll({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation(["account", "common"]);

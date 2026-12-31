@@ -133,7 +133,7 @@
   cursor: pointer;
 }
 
-.path-card {
+.path-summary {
   display: flex;
   gap: var(--space-3);
   align-items: center;
@@ -141,7 +141,7 @@
   font-weight: var(--font-weight-medium);
 }
 
-.path-card .path-note {
+.path-summary .path-note {
   display: block;
   font-weight: var(--font-weight-normal);
 }
