@@ -13,6 +13,7 @@ use super::saves::{Conflict, Edit, FileOf, Keep, OpenedFile, UnsavedFile};
 use crate::adapters::store::SqlCipherStore;
 use crate::adapters::studyaid::files::{self, Saved};
 use crate::adapters::studyaid::{Backend, StudyAidError};
+use crate::ports::PortError;
 
 /// After the last edit.
 const PAUSE: Duration = Duration::from_millis(800);
@@ -218,6 +219,15 @@ impl Saves {
             // It ended by itself.
             None => self.open(name).await,
         }
+    }
+
+    /// The student deleted their data: none of it is kept nor sent.
+    pub fn forget(&self, account: &str) -> Result<(), PortError> {
+        // Held to the end, so what is being sent keeps nothing after it.
+        let mut held = self.held();
+        held.state = None;
+        self.told(&mut held);
+        self.store.forget_work(account)
     }
 
     /// Sends what is due, and answers when the next is.

@@ -5,10 +5,11 @@ import logo from "../assets/logos/studyaid.svg";
 import { ActionButton, Button } from "../common/Button";
 import { navigate } from "../window/navigate";
 import { useLink } from "./data/live";
+import { Join } from "./Join";
 
 /** With these nothing works until the person does something in Nexus. */
 const IN_SETTINGS = ["sign_in_required", "update_required"];
-const BLOCKING = [...IN_SETTINGS, "not_allowed", "test_run"];
+const BLOCKING = [...IN_SETTINGS, "not_allowed", "not_joined", "test_run"];
 const KNOWN = [...BLOCKING, "unreachable", "restarting"];
 
 /** The screens, while the server is there. Without it they go on under a line that says so, hidden only when there is
@@ -19,7 +20,7 @@ export function LinkGate({ children }: { children: ReactNode }) {
   const blocked = problem !== null && (!reached || BLOCKING.includes(problem));
   return (
     <>
-      {problem && <Problem code={problem} whole={blocked} />}
+      {problem === "not_joined" ? <Join /> : problem && <Problem code={problem} whole={blocked} />}
       <Activity mode={blocked ? "hidden" : "visible"}>{children}</Activity>
     </>
   );

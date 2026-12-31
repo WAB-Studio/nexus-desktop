@@ -14,7 +14,7 @@ use super::voice::{self, Voice};
 use super::{ID, goals, saves, study_time, time, work};
 use crate::adapters::session::Session;
 use crate::adapters::store::SqlCipherStore;
-use crate::adapters::studyaid::Backend;
+use crate::adapters::studyaid::{ApiRequest, Backend, StudyAidError, Verb};
 use crate::commands::modules::{MODULES_CHANGED, Registry};
 use crate::main_window::LABEL;
 use crate::ports::activity::ActivityStore;
@@ -155,6 +155,30 @@ pub fn window_closed(app: &AppHandle) {
         study_time::sync(&app).await;
         goals::refresh(&app).await;
     });
+}
+
+/// Deletes all the student has in studyAid: on the server, then here, where what waited to be sent goes too. The server
+/// ends the news, and with them the link.
+pub async fn delete_data(app: &AppHandle, confirm: String) -> Result<(), StudyAidError> {
+    let account = saves::account(app).ok_or(StudyAidError::SignInRequired)?;
+    let backend = app.state::<Arc<Backend>>().inner().clone();
+    let request = ApiRequest {
+        method: Verb::Post,
+        path: "/api/account/delete".into(),
+        body: Some(json!({ "confirm": confirm })),
+    };
+    backend.send(&request).await?.accepted()?;
+    page_gone(app);
+    flows::stop_all(app);
+    // It is deleted: what fails here is no reason to say that it is not.
+    if let Err(e) = saves::forget(app, &account) {
+        log::error!("studyAid's unsent work not forgotten: {e}");
+    }
+    if let Err(e) = app.state::<Arc<SqlCipherStore>>().forget_views() {
+        log::error!("the kept views not forgotten: {e}");
+    }
+    signed_out(app);
+    Ok(())
 }
 
 /// What was read, heard and said of this account goes with it.

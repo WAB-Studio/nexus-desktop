@@ -4,11 +4,12 @@ import type * as types from "studyaid-client/api";
 import type * as bodies from "studyaid-client/api-bodies";
 import type { LogEntry } from "studyaid-client/activity-log";
 import type { Calculation } from "studyaid-client/calculator";
-import type { HabitChange, HabitDefinition, HabitsView } from "studyaid-client/habits";
+import type {
+  AccountInfo, Art, ArtSlot, JoinBody, MyCommunity, PathDraft, PersonCard, ProfileBody, PublicProfile, PublishBody, PublishedPath, ReportBody,
+} from "studyaid-client/community";
 import type { Locale } from "studyaid-client/i18n";
 import type { LearnState } from "studyaid-client/learn";
 import type { Program } from "studyaid-client/programs";
-import type { ReadingView, SourceDefinition } from "studyaid-client/reading";
 import type { ConsoleEvent, TestsEvent } from "studyaid-client/stream-events";
 import type { VersionedFile } from "studyaid-client/work-files";
 import { mediaUrl, request, stream, url, type Url } from "../../api/studyaid";
@@ -27,6 +28,10 @@ export const api = {
   saveProfile: (content: string) => put<types.ProfileContent>(url`/api/profile`, { content } satisfies Body<"ContentBody">),
   setLanguage: (language: Locale) => put(url`/api/settings/language`, { language } satisfies Body<"LanguageBody">),
   setZone: (zone: string) => put(url`/api/settings/zone`, { zone }),
+  /** Taking a copy and deleting are the core's (api/studyaid.ts). */
+  account: () => get<AccountInfo>(url`/api/account`),
+  /** Makes a student of an account that is not one. */
+  join: (body: bodies.Input<typeof JoinBody>) => post(url`/api/account/join`, body),
   /** Newest first: `level` and the more severe ones; `before` pages to older rows. */
   logs: (level: types.LogLevel, before?: number) =>
     get<types.LogRow[]>(before ? url`/api/logs?level=${level}&before=${before}` : url`/api/logs?level=${level}`),
@@ -44,28 +49,6 @@ export const api = {
   shadowCard: (id: string, recording: string, modelSeconds?: number) =>
     post<types.Shadowing>(url`/api/cards/${id}/shadow`, { recording, modelSeconds } satisfies Body<"CardShadowBody">),
   removeCard: (id: string) => request<void>("DELETE", url`/api/cards/${id}`),
-
-  habits: () => get<HabitsView>(url`/api/habits`),
-  createHabit: (definition: HabitDefinition) =>
-    post<HabitsView>(url`/api/habits`, definition satisfies Body<"HabitBody">),
-  /** From today on. */
-  changeHabit: (id: string, change: HabitChange) =>
-    request<HabitsView>("PATCH", url`/api/habits/${id}`, change satisfies Body<"HabitChangeBody">),
-  retireHabit: (id: string) => post<HabitsView>(url`/api/habits/${id}/retire`),
-  /** `day`: today when absent (up to 7 days back); `minutes`: another number than the planned one. */
-  checkHabit: (id: string, day?: string, minutes?: number) =>
-    post<HabitsView>(url`/api/habits/${id}/check`, { day, minutes } satisfies Body<"HabitCheckBody">),
-  uncheckHabit: (id: string, day?: string) =>
-    post<HabitsView>(url`/api/habits/${id}/uncheck`, { day } satisfies Body<"HabitUncheckBody">),
-
-  reading: () => get<ReadingView>(url`/api/reading`),
-  addSource: (source: SourceDefinition) =>
-    post<ReadingView>(url`/api/reading/sources`, source satisfies Body<"SourceBody">),
-  retireSource: (id: string) => post<ReadingView>(url`/api/reading/sources/${id}/retire`),
-  /** «Chapter read», today: it checks the habit the book names. */
-  readChapter: (id: string, chapter: number) =>
-    post<ReadingView>(url`/api/reading/sources/${id}/chapter`, { chapter } satisfies Body<"ChapterReadBody">),
-  sampleCoverage: (sample: Body<"CoverageBody">) => post<ReadingView>(url`/api/reading/coverage`, sample),
 
   curriculum: () => get<types.Curriculum>(url`/api/curriculum`),
   curriculumProgress: () => get<types.CurriculumProgress>(url`/api/curriculum/progress`),
@@ -88,12 +71,21 @@ export const api = {
   applyProfileProposal: (id: string) =>
     post<types.ProfileContent>(url`/api/curriculum/agent/profile-proposal/${id}/apply`),
   dismissProfileProposal: (id: string) => post(url`/api/curriculum/agent/profile-proposal/${id}/dismiss`),
-  /** Creates the designer's proposed habit; answers with the habits as they are now. */
-  applyHabitProposal: (id: string) => post<HabitsView>(url`/api/curriculum/agent/habit-proposal/${id}/apply`),
-  dismissHabitProposal: (id: string) => post(url`/api/curriculum/agent/habit-proposal/${id}/dismiss`),
-  /** Asks the course designer to review all the student's work for weak spots, or their habits: pending work, which the core starts. */
+  /** Asks the course designer to review all the student's work for weak spots: pending work, which the core starts. */
   reviewWeaknesses: () => post(url`/api/curriculum/agent/weakness-review`),
-  reviewHabits: () => post(url`/api/curriculum/agent/habit-review`),
+
+  /** Their public profile, their tracks as others would see them and whom they blocked; every change answers it anew. */
+  community: () => get<MyCommunity>(url`/api/community/me`),
+  /** What publishing the track would show. */
+  pathDraft: (track: string) => get<PathDraft>(url`/api/community/me/paths/${track}`),
+  /** Again: with the track as it is now. */
+  publishPath: (track: string, body: bodies.Input<typeof PublishBody>) =>
+    put<MyCommunity>(url`/api/community/me/paths/${track}`, body),
+  person: (handle: string) => get<PublicProfile>(url`/api/community/people/${handle}`),
+  publishedPath: (id: string) => get<PublishedPath>(url`/api/community/paths/${id}`),
+  /** Asks the course designer to adapt it to the student: pending work, which the core starts. */
+  adaptPath: (id: string) => post(url`/api/community/paths/${id}/adapt`),
+  report: (report: bodies.Input<typeof ReportBody>) => post(url`/api/community/reports`, report),
 
   weekly: () => get<types.WeeklyProgress>(url`/api/weekly`),
   restAdvice: (exercise: string) => get<types.RestAdvice>(url`/api/rest-advice?exercise=${exercise}`),
@@ -150,6 +142,14 @@ export const api = {
     post<types.GenerationRequested>(url`/api/generate`, { track } satisfies Body<"GenerateBody">),
   generation: () => get<types.GenerationSnapshot>(url`/api/generation`),
   recentNotifications: () => get<types.AppNotification[]>(url`/api/notifications/recent`),
+
+  savePublicProfile: (profile: bodies.Input<typeof ProfileBody>) => put<MyCommunity>(url`/api/community/me`, profile),
+  /** `null` takes it away. */
+  setArt: (slot: ArtSlot, art: Art | null) => put<MyCommunity>(url`/api/community/me/art/${slot}`, { art }),
+  unpublishPath: (track: string) => request<MyCommunity>("DELETE", url`/api/community/me/paths/${track}`),
+  people: () => get<PersonCard[]>(url`/api/community/people`),
+  setBlocked: (handle: string, blocked: boolean) =>
+    request<void>(blocked ? "PUT" : "DELETE", url`/api/community/people/${handle}/block`),
 };
 
 /** The addresses `<audio>` and `<img>` take. */
@@ -167,6 +167,7 @@ export const media = {
 export const keys = {
   status: ["status"] as const,
   profile: ["profile"] as const,
+  account: ["account"] as const,
   logs: (level: string) => ["logs", level] as const,
   curriculum: ["curriculum"] as const,
   curriculumProgress: ["curriculum", "progress"] as const,
@@ -174,6 +175,12 @@ export const keys = {
   curriculumAgent: ["curriculum", "agent"] as const,
   /** Under curriculum: a syllabus change, which rewrites manuals, refreshes them. */
   manual: (track: string, level: number) => ["curriculum", "manual", track, level] as const,
+  /** Under curriculum: a syllabus change is a change of what would be published. */
+  pathDraft: (track: string) => ["curriculum", "path-draft", track] as const,
+  community: ["community"] as const,
+  myCommunity: ["community", "me"] as const,
+  person: (handle: string) => ["community", "people", handle] as const,
+  publishedPath: (id: string) => ["community", "path", id] as const,
   exercises: ["exercises"] as const,
   /** The list's pages (open exercises and a page of the closed ones), apart from each exercise's id. */
   exerciseLists: ["exercises", "list"] as const,
@@ -195,6 +202,5 @@ export const keys = {
   calculations: (id: string) => ["exercises", id, "calculations"] as const,
   generation: ["generation"] as const,
   cardsDue: ["cards", "due"] as const,
-  habits: ["habits"] as const,
-  reading: ["reading"] as const,
+  people: ["community", "people"] as const,
 };

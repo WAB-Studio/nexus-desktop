@@ -2,6 +2,7 @@
   "common": {
     "loading": "Caricamento…",
     "saving": "Salvataggio…",
+    "saved": "Salvato",
     "cancel": "Annulla",
     "close": "Chiudi",
     "menu": "Menu",
@@ -96,6 +97,10 @@
         }
       },
       "settings": "Apri le impostazioni",
+      "cards": {
+        "study": "Studio",
+        "general": "Generale"
+      },
       "toExercise": "Vai all'esercizio",
       "partReviewing": "Controllo…",
       "partStands": "Posta bene",

@@ -121,6 +121,7 @@ impl News {
                 Some(
                     StudyAidError::UpdateRequired
                         | StudyAidError::NotAllowed
+                        | StudyAidError::NotJoined
                         | StudyAidError::TestRun
                 )
             );
@@ -142,6 +143,8 @@ impl News {
         let answer = timeout(ANSWER, backend.read::<IgnoredAny>(RECENT)).await;
         match answer.unwrap_or(Err(StudyAidError::Unreachable)) {
             Ok(_) => None,
+            // They deleted their data, or are no longer a student.
+            Err(e @ (StudyAidError::NotAllowed | StudyAidError::NotJoined)) => Some(e),
             // It said goodbye: it is not that the network is down.
             Err(_) if ended == StudyAidError::Restarting => Some(ended),
             Err(e) => Some(e),

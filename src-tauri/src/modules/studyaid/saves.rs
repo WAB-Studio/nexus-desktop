@@ -13,6 +13,7 @@ use crate::adapters::session::Session;
 use crate::adapters::store::SqlCipherStore;
 use crate::adapters::studyaid::{Backend, StudyAidError};
 use crate::adapters::studyaid_store::TEST_ACCOUNT;
+use crate::ports::PortError;
 
 /// To every window, all of `unsaved`, when it changes.
 pub const CHANGED: &str = "studyaid-unsaved-files";
@@ -132,6 +133,14 @@ pub fn back(app: &AppHandle) {
 /// What this account had unsent stays in the store for it, and is neither sent nor shown until it is back.
 pub fn signed_out(app: &AppHandle) {
     back(app);
+}
+
+/// What this account had unsent goes, its active time too.
+pub fn forget(app: &AppHandle, account: &str) -> Result<(), PortError> {
+    if let Some(saves) = app.try_state::<Arc<Saves>>() {
+        saves.forget(account)?;
+    }
+    time::forget(app, account)
 }
 
 /// With what is not sent yet, else as the server has it.

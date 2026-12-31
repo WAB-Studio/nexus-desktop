@@ -6,7 +6,7 @@ import i18n from "../i18n";
 
 /** The designer's proposals still waiting for Apply or Dismiss, as one id; null when there are none. */
 export const pendingOf = (s: CurriculumAgentState | undefined) =>
-  [s?.proposal && !s.proposal.stale && s.proposal.id, s?.profileProposal && !s.profileProposal.stale && s.profileProposal.id, s?.habitProposal?.id].filter(Boolean).join(":") || null;
+  [s?.proposal && !s.proposal.stale && s.proposal.id, s?.profileProposal && !s.profileProposal.stale && s.profileProposal.id].filter(Boolean).join(":") || null;
 
 /** Courses the proposal adds or changes, in diff order. */
 export const coursesTouched = (p: CurriculumProposal) => [

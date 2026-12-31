@@ -9,11 +9,12 @@ import { TabPanel, Tabs } from "../../common/Tabs";
 import { isSketch } from "../lib/roadmap";
 import { courseHeadline, trackScope, type TrackInfo } from "../lib/syllabus";
 import { localDate } from "../lib/time";
+import { OriginLine } from "../paths/OriginLine";
 import "./course.css";
 import { CourseLogo } from "./CourseLogo";
 import { CourseSummary } from "./CourseSummary";
 import { CourseUnits } from "./CourseUnits";
-import { ManualLink, ReadLink } from "./links";
+import { ManualLink } from "./links";
 import { Facts } from "./TopicRow";
 
 const COURSES = "syllabus-courses";
@@ -25,6 +26,7 @@ export function TrackDetail({ info, progress, onBuild }: { info: TrackInfo; prog
   const [level, setLevel] = useState(shown?.level);
   const course = courses.find((each) => each.level === level) ?? courses.at(0);
   const nameOf = (each: Course) => each.name || t("curriculum.course", { level: each.level });
+  const origin = progress?.origins?.[track.id];
   const facts: [string, ReactNode][] = [
     [t("curriculum.goal"), track.goal || "—"],
     [
@@ -52,8 +54,8 @@ export function TrackDetail({ info, progress, onBuild }: { info: TrackInfo; prog
         <div className="track-detail-name">
           <h2>{track.name}</h2>
           <p className="syllabus-note">{course ? courseHeadline(t, course, progress) : t("curriculum.noCourse")}</p>
+          {origin && <OriginLine {...origin} />}
         </div>
-        <ReadLink track={track.id} />
         {course && <ManualLink course={course} progress={progress} />}
       </header>
       <Disclosure summary={t("curriculum.detailsSummary")} summaryClassName="syllabus-note">

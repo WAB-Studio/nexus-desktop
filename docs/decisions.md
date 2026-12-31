@@ -333,6 +333,7 @@ component and reaches every instance.
 - `modules/studyaid/runtime.rs` says whether there is a server to talk to: the module on, the terms accepted and a session. When
   it changes, all that was with the last one ends (flows, streams, a recording, the voices' downloads), and what runs all day
   waits on `runtime::watch`. Signing out also deletes what was read, heard and said of that account; its unsent work stays.
+  Deleting their data (`runtime::delete_data`) takes the unsent work too.
 - What the student writes (`saves.rs`, `unsent.rs`, `drafts.rs`): one request at a time per file, made over the version it was
   opened at. One the server refuses is told and kept, never tried again by itself, until it is edited or discarded, which asks
   the server nothing; one another PC also saved waits for the student to choose.
@@ -361,6 +362,9 @@ component and reaches every instance.
 - What an agent looks at before the student (`preview_blocks`, `save_logos`) is drawn by `ui/studyaid/draw/` with the
   screens' own components, in a window that never shows (`modules/studyaid/draw.rs`): the page loads anew for each, one at a
   time, and the window closes after 2 min. What the agent wrote may hold anything: a logo is only ever an `<img>`.
+- What another student shows (`people/Art.tsx`: avatar, banner, a path's logo) is checked with the server's own rules and is
+  only ever an `<img>`; one that does not pass is not drawn. An image of theirs is always drawn again before it is sent
+  (`people/cropImage.ts`), which drops where it was taken.
 - A chat with an agent (the tutor, the course designer) is made of `ui/studyaid/chat/`: `useTurn` follows the turn that
   runs, whoever started it, and `ChatLog`, `Bubble`, `LiveReply`, `Composer` and `QuoteChips` draw it. What is typed is
   the screen's, kept with `useKept`, and leaves the box only once the server has it.
@@ -390,9 +394,8 @@ component and reaches every instance.
 - A page whose student writes in the language they study has one keyboard for all its boxes (`keyboard/useKeyboard`: its
   `button` in the header, its `card` anywhere); a box says how it is typed with `typingProps`. It takes physical keys only
   of studyAid's own boxes, while the view shows and no composition is open.
-- A word looked up while reading is a fact on the server each time it answers, so only a press asks for it
-  (`reading/useLookup.ts`: queries that are only watched, and never stale), never a render, a hidden screen that is back or
-  a reconnection. Every screen that looks words up draws them with `reading/WordEntry`.
+- A word looked up in an exercise is asked for once (`exercise/word/Word.tsx`: a query never stale), never again by a
+  render, a hidden screen that is back or a reconnection.
 - The manual (`manual/Manual`) is one component, for its page and for a card beside an exercise. `opening` says which link
   was followed: a new one goes to its section, the same one comes back to where it was left. It counts no time: the
   exercise's screen counts all that is used in it.

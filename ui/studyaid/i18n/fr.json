@@ -2,6 +2,7 @@
   "common": {
     "loading": "Chargement…",
     "saving": "Enregistrement…",
+    "saved": "Enregistré",
     "cancel": "Annuler",
     "close": "Fermer",
     "menu": "Menu",
@@ -96,6 +97,10 @@
         }
       },
       "settings": "Ouvrir les paramètres",
+      "cards": {
+        "study": "Étude",
+        "general": "Général"
+      },
       "toExercise": "Aller à l'exercice",
       "partReviewing": "Vérification…",
       "partStands": "Bien posée",

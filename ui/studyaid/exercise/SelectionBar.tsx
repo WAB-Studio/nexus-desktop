@@ -4,7 +4,7 @@ import lookUpIcon from "@fluentui/svg-icons/icons/book_search_20_regular.svg?raw
 import askIcon from "@fluentui/svg-icons/icons/comment_quote_20_regular.svg?raw";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { MAX_CONTEXT_CHARS, MAX_SELECTED_CHARS, MAX_SELECTED_WORDS } from "studyaid-client/reading";
+import { MAX_CONTEXT_CHARS, MAX_SELECTED_CHARS, MAX_SELECTED_WORDS } from "studyaid-client/lookup";
 import { Button } from "../../common/Button";
 import { inEditor } from "../../common/code/inEditor";
 import { Icon } from "../../common/Icon";

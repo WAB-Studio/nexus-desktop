@@ -1,44 +1,42 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../common/Button";
-import { Picker } from "../../common/Picker";
+import { ZonePicker } from "../common/ZonePicker";
 import { api } from "../data/client";
 
-/** Where the student's days begin and end: their goals, their habits and their reviews. It is theirs, not this PC's:
+/** Where the student's days begin and end: their goals and their reviews. It is theirs, not this PC's:
  * travelling never changes it, only choosing another and saving it. */
 export function ZoneSetting({ zone }: { zone: string }) {
-  const { t, i18n } = useTranslation(["settings", "common"]);
+  const { t } = useTranslation(["settings", "common"]);
   const queries = useQueryClient();
   const id = useId();
-  const [chosen, setChosen] = useState(zone);
-  // Everything told by days is another.
-  const save = useMutation({ mutationFn: api.setZone, onSuccess: () => queries.invalidateQueries() });
-  const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const offset = (timeZone: string) =>
-    new Intl.DateTimeFormat(i18n.language, { timeZone, timeZoneName: "shortOffset" }).formatToParts().find(({ type }) => type === "timeZoneName")!.value;
-  // First, the ones it may well be; one the server took under another name is among them.
-  const zones = [...new Set([zone, here, ...Intl.supportedValuesOf("timeZone")])];
+  const picker = useRef<HTMLButtonElement>(null);
+  // Undefined: as it is saved.
+  const [draft, setDraft] = useState<string>();
+  const chosen = draft ?? zone;
+  const save = useMutation({
+    mutationFn: api.setZone,
+    onSuccess: async (_, saved) => {
+      // Everything told by days is another.
+      await queries.invalidateQueries();
+      setDraft((now) => (now === saved ? undefined : now));
+    },
+  });
   return (
     <form
-      className="study-setting"
       onSubmit={(event) => {
         event.preventDefault();
+        // The button goes once it is saved.
+        picker.current?.focus();
         save.mutate(chosen);
       }}
     >
       <label htmlFor={id}>{t("zone.label")}</label>
       <div className="study-setting-row">
-        <Picker
-          id={id}
-          label={t("zone.label")}
-          value={chosen}
-          choices={zones.map((value) => ({ value, label: `${value.replaceAll("_", " ")} · ${offset(value)}` }))}
-          disabled={save.isPending}
-          onChange={setChosen}
-        />
+        <ZonePicker id={id} buttonRef={picker} zone={zone} value={chosen} onChange={setDraft} />
         {chosen !== zone && (
-          <Button type="submit" className="button button-small button-primary" pending={save.isPending}>
+          <Button type="submit" className="button button-small" pending={save.isPending}>
             {t("save", { ns: "common" })}
           </Button>
         )}

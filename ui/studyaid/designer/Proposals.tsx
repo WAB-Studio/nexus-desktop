@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { CurriculumAgentState } from "studyaid-client/api";
 import { api, keys } from "../data/client";
 import { CourseProposalCard } from "./CourseProposal";
-import { HabitProposalCard } from "./HabitProposal";
 import { ProfileProposalCard } from "./ProfileProposal";
 import type { Answer } from "./ProposalCard";
 
@@ -16,7 +15,7 @@ export function Proposals(props: {
   onAnswered: () => void;
 }) {
   const { state, busy, refresh, onAnswered } = props;
-  const { proposal, profileProposal, habitProposal, autoApply } = state;
+  const { proposal, profileProposal, autoApply } = state;
   const queries = useQueryClient();
   const done = async () => {
     await refresh();
@@ -26,9 +25,6 @@ export function Proposals(props: {
   const profile = useAnswer(profileProposal, busy, done, api.dismissProfileProposal, async (id) =>
     queries.setQueryData(keys.profile, await api.applyProfileProposal(id)),
   );
-  const habit = useAnswer(habitProposal, busy, done, api.dismissHabitProposal, async (id) =>
-    queries.setQueryData(keys.habits, await api.applyHabitProposal(id)),
-  );
   const course = useAnswer(proposal, busy, done, api.dismissCurriculumProposal, async (id) => {
     await api.applyCurriculumProposal(id);
     await Promise.all([keys.curriculum, keys.weekly].map((queryKey) => queries.invalidateQueries({ queryKey })));
@@ -37,7 +33,6 @@ export function Proposals(props: {
   return (
     <>
       {profileProposal && <ProfileProposalCard key={profileProposal.id} proposal={profileProposal} answer={profile} />}
-      {habitProposal && <HabitProposalCard key={habitProposal.id} proposal={habitProposal} answer={habit} />}
       {proposal && <CourseProposalCard key={proposal.id} proposal={proposal} autoApply={autoApply} answer={course} />}
     </>
   );

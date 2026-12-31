@@ -1,24 +1,34 @@
-.study-settings {
+/* A setting in its card: its name and what changes it, side by side, or one under the other in a narrow window. */
+.study-settings-card > :is(div, form) {
   display: grid;
-  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--card-min-width)), 1fr));
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  padding-block-start: var(--space-4);
+  border-block-start: var(--border-width) solid var(--color-border);
 }
 
-.study-setting {
-  display: grid;
-  gap: var(--space-2);
-  justify-items: start;
+.study-settings-card > :is(div, form) > :first-child {
+  font-weight: var(--font-weight-medium);
 }
 
-.study-setting > :is(h2, label),
-.study-settings-title {
-  margin: 0;
-  font-family: var(--font-family);
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-strong);
+.study-settings-card .picker-button {
+  min-height: var(--row-control-height);
+  border-radius: var(--radius-item);
+}
+
+.study-settings-card > div > .button {
+  justify-self: start;
+}
+
+.study-setting-saved {
+  color: var(--color-success);
+  font-size: var(--font-size-sm);
 }
 
 .study-settings-title {
   font-size: var(--font-size-section);
+  font-weight: var(--font-weight-strong);
 }
 
 .study-setting-row {
@@ -28,16 +38,33 @@
   align-items: center;
 }
 
-.study-profile,
 .study-profile > form,
 .study-logs {
   display: grid;
   gap: var(--space-3);
 }
 
-.study-profile {
-  padding-block-start: var(--space-5);
-  border-block-start: var(--border-width) solid var(--color-border);
+/* What edits it is in the row of its name, which its text goes under. */
+.study-profile > :is(.disclosure, .button) {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.study-profile > .button {
+  place-self: start end;
+}
+
+.study-profile .disclosure-summary {
+  width: fit-content;
+  min-height: var(--row-control-height);
+}
+
+.settings .study-profile .disclosure-summary h2 {
+  margin: 0;
+}
+
+.study-profile-text {
+  padding-block-start: var(--space-3);
 }
 
 /* A document in the page, which has its own titles. */
@@ -58,4 +85,42 @@
 .study-log-detail {
   margin: var(--space-1) 0;
   white-space: pre-wrap;
+}
+
+/* What goes and what stays, then the copy to take first, then what it asks them to write. */
+.study-delete {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.study-delete h3 {
+  margin: 0;
+  font-size: var(--font-size-md);
+}
+
+.study-delete > ul + h3 {
+  margin-block-start: var(--space-2);
+}
+
+.study-delete ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  color: var(--color-text-soft);
+}
+
+.study-delete > .study-copy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding-block: var(--space-3);
+  border-block: var(--border-width) solid var(--color-border);
+}
+
+.study-delete > label {
+  display: grid;
+  gap: var(--space-2);
 }

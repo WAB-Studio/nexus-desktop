@@ -47,14 +47,14 @@
   min-width: 0;
 }
 
-/* Settings' own sections are the design's cards; Meetings' pages keep MT's look below. */
+/* Settings' own sections, and studyAid's, are the design's cards; Meetings' pages keep MT's look below. */
 .settings .settings-group {
   gap: var(--space-4);
   padding: var(--space-5);
   border-radius: var(--radius-card);
 }
 
-.settings .settings-group legend {
+.settings .settings-group :is(h2, legend):where(:not(.markdown *)) {
   margin-block-end: var(--space-1);
   font-family: var(--font-family-display);
   font-size: var(--font-size-h2);
@@ -116,12 +116,12 @@ div.settings-editor {
   justify-self: start;
 }
 
-.settings-group p {
+.settings-group p:where(:not(.markdown *)) {
   margin: 0;
 }
 
-/* A group's title, as a heading or a legend, reads the same. */
-.settings-group h2 {
+/* A group's title, as a heading or a legend, reads the same; a document in it has its own. */
+.settings-group h2:where(:not(.markdown *)) {
   margin: 0;
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-strong);
