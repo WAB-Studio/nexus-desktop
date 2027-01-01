@@ -52,6 +52,7 @@
 
 /* The challenge, wherever it shows. */
 .problem-box {
+  box-sizing: border-box;
   padding: var(--space-4) var(--space-5);
   border: var(--border-width) solid var(--color-accent);
   border-radius: var(--radius-lg);

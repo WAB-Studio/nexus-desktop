@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Where a scene shows, and where it must not: the drawing itself is stood in for by its name.
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { emit } from "@tauri-apps/api/event";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import type { ReactNode } from "react";
@@ -17,12 +17,13 @@ import i18n from "../i18n";
 import { farewell, Join } from "../Join";
 import Manual from "../manual/Manual";
 import { CameOut } from "../people/CameOut";
+import { NameIt } from "../rest/NameIt";
 import Rest from "../rest/Rest";
 
 vi.mock("./Capybara", () => ({
-  Capybara: ({ scene, phase, count, onEnd }: { scene: string; phase?: string; count?: number; onEnd?: () => void }) => (
+  Capybara: ({ scene, phase, count, seen, onEnd }: { scene: string; phase?: string; count?: number; seen?: boolean; onEnd?: () => void }) => (
     <button data-testid="scene" onClick={onEnd}>
-      {[scene, phase, count].filter(Boolean).join(" ")}
+      {[scene, phase, count, seen && "seen"].filter(Boolean).join(" ")}
     </button>
   ),
 }));
@@ -107,6 +108,11 @@ test("a new course comes with a stone for each unit, once, and no other proposal
   expect(scene()).toBeUndefined();
   first.rerender(at(proposal("one", 5)));
   expect(scene()).toBe("stones 5");
+  // The designer says more, and the same one waits.
+  end();
+  first.rerender(at(proposal("one", 5), true));
+  first.rerender(at(proposal("one", 5)));
+  expect(scene()).toBe("stones 5 seen");
   first.rerender(at(proposal("two", 4, "changed")));
   expect(scene()).toBeUndefined();
   first.rerender(at({ ...proposal("three", 0), adaptation: {} } as CurriculumProposal));
@@ -148,6 +154,32 @@ test("it says goodbye only to who just deleted their data", () => {
   expect(scene()).toBeUndefined();
   first.unmount();
   farewell.due = true;
-  render(within(<Join />));
+  const second = render(within(<Join />));
   expect(scene()).toBe("bye");
+  end();
+  expect(scene()).toBe("bye");
+  second.unmount();
+  render(within(<Join />));
+  expect(scene()).toBeUndefined();
+});
+
+test("its name is asked in the break only until it has one or is told «not now», and never of a server without names", async () => {
+  forgetKept();
+  const question = () => screen.queryByRole("textbox", { name: "What is the capybara's name?" });
+  const open = async (status: object) => {
+    cleanup();
+    queryClient.clear();
+    serve({ "/api/status": status });
+    render(within(<NameIt onDone={() => {}} />));
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  };
+  await open({});
+  expect(question()).toBeNull();
+  await open({ capybaraName: "Bruno" });
+  expect(question()).toBeNull();
+  await open({ capybaraName: null });
+  expect(question()).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Not now" }));
+  await open({ capybaraName: null });
+  expect(question()).toBeNull();
 });

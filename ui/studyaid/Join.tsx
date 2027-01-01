@@ -13,7 +13,7 @@ import { api } from "./data/client";
 /** No room for one more: the server still has no language to say it in. */
 const isFull = (error: Error) => error instanceof ApiError && error.status === 403;
 
-/** Their data was just deleted, in this window. */
+/** Their data was just deleted, and nobody has said goodbye yet. */
 export const farewell = { due: false };
 
 /** What an account that is no student's sees where anyone may become one. */
@@ -23,11 +23,11 @@ export function Join() {
   const id = useId();
   const [name, setName] = useState("");
   const [zone, setZone] = useState(here);
+  const [bye] = useState(farewell.due);
   const join = useMutation({
     mutationFn: api.join,
     onSuccess: async () => {
       await reconnect();
-      farewell.due = false;
       // What was asked before was refused.
       await queries.invalidateQueries();
     },
@@ -37,7 +37,7 @@ export function Join() {
   });
   return (
     <div className="web-state">
-      {farewell.due ? <Capybara scene="bye" /> : <img className="web-logo" src={logo} alt="" />}
+      {bye ? <Capybara scene="bye" onEnd={() => (farewell.due = false)} /> : <img className="web-logo" src={logo} alt="" />}
       <h1 className="web-title">{t("join.title")}</h1>
       <form
         className="study-join"

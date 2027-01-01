@@ -13,6 +13,7 @@ import { Capybara } from "../capybara/Capybara";
 import { api } from "../data/client";
 import { mmss } from "../lib/time";
 import { useNow } from "../lib/useNow";
+import { NameIt } from "./NameIt";
 import "./rest.css";
 
 type Suggestion = Extract<RestAdvice, { suggest: true }>;
@@ -86,10 +87,14 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
           phase={scene === "nap" ? "asleep" : left > 0 ? "doze" : undefined}
           onEnd={() => {
             if (dusk) setDusk(false);
-            else if (scene === "bird") setBird(false);
+            else if (scene === "bird") {
+              // What they touched goes with it.
+              if (document.activeElement?.closest(".capybara")) title.current!.focus();
+              setBird(false);
+            }
             else if (scene === "orange") setOrange(true);
           }}
-          touch={scene === "bird" ? t("studyaid.view.capybara.touch", { ns: "translation" }) : undefined}
+          touch={scene === "bird"}
           daylight
         />
         <h1 ref={title} tabIndex={-1} aria-live="polite">
@@ -127,6 +132,7 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
             >
               {t("rest.startNow")}
             </Button>
+            <NameIt onDone={() => title.current?.focus()} />
           </>
         )}
       </div>

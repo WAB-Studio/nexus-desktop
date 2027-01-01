@@ -57,6 +57,7 @@
       "final": "What you wrote can't be recovered."
     },
     "capybara": {
+      "askName": "What is the capybara's name?",
       "bird": "A capybara dozing in the water, with a small bird on its head",
       "book": "A capybara reading a book that another one brought it",
       "box": "A capybara beside an open box",
@@ -79,6 +80,7 @@
       "look": "A capybara looking around in the water",
       "map": "A capybara that cannot make sense of its map",
       "nap": "A capybara asleep in the water",
+      "notNow": "Not now",
       "orange": "A capybara in the water, an orange falling on its head",
       "paddles": "A capybara swimming while it waits",
       "paints": "A capybara painting the water",
@@ -91,6 +93,7 @@
       "sun": "A capybara sunbathing",
       "swim": "A capybara swimming along the map",
       "together": "Several capybaras in the same river",
+      "touchNamed": "Touch {{name}}",
       "week": "A capybara among the week's oranges",
       "writes": "A capybara writing on a sheet of paper",
       "year": "A capybara going down a river",

@@ -2,14 +2,16 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../common/Button";
 import { useMedia } from "../../common/useMedia";
+import { useStatus } from "../data/status";
 import { useLatest } from "../lib/useLatest";
 import "./capybara.css";
 import type { Daylight, Scene, stage } from "./rig";
 import { SCENES, type Of, type PhaseOf, type SceneName } from "./scenes";
 import { claimTurn } from "./turn";
 
-/** How long it looks at a pointer that no longer moves. */
+/** How long it looks at a pointer that no longer moves, and what it takes to look away. */
 const LOOKS_MS = 3_000;
+const BACK_MS = 1_500;
 
 interface Props<S extends SceneName> {
   scene: S;
@@ -25,8 +27,8 @@ interface Props<S extends SceneName> {
   of?: Of<S>;
   /** It played to its end, where it stays still. */
   onEnd?: () => void;
-  /** Makes it a button of this name: it answers in another way each time, while it waits in its phase or is still. */
-  touch?: string;
+  /** Makes it a button: it answers in another way each time, while it waits in its phase or is still. */
+  touch?: boolean;
   /** It has been seen: only where it stays shows. */
   seen?: boolean;
   /** With the light of the hour behind it, in the light theme. */
@@ -51,7 +53,8 @@ interface Loaded {
 export function Capybara<S extends SceneName>(props: Props<S>) {
   const { scene, phase, from, count, of, onEnd, touch, seen = false, daylight, priority = 0, waiting = "still" } = props;
   const { t } = useTranslation();
-  const label = props.label ?? t(`studyaid.view.capybara.${scene as SceneName}`);
+  const name = useStatus().data?.capybaraName;
+  const label = props.label ?? [name, t(`studyaid.view.capybara.${scene as SceneName}`)].filter(Boolean).join(". ");
   const svg = useRef<SVGSVGElement>(null);
   const uid = useId();
   const night = useMedia("(prefers-color-scheme: dark)");
@@ -115,7 +118,7 @@ export function Capybara<S extends SceneName>(props: Props<S>) {
     let release: (() => void) | undefined;
     /** What it is doing because of a click, and until when. */
     let touched: { t: number; end: number } | undefined;
-    /** Until when it looks at the pointer. */
+    /** Until when it looks at the pointer and comes back from it. */
     let looking = 0;
     const goesOn = () => here.t !== still || touched || looking;
 
@@ -125,10 +128,8 @@ export function Capybara<S extends SceneName>(props: Props<S>) {
       before = time;
       here.now += passed;
       if (touched && (touched.t += passed) >= touched.end) touched = undefined;
-      if (looking && time > looking) {
-        looking = 0;
-        look!(0, 0);
-      }
+      if (looking && time > looking - BACK_MS) look!(0, 0);
+      if (time > looking) looking = 0;
       const from = here.t;
       let t = from;
       if (from !== still || looking) {
@@ -190,7 +191,7 @@ export function Capybara<S extends SceneName>(props: Props<S>) {
       const { left, top, width, height } = svg.current!.getBoundingClientRect();
       // From its eye, as far as a third of the window.
       look!(((clientX - left - width * 0.6) * 3) / innerWidth, ((clientY - top - height * 0.3) * 3) / innerHeight);
-      looking = timeStamp + LOOKS_MS;
+      looking = timeStamp + LOOKS_MS + BACK_MS;
       go();
     };
     if (look) window.addEventListener("pointermove", watch);
@@ -211,7 +212,13 @@ export function Capybara<S extends SceneName>(props: Props<S>) {
         aria-hidden={!label}
       />
       {/* With reduced motion a touch would do nothing. */}
-      {touch && !motionless && <Button className="capybara-touch" aria-label={touch} onClick={() => onTouch.current?.()} />}
+      {touch && !motionless && (
+        <Button
+          className="capybara-touch"
+          aria-label={name ? t("studyaid.view.capybara.touchNamed", { name }) : t("studyaid.view.capybara.touch")}
+          onClick={() => onTouch.current?.()}
+        />
+      )}
     </div>
   );
 }

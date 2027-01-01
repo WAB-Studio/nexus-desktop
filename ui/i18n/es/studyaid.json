@@ -57,6 +57,7 @@
       "final": "Lo que escribiste no se puede recuperar."
     },
     "capybara": {
+      "askName": "¿Cómo se llama el capibara?",
       "bird": "Un capibara dormitando en el agua, con un pajarito en la cabeza",
       "book": "Un capibara leyendo un libro que le trajo otro",
       "box": "Un capibara junto a una caja abierta",
@@ -79,6 +80,7 @@
       "look": "Un capibara mirando a su alrededor en el agua",
       "map": "Un capibara que no entiende su mapa",
       "nap": "Un capibara dormido en el agua",
+      "notNow": "Ahora no",
       "orange": "Un capibara en el agua, con una naranja que le cae en la cabeza",
       "paddles": "Un capibara nadando mientras espera",
       "paints": "Un capibara pintando el agua",
@@ -91,6 +93,7 @@
       "sun": "Un capibara tomando el sol",
       "swim": "Un capibara que nada por el mapa",
       "together": "Varios capibaras en el mismo río",
+      "touchNamed": "Tocar a {{name}}",
       "week": "Un capibara entre las naranjas de la semana",
       "writes": "Un capibara escribiendo en una hoja",
       "year": "Un capibara que baja por un río",
