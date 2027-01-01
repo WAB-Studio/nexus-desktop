@@ -11,7 +11,7 @@ use tauri::webview::PageLoadEvent;
 use tauri::{App, AppHandle, Emitter, Manager, Runtime, WebviewUrl, WebviewWindowBuilder};
 use uuid::Uuid;
 
-use super::detect::{DiscordGate, detect};
+use super::detect::{self, DiscordGate, detect};
 use super::live::{Caption, Trouble};
 use super::notification::{self, NotificationLock};
 use super::overview::{self, Current, Stage};
@@ -20,12 +20,12 @@ use super::service::change::Change;
 use super::service::manage::Wait;
 use super::service::{Meetings, Prompt};
 use super::sources::{Mic, Moved};
-use super::state::MeetingState;
+use super::state::{MeetingState, Session};
 use super::{ID, approval, captions, import, note_wait, notice};
 use crate::adapters::claude::ClaudeInterpreter;
 use crate::adapters::deepgram::Deepgram;
 use crate::adapters::store::SqlCipherStore;
-use crate::adapters::windows::app_probe::WindowsAppProbe;
+use crate::adapters::windows::app_probe::{self, WindowsAppProbe};
 use crate::adapters::windows::audio_capture::WasapiCapture;
 use crate::adapters::windows::tool_window;
 use crate::commands::meetings_recording;
@@ -407,6 +407,20 @@ pub fn current(app: &AppHandle) -> Vec<Current> {
         .try_state::<Deepgram>()
         .is_some_and(|d| !d.key_missing());
     overview::now(&lock(&app.state::<MeetingsState>()), has_key)
+}
+
+/// Whether Nexus records or follows a call, or the person may be in one it doesn't follow. Asks Windows: never on the main
+/// thread.
+pub fn maybe_in_call(app: &AppHandle) -> bool {
+    let followed = lock(&app.state::<MeetingsState>())
+        .sessions()
+        .iter()
+        .any(Session::is_live);
+    // What Windows doesn't answer may be a call.
+    let (Ok(now), Ok(players)) = (WindowsAppProbe.snapshot(), app_probe::players()) else {
+        return true;
+    };
+    followed || detect::maybe_in_call(&now, &players, std::process::id())
 }
 
 /// The tray's "Stop recording" (RF-28): stops every recording.

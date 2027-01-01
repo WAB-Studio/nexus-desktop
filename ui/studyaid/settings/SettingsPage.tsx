@@ -13,6 +13,7 @@ import { api, keys } from "../data/client";
 import { useStatus } from "../data/status";
 import { designerLink } from "../lib/roadmap";
 import { setSoundLevel, SOUND_LEVELS, useSoundLevel } from "../lib/sounds";
+import { BreakNoticeSetting } from "./BreakNoticeSetting";
 import { Logs } from "./Logs";
 import { Profile } from "./Profile";
 import "./settings.css";
@@ -39,6 +40,7 @@ export default function SettingsPage() {
       <Card title={t("studyaid.view.cards.general", { ns: "translation" })}>
         <LanguageSetting />
         <Sounds />
+        <BreakNoticeSetting />
       </Card>
       <Profile />
       <YourData />

@@ -120,6 +120,14 @@
         "discard": "Supprimer",
         "ask": "Supprimer « {{file}} » ?",
         "final": "Ce que tu as écrit ne peut pas être récupéré."
+      },
+      "rest": {
+        "over": "Ta pause est terminée",
+        "off": "Ne plus afficher",
+        "notice": "Avis à la fin de la pause",
+        "hours": "Horaires de l'avis",
+        "from": "De",
+        "to": "À"
       }
     }
   }

@@ -55,6 +55,14 @@
       "discard": "Descartar",
       "ask": "¿Descartar «{{file}}»?",
       "final": "Lo que escribiste no se puede recuperar."
+    },
+    "rest": {
+      "over": "Se acabó tu descanso",
+      "off": "No mostrar más",
+      "notice": "Aviso al terminar el descanso",
+      "hours": "Horario del aviso",
+      "from": "Desde",
+      "to": "Hasta"
     }
   },
   "quit": {

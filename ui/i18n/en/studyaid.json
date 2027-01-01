@@ -55,6 +55,14 @@
       "discard": "Discard",
       "ask": "Discard “{{file}}”?",
       "final": "What you wrote can't be recovered."
+    },
+    "rest": {
+      "over": "Your break is over",
+      "off": "Don't show again",
+      "notice": "Notice when a break ends",
+      "hours": "Notice hours",
+      "from": "From",
+      "to": "To"
     }
   },
   "quit": {

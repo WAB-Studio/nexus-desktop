@@ -28,6 +28,10 @@
     "allow-studyaid-stop-dictation",
     "allow-studyaid-say",
     "allow-studyaid-voices",
+    "allow-studyaid-break",
+    "allow-studyaid-shown",
+    "allow-studyaid-break-notice",
+    "allow-set-studyaid-break-notice",
     "core:event:allow-listen",
     "core:event:allow-unlisten"
   ]

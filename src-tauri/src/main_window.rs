@@ -217,6 +217,7 @@ fn create(app: &AppHandle, page: &str) -> tauri::Result<()> {
         .on_page_load(|window, load| {
             if load.event() == PageLoadEvent::Started {
                 studyaid::runtime::page_gone(window.app_handle());
+                studyaid::rest::shown(window.app_handle(), false);
             }
         })
         .build()?;

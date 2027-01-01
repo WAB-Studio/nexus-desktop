@@ -1,9 +1,10 @@
 import backIcon from "@fluentui/svg-icons/icons/arrow_left_16_regular.svg?raw";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Exercise, RestAdvice } from "studyaid-client/api";
+import { tellBreak } from "../../api/studyaidRest";
 import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
 import { Skeleton } from "../../common/Skeleton";
@@ -35,6 +36,12 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
   });
   const now = useNow(asks && ends !== null);
   const title = useRef<HTMLHeadingElement>(null);
+  const resting = asks && ends !== null;
+  useEffect(() => {
+    if (!resting) return;
+    const say = (key: string) => t(`studyaid.view.rest.${key}`, { ns: "translation" });
+    tellBreak({ exerciseId: exercise.id, ends, line: say("over"), off: say("off") });
+  }, [resting, ends, exercise.id, t]);
 
   if (!asks) return children;
   if (isPending) return <Skeleton shape="lines" />;
@@ -87,7 +94,13 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
             ) : (
               <p className="rest-reason">{t("rest.waiting")}</p>
             )}
-            <Button className={left > 0 ? "button" : "button button-primary"} onClick={() => setPassed(true)}>
+            <Button
+              className={left > 0 ? "button" : "button button-primary"}
+              onClick={() => {
+                tellBreak(null);
+                setPassed(true);
+              }}
+            >
               {t("rest.startNow")}
             </Button>
           </>

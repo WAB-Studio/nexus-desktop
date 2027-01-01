@@ -120,6 +120,14 @@
         "discard": "Scarta",
         "ask": "Scartare «{{file}}»?",
         "final": "Quello che hai scritto non si può recuperare."
+      },
+      "rest": {
+        "over": "La tua pausa è finita",
+        "off": "Non mostrare più",
+        "notice": "Avviso alla fine della pausa",
+        "hours": "Orario dell'avviso",
+        "from": "Dalle",
+        "to": "Alle"
       }
     }
   }
