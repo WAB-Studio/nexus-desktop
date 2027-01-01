@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { closeNotice, runNoticeAction, type NoticeView } from "../api/notice";
-import { Capybara } from "../studyaid/rest/Capybara";
-import "../studyaid/rest/rest.css";
+import { DRAWING } from "../studyaid/capybara/rig/drawing";
 import "./peek.css";
 
 /** RF-34: a break of studyAid's ended. The capybara comes up from the edge of the screen, says it and goes down again by
@@ -42,6 +41,9 @@ export default function Peek({ line, action, off }: { line: string; action: stri
  * another `outline` in `other_screen.rs`. */
 const PeekingCapybara = () => (
   <div className="peek-capybara" aria-hidden>
-    <Capybara mood="idle" />
+    <svg viewBox="168 237 684 368">
+      <path d={DRAWING.body} fill="var(--color-capybara)" />
+      <path d={DRAWING.eye} fill="var(--color-bg)" />
+    </svg>
   </div>
 );

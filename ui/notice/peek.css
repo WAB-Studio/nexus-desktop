@@ -35,18 +35,13 @@
 /* The drawing down to its waterline, where the screen's edge is. */
 .peek-capybara {
   flex: none;
-  aspect-ratio: 684 / 368;
   overflow: hidden;
 }
 
-.peek-capybara > .capybara {
+.peek-capybara > svg {
   display: block;
   width: 100%;
   animation: peek-rise 6s var(--ease-enter) both;
-}
-
-.peek-capybara .capybara-water {
-  display: none;
 }
 
 /* The whole: here to end when the capybara is down, and for who asks for less motion, all there is. */
@@ -75,7 +70,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .peek-capybara > .capybara {
+  .peek-capybara > svg {
     animation: none;
   }
 }
