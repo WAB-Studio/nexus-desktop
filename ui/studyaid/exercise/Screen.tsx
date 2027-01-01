@@ -17,6 +17,7 @@ import { MathContext, OpenManual } from "../common/StudyMarkdown";
 import { api, keys } from "../data/client";
 import { useTips } from "../lib/tips";
 import { useLatest } from "../lib/useLatest";
+import { usePreparedVoice } from "../voice/voices";
 import { Center } from "./center/Center";
 import { useCenter } from "./center/useCenter";
 import { ExerciseContext, TutorContext, type DrawImage, type ExerciseScreen } from "./contracts";
@@ -56,6 +57,7 @@ export function Screen({ detail }: { detail: ExerciseDetail }) {
   const counting = status === "in_progress";
   const { minutes, active } = useActiveTime(id, counting, detail.activeSeconds);
   const tools = useTools(detail);
+  usePreparedVoice(closed ? null : detail.targetLanguage);
   // They are about solving it.
   useTips(id, closed || learning ? NO_TIPS : detail.screen.tips);
 
