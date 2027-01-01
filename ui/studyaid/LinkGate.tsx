@@ -4,6 +4,7 @@ import { reconnect } from "../api/studyaid";
 import logo from "../assets/logos/studyaid.svg";
 import { ActionButton, Button } from "../common/Button";
 import { navigate } from "../window/navigate";
+import { Capybara } from "./capybara/Capybara";
 import { useLink } from "./data/live";
 import { Join } from "./Join";
 
@@ -47,7 +48,14 @@ function Problem({ code, whole }: { code: string; whole: boolean }) {
   );
   return whole ? (
     <div className="web-state" role="alert">
-      <img className="web-logo web-logo-failed" src={logo} alt="" />
+      {/* The title says it all. */}
+      {code === "unreachable" ? (
+        <Capybara scene="dive" phase="under" label="" />
+      ) : code === "restarting" ? (
+        <Capybara scene="drain" phase="wait" label="" />
+      ) : (
+        <img className="web-logo web-logo-failed" src={logo} alt="" />
+      )}
       <h1 className="web-title">{title}</h1>
       <p className="web-hint">{t(`studyaid.view.link.${code}.hint`)}</p>
       {actions}

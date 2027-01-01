@@ -8,6 +8,7 @@ import { Button } from "../../common/Button";
 import { LoadError } from "../../common/LoadError";
 import { Menu } from "../../common/Menu";
 import { Skeleton } from "../../common/Skeleton";
+import { Capybara } from "../capybara/Capybara";
 import { api, keys } from "../data/client";
 import { isGone, unlessGone } from "./gone";
 import { PathContents } from "./PathContents";
@@ -25,6 +26,7 @@ export default function PathPage() {
   if (isGone(error))
     return (
       <div className="web-state">
+        <Capybara scene="map" />
         <h1 className="web-title">{t("path.gone")}</h1>
       </div>
     );

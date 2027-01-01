@@ -8,6 +8,7 @@ import { MemoryRouter } from "react-router";
 import type { DueCard } from "studyaid-client/api";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import type { FlowMessage } from "../../api/studyaid";
+import { standInForLayers } from "../../common/browserLayers";
 import { keys } from "../data/client";
 import { LiveProvider } from "../data/live";
 import { queryClient } from "../data/query";
@@ -141,4 +142,21 @@ test("a card counts as heard only if something could say it", async () => {
     { key: expect.any(String), rating: 3, mode: "listen" },
     { key: expect.any(String), rating: 3, mode: "recall" },
   ]);
+});
+
+test("the capybara puts the last card away only when some was reviewed", async () => {
+  const last = () => screen.queryByRole("img", { name: /last card/ });
+  standInForLayers();
+  open([card("bank")]);
+  fireEvent.click(await screen.findByRole("button", { name: "Remove card" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
+  await screen.findByText("All done for today.");
+  expect(last()).toBeNull();
+  cleanup();
+  queryClient.clear();
+  open([card("tree")]);
+  fireEvent.click(await screen.findByRole("button", { name: "Show answer" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Good" }));
+  await screen.findByText("All done for today.");
+  expect(last()).toBeTruthy();
 });

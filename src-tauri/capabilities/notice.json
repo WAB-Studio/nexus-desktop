@@ -1,6 +1,6 @@
 {
   "identifier": "notice",
-  "description": "Notice on another screen (RF-69): follow the language and accent, close itself, and send its notification's action as a toast's click does",
+  "description": "Notice on another screen (RF-69), or the capybara at the end of a break (RF-34): follow the language and accent, close itself, and send its notification's action as a toast's click does",
   "windows": ["notice-*"],
   "permissions": [
     "allow-appearance",

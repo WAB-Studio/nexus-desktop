@@ -17,7 +17,6 @@ import { transitMap } from "./transitMap";
 
 beforeAll(() => {
   standInForLayers();
-  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 });
 afterEach(() => {
   cleanup();
@@ -26,9 +25,10 @@ afterEach(() => {
 
 const say = (key: string) => i18n.t(key, { ns: "community" });
 const svg = (inside: string): Art => ({ kind: "svg", svg: `<svg viewBox="0 0 24 24">${inside}</svg>` });
-const person = (avatar: Art): PublicProfile => ({ handle: "eve", name: "Eve Mallory", line: "", avatar, banner: null, paths: [] });
+const person = (avatar: Art): PublicProfile => ({ handle: "eve", name: "Eve Mallory", line: "", avatar, banner: null, mastery: null, paths: [] });
 const mine = (on: boolean): MyCommunity => ({
-  profile: { on, handle: "ana", name: "Ana Ruiz", line: "", avatar: null, banner: null },
+  profile: { on, handle: "ana", name: "Ana Ruiz", line: "", avatar: null, banner: null, mastery: null, company: false },
+  mastered: [],
   suggested: { handle: "ana", name: "Ana Ruiz" },
   drawn: { avatar: null, banner: null },
   tracks: [],
@@ -137,8 +137,32 @@ test("the community shows everybody's paths, and copies any but one's own once i
   const eve = { handle: "eve", name: "Eve Mallory", line: "", avatar: null, paths: paths("hers") };
   const ana = { handle: "ana", name: "Ana Ruiz", line: "", avatar: null, paths: paths("mine") };
   open("/people", { "/api/community/me": mine(true), "/api/community/people": [ana, eve], "/api/curriculum/agent": { adapting: "Physics" } });
-  fireEvent.click(await screen.findByRole("button", { name: i18n.t("path.adapt", { ns: "paths" }) }));
+  await screen.findByRole("button", { name: i18n.t("path.adapt", { ns: "paths" }) });
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  fireEvent.click(screen.getByRole("button", { name: i18n.t("path.adapt", { ns: "paths" }) }));
   await screen.findByText(/Physics/);
   fireEvent.click(screen.getByRole("button", { name: i18n.t("path.adaptConfirm", { ns: "paths" }) }));
   await waitFor(() => expect(sent).toEqual([["POST", "/api/community/paths/hers/adapt", {}]]));
+});
+
+test("the postcard says only what is ticked", async () => {
+  let drawn: string[] = [];
+  const pen = { clearRect: () => (drawn = []), fillText: (text: string) => drawn.push(text), measureText: () => ({ width: 1 }) };
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(pen as never);
+  Object.defineProperty(document, "fonts", { value: { ready: Promise.resolve() }, configurable: true });
+  const topics = (...ids: string[]) => ids.map((id) => ({ id, name: id, requires: [], related: [] }));
+  const course = (track: string, ...ids: string[]) => ({ track, level: 1, name: track, units: [{ id: track, name: track, topics: topics(...ids) }], outline: [], after: [], alongside: [] });
+  const done = (phase: string) => ({ done: true, placed: phase === "placed", phase, worked: [] });
+  open("/me", {
+    "/api/community/me": { ...mine(false), tracks: ["sql", "paused"].map((track) => ({ track, card: { ...card, name: track }, published: null })) },
+    "/api/curriculum": { tracks: [{ id: "sql", active: true }, { id: "paused", active: false }], courses: [course("sql", "a", "b"), course("go", "c")] },
+    "/api/curriculum/progress": { tracks: {}, courses: {}, topics: { a: done("mastered"), b: done("review"), c: done("placed") } },
+  });
+  const text = (key: string, count?: number) => i18n.t(`studyaid.view.postcard.${key}`, { count });
+  fireEvent.click(await screen.findByRole("button", { name: text("title") }));
+  await waitFor(() => expect(drawn).toEqual(["Ana Ruiz", text("studies"), "sql", "2", text("mastered", 2), "1", text("finished", 1)]));
+  fireEvent.click(screen.getByLabelText("@ana"));
+  fireEvent.click(screen.getByLabelText(text("studies")));
+  fireEvent.click(screen.getByLabelText(`1 ${text("finished", 1)}`));
+  await waitFor(() => expect(drawn).toEqual(["@ana", "2", text("mastered", 2)]));
 });

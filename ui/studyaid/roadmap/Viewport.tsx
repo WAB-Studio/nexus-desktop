@@ -142,10 +142,10 @@ function useViewport(w: number, h: number, start: number) {
 /**
  * A stage of a fixed size that the person moves: it opens fitted, or as small as can be read, at the top. Drag or scroll
  * to pan; pinch, Ctrl and the wheel, its buttons or + − 0 to zoom; the arrows pan. It is scaled with a transform, so its
- * text stays text.
+ * text stays text. `over`: in a corner of the box, out of the stage.
  */
-export function Viewport(props: { label: string; w: number; h: number; start: number; children: ReactNode }) {
-  const { label, w, h, start, children } = props;
+export function Viewport(props: { label: string; w: number; h: number; start: number; over?: ReactNode; children: ReactNode }) {
+  const { label, w, h, start, over, children } = props;
   const { t } = useTranslation("home");
   const { box, view, fit, zoom, handlers } = useViewport(w, h, start);
   return (
@@ -155,6 +155,7 @@ export function Viewport(props: { label: string; w: number; h: number; start: nu
           {children}
         </div>
       </div>
+      {over && <div className="viewport-over capybara-beside fade">{over}</div>}
       <div className="viewport-zoom">
         <Button className="button button-ghost button-icon" aria-label={t("roadmap.zoomOut")} title={t("roadmap.zoomOut")} onClick={() => zoom(1 / ZOOM.step)}>
           <Icon svg={subtractIcon} />

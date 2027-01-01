@@ -258,7 +258,7 @@ component and reaches every instance.
 | Panes the person sizes | `SplitPanes` |
 | Tool beside the work | `FloatingCard`; it stays in the nearest positioned box |
 | Status, type or count beside a name | `.chip` with `-ok`, `-wait`, `-fail`, `-neutral`, `-outline`, `-accent`, `-count` |
-| Copy to clipboard | `Copy`, or `useCopy` where the copy isn't a button |
+| Copy text or an image to the clipboard | `Copy`, or `useCopy` where the copy isn't a button |
 | Download with progress | `DownloadProgress` (percent and Cancel) |
 | Folder or label tree | `Tree`, `TreePicker` |
 | Code to read or write, with its files, definitions and notes under lines | `CodeEditor` (`ui/common/code`, Monaco) |
@@ -295,7 +295,7 @@ component and reaches every instance.
 - Text names things, it never describes them. Titles are names ("Inbox", "Decisions", "Storage"), never a sentence
   about what the screen holds.
 - No explanatory line under a title, a switch or a field; no hint lines on cards ("Press a number", "Ctrl+Enter
-  saves").
+  saves"). The one exception: a switch that shows others something of the student's says what they will see.
 - Empty states are one short direct line, no period: "Your Inbox is empty".
 - Placeholders are a name or a short question ("Correction", "Search meetings", "What do you want to do?"), never an
   example value.
@@ -358,6 +358,8 @@ component and reaches every instance.
   `adapters/studyaid/flow.rs`). Each is its own driver for the server, so one left behind is cut there by itself. The core knows
   none by name but those it asks about before quitting (`cut_by_quitting`) and the server's pending work (`work.rs`: three at
   once, the ones the student waits for first).
+- The plan's usage limit (`Flows::limit`) is known by what a task ended with, or by a pause of the server's longer than
+  any it makes for a Claude that is signed out or has no connection: `pausedUntil` alone does not say which.
 - What needs an agent is a flow, which the core runs: `useFlow` where a screen shows it (it finds it again after the
   window was closed), `flowValue` where only its answer matters.
 - The link (`modules/studyaid/news.rs`) is down only when the server does not answer. Its news alone failing leaves it up,
@@ -378,6 +380,10 @@ component and reaches every instance.
 - What each of the server's news does is declared in `ui/studyaid/lib/notifications.ts` (toast, sound) and `data/live.tsx`
   (what it refreshes). `notifications/NewsAlerts` says it, above the `<Activity>`: the sound at once, the toast when
   studyAid shows. No Windows notification.
+- The end of a break is the core's to say (`modules/studyaid/rest.rs`, a capybara in a `notice-<n>` window cut to its
+  outline): the page tells it the break, the line in the student's language and whether studyAid is on screen. It is no
+  notification and passes none of their gates: `refused` has every reason not to show, what can't be told counts as one, and
+  one refused is never kept for later.
 - Language: the student's, in an i18next instance of its own (`ui/studyaid/i18n`), never Nexus's; outside a component
   import that one, not `i18next`. Its default namespace has Nexus's shared controls and the module's frame: `common`
   and `studyaid.view` from `ui/i18n` in Spanish and English, `ui/studyaid/i18n/{fr,it,ru}.json` for the rest.
@@ -391,6 +397,14 @@ component and reaches every instance.
   its left: the right has the tutor's box and what runs the tests.
 - The student's text boxes are also inside the code editor (a comment under a line): whoever asks where they are uses
   `inEditor` (`ui/common/code`), never `.monaco-editor` alone.
+- The capybara is `<Capybara scene=…>` (`ui/studyaid/capybara/`, whose `scenes.ts` says how to add one): a rig all its scenes
+  share and each scene apart, loaded when it shows. One moves at a time (`turn.ts`), and none while it is hidden or has ended.
+  A scene is plain JavaScript, checked by `Capybara.test.tsx`, with the colours of its own things in it, like a logo's: the
+  animal and the water take the theme's, which the light of the hour (`daylight`) changes behind it. What a scene tells of is
+  news once (`useUnseen`; `useSeen`, when it also plays the first time). Where each goes is checked by `places.test.tsx`.
+  What studying earned is news only on the PC that closed its exercise (`useEarned`). On the home there is one, in the first
+  place of the order in `home/useCapybara.ts` that has something to tell. The header's logo (`LivingLogo`) moves only when
+  nothing else does, and asks for no frame between two blinks.
 - Every link in it goes through `followLink` (`Layout.tsx`): studyAid's own addresses to its router, the web's to the
   browser.
 - The activity log listens to the module's element, only while it shows, and keeps the length of what is copied or

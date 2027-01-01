@@ -1,6 +1,6 @@
 import cameraIcon from "@fluentui/svg-icons/icons/camera_20_regular.svg?raw";
 import unpublishIcon from "@fluentui/svg-icons/icons/eye_off_20_regular.svg?raw";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
@@ -18,7 +18,10 @@ import { Cover } from "./Art";
 import { ArtDialog, useDrawings } from "./ArtDialog";
 import { Person } from "./CommunityPage";
 import { PathCard, PathCards } from "./PathCards";
+import { Pond } from "./Pond";
+import { Postcard } from "./Postcard";
 import { ProfileForm } from "./ProfileForm";
+import { useCameOut } from "./useCameOut";
 import { useBlock, useMyChange, useMyCommunity } from "./useCommunity";
 import { Who } from "./Who";
 
@@ -26,10 +29,11 @@ import { Who } from "./Who";
 export default function MePage() {
   const { t } = useTranslation("community");
   const { data, error, refetch } = useMyCommunity();
+  const pond = useCameOut(data && !!data.profile?.on) ?? <Pond />;
   if (data?.profile)
     return (
       <div className="view">
-        <Mine mine={data} profile={data.profile} />
+        <Mine mine={data} profile={data.profile} pond={pond} />
         <Blocked people={data.blocked} />
       </div>
     );
@@ -40,30 +44,33 @@ export default function MePage() {
       </div>
       {data ? (
         <section className="panel profile-new">
-          <ProfileForm isNew saved={{ ...data.suggested, line: "", on: false }} />
+          <ProfileForm isNew saved={{ ...data.suggested, line: "", on: false, mastery: false, company: false }} mastered={data.mastered} />
         </section>
       ) : error ? (
         <LoadError message={error.message} onRetry={refetch} />
       ) : (
         <Skeleton shape="cards" count={1} />
       )}
+      {pond}
       {data && <Blocked people={data.blocked} />}
     </div>
   );
 }
 
-function Mine({ mine, profile }: { mine: MyCommunity; profile: NonNullable<MyCommunity["profile"]> }) {
-  const { t } = useTranslation("community");
+function Mine({ mine, profile, pond }: { mine: MyCommunity; profile: NonNullable<MyCommunity["profile"]>; pond: ReactNode }) {
+  const { t } = useTranslation(["community", "translation"]);
   const [editing, setEditing] = useState(false);
+  const [writing, setWriting] = useState(false);
   // In the address: the news that a drawing is ready opens it.
   const [params, setParams] = useSearchParams();
   const slot = ART_SLOTS.find((each) => each === params.get("art"));
   const busy = useDrawings().map(({ args }) => args.slot);
-  const { name, handle, line, on } = profile;
+  const { name, handle, line, on, company } = profile;
   const of = { ...profile, paths: mine.tracks.flatMap(({ published }) => published ?? []) };
   return (
     <article className="profile">
-      <Cover of={of} busy={busy}>
+      {/* The dialog over it shows the same. */}
+      <Cover of={of} busy={slot ? [] : busy}>
         <Button className="button button-small cover-change-banner" onClick={() => setParams({ art: "banner" })}>
           {t("art.changeBanner")}
         </Button>
@@ -83,13 +90,18 @@ function Mine({ mine, profile }: { mine: MyCommunity; profile: NonNullable<MyCom
         <Button className="button" onClick={() => setEditing(true)}>
           {t("edit")}
         </Button>
+        <Button className="button" onClick={() => setWriting(true)}>
+          {t("studyaid.view.postcard.title", { ns: "translation" })}
+        </Button>
       </Who>
+      {pond}
       <Tracks tracks={mine.tracks} profile={profile} />
       {editing && (
         <Dialog title={t("edit")} onClose={() => setEditing(false)}>
-          <ProfileForm saved={{ name, handle, line, on }} onClose={() => setEditing(false)} />
+          <ProfileForm saved={{ name, handle, line, on, mastery: !!profile.mastery, company }} mastered={mine.mastered} onClose={() => setEditing(false)} />
         </Dialog>
       )}
+      {writing && <Postcard profile={profile} tracks={mine.tracks} onClose={() => setWriting(false)} />}
       {slot && <ArtDialog key={slot} slot={slot} of={of} drawn={mine.drawn[slot]} onClose={() => setParams({}, { replace: true })} />}
     </article>
   );

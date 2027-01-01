@@ -67,7 +67,7 @@ const feedback = (...statuses: PartStatus[]): Partial<ExerciseDetail> => ({
 });
 
 /** Nexus's core with one exercise; `change` is what its server says of it from then on. */
-function fakeNexus(first: Partial<ExerciseDetail> = {}) {
+function fakeNexus(first: Partial<ExerciseDetail> = {}, work = WORK) {
   let detail = { ...DETAIL, ...first };
   let unsaved: object | null = null;
   let flows: FlowInfo[] = [];
@@ -80,7 +80,7 @@ function fakeNexus(first: Partial<ExerciseDetail> = {}) {
       if (command === "studyaid_flows") return flows;
       if (command === "studyaid_unsaved_files") return [];
       if (command === "studyaid_open_file") {
-        const content = { "README.md": README, "work.json": WORK }[(args as { file: { path: string } }).file.path] ?? null;
+        const content = { "README.md": README, "work.json": work }[(args as { file: { path: string } }).file.path] ?? null;
         return { content, version: content && "1" };
       }
       if (command === "studyaid_flush_work" && unsaved) throw unsaved;
@@ -96,7 +96,7 @@ function fakeNexus(first: Partial<ExerciseDetail> = {}) {
       const { path } = (args as { request: { path: string } }).request;
       if (path === "/api/exercises/loops") return detail;
       if (path === "/api/exercises/loops/files/work.json")
-        return { path: "work.json", version: "1", content: WORK };
+        return { path: "work.json", version: "1", content: work };
       if (path.startsWith("/api/curriculum")) return { tracks: [], courses: [], topics: {} };
       return [];
     },
@@ -279,4 +279,17 @@ test("the exercise's time counts only while its screen shows", async () => {
   expect(reports()).toEqual([]);
   rerender(page());
   expect(reports()).toEqual(["studyaid_active"]);
+});
+
+test("the headphones are for an exercise with something to hear, not for any", async () => {
+  const headphones = () => screen.queryByRole("img", { name: /headphones/ });
+  fakeNexus();
+  render(page());
+  await screen.findByText("Twelve operators.");
+  expect(headphones()).toBeNull();
+  cleanup();
+  queryClient.clear();
+  fakeNexus({}, `{"parts":[{"id":"a","ask":"One.","input":"text","listen":"Hello.","steps":[],"final":""}]}`);
+  render(page());
+  await waitFor(() => expect(headphones()).toBeTruthy());
 });

@@ -7,6 +7,7 @@ import { Skeleton } from "../../common/Skeleton";
 import { api, keys } from "../data/client";
 import { Avatar } from "./Art";
 import { OthersPaths } from "./PathCards";
+import { River } from "./River";
 
 /** What the students show each other: the paths they publish, the newest first, and who they are. */
 export default function CommunityPage() {
@@ -17,6 +18,7 @@ export default function CommunityPage() {
       <div className="view-header">
         <h1>{t("community.title")}</h1>
       </div>
+      <River people={data} />
       {data ? <People people={data} /> : error ? <LoadError message={error.message} onRetry={refetch} /> : <Skeleton shape="cards" />}
     </div>
   );

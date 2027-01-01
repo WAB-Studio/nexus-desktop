@@ -13,6 +13,7 @@ import { TextField } from "../../common/TextBox";
 import { ActionError } from "../common/ActionError";
 import { api, keys } from "../data/client";
 import { forgetTabs } from "../exercise/center/useCenter";
+import { farewell } from "../Join";
 import { startOver } from "../routes";
 
 export function YourData() {
@@ -73,6 +74,7 @@ function DeleteAll({ onClose }: { onClose: () => void }) {
       forgetKept();
       forgetTabs();
       startOver();
+      farewell.due = true;
       toast.success(t("delete.done"));
     },
     meta: { inlineError: true },

@@ -4,6 +4,7 @@
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use chrono::{DateTime, Utc};
 use futures_util::StreamExt;
 use futures_util::future::BoxFuture;
 use futures_util::stream::FuturesUnordered;
@@ -256,7 +257,17 @@ async fn perform(
             }
         },
     };
+    if result["outcome"]["kind"] == "usage_limit" {
+        flows.limit.send_replace(Some(resets(&result["outcome"])));
+    }
     line.result(id, result).await
+}
+
+/// When the plan's limit ends; in an hour when nobody said, as the server takes it.
+fn resets(outcome: &Value) -> DateTime<Utc> {
+    let said = outcome["resetsAt"].as_str();
+    let said = said.and_then(|at| DateTime::parse_from_rfc3339(at).ok());
+    said.map_or(Utc::now() + chrono::Duration::hours(1), |at| at.to_utc())
 }
 
 /// For the log, which never has the server's words.

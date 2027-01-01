@@ -10,6 +10,8 @@ import { useView } from "../journey/journey";
 import { ViewBoundary } from "../window/ViewBoundary";
 import { WebBar } from "../window/WebBar";
 import { useActivityLog } from "./activityLog";
+import { useClosedHere } from "./capybara/useEarned";
+import { Capybara } from "./capybara/Capybara";
 import { useStatus } from "./data/status";
 import { Header } from "./Header";
 import { useLanguage } from "./i18n";
@@ -22,14 +24,17 @@ import { useZoom } from "./zoom";
 export const Shown = createContext(true);
 
 /** Under the router, so a place changed while hidden is the one that shows. */
-export const Layout = () => (
-  <>
-    <Activity mode={useContext(Shown) ? "visible" : "hidden"}>
-      <Frame />
-    </Activity>
-    <NewsAlerts />
-  </>
-);
+export function Layout() {
+  useClosedHere();
+  return (
+    <>
+      <Activity mode={useContext(Shown) ? "visible" : "hidden"}>
+        <Frame />
+      </Activity>
+      <NewsAlerts />
+    </>
+  );
+}
 
 /** The frame of every screen: its header, what is wrong with the server, and the toasts. */
 function Frame() {
@@ -106,6 +111,7 @@ export function NotFound() {
   const { t } = useTranslation("settings");
   return (
     <div className="web-state">
+      <Capybara scene="map" />
       <h1 className="web-title">{t("router.notFound")}</h1>
     </div>
   );

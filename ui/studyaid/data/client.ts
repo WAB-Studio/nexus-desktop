@@ -6,6 +6,7 @@ import type { LogEntry } from "studyaid-client/activity-log";
 import type { Calculation } from "studyaid-client/calculator";
 import type {
   AccountInfo, Art, ArtSlot, JoinBody, MyCommunity, PathDraft, PersonWithPaths, ProfileBody, PublicProfile, PublishBody, PublishedPath, ReportBody,
+  StudyingNow,
 } from "studyaid-client/community";
 import type { Locale } from "studyaid-client/i18n";
 import type { LearnState } from "studyaid-client/learn";
@@ -22,12 +23,13 @@ const post = <T = void>(address: Url, body: unknown = {}, quiet = false) => requ
 const put = <T = void>(address: Url, body: unknown) => request<T>("PUT", address, body);
 
 export const api = {
-  /** `zone`: where the student's days are told, by its IANA name. */
-  status: () => get<types.Status & { zone?: string }>(url`/api/status`),
+  /** `zone`: where the student's days are told, by its IANA name. `capybaraName`: null until they name it. */
+  status: () => get<types.Status & { zone?: string; capybaraName?: string | null }>(url`/api/status`),
   profile: () => get<types.ProfileContent>(url`/api/profile`),
   saveProfile: (content: string) => put<types.ProfileContent>(url`/api/profile`, { content } satisfies Body<"ContentBody">),
   setLanguage: (language: Locale) => put(url`/api/settings/language`, { language } satisfies Body<"LanguageBody">),
   setZone: (zone: string) => put(url`/api/settings/zone`, { zone }),
+  nameCapybara: (name: string | null) => put(url`/api/settings/capybara`, { name }),
   /** Taking a copy and deleting are the core's (api/studyaid.ts). */
   account: () => get<AccountInfo>(url`/api/account`),
   /** Makes a student of an account that is not one. */
@@ -87,6 +89,7 @@ export const api = {
   adaptPath: (id: string) => post(url`/api/community/paths/${id}/adapt`),
   report: (report: bodies.Input<typeof ReportBody>) => post(url`/api/community/reports`, report),
 
+  year: (year: number) => get<types.StudentYear>(url`/api/year?year=${year}`),
   weekly: () => get<types.WeeklyProgress>(url`/api/weekly`),
   restAdvice: (exercise: string) => get<types.RestAdvice>(url`/api/rest-advice?exercise=${exercise}`),
   restDecision: (
@@ -150,6 +153,8 @@ export const api = {
   discardDrawn: (slot: ArtSlot) => request<MyCommunity>("DELETE", url`/api/community/me/art/${slot}/drawn`),
   unpublishPath: (track: string) => request<MyCommunity>("DELETE", url`/api/community/me/paths/${track}`),
   people: () => get<PersonWithPaths[]>(url`/api/community/people`),
+  /** The others who study together and are at an exercise now. */
+  studying: () => get<StudyingNow[]>(url`/api/community/studying`),
   setBlocked: (handle: string, blocked: boolean) =>
     request<void>(blocked ? "PUT" : "DELETE", url`/api/community/people/${handle}/block`),
 };
@@ -205,4 +210,6 @@ export const keys = {
   generation: ["generation"] as const,
   cardsDue: ["cards", "due"] as const,
   people: ["community", "people"] as const,
+  studying: ["community", "studying"] as const,
+  year: (year: number) => ["year", year] as const,
 };

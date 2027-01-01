@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { mockIPC } from "@tauri-apps/api/mocks";
 import axe from "axe-core";
 import { StrictMode } from "react";
-import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, test } from "vitest";
 import type { Course, Curriculum, CurriculumAgentState, Topic, Track } from "studyaid-client/api";
 import { standInForLayers } from "../../common/browserLayers";
 import { queryClient } from "../data/query";
@@ -31,7 +31,6 @@ beforeAll(async () => {
   // The route's own import can take longer than a query waits, with the whole suite running.
   await import("./RoadmapPage");
   standInForLayers();
-  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 });
 beforeEach(async () => {
   designer = IDLE;

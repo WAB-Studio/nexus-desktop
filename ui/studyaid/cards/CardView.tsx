@@ -25,8 +25,8 @@ const RATINGS = ["again", "hard", "good", "easy"] as const;
  */
 export function CardView(props: {
   card: DueCard;
-  /** It is reviewed, or gone: the next one comes. */
-  onDone: () => Promise<void>;
+  /** It is `reviewed`, or gone: the next one comes. */
+  onDone: (reviewed: boolean) => Promise<void>;
 }) {
   const { card, onDone } = props;
   const { front, language } = card;
@@ -48,13 +48,13 @@ export function CardView(props: {
   }, [card.mode, play, answered]);
 
   const finish = useMutation({
-    mutationFn: async (action: () => Promise<void>) => {
+    mutationFn: async ({ action, reviewed }: { action: () => Promise<void>; reviewed: boolean }) => {
       await action().catch(async (error: ApiError) => {
         // Another PC removed it.
-        if (error.status === 404) await onDone();
+        if (error.status === 404) await onDone(false);
         throw error;
       });
-      await onDone();
+      await onDone(reviewed);
     },
     onSuccess: () => {
       review.current = crypto.randomUUID();
@@ -65,7 +65,7 @@ export function CardView(props: {
       title: t("review.removeTitle"),
       description: t("review.removeDescription", { text: front }),
       confirm: t("review.removeConfirm"),
-      onConfirm: () => finish.mutate(() => api.removeCard(card.id)),
+      onConfirm: () => finish.mutate({ action: () => api.removeCard(card.id), reviewed: false }),
     });
 
   return (
@@ -109,7 +109,7 @@ export function CardView(props: {
       )}
 
       {mode === "use" ? (
-        <UseCard card={card} onDone={onDone} />
+        <UseCard card={card} onDone={() => onDone(true)} />
       ) : asked ? (
         <>
           <p ref={answer} tabIndex={-1} className="card-back rise">
@@ -124,7 +124,9 @@ export function CardView(props: {
                 key={rating}
                 className="button"
                 disabled={finish.isPending}
-                onClick={() => finish.mutate(() => api.reviewCard(card.id, review.current, (index + 1) as 1 | 2 | 3 | 4, mode))}
+                onClick={() =>
+                  finish.mutate({ action: () => api.reviewCard(card.id, review.current, (index + 1) as 1 | 2 | 3 | 4, mode), reviewed: true })
+                }
               >
                 {t(`review.ratings.${rating}`)}
               </Button>

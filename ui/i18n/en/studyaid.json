@@ -55,6 +55,122 @@
       "discard": "Discard",
       "ask": "Discard “{{file}}”?",
       "final": "What you wrote can't be recovered."
+    },
+    "capybara": {
+      "askName": "What is the capybara's name?",
+      "bird": "A capybara dozing in the water, with a small bird on its head",
+      "book": "A capybara reading a book that another one brought it",
+      "box": "A capybara beside an open box",
+      "bye": "A capybara saying goodbye and going under the water",
+      "calm": "A capybara resting in the water",
+      "courier": "A bird bringing an envelope",
+      "dive": "A capybara under the water, only its eyes and ears out",
+      "drain": "A capybara waiting for its pool to fill up",
+      "dressed": "A capybara dressed for today",
+      "dusk": "A capybara in the water, beside a lantern that is lit",
+      "ears": "A capybara with its ears under the water",
+      "family": "Little capybaras swimming past a bigger one",
+      "fishing": "A capybara putting the last card in its basket",
+      "headband": "A capybara with a headband on",
+      "headphones": "A capybara in the water with headphones on",
+      "heads": "Other capybaras coming up out of the water",
+      "leap": "A capybara jumping to the next stone",
+      "leaves": "A capybara asleep under some leaves, shaking them off",
+      "log": "A capybara beside a floating log",
+      "look": "A capybara looking around in the water",
+      "map": "A capybara that cannot make sense of its map",
+      "nap": "A capybara asleep in the water",
+      "notNow": "Not now",
+      "orange": "A capybara in the water, an orange falling on its head",
+      "paddles": "A capybara swimming while it waits",
+      "paints": "A capybara painting the water",
+      "paw": "A capybara testing the water with its paw",
+      "pond": "A capybara in its pond",
+      "postcard": "A capybara in its pond",
+      "raft": "A capybara beside a raft",
+      "reeds": "A capybara coming out of the reeds",
+      "stones": "A capybara beside a path of stones in the water",
+      "sun": "A capybara sunbathing",
+      "swim": "A capybara swimming along the map",
+      "together": "Several capybaras in the same river",
+      "touchNamed": "Touch {{name}}",
+      "week": "A capybara among the week's oranges",
+      "writes": "A capybara writing on a sheet of paper",
+      "year": "A capybara going down a river",
+      "touch": "Touch the capybara",
+      "give": "Give it an orange",
+      "name": "Capybara's name"
+    },
+    "rest": {
+      "over": "Your break is over",
+      "off": "Don't show again",
+      "notice": "Notice when a break ends",
+      "hours": "Notice hours",
+      "from": "From",
+      "to": "To"
+    },
+    "limit": {
+      "today": "Paused until {{time}}: your Claude plan reached its usage limit.",
+      "later": "Paused until {{day}} at {{time}}: your Claude plan reached its usage limit."
+    },
+    "whatsNew": {
+      "title": "New in studyAid",
+      "versions": {
+        "0.1.44": [
+          "The capybara now keeps you company all over studyAid, and you can give it a name.",
+          "Your profile has its pond, with a water lily for each topic you have mastered.",
+          "Others can see your pond, and you can study with someone: both stay off until you turn them on.",
+          "Your year in studyAid on one page, from 15 December to 15 January, and a postcard to copy or save, in your profile.",
+          "Sometimes the capybara peeks onto your screen, between 7:00 and 18:00. You can turn that off in Settings or right there."
+        ]
+      }
+    },
+    "postcard": {
+      "title": "Postcard",
+      "signature": "Signature",
+      "studies": "Studying",
+      "mastered_one": "topic mastered",
+      "mastered_other": "topics mastered",
+      "finished_one": "course finished",
+      "finished_other": "courses finished",
+      "save": "Save",
+      "failed": "The image couldn't be saved."
+    },
+    "unsent_one": "{{count}} file not sent yet",
+    "unsent_other": "{{count}} files not sent yet",
+    "manualLeft": "Where you stopped",
+    "pond_one": "A pond with a capybara and {{count}} water lily: one for each topic mastered",
+    "pond_other": "A pond with a capybara and {{count}} water lilies: one for each topic mastered",
+    "topics_one": "{{count}} topic",
+    "topics_other": "{{count}} topics",
+    "masters": "Topics mastered",
+    "studying_one": "Studying now: {{names}}",
+    "studying_other": "Studying now: {{names}}",
+    "shows": {
+      "mastery": {
+        "label": "Show my mastered topics",
+        "line": "Others see your pond and how many topics you have mastered in each path. Paths you add later will appear too."
+      },
+      "company": {
+        "label": "Study together",
+        "line": "Others who turn this on see when you are at an exercise, and you see them. Never which exercise."
+      }
+    },
+    "year": {
+      "title": "Your {{year}}",
+      "little": "There is too little to tell yet.",
+      "exercises_one": "{{count}} exercise",
+      "exercises_other": "{{count}} exercises",
+      "minutes": "{{time}} of study",
+      "topics_one": "{{count}} topic mastered",
+      "topics_other": "{{count}} topics mastered",
+      "courses_one": "{{count}} course finished",
+      "courses_other": "{{count}} courses finished",
+      "week": "The week you studied most",
+      "worked": "The topic that took the most exercises",
+      "back": "Back",
+      "next": "Next",
+      "home": "Exercises"
     }
   },
   "quit": {

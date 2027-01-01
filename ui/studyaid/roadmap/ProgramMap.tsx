@@ -1,9 +1,12 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Course, Curriculum, CurriculumProgress } from "studyaid-client/api";
 import { courseKey } from "studyaid-client/programs";
-import { layoutMap, rounded } from "../lib/programMap";
-import { roman, type UnitState } from "../lib/roadmap";
+import { Capybara } from "../capybara/Capybara";
+import { useEarned } from "../capybara/useEarned";
+import { unitsDone } from "../lib/earned";
+import { layoutMap, rounded, unitLanes } from "../lib/programMap";
+import { isSketch, roman, type UnitState } from "../lib/roadmap";
 import { trackColor } from "../lib/trackColor";
 import "./map.css";
 import { MapCard } from "./MapCard";
@@ -24,12 +27,19 @@ interface ProgramMapProps {
 export function ProgramMap({ program, data, progress, states, inFocus, onAbout }: ProgramMapProps) {
   const { t } = useTranslation("home");
   const map = useMemo(() => layoutMap(program), [program]);
+  // A course finished with the unit is the home's to tell.
+  const current = program.courses.find((course) => courseKey(course) === inFocus[0] && !isSketch(course));
+  const done = useEarned("units", useMemo(() => progress && unitsDone(data, progress), [data, progress]))
+    .find((id) => current?.units.some((unit) => unit.id === id));
+  const at = current && (unitLanes(current).units.find(({ id }) => states.get(id) === "started") ?? unitLanes(current).units.find(({ id }) => states.get(id) === "open"))?.id;
+  const [leapt, setLeapt] = useState(false);
   // Without a course in focus no phase has a when.
   const now = Math.min(...inFocus.map((key) => map.phase.get(key) ?? Infinity));
   const when = (phase: number) =>
     phase === now ? t("roadmap.whenNow") : phase === now + 1 ? t("roadmap.whenNext") : phase > now ? t("roadmap.whenLater") : "";
   return (
     <Viewport
+      over={done && at && !leapt && <Capybara scene="leap" priority={1} onEnd={() => setLeapt(true)} />}
       label={t("roadmap.mapLabel")}
       w={map.w}
       h={map.h}
@@ -54,7 +64,7 @@ export function ProgramMap({ program, data, progress, states, inFocus, onAbout }
           </span>
         ))}
       {map.cards.map((card) => (
-        <MapCard key={courseKey(card.course)} card={card} data={data} progress={progress} states={states} onAbout={onAbout} />
+        <MapCard key={courseKey(card.course)} card={card} data={data} progress={progress} states={states} onAbout={onAbout} swims={at && card.course === current && (!done || leapt) ? { at, from: done } : undefined} />
       ))}
       <svg className="map-links" width={map.w} height={map.h} aria-hidden>
         <defs>

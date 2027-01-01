@@ -1,14 +1,17 @@
 import checkIcon from "@fluentui/svg-icons/icons/checkmark_16_regular.svg?raw";
 import { useQuery } from "@tanstack/react-query";
-import { useRef, type MouseEvent } from "react";
+import { useCallback, useMemo, useRef, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Disclosure } from "../../common/Disclosure";
 import { Icon } from "../../common/Icon";
+import { keep, kept } from "../../common/kept";
 import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
 import "../common/book.css";
 import { StudyMarkdown } from "../common/StudyMarkdown";
+import { Capybara } from "../capybara/Capybara";
 import { api, keys } from "../data/client";
+import { useNews } from "../data/live";
 import { Contents } from "./Contents";
 import "./manual.css";
 import { usePlace } from "./usePlace";
@@ -31,12 +34,23 @@ export default function Manual(props: {
   const { track, level, at } = props;
   const { t } = useTranslation("home");
   const { data, error, refetch } = useQuery({ queryKey: keys.manual(track, level), queryFn: () => api.manual(track, level) });
+  // The newest news of this manual: written or failed, it is not being written.
+  const writing = useNews().items.find((news) => news.type.startsWith("manual_") && news.track === track && news.level === level)?.type === "manual_writing";
   const box = useRef<HTMLDivElement>(null);
-  const move = usePlace(box, data, at, props.opening ?? `${track}/${level}#${at}`);
+  // Where they were as it opened: the mark stays there while they read on.
+  const key = `studyaid.manual.left.${track}/${level}`;
+  const left = useMemo(() => kept<string>(key), [key]);
+  const move = usePlace(box, data, at, props.opening ?? `${track}/${level}#${at}`, useCallback((section) => keep(key, section), [key]));
 
   if (data === undefined)
     return <div className="manual">{error ? <LoadError message={error.message} onRetry={refetch} /> : <Skeleton shape="lines" count={6} />}</div>;
-  if (!data) return <p className="manual view-message">{t("manual.none")}</p>;
+  if (!data)
+    return (
+      <div className={writing ? "web-state" : "manual view-message"}>
+        {writing && <Capybara scene="writes" phase="write" />}
+        <p>{t("manual.none")}</p>
+      </div>
+    );
 
   const shown = new Set(data.shown);
   const follow = (event: MouseEvent) => {
@@ -53,10 +67,10 @@ export default function Manual(props: {
     <div ref={box} className="manual" onClick={follow} onAuxClick={follow}>
       <div className="manual-columns">
         <Disclosure className="manual-folded" summary={t("manual.contents")}>
-          <Contents chapters={data.chapters} />
+          <Contents chapters={data.chapters} left={left} />
         </Disclosure>
         <aside className="manual-beside">
-          <Contents chapters={data.chapters} />
+          <Contents chapters={data.chapters} left={left} />
         </aside>
         <article className="book">
           <h1>{data.title}</h1>

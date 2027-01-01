@@ -89,6 +89,7 @@
 /* A course opened from the map. */
 .course-detail {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
   justify-items: start;
 }
@@ -99,6 +100,11 @@
   align-items: center;
   /* Beside the ✕. */
   padding-inline-end: var(--space-8);
+}
+
+.course-detail-head > .capybara {
+  --capybara-width: calc(3 * var(--space-12));
+  margin-inline-end: 0;
 }
 
 .course-detail-head h2 {

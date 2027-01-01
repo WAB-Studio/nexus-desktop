@@ -589,7 +589,7 @@
   --color-track-6: #c2410c;
   /* A locked unit's line: decoration, the lock says it. */
   --color-track-locked: #a9b1ac;
-  /* The break's capybara: brown in both themes. */
+  /* The capybara: brown in both themes. */
   --color-capybara: #a8743f;
 
   --study-header-height: 56px;

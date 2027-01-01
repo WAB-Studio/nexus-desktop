@@ -62,6 +62,37 @@
   font-variant-numeric: tabular-nums;
 }
 
+.home-limit > p,
+.home-unsent > p {
+  margin: 0;
+}
+
+.home-limit > .capybara + p {
+  margin-block-start: var(--space-3);
+  text-align: center;
+}
+
+.home-unsent {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.home-unsent > .capybara {
+  --capybara-width: calc(4 * var(--space-12));
+  flex: none;
+  max-width: 50%;
+  margin-inline: 0;
+}
+
+/* What is new in this version. */
+.home-new ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
 /* The courses. */
 .home-courses,
 .home-courses ul,

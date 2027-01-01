@@ -1,7 +1,8 @@
 import type { MermaidConfig } from "mermaid";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Dialog } from "../common/Dialog";
+import { useMedia } from "../common/useMedia";
 import { DiagramViewer } from "./DiagramViewer";
 
 type Mermaid = (typeof import("mermaid"))["default"];
@@ -9,12 +10,7 @@ type Mermaid = (typeof import("mermaid"))["default"];
 let loading: Promise<Mermaid> | undefined;
 const load = () => (loading ??= import("mermaid").then((module) => module.default));
 
-const dark = () => window.matchMedia("(prefers-color-scheme: dark)");
-const followDark = (onChange: () => void) => {
-  const query = dark();
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-};
+const DARK = "(prefers-color-scheme: dark)";
 
 /** Mermaid's variables that take a token; the rest (a pie's slices, a timeline's sections) are its own theme's. It reads
  * no `var()` and no `color-mix()`: only tokens written as a colour. */
@@ -45,7 +41,7 @@ async function draw(code: string, place: Element) {
   const mermaid = await load();
   const style = getComputedStyle(place);
   const theme: MermaidConfig = {
-    theme: dark().matches ? "dark" : "neutral",
+    theme: matchMedia(DARK).matches ? "dark" : "neutral",
     themeVariables: Object.fromEntries(
       Object.entries(TOKENS).flatMap(([token, names]) => names.map((name) => [name, style.getPropertyValue(token).trim()])),
     ),
@@ -65,7 +61,7 @@ export function Mermaid({ code }: { code: string }) {
   const place = useRef<HTMLDivElement>(null);
   const [svg, setSvg] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const isDark = useSyncExternalStore(followDark, () => dark().matches);
+  const isDark = useMedia(DARK);
 
   useEffect(() => {
     let current = true;

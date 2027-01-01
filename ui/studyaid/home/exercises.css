@@ -183,6 +183,10 @@
   background: var(--color-layer);
 }
 
+.exercise-waiting {
+  padding-block-end: var(--space-4);
+}
+
 .exercise-closed,
 .exercise-closed > a {
   font-size: var(--font-size-input);
