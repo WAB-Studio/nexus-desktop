@@ -41,8 +41,8 @@ const FRAMES: f64 = 12.5;
 const MOST_FRAMES: u32 = 512;
 /// The most letters it gets at once, about 15 s of speech.
 const PIECE: usize = 200;
-/// The same words sound the same again. The second one is for when it runs on with the first.
-const SEEDS: [u32; 2] = [7, 8];
+/// The same words sound the same again.
+const SEED: u32 = 7;
 
 pub struct Qwen {
     pub dir: PathBuf,
@@ -209,23 +209,27 @@ impl Qwen {
         let mut samples = Vec::new();
         for piece in pieces(&spoken.text) {
             let frames = most_frames(&piece);
-            let said = SEEDS.iter().find_map(|seed| {
-                let mut body = json!({
-                    "input": piece, "lang": primary(&spoken.language), "speaker_ref_b64": clip, "seed": seed,
-                    "n_predict": frames, "response_format": "pcm",
-                });
-                if let Some(temperature) = spoken.temperature {
-                    body["temperature"] = temperature.into();
-                }
-                let said = request(server, &body);
-                // It did not find where to end, and goes on with sounds that are no words.
-                let ran_on = |samples: &Vec<f32>| samples.len() as f64 >= (frames as f64 - 1.0) / FRAMES * RATE as f64;
-                match said {
-                    Ok(samples) if ran_on(&samples) => None,
-                    said => Some(said),
-                }
+            let mut body = json!({
+                "input": piece, "lang": primary(&spoken.language), "speaker_ref_b64": clip, "seed": SEED,
+                "n_predict": frames, "response_format": "pcm",
             });
-            let said = said.unwrap_or_else(|| Err(PortError::Unavailable("it ran on".into())))?;
+            if let Some(temperature) = spoken.temperature {
+                body["temperature"] = temperature.into();
+            }
+            // It did not find where to end, and goes on with sounds that are no words.
+            let ran_on = |said: &[f32]| {
+                said.len() as f64 >= (f64::from(frames) - 1.0) / FRAMES * RATE as f64
+            };
+            let mut said = request(server, &body)?;
+            if ran_on(&said) {
+                // At the model's own temperature: at 0 it would say the same again.
+                body["seed"] = (SEED + 1).into();
+                body.as_object_mut().map(|body| body.remove("temperature"));
+                said = request(server, &body)?;
+            }
+            if ran_on(&said) {
+                return Err(PortError::Unavailable("it did not find the end".into()));
+            }
             samples.extend(loud(said));
         }
         Ok(samples)
