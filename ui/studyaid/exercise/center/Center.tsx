@@ -1,11 +1,12 @@
 // The centre of the screen: the tabs the server says, in its order, where the editor is one per open file. The problem
 // is one column beside all those where the student works, so moving between them never draws it again.
 import lockIcon from "@fluentui/svg-icons/icons/lock_closed_16_regular.svg?raw";
-import { Suspense } from "react";
+import { Suspense, use } from "react";
 import { useTranslation } from "react-i18next";
 import { tabLabelKey, type Tab, type View } from "studyaid-client/views";
 import { Button } from "../../../common/Button";
 import { Icon } from "../../../common/Icon";
+import { OpeningContext } from "../../../common/Opening";
 import { Skeleton } from "../../../common/Skeleton";
 import { TabPanel, Tabs, type Tab as TabItem } from "../../../common/Tabs";
 import { navigate } from "../../../window/navigate";
@@ -29,6 +30,7 @@ export function Center({ view, unsaved }: { view: View; unsaved: ReadonlySet<str
   const file = activeFile(tabs);
   const current = file ? "editor" : (tabs.active as Tab);
   const problem = useProblem(!!contentOf(current).problem);
+  const opening = use(OpeningContext);
 
   const fileTab = (open: OpenFile): TabItem => {
     const ofSolution = open.source === "solution";
@@ -81,9 +83,12 @@ export function Center({ view, unsaved }: { view: View; unsaved: ReadonlySet<str
               className="exercise-tab"
             >
               <ViewBoundary>
-                <Suspense fallback={<Skeleton shape="lines" />}>
-                  <Content active={tab === current} />
-                </Suspense>
+                {/* Nobody waits for a tab that is not on screen. */}
+                <OpeningContext value={tab === current ? opening : null}>
+                  <Suspense fallback={<Skeleton shape="lines" />}>
+                    <Content active={tab === current} />
+                  </Suspense>
+                </OpeningContext>
               </ViewBoundary>
             </TabPanel>
           );

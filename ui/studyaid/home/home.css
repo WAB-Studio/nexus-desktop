@@ -29,41 +29,6 @@
   gap: var(--space-5);
 }
 
-/* The cards and the exercise, as wide as each other, or one under the other where there is no room. */
-.home-today {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--side-column-width) * 0.7)), 1fr));
-  gap: var(--space-4);
-}
-
-.home-today > .exercise-bubble {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-}
-
-.home-today .exercise-track {
-  flex-wrap: wrap;
-}
-
-/* The depth at the end of its line, or at the start of the next. */
-.home-today .exercise-names {
-  flex: 1 0 auto;
-  max-width: calc(100% - var(--logo-size) - var(--space-2));
-}
-
-.home-today .exercise-depth {
-  margin: 0;
-}
-
-.home-today .exercise-foot {
-  margin-block-start: auto;
-}
-
-.home-cards {
-  --track: var(--color-accent);
-}
-
 .home-generate {
   display: grid;
   gap: var(--space-1);
@@ -100,14 +65,6 @@
 .home-limit > p,
 .home-unsent {
   margin: 0;
-}
-
-/* What is new in this version. */
-.home-new ul {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding-inline-start: var(--space-5);
 }
 
 /* The courses. */

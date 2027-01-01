@@ -20,7 +20,7 @@ const topic = (id: string, requires: string[] = []): Topic => ({
   ...{ related: [], source_ref: "", retired: false },
 });
 const course = (id: string, archived = false): Course => ({
-  ...{ track: id, level: 1, name: `Course ${id}`, source: "", why: "", intro: "", outline: [], after: [], alongside: [], archived, fromZero: false },
+  ...{ track: id, level: 1, name: `Course ${id}`, source: "", why: "", intro: "", outline: [], after: [], alongside: [], archived },
   units: [{ id: `${id}-u`, name: `Unit ${id}`, goal: "", topics: [topic(`${id}-1`), topic(`${id}-2`, [`${id}-1`])] }],
 });
 const SYLLABUS: Curriculum = { tracks: ["a", "b", "old"].map(track), courses: [course("a"), course("b"), course("old", true)] };

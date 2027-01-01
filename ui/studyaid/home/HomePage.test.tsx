@@ -103,7 +103,7 @@ test("what the home shows outlives a failed refresh, a page that fails is said i
   for (const text of ["open one", "closed one", "English"]) expect(screen.getByText(text)).toBeTruthy();
 });
 
-test("the cards stand beside the exercise, and its track's are offered once before it opens", async () => {
+test("the cards of today are over the line, where every open exercise is, and its track's are offered once before it opens", async () => {
   await i18n.changeLanguage("en");
   standInForLayers();
   const card = (id: string, track: string) => ({ id, front: id, back: "", track, source: "lesson", mode: "recall", isNew: true });
@@ -137,8 +137,7 @@ test("the cards stand beside the exercise, and its track's are offered once befo
     </I18nextProvider>,
   );
   expect((await screen.findByRole("link", { name: /Cards for today/ })).textContent).toContain("3 cards");
-  // The one to work on now is there and not in the list too.
-  expect(screen.getAllByText("open one")).toHaveLength(1);
+  screen.getByText(/In progress · 1/);
   fireEvent.click(screen.getByRole("link", { name: /open one/ }));
   screen.getByText("2 cards of this subject, about 1 min.");
   expect(screen.getByRole("status").textContent).toBe("/");

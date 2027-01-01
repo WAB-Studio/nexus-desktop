@@ -7,7 +7,7 @@ import type { Exercise, RestAdvice } from "studyaid-client/api";
 import { tellBreak } from "../../api/studyaidRest";
 import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
-import { Skeleton } from "../../common/Skeleton";
+import { Waiting } from "../../common/Opening";
 import { useMedia } from "../../common/useMedia";
 import { Capybara } from "../capybara/Capybara";
 import { api } from "../data/client";
@@ -60,7 +60,7 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
   }, [resting, ends, exercise.id, t]);
 
   if (!asks) return children;
-  if (isPending) return <Skeleton shape="lines" />;
+  if (isPending) return <Waiting />;
   if (ends === null && advice && !advice.suggest && advice.breakUntil) setEnds(Date.parse(advice.breakUntil));
   if (ends === null && !advice?.suggest) return children;
 

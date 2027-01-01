@@ -11,6 +11,7 @@ import { courseKey } from "studyaid-client/programs";
 import { Button } from "../../common/Button";
 import { FloatingCard } from "../../common/FloatingCard";
 import { Icon } from "../../common/Icon";
+import { useOpening } from "../../common/Opening";
 import { Skeleton } from "../../common/Skeleton";
 import { ViewBoundary } from "../../window/ViewBoundary";
 import { useCurriculum, useCurriculumProgress, useExerciseNames } from "../curriculum/useCurriculum";
@@ -43,8 +44,10 @@ export function useTools(detail: ExerciseDetail) {
   const [manual, setManual] = useState<ManualPlace | null>(null);
   const keyboard = useKeyboard(closed ? [] : [detail.targetLanguage], !closed && detail.math);
   const { level } = useExerciseNames(exercise);
-  const progress = useCurriculumProgress().data;
-  const curriculum = useCurriculum().data;
+  const { data: progress, isPending } = useCurriculumProgress();
+  const { data: curriculum, isPending: unnamed } = useCurriculum();
+  // The course's logo and the manual's button go in the header.
+  useOpening(isPending || unnamed);
   const course = curriculum?.courses.find((course) => manual && courseKey(course) === courseKey(manual));
   const hasManual = level !== null && !!progress?.courses[courseKey({ track: exercise.track, level })]?.manual;
   const hasCalculator = screen.calculator.length > 0;

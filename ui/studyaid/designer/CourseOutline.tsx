@@ -58,7 +58,6 @@ export function CourseOutline({ proposal, course: key }: { proposal: CurriculumP
         </span>
       </p>
       <Relations course={course} data={proposal.curriculum} />
-      {course.fromZero && <p className="proposal-note">{t("proposal.fromZero")}</p>}
       <Fields fields={own} />
       {course.units.length > 0 && (
         <ul className="outline">

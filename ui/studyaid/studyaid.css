@@ -28,6 +28,26 @@
   overflow: auto;
 }
 
+/* Over the screen that opens, which is drawn out of sight; past a moment, so a quick one doesn't flash. */
+.opening {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.study-page:has(> .opening) {
+  position: relative;
+  overflow: hidden;
+}
+
+.opening ~ * {
+  visibility: hidden;
+}
+
+.opening > * {
+  animation: fade var(--duration-enter) var(--ease-enter) var(--duration-open) backwards;
+}
+
 /* One column and one title size for every page. */
 .study .view {
   gap: var(--space-5);

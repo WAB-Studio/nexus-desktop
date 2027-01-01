@@ -35,10 +35,6 @@ pub fn accept_terms(
         return Err(SettingsError::InvalidValue(format!("policy {version}")));
     }
     state.update(|s| {
-        if s.consent.is_none() {
-            // The first start: nothing in this version is new to them.
-            s.studyaid_news = Some(app.package_info().version.to_string());
-        }
         s.consent = Some(Consent {
             version,
             accepted_at: chrono::Utc::now().to_rfc3339(),

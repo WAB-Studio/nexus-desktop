@@ -196,6 +196,43 @@
   writing-mode: horizontal-tb;
 }
 
+/* Each in the box of what it stands for. */
+.exercise-skeleton .exercise-header {
+  min-height: var(--button-height);
+}
+
+.exercise-skeleton .exercise-actions {
+  width: calc(var(--space-12) * 3);
+  height: var(--row-control-height);
+}
+
+.exercise-skeleton .exercise-center {
+  flex: 1;
+}
+
+/* The lines as far apart as the text's. */
+.exercise-skeleton .statement {
+  gap: var(--space-4);
+}
+
+.exercise-skeleton .statement > :first-child {
+  height: var(--space-5);
+}
+
+.exercise-skeleton .statement > :last-child {
+  margin-block-start: var(--space-3);
+  height: calc(var(--space-12) * 5);
+  border-radius: var(--radius-lg);
+}
+
+.exercise-skeleton .exercise-doubt {
+  display: block;
+  width: 1lh;
+  height: calc(var(--space-12) * 2);
+  border-color: transparent;
+  box-shadow: none;
+}
+
 .selection-bar {
   position: fixed;
   inset: calc(var(--y) + var(--space-2)) auto auto clamp(var(--space-2), var(--x), calc(100vw - var(--space-2)));

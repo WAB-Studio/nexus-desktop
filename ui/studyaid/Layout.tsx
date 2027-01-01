@@ -5,6 +5,7 @@ import { Toaster } from "sonner";
 import { openLink } from "../api/links";
 import { Button } from "../common/Button";
 import { inEditor } from "../common/code/inEditor";
+import { Opening, Waiting } from "../common/Opening";
 import { Skeleton } from "../common/Skeleton";
 import { useView } from "../journey/journey";
 import { ViewBoundary } from "../window/ViewBoundary";
@@ -13,6 +14,7 @@ import { useActivityLog } from "./activityLog";
 import { useClosedHere } from "./capybara/useEarned";
 import { Capybara } from "./capybara/Capybara";
 import { useStatus } from "./data/status";
+import { ExerciseSkeleton } from "./exercise/ExerciseSkeleton";
 import { Header } from "./Header";
 import { useLanguage } from "./i18n";
 import { LinkGate } from "./LinkGate";
@@ -64,7 +66,7 @@ function Frame() {
       <LinkGate>
         {!ownHeader && <Header />}
         {/* A section starts over when it is opened; moving inside it (another exercise, a tab) keeps it. */}
-        <Page key={pathname.split("/")[1]} />
+        <Page key={pathname.split("/")[1]} ownHeader={ownHeader} />
       </LinkGate>
       {/* Where a screen has the least: on the right are the tutor's box and what runs the tests. */}
       <div className="study-notices">
@@ -83,7 +85,7 @@ function Frame() {
   );
 }
 
-function Page() {
+function Page({ ownHeader }: Pick<Screen, "ownHeader">) {
   const { t } = useTranslation(["settings", "common"]);
   const [attempt, setAttempt] = useState(0);
   return (
@@ -99,9 +101,17 @@ function Page() {
           </div>
         }
       >
-        <Suspense fallback={<Skeleton shape="cards" />}>
-          <Outlet />
-        </Suspense>
+        {ownHeader ? (
+          <Opening skeleton={<ExerciseSkeleton />}>
+            <Suspense fallback={<Waiting />}>
+              <Outlet />
+            </Suspense>
+          </Opening>
+        ) : (
+          <Suspense fallback={<Skeleton shape="cards" />}>
+            <Outlet />
+          </Suspense>
+        )}
       </ViewBoundary>
     </div>
   );

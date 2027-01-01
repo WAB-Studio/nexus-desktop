@@ -9,6 +9,7 @@ import type { ExerciseDetail } from "studyaid-client/api";
 import { flushWork } from "../../api/studyaidSaves";
 import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
+import { Waiting } from "../../common/Opening";
 import { Skeleton } from "../../common/Skeleton";
 import { SplitPanes } from "../../common/SplitPanes";
 import { ViewBoundary } from "../../window/ViewBoundary";
@@ -99,7 +100,7 @@ export function Screen({ detail }: { detail: ExerciseDetail }) {
         least: 35,
         children: (
           <Place>
-            {status === "pending" ? !start.failed && <Skeleton shape="lines" /> : learn.lesson && <Lesson lesson={learn.lesson} />}
+            {status === "pending" ? !start.failed && <Waiting /> : learn.lesson && <Lesson lesson={learn.lesson} />}
           </Place>
         ),
       };

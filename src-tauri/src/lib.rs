@@ -294,8 +294,6 @@ pub fn run() {
             commands::studyaid_rest::studyaid_shown,
             commands::studyaid_rest::studyaid_break_notice,
             commands::studyaid_rest::set_studyaid_break_notice,
-            commands::studyaid_whats_new::studyaid_whats_new,
-            commands::studyaid_whats_new::studyaid_close_whats_new,
             commands::studyaid_draw::studyaid_drawing,
             commands::studyaid_draw::studyaid_drawn,
             commands::studyaid_draw::studyaid_sound,

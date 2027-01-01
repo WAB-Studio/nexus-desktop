@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ExerciseDetail, FileContent } from "studyaid-client/api";
 import { INTERNAL_FILES } from "studyaid-client/test-files";
 import type { View } from "studyaid-client/views";
+import { useOpening } from "../../../common/Opening";
 import { useLogTab } from "../../activityLog";
 import { api, keys } from "../../data/client";
 import { activate, activeFile, closeTab, mainTab, moveTab, openTab, restoreTabs, solutionTab, type CenterTabs } from "../../lib/centerTabs";
@@ -36,6 +37,7 @@ export function useCenter(detail: ExerciseDetail, view: View) {
   });
   const [kept, setTabs] = useState<CenterTabs | null>(editor ? null : initial);
   const tree = useQuery({ queryKey: keys.tree(id), queryFn: () => api.tree(id), enabled: editor });
+  useOpening(!kept && !tree.error);
   const existing = useMemo(() => tree.data?.flatMap(({ type, path }) => (type === "file" && !INTERNAL_FILES.has(path) ? [path] : [])), [tree.data]);
   if (!kept && existing) {
     const restored = restoreTabs(remembered(key), view, new Set(existing), initial);
