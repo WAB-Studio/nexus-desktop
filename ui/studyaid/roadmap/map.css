@@ -40,6 +40,18 @@
   background: var(--color-surface);
 }
 
+/* A moment's drawing at the other side; a press goes to the map. */
+.viewport-over {
+  position: absolute;
+  left: var(--space-4);
+  bottom: var(--space-4);
+  padding: var(--space-2);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popup);
+  pointer-events: none;
+}
+
 .viewport-scale {
   min-width: 5ch;
   color: var(--color-text-muted);
@@ -106,6 +118,18 @@
 .map-links {
   inset: 0;
   pointer-events: none;
+}
+
+/* Over the units. */
+.map-swimmer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.map-swimmer > .capybara {
+  width: 100%;
+  overflow: visible;
 }
 
 .map-link {
