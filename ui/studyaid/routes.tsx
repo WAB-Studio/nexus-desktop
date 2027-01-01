@@ -31,6 +31,7 @@ const ROUTES: Route[] = [
   { path: "/me", name: "me", View: lazy(() => import("./people/MePage")) },
   { path: "/people", name: "people", View: lazy(() => import("./people/CommunityPage")) },
   { path: "/people/:handle", name: "person", View: lazy(() => import("./people/PersonPage")) },
+  { path: "/year", name: "year", View: lazy(() => import("./year/YearPage")) },
   { path: "*", name: "not-found", View: NotFound },
 ];
 

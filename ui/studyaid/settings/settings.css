@@ -21,6 +21,12 @@
   justify-self: start;
 }
 
+.study-settings-card > div > .capybara {
+  --capybara-width: calc(3 * var(--space-12));
+  grid-column: 2 / -1;
+  margin-inline: 0;
+}
+
 .study-setting-saved {
   color: var(--color-success);
   font-size: var(--font-size-sm);

@@ -1,9 +1,10 @@
 import checkIcon from "@fluentui/svg-icons/icons/checkmark_16_regular.svg?raw";
 import { useQuery } from "@tanstack/react-query";
-import { useRef, type MouseEvent } from "react";
+import { useCallback, useMemo, useRef, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Disclosure } from "../../common/Disclosure";
 import { Icon } from "../../common/Icon";
+import { keep, kept } from "../../common/kept";
 import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
 import "../common/book.css";
@@ -32,7 +33,10 @@ export default function Manual(props: {
   const { t } = useTranslation("home");
   const { data, error, refetch } = useQuery({ queryKey: keys.manual(track, level), queryFn: () => api.manual(track, level) });
   const box = useRef<HTMLDivElement>(null);
-  const move = usePlace(box, data, at, props.opening ?? `${track}/${level}#${at}`);
+  // Where they were as it opened: the mark stays there while they read on.
+  const key = `studyaid.manual.left.${track}/${level}`;
+  const left = useMemo(() => kept<string>(key), [key]);
+  const move = usePlace(box, data, at, props.opening ?? `${track}/${level}#${at}`, useCallback((section) => keep(key, section), [key]));
 
   if (data === undefined)
     return <div className="manual">{error ? <LoadError message={error.message} onRetry={refetch} /> : <Skeleton shape="lines" count={6} />}</div>;
@@ -53,10 +57,10 @@ export default function Manual(props: {
     <div ref={box} className="manual" onClick={follow} onAuxClick={follow}>
       <div className="manual-columns">
         <Disclosure className="manual-folded" summary={t("manual.contents")}>
-          <Contents chapters={data.chapters} />
+          <Contents chapters={data.chapters} left={left} />
         </Disclosure>
         <aside className="manual-beside">
-          <Contents chapters={data.chapters} />
+          <Contents chapters={data.chapters} left={left} />
         </aside>
         <article className="book">
           <h1>{data.title}</h1>

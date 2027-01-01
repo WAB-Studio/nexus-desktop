@@ -6,6 +6,7 @@ import type { LogEntry } from "studyaid-client/activity-log";
 import type { Calculation } from "studyaid-client/calculator";
 import type {
   AccountInfo, Art, ArtSlot, JoinBody, MyCommunity, PathDraft, PersonWithPaths, ProfileBody, PublicProfile, PublishBody, PublishedPath, ReportBody,
+  StudyingNow,
 } from "studyaid-client/community";
 import type { Locale } from "studyaid-client/i18n";
 import type { LearnState } from "studyaid-client/learn";
@@ -87,6 +88,7 @@ export const api = {
   adaptPath: (id: string) => post(url`/api/community/paths/${id}/adapt`),
   report: (report: bodies.Input<typeof ReportBody>) => post(url`/api/community/reports`, report),
 
+  year: (year: number) => get<types.StudentYear>(url`/api/year?year=${year}`),
   weekly: () => get<types.WeeklyProgress>(url`/api/weekly`),
   restAdvice: (exercise: string) => get<types.RestAdvice>(url`/api/rest-advice?exercise=${exercise}`),
   restDecision: (
@@ -150,6 +152,8 @@ export const api = {
   discardDrawn: (slot: ArtSlot) => request<MyCommunity>("DELETE", url`/api/community/me/art/${slot}/drawn`),
   unpublishPath: (track: string) => request<MyCommunity>("DELETE", url`/api/community/me/paths/${track}`),
   people: () => get<PersonWithPaths[]>(url`/api/community/people`),
+  /** The others who study together and are at an exercise now. */
+  studying: () => get<StudyingNow[]>(url`/api/community/studying`),
   setBlocked: (handle: string, blocked: boolean) =>
     request<void>(blocked ? "PUT" : "DELETE", url`/api/community/people/${handle}/block`),
 };
@@ -205,4 +209,6 @@ export const keys = {
   generation: ["generation"] as const,
   cardsDue: ["cards", "due"] as const,
   people: ["community", "people"] as const,
+  studying: ["community", "studying"] as const,
+  year: (year: number) => ["year", year] as const,
 };
