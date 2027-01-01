@@ -116,7 +116,7 @@ export function Player(props: {
         {t("work.heard.slower")}
       </Button>
       <span className="player-place">
-        <Slider label={t("work.heard.position")} value={at} max={length || 1} step={0.1} valueText={clock(at)} disabled={!length} onChange={seek} />
+        <Slider label={t("work.heard.position")} value={at} max={Math.ceil(length * 10) / 10 || 1} step={0.1} valueText={clock(at)} disabled={!length} onChange={seek} />
         <span className="player-time">
           {clock(at)} / {clock(length)}
         </span>

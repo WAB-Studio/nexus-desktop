@@ -18,12 +18,14 @@ export function useLineVoice(language: string) {
 
 export function PartnerLine({ text, language }: { text: string; language: string }) {
   const { t } = useTranslation("exercise");
+  // What tells them it is over comes last, on a line of its own between brackets: to read, and nobody says it.
+  const [line, over] = text.split(/\n+(?=[(（][^\n]*[)）]\s*$)/);
   const sayLine = useLineVoice(language);
   const [unplayable, setUnplayable] = useState(false);
   const play = async (rate?: number) => setUnplayable(!(await sayLine(text, rate)));
   return (
     <Bubble from="agent" label={t("speak.them")}>
-      <p lang={language}>{text}</p>
+      <p lang={language}>{line}</p>
       <div className="talk-listen">
         <Button className="button button-small button-ghost" onClick={() => void play()}>
           <Icon svg={speakerIcon} small />
@@ -34,6 +36,7 @@ export function PartnerLine({ text, language }: { text: string; language: string
           {t("speak.slower")}
         </Button>
       </div>
+      {over && <p className="talk-quiet">{over.trim().slice(1, -1)}</p>}
       {unplayable && <ActionError>{t("speak.unplayable")}</ActionError>}
     </Bubble>
   );
