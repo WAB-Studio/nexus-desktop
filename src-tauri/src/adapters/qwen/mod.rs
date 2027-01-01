@@ -1,0 +1,349 @@
+//! Qwen3-TTS on the graphics card (RF-35): llama.cpp's server as a child process, started when something is to be said and
+//! let go a while after the last. Each voice is cloned from a clip of a few seconds, which studyAid's server gives.
+
+pub mod pack;
+
+use std::fs;
+use std::io::{BufRead, BufReader};
+use std::path::PathBuf;
+use std::process::Command;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::Duration;
+
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD as BASE64;
+use serde_json::json;
+use sha2::{Digest, Sha256};
+
+use crate::adapters::download::{self, Running};
+use crate::adapters::local_server::LocalServer;
+use crate::adapters::resident::Resident;
+use crate::adapters::speaking::{Clip, Engine, SpeakError, Spoken, Turn, loud, safe};
+use crate::ports::PortError;
+
+/// The card's memory that must be free for it to start: it takes 3.9 GB. Whisper's server, when dictation has the card
+/// too, takes another 1.2 GB of what is left.
+pub const NEEDED_MB: u64 = 4_500;
+/// Measured at 5 s to the first word, 3 of them until the server answers.
+const STARTUP: Duration = Duration::from_secs(60);
+/// A piece takes at most ~5 s: much longer means it hung.
+const REQUEST: Duration = Duration::from_secs(40);
+/// Between two exercises it stays: starting again would be felt at the next word.
+const IDLE: Duration = Duration::from_secs(600);
+/// What the model speaks.
+const LANGUAGES: [&str; 10] = ["zh", "en", "de", "it", "pt", "es", "ja", "ko", "fr", "ru"];
+/// A second of its sound, and of its frames.
+const RATE: usize = 24_000;
+const FRAMES: f64 = 12.5;
+/// 41 s, the most it makes at once.
+const MOST_FRAMES: u32 = 512;
+/// The most letters it gets at once, about 15 s of speech.
+const PIECE: usize = 200;
+/// The same words sound the same again. The second one is for when it runs on with the first.
+const SEEDS: [u32; 2] = [7, 8];
+
+pub struct Qwen {
+    pub dir: PathBuf,
+    pub download: Running,
+    /// Where the Visual C++ runtime is, for a PC without its own.
+    runtime: PathBuf,
+    server: Resident<LocalServer>,
+    /// The student did not choose Piper.
+    chosen: AtomicBool,
+    /// Why Piper speaks for the rest of the session.
+    failure: Mutex<Option<String>>,
+}
+
+impl Qwen {
+    pub fn new(dir: PathBuf, runtime: PathBuf) -> Self {
+        // What a download cut by closing the app left.
+        download::discard_parts(&dir);
+        crate::adapters::pack::discard_parts(&dir.join(pack::PROGRAM));
+        Self {
+            dir,
+            download: Running::default(),
+            runtime,
+            server: Resident::idle(IDLE),
+            chosen: AtomicBool::new(true),
+            failure: Mutex::default(),
+        }
+    }
+
+    /// Either way an earlier failure is forgotten, so choosing it again tries again.
+    pub fn choose(&self, chosen: bool) {
+        self.chosen.store(chosen, Ordering::SeqCst);
+        self.failure.lock().unwrap().take();
+        if !chosen {
+            self.rest();
+        }
+    }
+
+    pub fn chosen(&self) -> bool {
+        self.chosen.load(Ordering::SeqCst)
+    }
+
+    pub fn failure(&self) -> Option<String> {
+        self.failure.lock().unwrap().clone()
+    }
+
+    /// The card's memory is free now, once what is being said ends. Blocking.
+    pub fn rest(&self) {
+        self.server.release();
+    }
+
+    /// All of it, deleted. Blocking.
+    pub fn remove(&self) -> Result<(), PortError> {
+        self.rest();
+        crate::adapters::pack::remove(&self.dir)
+    }
+
+    /// It is the voice of this PC. Whether the card has room is seen when it starts.
+    pub fn ready(&self) -> bool {
+        self.chosen() && pack::installed(&self.dir) && self.failure().is_none()
+    }
+
+    /// The voices of `turns` whose clip is not here: none when it would not say them.
+    pub fn lacks<'a>(&self, turns: &'a [Turn]) -> Vec<&'a Spoken> {
+        if !self.can(turns) {
+            return Vec::new();
+        }
+        let spoken = turns.iter().filter_map(|turn| turn.qwen.as_ref());
+        let mut lacking: Vec<_> = spoken
+            .filter(|spoken| !self.clip(&spoken.clip).is_file())
+            .collect();
+        lacking.sort_by_key(|spoken| &spoken.clip);
+        lacking.dedup_by_key(|spoken| &spoken.clip);
+        lacking
+    }
+
+    /// Keeps a voice's clip, only if it is the one of that SHA-256.
+    pub fn keep_clip(&self, sha256: &str, clip: &[u8]) -> Result<(), PortError> {
+        if download::hex(&Sha256::digest(clip)) != sha256 {
+            return Err(PortError::Failed("a voice's clip is another".into()));
+        }
+        let (file, part) = (self.clip(sha256), self.clip(&format!("{sha256}-part")));
+        fs::create_dir_all(file.with_file_name(""))
+            .and_then(|()| fs::write(&part, clip))
+            .and_then(|()| fs::rename(&part, file))
+            .map_err(|e| PortError::Failed(format!("a voice's clip: {e}")))
+    }
+
+    fn clip(&self, sha256: &str) -> PathBuf {
+        let name = if safe(sha256) { sha256 } else { "none" };
+        self.dir.join("clips").join(format!("{name}.mp3"))
+    }
+
+    fn start(&self) -> Result<LocalServer, PortError> {
+        #[cfg(windows)]
+        {
+            let free = crate::adapters::windows::gpu::best().and_then(|gpu| gpu.free_mb());
+            // Not a failure: a game may be open now and not later.
+            if free.is_none_or(|free| free < NEEDED_MB) {
+                return Err(PortError::Unavailable(format!(
+                    "no room on the graphics card: {free:?} MB free"
+                )));
+            }
+        }
+        let program = self.dir.join(pack::PROGRAM);
+        let [model, mmproj] = pack::models(&self.dir);
+        let mut command = Command::new(program.join(pack::SERVER));
+        command.arg("-m").arg(model).arg("-mm").arg(mmproj);
+        // One card, whole: without it, it would quietly run on the processor or share the model out.
+        command.args(["-dev", "Vulkan0", "-ngl", "99", "-np", "1", "-t", "4"]);
+        command.args(["-c", "1024", "--no-mmap", "--no-ui"]);
+        let path = std::env::var_os("PATH").unwrap_or_default();
+        let paths = std::iter::once(self.runtime.clone()).chain(std::env::split_paths(&path));
+        if let Ok(paths) = std::env::join_paths(paths) {
+            command.env("PATH", paths);
+        }
+        let mut server = LocalServer::start("llama-server", command)?;
+        let (stderr, last) = (server.stderr(), Arc::new(Mutex::new(String::new())));
+        let said = last.clone();
+        thread::spawn(move || {
+            for line in BufReader::new(stderr).split(b'\n').map_while(Result::ok) {
+                *said.lock().unwrap() = String::from_utf8_lossy(&line).trim().into();
+            }
+        });
+        server
+            .wait_ready(STARTUP)
+            .map_err(|e| PortError::Failed(format!("{e}: {}", last.lock().unwrap())))?;
+        Ok(server)
+    }
+
+    /// For the rest of the session Piper speaks, rather than each sound waiting for what does not work.
+    fn give_up(&self, error: &PortError) {
+        log::warn!("studyAid's voice: Qwen failed, Piper speaks: {error}");
+        *self.failure.lock().unwrap() = Some(error.to_string());
+    }
+
+    /// What this voice says, each piece at full loudness.
+    fn samples(&self, server: &LocalServer, spoken: &Spoken) -> Result<Vec<f32>, PortError> {
+        let clip = fs::read(self.clip(&spoken.clip));
+        let clip = clip.map_err(|e| PortError::Unavailable(format!("a voice's clip: {e}")))?;
+        let clip = BASE64.encode(clip);
+        let mut samples = Vec::new();
+        for piece in pieces(&spoken.text) {
+            let frames = most_frames(&piece);
+            let said = SEEDS.iter().find_map(|seed| {
+                let mut body = json!({
+                    "input": piece, "lang": primary(&spoken.language), "speaker_ref_b64": clip, "seed": seed,
+                    "n_predict": frames, "response_format": "pcm",
+                });
+                if let Some(temperature) = spoken.temperature {
+                    body["temperature"] = temperature.into();
+                }
+                let said = request(server, &body);
+                // It did not find where to end, and goes on with sounds that are no words.
+                let ran_on = |samples: &Vec<f32>| samples.len() as f64 >= (frames as f64 - 1.0) / FRAMES * RATE as f64;
+                match said {
+                    Ok(samples) if ran_on(&samples) => None,
+                    said => Some(said),
+                }
+            });
+            let said = said.unwrap_or_else(|| Err(PortError::Unavailable("it ran on".into())))?;
+            samples.extend(loud(said));
+        }
+        Ok(samples)
+    }
+}
+
+/// Deleted or changed: the server stops now (its folder can't be removed while it runs).
+impl Drop for Qwen {
+    fn drop(&mut self) {
+        self.rest();
+    }
+}
+
+impl Engine for Qwen {
+    fn name(&self) -> &'static str {
+        "qwen"
+    }
+
+    fn can(&self, turns: &[Turn]) -> bool {
+        let speaks = |turn: &Turn| {
+            let spoken = turn.qwen.as_ref();
+            spoken.is_some_and(|its| LANGUAGES.contains(&primary(&its.language)))
+        };
+        self.ready() && turns.iter().all(speaks)
+    }
+
+    fn say(&self, turns: &[Turn]) -> Result<Vec<Clip>, SpeakError> {
+        let clips = self.server.with(
+            LocalServer::running,
+            || self.start(),
+            |server| {
+                let spoken = turns.iter().filter_map(|turn| turn.qwen.as_ref());
+                let clip = |spoken| {
+                    let samples = self.samples(server, spoken)?;
+                    Ok(Clip {
+                        rate: RATE,
+                        samples,
+                    })
+                };
+                spoken.map(clip).collect::<Result<Vec<_>, _>>()
+            },
+        );
+        // No room now, or not these words: the next ones may be said.
+        if let Err(e @ PortError::Failed(_)) = &clips {
+            self.give_up(e);
+        }
+        Ok(clips?)
+    }
+}
+
+/// `zh` of `zh-TW`.
+fn primary(language: &str) -> &str {
+    language.split('-').next().unwrap_or(language)
+}
+
+fn request(server: &LocalServer, body: &serde_json::Value) -> Result<Vec<f32>, PortError> {
+    let bytes = tauri::async_runtime::block_on(async {
+        let request = reqwest::Client::new().post(server.url("/tts"));
+        let response = request.json(body).timeout(REQUEST).send().await?;
+        response.error_for_status()?.bytes().await
+    });
+    let bytes = bytes.map_err(|e| match e.status() {
+        // It refused these words; it goes on.
+        Some(_) => PortError::Unavailable(format!("llama-server: {e}")),
+        None => PortError::Failed(format!("llama-server: {e}")),
+    })?;
+    let (samples, _) = bytes.as_chunks();
+    Ok(samples.iter().copied().map(f32::from_le_bytes).collect())
+}
+
+/// A character of these scripts is a syllable or more.
+fn syllabic(c: char) -> bool {
+    matches!(c, '\u{3040}'..='\u{30ff}' | '\u{3400}'..='\u{9fff}' | '\u{ac00}'..='\u{d7a3}')
+}
+
+/// How long it takes to say, in letters.
+fn letters(text: &str) -> usize {
+    text.chars().map(|c| if syllabic(c) { 3 } else { 1 }).sum()
+}
+
+/// Far more than the words take at the slowest pace.
+fn most_frames(text: &str) -> u32 {
+    (((letters(text) as f64 / 5.0 + 3.0) * FRAMES) as u32).min(MOST_FRAMES)
+}
+
+/// The text in parts of whole sentences, each no longer than what it says well at once.
+fn pieces(text: &str) -> Vec<String> {
+    let mut pieces = vec![String::new()];
+    let mut sentence = String::new();
+    let mut rest = text.chars().peekable();
+    while let Some(c) = rest.next() {
+        sentence.push(c);
+        // «3.14» goes on.
+        let ends = match c {
+            '。' | '？' | '！' | '\n' => true,
+            '.' | '?' | '!' | '…' => rest.peek().is_none_or(|next| next.is_whitespace()),
+            _ => rest.peek().is_none(),
+        };
+        if !ends {
+            continue;
+        }
+        let last = pieces.last_mut().expect("never empty");
+        match letters(last) + letters(&sentence) <= PIECE {
+            true => last.push_str(&sentence),
+            false => pieces.push(sentence.clone()),
+        }
+        sentence.clear();
+    }
+    let said = |piece: &&String| piece.contains(char::is_alphanumeric);
+    let whole = |piece: &String| {
+        let piece = piece.trim();
+        // A word alone: said as one that ends there.
+        let end = match piece.chars().last() {
+            Some(c) if syllabic(c) => "。",
+            Some(c) if c.is_alphanumeric() => ".",
+            _ => "",
+        };
+        format!("{piece}{end}")
+    };
+    pieces.iter().filter(said).map(whole).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// RF-35: the model stops after 41 s, so a long passage goes to it in parts that lose nothing, cut where a sentence
+    /// ends.
+    #[test]
+    fn a_long_text_is_said_in_whole_sentences() {
+        let sentence = "She said that the 9.15 train was late, and nobody knew why. ";
+        let parts = pieces(&sentence.repeat(9));
+        assert_eq!(parts.len(), 3);
+        assert_eq!(parts.join(" "), sentence.repeat(9).trim());
+        assert!(
+            parts
+                .iter()
+                .all(|part| letters(part) <= PIECE && part.ends_with("why."))
+        );
+        assert_eq!(pieces("水果"), ["水果。"]);
+        assert_eq!(pieces("Good morning"), ["Good morning."]);
+        assert!(pieces(" … ").is_empty());
+    }
+}

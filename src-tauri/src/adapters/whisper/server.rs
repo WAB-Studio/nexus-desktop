@@ -3,17 +3,17 @@
 //! model is let go, so the GPU's memory and the RAM are free while not dictating (RNF-02).
 
 use std::io::{BufRead, BufReader, Cursor};
-use std::net::TcpListener;
 use std::path::PathBuf;
-use std::process::{Child, Command, Stdio};
+use std::process::Command;
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use reqwest::multipart::{Form, Part};
 use serde::Deserialize;
 
 use super::{language_known, phrase};
+use crate::adapters::local_server::LocalServer;
 use crate::adapters::resident::Resident;
 use crate::ports::PortError;
 use crate::ports::speech::SpeechToText;
@@ -22,30 +22,13 @@ use crate::ports::speech::SpeechToText;
 const STARTUP: Duration = Duration::from_secs(30);
 /// A phrase takes ~0.2 s on the GPU: much longer means it hung.
 const REQUEST: Duration = Duration::from_secs(20);
-/// One `/health` call: a server that takes the connection and never answers must not hold the start forever.
-const HEALTH: Duration = Duration::from_secs(2);
 
 pub struct ServerStt {
     exe: PathBuf,
     model: PathBuf,
-    running: Resident<Server>,
+    running: Resident<LocalServer>,
     /// The GPU Vulkan picked, as its server's log names it, for Settings.
     device: Arc<Mutex<Option<String>>>,
-}
-
-struct Server {
-    child: Child,
-    url: String,
-    #[cfg(windows)]
-    _job: Option<crate::adapters::windows::job::Job>,
-}
-
-impl Drop for Server {
-    fn drop(&mut self) {
-        // Dropping the server: it may have exited already, and its Job Object ends it with Nexus anyway.
-        let _ = self.child.kill();
-        let _ = self.child.wait();
-    }
 }
 
 #[derive(Deserialize)]
@@ -67,43 +50,27 @@ impl ServerStt {
 
     fn with_server<T>(
         &self,
-        run: impl FnOnce(&Server) -> Result<T, PortError>,
+        run: impl FnOnce(&LocalServer) -> Result<T, PortError>,
     ) -> Result<T, PortError> {
         self.running.with(
             // Unless it exited.
-            |server| matches!(server.child.try_wait(), Ok(None)),
+            LocalServer::running,
             || self.start(),
             |server| run(server),
         )
     }
 
-    fn start(&self) -> Result<Server, PortError> {
-        let port = TcpListener::bind("127.0.0.1:0")
-            .and_then(|listener| listener.local_addr())
-            .map_err(|e| PortError::Unavailable(e.to_string()))?
-            .port();
+    /// Fails if it does not answer in time or Vulkan found no GPU.
+    fn start(&self) -> Result<LocalServer, PortError> {
         let mut command = Command::new(&self.exe);
-        command
-            .args(["--host", "127.0.0.1", "--port", &port.to_string(), "-m"])
-            .arg(&self.model)
-            .args(["-l", "es", "-nt", "-nf", "-sns"])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::piped());
-        #[cfg(windows)]
-        std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000); // CREATE_NO_WINDOW
-        let mut child = command
-            .spawn()
-            .map_err(|e| PortError::Unavailable(format!("whisper-server did not start: {e}")))?;
-        #[cfg(windows)]
-        let job = crate::adapters::windows::job::Job::around(
-            std::os::windows::io::AsRawHandle::as_raw_handle(&child),
-        );
+        command.arg("-m").arg(&self.model);
+        command.args(["-l", "es", "-nt", "-nf", "-sns"]);
+        let mut server = LocalServer::start("whisper-server", command)?;
         // Read to the end, or the server blocks once the pipe fills. ggml names here the Vulkan device it uses:
         // with none (no Vulkan GPU, a broken driver) the server would quietly run on the CPU, slower than the CPU
         // path's small.
         let found: Arc<Mutex<Option<String>>> = Arc::default();
-        let stderr = child.stderr.take().expect("piped stderr");
+        let stderr = server.stderr();
         let (seen, device) = (found.clone(), self.device.clone());
         thread::spawn(move || {
             // By bytes: a line that isn't UTF-8 (a path) must not stop the reading.
@@ -119,13 +86,13 @@ impl ServerStt {
                 }
             }
         });
-        let server = Server {
-            child,
-            url: format!("http://127.0.0.1:{port}"),
-            #[cfg(windows)]
-            _job: job,
-        };
-        wait_ready(server, &found)
+        server.wait_ready(STARTUP)?;
+        match found.lock().unwrap().is_some() {
+            true => Ok(server),
+            false => Err(PortError::Unavailable(
+                "Vulkan found no GPU: the graphics driver may be too old".into(),
+            )),
+        }
     }
 }
 
@@ -134,39 +101,6 @@ impl Drop for ServerStt {
     fn drop(&mut self) {
         self.running.release();
     }
-}
-
-/// Until `/health` answers; fails if the process exits, no Vulkan GPU was found or it takes over `STARTUP`.
-fn wait_ready(mut server: Server, found: &Mutex<Option<String>>) -> Result<Server, PortError> {
-    let started = Instant::now();
-    let health = format!("{}/health", server.url);
-    while started.elapsed() < STARTUP {
-        if let Ok(Some(status)) = server.child.try_wait() {
-            return Err(PortError::Unavailable(format!(
-                "whisper-server exited ({status})"
-            )));
-        }
-        let ready = tauri::async_runtime::block_on(async {
-            reqwest::Client::new()
-                .get(&health)
-                .timeout(HEALTH)
-                .send()
-                .await
-                .is_ok_and(|r| r.status().is_success())
-        });
-        if ready {
-            return match found.lock().unwrap().is_some() {
-                true => Ok(server),
-                false => Err(PortError::Unavailable(
-                    "Vulkan found no GPU: the graphics driver may be too old".into(),
-                )),
-            };
-        }
-        thread::sleep(Duration::from_millis(100));
-    }
-    Err(PortError::Unavailable(
-        "whisper-server did not start in time".into(),
-    ))
 }
 
 impl SpeechToText for ServerStt {
@@ -208,7 +142,7 @@ impl SpeechToText for ServerStt {
     }
 }
 
-fn request(server: &Server, wav: &[u8], language: &str) -> Result<Transcript, PortError> {
+fn request(server: &LocalServer, wav: &[u8], language: &str) -> Result<Transcript, PortError> {
     let form = Form::new()
         .part("file", Part::bytes(wav.to_vec()).file_name("phrase.wav"))
         .text("language", language.to_string())
@@ -219,7 +153,7 @@ fn request(server: &Server, wav: &[u8], language: &str) -> Result<Transcript, Po
         .text("suppress_nst", "true");
     tauri::async_runtime::block_on(async {
         reqwest::Client::new()
-            .post(format!("{}/inference", server.url))
+            .post(server.url("/inference"))
             .multipart(form)
             .timeout(REQUEST)
             .send()

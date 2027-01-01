@@ -1,5 +1,5 @@
-//! RF-35: what the student says is heard on this PC, and what they hear is made there. The two tests with real models
-//! are opt-in; what they need is in each one's comment.
+//! RF-35: what the student says is heard on this PC, and what they hear is made there. The tests with real models are
+//! opt-in; what they need is in each one's comment.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -11,8 +11,10 @@ use axum::body::Bytes;
 use axum::http::StatusCode;
 use axum::routing::post;
 use axum::{Json, Router};
+use nexus_lib::adapters::piper::Piper;
 use nexus_lib::adapters::piper::voices::Voice as PiperVoice;
-use nexus_lib::adapters::piper::{Piper, Recipe, SpeakError};
+use nexus_lib::adapters::qwen::{Qwen, pack};
+use nexus_lib::adapters::speaking::{Clip, Engine, Recipe, SpeakError, Speaker, Turn};
 use nexus_lib::adapters::studyaid::StudyAidError;
 use nexus_lib::adapters::whisper::WhisperStt;
 use nexus_lib::modules::studyaid::listening::{Listening, Microphone};
@@ -66,7 +68,13 @@ impl SpeechToText for Ear {
 }
 
 impl Listener for Ear {
-    fn words(&self, _: &[f32], _: &str, prompt: Option<&str>) -> Result<Heard, PortError> {
+    fn words(
+        &self,
+        _: &[f32],
+        _: &str,
+        prompt: Option<&str>,
+        _: &dyn Fn(u8),
+    ) -> Result<Heard, PortError> {
         assert_eq!(prompt, Some("She don't like it."));
         Ok(Heard {
             model: "small",
@@ -137,7 +145,9 @@ fn an_answer_waits_until_the_server_has_it() {
     let take = block_on(async {
         let routes = Router::new().route("/api/speech/recordings", route);
         let (backend, _) = studyaid(routes).await;
-        let answer = voice.answer("en-US", Some("She don't like it.")).unwrap();
+        let answer = voice
+            .answer("en-US", Some("She don't like it."), &|_| {})
+            .unwrap();
         assert!(!microphone.taken());
         let error = voice.send(&backend, answer).await.unwrap_err();
         assert!(
@@ -146,7 +156,7 @@ fn an_answer_waits_until_the_server_has_it() {
         );
         // Asked again with nothing recording: the same one goes, and only as what it is.
         assert!(matches!(voice.stop("en"), Err(VoiceError::NotRecording)));
-        let answer = voice.answer("en-US", None).unwrap();
+        let answer = voice.answer("en-US", None, &|_| {}).unwrap();
         voice.send(&backend, answer).await.unwrap()
     });
     assert_eq!(take.heard["words"][1]["word"], " goed");
@@ -156,7 +166,7 @@ fn an_answer_waits_until_the_server_has_it() {
     assert_eq!(voice.taken(&take.path).as_ref(), Some(&took[1].0));
     assert_eq!(voice.taken("/voice/taken/another"), None);
     assert!(matches!(
-        voice.answer("en-US", None),
+        voice.answer("en-US", None, &|_| {}),
         Err(VoiceError::NotRecording)
     ));
 }
@@ -188,25 +198,114 @@ fn a_dictation_is_only_its_text_and_a_failed_microphone_says_so() {
     assert_eq!(denied, json!({ "code": "microphone_denied" }));
 }
 
-#[test]
-fn signing_out_leaves_the_voices_and_nothing_said() {
-    let dir = std::env::temp_dir().join(format!("nexus-voice-{}", uuid::Uuid::new_v4()));
-    let (said, there) = (dir.join("spoken/abc.flac"), dir.join("voices/en.onnx"));
-    // A FLAC's header: 1 s at 16 kHz.
-    let mut flac = b"fLaC".to_vec();
-    flac.resize(18, 0);
-    flac.extend(((16_000u64 << 44) | 16_000).to_be_bytes());
-    for (file, text) in [(&said, &flac[..]), (&there, b"a voice")] {
-        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
-        std::fs::write(file, text).unwrap();
+/// Says `NAME` as its only sample's loudness, or why not.
+struct Said(&'static str, bool, Result<f32, &'static str>);
+
+impl Engine for Said {
+    fn name(&self) -> &'static str {
+        self.0
     }
-    let piper = Piper::new(dir.join("onnxruntime.dll"), &dir);
-    let voice = Voice::new(listening(&Microphone::new(Arc::new(Mic(None)))), piper);
-    assert_eq!(voice.sound("/voice/spoken/abc"), Some(flac));
+    fn can(&self, _: &[Turn]) -> bool {
+        self.1
+    }
+    fn say(&self, turns: &[Turn]) -> Result<Vec<Clip>, SpeakError> {
+        let loudness = self.2.map_err(|why| PortError::Failed(why.into()))?;
+        let clip = Clip {
+            rate: 16_000,
+            samples: vec![loudness; 1_600],
+        };
+        Ok(vec![clip; turns.len()])
+    }
+}
+
+/// A folder of its own, deleted at the end.
+struct Folder(PathBuf);
+
+impl Folder {
+    fn new() -> Self {
+        Self(std::env::temp_dir().join(format!("nexus-voice-{}", uuid::Uuid::new_v4())))
+    }
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn a_sound_is_never_missing_when_the_best_engine_fails() {
+    let dir = Folder::new();
+    let recipe: Recipe = serde_json::from_value(
+        json!({ "key": "k", "turns": [{ "voice": "joe", "sentences": [[1]] }] }),
+    )
+    .unwrap();
+    let speaker = |best: Said| {
+        let engines: Vec<Arc<dyn Engine>> =
+            vec![Arc::new(best), Arc::new(Said("piper", true, Ok(0.5)))];
+        Speaker::new(engines, dir.0.clone())
+    };
+    let by = |best| speaker(best).speak(&recipe).unwrap().name;
+    assert_eq!(by(Said("qwen", true, Err("no room"))), "k.piper.flac");
+    assert_eq!(by(Said("qwen", false, Ok(1.0))), "k.piper.flac");
+    // What the other said before does not stand for it.
+    assert_eq!(by(Said("qwen", true, Ok(1.0))), "k.qwen.flac");
+    // Made once.
+    assert_eq!(by(Said("qwen", true, Err("gone"))), "k.qwen.flac");
+}
+
+#[test]
+fn a_persons_recording_plays_as_it_came_and_signing_out_forgets_it() {
+    let dir = Folder::new();
+    let asked = Arc::new(AtomicUsize::new(0));
+    let times = asked.clone();
+    let audio = async move |axum::extract::Path(id): axum::extract::Path<String>| {
+        times.fetch_add(1, Ordering::SeqCst);
+        let kind = [("content-type", "audio/ogg")];
+        match id.as_str() {
+            "0000000a1" => Ok((kind, "OggS, whole")),
+            _ => Err(StatusCode::NOT_FOUND),
+        }
+    };
+    let audio = Arc::new(audio);
+    let route = axum::routing::get(async move |id| audio(id).await);
+    let credit =
+        json!({ "speaker": "Ana", "licence": "CC BY 4.0", "url": "https://example.org/1" });
+    let recipe = |id: &str| -> Recipe {
+        let recording = json!({ "id": id, "credit": credit });
+        let turns = json!([{ "voice": "joe", "sentences": [[1]] }]);
+        serde_json::from_value(json!({ "key": "k", "recording": recording, "turns": turns }))
+            .unwrap()
+    };
+    let there = dir.0.join("voices/en.onnx");
+    std::fs::create_dir_all(there.parent().unwrap()).unwrap();
+    std::fs::write(&there, b"a voice").unwrap();
+    let piper = Piper::new(dir.0.join("onnxruntime.dll"), dir.0.join("voices"));
+    let qwen = Qwen::new(dir.0.join("qwen"), dir.0.clone());
+    let microphone = Microphone::new(Arc::new(Mic(None)));
+    let voice = Voice::new(listening(&microphone), piper, qwen, dir.0.join("spoken"));
+    block_on(async {
+        let routes = Router::new().route("/api/bank/{id}/audio", route);
+        let (backend, _) = studyaid(routes).await;
+        for _ in 0..2 {
+            let (sound, by) = voice.sound(&backend, recipe("0000000a1")).await.unwrap();
+            assert_eq!(
+                (sound.kind, &sound.bytes[..]),
+                ("audio/ogg", &b"OggS, whole"[..])
+            );
+            assert_eq!(json!(by), credit);
+        }
+        assert_eq!(asked.load(Ordering::SeqCst), 1);
+        // Without it, the turns are said: here no voice has come yet.
+        let gone = voice.sound(&backend, recipe("0000000a2")).await;
+        assert!(matches!(gone, Err(SpeakError::NotHere)));
+    });
+    let kept = "/voice/spoken/0000000a1.ogg";
+    assert_eq!(voice.kept(kept), Some(("audio/ogg", b"OggS, whole".into())));
+    assert_eq!(voice.kept("/voice/spoken/../voices/en.onnx"), None);
     voice.forget();
-    assert_eq!(voice.sound("/voice/spoken/abc"), None);
+    assert_eq!(voice.kept(kept), None);
     assert!(there.exists());
-    std::fs::remove_dir_all(dir).unwrap();
 }
 
 /// A folder with `onnxruntime.dll`, `voices.json` (the voices as the page gives them) and `recipes.json`. The voices are
@@ -217,31 +316,47 @@ fn signing_out_leaves_the_voices_and_nothing_said() {
 fn a_recipe_becomes_a_sound() {
     let dir = PathBuf::from(std::env::var_os("NEXUS_PIPER").expect("NEXUS_PIPER"));
     let read = |name: &str| std::fs::read(dir.join(name)).unwrap();
-    let recipes: Vec<Recipe> = serde_json::from_slice(&read("recipes.json")).unwrap();
     let voices: Vec<PiperVoice> = serde_json::from_slice(&read("voices.json")).unwrap();
-    let piper = Piper::new(dir.join("onnxruntime.dll"), &dir);
-    let mut recipe = recipes[0].clone();
-    assert!(matches!(piper.speak(&recipe), Err(SpeakError::NotHere)));
+    let piper = Arc::new(Piper::new(dir.join("onnxruntime.dll"), dir.join("voices")));
     piper.voices.ask(voices);
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     block_on(piper.voices.fetch(|| {}));
-    let standing = piper.voices.standing();
-    assert_eq!(standing, Default::default());
-    recipe.key = "../outside".into();
-    assert!(matches!(piper.speak(&recipe), Err(SpeakError::Failed(_))));
+    assert_eq!(piper.voices.standing(), Default::default());
+    say_all(piper, &dir);
+}
+
+/// A folder with `recipes.json` and the clips they name in `qwen/clips/`. What Qwen needs is downloaded into its `qwen/`
+/// (2.4 GB) and what it says goes to its `spoken/`; `runtime/`, if there, has the Visual C++ runtime:
+/// `NEXUS_QWEN=<folder> cargo test --test flows qwen_says_a_recipe -- --ignored --nocapture`
+#[test]
+#[ignore = "needs a graphics card with 4.5 GB free"]
+fn qwen_says_a_recipe() {
+    let dir = PathBuf::from(std::env::var_os("NEXUS_QWEN").expect("NEXUS_QWEN"));
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+    let qwen = Arc::new(Qwen::new(dir.join("qwen"), dir.join("runtime")));
+    let progress = |percent| print!("{percent}% ");
+    block_on(pack::download(&qwen.dir, progress, &Default::default())).unwrap();
+    assert!(qwen.ready() && pack::size_mb(&qwen.dir) == 0);
+    say_all(qwen.clone(), &dir);
+    assert_eq!(qwen.failure(), None);
+}
+
+fn say_all(engine: Arc<dyn Engine>, dir: &Path) {
+    let recipes = std::fs::read(dir.join("recipes.json")).unwrap();
+    let recipes: Vec<Recipe> = serde_json::from_slice(&recipes).unwrap();
+    let speaker = Speaker::new(vec![engine], dir.join("spoken"));
+    speaker.forget();
     for recipe in &recipes {
         let started = Instant::now();
-        let made = piper.speak(recipe).unwrap();
-        let first = started.elapsed();
+        let made = speaker.speak(recipe).unwrap();
+        let first = started.elapsed().as_millis();
         let started = Instant::now();
-        let again = piper.speak(recipe).unwrap();
-        assert_eq!(made.seconds, again.seconds);
+        assert_eq!(made, speaker.speak(recipe).unwrap());
+        let again = started.elapsed().as_millis();
         println!(
-            "{}: {:.2} s of sound in {} ms, then in {} ms",
-            recipe.key,
-            made.seconds,
-            first.as_millis(),
-            started.elapsed().as_millis()
+            "{}: {} bytes in {first} ms, then in {again} ms",
+            made.name,
+            made.bytes.len()
         );
     }
 }
@@ -269,7 +384,9 @@ fn clips_are_heard_word_by_word() {
         let language = clip["language"].as_str().unwrap().to_string();
         let prompt = clip["prompt"].as_str().map(str::to_string);
         let started = Instant::now();
-        let heard = stt.words(&samples, &language, prompt.as_deref()).unwrap();
+        let heard = stt
+            .words(&samples, &language, prompt.as_deref(), &|_| {})
+            .unwrap();
         clip["ms"] = json!(started.elapsed().as_millis() as u64);
         name = heard.model;
         clip["heard"] = json!(heard);

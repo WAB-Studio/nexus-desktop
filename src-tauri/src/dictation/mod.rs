@@ -191,7 +191,7 @@ pub fn setup(app: &App, capture: Arc<dyn AudioCapture>) -> tauri::Result<()> {
     let pack_dir = crate::adapters::whisper::pack::dir(&app_data);
     // What a download cut by closing the app left: never loaded, only taking space.
     download::discard_parts(&models_dir);
-    crate::adapters::whisper::pack::discard_parts(&pack_dir);
+    crate::adapters::pack::discard_parts(&pack_dir);
     let cpu = Arc::new(WhisperStt::new(DEFAULT_MODEL.path(&models_dir)));
     let engine = Arc::new(Engine::new(cpu.clone()));
     let microphone = Microphone::new(capture);

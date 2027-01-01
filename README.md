@@ -156,4 +156,4 @@ MIT (`LICENSE`), but for what it carries of others, whose notices the app shows 
 - `ui/studyaid/lib/pinyin/pinyin.json` and `alphabets.json` in `vendor/`'s package, made from Unicode's data: Unicode License v3.
 - The fonts in `ui/assets/fonts/` and `ui/public/excalidraw/`: SIL Open Font License 1.1, their texts beside them.
 - In the installer: ONNX Runtime (MIT) and the Visual C++ runtime (Microsoft's own terms). studyAid's voices are not in it:
-  each is downloaded, under its own licence.
+  each is downloaded, under its own licence, as are llama.cpp (MIT) and Qwen3-TTS (Apache 2.0).

@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use serde::{Deserialize, Serialize};
 
 use crate::adapters::download::{self, Remote, Running};
+use crate::adapters::speaking::safe;
 use crate::ports::PortError;
 
 const SOURCE: &str = "https://huggingface.co/rhasspy/piper-voices/resolve/";
@@ -52,14 +53,6 @@ impl Voice {
             sha256: &self.sha256,
         })
     }
-}
-
-/// Letters, digits, `_` and `-`: it can name a file.
-pub(super) fn safe(name: &str) -> bool {
-    !name.is_empty()
-        && name
-            .chars()
-            .all(|c| c.is_alphanumeric() || "_-".contains(c))
 }
 
 /// How the voices asked for stand, for the page.

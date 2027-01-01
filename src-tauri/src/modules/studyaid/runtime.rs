@@ -163,6 +163,7 @@ pub fn page_gone(app: &AppHandle) {
 
 pub fn window_closed(app: &AppHandle) {
     page_gone(app);
+    voice::rest(app);
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         // What this sitting did, so TimeLog has it and the reminder doesn't count it as missing.

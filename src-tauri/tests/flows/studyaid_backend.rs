@@ -16,7 +16,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use futures_util::{StreamExt, stream};
 use nexus_lib::adapters::mcp::McpServers;
-use nexus_lib::adapters::piper::{Recipe, SpeakError};
+use nexus_lib::adapters::speaking::{Recipe, Sound, SpeakError};
 use nexus_lib::adapters::studyaid::{ApiRequest, Backend, StudyAidError, Verb, refusal};
 use nexus_lib::adapters::supabase::{SupabaseAuth, SupabaseConfig};
 use nexus_lib::modules::studyaid::media;
@@ -349,8 +349,12 @@ fn sounds_and_images_reach_the_page_with_their_errors() {
             })
         };
         // Joe is on this PC.
-        let say = |recipe: Recipe| match recipe.turns[0].voice.as_str() {
-            "joe" => Ok(b"0123456789".to_vec()),
+        let say = async |recipe: Recipe| match recipe.turns[0].voice.as_str() {
+            "joe" => Ok(Sound {
+                name: "k.piper.flac".into(),
+                kind: "audio/flac",
+                bytes: b"0123456789".into(),
+            }),
             _ => Err(SpeakError::NotHere),
         };
         let missing = async |Path(status): Path<u16>, headers: HeaderMap| {

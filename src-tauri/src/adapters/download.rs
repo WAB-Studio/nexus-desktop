@@ -1,4 +1,4 @@
-//! Large files from the web, one way for all of them: Whisper's models, Piper's voices and the GPU pack. A file is kept
+//! Large files from the web, one way for all of them: Whisper's and Qwen's models, Piper's voices and the GPU packs. A file is kept
 //! only if its size and SHA-256 are the published ones, so nothing unverified is ever loaded or run.
 
 use std::fs::{self, File};
@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use serde::Serialize;
 use sha2::{Digest, Sha256};
 
 use crate::ports::PortError;
@@ -19,6 +20,16 @@ pub struct Remote<'a> {
     pub url: String,
     pub size: u64,
     pub sha256: &'a str,
+}
+
+/// How a download the person asked for in Settings goes, for its view.
+#[derive(Clone, Serialize)]
+#[serde(tag = "state", rename_all = "snake_case")]
+pub enum Update {
+    Downloading { percent: u8 },
+    Ready,
+    Cancelled,
+    Failed { detail: String },
 }
 
 /// One download at a time of a kind, with its cancel switch. Nothing else waits for it.

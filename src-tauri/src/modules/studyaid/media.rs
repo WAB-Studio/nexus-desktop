@@ -5,20 +5,17 @@
 
 use tauri::http::{Response, StatusCode, header};
 
-use crate::adapters::piper::{Recipe, SpeakError};
+use crate::adapters::speaking::{Recipe, Sound, SpeakError};
 use crate::adapters::studyaid::{ApiRequest, Backend, StudyAidError};
 use crate::core::byte_range;
 use crate::modules::studyaid::voice::{RECIPE, asked};
 
 pub const SCHEME: &str = "studyaid-media";
 
-/// What this PC makes and plays.
-const FLAC: &str = "audio/flac";
-
-/// `path`: with its query, as the page asked for it. `speak` gives a recipe's sound; it may take a second.
-pub async fn answer(
+/// `path`: with its query, as the page asked for it. `speak` gives a recipe's sound; a long one may take some seconds.
+pub async fn answer<F: Future<Output = Result<Sound, SpeakError>>>(
     backend: &Backend,
-    speak: impl FnOnce(Recipe) -> Result<Vec<u8>, SpeakError> + Send + 'static,
+    speak: impl FnOnce(Recipe) -> F,
     path: &str,
     range: Option<&str>,
 ) -> Response<Vec<u8>> {
@@ -40,16 +37,16 @@ pub async fn answer(
     let Some(Ok(recipe)) = recipe else {
         return status(StatusCode::NOT_FOUND);
     };
-    match tauri::async_runtime::spawn_blocking(move || speak(recipe)).await {
-        Ok(Ok(sound)) => shown(FLAC, &sound, range),
+    match speak(recipe).await {
+        Ok(sound) => shown(sound.kind, &sound.bytes, range),
         _ => status(StatusCode::SERVICE_UNAVAILABLE),
     }
 }
 
-/// One of this PC's own sounds.
-pub fn sound(flac: Option<Vec<u8>>, range: Option<&str>) -> Response<Vec<u8>> {
-    match flac {
-        Some(flac) => shown(FLAC, &flac, range),
+/// One of this PC's own sounds, with its type.
+pub fn sound(kept: Option<(&str, Vec<u8>)>, range: Option<&str>) -> Response<Vec<u8>> {
+    match kept {
+        Some((kind, bytes)) => shown(kind, &bytes, range),
         None => status(StatusCode::NOT_FOUND),
     }
 }

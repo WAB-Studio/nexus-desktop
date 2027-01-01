@@ -2,10 +2,13 @@
 
 use tauri::{AppHandle, State};
 
-use crate::adapters::piper::voices::{Standing, Voice as PiperVoice};
+use crate::adapters::piper::voices::Voice as PiperVoice;
 use crate::adapters::studyaid::ApiRequest;
 use crate::modules::studyaid::listening::{self, Take};
-use crate::modules::studyaid::voice::{self, Said, Voice, VoiceError};
+use crate::modules::studyaid::qwen::{self, QwenView};
+use crate::modules::studyaid::voice::{self, Said, Voice, VoiceError, Voices};
+use crate::ports::PortError;
+use crate::settings::SettingsError;
 
 /// For a dictation or a kept recording: which one is said when it stops. Answers once the microphone is recording.
 #[tauri::command(async)]
@@ -41,6 +44,34 @@ pub async fn studyaid_say(app: AppHandle, request: ApiRequest) -> Result<Said, V
 
 /// `voices`: every one the student's languages have, in the order they should come.
 #[tauri::command(async)]
-pub fn studyaid_voices(app: AppHandle, voices: Vec<PiperVoice>) -> Standing {
+pub fn studyaid_voices(app: AppHandle, voices: Vec<PiperVoice>) -> Voices {
     voice::ask(&app, voices)
+}
+
+/// Settings: what this PC speaks with.
+#[tauri::command(async)]
+pub fn studyaid_qwen(app: AppHandle) -> QwenView {
+    qwen::view(&app)
+}
+
+/// `chosen`: Qwen; else Piper.
+#[tauri::command(async)]
+pub fn choose_studyaid_qwen(app: AppHandle, chosen: bool) -> Result<(), SettingsError> {
+    qwen::choose(&app, chosen)
+}
+
+/// The person's opt-in: downloads Qwen, then it speaks. Progress comes as `studyaid-qwen-changed`.
+#[tauri::command(async)]
+pub fn download_studyaid_qwen(app: AppHandle) {
+    qwen::download(&app);
+}
+
+#[tauri::command(async)]
+pub fn cancel_studyaid_qwen(voice: State<Voice>) {
+    voice.qwen.download.cancel();
+}
+
+#[tauri::command(async)]
+pub fn remove_studyaid_qwen(app: AppHandle) -> Result<(), PortError> {
+    qwen::remove(&app)
 }
