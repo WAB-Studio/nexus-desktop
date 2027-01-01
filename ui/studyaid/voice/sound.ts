@@ -42,7 +42,7 @@ export async function say(from: Url, text: string, language: string, { rate = 1,
   stopSound();
   const mine = asked;
   try {
-    const src = await saying(from, { text, language });
+    const { src } = await saying(from, { text, language });
     if (mine !== asked) return true;
     playing = new Audio(src);
     playing.playbackRate = playing.defaultPlaybackRate = rate;
