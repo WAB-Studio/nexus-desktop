@@ -29,6 +29,8 @@ export function ChatLog({ label, follow, children }: { label: string; follow: st
   useEffect(() => {
     const growing = new ResizeObserver(() => atEnd.current && toEnd());
     growing.observe(messages.current!);
+    // What is under it grows too, and leaves it less room.
+    growing.observe(log.current!);
     return () => growing.disconnect();
   }, []);
   return (

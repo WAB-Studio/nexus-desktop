@@ -10,15 +10,8 @@
   padding: var(--space-2) var(--space-4);
 }
 
-.talk p,
-.talk h3 {
+.talk p {
   margin: 0;
-}
-
-.talk h3 {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
 }
 
 .talk-listen {
@@ -27,42 +20,63 @@
   margin-inline: calc(-1 * var(--space-2));
 }
 
-.talk-turn,
-.talk-off {
+.talk > .voice-note {
+  padding-inline: var(--space-4);
+}
+
+.talk-turn {
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
   /* A long turn scrolls, and never takes the conversation's place. */
   max-height: 60%;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-4);
   overflow-y: auto;
   border-block-start: var(--border-width) solid var(--color-border);
 }
 
-.talk-off {
-  align-items: start;
-}
-
-.talk .talk-heard {
-  margin-block-start: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-item);
-}
-
-.talk-line {
+.talk-quiet {
   color: var(--color-text-muted);
   font-size: var(--font-size-label);
 }
 
-.talk-line:empty {
-  position: absolute;
+.talk-send {
+  margin-inline-start: auto;
 }
 
-.talk-actions {
+.talk-help > .talk-quiet {
+  margin-block-start: var(--space-1);
+}
+
+.talk-help ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.talk-help li {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
-  justify-content: flex-end;
+  gap: 0 var(--space-2);
+  align-items: center;
+}
+
+/* Its tab: a column as wide as the other work's, and what is said, larger. */
+.speak {
+  box-sizing: border-box;
+  height: 100%;
+  max-width: calc(var(--dialog-width-wide) + 2 * var(--space-12));
+  margin-inline: auto;
+}
+
+.speak > .talk {
+  height: 100%;
+  margin: 0;
+}
+
+.speak .study-bubble > p[lang] {
+  font-size: var(--font-size-bar);
 }

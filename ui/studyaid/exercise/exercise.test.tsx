@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { QueryClientProvider } from "@tanstack/react-query";
 import type { Channel } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
-import { mockIPC } from "@tauri-apps/api/mocks";
+import { mockConvertFileSrc, mockIPC } from "@tauri-apps/api/mocks";
 import { Activity } from "react";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -55,6 +55,7 @@ const DETAIL: ExerciseDetail = {
   submission: { state: "none", parts: [] },
   targetLanguage: null,
   writtenInTarget: null,
+  speech: null,
   math: false,
   events: [],
   reports: [],
@@ -191,6 +192,27 @@ test("a reported part says what the review found, once, and is no longer asked f
   expect((await more()).map(Boolean)).toEqual([true, false]);
   expect(screen.getAllByRole("textbox", { name: /^Part ., your answer/ })).toHaveLength(1);
   await press("Submit");
+  expect((await screen.findByRole("dialog")).textContent).not.toContain("is empty");
+});
+
+test("a part that nothing can play is left out once it failed, in a diagnostic too, and one said with nothing understood is not empty", async () => {
+  vi.spyOn(HTMLMediaElement.prototype, "load").mockReturnValue();
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue();
+  vi.spyOn(HTMLMediaElement.prototype, "play").mockRejectedValue(new DOMException("no sound", "NotSupportedError"));
+  const parts = [{ id: "a", ask: "One.", input: "text", listen: true }, { id: "b", ask: "Two.", input: "speech", recordings: ["r1"], takes: 3, final: "" }];
+  const nexus = fakeNexus({ exercise: { ...DETAIL.exercise, diagnostic: true }, submission: null, targetLanguage: "en-US", speech: { language: "en-US", models: [] } }, JSON.stringify({ parts }));
+  mockConvertFileSrc("windows");
+  render(page());
+  fireEvent.click(await screen.findByRole("tab", { name: "Work" }));
+  await button("Listen");
+  expect(screen.queryByRole("button", { name: "I can't hear it" })).toBeNull();
+  await press("Listen");
+  await press("I can't hear it");
+  const report = { part: "a", verdict: "unheard" as const, void: ["a"] };
+  nexus.change({ reports: [report] });
+  await nexus.end({ kind: "done", value: report } as unknown as FlowMessage<"submission">);
+  expect((await screen.findByText("Void")).title).toMatch(/could not be played or recorded/);
+  await press("Finish diagnostic");
   expect((await screen.findByRole("dialog")).textContent).not.toContain("is empty");
 });
 

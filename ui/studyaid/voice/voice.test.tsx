@@ -12,6 +12,7 @@ import { queryClient } from "../data/query";
 import i18n from "../i18n";
 import { DictatedBox } from "./Dictated";
 import { SpokenBox } from "./SpokenBox";
+import { isEnough, spokenOf, Take, type Said } from "./Take";
 import { voicesFor } from "./voices";
 
 beforeAll(() => i18n.changeLanguage("en"));
@@ -88,6 +89,40 @@ test("a recording the server did not get is sent again when asked", async () => 
   expect(asked).toEqual(["start_recording", "stop_recording", "stop_recording"]);
   expect(box("answer").value).toBe("Well, I missed it.");
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("a take is said three times at most and never holds the student: the last one goes, also with nothing understood", async () => {
+  let count = 0;
+  const { press } = await open(() => ({ recording: `r${++count}`, heard: count === 1 ? heard : null, path: "" }));
+  cleanup();
+  let last: Said | null = null;
+  function One() {
+    const [said, setSaid] = useState<Said | null>(null);
+    last = said;
+    return <Take language="en-GB" said={said} onSaid={setSaid} unable="nothing records here" />;
+  }
+  render(
+    <I18nextProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>
+        <One />
+      </QueryClientProvider>
+    </I18nextProvider>,
+  );
+  await press("Record");
+  await press("Stop");
+  screen.getByText("I missed it.");
+  expect(isEnough(last)).toBe(true);
+  await press("Say it again");
+  await press("Stop");
+  screen.getByText(/I understood nothing\. Say it again/);
+  expect(isEnough(last)).toBe(false);
+  await press("Say it again");
+  await press("Stop");
+  screen.getByText(/not held against you/);
+  expect(isEnough(last)).toBe(true);
+  expect(spokenOf(last!)).toMatchObject({ recordings: ["r3"], takes: 3 });
+  for (const gone of ["Record", "Say it again"]) expect(screen.queryByRole("button", { name: gone })).toBeNull();
+  expect(screen.queryByText("nothing records here")).toBeNull();
 });
 
 test("every language has its first voice before any has its second, and what is paused comes last", () => {

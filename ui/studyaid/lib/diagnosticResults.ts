@@ -3,8 +3,9 @@
 
 import type { DiagnosticResult } from "studyaid-client/api";
 
-/** The counts of "7 of 10 right, 1 partly, 2 left blank" (the Work tab words them). */
-export function resultsSummary(results: readonly DiagnosticResult[]): { right: number; total: number; partly: number; blank: number } {
+/** The counts of "7 of 10 right, 1 partly, 2 left blank" (the Work tab words them), without what could not be heard. */
+export function resultsSummary(all: readonly DiagnosticResult[]): { right: number; total: number; partly: number; blank: number } {
+  const results = all.filter((r) => (r.kind === "choice" ? !r.void : r.grade !== "void"));
   const right = results.filter((r) => (r.kind === "choice" ? r.chosen === r.correct : r.grade === "met")).length;
   const partly = results.filter((r) => r.kind === "open" && r.grade === "partly").length;
   const blank = results.filter((r) => (r.kind === "choice" ? r.chosen === null : r.grade === "blank")).length;

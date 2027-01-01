@@ -1,27 +1,82 @@
+import speakerIcon from "@fluentui/svg-icons/icons/speaker_2_16_regular.svg?raw";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { TextBox } from "../../../common/TextBox";
-import { SpokenBox } from "../../voice/SpokenBox";
+import { Button } from "../../../common/Button";
+import { Icon } from "../../../common/Icon";
+import { api, media } from "../../data/client";
+import { saySystem } from "../../lib/systemVoice";
+import { isStopped, playSound } from "../../voice/sound";
+import { Take } from "../../voice/Take";
 import { useExercise } from "../contracts";
+import { Unheard } from "../submission/Report";
+import { HeardText } from "./HeardText";
 import { PartCard, type PartProps } from "./PartCard";
 
-/** An answer said aloud, in the language of the course: its text, which the student corrects, and its recordings. */
+/** An answer said aloud: a take, as it was understood. One said from memory is practice: nobody grades it, and how it is
+ * said can be heard once the student said it. */
 export function SpeechPart({ part, onChange, readOnly }: PartProps) {
-  const { t } = useTranslation("exercise");
-  const { targetLanguage } = useExercise().detail;
-  const write = (final: string) => onChange((part) => ({ ...part, final }));
-  const box = { "aria-label": t("work.answerLabel", { part: part.id }), placeholder: t(targetLanguage ? "work.speech.placeholder" : "work.answerPlaceholder"), value: part.final, readOnly };
+  const { t, i18n } = useTranslation("exercise");
+  const { closed, detail } = useExercise();
+  const { speech, targetLanguage } = detail;
+  const { final, recordings = [], takes = 0 } = part;
+  const practice = !!speech?.models.includes(part.id);
+  const [path, setPath] = useState<string>();
+  const [heard, setHeard] = useState(false);
   return (
     <PartCard part={part}>
-      {targetLanguage ? (
-        <SpokenBox
-          {...box}
-          language={targetLanguage}
-          onChange={write}
-          onRecorded={(recording) => onChange((part) => ({ ...part, recordings: [...new Set([...(part.recordings ?? []), recording])] }))}
-        />
-      ) : (
-        <TextBox {...box} onChange={(event) => write(event.target.value)} />
-      )}
+      {practice && !closed && <p className="part-hint">{t("take.fromMemory")}</p>}
+      {readOnly && !takes && <p className="part-hint">{t("work.notAnswered")}</p>}
+      <Take
+        language={speech?.language ?? targetLanguage ?? i18n.language}
+        said={takes ? { recording: recordings.at(-1) ?? "", seconds: 0, text: final, takes, path } : null}
+        readOnly={readOnly}
+        unable={<Unheard part={part.id} what="say" />}
+        onSaid={({ recording, text, takes, path }) => {
+          setPath(path);
+          onChange((part) => ({ ...part, recordings: [recording], takes, final: text }));
+        }}
+      >
+        {practice && (takes > 0 || closed) && <Model part={part.id} onHeard={() => setHeard(true)} />}
+      </Take>
+      {practice && (heard || closed) && <HeardText part={part.id} />}
     </PartCard>
+  );
+}
+
+/** How it is said. */
+function Model({ part, onHeard }: { part: string; onHeard: () => void }) {
+  const { t } = useTranslation("exercise");
+  const { detail, flush } = useExercise();
+  const { id } = detail.exercise;
+  const [problem, setProblem] = useState<string | null>(null);
+  const play = async () => {
+    setProblem(null);
+    try {
+      // The server gives it once it has the take.
+      await flush();
+    } catch (error) {
+      return setProblem((error as Error).message);
+    }
+    onHeard();
+    try {
+      await playSound(media.part(id, part));
+    } catch (error) {
+      if (isStopped(error)) return;
+      const said = await api.heardPart(id, part).then(({ text, language }) => saySystem(text, language), () => false);
+      if (!said) setProblem(t("work.heard.unplayable"));
+    }
+  };
+  return (
+    <>
+      <Button className="button button-small" onClick={() => void play()}>
+        <Icon svg={speakerIcon} small />
+        {t("take.model")}
+      </Button>
+      {problem && (
+        <p role="alert" className="part-bad">
+          {problem}
+        </p>
+      )}
+    </>
   );
 }

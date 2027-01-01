@@ -86,7 +86,7 @@ export function Take(props: {
               </p>
             </>
           ) : (
-            <p>{t(left > 0 ? "take.nothing" : "take.nothingLast")}</p>
+            <p>{t(readOnly ? "speak.nothingSaid" : left > 0 ? "take.nothing" : "take.nothingLast")}</p>
           )}
         </div>
       )}
@@ -125,9 +125,9 @@ export function Take(props: {
             </span>
           </>
         )}
+        {said && idle && !readOnly && !without && left > 0 && <span className="take-quiet">{t("take.left", { count: left })}</span>}
         {said?.path && idle && <PlayBack key={said.path} path={said.path} />}
         {idle && children}
-        {said && idle && !readOnly && !without && left > 0 && <span className="take-quiet">{t("take.left", { count: left })}</span>}
         {(without === "missing" || (problem?.closed && whisper === "here")) && !readOnly && props.unable}
       </div>
     </div>

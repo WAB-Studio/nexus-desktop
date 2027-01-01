@@ -31,11 +31,13 @@ export function ResultsSummary({ results, error, onRetry }: { results?: Diagnost
   );
 }
 
-const TONE = { met: "part-good", partly: "part-unsure", not_met: "part-bad", blank: "", pending: "", ungraded: "" };
+const TONE = { met: "part-good", partly: "part-unsure", not_met: "part-bad", blank: "", pending: "", ungraded: "", void: "" };
 
 /** An open answer's grade and what was asked of it. */
 export function OpenResult({ result: { grade, criteria } }: { result: Extract<DiagnosticResult, { kind: "open" }> }) {
   const { t } = useTranslation("catalog");
+  // It counts for nothing, which the part says.
+  if (grade === "void") return null;
   return (
     <div className="part-after rise">
       {grade === "pending" ? <Saving>{t("grades.pending")}</Saving> : <p className={`part-grade ${TONE[grade]}`}>{t(`grades.${grade}`)}</p>}

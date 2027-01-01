@@ -67,8 +67,6 @@ function Sound({ example, view, language }: { example: SoundExample; view?: Soun
     queryFn: () => api.recording(recording!),
     enabled: !!recording,
     staleTime: Infinity,
-    // Without it, the word is said all the same.
-    meta: { inlineError: true },
   });
   if (!view) return <Skeleton shape="cards" count={1} />;
   const symbol = (language && symbolIn(view.symbols, language)) || Object.values(view.symbols)[0];

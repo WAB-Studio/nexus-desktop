@@ -1,15 +1,20 @@
 // What the student reports as badly posed, a part or the exercise, once each and before submitting: another agent judges
 // it while they go on.
+import muteIcon from "@fluentui/svg-icons/icons/mic_off_16_regular.svg?raw";
+import deafIcon from "@fluentui/svg-icons/icons/speaker_mute_16_regular.svg?raw";
 import reportIcon from "@fluentui/svg-icons/icons/error_circle_20_regular.svg?raw";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { MAIN_PART } from "studyaid-client/exercise";
 import type { FlowArgs } from "studyaid-client/flows";
 import { flowValue, watchedValue, type FlowInfo } from "../../../api/studyaid";
 import { Button, Spinner } from "../../../common/Button";
 import { Dialog } from "../../../common/Dialog";
+import { Icon } from "../../../common/Icon";
 import { Menu, type MenuItem } from "../../../common/Menu";
 import { TextBox } from "../../../common/TextBox";
+import { useConfirm } from "../../../common/useConfirm";
 import { ActionError } from "../../common/ActionError";
 import { StudyMarkdown } from "../../common/StudyMarkdown";
 import { keys } from "../../data/client";
@@ -19,6 +24,39 @@ import { useExercise } from "../contracts";
 import "./submission.css";
 
 const MAX_NOTE = 500;
+
+/** What the part plays cannot be heard on this PC, or what it asks to say cannot be recorded: it is void at once, and
+ * nobody reviews it. Of `MAIN_PART`, the whole exercise is, and closes: that is asked first. */
+export function Unheard({ part, what }: { part: string; what: "listen" | "say" }) {
+  const { t } = useTranslation(["exercise", "catalog", "translation"]);
+  const { exercise, submission, reports } = useExercise().detail;
+  const queries = useQueryClient();
+  const { ask, dialog } = useConfirm();
+  const tell = useMutation({
+    mutationFn: () => flowValue("part-report", { exerciseId: exercise.id, part, unheard: true }),
+    onSuccess: () => queries.invalidateQueries({ queryKey: keys.exercise(exercise.id), exact: true }),
+    meta: { inlineError: true },
+  });
+  const can = exercise.status === "in_progress" && (exercise.diagnostic || submission?.state === "none") && !voidedBy(reports, part);
+  if (!can) return null;
+  const name = t(`report.unheard.${what}`);
+  const whole = part === MAIN_PART;
+  const press = () =>
+    whole
+      ? ask({ title: name, description: t("studyaid.view.unheardExercise", { ns: "translation" }), confirm: t("uiLabels.closeExercise", { ns: "catalog" }), onConfirm: () => tell.mutate() })
+      : tell.mutate();
+  return (
+    <div className="unheard rise">
+      {dialog}
+      <Button className="button button-small" pending={tell.isPending} onClick={press}>
+        <Icon svg={what === "listen" ? deafIcon : muteIcon} small />
+        {name}
+      </Button>
+      {!whole && <p>{t("report.unheard.hint")}</p>}
+      {tell.error && <ActionError>{tell.error.message}</ActionError>}
+    </div>
+  );
+}
 
 /** One report: of `part`, or of the exercise without one. `item`, how it is asked for; none when it no longer can be. */
 function useReport(part?: string) {
