@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TrackMastery } from "studyaid-client/community";
 import { useMedia } from "../../common/useMedia";
@@ -7,6 +7,7 @@ import { useEarned } from "../capybara/useEarned";
 import { useCurriculum, useCurriculumProgress } from "../curriculum/useCurriculum";
 import { coursesDone, topicsMastered } from "../lib/earned";
 import { COLORS, trackColor } from "../lib/trackColor";
+import "./water.css";
 
 const PHONE = "(max-width: 44em)";
 
@@ -20,6 +21,7 @@ export function Pond() {
   const courses = useMemo(() => curriculum && progress && coursesDone(curriculum, progress), [curriculum, progress]);
   const fresh = useEarned("topics", topics);
   const grew = useEarned("grown", courses).length > 0;
+  const [told, setTold] = useState(false);
   if (!curriculum || !topics || !courses) return <div className="pond" />;
   const tracks = curriculum.tracks.map(({ id }) => ({
     color: trackColor(curriculum, id),
@@ -30,7 +32,9 @@ export function Pond() {
       <Capybara
         scene="pond"
         of={{ tracks, fresh, courses: courses.length, grew, narrow }}
-        seen={!fresh.length && !grew}
+        // Made again for another width, it has told it already.
+        seen={told || (!fresh.length && !grew)}
+        onEnd={() => setTold(true)}
         daylight
         label={t("studyaid.view.pond", { count: topics.length })}
       />

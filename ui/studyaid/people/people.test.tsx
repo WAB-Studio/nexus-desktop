@@ -150,17 +150,19 @@ test("the postcard says only what is ticked", async () => {
   const pen = { clearRect: () => (drawn = []), fillText: (text: string) => drawn.push(text), measureText: () => ({ width: 1 }) };
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(pen as never);
   Object.defineProperty(document, "fonts", { value: { ready: Promise.resolve() }, configurable: true });
-  const course = (track: string) => ({ track, level: 1, name: track, units: [], outline: [], after: [], alongside: [] });
+  const topics = (...ids: string[]) => ids.map((id) => ({ id, name: id, requires: [], related: [] }));
+  const course = (track: string, ...ids: string[]) => ({ track, level: 1, name: track, units: [{ id: track, name: track, topics: topics(...ids) }], outline: [], after: [], alongside: [] });
+  const done = (phase: string) => ({ done: true, placed: phase === "placed", phase, worked: [] });
   open("/me", {
     "/api/community/me": { ...mine(false), tracks: ["sql", "paused"].map((track) => ({ track, card: { ...card, name: track }, published: null })) },
-    "/api/curriculum": { tracks: [{ id: "sql", active: true }, { id: "paused", active: false }], courses: [course("sql"), course("go")] },
-    "/api/curriculum/progress": { tracks: {}, courses: { "sql/1": { progress: 1 }, "go/1": { progress: 0.9 } }, topics: { a: { phase: "mastered" }, b: { phase: "review" } } },
+    "/api/curriculum": { tracks: [{ id: "sql", active: true }, { id: "paused", active: false }], courses: [course("sql", "a", "b"), course("go", "c")] },
+    "/api/curriculum/progress": { tracks: {}, courses: {}, topics: { a: done("mastered"), b: done("review"), c: done("placed") } },
   });
   const text = (key: string, count?: number) => i18n.t(`studyaid.view.postcard.${key}`, { count });
   fireEvent.click(await screen.findByRole("button", { name: text("title") }));
-  await waitFor(() => expect(drawn).toEqual(["Ana Ruiz", text("studies"), "sql", "1", text("mastered", 1), "1", text("finished", 1)]));
+  await waitFor(() => expect(drawn).toEqual(["Ana Ruiz", text("studies"), "sql", "2", text("mastered", 2), "1", text("finished", 1)]));
   fireEvent.click(screen.getByLabelText("@ana"));
   fireEvent.click(screen.getByLabelText(text("studies")));
   fireEvent.click(screen.getByLabelText(`1 ${text("finished", 1)}`));
-  await waitFor(() => expect(drawn).toEqual(["@ana", "1", text("mastered", 1)]));
+  await waitFor(() => expect(drawn).toEqual(["@ana", "2", text("mastered", 2)]));
 });

@@ -1,12 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PersonWithPaths, StudyingNow } from "studyaid-client/community";
+import { useMedia } from "../../common/useMedia";
 import { Capybara } from "../capybara/Capybara";
 import { useUnseen } from "../capybara/useUnseen";
 import { api, keys } from "../data/client";
 import { initials, sourceOf } from "./Art";
 import { useMyCommunity } from "./useCommunity";
+import "./water.css";
 
 const POLL_MS = 30_000;
 const SEATS = 6;
@@ -20,7 +22,10 @@ export function River({ people }: { people: PersonWithPaths[] | undefined }) {
     useMemo(() => me !== undefined ? people?.filter(({ handle }) => handle !== me?.handle).flatMap(({ paths }) => paths.map(({ id }) => id)) : undefined, [people, me]),
   );
   const [met, setMet] = useState(false);
-  const { data: studying = [] } = useQuery({ queryKey: keys.studying, queryFn: api.studying, enabled: !!me?.on && me.company, refetchInterval: POLL_MS });
+  const together = !!me?.on && me.company;
+  const { data } = useQuery({ queryKey: keys.studying, queryFn: api.studying, enabled: together, refetchInterval: POLL_MS });
+  // What was read before they turned it off stays in the cache.
+  const studying = (together && data) || [];
   if (fresh.length > 0 && !met) return <Capybara scene="heads" count={Math.min(HEADS, fresh.length)} onEnd={() => setMet(true)} />;
   return studying.length > 0 && <Together people={studying} />;
 }
@@ -30,6 +35,9 @@ function Together({ people }: { people: StudyingNow[] }) {
   const { t, i18n } = useTranslation();
   const [seats, setSeats] = useState<(string | null)[]>(() => people.slice(0, SEATS).map(({ handle }) => handle));
   const [arriving, setArriving] = useState<number[]>([]);
+  const motionless = useMedia("(prefers-reduced-motion: reduce)");
+  // Back from another view, they are all there.
+  useEffect(() => () => setArriving([]), []);
   const here = seats.map((handle) => (people.some((person) => person.handle === handle) ? handle : null));
   const waiting = people.filter(({ handle }) => !here.includes(handle)).map(({ handle }) => handle);
   const next = Array.from({ length: SEATS }, (_, i) => here[i] ?? waiting.shift() ?? null);
@@ -44,7 +52,7 @@ function Together({ people }: { people: StudyingNow[] }) {
   const names = new Intl.ListFormat(i18n.language).format(people.map(({ name }) => name));
   return (
     <div className="river">
-      <Capybara scene="together" of={{ seats: sat, arriving }} phase="float" label="" />
+      <Capybara scene="together" of={{ seats: sat, arriving: motionless ? [] : arriving }} phase="float" label="" />
       <p>{t("studyaid.view.studying", { names, count: people.length })}</p>
     </div>
   );

@@ -64,7 +64,7 @@ export function ProgramMap({ program, data, progress, states, inFocus, onAbout }
           </span>
         ))}
       {map.cards.map((card) => (
-        <MapCard key={courseKey(card.course)} card={card} data={data} progress={progress} states={states} onAbout={onAbout} swims={at && card.course === current ? { at, from: done } : undefined} />
+        <MapCard key={courseKey(card.course)} card={card} data={data} progress={progress} states={states} onAbout={onAbout} swims={at && card.course === current && (!done || leapt) ? { at, from: done } : undefined} />
       ))}
       <svg className="map-links" width={map.w} height={map.h} aria-hidden>
         <defs>

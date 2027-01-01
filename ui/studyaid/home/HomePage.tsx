@@ -31,13 +31,9 @@ import { WhatsNew } from "./WhatsNew";
 
 /** The exercises on a line, and beside them the week, the courses and the news; for a new student, the welcome. */
 export default function HomePage() {
-  const { t } = useTranslation("home");
   const curriculum = useCurriculum();
   const { data: exercises } = useExercises();
   const designer = useDesignerState();
-  const { data: queue } = useGeneration();
-  const title = useRef<HTMLHeadingElement>(null);
-  const { place, ending, onEnd, until, news, unsent, wears, units } = useCapybara();
 
   // A new student's plan is being built until it has exercises: the designer proposes one course after another.
   const empty = exercises && exercises.open.length + exercises.closedTotal === 0;
@@ -49,6 +45,15 @@ export default function HomePage() {
     );
   const building = designer.busy || designer.data?.proposal || designer.data?.profileProposal;
   if (curriculum.data && (curriculum.data.tracks.length === 0 || (empty && building))) return <Welcome />;
+  return <Home />;
+}
+
+function Home() {
+  const { t } = useTranslation("home");
+  const { data: exercises } = useExercises();
+  const { data: queue } = useGeneration();
+  const title = useRef<HTMLHeadingElement>(null);
+  const { place, ending, onEnd, until, news, unsent, wears, units } = useCapybara();
 
   // They are written by themselves: asking is for when there is nothing to work on, nor on its way.
   const nothing = exercises && !exercises.open.some(({ onHold }) => !onHold);
@@ -64,7 +69,7 @@ export default function HomePage() {
           </div>
           <UsageLimit until={until}>{place === "sun" && <Capybara scene="sun" phase={ending ? undefined : "bask"} onEnd={onEnd} />}</UsageLimit>
           <WhatsNew lines={news.lines} brought={place === "box"} onClose={() => (news.close(), title.current?.focus())} />
-          {place === "raft" && <Unsent count={unsent} />}
+          {unsent > 0 && <Unsent count={unsent} raft={place === "raft"} />}
           <LostWork />
           <ReviewsToday />
           <YearOffered />

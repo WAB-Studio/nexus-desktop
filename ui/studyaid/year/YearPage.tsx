@@ -9,7 +9,8 @@ import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
 import { useMedia } from "../../common/useMedia";
 import { Capybara } from "../capybara/Capybara";
-import { formatMinutes, shortDate } from "../lib/time";
+import i18n from "../i18n";
+import { formatMinutes, localDate } from "../lib/time";
 import { useYear, YEAR_OPENED } from "./useYear";
 import "./year.css";
 
@@ -37,20 +38,18 @@ interface Stop {
 /** From three to seven: what there is too little of is not told. */
 function stopsOf(t: TFunction<"translation", "studyaid.view.year">, year: number, facts: YearFacts): Stop[] {
   const { exercises, minutes, topics, courses, busiestWeek: week, mostWorked: worked } = facts;
-  const weeks = week && new Date(`${week.start}T00:00`);
-  const last = weeks && new Date(weeks.getFullYear(), weeks.getMonth(), weeks.getDate() + 6);
+  const days = new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "short" });
+  const sunday = (monday: Date) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
   return [
     { title: t("title", { year }) },
     { title: t("exercises", { count: exercises }), lines: minutes === null ? [] : [t("minutes", { time: formatMinutes(minutes) })] },
     ...(topics === null ? [] : [{ title: t("topics", { count: topics }) }]),
     ...(courses === null ? [] : [{ title: t("courses", { count: courses.length }), lines: courses }]),
-    ...(week && last ? [{ title: t("week"), lines: [`${shortDate(week.start)} – ${shortDate(dayOf(last))}`, formatMinutes(week.minutes)] }] : []),
+    ...(week ? [{ title: t("week"), lines: [days.formatRange(localDate(week.start), sunday(localDate(week.start))), formatMinutes(week.minutes)] }] : []),
     ...(worked ? [{ title: t("worked"), lines: [worked.topic, t("exercises", { count: worked.exercises })] }] : []),
     { title: String(year + 1) },
   ];
 }
-
-const dayOf = (date: Date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, "0")).join("-");
 
 function River({ year, facts }: { year: number; facts: YearFacts }) {
   const { t } = useTranslation("translation", { keyPrefix: "studyaid.view.year" });
@@ -58,17 +57,17 @@ function River({ year, facts }: { year: number; facts: YearFacts }) {
   const stops = stopsOf(t, year, facts);
   /** Where it is, and the way it goes there: down the river, or at once. */
   const [{ at, from }, setPlace] = useState<{ at: number; from?: string }>({ at: 0 });
-  const title = useRef<HTMLHeadingElement>(null);
+  const says = useRef<HTMLDivElement>(null);
   const go = (to: number) => {
     setPlace({ at: to, from: to > at ? `go${to}` : `rest${to + 1}` });
-    title.current!.focus();
+    says.current!.focus();
   };
-  const { title: says, lines = [] } = stops[at];
+  const { title, lines = [] } = stops[at];
   return (
     <div className="year">
-      <div className="year-says">
-        <h1 ref={title} tabIndex={-1} key={at} className="rise">
-          {says}
+      <div ref={says} tabIndex={-1} className="year-says">
+        <h1 key={at} className="rise">
+          {title}
         </h1>
         {lines.map((line) => (
           <p key={line} className="rise">

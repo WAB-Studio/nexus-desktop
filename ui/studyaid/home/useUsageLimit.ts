@@ -7,5 +7,8 @@ import { useNow } from "../lib/useNow";
 export function useUsageLimit() {
   const [until, setUntil] = useState<number | null>(null);
   useEffect(() => follow(usageLimit, onUsageLimit, setUntil), []);
-  return useNow(Boolean(until), 15_000) < (until ?? 0) ? until : null;
+  // Nobody says anything at the hour itself.
+  const now = useNow(until !== null, 15_000);
+  if (until !== null && until <= now) setUntil(null);
+  return until !== null && until > now ? until : null;
 }

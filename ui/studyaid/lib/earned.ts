@@ -33,10 +33,11 @@ export function coursesDone(data: Curriculum, progress: CurriculumProgress): (Ea
     .map((course) => ({ id: courseKey(course), units: course.units.length, by: lastOn(course.units.flatMap(({ topics }) => topics), progress) }));
 }
 
-/** The topics mastered by studying, the first worked on first. */
+/** The topics mastered by studying, the first worked on first; as the server counts them for others. */
 export const topicsMastered = (data: Curriculum, progress: CurriculumProgress): (Earned & { track: string })[] =>
   data.courses
-    .flatMap(({ track, units }) => units.flatMap(({ topics }) => topics.map((topic) => ({ track, topic }))))
+    .filter(({ archived }) => !archived)
+    .flatMap(({ track, units }) => units.flatMap(({ topics }) => topics.filter(({ retired }) => !retired).map((topic) => ({ track, topic }))))
     .filter(({ topic }) => ["mastered", "review"].includes(progress.topics[topic.id]?.phase ?? ""))
     .map(({ track, topic }) => ({ id: topic.id, track, by: lastOn([topic], progress), since: progress.topics[topic.id].worked.at(-1)?.date ?? "" }))
     .sort((a, b) => a.since.localeCompare(b.since));

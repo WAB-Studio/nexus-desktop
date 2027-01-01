@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { useId, useMemo, type CSSProperties, type ReactNode } from "react";
+import { useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { AppNotification, NotificationType } from "studyaid-client/api";
@@ -86,6 +86,8 @@ export function NewsPanel() {
   // The newest proposal, by when: the server counts its news from 1 again.
   const proposal = items.find(({ type }) => type === "syllabus_proposal")?.ts;
   const brought = useUnseen("courier", useMemo(() => (empty ? undefined : proposal ? [proposal] : []), [empty, proposal]));
+  // Its line may be drawn again, after a reconnection.
+  const [left, setLeft] = useState(false);
   // «5 min ago» goes on by itself.
   useNow(items.length > 0, 30_000);
   if (empty) return null;
@@ -99,7 +101,7 @@ export function NewsPanel() {
       </div>
       <ul className="news rise-list">
         {items.map((news) => (
-          <News key={`${news.id} ${news.ts}`} news={news} brought={brought.includes(news.ts)} />
+          <News key={`${news.id} ${news.ts}`} news={news} bird={brought.includes(news.ts) && <Capybara scene="courier" priority={-1} waiting="nothing" seen={left} onEnd={() => setLeft(true)} label="" />} />
         ))}
       </ul>
     </section>
@@ -109,8 +111,8 @@ export function NewsPanel() {
 /** `$…$` with something in it, neither a price nor two shell variables: outside its exercise nothing says if it writes maths. */
 const MATH = /\$(?!\d)[^$\n]+?(?<!\s)\$(?!\d)/;
 
-/** `brought`: by the bird, now. */
-function News({ news, brought }: { news: AppNotification; brought: boolean }) {
+/** `bird`: it brought it now. */
+function News({ news, bird }: { news: AppNotification; bird: ReactNode }) {
   const { t } = useTranslation("settings");
   const { type, ts, exerciseId, track, text } = news;
   const said = sentence(t, news);
@@ -118,7 +120,7 @@ function News({ news, brought }: { news: AppNotification; brought: boolean }) {
   return (
     <li style={{ "--tone": `var(--color-${TONES[type]})` } as CSSProperties}>
       <div className="news-head">
-        {brought && <Capybara scene="courier" priority={-1} waiting="nothing" label="" />}
+        {bird}
         <span className="news-label">{type === "work_reviewed" ? reviewed(news) : t(`notifications.label.${type}`)}</span>
         {!said && exerciseId && (
           <Link to={`/exercises/${exerciseId}`} className="news-exercise">

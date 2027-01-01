@@ -1,15 +1,17 @@
 // The home has one capybara, in one place at a time: where, and what it has to tell there.
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Curriculum } from "studyaid-client/api";
-import { useEarned } from "../capybara/useEarned";
+import { keep, kept } from "../../common/kept";
+import { useEarned, useEarnedElsewhere } from "../capybara/useEarned";
 import { useUnseen } from "../capybara/useUnseen";
 import { useCurriculum, useCurriculumProgress } from "../curriculum/useCurriculum";
 import { api, keys } from "../data/client";
 import { useUnsavedFiles } from "../exercise/files";
 import { underWay, useGeneration } from "../generation/useGeneration";
-import { coursesDone, lastStudied } from "../lib/earned";
+import { coursesDone, lastStudied, topicsMastered, unitsDone } from "../lib/earned";
 import { localDate } from "../lib/time";
+import { isLost } from "./LostWork";
 import { useExercises } from "./useExercises";
 import { useUsageLimit } from "./useUsageLimit";
 import { useWhatsNew } from "./useWhatsNew";
@@ -42,6 +44,21 @@ const ENDS: Place[] = ["sun", "dive"];
 const DAY_MS = 24 * 60 * 60_000;
 const AWAY_DAYS = 4;
 const NEAR_DAYS = 7;
+/** What had its place once: a version, a track's date. */
+const TOLD = "studyaid.home.told";
+const LAST_HERE = "studyaid.home.last";
+
+const isLongAgo = (at: number) => Date.now() - at > AWAY_DAYS * DAY_MS;
+
+/** When the home was on this screen before now: they may have been at an exercise that is not closed. */
+function useLastHere() {
+  const [last, setLast] = useState<number | null>(null);
+  useEffect(() => {
+    setLast(kept<number>(LAST_HERE));
+    keep(LAST_HERE, Date.now());
+  }, []);
+  return last;
+}
 
 /** `has`: where it has something to tell. */
 export function usePlace(has: Record<Place, boolean>) {
@@ -75,26 +92,38 @@ export function useCapybara() {
   const until = useUsageLimit();
   const news = useWhatsNew();
 
-  const done = useMemo(() => curriculum && progress && coursesDone(curriculum, progress), [curriculum, progress]);
+  const earned = useMemo(
+    () => curriculum && progress && { courses: coursesDone(curriculum, progress), units: unitsDone(curriculum, progress), topics: topicsMastered(curriculum, progress) },
+    [curriculum, progress],
+  );
+  const done = earned?.courses;
   const finished = useEarned("courses", done)[0];
+  useEarnedElsewhere(useMemo(() => earned && { ...earned, grown: earned.courses }, [earned]));
   const last = curriculum && progress && lastStudied(curriculum, progress);
-  const away = !!last && Date.now() - Date.parse(last) > AWAY_DAYS * DAY_MS;
+  const here = useLastHere();
+  const away = !!last && !!here && isLongAgo(Date.parse(last)) && isLongAgo(here);
   const back = useUnseen("away", useMemo(() => progress && (away ? [last] : []), [progress, away, last]));
-  const near = useUnseen("dates", useMemo(() => curriculum && nearDates(curriculum), [curriculum]));
-  const unsent = files.filter(({ state }) => state !== "waiting").length;
+  const near = curriculum ? nearDates(curriculum) : [];
+  const [told] = useState(() => kept<string[]>(TOLD) ?? []);
+  const unsent = files.filter((file) => file.state !== "waiting" && !isLost(file)).length;
   const wears = costume();
 
   const { place, ending, onEnd } = usePlace({
     family: !!finished,
     leaves: back.length > 0,
-    box: !!news.lines && news.fresh,
+    box: !!news.lines && !told.includes(news.version!),
     sun: !!until,
     raft: unsent > 0,
     dive: written > 0 && !!exercises?.open.every(({ onHold }) => onHold),
     dressed: !!wears,
-    headband: near.length > 0,
+    headband: near.some((date) => !told.includes(date)),
     week: !!week?.tracks.length,
   });
+  // Only once it is their turn.
+  const tells = (place === "box" ? [news.version!] : place === "headband" ? near : []).join("\n");
+  useEffect(() => {
+    if (tells) keep(TOLD, [...new Set([...(kept<string[]>(TOLD) ?? []), ...tells.split("\n")])]);
+  }, [tells]);
   return { place, ending, onEnd, until, news, unsent, wears, units: done?.find(({ id }) => id === finished)?.units };
 }
 export type HomeCapybara = ReturnType<typeof useCapybara>;

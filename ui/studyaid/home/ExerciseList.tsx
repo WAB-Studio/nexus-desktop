@@ -161,7 +161,7 @@ function ClosedExercise({ exercise, stale }: { exercise: ListedExercise; stale: 
   const names = useExerciseNames(exercise);
   return (
     <li className="exercise-closed" style={colored(useTrackColor(exercise.track))} data-stale={stale || undefined}>
-      <span className="exercise-check" data-paw={!exercise.void || undefined}>
+      <span className="exercise-check">
         <Icon svg={exercise.void ? checkIcon : pawPrint} small />
       </span>
       <Link to={`/exercises/${exercise.id}`}>

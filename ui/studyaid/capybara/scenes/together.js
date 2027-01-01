@@ -26,8 +26,8 @@ export default (() => {
       const bars = river.map(([, , w], i) => `<rect id="${u}-bar${i}" x="${-w / 2}" y="-10" width="${w}" height="20" rx="10" fill="${night ? N.dark : C.water}"/>`).join('');
       return night ? `<clipPath id="${u}-tile"><rect width="${W}" height="${H}" rx="72"/></clipPath><g clip-path="url(#${u}-tile)"><rect width="${W}" height="${H}" fill="${N.sky}"/>${[[90, 70], [585, 48], [850, 96], [1200, 52], [1680, 84]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="${N.lamp}"/>`).join('')}${each}<path id="${u}-top" fill="${N.water}"/>${bars}${faces}</g>`
         : `<clipPath id="${u}-cut"><path id="${u}-cutline"/></clipPath><g clip-path="url(#${u}-cut)">${each}</g><path id="${u}-top" fill="none" stroke="${C.water}" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>${bars}${faces}`; },
-    rig: ($, night) => { let start, come = 0; return t => {
-      start ??= t; come = Math.max(come, Math.min(1, (t - start) / 2.6)); // the easing is done below
+    rig: ($, night) => { let last, come = 0; return t => {
+      come = Math.min(1, come + (((t - (last ?? t)) % D + D) % D) / 2.6); last = t; // the easing is done below
       const here = SEATS.map((_, i) => !seats[i] ? 0 : arriving.includes(i) ? come : 1);
       // the surface swells a little round whoever is coming or going
       const wave = x => SEATS.reduce((a, [X], i) => { const k = here[i], d = (x - X) / 190; return k > 0 && k < 1 ? a - 9 * Math.sin(Math.PI * k) ** 2 * Math.cos(2 * Math.PI * (Math.abs(d) * .8 - k * 1.5)) * Math.exp(-d * d) : a; }, 0);

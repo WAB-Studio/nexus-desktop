@@ -4,7 +4,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { Course, Curriculum, CurriculumProgress, TopicProgress } from "studyaid-client/api";
 import { forgetKept } from "../../common/kept";
 import { coursesDone, topicsMastered, unitsDone } from "../lib/earned";
-import { useClosedHere, useEarned } from "./useEarned";
+import { useClosedHere, useEarned, useEarnedElsewhere } from "./useEarned";
 
 let flows: object[] = [];
 vi.mock("../data/live", () => ({ useRunningFlows: () => flows }));
@@ -49,6 +49,16 @@ test("a unit is news once, if the exercise that ended it was closed on this PC, 
   expect(news(both)).toEqual([]);
   close("three");
   expect(news({ ...both, "u2-b": done("three", 5) })).toEqual([]);
+});
+
+test("what another PC earned is not news here after an exercise closed here on the same topic", () => {
+  const topics = { "u1-a": done("theirs", 30) };
+  news(topics);
+  const both = { ...topics, "u1-b": done("theirs") };
+  const earned = { units: unitsDone(DATA, progress(both)) };
+  renderHook(() => useEarnedElsewhere(earned)).unmount();
+  close("mine");
+  expect(news({ ...topics, "u1-b": done("mine") })).toEqual([]);
 });
 
 test("the first time on a PC nothing is news, and what a diagnostic placed is not earned", () => {

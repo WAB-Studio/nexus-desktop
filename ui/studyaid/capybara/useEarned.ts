@@ -4,7 +4,7 @@ import { useEffect, useMemo } from "react";
 import { keep, kept } from "../../common/kept";
 import { useRunningFlows } from "../data/live";
 import type { Earned } from "../lib/earned";
-import { useUnseen } from "./useUnseen";
+import { markSeen, useUnseen } from "./useUnseen";
 
 const CLOSED = "studyaid.closedHere";
 const KEPT = 20;
@@ -19,10 +19,18 @@ export function useClosedHere() {
   }, [ids]);
 }
 
+/** Whether the last exercise on it was closed here, lately. */
+const isHere = ({ by }: Earned) => !!by && !!kept<string[]>(CLOSED)?.includes(by.id) && Date.now() - Date.parse(by.date) < RECENT_MS;
+
 /** Of what was earned, what is news. */
 export function useEarned(name: string, earned: Earned[] | undefined): string[] {
   const unseen = useUnseen(name, useMemo(() => earned?.map(({ id }) => id), [earned]));
-  const here = kept<string[]>(CLOSED) ?? [];
-  const isNews = ({ id, by }: Earned) => unseen.includes(id) && !!by && here.includes(by.id) && Date.now() - Date.parse(by.date) < RECENT_MS;
-  return earned?.filter(isNews).map(({ id }) => id) ?? [];
+  return earned?.filter((each) => unseen.includes(each.id) && isHere(each)).map(({ id }) => id) ?? [];
+}
+
+/** What was earned elsewhere until now, by its name: an exercise closed here later on the same topics does not make it news. */
+export function useEarnedElsewhere(earned: Record<string, Earned[]> | undefined) {
+  useEffect(() => {
+    for (const [name, facts] of Object.entries(earned ?? {})) markSeen(name, facts.filter((each) => !isHere(each)).map(({ id }) => id));
+  }, [earned]);
 }

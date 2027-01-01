@@ -1,0 +1,68 @@
+/* What is drawn in the profile and in the community: the postcard, the pond and the river. */
+/* The postcard: its drawing, and its text over it. */
+.postcard {
+  position: relative;
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.postcard .capybara {
+  --capybara-width: 100%;
+  aspect-ratio: 1200 / 630;
+}
+
+.postcard > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+
+.postcard-choices {
+  display: grid;
+  gap: var(--space-3);
+  margin-block-start: var(--space-5);
+}
+
+.postcard-choice {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  cursor: pointer;
+}
+
+/* The pond, its room kept until it is drawn. */
+.pond {
+  aspect-ratio: 2420 / 667;
+  border-radius: var(--radius-card);
+}
+
+.pond > .capybara {
+  --capybara-width: 100%;
+  height: 100%;
+}
+
+@media (max-width: 44em) {
+  .pond {
+    aspect-ratio: 1596 / 772;
+  }
+}
+
+.mastery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Who is studying now, in the same river. */
+.river > .capybara {
+  --capybara-width: 100%;
+}
+
+.river > p {
+  margin: var(--space-2) 0 0;
+  text-align: center;
+}

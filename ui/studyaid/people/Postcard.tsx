@@ -10,9 +10,10 @@ import { RadioGroup } from "../../common/RadioGroup";
 import { base64 } from "../../common/useAttachment";
 import { ActionError } from "../common/ActionError";
 import { useCurriculum, useCurriculumProgress } from "../curriculum/useCurriculum";
-import { courseShare } from "../lib/roadmap";
+import { coursesDone, topicsMastered } from "../lib/earned";
 import { Capybara } from "../capybara/Capybara";
 import { CARD, drawPostcard, pictureOf, type Said } from "./drawPostcard";
+import "./water.css";
 
 type Choice = "studies" | "mastered" | "finished";
 
@@ -35,8 +36,8 @@ export function Postcard({ profile, tracks, onClose }: Props) {
   // Theirs are also the paused ones and, published, those they no longer have.
   const active = curriculum?.tracks.filter((track) => track.active).map(({ id }) => id);
   const studies = tracks.filter(({ track }) => active?.includes(track)).map(({ card }) => card.name);
-  const mastered = Object.values(progress?.topics ?? {}).filter(({ phase }) => phase === "mastered").length;
-  const finished = curriculum?.courses.filter((course) => courseShare(course, progress) >= 1).length ?? 0;
+  const mastered = curriculum && progress ? topicsMastered(curriculum, progress).length : 0;
+  const finished = curriculum && progress ? coursesDone(curriculum, progress).length : 0;
   const counted = (choice: "mastered" | "finished", count: number) => ({ choice, count, label: t(`studyaid.view.postcard.${choice}`, { count }) });
   const counts = [counted("mastered", mastered), counted("finished", finished)].filter(({ count }) => count > 0);
   const heading = t("studyaid.view.postcard.studies");
