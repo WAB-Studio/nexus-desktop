@@ -18,6 +18,7 @@ import { Cover } from "./Art";
 import { ArtDialog, useDrawings } from "./ArtDialog";
 import { Person } from "./CommunityPage";
 import { PathCard, PathCards } from "./PathCards";
+import { Postcard } from "./Postcard";
 import { ProfileForm } from "./ProfileForm";
 import { useBlock, useMyChange, useMyCommunity } from "./useCommunity";
 import { Who } from "./Who";
@@ -53,8 +54,9 @@ export default function MePage() {
 }
 
 function Mine({ mine, profile }: { mine: MyCommunity; profile: NonNullable<MyCommunity["profile"]> }) {
-  const { t } = useTranslation("community");
+  const { t } = useTranslation(["community", "translation"]);
   const [editing, setEditing] = useState(false);
+  const [writing, setWriting] = useState(false);
   // In the address: the news that a drawing is ready opens it.
   const [params, setParams] = useSearchParams();
   const slot = ART_SLOTS.find((each) => each === params.get("art"));
@@ -83,6 +85,9 @@ function Mine({ mine, profile }: { mine: MyCommunity; profile: NonNullable<MyCom
         <Button className="button" onClick={() => setEditing(true)}>
           {t("edit")}
         </Button>
+        <Button className="button" onClick={() => setWriting(true)}>
+          {t("studyaid.view.postcard.title", { ns: "translation" })}
+        </Button>
       </Who>
       <Tracks tracks={mine.tracks} profile={profile} />
       {editing && (
@@ -90,6 +95,7 @@ function Mine({ mine, profile }: { mine: MyCommunity; profile: NonNullable<MyCom
           <ProfileForm saved={{ name, handle, line, on }} onClose={() => setEditing(false)} />
         </Dialog>
       )}
+      {writing && <Postcard profile={profile} tracks={mine.tracks} onClose={() => setWriting(false)} />}
       {slot && <ArtDialog key={slot} slot={slot} of={of} drawn={mine.drawn[slot]} onClose={() => setParams({}, { replace: true })} />}
     </article>
   );

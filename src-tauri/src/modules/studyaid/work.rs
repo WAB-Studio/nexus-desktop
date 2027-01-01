@@ -25,6 +25,9 @@ const EVERY: Duration = Duration::from_secs(60 * 60);
 const RETRY: Duration = Duration::from_secs(5 * 60);
 /// An item the server still offers just after it ran here waits this long: one that fails at once must not go round.
 const AGAIN: Duration = Duration::from_secs(60);
+/// The longest the server waits for a Claude that could not be asked (signed out, no connection), in minutes
+/// (`LONGEST_HOLD`): past it, a pause is the plan's limit.
+const LONGEST_HOLD: i64 = 30;
 
 #[derive(Default)]
 pub struct Work {
@@ -40,7 +43,7 @@ pub struct Work {
 #[serde(rename_all = "camelCase")]
 struct Offered {
     items: Vec<Value>,
-    /// ISO 8601: the student's Claude plan is at its limit until then.
+    /// ISO 8601: nothing is offered until then, as the student's Claude plan is at its limit or could not be asked.
     paused_until: Option<String>,
 }
 
@@ -101,6 +104,7 @@ impl Work {
         loop {
             if server.borrow_and_update().is_none() {
                 self.left.store(0, Ordering::Relaxed);
+                flows.limit.send_replace(None);
                 if server.changed().await.is_err() {
                     return;
                 }
@@ -153,6 +157,17 @@ impl Work {
             items,
             paused_until,
         } = backend.read(PATH).await?;
+        let paused_until = paused_until.and_then(|at| DateTime::parse_from_rfc3339(&at).ok());
+        let paused_until = paused_until.map(|at| at.to_utc());
+        flows.limit.send_if_modified(|limit| {
+            let now = match paused_until {
+                Some(at) if (at - Utc::now()).num_minutes() > LONGEST_HOLD => Some(at),
+                // It does not say which: what a task said stands.
+                Some(_) => *limit,
+                None => None,
+            };
+            std::mem::replace(limit, now) != now
+        });
         started.retain(|_, at| at.elapsed() < AGAIN);
         let waited = |item: &Value| item["waited"] == true;
         let (first, rest): (Vec<_>, Vec<_>) = items.into_iter().partition(waited);
@@ -174,8 +189,7 @@ impl Work {
         if again {
             return Ok(AGAIN);
         }
-        let paused_until = paused_until.and_then(|at| DateTime::parse_from_rfc3339(&at).ok());
-        let next = paused_until.map_or_else(|| next_day(Local::now()), |at| at.to_utc());
+        let next = paused_until.unwrap_or_else(|| next_day(Local::now()));
         // A minute more, so that a clock a little ahead of the server's is not told the same again.
         let next = (next - Utc::now()).to_std().unwrap_or_default() + Duration::from_secs(60);
         Ok(if paused_until.is_some() {

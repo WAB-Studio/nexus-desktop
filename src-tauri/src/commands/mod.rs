@@ -39,6 +39,7 @@ pub mod studyaid_files;
 pub mod studyaid_flows;
 pub mod studyaid_media;
 pub mod studyaid_voice;
+pub mod studyaid_whats_new;
 pub mod sync;
 pub mod test_mcp;
 pub mod tray;

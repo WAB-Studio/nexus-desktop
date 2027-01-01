@@ -141,3 +141,23 @@ test("the community shows everybody's paths, and copies any but one's own once i
   fireEvent.click(screen.getByRole("button", { name: i18n.t("path.adaptConfirm", { ns: "paths" }) }));
   await waitFor(() => expect(sent).toEqual([["POST", "/api/community/paths/hers/adapt", {}]]));
 });
+
+test("the postcard says only what is ticked", async () => {
+  let drawn: string[] = [];
+  const pen = { fillRect: () => (drawn = []), fillText: (text: string) => drawn.push(text), measureText: () => ({ width: 1 }) };
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(pen as never);
+  Object.defineProperty(document, "fonts", { value: { ready: Promise.resolve() }, configurable: true });
+  const course = (track: string) => ({ track, level: 1, name: track, units: [], outline: [], after: [], alongside: [] });
+  open("/me", {
+    "/api/community/me": { ...mine(false), tracks: [{ track: "sql", card, published: null }] },
+    "/api/curriculum": { tracks: [], courses: [course("sql"), course("go")] },
+    "/api/curriculum/progress": { tracks: {}, courses: { "sql/1": { progress: 1 }, "go/1": { progress: 0.9 } }, topics: { a: { phase: "mastered" }, b: { phase: "review" } } },
+  });
+  const text = (key: string, count?: number) => i18n.t(`studyaid.view.postcard.${key}`, { count });
+  fireEvent.click(await screen.findByRole("button", { name: text("title") }));
+  await waitFor(() => expect(drawn).toEqual(["Ana Ruiz", text("studies"), "SQL", "1", text("mastered", 1), "1", text("finished", 1)]));
+  fireEvent.click(screen.getByLabelText("@ana"));
+  fireEvent.click(screen.getByLabelText(text("studies")));
+  fireEvent.click(screen.getByLabelText(`1 ${text("finished", 1)}`));
+  await waitFor(() => expect(drawn).toEqual(["@ana", "1", text("mastered", 1)]));
+});

@@ -39,3 +39,9 @@ pub fn studyaid_stop_flow(flows: State<Arc<Flows>>, id: Uuid) {
 pub fn studyaid_flows(flows: State<Arc<Flows>>) -> Vec<FlowInfo> {
     flows.running()
 }
+
+/// Until when the student's Claude plan is at its limit (ms).
+#[tauri::command(async)]
+pub fn studyaid_usage_limit(flows: State<Arc<Flows>>) -> Option<i64> {
+    flows.limit.borrow().map(|at| at.timestamp_millis())
+}

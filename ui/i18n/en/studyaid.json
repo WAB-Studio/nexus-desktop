@@ -5,27 +5,27 @@
       "unreachable": {
         "title": "studyAid can't be reached",
         "hint": "Check the internet connection and that this PC's private network (VPN) is on."
-      },
+    },
       "restarting": {
         "title": "studyAid is restarting",
         "hint": "It comes back by itself in a moment."
-      },
+    },
       "failed": {
         "title": "studyAid failed",
         "hint": "The server answered with an error. Try again in a moment."
-      },
+    },
       "sign_in_required": {
         "title": "Sign in again",
         "hint": "studyAid no longer accepts this session. Sign out and in again in Settings › Account."
-      },
+    },
       "not_allowed": {
         "title": "This account isn't a student's",
         "hint": "Ask whoever runs studyAid to add it."
-      },
+    },
       "update_required": {
         "title": "Update Nexus",
         "hint": "This version no longer works with studyAid. The update is in Settings › System."
-      },
+    },
       "test_run": {
         "title": "studyAid isn't in this test run",
         "hint": "Its server with fixtures was not given to Nexus."
@@ -62,6 +62,33 @@
       "orange": "A capybara in the water, an orange falling on its head",
       "nap": "A capybara asleep in the water",
       "dive": "A capybara under the water, only its eyes and ears out"
+    },
+    "limit": {
+      "today": "Paused until {{time}}: your Claude plan reached its usage limit.",
+      "later": "Paused until {{day}} at {{time}}: your Claude plan reached its usage limit."
+    },
+    "whatsNew": {
+      "title": "New in studyAid",
+      "versions": {
+        "0.1.43": [
+          "The capybara now keeps you company all over studyAid, and you can give it a name.",
+          "Your profile has its pond, with a water lily for each topic you have mastered.",
+          "Others can see your pond, and you can study with someone: both stay off until you turn them on.",
+          "Your year in studyAid on one page, from 15 December to 15 January, and a postcard to copy or save, in your profile.",
+          "It sometimes peeks onto your screen, between 7:00 and 18:00. You can turn that off in Settings or right there."
+        ]
+      }
+    },
+    "postcard": {
+      "title": "Postcard",
+      "signature": "Signature",
+      "studies": "Studying",
+      "mastered_one": "topic mastered",
+      "mastered_other": "topics mastered",
+      "finished_one": "course finished",
+      "finished_other": "courses finished",
+      "save": "Save",
+      "failed": "The image couldn't be saved."
     }
   },
   "quit": {

@@ -7,7 +7,7 @@ use tauri::{App, AppHandle, Emitter, Listener, Manager};
 use tokio::sync::watch;
 
 use super::draw::Drawings;
-use super::flows;
+use super::flows::{self, Flows};
 use super::news::{Heard, Link, News};
 use super::streams::Streams;
 use super::voice::{self, Voice};
@@ -24,6 +24,8 @@ use crate::testing::LEAVING;
 const LINK: &str = "studyaid-link";
 /// To the window, `{ event, data }`, as the server said it.
 const NEWS: &str = "studyaid-news";
+/// To the window, until when the student's Claude plan is at its limit (ms), or null, when it changes.
+const LIMIT: &str = "studyaid-usage-limit";
 /// More pending agent work (`app/shared/news.ts`).
 const AGENT_WORK: &str = "agent_work";
 
@@ -64,6 +66,16 @@ pub fn setup(app: &App) {
         let backend = handle.state::<Arc<Backend>>().inner().clone();
         let on = |heard| tell(&handle, heard);
         news.listen(&backend, watch(&handle), on).await;
+    });
+    let handle = app.handle().clone();
+    let mut limit = app.state::<Arc<Flows>>().limit.subscribe();
+    tauri::async_runtime::spawn(async move {
+        while limit.changed().await.is_ok() {
+            let until = limit.borrow_and_update().map(|at| at.timestamp_millis());
+            if let Err(e) = handle.emit_to(LABEL, LIMIT, until) {
+                log::warn!("studyAid's usage limit not sent to the window: {e}");
+            }
+        }
     });
     saves::setup(app);
     time::setup(app);
