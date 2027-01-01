@@ -295,7 +295,7 @@ component and reaches every instance.
 - Text names things, it never describes them. Titles are names ("Inbox", "Decisions", "Storage"), never a sentence
   about what the screen holds.
 - No explanatory line under a title, a switch or a field; no hint lines on cards ("Press a number", "Ctrl+Enter
-  saves"). The one exception: a switch that shows others something of the student's says what they will see.
+  saves"). The one exception: the way into studyAid's community (`people/Enter.tsx`) says what the others will see.
 - Empty states are one short direct line, no period: "Your Inbox is empty".
 - Placeholders are a name or a short question ("Correction", "Search meetings", "What do you want to do?"), never an
   example value.
@@ -397,12 +397,14 @@ component and reaches every instance.
   its left: the right has the tutor's box and what runs the tests.
 - The student's text boxes are also inside the code editor (a comment under a line): whoever asks where they are uses
   `inEditor` (`ui/common/code`), never `.monaco-editor` alone.
+- A capybara goes only where the screen is empty or the student waits; it is understood without an explanation; it never
+  pushes what they were going to read. The rest of them are the break's, a different one each time (`rest/breakScene.ts`).
 - The capybara is `<Capybara scene=…>` (`ui/studyaid/capybara/`, whose `scenes.ts` says how to add one): a rig all its scenes
   share and each scene apart, loaded when it shows. One moves at a time (`turn.ts`), and none while it is hidden or has ended.
   A scene is plain JavaScript, checked by `Capybara.test.tsx`, with the colours of its own things in it, like a logo's: the
   animal and the water take the theme's, which the light of the hour (`daylight`) changes behind it. What a scene tells of is
-  news once (`useUnseen`; `useSeen`, when it also plays the first time). Where each goes is checked by `places.test.tsx`.
-  What studying earned is news only on the PC that closed its exercise (`useEarned`). On the home there is one, in the first
+  news once (`useUnseen`). Where each goes is checked by `places.test.tsx`.
+  What studying earned is news only on the PC that closed its exercise (`useEarned`). On the home, besides those studying now, there is one, in the first
   place of the order in `home/useCapybara.ts` that has something to tell. The header's logo (`LivingLogo`) moves only when
   nothing else does, and asks for no frame between two blinks.
 - Every link in it goes through `followLink` (`Layout.tsx`): studyAid's own addresses to its router, the web's to the
