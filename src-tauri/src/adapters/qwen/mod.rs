@@ -5,6 +5,7 @@ pub mod pack;
 
 use std::fs;
 use std::io::{BufRead, BufReader};
+use std::ops::Range;
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -41,6 +42,8 @@ const FRAMES: f64 = 12.5;
 const MOST_FRAMES: u32 = 512;
 /// The most letters it gets at once, about 15 s of speech.
 const PIECE: usize = 200;
+/// Between two of those, as between two sentences.
+const PAUSE_SECONDS: f64 = 0.4;
 /// The same words sound the same again.
 const SEED: u32 = 7;
 
@@ -230,7 +233,10 @@ impl Qwen {
             if ran_on(&said) {
                 return Err(PortError::Unavailable("it did not find the end".into()));
             }
-            samples.extend(loud(said));
+            if !samples.is_empty() {
+                samples.resize(samples.len() + (RATE as f64 * PAUSE_SECONDS) as usize, 0.0);
+            }
+            samples.extend(loud(words(&said).to_vec()));
         }
         Ok(samples)
     }
@@ -300,6 +306,42 @@ fn request(server: &LocalServer, body: &serde_json::Value) -> Result<Vec<f32>, P
     Ok(samples.iter().copied().map(f32::from_le_bytes).collect())
 }
 
+/// 10 ms.
+const FRAME: usize = RATE / 100;
+
+/// The words, without the silence around them (up to some seconds) nor what the model may put before or after it: a click or
+/// a breath, short or soft, and apart from everything.
+fn words(samples: &[f32]) -> &[f32] {
+    let power = |frame: &[f32]| frame.iter().map(|s| s * s).sum::<f32>() / frame.len() as f32;
+    let power: Vec<f32> = samples.chunks(FRAME).map(power).collect();
+    let loudest = power.iter().copied().fold(0.0, f32::max);
+    // What sounds within 40 dB of the loudest, in parts at least 200 ms apart.
+    let mut parts: Vec<(Range<usize>, f32)> = Vec::new();
+    for (at, power) in power.into_iter().enumerate() {
+        if power <= loudest * 1e-4 {
+            continue;
+        }
+        match parts.last_mut() {
+            Some((part, most)) if at - part.end < 20 => {
+                part.end = at + 1;
+                *most = most.max(power);
+            }
+            _ => parts.push((at..at + 1, power)),
+        }
+    }
+    // Under 80 ms, or 28 dB softer than the words.
+    let stray = |(part, most): &(Range<usize>, f32)| part.len() < 8 || *most < loudest * 1.6e-3;
+    let first = parts.iter().position(|part| !stray(part));
+    let last = parts.iter().rposition(|part| !stray(part));
+    let (Some(first), Some(last)) = (first, last) else {
+        return samples;
+    };
+    // The softest of the first and the last sound stays.
+    let from = parts[first].0.start.saturating_sub(4) * FRAME;
+    let to = (parts[last].0.end + 10) * FRAME;
+    &samples[from..to.min(samples.len())]
+}
+
 /// A character of these scripts is a syllable or more.
 fn syllabic(c: char) -> bool {
     matches!(c, '\u{3040}'..='\u{30ff}' | '\u{3400}'..='\u{9fff}' | '\u{ac00}'..='\u{d7a3}')
@@ -355,6 +397,27 @@ fn pieces(text: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// RF-35: a word is heard at the press: the model often clicks, waits half a second and only then says it.
+    #[test]
+    fn a_word_comes_without_what_surrounds_it() {
+        let sound = |ms: usize, loudness: f32| vec![loudness; RATE / 1_000 * ms];
+        let said = [
+            sound(30, 0.05),
+            sound(450, 0.0),
+            sound(300, 0.5),
+            sound(120, 0.0),
+            sound(60, 0.1),
+        ];
+        let after = [sound(900, 0.0), sound(200, 0.01)];
+        let all = [said.concat(), after.concat()].concat();
+        // 40 ms before it and 100 after; the last consonant, close to the rest, is its own.
+        assert_eq!(
+            words(&all).len(),
+            RATE / 1_000 * (40 + 300 + 120 + 60 + 100)
+        );
+        assert_eq!(words(&sound(50, 0.0)).len(), RATE / 1_000 * 50);
+    }
 
     /// RF-35: the model stops after 41 s, so a long passage goes to it in parts that lose nothing, cut where a sentence
     /// ends.
