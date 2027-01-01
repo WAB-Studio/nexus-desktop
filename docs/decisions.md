@@ -380,6 +380,10 @@ component and reaches every instance.
 - What each of the server's news does is declared in `ui/studyaid/lib/notifications.ts` (toast, sound) and `data/live.tsx`
   (what it refreshes). `notifications/NewsAlerts` says it, above the `<Activity>`: the sound at once, the toast when
   studyAid shows. No Windows notification.
+- The end of a break is the core's to say (`modules/studyaid/rest.rs`, a capybara in a `notice-<n>` window cut to its
+  outline): the page tells it the break, the line in the student's language and whether studyAid is on screen. It is no
+  notification and passes none of their gates: `refused` has every reason not to show, what can't be told counts as one, and
+  one refused is never kept for later.
 - Language: the student's, in an i18next instance of its own (`ui/studyaid/i18n`), never Nexus's; outside a component
   import that one, not `i18next`. Its default namespace has Nexus's shared controls and the module's frame: `common`
   and `studyaid.view` from `ui/i18n` in Spanish and English, `ui/studyaid/i18n/{fr,it,ru}.json` for the rest.

@@ -150,13 +150,13 @@ test("the postcard says only what is ticked", async () => {
   Object.defineProperty(document, "fonts", { value: { ready: Promise.resolve() }, configurable: true });
   const course = (track: string) => ({ track, level: 1, name: track, units: [], outline: [], after: [], alongside: [] });
   open("/me", {
-    "/api/community/me": { ...mine(false), tracks: [{ track: "sql", card, published: null }] },
-    "/api/curriculum": { tracks: [], courses: [course("sql"), course("go")] },
+    "/api/community/me": { ...mine(false), tracks: ["sql", "paused"].map((track) => ({ track, card: { ...card, name: track }, published: null })) },
+    "/api/curriculum": { tracks: [{ id: "sql", active: true }, { id: "paused", active: false }], courses: [course("sql"), course("go")] },
     "/api/curriculum/progress": { tracks: {}, courses: { "sql/1": { progress: 1 }, "go/1": { progress: 0.9 } }, topics: { a: { phase: "mastered" }, b: { phase: "review" } } },
   });
   const text = (key: string, count?: number) => i18n.t(`studyaid.view.postcard.${key}`, { count });
   fireEvent.click(await screen.findByRole("button", { name: text("title") }));
-  await waitFor(() => expect(drawn).toEqual(["Ana Ruiz", text("studies"), "SQL", "1", text("mastered", 1), "1", text("finished", 1)]));
+  await waitFor(() => expect(drawn).toEqual(["Ana Ruiz", text("studies"), "sql", "1", text("mastered", 1), "1", text("finished", 1)]));
   fireEvent.click(screen.getByLabelText("@ana"));
   fireEvent.click(screen.getByLabelText(text("studies")));
   fireEvent.click(screen.getByLabelText(`1 ${text("finished", 1)}`));

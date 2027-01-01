@@ -11,7 +11,7 @@ use super::flows::{self, Flows};
 use super::news::{Heard, Link, News};
 use super::streams::Streams;
 use super::voice::{self, Voice};
-use super::{ID, goals, saves, study_time, time, work};
+use super::{ID, goals, rest, saves, study_time, time, work};
 use crate::adapters::session::Session;
 use crate::adapters::store::SqlCipherStore;
 use crate::adapters::studyaid::{ApiRequest, Backend, StudyAidError, Verb};
@@ -43,6 +43,7 @@ pub fn setup(app: &App) {
     app.manage(Arc::new(News::default()));
     app.manage(Drawings::default());
     flows::setup(app);
+    rest::setup(app);
     app.manage(Ready(watch::Sender::new(None)));
     follow(app.handle());
     let handle = app.handle().clone();
@@ -100,6 +101,7 @@ fn look(app: &AppHandle, now: Option<String>) {
         // All of it was with the server before.
         page_gone(app);
         flows::stop_all(app);
+        rest::take(app, None);
         voice::stop_fetching(app);
     }
 }
@@ -182,6 +184,7 @@ pub async fn delete_data(app: &AppHandle, confirm: String) -> Result<(), StudyAi
     backend.send(&request).await?.accepted()?;
     page_gone(app);
     flows::stop_all(app);
+    rest::take(app, None);
     // It is deleted: what fails here is no reason to say that it is not.
     if let Err(e) = saves::forget(app, &account) {
         log::error!("studyAid's unsent work not forgotten: {e}");

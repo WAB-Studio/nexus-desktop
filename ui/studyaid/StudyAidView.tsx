@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { I18nextProvider } from "react-i18next";
 import { RouterProvider } from "react-router";
 import { onSessionChanged } from "../api/session";
+import { tellShown } from "../api/studyaidRest";
 import { useTestMcp } from "../testing/useTestMcp";
 import { LiveProvider } from "./data/live";
 import { queryClient } from "./data/query";
@@ -29,6 +30,7 @@ export default function StudyAidView({ shown }: { shown: boolean }) {
       listening.then((stop) => stop());
     };
   }, []);
+  useEffect(() => tellShown(shown), [shown]);
   return (
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={queryClient}>

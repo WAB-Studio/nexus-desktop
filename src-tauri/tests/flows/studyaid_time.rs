@@ -35,6 +35,8 @@ struct Server {
     total: AtomicU64,
     /// The seconds of each request it took.
     took: Mutex<Vec<u64>>,
+    /// What each said of `now`.
+    now: Mutex<Vec<Value>>,
 }
 
 impl Server {
@@ -52,6 +54,7 @@ async fn server() -> (Arc<Server>, Arc<Backend>) {
         way: Mutex::new(Way::Up),
         total: AtomicU64::new(0),
         took: Mutex::default(),
+        now: Mutex::default(),
     });
     let total = |server: &Server| {
         let total = server.total.load(Ordering::SeqCst);
@@ -76,6 +79,7 @@ async fn server() -> (Arc<Server>, Arc<Backend>) {
             _ => {}
         }
         here.took.lock().unwrap().push(seconds);
+        here.now.lock().unwrap().push(body["now"].clone());
         here.total.fetch_add(seconds, Ordering::SeqCst);
         match way {
             Way::Deaf => StatusCode::GATEWAY_TIMEOUT.into_response(),
@@ -255,5 +259,48 @@ fn time_with_the_link_down_is_kept_and_counted_once() {
         assert_eq!(last(&mut told), (340, None));
         assert!(!after.look());
         assert_eq!(store.kept_time("ana").unwrap().len(), 0);
+    });
+}
+
+#[test]
+fn only_live_seconds_say_that_the_student_is_there_now() {
+    block_on(async {
+        let (server, backend) = server().await;
+        let (store, clocks) = (temp_store(), Clocks::new());
+        let sent = || {
+            let now = std::mem::take(&mut *server.now.lock().unwrap());
+            server.took().into_iter().zip(now).collect::<Vec<_>>()
+        };
+        let (before, _told) = times(&store, &backend, &clocks);
+        server.is(Way::Down);
+        before.active("loops", 0).unwrap();
+        stay(&before, &clocks, 130);
+        before.send_all().await;
+        drop(before);
+
+        // Kept from before a restart, also as the student comes back.
+        server.is(Way::Up);
+        let (after, _told) = times(&store, &backend, &clocks);
+        after.active("loops", 0).unwrap();
+        after.send_all().await;
+        assert_eq!(sent(), [(120, Value::Null), (10, Value::Null)]);
+
+        stay(&after, &clocks, 30);
+        after.send_all().await;
+        assert_eq!(sent(), [(30, json!(true))]);
+
+        // The link was down meanwhile: only the last ones are of now.
+        server.is(Way::Down);
+        stay(&after, &clocks, 150);
+        after.send_all().await;
+        server.is(Way::Up);
+        after.send_all().await;
+        assert_eq!(sent(), [(120, Value::Null), (30, json!(true))]);
+
+        // They left before it went.
+        stay(&after, &clocks, 10);
+        after.away(None);
+        after.send_all().await;
+        assert_eq!(sent(), [(10, Value::Null)]);
     });
 }

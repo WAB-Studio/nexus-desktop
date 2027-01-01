@@ -13,6 +13,7 @@ pub mod listening;
 pub mod media;
 pub mod news;
 pub mod reminder;
+pub mod rest;
 pub mod runtime;
 pub mod saves;
 pub mod sessions;

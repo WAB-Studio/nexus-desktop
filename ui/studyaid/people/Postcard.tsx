@@ -32,7 +32,9 @@ export function Postcard({ profile, tracks, onClose }: Props) {
   const [who, setWho] = useState<string>(names[0]);
   const [without, setWithout] = useState<Choice[]>([]);
 
-  const studies = tracks.map(({ card }) => card.name);
+  // Theirs are also the paused ones and, published, those they no longer have.
+  const active = curriculum?.tracks.filter((track) => track.active).map(({ id }) => id);
+  const studies = tracks.filter(({ track }) => active?.includes(track)).map(({ card }) => card.name);
   const mastered = Object.values(progress?.topics ?? {}).filter(({ phase }) => phase === "mastered").length;
   const finished = curriculum?.courses.filter((course) => courseShare(course, progress) >= 1).length ?? 0;
   const counted = (choice: "mastered" | "finished", count: number) => ({ choice, count, label: t(`studyaid.view.postcard.${choice}`, { count }) });

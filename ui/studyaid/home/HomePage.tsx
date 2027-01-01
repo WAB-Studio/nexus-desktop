@@ -56,7 +56,7 @@ export default function HomePage() {
             {nothing && queue && underWay(queue).length === 0 && <GenerateControl onAsked={() => title.current?.focus()} />}
           </div>
           <UsageLimit />
-          <WhatsNew />
+          <WhatsNew onClosed={() => title.current?.focus()} />
           <LostWork />
           <ReviewsToday />
           <ProposalsPanel />

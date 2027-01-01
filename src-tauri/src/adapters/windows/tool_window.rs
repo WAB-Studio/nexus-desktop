@@ -3,7 +3,8 @@
 //! minimize boxes nothing can change its size but Nexus.
 
 use tauri::WebviewWindow;
-use windows::Win32::Foundation::HWND;
+use windows::Win32::Foundation::{HWND, POINT};
+use windows::Win32::Graphics::Gdi::{CreatePolygonRgn, DeleteObject, SetWindowRgn, WINDING};
 use windows::Win32::UI::WindowsAndMessaging::{
     GWL_EXSTYLE, GWL_STYLE, GetWindowLongPtrW, SW_HIDE, SW_SHOWNOACTIVATE, SetWindowLongPtrW,
     ShowWindow, WS_EX_TOOLWINDOW, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_SYSMENU,
@@ -47,6 +48,23 @@ pub fn hide(window: &WebviewWindow) -> tauri::Result<()> {
     // SAFETY: a plain Win32 call on a window this process owns; its result is the previous visibility.
     unsafe {
         let _ = ShowWindow(hwnd, SW_HIDE);
+    }
+    Ok(())
+}
+
+/// Cuts the window to `outline`, in physical pixels: outside it nothing shows, and the mouse reaches what is under it.
+pub fn cut(window: &WebviewWindow, outline: &[(i32, i32)]) -> tauri::Result<()> {
+    let hwnd = HWND(window.hwnd()?.0);
+    let points: Vec<POINT> = outline.iter().map(|&(x, y)| POINT { x, y }).collect();
+    // SAFETY: plain Win32 calls on a window this process owns. Windows owns the region once it took it; otherwise it is
+    // deleted here.
+    unsafe {
+        let region = CreatePolygonRgn(&points, WINDING);
+        if SetWindowRgn(hwnd, Some(region), true) == 0 {
+            // It fails only for an invalid one: there is nothing to recover.
+            let _ = DeleteObject(region.into());
+            return Err(std::io::Error::last_os_error().into());
+        }
     }
     Ok(())
 }

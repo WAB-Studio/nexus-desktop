@@ -1,0 +1,81 @@
+/* RF-34: what it says over the capybara, which stands on the window's last line. Nothing casts a shadow: the window is cut
+   to their outline. */
+.peek {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  color: var(--color-text);
+  cursor: pointer;
+  animation: peek 6s linear both;
+}
+
+.peek-says {
+  display: grid;
+  flex: 1;
+  place-content: center;
+  justify-items: center;
+  min-height: 0;
+  margin-block-end: var(--space-1);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-card-border);
+  border-radius: var(--radius-card);
+  text-align: center;
+}
+
+.peek-says > p {
+  margin: 0;
+  font-weight: var(--font-weight-strong);
+}
+
+.peek-says > .link {
+  font-size: var(--font-size-sm);
+}
+
+/* The drawing down to its waterline, where the screen's edge is. */
+.peek-capybara {
+  flex: none;
+  aspect-ratio: 684 / 368;
+  overflow: hidden;
+}
+
+.peek-capybara > .capybara {
+  display: block;
+  width: 100%;
+  animation: peek-rise 6s var(--ease-enter) both;
+}
+
+.peek-capybara .capybara-water {
+  display: none;
+}
+
+/* The whole: here to end when the capybara is down, and for who asks for less motion, all there is. */
+@keyframes peek {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  6%,
+  94% {
+    opacity: 1;
+  }
+}
+
+@keyframes peek-rise {
+  0%,
+  100% {
+    transform: translateY(70%);
+  }
+
+  10%,
+  90% {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .peek-capybara > .capybara {
+    animation: none;
+  }
+}
