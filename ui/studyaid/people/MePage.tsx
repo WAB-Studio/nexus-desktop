@@ -1,6 +1,6 @@
 import cameraIcon from "@fluentui/svg-icons/icons/camera_20_regular.svg?raw";
 import unpublishIcon from "@fluentui/svg-icons/icons/eye_off_20_regular.svg?raw";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
@@ -16,12 +16,12 @@ import { api } from "../data/client";
 import { PublishPath } from "../paths/PublishPath";
 import { Cover } from "./Art";
 import { ArtDialog, useDrawings } from "./ArtDialog";
-import { CameOut } from "./CameOut";
 import { Person } from "./CommunityPage";
 import { PathCard, PathCards } from "./PathCards";
 import { Pond } from "./Pond";
 import { Postcard } from "./Postcard";
 import { ProfileForm } from "./ProfileForm";
+import { useCameOut } from "./useCameOut";
 import { useBlock, useMyChange, useMyCommunity } from "./useCommunity";
 import { Who } from "./Who";
 
@@ -29,22 +29,16 @@ import { Who } from "./Who";
 export default function MePage() {
   const { t } = useTranslation("community");
   const { data, error, refetch } = useMyCommunity();
-  const pond = (
-    <CameOut key="pond" on={data && !!data.profile?.on}>
-      <Pond />
-    </CameOut>
-  );
+  const pond = useCameOut(data && !!data.profile?.on) ?? <Pond />;
   if (data?.profile)
     return (
       <div className="view">
-        {pond}
-        <Mine mine={data} profile={data.profile} />
+        <Mine mine={data} profile={data.profile} pond={pond} />
         <Blocked people={data.blocked} />
       </div>
     );
   return (
     <div className="view">
-      {pond}
       <div className="view-header">
         <h1>{t("title")}</h1>
       </div>
@@ -57,12 +51,13 @@ export default function MePage() {
       ) : (
         <Skeleton shape="cards" count={1} />
       )}
+      {pond}
       {data && <Blocked people={data.blocked} />}
     </div>
   );
 }
 
-function Mine({ mine, profile }: { mine: MyCommunity; profile: NonNullable<MyCommunity["profile"]> }) {
+function Mine({ mine, profile, pond }: { mine: MyCommunity; profile: NonNullable<MyCommunity["profile"]>; pond: ReactNode }) {
   const { t } = useTranslation(["community", "translation"]);
   const [editing, setEditing] = useState(false);
   const [writing, setWriting] = useState(false);
@@ -99,6 +94,7 @@ function Mine({ mine, profile }: { mine: MyCommunity; profile: NonNullable<MyCom
           {t("studyaid.view.postcard.title", { ns: "translation" })}
         </Button>
       </Who>
+      {pond}
       <Tracks tracks={mine.tracks} profile={profile} />
       {editing && (
         <Dialog title={t("edit")} onClose={() => setEditing(false)}>

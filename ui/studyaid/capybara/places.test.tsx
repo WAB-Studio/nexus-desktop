@@ -16,7 +16,7 @@ import { CourseCame } from "../designer/CourseCame";
 import i18n from "../i18n";
 import { farewell, Join } from "../Join";
 import Manual from "../manual/Manual";
-import { CameOut } from "../people/CameOut";
+import { useCameOut } from "../people/useCameOut";
 import { NameIt } from "../rest/NameIt";
 import Rest from "../rest/Rest";
 
@@ -123,12 +123,13 @@ test("a new course comes with a stone for each unit, once, and no other proposal
 });
 
 test("it comes out of the reeds only as the profile is turned on", () => {
-  const { rerender } = render(<CameOut on={undefined}>{null}</CameOut>);
-  rerender(<CameOut on>{null}</CameOut>);
+  const Profile = ({ on }: { on?: boolean }) => useCameOut(on);
+  const { rerender } = render(<Profile />);
+  rerender(<Profile on />);
   expect(scene()).toBeUndefined();
-  rerender(<CameOut on={false}>{null}</CameOut>);
+  rerender(<Profile on={false} />);
   expect(scene()).toBeUndefined();
-  rerender(<CameOut on>{null}</CameOut>);
+  rerender(<Profile on />);
   expect(scene()).toBe("reeds");
   end();
   expect(scene()).toBeUndefined();
