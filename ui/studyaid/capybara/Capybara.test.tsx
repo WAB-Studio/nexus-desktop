@@ -136,6 +136,21 @@ test("one moves at a time: the highest, and the other once that one ends", async
   expect(depth("logo")).toBe(0);
 });
 
+test("one that loses its turn where it waits rests there, its news told", async () => {
+  const at = (drawing: boolean) => (
+    <>
+      <Capybara scene="dive" phase="under" label="dive" priority={-1} />
+      {drawing && <Capybara scene="orange" label="orange" />}
+    </>
+  );
+  const { rerender } = render(at(false));
+  await load("dive", "orange");
+  await play(8);
+  rerender(at(true));
+  await play(1);
+  expect(depth("dive")).toBeGreaterThan(200);
+});
+
 test("one that comes back while an equal has the turn waits for it instead of ending", async () => {
   const onEnd = vi.fn();
   render(

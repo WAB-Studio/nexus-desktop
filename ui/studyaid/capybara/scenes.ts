@@ -37,7 +37,6 @@ export const SCENES = {
   paints: () => import("./scenes/paints"),
   paw: () => import("./scenes/paw"),
   pond: () => import("./scenes/pond"),
-  postcard: () => import("./scenes/postcard"),
   raft: () => import("./scenes/raft"),
   reeds: () => import("./scenes/reeds"),
   stones: () => import("./scenes/stones"),

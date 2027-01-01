@@ -167,7 +167,9 @@ export function Capybara<S extends SceneName>(props: Props<S>) {
       look?.(0, 0);
       // Cut halfway, it has played.
       const played = here.t !== still && moved && !wait();
-      put(played || here.t === still ? still : 0);
+      // Once where it waits, it rests there: what came before is told.
+      const start = wait()?.[0] ?? Infinity;
+      put(played || here.t === still ? still : here.t >= start ? start : 0);
       if (played) ended.current?.();
     };
     const go = () => {

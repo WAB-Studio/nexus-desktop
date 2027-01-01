@@ -265,7 +265,6 @@ pub fn run() {
             commands::studyaid::studyaid_link,
             commands::studyaid::studyaid_reconnect,
             commands::studyaid_account::studyaid_export,
-            commands::studyaid_account::studyaid_save_postcard,
             commands::studyaid_account::studyaid_delete_data,
             commands::studyaid_flows::studyaid_run_flow,
             commands::studyaid_flows::studyaid_watch_flow,

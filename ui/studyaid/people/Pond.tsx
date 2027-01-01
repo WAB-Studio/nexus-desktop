@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TrackMastery } from "studyaid-client/community";
 import { useMedia } from "../../common/useMedia";
@@ -52,6 +52,9 @@ export const TheirPond = ({ mastery }: { mastery: TrackMastery[] }) => (
 function Mastered({ tracks, children, ...of }: Omit<Of<"pond">, "tracks" | "narrow"> & { tracks: Track[] | undefined; children?: ReactNode }) {
   const { t } = useTranslation();
   const narrow = useMedia("(max-width: 44em)");
+  // Back after what was in its place, it has told its news.
+  const [replaced, setReplaced] = useState(false);
+  if (children && !replaced) setReplaced(true);
   const count = tracks?.reduce((sum, { topics }) => sum + topics.length, 0);
   return (
     <section className="profile-section">
@@ -63,7 +66,7 @@ function Mastered({ tracks, children, ...of }: Omit<Of<"pond">, "tracks" | "narr
               scene="pond"
               of={{ ...of, narrow, tracks: tracks.map(({ color, topics }) => ({ color, topics })) }}
               phase="live"
-              from={of.fresh?.length || of.grew ? "news" : "live"}
+              from={!replaced && (of.fresh?.length || of.grew) ? "news" : "live"}
               daylight
               // What is being drawn moves first.
               priority={-1}

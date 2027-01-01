@@ -19,7 +19,7 @@ export default (() => {
     const free = (x, y, r) => x - r > b.x + 24 && x + r < b.x + b.w - 24 && y - r * FLAT > BACK - 12 && y + r * FLAT < b.bottom - 16 && ((x - 500) / 345) ** 2 + ((y - 680) / 92) ** 2 > 1 && Math.hypot((x - 850) / 105, (y - 690) / 82) > 1 && !(o.courses && x - r < 220 && x + r > -680 && y - r * FLAT < 700) && taken.every(p => Math.hypot(x - p.x, (y - p.y) / FLAT) > (r + p.r) * (total > 60 ? .97 : 1.05));
     const next = T.map(() => 0);
     for (let i = 0, left = total; left > 0; i++) T.forEach((t, k) => { if (i >= t.topics.length) return; left--;
-      for (let n = next[k]; n < 2600; n++) { const q = r0 * .62 * Math.sqrt(n), a = n * GOLD + k, y = anchor[k][1] + q * Math.sin(a) * FLAT * 1.15, r = r0 * near(y, b) * (.84 + .16 * Math.sin(n * 2.3 + k)), x = anchor[k][0] + q * Math.cos(a) * 1.25; if (!free(x, y, r)) continue;
+      for (let n = next[k]; n < 8000; n++) { const q = r0 * .62 * Math.sqrt(n), a = n * GOLD + k, y = anchor[k][1] + q * Math.sin(a) * FLAT * 1.15, r = r0 * near(y, b) * (.84 + .16 * Math.sin(n * 2.3 + k)), x = anchor[k][0] + q * Math.cos(a) * 1.25; if (!free(x, y, r)) continue;
         const p = { x, y, r, k, ...t.topics[i], notch: 200 + 140 * ((n * .618 + k * .37) % 1), tone: i % 3 === 1 ? 1 : 0 }; taken.push(p); pads.push(p); next[k] = Math.max(0, n - 40); break; } });
     return { b, T, pads };
   };

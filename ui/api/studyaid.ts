@@ -60,8 +60,6 @@ export const request = <T>(method: Method, { path, shape }: Url, body?: unknown,
 /** All the student has in studyAid, in a file where they choose; `false` if they closed that dialog. */
 export const exportData = () => call<boolean>("studyaid_export", {});
 
-/** Writes their postcard, a PNG in base64, where they choose; `false` if they closed that dialog. */
-export const savePostcard = (png: string) => invoke<boolean>("studyaid_save_postcard", { png });
 
 /** Deletes all of it, there and here. `confirm`: what the server asks them to write (`AccountInfo`). */
 export const deleteData = (confirm: string) => call<void>("studyaid_delete_data", { confirm });
