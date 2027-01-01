@@ -95,13 +95,17 @@ function Mine({ mine, profile }: { mine: MyCommunity; profile: NonNullable<MyCom
   );
 }
 
-function Tracks({ tracks, profile: { on, handle, name, line } }: Pick<MyCommunity, "tracks"> & { profile: NonNullable<MyCommunity["profile"]> }) {
+function Tracks({ tracks, profile: { on } }: Pick<MyCommunity, "tracks"> & { profile: NonNullable<MyCommunity["profile"]> }) {
   const { t } = useTranslation("community");
   const { ask, dialog } = useConfirm();
   const navigate = useNavigate();
   const [editing, setEditing] = useState<string>();
   const unpublish = useMyChange(api.unpublishPath);
-  const turnOn = useMyChange(() => api.savePublicProfile({ on: true, handle, name, line }));
+  const turnOn = useMyChange(async () => {
+    // As it is now: they may have changed it since the notice.
+    const { handle, name, line } = (await api.community()).profile!;
+    return api.savePublicProfile({ on: true, handle, name, line });
+  });
   // What they wrote for others stays as it was; the first time there is nothing.
   const publish = useMyChange((track: string) => api.publishPath(track, {}), {
     onDone: (mine, track) => {

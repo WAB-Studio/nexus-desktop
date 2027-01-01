@@ -41,13 +41,18 @@ interface Request {
   body?: unknown;
 }
 const sent: unknown[] = [];
+/** What the last flow started says. */
+let flow: (message: unknown) => void;
 
 /** `answers`: by path, or by method and path for what changes something. */
 function open(path: string, answers: Record<string, unknown>) {
   sent.length = 0;
   mockIPC(
     (cmd, args) => {
-      if (cmd === "studyaid_run_flow") sent.push(args && (args as { args: unknown }).args);
+      if (cmd === "studyaid_run_flow") {
+        sent.push((args as { args: unknown }).args);
+        flow = (args as { onEvent: { onmessage: typeof flow } }).onEvent.onmessage;
+      }
       if (cmd !== "studyaid_request") return undefined;
       const { method, path, body } = (args as { request: Request }).request;
       if (method === "GET") return answers[path];
@@ -120,6 +125,11 @@ test("a drawing they have is changed or drawn anew, and the dialog does not wait
   fireEvent.click(screen.getByRole("button", { name: say("art.change") }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(sent).toEqual([{ slot: "avatar", request: "A hat", change: true }]);
+  // A failure is the server's news to tell; a cut, which it cannot, is said here.
+  flow({ kind: "failed", code: "refused", detail: { status: 503, message: "Too complex" } });
+  flow({ kind: "failed", code: "refused", detail: { status: 410, message: "It was cut" } });
+  await screen.findByText("It was cut");
+  expect(screen.queryByText("Too complex")).toBeNull();
 });
 
 test("the community shows everybody's paths, and copies any but one's own once it is said what that does", async () => {

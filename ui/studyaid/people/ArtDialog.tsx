@@ -24,12 +24,18 @@ const asking = (slot: ArtSlot) => `studyaid.draw.${slot}`;
 /** The avatar and the banner being drawn now, whatever shows. */
 export const useDrawings = () => useRunningFlows().filter((info): info is FlowInfo<"draw-art"> => info.flow === "draw-art");
 
+/** What the student stopped, which ends as one that was cut. */
+const stopped = new Set<ArtSlot>();
+
 /** Asks their Claude for a drawing and goes on: the server keeps it, and its news says that it is there or why it is not. */
-const draw = (args: FlowInfo<"draw-art">["args"]) =>
-  runFlow("draw-art", args, (message) => {
-    // What the server never heard of: the link went, or Claude Code is not there.
-    if (message.kind === "failed" && message.code !== "refused") toast.error(flowError(message).message);
+const draw = (args: FlowInfo<"draw-art">["args"]) => {
+  stopped.delete(args.slot);
+  return runFlow("draw-art", args, (message) => {
+    if (message.kind !== "failed" || stopped.has(args.slot)) return;
+    // What the server did not say: it was cut (the PC slept, the server started again), or never reached it.
+    if (message.code !== "refused" || message.detail?.status === 410) toast.error(flowError(message).message);
   });
+};
 
 /** Changes the avatar or the banner: drawn by their Claude, anew or from the one they have, or from an image; seen in its
  * place before it is used. `drawn`: what waits for them to decide. */
@@ -161,7 +167,10 @@ function Ask({ slot, asked, running, changes, primary, disabled, onAsk, children
         {running ? (
           <>
             {/* One that just ended has nothing to stop. */}
-            <Button className="button" onClick={() => void stopFlow(running.id).catch(() => {})}>
+            <Button className="button" onClick={() => {
+                stopped.add(slot);
+                void stopFlow(running.id).catch(() => {});
+              }}>
               <Icon svg={stopIcon} small className="art-stop" />
               {t("art.stop")}
             </Button>
