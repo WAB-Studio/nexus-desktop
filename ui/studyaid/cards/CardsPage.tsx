@@ -10,6 +10,7 @@ import { Capybara } from "../capybara/Capybara";
 import { keys } from "../data/client";
 import { useKeyboard } from "../keyboard/useKeyboard";
 import { nearDay } from "../lib/time";
+import { usePreparedVoice } from "../voice/voices";
 import "./cards.css";
 import { CardView } from "./CardView";
 import { useCardsDue } from "./useCardsDue";
@@ -28,6 +29,7 @@ export default function CardsPage() {
   const place = useRef<HTMLDivElement>(null);
   const [reviewed, setReviewed] = useState(false);
   const keyboard = useKeyboard([card?.language]);
+  usePreparedVoice(cards?.find(({ mode }) => mode === "listen" || mode === "say")?.language);
   return (
     <div className="view cards">
       <div className="view-header">
