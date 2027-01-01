@@ -402,6 +402,9 @@ component and reaches every instance.
   A scene is plain JavaScript, checked by `Capybara.test.tsx`, with the colours of its own things in it, like a logo's: the
   animal and the water take the theme's, which the light of the hour (`daylight`) changes behind it. What a scene tells of is
   news once (`useUnseen`; `useSeen`, when it also plays the first time). Where each goes is checked by `places.test.tsx`.
+  What studying earned is news only on the PC that closed its exercise (`useEarned`). On the home there is one, in the first
+  place of the order in `home/useCapybara.ts` that has something to tell. The header's logo (`LivingLogo`) moves only when
+  nothing else does, and asks for no frame between two blinks.
 - Every link in it goes through `followLink` (`Layout.tsx`): studyAid's own addresses to its router, the web's to the
   browser.
 - The activity log listens to the module's element, only while it shows, and keeps the length of what is copied or
