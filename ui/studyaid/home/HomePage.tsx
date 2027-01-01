@@ -17,6 +17,7 @@ import { ExerciseList } from "./ExerciseList";
 import { GenerateControl } from "./GenerateControl";
 import "./home.css";
 import { useExercises } from "./useExercises";
+import { UsageLimit } from "./UsageLimit";
 import { Week } from "./Week";
 import { LostWork } from "./LostWork";
 import { Welcome } from "./Welcome";
@@ -53,6 +54,7 @@ export default function HomePage() {
             </h1>
             {nothing && queue && underWay(queue).length === 0 && <GenerateControl onAsked={() => title.current?.focus()} />}
           </div>
+          <UsageLimit />
           <LostWork />
           <ReviewsToday />
           <ProposalsPanel />

@@ -135,6 +135,13 @@ export const runningFlows = () => invoke<FlowInfo[]>("studyaid_flows");
 export const onFlowsChanged = (handler: (flows: FlowInfo[]) => void) =>
   listen<FlowInfo[]>("studyaid-flows-changed", (event) => handler(event.payload));
 
+/** Until when (ms) their Claude plan is at its limit, and the work waits for it: never because Claude is signed out or
+ * there is no connection. */
+export const usageLimit = () => invoke<number | null>("studyaid_usage_limit");
+
+export const onUsageLimit = (handler: (until: number | null) => void) =>
+  listen<number | null>("studyaid-usage-limit", (event) => handler(event.payload));
+
 /** The error a flow ended with. */
 export const flowError = (message: { kind: "failed" } & Failure) => failure(message);
 

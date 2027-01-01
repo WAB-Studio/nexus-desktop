@@ -181,6 +181,7 @@ const COMMANDS: &[&str] = &[
     "studyaid_watch_flow",
     "studyaid_stop_flow",
     "studyaid_flows",
+    "studyaid_usage_limit",
     "studyaid_open_file",
     "studyaid_edit_file",
     "studyaid_flush_work",

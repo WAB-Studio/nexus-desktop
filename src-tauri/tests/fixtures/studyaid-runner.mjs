@@ -32,6 +32,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
     },
     hang: () => say("Hmm"),
     die: () => setTimeout(() => process.exit(3), 300),
+    limited: () => end({ kind: "usage_limit", resetsAt: null, text: "You've hit your limit" }),
     refused: () => end({ kind: "failed", code: "tools_unavailable", message: "failed" }),
   };
   does[task.message.text]();

@@ -55,6 +55,10 @@
       "discard": "Descartar",
       "ask": "¿Descartar «{{file}}»?",
       "final": "Lo que escribiste no se puede recuperar."
+    },
+    "limit": {
+      "today": "En pausa hasta las {{time}}: tu plan de Claude llegó a su límite de uso.",
+      "later": "En pausa hasta el {{day}} a las {{time}}: tu plan de Claude llegó a su límite de uso."
     }
   },
   "quit": {

@@ -15,6 +15,7 @@
     "allow-studyaid-watch-flow",
     "allow-studyaid-stop-flow",
     "allow-studyaid-flows",
+    "allow-studyaid-usage-limit",
     "allow-studyaid-open-file",
     "allow-studyaid-edit-file",
     "allow-studyaid-flush-work",

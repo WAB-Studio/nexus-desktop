@@ -120,6 +120,10 @@
         "discard": "Supprimer",
         "ask": "Supprimer « {{file}} » ?",
         "final": "Ce que tu as écrit ne peut pas être récupéré."
+      },
+      "limit": {
+        "today": "En pause jusqu'à {{time}} : ton abonnement Claude a atteint sa limite d'utilisation.",
+        "later": "En pause jusqu'à {{day}} à {{time}} : ton abonnement Claude a atteint sa limite d'utilisation."
       }
     }
   }

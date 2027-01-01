@@ -120,6 +120,10 @@
         "discard": "Scarta",
         "ask": "Scartare «{{file}}»?",
         "final": "Quello che hai scritto non si può recuperare."
+      },
+      "limit": {
+        "today": "In pausa fino alle {{time}}: il tuo abbonamento Claude ha raggiunto il limite di utilizzo.",
+        "later": "In pausa fino a {{day}} alle {{time}}: il tuo abbonamento Claude ha raggiunto il limite di utilizzo."
       }
     }
   }

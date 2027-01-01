@@ -358,6 +358,8 @@ component and reaches every instance.
   `adapters/studyaid/flow.rs`). Each is its own driver for the server, so one left behind is cut there by itself. The core knows
   none by name but those it asks about before quitting (`cut_by_quitting`) and the server's pending work (`work.rs`: three at
   once, the ones the student waits for first).
+- The plan's usage limit (`Flows::limit`) is known by what a task ended with, or by a pause of the server's longer than
+  any it makes for a Claude that is signed out or has no connection: `pausedUntil` alone does not say which.
 - What needs an agent is a flow, which the core runs: `useFlow` where a screen shows it (it finds it again after the
   window was closed), `flowValue` where only its answer matters.
 - The link (`modules/studyaid/news.rs`) is down only when the server does not answer. Its news alone failing leaves it up,

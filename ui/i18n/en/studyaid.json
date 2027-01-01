@@ -55,6 +55,10 @@
       "discard": "Discard",
       "ask": "Discard “{{file}}”?",
       "final": "What you wrote can't be recovered."
+    },
+    "limit": {
+      "today": "Paused until {{time}}: your Claude plan reached its usage limit.",
+      "later": "Paused until {{day}} at {{time}}: your Claude plan reached its usage limit."
     }
   },
   "quit": {
