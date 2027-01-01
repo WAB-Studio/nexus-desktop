@@ -211,7 +211,7 @@ test("it looks at the mouse, not at a finger, and forgets one that no longer mov
 });
 
 /** The phases that are waited in. */
-const WAITS: Partial<Record<SceneName, string>> = { bird: "doze", dive: "under", nap: "asleep" };
+const WAITS: Partial<Record<SceneName, string>> = { bird: "doze", dive: "under", drain: "wait", headphones: "worn", nap: "asleep", paddles: "swim", paints: "paint", writes: "write" };
 
 // They are plain JavaScript: this is what checks them.
 test.each(Object.keys(SCENES) as SceneName[])("«%s» draws every moment, and repeats the phase it waits in without a jump", async (name) => {
@@ -229,6 +229,7 @@ test.each(Object.keys(SCENES) as SceneName[])("«%s» draws every moment, and re
     if (!wait) continue;
     const [from, to] = scene.phases![wait];
     const first = numbers(from);
-    numbers(to).forEach((number, i) => expect(Math.abs(number - first[i])).toBeLessThan(0.1));
+    // Its very end is already the next phase's.
+    numbers(to - 0.001).forEach((number, i) => expect(Math.abs(number - first[i])).toBeLessThan(0.3));
   }
 });

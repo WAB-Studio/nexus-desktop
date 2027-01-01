@@ -21,6 +21,8 @@ export interface Scene {
   phases?: Record<string, number[]>;
   /** What it does when it is touched, one each time, on a time of its own over the scene's. */
   touches?: Record<string, number[]>;
+  /** The same with so many things in it. */
+  of?: (count: number) => Scene;
   /** When it is not that of the whole animal. */
   viewBox?: string;
   /** Every id starts with `uid` and a hyphen. */

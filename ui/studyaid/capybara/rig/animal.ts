@@ -28,7 +28,7 @@ export interface Pose {
   /** These three, when the scene draws them its own way. */
   map?: Mapper | null;
   outline?: (map: Mapper) => Path;
-  eyePath?: (map: Mapper) => Path;
+  eyePath?: (map: Mapper) => Path | string;
 }
 export type Parts = (name: string) => Element;
 
@@ -230,6 +230,16 @@ export function markup(u: string, { back = "", worn = "", front = "", top = "" }
   return `<clipPath id="${u}-tile"><rect ${box} rx="96"/></clipPath><g clip-path="url(#${u}-tile)"><rect ${box} fill="${N.sky}"/><circle cx="${LAMPX}" cy="562" r="190" fill="${N.halo}"/>${flies}${animal}${front}<path id="${u}-sea" fill="${N.water}"/>${reflections}${lantern}${top}</g>`;
 }
 
+/** A bar as the waves and its own stretching leave it, before its scale and its shift. */
+export const waterPath = (part: Part, { x = 0, y = 0, left = 0, right = 0 }: Omit<Bar, "opacity">, wave: Pose["water"]["wave"]) => {
+  const { path, left: start, right: end, depth } = WATER[part];
+  return warp(path, ([px, py]) => {
+    const e = smooth(start + 24, end - 24, px);
+    const X = px + left * (1 - e) + right * e;
+    return [X, py + y + wave(X + x) * depth];
+  });
+};
+
 /** The night's own time, which goes on while the animal repeats a phase. `stage` sets it. */
 export const clock = { now: 0 };
 
@@ -238,16 +248,16 @@ export function draw($: Parts, pose: Pose, night = false) {
   const map = local(pose);
   const { eye } = pose;
   const { wave, parts } = pose.water;
-  const set = (name: string, d: string) => $(name).setAttribute("d", d);
+  const set = (name: string, d: Path | string) => $(name).setAttribute("d", typeof d === "string" ? d : str(d));
   const move = (name: string, transform: string) => $(name).setAttribute("transform", transform);
   const body = str(pose.outline ? pose.outline(map) : warp(BODY, (p) => map(p)));
   move("float", `translate(${pose.x.toFixed(2)} ${pose.y.toFixed(2)})`);
   set("body", body);
-  set("eye", str(pose.eyePath ? pose.eyePath(map) : warp(EYE, ([x, y]) => map([x + eye.x, EYE_Y + eye.y + (y - EYE_Y) * eye.lid], 1))));
+  set("eye", pose.eyePath ? pose.eyePath(map) : warp(EYE, ([x, y]) => map([x + eye.x, EYE_Y + eye.y + (y - EYE_Y) * eye.lid], 1)));
   if (night) {
     const t = clock.now;
     set("skinline", body);
-    set("light", str(warp(LIGHT, (p) => map(p))));
+    set("light", warp(LIGHT, (p) => map(p)));
     set("sea", `M1100 800${surface(wave)}L0 800Z`);
     const under = smooth(0, 260, pose.y);
     REFLECTIONS.forEach(([x, y, , , , peak, own], i) => {
@@ -265,15 +275,9 @@ export function draw($: Parts, pose: Pose, night = false) {
     });
   } else {
     for (const part of PARTS) {
-      const { scale = 1, opacity, x = 0, y = 0, left = 0, right = 0 } = parts[part];
-      const { path, left: start, right: end, depth } = WATER[part];
-      const middle = (start + end) / 2;
-      const bent = warp(path, ([px, py]) => {
-        const e = smooth(start + 24, end - 24, px);
-        const X = px + left * (1 - e) + right * e;
-        return [X, py + y + wave(X + x) * depth];
-      });
-      set(part, str(bent));
+      const { scale = 1, opacity, x = 0 } = parts[part];
+      const middle = (WATER[part].left + WATER[part].right) / 2;
+      set(part, waterPath(part, parts[part], wave));
       move(part, `translate(${(middle + x).toFixed(2)} 0) scale(${scale.toFixed(4)} 1) translate(${-middle} 0)`);
       $(part).setAttribute("opacity", opacity.toFixed(3));
     }
