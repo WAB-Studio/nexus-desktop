@@ -3,7 +3,7 @@ import { Button } from "../../common/Button";
 import { useMedia } from "../../common/useMedia";
 import { useLatest } from "../lib/useLatest";
 import "./capybara.css";
-import type { Scene, stage } from "./rig";
+import type { Daylight, Scene, stage } from "./rig";
 import { SCENES, type PhaseOf, type SceneName } from "./scenes";
 import { claimTurn } from "./turn";
 
@@ -22,6 +22,8 @@ interface Props<S extends SceneName> {
   onEnd?: () => void;
   /** Makes it a button of this name: it answers in another way each time, while it waits in its phase or is still. */
   touch?: string;
+  /** With the light of the hour behind it, in the light theme. */
+  daylight?: boolean;
   /** Who moves when two are on screen: the highest. */
   priority?: number;
   /** What it shows while another one moves. */
@@ -33,11 +35,12 @@ interface Loaded {
   count?: number;
   scene: Scene;
   stage: typeof stage;
+  daylight?: Daylight;
 }
 
 /** studyAid's capybara. It only draws while it is on screen and something in it goes on; with reduced motion it is still,
  * as its phase begins or, if it plays once, ended. */
-export function Capybara<S extends SceneName>({ scene, label, phase, count, onEnd, touch, priority = 0, waiting = "still" }: Props<S>) {
+export function Capybara<S extends SceneName>({ scene, label, phase, count, onEnd, touch, daylight, priority = 0, waiting = "still" }: Props<S>) {
   const svg = useRef<SVGSVGElement>(null);
   const uid = useId();
   const night = useMedia("(prefers-color-scheme: dark)");
@@ -53,16 +56,16 @@ export function Capybara<S extends SceneName>({ scene, label, phase, count, onEn
   useEffect(() => {
     if (loaded?.name === scene && loaded.count === count) return;
     let current = true;
-    void Promise.all([SCENES[scene](), import("./rig")]).then(
-      ([module, { stage }]) => {
+    void Promise.all([SCENES[scene](), import("./rig"), daylight ? import("./scenes/day") : undefined]).then(
+      ([module, { stage }, daylight]) => {
         const drawn: Scene = module.default;
-        if (current) setLoaded({ name: scene, count, scene: count === undefined ? drawn : drawn.of!(count), stage });
+        if (current) setLoaded({ name: scene, count, scene: count === undefined ? drawn : drawn.of!(count), stage, daylight });
       },
     );
     return () => {
       current = false;
     };
-  }, [scene, count, loaded]);
+  }, [scene, count, daylight, loaded]);
 
   const waitsIn = useLatest<string | undefined>(phase);
   // Motionless, there is no frame to hear in that it was told to go on.
@@ -73,7 +76,7 @@ export function Capybara<S extends SceneName>({ scene, label, phase, count, onEn
     const wait = () => (waitsIn.current ? phases?.[waitsIn.current] : undefined);
     const here = place.current;
     if (here.of !== loaded) Object.assign(here, { of: loaded, t: 0 });
-    const { seek, look } = loaded.stage(svg.current!, loaded.scene, uid, night);
+    const { seek, look } = loaded.stage(svg.current!, loaded.scene, uid, night, loaded.daylight);
     const put = (t: number, touch?: number) => {
       here.t = t;
       seek(t, here.now, touch);

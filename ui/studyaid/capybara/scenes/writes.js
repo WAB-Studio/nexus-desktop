@@ -40,7 +40,7 @@ export default (() => {
     p.map = place(p); p.outline = outline;
     const ang = m => Math.asin(K.clamp((q[0] - m[0]) / LEN, -.5, .5)), m0 = Capy.mapper(p)(MOUTH, 1), reach = q[1] - LEN * Math.cos(ang(m0)) - m0[1];
     h.y = holds(t) ? reach : T(t, [[.7, 0], [GRAB, 1, heavy]]) * T(t, [[DROP, 1], [DROP + .1, 1], [D - .15, 0, soft]]) * reach;
-    const look = T(l, [[-.9, 0], [-.3, 1, soft], [1.9, .6, soft], [2.6, 1, soft], [8.5, 1], [10, .9, soft], [11.4, 0, soft]]); p.eye.y = 8 * look; p.eye.x = T(l, [[-.9, 0], [-.3, 10, soft], [2.6, 5, soft], [8.6, 5], [10, -8, soft], [11.4, 0, soft]]);
+    const look = T(l, [[-.9, 0], [-.3, 1, soft], [1.9, .6, soft], [2.6, 1, soft], [8.5, 1], [10, .9, soft], [11.4, 0, soft], [15.1, 0], [15.7, 1, soft], [16, .985], [17.2, 0, soft]]); p.eye.y = 8 * look; p.eye.x = T(l, [[-.9, 0], [-.3, 10, soft], [2.6, 5, soft], [8.6, 5], [10, -8, soft], [11.4, 0, soft], [15.1, 0], [15.7, 10, soft], [16, 9.85], [17.2, 0, soft]]); // to the next page before it comes
     p.eye.lid *= 1 - .45 * write - .5 * down;
     p.ang = ang(m0); return p;
   };
