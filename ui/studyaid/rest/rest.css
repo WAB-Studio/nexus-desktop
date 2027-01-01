@@ -27,7 +27,7 @@
 
 /* Twice as wide as tall, and never so tall that what is under it is out of sight. */
 .rest-center > .capybara {
-  --capybara-width: min(100%, 56rem, 100vh);
+  --capybara-width: min(100%, calc(18 * var(--space-12)), 100vh);
   overflow: hidden;
   aspect-ratio: 2;
   border-radius: var(--radius-card);

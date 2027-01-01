@@ -442,7 +442,7 @@ a.person:hover {
 .lines .chip {
   flex: none;
   box-sizing: border-box;
-  max-width: min(100%, 14rem);
+  max-width: min(100%, calc(5 * var(--space-12)));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
