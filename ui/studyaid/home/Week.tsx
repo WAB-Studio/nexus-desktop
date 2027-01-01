@@ -1,7 +1,7 @@
 import metIcon from "@fluentui/svg-icons/icons/checkmark_16_regular.svg?raw";
 import wonIcon from "@fluentui/svg-icons/icons/trophy_20_regular.svg?raw";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { WeeklyProgress } from "studyaid-client/api";
 import { Button } from "../../common/Button";
@@ -27,8 +27,8 @@ interface Seen {
 }
 
 /** The exercises closed this week against each track's target. A track that met its own gets no more by itself:
- * «Practice more» asks for one. */
-export function Week() {
+ * «Practice more» asks for one. `children`, under them: the capybara's usual place. */
+export function Week({ children }: { children?: ReactNode }) {
   const { t, i18n } = useTranslation("home");
   const id = useId();
   // Both are days, with no time: read in UTC they stay the ones they are.
@@ -48,6 +48,7 @@ export function Week() {
         </p>
       )}
       {data && (data.tracks.length > 0 ? <Tracks week={data} /> : <p className="view-message">{t("weekly.noTracks")}</p>)}
+      {children}
     </section>
   );
 }

@@ -13,7 +13,7 @@ import { Icon } from "../../common/Icon";
 import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
 import { remember, restored } from "../../window/reloadState";
-import { Capybara } from "../capybara/Capybara";
+import pawPrint from "../capybara/paw-print.svg?raw";
 import { CourseLogo } from "../curriculum/CourseLogo";
 import { KindIcon } from "../curriculum/KindIcon";
 import { DepthBars } from "../curriculum/Progress";
@@ -25,17 +25,14 @@ import "./exercises.css";
 import { useExercises } from "./useExercises";
 
 /** The exercises on one line: the open ones, the ones being written and the closed ones, a page at a time. One on hold
- * (its track out of focus, its program archived) is not here: it comes back with its track. */
-export function ExerciseList() {
-  const { t } = useTranslation(["home", "translation"]);
+ * (its track out of focus, its program archived) is not here: it comes back with its track. `children`, in the place of the
+ * one being written while there is nothing to do. */
+export function ExerciseList({ children }: { children?: ReactNode }) {
+  const { t } = useTranslation("home");
   const { data, error, refetch } = useExercises();
   const written = underWay(useGeneration().data).length;
-  // Nothing to do yet: the capybara dives until there is, and comes up before it goes.
-  const waits = written > 0 && data?.open.every(({ onHold }) => onHold);
-  const [diving, setDiving] = useState(false);
-  if (waits && !diving) setDiving(true);
   if (!data) return error ? <LoadError message={error.message} onRetry={refetch} /> : <Skeleton />;
-  if (data.open.length + data.closedTotal === 0 && !diving)
+  if (data.open.length + data.closedTotal === 0 && !children)
     return (
       <GenerationCard>
         <p className="view-message">{t("exerciseList.empty")}</p>
@@ -57,16 +54,7 @@ export function ExerciseList() {
       <li className="exercise-written">
         <GenerationCard />
       </li>
-      {diving && (
-        <li className="exercise-waiting">
-          <Capybara
-            scene="dive"
-            phase={waits ? "under" : undefined}
-            onEnd={() => setDiving(false)}
-            label={t("studyaid.view.capybara.dive", { ns: "translation" })}
-          />
-        </li>
-      )}
+      {children && <li className="exercise-waiting">{children}</li>}
       {data.closedTotal > 0 && <ClosedExercises list={data} />}
     </ol>
   );
@@ -173,8 +161,8 @@ function ClosedExercise({ exercise, stale }: { exercise: ListedExercise; stale: 
   const names = useExerciseNames(exercise);
   return (
     <li className="exercise-closed" style={colored(useTrackColor(exercise.track))} data-stale={stale || undefined}>
-      <span className="exercise-check">
-        <Icon svg={checkIcon} small />
+      <span className="exercise-check" data-paw={!exercise.void || undefined}>
+        <Icon svg={exercise.void ? checkIcon : pawPrint} small />
       </span>
       <Link to={`/exercises/${exercise.id}`}>
         <span className="exercise-closed-title">{exercise.title}</span>
