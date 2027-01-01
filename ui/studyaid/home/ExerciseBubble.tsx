@@ -6,15 +6,14 @@ import type { ListedExercise } from "studyaid-client/api";
 import { LANGUAGE_NAMES } from "studyaid-client/exercise";
 import { Icon } from "../../common/Icon";
 import { useCardsFirst } from "../cards/useCardsFirst";
-import { CourseLogo } from "../curriculum/CourseLogo";
 import { KindIcon } from "../curriculum/KindIcon";
 import { DepthBars } from "../curriculum/Progress";
 import { useExerciseNames, useTrackColor } from "../curriculum/useCurriculum";
 import { DEPTH_NAMES } from "../lib/syllabus";
 import "./exercises.css";
 
-/** An open exercise, in its track's color, all of it the way in. `logo`: where its course's is not beside it. */
-export function ExerciseBubble({ exercise, current, logo }: { exercise: ListedExercise; current?: boolean; logo?: boolean }) {
+/** An open exercise, in its track's color, all of it the way in. */
+export function ExerciseBubble({ exercise, current }: { exercise: ListedExercise; current?: boolean }) {
   const { t } = useTranslation("home");
   const { id, track, depth, title, hook, language } = exercise;
   const names = useExerciseNames(exercise);
@@ -31,7 +30,6 @@ export function ExerciseBubble({ exercise, current, logo }: { exercise: ListedEx
         onClick={cards.offer}
       >
         <span className="exercise-track">
-          {logo && <CourseLogo track={track} level={names.level} />}
           <span className="exercise-names" title={names.topic ? `${names.track} · ${names.topic}` : undefined}>
             {names.track}
             {names.topic && <span className="exercise-topic"> · {names.topic}</span>}

@@ -1,5 +1,6 @@
 import yearIcon from "@fluentui/svg-icons/icons/calendar_ltr_20_regular.svg?raw";
 import openIcon from "@fluentui/svg-icons/icons/chevron_right_16_regular.svg?raw";
+import cardsIcon from "@fluentui/svg-icons/icons/slide_multiple_20_regular.svg?raw";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -7,6 +8,7 @@ import { Icon } from "../../common/Icon";
 import { Skeleton } from "../../common/Skeleton";
 import { Capybara } from "../capybara/Capybara";
 import { useEarnedElsewhere } from "../capybara/useEarned";
+import { useCardsDue } from "../cards/useCardsDue";
 import { useCurriculum } from "../curriculum/useCurriculum";
 import { useDesignerState } from "../curriculum/useDesignerState";
 import { underWay, useGeneration } from "../generation/useGeneration";
@@ -18,7 +20,6 @@ import { ExerciseList } from "./ExerciseList";
 import { GenerateControl } from "./GenerateControl";
 import "./home.css";
 import { StudyingNow } from "./StudyingNow";
-import { Today } from "./Today";
 import { Unsent } from "./Unsent";
 import { useCapybara } from "./useCapybara";
 import { useExercises } from "./useExercises";
@@ -26,10 +27,9 @@ import { UsageLimit } from "./UsageLimit";
 import { Week } from "./Week";
 import { LostWork } from "./LostWork";
 import { Welcome } from "./Welcome";
-import { useWhatsNew } from "./useWhatsNew";
-import { WhatsNew } from "./WhatsNew";
 
-/** What to do today, the other exercises on a line, and beside them the week, the courses and the news; for a new student, the welcome. */
+/** The cards of today and the exercises on a line, and beside them the week, the courses and the news; for a new student, the
+ * welcome. */
 export default function HomePage() {
   const curriculum = useCurriculum();
   const { data: exercises } = useExercises();
@@ -54,7 +54,6 @@ function Home() {
   const { data: queue } = useGeneration();
   const title = useRef<HTMLHeadingElement>(null);
   const { dives, wears, oranges } = useCapybara();
-  const news = useWhatsNew();
   useEarnedElsewhere();
 
   // They are written by themselves: asking is for when there is nothing to work on, nor on its way.
@@ -69,23 +68,35 @@ function Home() {
             </h1>
             {nothing && queue && underWay(queue).length === 0 && <GenerateControl onAsked={() => title.current?.focus()} />}
           </div>
-          <Today />
+          <CardsToday />
           <UsageLimit />
-          <WhatsNew lines={news.lines} onClose={() => (news.close(), title.current?.focus())} />
           <Unsent />
           <LostWork />
-          <YearOffered />
           <ProposalsPanel />
           <ExerciseList>{dives && <Capybara scene="dive" {...dives} />}</ExerciseList>
         </div>
         <div className="home-aside">
           <Week>{wears ? <Capybara scene="dressed" of={wears} /> : oranges > 0 && <Capybara scene="week" of={{ n: oranges, met: true }} />}</Week>
           <StudyingNow />
+          <YearOffered />
           <Courses />
           <NewsPanel />
         </div>
       </div>
     </div>
+  );
+}
+
+function CardsToday() {
+  const { t } = useTranslation("home");
+  const { data: cards } = useCardsDue();
+  if (!cards?.due) return null;
+  return (
+    <Link to="/review" className="panel home-offer rise">
+      <Icon svg={cardsIcon} />
+      {t("cards.title")} · {t("cards.count", { count: cards.due })} · {t("cards.minutes", { minutes: cards.minutes })}
+      <Icon svg={openIcon} small />
+    </Link>
   );
 }
 

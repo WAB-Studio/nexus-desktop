@@ -34,8 +34,6 @@
     "allow-studyaid-shown",
     "allow-studyaid-break-notice",
     "allow-set-studyaid-break-notice",
-    "allow-studyaid-whats-new",
-    "allow-studyaid-close-whats-new",
     "core:event:allow-listen",
     "core:event:allow-unlisten"
   ]

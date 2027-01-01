@@ -205,8 +205,6 @@ const COMMANDS: &[&str] = &[
     "studyaid_shown",
     "studyaid_break_notice",
     "set_studyaid_break_notice",
-    "studyaid_whats_new",
-    "studyaid_close_whats_new",
     "studyaid_drawing",
     "studyaid_drawn",
     "studyaid_sound",

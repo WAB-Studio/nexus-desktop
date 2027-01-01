@@ -20,16 +20,9 @@ import { ExerciseBubble, KindName } from "./ExerciseBubble";
 import "./exercises.css";
 import { useExercises } from "./useExercises";
 
-/** The exercise to work on now: the one under way, else the first that waits. */
-export const exerciseNow = ({ open }: List) => {
-  const here = open.filter(({ onHold }) => !onHold);
-  return here.find(({ status }) => status === "in_progress") ?? here.find(({ status }) => status === "pending");
-};
-
-/** The exercises on one line: the open ones but the one to work on now (`Today`), the ones being written and the closed
- * ones, a page at a time. One on hold (its track out of focus, its program archived) is not here: it comes back with its
- * track. `children`, in the place of the
- * one being written while there is nothing to do. */
+/** The exercises on one line: the open ones, the ones being written and the closed ones, a page at a time. One on hold (its
+ * track out of focus, its program archived) is not here: it comes back with its track. `children`, in the place of the one
+ * being written while there is nothing to do. */
 export function ExerciseList({ children }: { children?: ReactNode }) {
   const { t } = useTranslation("home");
   const { data, error, refetch } = useExercises();
@@ -41,9 +34,8 @@ export function ExerciseList({ children }: { children?: ReactNode }) {
         <p className="view-message">{t("exerciseList.empty")}</p>
       </GenerationCard>
     );
-  const now = exerciseNow(data);
   const open = (status: ListedExercise["status"]) =>
-    data.open.filter((exercise) => exercise.status === status && !exercise.onHold && exercise !== now);
+    data.open.filter((exercise) => exercise.status === status && !exercise.onHold);
   const current = open("in_progress");
   const pending = open("pending");
   return (

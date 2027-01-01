@@ -168,32 +168,6 @@
         "today": "En pause jusqu'à {{time}} : ton abonnement Claude a atteint sa limite d'utilisation.",
         "later": "En pause jusqu'à {{day}} à {{time}} : ton abonnement Claude a atteint sa limite d'utilisation."
       },
-      "whatsNew": {
-        "title": "Nouveautés de studyAid",
-        "versions": {
-          "0.1.47": [
-            "Écoute des locuteurs natifs, et dis à voix haute des mots, des réponses et des conversations entières.",
-            "Un dessin montre comment la bouche fait chaque nouveau son, ou comment un ton évolue.",
-            "Chaque exercice terminé laisse les quelques cartes qui valent d'être sues par cœur. Celles du jour sont à côté de ton exercice.",
-            "Une carte dont tu ne veux pas s'enlève d'un clic, et tu peux annuler.",
-            "Sur les PC avec une bonne carte graphique, une voix plus naturelle : Paramètres de Nexus › Voix."
-          ],
-          "0.1.46": [
-            "Il n'y a plus qu'une communauté : tu y entres une fois, et chaque sujet que tu maîtrises apparaît tout seul.",
-            "Personne n'y est encore, même avec un profil public avant. Tu choisis les parcours visibles.",
-            "L'accueil dit qui est en train d'étudier.",
-            "Chaque pause amène un capybara différent.",
-            "L'année, la semaine et la révision t'en disent plus sur ce que tu as appris."
-          ],
-          "0.1.44": [
-            "Le capybara t'accompagne maintenant partout dans studyAid, et tu peux lui donner un nom.",
-            "Ton profil a son étang, avec un nénuphar pour chaque sujet que tu maîtrises.",
-            "Les autres peuvent voir ton étang et tu peux étudier avec quelqu'un : les deux restent désactivés jusqu'à ce que tu les actives.",
-            "Ton année dans studyAid sur une page, du 15 décembre au 15 janvier.",
-            "Le capybara pointe parfois le museau sur ton écran, entre 7:00 et 18:00. Tu peux désactiver cela dans les paramètres ou sur place."
-          ]
-        }
-      },
       "unsent_one": "{{count}} fichier pas encore envoyé",
       "unsent_many": "{{count}} fichiers pas encore envoyés",
       "unsent_other": "{{count}} fichiers pas encore envoyés",

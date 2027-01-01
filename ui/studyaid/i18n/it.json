@@ -168,32 +168,6 @@
         "today": "In pausa fino alle {{time}}: il tuo abbonamento Claude ha raggiunto il limite di utilizzo.",
         "later": "In pausa fino a {{day}} alle {{time}}: il tuo abbonamento Claude ha raggiunto il limite di utilizzo."
       },
-      "whatsNew": {
-        "title": "Novità di studyAid",
-        "versions": {
-          "0.1.47": [
-            "Ascolta parlanti nativi, e di' ad alta voce parole, risposte e conversazioni intere.",
-            "Un disegno mostra come la bocca fa ogni suono nuovo, o come si muove un tono.",
-            "Ogni esercizio che chiudi lascia le poche schede che vale la pena sapere a memoria. Quelle di oggi sono accanto al tuo esercizio.",
-            "Una scheda che non vuoi si toglie con un tocco, e puoi annullare.",
-            "Sui PC con una buona scheda grafica, una voce più naturale: Impostazioni di Nexus › Voce."
-          ],
-          "0.1.46": [
-            "Ora la comunità è una sola: entri una volta e ogni argomento che padroneggi compare da solo.",
-            "Non c'è ancora nessuno, nemmeno chi aveva un profilo pubblico. Scegli tu quali percorsi si vedono.",
-            "La pagina iniziale dice chi sta studiando ora.",
-            "Ogni pausa porta un capibara diverso.",
-            "L'anno, la settimana e il ripasso ti dicono di più su ciò che hai imparato."
-          ],
-          "0.1.44": [
-            "Il capibara ora ti accompagna in tutto studyAid, e puoi dargli un nome.",
-            "Il tuo profilo ha il suo stagno, con una ninfea per ogni argomento che padroneggi.",
-            "Gli altri possono vedere il tuo stagno e puoi studiare con qualcuno: entrambe le cose restano spente finché non le attivi.",
-            "Il tuo anno in studyAid in una pagina, dal 15 dicembre al 15 gennaio.",
-            "A volte il capibara fa capolino sul tuo schermo, tra le 7:00 e le 18:00. Puoi spegnerlo nelle impostazioni o direttamente lì."
-          ]
-        }
-      },
       "unsent_one": "{{count}} file non ancora inviato",
       "unsent_many": "{{count}} file non ancora inviati",
       "unsent_other": "{{count}} file non ancora inviati",
