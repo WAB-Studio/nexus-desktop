@@ -29,7 +29,6 @@
 
 /* Beside one drawing, where there is room, and under two, as wide as they are. */
 .sound-figure > figcaption {
-  flex: 1 1 calc(var(--space-12) * 4);
   min-width: 0;
   max-width: var(--sound-width);
 }
@@ -41,6 +40,11 @@
 .sound-figure:has(.sound:nth-child(2)) > figcaption {
   width: 0;
   min-width: 100%;
+  max-width: none;
+}
+
+.sound-figure:has(.sound:nth-child(2)) .sound-key {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--space-12) * 4)), 1fr));
 }
 
 .sound {
@@ -83,7 +87,6 @@
 
 .sound-figure .sound-key {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--space-12) * 4)), 1fr));
   gap: var(--space-2) var(--space-4);
   margin: 0;
   padding: 0;
