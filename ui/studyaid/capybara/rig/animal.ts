@@ -230,6 +230,17 @@ export function markup(u: string, { back = "", worn = "", front = "", top = "" }
   return `<clipPath id="${u}-tile"><rect ${box} rx="96"/></clipPath><g clip-path="url(#${u}-tile)"><rect ${box} fill="${N.sky}"/><circle cx="${LAMPX}" cy="562" r="190" fill="${N.halo}"/>${flies}${animal}${front}<path id="${u}-sea" fill="${N.water}"/>${reflections}${lantern}${top}</g>`;
 }
 
+/** The night of `markup` to the edges of `viewBox`: the sky and the water go on to its edges. */
+export function widen(night: string, u: string, viewBox: string) {
+  const [x, y, w, h] = viewBox.split(" ").map(Number);
+  const [right, bottom] = [x + w, y + h];
+  const sea = `<path fill="${N.water}" d="M${x} ${LINE}H60V${bottom}H${x}ZM1040 ${LINE}H${right}V${bottom}H1040ZM0 790H1100V${bottom}H0Z"/>`;
+  return night
+    .replaceAll('x="128" y="130" width="800" height="655"', `x="${x}" y="${y}" width="${w}" height="${h}"`)
+    .replace('rx="96"', 'rx="0"')
+    .replace(`<path id="${u}-sea"`, `${sea}$&`);
+}
+
 /** A bar (`bars`, other than the drawing's) as the waves and its own stretching leave it, before its scale and its shift. */
 export const waterPath = (part: Part, { x = 0, y = 0, left = 0, right = 0 }: Omit<Bar, "opacity">, wave: Pose["water"]["wave"], bars = WATER) => {
   const { path, left: start, right: end, depth } = bars[part];

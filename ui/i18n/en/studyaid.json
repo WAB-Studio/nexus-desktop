@@ -86,7 +86,6 @@
       "paints": "A capybara painting the water",
       "paw": "A capybara testing the water with its paw",
       "pond": "A capybara in its pond",
-      "postcard": "A capybara in its pond",
       "raft": "A capybara beside a raft",
       "reeds": "A capybara coming out of the reeds",
       "stones": "A capybara beside a path of stones in the water",
@@ -120,21 +119,10 @@
           "The capybara now keeps you company all over studyAid, and you can give it a name.",
           "Your profile has its pond, with a water lily for each topic you have mastered.",
           "Others can see your pond, and you can study with someone: both stay off until you turn them on.",
-          "Your year in studyAid on one page, from 15 December to 15 January, and a postcard to copy or save, in your profile.",
+          "Your year in studyAid on one page, from 15 December to 15 January.",
           "Sometimes the capybara peeks onto your screen, between 7:00 and 18:00. You can turn that off in Settings or right there."
         ]
       }
-    },
-    "postcard": {
-      "title": "Postcard",
-      "signature": "Signature",
-      "studies": "Studying",
-      "mastered_one": "topic mastered",
-      "mastered_other": "topics mastered",
-      "finished_one": "course finished",
-      "finished_other": "courses finished",
-      "save": "Save",
-      "failed": "The image couldn't be saved."
     },
     "unsent_one": "{{count}} file not sent yet",
     "unsent_other": "{{count}} files not sent yet",

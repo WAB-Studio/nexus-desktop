@@ -86,7 +86,6 @@
       "paints": "Un capibara pintando el agua",
       "paw": "Un capibara probando el agua con la pata",
       "pond": "Un capibara en su estanque",
-      "postcard": "Un capibara en su estanque",
       "raft": "Un capibara junto a una balsa",
       "reeds": "Un capibara saliendo de entre los juncos",
       "stones": "Un capibara junto a un camino de piedras en el agua",
@@ -120,21 +119,10 @@
           "El capibara ahora te acompaña por todo studyAid, y puedes ponerle nombre.",
           "Tu perfil tiene su estanque, con un nenúfar por cada tema que dominas.",
           "Otros pueden ver tu estanque y puedes estudiar con alguien: las dos cosas están apagadas hasta que las actives.",
-          "Tu año en studyAid en una página, del 15 de diciembre al 15 de enero, y una postal para copiar o guardar, en tu perfil.",
+          "Tu año en studyAid en una página, del 15 de diciembre al 15 de enero.",
           "A veces el capibara se asoma a tu pantalla, entre las 7:00 y las 18:00. Puedes apagarlo en Configuración o ahí mismo."
         ]
       }
-    },
-    "postcard": {
-      "title": "Postal",
-      "signature": "Firma",
-      "studies": "Estudiando",
-      "mastered_one": "tema dominado",
-      "mastered_other": "temas dominados",
-      "finished_one": "curso completado",
-      "finished_other": "cursos completados",
-      "save": "Guardar",
-      "failed": "No se pudo guardar la imagen."
     },
     "unsent_one": "{{count}} archivo sin enviar todavía",
     "unsent_other": "{{count}} archivos sin enviar todavía",

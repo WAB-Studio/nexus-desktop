@@ -33,6 +33,8 @@ interface Props<S extends SceneName> {
   seen?: boolean;
   /** With the light of the hour behind it, in the light theme. */
   daylight?: boolean;
+  /** The viewBox it is seen in, filled to the edges of its place; what does not fit there is cut. */
+  fills?: string;
   /** Who moves when two are on screen: the highest. */
   priority?: number;
   /** What it shows while another one moves. */
@@ -51,7 +53,7 @@ interface Loaded {
 /** studyAid's capybara. It only draws while it is on screen and something in it goes on; with reduced motion it is still,
  * as its phase begins or, if it plays once, ended. */
 export function Capybara<S extends SceneName>(props: Props<S>) {
-  const { scene, phase, from, count, of, onEnd, touch, seen = false, daylight, priority = 0, waiting = "still" } = props;
+  const { scene, phase, from, count, of, onEnd, touch, seen = false, daylight, fills, priority = 0, waiting = "still" } = props;
   const { t } = useTranslation();
   const name = useStatus().data?.capybaraName;
   const label = props.label ?? [name, t(`studyaid.view.capybara.${scene as SceneName}`)].filter(Boolean).join(". ");
@@ -99,7 +101,7 @@ export function Capybara<S extends SceneName>(props: Props<S>) {
       here.from = from;
       if (from && phases) here.t = phases[from][0];
     }
-    const { seek, look } = loaded.stage(svg.current!, loaded.scene, uid, night, loaded.daylight);
+    const { seek, look } = loaded.stage(svg.current!, loaded.scene, uid, night, loaded.daylight, fills);
     const put = (t: number, touch?: number) => {
       here.t = t;
       seek(t, here.now, touch);
@@ -165,7 +167,9 @@ export function Capybara<S extends SceneName>(props: Props<S>) {
       look?.(0, 0);
       // Cut halfway, it has played.
       const played = here.t !== still && moved && !wait();
-      put(played || here.t === still ? still : 0);
+      // Once where it waits, it rests there: what came before is told.
+      const start = wait()?.[0] ?? Infinity;
+      put(played || here.t === still ? still : here.t >= start ? start : 0);
       if (played) ended.current?.();
     };
     const go = () => {
@@ -201,13 +205,14 @@ export function Capybara<S extends SceneName>(props: Props<S>) {
       window.removeEventListener("pointermove", watch);
       leave();
     };
-  }, [loaded, scene, from, stillPhase, night, motionless, uid, priority, ended, waitsIn]);
+  }, [loaded, scene, from, stillPhase, night, motionless, uid, fills, priority, ended, waitsIn]);
 
   return (
     <div className="capybara" data-hidden={(waiting === "nothing" && !shown) || undefined}>
       <svg
         ref={svg}
-        viewBox={loaded?.scene.viewBox ?? "128 130 800 655"}
+        viewBox={fills ?? loaded?.scene.viewBox ?? "128 130 800 655"}
+        preserveAspectRatio={fills && "xMidYMid slice"}
         role={label && "img"}
         aria-label={label || undefined}
         aria-hidden={!label}

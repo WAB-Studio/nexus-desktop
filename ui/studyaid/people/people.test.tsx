@@ -6,7 +6,7 @@ import { I18nextProvider } from "react-i18next";
 import { MemoryRouter, Route, Routes } from "react-router";
 import type { Art, MyCommunity, PublicProfile } from "studyaid-client/community";
 import { Toaster } from "sonner";
-import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, expect, test } from "vitest";
 import { standInForLayers } from "../../common/browserLayers";
 import { queryClient } from "../data/query";
 import i18n from "../i18n";
@@ -143,26 +143,4 @@ test("the community shows everybody's paths, and copies any but one's own once i
   await screen.findByText(/Physics/);
   fireEvent.click(screen.getByRole("button", { name: i18n.t("path.adaptConfirm", { ns: "paths" }) }));
   await waitFor(() => expect(sent).toEqual([["POST", "/api/community/paths/hers/adapt", {}]]));
-});
-
-test("the postcard says only what is ticked", async () => {
-  let drawn: string[] = [];
-  const pen = { clearRect: () => (drawn = []), fillText: (text: string) => drawn.push(text), measureText: () => ({ width: 1 }) };
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(pen as never);
-  Object.defineProperty(document, "fonts", { value: { ready: Promise.resolve() }, configurable: true });
-  const topics = (...ids: string[]) => ids.map((id) => ({ id, name: id, requires: [], related: [] }));
-  const course = (track: string, ...ids: string[]) => ({ track, level: 1, name: track, units: [{ id: track, name: track, topics: topics(...ids) }], outline: [], after: [], alongside: [] });
-  const done = (phase: string) => ({ done: true, placed: phase === "placed", phase, worked: [] });
-  open("/me", {
-    "/api/community/me": { ...mine(false), tracks: ["sql", "paused"].map((track) => ({ track, card: { ...card, name: track }, published: null })) },
-    "/api/curriculum": { tracks: [{ id: "sql", active: true }, { id: "paused", active: false }], courses: [course("sql", "a", "b"), course("go", "c")] },
-    "/api/curriculum/progress": { tracks: {}, courses: {}, topics: { a: done("mastered"), b: done("review"), c: done("placed") } },
-  });
-  const text = (key: string, count?: number) => i18n.t(`studyaid.view.postcard.${key}`, { count });
-  fireEvent.click(await screen.findByRole("button", { name: text("title") }));
-  await waitFor(() => expect(drawn).toEqual(["Ana Ruiz", text("studies"), "sql", "2", text("mastered", 2), "1", text("finished", 1)]));
-  fireEvent.click(screen.getByLabelText("@ana"));
-  fireEvent.click(screen.getByLabelText(text("studies")));
-  fireEvent.click(screen.getByLabelText(`1 ${text("finished", 1)}`));
-  await waitFor(() => expect(drawn).toEqual(["@ana", "2", text("mastered", 2)]));
 });

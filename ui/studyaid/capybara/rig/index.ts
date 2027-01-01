@@ -1,5 +1,5 @@
 // What every scene is made of, in one chunk that loads with the first of them.
-import { clock, type Parts } from "./animal";
+import { clock, widen, type Parts } from "./animal";
 
 export * as Capy from "./animal";
 export { DRAWING } from "./drawing";
@@ -37,11 +37,12 @@ export interface Scene {
 /** The light of the hour, which goes around a scene that is drawn by day. */
 export type Daylight = typeof import("../scenes/day");
 
-/** Draws a scene in `svg`, and answers how to put it at a moment; `now` is the night's own time. */
-export function stage(svg: SVGSVGElement, { markup, rig, day }: Scene, uid: string, night: boolean, daylight?: Daylight) {
+/** Draws a scene in `svg`, and answers how to put it at a moment; `now` is the night's own time. With a `frame`, the viewBox
+ * it fills, or one of the scene's own, it goes to the edges, and who holds it makes the corners. */
+export function stage(svg: SVGSVGElement, { markup, rig, day, viewBox }: Scene, uid: string, night: boolean, daylight?: Daylight, frame?: string) {
   const light = night && !day ? undefined : daylight;
-  const scene = markup(uid, night);
-  svg.innerHTML = light ? light.markup(uid, scene, svg.getAttribute("viewBox")!) : scene;
+  const scene = night && frame ? widen(markup(uid, night), uid, frame) : markup(uid, night);
+  svg.innerHTML = light ? light.markup(uid, scene, svg.getAttribute("viewBox")!, frame || viewBox ? 0 : 96) : scene;
   const parts = new Map([...svg.querySelectorAll("[id]")].map((part) => [part.id.slice(uid.length + 1), part]));
   const $ = (name: string) => parts.get(name)!;
   const draw = rig($, night);
