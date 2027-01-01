@@ -34,6 +34,22 @@ const CARRIED: readonly Credited[] = [
     name: "Microsoft Visual C++ Runtime",
     credits: [{ author: "Microsoft Corporation", licence: "Microsoft Visual Studio", url: "https://visualstudio.microsoft.com/license-terms/" }],
   },
+  {
+    name: "llama.cpp",
+    credits: [{ author: "The ggml authors", licence: "MIT", url: "https://github.com/ggml-org/llama.cpp/blob/master/LICENSE" }],
+  },
+  {
+    name: "LLVM OpenMP Runtime",
+    credits: [{ author: "The LLVM Project", licence: "Apache 2.0 with LLVM Exceptions", url: "https://github.com/llvm/llvm-project/blob/main/openmp/LICENSE.TXT" }],
+  },
+  {
+    name: "Qwen3-TTS",
+    credits: [{ author: "Qwen team, Alibaba Cloud", licence: "Apache 2.0", url: "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base" }],
+  },
+  {
+    name: "PHOIBLE 2.0",
+    credits: [{ author: "Steven Moran, Daniel McCloy", licence: "CC BY-SA 3.0", url: "https://phoible.org" }],
+  },
   font("Source Serif 4", "The Source Serif 4 Project Authors", "https://github.com/adobe-fonts/source-serif", sourceSerif),
   font("Inter", "The Inter Project Authors", "https://github.com/rsms/inter", inter),
   font("Space Grotesk", "The Space Grotesk Project Authors", "https://github.com/floriankarsten/space-grotesk", spaceGrotesk),

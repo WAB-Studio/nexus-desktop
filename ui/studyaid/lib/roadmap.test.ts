@@ -15,6 +15,7 @@ const course = (track: string, level: number, after: string[] = [], topics: stri
   after,
   alongside: [],
   archived: false,
+  fromZero: false,
 });
 
 /** A built course with one topic per unit: `units` maps a unit id to the units its topic requires; `related` to topic ids elsewhere. */

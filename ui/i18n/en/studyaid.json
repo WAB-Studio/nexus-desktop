@@ -37,6 +37,7 @@
       "general": "General"
     },
     "toExercise": "Go to the exercise",
+    "unheardExercise": "The exercise will close and will not count, for or against you.",
     "partReviewing": "Reviewing…",
     "partStands": "Well posed",
     "exerciseStands": "Well posed",
@@ -105,6 +106,13 @@
     "whatsNew": {
       "title": "New in studyAid",
       "versions": {
+        "0.1.47": [
+          "Hear native speakers, and say words, answers and whole conversations aloud.",
+          "A drawing shows how the mouth makes each new sound, or how a tone moves.",
+          "Each exercise you close leaves the few cards worth knowing by heart. Today's are beside your exercise.",
+          "A card you don't want goes in one tap, and you can undo it.",
+          "On PCs with a good graphics card, a more natural voice: Nexus's Settings › Voice."
+        ],
         "0.1.46": [
           "The community is now one: you join once, and each topic you master shows by itself.",
           "Nobody is in it yet, not even who had a public profile. You choose which paths show.",
@@ -203,7 +211,6 @@
     "daysLeft": "{{days}} days are left",
     "lastDay": "today is the last day",
     "exercises": "You have {{count}} exercises pending in {{track}}.",
-    "reviews": "You have {{count}} reviews pending.",
     "open": "Open studyAid"
   },
   "settings": {
@@ -214,7 +221,7 @@
     "weekHours": "This week: {{done}} h of {{target}} h.",
     "weekExercises": "This week: {{done}} of {{target}} exercises.",
     "noGoal": "studyAid has no goal for this week.",
-    "pending": "Pending: {{exercises}} exercises and {{reviews}} reviews.",
+    "pending": "Pending: {{exercises}} exercises and {{reviews}} of today's cards.",
     "unread": "Open studyAid once to see your week here."
   }
 }

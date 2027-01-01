@@ -2,15 +2,22 @@
 // is recorded is heard on this PC, by the core. Nothing said is dropped: only Nexus's window closing does that.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ApiError } from "../../api/studyaid";
-import { onLevel, startRecording, waitsInTheCore } from "../../api/studyaidVoice";
+import { onHearing, onLevel, startRecording, waitsInTheCore } from "../../api/studyaidVoice";
 import i18n from "../i18n";
 import { useLatest } from "../lib/useLatest";
 import { stopSound } from "./sound";
 
 export interface Microphone {
   state: "idle" | "opening" | "listening" | "writing";
-  /** What went wrong, for the student; with `retry`, what was said is still there. */
-  problem: { text: string; retry?: () => void } | null;
+  /** What went wrong, for the student; with `retry`, what was said is still there. `closed`: the microphone did not open, and
+   * not because something else has it. */
+  problem: { text: string; retry?: () => void; closed?: boolean } | null;
+  /** Of the recording under way, or of the last one. */
+  seconds: number;
+  /** It had as much as it takes, and ended by itself. */
+  full: boolean;
+  /** How much of a long recording is written down, 0 to 100. */
+  percent: number | undefined;
   start: () => void;
   /** Ends it: what was heard goes to its box. */
   stop: () => void;
@@ -39,6 +46,9 @@ export function useMicrophone<T>(options: {
 }): Microphone {
   const [state, setState] = useState<Microphone["state"]>("idle");
   const [problem, setProblem] = useState<Microphone["problem"]>(null);
+  const [seconds, setSeconds] = useState(0);
+  const [full, setFull] = useState(false);
+  const [percent, setPercent] = useState<number>();
   const latest = useLatest(options);
   const mine = useRef<Finish | null>(null);
   const level = useRef<HTMLElement | null>(null);
@@ -87,11 +97,14 @@ export function useMicrophone<T>(options: {
       } catch (error) {
         free();
         setState("idle");
-        setProblem({ text: (error as Error).message });
+        const { message, code } = error as ApiError;
+        setProblem({ text: message, closed: code !== "microphone_in_use" });
       }
     };
     current = mine.current = finish;
     setProblem(null);
+    setSeconds(0);
+    setFull(false);
     setState("opening");
     const opened = open();
   }, [latest]);
@@ -99,16 +112,36 @@ export function useMicrophone<T>(options: {
 
   useEffect(() => {
     if (state !== "listening") return;
-    const listening = onLevel(({ db, full }) => {
+    const listening = onLevel(({ seconds, db, full }) => {
       level.current?.style.setProperty("--level", `${loudness(db)}`);
-      if (full) stop();
+      setSeconds(Math.floor(seconds));
+      if (!full) return;
+      setFull(true);
+      stop();
     });
     return () => {
       listening.then((unlisten) => unlisten());
     };
   }, [state, stop]);
+  useEffect(() => {
+    if (state !== "writing") return;
+    const hearing = onHearing(setPercent);
+    return () => {
+      hearing.then((unlisten) => unlisten());
+      setPercent(undefined);
+    };
+  }, [state]);
   // Left while it records: what was said is still the student's.
   useEffect(() => stop, [stop]);
 
-  return { state, problem, start: () => void start(), stop, meter: useCallback((element) => void (level.current = element), []) };
+  return {
+    state,
+    problem,
+    seconds,
+    full,
+    percent,
+    start: () => void start(),
+    stop,
+    meter: useCallback((element) => void (level.current = element), []),
+  };
 }

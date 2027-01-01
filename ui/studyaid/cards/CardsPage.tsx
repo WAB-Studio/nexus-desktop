@@ -1,33 +1,48 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import type { CardsDue, DueCard } from "studyaid-client/api";
 import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
 import { Capybara } from "../capybara/Capybara";
-import { api, keys } from "../data/client";
+import { keys } from "../data/client";
 import { useKeyboard } from "../keyboard/useKeyboard";
 import { nearDay } from "../lib/time";
+import { usePreparedVoice } from "../voice/voices";
 import "./cards.css";
 import { CardView } from "./CardView";
+import { useCardsDue } from "./useCardsDue";
 
-/** Today's cards, one at a time. */
+/** Today's cards, one at a time; on the way into an exercise (`?track=…&exercise=…`), those of its track, and then it opens. */
 export default function CardsPage() {
   const { t } = useTranslation(["home", "translation"]);
-  const { data, error, refetch, card, next } = useCard();
+  const [params] = useSearchParams();
+  const exercise = params.get("exercise");
+  const { data, cards, error, refetch, card, next } = useCard(params.get("track"));
+  const navigate = useNavigate();
+  const done = !!data && !card;
+  useEffect(() => {
+    if (done && exercise) void navigate(`/exercises/${exercise}`, { replace: true });
+  }, [done, exercise, navigate]);
   const place = useRef<HTMLDivElement>(null);
   const [reviewed, setReviewed] = useState(false);
   const keyboard = useKeyboard([card?.language]);
+  usePreparedVoice(cards?.find(({ mode }) => mode === "listen" || mode === "say")?.language);
   return (
     <div className="view cards">
       <div className="view-header">
         <h1>{t("review.title")}</h1>
         {card && (
           <div className="cards-tools">
-            <span className="cards-left">{t("review.left", { count: data?.cards.length })}</span>
+            <span className="cards-left">{t("review.left", { count: cards?.length })}</span>
             {keyboard.button}
+            {exercise && (
+              <Link className="button button-small" to={`/exercises/${exercise}`} replace>
+                {t("review.toExercise")}
+              </Link>
+            )}
           </div>
         )}
       </div>
@@ -47,7 +62,8 @@ export default function CardsPage() {
             }}
           />
         ) : (
-          data && (
+          data &&
+          !exercise && (
             <div className="cards-done rise">
               {reviewed && <Capybara scene="fishing" />}
               <p>{t("review.allDone")}</p>
@@ -66,15 +82,16 @@ export default function CardsPage() {
   );
 }
 
-/** The queue, and the card on screen: its first, and the same one until the student is done with it, whatever another PC
+/** The queue (`track`: only its cards), and the card on screen: its first, and the same one until the student is done with it, whatever another PC
  * or a reconnection does to the queue meanwhile. */
-function useCard() {
+function useCard(track: string | null) {
   const queries = useQueryClient();
-  const { data, error, refetch } = useQuery({ queryKey: keys.cardsDue, queryFn: api.dueCards });
+  const { data, error, refetch } = useCardsDue();
+  const cards = track ? data?.cards.filter((card) => card.track === track) : data?.cards;
   const [held, setHeld] = useState<DueCard>();
   // Its back may come translated while it shows; asked in another way it would be another question.
-  const now = data?.cards.find(({ id, mode }) => id === held?.id && mode === held.mode);
-  const card = now ?? held ?? data?.cards[0];
+  const now = cards?.find(({ id, mode }) => id === held?.id && mode === held.mode);
+  const card = now ?? held ?? cards?.[0];
   if (card !== held) setHeld(card);
 
   const next = async () => {
@@ -84,5 +101,5 @@ function useCard() {
       queries.setQueryData<CardsDue>(keys.cardsDue, (due) => due && { ...due, cards: due.cards.filter(({ id }) => id !== card?.id) });
     flushSync(() => setHeld(undefined));
   };
-  return { data, error, refetch, card, next };
+  return { data, cards, error, refetch, card, next };
 }

@@ -12,6 +12,7 @@ pub mod goals;
 pub mod listening;
 pub mod media;
 pub mod news;
+pub mod qwen;
 pub mod reminder;
 pub mod rest;
 pub mod runtime;

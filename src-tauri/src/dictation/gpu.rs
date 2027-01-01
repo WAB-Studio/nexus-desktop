@@ -10,6 +10,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
 use super::Dictation;
+use crate::adapters::download::Update;
 use crate::adapters::whisper::model::{self, WhisperModel};
 use crate::adapters::whisper::pack;
 use crate::adapters::whisper::server::ServerStt;
@@ -21,15 +22,6 @@ use crate::settings::SettingsState;
 pub const GPU_CHANGED: &str = "whisper-gpu-changed";
 /// `large-v3-turbo` fits with room to spare from here up.
 const TURBO_VRAM_MB: u64 = 6 * 1024;
-
-#[derive(Clone, Serialize)]
-#[serde(tag = "state", rename_all = "snake_case")]
-enum Update {
-    Downloading { percent: u8 },
-    Ready,
-    Cancelled,
-    Failed { detail: String },
-}
 
 /// What Settings shows.
 #[derive(Serialize)]
@@ -151,15 +143,11 @@ pub fn download(app: &AppHandle) {
                     set_enabled(&app, true);
                     Update::Ready
                 }
-                Err(e) => Update::Failed {
-                    detail: e.to_string(),
-                },
+                Err(e) => Update::failed(&PortError::Failed(e.to_string())),
             },
             // The download deleted what it had written.
             Err(_) if cancel.load(Ordering::SeqCst) => Update::Cancelled,
-            Err(e) => Update::Failed {
-                detail: e.to_string(),
-            },
+            Err(e) => Update::failed(&e),
         };
         send(&app, update);
     });
@@ -175,11 +163,11 @@ pub fn remove(app: &AppHandle) -> Result<(), String> {
     app.state::<SettingsState>()
         .update(|s| s.whisper_gpu = false)
         .map_err(|e| e.to_string())?;
-    pack::remove(&app.state::<Dictation>().pack_dir).map_err(|e| e.to_string())
+    crate::adapters::pack::remove(&app.state::<Dictation>().pack_dir).map_err(|e| e.to_string())
 }
 
 fn send(app: &AppHandle, update: Update) {
-    if let Update::Failed { detail } = &update {
+    if let Update::Failed { detail, .. } = &update {
         log::warn!("GPU pack download failed: {detail}");
     }
     if let Err(e) = app.emit(GPU_CHANGED, update) {

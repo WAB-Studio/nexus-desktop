@@ -1,0 +1,101 @@
+//! An engine that runs as a program of its own (Whisper's and Qwen's servers): a child process that answers HTTP on
+//! 127.0.0.1 and a random port, and dies with this value or with Nexus.
+
+use std::net::TcpListener;
+use std::process::{Child, Command, Stdio};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use crate::ports::PortError;
+
+/// One `/health` call: a server that takes the connection and never answers must not hold the start forever.
+const HEALTH: Duration = Duration::from_secs(2);
+
+pub struct LocalServer {
+    child: Child,
+    name: &'static str,
+    url: String,
+    #[cfg(windows)]
+    _job: Option<crate::adapters::windows::job::Job>,
+}
+
+impl Drop for LocalServer {
+    fn drop(&mut self) {
+        // It may have exited already, and its Job Object ends it with Nexus anyway.
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+impl LocalServer {
+    /// Starts `command`, which gets its address here; `name` is for the errors. Its stderr is piped: whoever starts it
+    /// reads it to the end, or it blocks once the pipe fills.
+    pub fn start(name: &'static str, mut command: Command) -> Result<Self, PortError> {
+        let port = TcpListener::bind("127.0.0.1:0")
+            .and_then(|listener| listener.local_addr())
+            .map_err(|e| PortError::Unavailable(e.to_string()))?
+            .port();
+        command
+            .args(["--host", "127.0.0.1", "--port", &port.to_string()])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped());
+        #[cfg(windows)]
+        std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000); // CREATE_NO_WINDOW
+        let child = command
+            .spawn()
+            .map_err(|e| PortError::Unavailable(format!("{name} did not start: {e}")))?;
+        #[cfg(windows)]
+        let job = crate::adapters::windows::job::Job::around(
+            std::os::windows::io::AsRawHandle::as_raw_handle(&child),
+        );
+        Ok(Self {
+            child,
+            name,
+            url: format!("http://127.0.0.1:{port}"),
+            #[cfg(windows)]
+            _job: job,
+        })
+    }
+
+    pub fn url(&self, path: &str) -> String {
+        format!("{}{path}", self.url)
+    }
+
+    pub fn stderr(&mut self) -> std::process::ChildStderr {
+        self.child.stderr.take().expect("piped stderr, read once")
+    }
+
+    pub fn running(&mut self) -> bool {
+        matches!(self.child.try_wait(), Ok(None))
+    }
+
+    /// Until `/health` answers; fails if the process exits or it takes over `limit`.
+    pub fn wait_ready(&mut self, limit: Duration) -> Result<(), PortError> {
+        let started = Instant::now();
+        while started.elapsed() < limit {
+            if let Ok(Some(status)) = self.child.try_wait() {
+                return Err(PortError::Unavailable(format!(
+                    "{} exited ({status})",
+                    self.name
+                )));
+            }
+            let ready = tauri::async_runtime::block_on(async {
+                reqwest::Client::new()
+                    .get(self.url("/health"))
+                    .timeout(HEALTH)
+                    .send()
+                    .await
+                    .is_ok_and(|r| r.status().is_success())
+            });
+            if ready {
+                return Ok(());
+            }
+            thread::sleep(Duration::from_millis(100));
+        }
+        Err(PortError::Unavailable(format!(
+            "{} did not start in time",
+            self.name
+        )))
+    }
+}

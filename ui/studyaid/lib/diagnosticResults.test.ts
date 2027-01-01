@@ -12,6 +12,10 @@ describe("diagnostic results", () => {
     expect(grading([r(1, 1), open("pending")])).toBe(true);
   });
 
+  it("leaves out what could not be heard", () => {
+    expect(resultsSummary([r(1, 1), { ...r(null, 0), void: true } as DiagnosticResult, open("void")])).toEqual({ right: 1, total: 1, partly: 0, blank: 0 });
+  });
+
   it("marks the right option and a wrong chosen one", () => {
     expect([0, 1, 2].map((i) => optionState(r(0, 2), i))).toEqual(["wrong", null, "correct"]);
     expect([0, 1].map((i) => optionState(r(null, 1), i))).toEqual([null, "correct"]);

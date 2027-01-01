@@ -1,7 +1,5 @@
-import cardsIcon from "@fluentui/svg-icons/icons/slide_multiple_20_regular.svg?raw";
 import yearIcon from "@fluentui/svg-icons/icons/calendar_ltr_20_regular.svg?raw";
 import openIcon from "@fluentui/svg-icons/icons/chevron_right_16_regular.svg?raw";
-import { useQuery } from "@tanstack/react-query";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -11,7 +9,6 @@ import { Capybara } from "../capybara/Capybara";
 import { useEarnedElsewhere } from "../capybara/useEarned";
 import { useCurriculum } from "../curriculum/useCurriculum";
 import { useDesignerState } from "../curriculum/useDesignerState";
-import { api, keys } from "../data/client";
 import { underWay, useGeneration } from "../generation/useGeneration";
 import { NewsPanel } from "../notifications/NewsPanel";
 import { ProposalsPanel } from "../proposals/ProposalsPanel";
@@ -21,6 +18,7 @@ import { ExerciseList } from "./ExerciseList";
 import { GenerateControl } from "./GenerateControl";
 import "./home.css";
 import { StudyingNow } from "./StudyingNow";
+import { Today } from "./Today";
 import { Unsent } from "./Unsent";
 import { useCapybara } from "./useCapybara";
 import { useExercises } from "./useExercises";
@@ -31,7 +29,7 @@ import { Welcome } from "./Welcome";
 import { useWhatsNew } from "./useWhatsNew";
 import { WhatsNew } from "./WhatsNew";
 
-/** The exercises on a line, and beside them the week, the courses and the news; for a new student, the welcome. */
+/** What to do today, the other exercises on a line, and beside them the week, the courses and the news; for a new student, the welcome. */
 export default function HomePage() {
   const curriculum = useCurriculum();
   const { data: exercises } = useExercises();
@@ -71,11 +69,11 @@ function Home() {
             </h1>
             {nothing && queue && underWay(queue).length === 0 && <GenerateControl onAsked={() => title.current?.focus()} />}
           </div>
+          <Today />
           <UsageLimit />
           <WhatsNew lines={news.lines} onClose={() => (news.close(), title.current?.focus())} />
           <Unsent />
           <LostWork />
-          <ReviewsToday />
           <YearOffered />
           <ProposalsPanel />
           <ExerciseList>{dives && <Capybara scene="dive" {...dives} />}</ExerciseList>
@@ -91,26 +89,12 @@ function Home() {
   );
 }
 
-/** Today's cards, apart from the exercises: they don't count for the week. */
-function ReviewsToday() {
-  const { t } = useTranslation("home");
-  const { data } = useQuery({ queryKey: keys.cardsDue, queryFn: api.dueCards });
-  if (!data?.due) return null;
-  return (
-    <Link to="/review" className="panel home-reviews rise">
-      <Icon svg={cardsIcon} />
-      {t("homePage.reviewsToday", { count: data.due, minutes: data.minutes })}
-      <Icon svg={openIcon} small />
-    </Link>
-  );
-}
-
 function YearOffered() {
   const { t } = useTranslation("translation");
   const year = useYearOffered();
   if (!year) return null;
   return (
-    <Link to="/year" className="panel home-reviews rise">
+    <Link to="/year" className="panel home-offer rise">
       <Icon svg={yearIcon} />
       {t("studyaid.view.year.title", { year })}
       <Icon svg={openIcon} small />

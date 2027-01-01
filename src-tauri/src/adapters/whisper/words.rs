@@ -26,6 +26,7 @@ pub(super) fn hear(
     samples: &[f32],
     language: &str,
     prompt: Option<&str>,
+    progress: &dyn Fn(u8),
 ) -> Result<Heard, PortError> {
     let tag = language.to_lowercase();
     let primary = tag.split('-').next().unwrap_or_default();
@@ -41,7 +42,11 @@ pub(super) fn hear(
         true => Vec::new(),
         false => pieces(samples.len(), &speech),
     };
+    let long = pieces.len() > 1;
     for piece in pieces {
+        if long {
+            progress((piece.start * 100 / samples.len()) as u8);
+        }
         let audio = phrase(&samples[piece]);
         let mut params = params(known, audio.len(), THREADS);
         if let Some(prompt) = prompt {

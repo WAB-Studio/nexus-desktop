@@ -7,10 +7,12 @@ import { Icon } from "../../common/Icon";
 import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
 import "../common/book.css";
+import { TaughtLanguage } from "../common/SoundFigure";
 import { StudyMarkdown } from "../common/StudyMarkdown";
 import { Capybara } from "../capybara/Capybara";
 import { api, keys } from "../data/client";
 import { useNews } from "../data/live";
+import { useCurriculum } from "../curriculum/useCurriculum";
 import { Contents } from "./Contents";
 import "./manual.css";
 import { usePlace } from "./usePlace";
@@ -35,6 +37,7 @@ export default function Manual(props: {
   const { data, error, refetch } = useQuery({ queryKey: keys.manual(track, level), queryFn: () => api.manual(track, level) });
   // The newest news of this manual: written or failed, it is not being written.
   const writing = useNews().items.find((news) => news.type.startsWith("manual_") && news.track === track && news.level === level)?.type === "manual_writing";
+  const taught = useCurriculum().data?.tracks.find(({ id }) => id === track)?.targetLanguage ?? null;
   const box = useRef<HTMLDivElement>(null);
   const move = usePlace(box, data, at, props.opening ?? `${track}/${level}#${at}`);
 
@@ -68,42 +71,44 @@ export default function Manual(props: {
         <aside className="manual-beside">
           <Contents chapters={data.chapters} />
         </aside>
-        <article className="book">
-          <h1>{data.title}</h1>
-          {data.preface && <StudyMarkdown math className="book-preface" text={data.preface} />}
-          {data.chapters.map(({ id, name, sections }, index) => {
-            const written = sections.filter(({ blocks }) => blocks);
-            return (
-              written.length > 0 && (
-                <section key={id} id={id}>
-                  <p className="book-chapter">{t("manual.chapter", { n: index + 1 })}</p>
-                  <h2 tabIndex={-1}>{name}</h2>
-                  {written.map((section) => (
-                    <section key={section.id} id={section.id}>
-                      <h3 tabIndex={-1}>{section.name}</h3>
-                      {section.blocks!.map((block) => {
-                        const id = `${section.id}/${block.id}`;
-                        return (
-                          <section key={id} id={id}>
-                            <h4 tabIndex={-1}>
-                              {block.heading}
-                              {shown.has(id) && (
-                                <span role="img" className="manual-shown" aria-label={t("manual.shown")} title={t("manual.shown")}>
-                                  <Icon svg={checkIcon} small />
-                                </span>
-                              )}
-                            </h4>
-                            <StudyMarkdown math text={block.body} />
-                          </section>
-                        );
-                      })}
-                    </section>
-                  ))}
-                </section>
-              )
-            );
-          })}
-        </article>
+        <TaughtLanguage value={taught}>
+          <article className="book">
+            <h1>{data.title}</h1>
+            {data.preface && <StudyMarkdown math className="book-preface" text={data.preface} />}
+            {data.chapters.map(({ id, name, sections }, index) => {
+              const written = sections.filter(({ blocks }) => blocks);
+              return (
+                written.length > 0 && (
+                  <section key={id} id={id}>
+                    <p className="book-chapter">{t("manual.chapter", { n: index + 1 })}</p>
+                    <h2 tabIndex={-1}>{name}</h2>
+                    {written.map((section) => (
+                      <section key={section.id} id={section.id}>
+                        <h3 tabIndex={-1}>{section.name}</h3>
+                        {section.blocks!.map((block) => {
+                          const id = `${section.id}/${block.id}`;
+                          return (
+                            <section key={id} id={id}>
+                              <h4 tabIndex={-1}>
+                                {block.heading}
+                                {shown.has(id) && (
+                                  <span role="img" className="manual-shown" aria-label={t("manual.shown")} title={t("manual.shown")}>
+                                    <Icon svg={checkIcon} small />
+                                  </span>
+                                )}
+                              </h4>
+                              <StudyMarkdown math text={block.body} />
+                            </section>
+                          );
+                        })}
+                      </section>
+                    ))}
+                  </section>
+                )
+              );
+            })}
+          </article>
+        </TaughtLanguage>
       </div>
     </div>
   );

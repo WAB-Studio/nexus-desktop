@@ -1,4 +1,4 @@
-//! Large files from the web, one way for all of them: Whisper's models, Piper's voices and the GPU pack. A file is kept
+//! Large files from the web, one way for all of them: Whisper's and Qwen's models, Piper's voices and the GPU packs. A file is kept
 //! only if its size and SHA-256 are the published ones, so nothing unverified is ever loaded or run.
 
 use std::fs::{self, File};
@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use serde::Serialize;
 use sha2::{Digest, Sha256};
 
 use crate::ports::PortError;
@@ -20,6 +21,32 @@ pub struct Remote<'a> {
     pub size: u64,
     pub sha256: &'a str,
 }
+
+/// How a download the person asked for in Settings goes, for its view.
+#[derive(Clone, Serialize)]
+#[serde(
+    tag = "state",
+    rename_all = "snake_case",
+    rename_all_fields = "camelCase"
+)]
+pub enum Update {
+    Downloading { percent: u8 },
+    Ready,
+    Cancelled,
+    Failed { detail: String, disk_full: bool },
+}
+
+impl Update {
+    pub fn failed(e: &PortError) -> Self {
+        Self::Failed {
+            detail: e.to_string(),
+            disk_full: matches!(e, PortError::Refused { code, .. } if *code == DISK_FULL),
+        }
+    }
+}
+
+/// A file's failure for want of room, as a `PortError::Refused`.
+const DISK_FULL: &str = "disk_full";
 
 /// One download at a time of a kind, with its cancel switch. Nothing else waits for it.
 #[derive(Default)]
@@ -175,6 +202,18 @@ fn reason(e: reqwest::Error) -> PortError {
     }
 }
 
-fn failed(e: io::Error) -> PortError {
-    PortError::Failed(e.to_string())
+pub(super) fn failed(e: io::Error) -> PortError {
+    let detail = e.to_string();
+    match no_space(&e) {
+        true => PortError::Refused {
+            code: DISK_FULL,
+            detail,
+        },
+        false => PortError::Failed(detail),
+    }
+}
+
+/// Windows' `ERROR_HANDLE_DISK_FULL` (39) and `ERROR_DISK_FULL` (112) are reported as other kinds by some calls.
+pub fn no_space(e: &io::Error) -> bool {
+    e.kind() == io::ErrorKind::StorageFull || matches!(e.raw_os_error(), Some(39 | 112))
 }

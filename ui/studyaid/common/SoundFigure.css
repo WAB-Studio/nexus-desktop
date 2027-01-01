@@ -1,0 +1,125 @@
+.sound-figure {
+  --sound-width: calc(var(--space-12) * 6);
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-5);
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  margin: var(--space-4) 0;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height);
+  hyphens: none;
+}
+
+/* Side by side, or one above the other where there is no room. */
+.sound-pair {
+  display: flex;
+  flex: 0 1 var(--sound-width);
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+/* Beside one drawing, where there is room, and under two, as wide as they are. */
+.sound-figure > figcaption {
+  min-width: 0;
+  max-width: var(--sound-width);
+}
+
+.sound-figure:has(.sound:nth-child(2)) {
+  display: grid;
+}
+
+.sound-figure:has(.sound:nth-child(2)) > figcaption {
+  width: 0;
+  min-width: 100%;
+  max-width: none;
+}
+
+.sound-figure:has(.sound:nth-child(2)) .sound-key {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--space-12) * 4)), 1fr));
+}
+
+.sound {
+  display: flex;
+  flex: 1 1 calc(var(--sound-width) * 0.7);
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  max-width: var(--sound-width);
+}
+
+.sound-head {
+  display: flex;
+  flex: 1;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.sound-symbol {
+  flex: none;
+  color: var(--color-accent);
+  font-size: var(--font-size-stat);
+  line-height: 1;
+}
+
+.sound-word {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-section);
+  font-weight: var(--font-weight-medium);
+}
+
+.sound > img {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-lg);
+}
+
+.sound-figure .sound-key {
+  display: grid;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+  list-style: none;
+}
+
+.sound-figure .sound-key > li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+}
+
+.sound-key img {
+  flex: none;
+  width: var(--space-6);
+  height: var(--space-6);
+}
+
+.rich-markdown .say-forms {
+  display: grid;
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.rich-markdown .say-forms > li {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  margin: 0;
+  font-size: var(--font-size-input);
+}

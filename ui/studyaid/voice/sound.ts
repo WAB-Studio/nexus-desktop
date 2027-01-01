@@ -2,6 +2,9 @@
 // app's voice, or in Windows' own when that one cannot (its voice is not on this PC yet, or the language has none).
 import { saying } from "../../api/studyaidVoice";
 import { url, type Url } from "../../api/studyaid";
+import type { RecordingCredit } from "studyaid-client/bank";
+import type { SoundExample } from "studyaid-client/sounds";
+import { media } from "../data/client";
 import { saySystem } from "../lib/systemVoice";
 
 /** Still connected speech, with time to tell its words apart. */
@@ -35,15 +38,18 @@ interface Manner {
   rate?: number;
   /** One of Windows' voices for another language is better than nothing. */
   anyVoice?: boolean;
+  /** Whom to thank, when a person says it. */
+  onCredit?: (credit: RecordingCredit | null) => void;
 }
 
 /** `false` when nothing can say it. */
-export async function say(from: Url, text: string, language: string, { rate = 1, anyVoice }: Manner = {}): Promise<boolean> {
+export async function say(from: Url, text: string, language: string, { rate = 1, anyVoice, onCredit }: Manner = {}): Promise<boolean> {
   stopSound();
   const mine = asked;
   try {
-    const src = await saying(from, { text, language });
+    const { src, credit } = await saying(from, { text, language });
     if (mine !== asked) return true;
+    onCredit?.(credit);
     playing = new Audio(src);
     playing.playbackRate = playing.defaultPlaybackRate = rate;
     await playing.play();
@@ -54,4 +60,14 @@ export async function say(from: Url, text: string, language: string, { rate = 1,
 }
 
 /** A word or a sentence by itself. */
-export const sayWord = (text: string, language: string) => say(url`/api/tts`, text, language, { anyVoice: true });
+export const sayWord = (text: string, language: string, onCredit?: Manner["onCredit"]) => say(url`/api/tts`, text, language, { anyVoice: true, onCredit });
+
+/** A sound's word: its recording, or the app's voice without one or when it cannot be had. */
+export async function sayExample({ word, recording }: SoundExample, language: string) {
+  if (!recording) return sayWord(word, language);
+  try {
+    await playSound(media.recording(recording));
+  } catch (error) {
+    if (!isStopped(error)) await sayWord(word, language);
+  }
+}

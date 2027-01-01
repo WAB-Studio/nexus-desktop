@@ -1,12 +1,14 @@
 import { createContext, use, useCallback, useMemo, type ComponentProps } from "react";
 import type { Components, ExtraProps } from "react-markdown";
 import { useNavigate } from "react-router";
+import { SAY_FENCE, SOUND_FENCE } from "studyaid-client/sounds";
 import { textOf } from "../../markdown/hast";
 import { RichMarkdown, type Fences } from "../../markdown/RichMarkdown";
 import { Wide } from "../../markdown/Wide";
 import { tableModel } from "../lib/fillableTable";
 import { stripMarks } from "../lib/tutorMarks";
 import { AnswerTable, PartAnswerContext } from "./FillableTable";
+import { MouthBlock, SayBlock } from "./SoundFigure";
 import { Suggestion } from "./Suggestion";
 import { cellText, tableCells } from "./tableCells";
 
@@ -39,7 +41,7 @@ function Table({ node, ...rest }: ComponentProps<"table"> & ExtraProps) {
 }
 
 const COMPONENTS: Components = { table: Table };
-const FENCES: Fences = { suggestion: Suggestion };
+const FENCES: Fences = { suggestion: Suggestion, [SOUND_FENCE]: MouthBlock, [SAY_FENCE]: SayBlock };
 
 /** What the agents and the student write, everywhere in studyAid. `math` turns the formulas on or off here, whatever
  * the exercise says. The tutor's marks (`[[say]]`, and those of older transcripts) are never shown. */

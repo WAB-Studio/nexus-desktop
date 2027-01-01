@@ -6,7 +6,7 @@ import { saySystem } from "../lib/systemVoice";
 import { useLatest } from "../lib/useLatest";
 import { isStopped, playSound, stopSound } from "../voice/sound";
 
-/** What a listen card asks to recognize, in the app's voice, else in Windows' own for its language. `unplayable` once
+/** What a card to hear asks to recognize, or the word of one to say once it was said, in the app's voice, else in Windows' own for its language. `unplayable` once
  * neither can say it: the card is then read. */
 export function useCardAudio({ id, listen, language }: DueCard) {
   const [unplayable, setUnplayable] = useState(false);

@@ -12,6 +12,7 @@ export const TAB_CONTENT: Record<Tab, TabContent> = {
   canvas: { Content: lazy(() => import("./canvas/CanvasTab")), problem: true, always: true },
   pr: { Content: lazy(() => import("./review/PrTab")), Badge: ReviewBadge, problem: true },
   screen: { Content: lazy(() => import("./review/ScreenTab")), Badge: ReviewBadge, problem: true },
+  speak: { Content: lazy(() => import("./speak/SpeakTab")), problem: true },
   editor: { Content: lazy(() => import("./editor/EditorTab")), problem: true, always: true },
   solution: { Content: lazy(() => import("./start/Solution").then(({ Solution }) => ({ default: Solution }))) },
   rubric: { Content: lazy(() => import("./start/Solution").then(({ Rubric }) => ({ default: Rubric }))) },

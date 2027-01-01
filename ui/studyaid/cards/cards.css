@@ -66,6 +66,12 @@
   justify-self: start;
 }
 
+/* Of the card, not of the answer: apart from the ratings. */
+.card-wrong {
+  justify-self: end;
+  color: var(--color-text-muted);
+}
+
 .card-ratings {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10ch, 1fr));

@@ -1,4 +1,3 @@
-import arrowIcon from "@fluentui/svg-icons/icons/arrow_right_16_regular.svg?raw";
 import checkIcon from "@fluentui/svg-icons/icons/checkmark_12_filled.svg?raw";
 import newerIcon from "@fluentui/svg-icons/icons/chevron_left_16_regular.svg?raw";
 import olderIcon from "@fluentui/svg-icons/icons/chevron_right_16_regular.svg?raw";
@@ -7,7 +6,6 @@ import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { ExerciseList as List, ListedExercise } from "studyaid-client/api";
-import { LANGUAGE_NAMES } from "studyaid-client/exercise";
 import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
 import { LoadError } from "../../common/LoadError";
@@ -15,17 +13,22 @@ import { Skeleton } from "../../common/Skeleton";
 import { remember, restored } from "../../window/reloadState";
 import pawPrint from "../capybara/paw-print.svg?raw";
 import { CourseLogo } from "../curriculum/CourseLogo";
-import { KindIcon } from "../curriculum/KindIcon";
-import { DepthBars } from "../curriculum/Progress";
 import { useExerciseNames, useTrackColor } from "../curriculum/useCurriculum";
 import { GenerationCard } from "../generation/GenerationCard";
 import { underWay, useGeneration } from "../generation/useGeneration";
-import { DEPTH_NAMES } from "../lib/syllabus";
+import { ExerciseBubble, KindName } from "./ExerciseBubble";
 import "./exercises.css";
 import { useExercises } from "./useExercises";
 
-/** The exercises on one line: the open ones, the ones being written and the closed ones, a page at a time. One on hold
- * (its track out of focus, its program archived) is not here: it comes back with its track. `children`, in the place of the
+/** The exercise to work on now: the one under way, else the first that waits. */
+export const exerciseNow = ({ open }: List) => {
+  const here = open.filter(({ onHold }) => !onHold);
+  return here.find(({ status }) => status === "in_progress") ?? here.find(({ status }) => status === "pending");
+};
+
+/** The exercises on one line: the open ones but the one to work on now (`Today`), the ones being written and the closed
+ * ones, a page at a time. One on hold (its track out of focus, its program archived) is not here: it comes back with its
+ * track. `children`, in the place of the
  * one being written while there is nothing to do. */
 export function ExerciseList({ children }: { children?: ReactNode }) {
   const { t } = useTranslation("home");
@@ -38,7 +41,9 @@ export function ExerciseList({ children }: { children?: ReactNode }) {
         <p className="view-message">{t("exerciseList.empty")}</p>
       </GenerationCard>
     );
-  const open = (status: ListedExercise["status"]) => data.open.filter((exercise) => exercise.status === status && !exercise.onHold);
+  const now = exerciseNow(data);
+  const open = (status: ListedExercise["status"]) =>
+    data.open.filter((exercise) => exercise.status === status && !exercise.onHold && exercise !== now);
   const current = open("in_progress");
   const pending = open("pending");
   return (
@@ -119,39 +124,12 @@ function ClosedExercises({ list }: { list: List }) {
   );
 }
 
-const colored = (color: string) => ({ "--track": color }) as CSSProperties;
-
-/** An open exercise: a bubble in its track's color, all of it the way in. */
+/** On the line, with its course's logo. */
 function OpenExercise({ exercise, current }: { exercise: ListedExercise; current?: boolean }) {
-  const { t } = useTranslation("home");
-  const { id, track, depth, title, hook, language } = exercise;
-  const names = useExerciseNames(exercise);
-  const color = useTrackColor(track);
   return (
-    <li className="exercise-open" style={colored(color)}>
-      <CourseLogo track={track} level={names.level} size="lg" />
-      <Link to={`/exercises/${id}`} className="exercise-bubble" data-current={current}>
-        <span className="exercise-track">
-          <span className="exercise-names" title={names.topic ? `${names.track} · ${names.topic}` : undefined}>
-            {names.track}
-            {names.topic && <span className="exercise-topic"> · {names.topic}</span>}
-          </span>
-          <span className="exercise-depth">
-            <DepthBars reached={depth} color={color} />
-            {DEPTH_NAMES[depth]}
-          </span>
-        </span>
-        <span className="exercise-title">{title}</span>
-        {hook && <span className="exercise-hook">{hook}</span>}
-        <span className="exercise-foot">
-          <KindName exercise={exercise} />
-          {language && <span className="mono">{LANGUAGE_NAMES[language]}</span>}
-          <span className="button button-small exercise-go">
-            {t(current ? "exerciseList.continue" : "exerciseList.start")}
-            <Icon svg={arrowIcon} small />
-          </span>
-        </span>
-      </Link>
+    <li className="exercise-open">
+      <CourseLogo track={exercise.track} level={useExerciseNames(exercise).level} size="lg" />
+      <ExerciseBubble exercise={exercise} current={current} />
     </li>
   );
 }
@@ -160,7 +138,7 @@ function ClosedExercise({ exercise, stale }: { exercise: ListedExercise; stale: 
   const { t } = useTranslation();
   const names = useExerciseNames(exercise);
   return (
-    <li className="exercise-closed" style={colored(useTrackColor(exercise.track))} data-stale={stale || undefined}>
+    <li className="exercise-closed" style={{ "--track": useTrackColor(exercise.track) } as CSSProperties} data-stale={stale || undefined}>
       <span className="exercise-check">
         <Icon svg={exercise.void ? checkIcon : pawPrint} small />
       </span>
@@ -171,15 +149,5 @@ function ClosedExercise({ exercise, stale }: { exercise: ListedExercise; stale: 
         <KindName exercise={exercise} />
       </Link>
     </li>
-  );
-}
-
-function KindName({ exercise: { kind, kindIcon, kindLabel, diagnostic } }: { exercise: ListedExercise }) {
-  const { t } = useTranslation("catalog");
-  return (
-    <span className="exercise-kind">
-      <KindIcon icon={kindIcon} small />
-      {diagnostic ? t("diagnosticKind") : t(`kinds.${kind}`, { defaultValue: kindLabel })}
-    </span>
   );
 }

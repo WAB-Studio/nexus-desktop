@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, keys } from "../../data/client";
 import { useFlow } from "../../data/flow";
 import { stopSound } from "../../voice/sound";
+import type { spokenOf } from "../../voice/Take";
 import { useExercise } from "../contracts";
 import { useLineVoice } from "./PartnerLine";
 
@@ -11,7 +12,7 @@ const ELSEWHERE_MS = 2_000;
 
 /** What was said, the turn that runs, and sending one. */
 export function useConversation() {
-  const { detail, prepareTurn } = useExercise();
+  const { detail, closed, prepareTurn } = useExercise();
   const { id } = detail.exercise;
   const queries = useQueryClient();
   const queryKey = keys.conversation(id);
@@ -28,15 +29,17 @@ export function useConversation() {
     refetchOnMount: "always",
     refetchInterval: ({ state }) => (state.data?.busy && !running ? ELSEWHERE_MS : false),
   });
-  const { language = "en", turns = [] } = state.data ?? {};
+  const { language = "en", turns = [], phrases = [] } = state.data ?? {};
 
   const say = useLineVoice(language);
-  // A line that comes while this is on screen is said by itself, once: those already here wait to be asked for.
+  // A line that comes while this is on screen is said by itself, once, and so is the one that opens the conversation: the
+  // others already here wait to be asked for.
   const said = useRef<string>(undefined);
   const last = state.data && (turns.findLast(({ role }) => role === "partner") ?? { ts: "", text: "" });
   useEffect(() => {
     if (!last) return;
-    if (said.current !== undefined && said.current !== last.ts) void say(last.text);
+    const opening = said.current === undefined && turns.length === 1 && !closed;
+    if (last.text && (opening || (said.current !== undefined && said.current !== last.ts))) void say(last.text);
     said.current = last.ts;
   });
   useEffect(() => stopSound, []);
@@ -48,11 +51,12 @@ export function useConversation() {
     state,
     language,
     turns,
+    phrases,
     sent: running && sent?.after === turns.length ? sent.heard : null,
     reply: live,
     busy: running || !!state.data?.busy,
     error: unsaved ?? error,
-    send: async (heard: string, spoken: { recordings: string[]; seconds: number }) => {
+    send: async (heard: string, spoken: ReturnType<typeof spokenOf>) => {
       setUnsaved(null);
       setSent({ heard, after: turns.length });
       try {

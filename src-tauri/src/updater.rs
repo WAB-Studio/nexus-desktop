@@ -2,7 +2,6 @@
 //! version installs by itself (download, verify, restart), except while a meeting records or studyAid's agents work:
 //! then it waits. A dev build (`tauri:dev`, debug) never checks or installs: the release would replace it.
 
-use std::io;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
@@ -11,6 +10,7 @@ use tauri::{App, AppHandle, Manager, Url};
 use tauri_plugin_updater::{Update, UpdaterExt};
 use tokio::sync::{Mutex, Notify};
 
+use crate::adapters::download::no_space;
 use crate::claude_code;
 use crate::modules::studyaid::flows::{self, FlowInfo};
 use crate::modules::studyaid::saves;
@@ -290,11 +290,6 @@ pub async fn install(app: &AppHandle) -> Result<(), UpdateError> {
     installed?;
     log::info!("update: installed, restarting");
     app.restart()
-}
-
-/// Windows' `ERROR_HANDLE_DISK_FULL` (39) and `ERROR_DISK_FULL` (112) are reported as other kinds by some calls.
-fn no_space(e: &io::Error) -> bool {
-    e.kind() == io::ErrorKind::StorageFull || matches!(e.raw_os_error(), Some(39 | 112))
 }
 
 /// For the tray menu's click.

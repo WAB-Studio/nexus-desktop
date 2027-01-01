@@ -1,7 +1,7 @@
 //! studyAid's voice, all of it on this PC (RF-35): what the student says (`listening.rs`) and, here, what the server says
-//! to say, as a sound the page plays through the media scheme.
+//! to say, as a sound the page plays through the media scheme: a person's recording when there is one, else an engine's.
 
-use std::fs;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use reqwest::RequestBuilder;
@@ -10,20 +10,24 @@ use serde::Serialize;
 use tauri::{App, AppHandle, Emitter, Manager};
 
 use super::listening::{Listening, Microphone};
+use crate::adapters::piper::Piper;
 use crate::adapters::piper::voices::{Standing, Voice as PiperVoice};
-use crate::adapters::piper::{Piper, Recipe, SpeakError};
+use crate::adapters::qwen::Qwen;
+use crate::adapters::speaking::{Credit, Recipe, Sound, SpeakError, Speaker, Spoken};
 use crate::adapters::studyaid::{ApiRequest, Backend, Reply, StudyAidError};
 use crate::main_window::LABEL;
 use crate::ports::PortError;
 use crate::ports::speech::Listener;
+use crate::settings::SettingsState;
 
-/// To the window, a `Standing`, when it changes.
+/// To the window, a `Voices`, when it changes.
 const VOICES: &str = "studyaid-voices";
 /// A recipe's type (`SPOKEN_TYPE`, `app/shared/speech.ts`).
 pub const RECIPE: &str = "application/vnd.studyaid.spoken+json";
 /// This PC's own sounds, in the media scheme.
 const SPOKEN: &str = "/voice/spoken/";
-/// ONNX Runtime's library, beside `nexus.exe` (`tauri.release.json`), where Windows looks for what it needs too.
+/// ONNX Runtime's library, beside `nexus.exe` (`tauri.release.json`), where Windows looks for what it needs too. Qwen's
+/// server needs the same Visual C++ runtime.
 const LIBRARY: &str = "onnxruntime.dll";
 
 /// Reaches the page as `{ code, detail }`.
@@ -84,47 +88,110 @@ impl From<SpeakError> for VoiceError {
 pub struct Said {
     /// For the media scheme.
     pub path: String,
-    /// How long it is, which is what shadowing compares with.
-    pub seconds: f64,
+    /// Whoever speaks in it, when it is a person.
+    pub credit: Option<Credit>,
+}
+
+/// How what studyAid speaks with stands on this PC.
+#[derive(Debug, Clone, Serialize)]
+pub struct Voices {
+    /// Piper's.
+    #[serde(flatten)]
+    piper: Standing,
+    /// Qwen speaks, in the languages it knows.
+    qwen: bool,
 }
 
 pub struct Voice {
     pub listening: Listening,
-    piper: Piper,
+    pub qwen: Arc<Qwen>,
+    piper: Arc<Piper>,
+    speaker: Arc<Speaker>,
 }
 
 /// `stt` and `microphone`: as in `Listening::new`.
 pub fn setup(app: &App, stt: Arc<dyn Listener>, microphone: Microphone) -> tauri::Result<()> {
-    let library = app.path().resource_dir()?.join(LIBRARY);
+    let resources = app.path().resource_dir()?;
     let dir = app.path().app_data_dir()?.join(super::ID);
     let listening = Listening::new(stt, microphone);
-    app.manage(Voice::new(listening, Piper::new(library, &dir)));
+    let piper = Piper::new(resources.join(LIBRARY), dir.join("voices"));
+    let qwen = Qwen::new(dir.join("qwen"), resources);
+    qwen.choose(!app.state::<SettingsState>().get().studyaid_piper);
+    app.manage(Voice::new(listening, piper, qwen, dir.join("spoken")));
     Ok(())
 }
 
 impl Voice {
-    pub fn new(listening: Listening, piper: Piper) -> Self {
-        Self { listening, piper }
-    }
-
-    /// The recipe's sound, as FLAC. Blocking.
-    pub fn speak(&self, recipe: &Recipe) -> Result<Vec<u8>, SpeakError> {
-        let file = self.piper.speak(recipe)?.file;
-        fs::read(file).map_err(|e| PortError::Failed(format!("studyAid's voice: {e}")).into())
-    }
-
-    /// One of this PC's own sounds, by its path in the media scheme.
-    pub fn sound(&self, path: &str) -> Option<Vec<u8>> {
-        if let Some(key) = path.strip_prefix(SPOKEN) {
-            return fs::read(self.piper.kept(key)?.file).ok();
+    /// `spoken`: where what was said is kept.
+    pub fn new(listening: Listening, piper: Piper, qwen: Qwen, spoken: PathBuf) -> Self {
+        let (piper, qwen) = (Arc::new(piper), Arc::new(qwen));
+        Self {
+            listening,
+            speaker: Arc::new(Speaker::new(vec![qwen.clone(), piper.clone()], spoken)),
+            qwen,
+            piper,
         }
-        self.listening.taken(path)
+    }
+
+    /// What `recipe` sounds like: its recording, and who made it, or what the turns say when it can't be had.
+    pub async fn sound(
+        &self,
+        backend: &Backend,
+        recipe: Recipe,
+    ) -> Result<(Sound, Option<Credit>), SpeakError> {
+        if let Some(recording) = &recipe.recording
+            && let Some(sound) = self.recorded(backend, &recording.id).await
+        {
+            return Ok((sound, Some(recording.credit.clone())));
+        }
+        for spoken in self.qwen.lacks(&recipe.turns) {
+            if let Err(e) = self.fetch_clip(backend, spoken).await {
+                log::warn!("studyAid's voice {} did not come: {e}", spoken.voice);
+            }
+        }
+        let speaker = self.speaker.clone();
+        let sound = tauri::async_runtime::spawn_blocking(move || speaker.speak(&recipe)).await;
+        let sound = sound.map_err(|e| PortError::Failed(e.to_string()))??;
+        Ok((sound, None))
+    }
+
+    async fn recorded(&self, backend: &Backend, id: &str) -> Option<Sound> {
+        if let Some(sound) = self.speaker.recorded(id) {
+            return Some(sound);
+        }
+        let request = ApiRequest::get(format!("/api/bank/{id}/audio"));
+        let reply = backend.send(&request).await.ok()?;
+        let reply = reply.accepted().ok()?;
+        self.speaker.keep_recorded(id, &reply.kind, &reply.body)
+    }
+
+    async fn fetch_clip(&self, backend: &Backend, spoken: &Spoken) -> Result<(), PortError> {
+        let request = ApiRequest::get(format!("/api/speech/clips/{}", spoken.voice));
+        let reply = backend.send(&request).await.and_then(Reply::accepted);
+        let reply = reply.map_err(|e| PortError::Unavailable(e.to_string()))?;
+        self.qwen.keep_clip(&spoken.clip, &reply.body)
+    }
+
+    /// One of this PC's own sounds and its type, by its path in the media scheme.
+    pub fn kept(&self, path: &str) -> Option<(&'static str, Vec<u8>)> {
+        if let Some(name) = path.strip_prefix(SPOKEN) {
+            let sound = self.speaker.kept(name)?;
+            return Some((sound.kind, sound.bytes));
+        }
+        Some(("audio/flac", self.listening.taken(path)?))
+    }
+
+    fn voices(&self) -> Voices {
+        Voices {
+            piper: self.piper.voices.standing(),
+            qwen: self.qwen.ready(),
+        }
     }
 
     /// What was heard and said here was of who signs out; the voices are nobody's. Blocking.
     pub fn forget(&self) {
         self.listening.forget();
-        self.piper.forget_spoken();
+        self.speaker.forget();
     }
 }
 
@@ -145,24 +212,23 @@ pub async fn asked(backend: &Backend, request: &ApiRequest) -> Result<Reply, Stu
 pub async fn say(app: &AppHandle, request: ApiRequest) -> Result<Said, VoiceError> {
     let backend = app.state::<Arc<Backend>>().inner().clone();
     let recipe: Recipe = asked(&backend, &request).await?.accepted()?.json()?;
-    let handle = app.clone();
-    let key = recipe.key.clone();
-    let sound = blocking(move || Ok(handle.state::<Voice>().piper.speak(&recipe)?)).await;
-    if matches!(sound, Err(VoiceError::VoiceMissing)) {
+    let said = app.state::<Voice>().sound(&backend, recipe).await;
+    if matches!(said, Err(SpeakError::NotHere)) {
         fetch(app);
     }
+    let (sound, credit) = said?;
     Ok(Said {
-        path: format!("{SPOKEN}{key}"),
-        seconds: sound?.seconds,
+        path: format!("{SPOKEN}{}", sound.name),
+        credit,
     })
 }
 
 /// The voices of the student's languages, the first ones first: what is not here starts to come.
-pub fn ask(app: &AppHandle, voices: Vec<PiperVoice>) -> Standing {
+pub fn ask(app: &AppHandle, voices: Vec<PiperVoice>) -> Voices {
     let voice = app.state::<Voice>();
     voice.piper.voices.ask(voices);
     fetch(app);
-    voice.piper.voices.standing()
+    voice.voices()
 }
 
 /// What was of who signed out goes. On a thread of its own: a sound may be being made.
@@ -180,14 +246,27 @@ pub fn stop_fetching(app: &AppHandle) {
     if let Some(voice) = app.try_state::<Voice>() {
         voice.piper.voices.stop();
     }
+    with_qwen(app, |qwen| qwen.rest());
+}
+
+/// On a thread of its own: it waits for the sound being made.
+pub fn with_qwen(app: &AppHandle, task: impl FnOnce(&Qwen) + Send + 'static) {
+    let qwen = app.try_state::<Voice>().map(|voice| voice.qwen.clone());
+    if let Some(qwen) = qwen {
+        tauri::async_runtime::spawn_blocking(move || task(&qwen));
+    }
 }
 
 fn fetch(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let voices = &app.state::<Voice>().inner().piper.voices;
-        voices.fetch(|| tell(&app, VOICES, voices.standing())).await;
+        voices.fetch(|| tell_standing(&app)).await;
     });
+}
+
+pub(super) fn tell_standing(app: &AppHandle) {
+    tell(app, VOICES, app.state::<Voice>().voices());
 }
 
 pub(super) fn tell(app: &AppHandle, event: &str, payload: impl Serialize + Clone) {

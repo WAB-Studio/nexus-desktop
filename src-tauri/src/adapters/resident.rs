@@ -1,5 +1,5 @@
-//! Something heavy kept while it is used: loaded on use, one at a time, and let go a minute after the last use, so it
-//! doesn't count against the RAM at rest (RNF-02). A model, a voice, a server.
+//! Something heavy kept while it is used: loaded on use, one at a time, and let go a while after the last use, a minute if
+//! nothing else is said, so it doesn't count against the RAM at rest (RNF-02). A model, a voice, a server.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -14,13 +14,22 @@ pub struct Resident<T> {
     held: Arc<Mutex<Option<T>>>,
     /// Bumped on every use: a release timer only fires if nothing used it after.
     uses: Arc<AtomicU64>,
+    idle: Duration,
 }
 
 impl<T> Default for Resident<T> {
     fn default() -> Self {
+        Self::idle(IDLE)
+    }
+}
+
+impl<T> Resident<T> {
+    /// One let go `idle` after the last use.
+    pub fn idle(idle: Duration) -> Self {
         Self {
             held: Arc::default(),
             uses: Arc::default(),
+            idle,
         }
     }
 }
@@ -55,9 +64,9 @@ impl<T: Send + 'static> Resident<T> {
 
     fn release_later(&self) {
         let this_use = self.uses.fetch_add(1, Ordering::SeqCst) + 1;
-        let (uses, held) = (self.uses.clone(), self.held.clone());
+        let (uses, held, idle) = (self.uses.clone(), self.held.clone(), self.idle);
         thread::spawn(move || {
-            thread::sleep(IDLE);
+            thread::sleep(idle);
             if uses.load(Ordering::SeqCst) == this_use {
                 held.lock().unwrap().take();
             }

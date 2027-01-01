@@ -3,5 +3,5 @@
   "identifier": "studyaid-draw",
   "description": "The page off the screen that draws what studyAid's agents look at (RF-34)",
   "windows": ["studyaid-draw"],
-  "permissions": ["allow-studyaid-drawing", "allow-studyaid-drawn"]
+  "permissions": ["allow-studyaid-drawing", "allow-studyaid-drawn", "allow-studyaid-sound"]
 }

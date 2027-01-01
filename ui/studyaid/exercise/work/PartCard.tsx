@@ -12,7 +12,7 @@ import type { Typing } from "../../keyboard/typing";
 import { voidedBy } from "../../lib/submission";
 import { useExercise } from "../contracts";
 import { PartBadge } from "../submission/PartState";
-import { ReportPart } from "../submission/Report";
+import { ReportPart, Unheard } from "../submission/Report";
 import { HeardText } from "./HeardText";
 import { plays, type Part } from "./workFile";
 
@@ -41,11 +41,13 @@ export function PartCard({ part, note, answer = null, children }: {
   const name = t("part", { part: part.id });
   const voided = voidedBy(detail.reports, part.id);
   // A capture is not in the part.
-  const answered = part.input === "image" || !!part.final.trim() || part.steps.some((step) => step.trim());
+  const answered = part.input === "image" || !!part.takes || !!part.final.trim() || part.steps.some((step) => step.trim());
+  // Said, and not understood: its take says so, and «not answered» would be wrong.
+  const lost = !!part.takes && !part.final;
   const head = (
     <header className="part-head">
       <h2>
-        {name} <PartBadge part={part.id} /> {note}
+        {name} {!lost && <PartBadge part={part.id} />} {note}
       </h2>
       <ReportPart part={part.id} />
     </header>
@@ -55,7 +57,14 @@ export function PartCard({ part, note, answer = null, children }: {
       <PartAnswerContext value={answer}>
         <StudyMarkdown math text={part.ask} className="part-ask" />
       </PartAnswerContext>
-      {plays(part) && <Player url={() => media.part(id, part.id)} heard={() => api.heardPart(id, part.id)} language={detail.targetLanguage} />}
+      {plays(part) && (
+        <Player
+          url={() => media.part(id, part.id)}
+          heard={() => api.heardPart(id, part.id)}
+          language={detail.targetLanguage}
+          unable={<Unheard part={part.id} what="listen" />}
+        />
+      )}
       {(!voided || answered) && children}
       {closed && plays(part) && <HeardText part={part.id} />}
     </>

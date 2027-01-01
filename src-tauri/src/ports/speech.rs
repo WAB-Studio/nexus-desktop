@@ -35,10 +35,12 @@ pub trait SpeechToText: Send + Sync {
 /// An engine that also says how each word was heard.
 pub trait Listener: SpeechToText {
     /// A recording as long as it is, in `language` (BCP-47). `prompt`: a text in the style to write it down in.
+    /// `progress`: how much of a long one is written down, in percent; a short one says nothing.
     fn words(
         &self,
         samples: &[f32],
         language: &str,
         prompt: Option<&str>,
+        progress: &dyn Fn(u8),
     ) -> Result<Heard, PortError>;
 }

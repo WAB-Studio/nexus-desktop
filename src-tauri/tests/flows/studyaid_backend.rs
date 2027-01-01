@@ -16,7 +16,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use futures_util::{StreamExt, stream};
 use nexus_lib::adapters::mcp::McpServers;
-use nexus_lib::adapters::piper::{Recipe, SpeakError};
+use nexus_lib::adapters::speaking::{Recipe, Sound, SpeakError};
 use nexus_lib::adapters::studyaid::{ApiRequest, Backend, StudyAidError, Verb, refusal};
 use nexus_lib::adapters::supabase::{SupabaseAuth, SupabaseConfig};
 use nexus_lib::modules::studyaid::media;
@@ -349,8 +349,12 @@ fn sounds_and_images_reach_the_page_with_their_errors() {
             })
         };
         // Joe is on this PC.
-        let say = |recipe: Recipe| match recipe.turns[0].voice.as_str() {
-            "joe" => Ok(b"0123456789".to_vec()),
+        let say = async |recipe: Recipe| match recipe.turns[0].voice.as_str() {
+            "joe" => Ok(Sound {
+                name: "k.piper.flac".into(),
+                kind: "audio/flac",
+                bytes: b"0123456789".into(),
+            }),
             _ => Err(SpeakError::NotHere),
         };
         let missing = async |Path(status): Path<u16>, headers: HeaderMap| {
@@ -362,6 +366,7 @@ fn sounds_and_images_reach_the_page_with_their_errors() {
             .route("/api/cards/1/audio", recipe("joe"))
             .route("/api/cards/2/audio", recipe("amy"))
             .route("/api/image", file("image/png"))
+            .route("/api/bank/r1/audio", file("audio/mpeg"))
             .route("/api/profile", file("application/json"))
             .route("/api/missing/{status}", get(missing));
         let (backend, _) = studyaid(routes).await;
@@ -375,6 +380,11 @@ fn sounds_and_images_reach_the_page_with_their_errors() {
         assert_eq!(
             ask("/api/image?v=3", None).await,
             (200, png, b"0123456789".into())
+        );
+        let mpeg = Some("audio/mpeg".to_string());
+        assert_eq!(
+            ask("/api/bank/r1/audio", None).await,
+            (200, mpeg, b"0123456789".into())
         );
         // The player goes to a point of the sound.
         let flac = Some("audio/flac".to_string());

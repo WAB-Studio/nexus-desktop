@@ -152,6 +152,7 @@
   },
   "studyAidVoices": "studyAid's voices",
   "voiceCredits": "Credits",
+  "recordings": "Native speakers · {{from}} · Each recording shows its speaker and licence",
   "licences": "Other licences",
   "licenceText": "Licence",
   "whisperInstalled": "Installed",
@@ -205,6 +206,20 @@
     "failed": "Couldn't record or save the take. Check the microphone and try again."
   },
   "resetOrder": "Reset order",
+  "qwen": {
+    "title": "Voice",
+    "note": "On the graphics card · The most natural",
+    "piperNote": "On the processor · Light",
+    "now": "Speaking now: {{voice}}.",
+    "noRoom": "Qwen needs a graphics card with at least 6 GB.",
+    "failed": "Qwen failed and Piper carries on: {{reason}}",
+    "download": "Download ({{size}} MB)",
+    "remove": "Remove",
+    "downloadFailed": "Qwen couldn't be downloaded. Check the connection and try again.",
+    "diskFull": "Not enough disk space: Qwen still needs {{size}} MB. Free some space and try again.",
+    "chooseFailed": "The voice couldn't be changed. Try again.",
+    "removeFailed": "Qwen couldn't be removed. Try again in a moment."
+  },
   "gpu": {
     "title": "Graphics card",
     "use": "Use the graphics card (~{{size}} MB download)",

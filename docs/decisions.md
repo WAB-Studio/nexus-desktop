@@ -260,6 +260,7 @@ component and reaches every instance.
 | Status, type or count beside a name | `.chip` with `-ok`, `-wait`, `-fail`, `-neutral`, `-outline`, `-accent`, `-count` |
 | Copy to clipboard | `Copy`, or `useCopy` where the copy isn't a button |
 | Download with progress | `DownloadProgress` (percent and Cancel) |
+| Something said aloud in studyAid | `Take` (`ui/studyaid/voice`): three tries at most, never «wrong» and never locked; `Dictated` only for typing by voice |
 | Folder or label tree | `Tree`, `TreePicker` |
 | Code to read or write, with its files, definitions and notes under lines | `CodeEditor` (`ui/common/code`, Monaco) |
 | Drawing | `Canvas` (`ui/common/canvas`, Excalidraw) |
@@ -420,11 +421,13 @@ component and reaches every instance.
   was followed: a new one goes to its section, the same one comes back to where it was left. It counts no time: the
   exercise's screen counts all that is used in it.
 - Whoever takes what the student says uses `voice/`: `DictatedBox` for their own words, `useChatDictation` in a chat's box,
-  `SpokenBox` for an answer in the language they study, whose recording the server keeps, `useMicrophone` for anything
+  `Take` for an answer in the language they study, whose recording the server keeps, `useMicrophone` for anything
   else. The microphone is one: opened for another box, it first gives the last one its words. Leaving a screen, typing or an
   error never drops what was said.
 - What studyAid plays goes through `voice/sound.ts`, one thing at a time and nothing while it records: the app's voice, and
   Windows' own when that one can't say it.
+- A sound's figure is the server's drawing, shown as an `<img>` (`common/SoundFigure.tsx`); the agents' preview page may ask
+  only `studyaid_sound`.
 - What the student is writing and has not sent is kept with `useKept`, under a key a finished draft empties, never only in
   its component.
 
@@ -432,8 +435,8 @@ component and reaches every instance.
 
 - Dictation: whisper-rs on the CPU with 8-bit `q8_0` models (`small` by default) in `<app data>/whisper/`. Spanish first,
   English only if Whisper says so.
-- What is heavy (a Whisper model, the GPU pack's server, a Piper voice) is held by an `adapters/resident.rs`: loaded on
-  use, one at a time, released after 60 s.
+- What is heavy (a Whisper model, the GPU pack's server, a Piper voice, Qwen's server) is held by an
+  `adapters/resident.rs`: loaded on use, one at a time, released after 60 s (Qwen's, after 10 minutes).
 - Every large file (models, voices, the GPU pack) comes through `adapters/download.rs`: a `.part` file that takes its name
   only once its size and SHA-256 match, cancellable. A download has a state of its own and holds nothing back: dictation
   and "Hey Nexus" go on meanwhile. A chosen model whose download was cut starts again with Nexus when no model is here.
@@ -447,7 +450,22 @@ component and reaches every instance.
 - What a learner says (`whisper/words.rs`): each word with its tokens' mean probability, no timestamps; pauses, seconds and
   where to cut a long recording come from its loudness. The recording says which model heard it: the thresholds are the
   model's, in studyAid's package. Always on the CPU, since the GPU pack's probabilities were never measured.
-- studyAid's voice (`adapters/piper/`): its server makes phoneme ids, the core turns them into sound, the page only plays it.
+- An engine that is a program of its own (Whisper's and Qwen's servers) is an `adapters/local_server.rs`: 127.0.0.1, a random
+  port, a Job Object; its program comes whole or not at all through `adapters/pack.rs`.
+- studyAid's voice (`adapters/speaking.rs`): the engines in their order, the first that can say it, and the next when it
+  fails; each keeps its own sounds. The server's recipe carries the words for both, so which one speaks is only this PC's.
+  A recording from the bank is played byte for byte: many of their licences allow nothing else.
+- Qwen (`adapters/qwen/`): llama.cpp's own Vulkan build, pinned, and only on the card: on the processor a second of sound
+  takes 1.6 s and 4.8 GB of RAM. It takes 3.9 GB of the card and starts only with 4.5 free, as Windows counts them
+  (`gpu::Gpu::free_mb`), and on that same card, which the server lists by its name: a laptop's integrated one may come first.
+  Vulkan's and DXGI's own answer does not go down while a game has the card full. Whisper's server
+  takes 1.2 more when dictation has the card too; both fit from 8 GB, and on a smaller card the second one to load is
+  slower, never an error. No room is asked again at the next sound; any other failure leaves Piper for the session. Measured
+  on a Radeon RX 9070 XT: 5 s from nothing to the first word, which `usePreparedVoice` spends as an exercise or a card
+  opens, then 0.3 s a word and 1.1 s a 4 s line. It is not streamed:
+  llama.cpp gives the first sound only after 5.8 s of it, and a sound is levelled and kept whole.
+  A word is asked at temperature 0 (the server says so); what does not find its end is asked again with another seed.
+- Piper (`adapters/piper/`): the server makes phoneme ids, the core turns them into sound, the page only plays it.
   The core asks for them by their own type (`voice::asked`); a page never gets one, as they give away what is asked.
   Nothing of Piper or espeak-ng, which are GPL, is linked, copied or shipped. The voices are only those whose licence allows it,
   pinned to a revision; who made each is in Settings › Voice (`VoiceCredits`), out of the catalog: some licences ask for it.

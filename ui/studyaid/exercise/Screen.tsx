@@ -12,10 +12,12 @@ import { Icon } from "../../common/Icon";
 import { Skeleton } from "../../common/Skeleton";
 import { SplitPanes } from "../../common/SplitPanes";
 import { ViewBoundary } from "../../window/ViewBoundary";
+import { TaughtLanguage } from "../common/SoundFigure";
 import { MathContext, OpenManual } from "../common/StudyMarkdown";
 import { api, keys } from "../data/client";
 import { useTips } from "../lib/tips";
 import { useLatest } from "../lib/useLatest";
+import { usePreparedVoice } from "../voice/voices";
 import { Center } from "./center/Center";
 import { useCenter } from "./center/useCenter";
 import { ExerciseContext, TutorContext, type DrawImage, type ExerciseScreen } from "./contracts";
@@ -55,6 +57,7 @@ export function Screen({ detail }: { detail: ExerciseDetail }) {
   const counting = status === "in_progress";
   const { minutes, active } = useActiveTime(id, counting, detail.activeSeconds);
   const tools = useTools(detail);
+  usePreparedVoice(closed ? null : detail.targetLanguage);
   // They are about solving it.
   useTips(id, closed || learning ? NO_TIPS : detail.screen.tips);
 
@@ -105,53 +108,55 @@ export function Screen({ detail }: { detail: ExerciseDetail }) {
     <ExerciseContext value={screen}>
       <TutorContext value={tutor}>
         <OpenManual value={tools.openManual}>
-          <MathContext value={view.includes("work")}>
-            <div ref={root} className="exercise">
-              <Header>
-                {counting && <ActiveTimer minutes={minutes} active={active} />}
-                {tools.buttons}
-                {exercise.diagnostic
-                  ? !closed && <DiagnosticActions submission={submission} />
-                  : !learning && <SubmissionActions submission={submission} minutes={minutes} onSolution={showSolution} />}
-              </Header>
-              <Notices start={start} submission={submission} unsaved={unsaved} />
-              <div className="exercise-body">
-                <SplitPanes
-                  id={editor && !learning ? "exercise.files" : "exercise"}
-                  panes={[
-                    editor && !learning && { id: "files", size: 16, most: 17, least: 10, children: <Place><Files /></Place> },
-                    main,
-                    withTutor && {
-                      id: "tutor",
-                      size: editor ? 30 : 35,
-                      most: 34,
-                      least: 20,
-                      children: (
-                        <Place className="slide-from-end">
-                          <Tutor />
-                        </Place>
-                      ),
-                    },
-                  ]}
+          <TaughtLanguage value={detail.targetLanguage}>
+            <MathContext value={view.includes("work")}>
+              <div ref={root} className="exercise">
+                <Header>
+                  {counting && <ActiveTimer minutes={minutes} active={active} />}
+                  {tools.buttons}
+                  {exercise.diagnostic
+                    ? !closed && <DiagnosticActions submission={submission} />
+                    : !learning && <SubmissionActions submission={submission} minutes={minutes} onSolution={showSolution} />}
+                </Header>
+                <Notices start={start} submission={submission} unsaved={unsaved} />
+                <div className="exercise-body">
+                  <SplitPanes
+                    id={editor && !learning ? "exercise.files" : "exercise"}
+                    panes={[
+                      editor && !learning && { id: "files", size: 16, most: 17, least: 10, children: <Place><Files /></Place> },
+                      main,
+                      withTutor && {
+                        id: "tutor",
+                        size: editor ? 30 : 35,
+                        most: 34,
+                        least: 20,
+                        children: (
+                          <Place className="slide-from-end">
+                            <Tutor />
+                          </Place>
+                        ),
+                      },
+                    ]}
+                  />
+                  {!exercise.diagnostic && !tutor.open && (
+                    <div className="exercise-edge">
+                      <Button ref={doubt} className="exercise-doubt slide-from-end" onClick={tutor.show}>
+                        <Icon svg={doubtIcon} small />
+                        {t("tutorPanel.open")}
+                        {unread > 0 && <span className="chip chip-count">{unread}</span>}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                <SelectionBar
+                  screen={root}
+                  onAsk={exercise.diagnostic ? undefined : tutor.ask}
+                  onLookUp={!exercise.diagnostic && detail.targetLanguage ? tools.lookUp : undefined}
                 />
-                {!exercise.diagnostic && !tutor.open && (
-                  <div className="exercise-edge">
-                    <Button ref={doubt} className="exercise-doubt slide-from-end" onClick={tutor.show}>
-                      <Icon svg={doubtIcon} small />
-                      {t("tutorPanel.open")}
-                      {unread > 0 && <span className="chip chip-count">{unread}</span>}
-                    </Button>
-                  </div>
-                )}
+                {tools.cards}
               </div>
-              <SelectionBar
-                screen={root}
-                onAsk={exercise.diagnostic ? undefined : tutor.ask}
-                onLookUp={!exercise.diagnostic && detail.targetLanguage ? tools.lookUp : undefined}
-              />
-              {tools.cards}
-            </div>
-          </MathContext>
+            </MathContext>
+          </TaughtLanguage>
         </OpenManual>
       </TutorContext>
     </ExerciseContext>

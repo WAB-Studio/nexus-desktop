@@ -4,6 +4,7 @@ import type { ImageInput } from "studyaid-client/api";
 import type { LessonCaseView, LessonItemView } from "studyaid-client/learn";
 import { Button, Saving } from "../../../common/Button";
 import { TextField } from "../../../common/TextBox";
+import { Credit } from "../../common/Credit";
 import { Player } from "../../common/Player";
 import { StudyMarkdown } from "../../common/StudyMarkdown";
 import { api, media } from "../../data/client";
@@ -97,6 +98,7 @@ function Case({ value, item, index, practising }: { value: LessonCaseView; item:
             text={status === "right" ? t("learn.right") : t(input === "image" ? "learn.captureShows" : "learn.answerWas", { answer: value.answer })}
           />
           {value.heard && <p className="lesson-hint">{t("learn.itSaid", { text: value.heard })}</p>}
+          <Credit credit={value.credit} />
           {value.reason && <StudyMarkdown math text={value.reason} />}
         </div>
       )}

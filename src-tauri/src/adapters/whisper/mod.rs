@@ -135,12 +135,13 @@ impl Listener for WhisperStt {
         samples: &[f32],
         language: &str,
         prompt: Option<&str>,
+        progress: &dyn Fn(u8),
     ) -> Result<Heard, PortError> {
         let path = self.model.lock().unwrap().clone();
         let model = WhisperModel::at(&path)
             .ok_or_else(|| PortError::Failed("not one of the models offered".into()))?;
         self.with_model(&path, |loaded| {
-            words::hear(loaded, model, samples, language, prompt)
+            words::hear(loaded, model, samples, language, prompt, progress)
         })
     }
 }

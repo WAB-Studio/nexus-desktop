@@ -1,8 +1,10 @@
 // studyAid's voice, both ways, on this PC: the door to `commands/studyaid_voice.rs`. Types mirror Rust's.
 import { listen } from "@tauri-apps/api/event";
+import type { RecordingCredit } from "studyaid-client/bank";
 import { WHISPER_PROMPTS, type KeptRecording } from "studyaid-client/recordings";
 import type { Voice } from "studyaid-client/voices";
 import i18n from "../studyaid/i18n";
+import type { WhisperGpuUpdate } from "./dictation";
 import { errorCode, errorDetail } from "./errors";
 import { invoke } from "./invoke";
 import { ApiError, failure, soundUrl, type Failure, type Url } from "./studyaid";
@@ -51,15 +53,21 @@ export interface Level {
   full: boolean;
 }
 export const onLevel = (handler: (level: Level) => void) => listen<Level>("studyaid-recording", (event) => handler(event.payload));
+/** How much of a long recording is written down, 0 to 100. A short one says nothing. */
+export const onHearing = (handler: (percent: number) => void) => listen<number>("studyaid-hearing", (event) => handler(event.payload));
 
-/** The sound of what the server answers with something to say, for `<audio>`. It rejects without its voice on this PC. */
-export const saying = async ({ path, shape }: Url, body: unknown) =>
-  soundUrl(
-    (await invoke<{ path: string }>("studyaid_say", { request: { method: "POST", path, body } }, undefined, { name: `say ${shape}` })).path,
-  );
+/** The sound of what the server answers with something to say, for `<audio>`, and whom to thank when a person speaks in it. It
+ * rejects without its voice on this PC. */
+export const saying = async ({ path, shape }: Url, body: unknown) => {
+  const args = { request: { method: "POST", path, body } };
+  const said = await invoke<{ path: string; credit: RecordingCredit | null }>("studyaid_say", args, undefined, { name: `say ${shape}` });
+  return { src: soundUrl(said.path), credit: said.credit };
+};
 
 /** How the voices asked for stand on this PC. */
 export interface Voices {
+  /** Qwen speaks here, in the languages it has a voice for; the rest is Piper's. */
+  qwen: boolean;
   /** Not here yet, in the order they come. */
   missing: string[];
   downloading: { voice: string; percent: number } | null;
@@ -69,4 +77,32 @@ export interface Voices {
 
 /** `voices`: every one the student's languages have, in the order they should come. What is not here starts to come. */
 export const askVoices = (voices: Voice[]) => call<Voices>("studyaid_voices", { voices });
+/** Something that will be heard is open: Qwen starts now, and not at the first press. */
+export const prepareVoice = () => invoke<void>("studyaid_prepare_voice").catch(() => {});
 export const onVoices = (handler: (voices: Voices) => void) => listen<Voices>("studyaid-voices", (event) => handler(event.payload));
+
+/** Qwen in Settings › Voice. Mirrors `modules::studyaid::qwen::QwenView`. */
+export interface Qwen {
+  /** The graphics card's name, `null` when this PC has none with room for it. */
+  gpu: string | null;
+  /** What is still to download. */
+  sizeMb: number;
+  installed: boolean;
+  /** Piper was not chosen: it speaks once it is installed. */
+  chosen: boolean;
+  /** Why Piper speaks for the rest of the session; choosing Qwen again tries again. */
+  failure: string | null;
+  /** The percent of the download under way. */
+  downloading: number | null;
+}
+
+export const qwen = () => invoke<Qwen>("studyaid_qwen");
+/** Qwen, or else Piper. */
+export const chooseQwen = (chosen: boolean) => invoke<void>("choose_studyaid_qwen", { chosen });
+/** Downloads what it needs, then it speaks. What came whole stays when it is cancelled. */
+export const downloadQwen = () => invoke<void>("download_studyaid_qwen");
+export const cancelQwen = () => invoke<void>("cancel_studyaid_qwen");
+/** Its files deleted: Piper speaks. */
+export const removeQwen = () => invoke<void>("remove_studyaid_qwen");
+export const onQwen = (handler: (update: WhisperGpuUpdate) => void) =>
+  listen<WhisperGpuUpdate>("studyaid-qwen-changed", (event) => handler(event.payload));

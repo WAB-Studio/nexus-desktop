@@ -1,10 +1,11 @@
-// The voices studyAid speaks with on this PC, those of the languages the student learns: they come by themselves, and
-// Windows' own speak meanwhile.
+// The voices studyAid speaks with on this PC: Qwen's where it is installed (Settings › Voice), else Piper's, those of the
+// languages the student learns. Piper's come by themselves, and Windows' own speak meanwhile.
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import type { Curriculum } from "studyaid-client/api";
+import { qwenVoicesOf } from "studyaid-client/qwen-voices";
 import { VOICES, voicesOf } from "studyaid-client/voices";
-import { askVoices, onVoices, type Voices } from "../../api/studyaidVoice";
+import { askVoices, onVoices, prepareVoice, type Voices } from "../../api/studyaidVoice";
 import { api, keys } from "../data/client";
 import { follow } from "../data/follow";
 
@@ -24,9 +25,17 @@ export function useVoicesNews() {
   const queries = useQueryClient();
   const { data } = useQuery({ queryKey: keys.curriculum, queryFn: api.curriculum, select: voicesFor });
   useEffect(() => {
-    if (!data?.length) return;
+    if (!data) return;
     return follow(() => ask(data), onVoices, (voices) => queries.setQueryData(KEY, voices));
   }, [data, queries]);
+}
+
+/** What is open is in `language`: the first thing heard in it does not wait for the voice to start. */
+export function usePreparedVoice(language: string | null | undefined) {
+  const speaks = !!language && qwenVoicesOf(language).length > 0;
+  useEffect(() => {
+    if (speaks) void prepareVoice();
+  }, [speaks]);
 }
 
 /** The ones that did not come. */
@@ -35,10 +44,14 @@ export async function askAgain(queries: QueryClient) {
   if (curriculum) await ask(voicesFor(curriculum)).catch(() => {});
 }
 
+/** Qwen speaks on this PC now. */
+export const useQwen = () => !!useQuery<Voices>({ queryKey: KEY, enabled: false }).data?.qwen;
+
 /** How a language's voices stand: `percent`, of the one that comes now. `undefined` when they are here or it is not known yet. */
 export function useVoices(language: string): { state: "none" | "failed" | "coming"; percent?: number } | undefined {
   const { data } = useQuery<Voices>({ queryKey: KEY, enabled: false });
   const names = voicesOf(language);
+  if (data?.qwen && qwenVoicesOf(language).length) return;
   if (!names.length) return { state: "none" };
   if (!data?.missing.some((name) => names.includes(name))) return;
   if (data.failed && !data.downloading) return { state: "failed" };

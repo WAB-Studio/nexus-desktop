@@ -53,6 +53,8 @@ pub struct Settings {
     pub whisper_retry: Option<u64>,
     /// RF-58: dictation on the GPU pack, once downloaded.
     pub whisper_gpu: bool,
+    /// RF-35: studyAid speaks with Piper though this PC has Qwen.
+    pub studyaid_piper: bool,
     /// "Hey Nexus" (RF-56): off until the person switches it on.
     pub wake_word: bool,
     /// "Learn my voice" (RF-55); `None` is on.

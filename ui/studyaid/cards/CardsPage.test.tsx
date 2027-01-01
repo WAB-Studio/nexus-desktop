@@ -4,11 +4,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import type { Channel } from "@tauri-apps/api/core";
 import { mockConvertFileSrc, mockIPC } from "@tauri-apps/api/mocks";
 import { I18nextProvider } from "react-i18next";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import type { DueCard } from "studyaid-client/api";
+import { toast, Toaster } from "sonner";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import type { FlowMessage } from "../../api/studyaid";
-import { standInForLayers } from "../../common/browserLayers";
 import { keys } from "../data/client";
 import { LiveProvider } from "../data/live";
 import { queryClient } from "../data/query";
@@ -20,6 +20,7 @@ beforeAll(async () => {
   await i18n.changeLanguage("en");
 });
 afterEach(() => {
+  toast.dismiss();
   cleanup();
   queryClient.clear();
   sessionStorage.clear();
@@ -37,8 +38,11 @@ const card = (id: string, more: Partial<DueCard> = {}): DueCard => ({
   ...more,
 });
 
-/** The page over a server with `queue`, which the test changes; what is sent to it. */
-function open(queue: DueCard[], lost = 0) {
+const Address = () => <output>{useLocation().pathname}</output>;
+
+/** The page, at `address`, over a server with `queue`, which the test changes; what is sent to it. */
+function open(queue: DueCard[], { lost = 0, address = "/review" } = {}) {
+  const removed: DueCard[] = [];
   const sent: unknown[] = [];
   const judging: Channel<FlowMessage<"card-use">>[] = [];
   mockIPC(
@@ -57,7 +61,11 @@ function open(queue: DueCard[], lost = 0) {
       if (method === "GET") return [];
       sent.push([path, body]);
       if (lost-- > 0) throw { code: "unreachable" };
-      queue.shift();
+      if (path.endsWith("/restore")) queue.push(...removed.splice(0));
+      else {
+        const [card] = queue.splice(queue.findIndex(({ id }) => path.startsWith(`/api/cards/${id}`)), 1);
+        if (method === "DELETE") removed.push(card);
+      }
       return null;
     },
     { shouldMockEvents: true },
@@ -66,7 +74,9 @@ function open(queue: DueCard[], lost = 0) {
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={queryClient}>
         <LiveProvider>
-          <MemoryRouter>
+          <MemoryRouter initialEntries={[address]}>
+            <Toaster />
+            <Address />
             <CardsPage />
           </MemoryRouter>
         </LiveProvider>
@@ -98,15 +108,15 @@ test("a card being used stays, with its sentence, while the queue changes and un
   await screen.findByText("Right.");
   expect(box().readOnly).toBe(true);
   expect(sent).toEqual([
-    ["card-use", { cardId: "bank", text: "We sat in the bank." }],
-    ["card-use", { cardId: "bank", text: "We sat on the bank." }],
+    ["card-use", { cardId: "bank", text: "We sat in the bank.", seconds: expect.any(Number) }],
+    ["card-use", { cardId: "bank", text: "We sat on the bank.", seconds: expect.any(Number) }],
   ]);
   fireEvent.click(screen.getByRole("button", { name: "Next" }));
   await screen.findByRole("heading", { name: "tree" });
 });
 
 test("a review whose answer was lost is the same one when it is sent again, and the next card has another", async () => {
-  const { sent } = open([card("bank"), card("tree")], 1);
+  const { sent } = open([card("bank"), card("tree")], { lost: 1 });
   const good = async (times: number) => {
     fireEvent.click(await screen.findByRole("button", { name: "Good" }));
     await waitFor(() => expect(sent).toHaveLength(times));
@@ -139,17 +149,15 @@ test("a card counts as heard only if something could say it", async () => {
     if (front === "bank") await screen.findByText("This card cannot be played here, so it is shown instead.");
   }
   expect(sent.map((sent) => (sent as unknown[])[1])).toEqual([
-    { key: expect.any(String), rating: 3, mode: "listen" },
-    { key: expect.any(String), rating: 3, mode: "recall" },
+    { key: expect.any(String), rating: 3, mode: "listen", seconds: expect.any(Number) },
+    { key: expect.any(String), rating: 3, mode: "recall", seconds: expect.any(Number) },
   ]);
 });
 
 test("the capybara puts the last card away only when some was reviewed", async () => {
   const last = () => screen.queryByRole("img", { name: /last card/ });
-  standInForLayers();
   open([card("bank")]);
   fireEvent.click(await screen.findByRole("button", { name: "Remove card" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
   await screen.findByText("All done for today.");
   expect(last()).toBeNull();
   cleanup();
@@ -159,4 +167,34 @@ test("the capybara puts the last card away only when some was reviewed", async (
   fireEvent.click(await screen.findByRole("button", { name: "Good" }));
   await screen.findByText("All done for today.");
   expect(last()).toBeTruthy();
+});
+
+test("a card to say asks for its word without showing it, and goes without a recording", async () => {
+  const { sent } = open([card("bank", { mode: "say", means: "the side of a river", cue: "We sat on the ___." })]);
+  await screen.findByRole("heading", { name: "the side of a river" });
+  screen.getByText(/We sat on the ___/);
+  expect(screen.queryByText("bank")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Show answer" }));
+  screen.getByRole("heading", { name: "bank" });
+  fireEvent.click(screen.getByRole("button", { name: "Again" }));
+  await waitFor(() => expect(sent).toEqual([["/api/cards/bank/review", { key: expect.any(String), rating: 1, mode: "say", seconds: expect.any(Number) }]]));
+});
+
+test("on the way to an exercise, only its track's cards come, and then it opens", async () => {
+  open([card("tree", { track: "biology" }), card("bank")], { address: "/review?track=english&exercise=loops" });
+  await screen.findByRole("heading", { name: "bank" });
+  screen.getByText("1 left");
+  fireEvent.click(screen.getByRole("button", { name: "Show answer" }));
+  fireEvent.click(screen.getByRole("button", { name: "Good" }));
+  await screen.findByText("/exercises/loops");
+});
+
+test("a wrong card goes in one tap, and comes back with another", async () => {
+  const { sent } = open([card("bank")]);
+  fireEvent.click(await screen.findByRole("button", { name: "Show answer" }));
+  fireEvent.click(screen.getByRole("button", { name: /is wrong/ }));
+  await screen.findByText("All done for today.");
+  fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+  await screen.findByRole("heading", { name: "bank" });
+  expect(sent.map((sent) => (sent as unknown[])[0])).toEqual(["/api/cards/bank?wrong=1", "/api/cards/bank/restore"]);
 });

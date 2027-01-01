@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Settings } from "../api/settings";
-import "./settings.css";
+import { ModelChoice } from "./ModelChoice";
 
 export type WhisperModel = Settings["whisperModels"][number];
 
@@ -16,21 +16,16 @@ export function WhisperModels(props: {
   const { models, value, onChange, standing } = props;
   const { t } = useTranslation();
   return (
-    <div className="voice-models" role="radiogroup" aria-label={t("settings.whisperModel")}>
-      {models.map((model) => {
-        const { name, sizeMb } = model;
-        const chosen = name === value;
-        return (
-          <label key={name} className="voice-model" data-chosen={chosen || undefined}>
-            <input type="radio" name="whisper" className="check" checked={chosen} onChange={() => onChange(name)} />
-            <span className="voice-model-text">
-              Whisper {name}
-              <span className="settings-hint">{t(`settings.whisperNotes.${name}`, { size: sizeMb, defaultValue: `${sizeMb} MB` })}</span>
-            </span>
-            {standing?.(model)}
-          </label>
-        );
-      })}
-    </div>
+    <ModelChoice
+      label={t("settings.whisperModel")}
+      value={value}
+      onChange={onChange}
+      choices={models.map((model) => ({
+        id: model.name,
+        name: `Whisper ${model.name}`,
+        note: t(`settings.whisperNotes.${model.name}`, { size: model.sizeMb, defaultValue: `${model.sizeMb} MB` }),
+        standing: standing?.(model),
+      }))}
+    />
   );
 }

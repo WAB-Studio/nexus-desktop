@@ -29,9 +29,12 @@ pub fn serve<R: Runtime>(
         let range = request.headers().get(header::RANGE);
         let range = range.and_then(|range| range.to_str().ok());
         if path.starts_with("/voice/") {
-            return responder.respond(sound(app.state::<Voice>().sound(path), range));
+            return responder.respond(sound(app.state::<Voice>().kept(path), range));
         }
-        let speak = move |recipe| app.state::<Voice>().speak(&recipe);
+        let speak = async |recipe| {
+            let said = app.state::<Voice>().sound(&backend, recipe).await;
+            said.map(|(sound, _)| sound)
+        };
         responder.respond(answer(&backend, speak, path, range).await);
     });
 }

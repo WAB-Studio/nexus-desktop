@@ -1,15 +1,23 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { emit } from "@tauri-apps/api/event";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { I18nextProvider } from "react-i18next";
-import { MemoryRouter } from "react-router";
-import { expect, test, vi } from "vitest";
+import { MemoryRouter, useLocation } from "react-router";
+import { afterEach, expect, test, vi } from "vitest";
+import { standInForLayers } from "../../common/browserLayers";
+import { forgetKept } from "../../common/kept";
 import { LiveProvider } from "../data/live";
 import { queryClient } from "../data/query";
 import i18n from "../i18n";
 import HomePage from "./HomePage";
+
+afterEach(() => {
+  cleanup();
+  queryClient.clear();
+  forgetKept();
+});
 
 const exercise = (id: string, status: string) => ({
   id,
@@ -93,4 +101,48 @@ test("what the home shows outlives a failed refresh, a page that fails is said i
   await waitFor(() => expect(asked).toHaveBeenCalledWith("/api/weekly"));
   await waitFor(() => expect(queryClient.isFetching()).toBe(0));
   for (const text of ["open one", "closed one", "English"]) expect(screen.getByText(text)).toBeTruthy();
+});
+
+test("the cards stand beside the exercise, and its track's are offered once before it opens", async () => {
+  await i18n.changeLanguage("en");
+  standInForLayers();
+  const card = (id: string, track: string) => ({ id, front: id, back: "", track, source: "lesson", mode: "recall", isNew: true });
+  const answers: Record<string, unknown> = {
+    "/api/curriculum": { tracks: [{ id: "ux", name: "Design" }], courses: [] },
+    "/api/weekly": { weekStart: "2026-12-21", weekEnd: "2026-12-27", met: false, tracks: [] },
+    "/api/generation": { running: [], queued: [], recent: [], max: 8 },
+    "/api/cards/due": { cards: [card("a", "ux"), card("b", "ux"), card("c", "other")], due: 3, minutes: 2 },
+    "/api/notifications/recent": [],
+    "/api/exercises?page=0": { open: [exercise("open one", "in_progress"), exercise("open two", "pending")], closed: [], closedTotal: 0, pageSize: 10 },
+  };
+  mockIPC(
+    (cmd, args) => {
+      if (cmd === "studyaid_flows" || cmd === "studyaid_unsaved_files") return [];
+      if (cmd === "studyaid_link") return { state: "up" };
+      if (cmd === "studyaid_request") return answers[(args as { request: { path: string } }).request.path] ?? null;
+    },
+    { shouldMockEvents: true },
+  );
+  const Address = () => <output>{useLocation().pathname}</output>;
+  render(
+    <I18nextProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>
+        <LiveProvider>
+          <MemoryRouter>
+            <Address />
+            <HomePage />
+          </MemoryRouter>
+        </LiveProvider>
+      </QueryClientProvider>
+    </I18nextProvider>,
+  );
+  expect((await screen.findByRole("link", { name: /Cards for today/ })).textContent).toContain("3 cards");
+  // The one to work on now is there and not in the list too.
+  expect(screen.getAllByText("open one")).toHaveLength(1);
+  fireEvent.click(screen.getByRole("link", { name: /open one/ }));
+  screen.getByText("2 cards of this subject, about 1 min.");
+  expect(screen.getByRole("status").textContent).toBe("/");
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  fireEvent.click(screen.getByRole("link", { name: /open two/ }));
+  expect(screen.getByRole("status").textContent).toBe("/exercises/open two");
 });
