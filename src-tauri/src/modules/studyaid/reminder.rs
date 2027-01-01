@@ -1,6 +1,6 @@
 //! RF-60: the study reminder follows studyAid's goals. Checked at most twice a day, late morning and evening; one
-//! notification a day at most, only when the week is behind its goal pro-rated by the day or exercises or reviews pile
-//! up, and it opens studyAid. Never while a meeting records, never with studyAid off. With no goal from studyAid
+//! notification a day at most, only when the week is behind its goal pro-rated by the day or exercises pile up,
+//! and it opens studyAid. Never while a meeting records, never with studyAid off. With no goal from studyAid
 //! (never read, or nothing planned) or the goals switch off, the old rule: after `INACTIVE_DAYS` without a session.
 
 use std::ops::Range;
@@ -29,9 +29,9 @@ const OPEN: &str = "studyaid.open";
 const TICK: Duration = Duration::from_secs(15 * 60);
 /// Bogotá hours of the two checks: one from late morning, one in the evening.
 const SLOTS: [Range<u32>; 2] = [11..18, 18..22];
-/// Open exercises in one track, and reviews due, that are worth a notification even when the week is on track.
+/// Open exercises in one track that are worth a notification even when the week is on track. Cards never are: what is left
+/// of them is not said.
 const PENDING_EXERCISES: u32 = 10;
-const PENDING_REVIEWS: u32 = 30;
 const INACTIVE_DAYS: u32 = 3;
 const DAY: Duration = Duration::from_secs(86_400);
 
@@ -105,11 +105,6 @@ fn nudge(goals: &StudyGoals, progress: Progress, today: NaiveDate) -> Option<Str
             text("studyaid.reminder.exercises")
                 .replace("{{count}}", &track.open.to_string())
                 .replace("{{track}}", &track.name),
-        );
-    }
-    if goals.reviews >= PENDING_REVIEWS {
-        lines.push(
-            text("studyaid.reminder.reviews").replace("{{count}}", &goals.reviews.to_string()),
         );
     }
     (!lines.is_empty()).then(|| lines.join(" "))

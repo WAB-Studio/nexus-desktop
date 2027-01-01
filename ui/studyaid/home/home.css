@@ -28,6 +28,40 @@
   gap: var(--space-5);
 }
 
+/* The cards and the exercise, as wide as each other, or one under the other where there is no room. */
+.home-today {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--side-column-width) * 0.75)), 1fr));
+  gap: var(--space-4);
+}
+
+.home-today > .exercise-bubble {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.home-today .exercise-track {
+  flex-wrap: wrap;
+}
+
+/* The depth at the end of its line, or at the start of the next. */
+.home-today .exercise-names {
+  flex: 1 0 auto;
+  max-width: calc(100% - var(--logo-size) - var(--space-2));
+}
+
+.home-today .exercise-depth {
+  margin: 0;
+}
+
+.home-today .exercise-foot {
+  margin-block-start: auto;
+}
+
+.home-cards {
+  --track: var(--color-accent);
+}
 
 .home-generate {
   display: grid;
@@ -35,23 +69,23 @@
   justify-items: end;
 }
 
-.home-reviews {
+.home-offer {
   display: flex;
   gap: var(--space-3);
   align-items: center;
   color: var(--color-text);
 }
 
-.home-reviews:hover {
+.home-offer:hover {
   background: var(--color-selected);
   color: var(--color-text);
 }
 
-.home-reviews > .icon {
+.home-offer > .icon {
   color: var(--color-accent);
 }
 
-.home-reviews > .icon-sm {
+.home-offer > .icon-sm {
   margin-inline-start: auto;
   color: var(--color-text-muted);
 }

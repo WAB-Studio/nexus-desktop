@@ -13,6 +13,7 @@ import { useRunningFlows } from "../data/live";
 import { typingProps } from "../keyboard/typing";
 import { SpokenBox } from "../voice/SpokenBox";
 import { MOST_RECORDINGS } from "../voice/useMicrophone";
+import { secondsSince } from "./secondsSince";
 
 type Judging = FlowArgs<"card-use">;
 
@@ -26,6 +27,8 @@ export function UseCard({ card, onDone }: { card: DueCard; onDone: () => Promise
   /** What was recorded of this try; a second one sends its own. */
   const [spoken, setSpoken] = useKept<{ card: string; recordings: string[]; seconds: number } | null>("studyaid.sentence.spoken");
   const [said, setSaid] = useState<string>();
+  /** When this try began. */
+  const since = useRef(Date.now());
   const judge = useMutation({
     mutationFn: ({ flow, ...sentence }: Judging & { flow?: string }) =>
       flow ? watchedValue<"card-use">(flow) : flowValue("card-use", sentence),
@@ -33,6 +36,7 @@ export function UseCard({ card, onDone }: { card: DueCard; onDone: () => Promise
       if ("prompt" in answer) setSaid(answer.prompt);
       else setDraft(null);
       setSpoken(null);
+      since.current = Date.now();
       // It is already reviewed, or waits for its second try, also for who leaves now.
       void queries.invalidateQueries({ queryKey: keys.cardsDue });
     },
@@ -99,7 +103,7 @@ export function UseCard({ card, onDone }: { card: DueCard; onDone: () => Promise
             pending={judge.isPending}
             onClick={() => {
               const { recordings, seconds } = mine;
-              mutate({ cardId: card.id, text: text.trim(), ...(recordings.length > 0 && { spoken: { recordings, seconds } }) });
+              mutate({ cardId: card.id, text: text.trim(), seconds: secondsSince(since.current), ...(recordings.length > 0 && { spoken: { recordings, seconds } }) });
             }}
           >
             {t(judge.isPending ? "review.checking" : prompt ? "review.checkAgain" : "review.check")}

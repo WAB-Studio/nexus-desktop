@@ -110,7 +110,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const listening = onNews((news) => {
       if (news.event === "agent_work" || news.event === "ping") return;
-      if (news.event === "card_translated") return void queries.invalidateQueries({ queryKey: keys.cardsDue });
+      if (news.event === "card_translated" || news.event === "cards_added") return void queries.invalidateQueries({ queryKey: keys.cardsDue });
       const { data } = news;
       if (!TRANSIENT.has(data.type)) setItems((items) => merge(items, [data]));
       refresh(queries, data);

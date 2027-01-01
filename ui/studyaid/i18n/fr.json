@@ -102,6 +102,7 @@
         "general": "Général"
       },
       "toExercise": "Aller à l'exercice",
+      "unheardExercise": "L'exercice sera fermé et ne comptera pas, ni pour ni contre vous.",
       "partReviewing": "Vérification…",
       "partStands": "Bien posée",
       "exerciseStands": "Bien posé",
@@ -170,6 +171,13 @@
       "whatsNew": {
         "title": "Nouveautés de studyAid",
         "versions": {
+          "0.1.47": [
+            "Écoute des locuteurs natifs, et dis à voix haute des mots, des réponses et des conversations entières.",
+            "Un dessin montre comment la bouche fait chaque nouveau son, ou comment un ton évolue.",
+            "Chaque exercice terminé laisse les quelques cartes qui valent d'être sues par cœur. Celles du jour sont à côté de ton exercice.",
+            "Une carte dont tu ne veux pas s'enlève d'un clic, et tu peux annuler.",
+            "Sur les PC avec une bonne carte graphique, une voix plus naturelle : Paramètres de Nexus › Voix."
+          ],
           "0.1.46": [
             "Il n'y a plus qu'une communauté : tu y entres une fois, et chaque sujet que tu maîtrises apparaît tout seul.",
             "Personne n'y est encore, même avec un profil public avant. Tu choisis les parcours visibles.",

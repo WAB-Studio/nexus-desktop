@@ -1,7 +1,9 @@
 import { useTranslation } from "react-i18next";
 import type { CurriculumChange, CurriculumProposal } from "studyaid-client/api";
+import { courseKey } from "studyaid-client/programs";
 import { Disclosure } from "../../common/Disclosure";
 import { coursesTouched } from "../lib/proposal";
+import { courseName } from "../lib/roadmap";
 import { AdaptedPath } from "../paths/AdaptedPath";
 import { Change, Fields } from "./Change";
 import { CourseOutline } from "./CourseOutline";
@@ -13,7 +15,7 @@ import { announced, ProposalCard, Warning, type Answer } from "./ProposalCard";
 export function CourseProposalCard(props: { proposal: CurriculumProposal; autoApply: boolean; answer: Answer }) {
   const { proposal, autoApply, answer } = props;
   const { t } = useTranslation(["settings", "paths"]);
-  const { summary, diff, stale, rewrites, next, manual, held, adaptation } = proposal;
+  const { summary, diff, stale, rewrites, rewriteManual, next, manual, held, adaptation } = proposal;
   const tracks = diff.changes.filter((change) => change.kind === "track");
   const own = adaptation ? "paths:adapted.waits" : manual && !held?.length && "proposal.needsApproval";
   const waits = held?.length && autoApply ? "proposal.held" : own;
@@ -59,6 +61,14 @@ export function CourseProposalCard(props: { proposal: CurriculumProposal; autoAp
           {t(reopens ? "proposal.rewritesReopens" : "proposal.rewrites", { name })}
         </p>
       ))}
+      {rewriteManual?.map((key) => {
+        const course = proposal.curriculum.courses.find((each) => courseKey(each) === key);
+        return (
+          <p key={key} className="proposal-note">
+            {t("proposal.rewriteManual", { name: course ? courseName(course, proposal.curriculum) : key })}
+          </p>
+        );
+      })}
       {next && (
         <p className="proposal-note">
           {t(manual && !held && !adaptation ? "proposal.nextReview" : "proposal.next", { next: announced(next) })}

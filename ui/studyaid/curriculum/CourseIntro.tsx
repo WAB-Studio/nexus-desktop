@@ -12,12 +12,9 @@ import { useCurriculum } from "./useCurriculum";
 /** The course's intro and the way to change the course. */
 export function CourseAbout({ course, data }: { course: Course; data: Curriculum }) {
   const { t } = useTranslation("home");
-  // How a language is said can't be judged here: speaking it is practised outside.
-  const teaches = Boolean(data.tracks.find(({ id }) => id === course.track)?.targetLanguage);
   return (
     <div className="course-about">
       {course.intro && <p className="course-about-text">{course.intro}</p>}
-      {teaches && <p className="course-about-note">{t("courseIntro.speakOutside")}</p>}
       <Link className="button button-small" to={designerLink(t("courseIntro.ask", { name: courseName(course, data) }))}>
         <Icon svg={chatIcon} />
         {t("courseIntro.askButton")}

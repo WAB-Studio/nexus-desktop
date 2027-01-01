@@ -114,10 +114,6 @@
   white-space: pre-line;
 }
 
-.course-about-note {
-  color: var(--color-text-muted);
-}
-
 .course-intro {
   display: grid;
   gap: var(--space-4);

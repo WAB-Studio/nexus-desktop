@@ -102,6 +102,7 @@
         "general": "Generale"
       },
       "toExercise": "Vai all'esercizio",
+      "unheardExercise": "L'esercizio si chiuderà e non conterà, né a favore né contro.",
       "partReviewing": "Controllo…",
       "partStands": "Posta bene",
       "exerciseStands": "Posto bene",
@@ -170,6 +171,13 @@
       "whatsNew": {
         "title": "Novità di studyAid",
         "versions": {
+          "0.1.47": [
+            "Ascolta parlanti nativi, e di' ad alta voce parole, risposte e conversazioni intere.",
+            "Un disegno mostra come la bocca fa ogni suono nuovo, o come si muove un tono.",
+            "Ogni esercizio che chiudi lascia le poche schede che vale la pena sapere a memoria. Quelle di oggi sono accanto al tuo esercizio.",
+            "Una scheda che non vuoi si toglie con un tocco, e puoi annullare.",
+            "Sui PC con una buona scheda grafica, una voce più naturale: Impostazioni di Nexus › Voce."
+          ],
           "0.1.46": [
             "Ora la comunità è una sola: entri una volta e ogni argomento che padroneggi compare da solo.",
             "Non c'è ancora nessuno, nemmeno chi aveva un profilo pubblico. Scegli tu quali percorsi si vedono.",
