@@ -1,5 +1,6 @@
 // A small bird flies in over the back, lands on the head, looks about, dozes there with the capybara for as long as it is told, and leaves.
 import { Capy, K } from "../rig";
+import { answer, place, slots, touches } from "./touches";
 
 export default (() => {
   const { io } = Capy, { track, smooth, mix, rot } = K;
@@ -67,20 +68,25 @@ export default (() => {
   };
   const shapes = (u, c, night) => { const f = (n, fill) => `<path id="${u}-b-${n}" fill="${fill}"/>`, w = Capy.N.warm;
     return `<g id="${u}-bird">${f('far', c.far)}${f('legs', c.wing)}${f('body', c.body)}${night ? f('lit', w) : ''}${f('beak', c.wing)}${night ? f('beaklit', w) : ''}${f('head', c.body)}${night ? f('headlit', w) : ''}${f('eye', c.eye)}${f('wing', c.wing)}</g>`; };
-  return { duration: 20, phases: { arrive: [0, 4.7], look: [4.7, 7.3], settle: [7.3, DOZE[0]], doze: DOZE, leave: [DOZE[1], 20] },
-    markup: (u, night) => Capy.markup(u, { front: shapes(u, night ? NIGHT : DAY, night) }, night),
-    rig: ($, night) => time => {
-      const p = Capy.idle(time, { bob: 4, ripple: 4, blinks: [18.9] }), t = awake(time);
-      p.ear.rot = track(t, [[LAND - 1, 0], [LAND - .72, -6, io], [LAND + .3, -6], [LAND + 1, 0, io]]);
-      p.head.y = track(t, [[LAND, 0], [LAND + .24, 7, 'out2'], [LAND + 1.15, 2, io], [4.9, 2], [5.9, -1.5, io], [7.5, -1.5], [9.1, 4, io], [LEAP - .18, 4], [LEAP + .06, 6.5, io], [LEAP + .95, -3.5, io], [14.4, 0, io]]);
-      p.head.rot = track(t, [[LAND + .03, 0], [LAND + .28, 1.6, 'out2'], [LAND + 1.2, .3, io], [4.8, .3], [5.9, -1.6, io], [7.5, -1.6], [9.2, 1.6, io], [LEAP - .05, 1.6], [LEAP + 1.05, -1.5, io], [14.5, 0, io]]);
-      p.y += track(t, [[LAND + .08, 0], [LAND + .42, 2.8, io], [LAND + 1.5, 0, io]]);
-      p.breath = track(t, [[8.2, 0], [DOZE[0], 1.6, io], [11.3, 0, io]]) * (t === DOZE[0] ? (1 + Math.cos(Math.PI * (time - DOZE[0]) / 2)) / 2 : 1);
-      p.eye.y = track(t, [[LAND + .1, 0], [LAND + .4, -13, io], [7.6, -13], [8.3, 0, io], [LEAP + .25, 0], [LEAP + .55, -8, io], [13.5, -8], [14.1, 0, io]]);
-      p.eye.x = track(t, [[LAND + .1, 0], [LAND + .4, 6, io], [7.6, 6], [8.3, 0, io], [LEAP + .25, 0], [LEAP + .6, 14, io], [13.5, 14], [14.1, 0, io]]);
-      p.eye.lid *= track(t, [[8.5, 1], [9.2, .3, io], [LEAP + .12, .3], [LEAP + .42, 1, io]]);
-      const ring = (x, t0, a) => { const k = t - t0 - Math.abs(x - 474) / 420; return k <= 0 || k > 2 ? 0 : a * Math.sin(k * Math.PI * 2 / 1) * Math.exp(-2 * k) * smooth(0, .25, k) * smooth(2, 1.2, k); };
-      p.water.wave = x => ring(x, LAND + .15, 3) + ring(x, LEAP + .3, -2);
-      bird($, night, t, Math.sin(Math.PI * time / 2), Capy.draw($, p, night), p.head);
+  // `time`, the scene's; `t`, without the seconds of `doze`.
+  const pose = (time, t) => {
+    const p = Capy.idle(time, { bob: 4, ripple: 4, blinks: [18.9] });
+    p.ear.rot = track(t, [[LAND - 1, 0], [LAND - .72, -6, io], [LAND + .3, -6], [LAND + 1, 0, io]]);
+    p.head.y = track(t, [[LAND, 0], [LAND + .24, 7, 'out2'], [LAND + 1.15, 2, io], [4.9, 2], [5.9, -1.5, io], [7.5, -1.5], [9.1, 4, io], [LEAP - .18, 4], [LEAP + .06, 6.5, io], [LEAP + .95, -3.5, io], [14.4, 0, io]]);
+    p.head.rot = track(t, [[LAND + .03, 0], [LAND + .28, 1.6, 'out2'], [LAND + 1.2, .3, io], [4.8, .3], [5.9, -1.6, io], [7.5, -1.6], [9.2, 1.6, io], [LEAP - .05, 1.6], [LEAP + 1.05, -1.5, io], [14.5, 0, io]]);
+    p.y += track(t, [[LAND + .08, 0], [LAND + .42, 2.8, io], [LAND + 1.5, 0, io]]);
+    p.breath = track(t, [[8.2, 0], [DOZE[0], 1.6, io], [11.3, 0, io]]) * (t === DOZE[0] ? (1 + Math.cos(Math.PI * (time - DOZE[0]) / 2)) / 2 : 1);
+    p.eye.y = track(t, [[LAND + .1, 0], [LAND + .4, -13, io], [7.6, -13], [8.3, 0, io], [LEAP + .25, 0], [LEAP + .55, -8, io], [13.5, -8], [14.1, 0, io]]);
+    p.eye.x = track(t, [[LAND + .1, 0], [LAND + .4, 6, io], [7.6, 6], [8.3, 0, io], [LEAP + .25, 0], [LEAP + .6, 14, io], [13.5, 14], [14.1, 0, io]]);
+    p.eye.lid *= track(t, [[8.5, 1], [9.2, .3, io], [LEAP + .12, .3], [LEAP + .42, 1, io]]);
+    const ring = (x, t0, a) => { const k = t - t0 - Math.abs(x - 474) / 420; return k <= 0 || k > 2 ? 0 : a * Math.sin(k * Math.PI * 2 / 1) * Math.exp(-2 * k) * smooth(0, .25, k) * smooth(2, 1.2, k); };
+    p.water.wave = x => ring(x, LAND + .15, 3) + ring(x, LEAP + .3, -2);
+    return p;
+  };
+  return { duration: 20, touches, phases: { arrive: [0, 4.7], look: [4.7, 7.3], settle: [7.3, DOZE[0]], doze: DOZE, leave: [DOZE[1], 20] },
+    markup: (u, night) => { const touched = slots(u, night); return Capy.markup(u, { ...touched, front: touched.front + shapes(u, night ? NIGHT : DAY, night) }, night); },
+    rig: ($, night) => (time, touch) => {
+      const t = awake(time), poseAt = touch => answer(pose(time, t), touch), p = poseAt(touch), at = Capy.draw($, p, night);
+      place($, p, at, touch, poseAt); bird($, night, t, Math.sin(Math.PI * time / 2), at, p.head);
     } };
 })();

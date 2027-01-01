@@ -21,6 +21,10 @@ export interface Scene {
   phases?: Record<string, number[]>;
   /** What it does when it is touched, one each time, on a time of its own over the scene's. */
   touches?: Record<string, number[]>;
+  /** It begins by day also in the dark theme. */
+  day?: boolean;
+  /** The same with so many things in it. */
+  of?: (count: number) => Scene;
   /** When it is not that of the whole animal. */
   viewBox?: string;
   /** Every id starts with `uid` and a hyphen. */
@@ -29,14 +33,21 @@ export interface Scene {
   rig: ($: Parts, night: boolean) => Drawing;
 }
 
+/** The light of the hour, which goes around a scene that is drawn by day. */
+export type Daylight = typeof import("../scenes/day");
+
 /** Draws a scene in `svg`, and answers how to put it at a moment; `now` is the night's own time. */
-export function stage(svg: SVGSVGElement, { markup, rig }: Scene, uid: string, night: boolean) {
-  svg.innerHTML = markup(uid, night);
+export function stage(svg: SVGSVGElement, { markup, rig, day }: Scene, uid: string, night: boolean, daylight?: Daylight) {
+  const light = night && !day ? undefined : daylight;
+  const scene = markup(uid, night);
+  svg.innerHTML = light ? light.markup(uid, scene) : scene;
   const parts = new Map([...svg.querySelectorAll("[id]")].map((part) => [part.id.slice(uid.length + 1), part]));
-  const draw = rig((name) => parts.get(name)!, night);
+  const $ = (name: string) => parts.get(name)!;
+  const draw = rig($, night);
   const seek = (t: number, now: number, touch = -1) => {
     clock.now = now;
     draw(t, touch);
+    light?.paint($, now);
   };
   return { seek, look: draw.look };
 }

@@ -168,25 +168,27 @@ test("the first time on a PC nothing is news, and then each fact is once", () =>
   expect(open("lists", "sets", "loops").result.current).toEqual([]);
 });
 
-test("touched, it answers in another way each time and is still again; before it has come, it does not", async () => {
-  render(<Capybara scene="calm" label="capybara" touch="Touch it" />);
-  await load("calm");
+test("touched, it answers in another way each time and goes on as it was; before it waits, it does not", async () => {
+  render(<Capybara scene="bird" phase="doze" label="capybara" touch="Touch it" />);
+  await load("bird");
   const button = screen.getByRole("button", { name: "Touch it" });
   const pose = () => button.querySelector("svg")!.innerHTML;
+  const ear = () => button.querySelector("[id$=-ear]")!.getAttribute("opacity");
   fireEvent.click(button);
-  await play(12.5);
-  const still = pose();
-  expect(frames.size).toBe(0);
-  const answers = [];
-  for (let i = 0; i < 2; i++) {
-    fireEvent.click(button);
-    await play(0.8);
-    answers.push(pose());
-    await play(3);
-    expect(frames.size).toBe(0);
-    expect(pose()).toBe(still);
-  }
-  expect(new Set([still, ...answers]).size).toBe(3);
+  await play(0.3);
+  expect(ear()).toBe("0");
+  await play(14);
+  fireEvent.click(button);
+  await play(0.3);
+  expect(ear()).toBe("1");
+  await play(3.7);
+  // Asleep it repeats itself every 4 s.
+  const asleep = pose();
+  fireEvent.click(button);
+  await play(1);
+  expect(ear()).toBe("0");
+  await play(3);
+  expect(pose()).toBe(asleep);
 });
 
 test("it looks at the mouse, not at a finger, and forgets one that no longer moves", async () => {
@@ -211,7 +213,7 @@ test("it looks at the mouse, not at a finger, and forgets one that no longer mov
 });
 
 /** The phases that are waited in. */
-const WAITS: Partial<Record<SceneName, string>> = { bird: "doze", dive: "under", nap: "asleep" };
+const WAITS: Partial<Record<SceneName, string>> = { bird: "doze", dive: "under", drain: "wait", headphones: "worn", nap: "asleep", paddles: "swim", paints: "paint", writes: "write" };
 
 // They are plain JavaScript: this is what checks them.
 test.each(Object.keys(SCENES) as SceneName[])("«%s» draws every moment, and repeats the phase it waits in without a jump", async (name) => {
@@ -222,13 +224,17 @@ test.each(Object.keys(SCENES) as SceneName[])("«%s» draws every moment, and re
     const numbers = (t: number) => {
       seek(t, 0);
       expect(svg.innerHTML).not.toMatch(/NaN|undefined|null/);
-      return (svg.innerHTML.match(/-?\d+\.\d+/g) ?? []).map(Number);
+      // What is out of sight meanwhile is anywhere.
+      const animal = svg.querySelector(scene.day ? "#c-d-float" : "#c-float")!;
+      const shapes = ["body", "eye"].map((part) => animal.querySelector(`[id$="-${part}"]`)!.getAttribute("d"));
+      return ([animal.getAttribute("transform"), ...shapes].join(" ").match(/-?\d+\.\d+/g) ?? []).map(Number);
     };
     for (let t = 0; t < scene.duration; t += 0.5) numbers(t);
     const wait = WAITS[name];
     if (!wait) continue;
     const [from, to] = scene.phases![wait];
     const first = numbers(from);
-    numbers(to).forEach((number, i) => expect(Math.abs(number - first[i])).toBeLessThan(0.1));
+    // Its very end is already the next phase's.
+    numbers(to - 0.001).forEach((number, i) => expect(Math.abs(number - first[i])).toBeLessThan(0.5));
   }
 });

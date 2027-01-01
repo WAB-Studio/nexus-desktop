@@ -4,7 +4,7 @@ import { Capy, K } from "../rig";
 export default (() => {
   const { track, smooth } = K, { io, N, LAMPX } = Capy, D = 7, LIT = 3.9, TAU = 2 * Math.PI;
   const OUT = { lamp: '#8d7f6c', line: '#6b5a4a', wood: '#46302a' };
-  return { duration: D, phases: { dusk: [0, 3.2], light: [3.2, D] },
+  return { duration: D, day: true, phases: { dusk: [0, 3.2], light: [3.2, D] },
     markup: u => {
       const day = Capy.markup(u + '-d', {}, false); let n = Capy.markup(u + '-n', {}, true);
       // the halo and the lit lantern are told apart, to light them

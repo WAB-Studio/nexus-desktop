@@ -1,6 +1,6 @@
 // Four short answers to a click, each on top of what the animal is doing: an ear flick, a splash, a bubble, a quick dip. Each
-// begins and ends adding nothing. Shared by the scenes that take them: `answer` for the pose, `slots` for the markup and, once
-// drawn, `place`.
+// begins and ends adding nothing. A scene takes them with `answer`
+// for the pose, `slots` for the markup and, once drawn, `place`.
 import { Capy, K } from "../rig";
 
 const { track, smooth, mix } = K, { C, N, io } = Capy, TAU = 2 * Math.PI, G = 1500, SEA = 612;
