@@ -16,6 +16,7 @@ import { api } from "../data/client";
 import { PublishPath } from "../paths/PublishPath";
 import { Cover } from "./Art";
 import { ArtDialog, useDrawings } from "./ArtDialog";
+import { CameOut } from "./CameOut";
 import { Person } from "./CommunityPage";
 import { PathCard, PathCards } from "./PathCards";
 import { ProfileForm } from "./ProfileForm";
@@ -26,15 +27,18 @@ import { Who } from "./Who";
 export default function MePage() {
   const { t } = useTranslation("community");
   const { data, error, refetch } = useMyCommunity();
+  const cameOut = <CameOut key="reeds" on={data && !!data.profile?.on} />;
   if (data?.profile)
     return (
       <div className="view">
+        {cameOut}
         <Mine mine={data} profile={data.profile} />
         <Blocked people={data.blocked} />
       </div>
     );
   return (
     <div className="view">
+      {cameOut}
       <div className="view-header">
         <h1>{t("title")}</h1>
       </div>

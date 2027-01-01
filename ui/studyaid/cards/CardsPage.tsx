@@ -6,6 +6,7 @@ import { Link } from "react-router";
 import type { CardsDue, DueCard } from "studyaid-client/api";
 import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
+import { Capybara } from "../capybara/Capybara";
 import { api, keys } from "../data/client";
 import { useKeyboard } from "../keyboard/useKeyboard";
 import "./cards.css";
@@ -16,6 +17,7 @@ export default function CardsPage() {
   const { t } = useTranslation("home");
   const { data, error, refetch, card, next } = useCard();
   const place = useRef<HTMLDivElement>(null);
+  const [reviewed, setReviewed] = useState(false);
   const keyboard = useKeyboard([card?.language]);
   return (
     <div className="view cards">
@@ -37,7 +39,8 @@ export default function CardsPage() {
             // The next one starts with its answer hidden.
             key={card.id}
             card={card}
-            onDone={async () => {
+            onDone={async (counts) => {
+              if (counts) setReviewed(true);
               await next();
               place.current?.focus();
             }}
@@ -45,6 +48,7 @@ export default function CardsPage() {
         ) : (
           data && (
             <div className="cards-done rise">
+              {reviewed && <Capybara scene="fishing" />}
               <p>{t("review.allDone")}</p>
               <Link className="button button-small" to="/">
                 {t("review.back")}

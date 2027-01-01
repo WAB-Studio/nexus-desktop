@@ -26,6 +26,7 @@ import { designerExamples } from "../lib/proposal";
 import { useLatest } from "../lib/useLatest";
 import { useChatDictation } from "../voice/Dictated";
 import { Conversation, Message } from "./Conversation";
+import { CourseCame } from "./CourseCame";
 import "./designer.css";
 import { Warning } from "./ProposalCard";
 import { Proposals } from "./Proposals";
@@ -173,6 +174,7 @@ export function DesignerPanel(props: {
             </Button>
           </div>
         )}
+        {data && <CourseCame proposal={data.proposal} busy={busy} />}
         {data && <Proposals state={data} busy={busy} refresh={refresh} onAnswered={() => box.current?.focus()} />}
       </ChatLog>
 

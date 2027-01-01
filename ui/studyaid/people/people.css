@@ -78,6 +78,11 @@
   background-color: color-mix(in srgb, var(--color-surface) 70%, transparent);
 }
 
+.cover-busy > .capybara {
+  width: 100%;
+  height: 100%;
+}
+
 .cover-change-banner,
 .cover-change-avatar {
   position: absolute;

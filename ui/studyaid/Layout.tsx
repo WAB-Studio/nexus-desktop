@@ -10,6 +10,7 @@ import { useView } from "../journey/journey";
 import { ViewBoundary } from "../window/ViewBoundary";
 import { WebBar } from "../window/WebBar";
 import { useActivityLog } from "./activityLog";
+import { Capybara } from "./capybara/Capybara";
 import { useStatus } from "./data/status";
 import { Header } from "./Header";
 import { useLanguage } from "./i18n";
@@ -106,6 +107,7 @@ export function NotFound() {
   const { t } = useTranslation("settings");
   return (
     <div className="web-state">
+      <Capybara scene="map" />
       <h1 className="web-title">{t("router.notFound")}</h1>
     </div>
   );
