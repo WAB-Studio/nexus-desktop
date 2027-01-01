@@ -15,7 +15,8 @@
   gap: var(--space-8);
 }
 
-@container (max-width: 960px) {
+/* At the smallest window Nexus opens with, and its scroll bar, there is. */
+@container (max-width: 940px) {
   .home-columns {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -31,7 +32,7 @@
 /* The cards and the exercise, as wide as each other, or one under the other where there is no room. */
 .home-today {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--side-column-width) * 0.75)), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--side-column-width) * 0.7)), 1fr));
   gap: var(--space-4);
 }
 
