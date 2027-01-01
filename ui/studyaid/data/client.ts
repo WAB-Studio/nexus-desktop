@@ -5,8 +5,8 @@ import type * as bodies from "studyaid-client/api-bodies";
 import type { LogEntry } from "studyaid-client/activity-log";
 import type { Calculation } from "studyaid-client/calculator";
 import type {
-  AccountInfo, Art, ArtSlot, JoinBody, MyCommunity, PathDraft, PersonWithPaths, ProfileBody, PublicProfile, PublishBody, PublishedPath, ReportBody,
-  StudyingNow,
+  AccountInfo, Art, ArtSlot, EnterBody, JoinBody, KnownTopic, MyCommunity, News, PathBody, PersonWithPaths, ProfileBody, PublicProfile, PublishedPath,
+  ReportBody, StudyingNow,
 } from "studyaid-client/community";
 import type { Locale } from "studyaid-client/i18n";
 import type { LearnState } from "studyaid-client/learn";
@@ -76,13 +76,16 @@ export const api = {
   /** Asks the course designer to review all the student's work for weak spots: pending work, which the core starts. */
   reviewWeaknesses: () => post(url`/api/curriculum/agent/weakness-review`),
 
-  /** Their public profile, their tracks as others would see them and whom they blocked; every change answers it anew. */
+  /** Whether they are in it, their profile and tracks as others see them or would, and whom they blocked; every change answers it anew. */
   community: () => get<MyCommunity>(url`/api/community/me`),
-  /** What publishing the track would show. */
-  pathDraft: (track: string) => get<PathDraft>(url`/api/community/me/paths/${track}`),
-  /** Again: with the track as it is now. */
-  publishPath: (track: string, body: bodies.Input<typeof PublishBody>) =>
-    put<MyCommunity>(url`/api/community/me/paths/${track}`, body),
+  /** `hidden`: the tracks that stay so as they enter. */
+  enterCommunity: (hidden: string[]) => put<MyCommunity>(url`/api/community/me/in`, { hidden } satisfies bodies.Input<typeof EnterBody>),
+  leaveCommunity: () => request<MyCommunity>("DELETE", url`/api/community/me/in`),
+  /** With all that is said of it. */
+  hidePath: (track: string, hidden: boolean) =>
+    put<MyCommunity>(url`/api/community/me/paths/${track}`, { hidden } satisfies bodies.Input<typeof PathBody>),
+  communityNews: () => get<News>(url`/api/community/news`),
+  known: () => get<KnownTopic[]>(url`/api/community/known`),
   person: (handle: string) => get<PublicProfile>(url`/api/community/people/${handle}`),
   publishedPath: (id: string) => get<PublishedPath>(url`/api/community/paths/${id}`),
   /** Asks the course designer to adapt it to the student: pending work, which the core starts. */
@@ -151,9 +154,8 @@ export const api = {
   setArt: (slot: ArtSlot, art: Art | null) => put<MyCommunity>(url`/api/community/me/art/${slot}`, { art }),
   /** The last drawing they have not decided on; the one before it is back. */
   discardDrawn: (slot: ArtSlot) => request<MyCommunity>("DELETE", url`/api/community/me/art/${slot}/drawn`),
-  unpublishPath: (track: string) => request<MyCommunity>("DELETE", url`/api/community/me/paths/${track}`),
   people: () => get<PersonWithPaths[]>(url`/api/community/people`),
-  /** The others who study together and are at an exercise now. */
+  /** The others in it who are at an exercise now. */
   studying: () => get<StudyingNow[]>(url`/api/community/studying`),
   setBlocked: (handle: string, blocked: boolean) =>
     request<void>(blocked ? "PUT" : "DELETE", url`/api/community/people/${handle}/block`),
@@ -182,8 +184,6 @@ export const keys = {
   curriculumAgent: ["curriculum", "agent"] as const,
   /** Under curriculum: a syllabus change, which rewrites manuals, refreshes them. */
   manual: (track: string, level: number) => ["curriculum", "manual", track, level] as const,
-  /** Under curriculum: a syllabus change is a change of what would be published. */
-  pathDraft: (track: string) => ["curriculum", "path-draft", track] as const,
   community: ["community"] as const,
   myCommunity: ["community", "me"] as const,
   person: (handle: string) => ["community", "people", handle] as const,
@@ -211,5 +211,7 @@ export const keys = {
   cardsDue: ["cards", "due"] as const,
   people: ["community", "people"] as const,
   studying: ["community", "studying"] as const,
+  communityNews: ["community", "news"] as const,
+  known: ["community", "known"] as const,
   year: (year: number) => ["year", year] as const,
 };

@@ -5,16 +5,12 @@ import { ApiError, reconnect } from "../api/studyaid";
 import logo from "../assets/logos/studyaid.svg";
 import { Button } from "../common/Button";
 import { TextField } from "../common/TextBox";
-import { Capybara } from "./capybara/Capybara";
 import { ActionError } from "./common/ActionError";
 import { here, ZonePicker } from "./common/ZonePicker";
 import { api } from "./data/client";
 
 /** No room for one more: the server still has no language to say it in. */
 const isFull = (error: Error) => error instanceof ApiError && error.status === 403;
-
-/** Their data was just deleted, and nobody has said goodbye yet. */
-export const farewell = { due: false };
 
 /** What an account that is no student's sees where anyone may become one. */
 export function Join() {
@@ -23,7 +19,6 @@ export function Join() {
   const id = useId();
   const [name, setName] = useState("");
   const [zone, setZone] = useState(here);
-  const [bye] = useState(farewell.due);
   const join = useMutation({
     mutationFn: api.join,
     onSuccess: async () => {
@@ -37,7 +32,7 @@ export function Join() {
   });
   return (
     <div className="web-state">
-      {bye ? <Capybara scene="bye" onEnd={() => (farewell.due = false)} /> : <img className="web-logo" src={logo} alt="" />}
+      <img className="web-logo" src={logo} alt="" />
       <h1 className="web-title">{t("join.title")}</h1>
       <form
         className="study-join"

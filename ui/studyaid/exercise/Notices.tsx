@@ -10,7 +10,6 @@ import type { ExerciseDetail } from "studyaid-client/api";
 import { resolveFile, unsavedError, type UnsavedFile } from "../../api/studyaidSaves";
 import { ActionButton, Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
-import { Capybara } from "../capybara/Capybara";
 import { useExercise } from "./contracts";
 import { ConflictDialog } from "./ConflictDialog";
 import { DiscardWork } from "./DiscardWork";
@@ -31,12 +30,10 @@ export function Notices({ start, submission, unsaved }: { start: Start; submissi
   // Where the focus waits when the line it was in goes.
   const place = useRef<HTMLDivElement>(null);
   const onGone = () => place.current?.focus();
-  const { closed, detail } = useExercise();
-  // The log is pushed away only as it turns void, with the exercise on screen.
-  const [wasVoid] = useState(!!detail.exercise.void);
+  const { closed } = useExercise();
   return (
     <div ref={place} tabIndex={-1} className="exercise-notices">
-      {closed && <Closed seen={wasVoid} />}
+      {closed && <Closed />}
       {start.failed && <NotStarted error={start.failed} onStart={start.start} />}
       {submission.failed && <NotSubmitted why={submission.failed} onDismiss={() => (onGone(), submission.dismiss())} />}
       <Unsaved files={unsaved} onResolved={onGone} />
@@ -44,17 +41,12 @@ export function Notices({ start, submission, unsaved }: { start: Start; submissi
   );
 }
 
-function Closed({ seen }: { seen: boolean }) {
+function Closed() {
   const { t } = useTranslation(["exercise", "catalog"]);
   const { detail } = useExercise();
   const summary = useSummary(detail);
   return (
     <Notice tone="ok">
-      {detail.exercise.void && (
-        <div className="capybara-beside">
-          <Capybara scene="log" seen={seen} label="" />
-        </div>
-      )}
       <p>{detail.exercise.void ? t("closedBanner.void") : summary ? t("closedBanner.withSummary", { summary }) : t("closedBanner.title")}</p>
       <Link className="button button-small" to="/">
         {t("page.backArrow")}

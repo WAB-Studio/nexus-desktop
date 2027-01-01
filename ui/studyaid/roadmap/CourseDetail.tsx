@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { Course, Curriculum, CurriculumProgress } from "studyaid-client/api";
 import { Dialog } from "../../common/Dialog";
-import { Capybara } from "../capybara/Capybara";
 import { CourseAbout } from "../curriculum/CourseIntro";
 import { CourseLogo } from "../curriculum/CourseLogo";
 import { ManualLink } from "../curriculum/links";
@@ -26,7 +25,6 @@ export function CourseDetail({ program, onClose, ...props }: Props & { program: 
   const name = courseName(course, data);
   const sketch = isSketch(course);
   const track = data.tracks.find(({ id }) => id === course.track);
-  const wears = track?.targetLanguage ? "scarf" : track?.languages.length ? "glasses" : undefined;
   const facts = {
     track: track?.name ?? course.track,
     phase: roman(phases(program).get(`${course.track}/${course.level}`) ?? 1),
@@ -44,7 +42,6 @@ export function CourseDetail({ program, onClose, ...props }: Props & { program: 
                 : t("courseCard.detailBuilt", { ...facts, count: course.units.length, percent: percent(courseShare(course, progress)) })}
             </span>
           </div>
-          {wears && <Capybara scene="dressed" of={wears} label="" />}
         </div>
         {sketch ? (
           <ol className="course-detail-outline">

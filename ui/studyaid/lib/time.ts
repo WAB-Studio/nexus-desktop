@@ -44,3 +44,11 @@ export const localDate = (day: string) => {
 export const dayName = (day: string) => localDate(day).toLocaleDateString(i18n.language, { weekday: "short", day: "numeric", month: "short" });
 
 export const shortDate = (day: string) => localDate(day).toLocaleDateString(i18n.language, { day: "numeric", month: "short" });
+
+/** "yesterday", "tomorrow", "Monday" or "15 Dec": a day by how near it is. */
+export function nearDay(day: string): string {
+  const date = localDate(day);
+  const days = Math.round((date.getTime() - new Date().setHours(0, 0, 0, 0)) / 86_400_000);
+  if (Math.abs(days) < 2) return new Intl.RelativeTimeFormat(i18n.language, { numeric: "auto" }).format(days, "day");
+  return Math.abs(days) < 7 ? date.toLocaleDateString(i18n.language, { weekday: "long" }) : shortDate(day);
+}

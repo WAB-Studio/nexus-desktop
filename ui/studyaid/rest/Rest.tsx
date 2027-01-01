@@ -13,7 +13,8 @@ import { Capybara } from "../capybara/Capybara";
 import { api } from "../data/client";
 import { mmss } from "../lib/time";
 import { useNow } from "../lib/useNow";
-import { NameIt } from "./NameIt";
+import type { SceneName } from "../capybara/scenes";
+import { breakScene, WAYS } from "./breakScene";
 import "./rest.css";
 
 type Suggestion = Extract<RestAdvice, { suggest: true }>;
@@ -36,9 +37,16 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
     enabled: asks,
     staleTime: Infinity,
   });
-  /** The bird came, and has not flown off yet; the orange fell, and the water took it. */
-  const [bird, setBird] = useState(false);
-  const [orange, setOrange] = useState(false);
+  /** What was drawn for the break, and what the capybara does now. */
+  const [drawn, setDrawn] = useState<ReturnType<typeof breakScene>>();
+  const [scene, setScene] = useState<SceneName>();
+  useEffect(() => {
+    if (ends === null || drawn) return;
+    const own = breakScene(ends);
+    setDrawn(own);
+    setScene(own.scene);
+  }, [ends, drawn]);
+  const motionless = useMedia("(prefers-reduced-motion: reduce)");
   const night = useMedia("(prefers-color-scheme: dark)");
   const [dark, setDark] = useState(night);
   const [dusk, setDusk] = useState(false);
@@ -68,12 +76,13 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
   };
   const suggestion = ends === null && advice?.suggest ? advice : null;
   const left = Math.max(0, (ends ?? 0) - now);
-  if (left > 0 && !bird) setBird(true);
-  const scene = suggestion ? (suggestion.stopForToday ? "nap" : "calm") : bird ? "bird" : orange ? "look" : "orange";
+  // Motionless, a scene ends as it begins: it stays looking about, and does not go round.
+  const waits = scene && (WAYS[scene]?.waits ?? (scene === "look" && motionless ? "about" : undefined));
+  const offer = suggestion?.stopForToday ? "nap" : "calm";
   // The theme goes dark over one that has nothing else on: the lantern is lit in front of it.
   if (night !== dark) {
     setDark(night);
-    setDusk(night && (scene === "calm" || scene === "look"));
+    setDusk(night && (scene ? scene === "look" : offer === "calm"));
   }
   return (
     <div className="rest">
@@ -83,19 +92,21 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
       </Link>
       <div className="rest-center rise-list">
         <Capybara
-          scene={dusk ? "dusk" : scene}
-          phase={scene === "nap" ? "asleep" : left > 0 ? "doze" : undefined}
+          // The break's comes in anew: it may begin under the water.
+          key={scene && "break"}
+          scene={dusk ? "dusk" : (scene ?? offer)}
+          of={scene === "dressed" ? drawn?.wears : undefined}
+          phase={dusk ? undefined : !scene ? (offer === "nap" ? "asleep" : undefined) : left > 0 ? waits : undefined}
           onEnd={() => {
-            if (dusk) setDusk(false);
-            else if (scene === "bird") {
-              // What they touched goes with it.
-              if (document.activeElement?.closest(".capybara")) title.current!.focus();
-              setBird(false);
-            }
-            else if (scene === "orange") setOrange(true);
+            if (dusk) return setDusk(false);
+            // What they touched goes with it.
+            if (document.activeElement?.closest(".capybara")) title.current!.focus();
+            // Between one time and the next it only looks about.
+            if (scene) setScene(scene === "look" && left > 0 ? drawn!.scene : WAYS[scene]!.next);
           }}
           touch={scene === "bird"}
           daylight
+          fills="-127 130 1310 655"
         />
         <h1 ref={title} tabIndex={-1} aria-live="polite">
           {suggestion ? t(suggestion.stopForToday ? "rest.doneForToday" : "rest.breakTime") : t(left > 0 ? "rest.onBreak" : "rest.ready")}
@@ -132,7 +143,6 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
             >
               {t("rest.startNow")}
             </Button>
-            <NameIt onDone={() => title.current?.focus()} />
           </>
         )}
       </div>

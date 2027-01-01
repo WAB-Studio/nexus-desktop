@@ -122,47 +122,37 @@
         "final": "Quello che hai scritto non si può recuperare."
       },
       "capybara": {
-        "askName": "Come si chiama il capibara?",
         "bird": "Un capibara che sonnecchia nell'acqua, con un uccellino sulla testa",
         "book": "Un capibara che legge un libro portato da un altro",
-        "box": "Un capibara accanto a una scatola aperta",
-        "bye": "Un capibara che saluta e scompare sott'acqua",
         "calm": "Un capibara che riposa nell'acqua",
-        "courier": "Un uccellino che porta una busta",
         "dive": "Un capibara sott'acqua, con fuori solo gli occhi e le orecchie",
         "drain": "Un capibara che aspetta che la sua pozza si riempia",
-        "dressed": "Un capibara vestito per oggi",
+        "dressed": "Un capibara ben vestito nell'acqua",
         "dusk": "Un capibara nell'acqua, accanto a una lanterna che si accende",
-        "ears": "Un capibara con le orecchie sott'acqua",
         "family": "Piccoli capibara che passano nuotando davanti a uno più grande",
         "fishing": "Un capibara che mette l'ultima carta nel suo cesto",
         "headband": "Un capibara con una fascia sulla testa",
         "headphones": "Un capibara nell'acqua con le cuffie",
-        "heads": "Altri capibara che spuntano dall'acqua",
         "leap": "Un capibara che salta sulla pietra successiva",
         "leaves": "Un capibara addormentato sotto delle foglie, che se le scrolla di dosso",
         "log": "Un capibara accanto a un tronco che galleggia",
         "look": "Un capibara nell'acqua che si guarda intorno",
         "map": "Un capibara che non capisce la sua mappa",
         "nap": "Un capibara che dorme nell'acqua",
-        "notNow": "Non ora",
         "orange": "Un capibara nell'acqua, con un'arancia che gli cade sulla testa",
-        "paddles": "Un capibara che nuota mentre aspetta",
+        "paddles": "Un capibara che nuota",
         "paints": "Un capibara che dipinge l'acqua",
         "paw": "Un capibara che prova l'acqua con la zampa",
         "pond": "Un capibara nel suo stagno",
         "raft": "Un capibara accanto a una zattera",
         "reeds": "Un capibara che esce dalle canne",
-        "stones": "Un capibara accanto a un sentiero di sassi nell'acqua",
         "sun": "Un capibara che prende il sole",
-        "swim": "Un capibara che nuota sulla mappa",
         "together": "Diversi capibara nello stesso fiume",
         "touchNamed": "Tocca {{name}}",
         "week": "Un capibara tra le arance della settimana",
         "writes": "Un capibara che scrive su un foglio",
         "year": "Un capibara che scende lungo un fiume",
         "touch": "Tocca il capibara",
-        "give": "Dagli un'arancia",
         "name": "Nome del capibara"
       },
       "rest": {
@@ -180,6 +170,13 @@
       "whatsNew": {
         "title": "Novità di studyAid",
         "versions": {
+          "0.1.46": [
+            "Ora la comunità è una sola: entri una volta e ogni argomento che padroneggi compare da solo.",
+            "Non c'è ancora nessuno, nemmeno chi aveva un profilo pubblico. Scegli tu quali percorsi si vedono.",
+            "La pagina iniziale dice chi sta studiando ora.",
+            "Ogni pausa porta un capibara diverso.",
+            "L'anno, la settimana e il ripasso ti dicono di più su ciò che hai imparato."
+          ],
           "0.1.44": [
             "Il capibara ora ti accompagna in tutto studyAid, e puoi dargli un nome.",
             "Il tuo profilo ha il suo stagno, con una ninfea per ogni argomento che padroneggi.",
@@ -192,7 +189,6 @@
       "unsent_one": "{{count}} file non ancora inviato",
       "unsent_many": "{{count}} file non ancora inviati",
       "unsent_other": "{{count}} file non ancora inviati",
-      "manualLeft": "Il punto in cui eri",
       "pond_one": "Uno stagno con un capibara e {{count}} ninfea: una per ogni argomento acquisito",
       "pond_many": "Uno stagno con un capibara e {{count}} ninfee: una per ogni argomento acquisito",
       "pond_other": "Uno stagno con un capibara e {{count}} ninfee: una per ogni argomento acquisito",
@@ -200,19 +196,6 @@
       "topics_many": "{{count}} argomenti",
       "topics_other": "{{count}} argomenti",
       "masters": "Argomenti acquisiti",
-      "studying_one": "Studia ora: {{names}}",
-      "studying_many": "Studiano ora: {{names}}",
-      "studying_other": "Studiano ora: {{names}}",
-      "shows": {
-        "mastery": {
-          "label": "Mostra gli argomenti che ho acquisito",
-          "line": "Gli altri vedono il tuo stagno e quanti argomenti hai acquisito in ogni percorso. Compariranno anche i percorsi che aggiungerai in seguito."
-        },
-        "company": {
-          "label": "Studiare insieme",
-          "line": "Chi lo attiva a sua volta vede quando sei in un esercizio, e tu vedi loro. Mai in quale."
-        }
-      },
       "year": {
         "title": "Il tuo {{year}}",
         "little": "C'è ancora troppo poco da raccontare.",
@@ -226,11 +209,59 @@
         "courses_one": "{{count}} corso completato",
         "courses_many": "{{count}} corsi completati",
         "courses_other": "{{count}} corsi completati",
-        "week": "La settimana in cui hai studiato di più",
         "worked": "L'argomento che ha richiesto più esercizi",
         "back": "Indietro",
         "next": "Avanti",
-        "home": "Esercizi"
+        "home": "Esercizi",
+        "weeks_one": "Hai studiato in {{count}} settimana",
+        "weeks_many": "Hai studiato in {{count}} settimane",
+        "weeks_other": "Hai studiato in {{count}} settimane"
+      },
+      "manualWriting": "Il manuale di questo corso è in fase di scrittura.",
+      "weekMoved": "Hai fatto progressi in: {{names}}.",
+      "pondReview": "Da ripassare: {{names}}",
+      "cardsNext_one": "Prossimo ripasso: {{day}}, {{count}} scheda",
+      "cardsNext_many": "Prossimo ripasso: {{day}}, {{count}} schede",
+      "cardsNext_other": "Prossimo ripasso: {{day}}, {{count}} schede",
+      "knows_one": "lo padroneggia",
+      "knows_many": "lo padroneggiano",
+      "knows_other": "lo padroneggiano",
+      "community": {
+        "enter": {
+          "title": "Entra nella comunità",
+          "sees": "Gli altri vedono il tuo profilo, i tuoi percorsi, gli argomenti e i corsi che padroneggi e quando studi. Mai i tuoi esercizi, voti o conversazioni.",
+          "later": "Ogni argomento che padroneggi compare da solo, con il tuo nome e il giorno. Puoi nascondere un percorso o uscire quando vuoi.",
+          "paths": "Cosa si vedrà di te",
+          "button": "Entra"
+        },
+        "leave": "Esci dalla comunità",
+        "left": "Hai lasciato la comunità: nessuno vede nulla di tuo",
+        "undo": "Annulla",
+        "alone": "Lo vedi solo tu",
+        "latest": "Ultime novità",
+        "all": "Mostra tutto",
+        "nothing": "Ancora nessuna novità",
+        "noPaths": "Ancora nessun percorso",
+        "hide": "Nascondi",
+        "show": "Mostra",
+        "hidden": "Nascosto",
+        "hiddenMeans": "Nessuno vede questo percorso né ciò che vi padroneggi",
+        "onlyMastered": "Si vedono solo gli argomenti che padroneggi",
+        "studying": "Chi studia ora",
+        "more": "{{n}} in più",
+        "unseen": "Ci sono novità",
+        "who": {
+          "topics_one": "<who>{{name}}</who> padroneggia <what>{{what}}</what>",
+          "topics_many": "<who>{{name}}</who> padroneggia <what>{{count}} argomenti</what>",
+          "topics_other": "<who>{{name}}</who> padroneggia <what>{{count}} argomenti</what>",
+          "course": "<who>{{name}}</who> ha finito il corso <what>{{what}}</what>"
+        },
+        "done": {
+          "topics_one": "Argomento padroneggiato: <what>{{what}}</what>",
+          "topics_many": "<what>{{count}} argomenti</what> padroneggiati",
+          "topics_other": "<what>{{count}} argomenti</what> padroneggiati",
+          "course": "Corso finito: <what>{{what}}</what>"
+        }
       }
     }
   }

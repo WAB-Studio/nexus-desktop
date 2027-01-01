@@ -11,7 +11,8 @@ use super::settings::Settings;
 /// 4: studyAid's public profile and published paths, seen by its other students (RF-34).
 /// 5: studyAid keeps the earlier conversations with the course designer and what it writes over (RF-34).
 /// 6: what a profile shows of the topics mastered, who is studying now, and the capybara's name (RF-34).
-pub const POLICY_VERSION: u32 = 6;
+/// 7: studyAid's one community, entered once, where what is mastered and the paths show by themselves (RF-34).
+pub const POLICY_VERSION: u32 = 7;
 
 /// The first policy a new Nexus asks which speech model to install with (`dictation::asks_for_model`).
 const ASKS_FOR_MODEL: u32 = 3;

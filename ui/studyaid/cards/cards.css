@@ -19,7 +19,12 @@
 .cards-done {
   display: grid;
   gap: var(--space-4);
-  justify-items: start;
+  justify-items: center;
+  text-align: center;
+}
+
+.cards-next {
+  color: var(--color-text-muted);
 }
 
 .study-card,

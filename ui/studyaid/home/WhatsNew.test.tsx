@@ -10,7 +10,7 @@ import { WhatsNew } from "./WhatsNew";
 
 function News() {
   const { lines, close } = useWhatsNew();
-  return <WhatsNew lines={lines} brought={false} onClose={close} />;
+  return <WhatsNew lines={lines} onClose={close} />;
 }
 
 test("the news show until they are closed, also in a later version that has none of its own", async () => {

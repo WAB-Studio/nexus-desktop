@@ -1,13 +1,10 @@
 import { useTranslation } from "react-i18next";
-import { Capybara } from "../capybara/Capybara";
+import { useUnsavedFiles } from "../exercise/files";
+import { isLost } from "./LostWork";
 
-/** The work the server does not have yet; `raft`, minded by the capybara. */
-export function Unsent({ count, raft }: { count: number; raft: boolean }) {
+/** The work the server does not have yet. */
+export function Unsent() {
   const { t } = useTranslation();
-  return (
-    <section className="panel home-unsent rise">
-      {raft && <Capybara scene="raft" count={count} label="" />}
-      <p>{t("studyaid.view.unsent", { count })}</p>
-    </section>
-  );
+  const count = useUnsavedFiles().filter((file) => file.state !== "waiting" && !isLost(file)).length;
+  return count > 0 && <p className="panel home-unsent rise">{t("studyaid.view.unsent", { count })}</p>;
 }

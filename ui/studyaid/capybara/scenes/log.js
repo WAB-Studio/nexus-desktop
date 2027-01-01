@@ -1,8 +1,8 @@
-// A log comes up right in front of it. It leans its chin on it, pushes it under with its weight, and the log comes up again behind its back, out of the way, and stays there: the end is a still pose of its own.
+// A log comes up right in front of it. It leans its chin on it, pushes it under with its weight, and the log comes up again behind its back, out of the way, and stays there: `rest` can repeat.
 import { Capy, DRAWING, K } from "../rig";
 
 export default (() => {
-  const { track, smooth, mix } = K, { io } = Capy, D = 10, H = 24, FLOAT = 595, RIGHT = 704, LEFT = 216, TOUCH = 4.45, LET = 5.75, UP = 6.95, ROOM = -34;
+  const { track, smooth, mix } = K, { io } = Capy, REST = 10, D = 15, H = 24, FLOAT = 595, RIGHT = 704, LEFT = 216, TOUCH = 4.45, LET = 5.75, UP = 6.95, ROOM = -34;
   // a wave born at x0 at t0: it bends the surface there by `amp` (+ down), runs outwards and is dead after `life`
   const wave = (x, t, t0, x0, amp, life = 1.8, len = 260) => { const s = t - t0; if (s <= 0 || s >= life) return 0;
     const d = Math.abs(x - x0), c = len * .7;
@@ -19,7 +19,7 @@ export default (() => {
   // a damped mass pushed towards `to`, with starting speed v: one small overshoot, then rest
   const settle = (t, to, v, w, z) => { if (t <= 0) return 0; const q = w * Math.sqrt(1 - z * z), e = Math.exp(-z * w * t); return to * (1 - e * (Math.cos(q * t) + z * w / q * Math.sin(q * t))) + v / q * e * Math.sin(q * t); };
   const pose = t => {
-    const p = Capy.idle(t, { bob: 5, ripple: 5, blinks: [8.9] }), h = p.head, s = k => track(t, k);
+    const p = Capy.idle(t, { bob: 5, ripple: 5, blinks: [8.9, 12.5] }), h = p.head, s = k => track(t, k);
     h.y = s([[1.9, 0], [2.9, 20, 'sine'], [3.2, 20], [3.6, 12, 'sine'], [TOUCH, 84, 'in2'], [TOUCH + .25, 90, 'out2'], [LET, 124, 'sine'], [LET + .35, 127, 'sine'], [8, -3, 'sine'], [8.8, 0, 'sine']]);
     h.rot = s([[1.8, 0], [2.8, 7, 'sine'], [3.2, 7], [3.6, 4, 'sine'], [TOUCH, 8, 'sine'], [LET, 5, 'sine'], [7.9, -1, 'sine'], [8.8, 0, 'sine']]);
     p.y += s([[3.6, 0], [TOUCH, 7, 'sine'], [TOUCH + .4, 4, 'sine'], [LET, 42, 'sine'], [LET + .4, 46, 'sine'], [8.4, -3, 'sine'], [9.2, 0, 'sine']]); p.x = ROOM * s([[1.4, 0], [2.6, 1, 'sine'], [6.4, 1], [8.8, -.65, 'sine']]);
@@ -36,7 +36,7 @@ export default (() => {
       return [mix(RIGHT, LEFT, go), 690 + settle(s, FLOAT - 690, 0, 3.9, .5) + d, settle(s, -11, 0, 4, .6) + settle(s - .4, 11, 0, 4, .5) + sway + .1 * d * smooth(0, 1, 1 - go)]; }
     const s = t - UP; return [LEFT + 8 + settle(s, -8, 0, 2.6, .7), 680 + settle(s, FLOAT - 680, -20, 5.2, .68) + 2 * Math.sin(2 * Math.PI * t / 5) * smooth(7.6, 9, t), -12 * (1 - smooth(0, .9, s)) + settle(s - .1, 0, 50, 5, .35)];
   };
-  return { duration: D, phases: { arrive: [0, 2.9], push: [2.9, 6.4], clear: [6.4, D] },
+  return { duration: D, phases: { arrive: [0, 2.9], push: [2.9, 6.4], clear: [6.4, REST], rest: [REST, D] },
     markup: (u, night) => Capy.markup(u, { back: `<g id="${u}-log"><rect x="-66" y="-${H}" width="124" height="${2 * H}" rx="13" fill="${night ? '#4b303a' : '#7c4b28'}"/><path d="M-44 -6H-8M4 8H26" stroke="${night ? '#33222d' : '#623919'}" stroke-width="6" stroke-linecap="round"/><ellipse cx="54" rx="13" ry="${H}" fill="${night ? Capy.N.warm : '#c79a66'}"/><ellipse cx="54" rx="5.5" ry="9.5" fill="${night ? '#8a4a2c' : '#96683b'}"/></g>` }, night),
     rig: ($, night) => t => {
       const p = pose(t), [x, y, r] = log(t), W = p.water.parts, under = smooth(LET - .2, LET + .3, t) * smooth(UP + .2, UP - .2, t);

@@ -8,6 +8,7 @@ import { Link } from "react-router";
 import { Icon } from "../../common/Icon";
 import { Skeleton } from "../../common/Skeleton";
 import { Capybara } from "../capybara/Capybara";
+import { useEarnedElsewhere } from "../capybara/useEarned";
 import { useCurriculum } from "../curriculum/useCurriculum";
 import { useDesignerState } from "../curriculum/useDesignerState";
 import { api, keys } from "../data/client";
@@ -19,14 +20,15 @@ import { Courses } from "./Courses";
 import { ExerciseList } from "./ExerciseList";
 import { GenerateControl } from "./GenerateControl";
 import "./home.css";
+import { StudyingNow } from "./StudyingNow";
 import { Unsent } from "./Unsent";
 import { useCapybara } from "./useCapybara";
 import { useExercises } from "./useExercises";
 import { UsageLimit } from "./UsageLimit";
-import { Usual } from "./Usual";
 import { Week } from "./Week";
 import { LostWork } from "./LostWork";
 import { Welcome } from "./Welcome";
+import { useWhatsNew } from "./useWhatsNew";
 import { WhatsNew } from "./WhatsNew";
 
 /** The exercises on a line, and beside them the week, the courses and the news; for a new student, the welcome. */
@@ -53,7 +55,9 @@ function Home() {
   const { data: exercises } = useExercises();
   const { data: queue } = useGeneration();
   const title = useRef<HTMLHeadingElement>(null);
-  const { place, ending, onEnd, until, news, unsent, wears, units } = useCapybara();
+  const { dives, wears, oranges } = useCapybara();
+  const news = useWhatsNew();
+  useEarnedElsewhere();
 
   // They are written by themselves: asking is for when there is nothing to work on, nor on its way.
   const nothing = exercises && !exercises.open.some(({ onHold }) => !onHold);
@@ -67,18 +71,19 @@ function Home() {
             </h1>
             {nothing && queue && underWay(queue).length === 0 && <GenerateControl onAsked={() => title.current?.focus()} />}
           </div>
-          <UsageLimit until={until}>{place === "sun" && <Capybara scene="sun" phase={ending ? undefined : "bask"} onEnd={onEnd} />}</UsageLimit>
-          <WhatsNew lines={news.lines} brought={place === "box"} onClose={() => (news.close(), title.current?.focus())} />
-          {unsent > 0 && <Unsent count={unsent} raft={place === "raft"} />}
+          <UsageLimit />
+          <WhatsNew lines={news.lines} onClose={() => (news.close(), title.current?.focus())} />
+          <Unsent />
           <LostWork />
           <ReviewsToday />
           <YearOffered />
           <ProposalsPanel />
-          <ExerciseList>{place === "dive" && <Capybara scene="dive" phase={ending ? undefined : "under"} onEnd={onEnd} />}</ExerciseList>
+          <ExerciseList>{dives && <Capybara scene="dive" {...dives} />}</ExerciseList>
         </div>
         <div className="home-aside">
-          <Week>{(place === "week" || place === "leaves" || place === "dressed" || place === "headband") && <Usual place={place} wears={wears} />}</Week>
-          <Courses>{place === "family" && <Capybara scene="family" count={units} />}</Courses>
+          <Week>{wears ? <Capybara scene="dressed" of={wears} /> : oranges > 0 && <Capybara scene="week" of={{ n: oranges, met: true }} />}</Week>
+          <StudyingNow />
+          <Courses />
           <NewsPanel />
         </div>
       </div>

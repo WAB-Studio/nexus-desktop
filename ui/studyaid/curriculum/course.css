@@ -272,6 +272,14 @@
   margin: 0;
 }
 
+/* Under its topic's name. */
+.topic-known {
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2) calc(var(--space-10) + var(--space-3));
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
 .topic-exercise {
   color: var(--color-text-muted);
 }

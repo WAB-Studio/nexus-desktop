@@ -6,17 +6,22 @@ import { I18nextProvider } from "react-i18next";
 import { MemoryRouter, Route, Routes } from "react-router";
 import type { Art, MyCommunity, PublicProfile } from "studyaid-client/community";
 import { Toaster } from "sonner";
-import { afterEach, beforeAll, expect, test } from "vitest";
+import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { standInForLayers } from "../../common/browserLayers";
+import { forgetKept } from "../../common/kept";
 import { queryClient } from "../data/query";
+import { Header } from "../Header";
 import i18n from "../i18n";
 import CommunityPage from "./CommunityPage";
 import MePage from "./MePage";
 import PersonPage from "./PersonPage";
 import { transitMap } from "./transitMap";
 
-beforeAll(() => {
+vi.mock("../capybara/useLogoState", () => ({ useLogoState: () => "still" }));
+
+beforeAll(async () => {
   standInForLayers();
+  await i18n.changeLanguage("en");
 });
 afterEach(() => {
   cleanup();
@@ -24,11 +29,14 @@ afterEach(() => {
 });
 
 const say = (key: string) => i18n.t(key, { ns: "community" });
+const view = (key: string) => i18n.t(`studyaid.view.community.${key}`);
 const svg = (inside: string): Art => ({ kind: "svg", svg: `<svg viewBox="0 0 24 24">${inside}</svg>` });
-const person = (avatar: Art): PublicProfile => ({ handle: "eve", name: "Eve Mallory", line: "", avatar, banner: null, mastery: null, paths: [] });
-const mine = (on: boolean): MyCommunity => ({
-  profile: { on, handle: "ana", name: "Ana Ruiz", line: "", avatar: null, banner: null, mastery: null, company: false },
+const person = (avatar: Art): PublicProfile => ({ handle: "eve", name: "Eve Mallory", line: "", avatar, banner: null, mastery: [], lines: [], paths: [] });
+const mine = (isIn: boolean): MyCommunity => ({
+  in: isIn,
+  profile: { handle: "ana", name: "Ana Ruiz", line: "", avatar: null, banner: null },
   mastered: [],
+  lines: [],
   suggested: { handle: "ana", name: "Ana Ruiz" },
   drawn: { avatar: null, banner: null },
   tracks: [],
@@ -67,6 +75,7 @@ function open(path: string, answers: Record<string, unknown>) {
         <Toaster />
         <MemoryRouter initialEntries={[path]}>
           <Routes>
+            <Route path="/" element={<Header />} />
             <Route path="/me" element={<MePage />} />
             <Route path="/people" element={<CommunityPage />} />
             <Route path="/people/:handle" element={<PersonPage />} />
@@ -77,9 +86,9 @@ function open(path: string, answers: Record<string, unknown>) {
   );
 }
 
-test("a profile that is off says that only its owner sees it", async () => {
+test("the profile of who is out says that only they see it", async () => {
   open("/me", { "/api/community/me": mine(false) });
-  expect(await screen.findByText(say("off"))).toBeTruthy();
+  expect(await screen.findByText(view("alone"))).toBeTruthy();
   expect(screen.queryByText(say("asOthers"))).toBeNull();
 });
 
@@ -103,18 +112,61 @@ test("the same paths draw the same banner, in any order", () => {
   expect(transitMap(["Backend", "Russian", "Physics"])).toEqual(transitMap(["Physics", "Backend", "Russian"]));
 });
 
-const card = { name: "SQL", goal: "", courses: ["Queries"], topics: 0, logo: null };
+const card = { name: "SQL", courses: ["Queries"], topics: 0, logo: null };
 
-test("publishing takes one press, which can be undone, and says when nobody sees it", async () => {
-  const before: MyCommunity = { ...mine(false), tracks: [{ track: "sql", card, published: null }] };
-  const after: MyCommunity = { ...before, tracks: [{ track: "sql", card, published: { ...card, id: "p1", updatedAt: "" } }] };
-  const path = "/api/community/me/paths/sql";
-  open("/me", { "/api/community/me": before, [`PUT ${path}`]: after, [`DELETE ${path}`]: before });
-  fireEvent.click(await screen.findByRole("button", { name: say("paths.publish") }));
-  await screen.findByText(say("paths.hidden"));
-  fireEvent.click(screen.getByRole("button", { name: say("paths.undo") }));
-  await screen.findByRole("button", { name: say("paths.publish") });
-  expect(sent).toEqual([["PUT", path, {}], ["DELETE", path, undefined]]);
+test("entering hides what they untick and shows what they tick, and leaving is one press that can be undone", async () => {
+  const track = (id: string, hidden: boolean) => ({ track: id, card: { ...card, name: id }, hidden, path: null });
+  const out: MyCommunity = { ...mine(false), tracks: [track("sql", false), track("job", false), track("old", true)] };
+  const path = "/api/community/me/in";
+  open("/me", { "/api/community/me": out, "PUT /api/community/me/paths/old": out, [`PUT ${path}`]: { ...out, in: true }, [`DELETE ${path}`]: out });
+  fireEvent.click(await screen.findByRole("checkbox", { name: "job" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "old" }));
+  fireEvent.click(screen.getByRole("button", { name: view("enter.button") }));
+  await screen.findByText(say("asOthers"));
+  fireEvent.click(screen.getAllByRole("button", { name: say("people.actions") })[0]);
+  fireEvent.click(screen.getByRole("menuitem", { name: view("leave") }));
+  await screen.findByText(view("alone"));
+  fireEvent.click(await screen.findByRole("button", { name: view("undo") }));
+  await screen.findByText(say("asOthers"));
+  expect(sent).toEqual([["PUT", "/api/community/me/paths/old", { hidden: false }], ["PUT", path, { hidden: ["job"] }], ["DELETE", path, undefined], ["PUT", path, { hidden: [] }]]);
+});
+
+test("everybody's lines say who and what, and those of others are news only until this PC shows them", async () => {
+  const line = (handle: string, names: string[]) => ({ ids: names, handle, kind: "topics" as const, names, track: "SQL", path: null, day: "2026-12-20" });
+  const news = { people: [{ handle: "eve", name: "Eve Mallory", avatar: null }, { handle: "ana", name: "Ana Ruiz", avatar: null }], lines: [line("ana", ["Views"])] };
+  const answers = { "/api/community/me": mine(true), "/api/community/news": news, "/api/community/people": [] };
+  const dot = () => screen.queryByRole("img", { name: view("unseen") });
+  const header = async () => {
+    cleanup();
+    queryClient.clear();
+    open("/", answers);
+    await waitFor(() => expect(queryClient.getQueryData(["community", "news"])).toBeTruthy());
+  };
+  forgetKept();
+  await header();
+  expect(dot()).toBeNull();
+  news.lines.unshift(line("eve", ["Joins", "Indexes"]));
+  await header();
+  expect(dot()).toBeTruthy();
+  cleanup();
+  open("/people", answers);
+  const row = (await screen.findByText("2 topics")).closest("li")!;
+  expect(row.textContent).toContain("Eve Mallory mastered 2 topics");
+  expect(row.textContent).toContain("Joins and Indexes");
+  await header();
+  expect(dot()).toBeNull();
+  // A topic more in the same line is news; what left and came back is not.
+  news.lines[0] = line("eve", ["Joins", "Indexes", "Plans"]);
+  await header();
+  expect(dot()).toBeTruthy();
+});
+
+test("names and topics written like tags, or like a translation's values, are said as they are", async () => {
+  const names = ["Lists: <ul></ul>, <li></li> and {{count}}"];
+  const line = { ids: ["a"], handle: "eve", kind: "topics", names, track: "HTML", path: null, day: "2026-12-20" };
+  const news = { people: [{ handle: "eve", name: "<a></a>", avatar: null }], lines: [line] };
+  open("/people", { "/api/community/me": mine(true), "/api/community/news": news, "/api/community/people": [] });
+  expect((await screen.findByText(names[0])).closest("p")!.textContent).toBe(`<a></a> mastered ${names[0]}`);
 });
 
 test("a drawing they have is changed or drawn anew, and the dialog does not wait for it", async () => {
@@ -136,7 +188,7 @@ test("the community shows everybody's paths, and copies any but one's own once i
   const paths = (id: string) => [{ ...card, id, updatedAt: "2026-12-31" }];
   const eve = { handle: "eve", name: "Eve Mallory", line: "", avatar: null, paths: paths("hers") };
   const ana = { handle: "ana", name: "Ana Ruiz", line: "", avatar: null, paths: paths("mine") };
-  open("/people", { "/api/community/me": mine(true), "/api/community/people": [ana, eve], "/api/curriculum/agent": { adapting: "Physics" } });
+  open("/people", { "/api/community/me": mine(true), "/api/community/people": [ana, eve], "/api/community/news": { people: [], lines: [] }, "/api/curriculum/agent": { adapting: "Physics" } });
   await screen.findByRole("button", { name: i18n.t("path.adapt", { ns: "paths" }) });
   await waitFor(() => expect(queryClient.isFetching()).toBe(0));
   fireEvent.click(screen.getByRole("button", { name: i18n.t("path.adapt", { ns: "paths" }) }));

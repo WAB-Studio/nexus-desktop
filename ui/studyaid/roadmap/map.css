@@ -40,20 +40,6 @@
   background: var(--color-surface);
 }
 
-/* A moment's drawing at the other side; a press goes to the map. */
-.viewport-over {
-  position: absolute;
-  left: var(--space-4);
-  bottom: var(--space-4);
-  /* Beside the zoom. */
-  max-width: calc(100% - 5 * var(--space-12));
-  padding: var(--space-2);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-popup);
-  pointer-events: none;
-}
-
 .viewport-scale {
   min-width: 5ch;
   color: var(--color-text-muted);
@@ -120,21 +106,6 @@
 .map-links {
   inset: 0;
   pointer-events: none;
-}
-
-/* Over the units. */
-.map-swimmer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.map-swimmer > .capybara {
-  width: 100%;
-}
-
-.map-swimmer svg {
-  overflow: visible;
 }
 
 .map-link {

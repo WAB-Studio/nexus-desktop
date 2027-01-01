@@ -117,9 +117,10 @@ windows = { version = "0.62", features = [
 # The performance test reads the app's memory (RNF-02); the screenshot test makes its own windows (RNF-07).
 windows = { version = "0.62", features = ["Win32_System_LibraryLoader", "Win32_System_ProcessStatus"] }
 
+# Measured on GitHub (2027-01): one unit with a whole LTO took three times as long and gained nothing in the start, the
+# memory or the bar.
 [profile.release]
-codegen-units = 1
-lto = true
+codegen-units = 64
 opt-level = 3
 panic = "abort"
 strip = true

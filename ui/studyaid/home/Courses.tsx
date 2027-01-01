@@ -1,7 +1,7 @@
 import checkIcon from "@fluentui/svg-icons/icons/checkmark_16_regular.svg?raw";
 import pinIcon from "@fluentui/svg-icons/icons/pin_16_regular.svg?raw";
 import type { TFunction } from "i18next";
-import { useId, type ReactNode } from "react";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { CourseView } from "studyaid-client/api";
 import { Disclosure } from "../../common/Disclosure";
@@ -14,9 +14,8 @@ import { useFocus, useTrackColor } from "../curriculum/useCurriculum";
 import { courseLine, practicedLine } from "../lib/courseLine";
 import { percent, waitingText } from "../lib/syllabus";
 
-/** The tracks in course with how far each is, those out of focus with why they wait, and those completed. `children`, over
- * them: that one was finished. */
-export function Courses({ children }: { children?: ReactNode }) {
+/** The tracks in course with how far each is, those out of focus with why they wait, and those completed. */
+export function Courses() {
   const { t } = useTranslation("home");
   const id = useId();
   const { data, error, refetch } = useFocus();
@@ -29,7 +28,6 @@ export function Courses({ children }: { children?: ReactNode }) {
       <div className="panel-header">
         <h2 id={id}>{t("courses.heading")}</h2>
       </div>
-      {children}
       {!data && (error ? <LoadError message={error.message} onRetry={refetch} /> : <Skeleton shape="lines" />)}
       {data && inFocus.length === 0 && <p className="view-message">{t("courses.nothingInCourse")}</p>}
       {inFocus.length > 0 && (

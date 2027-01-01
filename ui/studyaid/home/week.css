@@ -6,25 +6,24 @@
 .week-met {
   display: flex;
   gap: var(--space-2);
-  margin: 0 0 var(--space-4);
+  margin-block-end: var(--space-4);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--color-success-tint);
   color: var(--color-success);
 }
 
-.week-capybara {
+.week-met p {
+  margin: 0;
+}
+
+.week-met p + p {
+  margin-block-start: var(--space-1);
+}
+
+.week > .capybara {
+  --capybara-width: calc(var(--side-column-width) * 0.7);
   margin-block-start: var(--space-3);
-}
-
-.week-oranges {
-  display: grid;
-  gap: var(--space-3);
-  justify-items: center;
-}
-
-.week-oranges:focus {
-  outline: none;
 }
 
 .week-tracks {
@@ -134,9 +133,13 @@
 .week-count {
   display: inline-flex;
   gap: var(--space-1);
-  align-items: center;
+  align-items: baseline;
   color: var(--color-text-muted);
   font-size: var(--font-size-label);
+}
+
+.week-count > .icon {
+  align-self: center;
 }
 
 .week-count[data-met] {
@@ -146,4 +149,9 @@
 .week-tracks li > :is(.button, .action-error, .view-message) {
   grid-column: 2 / -1;
   justify-self: start;
+}
+
+/* Its text under the track's name. */
+.week-tracks li > .button {
+  margin-inline-start: calc(-1 * var(--space-3) - var(--border-width));
 }

@@ -7,6 +7,7 @@ import { Capybara } from "./Capybara";
 import { stage, type Scene } from "./rig";
 import { SCENES, type SceneName } from "./scenes";
 import { useUnseen } from "./useUnseen";
+import { WAYS } from "../rest/breakScene";
 
 vi.mock("../data/status", () => ({ useStatus: () => ({}) }));
 
@@ -121,7 +122,7 @@ test("one moves at a time: the highest, and the other once that one ends", async
   render(
     <>
       <Capybara scene="dive" phase="under" label="logo" priority={-1} />
-      <Capybara scene="dive" phase="under" label="shy" waiting="nothing" />
+      <Capybara scene="dive" phase="under" label="shy" />
       <Capybara scene="orange" label="orange" priority={1} />
     </>,
   );
@@ -129,10 +130,9 @@ test("one moves at a time: the highest, and the other once that one ends", async
   await play(8);
   expect(frames.size).toBe(1);
   expect(depth("logo")).toBe(0);
-  expect(drawing("shy").parentElement!.hasAttribute("data-hidden")).toBe(true);
+  expect(depth("shy")).toBe(0);
   await play(16);
   expect(depth("shy")).toBeGreaterThan(200);
-  expect(drawing("shy").parentElement!.hasAttribute("data-hidden")).toBe(false);
   expect(depth("logo")).toBe(0);
 });
 
@@ -229,43 +229,40 @@ test("it looks at the mouse, not at a finger, and forgets one that no longer mov
   expect(head()).toBe(still);
 });
 
-test("told to, it leaves the phase it waits in at once, for another that it plays alone", async () => {
-  const onEnd = vi.fn();
-  const { rerender } = render(<Capybara scene="ears" phase="covered" label="capybara" onEnd={onEnd} />);
-  await load("ears");
-  await play(20);
-  expect(depth()).toBeGreaterThan(200);
-  rerender(<Capybara scene="ears" from="uncover" label="capybara" onEnd={onEnd} />);
-  await play(3.7);
-  expect(onEnd).toHaveBeenCalledOnce();
-  expect(frames.size).toBe(0);
-  expect(Math.abs(depth())).toBeLessThan(11);
-});
-
-/** The phases that are waited in. */
-const WAITS: Partial<Record<SceneName, string>> = { bird: "doze", dive: "under", drain: "wait", ears: "covered", headphones: "worn", nap: "asleep", paddles: "swim", paints: "paint", pond: "live", sun: "bask", together: "float", writes: "write", year: "rest2" };
+/** The phases that are waited in, besides those of a break. */
+const WAITS: Partial<Record<SceneName, string>> = { dive: "under", drain: "wait", nap: "asleep", paints: "paint", pond: "live", together: "float", writes: "write", year: "rest2" };
 
 // They are plain JavaScript: this is what checks them.
-test.each(Object.keys(SCENES) as SceneName[])("«%s» draws every moment, and repeats the phase it waits in without a jump", async (name) => {
-  const scene: Scene = (await SCENES[name]()).default;
+test.each(Object.keys(SCENES) as SceneName[])("«%s» draws every moment, and goes on without a jump", async (name) => {
   for (const night of [false, true]) {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    const { seek } = stage(svg, scene, "c", night);
-    const numbers = (t: number) => {
-      seek(t, 0);
-      expect(svg.innerHTML).not.toMatch(/NaN|undefined|null/);
-      // What is out of sight meanwhile is anywhere.
-      const animal = svg.querySelector(scene.day ? "#c-d-float" : "#c-float")!;
-      if (!svg.querySelector('[id$="-body"]')) return (svg.innerHTML.match(/-?\d+\.\d+/g) ?? []).map(Number);
-      const shapes = ["body", "eye"].map((part) => animal.querySelector(`[id$="-${part}"]`)!.getAttribute("d"));
-      return ([animal.getAttribute("transform"), ...shapes].join(" ").match(/-?\d+\.\d+/g) ?? []).map(Number);
+    /** The numbers of the animal of a scene, at a moment. */
+    const drawn = async (name: SceneName) => {
+      const scene: Scene = (await SCENES[name]()).default;
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      const { seek } = stage(svg, scene, "c", night);
+      const at = (t: number) => {
+        seek(t, 0);
+        expect(svg.innerHTML).not.toMatch(/NaN|undefined|null/);
+        if (!svg.querySelector('[id$="-body"]')) return (svg.innerHTML.match(/-?\d+\.\d+/g) ?? []).map(Number);
+        // What is out of sight meanwhile is anywhere.
+        const animal = svg.querySelector(scene.day ? "#c-d-float" : "#c-float")!;
+        const shapes = ["body", "eye"].map((part) => animal.querySelector(`[id$="-${part}"]`)!.getAttribute("d"));
+        return ([animal.getAttribute("transform"), ...shapes].join(" ").match(/-?\d+\.\d+/g) ?? []).map(Number);
+      };
+      return { scene, at };
     };
-    for (let t = 0; t < scene.duration; t += 0.5) numbers(t);
-    const wait = WAITS[name];
-    if (!wait) continue;
-    const [from, to] = scene.phases![wait];
-    const first = numbers(from);
-    // Its very end is already the next phase's.
-    numbers(to - 0.001).forEach((number, i) => expect(Math.abs(number - first[i])).toBeLessThan(0.5));
+    const { scene, at } = await drawn(name);
+    for (let t = 0; t < scene.duration; t += 0.5) at(t);
+    const same = (a: number[], b: number[], much = 0.5) => a.forEach((number, i) => expect(Math.abs(number - b[i])).toBeLessThan(much));
+    /** Where the animal is and how far it reaches: two scenes cut its outline each in its own pieces. */
+    const reach = ([x, y, ...points]: number[]) => [x, y, ...[0, 1].flatMap((axis) => [Math.min, Math.max].map((far) => far(...points.filter((_, i) => i % 2 === axis))))];
+    const { waits = WAITS[name], next } = WAYS[name] ?? {};
+    if (waits) {
+      const [from, to] = scene.phases![waits];
+      // Its very end is already the next phase's.
+      same(at(to - 0.001), at(from));
+    }
+    // In a break another one comes after it.
+    if (next && next !== name) same(reach(at(scene.still ?? scene.duration)), reach((await drawn(next)).at(0)), 5);
   }
 });

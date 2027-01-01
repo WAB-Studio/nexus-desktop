@@ -96,10 +96,6 @@
   margin: 0;
 }
 
-.exercise-notice > .capybara-beside > .capybara {
-  --capybara-width: calc(3 * var(--space-12));
-}
-
 .exercise-notice-ok {
   background: var(--color-success-tint);
   color: var(--color-success);

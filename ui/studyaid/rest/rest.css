@@ -20,14 +20,26 @@
   display: grid;
   gap: var(--space-4);
   justify-items: center;
+  width: 100%;
   margin: auto;
   text-align: center;
+}
+
+/* Twice as wide as tall, and never so tall that what is under it is out of sight. */
+.rest-center > .capybara {
+  --capybara-width: min(100%, calc(18 * var(--space-12)), 100vh);
+  overflow: hidden;
+  aspect-ratio: 2;
+  border-radius: var(--radius-card);
+}
+
+.rest-center .capybara-touch {
+  border-radius: inherit;
 }
 
 .rest-center > :is(h1, p) {
   margin: 0;
 }
-
 
 .rest-reason {
   max-width: 32em;
@@ -39,14 +51,6 @@
   flex-wrap: wrap;
   gap: var(--space-2);
   justify-content: center;
-}
-
-.rest-name {
-  display: grid;
-  gap: var(--space-2);
-  width: min(var(--sign-in-form-width), 100%);
-  margin-block-start: var(--space-6);
-  text-align: start;
 }
 
 .rest-clock {
