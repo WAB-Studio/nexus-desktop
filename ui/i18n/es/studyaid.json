@@ -57,11 +57,26 @@
       "final": "Lo que escribiste no se puede recuperar."
     },
     "capybara": {
-      "calm": "Un capibara descansando en el agua",
       "bird": "Un capibara dormitando en el agua, con un pajarito en la cabeza",
-      "orange": "Un capibara en el agua, con una naranja que le cae en la cabeza",
+      "book": "Un capibara leyendo un libro que le trajo otro",
+      "bye": "Un capibara que se despide y se hunde en el agua",
+      "calm": "Un capibara descansando en el agua",
+      "dive": "Un capibara bajo el agua, solo con los ojos y las orejas afuera",
+      "drain": "Un capibara esperando a que se llene su poza",
+      "dusk": "Un capibara en el agua, junto a un farol que se enciende",
+      "fishing": "Un capibara guardando la última tarjeta en su canasta",
+      "headphones": "Un capibara en el agua con audífonos puestos",
+      "look": "Un capibara mirando a su alrededor en el agua",
+      "map": "Un capibara que no entiende su mapa",
       "nap": "Un capibara dormido en el agua",
-      "dive": "Un capibara bajo el agua, solo con los ojos y las orejas afuera"
+      "orange": "Un capibara en el agua, con una naranja que le cae en la cabeza",
+      "paddles": "Un capibara nadando mientras espera",
+      "paints": "Un capibara pintando el agua",
+      "paw": "Un capibara probando el agua con la pata",
+      "reeds": "Un capibara saliendo de entre los juncos",
+      "stones": "Un capibara junto a un camino de piedras en el agua",
+      "writes": "Un capibara escribiendo en una hoja",
+      "touch": "Tocar al capibara"
     }
   },
   "quit": {

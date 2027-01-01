@@ -57,11 +57,26 @@
       "final": "What you wrote can't be recovered."
     },
     "capybara": {
-      "calm": "A capybara resting in the water",
       "bird": "A capybara dozing in the water, with a small bird on its head",
-      "orange": "A capybara in the water, an orange falling on its head",
+      "book": "A capybara reading a book that another one brought it",
+      "bye": "A capybara saying goodbye and going under the water",
+      "calm": "A capybara resting in the water",
+      "dive": "A capybara under the water, only its eyes and ears out",
+      "drain": "A capybara waiting for its pool to fill up",
+      "dusk": "A capybara in the water, beside a lantern that is lit",
+      "fishing": "A capybara putting the last card in its basket",
+      "headphones": "A capybara in the water with headphones on",
+      "look": "A capybara looking around in the water",
+      "map": "A capybara that cannot make sense of its map",
       "nap": "A capybara asleep in the water",
-      "dive": "A capybara under the water, only its eyes and ears out"
+      "orange": "A capybara in the water, an orange falling on its head",
+      "paddles": "A capybara swimming while it waits",
+      "paints": "A capybara painting the water",
+      "paw": "A capybara testing the water with its paw",
+      "reeds": "A capybara coming out of the reeds",
+      "stones": "A capybara beside a path of stones in the water",
+      "writes": "A capybara writing on a sheet of paper",
+      "touch": "Touch the capybara"
     }
   },
   "quit": {

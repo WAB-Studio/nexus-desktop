@@ -122,11 +122,26 @@
         "final": "Ce que tu as écrit ne peut pas être récupéré."
       },
       "capybara": {
-        "calm": "Un capybara qui se repose dans l'eau",
         "bird": "Un capybara qui somnole dans l'eau, un petit oiseau sur la tête",
-        "orange": "Un capybara dans l'eau, une orange qui lui tombe sur la tête",
+        "book": "Un capybara qui lit un livre qu'un autre lui a apporté",
+        "bye": "Un capybara qui dit au revoir et disparaît sous l'eau",
+        "calm": "Un capybara qui se repose dans l'eau",
+        "dive": "Un capybara sous l'eau, seuls les yeux et les oreilles dépassent",
+        "drain": "Un capybara qui attend que son bassin se remplisse",
+        "dusk": "Un capybara dans l'eau, près d'une lanterne qui s'allume",
+        "fishing": "Un capybara qui range la dernière carte dans son panier",
+        "headphones": "Un capybara dans l'eau avec un casque sur la tête",
+        "look": "Un capybara dans l'eau qui regarde autour de lui",
+        "map": "Un capybara qui ne comprend pas sa carte",
         "nap": "Un capybara endormi dans l'eau",
-        "dive": "Un capybara sous l'eau, seuls les yeux et les oreilles dépassent"
+        "orange": "Un capybara dans l'eau, une orange qui lui tombe sur la tête",
+        "paddles": "Un capybara qui nage en attendant",
+        "paints": "Un capybara qui peint l'eau",
+        "paw": "Un capybara qui tâte l'eau de la patte",
+        "reeds": "Un capybara qui sort des roseaux",
+        "stones": "Un capybara près d'un chemin de pierres dans l'eau",
+        "writes": "Un capybara qui écrit sur une feuille",
+        "touch": "Toucher le capybara"
       }
     }
   }

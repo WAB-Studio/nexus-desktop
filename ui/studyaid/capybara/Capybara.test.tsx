@@ -127,10 +127,10 @@ test("one moves at a time: the highest, and the other once that one ends", async
   await play(8);
   expect(frames.size).toBe(1);
   expect(depth("logo")).toBe(0);
-  expect(drawing("shy").hasAttribute("data-hidden")).toBe(true);
+  expect(drawing("shy").parentElement!.hasAttribute("data-hidden")).toBe(true);
   await play(16);
   expect(depth("shy")).toBeGreaterThan(200);
-  expect(drawing("shy").hasAttribute("data-hidden")).toBe(false);
+  expect(drawing("shy").parentElement!.hasAttribute("data-hidden")).toBe(false);
   expect(depth("logo")).toBe(0);
 });
 
@@ -172,8 +172,8 @@ test("touched, it answers in another way each time and goes on as it was; before
   render(<Capybara scene="bird" phase="doze" label="capybara" touch="Touch it" />);
   await load("bird");
   const button = screen.getByRole("button", { name: "Touch it" });
-  const pose = () => button.querySelector("svg")!.innerHTML;
-  const ear = () => button.querySelector("[id$=-ear]")!.getAttribute("opacity");
+  const pose = () => drawing().innerHTML;
+  const ear = () => drawing().querySelector("[id$=-ear]")!.getAttribute("opacity");
   fireEvent.click(button);
   await play(0.3);
   expect(ear()).toBe("0");

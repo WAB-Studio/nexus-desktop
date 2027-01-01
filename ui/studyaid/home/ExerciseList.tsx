@@ -27,7 +27,7 @@ import { useExercises } from "./useExercises";
 /** The exercises on one line: the open ones, the ones being written and the closed ones, a page at a time. One on hold
  * (its track out of focus, its program archived) is not here: it comes back with its track. */
 export function ExerciseList() {
-  const { t } = useTranslation(["home", "translation"]);
+  const { t } = useTranslation("home");
   const { data, error, refetch } = useExercises();
   const written = underWay(useGeneration().data).length;
   // Nothing to do yet: the capybara dives until there is, and comes up before it goes.
@@ -59,12 +59,7 @@ export function ExerciseList() {
       </li>
       {diving && (
         <li className="exercise-waiting">
-          <Capybara
-            scene="dive"
-            phase={waits ? "under" : undefined}
-            onEnd={() => setDiving(false)}
-            label={t("studyaid.view.capybara.dive", { ns: "translation" })}
-          />
+          <Capybara scene="dive" phase={waits ? "under" : undefined} onEnd={() => setDiving(false)} />
         </li>
       )}
       {data.closedTotal > 0 && <ClosedExercises list={data} />}
