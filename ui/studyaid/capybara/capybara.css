@@ -1,7 +1,8 @@
 /* Wider than the animal, which has sky and room around it. It never takes a press from what is under it. */
 .capybara {
+  --capybara-width: calc(var(--side-column-width) * 1.17);
   display: block;
-  width: calc(var(--side-column-width) * 1.17);
+  width: var(--capybara-width);
   max-width: 100%;
   margin-inline: auto;
   pointer-events: none;
@@ -22,4 +23,9 @@
 .capybara[data-hidden] {
   height: 0;
   visibility: hidden;
+}
+
+/* Among other things: above a text, in a conversation. */
+.capybara-beside .capybara {
+  --capybara-width: calc(var(--side-column-width) * 0.7);
 }

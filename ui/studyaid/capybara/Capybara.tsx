@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "../../common/Button";
 import { useMedia } from "../../common/useMedia";
 import { useLatest } from "../lib/useLatest";
@@ -12,7 +13,7 @@ const LOOKS_MS = 3_000;
 
 interface Props<S extends SceneName> {
   scene: S;
-  /** What it shows, in words. Without them it is only decoration. */
+  /** What it shows, in words, when they are not the scene's own; empty, it is only decoration. */
   label?: string;
   /** The phase it waits in, over and over, until there is none. Without it the scene plays once. */
   phase?: PhaseOf<S>;
@@ -22,12 +23,12 @@ interface Props<S extends SceneName> {
   count?: number;
   /** What it is drawn from, for a scene that is. */
   of?: Of<S>;
-  /** It has already played: as it stays after it. */
-  resting?: boolean;
   /** It played to its end, where it stays still. */
   onEnd?: () => void;
   /** Makes it a button of this name: it answers in another way each time, while it waits in its phase or is still. */
   touch?: string;
+  /** It has been seen: only where it stays shows. */
+  seen?: boolean;
   /** With the light of the hour behind it, in the light theme. */
   daylight?: boolean;
   /** Who moves when two are on screen: the highest. */
@@ -47,11 +48,14 @@ interface Loaded {
 
 /** studyAid's capybara. It only draws while it is on screen and something in it goes on; with reduced motion it is still,
  * as its phase begins or, if it plays once, ended. */
-export function Capybara<S extends SceneName>({ scene, label, phase, from, count, of, resting, onEnd, touch, daylight, priority = 0, waiting = "still" }: Props<S>) {
+export function Capybara<S extends SceneName>(props: Props<S>) {
+  const { scene, phase, from, count, of, onEnd, touch, seen = false, daylight, priority = 0, waiting = "still" } = props;
+  const { t } = useTranslation();
+  const label = props.label ?? t(`studyaid.view.capybara.${scene as SceneName}`);
   const svg = useRef<SVGSVGElement>(null);
   const uid = useId();
   const night = useMedia("(prefers-color-scheme: dark)");
-  const motionless = useMedia("(prefers-reduced-motion: reduce)");
+  const motionless = useMedia("(prefers-reduced-motion: reduce)") || seen;
   const ended = useLatest(onEnd);
   const onTouch = useRef<(() => void) | undefined>(undefined);
   /** The last scene stays drawn until the next one is here. */
@@ -86,11 +90,11 @@ export function Capybara<S extends SceneName>({ scene, label, phase, from, count
     const still = (from && !wait() && phases?.[from][1]) || (loaded.scene.still ?? duration);
     // The same scene made again, a phone's for a screen's, goes on where it waits.
     const goesOnWaiting = here.of?.name === scene && wait();
-    if (here.of !== loaded && !goesOnWaiting) here.t = resting ? still : 0;
+    if (here.of !== loaded && !goesOnWaiting) here.t = 0;
     here.of = loaded;
     if (here.from !== from) {
       here.from = from;
-      if (from && phases && !resting) here.t = phases[from][0];
+      if (from && phases) here.t = phases[from][0];
     }
     const { seek, look } = loaded.stage(svg.current!, loaded.scene, uid, night, loaded.daylight);
     const put = (t: number, touch?: number) => {
@@ -107,7 +111,7 @@ export function Capybara<S extends SceneName>({ scene, label, phase, from, count
 
     let frame = 0;
     let before = 0;
-    let seen = false;
+    let visible = false;
     let release: (() => void) | undefined;
     /** What it is doing because of a click, and until when. */
     let touched: { t: number; end: number } | undefined;
@@ -163,14 +167,14 @@ export function Capybara<S extends SceneName>({ scene, label, phase, from, count
       if (played) ended.current?.();
     };
     const go = () => {
-      if (!seen || !goesOn()) return;
+      if (!visible || !goesOn()) return;
       release ??= claimTurn(priority, onTurn);
       // Without the turn there was nothing left to do.
       if (!goesOn()) leave();
     };
     const eye = new IntersectionObserver((entries) => {
-      seen = entries.at(-1)!.isIntersecting;
-      if (seen) go();
+      visible = entries.at(-1)!.isIntersecting;
+      if (visible) go();
       else leave();
     });
     eye.observe(svg.current!);
@@ -195,7 +199,7 @@ export function Capybara<S extends SceneName>({ scene, label, phase, from, count
       window.removeEventListener("pointermove", watch);
       leave();
     };
-  }, [loaded, scene, from, resting, stillPhase, night, motionless, uid, priority, ended, waitsIn]);
+  }, [loaded, scene, from, stillPhase, night, motionless, uid, priority, ended, waitsIn]);
 
   const drawing = (
     <svg

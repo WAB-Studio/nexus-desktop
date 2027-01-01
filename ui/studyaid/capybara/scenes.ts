@@ -18,6 +18,7 @@ export const SCENES = {
   courier: () => import("./scenes/courier"),
   dive: () => import("./scenes/dive"),
   drain: () => import("./scenes/drain"),
+  dressed: () => import("./scenes/dressed"),
   dusk: () => import("./scenes/dusk"),
   ears: () => import("./scenes/ears"),
   family: () => import("./scenes/family"),
@@ -53,4 +54,4 @@ type Loaded<S extends SceneName> = Awaited<ReturnType<(typeof SCENES)[S]>>["defa
 /** The phases of a scene, or of any of several. */
 export type PhaseOf<S extends SceneName> = S extends SceneName ? (Loaded<S> extends { phases: infer P } ? keyof P & string : never) : never;
 /** What a scene is drawn from, if it is from anything but a number. */
-export type Of<S extends SceneName> = Loaded<S> extends { of: (from: infer O) => unknown } ? O : never;
+export type Of<S extends SceneName> = S extends SceneName ? (Loaded<S> extends { of: (from: infer O) => unknown } ? O : never) : never;
