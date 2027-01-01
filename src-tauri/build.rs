@@ -176,6 +176,7 @@ const COMMANDS: &[&str] = &[
     "studyaid_link",
     "studyaid_reconnect",
     "studyaid_export",
+    "studyaid_save_postcard",
     "studyaid_delete_data",
     "studyaid_run_flow",
     "studyaid_watch_flow",

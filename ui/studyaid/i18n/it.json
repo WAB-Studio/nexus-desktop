@@ -136,6 +136,19 @@
             "A volte fa capolino sul tuo schermo, tra le 7:00 e le 18:00. Puoi spegnerlo nelle impostazioni o direttamente lì."
           ]
         }
+      },
+      "postcard": {
+        "title": "Cartolina",
+        "signature": "Firma",
+        "studies": "Studi in corso",
+        "mastered_one": "argomento acquisito",
+        "mastered_many": "argomenti acquisiti",
+        "mastered_other": "argomenti acquisiti",
+        "finished_one": "corso completato",
+        "finished_many": "corsi completati",
+        "finished_other": "corsi completati",
+        "save": "Salva",
+        "failed": "Non è stato possibile salvare l'immagine."
       }
     }
   }

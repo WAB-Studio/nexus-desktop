@@ -399,3 +399,41 @@ a.person:hover {
 .art-stop {
   color: var(--color-danger);
 }
+
+/* The postcard: the canvas, and the capybara over it, which its image takes from there. */
+.postcard {
+  position: relative;
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.postcard > canvas {
+  display: block;
+  width: 100%;
+}
+
+.postcard-animal {
+  position: absolute;
+  inset-block-end: 12%;
+  inset-inline-start: 5%;
+  width: 42%;
+}
+
+.postcard-animal > svg {
+  display: block;
+  width: 100%;
+}
+
+.postcard-choices {
+  display: grid;
+  gap: var(--space-3);
+  margin-block-start: var(--space-5);
+}
+
+.postcard-choice {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  cursor: pointer;
+}

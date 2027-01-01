@@ -136,6 +136,19 @@
             "Il pointe parfois le museau sur ton écran, entre 7:00 et 18:00. Tu peux désactiver cela dans les paramètres ou sur place."
           ]
         }
+      },
+      "postcard": {
+        "title": "Carte postale",
+        "signature": "Signature",
+        "studies": "Études en cours",
+        "mastered_one": "sujet maîtrisé",
+        "mastered_many": "sujets maîtrisés",
+        "mastered_other": "sujets maîtrisés",
+        "finished_one": "cours terminé",
+        "finished_many": "cours terminés",
+        "finished_other": "cours terminés",
+        "save": "Enregistrer",
+        "failed": "L'image n'a pas pu être enregistrée."
       }
     }
   }

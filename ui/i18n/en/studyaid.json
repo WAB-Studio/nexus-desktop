@@ -71,6 +71,17 @@
           "It sometimes peeks onto your screen, between 7:00 and 18:00. You can turn that off in Settings or right there."
         ]
       }
+    },
+    "postcard": {
+      "title": "Postcard",
+      "signature": "Signature",
+      "studies": "Studying",
+      "mastered_one": "topic mastered",
+      "mastered_other": "topics mastered",
+      "finished_one": "course finished",
+      "finished_other": "courses finished",
+      "save": "Save",
+      "failed": "The image couldn't be saved."
     }
   },
   "quit": {

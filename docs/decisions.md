@@ -258,7 +258,7 @@ component and reaches every instance.
 | Panes the person sizes | `SplitPanes` |
 | Tool beside the work | `FloatingCard`; it stays in the nearest positioned box |
 | Status, type or count beside a name | `.chip` with `-ok`, `-wait`, `-fail`, `-neutral`, `-outline`, `-accent`, `-count` |
-| Copy to clipboard | `Copy`, or `useCopy` where the copy isn't a button |
+| Copy text or an image to the clipboard | `Copy`, or `useCopy` where the copy isn't a button |
 | Download with progress | `DownloadProgress` (percent and Cancel) |
 | Folder or label tree | `Tree`, `TreePicker` |
 | Code to read or write, with its files, definitions and notes under lines | `CodeEditor` (`ui/common/code`, Monaco) |
