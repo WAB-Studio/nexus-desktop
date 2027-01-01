@@ -141,7 +141,10 @@
         "reeds": "Un capibara che esce dalle canne",
         "stones": "Un capibara accanto a un sentiero di sassi nell'acqua",
         "writes": "Un capibara che scrive su un foglio",
-        "touch": "Tocca il capibara"
+        "touch": "Tocca il capibara",
+        "touchNamed": "Tocca {{name}}",
+        "askName": "Come si chiama il capibara?",
+        "notNow": "Non ora"
       }
     }
   }

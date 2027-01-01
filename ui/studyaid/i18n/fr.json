@@ -141,7 +141,10 @@
         "reeds": "Un capybara qui sort des roseaux",
         "stones": "Un capybara près d'un chemin de pierres dans l'eau",
         "writes": "Un capybara qui écrit sur une feuille",
-        "touch": "Toucher le capybara"
+        "touch": "Toucher le capybara",
+        "touchNamed": "Toucher {{name}}",
+        "askName": "Comment s'appelle le capybara ?",
+        "notNow": "Pas maintenant"
       }
     }
   }

@@ -22,12 +22,13 @@ const post = <T = void>(address: Url, body: unknown = {}, quiet = false) => requ
 const put = <T = void>(address: Url, body: unknown) => request<T>("PUT", address, body);
 
 export const api = {
-  /** `zone`: where the student's days are told, by its IANA name. */
-  status: () => get<types.Status & { zone?: string }>(url`/api/status`),
+  /** `zone`: where the student's days are told, by its IANA name. `capybaraName`: null until they name it. */
+  status: () => get<types.Status & { zone?: string; capybaraName?: string | null }>(url`/api/status`),
   profile: () => get<types.ProfileContent>(url`/api/profile`),
   saveProfile: (content: string) => put<types.ProfileContent>(url`/api/profile`, { content } satisfies Body<"ContentBody">),
   setLanguage: (language: Locale) => put(url`/api/settings/language`, { language } satisfies Body<"LanguageBody">),
   setZone: (zone: string) => put(url`/api/settings/zone`, { zone }),
+  nameCapybara: (name: string | null) => put(url`/api/settings/capybara`, { name }),
   /** Taking a copy and deleting are the core's (api/studyaid.ts). */
   account: () => get<AccountInfo>(url`/api/account`),
   /** Makes a student of an account that is not one. */

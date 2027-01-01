@@ -76,7 +76,10 @@
       "reeds": "Un capibara saliendo de entre los juncos",
       "stones": "Un capibara junto a un camino de piedras en el agua",
       "writes": "Un capibara escribiendo en una hoja",
-      "touch": "Tocar al capibara"
+      "touch": "Tocar al capibara",
+      "touchNamed": "Tocar a {{name}}",
+      "askName": "¿Cómo se llama el capibara?",
+      "notNow": "Ahora no"
     }
   },
   "quit": {

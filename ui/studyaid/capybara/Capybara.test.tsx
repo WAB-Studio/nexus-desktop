@@ -8,6 +8,8 @@ import { stage, type Scene } from "./rig";
 import { SCENES, type SceneName } from "./scenes";
 import { useUnseen } from "./useUnseen";
 
+vi.mock("../data/status", () => ({ useStatus: () => ({}) }));
+
 let frames: Map<number, FrameRequestCallback>;
 let time = 0;
 /** What each drawing on the page is told of whether it is on screen. */
@@ -169,9 +171,9 @@ test("the first time on a PC nothing is news, and then each fact is once", () =>
 });
 
 test("touched, it answers in another way each time and goes on as it was; before it waits, it does not", async () => {
-  render(<Capybara scene="bird" phase="doze" label="capybara" touch="Touch it" />);
+  render(<Capybara scene="bird" phase="doze" label="capybara" touch />);
   await load("bird");
-  const button = screen.getByRole("button", { name: "Touch it" });
+  const button = screen.getByRole("button");
   const pose = () => drawing().innerHTML;
   const ear = () => drawing().querySelector("[id$=-ear]")!.getAttribute("opacity");
   fireEvent.click(button);

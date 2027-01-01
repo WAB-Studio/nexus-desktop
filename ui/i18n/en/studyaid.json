@@ -76,7 +76,10 @@
       "reeds": "A capybara coming out of the reeds",
       "stones": "A capybara beside a path of stones in the water",
       "writes": "A capybara writing on a sheet of paper",
-      "touch": "Touch the capybara"
+      "touch": "Touch the capybara",
+      "touchNamed": "Touch {{name}}",
+      "askName": "What is the capybara's name?",
+      "notNow": "Not now"
     }
   },
   "quit": {

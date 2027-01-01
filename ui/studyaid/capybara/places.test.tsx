@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Where a scene shows, and where it must not: the drawing itself is stood in for by its name.
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { emit } from "@tauri-apps/api/event";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import type { ReactNode } from "react";
@@ -17,6 +17,7 @@ import i18n from "../i18n";
 import { farewell, Join } from "../Join";
 import Manual from "../manual/Manual";
 import { CameOut } from "../people/CameOut";
+import { NameIt } from "../rest/NameIt";
 import Rest from "../rest/Rest";
 
 vi.mock("./Capybara", () => ({
@@ -150,4 +151,25 @@ test("it says goodbye only to who just deleted their data", () => {
   farewell.due = true;
   render(within(<Join />));
   expect(scene()).toBe("bye");
+});
+
+test("its name is asked in the break only until it has one or is told «not now», and never of a server without names", async () => {
+  forgetKept();
+  const question = () => screen.queryByRole("textbox", { name: "What is the capybara's name?" });
+  const open = async (status: object) => {
+    cleanup();
+    queryClient.clear();
+    serve({ "/api/status": status });
+    render(within(<NameIt onDone={() => {}} />));
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  };
+  await open({});
+  expect(question()).toBeNull();
+  await open({ capybaraName: "Bruno" });
+  expect(question()).toBeNull();
+  await open({ capybaraName: null });
+  expect(question()).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Not now" }));
+  await open({ capybaraName: null });
+  expect(question()).toBeNull();
 });
