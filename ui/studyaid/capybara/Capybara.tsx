@@ -19,26 +19,20 @@ interface Props<S extends SceneName> {
   label?: string;
   /** The phase it waits in, over and over, until there is none. Without it the scene plays once. */
   phase?: PhaseOf<S>;
-  /** The phase it goes straight to, each time this changes; without one to wait in, it plays that one and stays. */
+  /** The phase it goes straight to, each time this changes. */
   from?: PhaseOf<S>;
-  /** How many things are in it, for a scene made of them. */
-  count?: number;
   /** What it is drawn from, for a scene that is. */
   of?: Of<S>;
   /** It played to its end, where it stays still. */
   onEnd?: () => void;
   /** Makes it a button: it answers in another way each time, while it waits in its phase or is still. */
   touch?: boolean;
-  /** It has been seen: only where it stays shows. */
-  seen?: boolean;
   /** With the light of the hour behind it, in the light theme. */
   daylight?: boolean;
   /** The viewBox it is seen in, filled to the edges of its place; what does not fit there is cut. */
   fills?: string;
   /** Who moves when two are on screen: the highest. */
   priority?: number;
-  /** What it shows while another one moves. */
-  waiting?: "still" | "nothing";
 }
 
 interface Loaded {
@@ -53,23 +47,22 @@ interface Loaded {
 /** studyAid's capybara. It only draws while it is on screen and something in it goes on; with reduced motion it is still,
  * as its phase begins or, if it plays once, ended. */
 export function Capybara<S extends SceneName>(props: Props<S>) {
-  const { scene, phase, from, count, of, onEnd, touch, seen = false, daylight, fills, priority = 0, waiting = "still" } = props;
+  const { scene, phase, from, of, onEnd, touch, daylight, fills, priority = 0 } = props;
   const { t } = useTranslation();
   const name = useStatus().data?.capybaraName;
   const label = props.label ?? [name, t(`studyaid.view.capybara.${scene as SceneName}`)].filter(Boolean).join(". ");
   const svg = useRef<SVGSVGElement>(null);
   const uid = useId();
   const night = useMedia("(prefers-color-scheme: dark)");
-  const motionless = useMedia("(prefers-reduced-motion: reduce)") || seen;
+  const motionless = useMedia("(prefers-reduced-motion: reduce)");
   const ended = useLatest(onEnd);
   const onTouch = useRef<(() => void) | undefined>(undefined);
   /** The last scene stays drawn until the next one is here. */
   const [loaded, setLoaded] = useState<Loaded>();
-  const [shown, setShown] = useState(false);
   /** Where the scene is, and the night's own time: hidden or in the other theme, it goes on from there. */
   const place = useRef<{ of?: Loaded; from?: string; t: number; now: number; touches: number }>({ t: 0, now: 0, touches: 0 });
 
-  const made = JSON.stringify(of ?? count);
+  const made = JSON.stringify(of);
   useEffect(() => {
     if (loaded?.name === scene && loaded.made === made) return;
     let current = true;
@@ -92,7 +85,7 @@ export function Capybara<S extends SceneName>(props: Props<S>) {
     const { duration, phases, touches } = loaded.scene;
     const wait = () => (waitsIn.current ? phases?.[waitsIn.current] : undefined);
     const here = place.current;
-    const still = (from && !wait() && phases?.[from][1]) || (loaded.scene.still ?? duration);
+    const still = loaded.scene.still ?? duration;
     // The same scene made again, a phone's for a screen's, goes on where it waits.
     const goesOnWaiting = here.of?.name === scene && wait();
     if (here.of !== loaded && !goesOnWaiting) here.t = 0;
@@ -108,7 +101,6 @@ export function Capybara<S extends SceneName>(props: Props<S>) {
     };
     put((motionless && wait()?.[0]) || here.t);
     if (motionless) {
-      setShown(true);
       if (here.t === still || wait()) return;
       put(still);
       ended.current?.();
@@ -160,7 +152,6 @@ export function Capybara<S extends SceneName>(props: Props<S>) {
     const onTurn = (mine: boolean) => {
       const moved = before > 0;
       pause();
-      setShown(mine);
       if (mine) return void (frame = requestAnimationFrame(step));
       touched = undefined;
       looking = 0;
@@ -208,7 +199,7 @@ export function Capybara<S extends SceneName>(props: Props<S>) {
   }, [loaded, scene, from, stillPhase, night, motionless, uid, fills, priority, ended, waitsIn]);
 
   return (
-    <div className="capybara" data-hidden={(waiting === "nothing" && !shown) || undefined}>
+    <div className="capybara">
       <svg
         ref={svg}
         viewBox={fills ?? loaded?.scene.viewBox ?? "128 130 800 655"}

@@ -280,16 +280,3 @@ test("the exercise's time counts only while its screen shows", async () => {
   rerender(page());
   expect(reports()).toEqual(["studyaid_active"]);
 });
-
-test("the headphones are for an exercise with something to hear, not for any", async () => {
-  const headphones = () => screen.queryByRole("img", { name: /headphones/ });
-  fakeNexus();
-  render(page());
-  await screen.findByText("Twelve operators.");
-  expect(headphones()).toBeNull();
-  cleanup();
-  queryClient.clear();
-  fakeNexus({}, `{"parts":[{"id":"a","ask":"One.","input":"text","listen":"Hello.","steps":[],"final":""}]}`);
-  render(page());
-  await waitFor(() => expect(headphones()).toBeTruthy());
-});

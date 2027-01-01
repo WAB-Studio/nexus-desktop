@@ -11,7 +11,6 @@ import { TRACK_LOCKED, trackColor } from "../lib/trackColor";
 import { DOT, UnitDot } from "./UnitDot";
 import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
-import { Capybara } from "../capybara/Capybara";
 
 interface MapCardProps {
   card: Card;
@@ -19,12 +18,10 @@ interface MapCardProps {
   progress: CurriculumProgress | undefined;
   states: Map<string, UnitState>;
   onAbout: (course: Course) => void;
-  /** The unit the capybara is at, and the one it comes from as that one is done. */
-  swims?: { at: string; from?: string };
 }
 
 /** A course on the map: its units as nodes with their links, or a sketch's outline. */
-export function MapCard({ card, data, progress, states, onAbout, swims }: MapCardProps) {
+export function MapCard({ card, data, progress, states, onAbout }: MapCardProps) {
   const { t } = useTranslation("home");
   const { course, sub, x, y, w, h } = card;
   const name = courseName(course, data);
@@ -105,24 +102,8 @@ export function MapCard({ card, data, progress, states, onAbout, swims }: MapCar
               </div>
             );
           })}
-          {swims && <Swimmer {...swims} sub={sub} />}
         </>
       )}
     </section>
-  );
-}
-
-/** Over the top edge of the unit the student is at; from the one just done, it swims there. */
-function Swimmer({ at, from, sub }: { at: string; from?: string; sub: Card["sub"] }) {
-  const [there, before] = [at, from].map((id) => sub.nodes.find(({ unit }) => unit.id === id));
-  if (!there) return null;
-  const end = `${there.x + there.w - 34} ${there.y}`;
-  const d = before
-    ? `M${before.x + before.w - 34} ${before.y}C${before.x + before.w + 20} ${before.y} ${there.x - 20} ${there.y} ${there.x + 20} ${there.y}L${end}`
-    : `M${there.x + 20} ${there.y}L${end}`;
-  return (
-    <div className="map-swimmer">
-      <Capybara scene="swim" of={{ d, w: sub.w, h: sub.h, from: 0, to: 1, scale: 0.8, still: !before }} seen={!before} label="" />
-    </div>
   );
 }

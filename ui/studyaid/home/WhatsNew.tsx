@@ -3,10 +3,9 @@ import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
-import { Capybara } from "../capybara/Capybara";
 
-/** What is new in studyAid, until it is closed; `brought`, by the capybara. */
-export function WhatsNew({ lines, brought, onClose }: { lines: string[] | undefined; brought: boolean; onClose: () => void }) {
+/** What is new in studyAid, until it is closed. */
+export function WhatsNew({ lines, onClose }: { lines: string[] | undefined; onClose: () => void }) {
   const { t } = useTranslation();
   const id = useId();
   if (!lines) return null;
@@ -18,11 +17,6 @@ export function WhatsNew({ lines, brought, onClose }: { lines: string[] | undefi
           <Icon svg={dismissIcon} small />
         </Button>
       </div>
-      {brought && (
-        <div className="capybara-beside">
-          <Capybara scene="box" />
-        </div>
-      )}
       <ul>
         {lines.map((line) => (
           <li key={line}>{line}</li>

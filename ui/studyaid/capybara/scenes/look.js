@@ -4,9 +4,9 @@ import { Capy, K } from "../rig";
 import { earAt, tuck } from "./touches";
 
 export default (() => {
-  const { smooth, clamp } = K;
+  const { smooth, clamp } = K, D = 12;
   // A critically damped follower: speed starts at zero, no overshoot.
-  const follower = w => { let x = 0, v = 0; return { to: (goal, dt) => { const n = Math.ceil(dt * 240); for (let i = 0; i < n; i++) { const h = dt / n; v += (w * w * (goal - x) - 2 * w * v) * h; x += v * h; } return x; }, reset: () => { x = v = 0; } }; };
+  const follower = w => { let x = 0, v = 0; return { to: (goal, dt) => { const n = Math.ceil(dt * 240); for (let i = 0; i < n; i++) { const h = dt / n; v += (w * w * (goal - x) - 2 * w * v) * h; x += v * h; } return x; } }; };
   // The pose for a settled direction of eye, head and ear.
   const set = (p, eye, head, ear) => {
     const down = Math.max(0, head.y), up = Math.max(0, -head.y);
@@ -17,14 +17,13 @@ export default (() => {
     p.map = (q, w) => { const m = f(w === undefined ? tuck(q, smooth(0, 4, Math.abs(turn))) : q, w); if (w === undefined) m[0] += (q[0] - m[0]) * smooth(600, 645, q[0]) * smooth(725, 664, q[0]) * smooth(430, 462, q[1]); return m; };
     return p;
   };
-  return { duration: 12,
+  return { duration: D, phases: { about: [0, D] },
     markup: (u, night) => Capy.markup(u, { worn: `<circle id="${u}-ear" r="27.5" fill="${night ? Capy.N.dark : Capy.C.body}"/>` }, night),
     rig: ($, night) => {
       const parts = { eye: 13, head: 5, ear: 7 }, F = Object.fromEntries(Object.entries(parts).map(([k, w]) => [k, { x: follower(w), y: follower(w) }])); let goal = [0, 0], last = 0;
       const pose = t => {
-        if (t < last) { for (const f of Object.values(F)) { f.x.reset(); f.y.reset(); } last = t; }
-        const at = {}; // small steps, so that a jump in t (a tab that comes back) also lands where it should
-        for (let n = Math.max(1, Math.ceil((t - last) * 60)), i = 1, h = (t - last) / n; i <= n; i++) { for (const k in F) at[k] = { x: F[k].x.to(goal[0], h), y: F[k].y.to(goal[1], h) }; }
+        const at = {}, passed = ((t - last) % D + D) % D; // it comes round without letting go of what it looks at; small steps, so that a jump in t (a tab that comes back) also lands where it should
+        for (let n = Math.max(1, Math.ceil(passed * 60)), i = 1, h = passed / n; i <= n; i++) { for (const k in F) at[k] = { x: F[k].x.to(goal[0], h), y: F[k].y.to(goal[1], h) }; }
         last = t; const p = set(Capy.idle(t, { bob: 4, ripple: 4, blinkEvery: 6 }), at.eye, at.head, at.ear), on = Capy.draw($, p, night); const [ex, ey] = earAt(on.local, p.turn); $('ear').setAttribute('cx', ex.toFixed(2)); $('ear').setAttribute('cy', ey.toFixed(2));
       };
       pose.look = (x, y) => { goal = [clamp(x, -1, 1), clamp(y, -1, 1)]; };

@@ -183,8 +183,13 @@
   background: var(--color-layer);
 }
 
+/* Beside what is being written, not in its place. */
 .exercise-waiting {
   padding-block-end: var(--space-4);
+}
+
+.exercise-waiting > .capybara {
+  --capybara-width: calc(var(--side-column-width) * 0.58);
 }
 
 .exercise-closed,

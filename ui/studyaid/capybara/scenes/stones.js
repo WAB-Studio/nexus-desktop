@@ -1,4 +1,4 @@
-// The course has arrived: its stones fall into the water one after another, two rows that grow towards us, and there is a path. Once; the stones stay, the animal ends on the still drawing. `of(n)`: 2 to 8 stones, 6 to 9 s.
+// The course has arrived: its stones fall into the water one after another, two rows that grow towards us, and there is a path. The stones stay: `rest` can repeat. `of(n)`: 2 to 8 stones, 6 to 9 s to fall.
 import { Capy, K } from "../rig";
 
 export default (() => {
@@ -19,13 +19,13 @@ export default (() => {
     const ROWS = [{ y: 674.7, bars: [[266, 758]], from: 'ripple-2' }, { y: 728.4, bars: [[339, 562], [586, 696]], from: 'dash-1' }];
     const reach = ROWS.map((r, j) => { const s = stones.filter(q => q.row === j), a = Math.min(...s.map(q => q.x - 50 * q.k)) - 92, b = Math.max(...s.map(q => q.x + 50 * q.k)) + 92; return [Math.min(0, Math.max(146, a) - r.bars[0][0]), Math.max(0, b - r.bars[r.bars.length - 1][1])]; });
     const drops = stones.flatMap(s => [[-1, 1, 14], [1, .8, 12], [.5, 1.25, 9]].map(([side, up, r]) => ({ s, x: s.x + side * (side > 0 && s.x > 660 ? 30 : 42) * s.k, vx: side * (side > 0 && s.x > 660 ? 10 : 95), vy: -520 * up, r: r * (.7 + .25 * s.k) })));
-    return { duration: D, stones: n, phases: { build: [0, D] },
+    return { duration: 1.5 * D, stones: n, phases: { build: [0, D], rest: [D, 1.5 * D] },
       markup: (u, night) => { const W = night ? '#6f8fc4' : C.water;
         const one = ({ i, y, row }) => `${night ? `<clipPath id="${u}-dry${i}"><rect x="100" y="-900" width="860" height="${y + 904}"/></clipPath><clipPath id="${u}-in${i}"><path d="${STONE[i % 2]}"/></clipPath><g clip-path="url(#${u}-dry${i})">` : ''}<g id="${u}-stone${i}"><path fill="${(night ? ['#426199', '#5375b0'] : ['#84817a', '#9b988d'])[row]}" d="${STONE[i % 2]}"/>${night ? `<path fill="${N.warm}" clip-path="url(#${u}-in${i})" d="${LIT}"/>` : ''}</g>${night ? `</g><path id="${u}-foot${i}" fill="#0f1c3a" d="M-62 1C-38 -3 38 -3 62 1C38 9 -38 9 -62 1Z"/>` : ''}`;
         const row = j => (night ? '' : `<path id="${u}-row${j}" fill="none" stroke="${C.water}" stroke-width="31.6" stroke-linecap="round" stroke-linejoin="round"/>`) + stones.filter(s => s.row === j).map(one).join('');
         return Capy.markup(u, { top: row(0) + row(1) + drops.map((_, i) => `<circle id="${u}-drop${i}" fill="${W}"/>`).join('') }, night); },
       rig: ($, night) => t => {
-        const p = Capy.idle(t, { bob: D / 2, ripple: D / 2, blinks: [D - .8] }), h = p.head, W = p.water.parts, much = K.clamp(step / 1.3, .55, 1);
+        const p = Capy.idle(t, { bob: D / 2, ripple: D / 2, blinks: [D - .8, D + 1.7] }), h = p.head, W = p.water.parts, much = K.clamp(step / 1.3, .55, 1);
         // the eyes go up to meet each stone and come down with it; the head after them, less
         const gaze = lag => T(t, [[.35 + lag, 0], ...stones.flatMap(s => [[s.t - Math.min(.42, step * .5) + lag, -1, soft], [s.t + .1 + lag, 1, bez(.5, 0, .5, 1)]]), [LAST + .6 + lag, 1], [LAST + 1.2 + lag, 0, soft]]), eye = gaze(0), head = gaze(.1) * much;
         p.eye.y = eye < 0 ? 11 * eye : 9 * eye; p.eye.x = 5 * Math.abs(eye); h.rot = head < 0 ? 4 * head : 7 * head; h.y = head < 0 ? 3 * head : 9 * head;

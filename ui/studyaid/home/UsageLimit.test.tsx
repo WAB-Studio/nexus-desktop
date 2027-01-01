@@ -6,9 +6,6 @@ import { I18nextProvider } from "react-i18next";
 import { expect, test } from "vitest";
 import i18n from "../i18n";
 import { UsageLimit } from "./UsageLimit";
-import { useUsageLimit } from "./useUsageLimit";
-
-const Limit = () => <UsageLimit until={useUsageLimit()} />;
 
 test("the home says until when the plan is at its limit, from the start and live, and nothing once work goes on", async () => {
   await i18n.changeLanguage("es");
@@ -18,7 +15,7 @@ test("the home says until when the plan is at its limit, from the start and live
   mockIPC((cmd) => (cmd === "studyaid_usage_limit" ? inTwoDays.getTime() : undefined), { shouldMockEvents: true });
   const { container } = render(
     <I18nextProvider i18n={i18n}>
-      <Limit />
+      <UsageLimit />
     </I18nextProvider>,
   );
   const day = inTwoDays.toLocaleString("es", { weekday: "long" });

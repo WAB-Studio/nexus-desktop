@@ -63,26 +63,8 @@
 }
 
 .home-limit > p,
-.home-unsent > p {
-  margin: 0;
-}
-
-.home-limit > .capybara + p {
-  margin-block-start: var(--space-3);
-  text-align: center;
-}
-
 .home-unsent {
-  display: flex;
-  gap: var(--space-4);
-  align-items: center;
-}
-
-.home-unsent > .capybara {
-  --capybara-width: calc(4 * var(--space-12));
-  flex: none;
-  max-width: 50%;
-  margin-inline: 0;
+  margin: 0;
 }
 
 /* What is new in this version. */

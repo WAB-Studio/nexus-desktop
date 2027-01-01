@@ -9,11 +9,12 @@ import { Icon } from "../../common/Icon";
 import { keep, kept } from "../../common/kept";
 import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
-import { useCurriculum } from "../curriculum/useCurriculum";
+import { useCurriculum, useCurriculumProgress } from "../curriculum/useCurriculum";
 import { api, keys } from "../data/client";
 import { GenerateError } from "../generation/GenerateError";
 import { useGenerate, useGeneration } from "../generation/useGeneration";
 import { jobTrack } from "../lib/generation";
+import { localDate } from "../lib/time";
 import { TRACK_LOCKED, trackColor } from "../lib/trackColor";
 import { useExercises } from "./useExercises";
 import { WeekRing } from "./WeekRing";
@@ -27,7 +28,7 @@ interface Seen {
 }
 
 /** The exercises closed this week against each track's target. A track that met its own gets no more by itself:
- * «Practice more» asks for one. `children`, under them: the capybara's usual place. */
+ * «Practice more» asks for one. `children`, under them: the capybara. */
 export function Week({ children }: { children?: ReactNode }) {
   const { t, i18n } = useTranslation("home");
   const id = useId();
@@ -42,15 +43,31 @@ export function Week({ children }: { children?: ReactNode }) {
       </div>
       {!data && (error ? <LoadError message={error.message} onRetry={refetch} /> : <Skeleton shape="lines" />)}
       {data?.met && (
-        <p className="week-met pop">
+        <div className="week-met pop">
           <Icon svg={wonIcon} />
-          {t("weekly.met")}
-        </p>
+          <div>
+            <p>{t("weekly.met")}</p>
+            <Moved since={data.weekStart} />
+          </div>
+        </div>
       )}
       {data && (data.tracks.length > 0 ? <Tracks week={data} /> : <p className="view-message">{t("weekly.noTracks")}</p>)}
-      {children && <div className="week-capybara capybara-beside">{children}</div>}
+      {children}
     </section>
   );
+}
+
+/** The topics whose goal an exercise closed this week met. */
+function Moved({ since }: { since: string }) {
+  const { t, i18n } = useTranslation();
+  const { data: curriculum } = useCurriculum();
+  const { data: progress } = useCurriculumProgress();
+  const from = localDate(since);
+  const names = curriculum?.courses
+    .flatMap(({ units }) => units.flatMap(({ topics }) => topics))
+    .filter(({ id }) => progress?.topics[id]?.worked.some(({ result, date }) => result === "met" && new Date(date) >= from))
+    .map(({ name }) => name);
+  return !!names?.length && <p>{t("studyaid.view.weekMoved", { names: new Intl.ListFormat(i18n.language).format(names) })}</p>;
 }
 
 function Tracks({ week }: { week: WeeklyProgress }) {

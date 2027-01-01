@@ -20,9 +20,8 @@ function elementOf(box: HTMLElement, { chapters }: ManualView, id: string) {
   return find(id) ?? (chapter ? find(chapter.id) : null);
 }
 
-/** `opening`: which link was followed; the same address again is another. `onPlace` hears in which section the student
- * stops. Returns how to go to a section from inside. */
-export function usePlace(scroller: RefObject<HTMLElement | null>, data: ManualView | null | undefined, at: string | undefined, opening: unknown, onPlace: (section: string) => void) {
+/** `opening`: which link was followed; the same address again is another. Returns how to go to a section from inside. */
+export function usePlace(scroller: RefObject<HTMLElement | null>, data: ManualView | null | undefined, at: string | undefined, opening: unknown) {
   const [again, goAgain] = useReducer((times: number) => times + 1, 0);
   useEffect(() => {
     const box = scroller.current;
@@ -42,7 +41,6 @@ export function usePlace(scroller: RefObject<HTMLElement | null>, data: ManualVi
         if (held) return;
         const above = [...text.querySelectorAll("section[id]")].filter((section) => topOf(section) < box.clientHeight / 4).at(-1);
         places.set(opening, { id: above?.id ?? null, past: -topOf(above ?? text) });
-        if (above) onPlace(above.id.split("/")[0]);
       },
       { signal },
     );
@@ -70,7 +68,7 @@ export function usePlace(scroller: RefObject<HTMLElement | null>, data: ManualVi
       release();
       stop.abort();
     };
-  }, [scroller, data, at, opening, onPlace, again]);
+  }, [scroller, data, at, opening, again]);
 
   return useCallback(
     (id: string) => {

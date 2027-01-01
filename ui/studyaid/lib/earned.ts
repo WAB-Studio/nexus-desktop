@@ -15,22 +15,12 @@ const lastOn = (topics: Topic[], progress: CurriculumProgress) =>
     .flatMap(({ id }) => progress.topics[id]?.worked.find(({ result }) => result !== "open") ?? [])
     .reduce<TopicExercise | undefined>((last, each) => (last && last.date >= each.date ? last : each), undefined);
 
-const topicsOf = (data: Curriculum) => data.courses.flatMap(({ units }) => units.flatMap(({ topics }) => topics));
-
-export const lastStudied = (data: Curriculum, progress: CurriculumProgress) => lastOn(topicsOf(data), progress)?.date;
-
-/** The units with every topic done by practice. */
-export function unitsDone(data: Curriculum, progress: CurriculumProgress): Earned[] {
+/** The courses with every topic done by practice. */
+export function coursesDone(data: Curriculum, progress: CurriculumProgress): Earned[] {
   const states = unitStates(data, progress);
-  return data.courses.flatMap(({ units }) => units).flatMap(({ id, topics }) => (states.get(id) === "done" ? [{ id, by: lastOn(topics, progress) }] : []));
-}
-
-/** The courses with every unit done so. */
-export function coursesDone(data: Curriculum, progress: CurriculumProgress): (Earned & { units: number })[] {
-  const done = new Set(unitsDone(data, progress).map(({ id }) => id));
   return data.courses
-    .filter((course) => !isSketch(course) && course.units.every(({ id }) => done.has(id)))
-    .map((course) => ({ id: courseKey(course), units: course.units.length, by: lastOn(course.units.flatMap(({ topics }) => topics), progress) }));
+    .filter((course) => !isSketch(course) && course.units.every(({ id }) => states.get(id) === "done"))
+    .map((course) => ({ id: courseKey(course), by: lastOn(course.units.flatMap(({ topics }) => topics), progress) }));
 }
 
 /** The topics mastered by studying, the first worked on first; as the server counts them for others. */
