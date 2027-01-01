@@ -5,24 +5,38 @@ export * as Capy from "./animal";
 export { DRAWING } from "./drawing";
 export * as K from "./helpers";
 
-export interface Scene {
-  /** In seconds. At 0 and at its end it is the still drawing. */
-  duration: number;
-  /** From when to when each goes. One that is waited in begins and ends the same. */
-  phases?: Record<string, number[]>;
-  /** Every id starts with `uid` and a hyphen. */
-  markup: (uid: string, night: boolean) => string;
-  /** `$` gives an element by its id without the `uid`; the answer draws the scene at a moment. */
-  rig: ($: Parts, night: boolean) => (t: number) => void;
+/** Draws the scene at `t`, `touch` seconds into its `touches` (-1, none). */
+interface Drawing {
+  (t: number, touch: number): void;
+  /** For a scene that looks where it is told: a direction, each from -1 to 1. */
+  look?: (x: number, y: number) => void;
 }
 
-/** Draws a scene in `svg`. The answer puts it at `t`, with the night's own time at `now`. */
+export interface Scene {
+  /** In seconds. At 0 it is the still drawing, and at its end unless `still` says otherwise. */
+  duration: number;
+  /** Where it stays once it has played, when it is not at its end. */
+  still?: number;
+  /** From when to when each goes. One that is waited in begins and ends the same. */
+  phases?: Record<string, number[]>;
+  /** What it does when it is touched, one each time, on a time of its own over the scene's. */
+  touches?: Record<string, number[]>;
+  /** When it is not that of the whole animal. */
+  viewBox?: string;
+  /** Every id starts with `uid` and a hyphen. */
+  markup: (uid: string, night: boolean) => string;
+  /** `$` gives an element by its id without the `uid`. */
+  rig: ($: Parts, night: boolean) => Drawing;
+}
+
+/** Draws a scene in `svg`, and answers how to put it at a moment; `now` is the night's own time. */
 export function stage(svg: SVGSVGElement, { markup, rig }: Scene, uid: string, night: boolean) {
   svg.innerHTML = markup(uid, night);
   const parts = new Map([...svg.querySelectorAll("[id]")].map((part) => [part.id.slice(uid.length + 1), part]));
-  const pose = rig((name) => parts.get(name)!, night);
-  return (t: number, now: number) => {
+  const draw = rig((name) => parts.get(name)!, night);
+  const seek = (t: number, now: number, touch = -1) => {
     clock.now = now;
-    pose(t);
+    draw(t, touch);
   };
+  return { seek, look: draw.look };
 }

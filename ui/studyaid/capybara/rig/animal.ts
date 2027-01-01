@@ -220,7 +220,7 @@ export function markup(u: string, { back = "", worn = "", front = "", top = "" }
   const light = `<clipPath id="${u}-skin"><path id="${u}-skinline"/></clipPath><g clip-path="url(#${u}-skin)"><path id="${u}-light" fill="${N.warm}"/></g>`;
   const animal = `<g id="${u}-float">${back}<path id="${u}-body" fill="${night ? N.dark : C.body}"/>${night ? light : ""}<path id="${u}-eye" fill="${night ? N.eye : C.eye}"/>${worn}</g>`;
   if (!night)
-    return `<clipPath id="${u}-cut"><path id="${u}-cutline"/></clipPath><g clip-path="url(#${u}-cut)">${animal}</g>${front}<g fill="${C.water}">${PARTS.map((part) => `<path id="${u}-${part}"/>`).join("")}</g>${top}`;
+    return `<clipPath id="${u}-cut"><path id="${u}-cutline"/></clipPath><g clip-path="url(#${u}-cut)">${animal}</g>${front}<g id="${u}-water" fill="${C.water}">${PARTS.map((part) => `<path id="${u}-${part}"/>`).join("")}</g>${top}`;
   const flies = FLIES.map((_, i) => `<circle id="${u}-fly${i}" fill="${N.lamp}"/>`).join("");
   const reflections = REFLECTIONS.map(
     ([, , a, h, colour], i) => `<g id="${u}-barat${i}"><path id="${u}-bar${i}" fill="${colour}" d="${lens(a, h)}"/></g>`,

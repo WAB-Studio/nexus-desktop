@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, renderHook } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { Activity } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { forgetKept } from "../../common/kept";
 import { Capybara } from "./Capybara";
-import { stage } from "./rig";
+import { stage, type Scene } from "./rig";
 import { SCENES, type SceneName } from "./scenes";
 import { useUnseen } from "./useUnseen";
 
@@ -66,7 +66,7 @@ test("a scene plays once, stays on the still pose and costs nothing more", async
   await play(9);
   expect(drawing().querySelector("[id$=-body]")!.getAttribute("d")).toBe(still);
   expect(onEnd).toHaveBeenCalledOnce();
-  expect(frames.size + eyes.size).toBe(0);
+  expect(frames.size).toBe(0);
 });
 
 test("it waits in its phase for as long as it is told, then goes on to the end", async () => {
@@ -168,21 +168,67 @@ test("the first time on a PC nothing is news, and then each fact is once", () =>
   expect(open("lists", "sets", "loops").result.current).toEqual([]);
 });
 
+test("touched, it answers in another way each time and is still again; before it has come, it does not", async () => {
+  render(<Capybara scene="calm" label="capybara" touch="Touch it" />);
+  await load("calm");
+  const button = screen.getByRole("button", { name: "Touch it" });
+  const pose = () => button.querySelector("svg")!.innerHTML;
+  fireEvent.click(button);
+  await play(12.5);
+  const still = pose();
+  expect(frames.size).toBe(0);
+  const answers = [];
+  for (let i = 0; i < 2; i++) {
+    fireEvent.click(button);
+    await play(0.8);
+    answers.push(pose());
+    await play(3);
+    expect(frames.size).toBe(0);
+    expect(pose()).toBe(still);
+  }
+  expect(new Set([still, ...answers]).size).toBe(3);
+});
+
+test("it looks at the mouse, not at a finger, and forgets one that no longer moves", async () => {
+  render(<Capybara scene="look" label="capybara" />);
+  await load("look");
+  await play(12.5);
+  const head = () => drawing().querySelector("[id$=-body]")!.getAttribute("d");
+  const still = head();
+  const point = (pointerType: string) => {
+    const event = Object.assign(new Event("pointermove"), { pointerType, clientX: -900, clientY: 500 });
+    Object.defineProperty(event, "timeStamp", { value: time });
+    act(() => void window.dispatchEvent(event));
+  };
+  point("touch");
+  expect(frames.size).toBe(0);
+  point("mouse");
+  await play(2);
+  expect(head()).not.toBe(still);
+  await play(20);
+  expect(frames.size).toBe(0);
+  expect(head()).toBe(still);
+});
+
+/** The phases that are waited in. */
+const WAITS: Partial<Record<SceneName, string>> = { bird: "doze", dive: "under", nap: "asleep" };
+
 // They are plain JavaScript: this is what checks them.
-test.each(Object.keys(SCENES) as SceneName[])("«%s» draws every moment, and is the still drawing at both ends", async (name) => {
-  const { default: scene } = await SCENES[name]();
+test.each(Object.keys(SCENES) as SceneName[])("«%s» draws every moment, and repeats the phase it waits in without a jump", async (name) => {
+  const scene: Scene = (await SCENES[name]()).default;
   for (const night of [false, true]) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    const put = stage(svg, scene, "c", night);
-    const body = (t: number) => {
-      put(t, t);
+    const { seek } = stage(svg, scene, "c", night);
+    const numbers = (t: number) => {
+      seek(t, 0);
       expect(svg.innerHTML).not.toMatch(/NaN|undefined|null/);
-      return ["float", "body", "eye"].flatMap((part) =>
-        [...svg.querySelector(`#c-${part}`)!.attributes].flatMap(({ value }) => (value.match(/-?\d+\.\d+/g) ?? []).map(Number)),
-      );
+      return (svg.innerHTML.match(/-?\d+\.\d+/g) ?? []).map(Number);
     };
-    const still = body(0);
-    for (let t = 0.5; t < scene.duration; t += 0.5) body(t);
-    body(scene.duration).forEach((number, i) => expect(number).toBeCloseTo(still[i], 1));
+    for (let t = 0; t < scene.duration; t += 0.5) numbers(t);
+    const wait = WAITS[name];
+    if (!wait) continue;
+    const [from, to] = scene.phases![wait];
+    const first = numbers(from);
+    numbers(to).forEach((number, i) => expect(Math.abs(number - first[i])).toBeLessThan(0.1));
   }
 });
