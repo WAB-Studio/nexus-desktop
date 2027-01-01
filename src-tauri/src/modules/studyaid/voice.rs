@@ -246,14 +246,14 @@ pub fn stop_fetching(app: &AppHandle) {
     if let Some(voice) = app.try_state::<Voice>() {
         voice.piper.voices.stop();
     }
-    rest(app);
+    with_qwen(app, |qwen| qwen.rest());
 }
 
-/// Nobody listens now: the graphics card is for others. On a thread of its own: a sound may be being made.
-pub fn rest(app: &AppHandle) {
+/// On a thread of its own: it waits for the sound being made.
+pub fn with_qwen(app: &AppHandle, task: impl FnOnce(&Qwen) + Send + 'static) {
     let qwen = app.try_state::<Voice>().map(|voice| voice.qwen.clone());
     if let Some(qwen) = qwen {
-        tauri::async_runtime::spawn_blocking(move || qwen.rest());
+        tauri::async_runtime::spawn_blocking(move || task(&qwen));
     }
 }
 

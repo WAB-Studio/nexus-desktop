@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import type { Curriculum } from "studyaid-client/api";
 import { qwenVoicesOf } from "studyaid-client/qwen-voices";
 import { VOICES, voicesOf } from "studyaid-client/voices";
-import { askVoices, onVoices, type Voices } from "../../api/studyaidVoice";
+import { askVoices, onVoices, prepareVoice, type Voices } from "../../api/studyaidVoice";
 import { api, keys } from "../data/client";
 import { follow } from "../data/follow";
 
@@ -28,6 +28,14 @@ export function useVoicesNews() {
     if (!data) return;
     return follow(() => ask(data), onVoices, (voices) => queries.setQueryData(KEY, voices));
   }, [data, queries]);
+}
+
+/** What is open is in `language`: the first thing heard in it does not wait for the voice to start. */
+export function usePreparedVoice(language: string | null | undefined) {
+  const speaks = !!language && qwenVoicesOf(language).length > 0;
+  useEffect(() => {
+    if (speaks) void prepareVoice();
+  }, [speaks]);
 }
 
 /** The ones that did not come. */

@@ -460,7 +460,8 @@ component and reaches every instance.
   (`gpu::Gpu::free_mb`): Vulkan's and DXGI's own answer does not go down while a game has the card full. Whisper's server
   takes 1.2 more when dictation has the card too; both fit from 8 GB, and on a smaller card the second one to load is
   slower, never an error. No room is asked again at the next sound; any other failure leaves Piper for the session. Measured
-  on a Radeon RX 9070 XT: 5 s from nothing to the first word, then 0.3 s a word and 1.1 s a 4 s line. It is not streamed:
+  on a Radeon RX 9070 XT: 5 s from nothing to the first word, which `usePreparedVoice` spends as an exercise or a card
+  opens, then 0.3 s a word and 1.1 s a 4 s line. It is not streamed:
   llama.cpp gives the first sound only after 5.8 s of it, and a sound is levelled and kept whole.
   A word is asked at temperature 0 (the server says so); what does not find its end is asked again with another seed.
 - Piper (`adapters/piper/`): the server makes phoneme ids, the core turns them into sound, the page only plays it.

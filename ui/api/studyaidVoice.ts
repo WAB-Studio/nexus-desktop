@@ -77,6 +77,8 @@ export interface Voices {
 
 /** `voices`: every one the student's languages have, in the order they should come. What is not here starts to come. */
 export const askVoices = (voices: Voice[]) => call<Voices>("studyaid_voices", { voices });
+/** Something that will be heard is open: Qwen starts now, and not at the first press. */
+export const prepareVoice = () => invoke<void>("studyaid_prepare_voice").catch(() => {});
 export const onVoices = (handler: (voices: Voices) => void) => listen<Voices>("studyaid-voices", (event) => handler(event.payload));
 
 /** Qwen in Settings › Voice. Mirrors `modules::studyaid::qwen::QwenView`. */

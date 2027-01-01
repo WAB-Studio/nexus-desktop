@@ -284,6 +284,7 @@ pub fn run() {
             commands::studyaid_voice::studyaid_stop_dictation,
             commands::studyaid_voice::studyaid_say,
             commands::studyaid_voice::studyaid_voices,
+            commands::studyaid_voice::studyaid_prepare_voice,
             commands::studyaid_voice::studyaid_qwen,
             commands::studyaid_voice::choose_studyaid_qwen,
             commands::studyaid_voice::download_studyaid_qwen,

@@ -29,6 +29,7 @@
     "allow-studyaid-stop-dictation",
     "allow-studyaid-say",
     "allow-studyaid-voices",
+    "allow-studyaid-prepare-voice",
     "allow-studyaid-break",
     "allow-studyaid-shown",
     "allow-studyaid-break-notice",

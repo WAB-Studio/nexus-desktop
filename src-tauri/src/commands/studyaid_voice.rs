@@ -48,6 +48,12 @@ pub fn studyaid_voices(app: AppHandle, voices: Vec<PiperVoice>) -> Voices {
     voice::ask(&app, voices)
 }
 
+/// What is opened has things to hear: the voice is ready for the first.
+#[tauri::command(async)]
+pub fn studyaid_prepare_voice(app: AppHandle) {
+    voice::with_qwen(&app, |qwen| qwen.prepare());
+}
+
 /// Settings: what this PC speaks with.
 #[tauri::command(async)]
 pub fn studyaid_qwen(app: AppHandle) -> QwenView {

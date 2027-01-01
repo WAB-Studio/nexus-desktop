@@ -338,6 +338,11 @@ fn qwen_says_a_recipe() {
     block_on(pack::download(&qwen.dir, progress, &Default::default())).unwrap();
     assert!(qwen.ready() && pack::size_mb(&qwen.dir) == 0);
     say_all(qwen.clone(), &dir);
+    qwen.rest();
+    let started = Instant::now();
+    qwen.prepare();
+    println!("prepared in {} ms", started.elapsed().as_millis());
+    say_all(qwen.clone(), &dir);
     assert_eq!(qwen.failure(), None);
 }
 

@@ -88,6 +88,26 @@ impl Qwen {
         self.failure.lock().unwrap().clone()
     }
 
+    /// Starts it ahead of what will be said, which then waits half a second and not five. Blocking.
+    pub fn prepare(&self) {
+        if !self.ready() {
+            return;
+        }
+        // The card's driver builds its programs at the first words, whatever they are.
+        let first = json!({ "input": "One.", "lang": "en", "n_predict": 8 });
+        let ready = self.server.with(
+            |server| server.running(),
+            || {
+                self.start()
+                    .and_then(|server| request(&server, &first).map(|_| server))
+            },
+            |_| Ok(()),
+        );
+        if let Err(e) = ready {
+            self.failed(&e);
+        }
+    }
+
     /// The card's memory is free now, once what is being said ends. Blocking.
     pub fn rest(&self) {
         self.server.release();
@@ -172,10 +192,13 @@ impl Qwen {
         Ok(server)
     }
 
-    /// For the rest of the session Piper speaks, rather than each sound waiting for what does not work.
-    fn give_up(&self, error: &PortError) {
-        log::warn!("studyAid's voice: Qwen failed, Piper speaks: {error}");
-        *self.failure.lock().unwrap() = Some(error.to_string());
+    /// For the rest of the session Piper speaks, rather than each sound waiting for what does not work; unless it was only
+    /// that there was no room now, or not for these words.
+    fn failed(&self, error: &PortError) {
+        if let PortError::Failed(why) = error {
+            log::warn!("studyAid's voice: Qwen failed, Piper speaks: {why}");
+            *self.failure.lock().unwrap() = Some(why.clone());
+        }
     }
 
     /// What this voice says, each piece at full loudness.
@@ -249,11 +272,7 @@ impl Engine for Qwen {
                 spoken.map(clip).collect::<Result<Vec<_>, _>>()
             },
         );
-        // No room now, or not these words: the next ones may be said.
-        if let Err(e @ PortError::Failed(_)) = &clips {
-            self.give_up(e);
-        }
-        Ok(clips?)
+        Ok(clips.inspect_err(|e| self.failed(e))?)
     }
 }
 

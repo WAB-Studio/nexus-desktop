@@ -195,6 +195,7 @@ const COMMANDS: &[&str] = &[
     "studyaid_stop_dictation",
     "studyaid_say",
     "studyaid_voices",
+    "studyaid_prepare_voice",
     "studyaid_qwen",
     "choose_studyaid_qwen",
     "download_studyaid_qwen",
