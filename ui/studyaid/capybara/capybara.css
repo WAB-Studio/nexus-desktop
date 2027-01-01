@@ -7,6 +7,17 @@
   pointer-events: none;
 }
 
+/* One that answers when it is touched. */
+.capybara-touch {
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: none;
+  cursor: pointer;
+}
+
 /* Another one moves: it takes no place, and is still found when its turn comes. */
 .capybara[data-hidden] {
   height: 0;

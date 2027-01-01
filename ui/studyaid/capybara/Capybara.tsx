@@ -1,19 +1,25 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { Button } from "../../common/Button";
 import { useMedia } from "../../common/useMedia";
 import { useLatest } from "../lib/useLatest";
 import "./capybara.css";
 import type { Scene, stage } from "./rig";
-import { SCENES, type SceneName } from "./scenes";
+import { SCENES, type PhaseOf, type SceneName } from "./scenes";
 import { claimTurn } from "./turn";
 
-interface Props {
-  scene: SceneName;
+/** How long it looks at a pointer that no longer moves. */
+const LOOKS_MS = 3_000;
+
+interface Props<S extends SceneName> {
+  scene: S;
   /** What it shows, in words. Without them it is only decoration. */
   label?: string;
   /** The phase it waits in, over and over, until there is none. Without it the scene plays once. */
-  phase?: string;
+  phase?: PhaseOf<S>;
   /** It played to its end, where it stays still. */
   onEnd?: () => void;
+  /** Makes it a button of this name: it answers in another way each time, while it waits in its phase or is still. */
+  touch?: string;
   /** Who moves when two are on screen: the highest. */
   priority?: number;
   /** What it shows while another one moves. */
@@ -26,19 +32,20 @@ interface Loaded {
   stage: typeof stage;
 }
 
-/** studyAid's capybara. It only draws while it is on screen and its scene goes on; with reduced motion it is still, as
- * its phase begins or, if it plays once, ended. */
-export function Capybara({ scene, label, phase, onEnd, priority = 0, waiting = "still" }: Props) {
+/** studyAid's capybara. It only draws while it is on screen and something in it goes on; with reduced motion it is still,
+ * as its phase begins or, if it plays once, ended. */
+export function Capybara<S extends SceneName>({ scene, label, phase, onEnd, touch, priority = 0, waiting = "still" }: Props<S>) {
   const svg = useRef<SVGSVGElement>(null);
   const uid = useId();
   const night = useMedia("(prefers-color-scheme: dark)");
-  const still = useMedia("(prefers-reduced-motion: reduce)");
+  const motionless = useMedia("(prefers-reduced-motion: reduce)");
   const ended = useLatest(onEnd);
+  const onTouch = useRef<(() => void) | undefined>(undefined);
   /** The last scene stays drawn until the next one is here. */
   const [loaded, setLoaded] = useState<Loaded>();
   const [shown, setShown] = useState(false);
   /** Where the scene is, and the night's own time: hidden or in the other theme, it goes on from there. */
-  const place = useRef<{ of?: Loaded; t: number; now: number }>({ t: 0, now: 0 });
+  const place = useRef<{ of?: Loaded; t: number; now: number; touches: number }>({ t: 0, now: 0, touches: 0 });
 
   useEffect(() => {
     if (loaded?.name === scene) return;
@@ -51,91 +58,136 @@ export function Capybara({ scene, label, phase, onEnd, priority = 0, waiting = "
     };
   }, [scene, loaded]);
 
-  const waitsIn = useLatest(phase);
-  // Still, there is no frame to hear in that it was told to go on.
-  const stillPhase = still ? phase : undefined;
+  const waitsIn = useLatest<string | undefined>(phase);
+  // Motionless, there is no frame to hear in that it was told to go on.
+  const stillPhase = motionless ? phase : undefined;
   useEffect(() => {
     if (loaded?.name !== scene) return;
-    const { duration, phases } = loaded.scene;
+    const { duration, phases, still = duration, touches } = loaded.scene;
     const wait = () => (waitsIn.current ? phases?.[waitsIn.current] : undefined);
     const here = place.current;
     if (here.of !== loaded) Object.assign(here, { of: loaded, t: 0 });
-    const seek = loaded.stage(svg.current!, loaded.scene, uid, night);
-    const put = (t: number) => {
+    const { seek, look } = loaded.stage(svg.current!, loaded.scene, uid, night);
+    const put = (t: number, touch?: number) => {
       here.t = t;
-      seek(t, here.now);
+      seek(t, here.now, touch);
     };
-    const end = () => {
-      put(duration);
-      ended.current?.();
-    };
-    if (here.t === duration) return put(duration);
-    put((still && wait()?.[0]) || here.t);
-    if (still) {
+    put((motionless && wait()?.[0]) || here.t);
+    if (motionless) {
       setShown(true);
-      return wait() ? undefined : end();
+      if (here.t === still || wait()) return;
+      put(still);
+      return ended.current?.();
     }
 
     let frame = 0;
     let before = 0;
+    let seen = false;
     let release: (() => void) | undefined;
+    /** What it is doing because of a click, and until when. */
+    let touched: { t: number; end: number } | undefined;
+    /** Until when it looks at the pointer. */
+    let looking = 0;
+    const goesOn = () => here.t !== still || touched || looking;
+
     const step = (time: number) => {
       // A slow frame is no jump.
       const passed = before ? Math.min(0.1, (time - before) / 1000) : 0;
       before = time;
       here.now += passed;
-      const [from, to] = wait() ?? [0, 0];
-      let t = here.t + passed;
-      if (here.t < to && t >= to) t -= to - from;
-      if (t < duration || to) {
-        put(t % duration);
-        frame = requestAnimationFrame(step);
-      } else {
-        stop();
-        end();
+      if (touched && (touched.t += passed) >= touched.end) touched = undefined;
+      if (looking && time > looking) {
+        looking = 0;
+        look!(0, 0);
       }
+      const from = here.t;
+      let t = from;
+      if (from !== still || looking) {
+        const [start, end] = wait() ?? [0, 0];
+        t += passed;
+        if (from < end && t >= end) t -= end - start;
+        const ends = (from < still && t >= still) || Math.floor(t / duration) > Math.floor(from / duration);
+        if (end) t %= duration;
+        else if (ends && !looking) t = still;
+      }
+      put(t, touched?.t);
+      if (goesOn()) frame = requestAnimationFrame(step);
+      else leave();
+      if (t === still && from !== still) ended.current?.();
     };
-    const leave = () => {
+    const pause = () => {
       cancelAnimationFrame(frame);
       before = 0;
+    };
+    const leave = () => {
+      pause();
       release?.();
       release = undefined;
     };
-    const stop = () => {
-      eye.disconnect();
-      leave();
-    };
     const onTurn = (mine: boolean) => {
       const moved = before > 0;
+      pause();
       setShown(mine);
-      cancelAnimationFrame(frame);
-      before = 0;
-      if (mine) frame = requestAnimationFrame(step);
-      else if (wait() || !moved) put(0);
-      else {
-        // Cut halfway, it has played.
-        stop();
-        end();
-      }
+      if (mine) return void (frame = requestAnimationFrame(step));
+      touched = undefined;
+      looking = 0;
+      look?.(0, 0);
+      // Cut halfway, it has played.
+      const played = here.t !== still && moved && !wait();
+      put(played || here.t === still ? still : 0);
+      if (played) ended.current?.();
+    };
+    const go = () => {
+      if (!seen || !goesOn()) return;
+      release ??= claimTurn(priority, onTurn);
+      // Without the turn there was nothing left to do.
+      if (!goesOn()) leave();
     };
     const eye = new IntersectionObserver((entries) => {
-      if (!entries.at(-1)!.isIntersecting) return leave();
-      release ??= claimTurn(priority, onTurn);
-      if (here.t === duration) leave();
+      seen = entries.at(-1)!.isIntersecting;
+      if (seen) go();
+      else leave();
     });
     eye.observe(svg.current!);
-    return stop;
-  }, [loaded, scene, stillPhase, night, still, uid, priority, ended, waitsIn]);
+    onTouch.current = () => {
+      const start = wait()?.[0] ?? still;
+      if (!touches || touched || here.t < start) return;
+      const [t, end] = Object.values(touches)[here.touches++ % Object.keys(touches).length];
+      touched = { t, end };
+      go();
+    };
+    const watch = ({ pointerType, clientX, clientY, timeStamp }: PointerEvent) => {
+      if (pointerType === "touch") return;
+      const { left, top, width, height } = svg.current!.getBoundingClientRect();
+      // From its eye, as far as a third of the window.
+      look!(((clientX - left - width * 0.6) * 3) / innerWidth, ((clientY - top - height * 0.3) * 3) / innerHeight);
+      looking = timeStamp + LOOKS_MS;
+      go();
+    };
+    if (look) window.addEventListener("pointermove", watch);
+    return () => {
+      eye.disconnect();
+      window.removeEventListener("pointermove", watch);
+      leave();
+    };
+  }, [loaded, scene, stillPhase, night, motionless, uid, priority, ended, waitsIn]);
 
-  return (
+  const drawing = (
     <svg
       ref={svg}
-      viewBox="128 130 800 655"
+      viewBox={loaded?.scene.viewBox ?? "128 130 800 655"}
       className="capybara"
       data-hidden={(waiting === "nothing" && !shown) || undefined}
       role={label && "img"}
       aria-label={label}
       aria-hidden={!label}
     />
+  );
+  // With reduced motion a touch would do nothing.
+  if (!touch || motionless) return drawing;
+  return (
+    <Button className="capybara-touch" aria-label={touch} onClick={() => onTouch.current?.()}>
+      {drawing}
+    </Button>
   );
 }
