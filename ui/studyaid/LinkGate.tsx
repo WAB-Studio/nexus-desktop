@@ -48,8 +48,11 @@ function Problem({ code, whole }: { code: string; whole: boolean }) {
   );
   return whole ? (
     <div className="web-state" role="alert">
+      {/* The title says it all. */}
       {code === "unreachable" ? (
-        <Capybara scene="dive" phase="under" />
+        <Capybara scene="dive" phase="under" label="" />
+      ) : code === "restarting" ? (
+        <Capybara scene="drain" phase="wait" label="" />
       ) : (
         <img className="web-logo web-logo-failed" src={logo} alt="" />
       )}
