@@ -1,0 +1,11 @@
+.credit,
+.credit > .link {
+  font-size: var(--font-size-xs);
+}
+
+.credit {
+  color: var(--color-text-faint);
+  font-family: var(--font-family);
+  line-height: var(--line-height);
+  overflow-wrap: anywhere;
+}

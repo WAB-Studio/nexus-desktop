@@ -53,6 +53,8 @@ export interface Level {
   full: boolean;
 }
 export const onLevel = (handler: (level: Level) => void) => listen<Level>("studyaid-recording", (event) => handler(event.payload));
+/** How much of a long recording is written down, 0 to 100. A short one says nothing. */
+export const onHearing = (handler: (percent: number) => void) => listen<number>("studyaid-hearing", (event) => handler(event.payload));
 
 /** The sound of what the server answers with something to say, for `<audio>`, and whom to thank when a person speaks in it. It
  * rejects without its voice on this PC. */
