@@ -206,6 +206,8 @@ test("a part that nothing can play is left out once it failed, in a diagnostic t
   fireEvent.click(await screen.findByRole("tab", { name: "Work" }));
   await button("Listen");
   expect(screen.queryByRole("button", { name: "I can't hear it" })).toBeNull();
+  // Nothing is made until it is asked for.
+  expect(document.querySelector("audio[src]")).toBeNull();
   await press("Listen");
   await press("I can't hear it");
   const report = { part: "a", verdict: "unheard" as const, void: ["a"] };

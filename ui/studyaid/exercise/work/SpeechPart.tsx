@@ -32,6 +32,8 @@ export function SpeechPart({ part, onChange, readOnly }: PartProps) {
         readOnly={readOnly}
         unable={<Unheard part={part.id} what="say" />}
         onSaid={({ recording, text, takes, path }) => {
+          // Sent or closed while it recorded: the work is as it was then.
+          if (readOnly) return;
           setPath(path);
           onChange((part) => ({ ...part, recordings: [recording], takes, final: text }));
         }}

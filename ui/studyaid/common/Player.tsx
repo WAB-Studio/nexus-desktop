@@ -9,7 +9,6 @@ import { Icon } from "../../common/Icon";
 import { Slider } from "../../common/Slider";
 import { saySystem } from "../lib/systemVoice";
 import { clock } from "../lib/time";
-import { useLatest } from "../lib/useLatest";
 import { claimSound, isStopped, SLOW, stopSound } from "../voice/sound";
 import { VoiceNote } from "../voice/VoiceNote";
 import { useVoices } from "../voice/voices";
@@ -20,8 +19,8 @@ const BACK_SECONDS = 5;
 
 /**
  * What a listening exercise plays, in the app's voice: heard, never written here. Pausing, going back, seeking and slower
- * are always there: it is how one practises, not a help. It starts to load as it appears, since the app's voice may take
- * some seconds to say a long one. `url` is asked at each play from the start, which `play` counts, for a source that
+ * are always there: it is how one practises, not a help. It loads at the first press: an exercise has several, and the
+ * app's voice makes one sound at a time. `url` is asked at each play from the start, which `play` counts, for a source that
  * changes voices. `heard`: its text, for Windows' own voice when the app's can't say it.
  */
 export function Player(props: {
@@ -44,15 +43,18 @@ export function Player(props: {
   const [at, setAt] = useState(0);
   const [length, setLength] = useState(0);
 
-  const load = useLatest(() => (audio.current!.src = url(plays.current++)));
   useEffect(() => {
     const element = audio.current!;
-    if (!element.src) load.current();
     return () => {
       element.pause();
       stopSound();
+      // Still on its way: nobody waits for it any more.
+      if (element.hasAttribute("src") && element.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+        element.removeAttribute("src");
+        element.load();
+      }
     };
-  }, [load]);
+  }, []);
 
   const setRate = (slow: boolean) => {
     const element = audio.current!;
@@ -62,7 +64,7 @@ export function Player(props: {
   const toggle = async () => {
     const element = audio.current!;
     if (!element.paused) return element.pause();
-    if (element.ended || element.error) load.current();
+    if (!element.hasAttribute("src") || element.ended || element.error) element.src = url(plays.current++);
     setRate(slow);
     setUnplayable(false);
     claimSound(element);
@@ -86,7 +88,6 @@ export function Player(props: {
     <div className="player">
       <audio
         ref={audio}
-        preload="auto"
         onTimeUpdate={(event) => setAt(event.currentTarget.currentTime)}
         onDurationChange={({ currentTarget: { duration } }) => setLength(Number.isFinite(duration) ? duration : 0)}
         onPlay={() => setPlaying(true)}

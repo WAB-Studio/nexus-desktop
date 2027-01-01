@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 import { MOST_TAKES } from "studyaid-client/recordings";
 import { soundUrl } from "../../api/studyaid";
 import { stopRecording } from "../../api/studyaidVoice";
-import { Button } from "../../common/Button";
+import { Button, Saving } from "../../common/Button";
 import { Icon } from "../../common/Icon";
 import { ActionError } from "../common/ActionError";
 import { clock } from "../lib/time";
@@ -60,7 +60,20 @@ export function Take(props: {
     onHeard: ({ recording, heard, path }, seconds) =>
       props.onSaid({ recording, seconds, path, text: heard?.text.trim() ?? "", takes: (said?.takes ?? 0) + 1 }),
   });
-  const { state, problem } = mic;
+  const { state, problem, stop } = mic;
+  const place = useRef<HTMLDivElement>(null);
+  const meter = mic.meter;
+  useEffect(() => {
+    meter(place.current);
+  }, [meter]);
+  // Never open where its Stop button is not: it became only to read, or its tab is not the one on screen.
+  useEffect(() => {
+    if (readOnly) stop();
+    if (readOnly || state !== "listening") return;
+    const shown = new ResizeObserver(([{ contentRect }]) => contentRect.width === 0 && stop());
+    shown.observe(place.current!);
+    return () => shown.disconnect();
+  }, [readOnly, state, stop]);
   const listening = state === "listening";
   const idle = state === "idle";
   const left = MOST_TAKES - (said?.takes ?? 0);
@@ -73,9 +86,10 @@ export function Take(props: {
     takes.current = said?.takes;
   }, [said?.takes, left]);
 
-  const without = !readOnly && (whisper === "missing" || whisper === "coming") && whisper;
+  const writing = mic.percent === undefined ? t("take.writing") : t("take.progress", { percent: mic.percent });
+  const without = !readOnly && !listening && (whisper === "missing" || whisper === "coming") && whisper;
   return (
-    <div ref={mic.meter} className="take">
+    <div ref={place} className="take">
       {said && idle && (
         <div ref={box} tabIndex={-1} role="status" className="take-said rise" key={said.takes}>
           {said.text ? (
@@ -105,18 +119,19 @@ export function Take(props: {
             className={said ? "button button-small mic" : "button mic"}
             aria-pressed={listening}
             pending={state === "opening" || state === "writing"}
-            disabled={disabled}
+            disabled={disabled && !listening}
             onClick={listening ? mic.stop : mic.start}
           >
             {(idle || listening) && <Icon svg={listening ? stopIcon : said ? againIcon : micIcon} small />}
             {state === "writing" ? (
-              <span role="status">{mic.percent === undefined ? t("take.writing") : t("take.progress", { percent: mic.percent })}</span>
+              <span role="status">{writing}</span>
             ) : (
               t(listening ? "take.stop" : said ? "take.again" : "take.record")
             )}
           </Button>
         )}
-        {listening && (
+        {readOnly && state === "writing" && <Saving>{writing}</Saving>}
+        {listening && !readOnly && (
           <>
             <Loudness />
             <span className="take-time">{clock(mic.seconds)}</span>

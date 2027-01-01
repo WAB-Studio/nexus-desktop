@@ -125,6 +125,28 @@ test("a take is said three times at most and never holds the student: the last o
   expect(screen.queryByText("nothing records here")).toBeNull();
 });
 
+test("the microphone never stays open without its Stop button: what was said is kept as the take becomes only to read", async () => {
+  const { asked, press } = await open(() => ({ recording: "r1", heard, path: "" }));
+  cleanup();
+  const heardIt: Said[] = [];
+  const take = (readOnly: boolean) => (
+    <I18nextProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>
+        <Take language="en-GB" said={null} onSaid={(said) => heardIt.push(said)} readOnly={readOnly} />
+      </QueryClientProvider>
+    </I18nextProvider>
+  );
+  const { rerender, unmount } = render(take(false));
+  await press("Record");
+  await act(async () => rerender(take(true)));
+  expect(asked).toEqual(["start_recording", "stop_recording"]);
+  expect(heardIt.map(({ text }) => text)).toEqual(["I missed it."]);
+  rerender(take(false));
+  await press("Record");
+  await act(async () => unmount());
+  expect(asked.slice(2)).toEqual(["start_recording", "stop_recording"]);
+});
+
 test("every language has its first voice before any has its second, and what is paused comes last", () => {
   const tracks = [["de-DE", false], [null, true], ["en-US", true], ["ko-KR", true]].map(([targetLanguage, active]) => ({ targetLanguage, active }));
   const [first, second, third] = voicesFor({ tracks, courses: [] } as unknown as Curriculum);
