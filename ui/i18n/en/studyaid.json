@@ -156,11 +156,9 @@
     "community": {
       "enter": {
         "title": "Join the community",
-        "sees": "The others in it see your profile, the topics and courses you master, your paths and when you are at an exercise.",
-        "never": "Never your exercises, results, goals or conversations.",
-        "line": "Each topic you master shows by itself in a line with your name, which tells what you just studied.",
-        "later": "Paths you add later show by themselves too. You can hide any of them, now or later.",
-        "paths": "Paths others will see",
+        "sees": "The others see your profile, your paths, the topics and courses you master and when you study. Never your exercises, grades or conversations.",
+        "later": "Each topic you master shows by itself, with your name and the day. You can hide a path or leave whenever you want.",
+        "paths": "What will show of you",
         "button": "Join"
       },
       "leave": "Leave the community",
@@ -175,8 +173,9 @@
       "show": "Show",
       "hidden": "Hidden",
       "hiddenMeans": "Nobody sees this path nor what you master in it",
+      "onlyMastered": "Only the topics you master show",
       "studying": "Studying now",
-      "atExercise": "at an exercise",
+      "more": "{{n}} more",
       "unseen": "There is news",
       "who": {
         "topics_one": "<who>{{name}}</who> mastered <what>{{what}}</what>",

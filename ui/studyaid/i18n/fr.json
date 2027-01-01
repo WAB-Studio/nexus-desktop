@@ -230,11 +230,9 @@
       "community": {
         "enter": {
           "title": "Entre dans la communauté",
-          "sees": "Les autres membres voient ton profil, les sujets et les cours que tu maîtrises, tes parcours et quand tu es sur un exercice.",
-          "never": "Jamais tes exercices, tes résultats, tes objectifs ni tes conversations.",
-          "line": "Chaque sujet que tu maîtrises apparaît tout seul sur une ligne à ton nom, qui dit ce que tu viens d'étudier.",
-          "later": "Les parcours ajoutés plus tard apparaissent aussi tout seuls. Tu peux masquer n'importe lequel, maintenant ou plus tard.",
-          "paths": "Parcours que les autres verront",
+          "sees": "Les autres voient ton profil, tes parcours, les sujets et les cours que tu maîtrises et quand tu étudies. Jamais tes exercices, tes notes ni tes conversations.",
+          "later": "Chaque sujet que tu maîtrises s'affiche tout seul, avec ton nom et le jour. Tu peux masquer un parcours ou partir quand tu veux.",
+          "paths": "Ce qui sera visible de toi",
           "button": "Entrer"
         },
         "leave": "Quitter la communauté",
@@ -249,8 +247,9 @@
         "show": "Afficher",
         "hidden": "Masqué",
         "hiddenMeans": "Personne ne voit ce parcours ni ce que tu y maîtrises",
+        "onlyMastered": "Seuls les sujets que tu maîtrises sont visibles",
         "studying": "En train d'étudier",
-        "atExercise": "sur un exercice",
+        "more": "{{n}} de plus",
         "unseen": "Il y a du nouveau",
         "who": {
           "topics_one": "<who>{{name}}</who> maîtrise <what>{{what}}</what>",

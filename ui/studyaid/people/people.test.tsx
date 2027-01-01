@@ -161,6 +161,14 @@ test("everybody's lines say who and what, and those of others are news only unti
   expect(dot()).toBeTruthy();
 });
 
+test("names and topics written like tags, or like a translation's values, are said as they are", async () => {
+  const names = ["Lists: <ul></ul>, <li></li> and {{count}}"];
+  const line = { ids: ["a"], handle: "eve", kind: "topics", names, track: "HTML", path: null, day: "2026-12-20" };
+  const news = { people: [{ handle: "eve", name: "<a></a>", avatar: null }], lines: [line] };
+  open("/people", { "/api/community/me": mine(true), "/api/community/news": news, "/api/community/people": [] });
+  expect((await screen.findByText(names[0])).closest("p")!.textContent).toBe(`<a></a> mastered ${names[0]}`);
+});
+
 test("a drawing they have is changed or drawn anew, and the dialog does not wait for it", async () => {
   const has = mine(true);
   has.profile!.avatar = svg('<path d="M0 0h24v24z"/>');

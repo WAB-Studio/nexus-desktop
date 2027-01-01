@@ -85,8 +85,8 @@ function Mine({ mine }: { mine: MyCommunity }) {
         </Button>
         {mine.in && <Leave />}
       </Who>
-      {!mine.in && <Enter tracks={mine.tracks} />}
       <Pond />
+      {!mine.in && <Enter tracks={mine.tracks} />}
       {mine.lines.length > 0 && (
         <section className="profile-section">
           <h2>{t("studyaid.view.community.latest", { ns: "translation" })}</h2>
@@ -130,6 +130,7 @@ function Tracks({ tracks }: Pick<MyCommunity, "tracks">) {
             id={path}
             card={card}
             hidden={hidden}
+            note={!hidden && !path ? t("studyaid.view.community.onlyMastered", { ns: "translation" }) : undefined}
             menu={
               <Menu
                 label={t("people.actions")}

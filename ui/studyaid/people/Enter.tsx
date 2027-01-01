@@ -25,10 +25,7 @@ export function Enter({ tracks }: Pick<MyCommunity, "tracks">) {
     <section className="panel enter" aria-labelledby={id}>
       <Capybara scene="together" of={TWO} phase="float" label="" />
       <h2 id={id}>{t("title")}</h2>
-      <p>
-        {t("sees")} {t("never")}
-      </p>
-      <p>{t("line")}</p>
+      <p>{t("sees")}</p>
       {tracks.length > 0 && (
         <fieldset>
           <legend>{t("paths")}</legend>

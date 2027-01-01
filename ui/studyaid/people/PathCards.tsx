@@ -11,9 +11,9 @@ import { useMyCommunity } from "./useCommunity";
 /** Paths side by side, each what others see of it. */
 export const PathCards = ({ children }: { children: ReactNode }) => <ul className="path-cards rise-list">{children}</ul>;
 
-/** `id`: others see it, and it opens. `by`: its author's name. `menu`: what its owner does with it. `children`: what others do. */
-export function PathCard(props: { card: Omit<Card, "id" | "updatedAt">; id?: string | null; hidden?: boolean; by?: string; menu?: ReactNode; children?: ReactNode }) {
-  const { card, id, hidden, by, menu, children } = props;
+/** `id`: others see it, and it opens. `note`: what they see instead. `by`: its author's name. `menu`: what its owner does with it. `children`: what others do. */
+export function PathCard(props: { card: Omit<Card, "id" | "updatedAt">; id?: string | null; hidden?: boolean; note?: string; by?: string; menu?: ReactNode; children?: ReactNode }) {
+  const { card, id, hidden, note, by, menu, children } = props;
   const { t } = useTranslation(["community", "translation"]);
   const { name, courses, logo } = card;
   return (
@@ -26,6 +26,7 @@ export function PathCard(props: { card: Omit<Card, "id" | "updatedAt">; id?: str
           <p>
             <PathCounts path={card} />
           </p>
+          {note && <p>{note}</p>}
           {hidden && (
             <span className="chip chip-neutral" title={t("studyaid.view.community.hiddenMeans", { ns: "translation" })}>
               {t("studyaid.view.community.hidden", { ns: "translation" })}

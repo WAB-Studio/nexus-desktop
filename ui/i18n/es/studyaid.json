@@ -156,11 +156,9 @@
     "community": {
       "enter": {
         "title": "Entra a la comunidad",
-        "sees": "Los demás que están en ella ven tu perfil, los temas y cursos que dominas, tus caminos y cuándo estás en un ejercicio.",
-        "never": "Nunca tus ejercicios, resultados, metas ni conversaciones.",
-        "line": "Cada tema que dominas aparece solo en una línea con tu nombre, que dice lo que acabas de estudiar.",
-        "later": "Los caminos que agregues después también aparecen solos. Puedes esconder cualquiera, ahora o después.",
-        "paths": "Caminos que verán los demás",
+        "sees": "Los demás ven tu perfil, tus caminos, los temas y cursos que dominas y cuándo estudias. Nunca tus ejercicios, notas ni conversaciones.",
+        "later": "Cada tema que dominas aparece solo, con tu nombre y el día. Puedes esconder un camino o salirte cuando quieras.",
+        "paths": "Lo que se verá de ti",
         "button": "Entrar"
       },
       "leave": "Salir de la comunidad",
@@ -175,8 +173,9 @@
       "show": "Mostrar",
       "hidden": "Escondido",
       "hiddenMeans": "Nadie ve este camino ni lo que dominas en él",
+      "onlyMastered": "Solo se ven los temas que dominas",
       "studying": "Estudiando ahora",
-      "atExercise": "en un ejercicio",
+      "more": "{{n}} más",
       "unseen": "Hay novedades",
       "who": {
         "topics_one": "<who>{{name}}</who> dominó <what>{{what}}</what>",

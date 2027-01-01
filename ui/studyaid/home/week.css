@@ -133,9 +133,13 @@
 .week-count {
   display: inline-flex;
   gap: var(--space-1);
-  align-items: center;
+  align-items: baseline;
   color: var(--color-text-muted);
   font-size: var(--font-size-label);
+}
+
+.week-count > .icon {
+  align-self: center;
 }
 
 .week-count[data-met] {
@@ -145,4 +149,9 @@
 .week-tracks li > :is(.button, .action-error, .view-message) {
   grid-column: 2 / -1;
   justify-self: start;
+}
+
+/* Its text under the track's name. */
+.week-tracks li > .button {
+  margin-inline-start: calc(-1 * var(--space-3) - var(--border-width));
 }

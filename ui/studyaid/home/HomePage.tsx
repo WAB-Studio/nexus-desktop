@@ -82,8 +82,8 @@ function Home() {
         </div>
         <div className="home-aside">
           <Week>{wears ? <Capybara scene="dressed" of={wears} /> : oranges > 0 && <Capybara scene="week" of={{ n: oranges, met: true }} />}</Week>
-          <Courses />
           <StudyingNow />
+          <Courses />
           <NewsPanel />
         </div>
       </div>

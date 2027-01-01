@@ -31,10 +31,7 @@ export function StudyingNow() {
           <li key={handle}>
             <Link to={`/people/${handle}`} className="person">
               <Avatar name={name} avatar={avatar} />
-              <span className="person-text">
-                <span className="person-name">{name}</span>
-                <span className="person-handle">{t("atExercise")}</span>
-              </span>
+              <span className="person-name">{name}</span>
             </Link>
           </li>
         ))}

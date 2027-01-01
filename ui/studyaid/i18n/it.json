@@ -230,11 +230,9 @@
       "community": {
         "enter": {
           "title": "Entra nella comunità",
-          "sees": "Gli altri che ne fanno parte vedono il tuo profilo, gli argomenti e i corsi che padroneggi, i tuoi percorsi e quando stai facendo un esercizio.",
-          "never": "Mai i tuoi esercizi, risultati, obiettivi o conversazioni.",
-          "line": "Ogni argomento che padroneggi compare da solo in una riga con il tuo nome, che dice cosa hai appena studiato.",
-          "later": "Anche i percorsi che aggiungi dopo compaiono da soli. Puoi nasconderne qualsiasi, ora o più tardi.",
-          "paths": "Percorsi che vedranno gli altri",
+          "sees": "Gli altri vedono il tuo profilo, i tuoi percorsi, gli argomenti e i corsi che padroneggi e quando studi. Mai i tuoi esercizi, voti o conversazioni.",
+          "later": "Ogni argomento che padroneggi compare da solo, con il tuo nome e il giorno. Puoi nascondere un percorso o uscire quando vuoi.",
+          "paths": "Cosa si vedrà di te",
           "button": "Entra"
         },
         "leave": "Esci dalla comunità",
@@ -249,8 +247,9 @@
         "show": "Mostra",
         "hidden": "Nascosto",
         "hiddenMeans": "Nessuno vede questo percorso né ciò che vi padroneggi",
+        "onlyMastered": "Si vedono solo gli argomenti che padroneggi",
         "studying": "Chi studia ora",
-        "atExercise": "in un esercizio",
+        "more": "{{n}} in più",
         "unseen": "Ci sono novità",
         "who": {
           "topics_one": "<who>{{name}}</who> padroneggia <what>{{what}}</what>",
