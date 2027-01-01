@@ -13,6 +13,7 @@ import { useCurriculum, useCurriculumProgress } from "../curriculum/useCurriculu
 import { api, keys } from "../data/client";
 import { GenerateError } from "../generation/GenerateError";
 import { useGenerate, useGeneration } from "../generation/useGeneration";
+import { few } from "../lib/few";
 import { jobTrack } from "../lib/generation";
 import { localDate } from "../lib/time";
 import { TRACK_LOCKED, trackColor } from "../lib/trackColor";
@@ -59,7 +60,7 @@ export function Week({ children }: { children?: ReactNode }) {
 
 /** The topics whose goal an exercise closed this week met. */
 function Moved({ since }: { since: string }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { data: curriculum } = useCurriculum();
   const { data: progress } = useCurriculumProgress();
   const from = localDate(since);
@@ -67,7 +68,7 @@ function Moved({ since }: { since: string }) {
     .flatMap(({ units }) => units.flatMap(({ topics }) => topics))
     .filter(({ id }) => progress?.topics[id]?.worked.some(({ result, date }) => result === "met" && new Date(date) >= from))
     .map(({ name }) => name);
-  return !!names?.length && <p>{t("studyaid.view.weekMoved", { names: new Intl.ListFormat(i18n.language).format(names) })}</p>;
+  return !!names?.length && <p>{t("studyaid.view.weekMoved", { names: few(names) })}</p>;
 }
 
 function Tracks({ week }: { week: WeeklyProgress }) {

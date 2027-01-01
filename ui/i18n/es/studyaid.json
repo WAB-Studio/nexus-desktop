@@ -151,8 +151,8 @@
     "pondReview": "Para repasar: {{names}}",
     "cardsNext_one": "Próximo repaso: {{day}}, {{count}} tarjeta",
     "cardsNext_other": "Próximo repaso: {{day}}, {{count}} tarjetas",
-    "knows_one": "lo domina",
-    "knows_other": "lo dominan",
+    "knows_one": "ya lo domina",
+    "knows_other": "ya lo dominan",
     "community": {
       "enter": {
         "title": "Entra a la comunidad",
