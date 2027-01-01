@@ -39,7 +39,6 @@
     "opus": "Opus",
     "fable": "Fable"
   },
-  "modelToday": "{{name}} · hoy {{name}} {{version}}",
   "autostart": "Iniciar con Windows",
   "rules": "Reglas para Claude",
   "rulesEmpty": "Todavía no hay archivos de reglas",

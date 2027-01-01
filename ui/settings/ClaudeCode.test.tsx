@@ -43,7 +43,7 @@ test("the picker offers the families, then the version each one is once Claude C
   await waitFor(() => expect(labels()).toEqual(["Haiku", "Sonnet", "Opus", "Fable"]));
 
   await act(() => emit("claude-code-changed", code("345")));
-  expect(labels()[2]).toBe(i18n.t("settings.modelToday", { name: "Opus", version: "5.5" }));
+  expect(labels()[2]).toBe("Opus 5.5");
   expect(picker.textContent).toBe(labels()[2]);
 });
 
