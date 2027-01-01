@@ -8,8 +8,7 @@ import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
 import { useMedia } from "../../common/useMedia";
 import { Capybara } from "../capybara/Capybara";
-import i18n from "../i18n";
-import { formatMinutes, localDate } from "../lib/time";
+import { formatMinutes } from "../lib/time";
 import { useYear } from "./useYear";
 import "./year.css";
 
@@ -35,15 +34,13 @@ interface Stop {
 
 /** From three to seven: what there is too little of is not told. */
 function stopsOf(t: TFunction<"translation", "studyaid.view.year">, year: number, facts: YearFacts): Stop[] {
-  const { exercises, minutes, topics, courses, busiestWeek: week, mostWorked: worked } = facts;
-  const days = new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "short" });
-  const sunday = (monday: Date) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+  const { exercises, minutes, topics, courses, weeksStudied: weeks, mostWorked: worked } = facts;
   return [
     { title: t("title", { year }) },
     { title: t("exercises", { count: exercises }), lines: minutes === null ? [] : [t("minutes", { time: formatMinutes(minutes) })] },
     ...(topics === null ? [] : [{ title: t("topics", { count: topics }) }]),
     ...(courses === null ? [] : [{ title: t("courses", { count: courses.length }), lines: courses }]),
-    ...(week ? [{ title: t("week"), lines: [days.formatRange(localDate(week.start), sunday(localDate(week.start))), formatMinutes(week.minutes)] }] : []),
+    ...(weeks === null ? [] : [{ title: t("weeks", { count: weeks }) }]),
     ...(worked ? [{ title: t("worked"), lines: [worked.topic, t("exercises", { count: worked.exercises })] }] : []),
     { title: String(year + 1) },
   ];

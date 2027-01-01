@@ -9,12 +9,13 @@ import { Skeleton } from "../../common/Skeleton";
 import { Capybara } from "../capybara/Capybara";
 import { api, keys } from "../data/client";
 import { useKeyboard } from "../keyboard/useKeyboard";
+import { nearDay } from "../lib/time";
 import "./cards.css";
 import { CardView } from "./CardView";
 
 /** Today's cards, one at a time. */
 export default function CardsPage() {
-  const { t } = useTranslation("home");
+  const { t } = useTranslation(["home", "translation"]);
   const { data, error, refetch, card, next } = useCard();
   const place = useRef<HTMLDivElement>(null);
   const [reviewed, setReviewed] = useState(false);
@@ -50,6 +51,9 @@ export default function CardsPage() {
             <div className="cards-done rise">
               {reviewed && <Capybara scene="fishing" />}
               <p>{t("review.allDone")}</p>
+              {data.next && (
+                <p className="cards-next">{t("studyaid.view.cardsNext", { ns: "translation", day: nearDay(data.next.day), count: data.next.count })}</p>
+              )}
               <Link className="button button-small" to="/">
                 {t("review.back")}
               </Link>

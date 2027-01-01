@@ -217,12 +217,12 @@
   gap: var(--space-3);
 }
 
-.path-card:not([data-published]) {
+.path-card[data-hidden] {
   border-style: dashed;
   background: none;
 }
 
-.path-card[data-published]:hover {
+.path-card:has(h3 > a):hover {
   border-color: var(--color-control-border);
 }
 
@@ -273,9 +273,12 @@
   font-size: var(--font-size-sm);
 }
 
-.path-card-goal {
-  margin: 0;
-  overflow-wrap: anywhere;
+/* Over the link that covers the card. */
+.path-card-menu {
+  position: relative;
+  z-index: 1;
+  align-self: start;
+  margin-inline-start: auto;
 }
 
 .path-card-courses {
@@ -354,10 +357,6 @@ a.person:hover {
   border-block-start: var(--border-width) solid var(--color-border);
 }
 
-.profile-new {
-  max-width: var(--dialog-width);
-}
-
 .people-field {
   display: grid;
   gap: var(--space-1);
@@ -405,13 +404,107 @@ a.person:hover {
   color: var(--color-danger);
 }
 
-.people-choice {
+/* What somebody mastered or finished, a line each. */
+.lines {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
+  justify-items: start;
 }
 
-.people-choice > p {
+.lines > ul {
+  box-sizing: border-box;
+  width: 100%;
   margin: 0;
+  padding-block: 0;
+  list-style: none;
+}
+
+.lines li {
+  --avatar: var(--avatar-size);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  padding-block: var(--space-3);
+}
+
+.lines li + li {
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.lines .chip {
+  flex: none;
+  max-width: 100%;
+}
+
+.lines time {
+  min-width: 6em;
   color: var(--color-text-muted);
   font-size: var(--font-size-label);
+  text-align: end;
+}
+
+.line-text {
+  flex: 1 1 12em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.line-text > p {
+  margin: 0;
+}
+
+.line-text a {
+  color: var(--color-text);
+  font-weight: var(--font-weight-strong);
+}
+
+.line-names {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+}
+
+/* The way into the community. */
+.enter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  justify-items: center;
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.enter > :is(h2, p) {
+  max-width: 36em;
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.enter > .enter-later,
+.enter legend {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+}
+
+.enter fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.enter legend {
+  margin-block-end: var(--space-2);
+  margin-inline: auto;
+}
+
+.enter label {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  cursor: pointer;
 }

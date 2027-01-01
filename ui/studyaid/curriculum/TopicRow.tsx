@@ -3,10 +3,12 @@ import doneIcon from "@fluentui/svg-icons/icons/checkmark_16_regular.svg?raw";
 import lockIcon from "@fluentui/svg-icons/icons/lock_closed_16_regular.svg?raw";
 import { Fragment, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { sizeOf, type Topic, type TopicExercise, type TopicResult } from "studyaid-client/api";
 import { Disclosure } from "../../common/Disclosure";
 import { Icon } from "../../common/Icon";
 import { nextStep } from "../lib/syllabus";
+import { useKnown } from "../people/useCommunity";
 import { exerciseDate, type Progress } from "./topicText";
 
 interface TopicRowProps {
@@ -95,7 +97,30 @@ export function TopicRow({ number, topic, progress, names }: TopicRowProps) {
           />
         </div>
       </Disclosure>
+      {!topic.retired && <KnownBy topic={topic.id} />}
     </li>
+  );
+}
+
+/** Who in the community masters a topic the student does not yet. */
+function KnownBy({ topic }: { topic: string }) {
+  const { t, i18n } = useTranslation();
+  const people = useKnown(topic);
+  if (!people) return null;
+  return (
+    <p className="topic-known">
+      {new Intl.ListFormat(i18n.language).formatToParts(people.map(({ name }) => name)).map(({ type, value }, i) =>
+        // A name and what joins it to the next, in turn.
+        type === "element" ? (
+          <Link key={i} to={`/people/${people[i / 2].handle}`}>
+            {value}
+          </Link>
+        ) : (
+          value
+        ),
+      )}{" "}
+      {t("studyaid.view.knows", { count: people.length })}
+    </p>
   );
 }
 

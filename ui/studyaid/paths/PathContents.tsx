@@ -1,7 +1,6 @@
-// What a published path holds, for its page and for whoever is about to publish it. Its texts are another student's:
-// plain text, never Markdown.
+// What a path of the community holds. Its texts are another student's: plain text, never Markdown.
 import { useTranslation } from "react-i18next";
-import type { PathDraft, PublicCourse, PublicTopic } from "studyaid-client/community";
+import type { PublishedPath, PublicCourse, PublicTopic } from "studyaid-client/community";
 import { LANGUAGE_NAMES } from "studyaid-client/exercise";
 import { Disclosure } from "../../common/Disclosure";
 import "../curriculum/course.css";
@@ -11,11 +10,8 @@ import { languageName } from "../keyboard/typing";
 import { DEPTH_NAMES, percent } from "../lib/syllabus";
 import "./paths.css";
 
-type Contents = Pick<PathDraft, "kinds" | "languages" | "targetLanguage" | "built">;
-
-/** How it is practised and its courses, each down to its topics. `page`: on its own page, where the
- * courses start unfolded and their names are the headings under the title. */
-export function PathContents({ path, page = false }: { path: Contents; page?: boolean }) {
+/** How it is practised and its courses, each down to its topics. */
+export function PathContents({ path }: { path: PublishedPath }) {
   const { t } = useTranslation(["paths", "catalog"]);
   const { kinds, languages, targetLanguage, built } = path;
   const weight = kinds.reduce((sum, kind) => sum + kind.weight, 0);
@@ -33,25 +29,24 @@ export function PathContents({ path, page = false }: { path: Contents; page?: bo
         ]}
       />
       {built.map((course) => (
-        <Course key={course.level} course={course} names={names} page={page} />
+        <Course key={course.level} course={course} names={names} />
       ))}
     </>
   );
 }
 
-function Course({ course, names, page }: { course: PublicCourse; names: Map<string, string>; page: boolean }) {
+function Course({ course, names }: { course: PublicCourse; names: Map<string, string> }) {
   const { t } = useTranslation("settings");
   const { units, outline } = course;
   const topics = units.reduce((sum, unit) => sum + unit.topics.length, 0);
-  const [CourseName, UnitName] = page ? (["h2", "h3"] as const) : (["h4", "h5"] as const);
   let number = 0;
   return (
     <Disclosure
       className="path-course"
-      open={page}
+      open
       summary={
         <>
-          <CourseName className="path-course-name">{course.name}</CourseName>
+          <h2 className="path-course-name">{course.name}</h2>
           <span className="path-note">{topics ? t("proposal.topics", { count: topics }) : t("curriculum.sketch")}</span>
         </>
       }
@@ -64,7 +59,7 @@ function Course({ course, names, page }: { course: PublicCourse; names: Map<stri
         )}
         {units.map((unit) => (
           <section key={unit.id} aria-label={unit.name} className="syllabus-unit">
-            <UnitName className="path-unit-name">{unit.name}</UnitName>
+            <h3 className="path-unit-name">{unit.name}</h3>
             <ol className="syllabus-list">
               {unit.topics.map((topic) => (
                 <Topic key={topic.id} number={++number} topic={topic} names={names} />

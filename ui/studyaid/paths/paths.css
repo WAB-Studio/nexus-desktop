@@ -1,4 +1,4 @@
-/* A published path: its page, publishing one, reporting one, and what the designer did to adapt it. Its courses look as
+/* A path of the community: its page, reporting one, and what the designer did to adapt it. Its courses look as
    the syllabus's do (curriculum.css, course.css). */
 .path-note {
   margin: 0;
@@ -28,29 +28,6 @@
   display: flex;
   gap: var(--space-2);
   align-items: center;
-}
-
-.path-goal {
-  margin: 0 0 var(--space-2);
-  font-size: var(--font-size-h2);
-  overflow-wrap: anywhere;
-}
-
-.path-lines {
-  margin: 0;
-  line-height: var(--line-height-loose);
-  overflow-wrap: anywhere;
-  white-space: pre-line;
-}
-
-.path-approach {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.path-approach > h2 {
-  margin: 0;
-  font-size: var(--font-size-h2);
 }
 
 /* A course, folded to its name. */
@@ -86,7 +63,7 @@
   padding: 0 var(--space-4) var(--space-4);
 }
 
-/* Read before it is published or learned: whole. */
+/* Read before it is learned: whole. */
 .path-course .topic-name {
   overflow-wrap: anywhere;
   white-space: normal;
@@ -96,24 +73,10 @@
   padding-block: var(--space-1);
 }
 
-.path-form,
-.path-preview {
+.path-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
-}
-
-.path-preview {
-  gap: var(--space-3);
-}
-
-.path-preview > h3 {
-  margin: 0;
-  font-size: var(--font-size-section);
-}
-
-.path-preview > .facts {
-  margin: 0;
 }
 
 .path-field {
@@ -124,33 +87,6 @@
 
 .path-field > label {
   font-weight: var(--font-weight-medium);
-}
-
-.path-check {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  cursor: pointer;
-}
-
-.path-summary {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  margin: 0;
-  font-weight: var(--font-weight-medium);
-}
-
-.path-summary .path-note {
-  display: block;
-  font-weight: var(--font-weight-normal);
-}
-
-.path-quote {
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-layer);
-  font-size: var(--font-size-label);
 }
 
 /* The path as the designer leaves it: a line of topics or courses, each with what was done with it and why. */

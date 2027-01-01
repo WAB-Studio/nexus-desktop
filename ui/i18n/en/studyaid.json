@@ -57,32 +57,25 @@
       "final": "What you wrote can't be recovered."
     },
     "capybara": {
-      "askName": "What is the capybara's name?",
       "bird": "A capybara dozing in the water, with a small bird on its head",
       "book": "A capybara reading a book that another one brought it",
-      "box": "A capybara beside an open box",
-      "bye": "A capybara saying goodbye and going under the water",
       "calm": "A capybara resting in the water",
-      "courier": "A bird bringing an envelope",
       "dive": "A capybara under the water, only its eyes and ears out",
       "drain": "A capybara waiting for its pool to fill up",
-      "dressed": "A capybara dressed for today",
+      "dressed": "A capybara dressed up in the water",
       "dusk": "A capybara in the water, beside a lantern that is lit",
-      "ears": "A capybara with its ears under the water",
       "family": "Little capybaras swimming past a bigger one",
       "fishing": "A capybara putting the last card in its basket",
       "headband": "A capybara with a headband on",
       "headphones": "A capybara in the water with headphones on",
-      "heads": "Other capybaras coming up out of the water",
       "leap": "A capybara jumping to the next stone",
       "leaves": "A capybara asleep under some leaves, shaking them off",
       "log": "A capybara beside a floating log",
       "look": "A capybara looking around in the water",
       "map": "A capybara that cannot make sense of its map",
       "nap": "A capybara asleep in the water",
-      "notNow": "Not now",
       "orange": "A capybara in the water, an orange falling on its head",
-      "paddles": "A capybara swimming while it waits",
+      "paddles": "A capybara swimming",
       "paints": "A capybara painting the water",
       "paw": "A capybara testing the water with its paw",
       "pond": "A capybara in its pond",
@@ -90,14 +83,12 @@
       "reeds": "A capybara coming out of the reeds",
       "stones": "A capybara beside a path of stones in the water",
       "sun": "A capybara sunbathing",
-      "swim": "A capybara swimming along the map",
       "together": "Several capybaras in the same river",
       "touchNamed": "Touch {{name}}",
       "week": "A capybara among the week's oranges",
       "writes": "A capybara writing on a sheet of paper",
       "year": "A capybara going down a river",
       "touch": "Touch the capybara",
-      "give": "Give it an orange",
       "name": "Capybara's name"
     },
     "rest": {
@@ -115,6 +106,13 @@
     "whatsNew": {
       "title": "New in studyAid",
       "versions": {
+        "0.1.46": [
+          "The community is now one: you join once, and each topic you master shows by itself.",
+          "Nobody is in it yet, not even who had a public profile. You choose which paths show.",
+          "The home says who is studying now.",
+          "Each break brings a different capybara.",
+          "The year, the week and the review tell you more about what you learned."
+        ],
         "0.1.44": [
           "The capybara now keeps you company all over studyAid, and you can give it a name.",
           "Your profile has its pond, with a water lily for each topic you have mastered.",
@@ -126,24 +124,11 @@
     },
     "unsent_one": "{{count}} file not sent yet",
     "unsent_other": "{{count}} files not sent yet",
-    "manualLeft": "Where you stopped",
     "pond_one": "A pond with a capybara and {{count}} water lily: one for each topic mastered",
     "pond_other": "A pond with a capybara and {{count}} water lilies: one for each topic mastered",
     "topics_one": "{{count}} topic",
     "topics_other": "{{count}} topics",
     "masters": "Topics mastered",
-    "studying_one": "Studying now: {{names}}",
-    "studying_other": "Studying now: {{names}}",
-    "shows": {
-      "mastery": {
-        "label": "Show my mastered topics",
-        "line": "Others see your pond and how many topics you have mastered in each path. Paths you add later will appear too."
-      },
-      "company": {
-        "label": "Study together",
-        "line": "Others who turn this on see when you are at an exercise, and you see them. Never which exercise."
-      }
-    },
     "year": {
       "title": "Your {{year}}",
       "little": "There is too little to tell yet.",
@@ -154,11 +139,55 @@
       "topics_other": "{{count}} topics mastered",
       "courses_one": "{{count}} course finished",
       "courses_other": "{{count}} courses finished",
-      "week": "The week you studied most",
       "worked": "The topic that took the most exercises",
       "back": "Back",
       "next": "Next",
-      "home": "Exercises"
+      "home": "Exercises",
+      "weeks_one": "You studied in {{count}} week",
+      "weeks_other": "You studied in {{count}} weeks"
+    },
+    "manualWriting": "The manual of this course is being written.",
+    "weekMoved": "You moved forward in {{names}}.",
+    "pondReview": "To review: {{names}}",
+    "cardsNext_one": "Next review: {{day}}, {{count}} card",
+    "cardsNext_other": "Next review: {{day}}, {{count}} cards",
+    "knows_one": "masters it",
+    "knows_other": "master it",
+    "community": {
+      "enter": {
+        "title": "Join the community",
+        "sees": "The others in it see your profile, the topics and courses you master, your paths and when you are at an exercise.",
+        "never": "Never your exercises, results, goals or conversations.",
+        "line": "Each topic you master shows by itself in a line with your name, which tells what you just studied.",
+        "later": "Paths you add later show by themselves too. You can hide any of them, now or later.",
+        "paths": "Paths others will see",
+        "button": "Join"
+      },
+      "leave": "Leave the community",
+      "left": "You left the community: nobody sees anything of yours",
+      "undo": "Undo",
+      "alone": "Only you see it",
+      "latest": "Latest",
+      "all": "See all",
+      "nothing": "Nothing new yet",
+      "noPaths": "No paths yet",
+      "hide": "Hide",
+      "show": "Show",
+      "hidden": "Hidden",
+      "hiddenMeans": "Nobody sees this path nor what you master in it",
+      "studying": "Studying now",
+      "atExercise": "at an exercise",
+      "unseen": "There is news",
+      "who": {
+        "topics_one": "<who>{{name}}</who> mastered <what>{{what}}</what>",
+        "topics_other": "<who>{{name}}</who> mastered <what>{{count}} topics</what>",
+        "course": "<who>{{name}}</who> finished the course <what>{{what}}</what>"
+      },
+      "done": {
+        "topics_one": "Topic mastered: <what>{{what}}</what>",
+        "topics_other": "<what>{{count}} topics</what> mastered",
+        "course": "Course finished: <what>{{what}}</what>"
+      }
     }
   },
   "quit": {

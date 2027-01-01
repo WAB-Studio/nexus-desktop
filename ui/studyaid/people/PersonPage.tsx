@@ -12,6 +12,7 @@ import { Skeleton } from "../../common/Skeleton";
 import { useConfirm } from "../../common/useConfirm";
 import { api, keys } from "../data/client";
 import { Cover } from "./Art";
+import { Lines } from "./Lines";
 import { OthersPaths } from "./PathCards";
 import { TheirPond } from "./Pond";
 import { ReportDialog } from "../paths/ReportDialog";
@@ -20,11 +21,11 @@ import { Who } from "./Who";
 
 /** A profile as others see it, their own included. */
 export default function PersonPage() {
-  const { t } = useTranslation("community");
+  const { t } = useTranslation(["community", "translation"]);
   const handle = useParams().handle!;
   const { data: person, error, refetch } = useQuery({ queryKey: keys.person(handle), queryFn: () => api.person(handle) });
   const mine = useMyCommunity().data;
-  // One no longer there (turned off, or a block between the two) goes, whatever was read before.
+  // One no longer there (they left, or a block between the two) goes, whatever was read before.
   if (!person || (error as ApiError | null)?.status === 404)
     return <div className="view">{error ? <LoadError message={error.message} onRetry={refetch} /> : <Skeleton shape="cards" />}</div>;
   return (
@@ -32,11 +33,17 @@ export default function PersonPage() {
       <article className="profile">
         <Cover of={person} />
         <Who person={person}>{mine && mine.profile?.handle !== handle && <Actions person={person} />}</Who>
-        {person.mastery && person.mastery.length > 0 && <TheirPond mastery={person.mastery} />}
+        {person.mastery.length > 0 && <TheirPond mastery={person.mastery} />}
+        {person.lines.length > 0 && (
+          <section className="profile-section">
+            <h2>{t("studyaid.view.community.latest", { ns: "translation" })}</h2>
+            <Lines lines={person.lines} />
+          </section>
+        )}
         <section className="profile-section">
-          <h2>{t("paths.heading")}</h2>
+          <h2>{t("community.paths")}</h2>
           {person.paths.length === 0 ? (
-            <p className="view-message">{t("paths.none")}</p>
+            <p className="view-message">{t("studyaid.view.community.noPaths", { ns: "translation" })}</p>
           ) : (
             <OthersPaths paths={person.paths.map((path) => ({ path, author: person }))} />
           )}

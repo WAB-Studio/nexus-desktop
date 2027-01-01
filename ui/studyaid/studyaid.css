@@ -97,6 +97,14 @@
   color: var(--color-accent);
 }
 
+/* Something there has not been seen. */
+.study-dot {
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: var(--radius-round);
+  background: var(--color-highlight);
+}
+
 .study-gear {
   margin-inline-start: auto;
 }

@@ -1,44 +1,25 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import type { ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, test } from "vitest";
 import type { CurriculumProposal } from "studyaid-client/api";
-import type { AdaptedTopic, PathDraft } from "studyaid-client/community";
+import type { AdaptedTopic } from "studyaid-client/community";
 import { standInForLayers } from "../../common/browserLayers";
 import { queryClient } from "../data/query";
 import { CourseProposalCard } from "../designer/CourseProposal";
 import i18n from "../i18n";
-import { PublishPath } from "./PublishPath";
 
-const DRAFT: PathDraft = {
-  ...{ name: "SQL", goal: "", courses: ["Queries"], topics: 1, logo: null, languages: [], targetLanguage: null },
-  ...{ kinds: [{ kind: "coding", weight: 1 }], approach: "Short sessions at night", approachShown: false },
-  built: [
-    {
-      ...{ level: 1, name: "Queries", source: "", outline: [] },
-      units: [{ id: "u", name: "Joins", topics: [{ id: "t", name: "Inner join", description: "", key_points: [], depth: 1, requires: [], source_ref: "" }] }],
-    },
-  ],
-};
-
-let sent: unknown[];
-let draft: PathDraft;
 beforeAll(standInForLayers);
 beforeEach(async () => {
-  sent = [];
-  draft = DRAFT;
   sessionStorage.clear();
   await i18n.changeLanguage("en");
   mockIPC((cmd, args) => {
     if (cmd !== "studyaid_request") return null;
-    const { method, path, body } = (args as { request: { method: string; path: string; body: unknown } }).request;
-    if (method === "PUT") sent.push(body);
-    if (path.endsWith("/me/paths/sql") && method === "GET") return draft;
-    if (path.startsWith("/api/community/me")) return { profile: { on: true }, tracks: [], blocked: [] };
+    const { path } = (args as { request: { path: string } }).request;
     if (path.startsWith("/api/community/people/")) throw { code: "refused", detail: { status: 404, message: "Gone" } };
     return { tracks: [], courses: [] };
   });
@@ -56,23 +37,6 @@ const show = (children: ReactNode) =>
       </QueryClientProvider>
     </I18nextProvider>,
   );
-
-test.each([
-  { shown: false, click: false },
-  { shown: false, click: true },
-  { shown: true, click: false },
-])("what a published path says is changed after reading it, and its goal may be empty ($shown, $click)", async ({ shown, click }) => {
-  draft = { ...DRAFT, approachShown: shown };
-  const onClose = vi.fn();
-  show(<PublishPath track="sql" onClose={onClose} />);
-  const save = await screen.findByRole("button", { name: "Save" });
-  // It is read whole before it is included.
-  screen.getByText(DRAFT.approach);
-  if (click) fireEvent.click(screen.getByRole("checkbox"));
-  fireEvent.click(save);
-  await waitFor(() => expect(onClose).toHaveBeenCalled());
-  expect(sent).toEqual([{ goal: "", approach: shown || click }]);
-});
 
 test("an adapted path shows each topic with what was done and why, and waits for Apply with auto-apply on", async () => {
   const topics: AdaptedTopic[] = [

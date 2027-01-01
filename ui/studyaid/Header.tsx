@@ -4,12 +4,12 @@ import gearIcon from "@fluentui/svg-icons/icons/settings_20_regular.svg?raw";
 import exercisesIcon from "@fluentui/svg-icons/icons/task_list_ltr_20_regular.svg?raw";
 import { lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, NavLink } from "react-router";
+import { Link, NavLink, useMatch } from "react-router";
 import logo from "../assets/logos/studyaid.svg";
 import { Icon } from "../common/Icon";
 import { useLogoState } from "./capybara/useLogoState";
 import { Avatar } from "./people/Art";
-import { useMyCommunity } from "./people/useCommunity";
+import { useMyCommunity, useUnseenLines } from "./people/useCommunity";
 
 const LivingLogo = lazy(() => import("./capybara/LivingLogo"));
 
@@ -24,6 +24,9 @@ export function Header() {
   const name = t("studyaid.name", { ns: "translation" });
   const mine = useMyCommunity().data;
   const profile = t("title", { ns: "community" });
+  const news = t("studyaid.view.community.unseen", { ns: "translation" });
+  const reading = !!useMatch("/people");
+  const unseen = useUnseenLines() && !reading;
   return (
     <header className="study-header">
       <Link to="/" className="study-brand" aria-label={name}>
@@ -37,6 +40,7 @@ export function Header() {
           <NavLink key={to} to={to} end={to === "/"} className="study-nav-link">
             <Icon svg={icon} />
             {t(label)}
+            {unseen && to === "/people" && <span role="img" className="study-dot" aria-label={news} title={news} />}
           </NavLink>
         ))}
         <NavLink to="/settings" className="study-nav-link study-gear" aria-label={t("page.title")} title={t("page.title")}>

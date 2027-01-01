@@ -11,23 +11,29 @@ import { useMyCommunity } from "./useCommunity";
 /** Paths side by side, each what others see of it. */
 export const PathCards = ({ children }: { children: ReactNode }) => <ul className="path-cards rise-list">{children}</ul>;
 
-/** `id`: published, it opens. `by`: its author's name. `children`: what can be done with it. */
-export function PathCard({ card, id, by, children }: { card: Omit<Card, "id" | "updatedAt">; id?: string; by?: string; children?: ReactNode }) {
-  const { t } = useTranslation("community");
-  const { name, goal, courses, logo } = card;
+/** `id`: others see it, and it opens. `by`: its author's name. `menu`: what its owner does with it. `children`: what others do. */
+export function PathCard(props: { card: Omit<Card, "id" | "updatedAt">; id?: string | null; hidden?: boolean; by?: string; menu?: ReactNode; children?: ReactNode }) {
+  const { card, id, hidden, by, menu, children } = props;
+  const { t } = useTranslation(["community", "translation"]);
+  const { name, courses, logo } = card;
   return (
-    <li className="panel path-card" data-published={id !== undefined || undefined}>
+    <li className="panel path-card" data-hidden={hidden || undefined}>
       <div className="path-card-title">
         <PathLogo path={{ name, logo }} size="xl" />
         <div>
-          <h3>{id === undefined ? name : <Link to={`/paths/${id}`}>{name}</Link>}</h3>
+          <h3>{id ? <Link to={`/paths/${id}`}>{name}</Link> : name}</h3>
           {by !== undefined && <p>{t("paths.by", { name: by })}</p>}
           <p>
             <PathCounts path={card} />
           </p>
+          {hidden && (
+            <span className="chip chip-neutral" title={t("studyaid.view.community.hiddenMeans", { ns: "translation" })}>
+              {t("studyaid.view.community.hidden", { ns: "translation" })}
+            </span>
+          )}
         </div>
+        {menu && <div className="path-card-menu">{menu}</div>}
       </div>
-      {id !== undefined && goal && <p className="path-card-goal">{goal}</p>}
       <ul className="path-card-courses">
         {courses.map((course, at) => (
           <li key={at}>{course}</li>
@@ -38,7 +44,7 @@ export function PathCard({ card, id, by, children }: { card: Omit<Card, "id" | "
   );
 }
 
-/** Published paths, each to copy unless it is theirs. `named`: with its author. */
+/** Paths of the community, each to copy unless it is theirs. `named`: with its author. */
 export function OthersPaths({ paths, named = false }: { paths: { path: Card; author: Pick<PersonCard, "handle" | "name"> }[]; named?: boolean }) {
   const { t } = useTranslation("paths");
   const mine = useMyCommunity().data;

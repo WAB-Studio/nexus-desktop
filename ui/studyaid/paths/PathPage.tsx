@@ -18,7 +18,7 @@ import "./paths.css";
 import { ReportDialog } from "./ReportDialog";
 import { useCopyPath } from "./useCopyPath";
 
-/** A path a student published, and the way to learn it. */
+/** A path of the community, and the way to learn it. */
 export default function PathPage() {
   const { t } = useTranslation("paths");
   const { id = "" } = useParams();
@@ -39,7 +39,7 @@ export default function PathPage() {
 
 function Path({ path }: { path: PublishedPath }) {
   const { t, i18n } = useTranslation("paths");
-  const { id, name, author, mine, approach } = path;
+  const { id, name, author, mine } = path;
   const [reporting, setReporting] = useState(false);
   const { copy, copying, dialog } = useCopyPath();
   const date = new Date(path.updatedAt).toLocaleDateString(i18n.language, { dateStyle: "medium" });
@@ -63,19 +63,10 @@ function Path({ path }: { path: PublishedPath }) {
           </div>
         )}
       </div>
-      <div>
-        {path.goal && <p className="path-goal">{path.goal}</p>}
-        <p className="path-note">
-          <PathCounts path={path} /> · {t("path.updated", { date })}
-        </p>
-      </div>
-      <PathContents path={path} page />
-      {approach && (
-        <section className="path-approach">
-          <h2>{t("path.approach")}</h2>
-          <p className="path-lines">{approach}</p>
-        </section>
-      )}
+      <p className="path-note">
+        <PathCounts path={path} /> · {t("path.updated", { date })}
+      </p>
+      <PathContents path={path} />
       {reporting && <ReportDialog target={{ path: id }} name={name} onClose={() => setReporting(false)} />}
     </>
   );
