@@ -6,7 +6,7 @@ import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
 
 /** After an update, what is new in studyAid in this version, until it is closed: its list in the texts, if it has one. */
-export function WhatsNew() {
+export function WhatsNew({ onClosed }: { onClosed: () => void }) {
   const { t } = useTranslation();
   const id = useId();
   const [version, setVersion] = useState<string | null>(null);
@@ -24,6 +24,7 @@ export function WhatsNew() {
           title={t("common.close")}
           onClick={() => {
             setVersion(null);
+            onClosed();
             closeWhatsNew().catch(() => {});
           }}
         >

@@ -25,9 +25,9 @@ const EVERY: Duration = Duration::from_secs(60 * 60);
 const RETRY: Duration = Duration::from_secs(5 * 60);
 /// An item the server still offers just after it ran here waits this long: one that fails at once must not go round.
 const AGAIN: Duration = Duration::from_secs(60);
-/// The longest the server waits for a Claude that could not be asked (signed out, no connection), in minutes
-/// (`LONGEST_HOLD`): past it, a pause is the plan's limit.
-const LONGEST_HOLD: i64 = 30;
+/// More minutes than the server ever waits for a Claude that could not be asked (signed out, no connection): 30
+/// (`LONGEST_HOLD`), and what its clock may be ahead of this one. A longer pause is the plan's limit.
+const LONGEST_HOLD: i64 = 35;
 
 #[derive(Default)]
 pub struct Work {
@@ -153,6 +153,7 @@ impl Work {
         flows: &Arc<Flows>,
         started: &mut HashMap<String, Instant>,
     ) -> Result<Duration, StudyAidError> {
+        let before = *flows.limit.borrow();
         let Offered {
             items,
             paused_until,
@@ -164,6 +165,8 @@ impl Work {
                 Some(at) if (at - Utc::now()).num_minutes() > LONGEST_HOLD => Some(at),
                 // It does not say which: what a task said stands.
                 Some(_) => *limit,
+                // Said by a task while this was asked: the server may not have known.
+                None if *limit != before => *limit,
                 None => None,
             };
             std::mem::replace(limit, now) != now
