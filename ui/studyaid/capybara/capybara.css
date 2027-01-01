@@ -26,7 +26,8 @@
   position: absolute;
   inset: 0;
   border: 0;
-  border-radius: var(--radius-xl);
+  /* As the picture's own corners. */
+  border-radius: 12% / 14.7%;
   background: none;
   pointer-events: auto;
   cursor: pointer;

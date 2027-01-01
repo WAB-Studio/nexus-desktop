@@ -42,7 +42,7 @@ export default function Manual(props: {
     return <div className="manual">{error ? <LoadError message={error.message} onRetry={refetch} /> : <Skeleton shape="lines" count={6} />}</div>;
   if (!data)
     return (
-      <div className="manual view-message">
+      <div className={writing ? "web-state" : "manual view-message"}>
         {writing && <Capybara scene="writes" phase="write" />}
         <p>{t("manual.none")}</p>
       </div>
