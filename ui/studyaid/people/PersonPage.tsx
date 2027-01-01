@@ -13,13 +13,14 @@ import { useConfirm } from "../../common/useConfirm";
 import { api, keys } from "../data/client";
 import { Cover } from "./Art";
 import { OthersPaths } from "./PathCards";
+import { MasteryList, TheirPond } from "./Pond";
 import { ReportDialog } from "../paths/ReportDialog";
 import { useBlock, useMyCommunity } from "./useCommunity";
 import { Who } from "./Who";
 
 /** A profile as others see it, their own included. */
 export default function PersonPage() {
-  const { t } = useTranslation("community");
+  const { t } = useTranslation(["community", "translation"]);
   const handle = useParams().handle!;
   const { data: person, error, refetch } = useQuery({ queryKey: keys.person(handle), queryFn: () => api.person(handle) });
   const mine = useMyCommunity().data;
@@ -31,6 +32,13 @@ export default function PersonPage() {
       <article className="profile">
         <Cover of={person} />
         <Who person={person}>{mine && mine.profile?.handle !== handle && <Actions person={person} />}</Who>
+        {person.mastery && person.mastery.length > 0 && (
+          <section className="profile-section">
+            <h2>{t("studyaid.view.masters", { ns: "translation" })}</h2>
+            <TheirPond mastery={person.mastery} />
+            <MasteryList mastery={person.mastery} />
+          </section>
+        )}
         <section className="profile-section">
           <h2>{t("paths.heading")}</h2>
           {person.paths.length === 0 ? (

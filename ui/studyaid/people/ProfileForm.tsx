@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { HANDLE, MAX_LINE, MAX_NAME } from "studyaid-client/community";
+import { HANDLE, MAX_LINE, MAX_NAME, type TrackMastery } from "studyaid-client/community";
 import type { ApiError } from "../../api/studyaid";
 import { Button } from "../../common/Button";
 import { useKept } from "../../common/kept";
@@ -8,13 +8,14 @@ import { Switch } from "../../common/Switch";
 import { TextField } from "../../common/TextBox";
 import { ActionError } from "../common/ActionError";
 import { api } from "../data/client";
+import { MasteryList } from "./Pond";
 import { useMyChange } from "./useCommunity";
 
 export type ProfileText = Parameters<typeof api.savePublicProfile>[0];
 
-/** What others read of them, and whether they do. What is written waits until it is saved or cancelled. */
-export function ProfileForm({ saved, isNew, onClose }: { saved: ProfileText; isNew?: boolean; onClose?: () => void }) {
-  const { t } = useTranslation(["community", "common"]);
+/** What others read of them, and whether they do; `mastered`, what they would say they master. What is written waits until it is saved or cancelled. */
+export function ProfileForm({ saved, mastered, isNew, onClose }: { saved: ProfileText; mastered: TrackMastery[]; isNew?: boolean; onClose?: () => void }) {
+  const { t } = useTranslation(["community", "common", "translation"]);
   const [draft, setDraft] = useKept<ProfileText | null>("studyaid.publicProfile");
   const [tried, setTried] = useState(false);
   const save = useMyChange(api.savePublicProfile, {
@@ -65,6 +66,14 @@ export function ProfileForm({ saved, isNew, onClose }: { saved: ProfileText; isN
         {(props) => <TextField {...props} maxLength={MAX_LINE} value={form.line} onChange={(event) => write({ line: event.target.value })} />}
       </Field>
       <Switch label={t("form.on")} checked={form.on} onChange={(on) => write({ on })} />
+      {form.on && (
+        <>
+          <Choice name="mastery" checked={!!form.mastery} onChange={(mastery) => write({ mastery })}>
+            {mastered.length > 0 && <MasteryList mastery={mastered} />}
+          </Choice>
+          <Choice name="company" checked={!!form.company} onChange={(company) => write({ company })} />
+        </>
+      )}
       {save.error && !wrong.name && !wrong.handle && <ActionError>{message}</ActionError>}
       <div className="people-form-actions">
         {onClose && (
@@ -84,6 +93,18 @@ export function ProfileForm({ saved, isNew, onClose }: { saved: ProfileText; isN
         </Button>
       </div>
     </form>
+  );
+}
+
+/** What else others see, off until they turn it on: with a line that says what. `children`: how it would be. */
+function Choice(props: { name: "mastery" | "company"; checked: boolean; onChange: (on: boolean) => void; children?: ReactNode }) {
+  const { t } = useTranslation("translation", { keyPrefix: `studyaid.view.shows.${props.name}` });
+  return (
+    <div className="people-choice">
+      <Switch label={t("label")} checked={props.checked} onChange={props.onChange} />
+      <p>{t("line")}</p>
+      {props.children}
+    </div>
   );
 }
 

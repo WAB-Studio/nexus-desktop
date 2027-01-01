@@ -10,7 +10,7 @@ import "./people.css";
 import { MAP, transitMap } from "./transitMap";
 
 /** Its address for an `<img>`; null without one that may be shown. */
-function sourceOf(slot: ArtSlot, art: Art | null | undefined): string | null {
+export function sourceOf(slot: ArtSlot, art: Art | null | undefined): string | null {
   if (!art || !ArtBody.safeParse({ art }).success) return null;
   if (art.kind === "image") return art.src;
   return artErrors(slot, art.svg).length ? null : dataUri(art.svg);
@@ -18,7 +18,7 @@ function sourceOf(slot: ArtSlot, art: Art | null | undefined): string | null {
 
 const useSource = (slot: ArtSlot, art: Art | null | undefined) => useMemo(() => sourceOf(slot, art), [slot, art]);
 
-const initials = (name: string) =>
+export const initials = (name: string) =>
   name
     .split(/\s+/)
     .slice(0, 2)

@@ -437,3 +437,49 @@ a.person:hover {
   align-items: center;
   cursor: pointer;
 }
+
+/* The pond, its room kept until it is drawn. */
+.pond {
+  aspect-ratio: 2420 / 667;
+  border-radius: var(--radius-card);
+}
+
+.pond > .capybara {
+  --capybara-width: 100%;
+}
+
+@media (max-width: 700px) {
+  .pond {
+    aspect-ratio: 1596 / 772;
+  }
+}
+
+.mastery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.people-choice {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.people-choice > p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+}
+
+/* Who is studying now, in the same river. */
+.river > .capybara {
+  --capybara-width: 100%;
+}
+
+.river > p {
+  margin: var(--space-2) 0 0;
+  text-align: center;
+}

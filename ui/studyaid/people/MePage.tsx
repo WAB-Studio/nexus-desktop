@@ -18,6 +18,7 @@ import { Cover } from "./Art";
 import { ArtDialog, useDrawings } from "./ArtDialog";
 import { Person } from "./CommunityPage";
 import { PathCard, PathCards } from "./PathCards";
+import { Pond } from "./Pond";
 import { Postcard } from "./Postcard";
 import { ProfileForm } from "./ProfileForm";
 import { useBlock, useMyChange, useMyCommunity } from "./useCommunity";
@@ -30,18 +31,20 @@ export default function MePage() {
   if (data?.profile)
     return (
       <div className="view">
+        <Pond />
         <Mine mine={data} profile={data.profile} />
         <Blocked people={data.blocked} />
       </div>
     );
   return (
     <div className="view">
+      <Pond />
       <div className="view-header">
         <h1>{t("title")}</h1>
       </div>
       {data ? (
         <section className="panel profile-new">
-          <ProfileForm isNew saved={{ ...data.suggested, line: "", on: false }} />
+          <ProfileForm isNew saved={{ ...data.suggested, line: "", on: false, mastery: false, company: false }} mastered={data.mastered} />
         </section>
       ) : error ? (
         <LoadError message={error.message} onRetry={refetch} />
@@ -61,7 +64,7 @@ function Mine({ mine, profile }: { mine: MyCommunity; profile: NonNullable<MyCom
   const [params, setParams] = useSearchParams();
   const slot = ART_SLOTS.find((each) => each === params.get("art"));
   const busy = useDrawings().map(({ args }) => args.slot);
-  const { name, handle, line, on } = profile;
+  const { name, handle, line, on, company } = profile;
   const of = { ...profile, paths: mine.tracks.flatMap(({ published }) => published ?? []) };
   return (
     <article className="profile">
@@ -92,7 +95,7 @@ function Mine({ mine, profile }: { mine: MyCommunity; profile: NonNullable<MyCom
       <Tracks tracks={mine.tracks} profile={profile} />
       {editing && (
         <Dialog title={t("edit")} onClose={() => setEditing(false)}>
-          <ProfileForm saved={{ name, handle, line, on }} onClose={() => setEditing(false)} />
+          <ProfileForm saved={{ name, handle, line, on, mastery: !!profile.mastery, company }} mastered={mine.mastered} onClose={() => setEditing(false)} />
         </Dialog>
       )}
       {writing && <Postcard profile={profile} tracks={mine.tracks} onClose={() => setWriting(false)} />}
