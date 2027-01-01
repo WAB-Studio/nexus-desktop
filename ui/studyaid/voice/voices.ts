@@ -44,6 +44,9 @@ export async function askAgain(queries: QueryClient) {
   if (curriculum) await ask(voicesFor(curriculum)).catch(() => {});
 }
 
+/** Qwen speaks on this PC now. */
+export const useQwen = () => !!useQuery<Voices>({ queryKey: KEY, enabled: false }).data?.qwen;
+
 /** How a language's voices stand: `percent`, of the one that comes now. `undefined` when they are here or it is not known yet. */
 export function useVoices(language: string): { state: "none" | "failed" | "coming"; percent?: number } | undefined {
   const { data } = useQuery<Voices>({ queryKey: KEY, enabled: false });

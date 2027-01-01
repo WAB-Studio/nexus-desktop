@@ -11,7 +11,7 @@ import { saySystem } from "../lib/systemVoice";
 import { clock } from "../lib/time";
 import { claimSound, isStopped, SLOW, stopSound } from "../voice/sound";
 import { VoiceNote } from "../voice/VoiceNote";
-import { useVoices } from "../voice/voices";
+import { useQwen, useVoices } from "../voice/voices";
 import "./Player.css";
 
 /** About a sentence. */
@@ -40,6 +40,7 @@ export function Player(props: {
   const [waiting, setWaiting] = useState(false);
   const [unplayable, setUnplayable] = useState(false);
   const coming = useVoices(language ?? "")?.state === "coming";
+  const qwen = useQwen();
   const [at, setAt] = useState(0);
   const [length, setLength] = useState(0);
 
@@ -64,7 +65,10 @@ export function Player(props: {
   const toggle = async () => {
     const element = audio.current!;
     if (!element.paused) return element.pause();
-    if (!element.hasAttribute("src") || element.ended || element.error) element.src = url(plays.current++);
+    if (!element.hasAttribute("src") || element.ended || element.error) {
+      // The browser keeps what an address played for some minutes: another voice is another address.
+      element.src = `${url(plays.current++)}#${qwen ? "qwen" : "piper"}`;
+    }
     setRate(slow);
     setUnplayable(false);
     claimSound(element);
