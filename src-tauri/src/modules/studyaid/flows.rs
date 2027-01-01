@@ -4,12 +4,13 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
+use chrono::{DateTime, Utc};
 use serde::Serialize;
 use serde_json::Value;
 use tauri::ipc::Channel;
 use tauri::{App, AppHandle, Emitter, Manager};
 use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
-use tokio::sync::{Notify, OnceCell, Semaphore, oneshot};
+use tokio::sync::{Notify, OnceCell, Semaphore, oneshot, watch};
 use uuid::Uuid;
 
 use super::draw;
@@ -81,6 +82,9 @@ pub struct Flows {
     changed: Changed,
     /// One ended: there may be room, or more pending work.
     pub ended: Notify,
+    /// Until when the student's Claude plan is at its limit: a task's end says it, and the pending work (work.rs), which
+    /// waits for it and takes it back.
+    pub limit: watch::Sender<Option<DateTime<Utc>>>,
 }
 
 /// Needs the backend and Claude.
@@ -113,6 +117,7 @@ impl Flows {
             background: Semaphore::new(IN_BACKGROUND),
             changed,
             ended: Notify::new(),
+            limit: watch::Sender::new(None),
         }
     }
 

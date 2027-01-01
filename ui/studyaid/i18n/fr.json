@@ -128,6 +128,35 @@
         "hours": "Horaires de l'avis",
         "from": "De",
         "to": "À"
+      },
+      "limit": {
+        "today": "En pause jusqu'à {{time}} : ton abonnement Claude a atteint sa limite d'utilisation.",
+        "later": "En pause jusqu'à {{day}} à {{time}} : ton abonnement Claude a atteint sa limite d'utilisation."
+      },
+      "whatsNew": {
+        "title": "Nouveautés de studyAid",
+        "versions": {
+          "0.1.43": [
+            "Le capybara t'accompagne maintenant partout dans studyAid, et tu peux lui donner un nom.",
+            "Ton profil a son étang, avec un nénuphar pour chaque sujet que tu maîtrises.",
+            "Les autres peuvent voir ton étang et tu peux étudier avec quelqu'un : les deux restent désactivés jusqu'à ce que tu les actives.",
+            "Ton année dans studyAid sur une page, du 15 décembre au 15 janvier, et une carte postale à copier ou à enregistrer, dans ton profil.",
+            "Le capybara pointe parfois le museau sur ton écran, entre 7:00 et 18:00. Tu peux désactiver cela dans les paramètres ou sur place."
+          ]
+        }
+      },
+      "postcard": {
+        "title": "Carte postale",
+        "signature": "Signature",
+        "studies": "Études en cours",
+        "mastered_one": "sujet maîtrisé",
+        "mastered_many": "sujets maîtrisés",
+        "mastered_other": "sujets maîtrisés",
+        "finished_one": "cours terminé",
+        "finished_many": "cours terminés",
+        "finished_other": "cours terminés",
+        "save": "Enregistrer",
+        "failed": "L'image n'a pas pu être enregistrée."
       }
     }
   }

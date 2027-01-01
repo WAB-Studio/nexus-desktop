@@ -60,8 +60,16 @@ export const request = <T>(method: Method, { path, shape }: Url, body?: unknown,
 /** All the student has in studyAid, in a file where they choose; `false` if they closed that dialog. */
 export const exportData = () => call<boolean>("studyaid_export", {});
 
+/** Writes their postcard, a PNG in base64, where they choose; `false` if they closed that dialog. */
+export const savePostcard = (png: string) => invoke<boolean>("studyaid_save_postcard", { png });
+
 /** Deletes all of it, there and here. `confirm`: what the server asks them to write (`AccountInfo`). */
 export const deleteData = (confirm: string) => call<void>("studyaid_delete_data", { confirm });
+
+/** This version of Nexus, until what is new in studyAid in it is closed. */
+export const whatsNew = () => invoke<string | null>("studyaid_whats_new");
+
+export const closeWhatsNew = () => invoke<void>("studyaid_close_whats_new");
 
 type StreamMessage<E> = ({ kind: "event" } & E) | { kind: "end" } | ({ kind: "failed" } & Failure);
 
@@ -134,6 +142,13 @@ export const runningFlows = () => invoke<FlowInfo[]>("studyaid_flows");
 
 export const onFlowsChanged = (handler: (flows: FlowInfo[]) => void) =>
   listen<FlowInfo[]>("studyaid-flows-changed", (event) => handler(event.payload));
+
+/** Until when (ms) their Claude plan is at its limit, and the work waits for it: never because Claude is signed out or
+ * there is no connection. */
+export const usageLimit = () => invoke<number | null>("studyaid_usage_limit");
+
+export const onUsageLimit = (handler: (until: number | null) => void) =>
+  listen<number | null>("studyaid-usage-limit", (event) => handler(event.payload));
 
 /** The error a flow ended with. */
 export const flowError = (message: { kind: "failed" } & Failure) => failure(message);

@@ -66,6 +66,8 @@ pub struct Settings {
     pub notifications: NotificationSettings,
     pub study: StudySettings,
     pub break_notice: BreakNotice,
+    /// The version whose news of studyAid were closed (RF-34); a new Nexus begins with its own.
+    pub studyaid_news: Option<String>,
     /// RF-40: start with Windows was registered once by an installed build, or chosen by the person; until then
     /// the installed app registers it, even when a settings file came from an earlier or development build.
     pub autostart_decided: bool,
