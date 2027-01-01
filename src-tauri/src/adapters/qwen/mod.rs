@@ -279,10 +279,14 @@ impl Engine for Qwen {
                         samples,
                     })
                 };
-                spoken.map(clip).collect::<Result<Vec<_>, _>>()
+                match spoken.map(clip).collect() {
+                    // Not these words: the server goes on for the next ones.
+                    Err(e @ PortError::Unavailable(_)) => Ok(Err(e)),
+                    clips => clips.map(Ok::<Vec<_>, _>),
+                }
             },
         );
-        Ok(clips.inspect_err(|e| self.failed(e))?)
+        Ok(clips.inspect_err(|e| self.failed(e))??)
     }
 }
 
