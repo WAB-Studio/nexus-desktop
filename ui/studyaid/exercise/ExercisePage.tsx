@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link, Navigate, useParams } from "react-router";
 import { ApiError } from "../../api/studyaid";
 import { LoadError } from "../../common/LoadError";
-import { Skeleton } from "../../common/Skeleton";
+import { Waiting } from "../../common/Opening";
 import { api, keys } from "../data/client";
 import { PLACES } from "./registry";
 import { Screen } from "./Screen";
@@ -28,7 +28,7 @@ export default function ExercisePage() {
         <Screen detail={data} />
       </PLACES.Rest>
     );
-  if (!error) return <Skeleton shape="lines" />;
+  if (!error) return <Waiting />;
   return (
     <LoadError message={error.message} onRetry={refetch}>
       <Link className="button button-small" to="/">

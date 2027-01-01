@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { CONTEXT_SECTION, MAIN_SECTION, TABS } from "studyaid-client/views";
 import { Button } from "../../../common/Button";
 import { Icon } from "../../../common/Icon";
+import { useOpening } from "../../../common/Opening";
 import { SplitPanes } from "../../../common/SplitPanes";
 import { StudyMarkdown } from "../../common/StudyMarkdown";
 import { workPanel, type WorkPanel } from "../../lib/markdownSections";
@@ -22,7 +23,8 @@ const WIDE_PX = 768;
  * problem next to it, always in the same place, so that hiding it never mounts an editor again. */
 export function useProblem(on: boolean) {
   const { t } = useTranslation("exercise");
-  const { text } = useFile(TABS["start-here"].file!);
+  const { text, error } = useFile(TABS["start-here"].file!);
+  useOpening(on && text === undefined && !error);
   const panel = useMemo(() => (text === undefined ? null : workPanel(text)), [text]);
   const [hidden, setHidden] = useState(() => localStorage.getItem(HIDDEN) === "on");
   const [wide, setWide] = useState(true);
