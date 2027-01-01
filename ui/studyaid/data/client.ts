@@ -44,13 +44,18 @@ export const api = {
   /** `text` and `context`: exactly those looked up, whose answer the card comes from. */
   saveCard: (card: Omit<Body<"SaveCardBody">, "source">) =>
     post<types.Card>(url`/api/cards`, { source: "lookup", ...card } satisfies Body<"SaveCardBody">),
-  /** `mode` listen when the front was heard, not read. `key`: of this review, the same when it is sent again. */
-  reviewCard: (id: string, key: string, rating: 1 | 2 | 3 | 4, mode: "recall" | "listen") =>
-    post(url`/api/cards/${id}/review`, { key, rating, mode } satisfies Body<"CardReviewBody">),
+  /** `key`: of this review, the same when it is sent again. */
+  reviewCard: (id: string, review: Body<"CardReviewBody">) => post(url`/api/cards/${id}/review`, review),
   /** The recording `recording`, said after the voice, which took `modelSeconds`. */
   shadowCard: (id: string, recording: string, modelSeconds?: number) =>
     post<types.Shadowing>(url`/api/cards/${id}/shadow`, { recording, modelSeconds } satisfies Body<"CardShadowBody">),
-  removeCard: (id: string) => request<void>("DELETE", url`/api/cards/${id}`),
+  removeCard: (id: string, wrong: boolean) => request<void>("DELETE", wrong ? url`/api/cards/${id}?wrong=1` : url`/api/cards/${id}`),
+  /** As it was before it was removed. */
+  restoreCard: (id: string) => post(url`/api/cards/${id}/restore`),
+
+  sound: (id: string) => get<types.SoundView>(url`/api/sounds/${id}`),
+  /** One of a native speaker's, of the bank. */
+  recording: (id: string) => get<types.BankRecording>(url`/api/bank/${id}`),
 
   curriculum: () => get<types.Curriculum>(url`/api/curriculum`),
   curriculumProgress: () => get<types.CurriculumProgress>(url`/api/curriculum/progress`),
@@ -164,6 +169,7 @@ export const api = {
 /** The addresses `<audio>` and `<img>` take. */
 export const media = {
   card: (id: string) => mediaUrl(url`/api/cards/${id}/audio`),
+  recording: (id: string) => mediaUrl(url`/api/bank/${id}/audio`),
   part: (id: string, part: string) => mediaUrl(url`/api/exercises/${id}/parts/${part}/audio`),
   /** An image part's last capture; `v` (its event id) makes a new capture a new address. */
   partImage: (id: string, part: string, v: number) => mediaUrl(url`/api/exercises/${id}/parts/${part}/image?v=${v}`),
@@ -209,6 +215,8 @@ export const keys = {
   calculations: (id: string) => ["exercises", id, "calculations"] as const,
   generation: ["generation"] as const,
   cardsDue: ["cards", "due"] as const,
+  sound: (id: string) => ["sound", id] as const,
+  recording: (id: string) => ["recording", id] as const,
   people: ["community", "people"] as const,
   studying: ["community", "studying"] as const,
   communityNews: ["community", "news"] as const,
