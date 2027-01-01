@@ -9,7 +9,7 @@ export function UsageLimit({ until, children }: { until: number | null; children
   const say = (options: Intl.DateTimeFormatOptions) => at.toLocaleString(i18n.language, options);
   const today = at.toDateString() === new Date().toDateString();
   return (
-    <section className="panel home-limit rise" role="status">
+    <section className="panel home-limit capybara-beside rise" role="status">
       {children}
       {until && (
         <p>{t(today ? "studyaid.view.limit.today" : "studyaid.view.limit.later", { time: say({ hour: "numeric", minute: "2-digit" }), day: say({ weekday: "long" }) })}</p>

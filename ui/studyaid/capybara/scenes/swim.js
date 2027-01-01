@@ -15,7 +15,7 @@ export default (() => {
     const way = sample(route.d), z = route.scale ?? 1, a = route.from * way.length, b = route.to * way.length, dist = Math.abs(b - a), go = route.still ? 0 : clamp(.9 + dist / z / 62, 1.6, 6.5), START = route.still ? 0 : .55, END = START + go;
     // slow to start, even in the middle, gliding at the end; each stroke of the legs pushes a little
     const ramp = Math.min(.8, go * .35), glide = Math.min(1.3, go * .5), full = dist / (go - ramp / 2 - glide / 2) || 0;
-    const run = t => { const u = clamp(t - START, 0, go); const s = u < ramp ? full * u * u / ramp / 2 : u < go - glide ? full * (u - ramp / 2) : dist - full * (go - u) ** 2 / glide / 2; return s; };
+    const run = t => { if (!go) return dist; const u = clamp(t - START, 0, go); const s = u < ramp ? full * u * u / ramp / 2 : u < go - glide ? full * (u - ramp / 2) : dist - full * (go - u) ** 2 / glide / 2; return s; };
     const speed = t => { const u = t - START; return u <= 0 || u >= go ? 0 : u < ramp ? u / ramp : u < go - glide ? 1 : (go - u) / glide; }, stroke = t => speed(t) * Math.sin(TAU * (t - START) / .95);
     const place = t => way.at(a + Math.sign(b - a) * (run(t) + 1.1 * z * stroke(t) * smooth(0, 8 * z, dist)));
     // which way it looks; where the path doubles back it ducks and comes up the other way

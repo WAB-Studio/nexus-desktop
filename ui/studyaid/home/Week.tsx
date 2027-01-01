@@ -48,7 +48,7 @@ export function Week({ children }: { children?: ReactNode }) {
         </p>
       )}
       {data && (data.tracks.length > 0 ? <Tracks week={data} /> : <p className="view-message">{t("weekly.noTracks")}</p>)}
-      {children}
+      {children && <div className="week-capybara capybara-beside">{children}</div>}
     </section>
   );
 }
