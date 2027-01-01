@@ -42,10 +42,12 @@ export function PartCard({ part, note, answer = null, children }: {
   const voided = voidedBy(detail.reports, part.id);
   // A capture is not in the part.
   const answered = part.input === "image" || !!part.takes || !!part.final.trim() || part.steps.some((step) => step.trim());
+  // Said, and not understood: its take says so, and «not answered» would be wrong.
+  const lost = !!part.takes && !part.final;
   const head = (
     <header className="part-head">
       <h2>
-        {name} <PartBadge part={part.id} /> {note}
+        {name} {!lost && <PartBadge part={part.id} />} {note}
       </h2>
       <ReportPart part={part.id} />
     </header>

@@ -69,7 +69,8 @@ export function useTools(detail: ExerciseDetail) {
         </Button>
       )}
       {keyboard.button}
-      {screen.conversation && (
+      {/* With a tab of its own, it is not a tool. */}
+      {screen.conversation && !detail.view.includes("speak") && (
         <Button className="button button-small" aria-expanded={conversation} onClick={() => setConversation(!conversation)}>
           <Icon svg={micIcon} />
           {t("conversation.button")}
