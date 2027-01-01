@@ -29,7 +29,11 @@ pub async fn answer<F: Future<Output = Result<Sound, SpeakError>>>(
         // Its text is not for an `<audio>`.
         return status(StatusCode::from_u16(reply.status).unwrap_or(StatusCode::BAD_GATEWAY));
     }
-    if reply.kind.starts_with("image/") {
+    // A sound as it is: a recording of the bank, by its id.
+    if ["image/", "audio/"]
+        .iter()
+        .any(|kind| reply.kind.starts_with(kind))
+    {
         return shown(&reply.kind, &reply.body, range);
     }
     // Nothing else of the server is shown by its address.

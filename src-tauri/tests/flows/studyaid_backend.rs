@@ -366,6 +366,7 @@ fn sounds_and_images_reach_the_page_with_their_errors() {
             .route("/api/cards/1/audio", recipe("joe"))
             .route("/api/cards/2/audio", recipe("amy"))
             .route("/api/image", file("image/png"))
+            .route("/api/bank/r1/audio", file("audio/mpeg"))
             .route("/api/profile", file("application/json"))
             .route("/api/missing/{status}", get(missing));
         let (backend, _) = studyaid(routes).await;
@@ -379,6 +380,11 @@ fn sounds_and_images_reach_the_page_with_their_errors() {
         assert_eq!(
             ask("/api/image?v=3", None).await,
             (200, png, b"0123456789".into())
+        );
+        let mpeg = Some("audio/mpeg".to_string());
+        assert_eq!(
+            ask("/api/bank/r1/audio", None).await,
+            (200, mpeg, b"0123456789".into())
         );
         // The player goes to a point of the sound.
         let flac = Some("audio/flac".to_string());
