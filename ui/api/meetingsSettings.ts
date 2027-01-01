@@ -66,8 +66,6 @@ export type AfterMeeting = "automatic" | "transcribe_only" | "ask" | "nothing";
 /** What the General, Deepgram and Summaries pages show (`MeetingsSettingsView`). */
 export type MeetingsSettingsView = {
   settings: MeetingsPrefs;
-  /** The same list as Settings › Claude (`claude::MODELS`). */
-  claudeModels: string[];
   defaultSummaryModel: string;
   /** `null` when the credential store could not be read: unknown, not "no key". */
   hasDeepgramKey: boolean | null;

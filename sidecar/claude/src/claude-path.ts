@@ -1,7 +1,9 @@
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
+import { promisify } from "node:util";
 
 let found: string | undefined;
 
@@ -23,6 +25,19 @@ export function findClaude(): string | undefined {
     }
   }
   return (found = undefined);
+}
+
+let asked: { file: string; version: Promise<string> } | undefined;
+
+/** What `claude --version` says; empty when it does not. */
+export async function claudeVersion(path: string): Promise<string> {
+  // Asked again when it is updated while Nexus runs.
+  const file = `${path} ${(await stat(path)).mtimeMs}`;
+  if (asked?.file !== file) {
+    const said = promisify(execFile)(path, ["--version"], { windowsHide: true, timeout: 10_000 });
+    asked = { file, version: said.then((r) => r.stdout.trim(), () => "") };
+  }
+  return asked.version;
 }
 
 /**

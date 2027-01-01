@@ -8,6 +8,7 @@ import { usePrefs } from "./usePrefs";
 import { Picker } from "../../common/Picker";
 import { RadioGroup } from "../../common/RadioGroup";
 import { Switch } from "../../common/Switch";
+import { ClaudeModel } from "../../settings/ClaudeModel";
 
 const EFFORTS: Effort[] = ["high", "medium", "low"];
 const AFTER: AfterMeeting[] = ["automatic", "transcribe_only", "ask", "nothing"];
@@ -22,7 +23,6 @@ export function Summaries() {
   // MT's Test: null untried, "testing", "ok" or why it failed.
   const [test, setTest] = useState<string | null>(null);
   if (!view) return <PageError code={error} />;
-  const model = (id: string) => t(`settings.models.${id}`, { defaultValue: id });
   const runTest = () => {
     setTest("testing");
     testMeetingSummaries().then(
@@ -45,11 +45,10 @@ export function Summaries() {
       </div>
       <label className="settings-field">
         {t("meetingsSettings.summaries.model")}
-        <Picker
+        <ClaudeModel
           label={t("meetingsSettings.summaries.model")}
           value={view.settings.summaryModel ?? view.defaultSummaryModel}
           onChange={(value) => change({ summaryModel: value === view.defaultSummaryModel ? null : value })}
-          choices={view.claudeModels.map((id) => ({ value: id, label: model(id) }))}
         />
       </label>
       <div className="settings-row">

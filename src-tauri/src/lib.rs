@@ -8,6 +8,7 @@ pub mod screen;
 pub mod testing;
 
 mod bar;
+pub mod claude_code;
 mod commands;
 mod dictation;
 mod i18n;
@@ -208,6 +209,9 @@ pub fn run() {
             commands::settings::set_accent,
             commands::settings::set_theme,
             commands::settings::set_claude_model,
+            commands::claude_code::claude_code,
+            commands::claude_code::update_claude_code,
+            commands::claude_code::set_claude_auto_update,
             commands::settings::set_autostart,
             commands::settings::set_wake_word,
             commands::settings::set_wake_learn,
@@ -392,6 +396,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     // After the notifier and the store; puts the proxy back in line with the saved switch (RF-59).
     modules::focus::runtime::setup(app)?;
     updater::setup(app);
+    claude_code::setup(app);
     // Last: a test run from before a restart comes back once everything it drives is set up.
     testing::resume(app.handle());
     // RF-07: launched by the person, the window opens; started with Windows, Nexus stays in the tray. RF-64: but not with

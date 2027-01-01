@@ -6,6 +6,7 @@ mod common;
 
 mod ask_nexus;
 mod backup;
+mod claude_code;
 mod claude_stderr_log;
 mod data_range;
 mod homefund_cards;

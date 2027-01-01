@@ -11,6 +11,7 @@ import { moveFocus } from "../window/keys";
 import { Account } from "./Account";
 import { Backup } from "./Backup";
 import { ClaudeApps } from "./ClaudeApps";
+import { ClaudeUpdates } from "./ClaudeUpdates";
 import { Data } from "./Data";
 import { Focus } from "./Focus";
 import { DeepgramKey } from "./DeepgramKey";
@@ -138,11 +139,15 @@ export function Settings() {
       case "system":
         return (
           <>
-            <Data onError={setError} />
-            <Log onError={setError} />
+            {current && <Update settings={current} save={save} onError={setError} />}
             <Backup />
-            {current && <Update version={current.version} onError={setError} />}
+            <Data onError={setError} />
             <TestMcpSwitch />
+            <div className="settings-group">
+              <Disclosure lazy summary={t("settings.log")} summaryClassName="settings-title">
+                <Log onError={setError} />
+              </Disclosure>
+            </div>
           </>
         );
     }
@@ -185,7 +190,7 @@ export function Settings() {
   );
 }
 
-function Update({ version, onError }: { version: string; onError: (code: string) => void }) {
+function Update(props: { settings: Saved; save: Save; onError: (code: string) => void }) {
   const { t } = useTranslation();
   // `undefined` while checking, `false` if GitHub couldn't be reached.
   const [newer, setNewer] = useState<string | null | false | undefined>(undefined);
@@ -222,14 +227,14 @@ function Update({ version, onError }: { version: string; onError: (code: string)
       const code = errorCode(e);
       if (code === "failed") setInstallFailed(true);
       else if (code === "disk_full") setDiskFull(true);
-      else onError(code);
+      else props.onError(code);
     });
   };
 
   return (
     <fieldset className="settings-group">
       <legend>{t("settings.updates")}</legend>
-      <p className="settings-hint">{t("settings.version", { version })}</p>
+      <p className="settings-hint">{t("settings.version", { version: props.settings.version })}</p>
       {newer === undefined && (
         <p className="settings-hint">
           <Saving>{t("settings.checking")}</Saving>
@@ -258,6 +263,7 @@ function Update({ version, onError }: { version: string; onError: (code: string)
         </Button>
 
       )}
+      <ClaudeUpdates {...props} />
     </fieldset>
   );
 }

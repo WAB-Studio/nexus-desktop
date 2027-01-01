@@ -34,7 +34,6 @@ use crate::testing::TestMcp;
 #[serde(rename_all = "camelCase")]
 pub struct MeetingsSettingsView {
     settings: MeetingsSettings,
-    claude_models: &'static [&'static str],
     default_summary_model: &'static str,
     deepgram_model: &'static str,
     /// `None` when the credential store could not be read: unknown, not "no key".
@@ -63,7 +62,6 @@ pub fn meetings_settings(
     let testing = app.try_state::<TestMcp>().is_some_and(|t| t.testing());
     MeetingsSettingsView {
         settings: state.get().meetings,
-        claude_models: claude::MODELS,
         default_summary_model: claude::EXTRACT_MODEL,
         deepgram_model: deepgram::MODEL,
         has_deepgram_key,
@@ -94,7 +92,7 @@ pub fn set_meetings_settings(
     if let Some(model) = settings
         .summary_model
         .as_deref()
-        .filter(|m| !claude::MODELS.contains(m))
+        .filter(|m| claude::code::family(m) != Some(m))
     {
         return Err(SettingsError::InvalidValue(model.into()));
     }
