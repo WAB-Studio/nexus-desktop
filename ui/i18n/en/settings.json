@@ -216,6 +216,7 @@
     "download": "Download ({{size}} MB)",
     "remove": "Remove",
     "downloadFailed": "Qwen couldn't be downloaded. Check the connection and try again.",
+    "diskFull": "Not enough disk space: Qwen still needs {{size}} MB. Free some space and try again.",
     "chooseFailed": "The voice couldn't be changed. Try again.",
     "removeFailed": "Qwen couldn't be removed. Try again in a moment."
   },

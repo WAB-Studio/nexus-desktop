@@ -80,9 +80,7 @@ pub fn download(app: &AppHandle) {
         let update = match result {
             Ok(()) => Update::Ready,
             Err(_) if cancel.load(Ordering::SeqCst) => Update::Cancelled,
-            Err(e) => Update::Failed {
-                detail: e.to_string(),
-            },
+            Err(e) => Update::failed(&e),
         };
         send(&app, update);
     });
@@ -97,7 +95,7 @@ pub fn remove(app: &AppHandle) -> Result<(), PortError> {
 }
 
 fn send(app: &AppHandle, update: Update) {
-    if let Update::Failed { detail } = &update {
+    if let Update::Failed { detail, .. } = &update {
         log::warn!("studyAid's voice: Qwen not downloaded: {detail}");
     }
     if let Err(e) = app.emit(CHANGED, update) {

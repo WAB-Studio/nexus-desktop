@@ -8,7 +8,7 @@ use std::sync::atomic::AtomicBool;
 
 use sha2::{Digest, Sha256};
 
-use crate::adapters::download::{self, Remote};
+use crate::adapters::download::{self, Remote, failed};
 use crate::ports::PortError;
 
 /// Downloads the zip and takes out of it, into `dir`, the files `wanted` by their name; `server` must be one. `progress`
@@ -96,10 +96,6 @@ pub fn discard_parts(dir: &Path) {
 
 fn bad_zip(e: zip::result::ZipError) -> PortError {
     PortError::Failed(format!("the pack's zip: {e}"))
-}
-
-fn failed(e: io::Error) -> PortError {
-    PortError::Failed(e.to_string())
 }
 
 #[cfg(test)]

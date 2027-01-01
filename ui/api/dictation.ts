@@ -54,7 +54,7 @@ export type WhisperGpuUpdate =
   | { state: "downloading"; percent: number }
   | { state: "ready" }
   | { state: "cancelled" }
-  | { state: "failed"; detail: string };
+  | { state: "failed"; detail: string; diskFull: boolean };
 
 export const whisperGpu = () => invoke<WhisperGpu>("whisper_gpu");
 export const onWhisperGpu = (handler: (update: WhisperGpuUpdate) => void) =>

@@ -143,15 +143,11 @@ pub fn download(app: &AppHandle) {
                     set_enabled(&app, true);
                     Update::Ready
                 }
-                Err(e) => Update::Failed {
-                    detail: e.to_string(),
-                },
+                Err(e) => Update::failed(&PortError::Failed(e.to_string())),
             },
             // The download deleted what it had written.
             Err(_) if cancel.load(Ordering::SeqCst) => Update::Cancelled,
-            Err(e) => Update::Failed {
-                detail: e.to_string(),
-            },
+            Err(e) => Update::failed(&e),
         };
         send(&app, update);
     });
@@ -171,7 +167,7 @@ pub fn remove(app: &AppHandle) -> Result<(), String> {
 }
 
 fn send(app: &AppHandle, update: Update) {
-    if let Update::Failed { detail } = &update {
+    if let Update::Failed { detail, .. } = &update {
         log::warn!("GPU pack download failed: {detail}");
     }
     if let Err(e) = app.emit(GPU_CHANGED, update) {

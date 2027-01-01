@@ -10,7 +10,7 @@ export default function QwenVoice() {
   const { t } = useTranslation();
   const [view, setView] = useState<Qwen | null>(null);
   const [percent, setPercent] = useState<number | null>(null);
-  const [error, setError] = useState<"downloadFailed" | "chooseFailed" | "removeFailed" | null>(null);
+  const [error, setError] = useState<"downloadFailed" | "diskFull" | "chooseFailed" | "removeFailed" | null>(null);
 
   const reload = () => qwen().then(setView, () => setView(null));
   useEffect(() => {
@@ -18,7 +18,7 @@ export default function QwenVoice() {
     const stop = onQwen((update) => {
       if (update.state === "downloading") return setPercent(update.percent);
       setPercent(null);
-      if (update.state === "failed") setError("downloadFailed");
+      if (update.state === "failed") setError(update.diskFull ? "diskFull" : "downloadFailed");
       void reload();
     });
     return () => {
@@ -86,7 +86,7 @@ export default function QwenVoice() {
       </p>
       {error && (
         <p role="alert" className="settings-error">
-          {t(`settings.qwen.${error}`)}
+          {t(`settings.qwen.${error}`, { size: sizeMb })}
         </p>
       )}
     </fieldset>

@@ -158,29 +158,51 @@ impl Qwen {
         self.dir.join("clips").join(format!("{name}.mp3"))
     }
 
-    fn start(&self) -> Result<LocalServer, PortError> {
-        #[cfg(windows)]
-        {
-            let free = crate::adapters::windows::gpu::best().and_then(|gpu| gpu.free_mb());
-            // Not a failure: a game may be open now and not later.
-            if free.is_none_or(|free| free < NEEDED_MB) {
-                return Err(PortError::Unavailable(format!(
-                    "no room on the graphics card: {free:?} MB free"
-                )));
-            }
-        }
-        let program = self.dir.join(pack::PROGRAM);
-        let [model, mmproj] = pack::models(&self.dir);
-        let mut command = Command::new(program.join(pack::SERVER));
-        command.arg("-m").arg(model).arg("-mm").arg(mmproj);
-        // One card, whole: without it, it would quietly run on the processor or share the model out.
-        command.args(["-dev", "Vulkan0", "-ngl", "99", "-np", "1", "-t", "4"]);
-        command.args(["-c", "1024", "--load-mode", "none", "--no-ui"]);
+    /// llama.cpp's server, which finds there what it needs.
+    fn program(&self) -> Command {
+        let mut command = Command::new(self.dir.join(pack::PROGRAM).join(pack::SERVER));
         let path = std::env::var_os("PATH").unwrap_or_default();
         let paths = std::iter::once(self.runtime.clone()).chain(std::env::split_paths(&path));
         if let Ok(paths) = std::env::join_paths(paths) {
             command.env("PATH", paths);
         }
+        #[cfg(windows)]
+        std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000); // CREATE_NO_WINDOW
+        command
+    }
+
+    /// The card with the most memory, as the server calls it, while it has room.
+    #[cfg(windows)]
+    fn device(&self) -> Result<String, PortError> {
+        let card = crate::adapters::windows::gpu::best();
+        let free = card.as_ref().and_then(|card| card.free_mb());
+        // Not a failure: a game may be open now and not later.
+        let (Some(card), Some(NEEDED_MB..)) = (card, free) else {
+            return Err(PortError::Unavailable(format!(
+                "no room on the graphics card: {free:?} MB free"
+            )));
+        };
+        let failed = |why: &str| PortError::Failed(format!("llama-server: {why}"));
+        let listed = self.program().arg("--list-devices").output();
+        let listed = listed.map_err(|e| failed(&e.to_string()))?;
+        device_of(&String::from_utf8_lossy(&listed.stdout), &card.name)
+            .map(Into::into)
+            .ok_or_else(|| failed(&format!("it does not see {}", card.name)))
+    }
+
+    #[cfg(not(windows))]
+    fn device(&self) -> Result<String, PortError> {
+        Err(PortError::Unavailable("only on Windows".into()))
+    }
+
+    fn start(&self) -> Result<LocalServer, PortError> {
+        let device = self.device()?;
+        let [model, mmproj] = pack::models(&self.dir);
+        let mut command = self.program();
+        command.arg("-m").arg(model).arg("-mm").arg(mmproj);
+        // One card, whole: without it, it would quietly run on the processor or share the model out.
+        command.args(["-dev", &device, "-ngl", "99", "-np", "1", "-t", "4"]);
+        command.args(["-c", "1024", "--load-mode", "none", "--no-ui"]);
         let mut server = LocalServer::start("llama-server", command)?;
         let (stderr, last) = (server.stderr(), Arc::new(Mutex::new(String::new())));
         let said = last.clone();
@@ -288,6 +310,17 @@ impl Engine for Qwen {
         );
         Ok(clips.inspect_err(|e| self.failed(e))??)
     }
+}
+
+/// What the server calls `card`, out of its `--list-devices`: a laptop's integrated one may come before.
+fn device_of<'a>(list: &'a str, card: &str) -> Option<&'a str> {
+    // Windows and Vulkan may not agree on the marks.
+    let plain = |name: &str| name.replace("(R)", "").replace("(TM)", "").to_lowercase();
+    list.lines().find_map(|line| {
+        let (device, listed) = line.trim().split_once(": ")?;
+        let (name, _) = listed.rsplit_once(" (")?;
+        (plain(name) == plain(card)).then_some(device)
+    })
 }
 
 /// `zh` of `zh-TW`.
@@ -421,6 +454,25 @@ mod tests {
             RATE / 1_000 * (40 + 300 + 120 + 60 + 100)
         );
         assert_eq!(words(&sound(50, 0.0)).len(), RATE / 1_000 * 50);
+    }
+
+    /// RF-35: on a PC with two cards it runs on the one whose memory was measured, and on none when it can't.
+    #[test]
+    fn the_card_is_the_one_measured() {
+        let laptop = "Available devices:\r\n  \
+            Vulkan0: Intel(R) Iris(R) Xe Graphics (16168 MiB, 15360 MiB free)\r\n  \
+            Vulkan1: NVIDIA GeForce RTX 4060 Laptop GPU (7957 MiB, 7180 MiB free)\r\n";
+        let on = |card| device_of(laptop, card);
+        assert_eq!(on("NVIDIA GeForce RTX 4060 Laptop GPU"), Some("Vulkan1"));
+        assert_eq!(on("Intel Iris Xe Graphics"), Some("Vulkan0"));
+        assert_eq!(on("NVIDIA GeForce RTX 4060"), None);
+        assert_eq!(
+            device_of(
+                "Available devices:\r\n  (none)\r\n",
+                "AMD Radeon RX 9070 XT"
+            ),
+            None
+        );
     }
 
     /// RF-35: the model stops after 41 s, so a long passage goes to it in parts that lose nothing, cut where a sentence

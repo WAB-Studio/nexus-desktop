@@ -24,13 +24,29 @@ pub struct Remote<'a> {
 
 /// How a download the person asked for in Settings goes, for its view.
 #[derive(Clone, Serialize)]
-#[serde(tag = "state", rename_all = "snake_case")]
+#[serde(
+    tag = "state",
+    rename_all = "snake_case",
+    rename_all_fields = "camelCase"
+)]
 pub enum Update {
     Downloading { percent: u8 },
     Ready,
     Cancelled,
-    Failed { detail: String },
+    Failed { detail: String, disk_full: bool },
 }
+
+impl Update {
+    pub fn failed(e: &PortError) -> Self {
+        Self::Failed {
+            detail: e.to_string(),
+            disk_full: matches!(e, PortError::Refused { code, .. } if *code == DISK_FULL),
+        }
+    }
+}
+
+/// A file's failure for want of room, as a `PortError::Refused`.
+const DISK_FULL: &str = "disk_full";
 
 /// One download at a time of a kind, with its cancel switch. Nothing else waits for it.
 #[derive(Default)]
@@ -186,6 +202,18 @@ fn reason(e: reqwest::Error) -> PortError {
     }
 }
 
-fn failed(e: io::Error) -> PortError {
-    PortError::Failed(e.to_string())
+pub(super) fn failed(e: io::Error) -> PortError {
+    let detail = e.to_string();
+    match no_space(&e) {
+        true => PortError::Refused {
+            code: DISK_FULL,
+            detail,
+        },
+        false => PortError::Failed(detail),
+    }
+}
+
+/// Windows' `ERROR_HANDLE_DISK_FULL` (39) and `ERROR_DISK_FULL` (112) are reported as other kinds by some calls.
+pub fn no_space(e: &io::Error) -> bool {
+    e.kind() == io::ErrorKind::StorageFull || matches!(e.raw_os_error(), Some(39 | 112))
 }

@@ -457,7 +457,8 @@ component and reaches every instance.
   A recording from the bank is played byte for byte: many of their licences allow nothing else.
 - Qwen (`adapters/qwen/`): llama.cpp's own Vulkan build, pinned, and only on the card: on the processor a second of sound
   takes 1.6 s and 4.8 GB of RAM. It takes 3.9 GB of the card and starts only with 4.5 free, as Windows counts them
-  (`gpu::Gpu::free_mb`): Vulkan's and DXGI's own answer does not go down while a game has the card full. Whisper's server
+  (`gpu::Gpu::free_mb`), and on that same card, which the server lists by its name: a laptop's integrated one may come first.
+  Vulkan's and DXGI's own answer does not go down while a game has the card full. Whisper's server
   takes 1.2 more when dictation has the card too; both fit from 8 GB, and on a smaller card the second one to load is
   slower, never an error. No room is asked again at the next sound; any other failure leaves Piper for the session. Measured
   on a Radeon RX 9070 XT: 5 s from nothing to the first word, which `usePreparedVoice` spends as an exercise or a card
