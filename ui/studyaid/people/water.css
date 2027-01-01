@@ -33,7 +33,8 @@
 
 /* The pond, its room kept until it is drawn. */
 .pond {
-  aspect-ratio: 2420 / 667;
+  overflow: hidden;
+  aspect-ratio: 3000 / 630;
   border-radius: var(--radius-card);
 }
 
@@ -55,6 +56,14 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.mastery-color {
+  display: inline-block;
+  margin-inline-end: var(--space-2);
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: var(--radius-round);
 }
 
 /* Who is studying now, in the same river. */

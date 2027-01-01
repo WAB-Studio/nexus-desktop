@@ -29,7 +29,7 @@ import { Who } from "./Who";
 export default function MePage() {
   const { t } = useTranslation("community");
   const { data, error, refetch } = useMyCommunity();
-  const pond = useCameOut(data && !!data.profile?.on) ?? <Pond />;
+  const pond = <Pond instead={useCameOut(data && !!data.profile?.on)} />;
   if (data?.profile)
     return (
       <div className="view">

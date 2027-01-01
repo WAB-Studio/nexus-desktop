@@ -49,6 +49,9 @@ export const SCENES = {
   year: () => import("./scenes/year"),
 } satisfies Record<string, () => Promise<{ default: Scene }>>;
 
+/** To fill a banner with one: the whole animal in its middle. */
+export const WIDE = "-1110 130 3275 655";
+
 export type SceneName = keyof typeof SCENES;
 type Loaded<S extends SceneName> = Awaited<ReturnType<(typeof SCENES)[S]>>["default"];
 /** The phases of a scene, or of any of several. */

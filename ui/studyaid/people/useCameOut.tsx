@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMedia } from "../../common/useMedia";
 import { Capybara } from "../capybara/Capybara";
+import { WIDE } from "../capybara/scenes";
 
 /** As the student turns their profile on, and only then: it comes out of the reeds, in place of its pond. Otherwise
  * undefined. `on`, undefined until it is read. */
@@ -16,7 +17,7 @@ export function useCameOut(on: boolean | undefined) {
   if (!shows || motionless) return;
   return (
     <div className="pond">
-      <Capybara scene="reeds" onEnd={() => setShows(false)} />
+      <Capybara scene="reeds" fills={WIDE} daylight onEnd={() => setShows(false)} />
     </div>
   );
 }

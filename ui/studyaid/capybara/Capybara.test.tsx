@@ -228,7 +228,7 @@ test("told to, it leaves the phase it waits in at once, for another that it play
 });
 
 /** The phases that are waited in. */
-const WAITS: Partial<Record<SceneName, string>> = { bird: "doze", dive: "under", drain: "wait", ears: "covered", headphones: "worn", nap: "asleep", paddles: "swim", paints: "paint", sun: "bask", together: "float", writes: "write", year: "rest2" };
+const WAITS: Partial<Record<SceneName, string>> = { bird: "doze", dive: "under", drain: "wait", ears: "covered", headphones: "worn", nap: "asleep", paddles: "swim", paints: "paint", pond: "live", sun: "bask", together: "float", writes: "write", year: "rest2" };
 
 // They are plain JavaScript: this is what checks them.
 test.each(Object.keys(SCENES) as SceneName[])("«%s» draws every moment, and repeats the phase it waits in without a jump", async (name) => {
