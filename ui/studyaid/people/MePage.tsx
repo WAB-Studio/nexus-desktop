@@ -1,21 +1,23 @@
 import cameraIcon from "@fluentui/svg-icons/icons/camera_20_regular.svg?raw";
-import peopleIcon from "@fluentui/svg-icons/icons/people_20_regular.svg?raw";
+import unpublishIcon from "@fluentui/svg-icons/icons/eye_off_20_regular.svg?raw";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
-import type { ArtSlot, MyCommunity } from "studyaid-client/community";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { toast } from "sonner";
+import { ART_SLOTS, type MyCommunity } from "studyaid-client/community";
 import { Button } from "../../common/Button";
 import { Dialog } from "../../common/Dialog";
 import { Icon } from "../../common/Icon";
 import { LoadError } from "../../common/LoadError";
+import { Menu } from "../../common/Menu";
 import { Skeleton } from "../../common/Skeleton";
 import { useConfirm } from "../../common/useConfirm";
 import { api } from "../data/client";
 import { PublishPath } from "../paths/PublishPath";
 import { Cover } from "./Art";
-import { ArtDialog } from "./ArtDialog";
+import { ArtDialog, useDrawings } from "./ArtDialog";
+import { Person } from "./CommunityPage";
 import { PathCard, PathCards } from "./PathCards";
-import { Person } from "./PeoplePage";
 import { ProfileForm } from "./ProfileForm";
 import { useBlock, useMyChange, useMyCommunity } from "./useCommunity";
 import { Who } from "./Who";
@@ -35,7 +37,6 @@ export default function MePage() {
     <div className="view">
       <div className="view-header">
         <h1>{t("title")}</h1>
-        <PeopleLink />
       </div>
       {data ? (
         <section className="panel profile-new">
@@ -51,33 +52,26 @@ export default function MePage() {
   );
 }
 
-function PeopleLink() {
-  const { t } = useTranslation("community");
-  return (
-    <Link to="/people" className="button">
-      <Icon svg={peopleIcon} />
-      {t("people.title")}
-    </Link>
-  );
-}
-
 function Mine({ mine, profile }: { mine: MyCommunity; profile: NonNullable<MyCommunity["profile"]> }) {
   const { t } = useTranslation("community");
-  const [changing, setChanging] = useState<ArtSlot | "text">();
-  const close = () => setChanging(undefined);
+  const [editing, setEditing] = useState(false);
+  // In the address: the news that a drawing is ready opens it.
+  const [params, setParams] = useSearchParams();
+  const slot = ART_SLOTS.find((each) => each === params.get("art"));
+  const busy = useDrawings().map(({ args }) => args.slot);
   const { name, handle, line, on } = profile;
   const of = { ...profile, paths: mine.tracks.flatMap(({ published }) => published ?? []) };
   return (
     <article className="profile">
-      <Cover of={of}>
-        <Button className="button button-small cover-change-banner" onClick={() => setChanging("banner")}>
+      <Cover of={of} busy={busy}>
+        <Button className="button button-small cover-change-banner" onClick={() => setParams({ art: "banner" })}>
           {t("art.changeBanner")}
         </Button>
         <Button
           className="button button-small button-icon cover-change-avatar"
           aria-label={t("art.changeAvatar")}
           title={t("art.changeAvatar")}
-          onClick={() => setChanging("avatar")}
+          onClick={() => setParams({ art: "avatar" })}
         >
           <Icon svg={cameraIcon} />
         </Button>
@@ -86,27 +80,42 @@ function Mine({ mine, profile }: { mine: MyCommunity; profile: NonNullable<MyCom
         person={profile}
         note={on ? <Link to={`/people/${handle}`}>{t("asOthers")}</Link> : <span className="chip chip-neutral">{t("off")}</span>}
       >
-        <PeopleLink />
-        <Button className="button" onClick={() => setChanging("text")}>
+        <Button className="button" onClick={() => setEditing(true)}>
           {t("edit")}
         </Button>
       </Who>
-      <Tracks tracks={mine.tracks} />
-      {changing === "text" && (
-        <Dialog title={t("edit")} onClose={close}>
-          <ProfileForm saved={{ name, handle, line, on }} onClose={close} />
+      <Tracks tracks={mine.tracks} profile={profile} />
+      {editing && (
+        <Dialog title={t("edit")} onClose={() => setEditing(false)}>
+          <ProfileForm saved={{ name, handle, line, on }} onClose={() => setEditing(false)} />
         </Dialog>
       )}
-      {changing && changing !== "text" && <ArtDialog key={changing} slot={changing} of={of} onClose={close} />}
+      {slot && <ArtDialog key={slot} slot={slot} of={of} drawn={mine.drawn[slot]} onClose={() => setParams({}, { replace: true })} />}
     </article>
   );
 }
 
-function Tracks({ tracks }: Pick<MyCommunity, "tracks">) {
+function Tracks({ tracks, profile: { on, handle, name, line } }: Pick<MyCommunity, "tracks"> & { profile: NonNullable<MyCommunity["profile"]> }) {
   const { t } = useTranslation("community");
   const { ask, dialog } = useConfirm();
-  const [publishing, setPublishing] = useState<string>();
+  const navigate = useNavigate();
+  const [editing, setEditing] = useState<string>();
   const unpublish = useMyChange(api.unpublishPath);
+  const turnOn = useMyChange(() => api.savePublicProfile({ on: true, handle, name, line }));
+  // What they wrote for others stays as it was; the first time there is nothing.
+  const publish = useMyChange((track: string) => api.publishPath(track, {}), {
+    onDone: (mine, track) => {
+      const card = mine.tracks.find((each) => each.track === track)?.published;
+      if (!card) return;
+      const first = !published.some((each) => each.track === track);
+      toast.success(t(first ? "paths.published" : "paths.updated", { name: card.name }), {
+        description: on ? undefined : t("paths.hidden"),
+        action: on ? { label: t("paths.see"), onClick: () => void navigate(`/paths/${card.id}`) } : { label: t("paths.turnOn"), onClick: () => turnOn.mutate() },
+        cancel: first ? { label: t("paths.undo"), onClick: () => unpublish.mutate(track) } : undefined,
+        duration: 10_000,
+      });
+    },
+  });
   const published = tracks.flatMap(({ track, published }) => (published ? [{ track, card: published }] : []));
   const others = tracks.filter((track) => !track.published);
   return (
@@ -117,23 +126,29 @@ function Tracks({ tracks }: Pick<MyCommunity, "tracks">) {
         <PathCards>
           {published.map(({ track, card }) => (
             <PathCard key={track} id={card.id} card={card}>
-              <Button className="button button-small" onClick={() => setPublishing(track)}>
+              <Button className="button button-small" disabled={publish.isPending} pending={publish.isPending && publish.variables === track} onClick={() => publish.mutate(track)}>
                 {t("paths.update")}
               </Button>
-              <Button
-                className="button button-small"
-                pending={unpublish.isPending && unpublish.variables === track}
-                onClick={() =>
-                  ask({
-                    title: t("paths.askUnpublish", { name: card.name }),
-                    description: t("paths.unpublishKeeps"),
-                    confirm: t("paths.unpublish"),
-                    onConfirm: () => unpublish.mutate(track),
-                  })
-                }
-              >
-                {t("paths.unpublish")}
+              <Button className="button button-small" onClick={() => setEditing(track)}>
+                {t("paths.edit")}
               </Button>
+              <Menu
+                label={t("people.actions")}
+                disabled={unpublish.isPending}
+                items={[
+                  {
+                    label: t("paths.unpublish"),
+                    icon: unpublishIcon,
+                    onSelect: () =>
+                      ask({
+                        title: t("paths.askUnpublish", { name: card.name }),
+                        description: t("paths.unpublishKeeps"),
+                        confirm: t("paths.unpublish"),
+                        onConfirm: () => unpublish.mutate(track),
+                      }),
+                  },
+                ]}
+              />
             </PathCard>
           ))}
         </PathCards>
@@ -144,7 +159,7 @@ function Tracks({ tracks }: Pick<MyCommunity, "tracks">) {
           <PathCards>
             {others.map(({ track, card }) => (
               <PathCard key={track} card={card}>
-                <Button className="button button-small" onClick={() => setPublishing(track)}>
+                <Button className="button button-small" disabled={publish.isPending} pending={publish.isPending && publish.variables === track} onClick={() => publish.mutate(track)}>
                   {t("paths.publish")}
                 </Button>
               </PathCard>
@@ -153,7 +168,7 @@ function Tracks({ tracks }: Pick<MyCommunity, "tracks">) {
         </section>
       )}
       {dialog}
-      {publishing !== undefined && <PublishPath track={publishing} onClose={() => setPublishing(undefined)} />}
+      {editing !== undefined && <PublishPath track={editing} onClose={() => setEditing(undefined)} />}
     </>
   );
 }

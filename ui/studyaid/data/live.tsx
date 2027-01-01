@@ -64,6 +64,7 @@ function refresh(queries: QueryClient, news: AppNotification) {
   // A proposal, or one applied by itself: the syllabus (and the designer's state under it) and the weekly plan.
   if (news.type === "syllabus_proposal") stale(keys.curriculum, keys.weekly);
   if (news.type === "manual_written") stale(keys.curriculum);
+  if (news.type === "art_drawn") stale(keys.myCommunity);
 }
 
 export function LiveProvider({ children }: { children: ReactNode }) {

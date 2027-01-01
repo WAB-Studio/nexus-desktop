@@ -12,7 +12,7 @@ import { Skeleton } from "../../common/Skeleton";
 import { useConfirm } from "../../common/useConfirm";
 import { api, keys } from "../data/client";
 import { Cover } from "./Art";
-import { PathCard, PathCards } from "./PathCards";
+import { OthersPaths } from "./PathCards";
 import { ReportDialog } from "../paths/ReportDialog";
 import { useBlock, useMyCommunity } from "./useCommunity";
 import { Who } from "./Who";
@@ -33,12 +33,11 @@ export default function PersonPage() {
         <Who person={person}>{mine && mine.profile?.handle !== handle && <Actions person={person} />}</Who>
         <section className="profile-section">
           <h2>{t("paths.heading")}</h2>
-          {person.paths.length === 0 && <p className="view-message">{t("paths.none")}</p>}
-          <PathCards>
-            {person.paths.map((path) => (
-              <PathCard key={path.id} id={path.id} card={path} />
-            ))}
-          </PathCards>
+          {person.paths.length === 0 ? (
+            <p className="view-message">{t("paths.none")}</p>
+          ) : (
+            <OthersPaths paths={person.paths.map((path) => ({ path, author: person }))} />
+          )}
         </section>
       </article>
     </div>

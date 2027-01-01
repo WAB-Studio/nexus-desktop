@@ -5,15 +5,15 @@ import { api, keys } from "../data/client";
 export const useMyCommunity = () => useQuery({ queryKey: keys.myCommunity, queryFn: api.community });
 
 /** A change of what is theirs, which answers all of it anew. `inline`: its error is said beside what was pressed. */
-export function useMyChange<V>(change: (what: V) => Promise<MyCommunity>, { inline = false, onDone }: { inline?: boolean; onDone?: () => void } = {}) {
+export function useMyChange<V = void>(change: (what: V) => Promise<MyCommunity>, { inline = false, onDone }: { inline?: boolean; onDone?: (mine: MyCommunity, what: V) => void } = {}) {
   const queries = useQueryClient();
   return useMutation({
     mutationFn: change,
-    onSuccess: (mine) => {
+    onSuccess: (mine, what) => {
       queries.setQueryData(keys.myCommunity, mine);
       // They are among the people too.
       void queries.invalidateQueries({ queryKey: keys.people });
-      onDone?.();
+      onDone?.(mine, what);
     },
     meta: { inlineError: inline },
   });

@@ -1,4 +1,5 @@
 import roadmapIcon from "@fluentui/svg-icons/icons/map_20_regular.svg?raw";
+import communityIcon from "@fluentui/svg-icons/icons/people_20_regular.svg?raw";
 import gearIcon from "@fluentui/svg-icons/icons/settings_20_regular.svg?raw";
 import exercisesIcon from "@fluentui/svg-icons/icons/task_list_ltr_20_regular.svg?raw";
 import { useTranslation } from "react-i18next";
@@ -11,6 +12,7 @@ import { useMyCommunity } from "./people/useCommunity";
 const SECTIONS = [
   { to: "/", icon: exercisesIcon, label: "nav.exercises" },
   { to: "/roadmap", icon: roadmapIcon, label: "nav.roadmap" },
+  { to: "/people", icon: communityIcon, label: "nav.community" },
 ];
 
 export function Header() {
@@ -26,7 +28,7 @@ export function Header() {
       </Link>
       <nav className="study-nav" aria-label={name}>
         {SECTIONS.map(({ to, icon, label }) => (
-          <NavLink key={to} to={to} end className="study-nav-link">
+          <NavLink key={to} to={to} end={to === "/"} className="study-nav-link">
             <Icon svg={icon} />
             {t(label)}
           </NavLink>

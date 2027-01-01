@@ -203,6 +203,11 @@
   color: var(--color-text-muted);
 }
 
+/* The two together at the end, not one at each side. */
+.study .study-toasts [data-sonner-toast][data-styled="true"] [data-cancel] + [data-action] {
+  margin-inline-start: 0;
+}
+
 .study .study-toasts [data-sonner-toast][data-styled="true"] [data-button] {
   height: auto;
   min-height: var(--space-6);

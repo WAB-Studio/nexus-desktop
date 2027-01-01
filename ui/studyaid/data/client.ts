@@ -5,7 +5,7 @@ import type * as bodies from "studyaid-client/api-bodies";
 import type { LogEntry } from "studyaid-client/activity-log";
 import type { Calculation } from "studyaid-client/calculator";
 import type {
-  AccountInfo, Art, ArtSlot, JoinBody, MyCommunity, PathDraft, PersonCard, ProfileBody, PublicProfile, PublishBody, PublishedPath, ReportBody,
+  AccountInfo, Art, ArtSlot, JoinBody, MyCommunity, PathDraft, PersonWithPaths, ProfileBody, PublicProfile, PublishBody, PublishedPath, ReportBody,
 } from "studyaid-client/community";
 import type { Locale } from "studyaid-client/i18n";
 import type { LearnState } from "studyaid-client/learn";
@@ -146,8 +146,10 @@ export const api = {
   savePublicProfile: (profile: bodies.Input<typeof ProfileBody>) => put<MyCommunity>(url`/api/community/me`, profile),
   /** `null` takes it away. */
   setArt: (slot: ArtSlot, art: Art | null) => put<MyCommunity>(url`/api/community/me/art/${slot}`, { art }),
+  /** The last drawing they have not decided on; the one before it is back. */
+  discardDrawn: (slot: ArtSlot) => request<MyCommunity>("DELETE", url`/api/community/me/art/${slot}/drawn`),
   unpublishPath: (track: string) => request<MyCommunity>("DELETE", url`/api/community/me/paths/${track}`),
-  people: () => get<PersonCard[]>(url`/api/community/people`),
+  people: () => get<PersonWithPaths[]>(url`/api/community/people`),
   setBlocked: (handle: string, blocked: boolean) =>
     request<void>(blocked ? "PUT" : "DELETE", url`/api/community/people/${handle}/block`),
 };

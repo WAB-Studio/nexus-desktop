@@ -23,6 +23,8 @@ const TONES: Record<NotificationType, string | null> = {
   manual_writing: "warning",
   manual_written: "success",
   manual_failed: "danger",
+  art_drawn: "success",
+  art_failed: "danger",
   generation_updated: null,
   error_logged: null,
   language_changed: null,
@@ -56,6 +58,7 @@ function sentence(t: TFunction, news: AppNotification): ReactNode {
   if (type === "manual_written") return linked(t("notifications.manualReadyLink", { course, count: news.count }), `/manual/${track}/${level}`);
   if (type === "exercise_generated")
     return linked(t("notifications.exerciseReadyLink", { title: news.title ?? exerciseId }), `/exercises/${exerciseId}`);
+  if (type === "art_drawn") return <Link to={`/me?art=${news.slot}`}>{t(`notifications.artDrawn.${news.slot}`)}</Link>;
   return null;
 }
 

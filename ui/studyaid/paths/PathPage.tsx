@@ -1,22 +1,21 @@
 import flagIcon from "@fluentui/svg-icons/icons/flag_20_regular.svg?raw";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import type { PublishedPath } from "studyaid-client/community";
 import { Button } from "../../common/Button";
 import { LoadError } from "../../common/LoadError";
 import { Menu } from "../../common/Menu";
 import { Skeleton } from "../../common/Skeleton";
-import { useConfirm } from "../../common/useConfirm";
-import { ActionError } from "../common/ActionError";
 import { api, keys } from "../data/client";
-import { designerLink } from "../lib/roadmap";
 import { isGone, unlessGone } from "./gone";
 import { PathContents } from "./PathContents";
+import { PathCounts } from "./PathCounts";
 import { PathLogo } from "./PathLogo";
 import "./paths.css";
 import { ReportDialog } from "./ReportDialog";
+import { useCopyPath } from "./useCopyPath";
 
 /** A path a student published, and the way to learn it. */
 export default function PathPage() {
@@ -37,35 +36,14 @@ export default function PathPage() {
 }
 
 function Path({ path }: { path: PublishedPath }) {
-  const { t, i18n } = useTranslation(["paths", "settings"]);
+  const { t, i18n } = useTranslation("paths");
   const { id, name, author, mine, approach } = path;
   const [reporting, setReporting] = useState(false);
-  const queries = useQueryClient();
-  const navigate = useNavigate();
-  const confirm = useConfirm();
-  const adapt = useMutation({
-    mutationFn: api.adaptPath,
-    meta: { inlineError: true },
-    onSuccess: () => {
-      void queries.invalidateQueries({ queryKey: keys.curriculumAgent });
-      void navigate(designerLink());
-    },
-  });
-  const ask = () =>
-    confirm.ask({
-      title: t("path.adaptTitle", { name }),
-      description: t("path.adaptDescription"),
-      confirm: t("path.adaptConfirm"),
-      onConfirm: () => adapt.mutate(id),
-    });
-  const facts = [
-    t("path.courses", { count: path.courses.length }),
-    t("settings:proposal.topics", { count: path.topics }),
-    t("path.updated", { date: new Date(path.updatedAt).toLocaleDateString(i18n.language, { dateStyle: "medium" }) }),
-  ];
+  const { copy, copying, dialog } = useCopyPath();
+  const date = new Date(path.updatedAt).toLocaleDateString(i18n.language, { dateStyle: "medium" });
   return (
     <>
-      {confirm.dialog}
+      {dialog}
       <div className="path-header">
         <PathLogo path={path} size="xl" />
         <div className="path-title">
@@ -76,17 +54,18 @@ function Path({ path }: { path: PublishedPath }) {
           <span className="chip chip-accent">{t("path.mine")}</span>
         ) : (
           <div className="path-actions">
-            <Button className="button button-primary" pending={adapt.isPending} onClick={ask}>
+            <Button className="button button-primary" pending={copying !== undefined} onClick={() => copy(path)}>
               {t("path.adapt")}
             </Button>
             <Menu label={t("path.actions")} items={[{ label: t("report.action"), icon: flagIcon, onSelect: () => setReporting(true) }]} />
           </div>
         )}
       </div>
-      {adapt.error && <ActionError>{adapt.error.message}</ActionError>}
       <div>
-        <p className="path-goal">{path.goal}</p>
-        <p className="path-note">{facts.join(" · ")}</p>
+        {path.goal && <p className="path-goal">{path.goal}</p>}
+        <p className="path-note">
+          <PathCounts path={path} /> · {t("path.updated", { date })}
+        </p>
       </div>
       <PathContents path={path} page />
       {approach && (

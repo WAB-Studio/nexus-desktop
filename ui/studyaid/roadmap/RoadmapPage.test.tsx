@@ -24,7 +24,7 @@ const course = (id: string, archived = false): Course => ({
   units: [{ id: `${id}-u`, name: `Unit ${id}`, goal: "", topics: [topic(`${id}-1`), topic(`${id}-2`, [`${id}-1`])] }],
 });
 const SYLLABUS: Curriculum = { tracks: ["a", "b", "old"].map(track), courses: [course("a"), course("b"), course("old", true)] };
-const IDLE = { transcript: [], proposal: null, profileProposal: null, habitProposal: null, busy: false, activity: [], interrupted: false, autoApply: false, weaknessReview: false };
+const IDLE = { transcript: [], proposal: null, profileProposal: null, habitProposal: null, busy: false, activity: [], interrupted: false, autoApply: false, weaknessReview: false, adapting: null };
 
 let designer: CurriculumAgentState;
 beforeAll(async () => {
