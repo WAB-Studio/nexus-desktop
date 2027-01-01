@@ -1,0 +1,14 @@
+/* Wider than the animal, which has sky and room around it. It never takes a press from what is under it. */
+.capybara {
+  display: block;
+  width: calc(var(--side-column-width) * 1.17);
+  max-width: 100%;
+  margin-inline: auto;
+  pointer-events: none;
+}
+
+/* Another one moves: it takes no place, and is still found when its turn comes. */
+.capybara[data-hidden] {
+  height: 0;
+  visibility: hidden;
+}

@@ -34,7 +34,6 @@ const refused = (exerciseId: string, status: number) => ({
 });
 
 test("what the home shows outlives a failed refresh, a page that fails is said in its place, and «Practice more» says why it can't", async () => {
-  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   await i18n.changeLanguage("en");
   queryClient.setDefaultOptions({ queries: { ...queryClient.getDefaultOptions().queries, retry: false } });
   let failing = (_path: string) => false;

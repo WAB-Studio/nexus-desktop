@@ -55,6 +55,13 @@
       "discard": "Discard",
       "ask": "Discard “{{file}}”?",
       "final": "What you wrote can't be recovered."
+    },
+    "capybara": {
+      "calm": "A capybara resting in the water",
+      "bird": "A capybara dozing in the water, with a small bird on its head",
+      "orange": "A capybara in the water, an orange falling on its head",
+      "nap": "A capybara asleep in the water",
+      "dive": "A capybara under the water, only its eyes and ears out"
     }
   },
   "quit": {

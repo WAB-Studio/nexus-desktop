@@ -391,6 +391,10 @@ component and reaches every instance.
   its left: the right has the tutor's box and what runs the tests.
 - The student's text boxes are also inside the code editor (a comment under a line): whoever asks where they are uses
   `inEditor` (`ui/common/code`), never `.monaco-editor` alone.
+- The capybara is `<Capybara scene=…>` (`ui/studyaid/capybara/`, whose `scenes.ts` says how to add one): a rig all its scenes
+  share and each scene apart, loaded when it shows. One moves at a time (`turn.ts`), and none while it is hidden or has ended.
+  A scene is plain JavaScript, checked by `Capybara.test.tsx`, with the colours of its own things in it, like a logo's: the
+  animal and the water take the theme's. What a scene tells of is news once (`useUnseen`).
 - Every link in it goes through `followLink` (`Layout.tsx`): studyAid's own addresses to its router, the web's to the
   browser.
 - The activity log listens to the module's element, only while it shows, and keeps the length of what is copied or

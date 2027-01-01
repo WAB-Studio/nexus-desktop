@@ -17,7 +17,6 @@ import { NewsAlerts } from "./NewsAlerts";
 vi.mock("../lib/sounds", () => ({ playSound: vi.fn() }));
 
 test("news is heard at once, seen when studyAid shows, and never said twice", async () => {
-  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   await i18n.changeLanguage("en");
   const ready: AppNotification = { id: 7, type: "exercise_generated", ts: "2026-12-21T10:00:00Z", exerciseId: "loops", title: "Loops" };
   mockIPC(

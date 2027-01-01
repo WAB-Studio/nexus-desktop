@@ -6,7 +6,7 @@ import { I18nextProvider } from "react-i18next";
 import { MemoryRouter, Route, Routes } from "react-router";
 import type { Art, MyCommunity, PublicProfile } from "studyaid-client/community";
 import { Toaster } from "sonner";
-import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, expect, test } from "vitest";
 import { standInForLayers } from "../../common/browserLayers";
 import { queryClient } from "../data/query";
 import i18n from "../i18n";
@@ -17,7 +17,6 @@ import { transitMap } from "./transitMap";
 
 beforeAll(() => {
   standInForLayers();
-  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 });
 afterEach(() => {
   cleanup();

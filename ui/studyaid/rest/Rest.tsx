@@ -7,10 +7,10 @@ import type { Exercise, RestAdvice } from "studyaid-client/api";
 import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
 import { Skeleton } from "../../common/Skeleton";
+import { Capybara } from "../capybara/Capybara";
 import { api } from "../data/client";
 import { mmss } from "../lib/time";
 import { useNow } from "../lib/useNow";
-import { Capybara } from "./Capybara";
 import "./rest.css";
 
 type Suggestion = Extract<RestAdvice, { suggest: true }>;
@@ -33,6 +33,8 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
     enabled: asks,
     staleTime: Infinity,
   });
+  /** The bird came, and has not flown off yet. */
+  const [bird, setBird] = useState(false);
   const now = useNow(asks && ends !== null);
   const title = useRef<HTMLHeadingElement>(null);
 
@@ -53,6 +55,8 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
   };
   const suggestion = ends === null && advice?.suggest ? advice : null;
   const left = Math.max(0, (ends ?? 0) - now);
+  if (left > 0 && !bird) setBird(true);
+  const scene = suggestion ? (suggestion.stopForToday ? "nap" : "calm") : bird ? "bird" : "orange";
   return (
     <div className="rest">
       <Link to="/" className="rest-back" title={t("page.back", { ns: "exercise" })}>
@@ -60,7 +64,12 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
         {t("studyaid.name", { ns: "translation" })}
       </Link>
       <div className="rest-center rise-list">
-        <Capybara mood={suggestion?.stopForToday ? "sleep" : left > 0 ? "break" : "idle"} />
+        <Capybara
+          scene={scene}
+          label={t(`studyaid.view.capybara.${scene}`, { ns: "translation" })}
+          phase={scene === "nap" ? "asleep" : left > 0 ? "doze" : undefined}
+          onEnd={() => setBird(false)}
+        />
         <h1 ref={title} tabIndex={-1} aria-live="polite">
           {suggestion ? t(suggestion.stopForToday ? "rest.doneForToday" : "rest.breakTime") : t(left > 0 ? "rest.onBreak" : "rest.ready")}
         </h1>

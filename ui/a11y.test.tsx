@@ -24,7 +24,6 @@ vi.mock("./api/bar", () => ({
 }));
 
 beforeAll(() => {
-  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   for (const size of ["clientHeight", "clientWidth"])
     Object.defineProperty(HTMLElement.prototype, size, { configurable: true, value: 800 });
 });

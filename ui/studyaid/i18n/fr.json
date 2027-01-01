@@ -120,6 +120,13 @@
         "discard": "Supprimer",
         "ask": "Supprimer « {{file}} » ?",
         "final": "Ce que tu as écrit ne peut pas être récupéré."
+      },
+      "capybara": {
+        "calm": "Un capybara qui se repose dans l'eau",
+        "bird": "Un capybara qui somnole dans l'eau, un petit oiseau sur la tête",
+        "orange": "Un capybara dans l'eau, une orange qui lui tombe sur la tête",
+        "nap": "Un capybara endormi dans l'eau",
+        "dive": "Un capybara sous l'eau, seuls les yeux et les oreilles dépassent"
       }
     }
   }

@@ -120,6 +120,13 @@
         "discard": "Scarta",
         "ask": "Scartare «{{file}}»?",
         "final": "Quello che hai scritto non si può recuperare."
+      },
+      "capybara": {
+        "calm": "Un capibara che riposa nell'acqua",
+        "bird": "Un capibara che sonnecchia nell'acqua, con un uccellino sulla testa",
+        "orange": "Un capibara nell'acqua, con un'arancia che gli cade sulla testa",
+        "nap": "Un capibara che dorme nell'acqua",
+        "dive": "Un capibara sott'acqua, con fuori solo gli occhi e le orecchie"
       }
     }
   }

@@ -13,6 +13,7 @@ import { Icon } from "../../common/Icon";
 import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
 import { remember, restored } from "../../window/reloadState";
+import { Capybara } from "../capybara/Capybara";
 import { CourseLogo } from "../curriculum/CourseLogo";
 import { KindIcon } from "../curriculum/KindIcon";
 import { DepthBars } from "../curriculum/Progress";
@@ -26,11 +27,15 @@ import { useExercises } from "./useExercises";
 /** The exercises on one line: the open ones, the ones being written and the closed ones, a page at a time. One on hold
  * (its track out of focus, its program archived) is not here: it comes back with its track. */
 export function ExerciseList() {
-  const { t } = useTranslation("home");
+  const { t } = useTranslation(["home", "translation"]);
   const { data, error, refetch } = useExercises();
   const written = underWay(useGeneration().data).length;
+  // Nothing to do yet: the capybara dives until there is, and comes up before it goes.
+  const waits = written > 0 && data?.open.every(({ onHold }) => onHold);
+  const [diving, setDiving] = useState(false);
+  if (waits && !diving) setDiving(true);
   if (!data) return error ? <LoadError message={error.message} onRetry={refetch} /> : <Skeleton />;
-  if (data.open.length + data.closedTotal === 0)
+  if (data.open.length + data.closedTotal === 0 && !diving)
     return (
       <GenerationCard>
         <p className="view-message">{t("exerciseList.empty")}</p>
@@ -52,6 +57,16 @@ export function ExerciseList() {
       <li className="exercise-written">
         <GenerationCard />
       </li>
+      {diving && (
+        <li className="exercise-waiting">
+          <Capybara
+            scene="dive"
+            phase={waits ? "under" : undefined}
+            onEnd={() => setDiving(false)}
+            label={t("studyaid.view.capybara.dive", { ns: "translation" })}
+          />
+        </li>
+      )}
       {data.closedTotal > 0 && <ClosedExercises list={data} />}
     </ol>
   );
