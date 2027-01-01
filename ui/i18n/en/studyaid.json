@@ -5,27 +5,27 @@
       "unreachable": {
         "title": "studyAid can't be reached",
         "hint": "Check the internet connection and that this PC's private network (VPN) is on."
-    },
+      },
       "restarting": {
         "title": "studyAid is restarting",
         "hint": "It comes back by itself in a moment."
-    },
+      },
       "failed": {
         "title": "studyAid failed",
         "hint": "The server answered with an error. Try again in a moment."
-    },
+      },
       "sign_in_required": {
         "title": "Sign in again",
         "hint": "studyAid no longer accepts this session. Sign out and in again in Settings › Account."
-    },
+      },
       "not_allowed": {
         "title": "This account isn't a student's",
         "hint": "Ask whoever runs studyAid to add it."
-    },
+      },
       "update_required": {
         "title": "Update Nexus",
         "hint": "This version no longer works with studyAid. The update is in Settings › System."
-    },
+      },
       "test_run": {
         "title": "studyAid isn't in this test run",
         "hint": "Its server with fixtures was not given to Nexus."

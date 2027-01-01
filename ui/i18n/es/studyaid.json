@@ -5,27 +5,27 @@
       "unreachable": {
         "title": "No se puede conectar con studyAid",
         "hint": "Revisa la conexión a internet y que la red privada (VPN) de este PC esté activa."
-    },
+      },
       "restarting": {
         "title": "studyAid se está reiniciando",
         "hint": "Vuelve solo en un momento."
-    },
+      },
       "failed": {
         "title": "studyAid falló",
         "hint": "El servidor respondió con un error. Prueba de nuevo en un momento."
-    },
+      },
       "sign_in_required": {
         "title": "Vuelve a iniciar sesión",
         "hint": "studyAid ya no acepta esta sesión. Cierra sesión y vuelve a entrar en Configuración › Cuenta."
-    },
+      },
       "not_allowed": {
         "title": "Esta cuenta no es de un estudiante",
         "hint": "Pide a quien administra studyAid que la agregue."
-    },
+      },
       "update_required": {
         "title": "Actualiza Nexus",
         "hint": "Esta versión ya no funciona con studyAid. La actualización está en Configuración › Sistema."
-    },
+      },
       "test_run": {
         "title": "studyAid no está en esta prueba",
         "hint": "No se le dio a Nexus su servidor con datos de ejemplo."
