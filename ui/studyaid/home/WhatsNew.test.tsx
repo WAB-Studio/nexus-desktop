@@ -16,7 +16,7 @@ function News() {
 test("a version's news show until they are closed, and one without lines shows nothing", async () => {
   await i18n.changeLanguage("en");
   const asked = vi.fn();
-  let version: string | null = "0.1.43";
+  let version: string | null = "0.1.44";
   mockIPC((cmd) => {
     asked(cmd);
     if (cmd === "studyaid_close_whats_new") version = null;
@@ -34,7 +34,7 @@ test("a version's news show until they are closed, and one without lines shows n
   };
   await open();
   const lines = (await screen.findAllByRole("listitem")).map((line) => line.textContent);
-  expect(lines).toEqual(en.view.whatsNew.versions["0.1.43"]);
+  expect(lines).toEqual(en.view.whatsNew.versions["0.1.44"]);
   fireEvent.click(screen.getByRole("button", { name: "Close" }));
   expect(screen.queryByRole("list")).toBeNull();
   expect(asked).toHaveBeenCalledWith("studyaid_close_whats_new");
