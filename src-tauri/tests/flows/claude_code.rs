@@ -55,9 +55,11 @@ fn each_family_has_the_version_its_alias_means_and_none_without_claude_code() {
 #[test]
 fn claude_code_updates_at_the_start_and_daily_but_never_switched_off_or_while_busy() {
     assert!(due(true, false, None));
-    assert!(due(true, false, Some(DAY)));
-    assert!(!due(true, false, Some(DAY / 2)));
-    for last in [None, Some(DAY)] {
+    assert!(due(true, false, Some((DAY, true))));
+    assert!(!due(true, false, Some((DAY / 2, true))));
+    assert!(due(true, false, Some((DAY / 2, false))), "after a failure");
+    assert!(!due(true, false, Some((DAY / 100, false))));
+    for last in [None, Some((DAY, true))] {
         assert!(!due(false, false, last), "switched off");
         assert!(
             !due(true, true, last),
