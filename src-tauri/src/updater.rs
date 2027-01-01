@@ -9,8 +9,9 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use tauri::{App, AppHandle, Manager, Url};
 use tauri_plugin_updater::{Update, UpdaterExt};
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, Notify};
 
+use crate::claude_code;
 use crate::modules::studyaid::flows::{self, FlowInfo};
 use crate::modules::studyaid::saves;
 use crate::tray;
@@ -20,7 +21,8 @@ const FIRST_CHECK: Duration = Duration::from_secs(30);
 const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 /// A check that takes longer fails, so Settings never stays on "Looking for updates…".
 const CHECK_LIMIT: Duration = Duration::from_secs(30);
-/// While a meeting records, studyAid's agents work or a command is being sent, the install waits and tries again this often.
+/// While a meeting records, studyAid's agents work, Claude Code updates or a command is being sent, the install
+/// waits and tries again this often.
 const BUSY_RETRY: Duration = Duration::from_secs(10 * 60);
 /// How long studyAid's pending work, one item after another, may put an update off. What it cuts then is done again by
 /// itself; what the student asked for ends in minutes, and is never cut.
@@ -56,6 +58,8 @@ struct Pending {
     put_off: std::sync::Mutex<Option<Instant>>,
     /// Installs in a row that failed on a full disk (Settings › System says so while it isn't 0).
     disk_full: AtomicU32,
+    /// The loop has looked, and Nexus isn't restarting for what it found.
+    looked: Notify,
 }
 
 /// Reaches the UI as `{ code, detail }`.
@@ -101,7 +105,14 @@ pub fn setup(app: &App) {
             let unsigned = app.state::<Pending>().unsigned.lock().await.clone();
             let wait = match found {
                 Ok(Some(version)) if unsigned.as_ref() == Some(&version) => EVERY,
-                Ok(Some(_)) if recording(&app) || studying(&app) || sending(&app) => BUSY_RETRY,
+                Ok(Some(_))
+                    if recording(&app)
+                        || studying(&app)
+                        || sending(&app)
+                        || claude_code::updating(&app) =>
+                {
+                    BUSY_RETRY
+                }
                 Ok(Some(_)) => match install(&app).await {
                     Ok(()) => EVERY,
                     Err(UpdateError::DiskFull) => {
@@ -122,9 +133,15 @@ pub fn setup(app: &App) {
                     EVERY
                 }
             };
+            app.state::<Pending>().looked.notify_one();
             tokio::time::sleep(wait).await;
         }
     });
+}
+
+/// Nexus has looked for its own update once, and no install is about to restart it.
+pub(crate) async fn looked(app: &AppHandle) {
+    app.state::<Pending>().looked.notified().await;
 }
 
 /// An update never cuts a recording short (RF-28).
