@@ -147,7 +147,7 @@ test("the community shows everybody's paths, and copies any but one's own once i
 
 test("the postcard says only what is ticked", async () => {
   let drawn: string[] = [];
-  const pen = { fillRect: () => (drawn = []), fillText: (text: string) => drawn.push(text), measureText: () => ({ width: 1 }) };
+  const pen = { clearRect: () => (drawn = []), fillText: (text: string) => drawn.push(text), measureText: () => ({ width: 1 }) };
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(pen as never);
   Object.defineProperty(document, "fonts", { value: { ready: Promise.resolve() }, configurable: true });
   const course = (track: string) => ({ track, level: 1, name: track, units: [], outline: [], after: [], alongside: [] });

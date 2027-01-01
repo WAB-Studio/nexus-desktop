@@ -1,6 +1,9 @@
 // The postcard, still, 1200 x 630, day only: the capybara in its pond, looking at the room for the text (x 660 to 1130, y 80 to 400). Fixed colours, its own background.
 import { DRAWING } from "../rig";
 
+/** The text's colours, over its own background in any theme. */
+export const INK = { text: '#2b2118', muted: '#75685a', accent: '#1f5c45' };
+
 export default (() => {
   const c = { sky: '#f4f0e8', sun: '#f2dca6', body: '#a8743f', eye: '#f4f0e8', water: '#1f5c45', deep: '#2c7357', lily: '#6aa468', shade: '#4f8a56', pink: '#e79aa0', heart: '#f2bf4a', cat: '#7c4b28' };
   const S = .98, at = (x, y) => [x * S - 90, y * S - 108], SEA = at(0, 618)[1];

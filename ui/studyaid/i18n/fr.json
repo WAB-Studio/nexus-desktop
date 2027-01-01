@@ -163,7 +163,8 @@
         "writes": "Un capybara qui écrit sur une feuille",
         "year": "Un capybara qui descend une rivière",
         "touch": "Toucher le capybara",
-        "give": "Lui donner une orange"
+        "give": "Lui donner une orange",
+        "name": "Nom du capybara"
       },
       "rest": {
         "over": "Ta pause est terminée",

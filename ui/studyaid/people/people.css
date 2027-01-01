@@ -405,7 +405,7 @@ a.person:hover {
   color: var(--color-danger);
 }
 
-/* The postcard: the canvas, and the capybara over it, which its image takes from there. */
+/* The postcard: its drawing, and its text over it. */
 .postcard {
   position: relative;
   overflow: hidden;
@@ -413,20 +413,14 @@ a.person:hover {
   border-radius: var(--radius-card);
 }
 
+.postcard .capybara {
+  --capybara-width: 100%;
+  aspect-ratio: 1200 / 630;
+}
+
 .postcard > canvas {
-  display: block;
-  width: 100%;
-}
-
-.postcard-animal {
   position: absolute;
-  inset-block-end: 12%;
-  inset-inline-start: 5%;
-  width: 42%;
-}
-
-.postcard-animal > svg {
-  display: block;
+  inset: 0;
   width: 100%;
 }
 

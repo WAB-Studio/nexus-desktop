@@ -98,7 +98,8 @@
       "writes": "Un capibara escribiendo en una hoja",
       "year": "Un capibara que baja por un río",
       "touch": "Tocar al capibara",
-      "give": "Darle una naranja"
+      "give": "Darle una naranja",
+      "name": "Nombre del capibara"
     },
     "rest": {
       "over": "Se acabó tu descanso",

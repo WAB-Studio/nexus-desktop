@@ -1,15 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { MAX_CAPYBARA_NAME } from "studyaid-client/api-bodies";
 import { Button } from "../../common/Button";
 import { useKept } from "../../common/kept";
 import { TextField } from "../../common/TextBox";
 import { ActionError } from "../common/ActionError";
 import { api, keys } from "../data/client";
 import { useStatus } from "../data/status";
-
-/** The server's own limit. */
-const MAX_NAME = 24;
 
 /** Asks once what the capybara is called; afterwards it is in Settings. `onDone`: what had the focus is gone. */
 export function NameIt({ onDone }: { onDone: () => void }) {
@@ -38,7 +36,7 @@ export function NameIt({ onDone }: { onDone: () => void }) {
       }}
     >
       <label htmlFor={id}>{t("studyaid.view.capybara.askName")}</label>
-      <TextField id={id} autoComplete="off" maxLength={MAX_NAME} value={name} onChange={(event) => setName(event.target.value)} />
+      <TextField id={id} autoComplete="off" maxLength={MAX_CAPYBARA_NAME} value={name} onChange={(event) => setName(event.target.value)} />
       <div className="rest-choices">
         <Button
           className="button button-ghost"

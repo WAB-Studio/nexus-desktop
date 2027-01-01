@@ -23,7 +23,8 @@
 
 .study-settings-card > div > .capybara {
   --capybara-width: calc(3 * var(--space-12));
-  grid-column: 2 / -1;
+  /* Under the choices, in one column or in two. */
+  grid-column: -2 / -1;
   margin-inline: 0;
 }
 

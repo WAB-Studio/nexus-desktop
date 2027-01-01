@@ -12,7 +12,7 @@ import { ActionError } from "../common/ActionError";
 import { useCurriculum, useCurriculumProgress } from "../curriculum/useCurriculum";
 import { courseShare } from "../lib/roadmap";
 import { Capybara } from "../capybara/Capybara";
-import { drawPostcard, pictureOf, type Said } from "./drawPostcard";
+import { CARD, drawPostcard, pictureOf, type Said } from "./drawPostcard";
 
 type Choice = "studies" | "mastered" | "finished";
 
@@ -25,7 +25,7 @@ interface Props extends Pick<MyCommunity, "tracks"> {
 export function Postcard({ profile, tracks, onClose }: Props) {
   const { t, i18n } = useTranslation();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const animal = useRef<HTMLDivElement>(null);
+  const drawing = useRef<HTMLDivElement>(null);
   const { data: curriculum } = useCurriculum();
   const { data: progress } = useCurriculumProgress();
   const names = [profile.name, `@${profile.handle}`] as const;
@@ -58,7 +58,7 @@ export function Postcard({ profile, tracks, onClose }: Props) {
     void document.fonts.ready.then(draw);
   }, [shown]);
 
-  const picture = () => pictureOf(canvas.current!, animal.current!.querySelector("svg")!);
+  const picture = () => pictureOf(canvas.current!, drawing.current!.querySelector("svg")!);
   const save = useMutation({ mutationFn: async () => savePostcard(await base64(await picture())), meta: { inlineError: true } });
   const spoken = [who, ...(said.studies ? [`${heading}: ${studies.join(", ")}`] : []), ...said.counts.map(({ count, label }) => `${count} ${label}`)];
   return (
@@ -77,10 +77,10 @@ export function Postcard({ profile, tracks, onClose }: Props) {
       }
     >
       <div className="postcard">
-        <canvas ref={canvas} role="img" aria-label={spoken.join(". ")} lang={i18n.language} />
-        <div ref={animal} aria-hidden className="postcard-animal">
-          <Capybara scene="calm" />
+        <div ref={drawing}>
+          <Capybara scene="postcard" label="" />
         </div>
+        <canvas ref={canvas} {...CARD} role="img" aria-label={spoken.join(". ")} lang={i18n.language} />
       </div>
       <div className="postcard-choices">
         <RadioGroup inline label={t("studyaid.view.postcard.signature")} value={who} choices={names.map((name) => ({ value: name, label: name }))} onChange={setWho} />

@@ -98,7 +98,8 @@
       "writes": "A capybara writing on a sheet of paper",
       "year": "A capybara going down a river",
       "touch": "Touch the capybara",
-      "give": "Give it an orange"
+      "give": "Give it an orange",
+      "name": "Capybara's name"
     },
     "rest": {
       "over": "Your break is over",
