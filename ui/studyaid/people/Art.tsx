@@ -56,19 +56,19 @@ export interface CoverOf {
   paths: Pick<PathCard, "name">[];
 }
 
-/** The banner with the avatar over its corner. `busy`: the one being drawn. */
-export function Cover({ of, busy, children }: { of: CoverOf; busy?: ArtSlot; children?: ReactNode }) {
+/** The banner with the avatar over its corner. `busy`: the ones being drawn. */
+export function Cover({ of, busy = [], children }: { of: CoverOf; busy?: ArtSlot[]; children?: ReactNode }) {
   const banner = useSource("banner", of.banner);
   const names = useMemo(() => (of.paths.length ? of.paths.map(({ name }) => name) : [of.handle]), [of.paths, of.handle]);
   return (
     <div className="cover">
       <div aria-hidden className="cover-banner">
         {banner ? <img src={banner} alt="" draggable={false} /> : <TransitMap names={names} />}
-        {busy === "banner" && <span className="skeleton cover-busy" />}
+        {busy.includes("banner") && <span className="skeleton cover-busy" />}
       </div>
       <div className="cover-avatar">
         <Avatar name={of.name} avatar={of.avatar} />
-        {busy === "avatar" && <span className="skeleton cover-busy" />}
+        {busy.includes("avatar") && <span className="skeleton cover-busy" />}
       </div>
       {children}
     </div>

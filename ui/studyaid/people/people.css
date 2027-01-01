@@ -377,6 +377,10 @@ a.person:hover {
 }
 
 .people-form-actions,
+.art-shown {
+  margin-block-end: var(--space-4);
+}
+
 .art-ways {
   display: flex;
   flex-wrap: wrap;
