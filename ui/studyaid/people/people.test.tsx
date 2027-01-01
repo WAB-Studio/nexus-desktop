@@ -6,7 +6,7 @@ import { I18nextProvider } from "react-i18next";
 import { MemoryRouter, Route, Routes } from "react-router";
 import type { Art, MyCommunity, PublicProfile } from "studyaid-client/community";
 import { Toaster } from "sonner";
-import { afterEach, beforeAll, expect, test } from "vitest";
+import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { standInForLayers } from "../../common/browserLayers";
 import { queryClient } from "../data/query";
 import i18n from "../i18n";
@@ -25,9 +25,10 @@ afterEach(() => {
 
 const say = (key: string) => i18n.t(key, { ns: "community" });
 const svg = (inside: string): Art => ({ kind: "svg", svg: `<svg viewBox="0 0 24 24">${inside}</svg>` });
-const person = (avatar: Art): PublicProfile => ({ handle: "eve", name: "Eve Mallory", line: "", avatar, banner: null, paths: [] });
+const person = (avatar: Art): PublicProfile => ({ handle: "eve", name: "Eve Mallory", line: "", avatar, banner: null, mastery: null, paths: [] });
 const mine = (on: boolean): MyCommunity => ({
-  profile: { on, handle: "ana", name: "Ana Ruiz", line: "", avatar: null, banner: null },
+  profile: { on, handle: "ana", name: "Ana Ruiz", line: "", avatar: null, banner: null, mastery: null, company: false },
+  mastered: [],
   suggested: { handle: "ana", name: "Ana Ruiz" },
   drawn: { avatar: null, banner: null },
   tracks: [],
