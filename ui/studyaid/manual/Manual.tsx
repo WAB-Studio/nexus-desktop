@@ -9,7 +9,9 @@ import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
 import "../common/book.css";
 import { StudyMarkdown } from "../common/StudyMarkdown";
+import { Capybara } from "../capybara/Capybara";
 import { api, keys } from "../data/client";
+import { useNews } from "../data/live";
 import { Contents } from "./Contents";
 import "./manual.css";
 import { usePlace } from "./usePlace";
@@ -32,6 +34,8 @@ export default function Manual(props: {
   const { track, level, at } = props;
   const { t } = useTranslation("home");
   const { data, error, refetch } = useQuery({ queryKey: keys.manual(track, level), queryFn: () => api.manual(track, level) });
+  // The newest news of this manual: written or failed, it is not being written.
+  const writing = useNews().items.find((news) => news.type.startsWith("manual_") && news.track === track && news.level === level)?.type === "manual_writing";
   const box = useRef<HTMLDivElement>(null);
   // Where they were as it opened: the mark stays there while they read on.
   const key = `studyaid.manual.left.${track}/${level}`;
@@ -40,7 +44,13 @@ export default function Manual(props: {
 
   if (data === undefined)
     return <div className="manual">{error ? <LoadError message={error.message} onRetry={refetch} /> : <Skeleton shape="lines" count={6} />}</div>;
-  if (!data) return <p className="manual view-message">{t("manual.none")}</p>;
+  if (!data)
+    return (
+      <div className="manual view-message">
+        {writing && <Capybara scene="writes" phase="write" />}
+        <p>{t("manual.none")}</p>
+      </div>
+    );
 
   const shown = new Set(data.shown);
   const follow = (event: MouseEvent) => {

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMatches } from "react-router";
 import { useLink, useNewsListener, useRunningFlows } from "../data/live";
-import { underWay, useGeneration } from "../generation/useGeneration";
 import type { Screen } from "../routes";
 import type { LogoState } from "./LivingLogo";
 
@@ -37,7 +36,7 @@ export function useLogoState(): LogoState {
   const { name } = useMatches().at(-1)!.handle as Screen;
   const idle = useIdle();
   const up = useLink().state === "up";
-  const working = useRunningFlows().length + underWay(useGeneration().data).length > 0;
+  const working = useRunningFlows().length > 0;
   const [ready, setReady] = useState(false);
   useNewsListener(({ type }) => READY.has(type) && setReady(true));
   useEffect(() => {

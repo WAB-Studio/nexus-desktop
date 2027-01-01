@@ -1,28 +1,35 @@
 /* Wider than the animal, which has sky and room around it. It never takes a press from what is under it. */
 .capybara {
   --capybara-width: calc(var(--side-column-width) * 1.17);
-  display: block;
+  position: relative;
   width: var(--capybara-width);
   max-width: 100%;
   margin-inline: auto;
   pointer-events: none;
 }
 
-/* One that answers when it is touched. */
-.capybara-touch {
-  max-width: 100%;
-  margin-inline: auto;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-xl);
-  background: none;
-  cursor: pointer;
+.capybara > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 /* Another one moves: it takes no place, and is still found when its turn comes. */
-.capybara[data-hidden] {
+.capybara[data-hidden],
+.capybara[data-hidden] > svg {
   height: 0;
   visibility: hidden;
+}
+
+/* Over one that answers when it is touched. */
+.capybara-touch {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: none;
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 /* Among other things: above a text, in a conversation. */

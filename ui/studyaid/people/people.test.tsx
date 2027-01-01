@@ -137,7 +137,9 @@ test("the community shows everybody's paths, and copies any but one's own once i
   const eve = { handle: "eve", name: "Eve Mallory", line: "", avatar: null, paths: paths("hers") };
   const ana = { handle: "ana", name: "Ana Ruiz", line: "", avatar: null, paths: paths("mine") };
   open("/people", { "/api/community/me": mine(true), "/api/community/people": [ana, eve], "/api/curriculum/agent": { adapting: "Physics" } });
-  fireEvent.click(await screen.findByRole("button", { name: i18n.t("path.adapt", { ns: "paths" }) }));
+  await screen.findByRole("button", { name: i18n.t("path.adapt", { ns: "paths" }) });
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  fireEvent.click(screen.getByRole("button", { name: i18n.t("path.adapt", { ns: "paths" }) }));
   await screen.findByText(/Physics/);
   fireEvent.click(screen.getByRole("button", { name: i18n.t("path.adaptConfirm", { ns: "paths" }) }));
   await waitFor(() => expect(sent).toEqual([["POST", "/api/community/paths/hers/adapt", {}]]));

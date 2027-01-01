@@ -5,12 +5,16 @@ import { ApiError, reconnect } from "../api/studyaid";
 import logo from "../assets/logos/studyaid.svg";
 import { Button } from "../common/Button";
 import { TextField } from "../common/TextBox";
+import { Capybara } from "./capybara/Capybara";
 import { ActionError } from "./common/ActionError";
 import { here, ZonePicker } from "./common/ZonePicker";
 import { api } from "./data/client";
 
 /** No room for one more: the server still has no language to say it in. */
 const isFull = (error: Error) => error instanceof ApiError && error.status === 403;
+
+/** Their data was just deleted, in this window. */
+export const farewell = { due: false };
 
 /** What an account that is no student's sees where anyone may become one. */
 export function Join() {
@@ -23,6 +27,7 @@ export function Join() {
     mutationFn: api.join,
     onSuccess: async () => {
       await reconnect();
+      farewell.due = false;
       // What was asked before was refused.
       await queries.invalidateQueries();
     },
@@ -32,7 +37,7 @@ export function Join() {
   });
   return (
     <div className="web-state">
-      <img className="web-logo" src={logo} alt="" />
+      {farewell.due ? <Capybara scene="bye" /> : <img className="web-logo" src={logo} alt="" />}
       <h1 className="web-title">{t("join.title")}</h1>
       <form
         className="study-join"

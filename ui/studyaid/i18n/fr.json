@@ -122,11 +122,45 @@
         "final": "Ce que tu as écrit ne peut pas être récupéré."
       },
       "capybara": {
-        "calm": "Un capybara qui se repose dans l'eau",
         "bird": "Un capybara qui somnole dans l'eau, un petit oiseau sur la tête",
-        "orange": "Un capybara dans l'eau, une orange qui lui tombe sur la tête",
+        "book": "Un capybara qui lit un livre qu'un autre lui a apporté",
+        "box": "Un capybara près d'une boîte ouverte",
+        "bye": "Un capybara qui dit au revoir et disparaît sous l'eau",
+        "calm": "Un capybara qui se repose dans l'eau",
+        "courier": "Un oiseau qui apporte une enveloppe",
+        "dive": "Un capybara sous l'eau, seuls les yeux et les oreilles dépassent",
+        "drain": "Un capybara qui attend que son bassin se remplisse",
+        "dressed": "Un capybara habillé pour aujourd'hui",
+        "dusk": "Un capybara dans l'eau, près d'une lanterne qui s'allume",
+        "ears": "Un capybara, les oreilles sous l'eau",
+        "family": "De petits capybaras qui nagent devant un plus grand",
+        "fishing": "Un capybara qui range la dernière carte dans son panier",
+        "headband": "Un capybara avec un bandeau sur la tête",
+        "headphones": "Un capybara dans l'eau avec un casque sur la tête",
+        "heads": "D'autres capybaras qui sortent la tête de l'eau",
+        "leap": "Un capybara qui saute sur la pierre suivante",
+        "leaves": "Un capybara endormi sous des feuilles, qui les secoue",
+        "log": "Un capybara près d'un tronc qui flotte",
+        "look": "Un capybara dans l'eau qui regarde autour de lui",
+        "map": "Un capybara qui ne comprend pas sa carte",
         "nap": "Un capybara endormi dans l'eau",
-        "dive": "Un capybara sous l'eau, seuls les yeux et les oreilles dépassent"
+        "orange": "Un capybara dans l'eau, une orange qui lui tombe sur la tête",
+        "paddles": "Un capybara qui nage en attendant",
+        "paints": "Un capybara qui peint l'eau",
+        "paw": "Un capybara qui tâte l'eau de la patte",
+        "pond": "Un capybara dans son étang",
+        "postcard": "Un capybara dans son étang",
+        "raft": "Un capybara près d'un radeau",
+        "reeds": "Un capybara qui sort des roseaux",
+        "stones": "Un capybara près d'un chemin de pierres dans l'eau",
+        "sun": "Un capybara qui prend le soleil",
+        "swim": "Un capybara qui nage sur la carte",
+        "together": "Plusieurs capybaras dans la même rivière",
+        "week": "Un capybara parmi les oranges de la semaine",
+        "writes": "Un capybara qui écrit sur une feuille",
+        "year": "Un capybara qui descend une rivière",
+        "touch": "Toucher le capybara",
+        "give": "Lui donner une orange"
       },
       "rest": {
         "over": "Ta pause est terminée",
@@ -164,6 +198,49 @@
         "finished_other": "cours terminés",
         "save": "Enregistrer",
         "failed": "L'image n'a pas pu être enregistrée."
+      },
+      "unsent_one": "{{count}} fichier pas encore envoyé",
+      "unsent_many": "{{count}} fichiers pas encore envoyés",
+      "unsent_other": "{{count}} fichiers pas encore envoyés",
+      "manualLeft": "Là où tu en étais",
+      "pond_one": "Un étang avec un capybara et {{count}} nénuphar : un pour chaque sujet maîtrisé",
+      "pond_many": "Un étang avec un capybara et {{count}} nénuphars : un pour chaque sujet maîtrisé",
+      "pond_other": "Un étang avec un capybara et {{count}} nénuphars : un pour chaque sujet maîtrisé",
+      "topics_one": "{{count}} sujet",
+      "topics_many": "{{count}} sujets",
+      "topics_other": "{{count}} sujets",
+      "masters": "Sujets maîtrisés",
+      "studying_one": "Étudie maintenant : {{names}}",
+      "studying_many": "Étudient maintenant : {{names}}",
+      "studying_other": "Étudient maintenant : {{names}}",
+      "shows": {
+        "mastery": {
+          "label": "Montrer mes sujets maîtrisés",
+          "line": "Les autres voient ton étang et combien de sujets tu maîtrises dans chaque parcours. Les parcours ajoutés plus tard apparaîtront aussi."
+        },
+        "company": {
+          "label": "Étudier ensemble",
+          "line": "Les personnes qui l'activent aussi voient quand tu es sur un exercice, et tu les vois. Jamais lequel."
+        }
+      },
+      "year": {
+        "title": "Ton année {{year}}",
+        "little": "Il y a encore trop peu à raconter.",
+        "exercises_one": "{{count}} exercice",
+        "exercises_many": "{{count}} exercices",
+        "exercises_other": "{{count}} exercices",
+        "minutes": "{{time}} d'étude",
+        "topics_one": "{{count}} sujet maîtrisé",
+        "topics_many": "{{count}} sujets maîtrisés",
+        "topics_other": "{{count}} sujets maîtrisés",
+        "courses_one": "{{count}} cours terminé",
+        "courses_many": "{{count}} cours terminés",
+        "courses_other": "{{count}} cours terminés",
+        "week": "La semaine où tu as le plus étudié",
+        "worked": "Le sujet qui t'a demandé le plus d'exercices",
+        "back": "Retour",
+        "next": "Suivant",
+        "home": "Exercices"
       }
     }
   }

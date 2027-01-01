@@ -8,7 +8,7 @@ import { useCurriculum, useCurriculumProgress } from "../curriculum/useCurriculu
 import { coursesDone, topicsMastered } from "../lib/earned";
 import { COLORS, trackColor } from "../lib/trackColor";
 
-const PHONE = "(max-width: 700px)";
+const PHONE = "(max-width: 44em)";
 
 /** The student's own pond: a lily pad for each topic mastered, and the capybara, which grows with the courses finished. */
 export function Pond() {

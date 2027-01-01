@@ -122,11 +122,45 @@
         "final": "Quello che hai scritto non si può recuperare."
       },
       "capybara": {
-        "calm": "Un capibara che riposa nell'acqua",
         "bird": "Un capibara che sonnecchia nell'acqua, con un uccellino sulla testa",
-        "orange": "Un capibara nell'acqua, con un'arancia che gli cade sulla testa",
+        "book": "Un capibara che legge un libro portato da un altro",
+        "box": "Un capibara accanto a una scatola aperta",
+        "bye": "Un capibara che saluta e scompare sott'acqua",
+        "calm": "Un capibara che riposa nell'acqua",
+        "courier": "Un uccellino che porta una busta",
+        "dive": "Un capibara sott'acqua, con fuori solo gli occhi e le orecchie",
+        "drain": "Un capibara che aspetta che la sua pozza si riempia",
+        "dressed": "Un capibara vestito per oggi",
+        "dusk": "Un capibara nell'acqua, accanto a una lanterna che si accende",
+        "ears": "Un capibara con le orecchie sott'acqua",
+        "family": "Piccoli capibara che passano nuotando davanti a uno più grande",
+        "fishing": "Un capibara che mette l'ultima carta nel suo cesto",
+        "headband": "Un capibara con una fascia sulla testa",
+        "headphones": "Un capibara nell'acqua con le cuffie",
+        "heads": "Altri capibara che spuntano dall'acqua",
+        "leap": "Un capibara che salta sulla pietra successiva",
+        "leaves": "Un capibara addormentato sotto delle foglie, che se le scrolla di dosso",
+        "log": "Un capibara accanto a un tronco che galleggia",
+        "look": "Un capibara nell'acqua che si guarda intorno",
+        "map": "Un capibara che non capisce la sua mappa",
         "nap": "Un capibara che dorme nell'acqua",
-        "dive": "Un capibara sott'acqua, con fuori solo gli occhi e le orecchie"
+        "orange": "Un capibara nell'acqua, con un'arancia che gli cade sulla testa",
+        "paddles": "Un capibara che nuota mentre aspetta",
+        "paints": "Un capibara che dipinge l'acqua",
+        "paw": "Un capibara che prova l'acqua con la zampa",
+        "pond": "Un capibara nel suo stagno",
+        "postcard": "Un capibara nel suo stagno",
+        "raft": "Un capibara accanto a una zattera",
+        "reeds": "Un capibara che esce dalle canne",
+        "stones": "Un capibara accanto a un sentiero di sassi nell'acqua",
+        "sun": "Un capibara che prende il sole",
+        "swim": "Un capibara che nuota sulla mappa",
+        "together": "Diversi capibara nello stesso fiume",
+        "week": "Un capibara tra le arance della settimana",
+        "writes": "Un capibara che scrive su un foglio",
+        "year": "Un capibara che scende lungo un fiume",
+        "touch": "Tocca il capibara",
+        "give": "Dagli un'arancia"
       },
       "rest": {
         "over": "La tua pausa è finita",
@@ -164,6 +198,49 @@
         "finished_other": "corsi completati",
         "save": "Salva",
         "failed": "Non è stato possibile salvare l'immagine."
+      },
+      "unsent_one": "{{count}} file non ancora inviato",
+      "unsent_many": "{{count}} file non ancora inviati",
+      "unsent_other": "{{count}} file non ancora inviati",
+      "manualLeft": "Il punto in cui eri",
+      "pond_one": "Uno stagno con un capibara e {{count}} ninfea: una per ogni argomento acquisito",
+      "pond_many": "Uno stagno con un capibara e {{count}} ninfee: una per ogni argomento acquisito",
+      "pond_other": "Uno stagno con un capibara e {{count}} ninfee: una per ogni argomento acquisito",
+      "topics_one": "{{count}} argomento",
+      "topics_many": "{{count}} argomenti",
+      "topics_other": "{{count}} argomenti",
+      "masters": "Argomenti acquisiti",
+      "studying_one": "Studia ora: {{names}}",
+      "studying_many": "Studiano ora: {{names}}",
+      "studying_other": "Studiano ora: {{names}}",
+      "shows": {
+        "mastery": {
+          "label": "Mostra gli argomenti che ho acquisito",
+          "line": "Gli altri vedono il tuo stagno e quanti argomenti hai acquisito in ogni percorso. Compariranno anche i percorsi che aggiungerai in seguito."
+        },
+        "company": {
+          "label": "Studiare insieme",
+          "line": "Chi lo attiva a sua volta vede quando sei in un esercizio, e tu vedi loro. Mai in quale."
+        }
+      },
+      "year": {
+        "title": "Il tuo {{year}}",
+        "little": "C'è ancora troppo poco da raccontare.",
+        "exercises_one": "{{count}} esercizio",
+        "exercises_many": "{{count}} esercizi",
+        "exercises_other": "{{count}} esercizi",
+        "minutes": "{{time}} di studio",
+        "topics_one": "{{count}} argomento acquisito",
+        "topics_many": "{{count}} argomenti acquisiti",
+        "topics_other": "{{count}} argomenti acquisiti",
+        "courses_one": "{{count}} corso completato",
+        "courses_many": "{{count}} corsi completati",
+        "courses_other": "{{count}} corsi completati",
+        "week": "La settimana in cui hai studiato di più",
+        "worked": "L'argomento che ha richiesto più esercizi",
+        "back": "Indietro",
+        "next": "Avanti",
+        "home": "Esercizi"
       }
     }
   }

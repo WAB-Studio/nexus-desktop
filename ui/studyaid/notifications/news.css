@@ -49,6 +49,9 @@
   flex: none;
   align-self: center;
   margin-inline: 0;
+}
+
+.news-head svg {
   overflow: visible;
 }
 

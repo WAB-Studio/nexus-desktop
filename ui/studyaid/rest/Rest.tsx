@@ -8,6 +8,7 @@ import { tellBreak } from "../../api/studyaidRest";
 import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
 import { Skeleton } from "../../common/Skeleton";
+import { useMedia } from "../../common/useMedia";
 import { Capybara } from "../capybara/Capybara";
 import { api } from "../data/client";
 import { mmss } from "../lib/time";
@@ -34,8 +35,12 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
     enabled: asks,
     staleTime: Infinity,
   });
-  /** The bird came, and has not flown off yet. */
+  /** The bird came, and has not flown off yet; the orange fell, and the water took it. */
   const [bird, setBird] = useState(false);
+  const [orange, setOrange] = useState(false);
+  const night = useMedia("(prefers-color-scheme: dark)");
+  const [dark, setDark] = useState(night);
+  const [dusk, setDusk] = useState(false);
   const now = useNow(asks && ends !== null);
   const title = useRef<HTMLHeadingElement>(null);
   const resting = asks && ends !== null;
@@ -63,7 +68,12 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
   const suggestion = ends === null && advice?.suggest ? advice : null;
   const left = Math.max(0, (ends ?? 0) - now);
   if (left > 0 && !bird) setBird(true);
-  const scene = suggestion ? (suggestion.stopForToday ? "nap" : "calm") : bird ? "bird" : "orange";
+  const scene = suggestion ? (suggestion.stopForToday ? "nap" : "calm") : bird ? "bird" : orange ? "look" : "orange";
+  // The theme goes dark over one that has nothing else on: the lantern is lit in front of it.
+  if (night !== dark) {
+    setDark(night);
+    setDusk(night && (scene === "calm" || scene === "look"));
+  }
   return (
     <div className="rest">
       <Link to="/" className="rest-back" title={t("page.back", { ns: "exercise" })}>
@@ -72,10 +82,15 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
       </Link>
       <div className="rest-center rise-list">
         <Capybara
-          scene={scene}
-          label={t(`studyaid.view.capybara.${scene}`, { ns: "translation" })}
+          scene={dusk ? "dusk" : scene}
           phase={scene === "nap" ? "asleep" : left > 0 ? "doze" : undefined}
-          onEnd={() => setBird(false)}
+          onEnd={() => {
+            if (dusk) setDusk(false);
+            else if (scene === "bird") setBird(false);
+            else if (scene === "orange") setOrange(true);
+          }}
+          touch={scene === "bird" ? t("studyaid.view.capybara.touch", { ns: "translation" }) : undefined}
+          daylight
         />
         <h1 ref={title} tabIndex={-1} aria-live="polite">
           {suggestion ? t(suggestion.stopForToday ? "rest.doneForToday" : "rest.breakTime") : t(left > 0 ? "rest.onBreak" : "rest.ready")}

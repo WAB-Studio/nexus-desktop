@@ -5,7 +5,13 @@ import { I18nextProvider } from "react-i18next";
 import { expect, test, vi } from "vitest";
 import en from "../../i18n/en/studyaid.json";
 import i18n from "../i18n";
+import { useWhatsNew } from "./useWhatsNew";
 import { WhatsNew } from "./WhatsNew";
+
+function News() {
+  const { lines, close } = useWhatsNew();
+  return <WhatsNew lines={lines} brought={false} onClose={close} />;
+}
 
 test("a version's news show until they are closed, and one without lines shows nothing", async () => {
   await i18n.changeLanguage("en");
@@ -21,7 +27,7 @@ test("a version's news show until they are closed, and one without lines shows n
     asked.mockClear();
     render(
       <I18nextProvider i18n={i18n}>
-        <WhatsNew onClosed={() => {}} />
+        <News />
       </I18nextProvider>,
     );
     return waitFor(() => expect(asked).toHaveBeenCalledWith("studyaid_whats_new"));

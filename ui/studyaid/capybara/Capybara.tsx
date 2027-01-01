@@ -201,22 +201,17 @@ export function Capybara<S extends SceneName>(props: Props<S>) {
     };
   }, [loaded, scene, from, stillPhase, night, motionless, uid, priority, ended, waitsIn]);
 
-  const drawing = (
-    <svg
-      ref={svg}
-      viewBox={loaded?.scene.viewBox ?? "128 130 800 655"}
-      className="capybara"
-      data-hidden={(waiting === "nothing" && !shown) || undefined}
-      role={label && "img"}
-      aria-label={label}
-      aria-hidden={!label}
-    />
-  );
-  // With reduced motion a touch would do nothing.
-  if (!touch || motionless) return drawing;
   return (
-    <Button className="capybara-touch" aria-label={touch} onClick={() => onTouch.current?.()}>
-      {drawing}
-    </Button>
+    <div className="capybara" data-hidden={(waiting === "nothing" && !shown) || undefined}>
+      <svg
+        ref={svg}
+        viewBox={loaded?.scene.viewBox ?? "128 130 800 655"}
+        role={label && "img"}
+        aria-label={label || undefined}
+        aria-hidden={!label}
+      />
+      {/* With reduced motion a touch would do nothing. */}
+      {touch && !motionless && <Button className="capybara-touch" aria-label={touch} onClick={() => onTouch.current?.()} />}
+    </div>
   );
 }

@@ -54,7 +54,7 @@ const dayOf = (date: Date) => [date.getFullYear(), date.getMonth() + 1, date.get
 
 function River({ year, facts }: { year: number; facts: YearFacts }) {
   const { t } = useTranslation("translation", { keyPrefix: "studyaid.view.year" });
-  const wide = useMedia("(min-width: 800px)");
+  const wide = useMedia("(min-width: 50em)");
   const stops = stopsOf(t, year, facts);
   /** Where it is, and the way it goes there: down the river, or at once. */
   const [{ at, from }, setPlace] = useState<{ at: number; from?: string }>({ at: 0 });

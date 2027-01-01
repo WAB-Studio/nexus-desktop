@@ -16,6 +16,7 @@ import { api } from "../data/client";
 import { PublishPath } from "../paths/PublishPath";
 import { Cover } from "./Art";
 import { ArtDialog, useDrawings } from "./ArtDialog";
+import { CameOut } from "./CameOut";
 import { Person } from "./CommunityPage";
 import { PathCard, PathCards } from "./PathCards";
 import { Pond } from "./Pond";
@@ -28,17 +29,22 @@ import { Who } from "./Who";
 export default function MePage() {
   const { t } = useTranslation("community");
   const { data, error, refetch } = useMyCommunity();
+  const pond = (
+    <CameOut key="pond" on={data && !!data.profile?.on}>
+      <Pond />
+    </CameOut>
+  );
   if (data?.profile)
     return (
       <div className="view">
-        <Pond />
+        {pond}
         <Mine mine={data} profile={data.profile} />
         <Blocked people={data.blocked} />
       </div>
     );
   return (
     <div className="view">
-      <Pond />
+      {pond}
       <div className="view-header">
         <h1>{t("title")}</h1>
       </div>

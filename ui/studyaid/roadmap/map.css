@@ -129,6 +129,9 @@
 
 .map-swimmer > .capybara {
   width: 100%;
+}
+
+.map-swimmer svg {
   overflow: visible;
 }
 
