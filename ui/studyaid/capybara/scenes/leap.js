@@ -3,7 +3,7 @@ import { Capy, K } from "../rig";
 
 export default (() => {
   const { track: T, smooth, mix, clamp, parse, warp, rot } = K, { C, N, bez } = Capy, soft = bez(.37, 0, .63, 1), D = 8;
-  const STEP = 540, PAN = 130, FAR = 184, CROUCH = 3.45, OFF = 3.74, AIR = .8, ON = OFF + AIR, G = 1120, X0 = 474; // STEP: from one stone to the next; FAR: how much farther the next place starts, out of sight
+  const STEP = 540, PAN = 130, FAR = 360, CROUCH = 3.45, OFF = 3.74, AIR = .8, ON = OFF + AIR, G = 1120, X0 = 474; // STEP: from one stone to the next; FAR: how much farther the next place starts, out of sight
   const settle = (t, to, v, w, z) => { if (t <= 0) return 0; const q = w * Math.sqrt(1 - z * z), e = Math.exp(-z * w * t); return to * (1 - e * (Math.cos(q * t) + z * w / q * Math.sin(q * t))) + v / q * e * Math.sin(q * t); };
   const hermite = (t, a, b, x0, x1, v0, v1) => { const h = b - a, k = clamp((t - a) / h), k2 = k * k, k3 = k2 * k; return (2 * k3 - 3 * k2 + 1) * x0 + (k3 - 2 * k2 + k) * h * v0 + (3 * k2 - 2 * k3) * x1 + (k3 - k2) * h * v1; };
 
@@ -20,7 +20,7 @@ export default (() => {
   const view = t => T(t, [[.7, 0], [2.1, PAN, soft], [CROUCH + .08, PAN], [ON + .26, STEP, 'sine']]);
   const leaping = t => T(t, [[CROUCH - .35, 0], [OFF - .03, 1, soft], [ON + .5, 1], [ON + 1.7, 0, soft]]);
   const pitch = t => T(t, [[CROUCH - .6, 0], [CROUCH, 3, soft], [OFF, -13, soft], [OFF + .25, -11], [ON, 9, soft], [ON + .22, 6, soft], [ON + .7, 0, soft], [ON + 1.15, -5, soft], [ON + 1.9, 0, soft]]);
-  const sink = (t, i) => i ? settle(t - ON, 0, 110, 9, .5) : settle(t - OFF + .12, 0, 70, 9, .5); // how far each stone gives
+  const sink = (t, i) => i ? settle(t - ON, 0, 110, 9, .5) : settle(t - OFF + .12, 0, 70, 9, .5) + T(t, [[ON - .1, 0], [ON + 1, 110, soft]]); // how far each stone gives; the one it left goes under
 
   // Legs. A foot holds to its stone, flies with the body, and holds to the next.
   const TOP = 563, foot = (t, b, { stand, air, up, down }) => { const fly = T(t, air), go = smooth(up, up + .16, t), come = smooth(down - .2, down, t), w = [b[0] + fly[0], b[1] + fly[1]];
@@ -64,6 +64,7 @@ export default (() => {
       for (const n of Capy.PARTS) { const s = p.water.parts[n], off = i => ({ ...s, x: i * STEP + i * far - cam, opacity: s.opacity * seen[i] * (i === 0 && n === 'dash-3' ? far / FAR : 1) }); here[n] = off(late ? 0 : 1); p.water.parts[n] = off(late ? 1 : 0); }
       const at = Capy.draw($, p, night);
       if (!night) for (const n of Capy.PARTS) { const s = here[n], w = Capy.WATER[n], c = (w.left + w.right) / 2, e = $('far-' + n); e.setAttribute('d', K.str(Capy.waterPath(n, {}, x => p.water.wave(x + s.x), BARS))); e.setAttribute('transform', `translate(${(c + s.x).toFixed(2)} 0) scale(${s.scale.toFixed(4)} 1) translate(${-c} 0)`); e.setAttribute('opacity', s.opacity.toFixed(3)); }
+      if (!night) $('cutline').setAttribute('d', $('cutline').getAttribute('d').replace(/^/, 'M-900-900H60V621H-900ZM1000-900H1900V621H1000Z')); // the stones come and go beyond where the water's line cuts
       [0, 1].forEach(i => $('stone' + i).setAttribute('transform', `translate(${(X0 + i * (STEP + far) - cam - p.x).toFixed(2)} ${(621 + sink(t, i) - p.y).toFixed(2)})`));
       DROPS.forEach(([t0, x, y, vx, vy, r, T1], i) => { const u = clamp(t - t0, 0, T1), on = u > 0 && u < T1; $('drop' + i).setAttribute('transform', `translate(${(x + vx * u - cam - p.x).toFixed(2)} ${(y + vy * u + 750 * u * u - p.y).toFixed(2)}) rotate(${(Math.atan2(-vx, Math.abs(vy + 1500 * u) + 200) * 57.3 * (vy + 1500 * u < 0 ? -1 : 1)).toFixed(1)}) scale(${on ? r : 0})`); });
       for (const [n, L, hip, bend] of [['hind', HIND, [386, 508], -24], ['fore', FORE, [600, 520], 14]]) {

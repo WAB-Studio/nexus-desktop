@@ -20,8 +20,21 @@
   display: grid;
   gap: var(--space-4);
   justify-items: center;
+  width: 100%;
   margin: auto;
   text-align: center;
+}
+
+/* Twice as wide as tall, and never so tall that what is under it is out of sight. */
+.rest-center > .capybara {
+  --capybara-width: min(100%, 56rem, 100vh);
+  overflow: hidden;
+  aspect-ratio: 2;
+  border-radius: var(--radius-card);
+}
+
+.rest-center .capybara-touch {
+  border-radius: inherit;
 }
 
 .rest-center > :is(h1, p) {

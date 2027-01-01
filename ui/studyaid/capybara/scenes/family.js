@@ -4,7 +4,7 @@ import { Capy, K } from "../rig";
 
 export default (() => {
   const { track: T, smooth, mix, clamp, parse, warp, rot, str } = K, { C, N, bez, LAMPX } = Capy, soft = bez(.37, 0, .63, 1);
-  const LINE = 728, START = .5, IN = 60, STOP = 640, WAIT = 2; // LINE: their own waterline, nearer than its; STOP: where the last one waits
+  const LINE = 728, START = .5, IN = -210, STOP = 640, WAIT = 2; // LINE: their own waterline, nearer than its; IN: where the first one starts, out of the widest frame; STOP: where the last one waits
   // A pup at its own waterline, facing right: head (it can turn by itself), back and a little rump. 0 is the middle of its body.
   const PUP = parse('M8-89C12-91.500 17-92.500 24-92.500H52C63-92.500 70-85 70-74V-55C70-44 63-38 53-38H47C41-38 37-34 37-28V16H-66V2C-66-14-54-28-38-35C-28-40-16-43-7-43C-8-56-6-66-3-72C-13-74-16-86-9-93C-3-99 6-97 8-89Z', 2);
   const E = parse('M28-79.5H46A2.8 2.8 0 0 1 46-73.9H28A2.8 2.8 0 0 1 28-79.5Z'), NECK = [18, -46], headOf = ([x, y]) => smooth(.25, .75, ((x + 20) * .35 + (-34 - y)) / 46);
@@ -13,7 +13,7 @@ export default (() => {
   const throat = p => { const f = Capy.local({ ...p, map: null }); return (q, w) => { const m = f(q, w); if (w === undefined) m[0] += (q[0] - m[0]) * smooth(600, 645, q[0]) * smooth(725, 664, q[0]) * smooth(430, 462, q[1]); return m; }; };
   const make = units => {
     const n = clamp(Math.round(units), 2, 8), gap = n > 5 ? 142 : 160, SPEED = 180 + 8 * n, first = i => IN - gap * i, last = n - 1, cruise = (i, t) => first(i) + SPEED * (t - START);
-    const HALT = START + (STOP - first(last)) / SPEED, GO = HALT + WAIT, END = GO + 2.1, D = Math.ceil((END + 1) * 2) / 2, beat = D / Math.round(D / 4);
+    const HALT = START + (STOP - first(last)) / SPEED, GO = HALT + WAIT, END = GO + 2.6, D = Math.ceil((END + 1) * 2) / 2, beat = D / Math.round(D / 4);
     // The last one slows down, waits, and hurries off.
     const lag = t => { const a = HALT - .5, b = HALT + .5; if (t < a) return cruise(last, t); if (t < b) { const u = t - a; return cruise(last, a) + SPEED * (u - u * u / 2); } if (t < GO) return STOP; const u = t - GO; return STOP + (u < .6 ? 250 * u * u : 90 + 300 * (u - .6)); };
     const where = (i, t) => i === last ? lag(t) : cruise(i, t);
@@ -30,7 +30,7 @@ export default (() => {
         p.water.wave = X => 5 * Math.min(1, Array.from({ length: n }, (_, i) => Math.exp(-(((X - where(i, t)) / 75) ** 2))).reduce((a, b) => a + b)) * smooth(D, D - .5, t);
         const busy = smooth(START + .2, START + 1.2, t) * smooth(GO + 2.4, GO + 1.2, t), W = p.water.parts; W['ripple-2'].opacity = mix(W['ripple-2'].opacity, .28, busy); for (const m of ['dash-1', 'dash-2']) W[m].opacity = mix(W[m].opacity, 1, busy); W['dash-2'].left = -20 * busy;
         Capy.draw($, p, night);
-        for (let i = 0; i < n; i++) { const id = m => $('pup' + i + m), x = Math.min(where(i, t) + (i === last ? 0 : 7 * Math.sin(2 * Math.PI * (t / 2.3 + i * .41))), 1120), still = i === last ? T(t, [[HALT - .4, 0], [HALT + .4, 1, soft], [GO - .15, 1], [GO + .25, 0, soft]]) : 0;
+        for (let i = 0; i < n; i++) { const id = m => $('pup' + i + m), x = Math.min(where(i, t) + (i === last ? 0 : 7 * Math.sin(2 * Math.PI * (t / 2.3 + i * .41))), 1300), still = i === last ? T(t, [[HALT - .4, 0], [HALT + .4, 1, soft], [GO - .15, 1], [GO + .25, 0, soft]]) : 0;
           const [s, low, look] = WAYS[i === last ? 0 : i % WAYS.length], ph = t / .9 + i * .37, stroke = Math.sin(2 * Math.PI * ph) * (1 - .8 * still), up = i === last ? T(t, [[HALT + .2, 0], [HALT + .8, 1, soft], [GO - .2, 1], [GO + .2, -.25, soft], [GO + .8, 0, soft]]) : 0;
           const nod = -17 * up + 2.6 * stroke + look * smooth(-.6, .8, Math.sin(t * 1.3 + i * 2));
           id('').setAttribute('transform', `translate(${x.toFixed(2)} ${(LINE + p.water.wave(x) * .3).toFixed(2)}) scale(${s.toFixed(3)})`);

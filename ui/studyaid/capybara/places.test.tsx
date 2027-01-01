@@ -59,7 +59,7 @@ const end = () => fireEvent.click(screen.getByTestId("scene"));
 const rest = (n: number) => {
   cleanup();
   queryClient.clear();
-  vi.spyOn(Math, "random").mockReturnValue((n + 0.5) / 15);
+  vi.spyOn(Math, "random").mockReturnValue((n + 0.5) / 14);
   serve({ "/api/rest-advice?exercise=loops": { suggest: false, breakUntil: new Date(Date.now() + 60_000).toISOString() } });
   render(within(<Rest exercise={{ id: "loops", status: "pending" } as Exercise}>The exercise</Rest>));
   return screen.findByRole("timer");
@@ -111,7 +111,10 @@ test("a break is the same one while it lasts and another the next time, and what
   await rest(0);
   expect(scene()).toBe("book");
   end();
-  expect(scene()).toBe("look about");
+  expect(scene()).toBe("look");
+  // After a while it does it again.
+  end();
+  expect(scene()).toBe("book");
   await over();
   await rest(3);
   expect(scene()).toBe("headband worn");

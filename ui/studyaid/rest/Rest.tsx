@@ -37,12 +37,16 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
     enabled: asks,
     staleTime: Infinity,
   });
-  /** What the capybara does in the break. */
+  /** What was drawn for the break, and what the capybara does now. */
+  const [drawn, setDrawn] = useState<ReturnType<typeof breakScene>>();
   const [scene, setScene] = useState<SceneName>();
-  const [wears] = useState(() => (Math.random() < 0.5 ? "glasses" : "scarf"));
   useEffect(() => {
-    if (ends !== null && !scene) setScene(breakScene(ends));
-  }, [ends, scene]);
+    if (ends === null || drawn) return;
+    const own = breakScene(ends);
+    setDrawn(own);
+    setScene(own.scene);
+  }, [ends, drawn]);
+  const motionless = useMedia("(prefers-reduced-motion: reduce)");
   const night = useMedia("(prefers-color-scheme: dark)");
   const [dark, setDark] = useState(night);
   const [dusk, setDusk] = useState(false);
@@ -72,6 +76,8 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
   };
   const suggestion = ends === null && advice?.suggest ? advice : null;
   const left = Math.max(0, (ends ?? 0) - now);
+  // Motionless, a scene ends as it begins: it stays looking about, and does not go round.
+  const waits = scene && (WAYS[scene]?.waits ?? (scene === "look" && motionless ? "about" : undefined));
   const offer = suggestion?.stopForToday ? "nap" : "calm";
   // The theme goes dark over one that has nothing else on: the lantern is lit in front of it.
   if (night !== dark) {
@@ -89,16 +95,18 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
           // The break's comes in anew: it may begin under the water.
           key={scene && "break"}
           scene={dusk ? "dusk" : (scene ?? offer)}
-          of={scene === "dressed" ? wears : undefined}
-          phase={dusk ? undefined : !scene ? (offer === "nap" ? "asleep" : undefined) : left > 0 ? WAYS[scene]?.waits : undefined}
+          of={scene === "dressed" ? drawn?.wears : undefined}
+          phase={dusk ? undefined : !scene ? (offer === "nap" ? "asleep" : undefined) : left > 0 ? waits : undefined}
           onEnd={() => {
             if (dusk) return setDusk(false);
             // What they touched goes with it.
             if (document.activeElement?.closest(".capybara")) title.current!.focus();
-            if (scene) setScene(WAYS[scene]!.next);
+            // Between one time and the next it only looks about.
+            if (scene) setScene(scene === "look" && left > 0 ? drawn!.scene : WAYS[scene]!.next);
           }}
           touch={scene === "bird"}
           daylight
+          fills="-127 130 1310 655"
         />
         <h1 ref={title} tabIndex={-1} aria-live="polite">
           {suggestion ? t(suggestion.stopForToday ? "rest.doneForToday" : "rest.breakTime") : t(left > 0 ? "rest.onBreak" : "rest.ready")}
