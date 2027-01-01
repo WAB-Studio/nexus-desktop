@@ -61,20 +61,17 @@ test.each([
   { shown: false, click: false },
   { shown: false, click: true },
   { shown: true, click: false },
-])("publishing sends how the track is worked only when it is checked, as it was the last time ($shown, $click)", async ({ shown, click }) => {
+])("what a published path says is changed after reading it, and its goal may be empty ($shown, $click)", async ({ shown, click }) => {
   draft = { ...DRAFT, approachShown: shown };
   const onClose = vi.fn();
   show(<PublishPath track="sql" onClose={onClose} />);
-  // Nothing goes without a goal for others.
-  const publish = await screen.findByRole<HTMLButtonElement>("button", { name: "Publish" });
-  expect(publish.disabled).toBe(true);
-  fireEvent.change(screen.getByRole("textbox", { name: "Public goal" }), { target: { value: "Pass interviews" } });
+  const save = await screen.findByRole("button", { name: "Save" });
   // It is read whole before it is included.
   screen.getByText(DRAFT.approach);
   if (click) fireEvent.click(screen.getByRole("checkbox"));
-  fireEvent.click(publish);
+  fireEvent.click(save);
   await waitFor(() => expect(onClose).toHaveBeenCalled());
-  expect(sent).toEqual([{ goal: "Pass interviews", approach: shown || click }]);
+  expect(sent).toEqual([{ goal: "", approach: shown || click }]);
 });
 
 test("an adapted path shows each topic with what was done and why, and waits for Apply with auto-apply on", async () => {

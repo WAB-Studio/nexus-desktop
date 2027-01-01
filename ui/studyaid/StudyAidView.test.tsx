@@ -5,7 +5,7 @@ import type { Channel } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { I18nextProvider } from "react-i18next";
-import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import { afterEach, expect, test } from "vitest";
 import type { LogEntry } from "studyaid-client/activity-log";
 import { CATALOGS } from "studyaid-client/catalogs";
 import { LOCALE_IDS, type Locale } from "studyaid-client/i18n";
@@ -19,9 +19,6 @@ import { LiveProvider } from "./data/live";
 import { queryClient } from "./data/query";
 import i18n from "./i18n";
 
-beforeAll(() => {
-  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
-});
 afterEach(() => {
   cleanup();
   queryClient.clear();

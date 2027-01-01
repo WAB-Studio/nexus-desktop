@@ -65,6 +65,9 @@ pub struct Settings {
     /// RF-47: the notification kinds switched off and the tray's mute.
     pub notifications: NotificationSettings,
     pub study: StudySettings,
+    pub break_notice: BreakNotice,
+    /// The version whose news of studyAid were closed (RF-34); a new Nexus begins with its own.
+    pub studyaid_news: Option<String>,
     /// RF-40: start with Windows was registered once by an installed build, or chosen by the person; until then
     /// the installed app registers it, even when a settings file came from an earlier or development build.
     pub autostart_decided: bool,
@@ -147,6 +150,26 @@ impl Default for StudySettings {
         Self {
             reminder: true,
             goals: true,
+        }
+    }
+}
+
+/// RF-34: the capybara that says on this screen that a break of studyAid's ended, and the hours it may come in: from
+/// `from` until `to`, which may be the next day's; the same hour twice is the whole day.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct BreakNotice {
+    pub on: bool,
+    pub from: u32,
+    pub to: u32,
+}
+
+impl Default for BreakNotice {
+    fn default() -> Self {
+        Self {
+            on: true,
+            from: 7,
+            to: 18,
         }
     }
 }

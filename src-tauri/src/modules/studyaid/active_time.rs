@@ -21,6 +21,8 @@ const IDLE: Duration = Duration::from_secs(3 * 60);
 const LOOK: Duration = Duration::from_secs(5);
 const SLEPT: Duration = Duration::from_secs(20);
 const SEND: Duration = Duration::from_secs(30);
+/// What is counted of a stay before its seconds say that the student is there now.
+const LIVE: Duration = Duration::from_secs(1);
 /// The server's `MAX_HEARTBEAT_SECONDS`.
 const MAX_SECONDS: u64 = 120;
 /// How far the PC's clock may be from where it should be before the page is told again.
@@ -66,12 +68,22 @@ struct State {
 
 struct Counting {
     exercise: String,
+    /// What is kept from before it is not of now.
+    from: Instant,
     /// The last report, the last look, and up to when it is counted.
     reported: Instant,
     looked: Instant,
     until: Instant,
     /// When the page was told it started, on both clocks.
     told: Moment,
+}
+
+impl State {
+    fn is_live(&self, exercise: &str) -> bool {
+        (self.counting.as_ref()).is_some_and(|c| {
+            c.exercise == exercise && c.until.saturating_duration_since(c.from) >= LIVE
+        })
+    }
 }
 
 impl Times {
@@ -126,6 +138,7 @@ impl Times {
                 self.stop(&mut state);
                 state.counting = Some(Counting {
                     exercise: exercise.into(),
+                    from: now.at,
                     reported: now.at,
                     looked: now.at,
                     until: now.at,
@@ -246,8 +259,13 @@ impl Times {
         if seconds == 0 {
             return Ok(false);
         }
+        let mut body = json!({ "seconds": seconds });
         {
             let mut state = self.now()?;
+            // The last of them are of this stay. Only these show the student as studying to others, if they chose so.
+            if time.millis / 1000 <= MAX_SECONDS && state.is_live(exercise) {
+                body["now"] = true.into();
+            }
             if let Some(time) = state.kept.get_mut(exercise) {
                 time.sending = seconds;
                 self.keep(&account, exercise, *time);
@@ -261,7 +279,7 @@ impl Times {
         let request = ApiRequest {
             method: Verb::Post,
             path: format!("{path}/activity"),
-            body: Some(json!({ "seconds": seconds })),
+            body: Some(body),
         };
         let answer = self.backend.send(&request).await;
         match answer.and_then(|reply| reply.accepted()?.json::<Recorded>()) {

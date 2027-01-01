@@ -9,7 +9,9 @@ use super::settings::Settings;
 /// 2: the backup to the person's Google Drive (RF-66).
 /// 3: studyAid's server (RF-34), Hugging Face and Tailscale; the bar's dictation through Deepgram (RF-06).
 /// 4: studyAid's public profile and published paths, seen by its other students (RF-34).
-pub const POLICY_VERSION: u32 = 4;
+/// 5: studyAid keeps the earlier conversations with the course designer and what it writes over (RF-34).
+/// 6: what a profile shows of the topics mastered, who is studying now, and the capybara's name (RF-34).
+pub const POLICY_VERSION: u32 = 6;
 
 /// The first policy a new Nexus asks which speech model to install with (`dictation::asks_for_model`).
 const ASKS_FOR_MODEL: u32 = 3;

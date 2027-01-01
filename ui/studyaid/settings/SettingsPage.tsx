@@ -8,11 +8,14 @@ import { Disclosure } from "../../common/Disclosure";
 import { Picker } from "../../common/Picker";
 import { RadioGroup } from "../../common/RadioGroup";
 import "../../settings/settings.css";
+import { Capybara } from "../capybara/Capybara";
 import { HoursForm } from "../curriculum/StudyHours";
 import { api, keys } from "../data/client";
 import { useStatus } from "../data/status";
 import { designerLink } from "../lib/roadmap";
 import { setSoundLevel, SOUND_LEVELS, useSoundLevel } from "../lib/sounds";
+import { BreakNoticeSetting } from "./BreakNoticeSetting";
+import { CapybaraName } from "./CapybaraName";
 import { Logs } from "./Logs";
 import { Profile } from "./Profile";
 import "./settings.css";
@@ -39,6 +42,8 @@ export default function SettingsPage() {
       <Card title={t("studyaid.view.cards.general", { ns: "translation" })}>
         <LanguageSetting />
         <Sounds />
+        {status && status.capybaraName !== undefined && <CapybaraName name={status.capybaraName ?? ""} />}
+        <BreakNoticeSetting />
       </Card>
       <Profile />
       <YourData />
@@ -115,10 +120,12 @@ function LanguageSetting() {
   );
 }
 
-/** How loud the news are; choosing one plays it. */
+/** How loud the news are; choosing one plays it, and the capybara hears it: loud, it stays under the water. */
 function Sounds() {
   const { t } = useTranslation("settings");
   const { say, said } = useSaved();
+  const level = useSoundLevel();
+  const [does, setDoes] = useState<"cover" | "uncover" | "sigh">();
   return (
     <div>
       <div className="study-setting-row">
@@ -128,13 +135,15 @@ function Sounds() {
       <RadioGroup
         inline
         label={t("sounds.label")}
-        value={useSoundLevel()}
+        value={level}
         choices={SOUND_LEVELS.map((value) => ({ value, label: t(`sounds.${value}`) }))}
-        onChange={(level) => {
-          setSoundLevel(level);
+        onChange={(next) => {
+          setDoes(next === "high" ? "cover" : level === "high" ? "uncover" : next === "off" ? "sigh" : undefined);
+          setSoundLevel(next);
           say();
         }}
       />
+      <Capybara scene="ears" from={does} phase={level === "high" ? "covered" : undefined} seen={!does} label="" />
     </div>
   );
 }

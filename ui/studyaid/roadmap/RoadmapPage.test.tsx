@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { mockIPC } from "@tauri-apps/api/mocks";
 import axe from "axe-core";
 import { StrictMode } from "react";
-import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, test } from "vitest";
 import type { Course, Curriculum, CurriculumAgentState, Topic, Track } from "studyaid-client/api";
 import { standInForLayers } from "../../common/browserLayers";
 import { queryClient } from "../data/query";
@@ -24,14 +24,13 @@ const course = (id: string, archived = false): Course => ({
   units: [{ id: `${id}-u`, name: `Unit ${id}`, goal: "", topics: [topic(`${id}-1`), topic(`${id}-2`, [`${id}-1`])] }],
 });
 const SYLLABUS: Curriculum = { tracks: ["a", "b", "old"].map(track), courses: [course("a"), course("b"), course("old", true)] };
-const IDLE = { transcript: [], proposal: null, profileProposal: null, habitProposal: null, busy: false, activity: [], interrupted: false, autoApply: false, weaknessReview: false };
+const IDLE = { transcript: [], proposal: null, profileProposal: null, habitProposal: null, busy: false, activity: [], interrupted: false, autoApply: false, weaknessReview: false, adapting: null };
 
 let designer: CurriculumAgentState;
 beforeAll(async () => {
   // The route's own import can take longer than a query waits, with the whole suite running.
   await import("./RoadmapPage");
   standInForLayers();
-  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 });
 beforeEach(async () => {
   designer = IDLE;

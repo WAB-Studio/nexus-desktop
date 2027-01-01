@@ -1,15 +1,24 @@
 import closeIcon from "@fluentui/svg-icons/icons/dismiss_16_regular.svg?raw";
+import { lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { closeNotice, notice, runNoticeAction } from "../api/notice";
 import { Icon } from "../common/Icon";
 import "./notice.css";
+
+const Peek = lazy(() => import("./Peek"));
 
 /** RF-69: a notification shown on another screen while the main one has a fullscreen game or a recording. The core
  * closes it after a few seconds; × closes it now, and a click does its only action. */
 export function Notice() {
   const { t } = useTranslation();
   if (!notice) return null;
-  const { title, body, action } = notice;
+  const { title, body, action, peek } = notice;
+  if (peek)
+    return (
+      <Suspense>
+        <Peek line={title} action={action} off={peek} />
+      </Suspense>
+    );
   const close = () => closeNotice().catch(() => {});
   const open = action ? () => runNoticeAction(action).finally(close) : undefined;
   return (

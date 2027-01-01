@@ -25,12 +25,16 @@ export const reviewed = ({ task, noun }: AppNotification) => {
 const exercise = (n: AppNotification) => (n.exerciseId ? `/exercises/${n.exerciseId}` : null);
 const openExercise = (n: AppNotification) => (n.exerciseId ? { label: tr("notifications.open"), to: `/exercises/${n.exerciseId}` } : null);
 
+const openArt = (n: AppNotification) => ({ label: tr("notifications.see"), to: `/me?art=${n.slot}` });
+
 export const TOASTS: Record<NotificationType, ToastSpec | null> = {
   work_reviewed: { tone: "success", title: reviewed, link: openExercise, shownOn: exercise },
   exercise_generated: { tone: "success", title: (n) => tr("notifications.exerciseReady", { title: n.title ?? n.exerciseId }), link: openExercise },
   generation_failed: { tone: "error", title: (n) => tr("notifications.generationFailed", { reason: firstLine(n.text) }) },
   syllabus_proposal: { tone: "info", title: () => tr("notifications.syllabusChange"), link: () => ({ label: tr("notifications.review"), to: designerLink() }), shownOn: () => "/roadmap" },
   task_failed: { tone: "error", title: (n) => tr("notifications.taskFailed", { reason: firstLine(n.text) }), link: openExercise },
+  art_drawn: { tone: "success", title: (n) => tr(`notifications.artDrawn.${n.slot}`), link: openArt },
+  art_failed: { tone: "error", title: (n) => firstLine(n.text), link: openArt },
   /** Debug mode only (the server sends it with STUDYAID_DEBUG). */
   error_logged: { tone: "error", title: (n) => firstLine(n.text) || tr("notifications.serverError") },
   // Quiet: the panel and the generation card show them.
@@ -50,6 +54,8 @@ export const NOTIFICATION_SOUNDS: Record<NotificationType, Sound | null> = {
   work_reviewed: "review",
   generation_failed: "error",
   task_failed: "error",
+  art_drawn: "ready",
+  art_failed: "error",
   // Quiet: steps along the way, or what the student did themselves.
   generation_started: null,
   generation_updated: null,

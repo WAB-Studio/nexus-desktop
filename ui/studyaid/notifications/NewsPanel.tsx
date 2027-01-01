@@ -1,8 +1,10 @@
 import type { TFunction } from "i18next";
-import { useId, type CSSProperties, type ReactNode } from "react";
+import { useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { AppNotification, NotificationType } from "studyaid-client/api";
+import { Capybara } from "../capybara/Capybara";
+import { useUnseen } from "../capybara/useUnseen";
 import { StudyMarkdown } from "../common/StudyMarkdown";
 import { useExercises } from "../home/useExercises";
 import { useLink, useNews } from "../data/live";
@@ -23,6 +25,8 @@ const TONES: Record<NotificationType, string | null> = {
   manual_writing: "warning",
   manual_written: "success",
   manual_failed: "danger",
+  art_drawn: "success",
+  art_failed: "danger",
   generation_updated: null,
   error_logged: null,
   language_changed: null,
@@ -56,6 +60,7 @@ function sentence(t: TFunction, news: AppNotification): ReactNode {
   if (type === "manual_written") return linked(t("notifications.manualReadyLink", { course, count: news.count }), `/manual/${track}/${level}`);
   if (type === "exercise_generated")
     return linked(t("notifications.exerciseReadyLink", { title: news.title ?? exerciseId }), `/exercises/${exerciseId}`);
+  if (type === "art_drawn") return <Link to={`/me?art=${news.slot}`}>{t(`notifications.artDrawn.${news.slot}`)}</Link>;
   return null;
 }
 
@@ -75,11 +80,17 @@ export function NewsPanel() {
   const { t } = useTranslation("settings");
   const id = useId();
   const items = listed(useNews().items);
+  const empty = items.length === 0;
   const { state, news } = useLink();
   const live = state === "up" && news !== false;
+  // The newest proposal, by when: the server counts its news from 1 again.
+  const proposal = items.find(({ type }) => type === "syllabus_proposal")?.ts;
+  const brought = useUnseen("courier", useMemo(() => (empty ? undefined : proposal ? [proposal] : []), [empty, proposal]));
+  // Its line may be drawn again, after a reconnection.
+  const [left, setLeft] = useState(false);
   // «5 min ago» goes on by itself.
   useNow(items.length > 0, 30_000);
-  if (items.length === 0) return null;
+  if (empty) return null;
   return (
     <section className="panel" aria-labelledby={id}>
       <div className="panel-header">
@@ -90,7 +101,7 @@ export function NewsPanel() {
       </div>
       <ul className="news rise-list">
         {items.map((news) => (
-          <News key={`${news.id} ${news.ts}`} news={news} />
+          <News key={`${news.id} ${news.ts}`} news={news} bird={brought.includes(news.ts) && <Capybara scene="courier" priority={-1} waiting="nothing" seen={left} onEnd={() => setLeft(true)} label="" />} />
         ))}
       </ul>
     </section>
@@ -100,7 +111,8 @@ export function NewsPanel() {
 /** `$…$` with something in it, neither a price nor two shell variables: outside its exercise nothing says if it writes maths. */
 const MATH = /\$(?!\d)[^$\n]+?(?<!\s)\$(?!\d)/;
 
-function News({ news }: { news: AppNotification }) {
+/** `bird`: it brought it now. */
+function News({ news, bird }: { news: AppNotification; bird: ReactNode }) {
   const { t } = useTranslation("settings");
   const { type, ts, exerciseId, track, text } = news;
   const said = sentence(t, news);
@@ -108,6 +120,7 @@ function News({ news }: { news: AppNotification }) {
   return (
     <li style={{ "--tone": `var(--color-${TONES[type]})` } as CSSProperties}>
       <div className="news-head">
+        {bird}
         <span className="news-label">{type === "work_reviewed" ? reviewed(news) : t(`notifications.label.${type}`)}</span>
         {!said && exerciseId && (
           <Link to={`/exercises/${exerciseId}`} className="news-exercise">

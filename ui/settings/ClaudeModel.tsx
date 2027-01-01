@@ -27,7 +27,7 @@ export function ClaudeModel(props: { label: string; value: string; onChange: (fa
       {...props}
       choices={models.map(({ family, version }) => {
         const name = t(`settings.models.${family}`, { defaultValue: family });
-        return { value: family, label: version ? t("settings.modelToday", { name, version }) : name };
+        return { value: family, label: version ? `${name} ${version}` : name };
       })}
     />
   );

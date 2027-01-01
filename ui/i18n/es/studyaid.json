@@ -55,6 +55,122 @@
       "discard": "Descartar",
       "ask": "¿Descartar «{{file}}»?",
       "final": "Lo que escribiste no se puede recuperar."
+    },
+    "capybara": {
+      "askName": "¿Cómo se llama el capibara?",
+      "bird": "Un capibara dormitando en el agua, con un pajarito en la cabeza",
+      "book": "Un capibara leyendo un libro que le trajo otro",
+      "box": "Un capibara junto a una caja abierta",
+      "bye": "Un capibara que se despide y se hunde en el agua",
+      "calm": "Un capibara descansando en el agua",
+      "courier": "Un pajarito que trae un sobre",
+      "dive": "Un capibara bajo el agua, solo con los ojos y las orejas afuera",
+      "drain": "Un capibara esperando a que se llene su poza",
+      "dressed": "Un capibara vestido para hoy",
+      "dusk": "Un capibara en el agua, junto a un farol que se enciende",
+      "ears": "Un capibara con las orejas bajo el agua",
+      "family": "Unos capibaras pequeños que pasan nadando junto a uno grande",
+      "fishing": "Un capibara guardando la última tarjeta en su canasta",
+      "headband": "Un capibara con una cinta en la cabeza",
+      "headphones": "Un capibara en el agua con audífonos puestos",
+      "heads": "Otros capibaras que se asoman del agua",
+      "leap": "Un capibara que salta a la siguiente piedra",
+      "leaves": "Un capibara dormido bajo unas hojas, que se las sacude",
+      "log": "Un capibara junto a un tronco que flota",
+      "look": "Un capibara mirando a su alrededor en el agua",
+      "map": "Un capibara que no entiende su mapa",
+      "nap": "Un capibara dormido en el agua",
+      "notNow": "Ahora no",
+      "orange": "Un capibara en el agua, con una naranja que le cae en la cabeza",
+      "paddles": "Un capibara nadando mientras espera",
+      "paints": "Un capibara pintando el agua",
+      "paw": "Un capibara probando el agua con la pata",
+      "pond": "Un capibara en su estanque",
+      "postcard": "Un capibara en su estanque",
+      "raft": "Un capibara junto a una balsa",
+      "reeds": "Un capibara saliendo de entre los juncos",
+      "stones": "Un capibara junto a un camino de piedras en el agua",
+      "sun": "Un capibara tomando el sol",
+      "swim": "Un capibara que nada por el mapa",
+      "together": "Varios capibaras en el mismo río",
+      "touchNamed": "Tocar a {{name}}",
+      "week": "Un capibara entre las naranjas de la semana",
+      "writes": "Un capibara escribiendo en una hoja",
+      "year": "Un capibara que baja por un río",
+      "touch": "Tocar al capibara",
+      "give": "Darle una naranja",
+      "name": "Nombre del capibara"
+    },
+    "rest": {
+      "over": "Se acabó tu descanso",
+      "off": "No mostrar más",
+      "notice": "Aviso al terminar el descanso",
+      "hours": "Horario del aviso",
+      "from": "Desde",
+      "to": "Hasta"
+    },
+    "limit": {
+      "today": "En pausa hasta las {{time}}: tu plan de Claude llegó a su límite de uso.",
+      "later": "En pausa hasta el {{day}} a las {{time}}: tu plan de Claude llegó a su límite de uso."
+    },
+    "whatsNew": {
+      "title": "Lo nuevo de studyAid",
+      "versions": {
+        "0.1.44": [
+          "El capibara ahora te acompaña por todo studyAid, y puedes ponerle nombre.",
+          "Tu perfil tiene su estanque, con un nenúfar por cada tema que dominas.",
+          "Otros pueden ver tu estanque y puedes estudiar con alguien: las dos cosas están apagadas hasta que las actives.",
+          "Tu año en studyAid en una página, del 15 de diciembre al 15 de enero, y una postal para copiar o guardar, en tu perfil.",
+          "A veces el capibara se asoma a tu pantalla, entre las 7:00 y las 18:00. Puedes apagarlo en Configuración o ahí mismo."
+        ]
+      }
+    },
+    "postcard": {
+      "title": "Postal",
+      "signature": "Firma",
+      "studies": "Estudiando",
+      "mastered_one": "tema dominado",
+      "mastered_other": "temas dominados",
+      "finished_one": "curso completado",
+      "finished_other": "cursos completados",
+      "save": "Guardar",
+      "failed": "No se pudo guardar la imagen."
+    },
+    "unsent_one": "{{count}} archivo sin enviar todavía",
+    "unsent_other": "{{count}} archivos sin enviar todavía",
+    "manualLeft": "Donde quedaste",
+    "pond_one": "Un estanque con un capibara y {{count}} nenúfar: uno por cada tema dominado",
+    "pond_other": "Un estanque con un capibara y {{count}} nenúfares: uno por cada tema dominado",
+    "topics_one": "{{count}} tema",
+    "topics_other": "{{count}} temas",
+    "masters": "Temas dominados",
+    "studying_one": "Estudia ahora: {{names}}",
+    "studying_other": "Estudian ahora: {{names}}",
+    "shows": {
+      "mastery": {
+        "label": "Mostrar mis temas dominados",
+        "line": "Los demás ven tu estanque y cuántos temas dominas en cada camino. Los caminos que agregues después también aparecerán."
+      },
+      "company": {
+        "label": "Estudiar juntos",
+        "line": "Quienes también lo activen ven cuándo estás en un ejercicio, y tú los ves a ellos. Nunca en cuál."
+      }
+    },
+    "year": {
+      "title": "Tu {{year}}",
+      "little": "Todavía hay muy poco que contar.",
+      "exercises_one": "{{count}} ejercicio",
+      "exercises_other": "{{count}} ejercicios",
+      "minutes": "{{time}} de estudio",
+      "topics_one": "{{count}} tema dominado",
+      "topics_other": "{{count}} temas dominados",
+      "courses_one": "{{count}} curso completado",
+      "courses_other": "{{count}} cursos completados",
+      "week": "La semana que más estudiaste",
+      "worked": "El tema que más ejercicios te tomó",
+      "back": "Atrás",
+      "next": "Siguiente",
+      "home": "Ejercicios"
     }
   },
   "quit": {

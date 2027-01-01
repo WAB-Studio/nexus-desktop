@@ -1,11 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { MAX_PUBLIC_GOAL, type PathDraft } from "studyaid-client/community";
 import { Button } from "../../common/Button";
 import { Dialog } from "../../common/Dialog";
-import { useKept } from "../../common/kept";
 import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
 import { TextBox } from "../../common/TextBox";
@@ -13,72 +11,52 @@ import { ActionError } from "../common/ActionError";
 import { api, keys } from "../data/client";
 import { isGone, unlessGone } from "./gone";
 import { PathContents } from "./PathContents";
+import { PathCounts } from "./PathCounts";
 import { PathLogo } from "./PathLogo";
+import { useMyChange } from "../people/useCommunity";
 import "./paths.css";
 
 /** What is there only once the dialog has loaded. */
 const focus = (control: HTMLElement | null) => control?.focus();
 
-/** Publishes a track, or takes a new copy of a published one, after showing all that others will see of it. */
+/** What a published path says to others: its goal and how it is worked, with all that they see. Saving takes it as it is now. */
 export function PublishPath({ track, onClose }: { track: string; onClose: () => void }) {
   const { t } = useTranslation(["paths", "common"]);
-  const queries = useQueryClient();
-  const me = useQuery({ queryKey: keys.myCommunity, queryFn: api.community });
   // Read anew each time it opens: what shows is what is published.
   const draft = useQuery({ queryKey: keys.pathDraft(track), queryFn: () => api.pathDraft(track), retry: unlessGone, gcTime: 0 });
-  const [written, setWritten] = useKept<string>(`studyaid.publish.${track}`);
+  const [written, setWritten] = useState<string>();
   const goal = written ?? draft.data?.goal ?? "";
   const [chosen, setChosen] = useState<boolean>();
   const approach = chosen ?? draft.data?.approachShown ?? false;
-  const publish = useMutation({
-    mutationFn: () => api.publishPath(track, { goal, approach }),
-    meta: { inlineError: true },
-    onSuccess: (mine) => {
-      queries.setQueryData(keys.myCommunity, mine);
-      void queries.invalidateQueries({ queryKey: keys.community });
-      onClose();
-    },
-  });
-
-  const failed = [me, draft].find((query) => query.error && !query.data);
-  const profileless = me.data?.profile === null;
-  const ready = me.data?.profile && draft.data;
-  const update = me.data?.tracks.some((each) => each.track === track && each.published);
+  const publish = useMyChange(() => api.publishPath(track, { goal, approach }), { inline: true, onDone: onClose });
   return (
     <Dialog
-      title={t(update ? "publish.updateTitle" : "publish.title")}
-      description={profileless ? t("publish.needsProfile") : ready && t("publish.never")}
-      size={profileless ? "default" : "wide"}
+      title={t("publish.title")}
+      description={draft.data && t("publish.never")}
+      size="wide"
       onClose={onClose}
       actions={
-        profileless ? (
-          <Link ref={focus} className="button button-primary" to="/me" onClick={onClose}>
-            {t("publish.makeProfile")}
-          </Link>
-        ) : (
-          ready && (
-            <>
-              <Button className="button" onClick={onClose}>
-                {t("common:cancel")}
-              </Button>
-              <Button className="button button-primary" disabled={!goal.trim()} pending={publish.isPending} onClick={() => publish.mutate()}>
-                {t(update ? "publish.update" : "publish.submit")}
-              </Button>
-            </>
-          )
+        draft.data && (
+          <>
+            <Button className="button" onClick={onClose}>
+              {t("common:cancel")}
+            </Button>
+            <Button className="button button-primary" pending={publish.isPending} onClick={() => publish.mutate()}>
+              {t("publish.save")}
+            </Button>
+          </>
         )
       }
     >
-      {profileless ? null : ready ? (
+      {draft.data ? (
         <div className="path-form">
-          {!me.data!.profile!.on && <p className="path-note">{t("publish.profileOff")}</p>}
           <Goal value={goal} onChange={setWritten} />
-          <Preview draft={ready} />
-          {ready.approach && <Approach text={ready.approach} included={approach} onChange={setChosen} />}
+          <Preview draft={draft.data} />
+          {draft.data.approach && <Approach text={draft.data.approach} included={approach} onChange={setChosen} />}
           {publish.error && <ActionError>{publish.error.message}</ActionError>}
         </div>
-      ) : failed ? (
-        <LoadError message={failed.error!.message} onRetry={isGone(failed.error) ? undefined : failed.refetch} />
+      ) : draft.error ? (
+        <LoadError message={draft.error.message} onRetry={isGone(draft.error) ? undefined : draft.refetch} />
       ) : (
         <Skeleton />
       )}
@@ -107,7 +85,7 @@ function Goal({ value, onChange }: { value: string; onChange: (goal: string) => 
 }
 
 function Preview({ draft }: { draft: PathDraft }) {
-  const { t } = useTranslation(["paths", "settings"]);
+  const { t } = useTranslation("paths");
   const id = useId();
   return (
     <section className="path-preview" aria-labelledby={id}>
@@ -117,7 +95,7 @@ function Preview({ draft }: { draft: PathDraft }) {
         <span>
           {draft.name}
           <span className="path-note">
-            {t("path.courses", { count: draft.courses.length })} · {t("settings:proposal.topics", { count: draft.topics })}
+            <PathCounts path={draft} />
           </span>
         </span>
       </p>

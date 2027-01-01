@@ -1,16 +1,22 @@
 import roadmapIcon from "@fluentui/svg-icons/icons/map_20_regular.svg?raw";
+import communityIcon from "@fluentui/svg-icons/icons/people_20_regular.svg?raw";
 import gearIcon from "@fluentui/svg-icons/icons/settings_20_regular.svg?raw";
 import exercisesIcon from "@fluentui/svg-icons/icons/task_list_ltr_20_regular.svg?raw";
+import { lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink } from "react-router";
 import logo from "../assets/logos/studyaid.svg";
 import { Icon } from "../common/Icon";
+import { useLogoState } from "./capybara/useLogoState";
 import { Avatar } from "./people/Art";
 import { useMyCommunity } from "./people/useCommunity";
+
+const LivingLogo = lazy(() => import("./capybara/LivingLogo"));
 
 const SECTIONS = [
   { to: "/", icon: exercisesIcon, label: "nav.exercises" },
   { to: "/roadmap", icon: roadmapIcon, label: "nav.roadmap" },
+  { to: "/people", icon: communityIcon, label: "nav.community" },
 ];
 
 export function Header() {
@@ -21,12 +27,14 @@ export function Header() {
   return (
     <header className="study-header">
       <Link to="/" className="study-brand" aria-label={name}>
-        <img className="logo" src={logo} alt="" />
+        <Suspense fallback={<img className="logo" src={logo} alt="" />}>
+          <LivingLogo state={useLogoState()} />
+        </Suspense>
         <span>{name}</span>
       </Link>
       <nav className="study-nav" aria-label={name}>
         {SECTIONS.map(({ to, icon, label }) => (
-          <NavLink key={to} to={to} end className="study-nav-link">
+          <NavLink key={to} to={to} end={to === "/"} className="study-nav-link">
             <Icon svg={icon} />
             {t(label)}
           </NavLink>

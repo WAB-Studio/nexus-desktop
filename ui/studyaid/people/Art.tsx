@@ -5,12 +5,13 @@ import { useMemo, type ReactNode } from "react";
 import { artErrors } from "studyaid-client/art";
 import { ArtBody, type Art, type ArtSlot, type PathCard } from "studyaid-client/community";
 import { Icon } from "../../common/Icon";
+import { Capybara } from "../capybara/Capybara";
 import { dataUri } from "../curriculum/CourseLogo";
 import "./people.css";
 import { MAP, transitMap } from "./transitMap";
 
 /** Its address for an `<img>`; null without one that may be shown. */
-function sourceOf(slot: ArtSlot, art: Art | null | undefined): string | null {
+export function sourceOf(slot: ArtSlot, art: Art | null | undefined): string | null {
   if (!art || !ArtBody.safeParse({ art }).success) return null;
   if (art.kind === "image") return art.src;
   return artErrors(slot, art.svg).length ? null : dataUri(art.svg);
@@ -18,7 +19,7 @@ function sourceOf(slot: ArtSlot, art: Art | null | undefined): string | null {
 
 const useSource = (slot: ArtSlot, art: Art | null | undefined) => useMemo(() => sourceOf(slot, art), [slot, art]);
 
-const initials = (name: string) =>
+export const initials = (name: string) =>
   name
     .split(/\s+/)
     .slice(0, 2)
@@ -56,19 +57,26 @@ export interface CoverOf {
   paths: Pick<PathCard, "name">[];
 }
 
-/** The banner with the avatar over its corner. `busy`: the one being drawn. */
-export function Cover({ of, busy, children }: { of: CoverOf; busy?: ArtSlot; children?: ReactNode }) {
+/** Over what is being drawn again. */
+const Painting = () => (
+  <div className="cover-busy">
+    <Capybara scene="paints" phase="paint" label="" />
+  </div>
+);
+
+/** The banner with the avatar over its corner. `busy`: the ones being drawn. */
+export function Cover({ of, busy = [], children }: { of: CoverOf; busy?: ArtSlot[]; children?: ReactNode }) {
   const banner = useSource("banner", of.banner);
   const names = useMemo(() => (of.paths.length ? of.paths.map(({ name }) => name) : [of.handle]), [of.paths, of.handle]);
   return (
     <div className="cover">
       <div aria-hidden className="cover-banner">
         {banner ? <img src={banner} alt="" draggable={false} /> : <TransitMap names={names} />}
-        {busy === "banner" && <span className="skeleton cover-busy" />}
+        {busy.includes("banner") && <Painting />}
       </div>
       <div className="cover-avatar">
         <Avatar name={of.name} avatar={of.avatar} />
-        {busy === "avatar" && <span className="skeleton cover-busy" />}
+        {busy.includes("avatar") && <Painting />}
       </div>
       {children}
     </div>

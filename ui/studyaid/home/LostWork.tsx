@@ -14,10 +14,13 @@ import { useUnsavedFiles } from "../exercise/files";
 import { useFileName } from "../exercise/useFileName";
 import { parseWork } from "../exercise/work/workFile";
 
+/** Of an exercise that is gone. */
+export const isLost = (file: UnsavedFile) => file.state === "refused" && unsavedError(file)?.status === 404;
+
 /** What the student wrote in an exercise that is gone, which the server takes no more: nowhere else shows it. */
 export const LostWork = () =>
   useUnsavedFiles()
-    .filter((file) => file.state === "refused" && unsavedError(file)?.status === 404)
+    .filter(isLost)
     .map((file) => <Lost key={`${file.exerciseId}/${file.path}`} file={file} />);
 
 function Lost({ file }: { file: UnsavedFile }) {

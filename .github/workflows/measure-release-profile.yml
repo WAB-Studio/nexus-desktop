@@ -18,6 +18,8 @@ jobs:
         include:
           - { profile: today, lto: "true", units: "1" }
           - { profile: thin, lto: "thin", units: "16" }
+          - { profile: none-16, lto: "false", units: "16" }
+          - { profile: none-64, lto: "false", units: "64" }
     name: ${{ matrix.profile }}
     env:
       CARGO_PROFILE_RELEASE_LTO: ${{ matrix.lto }}

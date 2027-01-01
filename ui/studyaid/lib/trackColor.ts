@@ -4,7 +4,7 @@
 import type { Curriculum } from "studyaid-client/api";
 
 /** Track colors by position (tokens.css, one set per theme). */
-const COLORS = [1, 2, 3, 4, 5, 6].map((n) => `var(--color-track-${n})`);
+export const COLORS = [1, 2, 3, 4, 5, 6].map((n) => `var(--color-track-${n})`);
 
 export const trackColor = (data: Curriculum, track: string) => COLORS[Math.max(0, data.tracks.findIndex((t) => t.id === track)) % COLORS.length]!;
 

@@ -1,6 +1,6 @@
 [package]
 name = "nexus"
-version = "0.1.40"
+version = "0.1.44"
 description = "Nexus Desktop"
 authors = ["WAB Studio"]
 license = "MIT"
@@ -86,6 +86,7 @@ webview2-com = "0.39"
 windows-core = "0.62"
 # One feature per line, so tasks adding Windows APIs don't collide on the same line.
 windows = { version = "0.62", features = [
+    "UI_Notifications",
     "Win32_Foundation",
     "Win32_Globalization",
     "Win32_Graphics_Dwm",

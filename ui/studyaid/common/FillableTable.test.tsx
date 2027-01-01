@@ -4,13 +4,12 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { Activity, useState } from "react";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, expect, test } from "vitest";
 import i18n from "../i18n";
 import { PartAnswerContext, usePartAnswer } from "./FillableTable";
 import { StudyMarkdown } from "./StudyMarkdown";
 
 beforeAll(() => {
-  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   return i18n.changeLanguage("en");
 });
 afterEach(cleanup);

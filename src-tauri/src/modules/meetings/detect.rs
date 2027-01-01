@@ -89,6 +89,19 @@ pub fn detect(snapshot: &AppSnapshot) -> Vec<DetectedMeeting> {
     found
 }
 
+/// Whether the person may be in a call, for what must never come up in one. Wider than `detect`, which names what would be
+/// recorded: any program but Nexus (`own`) that hears the microphone, or a call only listened to, which is a Meet window or
+/// a meeting app of its own among the `players` of sound. A browser that plays one is no sign: it may be music.
+pub fn maybe_in_call(snapshot: &AppSnapshot, players: &[u32], own: u32) -> bool {
+    let by_pid: HashMap<u32, &ProcessInfo> =
+        snapshot.processes.iter().map(|p| (p.pid, p)).collect();
+    snapshot.mic_users.iter().any(|&pid| pid != own)
+        || snapshot.windows.iter().any(|w| is_meet_call(&w.title))
+        || players
+            .iter()
+            .any(|&pid| app_root(pid, &by_pid).is_some_and(|(app, _)| app != MeetingApp::Meet))
+}
+
 /// Ticks in a row Discord must hold the microphone before it counts as a call.
 const DISCORD_STEADY_TICKS: u32 = 3;
 
@@ -138,4 +151,37 @@ fn app_root(pid: u32, by_pid: &HashMap<u32, &ProcessInfo>) -> Option<(MeetingApp
         .take_while(|p| MeetingApp::of(&p.name) == Some(app))
         .last()?;
     Some((app, root.pid))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ports::app_probe::WindowInfo;
+
+    #[test]
+    fn what_may_be_a_call_is_wider_than_what_is_recorded() {
+        const NEXUS: u32 = 7;
+        let program = |pid, name: &str| ProcessInfo {
+            pid,
+            parent: 0,
+            name: name.into(),
+        };
+        let quiet = AppSnapshot {
+            processes: vec![program(8, "chrome.exe"), program(9, "Zoom.exe")],
+            mic_users: vec![NEXUS],
+            ..AppSnapshot::default()
+        };
+        // Hey Nexus listens, and the browser plays music.
+        assert!(!maybe_in_call(&quiet, &[8], NEXUS));
+        assert!(maybe_in_call(&quiet, &[9], NEXUS), "only listened to");
+        let mut meet = quiet.clone();
+        meet.windows.push(WindowInfo {
+            pid: 8,
+            title: "Meet - abc-defg-hij".into(),
+        });
+        assert!(maybe_in_call(&meet, &[], NEXUS), "Meet, no microphone");
+        let mut unknown = quiet;
+        unknown.mic_users.push(12);
+        assert!(maybe_in_call(&unknown, &[], NEXUS), "an unknown program");
+    }
 }

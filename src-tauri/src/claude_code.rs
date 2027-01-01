@@ -1,5 +1,6 @@
-//! Keeps the PC's Claude Code up to date (RF-40), which only updates itself while it is open in a terminal: at Nexus's
-//! start and once a day, never while a meeting records or studyAid's agents work. A dev build does it only when asked.
+//! Keeps the PC's Claude Code up to date (RF-40), which only updates itself while it is open in a terminal: once
+//! Nexus has looked for its own update and every day, never while a meeting records or studyAid's agents work.
+//! A dev build does it only when asked.
 
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -12,15 +13,15 @@ use crate::adapters::claude::code::{self, Code, Model};
 use crate::modules::studyaid::flows;
 use crate::settings::{self, SettingsState};
 use crate::testing::TestMcp;
-use crate::updater::{UpdateError, recording};
+use crate::updater::{self, UpdateError, recording};
 
 /// `ClaudeCode`, whenever it changes.
 const CHANGED: &str = "claude-code-changed";
-/// After Nexus's own first check, whose install restarts it.
-const FIRST: Duration = Duration::from_secs(2 * 60);
 const EVERY: Duration = Duration::from_secs(24 * 60 * 60);
+/// After one that failed: the PC may just have started, with no network yet.
+const FAILED_RETRY: Duration = Duration::from_secs(60 * 60);
 /// How often it looks whether an update is due and nothing is in its way.
-const LOOK: Duration = Duration::from_secs(10 * 60);
+const LOOK: Duration = Duration::from_secs(60);
 
 /// What the model pickers and Settings › System › Updates show.
 #[derive(Debug, Clone, Serialize)]
@@ -48,14 +49,16 @@ pub fn setup(app: &App) {
     }
     let app = app.handle().clone();
     tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(FIRST).await;
-        let mut last: Option<Instant> = None;
+        // Nexus's own goes first: its install restarts Nexus, which would cut this one.
+        updater::looked(&app).await;
+        let mut last: Option<(Instant, bool)> = None;
         loop {
             let on = settings::consented(&app) && automatic(&app);
-            if due(on, busy(&app).is_some(), last.map(|at| at.elapsed())) {
-                last = Some(Instant::now());
+            let ago = last.map(|(at, worked)| (at.elapsed(), worked));
+            if due(on, busy(&app).is_some(), ago) {
                 // It is logged and shown where it fails.
-                let _ = update(&app).await;
+                let worked = update(&app).await.is_ok();
+                last = Some((Instant::now(), worked));
             }
             tokio::time::sleep(LOOK).await;
         }
@@ -68,9 +71,10 @@ pub fn automatic(app: &AppHandle) -> bool {
     settings.claude_auto_update.unwrap_or(true)
 }
 
-/// `last`: how long ago it was last tried, in this run of Nexus.
-pub fn due(on: bool, busy: bool, last: Option<Duration>) -> bool {
-    on && !busy && last.is_none_or(|ago| ago >= EVERY)
+/// `last`: how long ago it was last tried, in this run of Nexus, and whether it worked.
+pub fn due(on: bool, busy: bool, last: Option<(Duration, bool)>) -> bool {
+    let wait = |worked| if worked { EVERY } else { FAILED_RETRY };
+    on && !busy && last.is_none_or(|(ago, worked)| ago >= wait(worked))
 }
 
 /// What an update waits for.
@@ -82,6 +86,11 @@ fn busy(app: &AppHandle) -> Option<UpdateError> {
     } else {
         None
     }
+}
+
+/// Nexus's own install waits for it: the restart would cut it.
+pub(crate) fn updating(app: &AppHandle) -> bool {
+    now(app).updating
 }
 
 pub fn now(app: &AppHandle) -> ClaudeCode {

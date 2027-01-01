@@ -9,6 +9,7 @@ import { Icon } from "../../../common/Icon";
 import { LoadError } from "../../../common/LoadError";
 import { Skeleton } from "../../../common/Skeleton";
 import { TabPanel, Tabs } from "../../../common/Tabs";
+import { Capybara } from "../../capybara/Capybara";
 import { api, keys } from "../../data/client";
 import { afterRun, type RunView } from "../../lib/testRun";
 import { timeAgo } from "../../lib/time";
@@ -96,6 +97,11 @@ export default function TestsPanel() {
           )}
         </TabPanel>
         <TabPanel {...tab("output")} focusable={false}>
+          {run.position > 0 && !run.log && (
+            <div className="tests-queue">
+              <Capybara scene="paddles" phase="swim" />
+            </div>
+          )}
           <Log label={t("tests.tabs.output")} shown={view === "output"} text={run.log || nothing || ""} />
         </TabPanel>
         <TabPanel {...tab("terminal")} focusable={false}>

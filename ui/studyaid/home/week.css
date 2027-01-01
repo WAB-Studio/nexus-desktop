@@ -13,6 +13,20 @@
   color: var(--color-success);
 }
 
+.week-capybara {
+  margin-block-start: var(--space-3);
+}
+
+.week-oranges {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+}
+
+.week-oranges:focus {
+  outline: none;
+}
+
 .week-tracks {
   display: flex;
   flex-wrap: wrap;

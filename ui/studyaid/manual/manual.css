@@ -106,6 +106,12 @@
   text-transform: uppercase;
 }
 
+/* The line of text is its water. */
+.manual-left {
+  margin-inline-start: var(--space-2);
+  vertical-align: baseline;
+}
+
 .manual-pending {
   color: var(--color-text-faint);
   font-size: var(--font-size-sm);

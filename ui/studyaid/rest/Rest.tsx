@@ -1,16 +1,19 @@
 import backIcon from "@fluentui/svg-icons/icons/arrow_left_16_regular.svg?raw";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Exercise, RestAdvice } from "studyaid-client/api";
+import { tellBreak } from "../../api/studyaidRest";
 import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
 import { Skeleton } from "../../common/Skeleton";
+import { useMedia } from "../../common/useMedia";
+import { Capybara } from "../capybara/Capybara";
 import { api } from "../data/client";
 import { mmss } from "../lib/time";
 import { useNow } from "../lib/useNow";
-import { Capybara } from "./Capybara";
+import { NameIt } from "./NameIt";
 import "./rest.css";
 
 type Suggestion = Extract<RestAdvice, { suggest: true }>;
@@ -33,8 +36,20 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
     enabled: asks,
     staleTime: Infinity,
   });
+  /** The bird came, and has not flown off yet; the orange fell, and the water took it. */
+  const [bird, setBird] = useState(false);
+  const [orange, setOrange] = useState(false);
+  const night = useMedia("(prefers-color-scheme: dark)");
+  const [dark, setDark] = useState(night);
+  const [dusk, setDusk] = useState(false);
   const now = useNow(asks && ends !== null);
   const title = useRef<HTMLHeadingElement>(null);
+  const resting = asks && ends !== null;
+  useEffect(() => {
+    if (!resting) return;
+    const say = (key: string) => t(`studyaid.view.rest.${key}`, { ns: "translation" });
+    tellBreak({ exerciseId: exercise.id, ends, line: say("over"), off: say("off") });
+  }, [resting, ends, exercise.id, t]);
 
   if (!asks) return children;
   if (isPending) return <Skeleton shape="lines" />;
@@ -53,6 +68,13 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
   };
   const suggestion = ends === null && advice?.suggest ? advice : null;
   const left = Math.max(0, (ends ?? 0) - now);
+  if (left > 0 && !bird) setBird(true);
+  const scene = suggestion ? (suggestion.stopForToday ? "nap" : "calm") : bird ? "bird" : orange ? "look" : "orange";
+  // The theme goes dark over one that has nothing else on: the lantern is lit in front of it.
+  if (night !== dark) {
+    setDark(night);
+    setDusk(night && (scene === "calm" || scene === "look"));
+  }
   return (
     <div className="rest">
       <Link to="/" className="rest-back" title={t("page.back", { ns: "exercise" })}>
@@ -60,7 +82,21 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
         {t("studyaid.name", { ns: "translation" })}
       </Link>
       <div className="rest-center rise-list">
-        <Capybara mood={suggestion?.stopForToday ? "sleep" : left > 0 ? "break" : "idle"} />
+        <Capybara
+          scene={dusk ? "dusk" : scene}
+          phase={scene === "nap" ? "asleep" : left > 0 ? "doze" : undefined}
+          onEnd={() => {
+            if (dusk) setDusk(false);
+            else if (scene === "bird") {
+              // What they touched goes with it.
+              if (document.activeElement?.closest(".capybara")) title.current!.focus();
+              setBird(false);
+            }
+            else if (scene === "orange") setOrange(true);
+          }}
+          touch={scene === "bird"}
+          daylight
+        />
         <h1 ref={title} tabIndex={-1} aria-live="polite">
           {suggestion ? t(suggestion.stopForToday ? "rest.doneForToday" : "rest.breakTime") : t(left > 0 ? "rest.onBreak" : "rest.ready")}
         </h1>
@@ -87,9 +123,16 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
             ) : (
               <p className="rest-reason">{t("rest.waiting")}</p>
             )}
-            <Button className={left > 0 ? "button" : "button button-primary"} onClick={() => setPassed(true)}>
+            <Button
+              className={left > 0 ? "button" : "button button-primary"}
+              onClick={() => {
+                tellBreak(null);
+                setPassed(true);
+              }}
+            >
               {t("rest.startNow")}
             </Button>
+            <NameIt onDone={() => title.current?.focus()} />
           </>
         )}
       </div>
