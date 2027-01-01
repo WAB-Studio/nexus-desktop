@@ -230,9 +230,9 @@ export function markup(u: string, { back = "", worn = "", front = "", top = "" }
   return `<clipPath id="${u}-tile"><rect ${box} rx="96"/></clipPath><g clip-path="url(#${u}-tile)"><rect ${box} fill="${N.sky}"/><circle cx="${LAMPX}" cy="562" r="190" fill="${N.halo}"/>${flies}${animal}${front}<path id="${u}-sea" fill="${N.water}"/>${reflections}${lantern}${top}</g>`;
 }
 
-/** A bar as the waves and its own stretching leave it, before its scale and its shift. */
-export const waterPath = (part: Part, { x = 0, y = 0, left = 0, right = 0 }: Omit<Bar, "opacity">, wave: Pose["water"]["wave"]) => {
-  const { path, left: start, right: end, depth } = WATER[part];
+/** A bar (`bars`, other than the drawing's) as the waves and its own stretching leave it, before its scale and its shift. */
+export const waterPath = (part: Part, { x = 0, y = 0, left = 0, right = 0 }: Omit<Bar, "opacity">, wave: Pose["water"]["wave"], bars = WATER) => {
+  const { path, left: start, right: end, depth } = bars[part];
   return warp(path, ([px, py]) => {
     const e = smooth(start + 24, end - 24, px);
     const X = px + left * (1 - e) + right * e;

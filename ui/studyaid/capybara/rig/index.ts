@@ -23,8 +23,9 @@ export interface Scene {
   touches?: Record<string, number[]>;
   /** It begins by day also in the dark theme. */
   day?: boolean;
-  /** The same with so many things in it. */
-  of?: (count: number) => Scene;
+  /** The same with so many things in it, or drawn from something. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  of?: (from: any) => Scene;
   /** When it is not that of the whole animal. */
   viewBox?: string;
   /** Every id starts with `uid` and a hyphen. */
@@ -40,7 +41,7 @@ export type Daylight = typeof import("../scenes/day");
 export function stage(svg: SVGSVGElement, { markup, rig, day }: Scene, uid: string, night: boolean, daylight?: Daylight) {
   const light = night && !day ? undefined : daylight;
   const scene = markup(uid, night);
-  svg.innerHTML = light ? light.markup(uid, scene) : scene;
+  svg.innerHTML = light ? light.markup(uid, scene, svg.getAttribute("viewBox")!) : scene;
   const parts = new Map([...svg.querySelectorAll("[id]")].map((part) => [part.id.slice(uid.length + 1), part]));
   const $ = (name: string) => parts.get(name)!;
   const draw = rig($, night);

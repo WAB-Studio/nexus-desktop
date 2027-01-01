@@ -212,8 +212,21 @@ test("it looks at the mouse, not at a finger, and forgets one that no longer mov
   expect(head()).toBe(still);
 });
 
+test("told to, it leaves the phase it waits in at once, for another that it plays alone", async () => {
+  const onEnd = vi.fn();
+  const { rerender } = render(<Capybara scene="ears" phase="covered" label="capybara" onEnd={onEnd} />);
+  await load("ears");
+  await play(20);
+  expect(depth()).toBeGreaterThan(200);
+  rerender(<Capybara scene="ears" from="uncover" label="capybara" onEnd={onEnd} />);
+  await play(3.7);
+  expect(onEnd).toHaveBeenCalledOnce();
+  expect(frames.size).toBe(0);
+  expect(Math.abs(depth())).toBeLessThan(11);
+});
+
 /** The phases that are waited in. */
-const WAITS: Partial<Record<SceneName, string>> = { bird: "doze", dive: "under", drain: "wait", headphones: "worn", nap: "asleep", paddles: "swim", paints: "paint", writes: "write" };
+const WAITS: Partial<Record<SceneName, string>> = { bird: "doze", dive: "under", drain: "wait", ears: "covered", headphones: "worn", nap: "asleep", paddles: "swim", paints: "paint", sun: "bask", together: "float", writes: "write", year: "rest2" };
 
 // They are plain JavaScript: this is what checks them.
 test.each(Object.keys(SCENES) as SceneName[])("«%s» draws every moment, and repeats the phase it waits in without a jump", async (name) => {
@@ -226,6 +239,7 @@ test.each(Object.keys(SCENES) as SceneName[])("«%s» draws every moment, and re
       expect(svg.innerHTML).not.toMatch(/NaN|undefined|null/);
       // What is out of sight meanwhile is anywhere.
       const animal = svg.querySelector(scene.day ? "#c-d-float" : "#c-float")!;
+      if (!svg.querySelector('[id$="-body"]')) return (svg.innerHTML.match(/-?\d+\.\d+/g) ?? []).map(Number);
       const shapes = ["body", "eye"].map((part) => animal.querySelector(`[id$="-${part}"]`)!.getAttribute("d"));
       return ([animal.getAttribute("transform"), ...shapes].join(" ").match(/-?\d+\.\d+/g) ?? []).map(Number);
     };
