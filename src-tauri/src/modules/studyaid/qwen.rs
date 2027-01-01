@@ -31,7 +31,8 @@ pub struct QwenView {
     chosen: bool,
     /// Why Piper speaks for the rest of the session.
     failure: Option<String>,
-    downloading: bool,
+    /// The percent of the download under way.
+    downloading: Option<u8>,
 }
 
 pub fn view(app: &AppHandle) -> QwenView {
@@ -42,7 +43,7 @@ pub fn view(app: &AppHandle) -> QwenView {
         installed: pack::installed(&voice.qwen.dir),
         chosen: voice.qwen.chosen(),
         failure: voice.qwen.failure(),
-        downloading: voice.qwen.download.now(),
+        downloading: (voice.qwen.download.now()).then(|| voice.qwen.percent.load(Ordering::SeqCst)),
     }
 }
 
@@ -72,7 +73,11 @@ pub fn download(app: &AppHandle) {
         let Some(cancel) = qwen.download.start() else {
             return;
         };
-        let progress = |percent| send(&app, Update::Downloading { percent });
+        let progress = |percent| {
+            qwen.percent.store(percent, Ordering::SeqCst);
+            send(&app, Update::Downloading { percent });
+        };
+        progress(0);
         let result = pack::download(&qwen.dir, progress, &cancel).await;
         qwen.download.end();
         let result =

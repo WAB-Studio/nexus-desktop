@@ -92,7 +92,8 @@ export interface Qwen {
   chosen: boolean;
   /** Why Piper speaks for the rest of the session; choosing Qwen again tries again. */
   failure: string | null;
-  downloading: boolean;
+  /** The percent of the download under way. */
+  downloading: number | null;
 }
 
 export const qwen = () => invoke<Qwen>("studyaid_qwen");

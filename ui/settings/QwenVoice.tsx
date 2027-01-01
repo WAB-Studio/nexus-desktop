@@ -39,6 +39,7 @@ export default function QwenVoice() {
     setPercent(0);
     run(downloadQwen(), "downloadFailed");
   };
+  const coming = percent ?? view.downloading;
   const speaks = installed && chosen && !failure;
   const now = failure && chosen ? t("settings.qwen.failed", { reason: failure }) : t("settings.qwen.now", { voice: speaks ? "Qwen" : "Piper" });
   return (
@@ -66,9 +67,9 @@ export default function QwenVoice() {
                 >
                   {t("settings.qwen.remove")}
                 </button>
-              ) : percent !== null || view.downloading ? (
+              ) : coming !== null ? (
                 <span className="settings-hint mono">
-                  <DownloadProgress label={t("settings.whisperDownloading", { percent: percent ?? 0 })} onCancel={() => void cancelQwen()} />
+                  <DownloadProgress label={t("settings.whisperDownloading", { percent: coming })} onCancel={() => void cancelQwen()} />
                 </span>
               ) : (
                 <button type="button" className="button button-small" onClick={download}>

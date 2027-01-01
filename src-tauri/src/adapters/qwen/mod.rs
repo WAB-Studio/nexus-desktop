@@ -8,7 +8,7 @@ use std::io::{BufRead, BufReader};
 use std::ops::Range;
 use std::path::PathBuf;
 use std::process::Command;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
@@ -50,6 +50,8 @@ const SEED: u32 = 7;
 pub struct Qwen {
     pub dir: PathBuf,
     pub download: Running,
+    /// How much of it is here.
+    pub percent: AtomicU8,
     /// Where the Visual C++ runtime is, for a PC without its own.
     runtime: PathBuf,
     server: Resident<LocalServer>,
@@ -67,6 +69,7 @@ impl Qwen {
         Self {
             dir,
             download: Running::default(),
+            percent: AtomicU8::default(),
             runtime,
             server: Resident::idle(IDLE),
             chosen: AtomicBool::new(true),
