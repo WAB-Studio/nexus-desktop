@@ -152,6 +152,7 @@
   },
   "studyAidVoices": "Voces de studyAid",
   "voiceCredits": "Créditos",
+  "recordings": "Hablantes nativos · {{from}} · Cada grabación muestra quién habla y su licencia",
   "licences": "Otras licencias",
   "licenceText": "Licencia",
   "whisperInstalled": "Instalado",
@@ -205,6 +206,19 @@
     "failed": "No se pudo grabar o guardar la toma. Revisa el micrófono e inténtalo de nuevo."
   },
   "resetOrder": "Restablecer orden",
+  "qwen": {
+    "title": "Voz",
+    "note": "En la tarjeta gráfica · La más natural",
+    "piperNote": "En el procesador · Ligera",
+    "now": "Habla ahora: {{voice}}.",
+    "noRoom": "Qwen necesita una tarjeta gráfica de al menos 6 GB.",
+    "failed": "Qwen falló y Piper sigue en su lugar: {{reason}}",
+    "download": "Descargar ({{size}} MB)",
+    "remove": "Quitar",
+    "downloadFailed": "No se pudo descargar Qwen. Revisa la conexión y vuelve a intentarlo.",
+    "chooseFailed": "No se pudo cambiar la voz. Vuelve a intentarlo.",
+    "removeFailed": "No se pudo quitar Qwen. Vuelve a intentarlo en un momento."
+  },
   "gpu": {
     "title": "Tarjeta gráfica",
     "use": "Usar la tarjeta gráfica (descarga ~{{size}} MB)",

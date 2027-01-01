@@ -26,6 +26,7 @@ import { StudyReminder } from "./StudyReminder";
 import { Voice } from "./Voice";
 import "./settings.css";
 
+const QwenVoice = lazy(() => import("./QwenVoice"));
 const VoiceCredits = lazy(() => import("./VoiceCredits"));
 const Licences = lazy(() => import("./Licences"));
 
@@ -115,6 +116,9 @@ export function Settings() {
               <Voice settings={current} save={save} reload={reload} />
               <fieldset className="settings-group">
                 <legend>{t("settings.studyAidVoices")}</legend>
+                <Suspense>
+                  <QwenVoice />
+                </Suspense>
                 <Disclosure lazy summary={t("settings.voiceCredits")}>
                   <Suspense>
                     <VoiceCredits />
