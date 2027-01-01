@@ -4,6 +4,7 @@ import { forgetActivity } from "./activityLog";
 import { onStudyAidPlace, STUDYAID_PLACE } from "../window/navigate";
 import { remember, restored } from "../window/reloadState";
 import { queryClient } from "./data/query";
+import { farewell } from "./Join";
 import { Layout, NotFound } from "./Layout";
 
 export interface Screen {
@@ -56,6 +57,7 @@ onStudyAidPlace((address) => void router.navigate(address));
 
 /** Another person signs in, or the test MCP changes whose data this is: nothing read before shows again. */
 export function startOver() {
+  farewell.due = false;
   forgetActivity();
   void router.navigate("/", { replace: true });
   void queryClient.resetQueries();

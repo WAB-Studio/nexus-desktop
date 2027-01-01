@@ -73,8 +73,8 @@ function DeleteAll({ onClose }: { onClose: () => void }) {
     onSuccess: () => {
       forgetKept();
       forgetTabs();
-      farewell.due = true;
       startOver();
+      farewell.due = true;
       toast.success(t("delete.done"));
     },
     meta: { inlineError: true },

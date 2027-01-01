@@ -80,7 +80,11 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
           phase={scene === "nap" ? "asleep" : left > 0 ? "doze" : undefined}
           onEnd={() => {
             if (dusk) setDusk(false);
-            else if (scene === "bird") setBird(false);
+            else if (scene === "bird") {
+              // What they touched goes with it.
+              if (document.activeElement?.closest(".capybara")) title.current!.focus();
+              setBird(false);
+            }
             else if (scene === "orange") setOrange(true);
           }}
           touch={scene === "bird"}
@@ -115,7 +119,7 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
             <Button className={left > 0 ? "button" : "button button-primary"} onClick={() => setPassed(true)}>
               {t("rest.startNow")}
             </Button>
-            {left > 0 && <NameIt onDone={() => title.current?.focus()} />}
+            <NameIt onDone={() => title.current?.focus()} />
           </>
         )}
       </div>

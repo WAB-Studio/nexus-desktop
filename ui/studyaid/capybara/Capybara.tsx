@@ -9,8 +9,9 @@ import type { Daylight, Scene, stage } from "./rig";
 import { SCENES, type PhaseOf, type SceneName } from "./scenes";
 import { claimTurn } from "./turn";
 
-/** How long it looks at a pointer that no longer moves. */
+/** How long it looks at a pointer that no longer moves, and what it takes to look away. */
 const LOOKS_MS = 3_000;
+const BACK_MS = 1_500;
 
 interface Props<S extends SceneName> {
   scene: S;
@@ -103,7 +104,7 @@ export function Capybara<S extends SceneName>(props: Props<S>) {
     let release: (() => void) | undefined;
     /** What it is doing because of a click, and until when. */
     let touched: { t: number; end: number } | undefined;
-    /** Until when it looks at the pointer. */
+    /** Until when it looks at the pointer and comes back from it. */
     let looking = 0;
     const goesOn = () => here.t !== still || touched || looking;
 
@@ -113,10 +114,8 @@ export function Capybara<S extends SceneName>(props: Props<S>) {
       before = time;
       here.now += passed;
       if (touched && (touched.t += passed) >= touched.end) touched = undefined;
-      if (looking && time > looking) {
-        looking = 0;
-        look!(0, 0);
-      }
+      if (looking && time > looking - BACK_MS) look!(0, 0);
+      if (time > looking) looking = 0;
       const from = here.t;
       let t = from;
       if (from !== still || looking) {
@@ -178,7 +177,7 @@ export function Capybara<S extends SceneName>(props: Props<S>) {
       const { left, top, width, height } = svg.current!.getBoundingClientRect();
       // From its eye, as far as a third of the window.
       look!(((clientX - left - width * 0.6) * 3) / innerWidth, ((clientY - top - height * 0.3) * 3) / innerHeight);
-      looking = timeStamp + LOOKS_MS;
+      looking = timeStamp + LOOKS_MS + BACK_MS;
       go();
     };
     if (look) window.addEventListener("pointermove", watch);

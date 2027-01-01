@@ -67,7 +67,8 @@ function Mine({ mine, profile }: { mine: MyCommunity; profile: NonNullable<MyCom
   const of = { ...profile, paths: mine.tracks.flatMap(({ published }) => published ?? []) };
   return (
     <article className="profile">
-      <Cover of={of} busy={busy}>
+      {/* The dialog over it shows the same. */}
+      <Cover of={of} busy={slot ? [] : busy}>
         <Button className="button button-small cover-change-banner" onClick={() => setParams({ art: "banner" })}>
           {t("art.changeBanner")}
         </Button>
