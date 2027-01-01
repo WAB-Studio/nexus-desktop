@@ -46,8 +46,7 @@ export function Log({ onError }: { onError: (code: string) => void }) {
   const every = { value: "", label: t("log.all") };
 
   return (
-    <fieldset className="settings-group">
-      <legend>{t("settings.log")}</legend>
+    <div className="log">
       <div className="settings-row">
         <span className="settings-field">
           <label htmlFor={levelId}>{t("log.level")}</label>
@@ -116,6 +115,6 @@ export function Log({ onError }: { onError: (code: string) => void }) {
           </table>
         </div>
       )}
-    </fieldset>
+    </div>
   );
 }

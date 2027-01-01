@@ -4,6 +4,8 @@
 .date-field {
   position: relative;
   display: grid;
+  /* It shrinks with its place: at its own width, two in a row covered each other in a narrow window. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
   min-width: 0;
 }

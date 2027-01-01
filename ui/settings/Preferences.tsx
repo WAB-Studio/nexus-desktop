@@ -23,6 +23,7 @@ import { Switch } from "../common/Switch";
 import { useAction } from "../common/useAction";
 import { openMeetingsSettings } from "../meetings/settingsLink";
 import { logoFor } from "../window/icons";
+import { ClaudeModel } from "./ClaudeModel";
 import type { Save } from "./Settings";
 
 const LANGUAGES: Language[] = ["system", "es", "en"];
@@ -220,14 +221,10 @@ export function Models({ settings, save }: Props) {
       <legend>{t("settings.sections.claude")}</legend>
       <div className="settings-field">
         {t("settings.claudeModel")}
-        <Picker
+        <ClaudeModel
           label={t("settings.claudeModel")}
           value={settings.claudeModel}
           onChange={(claudeModel) => save({ claudeModel }, () => setClaudeModel(claudeModel))}
-          choices={settings.claudeModels.map((model) => ({
-            value: model,
-            label: t(`settings.models.${model}`, { defaultValue: model }),
-          }))}
         />
       </div>
     </fieldset>

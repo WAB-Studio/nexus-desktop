@@ -10,8 +10,8 @@ Raw replies in `eval/raw/2026-12-10/`.
 | `claude-sonnet-5-5` | 98.5 % (197/200) | 4.9 s | 4.6 s | 8.1 s |
 | **`claude-opus-5-5`** | **98.5 % (197/200)** | **4.4 s** | **4.2 s** | **6.6 s** |
 
-**Winner: `claude-opus-5-5`**, the interpreter's default (`adapters/claude/mod.rs`, `DEFAULT_MODEL`). The previous run
-(2026-12-09, 149 phrases) had picked `claude-sonnet-5-5`.
+**Winner: `claude-opus-5-5`**; the interpreter's default is its alias, `opus` (`adapters/claude/mod.rs`, `DEFAULT_MODEL`).
+The previous run (2026-12-09, 149 phrases) had picked `claude-sonnet-5-5`.
 
 Rerun with `npm run build:sidecar` and `node eval/run.mjs --workers 3 --pause 1500` when the rules change or a new
 model comes out (outputs go to `eval/out/`, not committed).

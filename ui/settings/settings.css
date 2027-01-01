@@ -54,7 +54,8 @@
   border-radius: var(--radius-card);
 }
 
-.settings .settings-group :is(h2, legend):where(:not(.markdown *)) {
+.settings .settings-group :is(h2, legend):where(:not(.markdown *)),
+.settings .settings-title {
   margin-block-end: var(--space-1);
   font-family: var(--font-family-display);
   font-size: var(--font-size-h2);

@@ -2,6 +2,7 @@
 //! Claude Code session. Node ships in the installer as `nexus-node` and the sidecar as a resource.
 
 mod chat;
+pub mod code;
 mod copilot;
 mod process;
 mod protocol;
@@ -28,17 +29,10 @@ use crate::core::module::ModuleSpec;
 use crate::ports::extractor::Extractor;
 use crate::ports::{Image, Interpretation, Interpreter, PortError};
 
-/// The default model (see eval/results.md); Settings › Claude (RF-40) changes it.
-pub const DEFAULT_MODEL: &str = "claude-opus-5-5";
-/// The one list every model picker offers (the bar's and the meetings' summaries).
-pub const MODELS: &[&str] = &[
-    "claude-haiku-5-5",
-    "claude-sonnet-5-5",
-    "claude-opus-5-5",
-    "claude-fable-5-2",
-];
+/// The default model, whichever Opus Claude Code means by it (see eval/results.md); Settings › Claude (RF-40) changes it.
+pub const DEFAULT_MODEL: &str = "opus";
 /// Meetings are summarized in the background, so quality beats speed (RF-29, RF-32); Meetings settings › Summaries changes it.
-pub const EXTRACT_MODEL: &str = "claude-opus-5-5";
+pub const EXTRACT_MODEL: &str = "opus";
 /// A question can take several lookups in the apps; past this, Claude is treated as unavailable.
 const REPLY_TIMEOUT: Duration = Duration::from_secs(90);
 /// RF-49: a phrase with a long pasted text (up to 100,000 characters) takes a while to read and answer.
@@ -62,6 +56,8 @@ pub struct ClaudeInterpreter {
     copilot: process::Slot,
     /// A fourth for conversations (RF-61), whose turns can take minutes.
     chat: process::Slot,
+    /// A fifth for Claude Code itself (RF-40), whose update can take minutes.
+    code: process::Slot,
     next_id: AtomicU64,
     /// Esc in the bar stops the phrase being answered (RF-05).
     cancel: Notify,
@@ -255,18 +251,14 @@ pub fn setup<R: Runtime>(app: &App<R>, model: Option<String>) -> tauri::Result<(
     app.manage(ClaudeInterpreter {
         node,
         script,
-        // A model an older version saved and this one no longer offers would fail every phrase.
-        model: RwLock::new(
-            model
-                .filter(|m| MODELS.contains(&m.as_str()))
-                .unwrap_or_else(|| DEFAULT_MODEL.into()),
-        ),
+        model: RwLock::new(model.unwrap_or_else(|| DEFAULT_MODEL.into())),
         extract: RwLock::new((EXTRACT_MODEL.into(), "high")),
         mcp_servers: RwLock::default(),
         sidecar: process::Slot::default(),
         extractor: process::Slot::default(),
         copilot: process::Slot::default(),
         chat: process::Slot::default(),
+        code: process::Slot::default(),
         next_id: AtomicU64::default(),
         cancel: Notify::new(),
         reachable,
