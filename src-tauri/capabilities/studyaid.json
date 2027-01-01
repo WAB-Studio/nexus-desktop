@@ -29,6 +29,8 @@
     "allow-studyaid-stop-dictation",
     "allow-studyaid-say",
     "allow-studyaid-voices",
+    "allow-studyaid-whats-new",
+    "allow-studyaid-close-whats-new",
     "core:event:allow-listen",
     "core:event:allow-unlisten"
   ]

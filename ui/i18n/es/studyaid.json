@@ -59,6 +59,18 @@
     "limit": {
       "today": "En pausa hasta las {{time}}: tu plan de Claude llegó a su límite de uso.",
       "later": "En pausa hasta el {{day}} a las {{time}}: tu plan de Claude llegó a su límite de uso."
+    },
+    "whatsNew": {
+      "title": "Lo nuevo de studyAid",
+      "versions": {
+        "0.1.43": [
+          "El capibara ahora te acompaña por todo studyAid, y puedes ponerle nombre.",
+          "Tu perfil tiene su estanque, con un nenúfar por cada tema que dominas.",
+          "Otros pueden ver tu estanque y puedes estudiar con alguien: las dos cosas están apagadas hasta que las actives.",
+          "Tu año en studyAid en una página, del 15 de diciembre al 15 de enero, y una postal para copiar o guardar, en tu perfil.",
+          "A veces se asoma a tu pantalla, entre las 7:00 y las 18:00. Puedes apagarlo en Configuración o ahí mismo."
+        ]
+      }
     }
   },
   "quit": {

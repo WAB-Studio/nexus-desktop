@@ -21,6 +21,7 @@ import { UsageLimit } from "./UsageLimit";
 import { Week } from "./Week";
 import { LostWork } from "./LostWork";
 import { Welcome } from "./Welcome";
+import { WhatsNew } from "./WhatsNew";
 
 /** The exercises on a line, and beside them the week, the courses and the news; for a new student, the welcome. */
 export default function HomePage() {
@@ -55,6 +56,7 @@ export default function HomePage() {
             {nothing && queue && underWay(queue).length === 0 && <GenerateControl onAsked={() => title.current?.focus()} />}
           </div>
           <UsageLimit />
+          <WhatsNew />
           <LostWork />
           <ReviewsToday />
           <ProposalsPanel />

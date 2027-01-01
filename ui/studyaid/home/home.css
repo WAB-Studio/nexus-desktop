@@ -66,6 +66,14 @@
   margin: 0;
 }
 
+/* What is new in this version. */
+.home-new ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
 /* The courses. */
 .home-courses,
 .home-courses ul,

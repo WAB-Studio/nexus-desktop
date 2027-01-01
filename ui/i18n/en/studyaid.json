@@ -59,6 +59,18 @@
     "limit": {
       "today": "Paused until {{time}}: your Claude plan reached its usage limit.",
       "later": "Paused until {{day}} at {{time}}: your Claude plan reached its usage limit."
+    },
+    "whatsNew": {
+      "title": "New in studyAid",
+      "versions": {
+        "0.1.43": [
+          "The capybara now keeps you company all over studyAid, and you can give it a name.",
+          "Your profile has its pond, with a water lily for each topic you have mastered.",
+          "Others can see your pond, and you can study with someone: both stay off until you turn them on.",
+          "Your year in studyAid on one page, from 15 December to 15 January, and a postcard to copy or save, in your profile.",
+          "It sometimes peeks onto your screen, between 7:00 and 18:00. You can turn that off in Settings or right there."
+        ]
+      }
     }
   },
   "quit": {

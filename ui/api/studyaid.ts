@@ -63,6 +63,11 @@ export const exportData = () => call<boolean>("studyaid_export", {});
 /** Deletes all of it, there and here. `confirm`: what the server asks them to write (`AccountInfo`). */
 export const deleteData = (confirm: string) => call<void>("studyaid_delete_data", { confirm });
 
+/** This version of Nexus, until what is new in studyAid in it is closed. */
+export const whatsNew = () => invoke<string | null>("studyaid_whats_new");
+
+export const closeWhatsNew = () => invoke<void>("studyaid_close_whats_new");
+
 type StreamMessage<E> = ({ kind: "event" } & E) | { kind: "end" } | ({ kind: "failed" } & Failure);
 
 /** Posts and yields the events of the answer. It stops when the loop is left or `signal` aborts; a refusal is thrown
