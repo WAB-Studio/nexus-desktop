@@ -105,6 +105,14 @@ pub struct Chat<'a> {
     pub mcp_servers: &'a [McpServer],
 }
 
+/// RF-40: the PC's Claude Code, `read` or `update`.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CodeRequest<'a> {
+    pub id: u64,
+    pub claude_code: &'a str,
+}
+
 /// A module's read-only tools, served by Nexus on 127.0.0.1 (`adapters::mcp::reads`), that Claude may call to
 /// answer questions (RF-05). `token` is that local server's key, never the session's.
 #[derive(Debug, Clone, Serialize)]

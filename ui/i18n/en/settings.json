@@ -34,11 +34,12 @@
   "whisperModel": "Model (Whisper)",
   "whisperUnknown": "{{model}} · not installed: pick a model",
   "models": {
-    "claude-haiku-5-5": "Haiku 5.5",
-    "claude-sonnet-5-5": "Sonnet 5.5",
-    "claude-opus-5-5": "Opus 5.5",
-    "claude-fable-5-2": "Fable 5.2"
+    "haiku": "Haiku",
+    "sonnet": "Sonnet",
+    "opus": "Opus",
+    "fable": "Fable"
   },
+  "modelToday": "{{name}} · today {{name}} {{version}}",
   "autostart": "Start with Windows",
   "rules": "Rules for Claude",
   "rulesEmpty": "No rules files yet",
@@ -66,7 +67,7 @@
   "log": "Log",
   "openLog": "Open the log file",
   "updates": "Updates",
-  "version": "Version {{version}}",
+  "version": "Nexus {{version}}",
   "checking": "Looking for updates…",
   "upToDate": "Nexus is up to date.",
   "devBuild": "Dev build",
@@ -75,6 +76,11 @@
   "installing": "Installing {{version}}…",
   "installFailed": "The update didn't install. Nexus tries again in a few minutes.",
   "diskFull": "Not enough disk space for the update. Free some space; Nexus tries again in an hour.",
+  "claudeVersion": "Claude Code {{version}}",
+  "claudeAutoUpdate": "Update Claude Code automatically",
+  "claudeUpdate": "Update Claude Code",
+  "claudeUpdating": "Updating Claude Code…",
+  "claudeUpdateFailed": "Claude Code didn't update. Nexus goes on with this version.",
   "errors": {
     "failed": "Couldn't apply the change.",
     "not_saved": "The change works now but wasn't saved for the next start.",

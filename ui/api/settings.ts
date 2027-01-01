@@ -11,8 +11,9 @@ export interface Settings {
   /** `#rrggbb`; `null` keeps the default sage. */
   accent: string | null;
   theme: Theme;
+  /** A family, by Claude Code's alias: `opus`. */
   claudeModel: string;
-  claudeModels: string[];
+  claudeAutoUpdate: boolean;
   whisperModel: string;
   /** The person chose it: until then, with none on this PC, Nexus asks which one to install. */
   whisperAsks: boolean;
@@ -53,6 +54,7 @@ export const setAccent = (accent: string | null) => invoke<void>("set_accent", {
 /** RF-50: the core themes every window; their CSS follows `prefers-color-scheme`. */
 export const setTheme = (theme: Theme) => invoke<void>("set_theme", { theme });
 export const setClaudeModel = (model: string) => invoke<void>("set_claude_model", { model });
+export const setClaudeAutoUpdate = (enabled: boolean) => invoke<void>("set_claude_auto_update", { enabled });
 export const setWhisperModel = (model: string) => invoke<void>("set_whisper_model", { model });
 export const setWakeWord = (enabled: boolean) => invoke<void>("set_wake_word", { enabled });
 export const setWakeLearn = (enabled: boolean) => invoke<void>("set_wake_learn", { enabled });
@@ -94,3 +96,18 @@ export interface UpdateCheck {
 }
 export const checkUpdate = () => invoke<UpdateCheck>("check_update");
 export const installUpdate = () => invoke<void>("install_update");
+
+/** The PC's Claude Code (RF-40). Mirrors `claude_code::ClaudeCode`. */
+export interface ClaudeCode {
+  version: string | null;
+  /** The four families, each with the version it means today, if Claude Code says it. */
+  models: { family: string; version: string | null }[];
+  updating: boolean;
+  /** The last update didn't work. */
+  failed: boolean;
+}
+/** What is known now; it is read again meanwhile, and the event says it. */
+export const claudeCode = () => invoke<ClaudeCode>("claude_code");
+export const onClaudeCodeChanged = (handler: (code: ClaudeCode) => void) =>
+  listen<ClaudeCode>("claude-code-changed", (event) => handler(event.payload));
+export const updateClaudeCode = () => invoke<void>("update_claude_code");

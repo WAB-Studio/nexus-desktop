@@ -25,7 +25,7 @@ import { grade } from "./grade.mjs";
 const here = new URL(".", import.meta.url);
 const { values: args } = parseArgs({
   options: {
-    model: { type: "string", multiple: true, default: ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"] },
+    model: { type: "string", multiple: true, default: ["haiku", "sonnet", "opus"] },
     only: { type: "string", multiple: true },
     // Time between phrases, as when a person types: the sidecar warms the next Claude Code process meanwhile.
     pause: { type: "string", default: "3000" },

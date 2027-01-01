@@ -1,4 +1,10 @@
 /* Settings › System › Log: the newest lines of the log table, scrolled inside the group. */
+.log {
+  display: grid;
+  gap: var(--space-4);
+  margin-block-start: var(--space-3);
+}
+
 .log-scroll {
   max-height: 50vh;
   overflow: auto;

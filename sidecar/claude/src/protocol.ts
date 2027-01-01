@@ -57,6 +57,12 @@ export type ChatRequest = {
   chat: { system: string; prompt: string; schema: Record<string, unknown>; mcpServers: McpServer[] };
 };
 
+/** RF-40: the PC's Claude Code as it is, or once updated. */
+export type ClaudeCodeRequest = { id: number; claudeCode: "read" | "update" };
+
+/** `models`: every one it offers, by the value it takes (`opus`, or an explicit id) and the id that means today. */
+export type ClaudeCode = { version: string; models: { value: string; id: string }[] };
+
 export type ModuleSpec = {
   id: string;
   rules: string;

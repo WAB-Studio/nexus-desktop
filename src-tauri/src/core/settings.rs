@@ -43,8 +43,10 @@ pub struct Settings {
     /// A `#rrggbb` color; `None` keeps the default sage.
     pub accent: Option<String>,
     pub theme: Theme,
-    /// `None`: the interpreter's default model.
+    /// A family, as Claude Code's alias (`opus`); `None`: the interpreter's default model.
     pub claude_model: Option<String>,
+    /// Nexus keeps Claude Code up to date; `None` is on.
+    pub claude_auto_update: Option<bool>,
     /// `None`: dictation's default Whisper model.
     pub whisper_model: Option<String>,
     /// Its download doesn't start by itself before this (Unix s): a day after it failed, never after it was cancelled.
