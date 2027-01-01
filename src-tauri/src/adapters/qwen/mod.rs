@@ -152,7 +152,7 @@ impl Qwen {
         command.arg("-m").arg(model).arg("-mm").arg(mmproj);
         // One card, whole: without it, it would quietly run on the processor or share the model out.
         command.args(["-dev", "Vulkan0", "-ngl", "99", "-np", "1", "-t", "4"]);
-        command.args(["-c", "1024", "--no-mmap", "--no-ui"]);
+        command.args(["-c", "1024", "--load-mode", "none", "--no-ui"]);
         let path = std::env::var_os("PATH").unwrap_or_default();
         let paths = std::iter::once(self.runtime.clone()).chain(std::env::split_paths(&path));
         if let Ok(paths) = std::env::join_paths(paths) {
@@ -230,6 +230,10 @@ impl Engine for Qwen {
     }
 
     fn say(&self, turns: &[Turn]) -> Result<Vec<Clip>, SpeakError> {
+        if let Some(spoken) = self.lacks(turns).first() {
+            let why = format!("the clip of {} is not here", spoken.voice);
+            return Err(PortError::Unavailable(why).into());
+        }
         let clips = self.server.with(
             LocalServer::running,
             || self.start(),
