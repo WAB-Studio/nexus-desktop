@@ -122,10 +122,11 @@ impl Listener for Ears {
         samples: &[f32],
         language: &str,
         prompt: Option<&str>,
+        progress: &dyn Fn(u8),
     ) -> Result<Heard, PortError> {
         match self.speech() {
             Some(speech) => Ok(speech.heard(samples.len())),
-            None => self.real.words(samples, language, prompt),
+            None => self.real.words(samples, language, prompt, progress),
         }
     }
 }

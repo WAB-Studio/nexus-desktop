@@ -22,10 +22,14 @@ use crate::ports::speech::{Heard, Listener};
 
 /// To the window, a `Level`, ten times a second while it records.
 const RECORDING: &str = "studyaid-recording";
-/// The longest answer: what comes after is not kept.
-const MOST_SECONDS: usize = 180;
-/// The last answer, in the media scheme.
+/// To the window, a percent: how much of a long answer is written down.
+const HEARING: &str = "studyaid-hearing";
+/// The longest answer, a talk (`MOST_SECONDS`, `app/shared/recordings.ts`): what comes after is not kept.
+const MOST_SECONDS: usize = 360;
+/// The last answers, in the media scheme.
 const TAKEN: &str = "/voice/taken/";
+/// As many of them as this, in bytes, and always the last one: an exercise has several, each to be heard again.
+const MOST_TAKEN: usize = 16 * 1024 * 1024;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Level {
@@ -43,7 +47,7 @@ pub struct Take {
     pub recording: String,
     /// As the server keeps it; `null` when it could not be heard.
     pub heard: Value,
-    /// Plays it back, through the media scheme, until the next one.
+    /// Plays it back, through the media scheme, until newer ones take its place.
     pub path: String,
 }
 
@@ -86,8 +90,8 @@ pub struct Listening {
     microphone: Microphone,
     recording: Mutex<Option<Recorder>>,
     waiting: Mutex<Option<Waiting>>,
-    /// The last one the server keeps, to be heard again.
-    taken: Mutex<Option<(String, Vec<u8>)>>,
+    /// The last ones the server keeps, to be heard again, the newest at the end.
+    taken: Mutex<Vec<(String, Vec<u8>)>>,
 }
 
 impl Listening {
@@ -190,8 +194,13 @@ impl Listening {
     }
 
     /// Ends an answer and hears it, or takes the one still waiting. Blocking. `prompt`: a text in the style Whisper should
-    /// write it down in (`WHISPER_PROMPTS`, `app/shared/recordings.ts`).
-    pub fn answer(&self, language: &str, prompt: Option<&str>) -> Result<Answer, VoiceError> {
+    /// write it down in (`WHISPER_PROMPTS`, `app/shared/recordings.ts`). `progress`: as in `Listener::words`.
+    pub fn answer(
+        &self,
+        language: &str,
+        prompt: Option<&str>,
+        progress: &dyn Fn(u8),
+    ) -> Result<Answer, VoiceError> {
         let Some(samples) = self.recorded()? else {
             return self.waiting(|waiting| match waiting {
                 Waiting::Answer(answer) => Ok(answer),
@@ -199,7 +208,7 @@ impl Listening {
             });
         };
         // Kept all the same: what was said is still theirs.
-        let heard = (self.stt.words(&samples, language, prompt))
+        let heard = (self.stt.words(&samples, language, prompt, progress))
             .inspect_err(|e| log::warn!("studyAid: an answer could not be heard: {e}"));
         Answer::new(&samples, language, heard.ok())
             .map_err(|e| VoiceError::Transcription(e.to_string()))
@@ -225,7 +234,7 @@ impl Listening {
             }
         };
         let path = format!("{TAKEN}{recording}");
-        *self.taken.lock().unwrap() = Some((recording.clone(), answer.flac));
+        self.take(recording.clone(), answer.flac);
         Ok(Take {
             recording,
             heard,
@@ -233,11 +242,21 @@ impl Listening {
         })
     }
 
-    /// The last answer kept, by its path in the media scheme.
+    fn take(&self, id: String, flac: Vec<u8>) {
+        let mut taken = self.taken.lock().unwrap();
+        taken.push((id, flac));
+        while taken.len() > 1
+            && taken.iter().map(|(_, flac)| flac.len()).sum::<usize>() > MOST_TAKEN
+        {
+            taken.remove(0);
+        }
+    }
+
+    /// One of the last answers kept, by its path in the media scheme.
     pub fn taken(&self, path: &str) -> Option<Vec<u8>> {
         let id = path.strip_prefix(TAKEN)?;
         let taken = self.taken.lock().unwrap();
-        (taken.as_ref().filter(|(of, _)| of == id)).map(|(_, flac)| flac.clone())
+        (taken.iter().find(|(of, _)| of == id)).map(|(_, flac)| flac.clone())
     }
 
     /// Drops a recording and what waits, as when Nexus's window closes.
@@ -250,10 +269,10 @@ impl Listening {
         }
     }
 
-    /// `cancel`, and the last answer kept.
+    /// `cancel`, and the last answers kept.
     pub(super) fn forget(&self) {
         self.cancel();
-        self.taken.lock().unwrap().take();
+        self.taken.lock().unwrap().clear();
     }
 }
 
@@ -312,7 +331,8 @@ pub async fn keep(
     let handle = app.clone();
     let answer = move || {
         let voice = handle.state::<Voice>();
-        voice.listening.answer(&language, prompt.as_deref())
+        let progress = |percent| tell(&handle, HEARING, percent);
+        (voice.listening).answer(&language, prompt.as_deref(), &progress)
     };
     let answer = blocking(answer).await?;
     let backend = app.state::<Arc<Backend>>().inner().clone();

@@ -1,4 +1,5 @@
 // The page that draws what studyAid's agents look at (`commands/studyaid_draw.rs`): the only one that may call these.
+import type { SoundView } from "studyaid-client/sounds";
 import { invoke } from "./invoke";
 
 export interface Block {
@@ -20,6 +21,9 @@ export type Drawing = { id: number } & (
   | { kind: "blocks"; input: { blocks: Block[] } }
   | { kind: "logos"; input: { logos: Logo[] } }
 );
+
+/** One of the sounds a section shows. */
+export const sound = (id: string) => invoke<SoundView>("studyaid_sound", { id });
 
 export const drawing = () => invoke<Drawing>("studyaid_drawing");
 

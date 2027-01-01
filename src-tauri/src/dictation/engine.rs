@@ -79,8 +79,9 @@ impl Listener for Engine {
         samples: &[f32],
         language: &str,
         prompt: Option<&str>,
+        progress: &dyn Fn(u8),
     ) -> Result<Heard, PortError> {
-        self.cpu.words(samples, language, prompt)
+        self.cpu.words(samples, language, prompt, progress)
     }
 }
 
@@ -104,7 +105,13 @@ mod tests {
     }
 
     impl Listener for FakeCpu {
-        fn words(&self, _: &[f32], _: &str, _: Option<&str>) -> Result<Heard, PortError> {
+        fn words(
+            &self,
+            _: &[f32],
+            _: &str,
+            _: Option<&str>,
+            _: &dyn Fn(u8),
+        ) -> Result<Heard, PortError> {
             unreachable!("only a dictation here")
         }
     }
