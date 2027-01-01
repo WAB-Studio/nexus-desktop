@@ -1,24 +1,22 @@
 import type { TFunction } from "i18next";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { YearFacts } from "studyaid-client/api";
 import { Button } from "../../common/Button";
-import { keep } from "../../common/kept";
 import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
 import { useMedia } from "../../common/useMedia";
 import { Capybara } from "../capybara/Capybara";
 import i18n from "../i18n";
 import { formatMinutes, localDate } from "../lib/time";
-import { useYear, YEAR_OPENED } from "./useYear";
+import { useYear } from "./useYear";
 import "./year.css";
 
 /** What the student did in the year, a fact at each stop of the river. */
 export default function YearPage() {
   const { t } = useTranslation("translation", { keyPrefix: "studyaid.view.year" });
   const { year, data, error, refetch } = useYear();
-  useEffect(() => keep(YEAR_OPENED, year), [year]);
   if (data?.facts) return <River year={year} facts={data.facts} />;
   return (
     <div className="view">

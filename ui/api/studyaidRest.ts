@@ -26,7 +26,8 @@ export const tellBreak = (rest: Break | null) => void call<void>("studyaid_break
 /** Whether the window shows studyAid: no notice comes while the student looks at it. */
 export const tellShown = (shown: boolean) => void call<void>("studyaid_shown", { shown }).catch(() => {});
 
-export const breakNotice = () => call<BreakNotice>("studyaid_break_notice", {});
+/** `null` where it would never show. */
+export const breakNotice = () => call<BreakNotice | null>("studyaid_break_notice", {});
 export const setBreakNotice = (notice: BreakNotice) => call<void>("set_studyaid_break_notice", { notice });
 export const onBreakNotice = (handler: (notice: BreakNotice) => void) =>
   listen<BreakNotice>("studyaid-break-notice", (event) => handler(event.payload));

@@ -163,9 +163,5 @@ export function parse(d: string, cuts = 1): Path {
 export const warp = (path: Path, move: (p: Point) => Point): Path =>
   path.map(([command, ...points]) => [command, ...points.map((p) => move(p))]);
 
-/** Between two paths of the same commands. */
-export const blend = (a: Path, b: Path, k: number): Path =>
-  a.map(([command, ...points], i) => [command, ...mix(points, b[i].slice(1) as Point[], k)]);
-
 export const str = (path: Path) =>
   path.map(([command, ...points]) => command + points.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join(" ")).join("");

@@ -34,7 +34,7 @@ export function Pond() {
         of={{ tracks, fresh, courses: courses.length, grew, narrow }}
         // Made again for another width, it has told it already.
         seen={told || (!fresh.length && !grew)}
-        onEnd={() => setTold(true)}
+        onEnd={() => (fresh.length > 0 || grew) && setTold(true)}
         daylight
         label={t("studyaid.view.pond", { count: topics.length })}
       />

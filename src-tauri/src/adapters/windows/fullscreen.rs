@@ -39,9 +39,17 @@ pub fn on_primary_monitor() -> bool {
 pub fn do_not_disturb() -> bool {
     // SAFETY: a plain Win32 call with no arguments.
     let state = unsafe { SHQueryUserNotificationState() };
-    let mode = ToastNotificationManager::GetDefault().and_then(|toasts| toasts.NotificationMode());
     !(state.is_ok_and(|state| state == QUNS_ACCEPTS_NOTIFICATIONS)
-        && mode.is_ok_and(|mode| mode == ToastNotificationMode::Unrestricted))
+        && mode().is_ok_and(|mode| mode == ToastNotificationMode::Unrestricted))
+}
+
+/// Windows 11 from 22H2.
+pub fn says_do_not_disturb() -> bool {
+    mode().is_ok()
+}
+
+fn mode() -> windows::core::Result<ToastNotificationMode> {
+    ToastNotificationManager::GetDefault()?.NotificationMode()
 }
 
 /// The screen the window in front is on.

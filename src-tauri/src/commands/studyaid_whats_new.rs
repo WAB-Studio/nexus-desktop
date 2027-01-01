@@ -1,14 +1,23 @@
-//! What is new in studyAid in this version of Nexus (RF-34). Its texts are the page's; here, whether they were closed.
+//! What is new in studyAid since the person last closed it (RF-34). Its texts are the page's; here, the two versions.
 
+use serde::Serialize;
 use tauri::{AppHandle, State};
 
 use crate::settings::{SettingsError, SettingsState};
 
-/// This version, until what is new in it is closed.
+#[derive(Serialize)]
+pub struct Versions {
+    now: String,
+    /// The one it was closed in; `None`: never.
+    closed: Option<String>,
+}
+
 #[tauri::command(async)]
-pub fn studyaid_whats_new(app: AppHandle, settings: State<SettingsState>) -> Option<String> {
-    let version = app.package_info().version.to_string();
-    (settings.get().studyaid_news.as_ref() != Some(&version)).then_some(version)
+pub fn studyaid_whats_new(app: AppHandle, settings: State<SettingsState>) -> Versions {
+    Versions {
+        now: app.package_info().version.to_string(),
+        closed: settings.get().studyaid_news,
+    }
 }
 
 #[tauri::command(async)]

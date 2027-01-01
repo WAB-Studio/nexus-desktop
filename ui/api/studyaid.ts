@@ -67,7 +67,7 @@ export const savePostcard = (png: string) => invoke<boolean>("studyaid_save_post
 export const deleteData = (confirm: string) => call<void>("studyaid_delete_data", { confirm });
 
 /** This version of Nexus, until what is new in studyAid in it is closed. */
-export const whatsNew = () => invoke<string | null>("studyaid_whats_new");
+export const whatsNew = () => invoke<{ now: string; closed: string | null }>("studyaid_whats_new");
 
 export const closeWhatsNew = () => invoke<void>("studyaid_close_whats_new");
 

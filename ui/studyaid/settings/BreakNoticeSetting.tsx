@@ -11,7 +11,7 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => ({ value: String(hour), la
 /** The capybara that says a break ended, and its hours: this PC's, not the student's. The notice turns it off too. */
 export function BreakNoticeSetting() {
   const { t } = useTranslation("translation", { keyPrefix: "studyaid.view.rest" });
-  const [notice, setNotice] = useState<BreakNotice>();
+  const [notice, setNotice] = useState<BreakNotice | null>();
   useEffect(() => follow(breakNotice, onBreakNotice, setNotice), []);
   // One after another: the last one chosen stays. The core answers with what it kept.
   const save = useMutation({ mutationFn: setBreakNotice, scope: { id: "break-notice" } });

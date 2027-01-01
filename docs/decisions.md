@@ -295,7 +295,7 @@ component and reaches every instance.
 - Text names things, it never describes them. Titles are names ("Inbox", "Decisions", "Storage"), never a sentence
   about what the screen holds.
 - No explanatory line under a title, a switch or a field; no hint lines on cards ("Press a number", "Ctrl+Enter
-  saves").
+  saves"). The one exception: a switch that shows others something of the student's says what they will see.
 - Empty states are one short direct line, no period: "Your Inbox is empty".
 - Placeholders are a name or a short question ("Correction", "Search meetings", "What do you want to do?"), never an
   example value.

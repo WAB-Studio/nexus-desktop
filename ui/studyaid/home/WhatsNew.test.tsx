@@ -13,14 +13,14 @@ function News() {
   return <WhatsNew lines={lines} brought={false} onClose={close} />;
 }
 
-test("a version's news show until they are closed, and one without lines shows nothing", async () => {
+test("the news show until they are closed, also in a later version that has none of its own", async () => {
   await i18n.changeLanguage("en");
   const asked = vi.fn();
-  let version: string | null = "0.1.44";
+  let versions: { now: string; closed: string | null } = { now: "0.1.45", closed: "0.1.9" };
   mockIPC((cmd) => {
     asked(cmd);
-    if (cmd === "studyaid_close_whats_new") version = null;
-    if (cmd === "studyaid_whats_new") return version;
+    if (cmd === "studyaid_close_whats_new") versions = { ...versions, closed: versions.now };
+    if (cmd === "studyaid_whats_new") return versions;
   });
   const open = () => {
     cleanup();
@@ -39,7 +39,7 @@ test("a version's news show until they are closed, and one without lines shows n
   expect(screen.queryByRole("list")).toBeNull();
   expect(asked).toHaveBeenCalledWith("studyaid_close_whats_new");
 
-  for (version of [null, "0.1.42"]) {
+  for (versions of [versions, { now: "0.1.43", closed: null }, { now: "0.1.45", closed: "0.1.44" }]) {
     await open();
     await new Promise((resolve) => setTimeout(resolve));
     expect(screen.queryByRole("list")).toBeNull();

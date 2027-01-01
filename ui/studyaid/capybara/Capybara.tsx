@@ -109,7 +109,8 @@ export function Capybara<S extends SceneName>(props: Props<S>) {
       setShown(true);
       if (here.t === still || wait()) return;
       put(still);
-      return ended.current?.();
+      ended.current?.();
+      return;
     }
 
     let frame = 0;
