@@ -42,11 +42,12 @@ pub fn all(app: &AppHandle) -> Result<Vec<Value>, StudyAidError> {
         .collect()
 }
 
-/// `wav`: its last block so far, when it has any.
+/// `wav`: its last block so far; empty, only what it is changes.
 pub fn keep(app: &AppHandle, recording: &Recording, wav: &[u8]) -> Result<(), StudyAidError> {
     let (store, account) = place(app)?;
     let about = serde_json::to_string(recording).map_err(failed)?;
-    let last = recording.blocks.checked_sub(1).map(|block| (block, wav));
+    let last = recording.blocks.checked_sub(1).filter(|_| !wav.is_empty());
+    let last = last.map(|block| (block, wav));
     (store.keep_recording(&account, &recording.id, &about, last)).map_err(failed)
 }
 
