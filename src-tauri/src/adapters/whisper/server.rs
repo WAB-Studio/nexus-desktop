@@ -1,6 +1,6 @@
-//! `SpeechToText` on the GPU pack (RF-58): the pack's `whisper-server.exe` as a child process on
-//! 127.0.0.1 and a random port. It starts on the first dictation and is killed a minute after the last, as the CPU
-//! model is let go, so the GPU's memory and the RAM are free while not dictating (RNF-02).
+//! Whisper on the GPU pack (RF-58): the pack's `whisper-server.exe` as a child process on
+//! 127.0.0.1 and a random port. It starts when something is to be heard and is killed a minute after the last, as the CPU
+//! model is let go, so the GPU's memory and the RAM are free meanwhile (RNF-02).
 
 use std::io::{BufRead, BufReader, Cursor};
 use std::path::PathBuf;
@@ -12,16 +12,17 @@ use std::time::Duration;
 use reqwest::multipart::{Form, Part};
 use serde::Deserialize;
 
-use super::{language_known, phrase};
+use super::model::WhisperModel;
+use super::{Tokens, window, words};
 use crate::adapters::local_server::LocalServer;
 use crate::adapters::resident::Resident;
 use crate::adapters::wait;
 use crate::ports::PortError;
-use crate::ports::speech::SpeechToText;
+use crate::ports::speech::{Heard, Hearing, Listener};
 
 /// Process start, Vulkan init and the model into the GPU take ~1 s; a cold disk or a busy GPU more.
 const STARTUP: Duration = Duration::from_secs(30);
-/// A phrase takes ~0.2 s on the GPU: much longer means it hung.
+/// Half a minute of speech takes under a second on the GPU: much longer means it hung.
 const REQUEST: Duration = Duration::from_secs(20);
 
 pub struct ServerStt {
@@ -34,9 +35,50 @@ pub struct ServerStt {
 
 #[derive(Deserialize)]
 struct Transcript {
+    segments: Vec<Segment>,
+}
+
+#[derive(Deserialize)]
+struct Segment {
     text: String,
     #[serde(default)]
-    language_probabilities: std::collections::HashMap<String, f32>,
+    words: Vec<Piece>,
+}
+
+/// A token, for all that it is called a word there.
+#[derive(Deserialize)]
+struct Piece {
+    word: String,
+    probability: f32,
+}
+
+impl Segment {
+    /// A token that holds part of a character comes broken (U+FFFD): what it and the broken ones after it say is taken
+    /// from the whole text, up to the next that is not.
+    fn tokens(&self) -> Tokens {
+        let broken = |piece: &Piece| piece.word.contains(char::REPLACEMENT_CHARACTER);
+        let mut rest = self.text.as_str();
+        let mut tokens = Tokens::new();
+        let mut in_run = false;
+        for (at, piece) in self.words.iter().enumerate() {
+            let said = match (broken(piece), in_run) {
+                (false, _) => piece.word.as_str(),
+                (true, true) => "",
+                (true, false) => {
+                    let next = self.words[at..].iter().find(|piece| !broken(piece));
+                    let end = next.and_then(|next| {
+                        let (from, _) = rest.char_indices().nth(1)?;
+                        Some(from + rest[from..].find(&next.word)?)
+                    });
+                    &rest[..end.unwrap_or(rest.len())]
+                }
+            };
+            in_run = broken(piece);
+            rest = rest.strip_prefix(said).unwrap_or(rest);
+            tokens.push((said.as_bytes().to_vec(), piece.probability));
+        }
+        tokens
+    }
 }
 
 impl ServerStt {
@@ -104,54 +146,48 @@ impl Drop for ServerStt {
     }
 }
 
-impl SpeechToText for ServerStt {
+impl Listener for ServerStt {
+    fn hearing(&self) -> Option<Hearing> {
+        let model = WhisperModel::at(&self.model)?.name();
+        Some(Hearing { model, card: true })
+    }
+
     fn prepare(&self) -> Result<(), PortError> {
         self.with_server(|_| Ok(()))
     }
 
-    fn transcribe(&self, samples: &[f32], languages: &[&str]) -> Result<String, PortError> {
-        // As the CPU path: unknown tags (and any with a NUL) are dropped, and with none left Whisper detects.
-        let known: Vec<&str> = languages
-            .iter()
-            .copied()
-            .filter(|language| language_known(language))
-            .collect();
-        let first = known.first().copied().unwrap_or("auto");
-        let wav = wav(&phrase(samples))?;
-        self.with_server(|server| {
-            let transcript = request(server, &wav, first)?;
-            // The server's language probabilities come from the same pass; another pass only if the other
-            // language is more likely, as on the CPU.
-            let probability = |l: &&str| {
-                transcript
-                    .language_probabilities
-                    .get(*l)
-                    .copied()
-                    .unwrap_or(0.0)
-            };
-            let likeliest = known
-                .iter()
-                .copied()
-                .max_by(|a, b| probability(a).total_cmp(&probability(b)));
-            match likeliest {
-                Some(language) if known.len() > 1 && language != first => {
-                    Ok(request(server, &wav, language)?.text.trim().to_string())
-                }
-                _ => Ok(transcript.text.trim().to_string()),
-            }
+    fn words(
+        &self,
+        samples: &[f32],
+        language: &str,
+        prompt: Option<&str>,
+    ) -> Result<Heard, PortError> {
+        words::hear(&self.model, samples, language, |audio, language| {
+            let form = form(audio, language, prompt)?;
+            let heard = self.with_server(|server| request(server, form))?;
+            Ok(heard.segments.iter().flat_map(Segment::tokens).collect())
         })
     }
 }
 
-fn request(server: &LocalServer, wav: &[u8], language: &str) -> Result<Transcript, PortError> {
+/// As the CPU is asked (`super::params`).
+fn form(audio: &[f32], language: &str, prompt: Option<&str>) -> Result<Form, PortError> {
     let form = Form::new()
-        .part("file", Part::bytes(wav.to_vec()).file_name("phrase.wav"))
+        .part("file", Part::bytes(wav(audio)?).file_name("phrase.wav"))
         .text("language", language.to_string())
         .text("response_format", "verbose_json")
         .text("temperature", "0")
         .text("temperature_inc", "0")
         .text("no_timestamps", "true")
-        .text("suppress_nst", "true");
+        .text("suppress_nst", "true")
+        .text("audio_ctx", window(audio.len()).to_string());
+    Ok(match prompt {
+        Some(prompt) => form.text("prompt", prompt.to_string()),
+        None => form,
+    })
+}
+
+fn request(server: &LocalServer, form: Form) -> Result<Transcript, PortError> {
     wait(async {
         reqwest::Client::new()
             .post(server.url("/inference"))
@@ -186,4 +222,30 @@ fn wav(samples: &[f32]) -> Result<Vec<u8>, PortError> {
         .finalize()
         .map_err(|e| PortError::Failed(e.to_string()))?;
     Ok(bytes.into_inner())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// RF-35: the card's server breaks the characters that two tokens share: what was said is whole all the same, and each
+    /// token keeps how sure it was.
+    #[test]
+    fn what_two_tokens_share_is_not_lost() {
+        let heard: Segment = serde_json::from_value(serde_json::json!({
+            "text": " Мой дом, да",
+            "words": [
+                { "word": " Мой", "probability": 0.5 },
+                { "word": " \u{FFFD}", "probability": 0.25 },
+                { "word": "\u{FFFD}ом", "probability": 0.75 },
+                { "word": ",", "probability": 0.5 },
+                { "word": " да", "probability": 1.0 },
+            ],
+        }))
+        .unwrap();
+        let said = |text: &str, sure| (text.as_bytes().to_vec(), sure);
+        let (first, rest) = (said(" Мой", 0.5), [said(",", 0.5), said(" да", 1.0)]);
+        let shared = [said(" дом", 0.25), said("", 0.75)];
+        assert_eq!(heard.tokens(), [&[first][..], &shared, &rest].concat());
+    }
 }

@@ -63,7 +63,7 @@ pub async fn run(
             FakeClaude::Limited => {
                 let resets = chrono::Utc::now() + chrono::Duration::minutes(2);
                 let text = "You've hit your limit (a test run)";
-                json!({ "kind": "usage_limit", "resetsAt": resets.to_rfc3339_opts(chrono::SecondsFormat::Millis, true), "text": text })
+                json!({ "kind": "usage_limit", "whole": true, "resetsAt": resets.to_rfc3339_opts(chrono::SecondsFormat::Millis, true), "text": text })
             }
             FakeClaude::SignedOut => failed("not_logged_in"),
             FakeClaude::Offline => failed("network"),

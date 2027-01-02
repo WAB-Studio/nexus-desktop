@@ -20,21 +20,9 @@ use crate::settings::{SettingsState, consented};
 /// Before a download that failed is tried again by itself, in seconds.
 const A_DAY: u64 = 24 * 60 * 60;
 
-/// Whether studyAid can listen now.
-pub enum Local {
-    Here,
-    Downloading,
-    Missing,
-}
-
-pub fn local_model(app: &AppHandle) -> Local {
-    let dictation = app.state::<Dictation>();
-    let needed = dictation.cpu_model().path(&dictation.models_dir);
-    match (needed.exists(), dictation.model_download.now()) {
-        (true, _) => Local::Here,
-        (_, true) => Local::Downloading,
-        _ => Local::Missing,
-    }
+/// One is being downloaded.
+pub fn model_is_coming(app: &AppHandle) -> bool {
+    app.state::<Dictation>().model_download.now()
 }
 
 /// Settings (RF-40): studyAid listens with `model`, once it is here.
@@ -45,6 +33,7 @@ pub fn set_model(app: &AppHandle, model: WhisperModel) {
         *dictation.installed.lock().unwrap() = Some(previous);
     }
     dictation.settle_model();
+    studyaid::voice::changed(app);
 }
 
 /// Whether to ask which model to install: a new Nexus always has one, and one from before only once studyAid, which listens
@@ -75,6 +64,7 @@ pub fn download_model(app: &AppHandle, model: WhisperModel) {
     let app = app.clone();
     // Cut by closing Nexus, it goes on at the next start.
     retry_from(&app, None);
+    studyaid::voice::changed(&app);
     thread::spawn(move || {
         let dictation = app.state::<Dictation>();
         let progress = |percent| tell(&app, Update::Downloading { percent });
@@ -86,6 +76,7 @@ pub fn download_model(app: &AppHandle, model: WhisperModel) {
         ));
         dictation.model_download.end();
         dictation.settle_model();
+        studyaid::voice::changed(&app);
         let update = match result {
             Ok(_) => Update::Ready,
             Err(_) if cancel.load(Ordering::SeqCst) => {

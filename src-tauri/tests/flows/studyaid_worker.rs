@@ -3,8 +3,9 @@
 //! script stands in for the sidecar (tests/fixtures/studyaid-runner.mjs).
 
 use std::collections::{BTreeMap, VecDeque};
+use std::io::Cursor;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -13,6 +14,8 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD as BASE64;
 use nexus_lib::adapters::claude::runner::Runner;
 use nexus_lib::core::background::{BackgroundJobs, Job, JobState};
 use nexus_lib::modules::studyaid::worker::{Cut, FlowInfo, Worker, cut_by_quitting};
@@ -27,6 +30,7 @@ use uuid::Uuid;
 use crate::common::FakeSecrets;
 use crate::studyaid_backend::studyaid;
 use crate::studyaid_proxy::draw;
+use crate::studyaid_voice::voice;
 
 const PC: Uuid = Uuid::from_u128(7);
 const ID: &str = "studyaid.computer";
@@ -35,7 +39,8 @@ const ID: &str = "studyaid.computer";
 struct Server {
     /// What the next questions are answered.
     told: Mutex<VecDeque<Value>>,
-    tasks: Mutex<BTreeMap<String, Value>>,
+    /// What there is to do, by its id.
+    items: Mutex<BTreeMap<String, Value>>,
     /// Every request, what it is and its body.
     asked: Mutex<Vec<(String, Value)>>,
     /// Answers to lose, by what they answer: it is done, and its answer never arrives.
@@ -50,8 +55,10 @@ struct Server {
 
 impl Server {
     fn tell(&self, fetch: &[&str], stop: &[&str]) {
-        let flows = json!([{ "flow": "submission", "background": false }]);
-        let told = json!({ "fetch": fetch, "stop": stop, "forget": ["old"], "flows": flows, "awake": false });
+        let items = self.items.lock().unwrap();
+        let told = |id: &&str| json!({ "id": id, "kind": items[*id]["kind"] });
+        let fetch: Vec<_> = fetch.iter().map(told).collect();
+        let told = answer(json!({ "fetch": fetch, "stop": stop, "forget": ["old"] }));
         self.told.lock().unwrap().push_back(told);
         self.news.notify_waiters();
     }
@@ -63,7 +70,11 @@ impl Server {
             "session": { "kind": "new", "stored": false },
             "limits": { "timeoutMs": 60_000 },
         });
-        self.tasks.lock().unwrap().insert(id.into(), task);
+        self.item(id, json!({ "kind": "agent", "task": task }));
+    }
+
+    fn item(&self, id: &str, item: Value) {
+        self.items.lock().unwrap().insert(id.into(), item);
     }
 
     fn asked(&self, what: &str) -> Vec<Value> {
@@ -90,6 +101,21 @@ impl Server {
 
 type At = State<Arc<Server>>;
 
+/// To a question (`Taken`), with what `told` does not say.
+fn answer(told: Value) -> Value {
+    let mut answer = json!({
+        "fetch": [], "stop": [], "forget": [], "awake": false,
+        "flows": [{ "flow": "submission", "background": false }],
+        "voices": [{
+            "name": "en_US-joe-medium", "revision": "r", "size": 1, "sha256": "00", "rate": 22_050,
+            "scales": [0.6, 1.0, 0.8],
+        }],
+    });
+    let told = told.as_object().unwrap().clone();
+    answer.as_object_mut().unwrap().extend(told);
+    answer
+}
+
 fn routes(server: Arc<Server>) -> Router {
     let take = async |State(server): At, headers: HeaderMap, Json(body): Json<Value>| {
         let is_pc = headers["x-studyaid-computer"] == PC.to_string().as_str();
@@ -110,18 +136,16 @@ fn routes(server: Arc<Server>) -> Router {
             }
             // As the real one does past its hold, sooner.
             if timeout(Duration::from_millis(500), news).await.is_err() {
-                let flows = json!([{ "flow": "submission", "background": false }]);
-                let quiet = json!({ "fetch": [], "stop": [], "forget": [], "flows": flows, "awake": false });
-                return Json(quiet).into_response();
+                return Json(answer(json!({}))).into_response();
             }
         }
     };
     let item = async |State(server): At,
                       Path((id, what)): Path<(String, String)>,
                       Json(body): Json<Value>| {
-        let task = server.tasks.lock().unwrap().get(&id).cloned();
+        let item = server.items.lock().unwrap().get(&id).cloned();
         let answer = if what == "fetch" {
-            task.unwrap()
+            item.unwrap()
         } else {
             Value::Null
         };
@@ -141,6 +165,8 @@ struct Set {
     worker: Arc<Worker>,
     jobs: Arc<BackgroundJobs>,
     secrets: Arc<FakeSecrets>,
+    /// How many times the voices were to come.
+    fetched: Arc<AtomicUsize>,
     there: watch::Sender<Option<String>>,
     following: JoinHandle<()>,
     log: PathBuf,
@@ -158,7 +184,18 @@ async fn set() -> Set {
     let runner = Runner::new("node".into(), script.into(), cwd.clone(), reachable);
     let secrets = Arc::new(FakeSecrets::default());
     secrets.set(ID, &PC.to_string()).unwrap();
-    let worker = Worker::new(backend, Arc::new(runner), draw(), secrets.clone());
+    let fetched = Arc::new(AtomicUsize::new(0));
+    let times = fetched.clone();
+    let worker = Worker::new(
+        backend,
+        Arc::new(runner),
+        voice(&cwd),
+        move || {
+            times.fetch_add(1, Ordering::SeqCst);
+        },
+        draw(),
+        secrets.clone(),
+    );
     let worker = Arc::new(worker);
     let (there, server_is) = watch::channel(Some("here".to_string()));
     let jobs = Arc::new(BackgroundJobs::default());
@@ -171,6 +208,7 @@ async fn set() -> Set {
         worker,
         jobs,
         secrets,
+        fetched,
         there,
         following,
         log: cwd.join("asked.log"),
@@ -267,6 +305,54 @@ fn an_item_goes_from_its_fetch_to_its_result_though_answers_are_lost() {
         };
         assert_eq!(set.worker.flows(), [submission]);
         assert_eq!(set.jobs.status(Job::Studyaid, 0).state, JobState::Ok);
+    });
+}
+
+/// RF-35: what is to hear and to say is done by who does it here, which the server learns beforehand; what this PC cannot do
+/// it says, and what nobody wants any more gets no answer.
+#[test]
+fn a_recording_is_heard_and_what_this_pc_cannot_say_it_tells() {
+    block_on(async {
+        let set = set().await;
+        // Half a second of it, in 16 bits at 16 kHz.
+        let mut wav = Cursor::new(Vec::new());
+        let spec = hound::WavSpec {
+            channels: 1,
+            sample_rate: 16_000,
+            bits_per_sample: 16,
+            sample_format: hound::SampleFormat::Int,
+        };
+        let mut writer = hound::WavWriter::new(&mut wav, spec).unwrap();
+        (0..8_000).for_each(|_| writer.write_sample(1_000i16).unwrap());
+        writer.finalize().unwrap();
+        let audio = BASE64.encode(wav.into_inner());
+        let hear = json!({ "kind": "hear", "language": "en-US", "prompt": "She don't like it.", "audio": audio });
+        set.server.item("heard", hear);
+        let turn = json!({ "voice": "en_US-joe-medium", "sentences": [[1, 5, 2]] });
+        let say = json!({ "kind": "say", "ahead": false, "engine": "piper", "sounds": [[turn]] });
+        set.server.item("said", say);
+        set.server
+            .item("ready", json!({ "kind": "prepare", "what": "hear" }));
+        set.server.tell(&["heard", "said", "ready"], &[]);
+
+        let words = json!([{ "word": "I", "probability": 0.75 }, { "word": " goed", "probability": 0.5 }]);
+        let heard = json!({ "model": "small", "words": words, "pauses": 1, "speech": { "from": 0.0, "to": 0.5 } });
+        assert_eq!(
+            set.result("heard").await,
+            json!({ "kind": "hear", "heard": heard })
+        );
+        assert_eq!(
+            set.result("said").await,
+            json!({ "kind": "say", "sounds": null })
+        );
+        assert_eq!(set.result("ready").await, json!({ "kind": "prepare" }));
+        // Whose Claude this is matters only to an agent.
+        assert_eq!(set.server.asked("fetch heard"), [json!({})]);
+        let can = json!({ "qwen": null, "piper": [], "whisper": { "model": "small", "card": false } });
+        assert!(set.server.asked("take").iter().all(|q| q["can"] == can));
+        // The same voices, told at each answer, are fetched once.
+        assert!(set.server.asked("take").len() > 1);
+        assert_eq!(set.fetched.load(Ordering::SeqCst), 1);
     });
 }
 

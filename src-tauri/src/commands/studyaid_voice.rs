@@ -1,57 +1,88 @@
-//! studyAid's voice, for its view (RF-35).
+//! studyAid's microphone, what the student said until the server has it, the voices on this PC and lending it, for its view
+//! and Settings (RF-35).
 
+use std::sync::Arc;
+
+use serde_json::Value;
+use tauri::ipc::{Channel, InvokeBody, InvokeResponseBody, Request};
 use tauri::{AppHandle, Manager, State};
 
-use crate::adapters::piper::voices::Voice as PiperVoice;
-use crate::adapters::studyaid::ApiRequest;
-use crate::modules::studyaid::listening::{self, Take};
+use crate::adapters::studyaid::StudyAidError;
+use crate::modules::studyaid::microphone::MicrophoneError;
 use crate::modules::studyaid::qwen::{self, QwenView};
-use crate::modules::studyaid::voice::{self, Said, Voice, VoiceError, Voices};
+use crate::modules::studyaid::recordings;
+use crate::modules::studyaid::voice::{self, Coming, Voice};
+use crate::modules::studyaid::worker::Worker;
 use crate::ports::PortError;
 use crate::settings::{SettingsError, SettingsState};
 
-/// For a dictation or a kept recording: which one is said when it stops. Answers once the microphone is recording.
+/// Answers once the microphone gives sound. `take` gets its samples, 16 bits at 16 kHz, and nothing once it ends.
 #[tauri::command(async)]
-pub fn studyaid_start_recording(app: AppHandle) -> Result<(), VoiceError> {
-    listening::start(&app)
+pub fn studyaid_open_microphone(
+    voice: State<Arc<Voice>>,
+    take: Channel<InvokeResponseBody>,
+) -> Result<(), MicrophoneError> {
+    let take = move |samples| {
+        // When the page is gone it closes too.
+        let _ = take.send(InvokeResponseBody::Raw(samples));
+    };
+    voice.microphone.open(Box::new(take))
 }
 
-/// `language`: BCP-47, the one spoken; `prompt`: the package's for it, if it has one. After a failure of the server's,
-/// again: what was recorded is still here.
+#[tauri::command(async)]
+pub fn studyaid_close_microphone(voice: State<Arc<Voice>>) {
+    voice.microphone.close();
+}
+
+/// What was said and is not where it goes, of this account.
+#[tauri::command(async)]
+pub fn studyaid_recordings(app: AppHandle) -> Result<Vec<Value>, StudyAidError> {
+    recordings::all(&app)
+}
+
+/// The body is its last block so far, or nothing; the header `recording`, what it is (`Recording`, `platform.ts`).
+#[tauri::command(async)]
+pub fn studyaid_keep_recording(app: AppHandle, request: Request) -> Result<(), StudyAidError> {
+    let about = request.headers().get("recording");
+    let about = about.and_then(|about| serde_json::from_slice(about.as_bytes()).ok());
+    let (Some(about), InvokeBody::Raw(wav)) = (about, request.body()) else {
+        return Err(StudyAidError::Failed);
+    };
+    recordings::keep(&app, &about, wav)
+}
+
+/// `path`: where the server takes it. One that is not here is already there.
 #[tauri::command]
-pub async fn studyaid_stop_recording(
+pub async fn studyaid_send_block(
     app: AppHandle,
-    language: String,
-    prompt: Option<String>,
-) -> Result<Take, VoiceError> {
-    listening::keep(&app, language, prompt).await
+    recording: String,
+    block: u32,
+    path: String,
+) -> Result<(), StudyAidError> {
+    recordings::send(&app, &recording, block, &path).await
 }
 
-/// The text heard; the recording is dropped. After a `transcription` failure, again: it is still here.
-#[tauri::command]
-pub async fn studyaid_stop_dictation(
-    app: AppHandle,
-    language: String,
-) -> Result<String, VoiceError> {
-    listening::write_down(&app, language).await
-}
-
-/// `request`: what the server answers with something to say.
-#[tauri::command]
-pub async fn studyaid_say(app: AppHandle, request: ApiRequest) -> Result<Said, VoiceError> {
-    voice::say(&app, request).await
-}
-
-/// `voices`: every one the student's languages have, in the order they should come.
 #[tauri::command(async)]
-pub fn studyaid_voices(app: AppHandle, voices: Vec<PiperVoice>) -> Voices {
-    voice::ask(&app, voices)
+pub fn studyaid_drop_recording(app: AppHandle, recording: String) -> Result<(), StudyAidError> {
+    recordings::forget(&app, &recording)
 }
 
-/// What is opened has things to hear: the voice is ready for the first.
+/// The voices and the model on their way to this PC.
 #[tauri::command(async)]
-pub fn studyaid_prepare_voice(app: AppHandle) {
-    voice::with_qwen(&app, |qwen| qwen.prepare());
+pub fn studyaid_coming(app: AppHandle) -> Coming {
+    voice::coming(&app)
+}
+
+/// The voices that did not come, again.
+#[tauri::command(async)]
+pub fn studyaid_fetch_voices(app: AppHandle) {
+    voice::fetch(&app);
+}
+
+/// A code that lends this PC (`LendingCode`, `app/shared/lending.ts`).
+#[tauri::command]
+pub async fn studyaid_lending_code(worker: State<'_, Arc<Worker>>) -> Result<Value, StudyAidError> {
+    worker.lending_code().await
 }
 
 /// Settings: what this PC speaks with.
@@ -69,7 +100,7 @@ pub fn choose_studyaid_qwen(app: AppHandle, chosen: bool) -> Result<(), Settings
 /// `full`: on the processor, as fast as it can; else out of the student's way.
 #[tauri::command(async)]
 pub fn set_studyaid_qwen_full(app: AppHandle, full: bool) -> Result<(), SettingsError> {
-    app.state::<Voice>().qwen.set_full(full);
+    app.state::<Arc<Voice>>().qwen.set_full(full);
     // The next sound starts it again.
     voice::with_qwen(&app, |qwen| qwen.rest());
     app.state::<SettingsState>()
@@ -83,7 +114,7 @@ pub fn download_studyaid_qwen(app: AppHandle) {
 }
 
 #[tauri::command(async)]
-pub fn cancel_studyaid_qwen(voice: State<Voice>) {
+pub fn cancel_studyaid_qwen(voice: State<Arc<Voice>>) {
     voice.qwen.download.cancel();
 }
 

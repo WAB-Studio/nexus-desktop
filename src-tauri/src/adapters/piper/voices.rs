@@ -1,9 +1,10 @@
-//! The voices' files: which ones this student needs is the page's to say, out of studyAid's own catalog.
+//! The voices' files: which ones to have is the server's to say, out of studyAid's own catalog.
 
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
@@ -12,6 +13,8 @@ use crate::adapters::speaking::safe;
 use crate::ports::PortError;
 
 const SOURCE: &str = "https://huggingface.co/rhasspy/piper-voices/resolve/";
+/// Before those that did not come are tried again by themselves.
+const RETRY: Duration = Duration::from_secs(60 * 60);
 
 /// A voice, as studyAid's catalog has it.
 #[derive(Debug, Clone, Deserialize)]
@@ -55,16 +58,6 @@ impl Voice {
     }
 }
 
-/// How the voices asked for stand, for the page.
-#[derive(Debug, Clone, Default, PartialEq, Serialize)]
-pub struct Standing {
-    /// Not on this PC, in the order they come.
-    pub missing: Vec<String>,
-    pub downloading: Option<Progress>,
-    /// The last try left some without coming: asking again tries again.
-    pub failed: bool,
-}
-
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Progress {
     pub voice: String,
@@ -75,7 +68,8 @@ pub struct Voices {
     dir: PathBuf,
     asked: Mutex<Vec<Voice>>,
     download: Running,
-    standing: Mutex<(Option<Progress>, bool)>,
+    /// The one that comes now, and when the last try left some without coming.
+    coming: Mutex<(Option<Progress>, Option<Instant>)>,
 }
 
 impl Voices {
@@ -86,23 +80,33 @@ impl Voices {
             dir,
             asked: Mutex::default(),
             download: Running::default(),
-            standing: Mutex::default(),
+            coming: Mutex::default(),
         }
     }
 
-    /// The student's voices, the first ones first.
-    pub fn ask(&self, voices: Vec<Voice>) {
-        *self.asked.lock().unwrap() = voices;
+    /// The ones to have, the first ones first. Whether to `fetch` them: they are others than before, or those that did not
+    /// come have waited long enough.
+    pub fn ask(&self, voices: Vec<Voice>) -> bool {
+        let waited = |at: Instant| at.elapsed() >= RETRY;
+        let again = self.coming.lock().unwrap().1.is_some_and(waited);
+        let names = |voices: &[Voice]| voices.iter().map(Voice::file).collect::<Vec<_>>();
+        let mut asked = self.asked.lock().unwrap();
+        let others = names(&asked) != names(&voices);
+        *asked = voices;
+        again || others
     }
 
-    pub fn standing(&self) -> Standing {
-        let missing = self.missing().into_iter().map(|voice| voice.name).collect();
-        let (downloading, failed) = self.standing.lock().unwrap().clone();
-        Standing {
-            missing,
-            downloading,
-            failed,
-        }
+    /// The ones that are here, by name.
+    pub fn here(&self) -> Vec<String> {
+        let asked = self.asked.lock().unwrap();
+        let here = (asked.iter()).filter(|voice| self.dir.join(voice.file()).exists());
+        here.map(|voice| voice.name.clone()).collect()
+    }
+
+    /// The one that comes now, and whether the last try left some without coming.
+    pub fn coming(&self) -> (Option<Progress>, bool) {
+        let (coming, failed) = self.coming.lock().unwrap().clone();
+        (coming, failed.is_some())
     }
 
     /// A voice on this PC, and its file.
@@ -128,19 +132,19 @@ impl Voices {
         let Some(stopped) = self.download.start() else {
             return;
         };
-        self.standing.lock().unwrap().1 = false;
+        self.coming.lock().unwrap().1 = None;
         let mut tried: Vec<String> = Vec::new();
         // Read again after each one: another language may have been asked for meanwhile.
         while let Some(voice) = (self.missing().into_iter()).find(|v| !tried.contains(&v.name)) {
             tried.push(voice.name.clone());
             let result = self.get(&voice, &changed, &stopped).await;
-            let mut standing = self.standing.lock().unwrap();
-            standing.0 = None;
+            let mut coming = self.coming.lock().unwrap();
+            coming.0 = None;
             if let Err(e) = &result {
                 log::warn!("studyAid's voice {} not downloaded: {e}", voice.name);
-                standing.1 = true;
+                coming.1 = Some(Instant::now());
             }
-            drop(standing);
+            drop(coming);
             changed();
             // With no connection, no other would come either.
             if stopped.load(Ordering::SeqCst) || matches!(result, Err(PortError::Unavailable(_))) {
@@ -150,8 +154,9 @@ impl Voices {
         self.download.end();
     }
 
-    /// Ends the downloads: asking again goes on with them.
+    /// Ends the downloads: asked for again, they go on.
     pub fn stop(&self) {
+        self.asked.lock().unwrap().clear();
         self.download.cancel();
     }
 
@@ -165,7 +170,7 @@ impl Voices {
         let remote = remote.ok_or_else(|| PortError::Failed("not a voice".into()))?;
         let progress = |percent| {
             let voice = voice.name.clone();
-            self.standing.lock().unwrap().0 = Some(Progress { voice, percent });
+            self.coming.lock().unwrap().0 = Some(Progress { voice, percent });
             changed();
         };
         let file = self.dir.join(voice.file());

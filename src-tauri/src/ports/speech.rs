@@ -10,37 +10,46 @@ pub struct Word {
     pub probability: f32,
 }
 
+/// When someone first speaks and when they end, in seconds from the start.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Speech {
+    pub from: f64,
+    pub to: f64,
+}
+
 /// What someone said, for whoever judges it: every word, right or wrong, and how it was said.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Heard {
     /// Each model is sure of its words in its own measure.
     pub model: &'static str,
-    pub text: String,
     pub words: Vec<Word>,
     /// Silences of half a second or more inside what was said, by its loudness.
     pub pauses: u32,
-    /// From the first sound said to the last, by its loudness.
-    pub seconds: f64,
+    /// `None` when nobody speaks.
+    pub speech: Option<Speech>,
 }
 
-/// Local speech to text (RF-06). Blocking: called from a worker thread, never from the UI's.
-pub trait SpeechToText: Send + Sync {
-    /// Recording has started: a heavy engine loads meanwhile, so the release isn't kept waiting.
+/// What it hears with.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct Hearing {
+    pub model: &'static str,
+    /// On the graphics card.
+    pub card: bool,
+}
+
+/// Local speech to text that says how each word was heard (RF-35). Blocking: called from a worker thread, never from the
+/// UI's.
+pub trait Listener: Send + Sync {
+    /// `None`: it has no model.
+    fn hearing(&self) -> Option<Hearing>;
+    /// Someone is about to speak: a heavy engine loads meanwhile.
     fn prepare(&self) -> Result<(), PortError>;
-    /// `samples`: mono, 16 kHz, in [-1, 1]. The phrase is in one of `languages` (ISO 639-1,
-    /// `es`, `en`), which the engine tells apart.
-    fn transcribe(&self, samples: &[f32], languages: &[&str]) -> Result<String, PortError>;
-}
-
-/// An engine that also says how each word was heard.
-pub trait Listener: SpeechToText {
-    /// A recording as long as it is, in `language` (BCP-47). `prompt`: a text in the style to write it down in.
-    /// `progress`: how much of a long one is written down, in percent; a short one says nothing.
+    /// `samples`: mono, 16 kHz, in [-1, 1], 30 s at most, in `language` (BCP-47). `prompt`: a text in the style to write
+    /// them down in.
     fn words(
         &self,
         samples: &[f32],
         language: &str,
         prompt: Option<&str>,
-        progress: &dyn Fn(u8),
     ) -> Result<Heard, PortError>;
 }

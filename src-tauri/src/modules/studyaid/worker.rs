@@ -1,28 +1,34 @@
 //! This PC as a computer that takes studyAid's work (`app/shared/work.ts`): it asks the server what there is, fetches
-//! each item, has it done and returns its result. What is asked and why is the server's, and doing it is the runner's.
+//! each item, has it done and returns its result. What is asked and why is the server's, and doing it is of who does each
+//! kind: the runner's an agent's task, and the voice's what is to say and to hear.
+
+mod agent;
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD as BASE64;
 use serde::de::{DeserializeOwned, IgnoredAny};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::{App, AppHandle, Manager, Runtime};
-use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use tokio::sync::{Mutex as Turn, OnceCell, watch};
 use tokio::task::JoinSet;
-use tokio::time::{Instant, sleep, timeout};
+use tokio::time::{Instant, sleep};
 use uuid::Uuid;
 
+use super::voice::{self, Abilities, Hear, Say, Voice};
 use super::{draw, runtime};
-use crate::adapters::claude::runner::{Callback, NOBODY, Runner, Said, result, stopped};
+use crate::adapters::claude::runner::{NOBODY, Runner, stopped};
+use crate::adapters::piper::voices::Voice as PiperVoice;
 use crate::adapters::studyaid::proxy::{Draw, Proxy};
 use crate::adapters::studyaid::{Backend, StudyAidError, Verb};
 use crate::adapters::windows::pc;
 use crate::core::background::{BackgroundJobs, Job};
-use crate::ports::SecretStore;
+use crate::ports::{PortError, SecretStore};
 use crate::{adapters, updater};
 
 /// The server's `COMPUTER_HEADER`.
@@ -33,8 +39,6 @@ const ID: &str = "studyaid.computer";
 const HELD: Duration = Duration::from_secs(40);
 /// An item or a result may carry documents and images.
 const UPLOAD: Duration = Duration::from_secs(3 * 60);
-/// How often what an agent writes is sent (`SAY_MS`).
-const SAY: Duration = Duration::from_millis(150);
 const FIRST_RETRY: Duration = Duration::from_secs(1);
 const MAX_RETRY: Duration = Duration::from_secs(10);
 /// Only an update or another account helps: asked now and then.
@@ -44,6 +48,7 @@ const LEASE: Duration = Duration::from_secs(10 * 60);
 /// How old what is known of whose Claude this is may be: to ask for work, and to fetch it.
 const KNOWN: Duration = Duration::from_secs(30 * 60);
 const JUST_READ: Duration = Duration::from_secs(5);
+const CODE: Duration = Duration::from_secs(15);
 const GOODBYE: Duration = Duration::from_secs(2);
 
 /// A flow that depends on this PC.
@@ -58,17 +63,48 @@ pub struct FlowInfo {
 /// What the server answers a question.
 #[derive(Deserialize)]
 struct Taken {
-    fetch: Vec<String>,
+    fetch: Vec<Told>,
     stop: Vec<String>,
     forget: Vec<String>,
     flows: Vec<FlowInfo>,
     /// The student is using studyAid from another device, which needs this PC on.
     awake: bool,
+    /// Piper's voices to have here, in the order they should come.
+    voices: Vec<PiperVoice>,
+}
+
+/// One to fetch.
+#[derive(Deserialize)]
+struct Told {
+    id: String,
+    kind: Kind,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Kind {
+    Agent,
+    Say,
+    Hear,
+    Prepare,
+}
+
+/// What there is to do (`WorkItem`).
+#[derive(Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+enum Item {
+    Agent { task: Value },
+    Say(Say),
+    Hear(Hear),
+    Prepare { what: Kind },
 }
 
 pub struct Worker {
     backend: Arc<Backend>,
     runner: Arc<Runner>,
+    voice: Arc<Voice>,
+    /// The voices that the server says to have are to come.
+    fetch_voices: Box<dyn Fn() + Send + Sync>,
     draw: Mutex<Option<Draw>>,
     proxy: OnceCell<Arc<Proxy>>,
     secrets: Arc<dyn SecretStore>,
@@ -89,16 +125,19 @@ pub struct Worker {
     leaving: AtomicBool,
 }
 
-/// Needs the backend, Claude, the secrets and the background jobs.
+/// Needs the backend, Claude, the voice, the secrets and the background jobs.
 pub fn setup(app: &App) {
     let handle = app.handle().clone();
     let draw: Draw = Box::new(move |drawing| {
         let app = handle.clone();
         Box::pin(async move { draw::picture(&app, drawing).await })
     });
+    let handle = app.handle().clone();
     let worker = Arc::new(Worker::new(
         app.state::<Arc<Backend>>().inner().clone(),
         app.state::<Arc<Runner>>().inner().clone(),
+        app.state::<Arc<Voice>>().inner().clone(),
+        move || voice::fetch(&handle),
         draw,
         app.state::<Arc<dyn SecretStore>>().inner().clone(),
     ));
@@ -143,6 +182,8 @@ impl Worker {
     pub fn new(
         backend: Arc<Backend>,
         runner: Arc<Runner>,
+        voice: Arc<Voice>,
+        fetch_voices: impl Fn() + Send + Sync + 'static,
         draw: Draw,
         secrets: Arc<dyn SecretStore>,
     ) -> Self {
@@ -150,6 +191,8 @@ impl Worker {
         Self {
             backend,
             runner,
+            voice,
+            fetch_voices: Box::new(fetch_voices),
             draw: Mutex::new(Some(draw)),
             proxy: OnceCell::new(),
             id: Mutex::new(id(secrets.as_ref())),
@@ -214,8 +257,17 @@ impl Worker {
             if self.leaving.load(Ordering::SeqCst) {
                 return std::future::pending().await;
             }
+            let can = match self.voice.can().await {
+                Ok(can) => can,
+                Err(e) => {
+                    log::error!("studyAid: what this PC says and hears with is not known: {e}");
+                    Abilities::default()
+                }
+            };
             let answer = tokio::select! {
-                answer = self.take() => answer,
+                answer = self.take(&can) => answer,
+                // A new question ends this one.
+                () = self.can_something_else(&can) => continue,
                 () = jobs.wait(Job::Studyaid, Duration::MAX) => {
                     well = None;
                     // The question may be held: whether the server answers is known at once.
@@ -262,7 +314,16 @@ impl Worker {
         }
     }
 
-    async fn take(&self) -> Result<Taken, StudyAidError> {
+    async fn can_something_else(&self, than: &Abilities) {
+        loop {
+            self.voice.changed.notified().await;
+            if self.voice.can().await.is_ok_and(|now| now != *than) {
+                return;
+            }
+        }
+    }
+
+    async fn take(&self, can: &Abilities) -> Result<Taken, StudyAidError> {
         let claude = match self.may_close.load(Ordering::SeqCst) {
             true => NOBODY.into(),
             false => self.whose(KNOWN).await,
@@ -280,6 +341,7 @@ impl Worker {
             json!({
                 "name": self.name,
                 "claude": claude,
+                "can": can,
                 "asked": asked,
                 "inHand": all,
                 "stopping": stopping,
@@ -296,13 +358,16 @@ impl Worker {
         if told.awake {
             pc::stay_awake();
         }
+        if self.voice.ask(told.voices) {
+            (self.fetch_voices)();
+        }
         let mut in_hand = self.in_hand.lock().unwrap();
         for id in told.stop {
             if let Some(stop) = in_hand.get(&id) {
                 stop.send_replace(true);
             }
         }
-        for id in told.fetch {
+        for Told { id, kind } in told.fetch {
             let (stop, stops) = watch::channel(false);
             if in_hand.contains_key(&id) {
                 continue;
@@ -310,98 +375,69 @@ impl Worker {
             in_hand.insert(id.clone(), stop);
             let worker = self.clone();
             items.spawn(async move {
-                let done = worker.item(&id, stops).await;
+                let done = worker.item(&id, kind, stops).await;
                 let how = if done.is_some() { "done" } else { "over" };
-                log::info!("studyAid: item {id} {how}");
+                log::info!("studyAid: item {id}, {kind:?}, {how}");
                 worker.in_hand.lock().unwrap().remove(&id);
             });
         }
     }
 
     /// From its fetch until the server has its result; `None` when the server no longer wants it.
-    async fn item(&self, id: &str, stop: watch::Receiver<bool>) -> Option<()> {
-        let claude = self.whose(JUST_READ).await;
-        let task: Value = self.ask(id, "fetch", &json!({ "claude": claude })).await?;
-        let (say, mut heard) = unbounded_channel();
-        // Refused halfway, the agent stops.
-        let (result, (part, events)) =
-            tokio::try_join!(async { Ok(self.run(id, task, stop, say).await) }, async {
-                self.say(id, &mut heard).await.ok_or(())
-            },)
-            .ok()?;
-        let result = json!({ "part": part, "events": events, "result": result });
+    async fn item(&self, id: &str, kind: Kind, mut stop: watch::Receiver<bool>) -> Option<()> {
+        let fetch = match kind {
+            Kind::Agent => json!({ "claude": self.whose(JUST_READ).await }),
+            _ => json!({}),
+        };
+        let item = self.ask(id, "fetch", &fetch).await?;
+        let result = match item {
+            Item::Agent { task } => self.agent(id, task, stop).await?,
+            // Nobody waits for it any more, and nobody wants to know what it cost.
+            other => tokio::select! {
+                biased;
+                () = stopped(&mut stop) => return None,
+                result = self.sound(other) => result,
+            },
+        };
         self.ask::<IgnoredAny>(id, "result", &result).await?;
         Some(())
     }
 
-    /// Sends what the agent writes, a part after another, and answers the last one, which goes with the result.
-    async fn say(
-        &self,
-        id: &str,
-        heard: &mut UnboundedReceiver<Said>,
-    ) -> Option<(u32, Vec<Value>)> {
-        let mut part = 1;
-        while let Some(said) = heard.recv().await {
-            let mut events = Vec::new();
-            join(&mut events, said);
-            let all = async {
-                while let Some(said) = heard.recv().await {
-                    join(&mut events, said);
-                }
-            };
-            if timeout(SAY, all).await.is_ok() {
-                return Some((part, events));
+    /// What came of anything but an agent's task: nothing, when this PC cannot.
+    async fn sound(&self, item: Item) -> Value {
+        let told = |what: &str, error: PortError| {
+            log::info!("studyAid: this PC did not {what} it: {error}");
+        };
+        match item {
+            Item::Say(say) => {
+                let said = self.voice.say(&self.backend, say).await;
+                let sounds = said.map_err(|e| told("say", e)).ok();
+                let sounds = sounds.map(|sounds| {
+                    let sounds = sounds.iter().map(|sound| BASE64.encode(sound));
+                    sounds.collect::<Vec<_>>()
+                });
+                json!({ "kind": "say", "sounds": sounds })
             }
-            let said = json!({ "part": part, "events": events });
-            self.ask::<IgnoredAny>(id, "said", &said).await?;
-            part += 1;
-        }
-        Some((part, Vec::new()))
-    }
-
-    async fn run(
-        &self,
-        id: &str,
-        task: Value,
-        mut stop: watch::Receiver<bool>,
-        say: UnboundedSender<Said>,
-    ) -> Value {
-        let started = chrono::Utc::now();
-        let not_run = |outcome: Value| result(started, None, outcome);
-        let proxy = tokio::select! {
-            biased;
-            () = stopped(&mut stop) => return not_run(json!({ "kind": "stopped" })),
-            proxy = self.proxy() => match proxy {
-                Ok(proxy) => proxy,
-                Err(e) => {
-                    log::warn!("studyAid: the agents' way to the server did not open: {:?}", e.kind());
-                    let message = "the local proxy did not open";
-                    return not_run(json!({ "kind": "failed", "code": "sdk_error", "message": message }));
+            Item::Hear(block) => {
+                let heard = self.voice.hear(block).await;
+                json!({ "kind": "hear", "heard": heard.map_err(|e| told("hear", e)).ok() })
+            }
+            Item::Agent { .. } => unreachable!("it is the runner's"),
+            Item::Prepare { what } => {
+                let ready = match what {
+                    Kind::Say => self.voice.prepare_to_say().await,
+                    Kind::Hear => self.voice.prepare_to_hear().await,
+                    _ => {
+                        self.whose(Duration::ZERO).await;
+                        Ok(())
+                    }
+                };
+                if let Err(e) = ready {
+                    told("prepare", e);
                 }
-            },
-        };
-        let back = Callback {
-            base: &proxy.base,
-            key: &proxy.key,
-        };
-        let mut result = self.runner.run(task, back, stop, &say).await;
-        let outcome = &mut result["outcome"];
-        if let Some(why) = proxy.failure(id)
-            && outcome["code"] == "tools_unavailable"
-        {
-            let said = outcome["message"].as_str().unwrap_or_default();
-            outcome["message"] = format!("{said} ({why})").into();
+                json!({ "kind": "prepare" })
+            }
         }
-        result
-    }
-
-    async fn proxy(&self) -> Result<&Arc<Proxy>, std::io::Error> {
-        let serve = || async {
-            let draw = self.draw.lock().unwrap().take();
-            let draw = draw.ok_or_else(|| std::io::Error::other("it failed before"))?;
-            Proxy::serve(self.backend.clone(), draw).await
-        };
-        self.proxy.get_or_try_init(serve).await
     }
 
     /// Whose Claude this is, read again when what is known is older than `at_most`.
@@ -449,6 +485,18 @@ impl Worker {
         body: Option<&Value>,
         limit: Duration,
     ) -> Result<T, StudyAidError> {
+        self.as_computer(verb, &format!("/api/work/{what}"), body, limit)
+            .await
+    }
+
+    /// What the server answers only to a computer.
+    async fn as_computer<T: DeserializeOwned>(
+        &self,
+        verb: Verb,
+        path: &str,
+        body: Option<&Value>,
+        limit: Duration,
+    ) -> Result<T, StudyAidError> {
         let fill = |request: reqwest::RequestBuilder| {
             let request = request
                 .timeout(limit)
@@ -458,10 +506,15 @@ impl Worker {
                 None => request,
             }
         };
-        let path = format!("/api/work/{what}");
-        let answer = self.backend.whole(verb.into(), &path, fill).await?;
+        let answer = self.backend.whole(verb.into(), path, fill).await?;
         let text = answer.accepted()?.json_text()?;
         serde_json::from_str(&text).map_err(|_| StudyAidError::Failed)
+    }
+
+    /// A code that lends this PC (`LendingCode`).
+    pub async fn lending_code(&self) -> Result<Value, StudyAidError> {
+        self.as_computer(Verb::Post, "/api/lending/code", None, CODE)
+            .await
     }
 
     /// Goodbye: what it had is given up at once, instead of a minute and a half later.
@@ -478,20 +531,6 @@ impl Worker {
 fn passes(error: &StudyAidError) -> bool {
     use StudyAidError::{Failed, Restarting, Unreachable};
     matches!(error, Unreachable | Restarting | Failed)
-}
-
-/// More of a reply goes with what was just said of it.
-fn join(events: &mut Vec<Value>, (event, data): Said) {
-    if event == "delta"
-        && let Some(last) = events.last_mut()
-        && last["event"] == "delta"
-        && let (Value::String(text), Some(more)) =
-            (&mut last["data"]["text"], data["text"].as_str())
-    {
-        text.push_str(more);
-        return;
-    }
-    events.push(json!({ "event": event, "data": data }));
 }
 
 /// What the student loses, or waits for longer, if Nexus ends now.

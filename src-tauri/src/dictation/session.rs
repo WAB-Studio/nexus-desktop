@@ -18,7 +18,7 @@ use crate::adapters::whisper::model::WhisperModel;
 /// Dictation is in Spanish or English whatever the UI language (SPEC).
 pub(super) const LANGUAGES: &[&str] = &["es", "en"];
 /// Less than 0.3 s at 16 kHz is a tap, not speech.
-pub const MIN_SAMPLES: usize = 4_800;
+const MIN_SAMPLES: usize = 4_800;
 /// A dictation is a phrase; this is a key stuck down.
 const MOST_SECONDS: usize = 600;
 

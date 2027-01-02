@@ -29,6 +29,8 @@ const CONTRACT_VERSION: &str = "2";
 const CONNECT: Duration = Duration::from_secs(10);
 /// A whole answer.
 const WHOLE: Duration = Duration::from_secs(60);
+/// One that the server holds until a computer has done something.
+const HELD: Duration = Duration::from_secs(10 * 60);
 /// What a slow connection sends in a second, in bytes: a request with a PDF is given longer.
 const SLOW: usize = 100_000;
 
@@ -299,8 +301,17 @@ impl Backend {
 
     /// The whole answer, whatever its status.
     pub async fn send(&self, request: &ApiRequest) -> Result<Reply, StudyAidError> {
+        self.within(WHOLE, request).await
+    }
+
+    /// `send`, for one that the server holds until a computer has done something.
+    pub async fn wait(&self, request: &ApiRequest) -> Result<Reply, StudyAidError> {
+        self.within(HELD, request).await
+    }
+
+    async fn within(&self, whole: Duration, request: &ApiRequest) -> Result<Reply, StudyAidError> {
         let size = (request.body.as_ref()).map_or(0, |body| body.to_string().len());
-        let limit = WHOLE + Duration::from_secs((size / SLOW) as u64);
+        let limit = whole + Duration::from_secs((size / SLOW) as u64);
         self.whole(request.method.into(), &request.path, |r| {
             request.fill(r.timeout(limit))
         })

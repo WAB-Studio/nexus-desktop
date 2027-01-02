@@ -10,13 +10,19 @@ use crate::adapters::studyaid::{ApiRequest, Backend, StudyAidError};
 use crate::modules::studyaid::news::{Link, News};
 use crate::modules::studyaid::streams::{StreamEvent, Streams};
 
-/// The server's JSON as it came, `null` when it answered nothing.
+/// The server's JSON as it came, `null` when it answered nothing. `held`: the server answers once a computer has done
+/// something.
 #[tauri::command]
 pub async fn studyaid_request(
     backend: State<'_, Arc<Backend>>,
     request: ApiRequest,
+    held: bool,
 ) -> Result<Response, StudyAidError> {
-    let answer = backend.send(&request).await?.accepted()?.json_text()?;
+    let answer = match held {
+        true => backend.wait(&request).await,
+        false => backend.send(&request).await,
+    };
+    let answer = answer?.accepted()?.json_text()?;
     Ok(Response::new(InvokeResponseBody::Json(answer)))
 }
 
