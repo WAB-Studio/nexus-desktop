@@ -12,12 +12,20 @@ import { wav } from "./recording";
 export const SLOW = 0.6;
 
 let one: HTMLAudioElement | undefined;
-export const audio = () => (one ??= new Audio());
+let sounded = false;
+export const audio = () => {
+  if (!one) {
+    one = new Audio();
+    one.addEventListener("playing", () => (sounded = true), { once: true });
+  }
+  return one;
+};
 
-/** In a touch: an iPhone plays later, as when a sound takes seconds to come, only what played in one. */
+/** At each touch until something sounds: an iPhone plays later, as when a sound takes seconds to come, only what played in
+ * one. What was tried before the first touch did not sound. */
 export async function unlockSound() {
   const element = audio();
-  if (element.hasAttribute("src")) return;
+  if (sounded || !element.paused) return;
   element.src = URL.createObjectURL(new Blob([wav([new Int16Array(800)])], { type: "audio/wav" }));
   await element.play().catch(() => {});
 }

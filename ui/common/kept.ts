@@ -7,7 +7,7 @@ import { remember, restored } from "../window/reloadState";
 export interface KeptStore {
   read(): Promise<Record<string, unknown>>;
   write(key: string, value: unknown): Promise<void>;
-  /** On sign-out. The core forgets its copy by itself. */
+  /** With `forgetKept`. The core forgets its copy by itself. */
   forget?(): void;
 }
 
@@ -55,7 +55,7 @@ function write() {
 }
 window.addEventListener("pagehide", write);
 
-/** On sign-out. */
+/** On sign-out, or once all the student had is deleted. */
 export function forgetKept() {
   unwritten.clear();
   for (const key of keys) remember(PREFIX + key, null);
