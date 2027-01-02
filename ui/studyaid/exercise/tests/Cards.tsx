@@ -8,6 +8,7 @@ import type { TestCard, TestId, TestsView } from "studyaid-client/api";
 import { Button } from "../../../common/Button";
 import { Disclosure } from "../../../common/Disclosure";
 import { Icon } from "../../../common/Icon";
+import { useConnected } from "../../data/connection";
 import { sameTest } from "../../lib/testRun";
 import { timeAgo } from "../../lib/time";
 import type { Run } from "./runs";
@@ -87,6 +88,7 @@ function Card(props: { card: TestCard; shared: boolean; alone: boolean; running:
   const { card, shared, alone, running, onRun } = props;
   const { test, label, state, ts, output, more } = card;
   const { t } = useTranslation("exercise");
+  const connected = useConnected();
   const ago = ts && timeAgo(ts);
   const id = useId();
   return (
@@ -104,7 +106,7 @@ function Card(props: { card: TestCard; shared: boolean; alone: boolean; running:
         <Button
           id={`${id}run`}
           className="button button-small button-ghost"
-          disabled={running}
+          disabled={running || !connected}
           aria-labelledby={`${id}run ${id}name`}
           onClick={() => onRun(test)}
         >

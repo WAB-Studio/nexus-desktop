@@ -14,6 +14,8 @@ const WHOLE_MS = 60_000;
 const HELD_MS = 10 * 60_000;
 const SLOW_BYTES_A_MS = 100;
 const within = (size: number, ms = WHOLE_MS) => AbortSignal.timeout(ms + Math.ceil(size / SLOW_BYTES_A_MS));
+/** A copy of all the student has: their recordings too. */
+const COPY_MS = 15 * 60_000;
 /** The server says `ping` every 15 s: past this the connection is dead though no error came. */
 const SILENCE_MS = 60_000;
 /** The sounds and images that stay to be played or drawn again: of the ones before, the page lets go. */
@@ -111,11 +113,18 @@ export function webServer({ token }: Session) {
     ask: () => request("GET", { path: "/api/notifications/recent", shape: "" }),
   });
 
+  /** An address of the page's own for what the server sends: `<audio>`, `<img>` and a download send no token. */
+  const fetched = async (path: string, limit: number) => {
+    const response = await open("GET", path, undefined, AbortSignal.timeout(limit));
+    return URL.createObjectURL(await response.blob().catch(lost));
+  };
+
   const shown: string[] = [];
   return {
     hold: (on: boolean) => void (held = on),
     /** A file, also while it is held: it asks no computer for anything. */
     put: ({ path }: Url, file: Uint8Array<ArrayBuffer>) => open("PUT", path, file, within(file.length)),
+    copy: () => fetched("/api/account/export", COPY_MS),
     server: {
       ...news,
       request,
@@ -123,10 +132,8 @@ export function webServer({ token }: Session) {
         if (held && !always) fail("held");
         yield* events("POST", path, JSON.stringify(body), { signal });
       },
-      // `<audio>` and `<img>` send no token.
       async media({ path }) {
-        const response = await open("GET", path, undefined, AbortSignal.timeout(WHOLE_MS));
-        const src = URL.createObjectURL(await response.blob().catch(lost));
+        const src = await fetched(path, WHOLE_MS);
         if (shown.push(src) > MEDIA_KEPT) URL.revokeObjectURL(shown.shift()!);
         return src;
       },

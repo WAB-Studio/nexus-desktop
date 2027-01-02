@@ -4,7 +4,6 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { deleteData, exportData } from "../../api/studyaid";
 import { Button } from "../../common/Button";
 import { Dialog } from "../../common/Dialog";
 import { forgetKept } from "../../common/kept";
@@ -15,6 +14,7 @@ import { ActionError } from "../common/ActionError";
 import { api, keys } from "../data/client";
 import { answered, type ApiError } from "../data/server";
 import { forgetTabs } from "../exercise/center/useCenter";
+import { platform } from "../platform";
 import { startOver } from "../routes";
 
 export function YourData() {
@@ -39,7 +39,7 @@ export function YourData() {
 /** A row, in the card and before deleting. */
 function CopyOfAll() {
   const { t } = useTranslation("account");
-  const copy = useMutation({ mutationFn: () => answered(exportData()), meta: { inlineError: true } });
+  const copy = useMutation({ mutationFn: () => answered(platform.data.copy()), meta: { inlineError: true } });
   const error = copy.error as ApiError | null;
   return (
     <div className="study-copy">
@@ -70,7 +70,7 @@ function DeleteAll({ onClose }: { onClose: () => void }) {
   const account = useQuery({ queryKey: keys.account, queryFn: api.account });
   const confirm = account.data?.confirm;
   const remove = useMutation({
-    mutationFn: (written: string) => answered(deleteData(written)),
+    mutationFn: (written: string) => answered(platform.data.remove(written)),
     // On its own: the server is gone from under this screen by then.
     onSuccess: () => {
       forgetKept();

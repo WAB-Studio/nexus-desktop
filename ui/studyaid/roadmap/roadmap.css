@@ -1,5 +1,6 @@
 /* The roadmap fills the page: its header, and under it the map or the syllabus with the designer beside. */
 .roadmap {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -84,6 +85,31 @@
 
 .roadmap-designer {
   height: 100%;
+}
+
+@media (max-width: 480px) {
+  /* The header of the module says it. */
+  .roadmap-header > h1 {
+    position: absolute;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .roadmap-header {
+    flex-wrap: nowrap;
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .roadmap-curriculum {
+    padding: var(--space-4);
+  }
+
+  .roadmap-over {
+    position: absolute;
+    z-index: var(--z-popover);
+    inset: 0;
+    background: var(--color-surface);
+  }
 }
 
 /* A course opened from the map. */

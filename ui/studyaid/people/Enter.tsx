@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../common/Button";
 import { Capybara } from "../capybara/Capybara";
 import { ActionError } from "../common/ActionError";
+import { Asks } from "../common/Asks";
 import { api } from "../data/client";
 import { useMyChange } from "./useCommunity";
 import "./water.css";
@@ -21,9 +22,11 @@ export function Enter() {
       <h2 id={id}>{t("title")}</h2>
       <p>{t("sees")}</p>
       {enter.error && <ActionError>{enter.error.message}</ActionError>}
-      <Button className="button button-primary" pending={enter.isPending} onClick={() => enter.mutate()}>
-        {t("button")}
-      </Button>
+      <Asks>
+        <Button className="button button-primary" pending={enter.isPending} onClick={() => enter.mutate()}>
+          {t("button")}
+        </Button>
+      </Asks>
     </section>
   );
 }

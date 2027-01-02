@@ -13,6 +13,7 @@ import { keep, useKept } from "../../common/kept";
 import { TextField } from "../../common/TextBox";
 import { ActionError } from "../common/ActionError";
 import { api } from "../data/client";
+import { useConnected } from "../data/connection";
 import { startFlow, stopFlow, useRunningFlows, watchedValue } from "../data/flows";
 import type { ApiError } from "../data/server";
 import { Cover, type CoverOf } from "./Art";
@@ -55,7 +56,8 @@ export function ArtDialog({ slot, of, drawn, onClose }: { slot: ArtSlot; of: Cov
   const discard = useMyChange(() => api.discardDrawn(slot), { inline: true });
   const start = useMutation({ mutationFn: draw, onSuccess: onClose, meta: { inlineError: true } });
   const proposal: Art | undefined = crop.data ?? (drawn ? { kind: "svg", svg: drawn.svg } : undefined);
-  const busy = running !== undefined || [crop, save, discard, start].some(({ isPending }) => isPending);
+  const connected = useConnected();
+  const busy = !connected || running !== undefined || [crop, save, discard, start].some(({ isPending }) => isPending);
   const wrong = start.error ?? crop.error ?? save.error ?? discard.error;
   // A photo is not something their Claude can change.
   const changes = !crop.data && (proposal ?? of[slot])?.kind === "svg";

@@ -15,6 +15,7 @@ import { Menu } from "../../common/Menu";
 import { Skeleton } from "../../common/Skeleton";
 import { useCurriculum, useTrackColors } from "../curriculum/useCurriculum";
 import { api } from "../data/client";
+import { useConnected } from "../data/connection";
 import { Cover } from "./Art";
 import { ArtDialog, useDrawings } from "./ArtDialog";
 import { Person } from "./CommunityPage";
@@ -46,6 +47,7 @@ export default function MePage() {
 function Mine({ mine }: { mine: MyCommunity }) {
   const { t } = useTranslation(["community", "translation"]);
   const [editing, setEditing] = useState(false);
+  const connected = useConnected();
   // In the address: the news that a drawing is ready opens it.
   const [params, setParams] = useSearchParams();
   const slot = ART_SLOTS.find((each) => each === params.get("art"));
@@ -80,7 +82,7 @@ function Mine({ mine }: { mine: MyCommunity }) {
         <aside className="profile-aside">
           <Who person={person} menu={mine.in && <Leave />}>
             {mine.in ? <Link to={`/people/${handle}`}>{t("asOthers")}</Link> : <span className="chip chip-neutral">{t("studyaid.view.community.alone", { ns: "translation" })}</span>}
-            <Button className="button" onClick={() => setEditing(true)}>
+            <Button className="button" disabled={!connected} onClick={() => setEditing(true)}>
               {t("edit")}
             </Button>
           </Who>
@@ -124,6 +126,7 @@ function Leave() {
 /** Their paths, each of which the others see unless it is hidden. */
 function Tracks({ tracks }: Pick<MyCommunity, "tracks">) {
   const { t } = useTranslation(["community", "translation"]);
+  const connected = useConnected();
   const hide = useMyChange(({ track, hidden }: { track: string; hidden: boolean }) => api.hidePath(track, hidden));
   return (
     <section className="profile-section">
@@ -140,7 +143,7 @@ function Tracks({ tracks }: Pick<MyCommunity, "tracks">) {
             menu={
               <Menu
                 label={t("people.actions")}
-                disabled={hide.isPending}
+                disabled={hide.isPending || !connected}
                 items={[
                   {
                     label: t(`studyaid.view.community.${hidden ? "show" : "hide"}`, { ns: "translation" }),

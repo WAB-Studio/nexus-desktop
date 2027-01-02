@@ -9,6 +9,7 @@ import { LoadError } from "../../common/LoadError";
 import { Menu } from "../../common/Menu";
 import { Skeleton } from "../../common/Skeleton";
 import { Capybara } from "../capybara/Capybara";
+import { Asks } from "../common/Asks";
 import { api, keys } from "../data/client";
 import { isGone, unlessGone } from "./gone";
 import { PathContents } from "./PathContents";
@@ -56,10 +57,12 @@ function Path({ path }: { path: PublishedPath }) {
           <span className="chip chip-accent">{t("path.mine")}</span>
         ) : (
           <div className="path-actions">
-            <Button className="button button-primary" pending={copying !== undefined} onClick={() => copy(path)}>
-              {t("path.adapt")}
-            </Button>
-            <Menu label={t("path.actions")} items={[{ label: t("report.action"), icon: flagIcon, onSelect: () => setReporting(true) }]} />
+            <Asks>
+              <Button className="button button-primary" pending={copying !== undefined} onClick={() => copy(path)}>
+                {t("path.adapt")}
+              </Button>
+              <Menu label={t("path.actions")} items={[{ label: t("report.action"), icon: flagIcon, onSelect: () => setReporting(true) }]} />
+            </Asks>
           </div>
         )}
       </div>

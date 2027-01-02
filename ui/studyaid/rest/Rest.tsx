@@ -58,7 +58,7 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
   useEffect(() => {
     if (!resting) return;
     const say = (key: string) => t(`studyaid.view.rest.${key}`, { ns: "translation" });
-    platform.onBreak?.({ exerciseId: exercise.id, ends, line: say("over"), off: say("off") });
+    platform.breaks?.tell({ exerciseId: exercise.id, ends, line: say("over"), off: say("off") });
   }, [resting, ends, exercise.id, t]);
 
   if (!asks) return children;
@@ -139,7 +139,7 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
             <Button
               className={left > 0 ? "button" : "button button-primary"}
               onClick={() => {
-                platform.onBreak?.(null);
+                platform.breaks?.tell(null);
                 setPassed(true);
               }}
             >

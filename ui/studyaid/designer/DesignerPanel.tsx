@@ -19,9 +19,11 @@ import { useConfirm } from "../../common/useConfirm";
 import { ChatLog, LiveReply } from "../chat/Chat";
 import { Composer } from "../chat/Composer";
 import { ActionError } from "../common/ActionError";
+import { Asks } from "../common/Asks";
 import { stillSending } from "../chat/useTurn";
 import { useCurriculum } from "../curriculum/useCurriculum";
 import { api } from "../data/client";
+import { useConnected } from "../data/connection";
 import { designerExamples } from "../lib/proposal";
 import { useLatest } from "../lib/useLatest";
 import { useChatDictation } from "../voice/Dictated";
@@ -79,9 +81,10 @@ export function DesignerPanel(props: {
   };
 
   // A new student's conversation opens by itself, once.
+  const connected = useConnected();
   const welcomed = useRef(false);
   useEffect(() => {
-    if (!welcome || welcomed.current || !data || busy || entries.length > 0) return;
+    if (!welcome || !connected || welcomed.current || !data || busy || entries.length > 0) return;
     welcomed.current = true;
     void send(t("curriculumAgent.welcomeStart"));
   });
@@ -107,7 +110,7 @@ export function DesignerPanel(props: {
           className="button button-small button-ghost"
           aria-label={t("curriculumAgent.reset.confirm")}
           title={t("curriculumAgent.reset.confirm")}
-          disabled={busy || reset.isPending || entries.length === 0}
+          disabled={!connected || busy || reset.isPending || entries.length === 0}
           onClick={() =>
             confirm.ask({
               title: t("curriculumAgent.reset.title"),
@@ -132,105 +135,107 @@ export function DesignerPanel(props: {
         )}
       </header>
 
-      <ChatLog label={t("curriculumAgent.title")} follow={[entries.length, turn?.startedAt, ...proposed].join(" ")}>
-        {state.isPending && <Skeleton shape="lines" />}
-        {state.error && !data && <LoadError message={state.error.message} onRetry={state.refetch} />}
-        {data && entries.length === 0 && !turn && !welcome && (
-          <div className="designer-empty">
-            <p>{t("curriculumAgent.empty")}</p>
-            {designerExamples(t, curriculum?.tracks ?? []).map((example) => (
-              <Button key={example} className="button button-small" onClick={() => write(example)}>
-                {example}
+      <Asks>
+        <ChatLog label={t("curriculumAgent.title")} follow={[entries.length, turn?.startedAt, ...proposed].join(" ")}>
+          {state.isPending && <Skeleton shape="lines" />}
+          {state.error && !data && <LoadError message={state.error.message} onRetry={state.refetch} />}
+          {data && entries.length === 0 && !turn && !welcome && (
+            <div className="designer-empty">
+              <p>{t("curriculumAgent.empty")}</p>
+              {designerExamples(t, curriculum?.tracks ?? []).map((example) => (
+                <Button key={example} className="button button-small" onClick={() => write(example)}>
+                  {example}
+                </Button>
+              ))}
+            </div>
+          )}
+          <Conversation entries={entries} />
+          {turn && stillSending(turn, entries) && <Message {...turn.sent!} live />}
+          {turn ? (
+            <LiveReply turn={turn} waiting={turn.sent ? undefined : continuing} />
+          ) : (
+            data?.busy && (
+              <LiveReply
+                turn={{ text: "", steps: [], startedAt: Date.parse(last?.ts ?? "") || state.dataUpdatedAt }}
+                waiting={continuing ?? t("curriculumAgent.waiting.lastMessage")}
+              />
+            )
+          )}
+          {!busy && data?.interrupted && (
+            <div className="designer-interrupted rise">
+              <Warning>{t("curriculumAgent.interrupted")}</Warning>
+              <Button
+                className="button button-small"
+                onClick={() => {
+                  // The button goes with what it asks again.
+                  box.current?.focus();
+                  void start("designer-retry", {});
+                }}
+              >
+                <Icon svg={retryIcon} small />
+                {t("retry", { ns: "common" })}
               </Button>
-            ))}
-          </div>
-        )}
-        <Conversation entries={entries} />
-        {turn && stillSending(turn, entries) && <Message {...turn.sent!} live />}
-        {turn ? (
-          <LiveReply turn={turn} waiting={turn.sent ? undefined : continuing} />
-        ) : (
-          data?.busy && (
-            <LiveReply
-              turn={{ text: "", steps: [], startedAt: Date.parse(last?.ts ?? "") || state.dataUpdatedAt }}
-              waiting={continuing ?? t("curriculumAgent.waiting.lastMessage")}
-            />
-          )
-        )}
-        {!busy && data?.interrupted && (
-          <div className="designer-interrupted rise">
-            <Warning>{t("curriculumAgent.interrupted")}</Warning>
-            <Button
-              className="button button-small"
-              onClick={() => {
-                // The button goes with what it asks again.
-                box.current?.focus();
-                void start("designer-retry", {});
-              }}
-            >
-              <Icon svg={retryIcon} small />
-              {t("retry", { ns: "common" })}
-            </Button>
-          </div>
-        )}
-        {data && <Proposals state={data} busy={busy} refresh={refresh} onAnswered={() => box.current?.focus()} />}
-      </ChatLog>
+            </div>
+          )}
+          {data && <Proposals state={data} busy={busy} refresh={refresh} onAnswered={() => box.current?.focus()} />}
+        </ChatLog>
 
-      <Composer
-        value={draft}
-        onChange={setDraft}
-        dictation={dictation}
-        onSend={() => void send(draft)}
-        canSend={!busy && draft.trim() !== ""}
-        onStop={turn ? stop : undefined}
-        placeholder={t(welcome ? "curriculumAgent.placeholder.welcome" : "curriculumAgent.placeholder.change")}
-        box={box}
-        top={
-          <>
-            <Switch
-              label={t("curriculumAgent.autoApply.label")}
-              checked={!!data?.autoApply}
-              disabled={!data || autoApply.isPending}
-              onChange={(on) => autoApply.mutate(on)}
-            >
-              <span role="img" aria-label={t("curriculumAgent.autoApply.hint")} title={t("curriculumAgent.autoApply.hint")}>
-                <Icon svg={infoIcon} small />
-              </span>
-            </Switch>
-            {error && <ActionError>{error.message}</ActionError>}
-            {problem && <ActionError>{t(`curriculumAgent.attach.${problem}`)}</ActionError>}
-            {pdf && (
-              <div className="attachments">
-                <AttachmentTile
-                  attachment={{ mediaType: pdf.mediaType, data: pdf.base64, name: pdf.name }}
-                  onRemove={() => {
-                    clear();
-                    box.current?.focus();
-                  }}
-                />
-              </div>
-            )}
-          </>
-        }
-        actions={
-          <>
-            <input
-              ref={files}
-              type="file"
-              accept="application/pdf"
-              hidden
-              onChange={(event) => {
-                void attach(event.target.files?.[0]);
-                event.target.value = "";
-              }}
-            />
-            <Button className="button button-small" disabled={busy} onClick={() => files.current?.click()}>
-              <Icon svg={attachIcon} small />
-              {t("curriculumAgent.attach.button")}
-            </Button>
-          </>
-        }
-      />
+        <Composer
+          value={draft}
+          onChange={setDraft}
+          dictation={dictation}
+          onSend={() => void send(draft)}
+          canSend={!busy && draft.trim() !== ""}
+          onStop={turn ? stop : undefined}
+          placeholder={t(welcome ? "curriculumAgent.placeholder.welcome" : "curriculumAgent.placeholder.change")}
+          box={box}
+          top={
+            <>
+              <Switch
+                label={t("curriculumAgent.autoApply.label")}
+                checked={!!data?.autoApply}
+                disabled={!data || autoApply.isPending}
+                onChange={(on) => autoApply.mutate(on)}
+              >
+                <span role="img" aria-label={t("curriculumAgent.autoApply.hint")} title={t("curriculumAgent.autoApply.hint")}>
+                  <Icon svg={infoIcon} small />
+                </span>
+              </Switch>
+              {error && <ActionError>{error.message}</ActionError>}
+              {problem && <ActionError>{t(`curriculumAgent.attach.${problem}`)}</ActionError>}
+              {pdf && (
+                <div className="attachments">
+                  <AttachmentTile
+                    attachment={{ mediaType: pdf.mediaType, data: pdf.base64, name: pdf.name }}
+                    onRemove={() => {
+                      clear();
+                      box.current?.focus();
+                    }}
+                  />
+                </div>
+              )}
+            </>
+          }
+          actions={
+            <>
+              <input
+                ref={files}
+                type="file"
+                accept="application/pdf"
+                hidden
+                onChange={(event) => {
+                  void attach(event.target.files?.[0]);
+                  event.target.value = "";
+                }}
+              />
+              <Button className="button button-small" disabled={busy} onClick={() => files.current?.click()}>
+                <Icon svg={attachIcon} small />
+                {t("curriculumAgent.attach.button")}
+              </Button>
+            </>
+          }
+        />
+      </Asks>
       {dragging && <p className="designer-drop pop">{t("curriculumAgent.attach.drop")}</p>}
     </div>
   );

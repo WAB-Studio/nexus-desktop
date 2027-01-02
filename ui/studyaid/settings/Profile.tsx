@@ -10,6 +10,7 @@ import { ActionError } from "../common/ActionError";
 import { MarkdownField } from "../common/MarkdownField";
 import { StudyMarkdown } from "../common/StudyMarkdown";
 import { api, keys } from "../data/client";
+import { useConnected } from "../data/connection";
 
 /** Who the student is, as the agents read it: a document, and its editor when they change it. */
 export function Profile() {
@@ -35,7 +36,8 @@ export function Profile() {
     if (edited.current && !editing) edit.current?.focus();
     edited.current = editing;
   }, [editing]);
-  const changed = data !== undefined && editing && draft !== data.content;
+  const connected = useConnected();
+  const changed = connected && data !== undefined && editing && draft !== data.content;
   const heading = <h2 id={title}>{t("page.profileTab")}</h2>;
   return (
     <section className="settings-group study-profile" aria-labelledby={title}>
@@ -49,7 +51,7 @@ export function Profile() {
             save.mutate(draft);
           }}
           onKeyDown={(event) => {
-            if (!event.ctrlKey || event.altKey || event.key.toLowerCase() !== "s") return;
+            if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== "s") return;
             event.preventDefault();
             if (changed && !save.isPending) save.mutate(draft);
           }}
@@ -78,7 +80,7 @@ export function Profile() {
           <Disclosure lazy summary={heading}>
             {data ? <StudyMarkdown text={data.content} className="study-profile-text" /> : <Skeleton shape="lines" />}
           </Disclosure>
-          <Button ref={edit} className="button button-small" disabled={!data} onClick={() => setDraft(data!.content)}>
+          <Button ref={edit} className="button button-small" disabled={!data || !connected} onClick={() => setDraft(data!.content)}>
             {t("profile.edit")}
           </Button>
         </>

@@ -51,7 +51,7 @@ export default function CanvasTab({ active }: TabProps) {
 
 function Drawing({ text, edit }: { text: string; edit: (text: string) => void }) {
   const { t, i18n } = useTranslation(["exercise", "catalog"]);
-  const { detail, closed } = useExercise();
+  const { detail, frozen } = useExercise();
   const { canvasPieces } = detail.screen;
   const pieces = useMemo(
     () =>
@@ -66,7 +66,7 @@ function Drawing({ text, edit }: { text: string; edit: (text: string) => void })
     [t, canvasPieces],
   );
   return (
-    <Canvas label={t("uiLabels.canvas", { ns: "catalog" })} scene={text} onChange={edit} readOnly={closed} language={i18n.language} pieces={pieces} />
+    <Canvas label={t("uiLabels.canvas", { ns: "catalog" })} scene={text} onChange={edit} readOnly={frozen} language={i18n.language} pieces={pieces} />
   );
 }
 

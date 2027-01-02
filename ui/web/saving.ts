@@ -26,7 +26,7 @@ const keyOf = ({ exerciseId, path }: FileOf) => `${exerciseId}/${path}`;
 const addressOf = ({ exerciseId, path }: FileOf) => url`/api/exercises/${exerciseId}/files/${path.split("/")}`;
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-export function webFiles(request: Server["request"], person: string): Files {
+export function webFiles(request: Server["request"], person: string): Files & { forget(): void } {
   const store = `studyaid.unsent.${person}`;
   const files = new Map<string, Open>();
   for (const file of JSON.parse(localStorage.getItem(store) ?? "[]") as Open[]) files.set(keyOf(file), file);
@@ -133,6 +133,11 @@ export function webFiles(request: Server["request"], person: string): Files {
       const { edit } = file;
       if (edit?.error) throw edit.error;
       return open(name);
+    },
+    /** They deleted all they had. */
+    forget() {
+      files.clear();
+      changed();
     },
     unsaved: async () => unsaved(),
     onUnsaved: async (handler) => {

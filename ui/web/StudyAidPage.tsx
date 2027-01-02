@@ -1,9 +1,9 @@
 import { start } from "../studyaid/platform";
 import { studyRouter } from "../studyaid/routes";
+import { SCREENS } from "../studyaid/screens";
 import { StudyAid } from "../studyaid/StudyAid";
 import { unlockSound } from "../studyaid/voice/sound";
 import { followBrowser } from "./back";
-import { SCREENS } from "./screens";
 import { session, signOut } from "./session";
 import { webPlatform } from "./studyaid";
 
