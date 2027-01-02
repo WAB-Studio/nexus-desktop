@@ -1,7 +1,6 @@
 import deleteIcon from "@fluentui/svg-icons/icons/delete_20_regular.svg?raw";
-import speakerIcon from "@fluentui/svg-icons/icons/speaker_2_20_regular.svg?raw";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -10,9 +9,9 @@ import type { ApiError } from "../../api/studyaid";
 import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
 import { Credit } from "../common/Credit";
+import { Listen } from "../common/Listen";
 import { SoundFigure } from "../common/SoundFigure";
 import { api, keys } from "../data/client";
-import { useLatest } from "../lib/useLatest";
 import { sayWord } from "../voice/sound";
 import { spokenOf, Take, type Said } from "../voice/Take";
 import { VoiceNote } from "../voice/VoiceNote";
@@ -51,11 +50,6 @@ export function CardView(props: {
   const since = useRef(Date.now());
 
   const { play } = audio;
-  const answered = useLatest(asked);
-  useEffect(() => {
-    if (card.mode === "listen" && !answered.current) void play();
-  }, [card.mode, play, answered]);
-
   const finish = useMutation({
     mutationFn: async ({ action, reviewed }: { action: () => Promise<void>; reviewed: boolean }) => {
       await action().catch(async (error: ApiError) => {
@@ -104,23 +98,14 @@ export function CardView(props: {
     <section className="panel study-card pop">
       <div className="card-front">
         {listening && (
-          <Button className="button button-icon" aria-label={t("review.listenAgain")} title={t("review.listenAgain")} onClick={() => void play()}>
-            <Icon svg={speakerIcon} />
-          </Button>
+          <Listen className="button button-icon" label={t("review.listenAgain")} play={play} auto />
         )}
         {/* Of a sound, a question in the student's language. */}
         <h2 lang={listening || saying || sound ? undefined : language}>
           {listening ? t("review.listenTitle") : saying ? card.means : front}
         </h2>
         {!listening && !saying && !sound && language && (
-          <Button
-            className="button button-icon button-ghost"
-            aria-label={t("review.play", { text: front })}
-            title={t("review.play", { text: front })}
-            onClick={() => void sayWord(front, language, setThanks)}
-          >
-            <Icon svg={speakerIcon} />
-          </Button>
+          <Listen className="button button-icon button-ghost" label={t("review.play", { text: front })} play={() => sayWord(front, language, setThanks)} />
         )}
         <Button
           className="button button-icon button-ghost card-remove"

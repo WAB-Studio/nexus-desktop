@@ -268,6 +268,17 @@ kbd {
   gap: var(--space-1);
 }
 
+.voice-model-warning {
+  display: flex;
+  gap: var(--space-2);
+  align-items: start;
+  font-size: var(--font-size-sm);
+}
+
+.voice-model-warning .icon {
+  color: var(--color-warning);
+}
+
 .voice-installed {
   color: var(--color-success);
   font-size: var(--font-size-sm);
@@ -280,6 +291,11 @@ kbd {
   margin: 0;
   padding-block-start: var(--space-3);
   font-size: var(--font-size-label);
+}
+
+.credits-title {
+  margin: var(--space-5) 0 var(--space-1);
+  font-size: var(--font-size-md);
 }
 
 .credits dt {

@@ -1,13 +1,10 @@
 // How the mouth makes a sound, or how the voice moves in it: its symbol, a word with it to hear and its drawing. One
 // sound, or two to compare, with what their marks mean. The manual and the lessons have it as a fenced `mouth`; a card of a
 // sound shows it as its answer.
-import speakerIcon from "@fluentui/svg-icons/icons/speaker_2_16_regular.svg?raw";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { createContext, use } from "react";
 import { useTranslation } from "react-i18next";
 import { readSounds, SOUND_MARKS, symbolIn, type SoundExample, type SoundMark, type SoundView } from "studyaid-client/sounds";
-import { Button } from "../../common/Button";
-import { Icon } from "../../common/Icon";
 import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
 import { Wide } from "../../markdown/Wide";
@@ -15,6 +12,7 @@ import { dataUri } from "../curriculum/CourseLogo";
 import { api, keys } from "../data/client";
 import { sayExample, sayWord } from "../voice/sound";
 import { Credit } from "./Credit";
+import { Listen } from "./Listen";
 import "./SoundFigure.css";
 
 /** What the texts on screen teach (BCP-47), for what is heard in them; `null` where no language is taught. */
@@ -70,7 +68,6 @@ function Sound({ example, view, language }: { example: SoundExample; view?: Soun
   });
   if (!view) return <Skeleton shape="cards" count={1} />;
   const symbol = (language && symbolIn(view.symbols, language)) || Object.values(view.symbols)[0];
-  const listen = t("figure.play", { word });
   return (
     <div className="sound">
       <div className="sound-head">
@@ -81,9 +78,7 @@ function Sound({ example, view, language }: { example: SoundExample; view?: Soun
           <Credit credit={recorded?.credit} />
         </div>
         {language && (
-          <Button className="button button-small button-icon" aria-label={listen} title={listen} onClick={() => void sayExample(example, language)}>
-            <Icon svg={speakerIcon} />
-          </Button>
+          <Listen className="button button-small button-icon" label={t("figure.play", { word })} play={() => sayExample(example, language)} />
         )}
       </div>
       {/* As an image: nothing of an SVG of the server's is in the page, and two never share an id. */}
@@ -106,19 +101,12 @@ export function SayBlock({ code }: { code: string }) {
   const forms = code.split("\n").map((line) => line.trim()).filter(Boolean);
   return (
     <ul className="say-forms">
-      {forms.map((form) => {
-        const listen = t("figure.play", { word: form });
-        return (
-          <li key={form}>
-            {language && (
-              <Button className="button button-small button-icon" aria-label={listen} title={listen} onClick={() => void sayWord(form, language)}>
-                <Icon svg={speakerIcon} />
-              </Button>
-            )}
-            <span lang={language ?? undefined}>{form}</span>
-          </li>
-        );
-      })}
+      {forms.map((form) => (
+        <li key={form}>
+          {language && <Listen className="button button-small button-icon" label={t("figure.play", { word: form })} play={() => sayWord(form, language)} />}
+          <span lang={language ?? undefined}>{form}</span>
+        </li>
+      ))}
     </ul>
   );
 }

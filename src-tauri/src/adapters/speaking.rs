@@ -135,18 +135,11 @@ impl Speaker {
             if !engine.can(&recipe.turns) {
                 continue;
             }
-            let name = format!("{}.{}.{}", recipe.key, engine.name(), FLAC.0);
-            if let Some(sound) = self.kept(&name) {
+            if let Some(sound) = self.made_by(engine.as_ref(), recipe) {
                 return Ok(sound);
             }
-            let made = engine.say(&recipe.turns).and_then(|turns| {
-                let Clip { rate, samples } = joined(turns);
-                let samples = samples.into_iter().map(|s| (s * 32_767.0) as i16);
-                self.keep(&name, |part| {
-                    flac::write(part, 1, rate, samples).map(|_| ())
-                })
-            });
-            match made {
+            let made = engine.say(&recipe.turns);
+            match made.and_then(|turns| self.keep_said(engine.as_ref(), recipe, turns)) {
                 Ok(sound) => return Ok(sound),
                 Err(e) => {
                     log::info!("studyAid's voice: {} did not say it: {e}", engine.name());
@@ -155,6 +148,47 @@ impl Speaker {
             }
         }
         Err(error)
+    }
+
+    /// The turns' sound, if `engine` made it before.
+    pub fn made_by(&self, engine: &dyn Engine, recipe: &Recipe) -> Option<Sound> {
+        self.kept(&name_of(engine, recipe))
+    }
+
+    /// Keeps what `engine` said ahead, all of it or nothing: what is heard together is said by one voice. Nothing if it is
+    /// not `wanted` any more, or another engine has said some of it meanwhile. Blocking.
+    pub fn keep_ahead(
+        &self,
+        engine: &dyn Engine,
+        said: Vec<(Recipe, Vec<Clip>)>,
+        wanted: impl FnOnce() -> bool,
+    ) -> Result<(), SpeakError> {
+        let _making = self.making.lock().unwrap();
+        let mut others = (self.engines.iter()).filter(|other| other.name() != engine.name());
+        let heard = others.any(|other| {
+            let made = |(recipe, _): &_| self.made_by(other.as_ref(), recipe).is_some();
+            said.iter().any(made)
+        });
+        if heard || !wanted() {
+            return Ok(());
+        }
+        for (recipe, turns) in said {
+            self.keep_said(engine, &recipe, turns)?;
+        }
+        Ok(())
+    }
+
+    fn keep_said(
+        &self,
+        engine: &dyn Engine,
+        recipe: &Recipe,
+        turns: Vec<Clip>,
+    ) -> Result<Sound, SpeakError> {
+        let Clip { rate, samples } = joined(turns);
+        let samples = samples.into_iter().map(|s| (s * 32_767.0) as i16);
+        self.keep(&name_of(engine, recipe), |part| {
+            flac::write(part, 1, rate, samples).map(|_| ())
+        })
     }
 
     /// Recording `id`, if it was fetched before.
@@ -236,6 +270,10 @@ impl Speaker {
             }
         }
     }
+}
+
+fn name_of(engine: &dyn Engine, recipe: &Recipe) -> String {
+    format!("{}.{}.{}", recipe.key, engine.name(), FLAC.0)
 }
 
 /// Letters, digits, `_` and `-`: it can name a file.

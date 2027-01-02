@@ -12,6 +12,7 @@ pub mod gpu;
 pub mod job;
 pub mod launcher;
 pub mod look;
+pub mod memory;
 pub mod pc;
 pub mod selection;
 pub mod shell_hook;
