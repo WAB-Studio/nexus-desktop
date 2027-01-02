@@ -13,7 +13,8 @@ use super::settings::Settings;
 /// 6: what a profile shows of the topics mastered, who is studying now, and the capybara's name (RF-34).
 /// 7: studyAid's one community, entered once, where what is mastered and the paths show by themselves (RF-34).
 /// 8: the week, which the others in the community see once its student shows it (RF-34).
-pub const POLICY_VERSION: u32 = 8;
+/// 9: studyAid knows each of the student's computers, and whose Claude it has, by a hash of its email (RF-34).
+pub const POLICY_VERSION: u32 = 9;
 
 /// The first policy a new Nexus asks which speech model to install with (`dictation::asks_for_model`).
 const ASKS_FOR_MODEL: u32 = 3;

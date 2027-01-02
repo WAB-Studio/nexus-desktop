@@ -93,7 +93,7 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
   is queued; with Claude unavailable the phrase stays in the input.
 - Background jobs (TimeLog upload, Gmail, meeting processing and notes, study blocks, backup, studyAid's pending work) keep
   their own retry loops and report to `core/background.rs` (`BackgroundJobs`), shown in the Sync view. The gate is held for a
-  try, never for a job that lasts: studyAid's work holds it only while it asks for the list.
+  try, never for a job that lasts. studyAid's server starts its own pending work: that job only says whether it is asked.
 - Background notifications go through `core::notices::Notices` (once per kind, remembered in the `notified` table).
   Every notification carries a kind from `core::notifications::KINDS`; `GatedNotifier` applies the switches and the
   tray's mute, `HeldNotifier` holds everything while a meeting records. The chain is `HeldNotifier` → `GatedNotifier`
@@ -111,7 +111,8 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
   line per task, several at once, with the server's tools, files and session through the core's proxy.
   `adapters/claude/runner.rs` runs that process: a task always ends with a result, also when the process dies, and
   studyAid's server is who reads it. The slots above answer one request at a time; this one never waits. A session
-  that stays on this PC is of one flow, whose end deletes it; what a cut flow left goes at a later start of the process.
+  that stays on this PC is of one flow, whose end deletes it; what was left behind goes at a later start of the process. It
+  also says whose Claude this is (`whose`, `claude auth status`), as a hash: the email never leaves the sidecar.
 - `adapters/studyaid/proxy.rs` is that proxy, on 127.0.0.1 with a key of its own: bytes as they come, no limit of time (Claude
   Code has its own), the student's token put on the way, and only the tools, the SDK sessions and the pictures.
 - Models are Claude Code's aliases (`haiku`, `sonnet`, `opus`, `fable`), never versions written by hand, which went
@@ -336,7 +337,7 @@ component and reaches every instance.
 ## studyAid
 
 - `modules/studyaid/runtime.rs` says whether there is a server to talk to: the module on, the terms accepted and a session. When
-  it changes, all that was with the last one ends (flows, streams, a recording, the voices' downloads), and what runs all day
+  it changes, all that was with the last one ends (its work, streams, a recording, the voices' downloads), and what runs all day
   waits on `runtime::watch`. Signing out also deletes what was read, heard and said of that account; its unsent work stays.
   Deleting their data (`runtime::delete_data`) takes the unsent work too.
 - What the student writes (`saves.rs`, `unsent.rs`, `drafts.rs`): one request at a time per file, made over the version it was
@@ -351,18 +352,21 @@ component and reaches every instance.
   with `import type` unless its schemas are used.
 - Hidden, a screen's effects are undone and run again when it is back, so no timer, shortcut or listener goes on, and
   whatever an effect builds it must be able to build again (an editor, from its model). What must go on while hidden
-  (news, the link, the flows) is in `data/live.tsx`, above the `<Activity>`.
+  (news, the link) is in `data/live.tsx`, above the `<Activity>`.
 - `ui/api/studyaid.ts` is its door: `url` builds every address, encoding each value and keeping the shape the journey
   logs. A failure is an `ApiError`: `message` is for the student (the server answers in their language, so it is shown as
   it comes) and only `code` is logged.
-- A flow is one thing the server does with the student's Claude, step by step (`modules/studyaid/{flows,flow}.rs`,
-  `adapters/studyaid/flow.rs`). Each is its own driver for the server, so one left behind is cut there by itself. The core knows
-  none by name but those it asks about before quitting (`cut_by_quitting`) and the server's pending work (`work.rs`: three at
-  once, the ones the student waits for first).
-- The plan's usage limit (`Flows::limit`) is known by what a task ended with, or by a pause of the server's longer than
-  any it makes for a Claude that is signed out or has no connection: `pausedUntil` alone does not say which.
-- What needs an agent is a flow, which the core runs: `useFlow` where a screen shows it (it finds it again after the
-  window was closed), `flowValue` where only its answer matters.
+- Nexus is two things to studyAid's server, which know nothing of each other. As a **computer** it takes work
+  (`modules/studyaid/worker.rs`): one question always open, each item fetched by its id, done by the module that does it,
+  which does not know who asks, and its result returned until the server has it. As a **screen** it starts, follows and stops
+  flows (`ui/studyaid/data/flows.ts`), whichever computer does them: the core knows none but by the name of those that
+  depend on this PC, which the server says (`cut_by_quitting`, and what an update waits for).
+- The computer's id is the installation's (`studyaid.computer`), the same at every start: it is with the secrets and not in
+  `settings.json` nor in the store, which a backup takes to another PC, and two with one id would cut each other's work.
+  Quitting says goodbye, and a Nexus that starts again has nothing in hand: either way what it had is given up at once.
+- What needs an agent is a flow: `useFlow` where a screen shows it (it finds the one that runs, from any PC), `flowValue`
+  where only its answer matters. One that waits for a computer that does not answer says so in one line above every screen
+  (`Unanswered`).
 - The link (`modules/studyaid/news.rs`) is down only when the server does not answer. Its news alone failing leaves it up,
   with `news` false, and it tries again; meanwhile what shows is asked for every 15 s, and when they come back everything is
   asked again, as after a cut.
@@ -525,9 +529,12 @@ component and reaches every instance.
   breaks each connection, as a server that is off.
 - Its agents answer `testing/studyaid.json` (`testing/tasks.rs`), by agent and task, with the server's tools they call: the
   server does all it does with them, so an answer it would refuse has to be mended there. A message with `[slow]` in it
-  takes 30 s, to stop it or see it wait. Its pending work waits, but in `studyaid_work`.
+  takes 30 s, to stop it or see it wait. Its pending work waits, but in `studyaid_work`: in the others this PC says
+  that nobody is signed in to Claude, and then the server starts nothing by itself.
+- The worker against that server, with a network that changes, a PC that sleeps and two PCs, is `tests/flows/studyaid_round.rs`:
+  ignored, run by hand when what it takes changes.
 - In a test run a dictation gets tones, not the microphone (`testing/hearing.rs`), and studyAid hears what `studyaid_say` gave.
-- `testing::LEAVING` goes out before the apps point elsewhere: studyAid's flows, streams and edits end with the server they
+- `testing::LEAVING` goes out before the apps point elsewhere: studyAid's work, streams and edits end with the server they
   were with.
 - The fakes follow the real MCPs' contracts (`testing/contracts.json`, refreshed by
   `scripts/mcp-contracts/refresh.mjs`); CI's `mcp-contracts` workflow fails when shelf drifts.

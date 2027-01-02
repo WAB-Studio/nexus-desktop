@@ -42,6 +42,7 @@ mod study_hours;
 mod studyaid_backend;
 mod studyaid_news;
 mod studyaid_proxy;
+mod studyaid_round;
 mod studyaid_saves;
 mod studyaid_test_mode;
 mod studyaid_time;
