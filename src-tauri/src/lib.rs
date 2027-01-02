@@ -1,3 +1,5 @@
+#![cfg_attr(test, allow(clippy::disallowed_methods))]
+
 pub mod adapters;
 pub mod core;
 pub mod log_table;

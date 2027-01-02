@@ -6,6 +6,7 @@
 //! from `src-tauri/`:
 //! `NEXUS_SOAK_WHISPER=<ggml model> cargo test --release --test soak -- --ignored --nocapture`
 //! `NEXUS_SOAK_SPEED` (default 60: one simulated minute per second) changes the pace.
+#![allow(clippy::disallowed_methods)]
 #![cfg(windows)]
 
 #[path = "../common/mod.rs"]

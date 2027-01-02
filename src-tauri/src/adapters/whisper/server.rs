@@ -15,6 +15,7 @@ use serde::Deserialize;
 use super::{language_known, phrase};
 use crate::adapters::local_server::LocalServer;
 use crate::adapters::resident::Resident;
+use crate::adapters::wait;
 use crate::ports::PortError;
 use crate::ports::speech::SpeechToText;
 
@@ -151,7 +152,7 @@ fn request(server: &LocalServer, wav: &[u8], language: &str) -> Result<Transcrip
         .text("temperature_inc", "0")
         .text("no_timestamps", "true")
         .text("suppress_nst", "true");
-    tauri::async_runtime::block_on(async {
+    wait(async {
         reqwest::Client::new()
             .post(server.url("/inference"))
             .multipart(form)

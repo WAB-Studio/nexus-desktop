@@ -3,6 +3,8 @@
 //! command is never sent behind the person's back, and the meetings' background job drains once the services
 //! return, across a restart in the middle.
 
+#![allow(clippy::disallowed_methods)]
+
 #[path = "../common/mod.rs"]
 mod common;
 mod harness;
