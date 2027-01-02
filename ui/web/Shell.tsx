@@ -1,11 +1,14 @@
 import { lazy, Suspense, useState } from "react";
+import { loadKept } from "../common/kept";
 import { Consent } from "../window/Consent";
 import { POLICY_VERSION } from "../window/terms";
 import { ViewBoundary } from "../window/ViewBoundary";
-import { useSignedIn } from "./session";
+import { keptOf } from "./kept";
+import { session, useSignedIn } from "./session";
 import { SignIn } from "./SignIn";
 
-const StudyAid = lazy(() => import("./StudyAidPage"));
+// With what its person was writing here, which its first render has.
+const StudyAid = lazy(() => loadKept(keptOf(session.person())).then(() => import("./StudyAidPage")));
 
 /** The version of the Terms accepted in this browser. */
 const ACCEPTED = "nexus.terms";
