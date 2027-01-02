@@ -90,9 +90,12 @@
   box-shadow: var(--shadow-popup);
 }
 
-/* Seen, and not opened on this screen. */
+/* Seen, and not opened on this screen: its last line, which says so, as clear as any. */
 .exercise-bubble[data-desk] {
   box-shadow: none;
+}
+
+.exercise-bubble[data-desk] > :not(:last-child) {
   opacity: var(--opacity-faded);
 }
 
