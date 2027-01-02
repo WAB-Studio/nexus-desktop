@@ -1,8 +1,7 @@
-// studyAid's module: the only door to `commands/studyaid.rs` and `commands/studyaid_flows.rs`. What travels is typed by
-// studyAid's own package (vendor/); only the envelopes mirror Rust.
+// studyAid's module: the only door to `commands/studyaid.rs`. What travels is typed by studyAid's own package (vendor/);
+// only the envelopes mirror Rust.
 import { Channel, convertFileSrc } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { FlowArgs, FlowEvent, FlowName, FlowValue } from "studyaid-client/flows";
 import type { NewsEvent } from "studyaid-client/news";
 import i18n from "../studyaid/i18n";
 import { errorCode } from "./errors";
@@ -102,64 +101,6 @@ export async function* stream<E extends { event: string; data: unknown }>(
 export const mediaUrl = ({ path }: Url) => soundUrl(path);
 /** The same for a sound of this PC, by the path the core gave it (studyaidVoice.ts). */
 export const soundUrl = (path: string) => convertFileSrc("", "studyaid-media") + path.slice(1);
-
-/** A flow running in the core, which outlives the view and the window. Mirrors `FlowInfo`. */
-export interface FlowInfo<F extends FlowName = FlowName> {
-  id: string;
-  flow: F;
-  args: FlowArgs<F>;
-  /** Started by the core, not by the student. */
-  background: boolean;
-  startedMs: number;
-}
-
-export type FlowMessage<F extends FlowName> =
-  /** `atMs`: when it was said, also for one heard again. */
-  | ({ kind: "event"; atMs: number } & FlowEvent<F>)
-  | { kind: "done"; value: FlowValue<F> }
-  | ({ kind: "failed" } & Failure);
-
-type OnFlow<F extends FlowName> = (message: FlowMessage<F>) => void;
-
-/** Resolves once the server took it; a refusal rejects. */
-export const runFlow = <F extends FlowName>(flow: F, args: FlowArgs<F>, onMessage: OnFlow<F>) =>
-  call<FlowInfo<F>>("studyaid_run_flow", { flow, args, onEvent: new Channel(onMessage) }, { name: `flow ${flow}` });
-
-/** Everything the flow said so far, then what it says; rejects when it is no longer running. */
-export const watchFlow = <F extends FlowName>(id: string, onMessage: OnFlow<F>) =>
-  call<void>("studyaid_watch_flow", { id, onEvent: new Channel(onMessage) });
-
-export const stopFlow = (id: string) => call<void>("studyaid_stop_flow", { id });
-
-export const runningFlows = () => invoke<FlowInfo[]>("studyaid_flows");
-
-export const onFlowsChanged = (handler: (flows: FlowInfo[]) => void) =>
-  listen<FlowInfo[]>("studyaid-flows-changed", (event) => handler(event.payload));
-
-/** Until when (ms) their Claude plan is at its limit, and the work waits for it: never because Claude is signed out or
- * there is no connection. */
-export const usageLimit = () => invoke<number | null>("studyaid_usage_limit");
-
-export const onUsageLimit = (handler: (until: number | null) => void) =>
-  listen<number | null>("studyaid-usage-limit", (event) => handler(event.payload));
-
-/** The error a flow ended with. */
-export const flowError = (message: { kind: "failed" } & Failure) => failure(message);
-
-/** The value of the flow that `open` starts or finds. */
-const valueOf = <F extends FlowName>(open: (onMessage: OnFlow<F>) => Promise<unknown>) =>
-  new Promise<FlowValue<F>>((resolve, reject) => {
-    open((message) => {
-      if (message.kind === "done") resolve(message.value);
-      else if (message.kind === "failed") reject(failure(message));
-    }).catch(reject);
-  });
-
-/** Runs a flow for its value, for one whose answer is all that matters (a word looked up). */
-export const flowValue = <F extends FlowName>(flow: F, args: FlowArgs<F>) => valueOf<F>((take) => runFlow(flow, args, take));
-
-/** The value of one that runs already. */
-export const watchedValue = <F extends FlowName>(id: string) => valueOf<F>((take) => watchFlow(id, take));
 
 /** Whether the server is there. `code`, a `StudyAidError`'s: why not; without it, the core is still trying. `news`: false
  * while it answers and only its news do not come. */

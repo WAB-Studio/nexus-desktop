@@ -1,14 +1,14 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { api, keys } from "../../data/client";
-import { useFlow } from "../../data/flow";
+import { useFlow } from "../../data/flows";
 import { stopSound } from "../../voice/sound";
 import type { spokenOf } from "../../voice/Take";
 import { useExercise } from "../contracts";
 import { useLineVoice } from "./PartnerLine";
 
-/** While a turn that is not run here is answered (another computer's, or one Nexus lost on closing). */
-const ELSEWHERE_MS = 2_000;
+/** While the server says that a turn is answered and none is seen to run: it has just ended. */
+const ENDING_MS = 2_000;
 
 /** What was said, the turn that runs, and sending one. */
 export function useConversation() {
@@ -28,7 +28,7 @@ export function useConversation() {
     queryKey,
     queryFn: () => api.conversation(id),
     refetchOnMount: "always",
-    refetchInterval: ({ state }) => (state.data?.busy && !running ? ELSEWHERE_MS : false),
+    refetchInterval: ({ state }) => (state.data?.busy && !running ? ENDING_MS : false),
   });
   const { language = "en", turns = [], phrases = [] } = state.data ?? {};
 

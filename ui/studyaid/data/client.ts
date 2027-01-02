@@ -1,4 +1,4 @@
-// studyAid's API, one function per endpoint. What needs an agent is not here: it is a flow (flow.ts). Neither is what
+// studyAid's API, one function per endpoint. What needs an agent is not here: it is a flow (flows.ts). Neither is what
 // the core does itself: saving files, recording and the app's voice.
 import type * as types from "studyaid-client/api";
 import type * as bodies from "studyaid-client/api-bodies";
@@ -214,6 +214,7 @@ export const keys = {
   heardPart: (id: string, part: string) => ["exercises", id, "heard", part] as const,
   calculations: (id: string) => ["exercises", id, "calculations"] as const,
   generation: ["generation"] as const,
+  flows: ["flows"] as const,
   cardsDue: ["cards", "due"] as const,
   sound: (id: string) => ["sound", id] as const,
   recording: (id: string) => ["recording", id] as const,

@@ -1,12 +1,13 @@
-// The submission, its one revision and the close: flows of the core, which go on with the window closed. Nothing is sent
+// The submission, its one revision and the close: flows, which go on with the window closed. Nothing is sent
 // over work that is not saved, and one that was not sent says so until the server is back; one that is cut, until it is sent again.
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { FlowArgs } from "studyaid-client/flows";
 import type { ApiError } from "../../../api/studyaid";
+import { noteClosedHere } from "../../capybara/useEarned";
 import { keys } from "../../data/client";
-import { useFlow } from "../../data/flow";
+import { useFlow } from "../../data/flows";
 import { useLink } from "../../data/live";
 import { forgetLists } from "../../data/query";
 import type { ExerciseScreen } from "../contracts";
@@ -67,6 +68,7 @@ export function useSubmission(exerciseId: string, { flush, prepareTurn }: Pick<E
       setUnsaved(error as Error);
       return false;
     }
+    if (flow === "close") noteClosedHere(exerciseId);
     void refresh();
     return true;
   };

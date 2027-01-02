@@ -4,8 +4,9 @@ import { useMutation } from "@tanstack/react-query";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import type { FlowInfo } from "studyaid-client/flow";
 import { MAX_ART_REQUEST, type Art, type ArtSlot, type Drawn } from "studyaid-client/community";
-import { flowError, runFlow, stopFlow, type FlowInfo } from "../../api/studyaid";
+import type { ApiError } from "../../api/studyaid";
 import { Button, Saving } from "../../common/Button";
 import { Dialog } from "../../common/Dialog";
 import { Icon } from "../../common/Icon";
@@ -13,7 +14,7 @@ import { keep, useKept } from "../../common/kept";
 import { TextField } from "../../common/TextBox";
 import { ActionError } from "../common/ActionError";
 import { api } from "../data/client";
-import { useRunningFlows } from "../data/live";
+import { startFlow, stopFlow, useRunningFlows, watchedValue } from "../data/flows";
 import { Cover, type CoverOf } from "./Art";
 import { cropImage } from "./cropImage";
 import { useMyChange } from "./useCommunity";
@@ -28,12 +29,12 @@ export const useDrawings = () => useRunningFlows().filter((info): info is FlowIn
 const stopped = new Set<ArtSlot>();
 
 /** Asks their Claude for a drawing and goes on: the server keeps it, and its news says that it is there or why it is not. */
-const draw = (args: FlowInfo<"draw-art">["args"]) => {
+const draw = async (args: FlowInfo<"draw-art">["args"]) => {
   stopped.delete(args.slot);
-  return runFlow("draw-art", args, (message) => {
-    if (message.kind !== "failed" || stopped.has(args.slot)) return;
-    // What the server did not say: it was cut (the PC slept, the server started again), or never reached it.
-    if (message.code !== "refused" || message.detail?.status === 410) toast.error(flowError(message).message);
+  const { id } = await startFlow("draw-art", args);
+  void watchedValue(id).catch(({ message, status }: ApiError) => {
+    // Its news do not say that it was cut (the PC slept, the server started again).
+    if (status === 410 && !stopped.has(args.slot)) toast.error(message);
   });
 };
 

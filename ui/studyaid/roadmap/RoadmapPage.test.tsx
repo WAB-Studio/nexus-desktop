@@ -38,7 +38,6 @@ beforeEach(async () => {
   mockIPC(
     (cmd, args) => {
       if (cmd === "studyaid_link") return { state: "up" };
-      if (cmd === "studyaid_flows") return [];
       if (cmd !== "studyaid_request") return null;
       const { path } = (args as { request: { path: string } }).request;
       if (path === "/api/status") return { language: "en" };

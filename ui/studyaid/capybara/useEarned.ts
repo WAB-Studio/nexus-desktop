@@ -2,7 +2,6 @@
 // earned it was closed: not on another PC, nor by what a diagnostic only placed.
 import { useEffect, useMemo } from "react";
 import { keep, kept } from "../../common/kept";
-import { useRunningFlows } from "../data/live";
 import { useCurriculum, useCurriculumProgress } from "../curriculum/useCurriculum";
 import { coursesDone, topicsMastered, type Earned } from "../lib/earned";
 import { markSeen, useUnseen } from "./useUnseen";
@@ -11,14 +10,8 @@ const CLOSED = "studyaid.closedHere";
 const KEPT = 20;
 const RECENT_MS = 2 * 24 * 60 * 60_000;
 
-/** Keeps which exercises are closed from this PC. */
-export function useClosedHere() {
-  const closing = useRunningFlows().flatMap(({ flow, args }) => (flow === "close" ? [(args as { exerciseId: string }).exerciseId] : []));
-  const ids = closing.join();
-  useEffect(() => {
-    if (ids) keep(CLOSED, [...new Set([...ids.split(","), ...(kept<string[]>(CLOSED) ?? [])])].slice(0, KEPT));
-  }, [ids]);
-}
+/** Keeps that an exercise was closed from this PC. */
+export const noteClosedHere = (id: string) => keep(CLOSED, [...new Set([id, ...(kept<string[]>(CLOSED) ?? [])])].slice(0, KEPT));
 
 /** Whether the last exercise on it was closed here, lately. */
 const isHere = ({ by }: Earned) => !!by && !!kept<string[]>(CLOSED)?.includes(by.id) && Date.now() - Date.parse(by.date) < RECENT_MS;

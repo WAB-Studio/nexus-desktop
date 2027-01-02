@@ -1,14 +1,13 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { Channel } from "@tauri-apps/api/core";
 import { mockConvertFileSrc, mockIPC } from "@tauri-apps/api/mocks";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter, useLocation } from "react-router";
 import type { DueCard } from "studyaid-client/api";
 import { toast, Toaster } from "sonner";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import type { FlowMessage } from "../../api/studyaid";
+import { fakeFlows } from "../../testing/fakeFlows";
 import { keys } from "../data/client";
 import { LiveProvider } from "../data/live";
 import { queryClient } from "../data/query";
@@ -44,17 +43,12 @@ const Address = () => <output>{useLocation().pathname}</output>;
 function open(queue: DueCard[], { lost = 0, address = "/review" } = {}) {
   const removed: DueCard[] = [];
   const sent: unknown[] = [];
-  const judging: Channel<FlowMessage<"card-use">>[] = [];
+  const flows = fakeFlows();
   mockIPC(
     (cmd, args) => {
       if (cmd === "studyaid_link") return { state: "up" };
-      if (cmd === "studyaid_flows") return [];
-      if (cmd === "studyaid_run_flow") {
-        const { flow, args: asked, onEvent } = args as { flow: string; args: unknown; onEvent: Channel<FlowMessage<"card-use">> };
-        sent.push([flow, asked]);
-        judging.push(onEvent);
-        return { id: "1" };
-      }
+      const flow = flows.answer(cmd, args);
+      if (flow !== undefined) return flow;
       if (cmd !== "studyaid_request") return;
       const { method, path, body } = (args as { request: { method: string; path: string; body: unknown } }).request;
       if (path === "/api/cards/due") return { cards: [...queue], due: queue.length, minutes: 1 };
@@ -83,12 +77,12 @@ function open(queue: DueCard[], { lost = 0, address = "/review" } = {}) {
       </QueryClientProvider>
     </I18nextProvider>,
   );
-  return { sent, judging };
+  return { sent, flows };
 }
 
 test("a card being used stays, with its sentence, while the queue changes and until its verdict is read", async () => {
   const queue = [card("bank", { mode: "use" }), card("tree")];
-  const { sent, judging } = open(queue);
+  const { flows } = open(queue);
   const box = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Use it in a sentence" });
   await screen.findByRole("heading", { name: "bank" });
   fireEvent.change(box(), { target: { value: "We sat in the bank." } });
@@ -98,19 +92,18 @@ test("a card being used stays, with its sentence, while the queue changes and un
   expect(box().value).toBe("We sat in the bank.");
 
   fireEvent.click(screen.getByRole("button", { name: "Check" }));
-  await waitFor(() => expect(judging).toHaveLength(1));
-  act(() => judging[0].onmessage({ kind: "done", value: { prompt: "Look at the preposition." } }));
+  await waitFor(() => expect(flows.followed()).toHaveLength(1));
+  await flows.end({ value: { prompt: "Look at the preposition." } });
   await screen.findByText("Look at the preposition.");
   fireEvent.change(box(), { target: { value: "We sat on the bank." } });
   fireEvent.click(screen.getByRole("button", { name: "Check again" }));
-  await waitFor(() => expect(judging).toHaveLength(2));
-  act(() => judging[1].onmessage({ kind: "done", value: { grade: "good", corrected: "We sat on the bank.", why: "Right." } }));
+  await waitFor(() => expect(flows.followed()).toHaveLength(2));
+  await flows.end({ value: { grade: "good", corrected: "We sat on the bank.", why: "Right." } });
   await screen.findByText("Right.");
   expect(box().readOnly).toBe(true);
-  expect(sent).toEqual([
-    ["card-use", { cardId: "bank", text: "We sat in the bank.", seconds: expect.any(Number) }],
-    ["card-use", { cardId: "bank", text: "We sat on the bank.", seconds: expect.any(Number) }],
-  ]);
+  expect(flows.sent).toEqual(
+    ["We sat in the bank.", "We sat on the bank."].map((text) => ({ flow: "card-use", args: { cardId: "bank", text, seconds: expect.any(Number) } })),
+  );
   fireEvent.click(screen.getByRole("button", { name: "Next" }));
   await screen.findByRole("heading", { name: "tree" });
 });

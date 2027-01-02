@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import type { Channel } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { I18nextProvider } from "react-i18next";
@@ -9,12 +8,12 @@ import { afterEach, expect, test } from "vitest";
 import type { LogEntry } from "studyaid-client/activity-log";
 import { CATALOGS } from "studyaid-client/catalogs";
 import { LOCALE_IDS, type Locale } from "studyaid-client/i18n";
-import type { FlowInfo, FlowMessage } from "../api/studyaid";
 import { Copy } from "../common/Copy";
 import nexus from "../i18n";
+import { fakeFlows } from "../testing/fakeFlows";
 import { App } from "../window/App";
 import { api } from "./data/client";
-import { useFlow } from "./data/flow";
+import { useFlow } from "./data/flows";
 import { LiveProvider } from "./data/live";
 import { queryClient } from "./data/query";
 import i18n from "./i18n";
@@ -45,7 +44,7 @@ function fakeNexus(answer: (request: Asked) => unknown = () => null, core: (cmd:
         const { request } = args as { request: Asked };
         return request.path === "/api/community/me" ? null : answer(request);
       }
-      if (cmd === "studyaid_flows" || cmd === "history" || cmd.startsWith("inbox_")) return [];
+      if (cmd === "history" || cmd.startsWith("inbox_")) return [];
     },
     { shouldMockEvents: true },
   );
@@ -152,29 +151,9 @@ test("a refusal is read in the server's words and logged without them", async ()
   expect(journey.join("\n")).not.toContain("loops");
 });
 
-test("a turn started before the window closed is found again with all it said, and its text stays until the transcript has it", async () => {
-  const turn: FlowInfo<"tutor-turn"> = {
-    id: "0b7c9a52-7e0c-4a57-9f8e-3f6f6a0f1c11",
-    flow: "tutor-turn",
-    args: { exerciseId: "loops", text: "why?" },
-    background: false,
-    startedMs: 0,
-  };
-  type Message = FlowMessage<"tutor-turn">;
-  const watchers: Channel<Message>[] = [];
-  const said: Message[] = [{ kind: "event", atMs: 0, event: "delta", data: { text: "Because " } }];
-  mockIPC(
-    (cmd, args) => {
-      if (cmd === "studyaid_flows") return [turn];
-      if (cmd === "studyaid_link") return { state: "down" };
-      if (cmd === "studyaid_watch_flow") {
-        const { onEvent } = args as { onEvent: Channel<Message> };
-        watchers.push(onEvent);
-        said.forEach((message) => onEvent.onmessage(message));
-      }
-    },
-    { shouldMockEvents: true },
-  );
+test("a turn started before the window closed, or on another computer, is found again with all it said, and its text stays until the transcript has it", async () => {
+  const flows = fakeFlows({ id: "t1", flow: "tutor-turn", args: { exerciseId: "loops", text: "why?" } });
+  mockIPC((cmd, args) => flows.answer(cmd, args) ?? (cmd === "studyaid_link" ? { state: "down" } : null), { shouldMockEvents: true });
   let transcript = () => {};
   function Tutor() {
     const { live } = useFlow(["tutor-turn"], {
@@ -193,15 +172,18 @@ test("a turn started before the window closed is found again with all it said, a
         </LiveProvider>
       </QueryClientProvider>,
     );
+  const followed = (times: number) => waitFor(() => expect(flows.followed()).toHaveLength(times));
   open();
+  await followed(1);
+  await flows.say("delta", { text: "Because " });
   await screen.findByText("Because");
   cleanup();
 
-  said.push({ kind: "event", atMs: 0, event: "delta", data: { text: "it loops" } });
+  // All of it is said again.
   open();
-  await screen.findByText("Because it loops");
-  await act(async () => watchers.at(-1)!.onmessage({ kind: "done", value: null }));
-  await act(() => emit("studyaid-flows-changed", []));
+  await followed(2);
+  await flows.say("delta", { text: "Because it loops" });
+  await flows.end({ value: null });
   expect(screen.getByText("Because it loops")).toBeTruthy();
   await act(async () => transcript());
   await screen.findByText("no turn");

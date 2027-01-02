@@ -1,7 +1,5 @@
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { onUsageLimit, usageLimit } from "../../api/studyaid";
-import { follow } from "../data/follow";
+import { useStatus } from "../data/status";
 import { useNow } from "../lib/useNow";
 
 /** The student's Claude plan is at its limit: when studyAid goes on. */
@@ -21,10 +19,9 @@ export function UsageLimit() {
 
 /** Until when the student's Claude plan is at its limit; null once it is not. */
 function useUsageLimit() {
-  const [until, setUntil] = useState<number | null>(null);
-  useEffect(() => follow(usageLimit, onUsageLimit, setUntil), []);
+  const said = useStatus().data?.limitUntil;
+  const until = said ? Date.parse(said) : null;
   // Nobody says anything at the hour itself.
   const now = useNow(until !== null, 15_000);
-  if (until !== null && until <= now) setUntil(null);
   return until !== null && until > now ? until : null;
 }

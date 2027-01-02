@@ -53,12 +53,12 @@ test("what the home shows outlives a failed refresh, a page that fails is said i
     "/api/generation": { running: [], queued: [], recent: [], max: 8 },
     "/api/curriculum/agent": { transcript: [], proposal: null, profileProposal: null, busy: false },
     "/api/cards/due": { cards: [], due: 0, minutes: 0 },
+    "/api/flows": [],
     "/api/notifications/recent": [],
     "/api/exercises?page=0": { open: [exercise("open one", "pending")], closed: [exercise("closed one", "closed")], closedTotal: 11, pageSize: 10 },
   };
   mockIPC(
     (cmd, args) => {
-      if (cmd === "studyaid_flows") return [];
       if (cmd === "studyaid_link") return { state: "up" };
       if (cmd === "studyaid_unsaved_files") return [refused("gone", 404), refused("open one", 400)];
       if (cmd !== "studyaid_request") return;
@@ -117,7 +117,7 @@ test("the cards of today are over the line, where every open exercise is, and it
   };
   mockIPC(
     (cmd, args) => {
-      if (cmd === "studyaid_flows" || cmd === "studyaid_unsaved_files") return [];
+      if (cmd === "studyaid_unsaved_files") return [];
       if (cmd === "studyaid_link") return { state: "up" };
       if (cmd === "studyaid_request") return answers[(args as { request: { path: string } }).request.path] ?? null;
     },

@@ -11,7 +11,6 @@ import { useView } from "../journey/journey";
 import { ViewBoundary } from "../window/ViewBoundary";
 import { WebBar } from "../window/WebBar";
 import { useActivityLog } from "./activityLog";
-import { useClosedHere } from "./capybara/useEarned";
 import { Capybara } from "./capybara/Capybara";
 import { useStatus } from "./data/status";
 import { ExerciseSkeleton } from "./exercise/ExerciseSkeleton";
@@ -20,6 +19,7 @@ import { useLanguage } from "./i18n";
 import { LinkGate } from "./LinkGate";
 import { NewsAlerts } from "./notifications/NewsAlerts";
 import type { Screen } from "./routes";
+import { Unanswered } from "./Unanswered";
 import { useZoom } from "./zoom";
 
 /** Whether studyAid is the sidebar entry on screen. */
@@ -27,7 +27,6 @@ export const Shown = createContext(true);
 
 /** Under the router, so a place changed while hidden is the one that shows. */
 export function Layout() {
-  useClosedHere();
   return (
     <>
       <Activity mode={useContext(Shown) ? "visible" : "hidden"}>
@@ -64,6 +63,7 @@ function Frame() {
     >
       <WebBar module="studyaid" />
       <LinkGate>
+        <Unanswered />
         {!ownHeader && <Header />}
         {/* A section starts over when it is opened; moving inside it (another exercise, a tab) keeps it. */}
         <Page key={pathname.split("/")[1]} ownHeader={ownHeader} />

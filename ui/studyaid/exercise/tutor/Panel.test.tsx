@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import type { Channel } from "@tauri-apps/api/core";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { useMemo, useState } from "react";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, expect, test } from "vitest";
 import type { ExerciseDetail, TranscriptEntry } from "studyaid-client/api";
+import { fakeFlows } from "../../../testing/fakeFlows";
 import { LiveProvider } from "../../data/live";
 import { queryClient } from "../../data/query";
 import i18n from "../../i18n";
@@ -26,31 +26,25 @@ afterEach(() => {
 const QUOTE = { text: "Each person pays what they ate.", source: "Start here · The problem" };
 const said = (role: "student" | "tutor", text: string): TranscriptEntry => ({ ts: new Date().toISOString(), role, kind: "message", text });
 
-/** The panel over a fake core. `refuse` turns a new turn down; `busy` is a turn that runs on another computer. */
+/** The panel over a fake core. `busy` is a turn that runs on another computer. */
 async function open(core: { transcript?: TranscriptEntry[]; busy?: boolean; prepareTurn?: ExerciseScreen["prepareTurn"] } = {}) {
   const state = {
     transcript: core.transcript ?? [],
     busy: core.busy ?? false,
-    refuse: null as (() => unknown) | null,
-    started: [] as unknown[],
-    channel: null as Channel<unknown> | null,
+    flows: fakeFlows(),
   };
   mockIPC(
     (cmd, args) => {
-      const { request, onEvent, flow, args: given } = args as Record<string, any>;
+      const { request } = args as Record<string, any>;
+      const flow = state.flows.answer(cmd, args);
+      if (flow !== undefined) return flow;
       if (cmd === "studyaid_link") return { state: "up" };
-      if (cmd === "studyaid_flows") return [];
       if (cmd === "studyaid_request") {
         if (request.path.endsWith("/transcript")) return [...state.transcript];
         if (request.path.endsWith("/tutor"))
           return { busy: state.busy, entries: state.transcript.length, unanswered: !state.busy && state.transcript.at(-1)?.role === "student" };
         return [];
       }
-      if (cmd !== "studyaid_run_flow") return;
-      if (state.refuse) throw state.refuse();
-      state.started.push([flow, given]);
-      state.channel = onEvent;
-      return { id: "turn", flow, args: given, background: false, startedMs: Date.now() };
     },
     { shouldMockEvents: true },
   );
@@ -100,48 +94,45 @@ test("a message goes with the drawing and only over saved work, and stays in the
       return { canvas };
     },
   });
-  expect(core.started).toEqual([]);
+  expect(core.flows.sent).toEqual([]);
   await send("Why?");
   await screen.findByText("work.json is not saved");
   saved = true;
-  core.refuse = () => ({ code: "refused", detail: { status: 409, message: "The close is being written" } });
+  core.flows.refuse = { code: "refused", detail: { status: 409, message: "The close is being written" } };
   await send("Why?");
   await screen.findByText("The close is being written");
-  expect(core.started).toEqual([]);
+  expect(core.flows.sent).toEqual([]);
   expect([box().value, chips().length]).toEqual(["Why?", 1]);
 
-  core.refuse = null;
+  core.flows.refuse = null;
   await send("Why?");
   await waitFor(() => expect([box().value, chips().length]).toEqual(["", 0]));
   const text = `> **${QUOTE.source}**\n>\n> ${QUOTE.text}\n\nWhy?`;
-  expect(core.started).toEqual([["tutor-turn", { exerciseId: "loops", text, canvas }]]);
+  expect(core.flows.sent).toEqual([{ flow: "tutor-turn", args: { exerciseId: "loops", text, canvas } }]);
 });
 
-test("one refused that is already in the chat leaves the box, and is asked again without writing it", async () => {
+test("one that fails and is already in the chat leaves the box, and is asked again without writing it", async () => {
   const core = await open();
   fireEvent.click(chips()[0]);
-  core.refuse = () => {
-    core.transcript = [said("student", "Why?")];
-    return { code: "refused", detail: { status: 503, message: "The usage limit is reached" } };
-  };
   await send("Why?");
+  core.transcript = [said("student", "Why?")];
+  await core.flows.end({ status: 503, message: "The usage limit is reached" });
   const again = await screen.findByRole("button", { name: "Send it again" });
   screen.getByText("The usage limit is reached");
   expect(box().value).toBe("");
-  core.refuse = null;
   await act(async () => fireEvent.click(again));
-  expect(core.started).toEqual([["tutor-retry", { exerciseId: "loops" }]]);
+  expect(core.flows.sent.at(-1)).toEqual({ flow: "tutor-retry", args: { exerciseId: "loops" } });
 });
 
 test("what another computer asks and gets shows here, and nothing is sent meanwhile", async () => {
   const core = await open({ transcript: [said("student", "Why?")], busy: true });
   await screen.findByText(/still answering/);
   await send("And how?");
-  expect(core.started).toEqual([]);
+  expect(core.flows.sent).toEqual([]);
   core.transcript = [...core.transcript, said("tutor", "Because it waits.")];
   core.busy = false;
   await screen.findByText("Because it waits.", {}, { timeout: 4_000 });
   await waitFor(() => expect(screen.queryByText(/still answering/)).toBeNull());
   await send("And how?");
-  expect(core.started).toHaveLength(1);
+  expect(core.flows.sent).toHaveLength(1);
 });

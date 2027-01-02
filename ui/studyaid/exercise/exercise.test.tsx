@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import type { Channel } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
 import { mockConvertFileSrc, mockIPC } from "@tauri-apps/api/mocks";
 import { Activity } from "react";
@@ -10,7 +9,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import type { ExerciseDetail } from "studyaid-client/api";
 import type { PartStatus } from "studyaid-client/exercise";
-import type { FlowInfo, FlowMessage } from "../../api/studyaid";
+import { fakeFlows } from "../../testing/fakeFlows";
 import { standInForLayers } from "../../common/browserLayers";
 import { api, keys } from "../data/client";
 import { LiveProvider } from "../data/live";
@@ -73,28 +72,20 @@ const feedback = (...statuses: PartStatus[]): Partial<ExerciseDetail> => ({
 function fakeNexus(first: Partial<ExerciseDetail> = {}, work = WORK) {
   let detail = { ...DETAIL, ...first };
   let unsaved: object | null = null;
-  let flows: FlowInfo[] = [];
-  const watchers: Channel<FlowMessage<"submission">>[] = [];
+  const flows = fakeFlows();
   const commands: string[] = [];
   mockIPC(
     (command, args) => {
       if (command.startsWith("studyaid_")) commands.push(command);
       if (command === "studyaid_link") return { state: "up" };
-      if (command === "studyaid_flows") return flows;
+      const flow = flows.answer(command, args);
+      if (flow !== undefined) return flow;
       if (command === "studyaid_unsaved_files") return [];
       if (command === "studyaid_open_file") {
         const content = { "README.md": README, "work.json": work }[(args as { file: { path: string } }).file.path] ?? null;
         return { content, version: content && "1" };
       }
       if (command === "studyaid_flush_work" && unsaved) throw unsaved;
-      if (command === "studyaid_run_flow" || command === "studyaid_watch_flow") {
-        const { onEvent, ...given } = args as { onEvent: Channel<FlowMessage<"submission">>; flow: "submission"; args: { exerciseId: string } };
-        watchers.push(onEvent);
-        if (command === "studyaid_watch_flow") return;
-        const info = { id: "f1", flow: given.flow, args: given.args, background: false, startedMs: 0 };
-        flows = [info];
-        return info;
-      }
       if (command !== "studyaid_request") return;
       const { path } = (args as { request: { path: string } }).request;
       if (path === "/api/exercises/loops") return detail;
@@ -109,11 +100,7 @@ function fakeNexus(first: Partial<ExerciseDetail> = {}, work = WORK) {
     commands,
     change: (next: Partial<ExerciseDetail>) => void (detail = { ...detail, ...next }),
     refuseSaves: (error: object | null) => void (unsaved = error),
-    end: async (message: FlowMessage<"submission">) => {
-      flows = [];
-      await act(async () => watchers.at(-1)!.onmessage(message));
-      await act(() => emit("studyaid-flows-changed", flows));
-    },
+    end: flows.end,
   };
 }
 
@@ -209,7 +196,7 @@ test("a reported part says what the review found, once, and is no longer asked f
   await screen.findByText("Reviewing…");
   const report = { part: "b", verdict: "compound" as const, void: ["b"] };
   nexus.change({ reports: [report] });
-  await nexus.end({ kind: "done", value: report } as unknown as FlowMessage<"submission">);
+  await nexus.end({ value: report });
   const label = await screen.findByText("Void");
   expect(label.title).toMatch(/^Void: it asked several things at once/);
   expect(label.closest("details")!.open).toBe(false);
@@ -236,7 +223,7 @@ test("a part that nothing can play is left out once it failed, in a diagnostic t
   await press("I can't hear it");
   const report = { part: "a", verdict: "unheard" as const, void: ["a"] };
   nexus.change({ reports: [report] });
-  await nexus.end({ kind: "done", value: report } as unknown as FlowMessage<"submission">);
+  await nexus.end({ value: report });
   expect((await screen.findByText("Void")).title).toMatch(/could not be played or recorded/);
   await press("Finish diagnostic");
   expect((await screen.findByRole("dialog")).textContent).not.toContain("is empty");
@@ -255,7 +242,7 @@ test("a diagnostic skipped with some parts answered shows their answers, and the
   // From here the server takes its time with the list.
   list.mockReturnValue(new Promise(() => {}));
   nexus.change({ exercise: { ...exercise, status: "closed" }, events: [{ type: "exercise_closed", data: { result: "abandoned", minutes: 1, selfAssessment: "right" } }] as unknown as ExerciseDetail["events"] });
-  await nexus.end({ kind: "done", value: null } as unknown as FlowMessage<"submission">);
+  await nexus.end({ value: null });
   fireEvent.click(await screen.findByRole("tab", { name: "Work" }));
   await screen.findByText(/^You skipped the diagnostic/);
   fireEvent.click(screen.getByRole("link", { name: "studyAid" }));
@@ -276,7 +263,7 @@ test("the exercise is reported from beside Submit, saying what is wrong; void wh
   await screen.findByText("Reviewing…");
   const report = { verdict: "upheld" as const };
   nexus.change({ reports: [report], exercise: { ...DETAIL.exercise, status: "closed", void: true }, submission: { state: "closed", parts: [] } });
-  await nexus.end({ kind: "done", value: report } as unknown as FlowMessage<"submission">);
+  await nexus.end({ value: report });
   await screen.findByText(/^Exercise void/);
   expect(screen.queryByRole("button", { name: "Submit" })).toBeNull();
 });
@@ -301,13 +288,13 @@ test("a submission found again after a reload: cut, it says so and can be sent a
   queryClient.clear();
   render(page());
   await button("Grading…");
-  await nexus.end({ kind: "failed", code: "refused", detail: { status: 410, message: "" } });
+  await nexus.end({ status: 410, message: "" });
   await screen.findByRole("alert");
   await submit();
   expect(screen.queryByRole("alert")).toBeNull();
 
   nexus.change(feedback("met", "met"));
-  await nexus.end({ kind: "done", value: null });
+  await nexus.end({ value: null });
   fireEvent(await screen.findByRole("dialog", { name: "Close the exercise?" }), new Event("cancel", { cancelable: true }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   await act(() => queryClient.invalidateQueries());
