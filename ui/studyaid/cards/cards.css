@@ -33,31 +33,6 @@
   margin: 0;
 }
 
-/* One sheet over others, which are its own edges. */
-.pile {
-  position: relative;
-  margin-block-end: var(--space-4);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-}
-
-.pile::before,
-.pile::after {
-  content: "";
-  position: absolute;
-  inset: 100% var(--space-3) auto;
-  height: var(--space-2);
-  border: var(--border-width) solid var(--color-border);
-  border-block-start: none;
-  border-radius: 0 0 var(--radius-card) var(--radius-card);
-  background: var(--color-surface);
-}
-
-.pile::after {
-  inset: calc(100% + var(--space-2)) var(--space-6) auto;
-}
-
 .study-card {
   display: flex;
   flex-direction: column;
@@ -102,6 +77,11 @@
 
 .card-question[data-short] > h2:lang(zh, ja, ko) {
   font-size: calc(1.4 * var(--font-size-hero));
+}
+
+.card-reading {
+  color: var(--color-text-soft);
+  font-size: var(--font-size-h2);
 }
 
 .card-sound {

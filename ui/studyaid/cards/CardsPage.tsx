@@ -36,7 +36,8 @@ export default function CardsPage() {
   const [reviewed, setReviewed] = useState(0);
   const phone = usePhone();
   const left = cards?.length ?? 0;
-  const keyboard = useKeyboard([card?.language]);
+  // Only a sentence is written.
+  const keyboard = useKeyboard([card?.mode === "use" ? card.language : null]);
   usePreparedVoice(cards?.find(({ mode }) => mode === "listen" || mode === "say")?.language);
   return (
     <div className="view cards">

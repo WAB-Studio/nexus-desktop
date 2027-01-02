@@ -80,6 +80,12 @@ function open(queue: DueCard[], { lost = 0, address = "/review" } = {}) {
   return { sent, flows };
 }
 
+/** From the card's menu. */
+async function pick(name: string | RegExp) {
+  fireEvent.click(await screen.findByRole("button", { name: "More actions" }));
+  fireEvent.click(screen.getByRole("menuitem", { name }));
+}
+
 test("a card being used stays, with its sentence, while the queue changes and until its verdict is read", async () => {
   const queue = [card("bank", { mode: "use" }), card("tree")];
   const { flows } = open(queue);
@@ -150,7 +156,7 @@ test("a card counts as heard only if something could say it", async () => {
 test("the capybara puts the last card away only when some was reviewed", async () => {
   const last = () => screen.queryByRole("img", { name: /last card/ });
   open([card("bank")]);
-  fireEvent.click(await screen.findByRole("button", { name: "Remove card" }));
+  await pick("Remove card");
   await screen.findByText("All done for today.");
   expect(last()).toBeNull();
   cleanup();
@@ -185,13 +191,13 @@ test("a card draws its formulas, on both sides, and nothing else in it is Markdo
   fireEvent.click(screen.getByRole("button", { name: "Show answer" }));
   const back = document.activeElement!;
   await waitFor(() => expect(back.querySelectorAll(".katex")).toHaveLength(2));
-  expect(back.textContent).toMatch(/\.\n# 2 \* 3 \* 4 ___$/);
+  expect(back.lastElementChild!.textContent).toBe("# 2 * 3 * 4 ___");
 
   fireEvent.click(screen.getByRole("button", { name: "Good" }));
   const next = await screen.findByRole("heading", { name: plain });
   expect(next.innerHTML).toBe(plain);
   fireEvent.click(screen.getByRole("button", { name: "Show answer" }));
-  expect(document.activeElement!.innerHTML).toBe(plain);
+  expect(document.activeElement!.textContent).toBe(plain);
 });
 
 test("on the way to an exercise, only its track's cards come, and then it opens", async () => {
@@ -203,10 +209,10 @@ test("on the way to an exercise, only its track's cards come, and then it opens"
   await screen.findByText("/exercises/loops");
 });
 
-test("a wrong card goes in one tap, and comes back with another", async () => {
+test("a wrong card goes from its menu, and comes back with another", async () => {
   const { sent } = open([card("bank")]);
   fireEvent.click(await screen.findByRole("button", { name: "Show answer" }));
-  fireEvent.click(screen.getByRole("button", { name: /is wrong/ }));
+  await pick(/is wrong/);
   await screen.findByText("All done for today.");
   fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
   await screen.findByRole("heading", { name: "bank" });

@@ -7,7 +7,6 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import type { DueCard } from "studyaid-client/api";
 import { Button } from "../../common/Button";
-import { Icon } from "../../common/Icon";
 import { Menu } from "../../common/Menu";
 import { Credit } from "../common/Credit";
 import { Listen } from "../common/Listen";
@@ -130,6 +129,7 @@ export function CardView(props: {
           <div ref={question} className="card-question" data-short={words.length <= SHORT || undefined}>
             {/* Of a sound, a question in the student's language. */}
             <h2 lang={listening || saying || sound ? undefined : language}>{listening ? words : <MathText text={words} />}</h2>
+            {rated && card.reading && <p className="card-reading">{card.reading}</p>}
             {listening && <Listen className="button button-icon card-sound" label={t("review.listenAgain")} play={play} auto />}
             {!listening && !saying && !sound && language && (
               <Listen className="button button-icon card-sound" label={t("review.play", { text: mathName(front) ?? front })} play={() => sayWord(front, language, setThanks)} />

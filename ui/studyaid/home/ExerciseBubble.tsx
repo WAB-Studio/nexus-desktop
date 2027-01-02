@@ -7,6 +7,7 @@ import { LANGUAGE_NAMES } from "studyaid-client/exercise";
 import { Icon } from "../../common/Icon";
 import { useMedia } from "../../common/useMedia";
 import { useCardsFirst } from "../cards/useCardsFirst";
+import { useConnected } from "../data/connection";
 import { MathText } from "../common/MathText";
 import { KindIcon } from "../curriculum/KindIcon";
 import { DepthBars } from "../curriculum/Progress";
@@ -20,14 +21,17 @@ export function useOpensHere() {
   return ({ desk }: Pick<ListedExercise, "desk">) => mouse || !desk;
 }
 
-/** An open exercise, in its track's color, all of it the way in. One that does not open on this screen only says so. */
+/** An open exercise, in its track's color, all of it the way in. One that does not open on this screen only says so; and with
+ * no computer to work nothing starts: one that was begun opens to be read. */
 export function ExerciseBubble({ exercise, current }: { exercise: ListedExercise; current?: boolean }) {
   const { t } = useTranslation("home");
   const { id, track, depth, title, hook, language } = exercise;
   const names = useExerciseNames(exercise);
   const color = useTrackColor(track);
   const cards = useCardsFirst(exercise);
-  const opens = useOpensHere()(exercise);
+  const here = useOpensHere()(exercise);
+  const connected = useConnected();
+  const opens = here && (connected || exercise.status === "in_progress");
   const look = { className: "exercise-bubble", "data-current": current || undefined, style: { "--track": color } as CSSProperties };
   const content = (
     <>
@@ -52,13 +56,12 @@ export function ExerciseBubble({ exercise, current }: { exercise: ListedExercise
       <span className="exercise-foot">
         <KindName exercise={exercise} />
         {language && <span className="mono">{LANGUAGE_NAMES[language]}</span>}
-        {opens ? (
+        {!here && <span className="exercise-desk">{t("exerciseList.desk")}</span>}
+        {here && connected && (
           <span className="button button-small exercise-go">
             {t(current ? "exerciseList.continue" : "exerciseList.start")}
             <Icon svg={arrowIcon} small />
           </span>
-        ) : (
-          <span className="exercise-desk">{t("exerciseList.desk")}</span>
         )}
       </span>
     </>

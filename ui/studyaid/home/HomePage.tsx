@@ -21,6 +21,7 @@ import { useYearOffered } from "../year/useYear";
 import { Courses } from "./Courses";
 import { ExerciseList } from "./ExerciseList";
 import { GenerateControl } from "./GenerateControl";
+import "../common/common.css";
 import "./home.css";
 import { StudyingNow } from "./StudyingNow";
 import { Unsent } from "./Unsent";

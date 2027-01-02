@@ -245,7 +245,7 @@ test("a diagnostic skipped with some parts answered shows their answers, and the
   await nexus.end({ value: null });
   fireEvent.click(await screen.findByRole("tab", { name: "Work" }));
   await screen.findByText(/^You skipped the diagnostic/);
-  fireEvent.click(screen.getByRole("link", { name: "studyAid" }));
+  fireEvent.click(screen.getByRole("link", { name: "Back to exercises" }));
   await waitFor(() => expect(screen.queryByRole("tab")).toBeNull());
   expect(screen.queryByText(/^In progress/)).toBeNull();
 });

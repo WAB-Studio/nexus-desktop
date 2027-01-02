@@ -239,3 +239,17 @@ ins.diff-line::before {
     max-width: 60vw;
   }
 }
+
+/* One sheet over two others, whose edges show under it. */
+.pile {
+  position: relative;
+  margin-block-end: var(--space-4);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow:
+    0 var(--space-4) 0 calc(-1 * var(--space-2) - var(--border-width)) var(--color-surface),
+    0 var(--space-4) 0 calc(-1 * var(--space-2)) var(--color-control-border),
+    0 var(--space-7) 0 calc(-1 * var(--space-3) - var(--border-width)) var(--color-surface),
+    0 var(--space-7) 0 calc(-1 * var(--space-3)) var(--color-control-border);
+}

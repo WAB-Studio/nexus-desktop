@@ -215,6 +215,11 @@ button.study-computer:hover {
     display: inline;
   }
 
+  .study-brand > .logo {
+    width: var(--logo-size-md);
+    height: var(--logo-size-md);
+  }
+
   .study-foot {
     flex: none;
     padding: var(--space-1) var(--space-2);
