@@ -276,3 +276,29 @@ li:hover > .calc-again,
   max-width: 60%;
   font-size: var(--font-size-input);
 }
+
+/* On a phone the keys have its width, under what is written, and what was calculated comes after them. */
+@media (max-width: 480px) {
+  .calc {
+    flex-direction: column;
+    height: auto;
+    overflow: visible;
+  }
+
+  .calc > form {
+    display: contents;
+  }
+
+  .calc-pad {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .calc-functions {
+    overflow-x: auto;
+  }
+
+  :is(.calc-history, .calc-empty) {
+    flex: none;
+    order: 1;
+  }
+}

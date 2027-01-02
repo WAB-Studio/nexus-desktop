@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Navigate } from "react-router";
 import type { CardsDue } from "studyaid-client/api";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { fakeWeb, TORRE } from "../../testing/fakePlatform";
 import CardsPage from "../cards/CardsPage";
+import ExercisePage from "../exercise/ExercisePage";
 import i18n from "../i18n";
+import { platform } from "../platform";
 import { studyRouter } from "../routes";
 import { StudyAid } from "../StudyAid";
 import { api } from "./client";
@@ -51,6 +54,42 @@ test("with its computer gone a card stays on screen and nothing in it can be pre
   await waitFor(() => expect(pressable("Show answer")).toBe(true));
   await web.now({ ...TORRE, awaySince: "2027-01-01T23:00:00Z" });
   await waitFor(() => expect(said()).toBeTruthy());
+});
+
+test("an open exercise with no computer is only to read, and offers no solution as a closed one does", async () => {
+  const work = { parts: [{ id: "a", ask: "Which one?", input: "choice", options: ["This", "That"], steps: [], final: "" }] };
+  const detail = {
+    exercise: { id: "loops", title: "Loops", track: "en", kind: "problems", topics: [], depth: 1, scaffolding: "high", language: null, status: "in_progress" },
+    view: ["work", "solution"],
+    screen: { work: "work.json", canvasPieces: null, calculator: [], conversation: false, tips: [] },
+    submission: { state: "none", parts: [] },
+    events: [],
+    reports: [],
+    chatOpen: true,
+    activeSeconds: 0,
+    learn: { order: "problem", phase: "solve", explanation: "shown", attempted: true, lesson: null },
+  };
+  const served: Record<string, unknown> = {
+    "/api/exercises/loops": detail,
+    "/api/curriculum": { tracks: [], courses: [] },
+    "/api/curriculum/progress": { courses: {} },
+  };
+  const web = fakeWeb((path) => served[path] ?? answer(path));
+  Object.assign(platform.saving, {
+    open: async ({ path }: { path: string }) => ({ content: path === "work.json" ? JSON.stringify(work) : "# Loops", version: "v" }),
+    onTime: async () => () => {},
+    active: async () => {},
+    away: async () => {},
+  });
+  render(<StudyAid router={studyRouter([{ path: "/", name: "home", View: () => <Navigate to="/exercises/loops" /> }, { path: "/exercises/:id", name: "exercise", ownHeader: true, View: ExercisePage }], "test")} />);
+  const option = () => screen.getByRole<HTMLInputElement>("radio", { name: "This" });
+  await waitFor(() => expect(option().disabled).toBe(false));
+  expect(pressable("Submit")).toBe(true);
+  await web.now({ ...TORRE, awaySince: "2027-01-01T22:40:00Z" });
+  await waitFor(() => expect(option().disabled).toBe(true));
+  expect(pressable("Submit")).toBe(false);
+  for (const menu of screen.getAllByRole("button", { name: "More actions" })) expect(menu.matches(":disabled")).toBe(true);
+  expect(screen.queryByRole("button", { name: /solution/i })).toBeNull();
 });
 
 test("only who never had a computer gets the whole screen for it", async () => {

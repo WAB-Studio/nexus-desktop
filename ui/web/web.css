@@ -1,7 +1,10 @@
-/* Nexus web's page: as tall as what the keyboard leaves to see, and inside what a phone's screen cuts. */
+/* Nexus web's page: as tall as what the keyboard leaves to see (a formula's takes its own from the body's), and inside what a phone's screen cuts. */
+body {
+  height: var(--page-height, 100%);
+}
+
 #root {
   box-sizing: border-box;
-  height: var(--page-height, 100%);
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 

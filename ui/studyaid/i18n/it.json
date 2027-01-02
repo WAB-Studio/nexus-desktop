@@ -210,6 +210,8 @@
       "weekMoved": "Hai fatto progressi in: {{names}}.",
       "pondReview": "Da ripassare: {{names}}",
       "me": "Io",
+      "manual": "Manuale",
+      "askDoubt": "Scrivi il tuo dubbio…",
       "cardsSoon_one": "Prossimo ripasso: tra qualche ora, {{count}} scheda",
       "cardsSoon_many": "Prossimo ripasso: tra qualche ora, {{count}} schede",
       "cardsSoon_other": "Prossimo ripasso: tra qualche ora, {{count}} schede",

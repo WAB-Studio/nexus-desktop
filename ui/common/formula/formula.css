@@ -1,5 +1,6 @@
 .formula {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   flex: 1;
   gap: var(--space-1);
   min-width: 0;
@@ -42,6 +43,14 @@
   color: var(--color-text);
 }
 
+/* Under a finger the keyboard comes by itself. */
+@media (pointer: coarse) {
+  .formula-field::part(virtual-keyboard-toggle),
+  .formula-field::part(menu-toggle) {
+    display: none;
+  }
+}
+
 .formula-field:focus-within {
   border-color: var(--color-accent);
   outline: var(--border-width) solid var(--color-accent);
@@ -79,4 +88,9 @@ body {
   --keycap-secondary-text: var(--color-text);
   --keycap-secondary-border: var(--color-border);
   --keycap-secondary-border-bottom: var(--color-control-border);
+}
+
+/* Its seven columns fill the screen: MathLive counts ten. */
+#formula-phone .MLK__rows {
+  --_keycap-width: 14cqw;
 }

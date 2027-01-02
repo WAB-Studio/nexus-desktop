@@ -1,12 +1,29 @@
 // KaTeX's sheet declares the faces MathLive draws with.
 import "katex/dist/katex.min.css";
-import { MathfieldElement } from "mathlive";
+import { MathfieldElement, type VirtualKeyboardLayout } from "mathlive";
 import { createElement, useEffect, useLayoutEffect, useRef } from "react";
 import { Echo } from "../code/echo";
+import { usePhone } from "../usePhone";
 import type { FormulaFieldProps } from "./FormulaField";
 
 MathfieldElement.fontsDirectory = null;
 MathfieldElement.soundsDirectory = null;
+
+/** MathLive's numbers, in as many columns as fit a phone. */
+const PHONE: VirtualKeyboardLayout = {
+  label: "123",
+  layers: [
+    {
+      id: "formula-phone",
+      rows: [
+        [{ latex: "x", variants: ["y", "z", "t", "u", "v", "a", "b", "c"] }, "n", "[7]", "[8]", "[9]", "[/]", { label: "[backspace]", width: 1 }],
+        ["[(]", "[)]", "[4]", "[5]", "[6]", "[*]", "#@^{#?}"],
+        ["e", "\\pi", "[1]", "[2]", "[3]", "[-]", "\\sqrt{#0}"],
+        ["[left]", "[right]", "[0]", "[.]", "[=]", "[+]", { label: "[action]", width: 1 }],
+      ],
+    },
+  ],
+};
 
 export default function MathField(props: Omit<FormulaFieldProps, "texts">) {
   const { id, value, readOnly, label, placeholder, decimal, language } = props;
@@ -24,6 +41,11 @@ export default function MathField(props: Omit<FormulaFieldProps, "texts">) {
     MathfieldElement.decimalSeparator = decimal;
     MathfieldElement.locale = language;
   }, [decimal, language]);
+
+  const phone = usePhone();
+  useEffect(() => {
+    window.mathVirtualKeyboard.layouts = phone ? [PHONE, "symbols", "alphabetic", "greek"] : "default";
+  }, [phone]);
 
   useLayoutEffect(() => {
     const element = field.current!;

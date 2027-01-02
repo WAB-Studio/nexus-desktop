@@ -231,12 +231,6 @@ ins.diff-line::before {
 @media (max-width: 480px) {
   .rich-markdown .blank-table {
     table-layout: auto;
-    width: max-content;
-    min-width: 100%;
-  }
-
-  .rich-markdown .blank-table :is(th, td) {
-    max-width: 60vw;
   }
 }
 

@@ -302,8 +302,9 @@
     margin: 0;
   }
 
+  /* To be touched, as tall as the rest, in a line that is not. */
   .exercise-status > .study-computer {
-    height: var(--space-5);
+    margin-block: calc(-1 * var(--space-3));
   }
 
   .exercise-actions {
@@ -368,7 +369,7 @@
   }
 
   /* While one writes, the keyboard has half the screen: the header goes. */
-  .exercise:has(.exercise-body :is(textarea, input, math-field):focus) > .exercise-header {
+  .exercise:has(.exercise-body :is(textarea, input:not([type="radio"]), math-field):focus) > .exercise-header {
     display: none;
   }
 

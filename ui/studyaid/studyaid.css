@@ -258,7 +258,7 @@ button.study-computer:hover {
   }
 
   /* While one writes, what the keyboard leaves is for it. */
-  .study:has(:is(textarea, input):focus) > .study-foot {
+  .study:has(:is(textarea, input:not([type="radio"])):focus) > .study-foot {
     display: none;
   }
 
