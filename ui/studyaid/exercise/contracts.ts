@@ -11,6 +11,9 @@ export interface ExerciseScreen {
   detail: ExerciseDetail;
   /** The exercise is closed: everything in it is only to read. */
   closed: boolean;
+  /** It takes no answer and no press, now: it is closed, or no computer of the student's can work. Only what is closed is
+   * drawn as closed. */
+  frozen: boolean;
   center: Center;
   /** Everything the student wrote is on the server. Before whatever reads it there (a test run); it rejects, with what to
    * show the student, when it is not. */

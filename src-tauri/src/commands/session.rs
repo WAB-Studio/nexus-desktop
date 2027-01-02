@@ -27,8 +27,9 @@ pub async fn logout(
     session: State<'_, Session>,
     db: State<'_, Arc<SqlCipherStore>>,
 ) -> Result<(), PortError> {
+    let forgotten = db.forget_views();
     session.supabase.logout().await?;
-    db.forget_views()
+    forgotten
 }
 
 #[tauri::command(async)]

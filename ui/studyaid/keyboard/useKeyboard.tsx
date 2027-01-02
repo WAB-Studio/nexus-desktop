@@ -9,6 +9,7 @@ import { inputMethodsFor, isPhoneticKey, transliterate } from "studyaid-client/i
 import { Button } from "../../common/Button";
 import { FloatingCard } from "../../common/FloatingCard";
 import { Icon } from "../../common/Icon";
+import { useMedia } from "../../common/useMedia";
 import { useLatest } from "../lib/useLatest";
 import { asBox, isOpen, writeInto, type Box } from "./box";
 import { KeyboardPanel, type Method } from "./KeyboardPanel";
@@ -43,12 +44,13 @@ export function useKeyboard(languages: readonly (string | null | undefined)[], m
   const phoneticOn = !!shown?.phonetic && (phonetic[shown.language] ?? isOn(phoneticKey(shown.language)));
   const runs = useRef(new WeakMap<Box, Run>());
   const needed = methods.length > 0 || math;
+  const touch = useMedia("(pointer: coarse)");
 
   const toggle = () => {
     save(OPEN, !open);
     setOpen(!open);
   };
-  const latest = useLatest({ toggle, table: phoneticOn ? shown!.phonetic!.table : null });
+  const latest = useLatest({ touch, toggle, table: phoneticOn ? shown!.phonetic!.table : null });
 
   useEffect(() => {
     if (!needed) return;
@@ -66,7 +68,7 @@ export function useKeyboard(languages: readonly (string | null | undefined)[], m
       const typing = typingOf(box);
       setTarget({ box, typing });
       // Until the student opens or closes it, it opens where they first write the language: a beginner finds it there.
-      if (typing && localStorage.getItem(OPEN) === null) setOpen(true);
+      if (typing && !latest.current.touch && localStorage.getItem(OPEN) === null) setOpen(true);
     };
     const onKey = (event: KeyboardEvent) => {
       const box = asBox(event.target);
@@ -101,6 +103,17 @@ export function useKeyboard(languages: readonly (string | null | undefined)[], m
     document.addEventListener("pointerdown", onPointer, { signal, capture: true });
     return () => stop.abort();
   }, [needed, latest]);
+
+  // One keyboard at a time: under a finger, the system's waits while this one is open.
+  const written = target === "formula" ? null : target?.box;
+  useEffect(() => {
+    if (!touch || !open || !written) return;
+    const own = written.inputMode;
+    written.inputMode = "none";
+    return () => {
+      written.inputMode = own;
+    };
+  }, [touch, open, written]);
 
   const last = target === "formula" || (target && isOpen(target.box)) ? target : null;
   const write = (text: string, stay?: boolean) => {

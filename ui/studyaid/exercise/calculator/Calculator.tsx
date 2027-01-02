@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../../common/Button";
 import { TextField } from "../../../common/TextBox";
+import { useMedia } from "../../../common/useMedia";
 import { localize, type CalcError } from "../../lib/calculator";
 import { exampleFor, fixFor, listSeparator, prettyExpression, roundResult, takesLists } from "../../lib/calculatorFormat";
 import "./calculator.css";
@@ -22,6 +23,7 @@ export default function Calculator() {
   const [face, setFace] = useState<keyof typeof FACES>("pad");
   const row = useRef<HTMLDivElement>(null);
   const wide = useFits(row);
+  const touch = useMedia("(pointer: coarse)");
   useEffect(() => box.current!.focus(), [box]);
 
   return (
@@ -39,6 +41,8 @@ export default function Calculator() {
             aria-label={t("calculator.input")}
             placeholder={t("calculator.placeholder", { example: prettyExpression(localize(calculator.inWords(exampleFor(modules, turn)), decimal)) })}
             autoComplete="off"
+            // It has its own keys.
+            inputMode={touch ? "none" : undefined}
             value={input}
             onChange={(event) => calculator.type(event.target)}
             onSelect={(event) => calculator.moved(event.currentTarget)}

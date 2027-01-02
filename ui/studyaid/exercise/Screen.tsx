@@ -1,6 +1,7 @@
 // The exercise's screen, one for every kind: its header, the centre with the tabs the server says (with an editor, its
 // files beside and the tests under), the tutor's panel, which starts closed, and the tools in their cards. Before the
-// problem starts, its lesson takes the centre's place and nothing of the problem shows.
+// problem starts, its lesson takes the centre's place and nothing of the problem shows. On a phone one thing has the
+// screen at a time: the centre's tabs and the tools are in one row at the foot, and the tutor goes over all.
 import doubtIcon from "@fluentui/svg-icons/icons/chat_help_20_regular.svg?raw";
 import { useQueryClient } from "@tanstack/react-query";
 import { Suspense, useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
@@ -11,10 +12,14 @@ import { Icon } from "../../common/Icon";
 import { Waiting } from "../../common/Opening";
 import { Skeleton } from "../../common/Skeleton";
 import { SplitPanes } from "../../common/SplitPanes";
+import { useCloseRequest } from "../../common/useCloseRequest";
+import { usePhone } from "../../common/usePhone";
 import { ViewBoundary } from "../../window/ViewBoundary";
+import { ComputerSign } from "../Connection";
 import { TaughtLanguage } from "../common/SoundFigure";
 import { MathContext, OpenManual } from "../common/StudyMarkdown";
 import { api, keys } from "../data/client";
+import { useConnected } from "../data/connection";
 import { flushWork } from "../data/saves";
 import { useTips } from "../lib/tips";
 import { useLatest } from "../lib/useLatest";
@@ -39,10 +44,13 @@ import { useTutorState } from "./useTutorState";
 const NO_TIPS = [] as const;
 
 export function Screen({ detail }: { detail: ExerciseDetail }) {
-  const { t } = useTranslation("exercise");
+  const { t } = useTranslation(["exercise", "catalog"]);
   const { exercise, learn, view } = detail;
   const { id, status } = exercise;
   const closed = status === "closed";
+  const connected = useConnected();
+  const frozen = closed || !connected;
+  const phone = usePhone();
   // Not started, whether the lesson goes first is not decided: the problem stays off the screen, as in the lesson.
   const learning = learn.phase === "learn" || status === "pending";
   const editor = view.includes("editor");
@@ -55,7 +63,7 @@ export function Screen({ detail }: { detail: ExerciseDetail }) {
   const { flush, prepareTurn, addImage } = useTurnExtras(id);
   const submission = useSubmission(id, { flush, prepareTurn });
   const { tutor, unread } = useTutorState(id, submission.running === "close" || submission.running === "revision");
-  const counting = status === "in_progress";
+  const counting = status === "in_progress" && connected;
   const { minutes, active } = useActiveTime(id, counting, detail.activeSeconds);
   const tools = useTools(detail);
   usePreparedVoice(closed ? null : detail.targetLanguage);
@@ -63,8 +71,8 @@ export function Screen({ detail }: { detail: ExerciseDetail }) {
   useTips(id, closed || learning ? NO_TIPS : detail.screen.tips);
 
   const screen = useMemo<ExerciseScreen>(
-    () => ({ detail, closed, center, flush, prepareTurn, addImage }),
-    [detail, closed, center, flush, prepareTurn, addImage],
+    () => ({ detail, closed, frozen, center, flush, prepareTurn, addImage }),
+    [detail, closed, frozen, center, flush, prepareTurn, addImage],
   );
   const doubt = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(tutor.open);
@@ -75,9 +83,28 @@ export function Screen({ detail }: { detail: ExerciseDetail }) {
   }, [tutor.open]);
   const dirty = useMemo(() => new Set(unsaved.map(({ path }) => path)), [unsaved]);
   const withTutor = !exercise.diagnostic && tutor.open;
+  useCloseRequest(phone && withTutor, tutor.close);
 
   const { Files, Tests, Lesson, Tutor } = PLACES;
-  const work = <Center view={view} unsaved={dirty} />;
+  const panel = (
+    <Place className="slide-from-end">
+      <Tutor />
+    </Place>
+  );
+  const ask = !exercise.diagnostic && !tutor.open && (
+    <Button ref={doubt} className={phone ? "button button-small" : "exercise-doubt slide-from-end"} onClick={tutor.show}>
+      <Icon svg={doubtIcon} small={!phone} />
+      {phone ? t("uiLabels.tutor", { ns: "catalog" }) : t("tutorPanel.open")}
+      {unread > 0 && <span className="chip chip-count">{unread}</span>}
+    </Button>
+  );
+  const atFoot = phone && (
+    <div className="exercise-tools">
+      {tools.buttons}
+      {ask}
+    </div>
+  );
+  const work = <Center view={view} unsaved={dirty} tools={atFoot} />;
   const main = !learning
     ? {
         id: "center",
@@ -99,9 +126,10 @@ export function Screen({ detail }: { detail: ExerciseDetail }) {
         id: "lesson",
         least: 35,
         children: (
-          <Place>
-            {status === "pending" ? !start.failed && <Waiting /> : learn.lesson && <Lesson lesson={learn.lesson} />}
-          </Place>
+          <div className="exercise-center">
+            <Place>{status === "pending" ? !start.failed && <Waiting /> : learn.lesson && <Lesson lesson={learn.lesson} />}</Place>
+            {atFoot && <div className="exercise-tabs">{atFoot}</div>}
+          </div>
         ),
       };
 
@@ -112,9 +140,15 @@ export function Screen({ detail }: { detail: ExerciseDetail }) {
           <TaughtLanguage value={detail.targetLanguage}>
             <MathContext value={view.includes("work")}>
               <div ref={root} className="exercise">
-                <Header>
-                  {counting && <ActiveTimer minutes={minutes} active={active} />}
-                  {tools.buttons}
+                <Header
+                  status={
+                    <>
+                      {counting && <ActiveTimer minutes={minutes} active={active} />}
+                      <ComputerSign />
+                    </>
+                  }
+                >
+                  {!phone && tools.buttons}
                   {exercise.diagnostic
                     ? !closed && <DiagnosticActions submission={submission} />
                     : !learning && <SubmissionActions submission={submission} minutes={minutes} onSolution={showSolution} />}
@@ -126,35 +160,18 @@ export function Screen({ detail }: { detail: ExerciseDetail }) {
                     panes={[
                       editor && !learning && { id: "files", size: 16, most: 17, least: 10, children: <Place><Files /></Place> },
                       main,
-                      withTutor && {
-                        id: "tutor",
-                        size: editor ? 30 : 35,
-                        most: 34,
-                        least: 20,
-                        children: (
-                          <Place className="slide-from-end">
-                            <Tutor />
-                          </Place>
-                        ),
-                      },
+                      withTutor && !phone && { id: "tutor", size: editor ? 30 : 35, most: 34, least: 20, children: panel },
                     ]}
                   />
-                  {!exercise.diagnostic && !tutor.open && (
-                    <div className="exercise-edge">
-                      <Button ref={doubt} className="exercise-doubt slide-from-end" onClick={tutor.show}>
-                        <Icon svg={doubtIcon} small />
-                        {t("tutorPanel.open")}
-                        {unread > 0 && <span className="chip chip-count">{unread}</span>}
-                      </Button>
-                    </div>
-                  )}
+                  {!phone && ask && <div className="exercise-edge">{ask}</div>}
                 </div>
                 <SelectionBar
                   screen={root}
-                  onAsk={exercise.diagnostic ? undefined : tutor.ask}
-                  onLookUp={!exercise.diagnostic && detail.targetLanguage ? tools.lookUp : undefined}
+                  onAsk={exercise.diagnostic || !connected ? undefined : tutor.ask}
+                  onLookUp={!exercise.diagnostic && connected && detail.targetLanguage ? tools.lookUp : undefined}
                 />
                 {tools.cards}
+                {phone && withTutor && <div className="exercise-over">{panel}</div>}
               </div>
             </MathContext>
           </TaughtLanguage>

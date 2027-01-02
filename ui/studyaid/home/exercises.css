@@ -261,3 +261,20 @@
 .exercise-closed[data-stale] {
   opacity: var(--opacity-faded);
 }
+
+/* On a phone each has the whole width, and the line goes. */
+@media (max-width: 480px) {
+  .exercise-line > li {
+    padding-inline-start: 0;
+  }
+
+  .exercise-line > li::before,
+  .exercise-open > .course-logo {
+    display: none;
+  }
+
+  .exercise-bubble {
+    margin-block-end: var(--space-3);
+    border-radius: var(--radius-card);
+  }
+}

@@ -23,59 +23,177 @@
   color: var(--color-text-muted);
 }
 
-.study-card,
 .card-shadow {
   display: grid;
   gap: var(--space-4);
 }
 
-:is(.cards-done, .study-card) :is(p, h3) {
+:is(.cards-done, .card-question, .card-back) :is(p, h3),
+.card-question > h2 {
   margin: 0;
 }
 
-.card-front {
+/* One sheet over others, which are its own edges. */
+.pile {
+  position: relative;
+  margin-block-end: var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.pile::before,
+.pile::after {
+  content: "";
+  position: absolute;
+  inset: 100% var(--space-3) auto;
+  height: var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  border-block-start: none;
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  background: var(--color-surface);
+}
+
+.pile::after {
+  inset: calc(100% + var(--space-2)) var(--space-6) auto;
+}
+
+.study-card {
   display: flex;
-  gap: var(--space-2);
-  align-items: center;
+  flex-direction: column;
+  min-height: calc(var(--space-12) * 8);
 }
 
-.study-card .card-front > h2 {
-  min-width: 0;
+.card-menu {
+  position: absolute;
+  z-index: 1;
+  inset: var(--space-2) var(--space-2) auto auto;
+}
+
+/* What it says, in the middle while there is room; longer, it scrolls. */
+.card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-5);
+  justify-content: safe center;
+  min-height: 0;
+  padding: var(--space-10) var(--space-6) var(--space-6);
+  overflow: auto;
+}
+
+.card-question {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.card-question > h2 {
   overflow-wrap: anywhere;
-  font-size: var(--font-size-figure);
+  font-size: var(--font-size-h1-sm);
+  line-height: var(--line-height-tight);
 }
 
-.card-remove {
-  margin-inline-start: auto;
+.card-question[data-short] > h2 {
+  font-size: var(--font-size-hero);
+}
+
+.card-question[data-short] > h2:lang(zh, ja, ko) {
+  font-size: calc(1.4 * var(--font-size-hero));
+}
+
+.card-sound {
+  border-radius: var(--radius-round);
+  border-color: transparent;
+  background: var(--color-selected);
 }
 
 .card-hint {
   color: var(--color-text-muted);
+  font-size: var(--font-size-input);
 }
 
 .card-back {
+  display: grid;
+  gap: var(--space-3);
+  padding-block-start: var(--space-5);
+  border-block-start: var(--border-width) solid var(--color-border);
+  font-size: var(--font-size-bar);
   line-height: var(--line-height-loose);
-  white-space: pre-line;
+}
+
+.card-back > :not(.card-meaning) {
+  color: var(--color-text-muted);
+}
+
+.card-meaning {
+  font-size: var(--font-size-h2);
 }
 
 .card-action {
   justify-self: start;
 }
 
-/* Of the card, not of the answer: apart from the ratings. */
-.card-wrong {
-  justify-self: end;
+/* A touch anywhere on the card is its button's; what has a use of its own is over it. */
+.card-turn {
+  flex: none;
+  min-height: var(--button-height);
+  padding: var(--space-3) var(--space-4) var(--space-5);
+  border: none;
+  background: none;
   color: var(--color-text-muted);
+  font: inherit;
+  cursor: pointer;
 }
 
+.card-turn::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+  content: "";
+}
+
+.card-turn:focus-visible {
+  outline: none;
+}
+
+.card-turn:focus-visible::after {
+  outline: var(--focus-width) solid var(--color-focus);
+}
+
+.study-card:has(> .card-turn) .card-body :is(h2, p, button, a, input, textarea, .card-hint) {
+  position: relative;
+  z-index: 1;
+}
+
+/* One bar, in four. */
 .card-ratings {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
 }
 
 .card-ratings > .button {
+  min-height: var(--space-12);
   padding-inline: var(--space-1);
+  border: none;
+  border-radius: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+}
+
+.card-ratings > .button + .button {
+  border-inline-start: var(--border-width) solid var(--color-border);
+}
+
+.card-ratings > .button:focus-visible {
+  outline-offset: calc(-1 * var(--focus-width));
 }
 
 .card-verdict {
@@ -98,41 +216,79 @@
   font-weight: var(--font-weight-strong);
 }
 
-/* On a phone the card fills the screen, and what is pressed is at its foot, for the thumb, however long it is. */
+/* On a phone the review is the whole screen, and nothing else is around it. */
 @media (max-width: 480px) {
   .study .view.cards {
     display: flex;
     flex-direction: column;
-    min-height: 100%;
-    padding-block-end: var(--space-4);
+    gap: 0;
+    height: 100%;
+    padding: 0;
+  }
+
+  .cards > .view-header {
+    position: absolute;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .cards-bar {
+    display: flex;
+    flex: none;
+    gap: var(--space-2);
+    align-items: center;
+    padding: var(--space-1);
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--font-weight-medium);
+  }
+
+  /* How far the review is: the one green thing of it. */
+  .cards-bar > progress {
+    flex: 1;
+    min-width: 0;
+    height: var(--space-1);
+    overflow: hidden;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: var(--color-control-border);
+    appearance: none;
+  }
+
+  .cards-bar > progress::-webkit-progress-bar {
+    background: transparent;
+  }
+
+  .cards-bar > progress::-webkit-progress-value {
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    transition: inline-size var(--duration-slide) var(--ease-enter);
+  }
+
+  .cards-bar > progress::-moz-progress-bar {
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
   }
 
   .cards-place {
-    display: grid;
+    display: flex;
     flex: 1;
-    grid-template-columns: minmax(0, 1fr);
+    flex-direction: column;
+    min-height: 0;
+    padding: var(--space-2) var(--space-4) var(--space-4);
+  }
+
+  .cards-done {
+    margin-block: auto;
   }
 
   .study-card {
-    display: flex;
-    flex-direction: column;
-    padding: var(--space-4);
+    flex: 1;
+    min-height: 0;
   }
 
-  .study-card > :is(.card-action, .card-ratings) {
-    position: sticky;
-    inset-block-end: var(--space-3);
-    order: 1;
-    align-self: stretch;
-    margin-block-start: auto;
-  }
-
-  .card-ratings {
-    background: var(--color-surface);
-    box-shadow: 0 var(--space-3) var(--color-surface), 0 calc(-1 * var(--space-3)) var(--color-surface);
-  }
-
-  .card-wrong {
-    align-self: end;
+  .card-ratings > .button {
+    min-height: calc(var(--space-12) + var(--space-1));
+    font-size: var(--font-size-input);
   }
 }

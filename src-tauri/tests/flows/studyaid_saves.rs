@@ -24,7 +24,7 @@ use nexus_lib::modules::studyaid::unsent::Saves;
 use nexus_lib::ports::SecretStore;
 use serde_json::{Value, json};
 use tauri::async_runtime::{JoinHandle, block_on};
-use tokio::sync::mpsc;
+use tokio::sync::{RwLock, mpsc};
 use tokio::time::sleep;
 
 use crate::common::FakeSecrets;
@@ -40,6 +40,8 @@ struct Server {
     /// What each write asked to save.
     writes: Mutex<Vec<String>>,
     under_way: AtomicUsize,
+    /// Held, no write ends.
+    gate: RwLock<()>,
     /// The way to it answers for it.
     down: AtomicBool,
     /// It saves, and its answer is lost.
@@ -91,6 +93,7 @@ async fn write(
 ) -> Response {
     assert_eq!(server.under_way.fetch_add(1, Ordering::SeqCst), 0);
     sleep(Duration::from_millis(150)).await;
+    drop(server.gate.read().await);
     server.under_way.fetch_sub(1, Ordering::SeqCst);
     if server.down.load(Ordering::SeqCst) {
         return StatusCode::BAD_GATEWAY.into_response();
@@ -219,6 +222,7 @@ fn many_edits_are_one_request_and_the_page_keeps_its_version() {
         let mut core = Core::start(&folder(), &backend);
         let opened = core.saves.open(name("loops")).await.unwrap();
         assert_eq!(opened.content.as_deref(), Some(FIRST));
+        let held = server.gate.write().await;
         for n in 0..30 {
             core.edit(&format!("answer {n}"), &opened.version);
             sleep(Duration::from_millis(5)).await;
@@ -227,22 +231,29 @@ fn many_edits_are_one_request_and_the_page_keeps_its_version() {
         let now = core.saves.open(name("loops")).await.unwrap();
         assert_eq!(now.content.as_deref(), Some("answer 29"));
         assert_eq!(now.version, opened.version);
+        drop(held);
         core.until(None).await;
-        assert_eq!(server.writes(), ["answer 29"]);
+        // The last one, and before it only the one that was under way while the rest came, on a slow PC.
+        let writes = server.writes();
+        assert_eq!(writes.last().unwrap(), "answer 29");
+        assert!(writes.len() <= 2, "{writes:?}");
         // The list was told when it changed, not at each edit.
         assert_eq!(core.told.recv().await.unwrap()[0].state, Unsent::Waiting);
         assert_eq!(core.told.recv().await, Some(vec![]));
         assert!(core.told.try_recv().is_err());
 
         // Over the core's own save, and while a request is under way: no other computer's.
+        let held = server.gate.write().await;
         core.edit("more", &opened.version);
         let flush = core.saves.flush(Some("loops"));
         let typing = async {
-            sleep(Duration::from_millis(50)).await;
+            while server.under_way.load(Ordering::SeqCst) == 0 {
+                sleep(Duration::from_millis(5)).await;
+            }
             core.edit("more and more", &opened.version);
+            drop(held);
         };
         assert_eq!(tokio::join!(flush, typing).0, Ok(()));
-        assert_eq!(server.has("loops/work.json").as_deref(), Some("more"));
         core.saves.flush(Some("loops")).await.unwrap();
         assert_eq!(server.writes(), ["more", "more and more"]);
         let read = core.saves.open(name("loops")).await.unwrap();

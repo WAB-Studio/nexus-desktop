@@ -9,6 +9,7 @@ import { Link } from "react-router";
 import type { ExerciseDetail } from "studyaid-client/api";
 import { ActionButton, Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
+import { Asks } from "../common/Asks";
 import { resolveFile, unsavedError } from "../data/saves";
 import type { UnsavedFile } from "../platform";
 import { useExercise } from "./contracts";
@@ -80,9 +81,11 @@ function NotStarted({ error, onStart }: { error: Error; onStart: () => Promise<v
       <p>
         {t("page.notStarted")} {error.message}
       </p>
-      <ActionButton className="button button-small" action={onStart}>
-        {t("page.start")}
-      </ActionButton>
+      <Asks>
+        <ActionButton className="button button-small" action={onStart}>
+          {t("page.start")}
+        </ActionButton>
+      </Asks>
     </Notice>
   );
 }

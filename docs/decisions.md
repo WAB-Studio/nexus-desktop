@@ -592,8 +592,9 @@ component and reaches every instance.
   last answer is kept (`loadKept`) and where the journey goes (`startJourney`).
 - The session is the shell's (`ui/web/session.ts`, Supabase's `auth-js`): an app gets `token` and knows nothing of how one signs
   in. It is in `localStorage`, which a script of the page could read, so none runs but the page's own: the CSP is in
-  `ui/web/nginx.conf`. Signing out ends that session alone and loads the page again; in Nexus it ends them all, and says so
-  when Supabase does not answer, to be tried again.
+  `ui/web/nginx.conf`. Signing out ends that session alone and loads the page again; in Nexus it ends them all. In both it is
+  over on the device at once, also without a connection; in Nexus, when Supabase does not answer, the sign-in says that the
+  others may still be open.
 - Addresses live in memory, as in the window; `ui/web/back.ts` ties them to the browser's history without changing the page's.
 - Small screens: under `max-width: 480px` or `pointer: coarse`, in each screen's own stylesheet. What a finger needs is in the
   tokens (`--button-height`, `--row-control-height`, `--font-size-box`), so no screen says it again.

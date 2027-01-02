@@ -1,25 +1,35 @@
 // The student's computer, for who looks from another device: its sign in the header, and while it cannot work, why and what
 // to do about it. In Nexus, which is a computer itself, none of it shows.
-import computerIcon from "@fluentui/svg-icons/icons/desktop_16_regular.svg?raw";
+import computerIcon from "@fluentui/svg-icons/icons/desktop_20_regular.svg?raw";
+import dismissIcon from "@fluentui/svg-icons/icons/dismiss_20_regular.svg?raw";
+import warningIcon from "@fluentui/svg-icons/icons/warning_16_filled.svg?raw";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import logo from "../assets/logos/studyaid.svg";
+import { Button } from "../common/Button";
 import { Icon } from "../common/Icon";
 import { useConnection, type Off } from "./data/connection";
 import { useLimitText } from "./home/UsageLimit";
 import { momentOf } from "./lib/time";
 import { SignOut } from "./SignOut";
 
+/** Off, its warning stays when the line that says why is put away, and brings it back. */
 export function ComputerSign() {
   const { t } = useTranslation("common");
-  const { computer, connected } = useConnection();
+  const { computer, connected, told, tell } = useConnection();
   if (!computer) return null;
   const label = t(connected ? "connection.on" : "connection.off", { name: computer });
+  if (connected)
+    return (
+      <span role="img" className="study-computer" data-on aria-label={label} title={label}>
+        <Icon svg={computerIcon} />
+      </span>
+    );
   return (
-    <span role="img" className="study-computer" data-on={connected || undefined} aria-label={label} title={label}>
-      <Icon svg={computerIcon} small />
-      <span>{computer}</span>
-    </span>
+    <Button className="study-computer" aria-label={label} title={label} aria-expanded={told} onClick={() => tell(!told)}>
+      <Icon svg={computerIcon} />
+      <Icon svg={warningIcon} small />
+    </Button>
   );
 }
 
@@ -27,7 +37,7 @@ export function ComputerSign() {
 export function ConnectionGate({ children }: { children: ReactNode }) {
   const { t } = useTranslation("common");
   const say = useReason();
-  const { off } = useConnection();
+  const { off, told, tell } = useConnection();
   if (off?.why === "none")
     return (
       <div className="web-state" role="alert">
@@ -39,10 +49,13 @@ export function ConnectionGate({ children }: { children: ReactNode }) {
     );
   return (
     <>
-      {off && (
-        <p className="study-banner" role="status">
-          {say(off)}
-        </p>
+      {off && told && (
+        <div className="study-banner" role="status">
+          <p>{say(off)}</p>
+          <Button className="button button-icon button-ghost" aria-label={t("close")} title={t("close")} onClick={() => tell(false)}>
+            <Icon svg={dismissIcon} />
+          </Button>
+        </div>
       )}
       {children}
     </>

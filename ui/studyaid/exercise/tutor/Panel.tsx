@@ -13,6 +13,7 @@ import { LoadError } from "../../../common/LoadError";
 import { Skeleton } from "../../../common/Skeleton";
 import { ChatLog, ChatNote, LiveReply } from "../../chat/Chat";
 import { Composer } from "../../chat/Composer";
+import { useConnected } from "../../data/connection";
 import { ActionError } from "../../common/ActionError";
 import { QuoteChips } from "../../chat/Quotes";
 import { stillSending } from "../../chat/useTurn";
@@ -49,7 +50,8 @@ export default function Panel() {
 
   const { text, quotes } = message;
   // Closed, the student still asks about the corrections and the solution, once the close is written.
-  const active = !closing && (closed || detail.chatOpen);
+  const connected = useConnected();
+  const active = connected && !closing && (closed || detail.chatOpen);
   const write = (text: string) => setMessage((message) => ({ ...message, text }));
   const dictation = useChatDictation(text, write, { target: detail.targetLanguage, disabled: !active });
   const entries = transcript.data ?? [];

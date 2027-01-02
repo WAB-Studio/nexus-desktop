@@ -4,6 +4,7 @@ import { Outlet, useLocation, useMatches, useNavigate, type NavigateFunction } f
 import { Toaster } from "sonner";
 import { Button } from "../common/Button";
 import { inEditor } from "../common/code/inEditor";
+import { usePhone } from "../common/usePhone";
 import { Opening, Waiting } from "../common/Opening";
 import { Skeleton } from "../common/Skeleton";
 import { ViewBoundary } from "../window/ViewBoundary";
@@ -12,7 +13,7 @@ import { Capybara } from "./capybara/Capybara";
 import { ConnectionGate } from "./Connection";
 import { useStatus } from "./data/status";
 import { ExerciseSkeleton } from "./exercise/ExerciseSkeleton";
-import { Header } from "./Header";
+import { Foot, Header } from "./Header";
 import { useLanguage } from "./i18n";
 import { LinkGate } from "./LinkGate";
 import { NewsAlerts } from "./notifications/NewsAlerts";
@@ -41,7 +42,9 @@ function Frame() {
   const root = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { ownHeader } = useMatches().at(-1)!.handle as Screen;
+  const { ownHeader, alone } = useMatches().at(-1)!.handle as Screen;
+  const phone = usePhone();
+  const framed = !ownHeader && !(alone && phone);
   useLanguage(useStatus().data?.language);
   useBackKeys(navigate);
   useSelectAll();
@@ -60,9 +63,10 @@ function Frame() {
       <LinkGate>
         <ConnectionGate>
           <Unanswered />
-          {!ownHeader && <Header />}
+          {framed && <Header />}
           {/* A section starts over when it is opened; moving inside it (another exercise, a tab) keeps it. */}
           <Page key={pathname.split("/")[1]} ownHeader={ownHeader} />
+          {framed && phone && <Foot />}
         </ConnectionGate>
       </LinkGate>
       {/* Where a screen has the least: on the right are the tutor's box and what runs the tests. */}

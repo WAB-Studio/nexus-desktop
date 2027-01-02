@@ -133,6 +133,7 @@
     "signedIn": "Sesión iniciada como {{email}}",
     "signOut": "Cerrar sesión",
     "errors": {
+      "others_open": "Aquí ya se cerró la sesión, pero en tus otros dispositivos puede seguir abierta: el servicio de inicio de sesión no respondió. Para cerrarlas también, entra y vuelve a salir.",
       "not_sent": "No se pudo enviar el código. Revisa el correo: solo pueden entrar las cuentas que las apps ya conocen.",
       "wrong_code": "El código es incorrecto o ya venció. Revísalo o pide uno nuevo.",
       "unavailable": "No se puede llegar al servicio de inicio de sesión ahora. Revisa la conexión e inténtalo de nuevo.",

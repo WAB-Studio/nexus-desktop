@@ -10,6 +10,7 @@ import { Waiting } from "../../common/Opening";
 import { useMedia } from "../../common/useMedia";
 import { Capybara } from "../capybara/Capybara";
 import { api } from "../data/client";
+import { useConnected } from "../data/connection";
 import { mmss } from "../lib/time";
 import { useNow } from "../lib/useNow";
 import { platform } from "../platform";
@@ -30,7 +31,8 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
   const [passed, setPassed] = useState(false);
   /** When the break ends. Known, it stays: a later answer neither hides the clock nor opens the exercise by itself. */
   const [ends, setEnds] = useState<number | null>(null);
-  const asks = !passed && exercise.status === "pending" && !exercise.diagnostic;
+  const connected = useConnected();
+  const asks = connected && !passed && exercise.status === "pending" && !exercise.diagnostic;
   const { data: advice, isPending } = useQuery({
     queryKey: [...ADVICE, exercise.id],
     queryFn: () => api.restAdvice(exercise.id).catch(() => null),

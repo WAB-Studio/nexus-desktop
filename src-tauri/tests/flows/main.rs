@@ -40,6 +40,7 @@ mod phrase_to_card;
 mod receipt_photo;
 mod reminders;
 mod settings;
+mod sign_out;
 mod study_hours;
 mod studyaid_backend;
 mod studyaid_news;

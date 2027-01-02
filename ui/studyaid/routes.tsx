@@ -12,6 +12,8 @@ export interface Screen {
   name: string;
   /** It draws its own header instead of the module's. */
   ownHeader?: boolean;
+  /** One thing to do and a way out: on a phone, nothing of the module is around it. */
+  alone?: boolean;
 }
 
 export interface Route extends Screen {

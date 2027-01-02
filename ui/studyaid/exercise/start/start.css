@@ -95,3 +95,13 @@
 .problem .problem-box {
   padding: var(--space-3) var(--space-4);
 }
+
+@media (max-width: 480px) {
+  .statement {
+    padding: var(--space-4) var(--space-4) var(--space-6);
+  }
+
+  .problem-box {
+    padding: var(--space-4);
+  }
+}

@@ -1,6 +1,6 @@
 // Whether what needs a computer can be done now. It is asked in one place for all the screens: a client that is a computer
 // itself (Nexus) always can; any other (the web) needs one of the student's there, whose Claude can work.
-import { createContext, useContext, useLayoutEffect, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import type { Status } from "studyaid-client/api";
 import { useNow } from "../lib/useNow";
 import { platform } from "../platform";
@@ -32,20 +32,26 @@ interface Connection {
   off: Off | null;
   /** The name of the computer that works, or that should; null for a client that is one itself. */
   computer: string | null;
+  /** Why not is on screen: until it is put away, and again the next time. */
+  told: boolean;
+  tell: (on: boolean) => void;
 }
 
-const Context = createContext<Connection>({ connected: true, off: null, computer: null });
+const OWN = { connected: true, off: null, computer: null };
+const Context = createContext<Connection>({ ...OWN, told: false, tell: () => {} });
 
 export function ConnectionProvider({ children }: { children: ReactNode }) {
   const { data: status } = useStatus();
   const { hold } = platform;
   // Nobody says anything when the limit ends.
   const now = useNow(!!hold && !!status?.limitUntil, 15_000);
+  const [told, tell] = useState(true);
   const connection = useMemo<Connection>(() => {
-    if (!hold) return { connected: true, off: null, computer: null };
+    if (!hold) return { ...OWN, told, tell };
     const off = status ? whyOff(status, now) : null;
-    return { connected: !!status && !off, off, computer: status?.computer?.name ?? null };
-  }, [hold, status, now]);
+    return { connected: !!status && !off, off, computer: status?.computer?.name ?? null, told, tell };
+  }, [hold, status, now, told]);
+  if (connection.connected && !told) tell(true);
   // Before any effect of a screen asks for something.
   useLayoutEffect(() => hold?.(!connection.connected), [hold, connection.connected]);
   return <Context value={connection}>{children}</Context>;

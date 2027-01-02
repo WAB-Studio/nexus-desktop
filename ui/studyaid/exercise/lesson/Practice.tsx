@@ -4,6 +4,7 @@ import type { ImageInput } from "studyaid-client/api";
 import type { LessonCaseView, LessonItemView } from "studyaid-client/learn";
 import { Button, Saving } from "../../../common/Button";
 import { TextField } from "../../../common/TextBox";
+import { Asks } from "../../common/Asks";
 import { Credit } from "../../common/Credit";
 import { Player } from "../../common/Player";
 import { StudyMarkdown } from "../../common/StudyMarkdown";
@@ -64,20 +65,22 @@ function Case({ value, item, index, practising }: { value: LessonCaseView; item:
       {value.listen && (
         <Player sound={() => media.lesson(id, item, which)} heard={() => api.lessonHeard(id, item, which)} language={targetLanguage} />
       )}
-      {input === "choice" && (
-        <Options
-          value={value}
-          onChoose={open && practising ? (option) => practising.onAnswer(item, option) : undefined}
-          busy={busy}
-          judging={judging}
-        />
-      )}
-      {open && practising && input === "image" && (
-        <CaptureAnswer replace={status === "retry"} judging={judging} busy={busy} failed={failed} onCapture={(image) => practising.onCapture(item, image)} />
-      )}
-      {open && practising && (input === "text" || input === "number") && (
-        <Written value={value} at={`${item}.${which}`} practising={practising} busy={busy} judging={judging} onAnswer={(text) => practising.onAnswer(item, text)} />
-      )}
+      <Asks>
+        {input === "choice" && (
+          <Options
+            value={value}
+            onChoose={open && practising ? (option) => practising.onAnswer(item, option) : undefined}
+            busy={busy}
+            judging={judging}
+          />
+        )}
+        {open && practising && input === "image" && (
+          <CaptureAnswer replace={status === "retry"} judging={judging} busy={busy} failed={failed} onCapture={(image) => practising.onCapture(item, image)} />
+        )}
+        {open && practising && (input === "text" || input === "number") && (
+          <Written value={value} at={`${item}.${which}`} practising={practising} busy={busy} judging={judging} onAnswer={(text) => practising.onAnswer(item, text)} />
+        )}
+      </Asks>
       {judging && open && input !== "image" && <Saving>{t("learn.answerJudging")}</Saving>}
       {open && practising && (
         <div role="status" className="practice-said">

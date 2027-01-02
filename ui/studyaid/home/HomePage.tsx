@@ -12,6 +12,7 @@ import { useCardsDue } from "../cards/useCardsDue";
 import { Asks } from "../common/Asks";
 import { useCurriculum } from "../curriculum/useCurriculum";
 import { useDesignerState } from "../curriculum/useDesignerState";
+import { usePhone } from "../../common/usePhone";
 import { useConnected } from "../data/connection";
 import { underWay, useGeneration } from "../generation/useGeneration";
 import { NewsPanel } from "../notifications/NewsPanel";
@@ -93,11 +94,28 @@ function Home() {
   );
 }
 
+/** Today's cards: on a phone, which is where they are done most, the pile itself. */
 function CardsToday() {
   const { t } = useTranslation("home");
+  const phone = usePhone();
   const { data: cards } = useCardsDue();
   const connected = useConnected();
   if (!cards?.due) return null;
+  if (phone)
+    return (
+      <section className="pile home-pile rise" aria-label={t("cards.title")}>
+        <strong>{cards.due}</strong>
+        <p>
+          {t("cards.title")}
+          <span>{t("cards.minutes", { minutes: cards.minutes })}</span>
+        </p>
+        {connected && (
+          <Link to="/review" className="button button-go">
+            {t("cards.start")}
+          </Link>
+        )}
+      </section>
+    );
   const line = (
     <>
       <Icon svg={cardsIcon} />

@@ -14,6 +14,8 @@ import { Icon } from "../../common/Icon";
 import { useOpening } from "../../common/Opening";
 import { Skeleton } from "../../common/Skeleton";
 import { ViewBoundary } from "../../window/ViewBoundary";
+import { Asks } from "../common/Asks";
+import { useConnected } from "../data/connection";
 import { useCurriculum, useCurriculumProgress, useExerciseNames } from "../curriculum/useCurriculum";
 import { useKeyboard } from "../keyboard/useKeyboard";
 import { courseName } from "../lib/roadmap";
@@ -38,11 +40,13 @@ export function useTools(detail: ExerciseDetail) {
   const { t } = useTranslation(["exercise", "home"]);
   const { exercise, screen } = detail;
   const closed = exercise.status === "closed";
+  const connected = useConnected();
+  const writes = !closed && connected;
   const [calculator, setCalculator] = useState(false);
   const [conversation, setConversation] = useState(false);
   const [word, setWord] = useState<Word | null>(null);
   const [manual, setManual] = useState<ManualPlace | null>(null);
-  const keyboard = useKeyboard(closed ? [] : [detail.targetLanguage], !closed && detail.math);
+  const keyboard = useKeyboard(writes ? [detail.targetLanguage] : [], writes && detail.math);
   const { level } = useExerciseNames(exercise);
   const { data: progress, isPending } = useCurriculumProgress();
   const { data: curriculum, isPending: unnamed } = useCurriculum();
@@ -66,7 +70,7 @@ export function useTools(detail: ExerciseDetail) {
         </Button>
       )}
       {hasCalculator && (
-        <Button className="button button-small" title={t("calculator.shortcut")} aria-expanded={calculator} onClick={() => setCalculator(!calculator)}>
+        <Button className="button button-small" title={t("calculator.shortcut")} aria-expanded={calculator} disabled={!connected} onClick={() => setCalculator(!calculator)}>
           <Icon svg={calculatorIcon} />
           {t("calculator.button")}
         </Button>
@@ -101,7 +105,9 @@ export function useTools(detail: ExerciseDetail) {
       {calculator && (
         <FloatingCard id="studyaid.calculator" title={t("calculator.title")} icon={calculatorIcon} size={{ w: 600, h: 320 }} onClose={() => setCalculator(false)}>
           <Card>
-            <Calculator />
+            <Asks>
+              <Calculator />
+            </Asks>
           </Card>
         </FloatingCard>
       )}

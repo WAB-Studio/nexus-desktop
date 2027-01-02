@@ -24,7 +24,7 @@ export const sendLoginCode = (email: string) => done(auth.signInWithOtp({ email,
 export const login = (email: string, code: string) => done(auth.verifyOtp({ type: "email", email, token: code }));
 
 /** How long Supabase is waited for to end a session that is already over here. */
-const LEAVING_MS = 5_000;
+const LEAVING_MS = 2_000;
 let leaving: Promise<unknown> = Promise.resolve();
 /** This device's session alone: signing out in Nexus ends them all. Here it is over even if Supabase does not answer. */
 export const signOut = () => {

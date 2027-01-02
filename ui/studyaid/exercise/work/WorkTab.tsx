@@ -62,7 +62,7 @@ export default function WorkTab() {
 
 function Parts({ work: { parts }, update }: { work: Work; update: (change: (work: Work) => Work) => void }) {
   const { t, i18n } = useTranslation("exercise");
-  const { detail, closed } = useExercise();
+  const { detail, closed, frozen } = useExercise();
   const { exercise, submission, targetLanguage, writtenInTarget } = detail;
   const { id, diagnostic } = exercise;
   const results = useQuery({
@@ -93,7 +93,7 @@ function Parts({ work: { parts }, update }: { work: Work; update: (change: (work
             <Answer
               part={part}
               onChange={(change) => update((work) => ({ ...work, parts: work.parts.map((one, at) => (at === index ? change(one) : one)) }))}
-              readOnly={closed || locked(submission, part.id) || !!voidedBy(detail.reports, part.id)}
+              readOnly={frozen || locked(submission, part.id) || !!voidedBy(detail.reports, part.id)}
               typing={typing}
               result={grading(results.data) ? undefined : results.data?.find((one) => one.part === part.id)}
             />

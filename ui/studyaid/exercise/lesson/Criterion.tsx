@@ -8,6 +8,7 @@ import type { LessonView } from "studyaid-client/learn";
 import { Button } from "../../../common/Button";
 import { Icon } from "../../../common/Icon";
 import { StudyMarkdown } from "../../common/StudyMarkdown";
+import { Asks } from "../../common/Asks";
 import { ActionError } from "../../common/ActionError";
 import { DictatedBox } from "../../voice/Dictated";
 import { api, keys } from "../../data/client";
@@ -59,45 +60,47 @@ export function Criterion(props: {
       <h2>{t("learn.criterionTitle")}</h2>
       <StudyMarkdown text={question} className="criterion-question" />
       <Attempts attempts={attempts} last={last} />
-      {!accepted && (
-        <>
-          <p className="lesson-hint">{t("learn.criterionJudged")}</p>
-          <DictatedBox
-            grow
-            rows={2}
-            maxLength={MOST_CHARS}
-            aria-label={t("learn.criterionTitle")}
-            placeholder={t("learn.criterionPlaceholder")}
-            value={draft}
-            disabled={!lesson.practised}
-            readOnly={judging}
-            onChange={onDraft}
-          />
-          {!lesson.practised && <p className="lesson-hint">{t("learn.practiseFirst")}</p>}
-          {judge.failed && (
-            <ActionError>{judge.failed.message}</ActionError>
-          )}
-          <Button
-            className="button button-primary"
-            disabled={!lesson.practised || draft.trim().length < LEAST_CHARS}
-            pending={judging}
-            onClick={() => judge.send({ text: draft.trim() })}
-          >
-            {t("learn.sendCriterion")}
+      <Asks>
+        {!accepted && (
+          <>
+            <p className="lesson-hint">{t("learn.criterionJudged")}</p>
+            <DictatedBox
+              grow
+              rows={2}
+              maxLength={MOST_CHARS}
+              aria-label={t("learn.criterionTitle")}
+              placeholder={t("learn.criterionPlaceholder")}
+              value={draft}
+              disabled={!lesson.practised}
+              readOnly={judging}
+              onChange={onDraft}
+            />
+            {!lesson.practised && <p className="lesson-hint">{t("learn.practiseFirst")}</p>}
+            {judge.failed && (
+              <ActionError>{judge.failed.message}</ActionError>
+            )}
+            <Button
+              className="button button-primary"
+              disabled={!lesson.practised || draft.trim().length < LEAST_CHARS}
+              pending={judging}
+              onClick={() => judge.send({ text: draft.trim() })}
+            >
+              {t("learn.sendCriterion")}
+            </Button>
+            {/* Never held back: writing it again comes first, going on is the second way. */}
+            {canStart && <p className="lesson-hint rise">{t("learn.criterionOpen")}</p>}
+          </>
+        )}
+        {start.error && (
+          <ActionError>{start.error.message}</ActionError>
+        )}
+        {(accepted || canStart) && (
+          <Button className={accepted ? "button button-primary" : "button"} disabled={judging} pending={start.isPending} onClick={() => start.mutate()}>
+            {t("learn.start")}
+            <Icon svg={nextIcon} small />
           </Button>
-          {/* Never held back: writing it again comes first, going on is the second way. */}
-          {canStart && <p className="lesson-hint rise">{t("learn.criterionOpen")}</p>}
-        </>
-      )}
-      {start.error && (
-        <ActionError>{start.error.message}</ActionError>
-      )}
-      {(accepted || canStart) && (
-        <Button className={accepted ? "button button-primary" : "button"} disabled={judging} pending={start.isPending} onClick={() => start.mutate()}>
-          {t("learn.start")}
-          <Icon svg={nextIcon} small />
-        </Button>
-      )}
+        )}
+      </Asks>
     </section>
   );
 }

@@ -221,3 +221,48 @@ p.home-offer > .icon {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+
+.home-pile {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5);
+}
+
+.home-pile > strong {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-hero);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+}
+
+.home-pile > p {
+  display: grid;
+  flex: 1;
+  margin: 0;
+  font-weight: var(--font-weight-medium);
+}
+
+.home-pile > p > span {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-normal);
+}
+
+/* What one came for. */
+.button-go {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+}
+
+@media (max-width: 480px) {
+  /* The header says it. */
+  .home-main > .view-header:has(> h1:only-child) {
+    position: absolute;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

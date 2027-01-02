@@ -218,3 +218,24 @@ ins.diff-line::before {
   background: var(--color-subtle-hover);
   color: var(--color-text);
 }
+
+/* A blank of less than 16 px makes an iPhone zoom in; and a table with them keeps its columns readable, and scrolls. */
+@media (pointer: coarse) {
+  .blank {
+    min-height: var(--row-control-height);
+    align-content: center;
+    font-size: var(--font-size-box);
+  }
+}
+
+@media (max-width: 480px) {
+  .rich-markdown .blank-table {
+    table-layout: auto;
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .rich-markdown .blank-table :is(th, td) {
+    max-width: 60vw;
+  }
+}

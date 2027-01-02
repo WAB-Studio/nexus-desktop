@@ -2,10 +2,15 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../api/errors";
 import { login, logout, sendLoginCode, sessionStatus } from "../api/session";
-import { ActionButton } from "../common/Button";
+import { Button } from "../common/Button";
 import { forgetKept } from "../common/kept";
 import { Skeleton } from "../common/Skeleton";
 import { AccountError, SignInSteps } from "./SignInSteps";
+
+/** The last signing out. It is over here at once, and what is told of the other devices comes later, when the sign-in is
+ * already in this one's place. */
+let leaving: Promise<void> = Promise.resolve();
+const LEFT_OPEN = { unavailable: "others_open" };
 
 /** RNF-05: the one sign-in for every app, with the Supabase emailed code. */
 export function Account() {
@@ -23,18 +28,20 @@ export function Account() {
 
   const signIn = async (email: string, code: string) => {
     const status = await login(email, code);
+    leaving = Promise.resolve();
     setSignedInAs(status.email ?? email);
   };
-  // It ends the session of every device, so without an answer nothing is signed out and it can be tried again.
-  const signOut = async () => {
-    setError(null);
-    try {
-      await logout();
-      forgetKept();
-      setSignedInAs(null);
-    } catch (e) {
-      setError(errorCode(e));
-    }
+  useEffect(() => {
+    let current = true;
+    leaving.catch((e) => current && setError(LEFT_OPEN[errorCode(e) as keyof typeof LEFT_OPEN] ?? errorCode(e)));
+    return () => {
+      current = false;
+    };
+  }, [signedInAs]);
+  const signOut = () => {
+    leaving = logout();
+    forgetKept();
+    setSignedInAs(null);
   };
 
   if (signedInAs === undefined) return <Skeleton shape="lines" count={3} />;
@@ -53,9 +60,9 @@ export function Account() {
             <span className="account-email">{signedInAs}</span>
             <span className="settings-hint">{t("settings.account.signedIn", { email: signedInAs })}</span>
           </span>
-          <ActionButton className="button button-small button-danger" action={signOut}>
+          <Button className="button button-small button-danger" onClick={signOut}>
             {t("settings.account.signOut")}
-          </ActionButton>
+          </Button>
         </div>
       )}
       <AccountError code={error} />

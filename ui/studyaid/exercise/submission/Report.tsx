@@ -10,6 +10,7 @@ import { MAIN_PART } from "studyaid-client/exercise";
 import type { FlowInfo } from "studyaid-client/flow";
 import type { FlowArgs } from "studyaid-client/flows";
 import { Button, Spinner } from "../../../common/Button";
+import { useConnected } from "../../data/connection";
 import { Dialog } from "../../../common/Dialog";
 import { Icon } from "../../../common/Icon";
 import { Menu, type MenuItem } from "../../../common/Menu";
@@ -133,6 +134,7 @@ function Reviewing({ title }: { title: string }) {
 export function ReportPart({ part }: { part: string }) {
   const { t } = useTranslation(["exercise", "catalog", "translation"]);
   const { report, judging, error, item, dialog } = useReport(part);
+  const connected = useConnected();
   const voided = voidedBy(useExercise().detail.reports, part);
   if (voided)
     return (
@@ -154,7 +156,7 @@ export function ReportPart({ part }: { part: string }) {
     <>
       {item && (
         <div className="part-menu">
-          <Menu label={t("submission.more")} items={[item]} />
+          <Menu label={t("submission.more")} disabled={!connected} items={[item]} />
         </div>
       )}
       {error && <ActionError>{error.message}</ActionError>}

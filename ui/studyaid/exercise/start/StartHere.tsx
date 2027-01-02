@@ -63,7 +63,7 @@ function Statement({ onLesson }: { onLesson?: () => void }) {
 }
 
 function FilledTables({ filled, onFilled, children }: { filled: string; onFilled: (filled: string) => void; children: ReactNode }) {
-  const { answer } = usePartAnswer(filled, useExercise().closed, onFilled);
+  const { answer } = usePartAnswer(filled, useExercise().frozen, onFilled);
   return <PartAnswerContext value={answer}>{children}</PartAnswerContext>;
 }
 

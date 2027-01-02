@@ -14,6 +14,9 @@
 
 .floating-card {
   position: absolute;
+  inset: var(--y) auto auto var(--x);
+  width: var(--w);
+  height: var(--h);
   display: flex;
   flex-direction: column;
   /* Its edges are under what it holds, and not under the rest. */
@@ -133,4 +136,36 @@
 
 .floating-icon:hover {
   background: var(--color-control-hover);
+}
+
+@media (max-width: 480px) {
+  .floating {
+    position: sticky;
+    inset: auto 0 0;
+    flex: none;
+    overflow: visible;
+  }
+
+  .floating-card {
+    position: relative;
+    inset: auto;
+    width: auto;
+    /* What one works on is over it. */
+    height: min(var(--own-h), 55dvh);
+    border-radius: 0;
+    box-shadow: 0 calc(-1 * var(--border-width)) var(--color-control-border);
+  }
+
+  .floating-title {
+    cursor: default;
+  }
+
+  .floating-button {
+    min-width: var(--row-control-height);
+    min-height: var(--row-control-height);
+  }
+
+  :is(.floating-minimize, .floating-edges) {
+    display: none;
+  }
 }

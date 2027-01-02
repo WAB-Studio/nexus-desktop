@@ -133,6 +133,7 @@
     "signedIn": "Signed in as {{email}}",
     "signOut": "Sign out",
     "errors": {
+      "others_open": "You are signed out here, but your other devices may still be signed in: the sign-in service didn't answer. To end those too, sign in and sign out again.",
       "not_sent": "Couldn't send the code. Check the email: only accounts the apps already know can sign in.",
       "wrong_code": "The code is wrong or has expired. Check it, or send a new one.",
       "unavailable": "Can't reach the sign-in service right now. Check the connection and try again.",
