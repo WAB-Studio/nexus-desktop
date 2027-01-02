@@ -468,14 +468,23 @@ component and reaches every instance.
 - One recording at a time in all of Nexus: `dictation::recorder::Microphone` gives it out, and the wake word waits.
 - The encoder's window is a multiple of 256: with flash attention the decoder reads it rounded up, and past the phrase
   is what an earlier recording left in the reused state.
-- What a learner says (`whisper/words.rs`): each word with its tokens' mean probability, no timestamps; pauses, seconds and
-  where to cut a long recording come from its loudness. The recording says which model heard it: the thresholds are the
-  model's, in studyAid's package. Always on the CPU, since the GPU pack's probabilities were never measured.
+- What a learner says (`whisper/words.rs`): each word with its tokens' mean probability, no timestamps; pauses and where
+  someone speaks come from its loudness. The block says which model heard it: the thresholds are the model's, in studyAid's
+  package. The processor and the GPU pack are two `Listener`s (`ports/speech.rs`) with the same words: measured with
+  large-v3-turbo in 62 clips of four languages, 56 came out token by token the same, and the probability of a token differs
+  0.003 on average and 0.087 at most.
 - An engine that is a program of its own (Whisper's and Qwen's servers) is an `adapters/local_server.rs`: 127.0.0.1, a random
   port, a Job Object; its program comes whole or not at all through `adapters/pack.rs`.
-- studyAid's voice (`adapters/speaking.rs`): the engines in their order, the first that can say it, and the next when it
-  fails; each keeps its own sounds. The server's recipe carries the words for both, so which one speaks is only this PC's.
-  A recording from the bank is played byte for byte: many of their licences allow nothing else.
+- studyAid's voice (`modules/studyaid/voice.rs`) says what an item of the queue has, with the engine the server picked and no
+  other: what this PC cannot, the server asks in another way or of another PC. Nothing said or heard stays here. An item
+  nobody wants any more is dropped, and that alone cuts Qwen (a `CancellationToken`).
+- What the student says (`ui/studyaid/voice/recording.ts`) is written once, for Nexus and the web: a platform gives the samples
+  (`Microphone`) and keeps the blocks (`Recordings`). The block being said is kept every 2 s, so a close loses 2 s at most. What
+  an earlier page left goes up by itself and is offered where it was said, never used: its place may be another's by now. A
+  `done` recording only has the server's copy to delete, so a dictation's words are never written twice.
+- The web's microphone (`ui/web/microphone.ts`) makes its `AudioContext` in the touch and changes the rate itself
+  (`resample.ts`): as it was tried on an iPhone and an Android. There is one `<audio>` for all that plays, unlocked at the
+  first touch, and nothing waits only for `ended`, which an iPhone may not say.
 - Qwen (`adapters/qwen/`): llama.cpp's own Vulkan build, pinned, which runs on the processor too. On the card it takes 3.9 GB of the card and starts only with 4.5 free, as Windows counts them
   (`gpu::Gpu::free_mb`), and on that same card, which the server lists by its name: a laptop's integrated one may come first.
   Vulkan's and DXGI's own answer does not go down while a game has the card full. Whisper's server
@@ -485,11 +494,8 @@ component and reaches every instance.
   opens, then 0.3 s a word and 1.1 s a 4 s line. It is not streamed:
   llama.cpp gives the first sound only after 5.8 s of it, and a sound is levelled and kept whole.
   A word is asked at temperature 0 (the server says so); what does not find its end is asked again with another seed.
-- Qwen on the processor, where no card has 5.6 GB: nobody waits for it. When the server's news tell of something new that plays
-  (an exercise, a manual's section, a card: `modules/studyaid/ahead.rs`), it says it then, once, and the files stay. Nothing
-  older is said, nor what was cut by closing Nexus or had no memory: that is Piper's. What is heard together is kept whole or
-  not at all, and not once the student heard some of it, so the files alone say who speaks and no one changes voice halfway.
-  What a person recorded is not made; what the server only gives after a take, Piper says.
+- Qwen on the processor, where no card has 5.6 GB: nobody waits for it. The server asks it for something new that plays (an
+  exercise, a manual's section, a card) once, whole or not at all; the rest is Piper's.
 - Whether a PC would be slow is known before the 2.4 GB download, never from its name; it is a warning, and the person decides.
   Without 6 GB of memory free, which are Qwen's 4.8 and the largest Whisper's 1.2, it does not start. Processor:
   `qwen/pace.rs` times for 1.3 s, with Whisper's ggml, the two things its time goes into: reading the model (48 GB for each
