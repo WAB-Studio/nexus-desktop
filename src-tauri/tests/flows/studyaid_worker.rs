@@ -48,6 +48,8 @@ struct Server {
     /// What is over.
     over: Mutex<Vec<&'static str>>,
     down: AtomicBool,
+    /// What was heard is more than it takes.
+    strict: AtomicBool,
     /// Another computer asks with `PC` too.
     copied: AtomicBool,
     news: Notify,
@@ -85,7 +87,12 @@ impl Server {
 
     fn answer(&self, what: &str, id: &str, body: Value, answer: Value) -> Response {
         let key = format!("{what} {id}");
+        let too_much = self.strict.load(Ordering::SeqCst) && body["heard"].is_object();
         self.asked.lock().unwrap().push((key.clone(), body));
+        if too_much {
+            let refused = json!({ "error": "Bad request" });
+            return (StatusCode::BAD_REQUEST, Json(refused)).into_response();
+        }
         if self.over.lock().unwrap().iter().any(|over| *over == key) {
             let over = json!({ "error": "It is over", "code": "flow_cut" });
             return (StatusCode::GONE, Json(over)).into_response();
@@ -327,7 +334,7 @@ fn a_recording_is_heard_and_what_this_pc_cannot_say_it_tells() {
         writer.finalize().unwrap();
         let audio = BASE64.encode(wav.into_inner());
         let hear = json!({ "kind": "hear", "language": "en-US", "prompt": "She don't like it.", "audio": audio });
-        set.server.item("heard", hear);
+        set.server.item("heard", hear.clone());
         let turn = json!({ "voice": "en_US-joe-medium", "sentences": [[1, 5, 2]] });
         let say = json!({ "kind": "say", "ahead": false, "engine": "piper", "sounds": [[turn]] });
         set.server.item("said", say);
@@ -355,6 +362,19 @@ fn a_recording_is_heard_and_what_this_pc_cannot_say_it_tells() {
         // The same voices, told at each answer, are fetched once.
         assert!(set.server.asked("take").len() > 1);
         assert_eq!(set.fetched.load(Ordering::SeqCst), 1);
+
+        // What the server refuses of what was heard is not offered here again: to it, this PC cannot.
+        set.server.strict.store(true, Ordering::SeqCst);
+        set.server.item("looped", hear);
+        set.server.tell(&["looped"], &[]);
+        until("the refused one is told", || {
+            set.server.asked("result looped").len() == 2
+        })
+        .await;
+        assert_eq!(
+            set.server.asked("result looped")[1],
+            json!({ "kind": "hear", "heard": null })
+        );
     });
 }
 

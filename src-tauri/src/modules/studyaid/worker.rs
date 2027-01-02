@@ -43,6 +43,8 @@ const SETTLED_RETRY: Duration = Duration::from_secs(60);
 /// How old what is known of whose Claude this is may be: to ask for work, and to fetch it.
 const KNOWN: Duration = Duration::from_secs(30 * 60);
 const JUST_READ: Duration = Duration::from_secs(5);
+/// With nobody signed in, they may be about to.
+const SIGNED_OUT: Duration = Duration::from_secs(60);
 
 /// A flow that depends on this PC.
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -111,9 +113,8 @@ pub struct Worker {
     /// Whose Claude this is (`ClaudeOf`), and when it was read.
     claude: Turn<Option<(String, Instant)>>,
     flows: watch::Sender<Vec<FlowInfo>>,
-    /// This start's update may still close Nexus (`updater::settled`): the server is told that nobody is signed in to
-    /// Claude, and starts nothing by itself. What the student asks for is done.
-    may_close: AtomicBool,
+    /// The student is using studyAid, here or on another device, as the server last said.
+    awake: AtomicBool,
     /// Nexus is quitting: no more questions.
     leaving: AtomicBool,
 }
@@ -135,12 +136,6 @@ pub fn setup(app: &App) {
         app.state::<Arc<dyn SecretStore>>().inner().clone(),
     ));
     app.manage(worker.clone());
-    worker.may_close.store(true, Ordering::SeqCst);
-    let (handle, starting) = (app.handle().clone(), worker.clone());
-    tauri::async_runtime::spawn(async move {
-        updater::settled(&handle).await;
-        starting.may_close.store(false, Ordering::SeqCst);
-    });
     let (handle, mut flows) = (app.handle().clone(), worker.flows.subscribe());
     tauri::async_runtime::spawn(async move {
         while flows.changed().await.is_ok() {
@@ -149,6 +144,8 @@ pub fn setup(app: &App) {
     });
     let app = app.handle().clone();
     tauri::async_runtime::spawn(async move {
+        // Nothing is asked for that this start's update would cut.
+        updater::settled(&app).await;
         let jobs = app.state::<BackgroundJobs>();
         worker.follow(&jobs, runtime::watch(&app)).await;
     });
@@ -196,7 +193,7 @@ impl Worker {
             in_hand: Mutex::default(),
             claude: Turn::default(),
             flows: watch::Sender::default(),
-            may_close: AtomicBool::new(false),
+            awake: AtomicBool::new(false),
             leaving: AtomicBool::new(false),
         }
     }
@@ -229,6 +226,7 @@ impl Worker {
     }
 
     fn drop_all(&self) {
+        self.awake.store(false, Ordering::SeqCst);
         self.in_hand.lock().unwrap().clear();
         self.now_depend(Vec::new());
     }
@@ -317,10 +315,7 @@ impl Worker {
     }
 
     async fn take(&self, can: &Abilities) -> Result<Taken, StudyAidError> {
-        let claude = match self.may_close.load(Ordering::SeqCst) {
-            true => NOBODY.into(),
-            false => self.whose(KNOWN).await,
-        };
+        let claude = self.whose(KNOWN).await;
         // Always later than the one before, though the clock goes back.
         let now = chrono::Utc::now().timestamp_millis();
         let asked = now.max(self.asked.load(Ordering::SeqCst) + 1);
@@ -348,6 +343,7 @@ impl Worker {
         *self.forgotten.lock().unwrap() = told.forget.clone();
         self.runner.forget(told.forget);
         self.now_depend(told.flows);
+        self.awake.store(told.awake, Ordering::SeqCst);
         if told.awake {
             pc::stay_awake();
         }
@@ -392,7 +388,15 @@ impl Worker {
                 result = self.sound(other) => result,
             },
         };
-        self.ask::<IgnoredAny>(id, "result", &result).await?;
+        if self
+            .ask::<IgnoredAny>(id, "result", &result)
+            .await
+            .is_none()
+        {
+            // Refused, as more words than the server takes: said so, it is not offered here again and again.
+            self.ask::<IgnoredAny>(id, "result", &sound::cannot(kind)?)
+                .await?;
+        }
         Some(())
     }
 
@@ -400,7 +404,7 @@ impl Worker {
     async fn whose(&self, at_most: Duration) -> String {
         let mut known = self.claude.lock().await;
         if let Some((claude, at)) = &*known
-            && at.elapsed() < at_most
+            && at.elapsed() < at_most.min(if claude == NOBODY { SIGNED_OUT } else { KNOWN })
         {
             return claude.clone();
         }
@@ -431,6 +435,13 @@ pub fn cut_by_quitting(flows: &[FlowInfo]) -> Option<Cut> {
 /// The flows that depend on this PC now.
 pub fn under_way<R: Runtime>(app: &AppHandle<R>) -> Vec<FlowInfo> {
     (app.try_state::<Arc<Worker>>()).map_or_else(Vec::new, |worker| worker.flows())
+}
+
+/// Whether the student is using studyAid, or this PC says or hears something, for them or for whom it is lent to.
+pub fn in_use(app: &AppHandle) -> bool {
+    app.try_state::<Arc<Worker>>().is_some_and(|worker| {
+        worker.awake.load(Ordering::SeqCst) || !worker.in_hand.lock().unwrap().is_empty()
+    })
 }
 
 /// Nexus ends: nothing is asked any more, and the server knows.

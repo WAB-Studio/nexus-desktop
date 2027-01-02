@@ -192,10 +192,10 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
 - Updates (`tauri-plugin-updater`): signed, endpoint and installer only from `https://github.com/WAB-Studio/...`; a
   signature without its version, or with another version, is refused (`tests/flows/updater.rs`). When one installs
   by itself is one question in one place, `can_close` (`updater.rs`), asked every 5 s while one is here: Nexus is in the
-  tray and nothing is under way. No idle time, no reasons with waits of their own.
+  tray, nothing is under way and nobody is using studyAid, here or on a phone. No idle time, no reasons with waits of their own.
 - A start looks for an update while the rest gets ready, and the window waits for the answer. studyAid's pending work and
-  Claude Code's update wait for `updater::settled`, so that they are not what an update would cut: until then the worker
-  says that nobody is signed in to Claude, and the server starts nothing by itself.
+  Claude Code's update wait for `updater::settled`, so that they are not what an update would cut: until then the worker asks
+  for nothing, which the server takes for a blip.
 - The installer runs in passive mode, with its progress in sight, as nothing of Nexus is there meanwhile; from the tray it
   gets `/S` and shows nothing. Where the new version opens goes in its arguments: the last one says (`stays_in_tray`).
 - CSP for Nexus's pages: scripts only from `'self'`, no whole schemes, no `*`.

@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use serde::de::{DeserializeOwned, IgnoredAny};
 use serde_json::Value;
-use tokio::time::{Instant, sleep};
+use tokio::time::{Instant, sleep, timeout};
 
 use super::{FIRST_RETRY, MAX_RETRY, Worker};
 use crate::adapters::studyaid::{StudyAidError, Verb};
@@ -84,8 +84,11 @@ impl Worker {
         self.leaving.store(true, Ordering::SeqCst);
         let gone =
             self.as_computer::<IgnoredAny>(Verb::Delete, "/api/work/computer", None, GOODBYE);
-        if let Err(e) = gone.await {
-            log::info!("studyAid: no goodbye: {e}");
+        // The session may have to be renewed before it.
+        match timeout(GOODBYE, gone).await {
+            Ok(Ok(_)) => {}
+            Ok(Err(e)) => log::info!("studyAid: no goodbye: {e}"),
+            Err(_) => log::info!("studyAid: no goodbye in time"),
         }
     }
 }
