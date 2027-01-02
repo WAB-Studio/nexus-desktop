@@ -39,7 +39,8 @@ test("a turn left without an answer is asked again as it was said, its answer so
       if (request?.path.endsWith("/conversation")) return structuredClone(talk);
       if (request?.path.endsWith("/speak/voice")) return said.push(request.body.text), { audio: "/api/said/1", credit: null };
       const answer = flows.answer(command, args);
-      return answer === undefined ? null : answer;
+      if (answer !== undefined) return answer;
+      return command === "studyaid_link" ? { state: "up" } : command === "studyaid_request" ? [] : null;
     },
     { shouldMockEvents: true },
   );
