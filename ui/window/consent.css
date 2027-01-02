@@ -40,3 +40,9 @@
 .consent-title + .voice-models {
   margin-top: var(--space-6);
 }
+
+@media (max-width: 480px) {
+  .consent {
+    padding: var(--space-6);
+  }
+}

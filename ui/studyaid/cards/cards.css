@@ -121,7 +121,7 @@
 
   .study-card > :is(.card-action, .card-ratings) {
     position: sticky;
-    inset-block-end: var(--space-4);
+    inset-block-end: var(--space-3);
     order: 1;
     align-self: stretch;
     margin-block-start: auto;
@@ -129,7 +129,7 @@
 
   .card-ratings {
     background: var(--color-surface);
-    box-shadow: 0 0 0 var(--space-4) var(--color-surface);
+    box-shadow: 0 var(--space-3) var(--color-surface), 0 calc(-1 * var(--space-3)) var(--color-surface);
   }
 
   .card-wrong {
