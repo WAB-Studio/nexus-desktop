@@ -1,7 +1,7 @@
 // studyAid's addresses. They live in memory: Nexus's window has one address, and on an iPhone changing the page's asks for
 // the microphone again.
 import type { ComponentType } from "react";
-import { createMemoryRouter, createPath, useRouteError, type NavigateFunction } from "react-router";
+import { createMemoryRouter, createPath, useRouteError, type NavigateOptions } from "react-router";
 import { remember, restored } from "../window/reloadState";
 import { forgetActivity } from "./activityLog";
 import { queryClient } from "./data/query";
@@ -43,7 +43,7 @@ export function studyRouter(routes: Route[], place: string) {
 export type StudyRouter = ReturnType<typeof studyRouter>;
 
 /** Another person signs in, or the test MCP changes whose data this is: nothing read before shows again. */
-export function startOver(navigate: StudyRouter["navigate"] | NavigateFunction) {
+export function startOver(navigate: (to: string, options: NavigateOptions) => void | Promise<void>) {
   forgetActivity();
   void navigate("/", { replace: true });
   void queryClient.resetQueries();

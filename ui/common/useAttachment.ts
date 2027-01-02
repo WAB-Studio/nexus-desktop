@@ -1,5 +1,5 @@
 import { useState, type ClipboardEvent, type DragEvent } from "react";
-import { MAX_PASTED, MAX_PHRASE, type Attachment } from "../api/interpret";
+import { MAX_PASTED, MAX_PHRASE, type Attachment } from "./attachment";
 
 // What Claude reads as it is; any other image is redrawn as a PNG.
 const READ: string[] = ["image/png", "image/jpeg", "image/webp"];

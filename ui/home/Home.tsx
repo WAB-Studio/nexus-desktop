@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cancelDictation, dictationField } from "../api/dictation";
-import { cancelInterpret, MAX_PHRASE } from "../api/interpret";
+import { cancelInterpret } from "../api/interpret";
+import { MAX_PHRASE } from "../common/attachment";
 import { settings } from "../api/settings";
 import { MicBadge } from "../bar/BarStates";
 import { DictationLine } from "../bar/DictationLine";

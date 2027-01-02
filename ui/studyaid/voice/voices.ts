@@ -5,9 +5,10 @@ import { useEffect } from "react";
 import type { Curriculum } from "studyaid-client/api";
 import { qwenVoicesOf } from "studyaid-client/qwen-voices";
 import { VOICES, voicesOf } from "studyaid-client/voices";
-import { askVoices, onVoices, prepareVoice, type Voices } from "../../api/studyaidVoice";
+import { askVoices, onVoices, prepareVoice } from "../../api/studyaidVoice";
 import { api, keys } from "../data/client";
 import { follow } from "../data/follow";
+import type { Voices } from "../platform";
 
 const KEY = ["voices"];
 

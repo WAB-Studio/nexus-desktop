@@ -5,7 +5,7 @@ import { ViewBoundary } from "../window/ViewBoundary";
 import { useSignedIn } from "./session";
 import { SignIn } from "./SignIn";
 
-const StudyAid = lazy(() => import("./StudyAid"));
+const StudyAid = lazy(() => import("./StudyAidPage"));
 
 /** The version of the Terms accepted in this browser. */
 const ACCEPTED = "nexus.terms";

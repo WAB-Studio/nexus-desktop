@@ -1,17 +1,8 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode, errorDetail } from "../api/errors";
-import {
-  interpret,
-  MAX_PHRASE,
-  onClaudeStep,
-  type Attachment,
-  type BarReply,
-  type Card,
-  type Draft,
-  type Exchange,
-  type Step,
-} from "../api/interpret";
+import { interpret, onClaudeStep, type BarReply, type Card, type Draft, type Exchange, type Step } from "../api/interpret";
+import { MAX_PHRASE, type Attachment } from "../common/attachment";
 import { confirm } from "../api/outbox";
 import type { Edit } from "../cards/edit";
 import { editCard, withGuesses } from "../cards/edit";

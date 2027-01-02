@@ -93,7 +93,7 @@ export function webServer({ token }: Session): { server: Server; hold: (on: bool
   const request: Server["request"] = async (method, { path }, body, { always } = {}) => {
     if (held && method !== "GET" && !always) fail("held");
     const text = body === undefined ? undefined : JSON.stringify(body);
-    const limit = AbortSignal.timeout(WHOLE_MS + (text?.length ?? 0) / SLOW_BYTES_A_MS);
+    const limit = AbortSignal.timeout(WHOLE_MS + Math.ceil((text?.length ?? 0) / SLOW_BYTES_A_MS));
     const answer = await (await open(method, path, text, limit)).text().catch(lost);
     try {
       return answer ? JSON.parse(answer) : null;

@@ -361,7 +361,7 @@ component and reaches every instance.
   whatever an effect builds it must be able to build again (an editor, from its model). What must go on while hidden
   (news, the link) is in `data/live.tsx`, above the `<Activity>`.
 - Its screens speak to a platform (`ui/studyaid/platform.ts`), which has two: Nexus's core (`ui/api/studyaid*.ts`, given by
-  `StudyAidView.tsx`) and the browser (`ui/web/studyaid.ts`, given by `ui/web/StudyAid.tsx`). Each entry gives its own once,
+  `StudyAidView.tsx`) and the browser (`ui/web/studyaid.ts`, given by `ui/web/StudyAidPage.tsx`). Each entry gives its own once,
   and no screen asks which it is: what one does not have is absent in it (`openSettings`, `onBreak`), and what depends on the
   device is asked of the device (its width, `pointer: fine`). What is the same in both is written once above it, in
   `ui/studyaid/data/`. What only a window has (zoom, its bar, the test MCP, the journey of views) is in `StudyAidView.tsx`.

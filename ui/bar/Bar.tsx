@@ -14,7 +14,8 @@ import {
   reportBarState,
   showBarResult,
 } from "../api/bar";
-import { cancelInterpret, MAX_PHRASE, type Attachment } from "../api/interpret";
+import { cancelInterpret } from "../api/interpret";
+import { MAX_PHRASE, type Attachment } from "../common/attachment";
 import { onScreenShared } from "../api/screen";
 import { AttachmentTile } from "../common/AttachmentTile";
 import { brandLogo } from "../window/icons";
