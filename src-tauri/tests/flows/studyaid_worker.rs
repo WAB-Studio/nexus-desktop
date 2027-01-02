@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, VecDeque};
 use std::path::PathBuf;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -16,6 +16,7 @@ use axum::{Json, Router};
 use nexus_lib::adapters::claude::runner::Runner;
 use nexus_lib::core::background::{BackgroundJobs, Job, JobState};
 use nexus_lib::modules::studyaid::worker::{Cut, FlowInfo, Worker, cut_by_quitting};
+use nexus_lib::ports::SecretStore;
 use nexus_lib::updater::waits_for;
 use serde_json::{Value, json};
 use tauri::async_runtime::block_on;
@@ -24,10 +25,12 @@ use tokio::task::JoinHandle;
 use tokio::time::{sleep, timeout};
 use uuid::Uuid;
 
+use crate::common::FakeSecrets;
 use crate::studyaid_backend::studyaid;
 use crate::studyaid_proxy::draw;
 
 const PC: Uuid = Uuid::from_u128(7);
+const ID: &str = "studyaid.computer";
 
 #[derive(Default)]
 struct Server {
@@ -41,6 +44,8 @@ struct Server {
     /// What is over.
     over: Mutex<Vec<&'static str>>,
     down: AtomicBool,
+    /// Another computer asks with `PC` too.
+    copied: AtomicBool,
     news: Notify,
 }
 
@@ -88,10 +93,16 @@ type At = State<Arc<Server>>;
 
 fn routes(server: Arc<Server>) -> Router {
     let take = async |State(server): At, headers: HeaderMap, Json(body): Json<Value>| {
-        assert_eq!(headers["x-studyaid-computer"], PC.to_string().as_str());
+        let is_pc = headers["x-studyaid-computer"] == PC.to_string().as_str();
+        let copied = server.copied.load(Ordering::SeqCst);
+        assert!(is_pc || copied);
         server.asked.lock().unwrap().push(("take".into(), body));
-        if server.down.load(std::sync::atomic::Ordering::SeqCst) {
+        if server.down.load(Ordering::SeqCst) {
             return StatusCode::BAD_GATEWAY.into_response();
+        }
+        if is_pc && copied {
+            let newer = json!({ "error": "Another one asked after it" });
+            return (StatusCode::CONFLICT, Json(newer)).into_response();
         }
         loop {
             let news = server.news.notified();
@@ -130,6 +141,7 @@ struct Set {
     server: Arc<Server>,
     worker: Arc<Worker>,
     jobs: Arc<BackgroundJobs>,
+    secrets: Arc<FakeSecrets>,
     there: watch::Sender<Option<String>>,
     following: JoinHandle<()>,
     log: PathBuf,
@@ -145,7 +157,10 @@ async fn set() -> Set {
     );
     let reachable = Arc::new(AtomicBool::new(true));
     let runner = Runner::new("node".into(), script.into(), cwd.clone(), reachable);
-    let worker = Arc::new(Worker::new(backend, Arc::new(runner), draw(), PC));
+    let secrets = Arc::new(FakeSecrets::default());
+    secrets.set(ID, &PC.to_string()).unwrap();
+    let worker = Worker::new(backend, Arc::new(runner), draw(), secrets.clone());
+    let worker = Arc::new(worker);
     let (there, server_is) = watch::channel(Some("here".to_string()));
     let jobs = Arc::new(BackgroundJobs::default());
     let following = tokio::spawn({
@@ -156,6 +171,7 @@ async fn set() -> Set {
         server,
         worker,
         jobs,
+        secrets,
         there,
         following,
         log: cwd.join("asked.log"),
@@ -237,6 +253,15 @@ fn an_item_goes_from_its_fetch_to_its_result_though_answers_are_lost() {
         until("nothing in hand", || set.question()["inHand"] == json!([])).await;
         // What else it was told: the copies nobody goes on with, and what would be cut by leaving.
         set.logged("forget old").await;
+        // Said until it says that it did.
+        until("it says what it forgot", || {
+            let asked = set.server.asked("take");
+            asked.iter().any(|q| q["forgotten"] == json!(["old"]))
+        })
+        .await;
+        let asked = set.server.asked("take");
+        let when: Vec<_> = asked.iter().map(|q| q["asked"].as_i64().unwrap()).collect();
+        assert!(when.is_sorted_by(|one, next| one < next), "{when:?}");
         let submission = FlowInfo {
             flow: "submission".into(),
             background: false,
@@ -295,6 +320,27 @@ fn what_the_server_no_longer_wants_stops_here_and_so_does_all_when_it_is_gone() 
 }
 
 #[test]
+fn one_whose_id_another_computer_has_gives_up_what_it_had_and_goes_on_with_a_new_one() {
+    block_on(async {
+        let set = set().await;
+        set.server.task("old", "hang");
+        set.server.tell(&["old"], &[]);
+        set.logged("old in").await;
+        set.server.copied.store(true, Ordering::SeqCst);
+        set.logged("old stopped").await;
+        let kept = || set.secrets.get(ID).unwrap().unwrap();
+        until("another id", || kept() != PC.to_string()).await;
+        let id = kept();
+
+        set.server.task("new", "answer");
+        set.server.tell(&["new"], &[]);
+        let result = set.result("new").await;
+        assert_eq!(result["result"]["outcome"]["kind"], "done");
+        assert_eq!(kept(), id, "once");
+    });
+}
+
+#[test]
 fn a_process_that_dies_fails_its_tasks_and_the_next_one_has_another() {
     block_on(async {
         let set = set().await;
@@ -333,12 +379,12 @@ fn a_server_that_is_down_is_asked_again_and_leaving_is_said() {
         let set = set().await;
         set.server
             .down
-            .store(true, std::sync::atomic::Ordering::SeqCst);
+            .store(true, Ordering::SeqCst);
         let state = || set.jobs.status(Job::Studyaid, 0).state;
         until("it fails", || state() == JobState::Failing).await;
         set.server
             .down
-            .store(false, std::sync::atomic::Ordering::SeqCst);
+            .store(false, Ordering::SeqCst);
         // Retry now, of the Sync view.
         assert!(set.jobs.retry_and_wait(Job::Studyaid).await);
         until("it is well", || state() == JobState::Ok).await;

@@ -363,6 +363,7 @@ component and reaches every instance.
   depend on this PC, which the server says (`cut_by_quitting`, and what an update waits for).
 - The computer's id is the installation's (`studyaid.computer`), the same at every start: it is with the secrets and not in
   `settings.json` nor in the store, which a backup takes to another PC, and two with one id would cut each other's work.
+  In a copied Windows two have it: the server answers only its newest question, and the one refused (409) takes a new one.
   Quitting says goodbye, and a Nexus that starts again has nothing in hand: either way what it had is given up at once.
 - What needs an agent is a flow: `useFlow` where a screen shows it (it finds the one that runs, from any PC), `flowValue`
   where only its answer matters. One that waits for a computer that does not answer says so in one line above every screen

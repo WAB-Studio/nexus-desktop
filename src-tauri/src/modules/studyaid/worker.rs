@@ -2,7 +2,7 @@
 //! each item, has it done and returns its result. What is asked and why is the server's, and doing it is the runner's.
 
 use std::collections::BTreeMap;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -67,8 +67,12 @@ pub struct Worker {
     runner: Arc<Runner>,
     draw: Mutex<Option<Draw>>,
     proxy: OnceCell<Arc<Proxy>>,
-    id: Uuid,
+    secrets: Arc<dyn SecretStore>,
+    id: Mutex<Uuid>,
     name: String,
+    /// When the last question was asked, in ms, and what its answer said to forget.
+    asked: AtomicI64,
+    forgotten: Mutex<Vec<String>>,
     /// What it was told to fetch until the server has its result, each with whether it is to stop.
     in_hand: Mutex<BTreeMap<String, watch::Sender<bool>>>,
     /// Whose Claude this is (`ClaudeOf`), and when it was read.
@@ -89,7 +93,7 @@ pub fn setup(app: &App) {
         app.state::<Arc<Backend>>().inner().clone(),
         app.state::<Arc<Runner>>().inner().clone(),
         draw,
-        id(app.state::<Arc<dyn SecretStore>>().as_ref()),
+        app.state::<Arc<dyn SecretStore>>().inner().clone(),
     ));
     app.manage(worker.clone());
     let (handle, mut flows) = (app.handle().clone(), worker.flows.subscribe());
@@ -111,25 +115,35 @@ pub fn setup(app: &App) {
 fn id(secrets: &dyn SecretStore) -> Uuid {
     let kept = secrets.get(ID).ok().flatten();
     kept.and_then(|id| Uuid::parse_str(&id).ok())
-        .unwrap_or_else(|| {
-            let id = Uuid::new_v4();
-            if let Err(e) = secrets.set(ID, &id.to_string()) {
-                log::warn!("studyAid: this computer's id not kept: {e}");
-            }
-            id
-        })
+        .unwrap_or_else(|| new_id(secrets))
+}
+
+fn new_id(secrets: &dyn SecretStore) -> Uuid {
+    let id = Uuid::new_v4();
+    if let Err(e) = secrets.set(ID, &id.to_string()) {
+        log::warn!("studyAid: this computer's id not kept: {e}");
+    }
+    id
 }
 
 impl Worker {
-    pub fn new(backend: Arc<Backend>, runner: Arc<Runner>, draw: Draw, id: Uuid) -> Self {
+    pub fn new(
+        backend: Arc<Backend>,
+        runner: Arc<Runner>,
+        draw: Draw,
+        secrets: Arc<dyn SecretStore>,
+    ) -> Self {
         let name = gethostname::gethostname().to_string_lossy().into_owned();
         Self {
             backend,
             runner,
             draw: Mutex::new(Some(draw)),
             proxy: OnceCell::new(),
-            id,
+            id: Mutex::new(id(secrets.as_ref())),
+            secrets,
             name,
+            asked: AtomicI64::default(),
+            forgotten: Mutex::default(),
             in_hand: Mutex::default(),
             claude: Turn::default(),
             flows: watch::Sender::default(),
@@ -212,6 +226,14 @@ impl Worker {
                 }
                 Err(e) => e,
             };
+            // Another Nexus asks with this id too, as in a copied Windows: this one takes another.
+            if matches!(error, StudyAidError::Refused { status: 409, .. }) {
+                log::warn!("studyAid: another computer has this one's id: it takes a new one");
+                items.abort_all();
+                self.drop_all();
+                *self.id.lock().unwrap() = new_id(self.secrets.as_ref());
+                continue;
+            }
             let settled = !passes(&error);
             if settled {
                 items.abort_all();
@@ -228,17 +250,30 @@ impl Worker {
 
     async fn take(&self) -> Result<Taken, StudyAidError> {
         let claude = self.whose(KNOWN).await;
+        // Always later than the one before, though the clock goes back.
+        let now = chrono::Utc::now().timestamp_millis();
+        let asked = now.max(self.asked.load(Ordering::SeqCst) + 1);
+        self.asked.store(asked, Ordering::SeqCst);
         let question = {
             let in_hand = self.in_hand.lock().unwrap();
             let stopping = in_hand.iter().filter(|(_, stop)| *stop.borrow());
             let stopping: Vec<_> = stopping.map(|(id, _)| id).collect();
             let all: Vec<_> = in_hand.keys().collect();
-            json!({ "name": self.name, "claude": claude, "inHand": all, "stopping": stopping })
+            let forgotten = self.forgotten.lock().unwrap();
+            json!({
+                "name": self.name,
+                "claude": claude,
+                "asked": asked,
+                "inHand": all,
+                "stopping": stopping,
+                "forgotten": *forgotten,
+            })
         };
         self.post("take", &question, HELD).await
     }
 
     fn hear(self: &Arc<Self>, told: Taken, items: &mut JoinSet<()>) {
+        *self.forgotten.lock().unwrap() = told.forget.clone();
         self.runner.forget(told.forget);
         self.now_depend(told.flows);
         let mut in_hand = self.in_hand.lock().unwrap();
@@ -397,7 +432,7 @@ impl Worker {
         let fill = |request: reqwest::RequestBuilder| {
             let request = request
                 .timeout(limit)
-                .header(COMPUTER_HEADER, self.id.to_string());
+                .header(COMPUTER_HEADER, self.id.lock().unwrap().to_string());
             match body {
                 Some(body) => request.json(body),
                 None => request,

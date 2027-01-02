@@ -99,18 +99,18 @@ struct Pc {
     _there: watch::Sender<Option<String>>,
 }
 
-async fn pc(server: &str, token: &str, claude: FakeClaude) -> Pc {
+async fn pc(server: &str, token: &str, secrets: &Arc<FakeSecrets>) -> Pc {
     let wire = Arc::new(Wire::default());
     let url = wire.clone().to(server.into()).await;
     let nowhere = std::env::temp_dir().join("nexus-no-sidecar");
     let reachable = Arc::new(AtomicBool::new(true));
     let runner = Runner::new(nowhere.clone(), nowhere.clone(), nowhere, reachable);
-    runner.pretend(Some(claude));
+    runner.pretend(Some(FakeClaude::AlsoUnasked));
     let worker = Worker::new(
         backend(url, token),
         Arc::new(runner),
         draw(),
-        Uuid::new_v4(),
+        secrets.clone(),
     );
     let worker = Arc::new(worker);
     let (there, server) = watch::channel(Some("here".to_string()));
@@ -201,7 +201,7 @@ fn the_whole_round() {
         println!("with no computer: {end}");
         assert_eq!(end["failed"]["status"], 503);
 
-        let first = pc(&server, &token, FakeClaude::AlsoUnasked).await;
+        let first = pc(&server, &token, &Arc::default()).await;
         sleep(Duration::from_secs(1)).await;
         let again = screen
             .start("tutor-retry", json!({ "exerciseId": exercise }))
@@ -248,7 +248,7 @@ fn the_whole_round() {
         assert!(end.get(ENDED).is_some());
 
         // Two: each turn stays with the one that took it, and it is cut when that one says goodbye.
-        let second = pc(&server, &token, FakeClaude::AlsoUnasked).await;
+        let second = pc(&server, &token, &Arc::default()).await;
         sleep(Duration::from_secs(1)).await;
         let id = screen.start("tutor-turn", turn("[slow] Which?")).await;
         sleep(Duration::from_secs(3)).await;
@@ -271,6 +271,27 @@ fn the_whole_round() {
         println!("the other one: {end}");
         assert!(end.get(ENDED).is_some());
         for pc in [&first, &second] {
+            pc.worker.leave().await;
+            pc.following.abort();
+        }
+
+        // Two with one id, as in a copied Windows: each ends with its own, and they work.
+        let secrets = Arc::new(FakeSecrets::default());
+        let copies = [
+            pc(&server, &token, &secrets).await,
+            pc(&server, &token, &secrets).await,
+        ];
+        let id = || secrets.get("studyaid.computer").unwrap();
+        let copied = id();
+        sleep(Duration::from_secs(3)).await;
+        let new = id();
+        assert_ne!(copied, new);
+        let turn = screen.start("tutor-turn", turn("Which of them?")).await;
+        let (_, end) = screen.follow(&turn).await;
+        println!("two with one id: {end}");
+        assert!(end.get(ENDED).is_some());
+        assert_eq!(id(), new, "once");
+        for pc in &copies {
             pc.following.abort();
         }
     });
