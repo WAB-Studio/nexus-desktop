@@ -81,7 +81,7 @@
         },
         "sign_in_required": {
           "title": "Accedi di nuovo",
-          "hint": "studyAid non accetta più questa sessione. Esci e accedi di nuovo nelle impostazioni di Nexus, sezione dell'account."
+          "hint": "studyAid non accetta più questa sessione. Esci e accedi di nuovo."
         },
         "not_allowed": {
           "title": "Questo account non è di uno studente",

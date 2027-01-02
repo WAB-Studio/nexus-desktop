@@ -46,8 +46,8 @@ function Problem({ code, whole }: { code: string; whole: boolean }) {
           {t("retry", { ns: "common" })}
         </ActionButton>
       )}
-      {/* Another account may be one. */}
-      {code === "not_allowed" && <SignOut />}
+      {/* Another account may be one; and a session no longer taken is ended here where there are no Settings. */}
+      {["not_allowed", "sign_in_required"].includes(code) && <SignOut />}
     </div>
   );
   return whole ? (

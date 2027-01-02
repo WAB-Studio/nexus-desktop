@@ -16,7 +16,7 @@
       },
       "sign_in_required": {
         "title": "Vuelve a iniciar sesión",
-        "hint": "studyAid ya no acepta esta sesión. Cierra sesión y vuelve a entrar en Configuración › Cuenta."
+        "hint": "studyAid ya no acepta esta sesión. Cierra sesión y vuelve a entrar."
       },
       "not_allowed": {
         "title": "Esta cuenta no es de un estudiante",

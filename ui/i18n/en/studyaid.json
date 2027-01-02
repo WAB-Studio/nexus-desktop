@@ -16,7 +16,7 @@
       },
       "sign_in_required": {
         "title": "Sign in again",
-        "hint": "studyAid no longer accepts this session. Sign out and in again in Settings › Account."
+        "hint": "studyAid no longer accepts this session. Sign out and in again."
       },
       "not_allowed": {
         "title": "This account isn't a student's",
