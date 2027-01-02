@@ -5,6 +5,7 @@
 //! `cargo test --test flows the_whole_round -- --ignored --nocapture`
 
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
@@ -13,7 +14,9 @@ use nexus_lib::adapters::claude::runner::Runner;
 use nexus_lib::adapters::mcp::McpServers;
 use nexus_lib::adapters::studyaid::{ApiRequest, Backend, Verb};
 use nexus_lib::adapters::supabase::{SupabaseAuth, SupabaseConfig};
+use nexus_lib::adapters::whisper::WhisperStt;
 use nexus_lib::core::background::BackgroundJobs;
+use nexus_lib::modules::studyaid::voice::Voice;
 use nexus_lib::modules::studyaid::worker::Worker;
 use nexus_lib::ports::SecretStore;
 use nexus_lib::testing::FakeClaude;
@@ -28,7 +31,7 @@ use uuid::Uuid;
 
 use crate::common::FakeSecrets;
 use crate::studyaid_proxy::draw;
-use crate::studyaid_voice::voice;
+use crate::studyaid_voice::{speaking, voice};
 
 /// The way between a PC and the server, which can lose it without a word.
 #[derive(Default)]
@@ -101,6 +104,16 @@ struct Pc {
 }
 
 async fn pc(server: &str, token: &str, secrets: &Arc<FakeSecrets>) -> Pc {
+    let mute = voice(&std::env::temp_dir().join("nexus-no-voice"));
+    with_voice(server, token, secrets, mute).await
+}
+
+async fn with_voice(
+    server: &str,
+    token: &str,
+    secrets: &Arc<FakeSecrets>,
+    voice: Arc<Voice>,
+) -> Pc {
     let wire = Arc::new(Wire::default());
     let url = wire.clone().to(server.into()).await;
     let nowhere = std::env::temp_dir().join("nexus-no-sidecar");
@@ -110,7 +123,7 @@ async fn pc(server: &str, token: &str, secrets: &Arc<FakeSecrets>) -> Pc {
     let worker = Worker::new(
         backend(url, token),
         Arc::new(runner),
-        voice(&std::env::temp_dir().join("nexus-no-voice")),
+        voice,
         || {},
         draw(),
         secrets.clone(),
@@ -175,14 +188,50 @@ impl Screen {
 
 const ENDED: &str = "ended";
 
+fn given(name: &str) -> String {
+    std::env::var(name).unwrap_or_else(|_| panic!("{name} is not set"))
+}
+
+/// The address of the server and a student's token.
+fn fixtures() -> (String, String) {
+    (
+        given("NEXUS_STUDYAID_FIXTURES_URL"),
+        given("NEXUS_STUDYAID_FIXTURES_TOKEN"),
+    )
+}
+
+/// A PC with its real voice, for a round with a browser: it works for that student, and says a code that lends it, until
+/// there is a `stop` in the folder of `NEXUS_VOICE`, which has `onnxruntime.dll`, Piper's `voices/`, the Whisper
+/// model that `NEXUS_EAR` says, and Qwen in `qwen/` if it is to speak:
+/// `cargo test --test flows a_pc_with_its_voice -- --ignored --nocapture`
+#[test]
+#[ignore = "needs studyAid's server on its fixtures, voices and a Whisper model"]
+fn a_pc_with_its_voice() {
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+    let (url, token) = fixtures();
+    let dir = PathBuf::from(given("NEXUS_VOICE"));
+    let ears = Arc::new(WhisperStt::new(dir.join(given("NEXUS_EAR"))));
+    block_on(async {
+        let server = url.strip_prefix("http://").unwrap();
+        let voice = speaking(&dir, ears);
+        let pc = with_voice(server, &token, &Arc::default(), voice).await;
+        sleep(Duration::from_secs(2)).await;
+        println!(
+            "it lends itself: {}",
+            pc.worker.lending_code().await.unwrap()
+        );
+        while !dir.join("stop").exists() {
+            sleep(Duration::from_millis(200)).await;
+        }
+        pc.worker.leave().await;
+        pc.following.abort();
+    });
+}
+
 #[test]
 #[ignore = "needs studyAid's server on its fixtures, and some minutes"]
 fn the_whole_round() {
-    let given = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("{name} is not set"));
-    let (url, token) = (
-        given("NEXUS_STUDYAID_FIXTURES_URL"),
-        given("NEXUS_STUDYAID_FIXTURES_TOKEN"),
-    );
+    let (url, token) = fixtures();
     let server = url.strip_prefix("http://").unwrap().to_string();
     block_on(async {
         let screen = Screen(backend(url.clone(), &token));

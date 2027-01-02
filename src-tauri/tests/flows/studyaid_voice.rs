@@ -85,10 +85,14 @@ impl Listener for Ear {
 
 /// This PC with that ear and no voice, its files in `dir`.
 pub fn voice(dir: &Path) -> Arc<Voice> {
+    speaking(dir, Arc::new(Ear))
+}
+
+pub fn speaking(dir: &Path, ears: Arc<dyn Listener>) -> Arc<Voice> {
     let piper = Piper::new(dir.join("onnxruntime.dll"), dir.join("voices"));
     let qwen = Qwen::new(dir.join("qwen"), dir.into());
     let microphone = Microphone::new(Arc::new(Mic(None)));
-    Arc::new(Voice::new(Arc::new(Ear), microphone, piper, qwen))
+    Arc::new(Voice::new(ears, microphone, piper, qwen))
 }
 
 #[test]
