@@ -21,7 +21,7 @@ export default function CommunityPage() {
   const { t } = useTranslation("community");
   const { data: mine, error, refetch } = useMyCommunity();
   return (
-    <div className="view">
+    <div className="view community">
       <div className="view-header">
         <h1>{t("community.title")}</h1>
       </div>
