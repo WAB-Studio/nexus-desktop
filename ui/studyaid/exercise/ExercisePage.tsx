@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useParams } from "react-router";
 import { LoadError } from "../../common/LoadError";
@@ -16,6 +17,8 @@ export default function ExercisePage() {
   const { t } = useTranslation(["exercise", "home"]);
   const opens = useOpensHere();
   const { id = "" } = useParams();
+  // Once open it stays, whatever happens to the next answers, or to the mouse.
+  const [open, setOpen] = useState<string>();
   const { data, error, refetch } = useQuery({
     queryKey: keys.exercise(id),
     queryFn: () => api.exercise(id),
@@ -23,7 +26,8 @@ export default function ExercisePage() {
   });
   // A link to one that is no longer there.
   if (error instanceof ApiError && error.status === 404) return <Navigate to="/" replace />;
-  if (data && !opens(data))
+  if (data && open !== id && opens(data)) setOpen(id);
+  if (data && open !== id)
     return (
       <div className="web-state">
         <h1 className="web-title">{t("exerciseList.desk", { ns: "home" })}</h1>
@@ -32,7 +36,6 @@ export default function ExercisePage() {
         </Link>
       </div>
     );
-  // Once open it stays, whatever happens to the next answers.
   if (data)
     return (
       <PLACES.Rest key={id} exercise={data.exercise}>

@@ -101,16 +101,16 @@ test("an open exercise with no computer is only to read, and offers no solution 
   expect(screen.queryByRole("button", { name: /solution/i })).toBeNull();
 });
 
-test("what needs a desk opens with a mouse, on any client and however narrow, and under a finger it only says so", async () => {
-  const pointer = (fine: boolean) =>
-    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("width") || (query.includes("fine") && fine), addEventListener() {}, removeEventListener() {} }));
-  pointer(false);
+test("what needs a desk opens with a mouse or none, on any client and however narrow, and under a finger it only says so", async () => {
+  const pointer = (finger: boolean) =>
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("width") || (query.includes("coarse") && finger), addEventListener() {}, removeEventListener() {} }));
+  pointer(true);
   openExercise({ desk: true });
   await screen.findByRole("heading", { name: "Only on a computer" });
   cleanup();
   queryClient.clear();
   sessionStorage.clear();
-  pointer(true);
+  pointer(false);
   openExercise({ desk: true });
   await screen.findByRole("radio", { name: "This" });
 });

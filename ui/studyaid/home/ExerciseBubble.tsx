@@ -15,10 +15,11 @@ import { useExerciseNames, useTrackColor } from "../curriculum/useCurriculum";
 import { DEPTH_NAMES } from "../lib/syllabus";
 import "./exercises.css";
 
-/** Whether an exercise opens on this screen: what needs a desk (`desk`, which the server says) needs a mouse. */
+/** Whether an exercise opens on this screen: what needs a desk (`desk`, which the server says) does not where a finger is the
+ * pointer. */
 export function useOpensHere() {
-  const mouse = useMedia("(pointer: fine)");
-  return ({ desk }: Pick<ListedExercise, "desk">) => mouse || !desk;
+  const touch = useMedia("(pointer: coarse)");
+  return ({ desk }: Pick<ListedExercise, "desk">) => !touch || !desk;
 }
 
 /** An open exercise, in its track's color, all of it the way in. One that does not open on this screen only says so; and with
