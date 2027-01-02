@@ -172,7 +172,7 @@ export function FloatingCard(props: {
           role="dialog"
           aria-label={title}
           className="floating-card"
-          style={{ "--x": `${box.x}px`, "--y": `${box.y}px`, "--w": `${box.w}px`, "--h": `${box.h}px`, "--own-h": `${size.h}px` } as CSSProperties}
+          style={{ "--x": `${box.x}px`, "--y": `${box.y}px`, "--w": `${box.w}px`, "--h": `${box.h}px` } as CSSProperties}
           onKeyDown={(event) => {
             if (event.key !== "Escape" || event.defaultPrevented) return;
             event.preventDefault();

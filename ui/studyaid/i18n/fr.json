@@ -210,6 +210,8 @@
       "weekMoved": "Tu as avancé sur : {{names}}.",
       "pondReview": "À réviser : {{names}}",
       "me": "Moi",
+      "manual": "Manuel",
+      "askDoubt": "Pose ta question…",
       "cardsSoon_one": "Prochaine révision : dans quelques heures, {{count}} carte",
       "cardsSoon_many": "Prochaine révision : dans quelques heures, {{count}} cartes",
       "cardsSoon_other": "Prochaine révision : dans quelques heures, {{count}} cartes",

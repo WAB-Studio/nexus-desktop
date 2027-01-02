@@ -595,9 +595,19 @@ component and reaches every instance.
   `ui/web/nginx.conf`. Signing out ends that session alone and loads the page again; in Nexus it ends them all. In both it is
   over on the device at once, also without a connection; in Nexus, when Supabase does not answer, the sign-in says that the
   others may still be open.
+- Why it is only to read is said above every screen until it is put away; its warning stays on the computer's sign, which
+  brings it back, and the next time it is said again.
 - Addresses live in memory, as in the window; `ui/web/back.ts` ties them to the browser's history without changing the page's.
 - Small screens: under `max-width: 480px` or `pointer: coarse`, in each screen's own stylesheet. What a finger needs is in the
-  tokens (`--button-height`, `--row-control-height`, `--font-size-box`), so no screen says it again.
+  tokens (`--button-height`, `--row-control-height`, `--font-size-box`), so no screen says it again. Where the markup differs,
+  `usePhone`. studyAid's sections are at the foot (`Foot`); a screen with one thing to do (`alone`: the review) has nothing
+  of the module around it.
+- An exercise on a phone: one thing has the screen at a time. Its header goes while one writes; the centre's tabs and the
+  tools are one row at the foot, over whichever keyboard is open. The statement is not beside the work but a tab away. What a
+  tool opens (`FloatingCard`) is at the foot, as a keyboard, and the tutor goes over all; the phone's Back closes them first
+  (`useCloseRequest`).
+- With no computer to work, `frozen` in an exercise: nothing is answered nor pressed, and it is not drawn as closed, which
+  offers the solution. Elsewhere, `Asks` around what asks.
 - Its version is a commit's image (`web.yml`): nginx without root, `index.html` never cached and the rest for ever. A page older
   than the server loads itself again, once a minute at most (`ui/web/reload.ts`). Deployed apart from Nexus, and after
   studyAid's server.

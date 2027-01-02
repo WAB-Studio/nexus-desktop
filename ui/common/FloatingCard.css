@@ -150,8 +150,9 @@
     position: relative;
     inset: auto;
     width: auto;
-    /* What one works on is over it. */
-    height: min(var(--own-h), 55dvh);
+    /* As tall as what it holds: what one works on is over it. */
+    height: auto;
+    max-height: 55dvh;
     border-radius: 0;
     box-shadow: 0 calc(-1 * var(--border-width)) var(--color-control-border);
   }

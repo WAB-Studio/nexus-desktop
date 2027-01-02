@@ -5,6 +5,7 @@ import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
 import { ActionError } from "../common/ActionError";
 import { TextBox } from "../../common/TextBox";
+import { useMedia } from "../../common/useMedia";
 import "./chat.css";
 
 /** Voice input for the box: what is said goes after what was in it when the microphone was opened. */
@@ -21,7 +22,7 @@ export interface Dictation {
 }
 
 /**
- * The message box of a chat with an agent: Enter sends, Shift+Enter adds a line. The text is the caller's, who empties it
+ * The message box of a chat with an agent: Enter sends, Shift+Enter adds a line (a phone's keyboard has no Shift+Enter: there it adds one). The text is the caller's, who empties it
  * once the message was taken: one that is refused is still there.
  */
 export function Composer(props: {
@@ -46,13 +47,14 @@ export function Composer(props: {
 }) {
   const { value, onChange, sending, onStop, disabled, dictation } = props;
   const canSend = props.canSend && !dictation?.busy;
+  const touch = useMedia("(pointer: coarse)");
   const { t } = useTranslation("settings");
   const send = () => {
     if (canSend) props.onSend();
   };
   const onKeyDown = (event: KeyboardEvent) => {
     // While composing (Chinese, Japanese), Enter is the word's.
-    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    if (touch || event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
     send();
   };
