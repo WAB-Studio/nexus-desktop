@@ -10,7 +10,7 @@ use tauri::{App, AppHandle, Emitter, Manager};
 
 use crate::adapters::claude::ClaudeInterpreter;
 use crate::adapters::claude::code::{self, Code, Model};
-use crate::modules::studyaid::flows;
+use crate::modules::studyaid::worker;
 use crate::settings::{self, SettingsState};
 use crate::testing::TestMcp;
 use crate::updater::{self, UpdateError, recording};
@@ -81,7 +81,7 @@ pub fn due(on: bool, busy: bool, last: Option<(Duration, bool)>) -> bool {
 fn busy(app: &AppHandle) -> Option<UpdateError> {
     if recording(app) {
         Some(UpdateError::Recording)
-    } else if !flows::under_way(app).is_empty() {
+    } else if !worker::under_way(app).is_empty() {
         Some(UpdateError::Studying)
     } else {
         None

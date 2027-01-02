@@ -12,8 +12,8 @@ use tokio::sync::{Mutex, Notify};
 
 use crate::adapters::download::no_space;
 use crate::claude_code;
-use crate::modules::studyaid::flows::{self, FlowInfo};
 use crate::modules::studyaid::saves;
+use crate::modules::studyaid::worker::{self, FlowInfo};
 use crate::tray;
 
 /// Late enough not to slow the start (RNF-03).
@@ -159,7 +159,7 @@ pub fn waits_for(flows: &[FlowInfo], put_off: Duration) -> bool {
 }
 
 fn studying(app: &AppHandle) -> bool {
-    let flows = flows::under_way(app);
+    let flows = worker::under_way(app);
     let pending = app.state::<Pending>();
     let mut since = pending.put_off.lock().unwrap();
     !flows.is_empty() && waits_for(&flows, since.get_or_insert_with(Instant::now).elapsed())

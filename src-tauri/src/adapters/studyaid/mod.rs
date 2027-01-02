@@ -5,7 +5,6 @@
 pub mod events;
 pub mod export;
 pub mod files;
-pub mod flow;
 pub mod proxy;
 
 use std::sync::Arc;
@@ -26,10 +25,12 @@ use events::Events;
 /// studyAid's `CLIENT_HEADER` and `CONTRACT_VERSION` (`app/shared/protocol.ts`): the contract of the package in
 /// `vendor/`, raised with it.
 const CLIENT_HEADER: &str = "x-studyaid-client";
-const CONTRACT_VERSION: &str = "1";
+const CONTRACT_VERSION: &str = "2";
 const CONNECT: Duration = Duration::from_secs(10);
 /// A whole answer.
 const WHOLE: Duration = Duration::from_secs(60);
+/// What a slow connection sends in a second, in bytes: a request with a PDF is given longer.
+const SLOW: usize = 100_000;
 
 /// Reaches the UI as `{ code, detail }`; only `refused` has a detail.
 #[derive(Debug, Clone, PartialEq, Serialize, thiserror::Error)]
@@ -298,8 +299,12 @@ impl Backend {
 
     /// The whole answer, whatever its status.
     pub async fn send(&self, request: &ApiRequest) -> Result<Reply, StudyAidError> {
-        self.whole(request.method.into(), &request.path, |r| request.fill(r))
-            .await
+        let size = (request.body.as_ref()).map_or(0, |body| body.to_string().len());
+        let limit = WHOLE + Duration::from_secs((size / SLOW) as u64);
+        self.whole(request.method.into(), &request.path, |r| {
+            request.fill(r.timeout(limit))
+        })
+        .await
     }
 
     /// `send` with any body: `fill` as in `open`.

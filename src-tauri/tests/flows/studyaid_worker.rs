@@ -1,0 +1,379 @@
+//! RF-34: this PC takes studyAid's work. Nothing is lost nor done twice though answers are lost, what nobody wants any
+//! more stops, and the server always knows what there is in hand. Its server is a fake of `app/shared/work.ts`, and a
+//! script stands in for the sidecar (tests/fixtures/studyaid-runner.mjs).
+
+use std::collections::{BTreeMap, VecDeque};
+use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use axum::extract::{Path, State};
+use axum::http::{HeaderMap, StatusCode};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{delete, get, post};
+use axum::{Json, Router};
+use nexus_lib::adapters::claude::runner::Runner;
+use nexus_lib::core::background::{BackgroundJobs, Job, JobState};
+use nexus_lib::modules::studyaid::worker::{Cut, FlowInfo, Worker, cut_by_quitting};
+use nexus_lib::updater::waits_for;
+use serde_json::{Value, json};
+use tauri::async_runtime::block_on;
+use tokio::sync::{Notify, watch};
+use tokio::task::JoinHandle;
+use tokio::time::{sleep, timeout};
+use uuid::Uuid;
+
+use crate::studyaid_backend::studyaid;
+use crate::studyaid_proxy::draw;
+
+const PC: Uuid = Uuid::from_u128(7);
+
+#[derive(Default)]
+struct Server {
+    /// What the next questions are answered.
+    told: Mutex<VecDeque<Value>>,
+    tasks: Mutex<BTreeMap<String, Value>>,
+    /// Every request, what it is and its body.
+    asked: Mutex<Vec<(String, Value)>>,
+    /// Answers to lose, by what they answer: it is done, and its answer never arrives.
+    lost: Mutex<Vec<&'static str>>,
+    /// What is over.
+    over: Mutex<Vec<&'static str>>,
+    down: AtomicBool,
+    news: Notify,
+}
+
+impl Server {
+    fn tell(&self, fetch: &[&str], stop: &[&str]) {
+        let flows = json!([{ "flow": "submission", "background": false }]);
+        let told = json!({ "fetch": fetch, "stop": stop, "forget": ["old"], "flows": flows });
+        self.told.lock().unwrap().push_back(told);
+        self.news.notify_waiters();
+    }
+
+    fn task(&self, id: &str, does: &str) {
+        let task = json!({
+            "id": id,
+            "message": { "text": does },
+            "session": { "kind": "new", "stored": false },
+            "limits": { "timeoutMs": 60_000 },
+        });
+        self.tasks.lock().unwrap().insert(id.into(), task);
+    }
+
+    fn asked(&self, what: &str) -> Vec<Value> {
+        let asked = self.asked.lock().unwrap();
+        let asked = asked.iter().filter(|(asked, _)| asked == what);
+        asked.map(|(_, body)| body.clone()).collect()
+    }
+
+    fn answer(&self, what: &str, id: &str, body: Value, answer: Value) -> Response {
+        let key = format!("{what} {id}");
+        self.asked.lock().unwrap().push((key.clone(), body));
+        if self.over.lock().unwrap().iter().any(|over| *over == key) {
+            let over = json!({ "error": "It is over", "code": "flow_cut" });
+            return (StatusCode::GONE, Json(over)).into_response();
+        }
+        let mut lost = self.lost.lock().unwrap();
+        if let Some(at) = lost.iter().position(|lost| *lost == key) {
+            lost.remove(at);
+            return StatusCode::BAD_GATEWAY.into_response();
+        }
+        Json(answer).into_response()
+    }
+}
+
+type At = State<Arc<Server>>;
+
+fn routes(server: Arc<Server>) -> Router {
+    let take = async |State(server): At, headers: HeaderMap, Json(body): Json<Value>| {
+        assert_eq!(headers["x-studyaid-computer"], PC.to_string().as_str());
+        server.asked.lock().unwrap().push(("take".into(), body));
+        if server.down.load(std::sync::atomic::Ordering::SeqCst) {
+            return StatusCode::BAD_GATEWAY.into_response();
+        }
+        loop {
+            let news = server.news.notified();
+            if let Some(told) = server.told.lock().unwrap().pop_front() {
+                return Json(told).into_response();
+            }
+            // As the real one does past its hold, sooner.
+            if timeout(Duration::from_millis(500), news).await.is_err() {
+                let flows = json!([{ "flow": "submission", "background": false }]);
+                let quiet = json!({ "fetch": [], "stop": [], "forget": [], "flows": flows });
+                return Json(quiet).into_response();
+            }
+        }
+    };
+    let item = async |State(server): At,
+                      Path((id, what)): Path<(String, String)>,
+                      Json(body): Json<Value>| {
+        let task = server.tasks.lock().unwrap().get(&id).cloned();
+        let answer = if what == "fetch" {
+            task.unwrap()
+        } else {
+            Value::Null
+        };
+        server.answer(&what, &id, body, answer)
+    };
+    let goodbye = async |State(server): At| server.answer("goodbye", "", Value::Null, Value::Null);
+    Router::new()
+        .route("/api/work/take", post(take))
+        .route("/api/work/computer", delete(goodbye))
+        .route("/api/work/{id}/{what}", post(item))
+        .route("/api/flows", get(async || Json(json!([]))))
+        .with_state(server)
+}
+
+struct Set {
+    server: Arc<Server>,
+    worker: Arc<Worker>,
+    jobs: Arc<BackgroundJobs>,
+    there: watch::Sender<Option<String>>,
+    following: JoinHandle<()>,
+    log: PathBuf,
+}
+
+async fn set() -> Set {
+    let server = Arc::new(Server::default());
+    let (backend, _) = studyaid(routes(server.clone())).await;
+    let cwd = std::env::temp_dir().join(format!("nexus-test-{}", Uuid::new_v4()));
+    let script = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/studyaid-runner.mjs"
+    );
+    let reachable = Arc::new(AtomicBool::new(true));
+    let runner = Runner::new("node".into(), script.into(), cwd.clone(), reachable);
+    let worker = Arc::new(Worker::new(backend, Arc::new(runner), draw(), PC));
+    let (there, server_is) = watch::channel(Some("here".to_string()));
+    let jobs = Arc::new(BackgroundJobs::default());
+    let following = tokio::spawn({
+        let (worker, jobs) = (worker.clone(), jobs.clone());
+        async move { worker.follow(&jobs, server_is).await }
+    });
+    Set {
+        server,
+        worker,
+        jobs,
+        there,
+        following,
+        log: cwd.join("asked.log"),
+    }
+}
+
+async fn until(what: &str, is: impl Fn() -> bool) {
+    for _ in 0..200 {
+        if is() {
+            return;
+        }
+        sleep(Duration::from_millis(50)).await;
+    }
+    panic!("never: {what}")
+}
+
+impl Set {
+    fn log(&self) -> String {
+        std::fs::read_to_string(&self.log).unwrap_or_default()
+    }
+
+    /// Until the script was asked that.
+    async fn logged(&self, what: &str) {
+        let is = || self.log().lines().any(|line| line.starts_with(what));
+        until(what, is).await;
+    }
+
+    async fn result(&self, id: &str) -> Value {
+        let what = format!("result {id}");
+        until(&what, || !self.server.asked(&what).is_empty()).await;
+        self.server.asked(&what).pop().unwrap()
+    }
+
+    /// The last question.
+    fn question(&self) -> Value {
+        self.server.asked("take").pop().unwrap_or_default()
+    }
+}
+
+impl Drop for Set {
+    fn drop(&mut self) {
+        self.following.abort();
+    }
+}
+
+#[test]
+fn an_item_goes_from_its_fetch_to_its_result_though_answers_are_lost() {
+    block_on(async {
+        let set = set().await;
+        set.server.task("one", "answer");
+        let lost = ["fetch one", "said one", "result one"];
+        set.server.lost.lock().unwrap().extend(lost);
+        set.server.tell(&["one"], &[]);
+        until("the result, twice", || {
+            set.server.asked("result one").len() == 2
+        })
+        .await;
+
+        // Whose Claude this is, read before it is given anything; never the email.
+        let fetched = set.server.asked("fetch one");
+        assert_eq!(fetched, vec![json!({ "claude": "a".repeat(64) }); 2]);
+        // Said in order, each part as it was when it is sent again, and the last with the result.
+        let mut parts = BTreeMap::new();
+        for sent in [set.server.asked("said one"), set.server.asked("result one")].concat() {
+            let events = sent["events"].clone();
+            let before = parts.insert(sent["part"].as_u64().unwrap(), events.clone());
+            assert!(before.is_none_or(|before| before == events));
+        }
+        let said: Vec<_> = parts.values().flat_map(|e| e.as_array().unwrap()).collect();
+        let activity = json!({ "event": "activity", "data": { "step": 1, "tool": null } });
+        let reply = json!({ "event": "delta", "data": { "text": "Hello, Rio" } });
+        assert_eq!(said, [&activity, &reply]);
+        let result = set.result("one").await["result"].clone();
+        assert_eq!(result["outcome"]["blocks"], json!(["Hello, Rio"]));
+
+        // In hand until the server had it, and no longer.
+        let held = |question: &Value| question["inHand"] == json!(["one"]);
+        assert!(set.server.asked("take").iter().any(held));
+        until("nothing in hand", || set.question()["inHand"] == json!([])).await;
+        // What else it was told: the copies nobody goes on with, and what would be cut by leaving.
+        set.logged("forget old").await;
+        let submission = FlowInfo {
+            flow: "submission".into(),
+            background: false,
+        };
+        assert_eq!(set.worker.flows(), [submission]);
+        assert_eq!(set.jobs.status(Job::Studyaid, 0).state, JobState::Ok);
+    });
+}
+
+#[test]
+fn several_run_at_once_and_what_is_stopped_says_what_it_cost() {
+    block_on(async {
+        let set = set().await;
+        set.server.task("long", "hang");
+        set.server.task("short", "answer");
+        set.server.tell(&["long", "short"], &[]);
+        assert_eq!(
+            set.result("short").await["result"]["outcome"]["kind"],
+            "done"
+        );
+        set.logged("long in").await;
+        // Told again, as when an answer was lost: it runs once.
+        set.server.tell(&["long"], &["long"]);
+        let stopped = set.result("long").await;
+        assert_eq!(stopped["result"]["outcome"], json!({ "kind": "stopped" }));
+        let said = set.server.asked("take");
+        let stopping = |question: &Value| question["stopping"] == json!(["long"]);
+        assert!(said.iter().any(stopping), "the server is not told twice");
+        assert_eq!(set.log().matches("long in").count(), 1);
+    });
+}
+
+#[test]
+fn what_the_server_no_longer_wants_stops_here_and_so_does_all_when_it_is_gone() {
+    block_on(async {
+        let set = set().await;
+        for id in ["over", "left"] {
+            set.server.task(id, "hang");
+        }
+        set.server.over.lock().unwrap().push("said over");
+        set.server.tell(&["over"], &[]);
+        set.logged("over stopped").await;
+        assert!(set.server.asked("result over").is_empty());
+
+        // Signed out, or the module off.
+        set.server.tell(&["left"], &[]);
+        set.logged("left in").await;
+        set.there.send_replace(None);
+        set.logged("left stopped").await;
+        assert!(set.worker.flows().is_empty());
+        sleep(Duration::from_millis(600)).await;
+        let asked = set.server.asked("take").len();
+        sleep(Duration::from_millis(600)).await;
+        assert_eq!(set.server.asked("take").len(), asked, "it asks nobody");
+    });
+}
+
+#[test]
+fn a_process_that_dies_fails_its_tasks_and_the_next_one_has_another() {
+    block_on(async {
+        let set = set().await;
+        for (id, does) in [("other", "hang"), ("dies", "die"), ("next", "answer")] {
+            set.server.task(id, does);
+        }
+        set.server.tell(&["other"], &[]);
+        set.logged("other in").await;
+        set.server.tell(&["dies"], &[]);
+        for id in ["other", "dies"] {
+            let outcome = set.result(id).await["result"]["outcome"].clone();
+            assert_eq!(
+                (&outcome["kind"], &outcome["code"]),
+                (&json!("failed"), &json!("sdk_error"))
+            );
+        }
+        set.server.tell(&["next"], &[]);
+        assert_eq!(
+            set.result("next").await["result"]["outcome"]["kind"],
+            "done"
+        );
+        let log = set.log();
+        let process = |id: &str| {
+            let mut lines = log.lines();
+            let line = lines.find(|line| line.starts_with(&format!("{id} in ")));
+            line.unwrap().rsplit(' ').next().unwrap().to_string()
+        };
+        assert_eq!(process("other"), process("dies"));
+        assert_ne!(process("dies"), process("next"));
+    });
+}
+
+#[test]
+fn a_server_that_is_down_is_asked_again_and_leaving_is_said() {
+    block_on(async {
+        let set = set().await;
+        set.server
+            .down
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        let state = || set.jobs.status(Job::Studyaid, 0).state;
+        until("it fails", || state() == JobState::Failing).await;
+        set.server
+            .down
+            .store(false, std::sync::atomic::Ordering::SeqCst);
+        // Retry now, of the Sync view.
+        assert!(set.jobs.retry_and_wait(Job::Studyaid).await);
+        until("it is well", || state() == JobState::Ok).await;
+
+        set.worker.leave().await;
+        assert_eq!(set.server.asked("goodbye ").len(), 1);
+        sleep(Duration::from_millis(600)).await;
+        let asked = set.server.asked("take").len();
+        sleep(Duration::from_millis(600)).await;
+        assert_eq!(set.server.asked("take").len(), asked, "it asks no more");
+    });
+}
+
+#[test]
+fn quitting_asks_and_an_update_waits_only_for_what_would_be_lost() {
+    let flow = |name: &str, background: bool| FlowInfo {
+        flow: name.into(),
+        background,
+    };
+    assert_eq!(cut_by_quitting(&[]), None);
+    let others = [flow("tutor-turn", false), flow("agent-work", true)];
+    assert_eq!(cut_by_quitting(&others), None);
+    assert_eq!(cut_by_quitting(&[flow("close", false)]), Some(Cut::Close));
+    let both = [flow("revision", false), flow("submission", false)];
+    assert_eq!(cut_by_quitting(&both), Some(Cut::Submission));
+
+    let (now, days) = (Duration::ZERO, Duration::from_secs(48 * 60 * 60));
+    assert!(!waits_for(&[], now));
+    assert!(waits_for(&others, now) && waits_for(&others[1..], now));
+    assert!(
+        waits_for(&others, days),
+        "what the student asked for is never cut"
+    );
+    assert!(
+        !waits_for(&others[1..], days),
+        "pending work does not put it off for ever"
+    );
+}

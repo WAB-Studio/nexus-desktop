@@ -266,11 +266,6 @@ pub fn run() {
             commands::studyaid::studyaid_reconnect,
             commands::studyaid_account::studyaid_export,
             commands::studyaid_account::studyaid_delete_data,
-            commands::studyaid_flows::studyaid_run_flow,
-            commands::studyaid_flows::studyaid_watch_flow,
-            commands::studyaid_flows::studyaid_stop_flow,
-            commands::studyaid_flows::studyaid_flows,
-            commands::studyaid_flows::studyaid_usage_limit,
             commands::studyaid_files::studyaid_open_file,
             commands::studyaid_files::studyaid_edit_file,
             commands::studyaid_files::studyaid_flush_work,
@@ -335,6 +330,7 @@ pub fn run() {
         // RF-28: a quit (tray, update) ends a recording cleanly, so the next start has nothing to recover.
         if let tauri::RunEvent::ExitRequested { .. } = event {
             modules::meetings::runtime::end_on_exit(app);
+            modules::studyaid::worker::say_goodbye(app);
         }
     });
 }

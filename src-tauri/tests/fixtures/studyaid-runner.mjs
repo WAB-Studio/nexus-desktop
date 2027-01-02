@@ -1,4 +1,4 @@
-// Stands in for `dist/studyaid.mjs` in tests/flows/studyaid_flows.rs: the same lines, with no Claude. A task's prompt says
+// Stands in for `dist/studyaid.mjs` in tests/flows/studyaid_worker.rs: the same lines, with no Claude. A task's prompt says
 // what it does. What it is asked goes to `asked.log`, in the folder it runs in.
 import { appendFileSync, mkdirSync } from "node:fs";
 import { createInterface } from "node:readline";
@@ -7,7 +7,8 @@ const send = (line) => process.stdout.write(`${JSON.stringify(line)}\n`);
 const running = new Map();
 
 createInterface({ input: process.stdin }).on("line", (line) => {
-  const { id, task, run, cancel, forget, cwd } = JSON.parse(line);
+  const { id, task, run, cancel, forget, whose, cwd } = JSON.parse(line);
+  if (whose) return send({ id, whose: "a".repeat(64) });
   if (cancel !== undefined) return running.get(cancel)?.({ kind: "stopped" });
   const log = (what) => {
     mkdirSync(run?.cwd ?? cwd, { recursive: true });

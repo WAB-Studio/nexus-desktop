@@ -74,7 +74,7 @@ pub async fn studyaid(routes: Router) -> (Arc<Backend>, Arc<Account>) {
 
 async fn signed_in(State(account): State<Arc<Account>>, request: Request, next: Next) -> Response {
     let headers = request.headers();
-    assert_eq!(headers["x-studyaid-client"], "1");
+    assert_eq!(headers["x-studyaid-client"], "2");
     let accepted = format!("Bearer {}", account.accepted.lock().unwrap());
     if headers[header::AUTHORIZATION] != accepted {
         let error = json!({ "error": "Sign in", "code": "signed_out" });
