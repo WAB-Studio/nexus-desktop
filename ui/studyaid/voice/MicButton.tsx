@@ -12,7 +12,7 @@ import { useHears } from "./voices";
 
 /** Opens the microphone, or ends what is being said; a halo shows how loud it is. Without a model to hear with, its name
  * says why; pressed, so does its line. */
-export function MicButton({ mic, disabled }: { mic: Microphone; disabled?: boolean }) {
+export function MicButton({ mic }: { mic: Microphone }) {
   const { t } = useTranslation("settings");
   const hears = useHears();
   const { state } = mic;
@@ -28,7 +28,7 @@ export function MicButton({ mic, disabled }: { mic: Microphone; disabled?: boole
       title={name}
       aria-pressed={listening}
       data-without={!!without || undefined}
-      disabled={disabled}
+      disabled={mic.off}
       pending={busy}
       onClick={listening ? mic.stop : mic.start}
     >

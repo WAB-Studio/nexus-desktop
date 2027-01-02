@@ -18,8 +18,11 @@ import { plays, type Part } from "./workFile";
 
 export interface PartProps {
   part: Part;
-  onChange: (change: (part: Part) => Part) => void;
-  /** Closed, being graded, already met, or void. */
+  /** Whether it took it: it does not once it is closed, being graded, already met, or void. */
+  onChange: (change: (part: Part) => Part) => boolean;
+  /** One of those: it is over. */
+  over: boolean;
+  /** Over, or there is no computer now: what was being said then is still its answer. */
   readOnly: boolean;
   /** How its box is typed, in a language that needs it. */
   typing: Typing | null;

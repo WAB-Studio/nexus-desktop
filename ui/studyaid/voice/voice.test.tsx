@@ -5,9 +5,13 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState, type ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";
+import { MemoryRouter } from "react-router";
 import type { Heard } from "studyaid-client/recordings";
 import { afterEach, beforeAll, beforeEach, expect, test } from "vitest";
 import { fakeWeb } from "../../testing/fakePlatform";
+import { ExerciseContext, type ExerciseScreen } from "../exercise/contracts";
+import { SpeechPart } from "../exercise/work/SpeechPart";
+import { parseWork, type Part } from "../exercise/work/workFile";
 import { queryClient } from "../data/query";
 import i18n from "../i18n";
 import type { Recording } from "../platform";
@@ -41,13 +45,13 @@ function server(words: () => Heard | null = () => heard) {
 const press = (name: string, at = 0) => act(async () => fireEvent.click((await screen.findAllByRole("button", { name }))[at]));
 const box = (name: string) => screen.getByRole<HTMLTextAreaElement>("textbox", { name });
 
-function Boxes({ recorded = [] }: { recorded?: string[] }) {
+function Boxes({ recorded = [], readOnly }: { recorded?: string[]; readOnly?: boolean }) {
   const [answer, setAnswer] = useState("Well,");
   const [note, setNote] = useState("");
   return (
     <>
-      <SpokenBox place="answer" aria-label="answer" value={answer} onChange={setAnswer} language="en-GB" onRecorded={(recording) => recorded.push(recording)} />
-      <DictatedBox place="note" aria-label="note" value={note} onChange={setNote} />
+      <SpokenBox place="answer" aria-label="answer" value={answer} readOnly={readOnly} onChange={setAnswer} language="en-GB" onRecorded={(recording) => recorded.push(recording)} />
+      <DictatedBox place="note" aria-label="note" value={note} disabled={readOnly} onChange={setNote} />
     </>
   );
 }
@@ -208,4 +212,56 @@ test("the microphone never stays open without its Stop button: what was said is 
   await say(2);
   await act(async () => unmount());
   expect(puts()).toHaveLength(2);
+});
+
+test("no box keeps the microphone once it takes no answer: it stops, and what was said reaches it", async () => {
+  const { say } = server();
+  const { rerender } = render(shown(<Boxes />));
+  for (const [at, name, text] of [[0, "answer", "Well, I missed it."], [1, "note", "I missed it."]] as const) {
+    await press("Start voice input", at);
+    await say(2);
+    await act(async () => rerender(shown(<Boxes readOnly />)));
+    expect(box(name).value).toBe(text);
+    rerender(shown(<Boxes />));
+  }
+});
+
+test("a part's answer that was being said as the computer went is its answer; said as the part closed, it is kept and not used", async () => {
+  let can = true;
+  const { say, kept } = server(() => (can ? heard : null));
+  const [said] = parseWork({ parts: [{ id: "a", input: "speech", ask: "Say it" }] }).parts;
+  let answer = said;
+  const part = (readOnly: boolean, closed = false) =>
+    shown(
+      <ExerciseContext value={{ closed, detail: { exercise: { id: "talk" }, reports: [], submission: null, targetLanguage: "en" } } as unknown as ExerciseScreen}>
+        <MemoryRouter>
+          <SpeechPart part={answer} typing={null} over={closed} readOnly={readOnly} onChange={(change: (part: Part) => Part) => !closed && !!(answer = change(answer))} />
+        </MemoryRouter>
+      </ExerciseContext>,
+    );
+  const { rerender } = render(part(false));
+  await press("Record");
+  await say(2);
+  rerender(part(true));
+  await press("Stop");
+  expect(answer).toMatchObject({ final: "I missed it.", takes: 1 });
+  expect(kept.size).toBe(0);
+
+  // Nobody hears the next one yet: it is saved, which is not that nothing was understood.
+  can = false;
+  rerender(part(false));
+  await press("Say it again");
+  await say(2);
+  await press("Stop");
+  rerender(part(true));
+  screen.getByText(/saved, and not written down yet/);
+  expect(screen.queryByText(/I understood nothing/)).toBeNull();
+
+  can = true;
+  rerender(part(false));
+  await press("Say it again");
+  await say(2);
+  await act(async () => rerender(part(true, true)));
+  expect(answer.final).toBe("");
+  expect(kept.size).toBe(2);
 });

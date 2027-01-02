@@ -13,31 +13,36 @@ import { useMicrophone } from "./useMicrophone";
 /** After what was written, whatever was typed meanwhile included. */
 export const joinSpoken = (before: string, said: string) => (before && !/\s$/.test(before) ? `${before} ${said}` : before + said);
 
-function useDictation(place: string, value: string, onChange: (text: string) => void, language: string) {
+/** `false`: it was not taken, and what was said waits. */
+type OnChange = (text: string) => void | boolean;
+
+function useDictation(place: string, value: string, onChange: OnChange, language: string, off?: boolean) {
   const { t } = useTranslation("settings");
   const latest = useLatest({ value, onChange });
   return useMicrophone({
     place,
     language,
     dictation: true,
+    off,
     onHeard: ({ heard }) => {
       const said = heard.text.trim();
       if (!said) return t("dictation.error.no-speech");
       const { value, onChange } = latest.current;
-      onChange(joinSpoken(value, said));
+      return onChange(joinSpoken(value, said));
     },
   });
 }
 
 /** A box for the student's own words, typed or said in their language. `place`: the microphone's. */
 export function DictatedBox(
-  props: Omit<ComponentProps<typeof TextBox>, "value" | "onChange"> & { place: string; value: string; onChange: (text: string) => void },
+  props: Omit<ComponentProps<typeof TextBox>, "value" | "onChange"> & { place: string; value: string; onChange: OnChange },
 ) {
   const { place, value, onChange, ...rest } = props;
   const { i18n } = useTranslation();
-  const mic = useDictation(place, value, onChange, i18n.language);
+  const off = rest.readOnly || rest.disabled;
+  const mic = useDictation(place, value, onChange, i18n.language, off);
   const box = <TextBox {...rest} value={value} onChange={(event) => onChange(event.target.value)} />;
-  return rest.readOnly || rest.disabled ? box : <WithMic mic={mic}>{box}</WithMic>;
+  return off ? box : <WithMic mic={mic}>{box}</WithMic>;
 }
 
 const primary = (tag: string) => tag.split("-")[0];
@@ -55,7 +60,7 @@ export function useChatDictation(place: string, value: string, onChange: (text: 
   const key = `studyaid.dictation.${target ?? ""}`;
   const [chosen, setChosen] = useState(() => localStorage.getItem(key));
   const language = [chosen, i18n.language].map((tag) => choices.find(({ value }) => value === tag)?.value).find(Boolean) ?? choices[0].value;
-  const mic = useDictation(place, value, onChange, language);
+  const mic = useDictation(place, value, onChange, language, disabled);
   return {
     button: (
       <>
@@ -69,7 +74,7 @@ export function useChatDictation(place: string, value: string, onChange: (text: 
             setChosen(language);
           }}
         />
-        <MicButton mic={mic} disabled={disabled} />
+        <MicButton mic={mic} />
       </>
     ),
     listening: mic.state === "listening",

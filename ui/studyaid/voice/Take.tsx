@@ -42,7 +42,8 @@ export function Take(props: {
   /** BCP-47. */
   language: string;
   said: Said | null;
-  onSaid: (said: Said) => void;
+  /** `false`: it was not taken, and waits. */
+  onSaid: (said: Said) => unknown;
   /** The server has what was said, and nobody could hear it yet: it is no take. */
   onKept?: (recording: string) => void;
   /** It is only to read. */
@@ -61,25 +62,20 @@ export function Take(props: {
     place: props.place,
     language,
     instead: true,
-    onHeard: ({ recording, seconds, heard, path }) => props.onSaid({ recording, seconds, path, text: heard.text.trim(), takes: (said?.takes ?? 0) + 1 }),
+    off: readOnly,
+    onHeard: ({ recording, seconds, heard, path }) => props.onSaid({ recording, seconds, path, text: heard.text.trim(), takes: (said?.takes ?? 0) + 1 }) !== false,
     onKept: props.onKept,
   });
-  const { state, problem, stop } = mic;
+  const { state, problem } = mic;
   const place = useRef<HTMLDivElement>(null);
   const meter = mic.meter;
   useEffect(() => {
     meter(place.current);
   }, [meter]);
-  // Never open where its Stop button is not: it became only to read, or its tab is not the one on screen.
-  useEffect(() => {
-    if (readOnly) stop();
-    if (readOnly || state !== "listening") return;
-    const shown = new ResizeObserver(([{ contentRect }]) => contentRect.width === 0 && stop());
-    shown.observe(place.current!);
-    return () => shown.disconnect();
-  }, [readOnly, state, stop]);
   const listening = state === "listening";
   const idle = state === "idle";
+  /** What was said last waits to be heard: nothing is known of it yet. */
+  const waits = !!problem?.retry && !said?.text;
   const left = MOST_TAKES - (said?.takes ?? 0);
 
   const box = useRef<HTMLDivElement>(null);
@@ -94,7 +90,7 @@ export function Take(props: {
   const without = !readOnly && !listening && (hears === "missing" || hears === "coming") && hears;
   return (
     <div ref={place} className="take">
-      {said && idle && (
+      {said && idle && !waits && (
         <div ref={box} tabIndex={-1} role="status" className="take-said rise" key={said.takes}>
           {said.text ? (
             <>

@@ -51,6 +51,7 @@ export function SpokenBox(
   const mic = useMicrophone({
     place,
     language,
+    off: readOnly,
     onHeard: ({ recording, seconds, heard, path }) => {
       const { value, onChange, onRecorded } = latest.current;
       onRecorded(recording, seconds);

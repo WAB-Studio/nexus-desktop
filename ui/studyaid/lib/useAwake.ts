@@ -5,7 +5,7 @@ const FORGOTTEN_MS = 10 * 60_000;
 
 /** Keeps the screen on while `on`: a phone that goes off takes the microphone with it. `since`: changes with each thing that
  * happens, and from the last one it waits some minutes. */
-export function useAwake(on: boolean, since: unknown) {
+export function useAwake(on: boolean, since?: unknown) {
   useEffect(() => {
     if (!on) return;
     let lock: Promise<WakeLockSentinel | null> | undefined;

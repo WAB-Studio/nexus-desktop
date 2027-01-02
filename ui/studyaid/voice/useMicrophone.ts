@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Heard } from "studyaid-client/recordings";
 import { api } from "../data/client";
+import { useConnected } from "../data/connection";
 import { failure } from "../data/server";
 import i18n from "../i18n";
+import { useAwake } from "../lib/useAwake";
 import { useLatest } from "../lib/useLatest";
 import { platform, type Failure, type Recording } from "../platform";
 import { heardIn, playbackOf, record, used, useWaiting, wait } from "./recording";
@@ -20,10 +22,12 @@ export interface Microphone {
   seconds: number;
   /** It had as much as it takes, and ended by itself. */
   full: boolean;
+  /** It takes no answer now. */
+  off: boolean;
   start: () => void;
   /** Ends it: what was heard goes to its box. */
   stop: () => void;
-  /** Of what shows how loud it is: it gets `--level`, 0 to 1. */
+  /** Of what has its Stop button, and shows how loud it is: it gets `--level`, 0 to 1. */
   meter: (element: HTMLElement | null) => void;
 }
 
@@ -66,12 +70,17 @@ export function useMicrophone(options: {
   dictation?: boolean;
   /** What is said takes the place of what was said before, which is not wanted any more. */
   instead?: boolean;
-  /** Its words go where they go. Answers what to tell the student when they are no use. */
-  onHeard: (spoken: Spoken) => string | void;
+  /** Its box takes no answer now, as with no computer to hear it. */
+  off?: boolean;
+  /** Its words go where they go. Answers what to tell the student when they are no use, or `false` when they were not taken:
+   * what was said waits. */
+  onHeard: (spoken: Spoken) => string | boolean | void;
   /** The server has it, and nobody could hear it yet. */
   onKept?: (recording: string) => void;
 }): Microphone {
   const { place } = options;
+  const connected = useConnected();
+  const off = !!options.off || !connected;
   const [state, setState] = useState<Microphone["state"]>("idle");
   const [problem, setProblem] = useState<Microphone["problem"]>(null);
   const [seconds, setSeconds] = useState(0);
@@ -95,9 +104,10 @@ export function useMicrophone(options: {
         const heard = await heardIn(recording);
         const { onHeard, onKept, instead } = latest.current;
         if (heard) {
-          const useless = onHeard({ recording: id, seconds, heard, path: playbackOf(id) });
-          if (useless) setProblem({ text: useless });
-          await used(recording, instead).catch(() => {});
+          const answer = onHeard({ recording: id, seconds, heard, path: playbackOf(id) });
+          if (typeof answer === "string") setProblem({ text: answer });
+          if (answer === false) wait(recording);
+          else await used(recording, instead).catch(() => {});
         } else {
           wait(recording);
           onKept?.(id);
@@ -172,6 +182,15 @@ export function useMicrophone(options: {
   const stop = useCallback(() => void finishing.current?.(), []);
   // Left while it records: what was said is still the student's.
   useEffect(() => stop, [stop]);
+  // Nor is it ever open where its Stop button is not: it takes no answer any more, or its tab is not the one on screen.
+  useEffect(() => {
+    if (off) stop();
+    if (off || state !== "listening" || !level.current) return;
+    const shown = new ResizeObserver(() => !level.current?.offsetWidth && stop());
+    shown.observe(level.current);
+    return () => shown.disconnect();
+  }, [off, state, stop]);
+  useAwake(state === "listening");
 
   const left = state === "idle" ? waiting : undefined;
   useEffect(() => {
@@ -197,6 +216,7 @@ export function useMicrophone(options: {
         : null),
     seconds,
     full,
+    off,
     start: () => void start(),
     stop,
     meter: useCallback((element) => void (level.current = element), []),
