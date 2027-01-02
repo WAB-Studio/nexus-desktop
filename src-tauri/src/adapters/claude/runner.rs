@@ -30,7 +30,7 @@ const ANSWER: Duration = Duration::from_secs(30);
 /// How long Claude Code may take to say who is signed in.
 const WHOSE: Duration = Duration::from_secs(15);
 /// The server's `ClaudeOf`: nobody is signed in, or it does not say.
-const NOBODY: &str = "nobody";
+pub const NOBODY: &str = "nobody";
 const UNKNOWN: &str = "unknown";
 
 /// Where a task calls Nexus back (`adapters::studyaid::proxy`).

@@ -1,6 +1,8 @@
 //! RNF-05, RNF-09, RNF-11: a fake run whose errors carry amounts, a note's text, keys, an OAuth code and emails
 //! leaves none of them in the log. The logger formats like the log file (`logging::redact`) and keeps the lines.
 
+#![allow(clippy::disallowed_methods)]
+
 mod common;
 
 use std::sync::{Arc, Mutex};

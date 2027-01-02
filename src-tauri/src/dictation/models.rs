@@ -9,6 +9,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, EventTarget, Manager};
 
 use super::{DICTATION_CHANGED, Dictation, DictationError, Phase, Update};
+use crate::adapters::wait;
 use crate::adapters::whisper::model::{self, WhisperModel};
 use crate::commands::modules::Registry;
 use crate::core::consent;
@@ -77,7 +78,7 @@ pub fn download_model(app: &AppHandle, model: WhisperModel) {
     thread::spawn(move || {
         let dictation = app.state::<Dictation>();
         let progress = |percent| tell(&app, Update::Downloading { percent });
-        let result = tauri::async_runtime::block_on(model::download(
+        let result = wait(model::download(
             model,
             &dictation.models_dir,
             progress,

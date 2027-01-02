@@ -26,7 +26,7 @@ function open(section: string, claudeAutoUpdate = true) {
       if (cmd === "claude_code") return new Promise((answer) => setTimeout(() => answer(code(null)), 20));
       if (cmd === "local_mcp") return { url: "", key: "" };
       if (cmd === "rules_files") return [];
-      if (cmd === "check_update") return { version: null, installFailed: false, diskFull: false };
+      if (cmd === "check_update") return { version: null, failure: null };
     },
     { shouldMockEvents: true },
   );

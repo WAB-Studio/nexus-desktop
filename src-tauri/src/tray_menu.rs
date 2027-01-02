@@ -15,7 +15,6 @@ use tauri::{
 use crate::core::background::JobState;
 use crate::i18n::text;
 use crate::settings::SettingsState;
-use crate::updater::Waits;
 use crate::{bar, tray, updater};
 
 pub const LABEL: &str = "tray-menu";
@@ -51,8 +50,8 @@ pub struct TrayMenuView {
     focus: bool,
     /// RF-24: TimeLog's lines.
     lines: Vec<String>,
-    /// An update to install, and what it waits for (RF-28, RF-34).
-    update: Option<(String, Option<Waits>)>,
+    /// An update ready to install, and whether it waits for what is under way (RNF-14).
+    update: Option<(String, bool)>,
 }
 
 pub fn view(app: &AppHandle) -> TrayMenuView {
@@ -71,7 +70,7 @@ pub fn view(app: &AppHandle) -> TrayMenuView {
         muted: state.muted,
         focus: crate::modules::focus::runtime::is_on(app),
         lines: state.lines,
-        update: updater::pending(app, state.recording),
+        update: updater::ready(app).map(|version| (version, updater::under_way(app).is_some())),
     }
 }
 

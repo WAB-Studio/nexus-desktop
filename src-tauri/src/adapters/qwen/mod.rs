@@ -25,6 +25,7 @@ use crate::adapters::download::{self, Running};
 use crate::adapters::local_server::LocalServer;
 use crate::adapters::resident::Resident;
 use crate::adapters::speaking::{Clip, Engine, SpeakError, Spoken, Turn, loud, safe};
+use crate::adapters::wait;
 use crate::ports::PortError;
 
 /// From here up a card has the 4.5 GB it needs free with Windows and a browser on it, and Qwen runs on it.
@@ -365,7 +366,7 @@ impl Qwen {
         body: &serde_json::Value,
         cut: &mut watch::Receiver<()>,
     ) -> Result<Vec<f32>, PortError> {
-        let bytes = tauri::async_runtime::block_on(async {
+        let bytes = wait(async {
             let mut request = reqwest::Client::new().post(server.url("/tts"));
             if self.on_card() {
                 request = request.timeout(REQUEST);

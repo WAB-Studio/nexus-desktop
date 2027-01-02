@@ -101,6 +101,12 @@ impl ClaudeInterpreter {
         self.offline.load(Ordering::Relaxed)
     }
 
+    /// Claude is answering: a phrase, a summary, a conversation.
+    pub fn working(&self) -> bool {
+        let slots = [&self.sidecar, &self.extractor, &self.copilot, &self.chat];
+        slots.iter().any(|slot| slot.try_lock().is_err())
+    }
+
     /// Esc in the bar: the phrase being answered stops and its reply never comes.
     pub fn cancel(&self) {
         self.cancel.notify_waiters();

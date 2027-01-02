@@ -1,3 +1,5 @@
+#![cfg_attr(test, allow(clippy::disallowed_methods))]
+
 pub mod adapters;
 pub mod core;
 pub mod log_table;
@@ -246,6 +248,7 @@ pub fn run() {
             commands::view_cache::keep_view,
             commands::updater::check_update,
             commands::updater::install_update,
+            commands::updater::update_ready,
             commands::test_mcp::test_mcp_start,
             commands::test_mcp::test_mcp_stop,
             commands::test_mcp::test_mcp_status,
@@ -343,6 +346,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         app.package_info().version,
         log_table::SESSION.as_str()
     );
+    let update = updater::look(app);
     // RF-66: a restored copy goes in place before anything reads the settings, the rules or the store.
     modules::backup::restore::apply_at_start(
         &app.path().app_data_dir()?,
@@ -404,17 +408,13 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     modules::homefund::runtime::setup(app);
     // After the notifier and the store; puts the proxy back in line with the saved switch (RF-59).
     modules::focus::runtime::setup(app)?;
-    updater::setup(app);
     claude_code::setup(app);
     // Last: a test run from before a restart comes back once everything it drives is set up.
     testing::resume(app.handle());
-    // RF-07: launched by the person, the window opens; started with Windows, Nexus stays in the tray. RF-64: but not with
-    // terms to accept, which stop everything meanwhile.
-    if !std::env::args().any(|arg| arg == settings::AUTOSTART_ARG)
-        || !settings::consented(app.handle())
-    {
-        main_window::open(app.handle());
-    }
+    // RF-07: launched by the person, the window opens, once an update had its turn (RNF-14); started with Windows, Nexus
+    // stays in the tray. RF-64: but not with terms to accept, which stop everything meanwhile.
+    let opens = !settings::stays_in_tray(std::env::args()) || !settings::consented(app.handle());
+    updater::setup(app, update, opens);
     // Its time stamp measures the start (RNF-03): the tray icon shows once setup returns.
     log::info!("ready");
     Ok(())
