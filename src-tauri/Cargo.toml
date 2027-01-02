@@ -47,6 +47,7 @@ keyring = "4"
 getrandom = "0.4"
 hound = "3.5"
 tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"] }
+tokio-util = "0.7"
 rmcp = { version = "3.13", default-features = false, features = ["reqwest", "transport-streamable-http-client-reqwest", "server", "transport-streamable-http-server"] }
 reqwest = { version = "0.13", default-features = false, features = ["json", "multipart", "rustls", "stream"] }
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs"] }

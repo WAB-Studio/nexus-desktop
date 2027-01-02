@@ -11,7 +11,7 @@ use base64::engine::general_purpose::STANDARD as BASE64;
 use hound::WavReader;
 use serde::{Deserialize, Serialize};
 use tauri::{App, AppHandle, Emitter, Manager};
-use tokio::sync::{Notify, watch};
+use tokio::sync::Notify;
 
 use super::microphone::{Microphone, Open};
 use crate::adapters::piper::Piper;
@@ -122,14 +122,14 @@ impl Voice {
                 blocking(move || said(&sounds, |turns| piper.say(turns))).await
             }
             Say::Qwen(sounds) => {
-                let mut cut = self.qwen.cuts();
+                let cut = self.qwen.cuts();
+                // Left with this.
+                let _wanted = cut.clone().drop_guard();
                 for turn in self.qwen.lacks(sounds.iter().flatten()) {
                     self.fetch_clip(backend, turn).await?;
                 }
-                // Closed with this.
-                let (_wanted, mut unwanted) = watch::channel(());
                 let qwen = self.qwen.clone();
-                let say = move || said(&sounds, |turns| qwen.say(turns, &mut cut, &mut unwanted));
+                let say = move || said(&sounds, |turns| qwen.say(turns, &cut));
                 blocking(say).await
             }
         }

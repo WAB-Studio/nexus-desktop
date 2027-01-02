@@ -19,7 +19,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use serde_json::json;
 use sha2::{Digest, Sha256};
-use tokio::sync::watch;
+use tokio_util::sync::CancellationToken;
 
 use crate::adapters::download::{self, Running};
 use crate::adapters::local_server::LocalServer;
@@ -50,8 +50,6 @@ const MOST_THREADS: usize = 3;
 /// On the card it stays between two exercises: starting again would be felt at the next word. On the processor, only from
 /// one thing to say to the next: its memory is for others.
 const IDLE: [Duration; 2] = [Duration::from_secs(60), Duration::from_secs(600)];
-/// What the model speaks.
-const LANGUAGES: [&str; 10] = ["zh", "en", "de", "it", "pt", "es", "ja", "ko", "fr", "ru"];
 /// A second of its sound, and of its frames.
 const RATE: usize = 24_000;
 const FRAMES: f64 = 12.5;
@@ -83,8 +81,8 @@ pub struct Qwen {
     full: AtomicBool,
     /// How slow the processor is for it (`pace.rs`), out of the student's way and in `full`.
     pace: [OnceLock<Option<f64>>; 2],
-    /// Changes to cut what it says on the processor, which may take minutes.
-    cuts: watch::Sender<()>,
+    /// Cancelled to cut what it says on the processor, which may take minutes; then there is another for what comes next.
+    cuts: Mutex<CancellationToken>,
 }
 
 impl Qwen {
@@ -103,7 +101,7 @@ impl Qwen {
             card: OnceLock::new(),
             full: AtomicBool::default(),
             pace: Default::default(),
-            cuts: watch::Sender::default(),
+            cuts: Mutex::default(),
         }
     }
 
@@ -216,14 +214,11 @@ impl Qwen {
         }
         // The card's driver builds its programs at the first words, whatever they are.
         let first = json!({ "input": "One.", "lang": "en", "n_predict": 8 });
-        let (_wanted, mut forever) = watch::channel(());
         let ready = self.server().with(
             |server| server.running(),
             || {
-                self.start().and_then(|server| {
-                    self.request(&server, &first, &mut self.cuts(), &mut forever)
-                        .map(|_| server)
-                })
+                self.start()
+                    .and_then(|server| self.request(&server, &first, &self.cuts()).map(|_| server))
             },
             |_| Ok(()),
         );
@@ -235,13 +230,13 @@ impl Qwen {
     /// What it says on the processor is not wanted any more.
     pub fn cut(&self) {
         if !self.on_card() {
-            self.cuts.send_replace(());
+            std::mem::take(&mut *self.cuts.lock().unwrap()).cancel();
         }
     }
 
-    /// To know of the next `cut`.
-    pub fn cuts(&self) -> watch::Receiver<()> {
-        self.cuts.subscribe()
+    /// Of something to say: cancelled by the next `cut`, or by who no longer wants it.
+    pub fn cuts(&self) -> CancellationToken {
+        self.cuts.lock().unwrap().child_token()
     }
 
     /// Its memory is free now, once what is being said ends. Blocking.
@@ -382,8 +377,7 @@ impl Qwen {
         &self,
         server: &LocalServer,
         body: &serde_json::Value,
-        cut: &mut watch::Receiver<()>,
-        unwanted: &mut watch::Receiver<()>,
+        cut: &CancellationToken,
     ) -> Result<Vec<f32>, PortError> {
         let bytes = wait(async {
             let mut request = reqwest::Client::new().post(server.url("/tts"));
@@ -396,9 +390,7 @@ impl Qwen {
             };
             tokio::select! {
                 said = said => Some(said),
-                _ = cut.changed() => None,
-                // Whoever wanted it has gone.
-                _ = unwanted.changed() => None,
+                () = cut.cancelled() => None,
             }
         });
         let bytes = bytes.ok_or_else(|| PortError::Unavailable("it was cut".into()))?;
@@ -416,8 +408,7 @@ impl Qwen {
         &self,
         server: &LocalServer,
         spoken: &QwenTurn,
-        cut: &mut watch::Receiver<()>,
-        unwanted: &mut watch::Receiver<()>,
+        cut: &CancellationToken,
     ) -> Result<Vec<f32>, PortError> {
         let clip = fs::read(self.clip(spoken));
         let clip = clip.map_err(|e| PortError::Unavailable(format!("a voice's clip: {e}")))?;
@@ -436,12 +427,12 @@ impl Qwen {
             let ran_on = |said: &[f32]| {
                 said.len() as f64 >= (f64::from(frames) - 1.0) / FRAMES * RATE as f64
             };
-            let mut said = self.request(server, &body, cut, unwanted)?;
+            let mut said = self.request(server, &body, cut)?;
             if ran_on(&said) {
                 // At the model's own temperature: at 0 it would say the same again.
                 body["seed"] = (SEED + 1).into();
                 body.as_object_mut().map(|body| body.remove("temperature"));
-                said = self.request(server, &body, cut, unwanted)?;
+                said = self.request(server, &body, cut)?;
             }
             if ran_on(&said) {
                 return Err(PortError::Unavailable("it did not find the end".into()));
@@ -463,29 +454,22 @@ impl Drop for Qwen {
 }
 
 impl Qwen {
-    /// Each turn's sound, unless it is cut; `unwanted` changes, or is closed, when nobody wants it any more. Blocking.
-    pub fn say(
-        &self,
-        turns: &[QwenTurn],
-        cut: &mut watch::Receiver<()>,
-        unwanted: &mut watch::Receiver<()>,
-    ) -> Result<Vec<Clip>, PortError> {
+    /// Each turn's sound, unless it is cut. Blocking.
+    pub fn say(&self, turns: &[QwenTurn], cut: &CancellationToken) -> Result<Vec<Clip>, PortError> {
         if let Some(turn) = self.lacks(turns.iter()).first() {
             let why = format!("the clip of {} is not here", turn.voice);
             return Err(PortError::Unavailable(why));
         }
-        let since = [cut.clone(), unwanted.clone()];
-        let over = || since.iter().any(|one| one.has_changed().unwrap_or(true));
         let clips = self.server().with(
             LocalServer::running,
-            || match over() {
+            || match cut.is_cancelled() {
                 // It must not start again: its folder may be being deleted.
                 true => Err(PortError::Unavailable("it was cut".into())),
                 false => self.start(),
             },
             |server| {
                 let clip = |turn| {
-                    let samples = self.samples(server, turn, cut, unwanted)?;
+                    let samples = self.samples(server, turn, cut)?;
                     let rate = RATE;
                     Ok(Clip { rate, samples })
                 };
@@ -668,15 +652,11 @@ mod tests {
         let nowhere = std::env::temp_dir().join("nexus-no-qwen");
         let qwen = Qwen::new(nowhere.clone(), nowhere);
         qwen.card.set(false).unwrap();
-        let (_wanted, mut wanted) = watch::channel(());
-        let mut why = |cut: &mut watch::Receiver<()>| {
-            let said = qwen.say(&[], cut, &mut wanted);
-            said.unwrap_err().to_string()
-        };
-        let mut cut = qwen.cuts();
-        assert!(why(&mut cut).contains("did not start"));
+        let cut = qwen.cuts();
+        let why = || qwen.say(&[], &cut).unwrap_err().to_string();
+        assert!(why().contains("did not start"));
         qwen.cut();
-        assert!(why(&mut cut).contains("it was cut"));
+        assert!(why().contains("it was cut"));
     }
 
     /// RF-35: on a PC with two cards it runs on the one whose memory was measured, and on none when it can't.

@@ -3565,6 +3565,7 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "tokio-tungstenite",
+ "tokio-util",
  "tract-onnx",
  "uiautomation",
  "unicode-normalization",

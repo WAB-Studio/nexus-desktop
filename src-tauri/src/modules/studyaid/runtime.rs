@@ -122,9 +122,8 @@ fn tell(app: &AppHandle, heard: Heard) {
     if let Err(e) = sent {
         log::warn!("studyAid's news not sent to the window: {e}");
     }
-    match heard {
-        Heard::Link(Link::Up { .. }) => saves::back(app),
-        _ => {}
+    if let Heard::Link(Link::Up { .. }) = heard {
+        saves::back(app);
     }
 }
 

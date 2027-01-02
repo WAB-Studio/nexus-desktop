@@ -19,7 +19,6 @@ use nexus_lib::ports::speech::{Heard, Hearing, Listener, Speech, Word};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use tauri::async_runtime::block_on;
-use tokio::sync::watch;
 
 use crate::common::temp_store;
 
@@ -182,8 +181,7 @@ fn qwen_says_it() {
     let progress = |percent| print!("{percent}% ");
     block_on(pack::download(&qwen.dir, progress, &Default::default())).unwrap();
     assert!(qwen.ready() && pack::size_mb(&qwen.dir) == 0);
-    let (_wanted, wanted) = watch::channel(());
-    let say = |turns: &[QwenTurn]| qwen.say(turns, &mut qwen.cuts(), &mut wanted.clone());
+    let say = |turns: &[QwenTurn]| qwen.say(turns, &qwen.cuts());
     say_all(&dir, say);
     qwen.rest();
     let started = Instant::now();

@@ -36,7 +36,7 @@ export function SpeechPart({ part, onChange, readOnly }: PartProps) {
           setPath(path);
           onChange((part) => ({ ...part, recordings: [recording], takes, final: text }));
         }}
-        // Sent before it is heard, it is graded by its recording.
+        // The work is not sent until it is heard.
         onKept={(recording) => !readOnly && onChange((part) => ({ ...part, recordings: [recording], final: "" }))}
       >
         {practice && (takes > 0 || closed) && <Model part={part.id} onHeard={() => setHeard(true)} />}

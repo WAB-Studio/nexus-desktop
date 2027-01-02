@@ -3,53 +3,46 @@
 //! kind: the runner's an agent's task, and the voice's what is to say and to hear.
 
 mod agent;
+mod server;
+mod sound;
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use base64::Engine;
-use base64::engine::general_purpose::STANDARD as BASE64;
-use serde::de::{DeserializeOwned, IgnoredAny};
+use serde::de::IgnoredAny;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::{App, AppHandle, Manager, Runtime};
 use tokio::sync::{Mutex as Turn, OnceCell, watch};
 use tokio::task::JoinSet;
-use tokio::time::{Instant, sleep};
+use tokio::time::Instant;
 use uuid::Uuid;
 
+use self::server::passes;
 use super::voice::{self, Abilities, Hear, Say, Voice};
 use super::{draw, runtime};
 use crate::adapters::claude::runner::{NOBODY, Runner, stopped};
 use crate::adapters::piper::voices::Voice as PiperVoice;
 use crate::adapters::studyaid::proxy::{Draw, Proxy};
-use crate::adapters::studyaid::{Backend, StudyAidError, Verb};
+use crate::adapters::studyaid::{Backend, StudyAidError};
 use crate::adapters::windows::pc;
 use crate::core::background::{BackgroundJobs, Job};
-use crate::ports::{PortError, SecretStore};
+use crate::ports::SecretStore;
 use crate::{adapters, updater};
 
-/// The server's `COMPUTER_HEADER`.
-const COMPUTER_HEADER: &str = "x-studyaid-computer";
 /// Where this installation's id is.
 const ID: &str = "studyaid.computer";
 /// More than the server holds a question (`HOLD_MS`): past it the connection is dead, as when the PC changed network.
 const HELD: Duration = Duration::from_secs(40);
-/// An item or a result may carry documents and images.
-const UPLOAD: Duration = Duration::from_secs(3 * 60);
 const FIRST_RETRY: Duration = Duration::from_secs(1);
 const MAX_RETRY: Duration = Duration::from_secs(10);
 /// Only an update or another account helps: asked now and then.
 const SETTLED_RETRY: Duration = Duration::from_secs(60);
-/// Past it the server has cut whatever this PC had (`LEASE_MS`).
-const LEASE: Duration = Duration::from_secs(10 * 60);
 /// How old what is known of whose Claude this is may be: to ask for work, and to fetch it.
 const KNOWN: Duration = Duration::from_secs(30 * 60);
 const JUST_READ: Duration = Duration::from_secs(5);
-const CODE: Duration = Duration::from_secs(15);
-const GOODBYE: Duration = Duration::from_secs(2);
 
 /// A flow that depends on this PC.
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -403,43 +396,6 @@ impl Worker {
         Some(())
     }
 
-    /// What came of anything but an agent's task: nothing, when this PC cannot.
-    async fn sound(&self, item: Item) -> Value {
-        let told = |what: &str, error: PortError| {
-            log::info!("studyAid: this PC did not {what} it: {error}");
-        };
-        match item {
-            Item::Say(say) => {
-                let said = self.voice.say(&self.backend, say).await;
-                let sounds = said.map_err(|e| told("say", e)).ok();
-                let sounds = sounds.map(|sounds| {
-                    let sounds = sounds.iter().map(|sound| BASE64.encode(sound));
-                    sounds.collect::<Vec<_>>()
-                });
-                json!({ "kind": "say", "sounds": sounds })
-            }
-            Item::Hear(block) => {
-                let heard = self.voice.hear(block).await;
-                json!({ "kind": "hear", "heard": heard.map_err(|e| told("hear", e)).ok() })
-            }
-            Item::Agent { .. } => unreachable!("it is the runner's"),
-            Item::Prepare { what } => {
-                let ready = match what {
-                    Kind::Say => self.voice.prepare_to_say().await,
-                    Kind::Hear => self.voice.prepare_to_hear().await,
-                    _ => {
-                        self.whose(Duration::ZERO).await;
-                        Ok(())
-                    }
-                };
-                if let Err(e) = ready {
-                    told("prepare", e);
-                }
-                json!({ "kind": "prepare" })
-            }
-        }
-    }
-
     /// Whose Claude this is, read again when what is known is older than `at_most`.
     async fn whose(&self, at_most: Duration) -> String {
         let mut known = self.claude.lock().await;
@@ -452,85 +408,6 @@ impl Worker {
         *known = Some((claude.clone(), Instant::now()));
         claude
     }
-
-    /// Tells the server something of an item until it answers; `None` when it no longer wants it, or cannot any more.
-    async fn ask<T: DeserializeOwned>(&self, id: &str, what: &str, body: &Value) -> Option<T> {
-        let (started, mut wait) = (Instant::now(), FIRST_RETRY);
-        loop {
-            match self.post(&format!("{id}/{what}"), body, UPLOAD).await {
-                Ok(answer) => return Some(answer),
-                Err(e) if !passes(&e) || started.elapsed() > LEASE => {
-                    log::info!("studyAid: {what} of item {id} not taken: {e}");
-                    return None;
-                }
-                Err(_) => sleep(wait).await,
-            }
-            wait = (wait * 2).min(MAX_RETRY);
-        }
-    }
-
-    async fn post<T: DeserializeOwned>(
-        &self,
-        what: &str,
-        body: &Value,
-        limit: Duration,
-    ) -> Result<T, StudyAidError> {
-        self.request(Verb::Post, what, Some(body), limit).await
-    }
-
-    async fn request<T: DeserializeOwned>(
-        &self,
-        verb: Verb,
-        what: &str,
-        body: Option<&Value>,
-        limit: Duration,
-    ) -> Result<T, StudyAidError> {
-        self.as_computer(verb, &format!("/api/work/{what}"), body, limit)
-            .await
-    }
-
-    /// What the server answers only to a computer.
-    async fn as_computer<T: DeserializeOwned>(
-        &self,
-        verb: Verb,
-        path: &str,
-        body: Option<&Value>,
-        limit: Duration,
-    ) -> Result<T, StudyAidError> {
-        let fill = |request: reqwest::RequestBuilder| {
-            let request = request
-                .timeout(limit)
-                .header(COMPUTER_HEADER, self.id.lock().unwrap().to_string());
-            match body {
-                Some(body) => request.json(body),
-                None => request,
-            }
-        };
-        let answer = self.backend.whole(verb.into(), path, fill).await?;
-        let text = answer.accepted()?.json_text()?;
-        serde_json::from_str(&text).map_err(|_| StudyAidError::Failed)
-    }
-
-    /// A code that lends this PC (`LendingCode`).
-    pub async fn lending_code(&self) -> Result<Value, StudyAidError> {
-        self.as_computer(Verb::Post, "/api/lending/code", None, CODE)
-            .await
-    }
-
-    /// Goodbye: what it had is given up at once, instead of a minute and a half later.
-    pub async fn leave(&self) {
-        self.leaving.store(true, Ordering::SeqCst);
-        let gone = self.request::<IgnoredAny>(Verb::Delete, "computer", None, GOODBYE);
-        if let Err(e) = gone.await {
-            log::info!("studyAid: no goodbye: {e}");
-        }
-    }
-}
-
-/// Whether asking again may help: the network or a deploy, and not what the server refuses.
-fn passes(error: &StudyAidError) -> bool {
-    use StudyAidError::{Failed, Restarting, Unreachable};
-    matches!(error, Unreachable | Restarting | Failed)
 }
 
 /// What the student loses, or waits for longer, if Nexus ends now.
