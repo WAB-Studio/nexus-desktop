@@ -1,17 +1,16 @@
 // The exercise's conversation with the person another agent plays: beside the work, in its card, or as the whole work, in its
 // tab. It is spoken: each turn is a take, sent as it was understood; the other's lines are said in the app's voice.
-import speakerIcon from "@fluentui/svg-icons/icons/speaker_2_16_regular.svg?raw";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ConversationPhrase } from "studyaid-client/conversation";
 import { Button } from "../../../common/Button";
 import { Disclosure } from "../../../common/Disclosure";
-import { Icon } from "../../../common/Icon";
 import { useKept } from "../../../common/kept";
 import { LoadError } from "../../../common/LoadError";
 import { Skeleton } from "../../../common/Skeleton";
 import { Bubble, ChatLog, ChatNote } from "../../chat/Chat";
 import { ActionError } from "../../common/ActionError";
+import { Listen } from "../../common/Listen";
 import { sayWord } from "../../voice/sound";
 import { isEnough, spokenOf, Take, type Said } from "../../voice/Take";
 import { VoiceNote } from "../../voice/VoiceNote";
@@ -73,18 +72,13 @@ function Help({ phrases, language }: { phrases: ConversationPhrase[]; language: 
     <Disclosure className="talk-help" summary={t("speak.help")}>
       <p className="talk-quiet">{t("speak.helpHint")}</p>
       <ul>
-        {phrases.map(({ text, means }) => {
-          const listen = t("figure.play", { word: text });
-          return (
-            <li key={text}>
-              <Button className="button button-small button-icon button-ghost" aria-label={listen} title={listen} onClick={() => void sayWord(text, language)}>
-                <Icon svg={speakerIcon} small />
-              </Button>
-              <span lang={language}>{text}</span>
-              <span className="talk-quiet">{means}</span>
-            </li>
-          );
-        })}
+        {phrases.map(({ text, means }) => (
+          <li key={text}>
+            <Listen className="button button-small button-icon button-ghost" label={t("figure.play", { word: text })} play={() => sayWord(text, language)} />
+            <span lang={language}>{text}</span>
+            <span className="talk-quiet">{means}</span>
+          </li>
+        ))}
       </ul>
     </Disclosure>
   );

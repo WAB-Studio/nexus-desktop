@@ -1,8 +1,6 @@
-import speakerIcon from "@fluentui/svg-icons/icons/speaker_2_16_regular.svg?raw";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "../../../common/Button";
-import { Icon } from "../../../common/Icon";
+import { Listen } from "../../common/Listen";
 import { api, media } from "../../data/client";
 import { saySystem } from "../../lib/systemVoice";
 import { isStopped, playSound } from "../../voice/sound";
@@ -70,10 +68,9 @@ function Model({ part, onHeard }: { part: string; onHeard: () => void }) {
   };
   return (
     <>
-      <Button className="button button-small" onClick={() => void play()}>
-        <Icon svg={speakerIcon} small />
+      <Listen className="button button-small" play={play}>
         {t("take.model")}
-      </Button>
+      </Listen>
       {problem && (
         <p role="alert" className="part-bad">
           {problem}

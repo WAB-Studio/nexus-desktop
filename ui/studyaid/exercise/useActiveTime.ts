@@ -25,7 +25,7 @@ export function useActiveTime(exerciseId: string, counting: boolean, recorded: n
     const listening = onActiveTime((time) => {
       if (time.exerciseId !== exerciseId) return;
       setTime(time);
-      // Coming back to the exercise opens it where the student works once they worked in it.
+      // Coming back to the exercise finds its time as it was.
       queries.setQueryData<ExerciseDetail>(keys.exercise(exerciseId), (detail) => detail && { ...detail, activeSeconds: Math.floor(time.seconds) });
     });
     return () => {

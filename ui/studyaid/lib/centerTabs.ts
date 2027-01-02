@@ -17,6 +17,9 @@ export interface CenterTabs {
   active: TabKey;
 }
 
+/** As an exercise opens until the student has answered something of it. */
+export const START: CenterTabs = { files: [], active: "start-here" };
+
 export const fileKey = (f: OpenFile): TabKey => `${f.source}:${f.path}`;
 
 /** Only on screen once the solution is open. A tab this version doesn't know is not. */
@@ -28,11 +31,12 @@ export const shownTabs = (view: View, solutionOpen: boolean) => view.filter((tab
 /** The one that appears with the solution; none with an editor, which opens its files. */
 export const solutionTab = (view: View) => view.find(isAfterSolution);
 
-/** A tab of `view` that is always on screen (not the editor, which is its files, nor one shown after the solution). */
-const isFixedTab = (view: View, key: TabKey): key is Tab => key !== "editor" && view.includes(key as Tab) && !isAfterSolution(key);
-
-/** Where the student works: the first fixed tab after "Start here". */
-export const mainTab = (view: View): Tab => view.find((t) => t !== "start-here" && isFixedTab(view, t)) ?? "start-here";
+/** Where the student works: the file they had open or, with none, the first of the exercise; without an editor, the first
+ * tab after "Start here" that is always on screen. */
+export function toWork(tabs: CenterTabs, view: View, existing: readonly string[]): CenterTabs {
+  const file = activeFile(tabs) ?? tabs.files[0] ?? (existing[0] && { source: "exercise", path: existing[0] });
+  return file ? openTab(tabs, file) : { ...tabs, active: view.find((tab) => !["start-here", "editor"].includes(tab) && !isAfterSolution(tab)) ?? "start-here" };
+}
 
 export function activeFile(tabs: CenterTabs): OpenFile | null {
   return tabs.files.find((f) => fileKey(f) === tabs.active) ?? null;
@@ -70,18 +74,10 @@ export function moveTab(tabs: CenterTabs, from: TabKey, to: TabKey): CenterTabs 
 }
 
 /**
- * Rebuilds saved tabs for `view`, keeping only exercise files that still exist
- * (solution files and the tabs shown after the solution are not loaded after a
- * reload). Falls back to `fallback` when nothing was saved or it is unreadable.
+ * The files saved as open that still exist (the solution's are not loaded after a
+ * reload), with the one that was on screen. None when nothing was saved or it is unreadable.
  */
-export function restoreTabs(saved: unknown, view: View, existing: ReadonlySet<string>, fallback: CenterTabs): CenterTabs {
-  const s = saved as Partial<CenterTabs> | null;
-  if (!s || !Array.isArray(s.files) || typeof s.active !== "string") {
-    return { ...fallback, files: fallback.files.filter((f) => existing.has(f.path)) };
-  }
-  const files = view.includes("editor")
-    ? s.files.filter((f): f is OpenFile => f?.source === "exercise" && typeof f.path === "string" && existing.has(f.path))
-    : [];
-  const restored = { files, active: s.active };
-  return isFixedTab(view, s.active) || activeFile(restored) ? restored : { files, active: fallback.active };
+export function restoreTabs(saved: unknown, existing: readonly string[]): CenterTabs {
+  const { files, active = START.active } = (saved ?? START) as CenterTabs;
+  return { files: Array.isArray(files) ? files.filter((f) => f?.source === "exercise" && existing.includes(f.path)) : [], active };
 }

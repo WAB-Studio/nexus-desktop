@@ -49,7 +49,7 @@ export function Screen({ detail }: { detail: ExerciseDetail }) {
   const root = useRef<HTMLDivElement>(null);
 
   const start = useStart(id, status === "pending");
-  const { center, showSolution } = useCenter(detail, view);
+  const { center, showSolution } = useCenter(id, view, learn.attempted);
   const unsaved = useUnsavedFiles(id);
   useAttempt(detail, unsaved);
   const { flush, prepareTurn, addImage } = useTurnExtras(id);
@@ -190,8 +190,8 @@ function useTurnExtras(exerciseId: string) {
   return { flush, prepareTurn, addImage };
 }
 
-/** The first answer saved in the work is an attempt, and an attempt lets the lesson be opened again: asked for as it is
- * saved. */
+/** The first answer saved is an attempt: from then on the lesson can be opened again and the exercise opens where the
+ * student works. Asked for as it is saved. */
 function useAttempt({ exercise, learn }: ExerciseDetail, unsaved: { path: string }[]) {
   const queries = useQueryClient();
   const waiting = useRef(unsaved);
@@ -199,8 +199,7 @@ function useAttempt({ exercise, learn }: ExerciseDetail, unsaved: { path: string
   useEffect(() => {
     const saved = waiting.current.some(({ path }) => !unsaved.some((file) => file.path === path));
     waiting.current = unsaved;
-    const { explanation, attempted } = latest.current;
-    if (!saved || explanation !== "hidden" || attempted) return;
+    if (!saved || latest.current.attempted) return;
     // Without an answer, the next time the exercise is asked for brings it.
     api.learn(exercise.id).then(
       (learn) => queries.setQueryData<ExerciseDetail>(keys.exercise(exercise.id), (detail) => detail && { ...detail, learn }),

@@ -16,7 +16,8 @@ export function useConversation() {
   const { id } = detail.exercise;
   const queries = useQueryClient();
   const queryKey = keys.conversation(id);
-  const refresh = () => queries.invalidateQueries({ queryKey });
+  // The exercise too: what was said is an answer.
+  const refresh = () => Promise.all([queryKey, keys.exercise(id)].map((queryKey) => queries.invalidateQueries({ queryKey, exact: true })));
   const { live, running, error, start } = useFlow(["conversation-turn"], {
     mine: ({ exerciseId }) => exerciseId === id,
     initial: "",

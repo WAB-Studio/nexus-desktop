@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closeTab, mainTab, moveTab, openTab, restoreTabs, type CenterTabs } from "./centerTabs";
+import { closeTab, moveTab, openTab, restoreTabs, toWork, type CenterTabs } from "./centerTabs";
 
 const ex = (path: string) => ({ source: "exercise" as const, path });
 const keys = (t: CenterTabs) => t.files.map((f) => `${f.source}:${f.path}`);
@@ -24,21 +24,17 @@ describe("center tabs", () => {
     t = closeTab(t, "solution:a.py"); // none left: Start here
     expect(t).toEqual({ files: [], active: "start-here" });
 
-    const saved = { files: [ex("gone.py"), ex("b.py"), { source: "solution", path: "b.py" }], active: "exercise:gone.py" };
-    const coding = ["start-here", "editor"] as const;
-    const restored = restoreTabs(saved, coding, new Set(["b.py"]), t);
-    expect(restored).toEqual({ files: [ex("b.py")], active: "start-here" });
-    expect(restoreTabs(null, coding, new Set(["README.md"]), { files: [ex("README.md")], active: "start-here" }).files).toEqual([
-      ex("README.md"),
-    ]);
+    const saved = { files: [ex("gone.py"), ex("a.py"), ex("b.py"), { source: "solution", path: "b.py" }], active: "exercise:b.py" };
+    expect(restoreTabs(saved, ["a.py", "b.py"])).toEqual({ files: [ex("a.py"), ex("b.py")], active: "exercise:b.py" });
+    expect(restoreTabs({ files: "?" }, ["a.py"]).files).toEqual([]);
   });
 
-  it("restores only a tab of the view, and finds where the student works", () => {
+  it("finds where the student works: the file they had open, else the first; without an editor, its tab", () => {
     const coding = ["start-here", "editor"] as const;
-    const fallback: CenterTabs = { files: [], active: "start-here" };
-    expect(restoreTabs({ files: [], active: "start-here" }, coding, new Set(), fallback).active).toBe("start-here");
-    expect(restoreTabs({ files: [], active: "diagram" }, coding, new Set(), fallback).active).toBe("start-here");
-    expect(restoreTabs({ files: [], active: "start" }, coding, new Set(), fallback).active).toBe("start-here");
-    expect(mainTab(["start-here", "work", "solution"])).toBe("work");
+    const start: CenterTabs = { files: [], active: "start-here" };
+    expect(toWork({ files: [ex("a.py"), ex("b.py")], active: "exercise:b.py" }, coding, ["a.py", "b.py"]).active).toBe("exercise:b.py");
+    expect(toWork({ files: [ex("b.py")], active: "exercise:gone.py" }, coding, ["a.py", "b.py"]).active).toBe("exercise:b.py");
+    expect(toWork(start, coding, ["a.py"])).toEqual({ files: [ex("a.py")], active: "exercise:a.py" });
+    expect(toWork(start, ["start-here", "work", "solution"], []).active).toBe("work");
   });
 });
