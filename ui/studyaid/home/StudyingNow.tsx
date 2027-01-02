@@ -1,16 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { StudyingNow as Person } from "studyaid-client/community";
 import { useMedia } from "../../common/useMedia";
 import { Capybara } from "../capybara/Capybara";
-import { api, keys } from "../data/client";
 import { Avatar, initials, sourceOf } from "../people/Art";
-import { useMyCommunity } from "../people/useCommunity";
+import { useMyCommunity, useStudying } from "../people/useCommunity";
 import "../people/water.css";
 
-const POLL_MS = 30_000;
 const SEATS = 6;
 
 /** The others of the community who are at an exercise now; nothing while there are none. */
@@ -18,7 +15,7 @@ export function StudyingNow() {
   const { t } = useTranslation("translation", { keyPrefix: "studyaid.view.community" });
   const id = useId();
   const isIn = !!useMyCommunity().data?.in;
-  const { data: people } = useQuery({ queryKey: keys.studying, queryFn: api.studying, enabled: isIn, refetchInterval: POLL_MS });
+  const { data: people } = useStudying();
   if (!isIn || !people?.length) return null;
   return (
     <section className="panel studying" aria-labelledby={id}>

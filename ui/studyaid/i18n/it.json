@@ -211,9 +211,7 @@
       "community": {
         "enter": {
           "title": "Entra nella comunità",
-          "sees": "Gli altri vedono il tuo profilo, i tuoi percorsi, gli argomenti e i corsi che padroneggi e quando studi. Mai i tuoi esercizi, voti o conversazioni.",
-          "later": "Ogni argomento che padroneggi compare da solo, con il tuo nome e il giorno. Puoi nascondere un percorso o uscire quando vuoi.",
-          "paths": "Cosa si vedrà di te",
+          "sees": "Gli altri nella comunità vedranno il tuo profilo, i tuoi corsi, i tuoi progressi, la tua settimana e quando studi, mai i tuoi esercizi, voti o conversazioni. Nel tuo profilo puoi nascondere un percorso o la tua settimana.",
           "button": "Entra"
         },
         "leave": "Esci dalla comunità",
@@ -229,6 +227,14 @@
         "hidden": "Nascosto",
         "hiddenMeans": "Nessuno vede questo percorso né ciò che vi padroneggi",
         "onlyMastered": "Si vedono solo gli argomenti che padroneggi",
+        "week": {
+          "met": "Settimana completata",
+          "nothing": "Ancora niente di fatto questa settimana",
+          "hidden": "Nascosta",
+          "hiddenMeans": "Nessun altro vede la tua settimana",
+          "ask": "Mostrare la tua settimana?",
+          "sees": "Se la mostri, gli altri nella comunità vedono quanti esercizi del tuo obiettivo hai fatto in ogni percorso. Puoi cambiarlo nel tuo profilo quando vuoi."
+        },
         "studying": "Chi studia ora",
         "more": "{{n}} in più",
         "unseen": "Ci sono novità",

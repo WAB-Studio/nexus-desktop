@@ -7,6 +7,7 @@ import { api, keys } from "../data/client";
 /** What its lines are seen under. */
 const SEEN = "community";
 const NEWS_MS = 5 * 60_000;
+const STUDYING_MS = 30_000;
 
 export const useMyCommunity = () => useQuery({ queryKey: keys.myCommunity, queryFn: api.community });
 const useIsIn = () => !!useMyCommunity().data?.in;
@@ -20,6 +21,9 @@ export function useCommunityNews(reading = false) {
   }, [reading, lines]);
   return news;
 }
+
+/** The others who are at an exercise now. */
+export const useStudying = () => useQuery({ queryKey: keys.studying, queryFn: api.studying, enabled: useIsIn(), refetchInterval: STUDYING_MS });
 
 /** Whether somebody else has a line this PC has not shown yet. */
 export function useUnseenLines(): boolean {

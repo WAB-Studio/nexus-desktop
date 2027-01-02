@@ -211,9 +211,7 @@
       "community": {
         "enter": {
           "title": "Entre dans la communauté",
-          "sees": "Les autres voient ton profil, tes parcours, les sujets et les cours que tu maîtrises et quand tu étudies. Jamais tes exercices, tes notes ni tes conversations.",
-          "later": "Chaque sujet que tu maîtrises s'affiche tout seul, avec ton nom et le jour. Tu peux masquer un parcours ou partir quand tu veux.",
-          "paths": "Ce qui sera visible de toi",
+          "sees": "Les autres membres de la communauté verront ton profil, tes cours, tes progrès, ta semaine et quand tu étudies, jamais tes exercices, tes notes ni tes conversations. Dans ton profil, tu peux masquer un parcours ou ta semaine.",
           "button": "Entrer"
         },
         "leave": "Quitter la communauté",
@@ -229,6 +227,14 @@
         "hidden": "Masqué",
         "hiddenMeans": "Personne ne voit ce parcours ni ce que tu y maîtrises",
         "onlyMastered": "Seuls les sujets que tu maîtrises sont visibles",
+        "week": {
+          "met": "Semaine réussie",
+          "nothing": "Encore rien de fait cette semaine",
+          "hidden": "Masquée",
+          "hiddenMeans": "Personne d'autre ne voit ta semaine",
+          "ask": "Afficher ta semaine ?",
+          "sees": "Si tu l'affiches, les autres membres de la communauté voient combien d'exercices de ton objectif tu as faits dans chaque parcours. Tu peux changer d'avis dans ton profil quand tu veux."
+        },
         "studying": "En train d'étudier",
         "more": "{{n}} de plus",
         "unseen": "Il y a du nouveau",

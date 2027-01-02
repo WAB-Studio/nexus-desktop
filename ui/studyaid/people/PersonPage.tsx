@@ -17,6 +17,7 @@ import { OthersPaths } from "./PathCards";
 import { TheirPond } from "./Pond";
 import { ReportDialog } from "../paths/ReportDialog";
 import { useBlock, useMyCommunity } from "./useCommunity";
+import { TheirWeek } from "./Weeks";
 import { Who } from "./Who";
 
 /** A profile as others see it, their own included. */
@@ -33,6 +34,7 @@ export default function PersonPage() {
       <article className="profile">
         <Cover of={person} />
         <Who person={person}>{mine && mine.profile?.handle !== handle && <Actions person={person} />}</Who>
+        {person.week && <TheirWeek week={person.week} />}
         {person.mastery.length > 0 && <TheirPond mastery={person.mastery} />}
         {person.lines.length > 0 && (
           <section className="profile-section">

@@ -6,7 +6,8 @@ import type { Curriculum } from "studyaid-client/api";
 /** Track colors by position (tokens.css, one set per theme). */
 export const COLORS = [1, 2, 3, 4, 5, 6].map((n) => `var(--color-track-${n})`);
 
-export const trackColor = (data: Curriculum, track: string) => COLORS[Math.max(0, data.tracks.findIndex((t) => t.id === track)) % COLORS.length]!;
+export const colorAt = (position: number) => COLORS[position % COLORS.length]!;
+export const trackColor = (data: Curriculum, track: string) => colorAt(Math.max(0, data.tracks.findIndex((t) => t.id === track)));
 
 /** While the syllabus loads, and a locked unit's line. */
 export const TRACK_LOCKED = "var(--color-track-locked)";

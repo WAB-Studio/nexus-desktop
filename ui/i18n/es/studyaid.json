@@ -137,9 +137,7 @@
     "community": {
       "enter": {
         "title": "Entra a la comunidad",
-        "sees": "Los demás ven tu perfil, tus caminos, los temas y cursos que dominas y cuándo estudias. Nunca tus ejercicios, notas ni conversaciones.",
-        "later": "Cada tema que dominas aparece solo, con tu nombre y el día. Puedes esconder un camino o salirte cuando quieras.",
-        "paths": "Lo que se verá de ti",
+        "sees": "Los demás de la comunidad verán tu perfil, tus cursos, tu progreso, tu semana y cuándo estudias, nunca tus ejercicios, notas ni conversaciones. En tu perfil puedes esconder un camino o tu semana.",
         "button": "Entrar"
       },
       "leave": "Salir de la comunidad",
@@ -155,6 +153,14 @@
       "hidden": "Escondido",
       "hiddenMeans": "Nadie ve este camino ni lo que dominas en él",
       "onlyMastered": "Solo se ven los temas que dominas",
+      "week": {
+        "met": "Semana cumplida",
+        "nothing": "Todavía no hay nada hecho esta semana",
+        "hidden": "Escondida",
+        "hiddenMeans": "Nadie más ve tu semana",
+        "ask": "¿Mostrar tu semana?",
+        "sees": "Si la muestras, los demás de la comunidad ven cuántos ejercicios llevas de tu meta en cada camino. Puedes cambiarlo en tu perfil cuando quieras."
+      },
       "studying": "Estudiando ahora",
       "more": "{{n}} más",
       "unseen": "Hay novedades",

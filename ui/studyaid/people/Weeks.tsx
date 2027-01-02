@@ -1,0 +1,79 @@
+import showIcon from "@fluentui/svg-icons/icons/eye_20_regular.svg?raw";
+import hideIcon from "@fluentui/svg-icons/icons/eye_off_20_regular.svg?raw";
+import { useId, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import type { MyCommunity, PublicWeek, WeekRing } from "studyaid-client/community";
+import { Button } from "../../common/Button";
+import { Menu } from "../../common/Menu";
+import { Capybara } from "../capybara/Capybara";
+import { ActionError } from "../common/ActionError";
+import { api } from "../data/client";
+import { WeekCard, WeekTracks } from "../home/WeekCard";
+import { colorAt } from "../lib/trackColor";
+import { useMyChange } from "./useCommunity";
+
+/** Its tracks in the colors of a week: whoever reads it does not have the syllabus they are from. */
+export const inColor = <T extends WeekRing["tracks"][number]>(week: { tracks: T[] }) => week.tracks.map((track, i) => ({ ...track, color: colorAt(i) }));
+
+/** The home's, for a week met. */
+export const Oranges = ({ week }: { week: WeekRing }) => <Capybara scene="week" of={{ n: week.tracks.reduce((sum, { done }) => sum + done, 0), met: true }} label="" />;
+
+/** Somebody's week as the others see it. */
+export function TheirWeek({ week, hidden, actions }: { week: PublicWeek | null; hidden?: boolean; actions?: ReactNode }) {
+  const { t } = useTranslation("translation", { keyPrefix: "studyaid.view.community.week" });
+  return (
+    <WeekCard week={week} won={<p>{t("met")}</p>} hidden={hidden} actions={actions}>
+      {week ? <WeekTracks met={week.met} tracks={inColor(week)} /> : <p className="view-message">{t("nothing")}</p>}
+      {week?.met && <Oranges week={week} />}
+    </WeekCard>
+  );
+}
+
+/** The student's own, which they hide or show; before they were ever asked, the question. */
+export function MyWeek({ week, weekShown }: Pick<MyCommunity, "week" | "weekShown">) {
+  const { t } = useTranslation(["community", "translation"]);
+  const say = (key: string) => t(`studyaid.view.community.${key}`, { ns: "translation" });
+  const show = useMyChange(api.showWeek);
+  if (weekShown === null) return <WeekNotice />;
+  return (
+    <TheirWeek
+      week={week}
+      hidden={!weekShown}
+      actions={
+        <>
+          {!weekShown && (
+            <span className="chip chip-neutral" title={say("week.hiddenMeans")}>
+              {say("week.hidden")}
+            </span>
+          )}
+          <Menu
+            label={t("people.actions")}
+            disabled={show.isPending}
+            items={[{ label: say(weekShown ? "hide" : "show"), icon: weekShown ? hideIcon : showIcon, onSelect: () => show.mutate(!weekShown) }]}
+          />
+        </>
+      }
+    />
+  );
+}
+
+/** For who was in the community before weeks were seen: nobody sees theirs until they answer. */
+export function WeekNotice() {
+  const { t } = useTranslation("translation", { keyPrefix: "studyaid.view.community" });
+  const id = useId();
+  const show = useMyChange(api.showWeek, { inline: true });
+  return (
+    <section className="panel week-notice" aria-labelledby={id}>
+      <h2 id={id}>{t("week.ask")}</h2>
+      <p>{t("week.sees")}</p>
+      {show.error && <ActionError>{show.error.message}</ActionError>}
+      <div className="week-notice-answers">
+        {[false, true].map((shown) => (
+          <Button key={String(shown)} className="button" disabled={show.isPending} pending={show.isPending && show.variables === shown} onClick={() => show.mutate(shown)}>
+            {t(shown ? "show" : "hide")}
+          </Button>
+        ))}
+      </div>
+    </section>
+  );
+}

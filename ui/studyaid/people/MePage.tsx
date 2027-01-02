@@ -23,6 +23,7 @@ import { PathCard, PathCards } from "./PathCards";
 import { Pond } from "./Pond";
 import { ProfileForm } from "./ProfileForm";
 import { useBlock, useMyChange, useMyCommunity } from "./useCommunity";
+import { MyWeek } from "./Weeks";
 import { Who } from "./Who";
 
 /** The student's own profile, which they get to through their avatar: as the others see it or would. */
@@ -85,8 +86,8 @@ function Mine({ mine }: { mine: MyCommunity }) {
         </Button>
         {mine.in && <Leave />}
       </Who>
+      {mine.in ? <MyWeek {...mine} /> : <Enter />}
       <Pond />
-      {!mine.in && <Enter tracks={mine.tracks} />}
       {mine.lines.length > 0 && (
         <section className="profile-section">
           <h2>{t("studyaid.view.community.latest", { ns: "translation" })}</h2>
@@ -108,7 +109,8 @@ function Mine({ mine }: { mine: MyCommunity }) {
 function Leave() {
   const { t } = useTranslation(["community", "translation"]);
   const say = (key: string) => t(`studyaid.view.community.${key}`, { ns: "translation" });
-  const back = useMyChange(() => api.enterCommunity([]));
+  // It is no answer about their week: what was not asked is still to ask.
+  const back = useMyChange(() => api.enterCommunity(false));
   const leave = useMyChange(api.leaveCommunity, {
     onDone: () => void toast.success(say("left"), { action: { label: say("undo"), onClick: () => back.mutate() }, duration: 10_000 }),
   });
