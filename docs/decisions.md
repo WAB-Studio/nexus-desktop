@@ -416,7 +416,7 @@ component and reaches every instance.
   in `studyaid.css`; the roadmap, the manual and the exercise fill the module instead.
 - What went wrong is said in one of three ways: `LoadError` where something could not be read, `ActionError` beside what
   was pressed (its mutation has `meta.inlineError`), and a toast for any other action. Toasts stay in the module's box, at
-  its left: the right has the tutor's box and what runs the tests.
+  its left: the right has the tutor's box and what runs the tests. On a phone, at the top: all that is touched is at the foot.
 - The student's text boxes are also inside the code editor (a comment under a line): whoever asks where they are uses
   `inEditor` (`ui/common/code`), never `.monaco-editor` alone.
 - A capybara goes only where the screen is empty or the student waits; it is understood without an explanation; it never
@@ -609,10 +609,12 @@ component and reaches every instance.
   brings it back, and the next time it is said again.
 - Addresses live in memory, as in the window; `ui/web/back.ts` ties them to the browser's history without changing the page's.
 - Small screens: under `max-width: 480px` or `pointer: coarse`, in each screen's own stylesheet. What a finger needs is in the
-  tokens (`--button-height`, `--row-control-height`, `--font-size-box`), so no screen says it again. Where the markup differs,
-  `usePhone`. studyAid's sections are at the foot (`Foot`); a screen with one thing to do (`alone`: the review) has nothing
+  tokens (`--control-height`, `--button-height`, `--row-control-height`, `--font-size-box`), so no screen says it again, and what is
+  drawn smaller is touched around it too (`.link`, in `base.css`). Where the markup differs, `usePhone`. studyAid's sections are at the foot (`Foot`); a screen with one thing to do (`alone`: the review) has nothing
   of the module around it.
-- An exercise on a phone: one thing has the screen at a time. Its header goes while one writes; the centre's tabs and the
+- An exercise on a phone: one thing has the screen at a time. Its header goes while a keyboard is open,
+  known by the height (the `study` container) and never by the focus: a touch on a button takes the focus away, and a header that
+  came back would move the button from under the finger. The centre's tabs and the
   tools are one row at the foot, over whichever keyboard is open. The statement is not beside the work but a tab away. What a
   tool opens (`FloatingCard`) is at the foot, as a keyboard, and the tutor goes over all; the phone's Back closes them first
   (`useCloseRequest`).
