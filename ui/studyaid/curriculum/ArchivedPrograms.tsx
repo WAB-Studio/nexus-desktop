@@ -6,6 +6,7 @@ import { courseKey } from "studyaid-client/programs";
 import { Button } from "../../common/Button";
 import { Disclosure } from "../../common/Disclosure";
 import { Icon } from "../../common/Icon";
+import { useConnected } from "../data/connection";
 import { courseName, roadmapPrograms } from "../lib/roadmap";
 import { TrackLogos } from "./CourseLogo";
 import { trackRowId } from "./TrackRow";
@@ -15,6 +16,7 @@ import { useArchiveProgram } from "./useCurriculum";
 export function ArchivedPrograms({ data }: { data: Curriculum }) {
   const { t } = useTranslation("settings");
   const unarchive = useArchiveProgram();
+  const connected = useConnected();
   // The one brought back leaves here: the focus goes on to its row among the tracks, once it is there.
   const back = useRef<string>(undefined);
   useEffect(() => {
@@ -50,7 +52,7 @@ export function ArchivedPrograms({ data }: { data: Curriculum }) {
                 className="button button-small"
                 aria-label={`${t("curriculum.archived.unarchive")}: ${name}`}
                 pending={unarchive.isPending && unarchive.variables.course === courseKey(courses[0])}
-                disabled={unarchive.isPending}
+                disabled={unarchive.isPending || !connected}
                 onClick={() => {
                   back.current = tracks[0].id;
                   unarchive.mutate({ course: courseKey(courses[0]), archived: false });

@@ -17,6 +17,10 @@ import "./web.css";
 followKeyboard();
 // A screen whose file is no longer there: another version was deployed.
 window.addEventListener("vite:preloadError", loadNewVersion);
+// Ctrl+S, pressed out of habit: here everything is saved by itself, and the browser would offer to save the page.
+window.addEventListener("keydown", (event) => {
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "s") event.preventDefault();
+});
 // Nothing of who signed out stays in the page, but what they wrote and was not sent, which is kept for them.
 onSignedOut(() => {
   forgetKept();

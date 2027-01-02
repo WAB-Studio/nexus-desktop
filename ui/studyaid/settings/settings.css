@@ -1,5 +1,5 @@
 /* A setting in its card: its name and what changes it, side by side, or one under the other in a narrow window. */
-.study-settings-card > :is(div, form) {
+:is(.study-settings-card, .study-settings-card > .asks) > :is(div, form) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--card-min-width)), 1fr));
   gap: var(--space-2) var(--space-4);
@@ -8,7 +8,7 @@
   border-block-start: var(--border-width) solid var(--color-border);
 }
 
-.study-settings-card > :is(div, form) > :first-child {
+:is(.study-settings-card, .study-settings-card > .asks) > :is(div, form) > :first-child {
   font-weight: var(--font-weight-medium);
 }
 

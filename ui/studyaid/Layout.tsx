@@ -159,12 +159,12 @@ function useBackKeys(navigate: NavigateFunction) {
   }, [navigate]);
 }
 
-/** Ctrl+A outside a box takes the text the last press was in, or nothing: never the whole interface. */
+/** Ctrl+A, or ⌘A, outside a box takes the text the last press was in, or nothing: never the whole interface. */
 function useSelectAll() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       // By its number, as Windows does: with Russian letters its `key` is not an A.
-      if (event.defaultPrevented || !event.ctrlKey || event.altKey || event.shiftKey || event.keyCode !== 65) return;
+      if (event.defaultPrevented || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.keyCode !== 65) return;
       const target = event.target as Element;
       if (target.closest("textarea, input:not([type=checkbox], [type=radio]), math-field, [contenteditable=true]") || inEditor(target)) return;
       event.preventDefault();

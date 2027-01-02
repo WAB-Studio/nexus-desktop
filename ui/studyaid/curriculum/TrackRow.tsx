@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import type { CurriculumProgress } from "studyaid-client/api";
 import { Icon } from "../../common/Icon";
 import { Menu, type MenuItem } from "../../common/Menu";
+import { useConnected } from "../data/connection";
 import { courseShare, isSketch, topicCounts } from "../lib/roadmap";
 import { liveTopics, percent, type TrackInfo } from "../lib/syllabus";
 import { CourseLogo } from "./CourseLogo";
@@ -33,13 +34,15 @@ export function TrackRow({ info, progress, selected, onSelect, ...actions }: Tra
   const { t } = useTranslation("settings");
   const { track, view, shown, current, next } = info;
   const built = shown && !isSketch(shown) ? shown : undefined;
+  const disabled = !useConnected();
   const items: (MenuItem | false | undefined)[] = [
-    next !== null && { label: t("curriculum.build", { level: next }), icon: buildIcon, onSelect: actions.onBuild },
-    current !== null && { label: t("curriculum.rebuild", { level: current }), icon: buildIcon, onSelect: actions.onRebuild },
-    actions.onPutInCourse && { label: t("curriculum.putInCourse"), icon: swapIcon, onSelect: actions.onPutInCourse },
+    next !== null && { label: t("curriculum.build", { level: next }), icon: buildIcon, disabled, onSelect: actions.onBuild },
+    current !== null && { label: t("curriculum.rebuild", { level: current }), icon: buildIcon, disabled, onSelect: actions.onRebuild },
+    actions.onPutInCourse && { label: t("curriculum.putInCourse"), icon: swapIcon, disabled, onSelect: actions.onPutInCourse },
     view?.inFocus && {
       label: t(view.pinned ? "curriculum.unpin" : "curriculum.pin"),
       icon: view.pinned ? unpinIcon : pinIcon,
+      disabled,
       onSelect: actions.onTogglePin,
     },
     { label: t("curriculum.versions"), icon: versionsIcon, onSelect: actions.onVersions },

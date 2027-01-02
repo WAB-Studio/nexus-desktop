@@ -9,6 +9,7 @@ import { Icon } from "../../../common/Icon";
 import { LoadError } from "../../../common/LoadError";
 import { Skeleton } from "../../../common/Skeleton";
 import { TabPanel, Tabs } from "../../../common/Tabs";
+import { Asks } from "../../common/Asks";
 import { api, keys } from "../../data/client";
 import { afterRun, type RunView } from "../../lib/testRun";
 import { timeAgo } from "../../lib/time";
@@ -68,10 +69,12 @@ export default function TestsPanel() {
   return (
     <section ref={panel} aria-label={t("tests.ariaLabel")} className="tests">
       <div className="tests-head">
-        <Button className="button button-small" pending={run.running} onClick={() => start()}>
-          {!run.running && <Icon svg={playIcon} small />}
-          {run.running ? t("tests.running") : t("uiLabels.runTests", { ns: "catalog" })}
-        </Button>
+        <Asks>
+          <Button className="button button-small" pending={run.running} onClick={() => start()}>
+            {!run.running && <Icon svg={playIcon} small />}
+            {run.running ? t("tests.running") : t("uiLabels.runTests", { ns: "catalog" })}
+          </Button>
+        </Asks>
         {(run.running || run.taken) && <StopRun runner={runner} ask={() => api.stopTests(id)} />}
         <p role="status" className="tests-status">
           <Status run={run} last={last} />

@@ -34,7 +34,7 @@ export const api = {
   setLanguage: (language: Locale) => put(url`/api/settings/language`, { language } satisfies Body<"LanguageBody">, ALWAYS),
   setZone: (zone: string) => put(url`/api/settings/zone`, { zone }),
   nameCapybara: (name: string | null) => put(url`/api/settings/capybara`, { name }),
-  /** Taking a copy and deleting are each client's. */
+  /** Taking a copy and deleting are each client's (`platform.data`). */
   account: () => get<AccountInfo>(url`/api/account`),
   /** Makes a student of an account that is not one. */
   join: (body: bodies.Input<typeof JoinBody>) => post(url`/api/account/join`, body, ALWAYS),
@@ -138,8 +138,8 @@ export const api = {
   runCommand: (id: string, command: string, signal?: AbortSignal) =>
     stream<ConsoleEvent>(url`/api/exercises/${id}/console`, { command } satisfies Body<"CommandBody">, { signal }),
   /** Its stream says `stopped` once it has; without a run, nothing. */
-  stopTests: (id: string) => request<void>("DELETE", url`/api/exercises/${id}/tests`),
-  stopCommand: (id: string) => request<void>("DELETE", url`/api/exercises/${id}/console`),
+  stopTests: (id: string) => request<void>("DELETE", url`/api/exercises/${id}/tests`, undefined, ALWAYS),
+  stopCommand: (id: string) => request<void>("DELETE", url`/api/exercises/${id}/console`, undefined, ALWAYS),
   conversation: (id: string) => get<types.ConversationState>(url`/api/exercises/${id}/conversation`),
   calculations: (id: string) => get<Calculation[]>(url`/api/exercises/${id}/calculations`),
   addCalculation: (id: string, body: Body<"CalculationBody">) =>

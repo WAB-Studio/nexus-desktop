@@ -2,6 +2,7 @@
 // web's is the browser (`ui/web/studyaid.ts`). Each entry gives its own once, before anything is drawn. What is the same
 // in both is written once above it, in `data/`.
 import type { NewsEvent } from "studyaid-client/news";
+import { openLinksWith } from "../common/code/links";
 
 /** How anything here fails: it rejects with this. `detail`, the server's answer, comes only with `refused`. */
 export interface Failure {
@@ -171,6 +172,31 @@ export interface Break {
   off: string;
 }
 
+/** Hours of the day, 0 to 23: from `from` until `to`, which may be the next day's. */
+export interface BreakNotice {
+  on: boolean;
+  from: number;
+  to: number;
+}
+
+/** A computer's own notice that a break ended, also with the page closed. */
+export interface Breaks {
+  /** `null`: the student went on. */
+  tell(rest: Break | null): void;
+  /** `null` where it would never show. */
+  notice(): Promise<BreakNotice | null>;
+  setNotice(notice: BreakNotice): Promise<void>;
+  onNotice: Told<BreakNotice>;
+}
+
+/** All the student has in studyAid. */
+export interface OwnData {
+  /** A copy of it, in a file; `false`: they did not want it after all. */
+  copy(): Promise<boolean>;
+  /** Deletes it, there and here. `confirm`: what the server asks them to write (`AccountInfo`). */
+  remove(confirm: string): Promise<void>;
+}
+
 export interface Platform {
   server: Server;
   saving: Saving;
@@ -181,8 +207,9 @@ export interface Platform {
   openLink(url: string): void;
   /** Where the person mends what only they can. Absent, the screen only says it. */
   openSettings?(section: "account" | "system" | "voice"): void;
-  /** Someone else says the end of a break; `null`: the student went on. */
-  onBreak?(rest: Break | null): void;
+  data: OwnData;
+  /** Of a client that is a computer. */
+  breaks?: Breaks;
   /** Of a client that is no computer itself. While `on`, no computer of the student's can work: what changes something is
    * refused with `held`, but for what goes `always`. It is on until it is told. */
   hold?(on: boolean): void;
@@ -191,4 +218,7 @@ export interface Platform {
 }
 
 export let platform: Platform;
-export const start = (its: Platform) => void (platform = its);
+export const start = (its: Platform) => {
+  platform = its;
+  openLinksWith(its.openLink);
+};

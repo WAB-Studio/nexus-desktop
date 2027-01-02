@@ -7,7 +7,7 @@ import { openSettings } from "../settings/sections";
 import type { Failure, Link, Manner, Platform, Server, Url } from "../studyaid/platform";
 import { invoke } from "./invoke";
 import { openLink } from "./links";
-import { tellBreak } from "./studyaidRest";
+import { breaks } from "./studyaidRest";
 import { saving } from "./studyaidSaves";
 import { microphone, recordings, standing } from "./studyaidVoice";
 
@@ -57,11 +57,9 @@ export const core = {
   standing,
   openLink: (url) => void openLink(url).catch(() => {}),
   openSettings,
-  onBreak: tellBreak,
+  data: {
+    copy: () => invoke<boolean>("studyaid_export", {}),
+    remove: (confirm) => invoke<void>("studyaid_delete_data", { confirm }),
+  },
+  breaks,
 } satisfies Platform;
-
-/** All the student has in studyAid, in a file where they choose; `false` if they closed that dialog. */
-export const exportData = () => invoke<boolean>("studyaid_export", {});
-
-/** Deletes all of it, there and here. `confirm`: what the server asks them to write (`AccountInfo`). */
-export const deleteData = (confirm: string) => invoke<void>("studyaid_delete_data", { confirm });

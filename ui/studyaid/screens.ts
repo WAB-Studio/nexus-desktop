@@ -1,4 +1,4 @@
-// Every screen of studyAid. A page keeps what a reload must bring back in its address.
+// Every screen of studyAid, the same in Nexus and on the web. A page keeps what a reload must bring back in its address.
 import { lazy } from "react";
 import type { Route } from "./routes";
 

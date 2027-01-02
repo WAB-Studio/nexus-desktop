@@ -6,6 +6,7 @@ import { Button } from "../../common/Button";
 import { Disclosure } from "../../common/Disclosure";
 import { Icon } from "../../common/Icon";
 import { TabPanel, Tabs } from "../../common/Tabs";
+import { Asks } from "../common/Asks";
 import { isSketch } from "../lib/roadmap";
 import { courseHeadline, trackScope, type TrackInfo } from "../lib/syllabus";
 import { localDate } from "../lib/time";
@@ -65,10 +66,12 @@ export function TrackDetail({ info, progress, onBuild }: { info: TrackInfo; prog
         <div className="track-detail-none">
           {t("curriculum.noCourseYet")}
           {next !== null && (
-            <Button className="button button-small" onClick={onBuild}>
-              <Icon svg={buildIcon} />
-              {t("curriculum.build", { level: next })}
-            </Button>
+            <Asks>
+              <Button className="button button-small" onClick={onBuild}>
+                <Icon svg={buildIcon} />
+                {t("curriculum.build", { level: next })}
+              </Button>
+            </Asks>
           )}
         </div>
       )}

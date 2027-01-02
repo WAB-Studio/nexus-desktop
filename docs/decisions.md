@@ -362,7 +362,7 @@ component and reaches every instance.
   (news, the link) is in `data/live.tsx`, above the `<Activity>`.
 - Its screens speak to a platform (`ui/studyaid/platform.ts`), which has two: Nexus's core (`ui/api/studyaid*.ts`, given by
   `StudyAidView.tsx`) and the browser (`ui/web/studyaid.ts`, given by `ui/web/StudyAidPage.tsx`). Each entry gives its own once,
-  and no screen asks which it is: what one does not have is absent in it (`openSettings`, `onBreak`), and what depends on the
+  and no screen asks which it is: what one does not have is absent in it (`openSettings`, `breaks`), and what depends on the
   device is asked of the device (its width, `pointer: fine`). What is the same in both is written once above it, in
   `ui/studyaid/data/`. What only a window has (zoom, its bar, the test MCP, the journey of views) is in `StudyAidView.tsx`.
 - `data/server.ts` is the way to the server: `url` builds every address, encoding each value and keeping the shape the
@@ -430,7 +430,7 @@ component and reaches every instance.
   place of the order in `home/useCapybara.ts` that has something to tell. The header's logo (`LivingLogo`) moves only when
   nothing else does, and asks for no frame between two blinks.
 - Every link in it goes through `followLink` (`Layout.tsx`): studyAid's own addresses to its router, the web's to the
-  browser.
+  browser. One written in the code is no link of the page: the editor opens it as the platform does (`common/code/links.ts`).
 - The activity log listens to the module's element, only while it shows, and keeps the length of what is copied or
   pasted, never the text.
 - A page whose student writes in the language they study has one keyboard for all its boxes (`keyboard/useKeyboard`: its
@@ -585,8 +585,9 @@ component and reaches every instance.
 ## Nexus web
 
 - `ui/web/` is Nexus in a browser (RF-75): the shell signs in and mounts studyAid, its first app. The screens are Nexus's own,
-  never copied; `ui/web/screens.ts` says which of them it opens. Built with `vite.web.config.ts` under `/nexus/`, of the same
-  origin as studyAid's API: there is no CORS.
+  never copied, and all of them (`ui/studyaid/screens.ts`): which exercises open goes by the pointer, and how anything is laid
+  out by the width. Built with `vite.web.config.ts` under `/nexus/`, of the same origin as studyAid's API: there is no CORS.
+  What is served as it is, for both, is in `ui/public`.
 - `npm run build:web` first checks the types from the web's entry with `@tauri-apps/*` empty (`ui/web/tsconfig.json`): a screen
   that reaches Tauri, however far down, does not compile. What reaches it is given at the entry: the platform, where a view's
   last answer is kept (`loadKept`) and where the journey goes (`startJourney`).
@@ -606,6 +607,8 @@ component and reaches every instance.
   tools are one row at the foot, over whichever keyboard is open. The statement is not beside the work but a tab away. What a
   tool opens (`FloatingCard`) is at the foot, as a keyboard, and the tutor goes over all; the phone's Back closes them first
   (`useCloseRequest`).
+- A conversation has the turn at its foot: whose it is, and a round button for the thumb, which is where the one that sends what
+  was said comes. It keeps the screen on (`useAwake`). The roadmap's designer goes over all, as the tutor.
 - With no computer to work, `frozen` in an exercise: nothing is answered nor pressed, and it is not drawn as closed, which
   offers the solution. Elsewhere, `Asks` around what asks.
 - Its version is a commit's image (`web.yml`): nginx without root, `index.html` never cached and the rest for ever. A page older

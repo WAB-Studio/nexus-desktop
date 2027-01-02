@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { MIN_WEEKLY } from "studyaid-client/api";
 import { Button } from "../../common/Button";
 import { NumberField } from "../../common/NumberField";
+import { Asks } from "../common/Asks";
 import { api, keys } from "../data/client";
 import "../settings/settings.css";
 
@@ -64,7 +65,9 @@ export function StudyHours() {
   ];
   return (
     <div className="syllabus-hours">
-      <HoursForm />
+      <Asks>
+        <HoursForm />
+      </Asks>
       <p className="syllabus-note">
         {[
           data.measuredHours === null

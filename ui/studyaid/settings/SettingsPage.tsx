@@ -8,6 +8,7 @@ import { Disclosure } from "../../common/Disclosure";
 import { Picker } from "../../common/Picker";
 import { RadioGroup } from "../../common/RadioGroup";
 import "../../settings/settings.css";
+import { Asks } from "../common/Asks";
 import { HoursForm } from "../curriculum/StudyHours";
 import { api, keys } from "../data/client";
 import { useStatus } from "../data/status";
@@ -36,13 +37,15 @@ export default function SettingsPage() {
         <h1>{t("page.title")}</h1>
       </div>
       <Card title={t("studyaid.view.cards.study", { ns: "translation" })}>
-        <HoursForm />
-        {status?.zone && <ZoneSetting zone={status.zone} />}
+        <Asks>
+          <HoursForm />
+          {status?.zone && <ZoneSetting zone={status.zone} />}
+        </Asks>
       </Card>
       <Card title={t("studyaid.view.cards.general", { ns: "translation" })}>
         <LanguageSetting />
         <Sounds />
-        {status && status.capybaraName !== undefined && <CapybaraName name={status.capybaraName ?? ""} />}
+        <Asks>{status && status.capybaraName !== undefined && <CapybaraName name={status.capybaraName ?? ""} />}</Asks>
         <BreakNoticeSetting />
       </Card>
       <Profile />

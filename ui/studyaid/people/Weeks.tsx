@@ -10,6 +10,7 @@ import { Menu } from "../../common/Menu";
 import { Capybara } from "../capybara/Capybara";
 import { WIDE } from "../capybara/scenes";
 import { ActionError } from "../common/ActionError";
+import { Asks } from "../common/Asks";
 import { api } from "../data/client";
 import { WeekCard, WeekTracks } from "../home/WeekCard";
 import { colorAt } from "../lib/trackColor";
@@ -62,11 +63,13 @@ export function MyWeek({ week, weekShown, color }: Pick<MyCommunity, "week" | "w
               {say("week.hidden")}
             </span>
           )}
-          <Menu
-            label={t("people.actions")}
-            disabled={show.isPending}
-            items={[{ label: say(weekShown ? "hide" : "show"), icon: weekShown ? hideIcon : showIcon, onSelect: () => show.mutate(!weekShown) }]}
-          />
+          <Asks>
+            <Menu
+              label={t("people.actions")}
+              disabled={show.isPending}
+              items={[{ label: say(weekShown ? "hide" : "show"), icon: weekShown ? hideIcon : showIcon, onSelect: () => show.mutate(!weekShown) }]}
+            />
+          </Asks>
         </>
       }
     />
@@ -84,11 +87,13 @@ export function WeekNotice() {
       <p>{t("week.sees")}</p>
       {show.error && <ActionError>{show.error.message}</ActionError>}
       <div className="week-notice-answers">
-        {[false, true].map((shown) => (
-          <Button key={String(shown)} className="button" disabled={show.isPending} pending={show.isPending && show.variables === shown} onClick={() => show.mutate(shown)}>
-            {t(shown ? "show" : "hide")}
-          </Button>
-        ))}
+        <Asks>
+          {[false, true].map((shown) => (
+            <Button key={String(shown)} className="button" disabled={show.isPending} pending={show.isPending && show.variables === shown} onClick={() => show.mutate(shown)}>
+              {t(shown ? "show" : "hide")}
+            </Button>
+          ))}
+        </Asks>
       </div>
     </section>
   );

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { PathCard as Card, PersonCard } from "studyaid-client/community";
 import { Button } from "../../common/Button";
+import { useConnected } from "../data/connection";
 import { PathCounts } from "../paths/PathCounts";
 import { PathLogo } from "../paths/PathLogo";
 import { useCopyPath } from "../paths/useCopyPath";
@@ -50,13 +51,14 @@ export function OthersPaths({ paths, named = false }: { paths: { path: Card; aut
   const { t } = useTranslation("paths");
   const mine = useMyCommunity().data;
   const { copy, copying, dialog } = useCopyPath();
+  const connected = useConnected();
   return (
     <>
       <PathCards>
         {paths.map(({ path, author }) => (
           <PathCard key={path.id} id={path.id} card={path} by={named ? author.name : undefined}>
             {mine && mine.profile?.handle !== author.handle && (
-              <Button className="button button-small button-primary" disabled={copying !== undefined} pending={copying === path.id} onClick={() => copy(path)}>
+              <Button className="button button-small button-primary" disabled={copying !== undefined || !connected} pending={copying === path.id} onClick={() => copy(path)}>
                 {t("path.adapt")}
               </Button>
             )}
