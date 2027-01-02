@@ -322,6 +322,13 @@ pub fn start(app: &AppHandle) -> Result<(), VoiceError> {
     app.state::<Voice>().listening.start(level)
 }
 
+/// Stops a dictation and gives its text. On a thread of its own, as an answer: waiting for Whisper's server from one of
+/// the runtime's closes Nexus.
+pub async fn write_down(app: &AppHandle, language: String) -> Result<String, VoiceError> {
+    let app = app.clone();
+    blocking(move || app.state::<Voice>().listening.stop(&language)).await
+}
+
 /// Stops an answer and gives it to the server with the words heard in it.
 pub async fn keep(
     app: &AppHandle,
