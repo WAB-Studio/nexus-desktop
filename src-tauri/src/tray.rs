@@ -11,7 +11,7 @@ use crate::i18n::text;
 use crate::notifications::MuteFor;
 use crate::{bar, main_window, modules, notifications, settings, tray_menu, updater};
 
-const ID: &str = "nexus";
+pub const ID: &str = "nexus";
 const OPEN: &str = "open";
 const BAR: &str = "bar";
 const SETTINGS: &str = "settings";

@@ -25,6 +25,10 @@ use crate::{claude_code, dictation, main_window, tray};
 const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 /// After a check that failed: the PC may just have started, with no network yet.
 const RETRY: Duration = Duration::from_secs(5 * 60);
+/// After a download that failed: the installer comes whole each time.
+const RETRY_DOWNLOAD: Duration = Duration::from_secs(60 * 60);
+/// A version that closed Nexus, or tried to, does it again by itself after this, in seconds.
+const TRY_AGAIN: u64 = 24 * 60 * 60;
 /// A check that takes longer fails, so Settings never stays on "Looking for updates…".
 const CHECK_LIMIT: Duration = Duration::from_secs(30);
 /// A stalled connection fails the check or the download instead of stopping every later check until a restart.
@@ -117,19 +121,20 @@ pub fn setup(app: &App, look: JoinHandle<Found>, opens: bool) {
             }
         }
         let settled = &app.state::<Pending>().settled;
+        settled.send_replace(opens || cfg!(debug_assertions));
         if cfg!(debug_assertions) {
-            settled.send_replace(true);
             return;
         }
         loop {
             let wait = match found {
                 Ok(None) => EVERY,
-                Ok(Some(update)) => {
-                    if let Err(e) = fetch(&app, update).await {
+                Ok(Some(update)) => match fetch(&app, update).await {
+                    Ok(()) => EVERY,
+                    Err(e) => {
                         log::warn!("{e}");
+                        RETRY_DOWNLOAD
                     }
-                    EVERY
-                }
+                },
                 Err(e) => {
                     log::warn!("{e}");
                     RETRY
@@ -137,24 +142,28 @@ pub fn setup(app: &App, look: JoinHandle<Found>, opens: bool) {
             };
             let checked = Instant::now();
             while checked.elapsed() < wait {
-                if can_close(&app)
-                    && let Err(e) = restart(&app, false).await
-                {
-                    log::warn!("{e}");
+                // First, for a window that is opening to be there.
+                sleep(LOOK).await;
+                if can_close(&app) {
+                    flush(&app).await;
+                    if can_close(&app)
+                        && let Err(e) = restart(&app, false).await
+                    {
+                        log::warn!("{e}");
+                    }
                 }
                 settled.send_replace(true);
-                sleep(LOOK).await;
             }
             found = find(&app).await;
         }
     });
 }
 
-/// What an update would cut waits for this before it starts by itself.
+/// What this start's update would cut waits for this before it starts by itself, for as long as a start may wait.
 pub(crate) async fn settled(app: &AppHandle) {
     let mut settled = app.state::<Pending>().settled.subscribe();
-    // It lives as long as Nexus.
-    let _ = settled.wait_for(|settled| *settled).await;
+    let settled = settled.wait_for(|settled| *settled);
+    let _ = timeout(START_CHECK + START_DOWNLOAD, settled).await;
 }
 
 /// Downloads and installs it behind a small window that says so. It answers, for Nexus to open as it is, when the
@@ -184,6 +193,7 @@ async fn update_first(app: &AppHandle, update: Update) -> Result<(), UpdateError
         }
     };
     timeout(START_DOWNLOAD, arrived).await.map_err(slow)??;
+    flush(app).await;
     // Opened meanwhile, from the tray or by a second launch.
     match app.get_window(main_window::LABEL) {
         Some(_) => Ok(()),
@@ -223,10 +233,18 @@ fn can_close(app: &AppHandle) -> bool {
         && under_way(app).is_none()
 }
 
-/// Each version is tried once: one that doesn't install would close Nexus again and again. Then it is the person's click.
+/// One that doesn't install would close Nexus again and again: meanwhile it is the person's click.
 fn tried(app: &AppHandle, version: &str) -> bool {
-    let settings = app.state::<SettingsState>().get();
-    settings.update_tried.as_deref() == Some(version)
+    let tried = app.state::<SettingsState>().get().update_tried;
+    tried.is_some_and(|(of, at)| of == version && now().abs_diff(at) < TRY_AGAIN)
+}
+
+fn now() -> u64 {
+    chrono::Utc::now().timestamp().max(0) as u64
+}
+
+async fn flush(app: &AppHandle) {
+    let _ = timeout(FLUSH, saves::flush(app, None)).await;
 }
 
 /// Its window, minimized too, the bar or any other.
@@ -349,6 +367,7 @@ pub async fn install(app: &AppHandle) -> Result<(), UpdateError> {
         // With no connection, the one that is here.
         Err(e) => log::warn!("{e}"),
     }
+    flush(app).await;
     restart(app, on_screen(app)).await
 }
 
@@ -366,14 +385,14 @@ async fn restart(app: &AppHandle, window: bool) -> Result<(), UpdateError> {
     let pending = app.state::<Pending>();
     let ready = pending.ready.lock().await;
     let (update, installer) = ready.as_ref().ok_or(UpdateError::NoUpdate)?;
-    let _ = timeout(FLUSH, saves::flush(app, None)).await;
     // What began meanwhile isn't cut either.
     if let Some(busy) = under_way(app) {
         return Err(busy);
     }
     let version = &update.version;
     log::info!("update: installing v{version}");
-    let noted = (app.state::<SettingsState>()).update(|s| s.update_tried = Some(version.clone()));
+    let tried = Some((version.clone(), now()));
+    let noted = (app.state::<SettingsState>()).update(|s| s.update_tried = tried);
     noted.map_err(|e| UpdateError::Failed(e.to_string()))?;
     let args = installer_args(window);
     let install = || {
@@ -381,7 +400,13 @@ async fn restart(app: &AppHandle, window: bool) -> Result<(), UpdateError> {
         let update = updater.restore_update(update.raw_json.clone())?;
         update.ok_or(Error::ReleaseNotFound)?.install(installer)
     };
-    kept_failure(&pending, install())?;
+    if let Err(e) = kept_failure(&pending, install()) {
+        if app.tray_by_id(tray::ID).is_some() {
+            return Err(e);
+        }
+        // Windows refused the installer once Nexus had taken down its icon and its windows.
+        log::warn!("{e}");
+    }
     app.restart()
 }
 
