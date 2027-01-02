@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import type { ExerciseDetail } from "studyaid-client/api";
+import type { FlowInfo } from "studyaid-client/flow";
 import type { FlowArgs } from "studyaid-client/flows";
 import type { LearnState } from "studyaid-client/learn";
-import { flowValue, watchedValue, type FlowInfo } from "../../../api/studyaid";
 import { keys } from "../../data/client";
-import { useRunningFlows } from "../../data/live";
+import { flowValue, useRunningFlows, watchedValue } from "../../data/flows";
 import { playSound } from "../../lib/sounds";
 
 type Judged = "lesson-answer" | "lesson-capture" | "lesson-criterion";

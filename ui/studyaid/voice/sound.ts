@@ -1,61 +1,85 @@
-// What studyAid plays, one thing at a time: a word, a card, the partner's line, what the student recorded. Said in the
-// app's voice, or in Windows' own when that one cannot (its voice is not on this PC yet, or the language has none).
-import { saying } from "../../api/studyaidVoice";
-import { url, type Url } from "../../api/studyaid";
+// What studyAid plays, one thing at a time and through one `<audio>`: a word, a card, the partner's line, what the student
+// recorded. What the server cannot have said now, the system's own voice says, where its text may be read.
 import type { RecordingCredit } from "studyaid-client/bank";
 import type { SoundExample } from "studyaid-client/sounds";
-import { media } from "../data/client";
+import { api, media } from "../data/client";
+import { url } from "../data/server";
 import { saySystem } from "../lib/systemVoice";
+import type { Url } from "../platform";
+import { wav } from "./recording";
 
 /** Heard as slower even in a word of half a second, and still connected speech: at half the speed a sentence breaks up. */
 export const SLOW = 0.6;
 
-let playing: HTMLAudioElement | null = null;
+let one: HTMLAudioElement | undefined;
+let sounded = false;
+export const audio = () => {
+  if (!one) {
+    one = new Audio();
+    one.addEventListener("playing", () => (sounded = true), { once: true });
+  }
+  return one;
+};
+
+/** At each touch until something sounds: an iPhone plays later, as when a sound takes seconds to come, only what played in
+ * one. What was tried before the first touch did not sound. */
+export async function unlockSound() {
+  const element = audio();
+  if (sounded || !element.paused) return;
+  element.src = URL.createObjectURL(new Blob([wav([new Int16Array(800)])], { type: "audio/wav" }));
+  await element.play().catch(() => {});
+}
+
 /** Changes with each thing asked for: a sound that comes after another one was is not played. */
 let asked = Symbol();
+let lost = () => {};
 
-/** From now on, `audio` is what plays. */
-export function claimSound(audio: HTMLAudioElement | null) {
-  asked = Symbol();
-  if (playing !== audio) playing?.pause();
-  playing = audio;
+/** From now on what plays is of whoever calls, until another does (`onLost`). Answers whether it still is. */
+export function takeSound(onLost = () => {}): () => boolean {
+  const mine = (asked = Symbol());
+  lost();
+  lost = onLost;
+  one?.pause();
   if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
+  return () => mine === asked;
 }
-export const stopSound = () => claimSound(null);
+export const stopSound = () => void takeSound();
 
 /** Stopped, or not allowed before the student touches the page: nobody waits for it, and its button is there. */
 export const isStopped = (error: unknown) => ["AbortError", "NotAllowedError"].includes((error as Error).name);
 
-/** Answers, once it sounds, how many seconds it takes; rejects as `play` does. */
-export async function playSound(src: string): Promise<number | undefined> {
-  const audio = new Audio(src);
-  claimSound(audio);
-  await audio.play();
-  return Number.isFinite(audio.duration) ? audio.duration : undefined;
+/** Answers, once it sounds, how many seconds it takes; rejects as `play` does, and as what it is asked from. `at`: the second
+ * it starts at. */
+export async function playSound(from: string | Promise<string>, { rate = 1, at = 0, isMine = takeSound() } = {}): Promise<number | undefined> {
+  const src = await from;
+  if (!isMine()) throw new DOMException("Another sound was asked for", "AbortError");
+  const element = audio();
+  element.src = src;
+  element.defaultPlaybackRate = element.playbackRate = rate;
+  if (at) element.currentTime = at;
+  await element.play();
+  return Number.isFinite(element.duration) ? element.duration : undefined;
 }
 
 interface Manner {
   rate?: number;
-  /** One of Windows' voices for another language is better than nothing. */
+  /** One of the system's voices for another language is better than nothing. */
   anyVoice?: boolean;
   /** Whom to thank, when a person says it. */
   onCredit?: (credit: RecordingCredit | null) => void;
 }
 
 /** `false` when nothing can say it. */
-export async function say(from: Url, text: string, language: string, { rate = 1, anyVoice, onCredit }: Manner = {}): Promise<boolean> {
-  stopSound();
-  const mine = asked;
+export async function say(from: Url, text: string, language: string, { rate, anyVoice, onCredit }: Manner = {}): Promise<boolean> {
+  const isMine = takeSound();
   try {
-    const { src, credit } = await saying(from, { text, language });
-    if (mine !== asked) return true;
+    const { audio, credit } = await api.said(from, { text, language });
+    if (!isMine()) return true;
     onCredit?.(credit);
-    playing = new Audio(src);
-    playing.playbackRate = playing.defaultPlaybackRate = rate;
-    await playing.play();
+    await playSound(media.said(audio), { rate, isMine });
     return true;
   } catch (error) {
-    return isStopped(error) || mine !== asked || saySystem(text, language, { rate, anyVoice });
+    return isStopped(error) || !isMine() || saySystem(text, language, { rate, anyVoice });
   }
 }
 

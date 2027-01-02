@@ -1,12 +1,12 @@
-// The exercise's active time. The page only says that the student is at it, as they use it; the core counts and sends
-// (studyaidSaves.ts). Whatever they use in the screen is the exercise's, the manual in its card too, and counts once.
+// The exercise's active time. The page only says that the student is at it, as they use it; the platform counts
+// and sends. Whatever they use in the screen is the exercise's, the manual in its card too, and counts once.
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { ExerciseDetail } from "studyaid-client/api";
-import { onActiveTime, reportActive, reportAway, type ActiveTime } from "../../api/studyaidSaves";
 import { keys } from "../data/client";
 import { useLatest } from "../lib/useLatest";
 import { useNow } from "../lib/useNow";
+import { platform, type ActiveTime } from "../platform";
 
 /** Between two reports while it counts, and until it does. */
 const REPORT_MS = 10_000;
@@ -22,7 +22,7 @@ export function useActiveTime(exerciseId: string, counting: boolean, recorded: n
   const latest = useLatest({ recorded, active });
 
   useEffect(() => {
-    const listening = onActiveTime((time) => {
+    const listening = platform.saving.onTime((time) => {
       if (time.exerciseId !== exerciseId) return;
       setTime(time);
       // Coming back to the exercise finds its time as it was.
@@ -40,7 +40,7 @@ export function useActiveTime(exerciseId: string, counting: boolean, recorded: n
       // Of the window's own: a frame inside the page (the screen under review) with the focus is still the page.
       const here = document.visibilityState === "visible" && document.hasFocus();
       reported = here ? Date.now() : 0;
-      (here ? reportActive(exerciseId, latest.current.recorded) : reportAway(exerciseId)).catch(() => {});
+      (here ? platform.saving.active(exerciseId, latest.current.recorded) : platform.saving.away(exerciseId)).catch(() => {});
     };
     const onUse = () => {
       if (Date.now() - reported > (latest.current.active ? REPORT_MS : FIRST_MS)) report();
@@ -54,7 +54,7 @@ export function useActiveTime(exerciseId: string, counting: boolean, recorded: n
     report();
     return () => {
       stop.abort();
-      reportAway(exerciseId).catch(() => {});
+      platform.saving.away(exerciseId).catch(() => {});
     };
   }, [exerciseId, counting, latest]);
 

@@ -7,7 +7,7 @@ import JsonWorker from "monaco-editor/language/json/json.worker?worker";
 import TsWorker from "monaco-editor/language/typescript/ts.worker?worker";
 import { editor } from "monaco-editor/editor/editor.api";
 import { javascriptDefaults, typescriptDefaults } from "monaco-editor/languages/features/typescript/register";
-import { openLink } from "../../api/links";
+import { openLink } from "../links";
 
 self.MonacoEnvironment = {
   getWorker(_id, label) {
@@ -25,7 +25,7 @@ for (const defaults of [typescriptDefaults, javascriptDefaults]) {
 // Ctrl+click on an address in the code.
 editor.registerLinkOpener({
   open(uri) {
-    openLink(uri.toString(true)).catch(() => {});
+    openLink(uri.toString(true));
     return true;
   },
 });

@@ -321,6 +321,7 @@ impl<R: Runtime> Tester<R> {
             true => test.bar.get(),
             false => closed(),
         };
+        let studyaid = studyaid::state(app).await;
         Ok(json!({
             "bar": bar,
             "scenario": scenario,
@@ -332,7 +333,7 @@ impl<R: Runtime> Tester<R> {
             "meetings": meetings,
             "meetingPrompts": prompts,
             "notifications": test.notices.list(),
-            "studyaid": studyaid::state(app),
+            "studyaid": studyaid,
         }))
     }
 

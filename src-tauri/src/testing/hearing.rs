@@ -1,5 +1,5 @@
 //! The microphone and Whisper in a test run (RNF-07): the tones of the meetings instead of this PC's microphone, for
-//! whoever dictates, and for studyAid the words `studyaid_say` gave, as Whisper would have heard them.
+//! whoever records, and for studyAid the words `studyaid_say` gave, as Whisper would have heard them.
 
 use std::sync::{Arc, Mutex};
 
@@ -9,9 +9,10 @@ use super::TestMcp;
 use super::audio::ToneCapture;
 use crate::ports::PortError;
 use crate::ports::audio::{AudioCapture, AudioSource, AudioStream};
-use crate::ports::speech::{Heard, Listener, SpeechToText, Word};
+use crate::ports::speech::{self, Heard, Hearing, Listener, Word};
 
 const RATE: f64 = 16_000.0;
+const MODEL: &str = "small";
 const SURE: f32 = 0.95;
 const UNSURE: f32 = 0.3;
 
@@ -49,11 +50,13 @@ impl Speech {
             },
         });
         Heard {
-            model: "small",
-            text: self.text.clone(),
+            model: MODEL,
             words: words.collect(),
             pauses: 0,
-            seconds: samples as f64 / RATE,
+            speech: Some(speech::Speech {
+                from: 0.0,
+                to: samples as f64 / RATE,
+            }),
         }
     }
 }
@@ -100,7 +103,17 @@ impl Ears {
     }
 }
 
-impl SpeechToText for Ears {
+impl Listener for Ears {
+    fn hearing(&self) -> Option<Hearing> {
+        match self.speech() {
+            Some(_) => Some(Hearing {
+                model: MODEL,
+                card: false,
+            }),
+            None => self.real.hearing(),
+        }
+    }
+
     fn prepare(&self) -> Result<(), PortError> {
         match self.speech() {
             Some(_) => Ok(()),
@@ -108,25 +121,15 @@ impl SpeechToText for Ears {
         }
     }
 
-    fn transcribe(&self, samples: &[f32], languages: &[&str]) -> Result<String, PortError> {
-        match self.speech() {
-            Some(speech) => Ok(speech.text),
-            None => self.real.transcribe(samples, languages),
-        }
-    }
-}
-
-impl Listener for Ears {
     fn words(
         &self,
         samples: &[f32],
         language: &str,
         prompt: Option<&str>,
-        progress: &dyn Fn(u8),
     ) -> Result<Heard, PortError> {
         match self.speech() {
             Some(speech) => Ok(speech.heard(samples.len())),
-            None => self.real.words(samples, language, prompt, progress),
+            None => self.real.words(samples, language, prompt),
         }
     }
 }

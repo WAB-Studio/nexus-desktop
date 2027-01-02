@@ -4,13 +4,13 @@ import { useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { INTERNAL_FILES, isManaged } from "studyaid-client/test-files";
-import type { OpenedFile } from "../../../api/studyaidSaves";
 import { CodeEditor, type CodeFile } from "../../../common/code/CodeEditor";
 import { languageOf } from "../../../common/code/languageOf";
 import { LoadError } from "../../../common/LoadError";
 import { Skeleton } from "../../../common/Skeleton";
 import { api, keys } from "../../data/client";
 import { activeFile, fileKey, type OpenFile } from "../../lib/centerTabs";
+import type { OpenedFile } from "../../platform";
 import { useExercise, useTutor } from "../contracts";
 import { fileQuery, useEdit } from "../files";
 import "./editor.css";
@@ -34,7 +34,7 @@ export default function EditorTab() {
 
 /** The student's files. All that have code are read with the first one opened: a name is defined in any of them. */
 function OwnCode({ path }: { path: string | null }) {
-  const { detail, closed, center } = useExercise();
+  const { detail, frozen, center } = useExercise();
   const { id } = detail.exercise;
   const { files: open } = center.tabs;
   const tree = useQuery({ queryKey: keys.tree(id), queryFn: () => api.tree(id) }).data;
@@ -45,11 +45,11 @@ function OwnCode({ path }: { path: string | null }) {
   const combine = useCallback(
     (read: UseQueryResult<OpenedFile>[]) => ({
       files: read.flatMap(({ data }, at): CodeFile[] =>
-        data ? [{ path: paths[at], text: data.content ?? "", version: data.version, readOnly: closed || isManaged(paths[at]) }] : [],
+        data ? [{ path: paths[at], text: data.content ?? "", version: data.version, readOnly: frozen || isManaged(paths[at]) }] : [],
       ),
       failed: read.flatMap(({ data, error, refetch }, at) => (error && !data ? [{ path: paths[at], error, refetch }] : [])),
     }),
-    [paths, closed],
+    [paths, frozen],
   );
   const { files, failed } = useQueries({ queries: paths.map((path) => fileQuery(id, path)), combine });
   const error = failed.find((file) => file.path === path);

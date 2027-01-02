@@ -1,3 +1,8 @@
+/* Only for what it turns off (Asks): it has no look nor place of its own. */
+.asks {
+  display: contents;
+}
+
 /* A table with blanks. Fixed: its columns share the width, and each blank fits its own. */
 .rich-markdown .blank-table {
   table-layout: fixed;
@@ -212,4 +217,33 @@ ins.diff-line::before {
 .format-tool:hover {
   background: var(--color-subtle-hover);
   color: var(--color-text);
+}
+
+/* A blank of less than 16 px makes an iPhone zoom in; and a table with them keeps its columns readable, and scrolls. */
+@media (pointer: coarse) {
+  .blank {
+    min-height: var(--row-control-height);
+    align-content: center;
+    font-size: var(--font-size-box);
+  }
+}
+
+@media (max-width: 480px) {
+  .rich-markdown .blank-table {
+    table-layout: auto;
+  }
+}
+
+/* One sheet over two others, whose edges show under it. */
+.pile {
+  position: relative;
+  margin-block-end: var(--space-4);
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow:
+    0 var(--space-4) 0 calc(-1 * var(--space-2) - var(--border-width)) var(--color-surface),
+    0 var(--space-4) 0 calc(-1 * var(--space-2)) var(--color-control-border),
+    0 var(--space-7) 0 calc(-1 * var(--space-3) - var(--border-width)) var(--color-surface),
+    0 var(--space-7) 0 calc(-1 * var(--space-3)) var(--color-control-border);
 }

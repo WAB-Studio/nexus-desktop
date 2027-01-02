@@ -9,6 +9,8 @@ import { SuggestionBase } from "./Suggestion";
 
 /** A Markdown text box as code hosts have it: Write, with its formatting, and Preview. */
 export function MarkdownField(props: {
+  /** The microphone's (`DictatedBox`). */
+  place: string;
   value: string;
   onChange: (text: string) => void;
   /** Its accessible name. */
@@ -48,6 +50,7 @@ export function MarkdownField(props: {
       <TabPanel tabs={id} value="write" shown={view === "write"} keep="always" focusable={false}>
         <DictatedBox
           ref={box}
+          place={props.place}
           grow
           rows={props.rows ?? 4}
           className="markdown-field-box"

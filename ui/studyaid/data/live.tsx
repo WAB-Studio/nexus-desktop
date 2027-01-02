@@ -1,12 +1,12 @@
-// What the core tells the module, also while its view is hidden: whether the server is there, the news, and the flows
-// that run. News refreshes the queries it makes stale and lets screens react (useNewsListener).
+// What the platform tells the module, also while its view is hidden: whether the server is there, and its news. News refreshes the queries it makes stale and lets screens react (useNewsListener).
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { AppNotification } from "studyaid-client/api";
-import { onFlowsChanged, onLink, onNews, runningFlows, studyAidLink, type FlowInfo, type Link } from "../../api/studyaid";
-import { useVoicesNews } from "../voice/voices";
-import { useWhisperNews } from "../voice/whisper";
+import { platform, type Link } from "../platform";
+import { sendLeft } from "../voice/recording";
+import { useComingNews } from "../voice/voices";
 import { api, keys } from "./client";
+import { useRunningFlows } from "./flows";
 import { follow } from "./follow";
 
 const KEEP = 50;
@@ -27,11 +27,9 @@ interface News {
 type Connection = Link & { reached: boolean };
 
 const LinkContext = createContext<Connection>({ state: "down", reached: false });
-const FlowsContext = createContext<FlowInfo[]>([]);
 const NewsContext = createContext<News>({ items: [], subscribe: () => () => {} });
 
 export const useLink = () => useContext(LinkContext);
-export const useRunningFlows = () => useContext(FlowsContext);
 export const useNews = () => useContext(NewsContext);
 
 /** Calls `listener` for every new notification while the component shows. */
@@ -70,24 +68,23 @@ function refresh(queries: QueryClient, news: AppNotification) {
 export function LiveProvider({ children }: { children: ReactNode }) {
   const queries = useQueryClient();
   const [link, setLink] = useState<Connection>({ state: "down", reached: false });
-  const [flows, setFlows] = useState<FlowInfo[]>([]);
   const [items, setItems] = useState<AppNotification[]>([]);
   const listeners = useRef(new Set<Listener>());
-  useWhisperNews();
-  useVoicesNews();
-
-  useEffect(() => follow(runningFlows, onFlowsChanged, setFlows), []);
+  useComingNews();
+  // Known while hidden too: the news go on bringing them.
+  useRunningFlows();
 
   useEffect(() => {
     let heard = false;
     let reached = false;
-    return follow(studyAidLink, onLink, (next) => {
+    return follow(platform.server.link, platform.server.onLink, (next) => {
       const up = next.state === "up";
       const first = !reached;
       reached ||= up;
       const back = up && next.news !== false && !heard;
       heard = up && next.news !== false;
       setLink({ ...next, reached });
+      if (up) void sendLeft();
       if (!back) return;
       // The server may have started again, and its ids with it: the old items go.
       setItems([]);
@@ -96,7 +93,8 @@ export function LiveProvider({ children }: { children: ReactNode }) {
         () => {},
       );
       // What was sent while the news did not come never arrived: everything is asked again.
-      void queries.invalidateQueries(first ? { queryKey: keys.generation } : undefined);
+      if (first) [keys.generation, keys.flows].forEach((queryKey) => void queries.invalidateQueries({ queryKey }));
+      else void queries.invalidateQueries();
     });
   }, [queries]);
 
@@ -108,8 +106,12 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   }, [queries, without]);
 
   useEffect(() => {
-    const listening = onNews((news) => {
-      if (news.event === "agent_work" || news.event === "ping") return;
+    const listening = platform.server.onNews((news) => {
+      if (news.event === "ping") return;
+      if (news.event === "flows_changed") return void queries.setQueryData(keys.flows, news.data.flows);
+      if (news.event === "limit_changed" || news.event === "computer_changed") return void queries.invalidateQueries({ queryKey: keys.status });
+      // Its box takes it (useMicrophone.ts).
+      if (news.event === "recording_heard") return;
       if (news.event === "card_translated" || news.event === "cards_added") return void queries.invalidateQueries({ queryKey: keys.cardsDue });
       const { data } = news;
       if (!TRANSIENT.has(data.type)) setItems((items) => merge(items, [data]));
@@ -129,9 +131,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
 
   return (
     <LinkContext value={link}>
-      <FlowsContext value={flows}>
-        <NewsContext value={news}>{children}</NewsContext>
-      </FlowsContext>
+      <NewsContext value={news}>{children}</NewsContext>
     </LinkContext>
   );
 }

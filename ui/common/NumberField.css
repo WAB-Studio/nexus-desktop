@@ -17,6 +17,17 @@
   align-content: center;
 }
 
+/* Under a finger it is typed: two buttons so small would not be hit. */
+@media (pointer: coarse) {
+  .number-steps {
+    display: none;
+  }
+
+  .number-field > .text-box {
+    padding-inline-end: var(--space-3);
+  }
+}
+
 .number-steps > button {
   padding: 0 var(--space-1);
   border: none;

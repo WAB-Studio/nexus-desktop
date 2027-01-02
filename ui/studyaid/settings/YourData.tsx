@@ -2,8 +2,8 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { deleteData, exportData, type ApiError } from "../../api/studyaid";
 import { Button } from "../../common/Button";
 import { Dialog } from "../../common/Dialog";
 import { forgetKept } from "../../common/kept";
@@ -12,7 +12,9 @@ import { Skeleton } from "../../common/Skeleton";
 import { TextField } from "../../common/TextBox";
 import { ActionError } from "../common/ActionError";
 import { api, keys } from "../data/client";
+import { answered, type ApiError } from "../data/server";
 import { forgetTabs } from "../exercise/center/useCenter";
+import { platform } from "../platform";
 import { startOver } from "../routes";
 
 export function YourData() {
@@ -37,7 +39,7 @@ export function YourData() {
 /** A row, in the card and before deleting. */
 function CopyOfAll() {
   const { t } = useTranslation("account");
-  const copy = useMutation({ mutationFn: exportData, meta: { inlineError: true } });
+  const copy = useMutation({ mutationFn: () => answered(platform.data.copy()), meta: { inlineError: true } });
   const error = copy.error as ApiError | null;
   return (
     <div className="study-copy">
@@ -63,16 +65,17 @@ const STAYS = ["nexus", "backups", "adapted", "others"] as const;
 function DeleteAll({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation(["account", "common"]);
   const id = useId();
+  const navigate = useNavigate();
   const [written, setWritten] = useState("");
   const account = useQuery({ queryKey: keys.account, queryFn: api.account });
   const confirm = account.data?.confirm;
   const remove = useMutation({
-    mutationFn: deleteData,
+    mutationFn: (written: string) => answered(platform.data.remove(written)),
     // On its own: the server is gone from under this screen by then.
     onSuccess: () => {
       forgetKept();
       forgetTabs();
-      startOver();
+      startOver(navigate);
       toast.success(t("delete.done"));
     },
     meta: { inlineError: true },

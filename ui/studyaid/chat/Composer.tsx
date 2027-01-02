@@ -5,6 +5,7 @@ import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
 import { ActionError } from "../common/ActionError";
 import { TextBox } from "../../common/TextBox";
+import { useMedia } from "../../common/useMedia";
 import "./chat.css";
 
 /** Voice input for the box: what is said goes after what was in it when the microphone was opened. */
@@ -14,14 +15,17 @@ export interface Dictation {
   listening: boolean;
   /** Words are still to come: they are waited for before the message goes. */
   busy: boolean;
-  /** Why it could not. */
-  error: string | null;
+  /** Why it could not; with `retry`, what was said is still there. */
+  problem: { text: string; retry?: () => void } | null;
   /** Ends it, and what was said goes to the box. */
   stop: () => void;
 }
 
+/** What the placeholders end with, in brackets: the keys that send, which a phone's keyboard has not. */
+const KEYS = / *\([^()]*\)$/;
+
 /**
- * The message box of a chat with an agent: Enter sends, Shift+Enter adds a line. The text is the caller's, who empties it
+ * The message box of a chat with an agent: Enter sends, Shift+Enter adds a line (a phone's keyboard has no Shift+Enter: there it adds one). The text is the caller's, who empties it
  * once the message was taken: one that is refused is still there.
  */
 export function Composer(props: {
@@ -46,13 +50,14 @@ export function Composer(props: {
 }) {
   const { value, onChange, sending, onStop, disabled, dictation } = props;
   const canSend = props.canSend && !dictation?.busy;
+  const touch = useMedia("(pointer: coarse)");
   const { t } = useTranslation("settings");
   const send = () => {
     if (canSend) props.onSend();
   };
   const onKeyDown = (event: KeyboardEvent) => {
     // While composing (Chinese, Japanese), Enter is the word's.
-    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    if (touch || event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
     send();
   };
@@ -71,7 +76,7 @@ export function Composer(props: {
         grow
         value={value}
         disabled={disabled}
-        placeholder={dictation?.listening ? t("dictation.listening") : props.placeholder}
+        placeholder={dictation?.listening ? t("dictation.listening") : touch ? props.placeholder.replace(KEYS, "") : props.placeholder}
         onChange={(event) => {
           // Typing takes over from the microphone.
           if (dictation?.listening) dictation.stop();
@@ -79,7 +84,7 @@ export function Composer(props: {
         }}
         onKeyDown={onKeyDown}
       />
-      {dictation?.error && <ActionError>{dictation.error}</ActionError>}
+      {dictation?.problem && <ActionError onRetry={dictation.problem.retry}>{dictation.problem.text}</ActionError>}
       <div className="study-composer-row">
         {onStop ? (
           // Where Send was: the second press of a double click is not a Stop.

@@ -16,8 +16,9 @@ class OwnFontFace extends FontFace {
   }
 }
 
-/** Before Excalidraw loads: the letters it draws with come from the app (`ui/public/excalidraw`), never from the web. */
+/** Before Excalidraw loads: the letters it draws with come from where the app is served (`ui/public/excalidraw`), never from
+ * the web. */
 export function keepLettersIn() {
-  window.EXCALIDRAW_ASSET_PATH = "/excalidraw/";
+  window.EXCALIDRAW_ASSET_PATH = `${import.meta.env.BASE_URL}excalidraw/`;
   window.FontFace = OwnFontFace;
 }

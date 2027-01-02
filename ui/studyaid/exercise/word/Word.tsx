@@ -1,11 +1,11 @@
 import { hashKey, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { FlowArgs, FlowValue } from "studyaid-client/flows";
-import { flowValue, runningFlows, watchedValue } from "../../../api/studyaid";
+import { flowValue, runningFlows, watchedValue } from "../../data/flows";
 import { VoiceNote } from "../../voice/VoiceNote";
 import { useExercise, type Word as Selected } from "../contracts";
 import { SaveWord, WordEntry } from "./WordEntry";
 
-/** One asked for before the window was closed goes on in the core. */
+/** One asked for before the window was closed goes on. */
 async function answerOf(args: FlowArgs<"lookup">): Promise<FlowValue<"lookup">> {
   const running = (await runningFlows()).find((other) => other.flow === "lookup" && hashKey([other.args]) === hashKey([args]));
   return running ? watchedValue<"lookup">(running.id) : flowValue("lookup", args);

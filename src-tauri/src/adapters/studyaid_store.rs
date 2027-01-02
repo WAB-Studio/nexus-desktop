@@ -1,9 +1,9 @@
-//! studyAid's side of the store (RF-34): the student's edits and active seconds until the server has them, each under
-//! the account it is of.
+//! studyAid's side of the store (RF-34, RF-35): the student's edits, active seconds and what they say until the server has
+//! them, each under the account it is of.
 
 use std::collections::BTreeMap;
 
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 
 use super::store::SqlCipherStore;
 use crate::ports::PortError;
@@ -37,6 +37,21 @@ CREATE TABLE studyaid_time (
     sending INTEGER NOT NULL,
     recorded INTEGER NOT NULL,
     PRIMARY KEY (account, exercise)
+);";
+
+/// A migration of the store: what was said and is not where it goes, and its blocks that the server does not have.
+pub const RECORDINGS: &str = "CREATE TABLE studyaid_recordings (
+    account TEXT NOT NULL,
+    id TEXT NOT NULL,
+    about TEXT NOT NULL,
+    PRIMARY KEY (account, id)
+);
+CREATE TABLE studyaid_blocks (
+    account TEXT NOT NULL,
+    recording TEXT NOT NULL,
+    block INTEGER NOT NULL,
+    wav BLOB NOT NULL,
+    PRIMARY KEY (account, recording, block)
 );";
 
 /// Whose work a test run's is (RNF-07): forgotten with the run.
@@ -227,6 +242,71 @@ impl SqlCipherStore {
         Ok(())
     }
 
+    /// What each one is, the oldest first.
+    pub fn recordings(&self, account: &str) -> Result<Vec<String>, PortError> {
+        let conn = self.conn();
+        let mut stmt =
+            conn.prepare("SELECT about FROM studyaid_recordings WHERE account = ?1 ORDER BY id")?;
+        let rows = stmt.query_map([account], |row| row.get(0))?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    /// `last`: its last block, in the place of what there was of it.
+    pub fn keep_recording(
+        &self,
+        account: &str,
+        id: &str,
+        about: &str,
+        last: Option<(u32, &[u8])>,
+    ) -> Result<(), PortError> {
+        let mut conn = self.conn();
+        let tx = conn.transaction()?;
+        tx.execute(
+            "INSERT OR REPLACE INTO studyaid_recordings (account, id, about) VALUES (?1, ?2, ?3)",
+            [account, id, about],
+        )?;
+        if let Some((block, wav)) = last {
+            tx.execute(
+                "INSERT OR REPLACE INTO studyaid_blocks (account, recording, block, wav)
+                 VALUES (?1, ?2, ?3, ?4)",
+                params![account, id, block, wav],
+            )?;
+        }
+        Ok(tx.commit()?)
+    }
+
+    pub fn block(&self, account: &str, id: &str, block: u32) -> Result<Option<Vec<u8>>, PortError> {
+        let conn = self.conn();
+        let wav = conn.query_row(
+            "SELECT wav FROM studyaid_blocks WHERE account = ?1 AND recording = ?2 AND block = ?3",
+            params![account, id, block],
+            |row| row.get(0),
+        );
+        Ok(wav.optional()?)
+    }
+
+    /// The server has it.
+    pub fn forget_block(&self, account: &str, id: &str, block: u32) -> Result<(), PortError> {
+        self.conn().execute(
+            "DELETE FROM studyaid_blocks WHERE account = ?1 AND recording = ?2 AND block = ?3",
+            params![account, id, block],
+        )?;
+        Ok(())
+    }
+
+    pub fn forget_recording(&self, account: &str, id: &str) -> Result<(), PortError> {
+        let mut conn = self.conn();
+        let tx = conn.transaction()?;
+        for (table, its) in [
+            ("studyaid_recordings", "id"),
+            ("studyaid_blocks", "recording"),
+        ] {
+            let sql = format!("DELETE FROM {table} WHERE account = ?1 AND {its} = ?2");
+            tx.execute(&sql, [account, id])?;
+        }
+        Ok(tx.commit()?)
+    }
+
     /// All that waits of an account.
     pub fn forget_work(&self, account: &str) -> Result<(), PortError> {
         Ok(forget(&self.conn(), account)?)
@@ -239,7 +319,13 @@ pub(super) fn forget_test(conn: &Connection) -> rusqlite::Result<()> {
 }
 
 fn forget(conn: &Connection, account: &str) -> rusqlite::Result<()> {
-    for table in ["studyaid_files", "studyaid_texts", "studyaid_time"] {
+    for table in [
+        "studyaid_files",
+        "studyaid_texts",
+        "studyaid_time",
+        "studyaid_recordings",
+        "studyaid_blocks",
+    ] {
         let sql = format!("DELETE FROM {table} WHERE account = ?1");
         conn.execute(&sql, [account])?;
     }

@@ -95,7 +95,7 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
   is queued; with Claude unavailable the phrase stays in the input.
 - Background jobs (TimeLog upload, Gmail, meeting processing and notes, study blocks, backup, studyAid's pending work) keep
   their own retry loops and report to `core/background.rs` (`BackgroundJobs`), shown in the Sync view. The gate is held for a
-  try, never for a job that lasts: studyAid's work holds it only while it asks for the list.
+  try, never for a job that lasts. studyAid's server starts its own pending work: that job only says whether it is asked.
 - Background notifications go through `core::notices::Notices` (once per kind, remembered in the `notified` table).
   Every notification carries a kind from `core::notifications::KINDS`; `GatedNotifier` applies the switches and the
   tray's mute, `HeldNotifier` holds everything while a meeting records. The chain is `HeldNotifier` → `GatedNotifier`
@@ -113,7 +113,8 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
   line per task, several at once, with the server's tools, files and session through the core's proxy.
   `adapters/claude/runner.rs` runs that process: a task always ends with a result, also when the process dies, and
   studyAid's server is who reads it. The slots above answer one request at a time; this one never waits. A session
-  that stays on this PC is of one flow, whose end deletes it; what a cut flow left goes at a later start of the process.
+  that stays on this PC is of one flow, whose end deletes it; what was left behind goes at a later start of the process. It
+  also says whose Claude this is (`whose`, `claude auth status`), as a hash: the email never leaves the sidecar.
 - `adapters/studyaid/proxy.rs` is that proxy, on 127.0.0.1 with a key of its own: bytes as they come, no limit of time (Claude
   Code has its own), the student's token put on the way, and only the tools, the SDK sessions and the pictures.
 - Models are Claude Code's aliases (`haiku`, `sonnet`, `opus`, `fable`), never versions written by hand, which went
@@ -191,9 +192,10 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
 - Updates (`tauri-plugin-updater`): signed, endpoint and installer only from `https://github.com/WAB-Studio/...`; a
   signature without its version, or with another version, is refused (`tests/flows/updater.rs`). When one installs
   by itself is one question in one place, `can_close` (`updater.rs`), asked every 5 s while one is here: Nexus is in the
-  tray and nothing is under way. No idle time, no reasons with waits of their own.
+  tray, nothing is under way and nobody is using studyAid, here or on a phone. No idle time, no reasons with waits of their own.
 - A start looks for an update while the rest gets ready, and the window waits for the answer. studyAid's pending work and
-  Claude Code's update wait for `updater::settled`, so that they are not what an update would cut.
+  Claude Code's update wait for `updater::settled`, so that they are not what an update would cut: until then the worker asks
+  for nothing, which the server takes for a blip.
 - The installer runs in passive mode, with its progress in sight, as nothing of Nexus is there meanwhile; from the tray it
   gets `/S` and shows nothing. Where the new version opens goes in its arguments: the last one says (`stays_in_tray`).
 - CSP for Nexus's pages: scripts only from `'self'`, no whole schemes, no `*`.
@@ -342,7 +344,7 @@ component and reaches every instance.
 ## studyAid
 
 - `modules/studyaid/runtime.rs` says whether there is a server to talk to: the module on, the terms accepted and a session. When
-  it changes, all that was with the last one ends (flows, streams, a recording, the voices' downloads), and what runs all day
+  it changes, all that was with the last one ends (its work, streams, a recording, the voices' downloads), and what runs all day
   waits on `runtime::watch`. Signing out also deletes what was read, heard and said of that account; its unsent work stays.
   Deleting their data (`runtime::delete_data`) takes the unsent work too.
 - What the student writes (`saves.rs`, `unsent.rs`, `drafts.rs`): one request at a time per file, made over the version it was
@@ -357,18 +359,31 @@ component and reaches every instance.
   with `import type` unless its schemas are used.
 - Hidden, a screen's effects are undone and run again when it is back, so no timer, shortcut or listener goes on, and
   whatever an effect builds it must be able to build again (an editor, from its model). What must go on while hidden
-  (news, the link, the flows) is in `data/live.tsx`, above the `<Activity>`.
-- `ui/api/studyaid.ts` is its door: `url` builds every address, encoding each value and keeping the shape the journey
-  logs. A failure is an `ApiError`: `message` is for the student (the server answers in their language, so it is shown as
-  it comes) and only `code` is logged.
-- A flow is one thing the server does with the student's Claude, step by step (`modules/studyaid/{flows,flow}.rs`,
-  `adapters/studyaid/flow.rs`). Each is its own driver for the server, so one left behind is cut there by itself. The core knows
-  none by name but those it asks about before quitting (`cut_by_quitting`) and the server's pending work (`work.rs`: three at
-  once, the ones the student waits for first).
-- The plan's usage limit (`Flows::limit`) is known by what a task ended with, or by a pause of the server's longer than
-  any it makes for a Claude that is signed out or has no connection: `pausedUntil` alone does not say which.
-- What needs an agent is a flow, which the core runs: `useFlow` where a screen shows it (it finds it again after the
-  window was closed), `flowValue` where only its answer matters.
+  (news, the link) is in `data/live.tsx`, above the `<Activity>`.
+- Its screens speak to a platform (`ui/studyaid/platform.ts`), which has two: Nexus's core (`ui/api/studyaid*.ts`, given by
+  `StudyAidView.tsx`) and the browser (`ui/web/studyaid.ts`, given by `ui/web/StudyAidPage.tsx`). Each entry gives its own once,
+  and no screen asks which it is: what one does not have is absent in it (`openSettings`, `breaks`), and what depends on the
+  device is asked of the device (its width, `pointer: coarse`). What is the same in both is written once above it, in
+  `ui/studyaid/data/`. What only a window has (zoom, its bar, the test MCP, the journey of views) is in `StudyAidView.tsx`.
+- `data/server.ts` is the way to the server: `url` builds every address, encoding each value and keeping the shape the
+  journey logs. A failure is an `ApiError`: `message` is for the student (the server answers in their language, so it is shown
+  as it comes) and only `code` is logged. A platform rejects with `{ code, detail }`, the same codes in both.
+- Whether anything can be asked now is one question, `useConnected` (`data/connection.tsx`): Nexus, a computer itself, always
+  can; the web needs one of the student's there whose Claude works. What records, answers or asks goes inside `Asks`, which
+  turns every control in it off; and the web's `server` sends nothing that changes something meanwhile, but for what
+  `data/client.ts` marks `always`.
+- Nexus is two things to studyAid's server, which know nothing of each other. As a **computer** it takes work
+  (`modules/studyaid/worker.rs`): one question always open, each item fetched by its id, done by the module that does it,
+  which does not know who asks, and its result returned until the server has it. As a **screen** it starts, follows and stops
+  flows (`ui/studyaid/data/flows.ts`), whichever computer does them: the core knows none but by the name of those that
+  depend on this PC, which the server says (`cut_by_quitting`, and what an update waits for).
+- The computer's id is the installation's (`studyaid.computer`), the same at every start: it is with the secrets and not in
+  `settings.json` nor in the store, which a backup takes to another PC, and two with one id would cut each other's work.
+  In a copied Windows two have it: the server answers only its newest question, and the one refused (409) takes a new one.
+  Quitting says goodbye, and a Nexus that starts again has nothing in hand: either way what it had is given up at once.
+- What needs an agent is a flow: `useFlow` where a screen shows it (it finds the one that runs, from any PC), `flowValue`
+  where only its answer matters. One that waits for a computer that does not answer says so in one line above every screen
+  (`Unanswered`).
 - The link (`modules/studyaid/news.rs`) is down only when the server does not answer. Its news alone failing leaves it up,
   with `news` false, and it tries again; meanwhile what shows is asked for every 15 s, and when they come back everything is
   asked again, as after a cut.
@@ -401,7 +416,7 @@ component and reaches every instance.
   in `studyaid.css`; the roadmap, the manual and the exercise fill the module instead.
 - What went wrong is said in one of three ways: `LoadError` where something could not be read, `ActionError` beside what
   was pressed (its mutation has `meta.inlineError`), and a toast for any other action. Toasts stay in the module's box, at
-  its left: the right has the tutor's box and what runs the tests.
+  its left: the right has the tutor's box and what runs the tests. On a phone, at the top: all that is touched is at the foot.
 - The student's text boxes are also inside the code editor (a comment under a line): whoever asks where they are uses
   `inEditor` (`ui/common/code`), never `.monaco-editor` alone.
 - A capybara goes only where the screen is empty or the student waits; it is understood without an explanation; it never
@@ -415,7 +430,7 @@ component and reaches every instance.
   place of the order in `home/useCapybara.ts` that has something to tell. The header's logo (`LivingLogo`) moves only when
   nothing else does, and asks for no frame between two blinks.
 - Every link in it goes through `followLink` (`Layout.tsx`): studyAid's own addresses to its router, the web's to the
-  browser.
+  browser. One written in the code is no link of the page: the editor opens it as the platform does (`common/code/links.ts`).
 - The activity log listens to the module's element, only while it shows, and keeps the length of what is copied or
   pasted, never the text.
 - A page whose student writes in the language they study has one keyboard for all its boxes (`keyboard/useKeyboard`: its
@@ -429,7 +444,8 @@ component and reaches every instance.
 - Whoever takes what the student says uses `voice/`: `DictatedBox` for their own words, `useChatDictation` in a chat's box,
   `Take` for an answer in the language they study, whose recording the server keeps, `useMicrophone` for anything
   else. The microphone is one: opened for another box, it first gives the last one its words. Leaving a screen, typing or an
-  error never drops what was said.
+  error never drops what was said. It is open only where its Stop button can be pressed: once its box takes no answer (`off`),
+  no computer is there or its tab is hidden, it stops and keeps. The screen stays on while it listens (`useAwake`).
 - What studyAid plays goes through `voice/sound.ts`, one thing at a time and nothing while it records: the app's voice, and
   Windows' own when that one can't say it.
 - A sound's figure is the server's drawing, shown as an `<img>` (`common/SoundFigure.tsx`); the agents' preview page may ask
@@ -453,14 +469,23 @@ component and reaches every instance.
 - One recording at a time in all of Nexus: `dictation::recorder::Microphone` gives it out, and the wake word waits.
 - The encoder's window is a multiple of 256: with flash attention the decoder reads it rounded up, and past the phrase
   is what an earlier recording left in the reused state.
-- What a learner says (`whisper/words.rs`): each word with its tokens' mean probability, no timestamps; pauses, seconds and
-  where to cut a long recording come from its loudness. The recording says which model heard it: the thresholds are the
-  model's, in studyAid's package. Always on the CPU, since the GPU pack's probabilities were never measured.
+- What a learner says (`whisper/words.rs`): each word with its tokens' mean probability, no timestamps; pauses and where
+  someone speaks come from its loudness. The block says which model heard it: the thresholds are the model's, in studyAid's
+  package. The processor and the GPU pack are two `Listener`s (`ports/speech.rs`) with the same words: measured with
+  large-v3-turbo in 62 clips of four languages, 56 came out token by token the same, and the probability of a token differs
+  0.003 on average and 0.087 at most.
 - An engine that is a program of its own (Whisper's and Qwen's servers) is an `adapters/local_server.rs`: 127.0.0.1, a random
   port, a Job Object; its program comes whole or not at all through `adapters/pack.rs`.
-- studyAid's voice (`adapters/speaking.rs`): the engines in their order, the first that can say it, and the next when it
-  fails; each keeps its own sounds. The server's recipe carries the words for both, so which one speaks is only this PC's.
-  A recording from the bank is played byte for byte: many of their licences allow nothing else.
+- studyAid's voice (`modules/studyaid/voice.rs`) says what an item of the queue has, with the engine the server picked and no
+  other: what this PC cannot, the server asks in another way or of another PC. Nothing said or heard stays here. An item
+  nobody wants any more is dropped, and that alone cuts Qwen (a `CancellationToken`).
+- What the student says (`ui/studyaid/voice/recording.ts`) is written once, for Nexus and the web: a platform gives the samples
+  (`Microphone`) and keeps the blocks (`Recordings`). The block being said is kept every 2 s, so a close loses 2 s at most. What
+  an earlier page left goes up by itself and is offered where it was said, never used: its place may be another's by now. A
+  `done` recording only has the server's copy to delete, so a dictation's words are never written twice.
+- The web's microphone (`ui/web/microphone.ts`) makes its `AudioContext` in the touch and changes the rate itself
+  (`resample.ts`): as it was tried on an iPhone and an Android. There is one `<audio>` for all that plays, unlocked at the
+  first touch, and nothing waits only for `ended`, which an iPhone may not say.
 - Qwen (`adapters/qwen/`): llama.cpp's own Vulkan build, pinned, which runs on the processor too. On the card it takes 3.9 GB of the card and starts only with 4.5 free, as Windows counts them
   (`gpu::Gpu::free_mb`), and on that same card, which the server lists by its name: a laptop's integrated one may come first.
   Vulkan's and DXGI's own answer does not go down while a game has the card full. Whisper's server
@@ -470,11 +495,8 @@ component and reaches every instance.
   opens, then 0.3 s a word and 1.1 s a 4 s line. It is not streamed:
   llama.cpp gives the first sound only after 5.8 s of it, and a sound is levelled and kept whole.
   A word is asked at temperature 0 (the server says so); what does not find its end is asked again with another seed.
-- Qwen on the processor, where no card has 5.6 GB: nobody waits for it. When the server's news tell of something new that plays
-  (an exercise, a manual's section, a card: `modules/studyaid/ahead.rs`), it says it then, once, and the files stay. Nothing
-  older is said, nor what was cut by closing Nexus or had no memory: that is Piper's. What is heard together is kept whole or
-  not at all, and not once the student heard some of it, so the files alone say who speaks and no one changes voice halfway.
-  What a person recorded is not made; what the server only gives after a take, Piper says.
+- Qwen on the processor, where no card has 5.6 GB: nobody waits for it. The server asks it for something new that plays (an
+  exercise, a manual's section, a card) once, whole or not at all; the rest is Piper's.
 - Whether a PC would be slow is known before the 2.4 GB download, never from its name; it is a warning, and the person decides.
   Without 6 GB of memory free, which are Qwen's 4.8 and the largest Whisper's 1.2, it does not start. Processor:
   `qwen/pace.rs` times for 1.3 s, with Whisper's ggml, the two things its time goes into: reading the model (48 GB for each
@@ -531,9 +553,12 @@ component and reaches every instance.
   breaks each connection, as a server that is off.
 - Its agents answer `testing/studyaid.json` (`testing/tasks.rs`), by agent and task, with the server's tools they call: the
   server does all it does with them, so an answer it would refuse has to be mended there. A message with `[slow]` in it
-  takes 30 s, to stop it or see it wait. Its pending work waits, but in `studyaid_work`.
+  takes 30 s, to stop it or see it wait. Its pending work waits, but in `studyaid_work`: in the others this PC says
+  that nobody is signed in to Claude, and then the server starts nothing by itself.
+- The worker against that server, with a network that changes, a PC that sleeps and two PCs, is `tests/flows/studyaid_round.rs`:
+  ignored, run by hand when what it takes changes.
 - In a test run a dictation gets tones, not the microphone (`testing/hearing.rs`), and studyAid hears what `studyaid_say` gave.
-- `testing::LEAVING` goes out before the apps point elsewhere: studyAid's flows, streams and edits end with the server they
+- `testing::LEAVING` goes out before the apps point elsewhere: studyAid's work, streams and edits end with the server they
   were with.
 - The fakes follow the real MCPs' contracts (`testing/contracts.json`, refreshed by
   `scripts/mcp-contracts/refresh.mjs`); CI's `mcp-contracts` workflow fails when shelf drifts.
@@ -563,3 +588,40 @@ component and reaches every instance.
   artifacts, runs the performance check and only then publishes. It refuses a version already released.
 - NSIS is the only package, per-user install. `src-tauri/installer/migration.nsh` turns off ActivityWatch, the
   TimeLog uploader and Meeting Transcriber once, on the first install.
+
+## Nexus web
+
+- `ui/web/` is Nexus in a browser (RF-75): the shell signs in and mounts studyAid, its first app. The screens are Nexus's own,
+  never copied, and all of them (`ui/studyaid/screens.ts`): which exercises open goes by the pointer, and how anything is laid
+  out by the width. Built with `vite.web.config.ts` under `/nexus/`, of the same origin as studyAid's API: there is no CORS.
+  What is served as it is, for both, is in `ui/public`.
+- `npm run build:web` first checks the types from the web's entry with `@tauri-apps/*` empty (`ui/web/tsconfig.json`): a screen
+  that reaches Tauri, however far down, does not compile. What reaches it is given at the entry: the platform, where a view's
+  last answer is kept (`loadKept`) and where the journey goes (`startJourney`).
+- The session is the shell's (`ui/web/session.ts`, Supabase's `auth-js`): an app gets `token` and knows nothing of how one signs
+  in. It is in `localStorage`, which a script of the page could read, so none runs but the page's own: the CSP is in
+  `ui/web/nginx.conf`. Signing out ends that session alone and loads the page again; in Nexus it ends them all. In both it is
+  over on the device at once, also without a connection; in Nexus, when Supabase does not answer, the sign-in says that the
+  others may still be open.
+- What is kept in the browser is its person's, by their id, and stays when they sign out: files, recordings and what is being
+  written (`ui/web/kept.ts`). Another account never sees it, and a file is a key of its own, as another tab has other ones.
+- Why it is only to read is said above every screen until it is put away; its warning stays on the computer's sign, which
+  brings it back, and the next time it is said again.
+- Addresses live in memory, as in the window; `ui/web/back.ts` ties them to the browser's history without changing the page's.
+- Small screens: under `max-width: 480px` or `pointer: coarse`, in each screen's own stylesheet. What a finger needs is in the
+  tokens (`--control-height`, `--button-height`, `--row-control-height`, `--font-size-box`), so no screen says it again, and what is
+  drawn smaller is touched around it too (`.link`, in `base.css`). Where the markup differs, `usePhone`. studyAid's sections are at the foot (`Foot`); a screen with one thing to do (`alone`: the review) has nothing
+  of the module around it.
+- An exercise on a phone: one thing has the screen at a time. Its header goes while a keyboard is open,
+  known by the height (the `study` container) and never by the focus: a touch on a button takes the focus away, and a header that
+  came back would move the button from under the finger. The centre's tabs and the
+  tools are one row at the foot, over whichever keyboard is open. The statement is not beside the work but a tab away. What a
+  tool opens (`FloatingCard`) is at the foot, as a keyboard, and the tutor goes over all; the phone's Back closes them first
+  (`useCloseRequest`).
+- A conversation has the turn at its foot: whose it is, and a round button for the thumb, which is where the one that sends what
+  was said comes. It keeps the screen on between turns too (`useAwake`). The roadmap's designer goes over all, as the tutor.
+- With no computer to work, `frozen` in an exercise: nothing is answered nor pressed, and it is not drawn as closed, which
+  offers the solution. Elsewhere, `Asks` around what asks.
+- Its version is a commit's image (`web.yml`): nginx without root, `index.html` never cached and the rest for ever. A page older
+  than the server loads itself again, once a minute at most (`ui/web/reload.ts`). Deployed apart from Nexus, and after
+  studyAid's server.

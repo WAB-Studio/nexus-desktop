@@ -62,7 +62,7 @@ export default function WorkTab() {
 
 function Parts({ work: { parts }, update }: { work: Work; update: (change: (work: Work) => Work) => void }) {
   const { t, i18n } = useTranslation("exercise");
-  const { detail, closed } = useExercise();
+  const { detail, closed, frozen } = useExercise();
   const { exercise, submission, targetLanguage, writtenInTarget } = detail;
   const { id, diagnostic } = exercise;
   const results = useQuery({
@@ -88,12 +88,17 @@ function Parts({ work: { parts }, update }: { work: Work; update: (change: (work
       {parts.map((part, index) => {
         const Answer = answerOf(part);
         const typing = typingOf(part);
+        const over = closed || locked(submission, part.id) || !!voidedBy(detail.reports, part.id);
         return (
           <div key={`${part.id}-${index}`} id={partAnchor(part.id)} tabIndex={-1} className="work-part" {...typingProps(typing)}>
             <Answer
               part={part}
-              onChange={(change) => update((work) => ({ ...work, parts: work.parts.map((one, at) => (at === index ? change(one) : one)) }))}
-              readOnly={closed || locked(submission, part.id) || !!voidedBy(detail.reports, part.id)}
+              onChange={(change) => {
+                if (!over) update((work) => ({ ...work, parts: work.parts.map((one, at) => (at === index ? change(one) : one)) }));
+                return !over;
+              }}
+              over={over}
+              readOnly={frozen || over}
               typing={typing}
               result={grading(results.data) ? undefined : results.data?.find((one) => one.part === part.id)}
             />

@@ -102,3 +102,15 @@
   font-size: var(--font-size-sm);
   line-height: var(--line-height);
 }
+
+.sign-in .settings-input:not(.account-code) {
+  min-height: var(--button-height);
+  border-radius: var(--radius-item);
+  font-size: var(--font-size-box);
+}
+
+@media (max-width: 480px) {
+  .sign-in-form {
+    padding: var(--space-6);
+  }
+}

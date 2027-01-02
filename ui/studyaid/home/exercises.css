@@ -90,6 +90,19 @@
   box-shadow: var(--shadow-popup);
 }
 
+/* Seen, and not opened on this screen: its last line, which says so, as clear as any. */
+.exercise-bubble[data-desk] {
+  box-shadow: none;
+}
+
+.exercise-bubble[data-desk] > :not(:last-child) {
+  opacity: var(--opacity-faded);
+}
+
+.exercise-desk {
+  margin-inline-start: auto;
+}
+
 .exercise-bubble[data-current] {
   border-color: var(--track);
 }
@@ -250,4 +263,21 @@
 /* The page before, while the one asked loads. */
 .exercise-closed[data-stale] {
   opacity: var(--opacity-faded);
+}
+
+/* On a phone each has the whole width, and the line goes. */
+@media (max-width: 480px) {
+  .exercise-line > li {
+    padding-inline-start: 0;
+  }
+
+  .exercise-line > li::before,
+  .exercise-open > .course-logo {
+    display: none;
+  }
+
+  .exercise-bubble {
+    margin-block-end: var(--space-3);
+    border-radius: var(--radius-card);
+  }
 }

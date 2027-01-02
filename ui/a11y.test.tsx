@@ -39,7 +39,7 @@ const fake = (signedIn: boolean, link: object = { state: "up" }) =>
         return ["meetings", "studyaid"].map((id) => ({ id, enabled: true, view: { kind: "native" } }));
       if (cmd === "studyaid_link") return link;
       if (cmd === "studyaid_request" && (args as { request: { path: string } }).request.path === "/api/community/me") return null;
-      if (cmd === "studyaid_flows" || cmd === "studyaid_request") return [];
+      if (cmd === "studyaid_request") return [];
       if (cmd === "meetings_settings")
         return { settings: { language: null, summaryModel: null, summaryEffort: "high", afterMeeting: "automatic", suggestLabels: true } };
       if (cmd === "meeting_sources" || cmd === "meeting_microphones") return [];

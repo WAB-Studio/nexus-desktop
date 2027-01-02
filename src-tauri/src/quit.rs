@@ -9,8 +9,8 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
 use crate::core::outbox::Outbox;
 use crate::i18n::text;
-use crate::modules::studyaid::flows::{self, Cut};
 use crate::modules::studyaid::saves;
+use crate::modules::studyaid::worker::{self, Cut};
 
 const WAIT: Duration = Duration::from_secs(10);
 
@@ -50,7 +50,7 @@ fn asks(app: &AppHandle, code: Option<i32>) -> bool {
     if AGREED.load(Ordering::SeqCst) {
         return false;
     }
-    let Some(cut) = flows::cut_by_quitting(&flows::under_way(app)) else {
+    let Some(cut) = worker::cut_by_quitting(&worker::under_way(app)) else {
         return false;
     };
     // One question at a time.

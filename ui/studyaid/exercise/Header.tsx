@@ -13,8 +13,8 @@ import { mathName } from "../lib/mathName";
 import { formatMinutes } from "../lib/time";
 import { useExercise } from "./contracts";
 
-/** What the exercise is, and what can be done with it. */
-export function Header({ children }: { children: ReactNode }) {
+/** What the exercise is, how it goes and what can be done with it. */
+export function Header({ status, children }: { status: ReactNode; children: ReactNode }) {
   const { t } = useTranslation(["exercise", "catalog"]);
   const { detail, closed } = useExercise();
   const { exercise } = detail;
@@ -25,9 +25,9 @@ export function Header({ children }: { children: ReactNode }) {
   const about = [names.track, names.topic, kind, exercise.language && LANGUAGE_NAMES[exercise.language]].filter(Boolean).join(" · ");
   return (
     <header className="exercise-header">
-      <Link to="/" className="exercise-back" title={t("page.back")}>
+      <Link to="/" className="exercise-back" aria-label={t("page.back")} title={t("page.back")}>
         <Icon svg={backIcon} small />
-        {t("studyaid.name", { ns: "translation" })}
+        <span>{t("studyaid.name", { ns: "translation" })}</span>
       </Link>
       <div className="exercise-name" title={[about, exercise.hook && (mathName(exercise.hook) ?? exercise.hook)].filter(Boolean).join("\n")}>
         <CourseLogo track={exercise.track} level={names.level} />
@@ -41,6 +41,7 @@ export function Header({ children }: { children: ReactNode }) {
           {t(`depths.${exercise.depth}`, { ns: "catalog" })} · {t(`scaffolding.${exercise.scaffolding}`, { ns: "catalog" })}
         </span>
       )}
+      <div className="exercise-status">{status}</div>
       <div className="exercise-actions">{children}</div>
     </header>
   );

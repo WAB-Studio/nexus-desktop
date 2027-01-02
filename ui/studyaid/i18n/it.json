@@ -69,7 +69,7 @@
       "link": {
         "unreachable": {
           "title": "studyAid non è raggiungibile",
-          "hint": "Controlla la connessione a internet e che la rete privata (VPN) di questo PC sia attiva."
+          "hint": "Controlla la connessione a internet e che la rete privata (VPN) di questo dispositivo sia attiva."
         },
         "restarting": {
           "title": "studyAid si sta riavviando",
@@ -81,7 +81,7 @@
         },
         "sign_in_required": {
           "title": "Accedi di nuovo",
-          "hint": "studyAid non accetta più questa sessione. Esci e accedi di nuovo nelle impostazioni di Nexus, sezione dell'account."
+          "hint": "studyAid non accetta più questa sessione. Esci e accedi di nuovo."
         },
         "not_allowed": {
           "title": "Questo account non è di uno studente",
@@ -94,6 +94,13 @@
         "test_run": {
           "title": "studyAid non è in questa prova",
           "hint": "Il suo server con dati di esempio non è stato dato a Nexus."
+        },
+        "updating": {
+          "title": "Nexus si sta aggiornando",
+          "hint": "Torna da solo tra qualche minuto."
+        },
+        "held": {
+          "title": "Per questo il tuo computer deve essere acceso, con Nexus"
         }
       },
       "settings": "Apri le impostazioni",
@@ -111,7 +118,10 @@
       "voice": {
         "coming": "Scaricamento della voce…",
         "failed": "Non è stato possibile scaricare la voce.",
-        "none": "studyAid non ha una voce per questa lingua."
+        "none": "studyAid non ha una voce per questa lingua.",
+        "kept": "Quello che hai detto è salvato, ma non ancora trascritto.",
+        "unsent": "Quello che hai detto è salvato qui, ma non è arrivato al server: {{error}}",
+        "denied": "Il microfono non è consentito: consentilo nelle impostazioni di privacy di Windows o del browser."
       },
       "notSent": "Non è stato inviato nulla. Puoi inviarlo di nuovo.",
       "manualAgain": "studyAid riprova da solo domani, o quando chiudi un esercizio del corso.",
@@ -202,6 +212,11 @@
       "manualWriting": "Il manuale di questo corso è in fase di scrittura.",
       "weekMoved": "Hai fatto progressi in: {{names}}.",
       "pondReview": "Da ripassare: {{names}}",
+      "me": "Io",
+      "manual": "Manuale",
+      "cardsSoon_one": "Prossimo ripasso: tra qualche ora, {{count}} scheda",
+      "cardsSoon_many": "Prossimo ripasso: tra qualche ora, {{count}} schede",
+      "cardsSoon_other": "Prossimo ripasso: tra qualche ora, {{count}} schede",
       "cardsNext_one": "Prossimo ripasso: {{day}}, {{count}} scheda",
       "cardsNext_many": "Prossimo ripasso: {{day}}, {{count}} schede",
       "cardsNext_other": "Prossimo ripasso: {{day}}, {{count}} schede",

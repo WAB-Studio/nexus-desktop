@@ -269,11 +269,6 @@ pub fn run() {
             commands::studyaid::studyaid_reconnect,
             commands::studyaid_account::studyaid_export,
             commands::studyaid_account::studyaid_delete_data,
-            commands::studyaid_flows::studyaid_run_flow,
-            commands::studyaid_flows::studyaid_watch_flow,
-            commands::studyaid_flows::studyaid_stop_flow,
-            commands::studyaid_flows::studyaid_flows,
-            commands::studyaid_flows::studyaid_usage_limit,
             commands::studyaid_files::studyaid_open_file,
             commands::studyaid_files::studyaid_edit_file,
             commands::studyaid_files::studyaid_flush_work,
@@ -282,12 +277,15 @@ pub fn run() {
             commands::studyaid_files::studyaid_resolve_file,
             commands::studyaid_files::studyaid_active,
             commands::studyaid_files::studyaid_away,
-            commands::studyaid_voice::studyaid_start_recording,
-            commands::studyaid_voice::studyaid_stop_recording,
-            commands::studyaid_voice::studyaid_stop_dictation,
-            commands::studyaid_voice::studyaid_say,
-            commands::studyaid_voice::studyaid_voices,
-            commands::studyaid_voice::studyaid_prepare_voice,
+            commands::studyaid_voice::studyaid_open_microphone,
+            commands::studyaid_voice::studyaid_close_microphone,
+            commands::studyaid_voice::studyaid_recordings,
+            commands::studyaid_voice::studyaid_keep_recording,
+            commands::studyaid_voice::studyaid_send_block,
+            commands::studyaid_voice::studyaid_drop_recording,
+            commands::studyaid_voice::studyaid_coming,
+            commands::studyaid_voice::studyaid_fetch_voices,
+            commands::studyaid_voice::studyaid_lending_code,
             commands::studyaid_voice::studyaid_qwen,
             commands::studyaid_voice::choose_studyaid_qwen,
             commands::studyaid_voice::set_studyaid_qwen_full,
@@ -338,6 +336,7 @@ pub fn run() {
         // RF-28: a quit (tray, update) ends a recording cleanly, so the next start has nothing to recover.
         if let tauri::RunEvent::ExitRequested { .. } = event {
             modules::meetings::runtime::end_on_exit(app);
+            modules::studyaid::worker::say_goodbye(app);
         }
     });
 }

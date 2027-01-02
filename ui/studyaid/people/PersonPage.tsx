@@ -5,12 +5,13 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
 import type { PublicProfile } from "studyaid-client/community";
-import type { ApiError } from "../../api/studyaid";
 import { LoadError } from "../../common/LoadError";
 import { Menu } from "../../common/Menu";
 import { Skeleton } from "../../common/Skeleton";
 import { useConfirm } from "../../common/useConfirm";
 import { api, keys } from "../data/client";
+import { useConnected } from "../data/connection";
+import type { ApiError } from "../data/server";
 import { colorAt } from "../lib/trackColor";
 import { Cover } from "./Art";
 import { Lines } from "./Lines";
@@ -72,6 +73,7 @@ function Actions({ person: { handle, name } }: { person: PublicProfile }) {
   const navigate = useNavigate();
   const { ask, dialog } = useConfirm();
   const [reporting, setReporting] = useState(false);
+  const connected = useConnected();
   const block = useBlock(() => void navigate("/people", { replace: true }));
   return (
     <>
@@ -90,7 +92,7 @@ function Actions({ person: { handle, name } }: { person: PublicProfile }) {
                 onConfirm: () => block.mutate({ handle, blocked: true }),
               }),
           },
-          { label: t("report.action", { ns: "paths" }), icon: reportIcon, onSelect: () => setReporting(true) },
+          { label: t("report.action", { ns: "paths" }), icon: reportIcon, disabled: !connected, onSelect: () => setReporting(true) },
         ]}
       />
       {dialog}

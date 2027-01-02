@@ -1,17 +1,18 @@
 // The centre of the screen: the tabs the server says, in its order, where the editor is one per open file. The problem
 // is one column beside all those where the student works, so moving between them never draws it again.
 import lockIcon from "@fluentui/svg-icons/icons/lock_closed_16_regular.svg?raw";
-import { Suspense, use } from "react";
+import { Suspense, use, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { tabLabelKey, type Tab, type View } from "studyaid-client/views";
 import { Button } from "../../../common/Button";
 import { Icon } from "../../../common/Icon";
 import { OpeningContext } from "../../../common/Opening";
 import { Skeleton } from "../../../common/Skeleton";
+import { usePhone } from "../../../common/usePhone";
 import { TabPanel, Tabs, type Tab as TabItem } from "../../../common/Tabs";
-import { navigate } from "../../../window/navigate";
 import { ViewBoundary } from "../../../window/ViewBoundary";
 import { activeFile, fileKey, shownTabs, type OpenFile } from "../../lib/centerTabs";
+import { platform } from "../../platform";
 import { useExercise, type TabContent } from "../contracts";
 import { TAB_CONTENT } from "../registry";
 import { useProblem } from "./useProblem";
@@ -22,14 +23,16 @@ const TABS_ID = "exercise-center";
 const UNKNOWN: TabContent = { Content: UpdateNexus };
 const contentOf = (tab: Tab) => (TAB_CONTENT as Partial<Record<Tab, TabContent>>)[tab] ?? UNKNOWN;
 
-export function Center({ view, unsaved }: { view: View; unsaved: ReadonlySet<string> }) {
+/** `tools`: what goes in the row of the tabs, on a phone. There «Start here» is one touch away, and the work has the screen. */
+export function Center({ view, unsaved, tools }: { view: View; unsaved: ReadonlySet<string>; tools: ReactNode }) {
   const { t } = useTranslation(["exercise", "catalog"]);
   const { center } = useExercise();
   const { tabs, solution } = center;
   const shown = shownTabs(view, solution !== null);
   const file = activeFile(tabs);
   const current = file ? "editor" : (tabs.active as Tab);
-  const problem = useProblem(!!contentOf(current).problem);
+  const phone = usePhone();
+  const problem = useProblem(!!contentOf(current).problem && !phone);
   const opening = use(OpeningContext);
 
   const fileTab = (open: OpenFile): TabItem => {
@@ -68,6 +71,7 @@ export function Center({ view, unsaved }: { view: View; unsaved: ReadonlySet<str
           onMove={center.move}
         />
         {problem.button}
+        {tools}
       </div>
       {problem.beside(
         shown.map((tab) => {
@@ -104,9 +108,11 @@ function UpdateNexus() {
     <div className="web-state">
       <h2 className="web-title">{t("studyaid.view.link.update_required.title")}</h2>
       <p className="web-hint">{t("studyaid.view.link.update_required.hint")}</p>
-      <Button className="button" onClick={() => navigate("settings")}>
-        {t("studyaid.view.settings")}
-      </Button>
+      {platform.openSettings && (
+        <Button className="button" onClick={() => platform.openSettings!("system")}>
+          {t("studyaid.view.settings")}
+        </Button>
+      )}
     </div>
   );
 }

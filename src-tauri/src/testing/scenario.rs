@@ -15,7 +15,6 @@ use crate::adapters::claude::runner::Runner;
 use crate::modules::homefund::runtime::INBOX_CHANGED;
 use crate::modules::meetings::detect::{DetectedMeeting, MeetingApp};
 use crate::modules::meetings::manifest::Manifest;
-use crate::modules::studyaid::work::Work;
 
 /// The calls `two_meetings` reports. Real calls aren't detected during a run, so these are its only recordings.
 const MEETINGS: [(MeetingApp, &str); 2] = [
@@ -75,11 +74,9 @@ pub fn apply<R: Runtime>(
         Scenario::ClaudeUsageLimit => FakeClaude::Limited,
         Scenario::NoClaudeSession => FakeClaude::SignedOut,
         Scenario::Offline => FakeClaude::Offline,
+        Scenario::StudyaidWork => FakeClaude::AlsoUnasked,
         _ => FakeClaude::Answers,
     }));
-    if let Some(work) = app.try_state::<Arc<Work>>() {
-        work.test(scenario == Scenario::StudyaidWork);
-    }
     // The Inbox view reads its list again.
     let _ = app.emit(INBOX_CHANGED, ());
     let claude = app.state::<ClaudeInterpreter>();

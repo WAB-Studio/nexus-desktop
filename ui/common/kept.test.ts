@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
-import { mockIPC } from "@tauri-apps/api/mocks";
 import { expect, test, vi } from "vitest";
-import { keep } from "./kept";
+import { keep, loadKept } from "./kept";
 
-test("who writes without a pause has it kept every second, and the last of it when the window closes", () => {
+test("who writes without a pause has it kept every second, and the last of it when the window closes", async () => {
   vi.useFakeTimers();
   const written: unknown[] = [];
-  mockIPC((_, args) => void written.push((args as { value: unknown }).value));
+  await loadKept({ read: async () => ({}), write: async (_, value) => void written.push(value) });
   for (let key = 1; key <= 12; key++) {
     keep("draft", key);
     vi.advanceTimersByTime(200);

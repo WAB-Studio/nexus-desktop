@@ -5,10 +5,10 @@ import { emit } from "@tauri-apps/api/event";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { I18nextProvider } from "react-i18next";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import type { BreakNotice } from "../../api/studyaidRest";
 import { standInForLayers } from "../../common/browserLayers";
 import { queryClient } from "../data/query";
 import i18n from "../i18n";
+import type { BreakNotice } from "../platform";
 import { BreakNoticeSetting } from "./BreakNoticeSetting";
 
 beforeAll(standInForLayers);

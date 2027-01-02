@@ -1,11 +1,17 @@
 // The student's microphone, which is one: whoever opens it closes the other box's first, whose words still reach it. What
-// is recorded is heard on this PC, by the core. Nothing said is dropped: only Nexus's window closing does that.
+// was said and has no words yet waits where it was said, also after the page closed (`recording.ts`).
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ApiError } from "../../api/studyaid";
-import { onHearing, onLevel, startRecording, waitsInTheCore } from "../../api/studyaidVoice";
+import type { Heard } from "studyaid-client/recordings";
+import { api } from "../data/client";
+import { useConnected } from "../data/connection";
+import { failure } from "../data/server";
 import i18n from "../i18n";
+import { useAwake } from "../lib/useAwake";
 import { useLatest } from "../lib/useLatest";
+import { platform, type Failure, type Recording } from "../platform";
+import { heardIn, playbackOf, record, used, useWaiting, wait } from "./recording";
 import { stopSound } from "./sound";
+import { useHears } from "./voices";
 
 export interface Microphone {
   state: "idle" | "opening" | "listening" | "writing";
@@ -16,130 +22,201 @@ export interface Microphone {
   seconds: number;
   /** It had as much as it takes, and ended by itself. */
   full: boolean;
-  /** How much of a long recording is written down, 0 to 100. */
-  percent: number | undefined;
+  /** It takes no answer now. */
+  off: boolean;
   start: () => void;
   /** Ends it: what was heard goes to its box. */
   stop: () => void;
-  /** Of what shows how loud it is: it gets `--level`, 0 to 1. */
+  /** Of what has its Stop button, and shows how loud it is: it gets `--level`, 0 to 1. */
   meter: (element: HTMLElement | null) => void;
+}
+
+/** What was said, and what was heard in it. */
+export interface Spoken {
+  recording: string;
+  seconds: number;
+  heard: Heard;
+  /** What `<audio>` takes to play it back, while it can. */
+  path?: string;
 }
 
 /** Of one answer, for the server. */
 export const MOST_RECORDINGS = 10;
 
-/** Ends a recording, and answers once its words are where they go. */
-type Finish = () => Promise<void>;
-/** Whose the microphone is. */
-let current: Finish | null = null;
-/** The recording the core has and the server does not: another one would take its place. */
-let unsent: Finish | null = null;
+/** Why nothing is recorded, by the text that says each; any other reason is the server's. */
+const WHY: Record<string, string> = {
+  microphone: "settings:dictation.error.audio-capture",
+  microphone_denied: "studyaid.view.voice.denied",
+  microphone_in_use: "settings:dictation.error.in-use",
+  nothing_recorded: "settings:dictation.error.no-speech",
+};
+const whyNot = (error: unknown) => {
+  const { code } = error as Failure;
+  return code in WHY ? i18n.t(WHY[code]) : failure(error).message;
+};
+
+/** Ends the recording of whoever has the microphone, and answers once its words are where they go. */
+let current: (() => Promise<void>) | null = null;
 
 /** From a whisper near the microphone to a loud voice. */
 const loudness = (db: number) => Math.min(1, Math.max(0, (db + 50) / 40));
 
-export function useMicrophone<T>(options: {
-  /** Ends the recording in the core and answers what was heard. */
-  end: () => Promise<T>;
-  /** `seconds`: how long it recorded. Answers what to tell the student when it is no use. */
-  onHeard: (heard: T, seconds: number) => string | void;
+export function useMicrophone(options: {
+  /** Where it is said: of this box alone, and the same each time it opens. */
+  place: string;
+  /** BCP-47. */
+  language: string;
+  /** Only its words are wanted. */
+  dictation?: boolean;
+  /** What is said takes the place of what was said before, which is not wanted any more. */
+  instead?: boolean;
+  /** Its box takes no answer now, as with no computer to hear it. */
+  off?: boolean;
+  /** Its words go where they go. Answers what to tell the student when they are no use, or `false` when they were not taken:
+   * what was said waits. */
+  onHeard: (spoken: Spoken) => string | boolean | void;
+  /** The server has it, and nobody could hear it yet. */
+  onKept?: (recording: string) => void;
 }): Microphone {
+  const { place } = options;
+  const connected = useConnected();
+  const off = !!options.off || !connected;
   const [state, setState] = useState<Microphone["state"]>("idle");
   const [problem, setProblem] = useState<Microphone["problem"]>(null);
   const [seconds, setSeconds] = useState(0);
   const [full, setFull] = useState(false);
-  const [percent, setPercent] = useState<number>();
-  const latest = useLatest(options);
-  const mine = useRef<Finish | null>(null);
+  const hears = useHears();
+  const latest = useLatest({ ...options, hears });
+  const finishing = useRef<(() => Promise<void>) | null>(null);
   const level = useRef<HTMLElement | null>(null);
+  const waiting = useWaiting(place);
+  /** The last one said here, and why it did not get there. */
+  const said = useRef<string>(undefined);
+  const [unsent, setUnsent] = useState<{ id: string; why: string } | null>(null);
 
-  const start = useCallback(async () => {
-    if (mine.current) return;
-    let began: number | undefined;
-    const others = [current, unsent];
-    unsent = null;
-    const hear = async (seconds: number) => {
+  const hear = useCallback(
+    async (recording: Recording) => {
+      const { id, seconds } = recording;
       setProblem(null);
+      setUnsent(null);
       setState("writing");
       try {
-        const useless = latest.current.onHeard(await latest.current.end(), seconds);
-        if (useless) setProblem({ text: useless });
+        const heard = await heardIn(recording);
+        const { onHeard, onKept, instead } = latest.current;
+        if (heard) {
+          const answer = onHeard({ recording: id, seconds, heard, path: playbackOf(id) });
+          if (typeof answer === "string") setProblem({ text: answer });
+          if (answer === false) wait(recording);
+          else await used(recording, instead).catch(() => {});
+        } else {
+          wait(recording);
+          onKept?.(id);
+        }
       } catch (error) {
-        const { message } = error as Error;
-        const again = async () => {
-          if (unsent === again) unsent = null;
-          await hear(seconds);
-        };
-        const waits = waitsInTheCore(error as ApiError);
-        if (waits) unsent = again;
-        // What records meanwhile would be ended in its place.
-        setProblem({ text: waits ? i18n.t("spoken.notKept", { ns: "settings", error: message }) : message, ...(waits && { retry: () => void Promise.resolve(current?.()).then(again) }) });
+        wait(recording);
+        setUnsent({ id, why: (error as Error).message });
       }
       setState("idle");
-    };
+    },
+    [latest],
+  );
+
+  const start = useCallback(async () => {
+    if (finishing.current) return;
+    const { place, language, dictation = false, hears } = latest.current;
+    setProblem(null);
+    if (hears === "missing" || hears === "coming") return setProblem({ text: i18n.t(`settings:dictation.${hears === "missing" ? "unsupported" : "downloading"}`) });
+    let end: (() => Promise<Recording>) | undefined;
     const finish = async () => {
       await opened;
-      if (began === undefined || mine.current !== finish) return;
+      if (!end || finishing.current !== finish) return;
       free();
-      await hear((performance.now() - began) / 1000);
+      setState("writing");
+      try {
+        const recording = await end();
+        said.current = recording.id;
+        await hear(recording);
+      } catch (error) {
+        setState("idle");
+        setProblem({ text: whyNot(error) });
+      }
     };
     const free = () => {
-      mine.current = null;
+      finishing.current = null;
       if (current === finish) current = null;
     };
-    const open = async () => {
+    const open = async (before: (() => Promise<void>) | null) => {
       stopSound();
-      for (const other of others) await other?.();
+      if (before) await before();
+      // The model loads while they speak.
+      void api.prepare(["hear"]).catch(() => {});
       try {
-        await startRecording();
-        began = performance.now();
+        end = await record(
+          { place, language, dictation },
+          {
+            onLevel: (seconds, db) => {
+              level.current?.style.setProperty("--level", `${loudness(db)}`);
+              setSeconds(Math.floor(seconds));
+            },
+            onOver: (full) => {
+              setFull(full);
+              void finish();
+            },
+          },
+        );
         setState("listening");
       } catch (error) {
         free();
         setState("idle");
-        const { message, code } = error as ApiError;
-        setProblem({ text: message, closed: code !== "microphone_in_use" });
+        const { code } = error as Failure;
+        setProblem({ text: whyNot(error), closed: code !== "microphone_in_use" });
       }
     };
-    current = mine.current = finish;
-    setProblem(null);
+    const before = current;
+    current = finishing.current = finish;
     setSeconds(0);
     setFull(false);
     setState("opening");
-    const opened = open();
-  }, [latest]);
-  const stop = useCallback(() => void mine.current?.(), []);
-
-  useEffect(() => {
-    if (state !== "listening") return;
-    const listening = onLevel(({ seconds, db, full }) => {
-      level.current?.style.setProperty("--level", `${loudness(db)}`);
-      setSeconds(Math.floor(seconds));
-      if (!full) return;
-      setFull(true);
-      stop();
-    });
-    return () => {
-      listening.then((unlisten) => unlisten());
-    };
-  }, [state, stop]);
-  useEffect(() => {
-    if (state !== "writing") return;
-    const hearing = onHearing(setPercent);
-    return () => {
-      hearing.then((unlisten) => unlisten());
-      setPercent(undefined);
-    };
-  }, [state]);
+    const opened = open(before);
+  }, [latest, hear]);
+  const stop = useCallback(() => void finishing.current?.(), []);
   // Left while it records: what was said is still the student's.
   useEffect(() => stop, [stop]);
+  // Nor is it ever open where its Stop button is not: it takes no answer any more, or its tab is not the one on screen.
+  useEffect(() => {
+    if (off) stop();
+    if (off || state !== "listening" || !level.current) return;
+    const shown = new ResizeObserver(() => !level.current?.offsetWidth && stop());
+    shown.observe(level.current);
+    return () => shown.disconnect();
+  }, [off, state, stop]);
+  useAwake(state === "listening");
+
+  const left = state === "idle" ? waiting : undefined;
+  useEffect(() => {
+    // One from before waits until it is asked for: its place may be another's by now.
+    if (!left || left.id !== said.current) return;
+    const listening = platform.server.onNews((news) => {
+      if (news.event === "recording_heard" && news.data.recording === left.id) void hear(left);
+    });
+    return () => {
+      listening.then((stop) => stop());
+    };
+  }, [left, hear]);
 
   return {
     state,
-    problem,
+    problem:
+      problem ??
+      (left
+        ? {
+            text: unsent?.id === left.id ? i18n.t("studyaid.view.voice.unsent", { error: unsent.why }) : i18n.t("studyaid.view.voice.kept"),
+            retry: () => void hear(left),
+          }
+        : null),
     seconds,
     full,
-    percent,
+    off,
     start: () => void start(),
     stop,
     meter: useCallback((element) => void (level.current = element), []),

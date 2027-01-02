@@ -31,6 +31,8 @@ const GAP: Duration = Duration::from_millis(150);
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum FakeClaude {
     Answers,
+    /// It also does what the server has to do with nobody asking, which the others leave waiting.
+    AlsoUnasked,
     /// The plan reached its limit, for two minutes: the server leaves its pending work until then.
     Limited,
     SignedOut,
@@ -55,13 +57,13 @@ pub async fn run(
     let failed = |code: &str| json!({ "kind": "failed", "code": code, "message": "A test run." });
     let outcome = async {
         match claude {
-            FakeClaude::Answers => answer(task, back, said)
+            FakeClaude::Answers | FakeClaude::AlsoUnasked => answer(task, back, said)
                 .await
                 .unwrap_or_else(|| failed("sdk_error")),
             FakeClaude::Limited => {
                 let resets = chrono::Utc::now() + chrono::Duration::minutes(2);
                 let text = "You've hit your limit (a test run)";
-                json!({ "kind": "usage_limit", "resetsAt": resets.to_rfc3339_opts(chrono::SecondsFormat::Millis, true), "text": text })
+                json!({ "kind": "usage_limit", "whole": true, "resetsAt": resets.to_rfc3339_opts(chrono::SecondsFormat::Millis, true), "text": text })
             }
             FakeClaude::SignedOut => failed("not_logged_in"),
             FakeClaude::Offline => failed("network"),

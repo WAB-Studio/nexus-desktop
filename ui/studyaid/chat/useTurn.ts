@@ -1,7 +1,7 @@
 // A turn of a chat with an agent (the tutor, the course designer), while it runs: what the student sent, what the agent
 // does and its reply so far. A flow, so it goes on with the view hidden or the window closed, and is found again.
 import type { FlowArgs, FlowEvent } from "studyaid-client/flows";
-import { useFlow } from "../data/flow";
+import { useFlow } from "../data/flows";
 import { addActivity, closeSteps, type Step } from "../lib/agentSteps";
 
 export type TurnFlow = "tutor-turn" | "tutor-retry" | "designer-turn" | "designer-retry" | "agent-work";
@@ -20,11 +20,11 @@ export interface Turn {
 type Said = Pick<Turn, "text" | "steps">;
 const NOTHING: Said = { text: "", steps: [] };
 
-function listen(said: Said, { event, data }: TurnEvent, atMs: number): Said {
-  if (event === "activity") return { ...said, steps: addActivity(said.steps, data, atMs) };
+function listen(said: Said, { event, data, at }: TurnEvent & { at: number }): Said {
+  if (event === "activity") return { ...said, steps: addActivity(said.steps, data, at) };
   if (event !== "delta" && event !== "done") return said;
   // At the end, the whole reply stands in place of what was streamed.
-  return { text: event === "done" ? data.text : said.text + data.text, steps: closeSteps(said.steps, atMs) };
+  return { text: event === "done" ? data.text : said.text + data.text, steps: closeSteps(said.steps, at) };
 }
 
 /** Whether the live turn still has to show what the student sent: the transcript has it from the turn's first moment. */
@@ -46,7 +46,7 @@ export function useTurn(
   const args = info?.args as { text?: string; documents?: { name: string }[]; image?: unknown } | undefined;
   const turn: Turn | null = live && {
     ...live,
-    startedAt: info!.startedMs,
+    startedAt: info!.startedAt,
     sent:
       args?.text === undefined
         ? undefined

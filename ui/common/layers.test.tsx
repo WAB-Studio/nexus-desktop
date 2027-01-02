@@ -134,8 +134,8 @@ test("a floating card stays inside its view, moves with the arrows and is where 
       </FloatingCard>,
     );
   const place = () => {
-    const { left, top, width, height } = screen.getByRole("dialog", { name: "Calculator" }).style;
-    return [left, top, width, height].map(parseFloat);
+    const { style } = screen.getByRole("dialog", { name: "Calculator" });
+    return ["--x", "--y", "--w", "--h"].map((name) => parseFloat(style.getPropertyValue(name)));
   };
   const resize = (width: number, height: number) => {
     Object.assign(area, { width, height });

@@ -8,7 +8,6 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use nexus_lib::adapters::whisper::WhisperStt;
-use nexus_lib::ports::speech::SpeechToText;
 use windows::Win32::Foundation::FILETIME;
 use windows::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
 use windows::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};
@@ -23,11 +22,12 @@ fn a_short_dictation_is_cheap() {
     let model =
         PathBuf::from(std::env::var_os("NEXUS_WHISPER_MODEL").expect("NEXUS_WHISPER_MODEL"));
     let clips = std::env::var("NEXUS_WHISPER_CLIPS").expect("NEXUS_WHISPER_CLIPS");
-    let stt = WhisperStt::new(model);
+    let stt = WhisperStt::new(model.clone());
     for clip in clips.split(';') {
         let (cpu, started) = (cpu_seconds(), Instant::now());
-        stt.prepare().unwrap();
-        let text = stt.transcribe(&padded(clip), &["es", "en"]).unwrap();
+        stt.prepare_with(&model).unwrap();
+        let heard = stt.transcribe_with(&model, &padded(clip), &["es", "en"]);
+        let (text, _) = heard.unwrap();
         println!(
             "{clip}: {:.2} s, {:.1} s of CPU, peak {} MB: {text}",
             started.elapsed().as_secs_f64(),
@@ -51,7 +51,10 @@ fn a_long_recording_leaves_nothing_in_the_next_ones() {
         PathBuf::from(std::env::var_os("NEXUS_WHISPER_MODEL").expect("NEXUS_WHISPER_MODEL"));
     let clips = std::env::var("NEXUS_WHISPER_CLIPS").expect("NEXUS_WHISPER_CLIPS");
     let (long, phrases) = clips.split_once(';').expect("a long clip and a phrase");
-    let hear = |stt: &WhisperStt, clip| stt.transcribe(&padded(clip), &["en"]).unwrap();
+    let hear = |stt: &WhisperStt, clip| {
+        let heard = stt.transcribe_with(&model, &padded(clip), &["en"]);
+        heard.unwrap().0
+    };
     for phrase in phrases.split(';') {
         let stt = WhisperStt::new(model.clone());
         let alone = hear(&stt, phrase);

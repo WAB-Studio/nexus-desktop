@@ -1,4 +1,4 @@
-//! `SpeechToText` with whisper.cpp on the CPU. The model is loaded only while it is used (RNF-02).
+//! Whisper on the CPU, with whisper.cpp. The model is loaded only while it is used (RNF-02).
 
 pub mod model;
 pub mod pack;
@@ -17,7 +17,7 @@ use whisper_rs::{
 use self::model::WhisperModel;
 use super::resident::Resident;
 use crate::ports::PortError;
-use crate::ports::speech::{Heard, Listener, SpeechToText};
+use crate::ports::speech::{Heard, Hearing, Listener};
 
 /// whisper.cpp returns nothing for less than a second of audio: shorter clips get silence.
 const MIN_SAMPLES: usize = 17_600;
@@ -28,6 +28,8 @@ const SILENCE: f32 = 0.001;
 const MARGIN: usize = 3_200;
 /// More than this only spins for a short phrase: whisper.cpp's own default.
 const PHRASE_THREADS: usize = 4;
+/// The large models are almost twice as fast with these.
+const WORDS_THREADS: usize = 8;
 
 pub struct WhisperStt {
     model: Mutex<PathBuf>,
@@ -117,36 +119,59 @@ impl WhisperStt {
     }
 }
 
-impl SpeechToText for WhisperStt {
+impl Listener for WhisperStt {
+    fn hearing(&self) -> Option<Hearing> {
+        let path = self.model.lock().unwrap();
+        let model = WhisperModel::at(&path).filter(|_| path.exists())?.name();
+        Some(Hearing { model, card: false })
+    }
+
     fn prepare(&self) -> Result<(), PortError> {
         let model = self.model.lock().unwrap().clone();
         self.prepare_with(&model)
     }
 
-    fn transcribe(&self, samples: &[f32], languages: &[&str]) -> Result<String, PortError> {
-        let model = self.model.lock().unwrap().clone();
-        Ok(self.transcribe_with(&model, samples, languages)?.0)
-    }
-}
-
-impl Listener for WhisperStt {
     fn words(
         &self,
         samples: &[f32],
         language: &str,
         prompt: Option<&str>,
-        progress: &dyn Fn(u8),
     ) -> Result<Heard, PortError> {
         let path = self.model.lock().unwrap().clone();
-        let model = WhisperModel::at(&path)
-            .ok_or_else(|| PortError::Failed("not one of the models offered".into()))?;
-        self.with_model(&path, |loaded| {
-            words::hear(loaded, model, samples, language, prompt, progress)
-        })
+        let decode = |audio: &[f32], language: &str| {
+            self.with_model(&path, |loaded| tokens(loaded, audio, language, prompt))
+        };
+        words::hear(&path, samples, language, decode)
     }
 }
 
-/// A tag Whisper doesn't know (studyAid's page sends its own) would decode as nonsense: it detects instead. One with a
+/// Each token of the text, its bytes and its probability.
+type Tokens = Vec<(Vec<u8>, f32)>;
+
+fn tokens(
+    Loaded { state, end, .. }: &mut Loaded,
+    audio: &[f32],
+    language: &str,
+    prompt: Option<&str>,
+) -> Result<Tokens, PortError> {
+    let mut params = params(language, audio.len(), WORDS_THREADS);
+    if let Some(prompt) = prompt {
+        params.set_initial_prompt(prompt);
+    }
+    state.full(params, audio).map_err(failed)?;
+    let mut tokens = Tokens::new();
+    for segment in state.as_iter() {
+        for token in (0..segment.n_tokens()).filter_map(|at| segment.get_token(at)) {
+            if token.token_id() < *end {
+                let bytes = token.to_bytes().map_err(failed)?;
+                tokens.push((bytes.to_vec(), token.token_probability()));
+            }
+        }
+    }
+    Ok(tokens)
+}
+
+/// A tag Whisper doesn't know (studyAid's server sends its own) would decode as nonsense: it detects instead. One with a
 /// NUL would panic inside whisper-rs, which aborts the app.
 fn language_known(language: &str) -> bool {
     !language.contains('\0') && whisper_rs::get_lang_id(language).is_some()

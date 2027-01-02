@@ -5,9 +5,10 @@ import { mockIPC } from "@tauri-apps/api/mocks";
 import type { ReactNode } from "react";
 import { afterEach, expect, test } from "vitest";
 import type { ExerciseDetail } from "studyaid-client/api";
-import { editFile, flushWork, openFile, type Edit, type OpenedFile } from "../../api/studyaidSaves";
 import { keys } from "../data/client";
 import { queryClient } from "../data/query";
+import { editFile, flushWork, openFile } from "../data/saves";
+import type { Edit, OpenedFile } from "../platform";
 import { ExerciseContext, type ExerciseScreen } from "./contracts";
 import { useFile, useJsonFile } from "./files";
 

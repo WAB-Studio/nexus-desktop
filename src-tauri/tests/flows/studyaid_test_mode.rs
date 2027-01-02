@@ -48,7 +48,7 @@ fn everything_goes_to_the_server_with_fixtures_and_a_scenario_cuts_it() {
     block_on(async {
         let echo = any(async |request: Request| {
             assert_eq!(request.headers()[header::AUTHORIZATION], "Bearer fixtures");
-            assert_eq!(request.headers()["x-studyaid-client"], "1");
+            assert_eq!(request.headers()["x-studyaid-client"], "2");
             Json(json!({ "asked": request.uri().to_string() }))
         });
         let news = async || {

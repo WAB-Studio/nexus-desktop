@@ -2,32 +2,30 @@ import { Activity, createContext, Suspense, useContext, useEffect, useRef, useSt
 import { useTranslation } from "react-i18next";
 import { Outlet, useLocation, useMatches, useNavigate, type NavigateFunction } from "react-router";
 import { Toaster } from "sonner";
-import { openLink } from "../api/links";
 import { Button } from "../common/Button";
 import { inEditor } from "../common/code/inEditor";
+import { openLink } from "../common/links";
+import { usePhone } from "../common/usePhone";
 import { Opening, Waiting } from "../common/Opening";
 import { Skeleton } from "../common/Skeleton";
-import { useView } from "../journey/journey";
 import { ViewBoundary } from "../window/ViewBoundary";
-import { WebBar } from "../window/WebBar";
 import { useActivityLog } from "./activityLog";
-import { useClosedHere } from "./capybara/useEarned";
 import { Capybara } from "./capybara/Capybara";
+import { ConnectionGate } from "./Connection";
 import { useStatus } from "./data/status";
 import { ExerciseSkeleton } from "./exercise/ExerciseSkeleton";
-import { Header } from "./Header";
+import { Foot, Header } from "./Header";
 import { useLanguage } from "./i18n";
 import { LinkGate } from "./LinkGate";
 import { NewsAlerts } from "./notifications/NewsAlerts";
 import type { Screen } from "./routes";
-import { useZoom } from "./zoom";
+import { Unanswered } from "./Unanswered";
 
-/** Whether studyAid is the sidebar entry on screen. */
+/** Whether studyAid is what is on screen: in Nexus's window, another sidebar entry may be. */
 export const Shown = createContext(true);
 
 /** Under the router, so a place changed while hidden is the one that shows. */
 export function Layout() {
-  useClosedHere();
   return (
     <>
       <Activity mode={useContext(Shown) ? "visible" : "hidden"}>
@@ -44,13 +42,13 @@ function Frame() {
   const root = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { name, ownHeader } = useMatches().at(-1)!.handle as Screen;
+  const { ownHeader, alone } = useMatches().at(-1)!.handle as Screen;
+  const phone = usePhone();
+  const framed = !ownHeader && !(alone && phone);
   useLanguage(useStatus().data?.language);
-  useView("studyaid", name);
   useBackKeys(navigate);
   useSelectAll();
   useActivityLog(root);
-  useZoom();
 
   return (
     <div
@@ -62,16 +60,19 @@ function Frame() {
       onClick={(event) => followLink(event, navigate)}
       onAuxClick={(event) => followLink(event, navigate)}
     >
-      <WebBar module="studyaid" />
       <LinkGate>
-        {!ownHeader && <Header />}
-        {/* A section starts over when it is opened; moving inside it (another exercise, a tab) keeps it. */}
-        <Page key={pathname.split("/")[1]} ownHeader={ownHeader} />
+        <ConnectionGate>
+          <Unanswered />
+          {framed && <Header />}
+          {/* A section starts over when it is opened; moving inside it (another exercise, a tab) keeps it. */}
+          <Page key={pathname.split("/")[1]} ownHeader={ownHeader} />
+          {framed && phone && <Foot />}
+        </ConnectionGate>
       </LinkGate>
-      {/* Where a screen has the least: on the right are the tutor's box and what runs the tests. */}
+      {/* Where a screen has the least: on the right are the tutor's box and what runs the tests; on a phone, at the foot, all that is touched. */}
       <div className="study-notices">
         <Toaster
-          position="bottom-left"
+          position={phone ? "top-center" : "bottom-left"}
           theme="system"
           visibleToasts={4}
           closeButton
@@ -127,15 +128,15 @@ export function NotFound() {
   );
 }
 
-/** Every link of the module, whatever drew it and however it is pressed: Nexus's window never leaves its page nor
- * opens another. The router's own have already moved by now. */
+/** Every link of the module, whatever drew it and however it is pressed: the page is never left, and what is
+ * outside opens in the default browser. The router's own have already moved by now. */
 function followLink(event: Click, navigate: NavigateFunction) {
   const href = (event.target as Element).closest("a[href]")?.getAttribute("href");
   // `#…` stays: the page scrolls to it. Button 2 is the right one.
   if (!href || href.startsWith("#") || event.defaultPrevented || event.button === 2) return;
   event.preventDefault();
   if (href.startsWith("/")) void navigate(href);
-  else openLink(href).catch(() => {});
+  else openLink(href);
 }
 
 /** Alt+← and Alt+→, and the mouse's side buttons, as in a browser. */
@@ -158,12 +159,12 @@ function useBackKeys(navigate: NavigateFunction) {
   }, [navigate]);
 }
 
-/** Ctrl+A outside a box takes the text the last press was in, or nothing: never the whole interface. */
+/** Ctrl+A, or ⌘A, outside a box takes the text the last press was in, or nothing: never the whole interface. */
 function useSelectAll() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       // By its number, as Windows does: with Russian letters its `key` is not an A.
-      if (event.defaultPrevented || !event.ctrlKey || event.altKey || event.shiftKey || event.keyCode !== 65) return;
+      if (event.defaultPrevented || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.keyCode !== 65) return;
       const target = event.target as Element;
       if (target.closest("textarea, input:not([type=checkbox], [type=radio]), math-field, [contenteditable=true]") || inEditor(target)) return;
       event.preventDefault();

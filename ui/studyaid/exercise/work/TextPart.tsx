@@ -29,7 +29,7 @@ export function TextPart({ part, onChange, readOnly, typing, result }: PartProps
       {part.steps.some((step) => step.trim()) && <StudyMarkdown math text={part.steps.map((step, index) => `${index + 1}. ${step}`).join("\n")} />}
       {/* Where the letters are the practice, said aloud they would write themselves. */}
       {!tableAnswer &&
-        (typing === "keys" ? <TextBox {...box} onChange={(event) => write(event.target.value)} /> : <DictatedBox {...box} onChange={write} />)}
+        (typing === "keys" ? <TextBox {...box} onChange={(event) => write(event.target.value)} /> : <DictatedBox {...box} place={`part/${detail.exercise.id}/${part.id}`} onChange={write} />)}
       {/* As its formulas look. A diagnostic says nothing of an answer on the way. */}
       {!detail.exercise.diagnostic && !tableAnswer && HAS_FORMULA.test(part.final) && <StudyMarkdown math text={part.final} className="part-drawn" />}
       {result?.kind === "open" && <OpenResult result={result} />}

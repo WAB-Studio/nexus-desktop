@@ -4,9 +4,9 @@
 import { useEffect, useLayoutEffect, type RefObject } from "react";
 import { useLocation } from "react-router";
 import { localTs, type LogEntry } from "studyaid-client/activity-log";
-import { ApiError } from "../api/studyaid";
 import { inEditor } from "../common/code/inEditor";
 import { api } from "./data/client";
+import { ApiError } from "./data/server";
 
 const FLUSH_MS = 10_000;
 /** Without input for this long, the student is quiet; the spell is logged when they come back. */

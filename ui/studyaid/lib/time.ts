@@ -52,3 +52,12 @@ export function nearDay(day: string): string {
   if (Math.abs(days) < 2) return new Intl.RelativeTimeFormat(i18n.language, { numeric: "auto" }).format(days, "day");
   return Math.abs(days) < 7 ? date.toLocaleDateString(i18n.language, { weekday: "long" }) : shortDate(day);
 }
+
+/** "22:40" today; another day, with it: "Monday 22:40", "15 Dec 22:40". `at`: Unix ms. */
+export function momentOf(at: number): string {
+  const time = new Date(at).toLocaleTimeString(i18n.language, { hour: "numeric", minute: "2-digit" });
+  const away = Math.abs(new Date(at).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86_400_000;
+  if (away < 0.5) return time;
+  const day = new Date(at).toLocaleDateString(i18n.language, away < 6.5 ? { weekday: "long" } : { day: "numeric", month: "short" });
+  return `${day} ${time}`;
+}

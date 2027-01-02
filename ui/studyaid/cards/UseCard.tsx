@@ -2,15 +2,16 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DueCard } from "studyaid-client/api";
+import type { FlowInfo } from "studyaid-client/flow";
 import type { FlowArgs } from "studyaid-client/flows";
-import { flowValue, watchedValue, type ApiError, type FlowInfo } from "../../api/studyaid";
 import { ActionButton, Button } from "../../common/Button";
 import { useKept } from "../../common/kept";
 import { TextBox } from "../../common/TextBox";
 import { ActionError } from "../common/ActionError";
 import { MathText } from "../common/MathText";
 import { keys } from "../data/client";
-import { useRunningFlows } from "../data/live";
+import { flowValue, useRunningFlows, watchedValue } from "../data/flows";
+import type { ApiError } from "../data/server";
 import { typingProps } from "../keyboard/typing";
 import { SpokenBox } from "../voice/SpokenBox";
 import { MOST_RECORDINGS } from "../voice/useMicrophone";
@@ -72,6 +73,7 @@ export function UseCard({ card, onDone }: { card: DueCard; onDone: () => Promise
           {...box}
           {...typingProps("phonetic")}
           language={card.language}
+          place={`use/${card.id}`}
           onChange={write}
           onRecorded={(recording, seconds) =>
             setSpoken({ card: card.id, recordings: [...mine.recordings, recording].slice(-MOST_RECORDINGS), seconds: mine.seconds + seconds })

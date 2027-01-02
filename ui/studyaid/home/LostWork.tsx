@@ -2,17 +2,18 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TABS } from "studyaid-client/views";
-import { openFile, unsavedError, type UnsavedFile } from "../../api/studyaidSaves";
 import { Button } from "../../common/Button";
 import { Copy } from "../../common/Copy";
 import { Dialog } from "../../common/Dialog";
 import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
 import { keys } from "../data/client";
+import { openFile, unsavedError } from "../data/saves";
 import { DiscardWork } from "../exercise/DiscardWork";
 import { useUnsavedFiles } from "../exercise/files";
 import { useFileName } from "../exercise/useFileName";
 import { parseWork } from "../exercise/work/workFile";
+import type { UnsavedFile } from "../platform";
 
 /** Of an exercise that is gone. */
 export const isLost = (file: UnsavedFile) => file.state === "refused" && unsavedError(file)?.status === 404;

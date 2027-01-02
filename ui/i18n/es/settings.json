@@ -133,6 +133,7 @@
     "signedIn": "Sesión iniciada como {{email}}",
     "signOut": "Cerrar sesión",
     "errors": {
+      "others_open": "Aquí ya se cerró la sesión, pero en tus otros dispositivos puede seguir abierta: el servicio de inicio de sesión no respondió. Para cerrarlas también, entra y vuelve a salir.",
       "not_sent": "No se pudo enviar el código. Revisa el correo: solo pueden entrar las cuentas que las apps ya conocen.",
       "wrong_code": "El código es incorrecto o ya venció. Revísalo o pide uno nuevo.",
       "unavailable": "No se puede llegar al servicio de inicio de sesión ahora. Revisa la conexión e inténtalo de nuevo.",
@@ -235,6 +236,17 @@
     "diskFull": "No hay suficiente espacio en disco: a Qwen le faltan {{size}} MB. Libera espacio y vuelve a intentarlo.",
     "chooseFailed": "No se pudo cambiar la voz. Vuelve a intentarlo.",
     "removeFailed": "No se pudo quitar Qwen. Vuelve a intentarlo en un momento."
+  },
+  "lending": {
+    "title": "PC prestados para la voz",
+    "lend": "Prestar este PC",
+    "code": "Código de otra persona",
+    "borrow": "Usar",
+    "until": "Hasta las {{time}}",
+    "lent": "{{computer}}, prestado a {{person}}",
+    "borrowed": "{{computer}}, prestado por {{person}}",
+    "end": "Terminar",
+    "endOne": "Dejar de compartir {{computer}} con {{person}}"
   },
   "gpu": {
     "title": "Tarjeta gráfica",

@@ -36,7 +36,6 @@ pub mod studyaid;
 pub mod studyaid_account;
 pub mod studyaid_draw;
 pub mod studyaid_files;
-pub mod studyaid_flows;
 pub mod studyaid_media;
 pub mod studyaid_rest;
 pub mod studyaid_voice;

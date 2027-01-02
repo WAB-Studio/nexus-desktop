@@ -3,7 +3,8 @@
 // each answers, and the process exits.
 import { createInterface } from "node:readline";
 
-import type { CancelRequest, ForgetRequest, Line, TaskRequest } from "./lines.js";
+import { whose } from "./claude.js";
+import type { CancelRequest, ForgetRequest, Line, TaskRequest, WhoseRequest } from "./lines.js";
 import { forgetSessions, runTask } from "./run.js";
 import { sweep } from "./sweep.js";
 
@@ -18,6 +19,7 @@ lines.on("line", async (line) => {
   if (!request) return;
   if ("cancel" in request) return running.get(request.cancel)?.abort();
   if ("forget" in request) return forgetSessions(request.forget, request.cwd);
+  if ("whose" in request) return send({ id: request.id, whose: await whose() });
   const { id } = request;
   const stop = new AbortController();
   running.set(id, stop);
@@ -30,7 +32,7 @@ lines.on("close", () => {
 });
 
 /** Nothing for what is not a request: nobody waits for its answer, and throwing here would end the other tasks. */
-function parse(line: string): TaskRequest | CancelRequest | ForgetRequest | null {
+function parse(line: string): TaskRequest | WhoseRequest | CancelRequest | ForgetRequest | null {
   try {
     const request = JSON.parse(line);
     return typeof request === "object" ? request : null;

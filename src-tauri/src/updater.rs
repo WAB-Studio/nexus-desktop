@@ -18,7 +18,7 @@ use crate::adapters::claude::ClaudeInterpreter;
 use crate::adapters::download::no_space;
 use crate::core::outbox::Outbox;
 use crate::i18n::text;
-use crate::modules::studyaid::{flows, saves};
+use crate::modules::studyaid::{saves, worker};
 use crate::settings::{self, SettingsState};
 use crate::{claude_code, dictation, main_window, tray};
 
@@ -226,11 +226,13 @@ fn show_updating(app: &AppHandle, version: &str) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Whether Nexus can close now to update by itself: one is here, nothing of Nexus is on screen and nothing is under way.
+/// Whether Nexus can close now to update by itself: one is here, nothing of Nexus is on screen, nothing is under
+/// way and nobody uses studyAid, which a phone may too.
 fn can_close(app: &AppHandle) -> bool {
     ready(app).is_some_and(|version| !tried(app, &version))
         && !on_screen(app)
         && under_way(app).is_none()
+        && !worker::in_use(app)
 }
 
 /// One that doesn't install would close Nexus again and again: meanwhile it is the person's click.
@@ -258,7 +260,7 @@ pub(crate) fn under_way(app: &AppHandle) -> Option<UpdateError> {
     let claude = || app.state::<ClaudeInterpreter>().working() || claude_code::now(app).updating;
     match () {
         () if recording(app) => Some(UpdateError::Recording),
-        () if !flows::under_way(app).is_empty() => Some(UpdateError::Studying),
+        () if !worker::under_way(app).is_empty() => Some(UpdateError::Studying),
         () if dictation::is_recording(app) || sending() || claude() => Some(UpdateError::Busy),
         () => None,
     }

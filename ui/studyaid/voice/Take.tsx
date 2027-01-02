@@ -8,8 +8,6 @@ import stopIcon from "@fluentui/svg-icons/icons/record_stop_16_regular.svg?raw";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { MOST_TAKES } from "studyaid-client/recordings";
-import { soundUrl } from "../../api/studyaid";
-import { stopRecording } from "../../api/studyaidVoice";
 import { Button, Saving } from "../../common/Button";
 import { Icon } from "../../common/Icon";
 import { ActionError } from "../common/ActionError";
@@ -18,7 +16,7 @@ import { VoiceSettings } from "./MicButton";
 import { isStopped, playSound } from "./sound";
 import "./take.css";
 import { useMicrophone } from "./useMicrophone";
-import { useWhisper } from "./whisper";
+import { useHears } from "./voices";
 
 /** The last take, which is the one that counts. */
 export interface Said {
@@ -28,7 +26,7 @@ export interface Said {
   text: string;
   /** How many there were, with this one. */
   takes: number;
-  /** Plays it back, while this PC has it. */
+  /** What `<audio>` takes to play it back, while it can. */
   path?: string;
 }
 
@@ -39,10 +37,15 @@ export const spokenOf = ({ recording, seconds, takes }: Said) => ({ recordings: 
 export const isEnough = (said: Said | null) => !!said && (!!said.text || said.takes >= MOST_TAKES);
 
 export function Take(props: {
+  /** The microphone's. */
+  place: string;
   /** BCP-47. */
   language: string;
   said: Said | null;
-  onSaid: (said: Said) => void;
+  /** `false`: it was not taken, and waits. */
+  onSaid: (said: Said) => unknown;
+  /** The server has what was said, and nobody could hear it yet: it is no take. */
+  onKept?: (recording: string) => void;
   /** It is only to read. */
   readOnly?: boolean;
   /** Not now. */
@@ -54,28 +57,25 @@ export function Take(props: {
 }) {
   const { language, said, readOnly, disabled, children } = props;
   const { t } = useTranslation(["exercise", "settings"]);
-  const whisper = useWhisper();
+  const hears = useHears();
   const mic = useMicrophone({
-    end: () => stopRecording(language),
-    onHeard: ({ recording, heard, path }, seconds) =>
-      props.onSaid({ recording, seconds, path, text: heard?.text.trim() ?? "", takes: (said?.takes ?? 0) + 1 }),
+    place: props.place,
+    language,
+    instead: true,
+    off: readOnly,
+    onHeard: ({ recording, seconds, heard, path }) => props.onSaid({ recording, seconds, path, text: heard.text.trim(), takes: (said?.takes ?? 0) + 1 }) !== false,
+    onKept: props.onKept,
   });
-  const { state, problem, stop } = mic;
+  const { state, problem } = mic;
   const place = useRef<HTMLDivElement>(null);
   const meter = mic.meter;
   useEffect(() => {
     meter(place.current);
   }, [meter]);
-  // Never open where its Stop button is not: it became only to read, or its tab is not the one on screen.
-  useEffect(() => {
-    if (readOnly) stop();
-    if (readOnly || state !== "listening") return;
-    const shown = new ResizeObserver(([{ contentRect }]) => contentRect.width === 0 && stop());
-    shown.observe(place.current!);
-    return () => shown.disconnect();
-  }, [readOnly, state, stop]);
   const listening = state === "listening";
   const idle = state === "idle";
+  /** What was said last waits to be heard: nothing is known of it yet. */
+  const waits = !!problem?.retry && !said?.text;
   const left = MOST_TAKES - (said?.takes ?? 0);
 
   const box = useRef<HTMLDivElement>(null);
@@ -86,11 +86,11 @@ export function Take(props: {
     takes.current = said?.takes;
   }, [said?.takes, left]);
 
-  const writing = mic.percent === undefined ? t("take.writing") : t("take.progress", { percent: mic.percent });
-  const without = !readOnly && !listening && (whisper === "missing" || whisper === "coming") && whisper;
+  const writing = t("take.writing");
+  const without = !readOnly && !listening && (hears === "missing" || hears === "coming") && hears;
   return (
     <div ref={place} className="take">
-      {said && idle && (
+      {said && idle && !waits && (
         <div ref={box} tabIndex={-1} role="status" className="take-said rise" key={said.takes}>
           {said.text ? (
             <>
@@ -105,7 +105,7 @@ export function Take(props: {
         </div>
       )}
       {idle && mic.full && <p className="take-quiet">{t("take.full")}</p>}
-      {problem && <ActionError onRetry={problem.retry}>{problem.text}</ActionError>}
+      {problem && !readOnly && <ActionError onRetry={problem.retry}>{problem.text}</ActionError>}
       {without && (
         <div role="alert" className="take-off">
           <p>{without === "coming" ? t("dictation.downloading", { ns: "settings" }) : t("speak.speechOffHow")}</p>
@@ -143,19 +143,19 @@ export function Take(props: {
         {said && idle && !readOnly && !without && left > 0 && <span className="take-quiet">{t("take.left", { count: left })}</span>}
         {said?.path && idle && <PlayBack key={said.path} path={said.path} />}
         {idle && children}
-        {(without === "missing" || (problem?.closed && whisper === "here")) && !readOnly && props.unable}
+        {(without === "missing" || (problem?.closed && hears === "here")) && !readOnly && props.unable}
       </div>
     </div>
   );
 }
 
-/** Plays what the student said. It goes when this PC no longer has it. */
+/** Plays what the student said. It goes when this page no longer has it. */
 function PlayBack({ path }: { path: string }) {
   const { t } = useTranslation("exercise");
   const [gone, setGone] = useState(false);
   if (gone) return null;
   return (
-    <Button className="button button-small button-ghost" onClick={() => playSound(soundUrl(path)).catch((error) => setGone(!isStopped(error)))}>
+    <Button className="button button-small button-ghost" onClick={() => playSound(path).catch((error) => setGone(!isStopped(error)))}>
       <Icon svg={playIcon} small />
       {t("take.mine")}
     </Button>

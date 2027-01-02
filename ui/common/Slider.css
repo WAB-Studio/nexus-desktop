@@ -13,6 +13,17 @@
   cursor: pointer;
 }
 
+/* As tall as a finger, its track drawn as thin, and no taller for what is around it. */
+@media (pointer: coarse) {
+  .slider {
+    height: var(--control-height);
+    margin-block: calc((var(--player-track-height) - var(--control-height)) / 2);
+    background-position: center;
+    background-size: 100% var(--player-track-height);
+    background-repeat: no-repeat;
+  }
+}
+
 .slider::-webkit-slider-thumb {
   width: var(--check-size);
   height: var(--check-size);

@@ -47,7 +47,6 @@ const serve = (answers: Record<string, unknown> = {}) =>
   mockIPC(
     (cmd, args) => {
       if (cmd === "studyaid_link") return { state: "up" };
-      if (cmd === "studyaid_flows") return [];
       if (cmd === "studyaid_request") return { "/api/notifications/recent": [], ...answers }[(args as { request: { path: string } }).request.path] ?? null;
     },
     { shouldMockEvents: true },

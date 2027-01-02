@@ -1,4 +1,4 @@
-/** What the core knows and announces: listened to, then read once; an answer that an event overtook is dropped. */
+/** What the platform knows and announces: listened to, then read once; an answer that an event overtook is dropped. */
 export function follow<T>(read: () => Promise<T>, listen: (take: (value: T) => void) => Promise<() => void>, take: (value: T) => void) {
   let current = true;
   let heard = false;

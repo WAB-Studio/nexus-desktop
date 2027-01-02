@@ -1,13 +1,15 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ApiError, reconnect } from "../api/studyaid";
 import logo from "../assets/logos/studyaid.svg";
 import { Button } from "../common/Button";
 import { TextField } from "../common/TextBox";
 import { ActionError } from "./common/ActionError";
 import { here, ZonePicker } from "./common/ZonePicker";
 import { api } from "./data/client";
+import { ApiError } from "./data/server";
+import { platform } from "./platform";
+import { SignOut } from "./SignOut";
 
 /** No room for one more: the server still has no language to say it in. */
 const isFull = (error: Error) => error instanceof ApiError && error.status === 403;
@@ -22,12 +24,12 @@ export function Join() {
   const join = useMutation({
     mutationFn: api.join,
     onSuccess: async () => {
-      await reconnect();
+      await platform.server.reconnect();
       // What was asked before was refused.
       await queries.invalidateQueries();
     },
     // It may have closed meanwhile: the link says so.
-    onError: () => void reconnect().catch(() => {}),
+    onError: () => void platform.server.reconnect().catch(() => {}),
     meta: { inlineError: true },
   });
   return (
@@ -50,6 +52,7 @@ export function Join() {
           {t("join.submit")}
         </Button>
       </form>
+      <SignOut />
     </div>
   );
 }

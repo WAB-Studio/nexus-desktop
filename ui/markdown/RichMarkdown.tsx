@@ -1,7 +1,6 @@
 import { createContext, memo, Suspense, use, useMemo, type ComponentProps, type ComponentType, type MouseEvent } from "react";
 import ReactMarkdown, { type Components, type ExtraProps } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { openLink } from "../api/links";
 import "../common/common.css";
 import { fenceOf } from "./hast";
 import "./markdown.css";
@@ -29,27 +28,22 @@ interface Props {
 const LinkContext = createContext<Props["onLink"]>(undefined);
 const FencesContext = createContext<Fences>({});
 
-/** A web or mail link opens in the default browser, `#…` stays in the page, and an address of the app is `onLink`'s: a
- * page never loads inside Nexus's own window. */
+/** `#…` stays in the page, an address of the app is `onLink`'s, and one of the web or a mail's is a plain link: whoever shows
+ * the text follows it out of the page (studyAid's `followLink`). */
 function Link({ node: _node, href, children, ...rest }: ComponentProps<"a"> & ExtraProps) {
   const onLink = use(LinkContext);
-  if (href?.startsWith("#"))
+  if (href && /^(#|https?:|mailto:)/i.test(href))
     return (
       <a {...rest} href={href}>
         {children}
       </a>
     );
-  const follow = !href
-    ? undefined
-    : /^(https?:|mailto:)/i.test(href)
-      ? () => void openLink(href).catch(() => {})
-      : href.startsWith("/") && onLink && (() => onLink(href));
-  if (!follow) return <span className="markdown-link">{children}</span>;
+  if (!href?.startsWith("/") || !onLink) return <span className="markdown-link">{children}</span>;
   // The middle button too; the right one opens the menu.
   const open = (event: MouseEvent) => {
     if (event.button === 2) return;
     event.preventDefault();
-    follow();
+    onLink(href);
   };
   return (
     <a {...rest} href={href} onClick={open} onAuxClick={open}>

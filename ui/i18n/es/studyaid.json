@@ -4,7 +4,7 @@
     "link": {
       "unreachable": {
         "title": "No se puede conectar con studyAid",
-        "hint": "Revisa la conexión a internet y que la red privada (VPN) de este PC esté activa."
+        "hint": "Revisa la conexión a internet y que la red privada (VPN) de este dispositivo esté activa."
       },
       "restarting": {
         "title": "studyAid se está reiniciando",
@@ -16,7 +16,7 @@
       },
       "sign_in_required": {
         "title": "Vuelve a iniciar sesión",
-        "hint": "studyAid ya no acepta esta sesión. Cierra sesión y vuelve a entrar en Configuración › Cuenta."
+        "hint": "studyAid ya no acepta esta sesión. Cierra sesión y vuelve a entrar."
       },
       "not_allowed": {
         "title": "Esta cuenta no es de un estudiante",
@@ -29,6 +29,13 @@
       "test_run": {
         "title": "studyAid no está en esta prueba",
         "hint": "No se le dio a Nexus su servidor con datos de ejemplo."
+      },
+      "updating": {
+        "title": "Nexus se está actualizando",
+        "hint": "Vuelve solo en unos minutos."
+      },
+      "held": {
+        "title": "Para esto, tu computador tiene que estar encendido, con Nexus"
       }
     },
     "settings": "Abrir Configuración",
@@ -46,7 +53,10 @@
     "voice": {
       "coming": "Descargando la voz…",
       "failed": "No se pudo descargar la voz.",
-      "none": "studyAid no tiene voz para este idioma."
+      "none": "studyAid no tiene voz para este idioma.",
+      "kept": "Lo que dijiste está guardado, y todavía no se ha escrito.",
+      "unsent": "Lo que dijiste está guardado aquí, pero no llegó al servidor: {{error}}",
+      "denied": "El micrófono no está permitido: permítelo en la configuración de privacidad de Windows o del navegador."
     },
     "notSent": "No se envió nada. Puedes enviarlo de nuevo.",
     "manualAgain": "studyAid lo intenta de nuevo por su cuenta mañana, o cuando cierres un ejercicio del curso.",
@@ -130,6 +140,10 @@
     "manualWriting": "El manual de este curso se está escribiendo.",
     "weekMoved": "Avanzaste en {{names}}.",
     "pondReview": "Para repasar: {{names}}",
+    "me": "Yo",
+    "manual": "Manual",
+    "cardsSoon_one": "Próximo repaso: en unas horas, {{count}} tarjeta",
+    "cardsSoon_other": "Próximo repaso: en unas horas, {{count}} tarjetas",
     "cardsNext_one": "Próximo repaso: {{day}}, {{count}} tarjeta",
     "cardsNext_other": "Próximo repaso: {{day}}, {{count}} tarjetas",
     "knows_one": "ya lo domina",

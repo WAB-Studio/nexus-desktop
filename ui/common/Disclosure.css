@@ -16,6 +16,12 @@
   outline: var(--focus-width) solid var(--color-focus);
 }
 
+@media (pointer: coarse) {
+  .disclosure-summary {
+    min-height: var(--control-height);
+  }
+}
+
 .disclosure-chevron {
   color: var(--color-text-muted);
   transition: transform var(--duration-fast);

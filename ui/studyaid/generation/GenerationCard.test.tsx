@@ -36,7 +36,6 @@ test("a job is being written only while the Nexus that writes it is there, and o
   let refused = true;
   mockIPC(
     (cmd, args) => {
-      if (cmd === "studyaid_flows") return [];
       if (cmd === "studyaid_link") return { state: "up" };
       if (cmd !== "studyaid_request") return;
       const { path } = (args as { request: { path: string } }).request;

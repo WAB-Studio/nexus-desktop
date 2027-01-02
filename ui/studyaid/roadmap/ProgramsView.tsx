@@ -7,6 +7,7 @@ import { Menu } from "../../common/Menu";
 import { Skeleton } from "../../common/Skeleton";
 import { TabPanel, Tabs } from "../../common/Tabs";
 import { useConfirm } from "../../common/useConfirm";
+import { Asks } from "../common/Asks";
 import { TrackLogos } from "../curriculum/CourseLogo";
 import { useArchiveProgram, useCurriculum, useCurriculumProgress, useFocus } from "../curriculum/useCurriculum";
 import { roadmapPrograms, unitStates } from "../lib/roadmap";
@@ -59,23 +60,25 @@ export function ProgramsView() {
           value={program.id}
           onChange={setChosen}
         />
-        <Menu
-          label={t("roadmap.programActions")}
-          items={[
-            {
-              label: t("roadmap.archive.action"),
-              icon: archiveIcon,
-              disabled: archive.isPending,
-              onSelect: () =>
-                confirm.ask({
-                  title: t("roadmap.archive.title", { name: nameOf(program) }),
-                  description: t("roadmap.archive.description"),
-                  confirm: t("roadmap.archive.confirm"),
-                  onConfirm: () => archive.mutate({ course: courseKey(program.courses[0]), archived: true }),
-                }),
-            },
-          ]}
-        />
+        <Asks>
+          <Menu
+            label={t("roadmap.programActions")}
+            items={[
+              {
+                label: t("roadmap.archive.action"),
+                icon: archiveIcon,
+                disabled: archive.isPending,
+                onSelect: () =>
+                  confirm.ask({
+                    title: t("roadmap.archive.title", { name: nameOf(program) }),
+                    description: t("roadmap.archive.description"),
+                    confirm: t("roadmap.archive.confirm"),
+                    onConfirm: () => archive.mutate({ course: courseKey(program.courses[0]), archived: true }),
+                  }),
+              },
+            ]}
+          />
+        </Asks>
       </div>
       <TabPanel key={program.id} tabs={PROGRAMS} value={program.id} shown focusable={false} className="roadmap-program">
         <ProgramMap

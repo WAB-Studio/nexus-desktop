@@ -4,7 +4,6 @@ import stopIcon from "@fluentui/svg-icons/icons/record_stop_20_regular.svg?raw";
 import { useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { Shadowing } from "studyaid-client/api";
-import { stopRecording } from "../../api/studyaidVoice";
 import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
 import { ActionError } from "../common/ActionError";
@@ -23,12 +22,14 @@ export function ShadowPanel(props: {
 }) {
   const { card, language, voice } = props;
   const { t } = useTranslation("home");
-  const [mine, setMine] = useState<{ path: string; checking?: true; facts?: Shadowing; error?: string } | null>(null);
+  const [mine, setMine] = useState<{ path?: string; checking?: true; facts?: Shadowing; error?: string } | null>(null);
   const mic = useMicrophone({
-    end: () => stopRecording(language),
+    place: `shadow/${card}`,
+    language,
+    instead: true,
     onHeard: ({ recording, heard, path }) => {
-      setMine({ path, ...(heard?.text && { checking: true }) });
-      if (!heard?.text) return t("spoken.notHeard", { ns: "settings" });
+      setMine({ path, ...(heard.text && { checking: true }) });
+      if (!heard.text) return t("spoken.notHeard", { ns: "settings" });
       api.shadowCard(card, recording, voice.seconds.current).then(
         (facts) => setMine({ path, facts }),
         ({ message }: Error) => setMine({ path, error: t("review.shadow.failed", { error: message }) }),
@@ -59,7 +60,7 @@ export function ShadowPanel(props: {
           <Icon svg={state === "listening" ? stopIcon : facts ? repeatIcon : micIcon} />
           {t(state === "listening" ? "review.shadow.stop" : facts ? "review.shadow.again" : "review.shadow.record")}
         </Button>
-        {mine && state === "idle" && <PlayMine path={mine.path} />}
+        {mine?.path && state === "idle" && <PlayMine path={mine.path} />}
       </div>
       {checking && <p className="card-hint rise">{t("review.shadow.checking")}</p>}
       {problem && <ActionError onRetry={problem.retry}>{problem.text}</ActionError>}

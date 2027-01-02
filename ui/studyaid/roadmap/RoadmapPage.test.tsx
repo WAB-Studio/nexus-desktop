@@ -8,8 +8,7 @@ import type { Course, Curriculum, CurriculumAgentState, Topic, Track } from "stu
 import { standInForLayers } from "../../common/browserLayers";
 import { queryClient } from "../data/query";
 import i18n from "../i18n";
-import { router } from "../routes";
-import StudyAidView from "../StudyAidView";
+import StudyAidView, { router } from "../StudyAidView";
 
 const track = (id: string): Track => ({
   ...{ id, name: `Track ${id}`, goal: "", active: true, weekly: 2, kinds: [], languages: [], approach: "" },
@@ -38,7 +37,6 @@ beforeEach(async () => {
   mockIPC(
     (cmd, args) => {
       if (cmd === "studyaid_link") return { state: "up" };
-      if (cmd === "studyaid_flows") return [];
       if (cmd !== "studyaid_request") return null;
       const { path } = (args as { request: { path: string } }).request;
       if (path === "/api/status") return { language: "en" };

@@ -1,5 +1,5 @@
 //! The GPU pack in Settings › Voice (RF-58): offered only on a PC with a Vulkan GPU (AMD, NVIDIA or Intel),
-//! downloaded with its model on the person's request, removable. While it is on, studyAid's dictation runs on the GPU and
+//! downloaded with its model on the person's request, removable. While it is on, what studyAid hears runs on the GPU and
 //! the CPU waits in case it fails.
 
 use std::sync::Arc;
@@ -15,8 +15,9 @@ use crate::adapters::wait;
 use crate::adapters::whisper::model::{self, WhisperModel};
 use crate::adapters::whisper::pack;
 use crate::adapters::whisper::server::ServerStt;
+use crate::modules::studyaid;
 use crate::ports::PortError;
-use crate::ports::speech::SpeechToText;
+use crate::ports::speech::Listener;
 use crate::settings::SettingsState;
 
 /// Event with each `Update`, for Settings.
@@ -34,7 +35,7 @@ pub struct GpuView {
     size_mb: u64,
     installed: bool,
     enabled: bool,
-    /// On and working: dictation runs on the GPU.
+    /// On and working.
     active: bool,
     /// Why it fell back to the CPU this session.
     failure: Option<String>,
@@ -98,7 +99,7 @@ pub fn set_enabled(app: &AppHandle, enabled: bool) {
     let ready = model
         .filter(|m| pack::installed(&dictation.pack_dir) && m.path(&dictation.models_dir).exists());
     *dictation.gpu_model.lock().unwrap() = ready;
-    let gpu = ready.map(|model| -> Arc<dyn SpeechToText> {
+    let gpu = ready.map(|model| -> Arc<dyn Listener> {
         Arc::new(ServerStt::new(
             dictation.pack_dir.join(pack::SERVER),
             model.path(&dictation.models_dir),
@@ -106,6 +107,7 @@ pub fn set_enabled(app: &AppHandle, enabled: bool) {
         ))
     });
     dictation.engine.set_gpu(gpu);
+    studyaid::voice::changed(app);
 }
 
 /// The person's opt-in: downloads what is missing (the pack, then the model), then turns it on.

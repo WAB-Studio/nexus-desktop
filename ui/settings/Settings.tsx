@@ -27,6 +27,7 @@ import { Voice } from "./Voice";
 import "./settings.css";
 
 const QwenVoice = lazy(() => import("./QwenVoice"));
+const Lending = lazy(() => import("./Lending"));
 const VoiceCredits = lazy(() => import("./VoiceCredits"));
 const Licences = lazy(() => import("./Licences"));
 
@@ -118,6 +119,7 @@ export function Settings() {
                 <legend>{t("settings.studyAidVoices")}</legend>
                 <Suspense>
                   <QwenVoice />
+                  <Lending />
                 </Suspense>
                 <Disclosure lazy summary={t("settings.voiceCredits")}>
                   <Suspense>

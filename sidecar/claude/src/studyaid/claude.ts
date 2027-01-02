@@ -1,6 +1,8 @@
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { promisify } from "node:util";
 
+import type { ClaudeOf } from "studyaid-client/work";
 import { claudeVersion, findClaude } from "../claude-path.js";
 import type { Run } from "./core.js";
 
@@ -25,16 +27,27 @@ export function isOutdated(version: string): boolean {
 }
 
 /** Claude Code's environment: with an API key in it, it would bill the key instead of the student's plan. */
-export function environment({ apiKey }: Run): NodeJS.ProcessEnv {
+export function environment({ apiKey }: Pick<Run, "apiKey">): NodeJS.ProcessEnv {
   const { ANTHROPIC_API_KEY, ...env } = process.env;
   return { ...env, ...(apiKey && { ANTHROPIC_API_KEY }) };
 }
 
 /** Who is signed in to Claude Code; empty when it does not say. */
-export async function signedIn(path: string, env: NodeJS.ProcessEnv): Promise<{ email?: string; orgId?: string }> {
+export async function signedIn(path: string, env: NodeJS.ProcessEnv): Promise<{ loggedIn?: boolean; email?: string; orgId?: string }> {
+  // With nobody signed in it fails, and says so all the same.
+  const said = await run(path, ["auth", "status"], { env, windowsHide: true, timeout: 10_000 }).catch((error: { stdout?: string }) => error);
   try {
-    return JSON.parse((await run(path, ["auth", "status"], { env, windowsHide: true, timeout: 10_000 })).stdout);
+    return JSON.parse(said.stdout ?? "");
   } catch {
     return {};
   }
+}
+
+/** Whose Claude is on this PC, as studyAid's server is told: the email itself never leaves it. */
+export async function whose(): Promise<ClaudeOf> {
+  const path = findClaude();
+  if (!path) return "nobody";
+  const { loggedIn, email } = await signedIn(path, environment({ apiKey: false }));
+  if (loggedIn === false) return "nobody";
+  return email ? createHash("sha256").update(email.trim().toLowerCase()).digest("hex") : "unknown";
 }

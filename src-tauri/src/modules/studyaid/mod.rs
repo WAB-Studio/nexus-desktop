@@ -4,16 +4,14 @@
 //! reminder follows its weekly goals (RF-60).
 
 pub mod active_time;
-pub mod ahead;
 pub mod drafts;
 pub mod draw;
-pub mod flow;
-pub mod flows;
 pub mod goals;
-pub mod listening;
 pub mod media;
+pub mod microphone;
 pub mod news;
 pub mod qwen;
+pub mod recordings;
 pub mod reminder;
 pub mod rest;
 pub mod runtime;
@@ -24,7 +22,7 @@ pub mod study_time;
 pub mod time;
 pub mod unsent;
 pub mod voice;
-pub mod work;
+pub mod worker;
 
 use crate::core::module::{ModuleSpec, ModuleView};
 

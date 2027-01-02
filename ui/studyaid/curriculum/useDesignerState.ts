@@ -1,14 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import type { AgentWorkItem } from "studyaid-client/agent-work";
-import type { FlowInfo } from "../../api/studyaid";
+import type { FlowInfo } from "studyaid-client/flow";
+import type { AgentWorkItem } from "studyaid-client/flows";
 import { api, keys } from "../data/client";
-import { useRunningFlows } from "../data/live";
+import { useRunningFlows } from "../data/flows";
 import { pendingOf } from "../lib/proposal";
 
 const POLL_MS = 3000;
 
-/** Its own turns, and the reviews it is asked for, which the core starts. */
+/** Its own turns, and the ones it owes, which the server starts. */
 const isDesigners = ({ flow, args }: FlowInfo) =>
   flow === "designer-turn" || flow === "designer-retry" || (flow === "agent-work" && (args as AgentWorkItem).kind === "designer");
 

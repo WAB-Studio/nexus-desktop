@@ -1,0 +1,7 @@
+{
+  "extends": "../../tsconfig.json",
+  // From the web's entry, with Tauri empty: a screen that reaches it, however far down, does not compile.
+  "compilerOptions": { "paths": { "@tauri-apps/*": ["./noTauri.d.ts"] } },
+  "files": ["main.tsx", "../vite-env.d.ts", "../common/code/monaco-grammars.d.ts"],
+  "include": []
+}

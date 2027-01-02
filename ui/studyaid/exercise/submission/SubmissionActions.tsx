@@ -24,7 +24,7 @@ export function SubmissionActions(props: { submission: Submission; minutes: numb
   const { submission, minutes } = props;
   const { t } = useTranslation(["exercise", "catalog"]);
   const name = (key: string) => t(`uiLabels.${key}`, { ns: "catalog" });
-  const { detail, closed } = useExercise();
+  const { detail, closed, frozen } = useExercise();
   const tutor = useTutor();
   const queries = useQueryClient();
   const question = useWorkQuestion(submission);
@@ -40,7 +40,7 @@ export function SubmissionActions(props: { submission: Submission; minutes: numb
   }
 
   const solution = useMutation({
-    mutationFn: () => api.viewSolution(exercise.id),
+    mutationFn: () => api.viewSolution(exercise.id, exercise.status === "closed"),
     // Its dialog says it; pressed again later there is none.
     meta: { inlineError: dialog === "solution" },
     onSuccess: ({ files }) => {
@@ -50,13 +50,13 @@ export function SubmissionActions(props: { submission: Submission; minutes: numb
     },
   });
   const again = (
-    <Button className="button button-small" pending={solution.isPending} onClick={() => solution.mutate()}>
+    <Button className="button button-small" disabled={!closed && frozen} pending={solution.isPending} onClick={() => solution.mutate()}>
       <Icon svg={eyeIcon} />
       {name("solution")}
     </Button>
   );
   const openClose = (which: "close" | "revise", label: string, primary = true) => (
-    <Button className={`button button-small${primary ? " button-primary" : ""}`} onClick={() => setDialog(which)}>
+    <Button className={`button button-small${primary ? " button-primary" : ""}`} disabled={frozen} onClick={() => setDialog(which)}>
       {name(label)}
     </Button>
   );
@@ -108,7 +108,7 @@ export function SubmissionActions(props: { submission: Submission; minutes: numb
     );
 
   const grading = detail.submission?.state === "grading" || submission.running === "submission";
-  const off = exercise.status !== "in_progress" || !detail.chatOpen || grading;
+  const off = frozen || exercise.status !== "in_progress" || !detail.chatOpen || grading;
   const submit = async () => {
     if (await submission.send("submission", {})) tutor.show();
   };
@@ -153,7 +153,7 @@ export function SubmissionActions(props: { submission: Submission; minutes: numb
               <Button className="button" onClick={() => setDialog(null)}>
                 {t("solution.keepTrying")}
               </Button>
-              <Button className="button button-primary" pending={solution.isPending} onClick={() => solution.mutate()}>
+              <Button className="button button-primary" disabled={frozen} pending={solution.isPending} onClick={() => solution.mutate()}>
                 {t("solution.show")}
               </Button>
             </>

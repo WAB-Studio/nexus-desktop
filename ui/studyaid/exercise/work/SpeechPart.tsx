@@ -12,7 +12,7 @@ import { PartCard, type PartProps } from "./PartCard";
 
 /** An answer said aloud: a take, as it was understood. One said from memory is practice: nobody grades it, and how it is
  * said can be heard once the student said it. */
-export function SpeechPart({ part, onChange, readOnly }: PartProps) {
+export function SpeechPart({ part, onChange, over, readOnly }: PartProps) {
   const { t, i18n } = useTranslation("exercise");
   const { closed, detail } = useExercise();
   const { speech, targetLanguage } = detail;
@@ -23,18 +23,17 @@ export function SpeechPart({ part, onChange, readOnly }: PartProps) {
   return (
     <PartCard part={part}>
       {practice && !closed && <p className="part-hint">{t("take.fromMemory")}</p>}
-      {readOnly && !takes && <p className="part-hint">{t("work.notAnswered")}</p>}
+      {over && !takes && <p className="part-hint">{t("work.notAnswered")}</p>}
       <Take
+        place={`speech/${detail.exercise.id}/${part.id}`}
         language={speech?.language ?? targetLanguage ?? i18n.language}
         said={takes ? { recording: recordings.at(-1) ?? "", seconds: 0, text: final, takes, path } : null}
-        readOnly={readOnly}
+        readOnly={over}
+        disabled={readOnly}
         unable={<Unheard part={part.id} what="say" />}
-        onSaid={({ recording, text, takes, path }) => {
-          // Sent or closed while it recorded: the work is as it was then.
-          if (readOnly) return;
-          setPath(path);
-          onChange((part) => ({ ...part, recordings: [recording], takes, final: text }));
-        }}
+        onSaid={({ recording, text, takes, path }) => onChange((part) => ({ ...part, recordings: [recording], takes, final: text })) && setPath(path)}
+        // The work is not sent until it is heard.
+        onKept={(recording) => onChange((part) => ({ ...part, recordings: [recording], final: "" }))}
       >
         {practice && (takes > 0 || closed) && <Model part={part.id} onHeard={() => setHeard(true)} />}
       </Take>

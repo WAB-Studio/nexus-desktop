@@ -15,5 +15,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["ui", "vite.config.ts"]
+  "include": ["ui", "vite.config.ts", "vite.web.config.ts"]
 }

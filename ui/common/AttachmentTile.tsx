@@ -2,7 +2,7 @@ import dismissIcon from "@fluentui/svg-icons/icons/dismiss_16_regular.svg?raw";
 import textIcon from "@fluentui/svg-icons/icons/document_text_20_regular.svg?raw";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Attachment } from "../api/interpret";
+import type { Attachment } from "./attachment";
 import "./Attachment.css";
 import { Icon } from "./Icon";
 

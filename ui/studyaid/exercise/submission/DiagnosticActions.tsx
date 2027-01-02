@@ -10,7 +10,8 @@ import { useWorkQuestion } from "./useWorkQuestion";
 export function DiagnosticActions({ submission }: { submission: Submission }) {
   const { t } = useTranslation("exercise");
   const question = useWorkQuestion(submission);
-  const off = useExercise().detail.exercise.status !== "in_progress" || submission.running !== null;
+  const { detail, frozen } = useExercise();
+  const off = frozen || detail.exercise.status !== "in_progress" || submission.running !== null;
   const close = (result: CloseResult) => void submission.send("close", { result, selfAssessment: "right" });
   return (
     <>

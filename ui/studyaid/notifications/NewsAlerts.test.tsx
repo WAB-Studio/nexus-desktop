@@ -21,7 +21,6 @@ test("news is heard at once, seen when studyAid shows, and never said twice", as
   const ready: AppNotification = { id: 7, type: "exercise_generated", ts: "2026-12-21T10:00:00Z", exerciseId: "loops", title: "Loops" };
   mockIPC(
     (cmd, args) => {
-      if (cmd === "studyaid_flows") return [];
       if (cmd === "studyaid_link") return { state: "up" };
       if (cmd === "studyaid_request") return (args as { request: { path: string } }).request.path.endsWith("recent") ? [ready] : null;
     },

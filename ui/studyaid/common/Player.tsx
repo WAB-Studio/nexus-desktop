@@ -9,71 +9,98 @@ import { Icon } from "../../common/Icon";
 import { Slider } from "../../common/Slider";
 import { saySystem } from "../lib/systemVoice";
 import { clock } from "../lib/time";
-import { claimSound, isStopped, SLOW, stopSound } from "../voice/sound";
+import { audio, isStopped, playSound, SLOW, stopSound, takeSound } from "../voice/sound";
 import { VoiceNote } from "../voice/VoiceNote";
-import { useQwen, useVoices } from "../voice/voices";
+import { useVoices } from "../voice/voices";
 import "./Player.css";
 
 /** About a sentence. */
 const BACK_SECONDS = 5;
+/** What has not moved for this long is over: an iPhone may not say that a sound ended. */
+const STILL_MS = 1_000;
 
 /**
  * What a listening exercise plays, in the app's voice: heard, never written here. Pausing, going back, seeking and slower
  * are always there: it is how one practises, not a help. It loads at the first press: an exercise has several, and the
- * app's voice makes one sound at a time. Played again, it is the same sound. `heard`: its text, for Windows' own voice when
- * the app's can't say it.
+ * app's voice makes one sound at a time. `heard`: its text, for the system's own voice when the app's can't say it.
  */
 export function Player(props: {
-  url: string;
+  sound: () => Promise<string>;
   heard: () => Promise<{ text: string; language: string }>;
   /** BCP-47. */
   language: string | null;
   /** Once nothing can say it here, and no voice is on its way. */
   unable?: ReactNode;
 }) {
-  const { url, heard, language, unable } = props;
+  const { sound, heard, language, unable } = props;
   const { t } = useTranslation("exercise");
-  const audio = useRef<HTMLAudioElement>(null);
+  /** Whether what plays is this one's: there is one `<audio>` for all. */
+  const isMine = useRef((): boolean => false);
   const [slow, setSlow] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [unplayable, setUnplayable] = useState(false);
   const coming = useVoices(language ?? "")?.state === "coming";
-  const qwen = useQwen();
   const [at, setAt] = useState(0);
   const [length, setLength] = useState(0);
 
   useEffect(() => {
-    const element = audio.current!;
+    const element = audio();
+    const leaving = new AbortController();
+    const on = (event: string, tell: () => void) => element.addEventListener(event, () => isMine.current() && tell(), { signal: leaving.signal });
+    on("timeupdate", () => setAt(element.currentTime));
+    on("durationchange", () => setLength(Number.isFinite(element.duration) ? element.duration : 0));
+    on("play", () => setPlaying(true));
+    on("waiting", () => setWaiting(true));
+    on("playing", () => setWaiting(false));
+    for (const event of ["pause", "error"]) on(event, () => setPlaying(false));
     return () => {
-      element.pause();
-      stopSound();
-      // Still on its way: nobody waits for it any more.
-      if (element.hasAttribute("src") && element.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
-        element.removeAttribute("src");
-        element.load();
-      }
+      if (isMine.current()) stopSound();
+      leaving.abort();
     };
   }, []);
+  useEffect(() => {
+    if (!playing || waiting) return;
+    const element = audio();
+    let last = -1;
+    const timer = setInterval(() => {
+      if (element.currentTime === last) {
+        element.pause();
+        setPlaying(false);
+      }
+      last = element.currentTime;
+    }, STILL_MS);
+    return () => clearInterval(timer);
+  }, [playing, waiting]);
 
   const setRate = (slow: boolean) => {
-    const element = audio.current!;
-    // A new sound starts at the default one.
+    const element = audio();
     element.defaultPlaybackRate = element.playbackRate = slow ? SLOW : 1;
   };
   const play = async (slow: boolean) => {
-    const element = audio.current!;
-    if (!element.hasAttribute("src") || element.error) {
-      // The browser keeps what an address played for some minutes: another voice is another address.
-      element.src = `${url}#${qwen ? "qwen" : "piper"}`;
-    }
-    setRate(slow);
+    const element = audio();
+    // Where it was, and from the beginning once it ended.
+    const from = length && at >= length - 0.1 ? 0 : at;
     setUnplayable(false);
-    claimSound(element);
     try {
-      await element.play();
+      if (isMine.current() && !element.error) {
+        setRate(slow);
+        element.currentTime = from;
+        await element.play();
+      } else {
+        isMine.current = takeSound(() => {
+          setPlaying(false);
+          setWaiting(false);
+        });
+        setPlaying(true);
+        setWaiting(true);
+        await playSound(sound(), { rate: slow ? SLOW : 1, at: from, isMine: isMine.current });
+      }
     } catch (error) {
       if (isStopped(error)) return;
+      isMine.current = () => false;
+      setPlaying(false);
+      setWaiting(false);
       const said = await heard().then(
         ({ text, language }) => saySystem(text, language, { rate: slow ? SLOW : 1 }),
         () => false,
@@ -81,31 +108,26 @@ export function Player(props: {
       setUnplayable(!said);
     }
   };
+  const pause = () => {
+    // On its way, nobody waits for it any more.
+    if (waiting) stopSound();
+    else audio().pause();
+  };
   /** Heard at once: what was played and has stopped plays again, and what plays goes on at the new speed. */
   const changeSpeed = () => {
-    const element = audio.current!;
     setSlow(!slow);
+    if (!isMine.current()) return;
     setRate(!slow);
-    if (element.hasAttribute("src") && element.paused) void play(!slow);
+    if (audio().paused) void play(!slow);
   };
   const seek = (to: number) => {
-    audio.current!.currentTime = to;
+    if (isMine.current()) audio().currentTime = to;
     setAt(to);
   };
 
   return (
     <div className="player">
-      <audio
-        ref={audio}
-        onTimeUpdate={(event) => setAt(event.currentTarget.currentTime)}
-        onDurationChange={({ currentTarget: { duration } }) => setLength(Number.isFinite(duration) ? duration : 0)}
-        onPlay={() => setPlaying(true)}
-        onWaiting={() => setWaiting(true)}
-        onPlaying={() => setWaiting(false)}
-        onPause={() => setPlaying(false)}
-        onError={() => setPlaying(false)}
-      />
-      <Button className="button button-small" onClick={() => (audio.current!.paused ? void play(slow) : audio.current!.pause())}>
+      <Button className="button button-small" onClick={() => (playing ? pause() : void play(slow))}>
         {playing && waiting ? <Spinner /> : <Icon svg={playing ? pauseIcon : playIcon} small />}
         {t(playing ? "work.heard.pause" : "work.heard.play")}
       </Button>

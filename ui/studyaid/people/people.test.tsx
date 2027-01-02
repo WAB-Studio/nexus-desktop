@@ -9,6 +9,7 @@ import { Toaster } from "sonner";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { standInForLayers } from "../../common/browserLayers";
 import { forgetKept } from "../../common/kept";
+import { fakeFlows } from "../../testing/fakeFlows";
 import { queryClient } from "../data/query";
 import { Header } from "../Header";
 import i18n from "../i18n";
@@ -51,18 +52,16 @@ interface Request {
   body?: unknown;
 }
 const sent: unknown[] = [];
-/** What the last flow started says. */
-let flow: (message: unknown) => void;
+let flows = fakeFlows();
 
 /** `answers`: by path, or by method and path for what changes something. */
 function open(path: string, answers: Record<string, unknown>) {
   sent.length = 0;
+  flows = fakeFlows();
   mockIPC(
     (cmd, args) => {
-      if (cmd === "studyaid_run_flow") {
-        sent.push((args as { args: unknown }).args);
-        flow = (args as { onEvent: { onmessage: typeof flow } }).onEvent.onmessage;
-      }
+      const flow = flows.answer(cmd, args);
+      if (flow !== undefined) return flow;
       if (cmd !== "studyaid_request") return undefined;
       const { method, path, body } = (args as { request: Request }).request;
       if (method === "GET") return answers[path];
@@ -191,14 +190,17 @@ test("names and topics written like tags, or like a translation's values, are sa
 test("a drawing they have is changed or drawn anew, and the dialog does not wait for it", async () => {
   const has = mine(true);
   has.profile!.avatar = svg('<path d="M0 0h24v24z"/>');
-  open("/me?art=avatar", { "/api/community/me": has });
-  fireEvent.change(await screen.findByLabelText(say("art.changeRequest")), { target: { value: "A hat" } });
-  fireEvent.click(screen.getByRole("button", { name: say("art.change") }));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(sent).toEqual([{ slot: "avatar", request: "A hat", change: true }]);
   // A failure is the server's news to tell; a cut, which it cannot, is said here.
-  flow({ kind: "failed", code: "refused", detail: { status: 503, message: "Too complex" } });
-  flow({ kind: "failed", code: "refused", detail: { status: 410, message: "It was cut" } });
+  for (const [status, message] of [[503, "Too complex"], [410, "It was cut"]] as const) {
+    cleanup();
+    queryClient.clear();
+    open("/me?art=avatar", { "/api/community/me": has });
+    fireEvent.change(await screen.findByLabelText(say("art.changeRequest")), { target: { value: "A hat" } });
+    fireEvent.click(screen.getByRole("button", { name: say("art.change") }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(flows.sent).toEqual([{ flow: "draw-art", args: { slot: "avatar", request: "A hat", change: true } }]);
+    await flows.end({ status, message });
+  }
   await screen.findByText("It was cut");
   expect(screen.queryByText("Too complex")).toBeNull();
 });

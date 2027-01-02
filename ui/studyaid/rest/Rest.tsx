@@ -4,15 +4,16 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Exercise, RestAdvice } from "studyaid-client/api";
-import { tellBreak } from "../../api/studyaidRest";
 import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
 import { Waiting } from "../../common/Opening";
 import { useMedia } from "../../common/useMedia";
 import { Capybara } from "../capybara/Capybara";
 import { api } from "../data/client";
+import { useConnected } from "../data/connection";
 import { mmss } from "../lib/time";
 import { useNow } from "../lib/useNow";
+import { platform } from "../platform";
 import type { SceneName } from "../capybara/scenes";
 import { breakScene, WAYS } from "./breakScene";
 import "./rest.css";
@@ -30,7 +31,8 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
   const [passed, setPassed] = useState(false);
   /** When the break ends. Known, it stays: a later answer neither hides the clock nor opens the exercise by itself. */
   const [ends, setEnds] = useState<number | null>(null);
-  const asks = !passed && exercise.status === "pending" && !exercise.diagnostic;
+  const connected = useConnected();
+  const asks = connected && !passed && exercise.status === "pending" && !exercise.diagnostic;
   const { data: advice, isPending } = useQuery({
     queryKey: [...ADVICE, exercise.id],
     queryFn: () => api.restAdvice(exercise.id).catch(() => null),
@@ -56,7 +58,7 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
   useEffect(() => {
     if (!resting) return;
     const say = (key: string) => t(`studyaid.view.rest.${key}`, { ns: "translation" });
-    tellBreak({ exerciseId: exercise.id, ends, line: say("over"), off: say("off") });
+    platform.breaks?.tell({ exerciseId: exercise.id, ends, line: say("over"), off: say("off") });
   }, [resting, ends, exercise.id, t]);
 
   if (!asks) return children;
@@ -137,7 +139,7 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
             <Button
               className={left > 0 ? "button" : "button button-primary"}
               onClick={() => {
-                tellBreak(null);
+                platform.breaks?.tell(null);
                 setPassed(true);
               }}
             >

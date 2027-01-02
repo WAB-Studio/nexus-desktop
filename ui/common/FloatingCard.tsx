@@ -1,10 +1,12 @@
 import dismissIcon from "@fluentui/svg-icons/icons/dismiss_16_regular.svg?raw";
 import minimizeIcon from "@fluentui/svg-icons/icons/subtract_16_regular.svg?raw";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "./Button";
 import "./FloatingCard.css";
 import { Icon } from "./Icon";
+import { useCloseRequest } from "./useCloseRequest";
+import { usePhone } from "./usePhone";
 
 interface Size {
   w: number;
@@ -55,6 +57,8 @@ function toFront(id: string) {
  * while it doesn't fit. Its title moves it, dragged or with the arrows, and its edges and corners size it, as a
  * window's: the last corner with the arrows too. Minimized it is an icon at the view's edge, and its content is
  * unmounted. Esc in it closes it: a field inside that uses Esc prevents its default.
+ *
+ * On a phone it is at the foot of its view, as a keyboard is: as wide as the screen, and the rest of the view over it.
  */
 export function FloatingCard(props: {
   /** Its key in localStorage. */
@@ -85,6 +89,7 @@ export function FloatingCard(props: {
   const root = useRef<HTMLDivElement>(null);
   const [opener] = useState(() => document.activeElement as HTMLElement | null);
   const grabbed = useRef<{ x: number; y: number; box: Box } | null>(null);
+  useCloseRequest(usePhone(), onClose);
   const place = useSyncExternalStore(subscribe, () => order.indexOf(id));
 
   useLayoutEffect(() => {
@@ -167,7 +172,7 @@ export function FloatingCard(props: {
           role="dialog"
           aria-label={title}
           className="floating-card"
-          style={{ left: box.x, top: box.y, width: box.w, height: box.h }}
+          style={{ "--x": `${box.x}px`, "--y": `${box.y}px`, "--w": `${box.w}px`, "--h": `${box.h}px` } as CSSProperties}
           onKeyDown={(event) => {
             if (event.key !== "Escape" || event.defaultPrevented) return;
             event.preventDefault();
@@ -179,7 +184,7 @@ export function FloatingCard(props: {
             <button type="button" className="floating-title" title={t("common.card.move")} autoFocus={state === "restored"} {...handle(move)}>
               {title}
             </button>
-            <Button className="floating-button" aria-label={t("common.card.minimize")} title={t("common.card.minimize")} onClick={() => setState("minimized")}>
+            <Button className="floating-button floating-minimize" aria-label={t("common.card.minimize")} title={t("common.card.minimize")} onClick={() => setState("minimized")}>
               <Icon svg={minimizeIcon} />
             </Button>
             <Button className="floating-button" aria-label={t("common.close")} title={t("common.close")} onClick={onClose}>

@@ -34,8 +34,8 @@ impl Microphone {
         self.taken.load(Ordering::SeqCst)
     }
 
-    /// Records until it is stopped, and keeps the first `most` seconds: a key stuck down or a page that never calls
-    /// stop would otherwise grow memory without end (RNF-02). `None` while another recording has it.
+    /// Records until it is stopped, and keeps the first `most` seconds: a key stuck down would otherwise grow memory without
+    /// end (RNF-02). `None` while another recording has it.
     pub fn record(&self, most: usize, tap: Tap) -> Option<Recorder> {
         if self.taken.swap(true, Ordering::SeqCst) {
             return None;

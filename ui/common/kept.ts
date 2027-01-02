@@ -1,26 +1,30 @@
-// A read's last answer, so a view shows it at once and reads again behind it (RF-07, RF-12). Two layers: the core's
-// encrypted store, read once when the window starts so a reopened window has it on its first render, and
-// sessionStorage (through reloadState) for F5. Only what a view shows; never a key or a token.
+// A read's last answer, so a view shows it at once and reads again behind it (RF-07, RF-12). Two layers: a store that the
+// entry gives (the core's encrypted one; the browser's on the web), read once at the start so a reopened window has it on
+// its first render, and sessionStorage (through reloadState) for F5. Only what a view shows; never a key or a token.
 import { useCallback, useState } from "react";
-import { keepView, viewCache } from "../api/viewCache";
 import { remember, restored } from "../window/reloadState";
 
+export interface KeptStore {
+  read(): Promise<Record<string, unknown>>;
+  write(key: string, value: unknown): Promise<void>;
+  /** With `forgetKept`. The core forgets its copy by itself. */
+  forget?(): void;
+}
+
 const PREFIX = "kept:";
-// Writes to the core are gathered, and never put off: who writes without a pause loses a second at most.
+// Writes to the store are gathered, and never put off: who writes without a pause loses a second at most.
 const WRITE_MS = 1_000;
 
-let fromCore: Record<string, unknown> = {};
+let store: KeptStore | undefined;
+let fromStore: Record<string, unknown> = {};
 const unwritten = new Map<string, unknown>();
 const keys = new Set<string>();
 let timer: number | undefined;
 
-/** Before the window's first render. Without the core (tests, a failed read) views just start empty. */
-export async function loadKept() {
-  try {
-    fromCore = (await viewCache()) ?? {};
-  } catch {
-    fromCore = {};
-  }
+/** Before the first render. Without a store (tests, a failed read) views just start empty. */
+export async function loadKept(its: KeptStore) {
+  store = its;
+  fromStore = (await its.read().catch(() => null)) ?? {};
 }
 
 export function kept<T>(key: string): T | null {
@@ -30,10 +34,10 @@ export function kept<T>(key: string): T | null {
     try {
       return JSON.parse(saved) as T;
     } catch {
-      // Fall back to the core's.
+      // Fall back to the store's.
     }
   }
-  return (fromCore[key] as T | undefined) ?? null;
+  return (fromStore[key] as T | undefined) ?? null;
 }
 
 export function keep(key: string, value: unknown) {
@@ -46,16 +50,17 @@ export function keep(key: string, value: unknown) {
 function write() {
   window.clearTimeout(timer);
   timer = undefined;
-  for (const [key, value] of unwritten) keepView(key, value).catch(() => {});
+  for (const [key, value] of unwritten) store?.write(key, value).catch(() => {});
   unwritten.clear();
 }
 window.addEventListener("pagehide", write);
 
-/** On sign-out: the core forgets its copy itself. */
+/** On sign-out, or once all the student had is deleted. */
 export function forgetKept() {
   unwritten.clear();
   for (const key of keys) remember(PREFIX + key, null);
-  fromCore = {};
+  fromStore = {};
+  store?.forget?.();
 }
 
 /** `useState` that starts from the last answer kept under `key` (`null` if none) and keeps every new one. */

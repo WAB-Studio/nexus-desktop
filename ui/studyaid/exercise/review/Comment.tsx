@@ -9,6 +9,7 @@ import { MarkdownField } from "../../common/MarkdownField";
 import { StudyMarkdown } from "../../common/StudyMarkdown";
 import { SuggestionBase } from "../../common/Suggestion";
 import type { Comment } from "../../lib/review";
+import { useExercise } from "../contracts";
 import { SeverityChip, SeverityPicker } from "./Severity";
 import { BLANK, placeName, type Place, type Remark, type Review } from "./useReview";
 
@@ -29,6 +30,8 @@ function Card({ head, actions, children }: { head: ReactNode; actions?: ReactNod
 }
 
 function CommentForm(props: {
+  /** Its draft's. */
+  name: string;
   remark: Remark;
   onChange: (remark: Remark) => void;
   /** The code of its line, for «Suggest a change». */
@@ -39,6 +42,7 @@ function CommentForm(props: {
 }) {
   const { remark, onChange } = props;
   const { t } = useTranslation(["exercise", "common"]);
+  const { id } = useExercise().detail.exercise;
   const body = remark.body.trim();
   // The focus brings only its box into view: its buttons too.
   const form = useRef<HTMLDivElement>(null);
@@ -49,6 +53,7 @@ function CommentForm(props: {
   return (
     <div ref={form} className="comment-form">
       <MarkdownField
+        place={`comment/${id}/${props.name}`}
         autoFocus
         rows={3}
         value={remark.body}
@@ -83,6 +88,7 @@ export function NewComment({ review, place, code, onDone }: { review: Review; pl
   return (
     <Card head={<span className="comment-place">{t("review.newComment")}</span>}>
       <CommentForm
+        name={key}
         remark={review.drafts[key] ?? BLANK}
         onChange={(remark) => review.setDraft(key, remark)}
         code={code}
@@ -145,6 +151,7 @@ export function SavedComment({ review, comment, code }: { review: Review; commen
     >
       {changed ? (
         <CommentForm
+          name={key}
           remark={changed}
           onChange={(remark) => review.setDraft(key, remark)}
           code={code}

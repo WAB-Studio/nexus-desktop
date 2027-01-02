@@ -7,6 +7,9 @@ import { Button, Spinner } from "../../common/Button";
 import { Icon } from "../../common/Icon";
 import { SplitPanes } from "../../common/SplitPanes";
 import { TabPanel, Tabs } from "../../common/Tabs";
+import { useCloseRequest } from "../../common/useCloseRequest";
+import { usePhone } from "../../common/usePhone";
+import { Asks } from "../common/Asks";
 import { CurriculumView } from "../curriculum/CurriculumView";
 import { DesignerPanel } from "../designer/DesignerPanel";
 import { ProgramsView } from "./ProgramsView";
@@ -16,8 +19,8 @@ import { useDesignerPanel } from "./useDesignerPanel";
 const VIEWS = "roadmap-views";
 const DESIGNER = "roadmap-designer";
 
-/** The roadmap: the programs as maps or the syllabus as a list, and the course designer beside either. The address keeps
- * the view (`?view=curriculum`) and the designer. */
+/** The roadmap: the programs as maps or the syllabus as a list, and the course designer beside either, or over it on a phone.
+ * The address keeps the view (`?view=curriculum`) and the designer. */
 export default function RoadmapPage() {
   const { t } = useTranslation(["home", "settings"]);
   const [params, setParams] = useSearchParams();
@@ -38,6 +41,13 @@ export default function RoadmapPage() {
     designer.close();
     toggle.current?.focus();
   };
+  const phone = usePhone();
+  useCloseRequest(phone && designer.open, closeDesigner);
+  const panel = designer.open && (
+    <aside id={DESIGNER} aria-label={t("curriculumAgent.title", { ns: "settings" })} className="roadmap-designer slide-from-end">
+      <DesignerPanel request={designer.request} onClose={closeDesigner} />
+    </aside>
+  );
 
   return (
     <div className="roadmap">
@@ -57,10 +67,12 @@ export default function RoadmapPage() {
         <div className="roadmap-actions">
           {/* On what is around it: a button that is off has no tooltip. */}
           <span title={designer.busy ? `${hint} ${t("roadmap.weakSpotsBusy")}` : hint}>
-            <Button className="button button-small" aria-label={t("roadmap.weakSpots")} aria-description={hint} disabled={designer.busy} onClick={designer.reviewWeakSpots}>
-              <Icon svg={reviewIcon} />
-              <span className="roadmap-action-name">{t("roadmap.weakSpots")}</span>
-            </Button>
+            <Asks>
+              <Button className="button button-small" aria-label={t("roadmap.weakSpots")} aria-description={hint} disabled={designer.busy} onClick={designer.reviewWeakSpots}>
+                <Icon svg={reviewIcon} />
+                <span className="roadmap-action-name">{t("roadmap.weakSpots")}</span>
+              </Button>
+            </Asks>
           </span>
           <Button
             ref={toggle}
@@ -95,19 +107,11 @@ export default function RoadmapPage() {
                 </>
               ),
             },
-            designer.open && {
-              id: "designer",
-              size: 38,
-              least: 28,
-              children: (
-                <aside id={DESIGNER} aria-label={t("curriculumAgent.title", { ns: "settings" })} className="roadmap-designer slide-from-end">
-                  <DesignerPanel request={designer.request} onClose={closeDesigner} />
-                </aside>
-              ),
-            },
+            panel && !phone && { id: "designer", size: 38, least: 28, children: panel },
           ]}
         />
       </div>
+      {phone && panel && <div className="roadmap-over">{panel}</div>}
     </div>
   );
 }

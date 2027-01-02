@@ -9,6 +9,7 @@ import { Skeleton } from "../../common/Skeleton";
 import { useConfirm } from "../../common/useConfirm";
 import { ActionError } from "../common/ActionError";
 import { api, keys } from "../data/client";
+import { useConnected } from "../data/connection";
 import { CourseLogo } from "./CourseLogo";
 import { useCurriculum } from "./useCurriculum";
 
@@ -25,6 +26,7 @@ export function Versions({ track, onClose }: { track: string | null; onClose: ()
     onSuccess: () => Promise.all([keys.curriculum, keys.weekly].map((queryKey) => queries.invalidateQueries({ queryKey }))),
   });
   const confirm = useConfirm();
+  const connected = useConnected();
   const versions = data?.filter((version) => track === null || version.track === track);
   return (
     <Dialog
@@ -55,7 +57,7 @@ export function Versions({ track, onClose }: { track: string | null; onClose: ()
                 className="button button-small button-ghost"
                 aria-label={`${t("curriculum.restore.confirm")}: ${name}`}
                 pending={restore.isPending && restore.variables === version.id}
-                disabled={restore.isPending}
+                disabled={restore.isPending || !connected}
                 onClick={() =>
                   confirm.ask({
                     title: t("curriculum.restore.title", { version: version.version }),

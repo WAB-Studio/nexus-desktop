@@ -110,17 +110,32 @@ impl SupabaseAuth {
         self.status()
     }
 
-    /// Best effort on the server; locally the tokens are always gone.
+    /// Signs out here at once, whatever the network does, and then ends every other session of the account, as a lost
+    /// phone's: `Unavailable` when Supabase did not answer, so those are still open.
     pub async fn logout(&self) -> Result<(), PortError> {
-        if let Some(session) = self.load()?
-            && let Err(e) = send(self.post("logout").bearer_auth(session.access_token)).await
-        {
-            log::warn!(
-                "sign out: the server's session not ended ({}); signed out here",
-                e.summary()
-            );
+        let session = self.load().ok().flatten();
+        self.sign_out_locally()?;
+        let Some(session) = session else {
+            return Ok(());
+        };
+        let token = if session.expires_at > now() {
+            Ok(session.access_token)
+        } else {
+            let renewed = self.renew(&session.refresh_token).await;
+            renewed.map(|tokens| tokens.access_token)
+        };
+        let ended = match token {
+            Ok(token) => send(self.post("logout").bearer_auth(token)).await.map(drop),
+            Err(e) => Err(e),
+        };
+        match ended {
+            // They were over already.
+            Err(PortError::Failed(reason)) => {
+                log::warn!("sign out: refused ({reason})");
+                Ok(())
+            }
+            ended => ended,
         }
-        self.sign_out_locally()
     }
 
     pub fn status(&self) -> Result<SessionStatus, PortError> {
@@ -197,8 +212,13 @@ impl SupabaseAuth {
                 expires_at: session.expires_at,
             });
         }
-        let body = json!({ "refresh_token": session.refresh_token });
-        let tokens = match send(self.post("token?grant_type=refresh_token").json(&body)).await {
+        let renewed = self.renew(&session.refresh_token).await;
+        // Signed out meanwhile: what came is nobody's.
+        let now_kept = self.load()?.map(|kept| kept.refresh_token);
+        if now_kept.as_ref() != Some(&session.refresh_token) {
+            return Err(PortError::SignInRequired("signed out".into()));
+        }
+        let tokens = match renewed {
             // The refresh token was revoked or already used: only a new sign-in helps.
             Err(PortError::Failed(reason)) => {
                 self.sign_out_locally()?;
@@ -206,13 +226,18 @@ impl SupabaseAuth {
             }
             result => result?,
         };
-        let tokens: TokenResponse = serde_json::from_value(tokens).map_err(failed)?;
         let fresh = FreshToken {
             access_token: tokens.access_token.clone(),
             expires_at: tokens.expires_at,
         };
         self.save(tokens, session.email)?;
         Ok(fresh)
+    }
+
+    async fn renew(&self, refresh_token: &str) -> Result<TokenResponse, PortError> {
+        let body = json!({ "refresh_token": refresh_token });
+        let tokens = send(self.post("token?grant_type=refresh_token").json(&body)).await?;
+        serde_json::from_value(tokens).map_err(failed)
     }
 
     fn sign_out_locally(&self) -> Result<(), PortError> {

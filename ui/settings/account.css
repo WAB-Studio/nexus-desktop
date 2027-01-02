@@ -69,6 +69,7 @@
 
 .account-step {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 
@@ -89,6 +90,7 @@
 
 /* The 6-digit code: one wide box, its digits spaced as the design's six tiles. */
 .settings-input.account-code {
+  width: 100%;
   min-height: var(--code-height);
   max-width: none;
   text-align: center;

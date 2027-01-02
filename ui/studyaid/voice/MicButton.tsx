@@ -4,20 +4,20 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
-import { openSettings } from "../../settings/sections";
 import { ActionError } from "../common/ActionError";
+import { platform } from "../platform";
 import type { Microphone } from "./useMicrophone";
 import "./voice.css";
-import { useWhisper } from "./whisper";
+import { useHears } from "./voices";
 
 /** Opens the microphone, or ends what is being said; a halo shows how loud it is. Without a model to hear with, its name
  * says why; pressed, so does its line. */
-export function MicButton({ mic, disabled }: { mic: Microphone; disabled?: boolean }) {
+export function MicButton({ mic }: { mic: Microphone }) {
   const { t } = useTranslation("settings");
-  const whisper = useWhisper();
+  const hears = useHears();
   const { state } = mic;
   const listening = state === "listening";
-  const without = whisper === "missing" ? "dictation.unsupported" : whisper === "coming" && "dictation.downloading";
+  const without = hears === "missing" ? "dictation.unsupported" : hears === "coming" && "dictation.downloading";
   const name = t(listening ? "dictation.stop" : state === "writing" ? "spoken.transcribing" : without || "dictation.start");
   const busy = state === "opening" || state === "writing";
   return (
@@ -28,7 +28,7 @@ export function MicButton({ mic, disabled }: { mic: Microphone; disabled?: boole
       title={name}
       aria-pressed={listening}
       data-without={!!without || undefined}
-      disabled={disabled}
+      disabled={mic.off}
       pending={busy}
       onClick={listening ? mic.stop : mic.start}
     >
@@ -37,9 +37,11 @@ export function MicButton({ mic, disabled }: { mic: Microphone; disabled?: boole
   );
 }
 
-/** Where Nexus's Whisper models are. */
+/** Where the Whisper models are. */
 export function VoiceSettings() {
   const { t } = useTranslation();
+  const { openSettings } = platform;
+  if (!openSettings) return null;
   return (
     <Button className="button button-small" onClick={() => openSettings("voice")}>
       {t("studyaid.view.settings")}
@@ -50,7 +52,7 @@ export function VoiceSettings() {
 /** What the microphone is at, and what went wrong with it. `children`: what to say while it is nothing. */
 export function MicLine({ mic, children }: { mic: Microphone; children?: ReactNode }) {
   const { t } = useTranslation("settings");
-  const whisper = useWhisper();
+  const hears = useHears();
   const { state, problem } = mic;
   return (
     <>
@@ -60,7 +62,7 @@ export function MicLine({ mic, children }: { mic: Microphone; children?: ReactNo
       {problem && (
         <ActionError onRetry={problem.retry}>
           {problem.text}
-          {whisper === "missing" && <VoiceSettings />}
+          {hears === "missing" && <VoiceSettings />}
         </ActionError>
       )}
     </>

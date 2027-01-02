@@ -1,12 +1,13 @@
-// The exercise's files as its parts read and write them. An edit is on screen everywhere at once and goes straight to the
-// core, which saves it (studyaidSaves.ts): no part has a timer, a «save» or anything to lose of its own.
+// The exercise's files as its parts read and write them. An edit is on screen everywhere at once and is kept and
+// sent by the platform (data/saves.ts): no part has a timer, a «save» or anything to lose of its own.
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { toast } from "sonner";
-import { editFile, onUnsavedFiles, openFile, unsavedFiles, type OpenedFile, type UnsavedFile } from "../../api/studyaidSaves";
 import { keys } from "../data/client";
 import { follow } from "../data/follow";
+import { editFile, openFile } from "../data/saves";
 import i18n from "../i18n";
+import { platform, type OpenedFile, type UnsavedFile } from "../platform";
 import { useExercise } from "./contracts";
 
 /** A file as the student left it. For several at once, `useQueries`. */
@@ -93,6 +94,6 @@ export function useJsonFile<T>(path: string, parse: (raw: unknown) => T) {
 /** The edits that are not on the server, of an exercise or of all. */
 export function useUnsavedFiles(exerciseId?: string) {
   const [files, setFiles] = useState<UnsavedFile[]>([]);
-  useEffect(() => follow(unsavedFiles, onUnsavedFiles, setFiles), []);
+  useEffect(() => follow(platform.saving.unsaved, platform.saving.onUnsaved, setFiles), []);
   return useMemo(() => files.filter((file) => !exerciseId || file.exerciseId === exerciseId), [files, exerciseId]);
 }

@@ -12,3 +12,6 @@ export const termsValues = (language: string) => {
   const lang = language === "es" ? "es" : "en";
   return { ...TERMS_VALUES, law: TERMS_VALUES.law[lang], courts: TERMS_VALUES.courts[lang] };
 };
+
+/** The version of the Terms in this build, for a client without the core, which has it in Nexus (`core/consent.rs`). */
+export const POLICY_VERSION = 9;

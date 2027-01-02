@@ -118,16 +118,58 @@
   color: var(--color-accent);
 }
 
+/* The computer that works for the student, apart from the rest: a green dot while it is there, a warning while it is not. */
+.study-computer {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--row-control-height);
+  height: var(--row-control-height);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-item);
+  background: none;
+  color: var(--color-text-muted);
+}
+
+button.study-computer {
+  color: var(--color-warning);
+  cursor: pointer;
+}
+
+button.study-computer:hover {
+  background: var(--color-subtle-hover);
+}
+
+.study-computer[data-on]::after,
+.study-computer > .icon-sm {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  border-radius: var(--radius-round);
+  background: var(--color-layer);
+  box-shadow: 0 0 0 var(--focus-width) var(--color-layer);
+}
+
+.study-computer[data-on]::after {
+  width: var(--dot-size);
+  height: var(--dot-size);
+  margin: var(--space-1);
+  background: var(--color-success);
+  content: "";
+}
+
+.study-computer > .icon-sm {
+  color: var(--color-highlight);
+}
+
 /* Something there has not been seen. */
 .study-dot {
   width: var(--dot-size);
   height: var(--dot-size);
   border-radius: var(--radius-round);
   background: var(--color-highlight);
-}
-
-.study-gear {
-  margin-inline-start: auto;
 }
 
 /* Their avatar: the way to their profile. */
@@ -146,12 +188,94 @@
 /* No room for all of it: the sections keep their names. */
 @container (max-width: 620px) {
   .study-brand > span,
-  .study-nav-link:not(.study-gear) > .icon {
+  .study-header .study-nav-link:not(.study-gear) > .icon {
     display: none;
   }
 
   .study-nav-link {
     padding-inline: var(--space-2);
+  }
+}
+
+/* On a phone the header only says where one is, and the sections are at the foot, each its icon over its name. */
+@media (max-width: 480px) {
+  .study {
+    container: study / size;
+  }
+
+  .study-header {
+    gap: var(--space-1);
+    padding-inline: var(--space-4) var(--space-2);
+    border: none;
+  }
+
+  .study-header > .study-brand {
+    flex: 1;
+    gap: var(--space-3);
+    font-size: var(--font-size-figure);
+  }
+
+  .study-header > .study-brand > span {
+    display: inline;
+  }
+
+  .study-brand > .logo {
+    width: var(--logo-size-md);
+    height: var(--logo-size-md);
+  }
+
+  .study-gear {
+    justify-content: center;
+    min-width: var(--button-height);
+  }
+
+  .study-foot {
+    flex: none;
+    padding: var(--space-1) var(--space-2);
+    border-block-start: var(--border-width) solid var(--color-border);
+  }
+
+  .study-foot .study-nav-link {
+    position: relative;
+    flex: 1 0 0;
+    flex-direction: column;
+    gap: var(--space-1);
+    justify-content: center;
+    min-height: calc(var(--row-control-height) + var(--space-3));
+    padding: 0;
+    font-size: var(--font-size-sm);
+  }
+
+  .study-foot .study-nav-link[aria-current="page"] {
+    background: none;
+  }
+
+  .study-foot .icon svg {
+    width: var(--space-6);
+    height: var(--space-6);
+  }
+
+  .study-foot .study-me {
+    --avatar: var(--space-6);
+    margin: 0;
+  }
+
+  .study-foot .study-dot {
+    position: absolute;
+    inset-block-start: var(--space-1);
+    inset-inline-start: calc(50% + var(--space-3));
+  }
+
+  .study .view {
+    padding: var(--space-5) var(--space-4) var(--space-8);
+  }
+}
+
+/* A phone with its keyboard open: what is left is for what one writes. By the height and not by what has the focus, which a
+   touch on a button takes: what comes back would push that button away from under the finger. */
+@container study (max-width: 480px) and (max-height: 480px) {
+  .study-foot {
+    display: none;
   }
 }
 
@@ -162,10 +286,21 @@
   gap: var(--space-3);
   align-items: center;
   justify-content: center;
-  padding: var(--space-2) var(--space-6);
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
   background: var(--color-warning-tint);
   color: var(--color-warning);
   font-weight: var(--font-weight-medium);
+}
+
+.study-banner > p {
+  margin: 0;
+}
+
+.study-banner > .button-ghost {
+  flex: none;
+  margin-block: calc(-1 * var(--space-2));
+  color: inherit;
 }
 
 /* In the middle of the module, as what is wrong with the server is. */
@@ -238,6 +373,7 @@
 }
 
 .study .study-toasts [data-sonner-toast][data-styled="true"] [data-button] {
+  position: relative;
   height: auto;
   min-height: var(--space-6);
   font-size: var(--font-size-sm);

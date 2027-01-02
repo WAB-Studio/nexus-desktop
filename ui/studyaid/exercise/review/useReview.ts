@@ -23,7 +23,7 @@ export const placeName = (place: Place) => ("file" in place ? `${place.file}:${p
 export type Review = ReturnType<typeof useReview>;
 
 export function useReview() {
-  const { detail, closed } = useExercise();
+  const { detail, frozen } = useExercise();
   const { value, update, error, invalid, refetch } = useJsonFile(REVIEW_FILE, parseReview);
   /** What is being written and is not in the review: new comments by their place, and changes to one by what it is. */
   const [kept, keep] = useKept<Record<string, Remark>>(`studyaid.review.${detail.exercise.id}`);
@@ -40,7 +40,7 @@ export function useReview() {
   return {
     review: value as ReviewFile | undefined,
     comments: value?.comments ?? [],
-    readOnly: closed || locked(detail.submission, MAIN_PART) || !value,
+    readOnly: frozen || locked(detail.submission, MAIN_PART) || !value,
     error: error?.message ?? invalid,
     refetch: error ? refetch : undefined,
     add: (place: Place, remark: Remark) => change((comments) => [...comments, { ...place, ...remark }]),

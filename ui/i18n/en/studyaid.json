@@ -4,7 +4,7 @@
     "link": {
       "unreachable": {
         "title": "studyAid can't be reached",
-        "hint": "Check the internet connection and that this PC's private network (VPN) is on."
+        "hint": "Check the internet connection and that this device's private network (VPN) is on."
       },
       "restarting": {
         "title": "studyAid is restarting",
@@ -16,7 +16,7 @@
       },
       "sign_in_required": {
         "title": "Sign in again",
-        "hint": "studyAid no longer accepts this session. Sign out and in again in Settings › Account."
+        "hint": "studyAid no longer accepts this session. Sign out and in again."
       },
       "not_allowed": {
         "title": "This account isn't a student's",
@@ -29,6 +29,13 @@
       "test_run": {
         "title": "studyAid isn't in this test run",
         "hint": "Its server with fixtures was not given to Nexus."
+      },
+      "updating": {
+        "title": "Nexus is being updated",
+        "hint": "It comes back by itself in a few minutes."
+      },
+      "held": {
+        "title": "Your computer has to be on, with Nexus, for this"
       }
     },
     "settings": "Open Settings",
@@ -46,7 +53,10 @@
     "voice": {
       "coming": "Downloading the voice…",
       "failed": "The voice couldn't be downloaded.",
-      "none": "studyAid has no voice for this language."
+      "none": "studyAid has no voice for this language.",
+      "kept": "What you said is saved, and not written down yet.",
+      "unsent": "What you said is saved here, but it did not reach the server: {{error}}",
+      "denied": "The microphone is not allowed: allow it in the privacy settings of Windows or of the browser."
     },
     "notSent": "Nothing was submitted. You can submit it again.",
     "manualAgain": "studyAid tries again by itself tomorrow, or when you close an exercise of the course.",
@@ -130,6 +140,10 @@
     "manualWriting": "The manual of this course is being written.",
     "weekMoved": "You moved forward in {{names}}.",
     "pondReview": "To review: {{names}}",
+    "me": "Me",
+    "manual": "Manual",
+    "cardsSoon_one": "Next review: in a few hours, {{count}} card",
+    "cardsSoon_other": "Next review: in a few hours, {{count}} cards",
     "cardsNext_one": "Next review: {{day}}, {{count}} card",
     "cardsNext_other": "Next review: {{day}}, {{count}} cards",
     "knows_one": "masters it",

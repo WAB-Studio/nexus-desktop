@@ -16,12 +16,10 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use futures_util::{StreamExt, stream};
 use nexus_lib::adapters::mcp::McpServers;
-use nexus_lib::adapters::speaking::{Recipe, Sound, SpeakError};
 use nexus_lib::adapters::studyaid::{ApiRequest, Backend, StudyAidError, Verb, refusal};
 use nexus_lib::adapters::supabase::{SupabaseAuth, SupabaseConfig};
 use nexus_lib::modules::studyaid::media;
 use nexus_lib::modules::studyaid::streams::Streams;
-use nexus_lib::modules::studyaid::voice::RECIPE;
 use nexus_lib::ports::SecretStore;
 use serde_json::{Value, json};
 use tauri::async_runtime::block_on;
@@ -74,7 +72,7 @@ pub async fn studyaid(routes: Router) -> (Arc<Backend>, Arc<Account>) {
 
 async fn signed_in(State(account): State<Arc<Account>>, request: Request, next: Next) -> Response {
     let headers = request.headers();
-    assert_eq!(headers["x-studyaid-client"], "1");
+    assert_eq!(headers["x-studyaid-client"], "2");
     let accepted = format!("Bearer {}", account.accepted.lock().unwrap());
     if headers[header::AUTHORIZATION] != accepted {
         let error = json!({ "error": "Sign in", "code": "signed_out" });
@@ -340,38 +338,20 @@ fn sounds_and_images_reach_the_page_with_their_errors() {
     block_on(async {
         let file =
             |kind: &'static str| get(async move || ([(header::CONTENT_TYPE, kind)], "0123456789"));
-        let recipe = |voice: &'static str| {
-            let turns = json!([{ "voice": voice, "sentences": [[1, 5, 2]] }]);
-            let recipe = json!({ "key": "k", "turns": turns }).to_string();
-            get(async move |headers: HeaderMap| {
-                assert_eq!(headers[header::ACCEPT], RECIPE);
-                ([(header::CONTENT_TYPE, RECIPE)], recipe)
-            })
-        };
-        // Joe is on this PC.
-        let say = async |recipe: Recipe| match recipe.turns[0].voice.as_str() {
-            "joe" => Ok(Sound {
-                name: "k.piper.flac".into(),
-                kind: "audio/flac",
-                bytes: b"0123456789".into(),
-            }),
-            _ => Err(SpeakError::NotHere),
-        };
         let missing = async |Path(status): Path<u16>, headers: HeaderMap| {
             assert!(!headers.contains_key(header::RANGE));
             let error = json!({ "error": "No voice for it" });
             (StatusCode::from_u16(status).unwrap(), Json(error))
         };
         let routes = Router::new()
-            .route("/api/cards/1/audio", recipe("joe"))
-            .route("/api/cards/2/audio", recipe("amy"))
+            .route("/api/cards/1/audio", file("audio/flac"))
             .route("/api/image", file("image/png"))
             .route("/api/bank/r1/audio", file("audio/mpeg"))
             .route("/api/profile", file("application/json"))
             .route("/api/missing/{status}", get(missing));
         let (backend, _) = studyaid(routes).await;
         let ask = async |path: &str, range: Option<&str>| {
-            let answer = media::answer(&backend, say, path, range).await;
+            let answer = media::answer(&backend, path, range).await;
             let kind = answer.headers().get("content-type").cloned();
             let kind = kind.map(|kind| kind.to_str().unwrap().to_string());
             (answer.status().as_u16(), kind, answer.into_body())
@@ -395,7 +375,6 @@ fn sounds_and_images_reach_the_page_with_their_errors() {
         // The page falls back to another voice on either.
         assert_eq!(ask("/api/missing/404", None).await, (404, None, vec![]));
         assert_eq!(ask("/api/missing/503", None).await, (503, None, vec![]));
-        assert_eq!(ask("/api/cards/2/audio", None).await, (503, None, vec![]));
         assert_eq!(ask("/api/profile", None).await, (404, None, vec![]));
         assert_eq!(ask("/mcp", None).await, (404, None, vec![]));
     });

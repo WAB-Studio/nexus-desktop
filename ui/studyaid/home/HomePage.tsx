@@ -9,8 +9,11 @@ import { Skeleton } from "../../common/Skeleton";
 import { Capybara } from "../capybara/Capybara";
 import { useEarnedElsewhere } from "../capybara/useEarned";
 import { useCardsDue } from "../cards/useCardsDue";
+import { Asks } from "../common/Asks";
 import { useCurriculum } from "../curriculum/useCurriculum";
 import { useDesignerState } from "../curriculum/useDesignerState";
+import { usePhone } from "../../common/usePhone";
+import { useConnected } from "../data/connection";
 import { underWay, useGeneration } from "../generation/useGeneration";
 import { NewsPanel } from "../notifications/NewsPanel";
 import { ProposalsPanel } from "../proposals/ProposalsPanel";
@@ -18,6 +21,7 @@ import { useYearOffered } from "../year/useYear";
 import { Courses } from "./Courses";
 import { ExerciseList } from "./ExerciseList";
 import { GenerateControl } from "./GenerateControl";
+import "../common/common.css";
 import "./home.css";
 import { StudyingNow } from "./StudyingNow";
 import { Unsent } from "./Unsent";
@@ -66,7 +70,11 @@ function Home() {
             <h1 ref={title} tabIndex={-1}>
               {t("homePage.heading")}
             </h1>
-            {nothing && queue && underWay(queue).length === 0 && <GenerateControl onAsked={() => title.current?.focus()} />}
+            {nothing && queue && underWay(queue).length === 0 && (
+              <Asks>
+                <GenerateControl onAsked={() => title.current?.focus()} />
+              </Asks>
+            )}
           </div>
           <CardsToday />
           <UsageLimit />
@@ -87,14 +95,38 @@ function Home() {
   );
 }
 
+/** Today's cards: on a phone, which is where they are done most, the pile itself. */
 function CardsToday() {
   const { t } = useTranslation("home");
+  const phone = usePhone();
   const { data: cards } = useCardsDue();
+  const connected = useConnected();
   if (!cards?.due) return null;
-  return (
-    <Link to="/review" className="panel home-offer rise">
+  if (phone)
+    return (
+      <section className="pile home-pile rise" aria-label={t("cards.title")}>
+        <strong>{cards.due}</strong>
+        <p>
+          {t("cards.title")}
+          <span>{t("cards.minutes", { minutes: cards.minutes })}</span>
+        </p>
+        {connected && (
+          <Link to="/review" className="button button-go">
+            {t("cards.start")}
+          </Link>
+        )}
+      </section>
+    );
+  const line = (
+    <>
       <Icon svg={cardsIcon} />
       {t("cards.title")} · {t("cards.count", { count: cards.due })} · {t("cards.minutes", { minutes: cards.minutes })}
+    </>
+  );
+  if (!connected) return <p className="panel home-offer rise">{line}</p>;
+  return (
+    <Link to="/review" className="panel home-offer rise">
+      {line}
       <Icon svg={openIcon} small />
     </Link>
   );

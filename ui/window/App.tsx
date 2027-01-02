@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { consentStatus, type ConsentStatus } from "../api/consent";
+import { acceptTerms, consentStatus, quit, type ConsentStatus } from "../api/consent";
 import { onInboxEdit } from "../api/inbox";
 import { listModules, onModulesChanged, setModuleOrder, type ModuleInfo } from "../api/modules";
 import { onSessionChanged, sessionStatus } from "../api/session";
@@ -56,7 +56,7 @@ export function App() {
 
   if (signedIn === undefined || consent === undefined) return null;
   if (!consent.accepted)
-    return <Consent version={consent.version} onAccepted={() => setConsent({ ...consent, accepted: true })} />;
+    return <Consent onAccept={() => acceptTerms(consent.version).then(() => setConsent({ ...consent, accepted: true }))} onQuit={quit} />;
   if (!signedIn) return <SignIn />;
   if (models === undefined) return null;
   return models ? <VoiceModel models={models} onDone={done} /> : <Shell />;

@@ -59,6 +59,23 @@ a:hover,
   color: var(--color-link-hover);
 }
 
+/* Drawn smaller than a finger, they are touched around them too. */
+@media (pointer: coarse) {
+  .link {
+    position: relative;
+  }
+
+  :is(.link, .dialog-close, [data-sonner-toast] button)::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--button-height));
+    height: max(100%, var(--button-height));
+    translate: -50% -50%;
+    content: "";
+  }
+}
+
 /* Amounts, times, counts: mono with figures of one width. */
 .mono {
   font-family: var(--font-family-mono);

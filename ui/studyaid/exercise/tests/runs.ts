@@ -3,9 +3,9 @@
 import { useState, useSyncExternalStore } from "react";
 import { OUTPUT_TAIL, type TestId, type TestsView } from "studyaid-client/api";
 import type { ConsoleEvent, TestsEvent } from "studyaid-client/stream-events";
-import { failure, type ApiError } from "../../../api/studyaid";
 import { api, keys } from "../../data/client";
 import { queryClient } from "../../data/query";
+import { failure, type ApiError } from "../../data/server";
 
 /** What prints without end shows this often: each time is a screen drawn again. */
 const SHOW_MS = 100;

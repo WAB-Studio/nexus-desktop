@@ -30,7 +30,7 @@ export function CloseDialog(props: {
 }) {
   const { revise, submission } = props;
   const { t } = useTranslation(["exercise", "catalog"]);
-  const { detail, flush } = useExercise();
+  const { detail, flush, frozen } = useExercise();
   const { id } = detail.exercise;
   const [kept, keep] = useKept<Answers>(`studyaid.close.${id}`);
   const { selfAssessment, reflection } = kept ?? NOTHING;
@@ -59,7 +59,7 @@ export function CloseDialog(props: {
       description={t(revise ? "submission.reviseDescription" : "submission.closeDescription")}
       onClose={props.onClose}
       actions={
-        <ActionButton className="button button-primary" action={send}>
+        <ActionButton className="button button-primary" disabled={frozen} action={send}>
           {props.confirm}
         </ActionButton>
       }
@@ -84,6 +84,7 @@ export function CloseDialog(props: {
           <label htmlFor={box}>{t("finish.reflection")}</label>
           <DictatedBox
             id={box}
+            place={`close/${id}`}
             grow
             value={reflection}
             maxLength={MAX_REFLECTION_CHARS}

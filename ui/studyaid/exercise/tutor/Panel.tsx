@@ -13,6 +13,8 @@ import { LoadError } from "../../../common/LoadError";
 import { Skeleton } from "../../../common/Skeleton";
 import { ChatLog, ChatNote, LiveReply } from "../../chat/Chat";
 import { Composer } from "../../chat/Composer";
+import { useMedia } from "../../../common/useMedia";
+import { useConnected } from "../../data/connection";
 import { ActionError } from "../../common/ActionError";
 import { QuoteChips } from "../../chat/Quotes";
 import { stillSending } from "../../chat/useTurn";
@@ -42,16 +44,19 @@ export default function Panel() {
     [takeBox],
   );
   const toBox = () => box.current?.focus();
-  // The button that opened it is gone.
+  // The button that opened it is gone. Under a finger the box would bring the keyboard, and they may only come to read.
+  const touch = useMedia("(pointer: coarse)");
+  const panel = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (document.activeElement === document.body) toBox();
-  }, []);
+    if (document.activeElement === document.body) (touch ? panel : box).current?.focus();
+  }, [touch]);
 
   const { text, quotes } = message;
   // Closed, the student still asks about the corrections and the solution, once the close is written.
-  const active = !closing && (closed || detail.chatOpen);
+  const connected = useConnected();
+  const active = connected && !closing && (closed || detail.chatOpen);
   const write = (text: string) => setMessage((message) => ({ ...message, text }));
-  const dictation = useChatDictation(text, write, { target: detail.targetLanguage, disabled: !active });
+  const dictation = useChatDictation(`tutor/${detail.exercise.id}`, text, write, { target: detail.targetLanguage, disabled: !active });
   const entries = transcript.data ?? [];
   // What came after the tutor's last answer: the same words may have been sent before it.
   const asked = entries.slice(entries.findLastIndex(({ role, kind }) => role === "tutor" && kind === "message") + 1);
@@ -82,7 +87,7 @@ export default function Panel() {
   };
 
   return (
-    <section aria-label={t("tutorPanel.ariaLabel")} className="tutor" onPaste={(event) => void onPaste(event)}>
+    <section ref={panel} tabIndex={-1} aria-label={t("tutorPanel.ariaLabel")} className="tutor" onPaste={(event) => void onPaste(event)}>
       <header className="tutor-header">
         <h2>{t("uiLabels.tutor", { ns: "catalog" })}</h2>
         <Button
@@ -115,7 +120,7 @@ export default function Panel() {
         canSend={active && !busy && (text.trim() !== "" || quotes.length > 0 || !!image)}
         sending={preparing}
         disabled={!active}
-        placeholder={t(closed ? "tutorPanel.placeholderAfterClose" : active || closing ? "tutorPanel.placeholder" : "tutorPanel.placeholderInactive")}
+        placeholder={t(closed ? "tutorPanel.placeholderAfterClose" : detail.chatOpen || closing ? "tutorPanel.placeholder" : "tutorPanel.placeholderInactive")}
         box={boxRef}
         top={
           <>

@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { QueryClientProvider } from "@tanstack/react-query";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { I18nextProvider } from "react-i18next";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { standInForLayers } from "../../common/browserLayers";
 import { kept, keep } from "../../common/kept";
@@ -28,7 +29,9 @@ test("a student's data is deleted only once they write what the server asks, and
   render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={queryClient}>
-        <YourData />
+        <MemoryRouter>
+          <YourData />
+        </MemoryRouter>
       </QueryClientProvider>
     </I18nextProvider>,
   );

@@ -17,6 +17,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* On a narrow one the days go under the title, and what is done with the card stays at its side. */
+@container (max-width: 399px) {
+  .week-days {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
+
 .week-met {
   display: flex;
   gap: var(--space-2);
@@ -44,7 +52,7 @@
 
 .week-ring {
   flex: none;
-  width: calc(4 * var(--control-height));
+  width: calc(4 * var(--space-8));
 }
 
 .week-piece {
@@ -190,7 +198,7 @@
 
 /* As tall as with its ring, also without one, and what follows is under the scene's water. */
 .home .week:has(> .capybara) {
-  grid-template-rows: repeat(2, minmax(calc(1.125 * var(--control-height)), auto));
+  grid-template-rows: repeat(2, minmax(calc(1.125 * var(--space-8)), auto));
 }
 
 .home .week:has(> .capybara) > .panel-header + :is(.week-met, .view-message),
@@ -227,11 +235,22 @@
   color: var(--color-success);
 }
 
+/* Larger to a finger than it looks. */
+.week-more {
+  position: relative;
+}
+
+.week-more::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--space-2));
+}
+
 .week-more[aria-busy] > .icon {
   display: none;
 }
 
-.week-tracks li > :is(.action-error, .view-message) {
+.week-tracks li :is(.action-error, .view-message) {
   grid-column: 2 / -1;
 }
 
@@ -248,7 +267,7 @@
   inset-inline-end: 0;
   width: auto;
   max-width: none;
-  height: calc(4 * var(--control-height));
+  height: calc(4 * var(--space-8));
   aspect-ratio: 2.5;
   margin: 0;
   mask-image: linear-gradient(to right, transparent 4%, black 35.6%), linear-gradient(to top, transparent, black 24%);
@@ -279,12 +298,12 @@
 
 /* Long, they go on under themselves, not over the animal. */
 .home .week:has(> .capybara) .week-days {
-  padding-inline-end: calc(3 * var(--control-height));
+  padding-inline-end: calc(3 * var(--space-8));
 }
 
 .home .week-ring {
   grid-area: 1 / 2 / 3;
-  width: calc(2.25 * var(--control-height));
+  width: calc(2.25 * var(--space-8));
   margin-inline-end: calc(-1 * var(--space-1));
 }
 

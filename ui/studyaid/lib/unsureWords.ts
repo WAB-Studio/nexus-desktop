@@ -17,7 +17,7 @@ const bare = (word: string) => word.trim().replace(/^[\p{P}\p{S}]+|[\p{P}\p{S}]+
  * The marks of the unsure words of a transcript `text` that starts at `offset` in the box: each word is looked for
  * in the text after the one before it, and one not found there is left unmarked.
  */
-export function unsureMarks(text: string, { model, words }: { model: Heard["model"]; words: readonly { word: string; probability: number }[] }, offset: number): Mark[] {
+export function unsureMarks(text: string, { model, words }: Pick<Heard, "model" | "words">, offset: number): Mark[] {
   const marks: Mark[] = [];
   let from = 0;
   for (const w of words) {
@@ -26,7 +26,7 @@ export function unsureMarks(text: string, { model, words }: { model: Heard["mode
     const at = text.indexOf(word, from);
     if (at < 0) continue;
     from = at + word.length;
-    if (w.probability < SURE_ABOVE[model].check) marks.push({ start: offset + at, end: offset + at + word.length });
+    if (w.probability < SURE_ABOVE[w.model ?? model].check) marks.push({ start: offset + at, end: offset + at + word.length });
   }
   return marks;
 }

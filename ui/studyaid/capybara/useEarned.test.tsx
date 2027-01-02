@@ -4,10 +4,8 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { Course, Curriculum, CurriculumProgress, TopicProgress } from "studyaid-client/api";
 import { forgetKept } from "../../common/kept";
 import { coursesDone, topicsMastered } from "../lib/earned";
-import { useClosedHere, useEarned, useEarnedElsewhere } from "./useEarned";
+import { noteClosedHere, useEarned, useEarnedElsewhere } from "./useEarned";
 
-let flows: object[] = [];
-vi.mock("../data/live", () => ({ useRunningFlows: () => flows }));
 let read: CurriculumProgress;
 vi.mock("../curriculum/useCurriculum", () => ({ useCurriculum: () => ({ data: DATA }), useCurriculumProgress: () => ({ data: read }) }));
 beforeEach(() => forgetKept());
@@ -23,11 +21,6 @@ const done = (by: string, days = 0, placed = false) =>
   ({ done: true, placed, phase: placed ? "placed" : "mastered", exercises: 1, worked: [{ id: "next", date: ago(-1), result: "open" }, { id: by, date: ago(days), result: "met" }] }) as unknown as TopicProgress;
 const progress = (topics: Record<string, TopicProgress>) => ({ topics, courses: {}, tracks: {} }) as CurriculumProgress;
 
-const close = (exerciseId: string) => {
-  flows = [{ flow: "close", args: { exerciseId } }];
-  renderHook(useClosedHere).unmount();
-  flows = [];
-};
 /** What is news as a screen opens with this progress. */
 const news = (topics: Record<string, TopicProgress>) => {
   const earned = topicsMastered(DATA, progress(topics));
@@ -41,7 +34,7 @@ test("a topic is news once, if the exercise that ended it was closed on this PC,
   const before = { "u1-a": done("one", 30) };
   const after = { ...before, "u1-b": done("two") };
   expect(news(before)).toEqual([]);
-  close("two");
+  noteClosedHere("two");
   expect(news(after)).toEqual(["u1-b"]);
   expect(news(after)).toEqual([]);
   // Another, on another PC; and, closed here, seen too late.
@@ -49,7 +42,7 @@ test("a topic is news once, if the exercise that ended it was closed on this PC,
   expect(news({ ...both, "u2-b": done("three") })).toEqual([]);
   forgetKept();
   expect(news(both)).toEqual([]);
-  close("three");
+  noteClosedHere("three");
   expect(news({ ...both, "u2-b": done("three", 5) })).toEqual([]);
 });
 
@@ -59,12 +52,12 @@ test("what another PC earned is not news here after an exercise closed here on t
   const both = { ...topics, "u1-b": done("theirs") };
   read = progress(both);
   renderHook(useEarnedElsewhere).unmount();
-  close("mine");
+  noteClosedHere("mine");
   expect(news({ ...topics, "u1-b": done("mine") })).toEqual([]);
 });
 
 test("the first time on a PC nothing is news, and what a diagnostic placed is not earned", () => {
-  close("two");
+  noteClosedHere("two");
   const all = { "u1-a": done("one"), "u1-b": done("two"), "u2-a": done("one"), "u2-b": done("two") };
   expect(news(all)).toEqual([]);
   expect(coursesDone(DATA, progress(all)).map(({ id }) => id)).toEqual(["sql/1"]);

@@ -1,8 +1,6 @@
 import playIcon from "@fluentui/svg-icons/icons/play_16_regular.svg?raw";
 import { useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { soundUrl } from "../../api/studyaid";
-import { stopRecording } from "../../api/studyaidVoice";
 import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
 import { TextBox } from "../../common/TextBox";
@@ -17,7 +15,7 @@ import { useMicrophone } from "./useMicrophone";
 export function PlayMine({ path }: { path: string }) {
   const { t } = useTranslation("home");
   return (
-    <Button className="button button-small button-ghost" onClick={() => void playSound(soundUrl(path)).catch(() => {})}>
+    <Button className="button button-small button-ghost" onClick={() => void playSound(path).catch(() => {})}>
       <Icon svg={playIcon} small />
       {t("review.shadow.playMine")}
     </Button>
@@ -35,11 +33,13 @@ export function SpokenBox(
     onChange: (text: string) => void;
     /** BCP-47. */
     language: string;
-    /** A recording was kept, of so many seconds. */
+    /** The microphone's. */
+    place: string;
+    /** A recording was heard, of so many seconds. */
     onRecorded: (recording: string, seconds: number) => void;
   },
 ) {
-  const { value, onChange, language, onRecorded, readOnly, ...rest } = props;
+  const { value, onChange, language, place, onRecorded, readOnly, ...rest } = props;
   const { t } = useTranslation("settings");
   const [mine, setMine] = useState<string>();
   // Which text the marks are of: any other one moves them, and drops those it changed.
@@ -49,15 +49,17 @@ export function SpokenBox(
   const layer = useRef<HTMLDivElement>(null);
   const latest = useLatest({ value, onChange, onRecorded });
   const mic = useMicrophone({
-    end: () => stopRecording(language),
-    onHeard: ({ recording, heard, path }, seconds) => {
+    place,
+    language,
+    off: readOnly,
+    onHeard: ({ recording, seconds, heard, path }) => {
       const { value, onChange, onRecorded } = latest.current;
       onRecorded(recording, seconds);
       setMine(path);
-      const said = heard?.text.trim();
+      const said = heard.text.trim();
       if (!said) return t("spoken.notHeard");
       const text = joinSpoken(value, said);
-      setMarked((old) => ({ text, marks: [...shiftMarks(old.marks, old.text, value), ...unsureMarks(said, heard!, text.length - said.length)] }));
+      setMarked((old) => ({ text, marks: [...shiftMarks(old.marks, old.text, value), ...unsureMarks(said, heard, text.length - said.length)] }));
       onChange(text);
     },
   });

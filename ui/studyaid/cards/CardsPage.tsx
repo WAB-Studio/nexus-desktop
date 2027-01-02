@@ -1,15 +1,21 @@
+import dismissIcon from "@fluentui/svg-icons/icons/dismiss_24_regular.svg?raw";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import type { CardsDue, DueCard } from "studyaid-client/api";
+import { Icon } from "../../common/Icon";
 import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
+import { usePhone } from "../../common/usePhone";
 import { Capybara } from "../capybara/Capybara";
+import { Asks } from "../common/Asks";
+import { ComputerSign } from "../Connection";
 import { keys } from "../data/client";
 import { useKeyboard } from "../keyboard/useKeyboard";
-import { nearDay } from "../lib/time";
+import { localDate, nearDay } from "../lib/time";
+import { useNow } from "../lib/useNow";
 import { usePreparedVoice } from "../voice/voices";
 import "./cards.css";
 import { CardView } from "./CardView";
@@ -27,14 +33,28 @@ export default function CardsPage() {
     if (done && exercise) void navigate(`/exercises/${exercise}`, { replace: true });
   }, [done, exercise, navigate]);
   const place = useRef<HTMLDivElement>(null);
-  const [reviewed, setReviewed] = useState(false);
-  const keyboard = useKeyboard([card?.language]);
+  const [reviewed, setReviewed] = useState(0);
+  const phone = usePhone();
+  const left = cards?.length ?? 0;
+  // Only a sentence is written.
+  const keyboard = useKeyboard([card?.mode === "use" ? card.language : null]);
   usePreparedVoice(cards?.find(({ mode }) => mode === "listen" || mode === "say")?.language);
   return (
     <div className="view cards">
+      {phone && (
+        <header className="cards-bar">
+          <Link className="button button-icon button-ghost" to={exercise ? `/exercises/${exercise}` : "/"} replace={!!exercise} aria-label={t(exercise ? "review.toExercise" : "review.back")}>
+            <Icon svg={dismissIcon} />
+          </Link>
+          <progress value={reviewed} max={reviewed + left} aria-label={t("review.left", { count: left })} />
+          {card && <span aria-hidden>{left}</span>}
+          {card && keyboard.button}
+          <ComputerSign />
+        </header>
+      )}
       <div className="view-header">
         <h1>{t("review.title")}</h1>
-        {card && (
+        {card && !phone && (
           <div className="cards-tools">
             <span className="cards-left">{t("review.left", { count: cards?.length })}</span>
             {keyboard.button}
@@ -49,26 +69,28 @@ export default function CardsPage() {
       {error && <LoadError message={error.message} onRetry={refetch} />}
       {!data && !error && <Skeleton shape="cards" count={1} />}
       {/* The focus waits here for the next card, whose buttons are not the ones just pressed. */}
-      <div ref={place} tabIndex={-1}>
+      <div ref={place} tabIndex={-1} className="cards-place">
         {card ? (
-          <CardView
-            // The next one starts with its answer hidden.
-            key={card.id}
-            card={card}
-            onDone={async (counts) => {
-              if (counts) setReviewed(true);
-              await next();
-              place.current?.focus();
-            }}
-          />
+          <Asks>
+            <CardView
+              // The next one starts with its answer hidden.
+              key={card.id}
+              card={card}
+              onDone={async (counts) => {
+                if (counts) setReviewed((count) => count + 1);
+                await next();
+                place.current?.focus();
+              }}
+            />
+          </Asks>
         ) : (
           data &&
           !exercise && (
             <div className="cards-done rise">
-              {reviewed && <Capybara scene="fishing" />}
+              {reviewed > 0 && <Capybara scene="fishing" />}
               <p>{t("review.allDone")}</p>
               {data.next && (
-                <p className="cards-next">{t("studyaid.view.cardsNext", { ns: "translation", day: nearDay(data.next.day), count: data.next.count })}</p>
+                <Next {...data.next} />
               )}
               <Link className="button button-small" to="/">
                 {t("review.back")}
@@ -80,6 +102,14 @@ export default function CardsPage() {
       {card && keyboard.card}
     </div>
   );
+}
+
+/** When they are asked next. A day of cards ends while the student sleeps, not at midnight, so the next one may be today's
+ * date; and the page may be left open past it. */
+function Next({ day, count }: NonNullable<CardsDue["next"]>) {
+  const { t } = useTranslation();
+  const today = localDate(day).getTime() <= useNow(true, 60_000);
+  return <p className="cards-next">{today ? t("studyaid.view.cardsSoon", { count }) : t("studyaid.view.cardsNext", { day: nearDay(day), count })}</p>;
 }
 
 /** The queue (`track`: only its cards), and the card on screen: its first, and the same one until the student is done with it, whatever another PC

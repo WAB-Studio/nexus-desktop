@@ -27,6 +27,11 @@ const BACKSTOP: Duration = Duration::from_secs(2 * 60);
 const NO_LIMIT: Duration = Duration::from_secs(60);
 /// How long a cancelled task may take to answer: its session is still sent.
 const ANSWER: Duration = Duration::from_secs(30);
+/// How long Claude Code may take to say who is signed in.
+const WHOSE: Duration = Duration::from_secs(15);
+/// The server's `ClaudeOf`: nobody is signed in, or it does not say.
+pub const NOBODY: &str = "nobody";
+const UNKNOWN: &str = "unknown";
 
 /// Where a task calls Nexus back (`adapters::studyaid::proxy`).
 #[derive(Debug, Clone, Copy)]
@@ -76,6 +81,7 @@ struct Line {
     #[serde(default)]
     data: Value,
     result: Option<Value>,
+    whose: Option<String>,
 }
 
 /// A task given to the process. Dropped before its result, Claude stops too.
@@ -121,6 +127,21 @@ impl Runner {
         *self.fake.lock().unwrap() = fake;
     }
 
+    /// Whose Claude is on this PC (`ClaudeOf`, `app/shared/work.ts`).
+    pub async fn whose(self: &Arc<Self>) -> String {
+        if let Some(fake) = *self.fake.lock().unwrap() {
+            // With nobody signed in the server starts nothing by itself: a test run asks for what it wants done.
+            let works = fake == FakeClaude::AlsoUnasked;
+            return if works { UNKNOWN } else { NOBODY }.into();
+        }
+        let Ok(mut given) = self.give(|id| json!({ "id": id, "whose": true })) else {
+            return UNKNOWN.into();
+        };
+        let said = timeout(WHOSE, given.lines.recv()).await;
+        let said = said.ok().flatten().and_then(|line| line.whose);
+        said.unwrap_or_else(|| UNKNOWN.into())
+    }
+
     /// Runs a task (`AgentTask`) and answers its `TaskResult`, whatever happens to it. `stop` turning true is the
     /// student's Stop: what the task cost still comes. What it says meanwhile goes to `said`.
     pub async fn run(
@@ -142,7 +163,8 @@ impl Runner {
             let outcome = json!({ "kind": "failed", "code": "sdk_error", "message": message });
             result(started, session.left(), outcome)
         };
-        let mut given = match self.give(task, back) {
+        let run = json!({ "base": back.base, "key": back.key, "cwd": self.cwd });
+        let mut given = match self.give(|id| json!({ "id": id, "task": task, "run": run })) {
             Ok(given) => given,
             Err(e) => {
                 log::warn!("studyAid: {e}");
@@ -217,7 +239,8 @@ impl Runner {
         }
     }
 
-    fn give(self: &Arc<Self>, task: Value, back: Callback) -> Result<Given<'_>, PortError> {
+    /// `line`: what the process is asked, with the id its answers come with.
+    fn give(self: &Arc<Self>, line: impl FnOnce(u64) -> Value) -> Result<Given<'_>, PortError> {
         if !self.reachable.load(Ordering::Relaxed) {
             return Err(PortError::Unavailable("Claude is unreachable".into()));
         }
@@ -238,10 +261,8 @@ impl Runner {
             self.tell_forget(&mut state);
         }
         let live = state.live.as_ref().expect("started above");
-        let run = json!({ "base": back.base, "key": back.key, "cwd": self.cwd });
-        let line = json!({ "id": id, "task": task, "run": run }).to_string();
         // If it just died, whoever reads its lines ends the task.
-        let _ = live.input.send(line);
+        let _ = live.input.send(line(id).to_string());
         Ok(Given {
             runner: self,
             id,
@@ -347,9 +368,9 @@ async fn hear(stdout: &mut Output, waiting: &Waiting) {
             return;
         };
         // None: the rest of a task nobody waits for any more.
-        let task = match line.result {
-            Some(_) => waiting.remove(&line.id),
-            None => waiting.get(&line.id).cloned(),
+        let task = match line.result.is_some() || line.whose.is_some() {
+            true => waiting.remove(&line.id),
+            false => waiting.get(&line.id).cloned(),
         };
         if let Some(task) = task {
             let _ = task.send(line);

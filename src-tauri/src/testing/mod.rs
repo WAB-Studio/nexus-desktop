@@ -40,7 +40,6 @@ use crate::core::held_notifier::HeldNotifier;
 use crate::modules::meetings::detect::DetectedMeeting;
 use crate::modules::meetings::runtime::MeetingsState;
 use crate::modules::meetings::{self, forget, manifest};
-use crate::modules::studyaid::work::Work;
 use crate::ports::meeting_store::MeetingStore;
 use crate::ports::{Notifier, PortError};
 use crate::tray;
@@ -379,9 +378,6 @@ pub async fn stop<R: Runtime>(app: &AppHandle<R>) -> Result<(), PortError> {
     app.state::<ClaudeInterpreter>().set_reachable(true);
     changed(app);
     leaving(app);
-    if let Some(work) = app.try_state::<Arc<Work>>() {
-        work.test(false);
-    }
     // The run's own meetings may still be processing against the fakes: their tries end first.
     let jobs = app.try_state::<BackgroundJobs>();
     let mut sync = match &jobs {

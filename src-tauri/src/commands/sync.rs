@@ -44,7 +44,10 @@ pub fn list<R: Runtime>(app: &AppHandle<R>) -> Vec<JobStatus> {
                 Job::Meetings if on(meetings::ID) => processing(app) + notes_waiting(app),
                 Job::Gmail if on(homefund::ID) && gmail_connected(app) => 0,
                 Job::Backup if backup::runtime::ready(app) => 0,
-                Job::Studyaid if on(studyaid::ID) => studyaid::work::pending(app),
+                Job::Studyaid if on(studyaid::ID) => studyaid::worker::under_way(app)
+                    .iter()
+                    .filter(|f| f.background)
+                    .count(),
                 _ => return None,
             };
             Some(jobs.status(job, pending))
