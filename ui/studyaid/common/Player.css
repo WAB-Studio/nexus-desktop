@@ -5,6 +5,16 @@
   align-items: center;
 }
 
+/* Slower, on: as plain with the pointer still over it. */
+.player > .button[aria-pressed="true"] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.player > .button[aria-pressed="true"]:hover {
+  background: var(--color-accent-hover);
+}
+
 .player-place {
   display: flex;
   flex: 1 1 calc(var(--space-12) * 4);

@@ -7,8 +7,8 @@ import type { SoundExample } from "studyaid-client/sounds";
 import { media } from "../data/client";
 import { saySystem } from "../lib/systemVoice";
 
-/** Still connected speech, with time to tell its words apart. */
-export const SLOW = 0.75;
+/** Heard as slower even in a word of half a second, and still connected speech: at half the speed a sentence breaks up. */
+export const SLOW = 0.6;
 
 let playing: HTMLAudioElement | null = null;
 /** Changes with each thing asked for: a sound that comes after another one was is not played. */
