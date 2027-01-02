@@ -11,7 +11,7 @@ export default (() => {
     glasses: c => ({ worn: `<path fill="none" stroke="${c.ink}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" d="M558 318L520 314M578 300H636Q654 300 654 318V344Q654 364 634 364H580Q558 364 558 344V320Q558 300 578 300ZM654 318Q672 306 690 312"/>` }),
   };
   const make = (/** @type {string} */ what) => ({ duration: 8, phases: { float: [0, 8] },
-    markup: (u, night) => Capy.markup(u, WEARS[what](night ? NIGHT : DAY), night),
+    markup: (u, night) => Capy.markup(u, WEARS[what](night === true ? NIGHT : DAY), night),
     rig: ($, night) => t => { Capy.draw($, Capy.idle(t, { ripple: 4 }), night); } });
   return Object.assign(make('party'), { of: make });
 })();

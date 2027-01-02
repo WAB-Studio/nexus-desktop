@@ -6,6 +6,7 @@ import type { ListedExercise } from "studyaid-client/api";
 import { LANGUAGE_NAMES } from "studyaid-client/exercise";
 import { Icon } from "../../common/Icon";
 import { useCardsFirst } from "../cards/useCardsFirst";
+import { MathText } from "../common/MathText";
 import { KindIcon } from "../curriculum/KindIcon";
 import { DepthBars } from "../curriculum/Progress";
 import { useExerciseNames, useTrackColor } from "../curriculum/useCurriculum";
@@ -39,8 +40,14 @@ export function ExerciseBubble({ exercise, current }: { exercise: ListedExercise
             {DEPTH_NAMES[depth]}
           </span>
         </span>
-        <span className="exercise-title">{title}</span>
-        {hook && <span className="exercise-hook">{hook}</span>}
+        <span className="exercise-title">
+          <MathText text={title} />
+        </span>
+        {hook && (
+          <span className="exercise-hook">
+            <MathText text={hook} />
+          </span>
+        )}
         <span className="exercise-foot">
           <KindName exercise={exercise} />
           {language && <span className="mono">{LANGUAGE_NAMES[language]}</span>}

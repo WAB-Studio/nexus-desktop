@@ -12,10 +12,6 @@
   color: var(--color-text-muted);
 }
 
-.cards-place {
-  border-radius: var(--radius-card);
-}
-
 .cards-done {
   display: grid;
   gap: var(--space-4);

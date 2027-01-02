@@ -6,8 +6,10 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { LANGUAGE_NAMES } from "studyaid-client/exercise";
 import { Icon } from "../../common/Icon";
+import { MathText } from "../common/MathText";
 import { CourseLogo } from "../curriculum/CourseLogo";
 import { useExerciseNames } from "../curriculum/useCurriculum";
+import { mathName } from "../lib/mathName";
 import { formatMinutes } from "../lib/time";
 import { useExercise } from "./contracts";
 
@@ -27,9 +29,11 @@ export function Header({ children }: { children: ReactNode }) {
         <Icon svg={backIcon} small />
         {t("studyaid.name", { ns: "translation" })}
       </Link>
-      <div className="exercise-name" title={[about, exercise.hook].filter(Boolean).join("\n")}>
+      <div className="exercise-name" title={[about, exercise.hook && (mathName(exercise.hook) ?? exercise.hook)].filter(Boolean).join("\n")}>
         <CourseLogo track={exercise.track} level={names.level} />
-        <h1>{exercise.title}</h1>
+        <h1>
+          <MathText text={exercise.title} />
+        </h1>
         {closed && <span className={`chip ${exercise.void ? "chip-neutral" : "chip-ok"}`}>{exercise.void ? t("studyaid.view.exerciseVoid", { ns: "translation" }) : t("header.closed")}</span>}
       </div>
       {!exercise.diagnostic && (

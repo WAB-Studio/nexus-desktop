@@ -1,5 +1,6 @@
 // The capybara as a rig: a pose says how each part is, and `draw` writes it. In the dark theme the same pose is drawn at
-// night, lit from the right by a paper lantern that floats in front of it.
+// night, lit from the right by a paper lantern that floats in front of it; in the light one, where a scene fills its place,
+// by the sun.
 import { DRAWING } from "./drawing";
 import { clamp, mix, parse, rot, smooth, str, track, warp, type Path, type Point, type Segment } from "./helpers";
 
@@ -45,6 +46,22 @@ export const N = {
   wood: "#8a4a2c",
   eye: "#d9b27a",
 };
+/** The day's, where a scene fills its place. Each pair, a fade. `far`, behind the animal; `haze`, over the far water. */
+export const D = {
+  sky: ["#a9d5dd", "#eff6e6"],
+  water: ["#7ab8ac", "#cfe6da"],
+  body: ["#855530", "#b9814a"],
+  dark: "#48877a",
+  warm: "#f7cd8b",
+  lamp: "#fffdf0",
+  eye: "#fbf1e0",
+  far: 
+    '<circle cx="852" cy="222" r="101" fill="#fdf3c8" opacity="0.4"/><circle cx="852" cy="222" r="68" fill="#fdf3c8"/><circle cx="852" cy="222" r="44" fill="#fffbe6"/><g fill="#fff" opacity="0.9"><path transform="translate(192 285) scale(1.05)" d="M0 0C-26 0-30-34-4-38C-2-70 42-78 58-50C76-66 108-54 106-26C130-24 130 0 110 0Z"/><path transform="translate(-330 360) scale(1.3)" d="M0 0C-26 0-30-34-4-38C-2-70 42-78 58-50C76-66 108-54 106-26C130-24 130 0 110 0Z"/><path transform="translate(790 420) scale(1.15)" d="M0 0C-26 0-30-34-4-38C-2-70 42-78 58-50C76-66 108-54 106-26C130-24 130 0 110 0Z"/><path transform="translate(1290 330) scale(1.4)" d="M0 0C-26 0-30-34-4-38C-2-70 42-78 58-50C76-66 108-54 106-26C130-24 130 0 110 0Z"/></g><path fill="#bbdac6" d="M-1200 640V560C-900 500-700 540-480 520S-60 470 130 500S420 560 600 535S900 500 1100 520S1500 560 1800 500S2200 520 2400 540V640Z"/><path fill="#8dbda3" d="M-1200 640V600C-800 560-500 590-200 575S200 590 420 600S760 575 960 585S1400 600 1700 570S2200 590 2400 580V640Z"/>',
+  haze: '<g fill="#ffffff" opacity="0.45"><rect x="-500" y="640" width="260" height="8" rx="4"/><rect x="120" y="668" width="120" height="8" rx="4"/><rect x="960" y="650" width="220" height="8" rx="4"/><rect x="700" y="700" width="90" height="8" rx="4"/></g>',
+};
+/** At night, by day where it fills its place, or `false`: only the drawing, in the theme's colours. */
+export type Lit = boolean | "day";
+export const lookOf = (lit: Lit) => (lit === "day" ? D : N);
 
 /** A CSS cubic-bezier. */
 export const bez = (x1: number, y1: number, x2: number, y2: number) => (k: number) => {
@@ -188,17 +205,17 @@ const LIGHT = parse(
   3,
 );
 // x, y, half its length, half its height, colour, when it peaks, and whether it is the animal's own
-const REFLECTIONS: [number, number, number, number, string, number, boolean?][] = [
-  [LAMPX, 640, 52, 8, N.lamp, 0.4],
-  [LAMPX - 12, 666, 72, 9, N.warm, 0.52],
-  [LAMPX + 8, 693, 48, 8, N.warm, 0.6],
-  [LAMPX - 10, 718, 38, 8, N.warm, 0.46],
-  [LAMPX, 742, 22, 6, N.warm, 0.56],
-  [630, 643, 40, 7, N.warm, 0.5, true],
-  [430, 645, 140, 10, N.dark, 0.42, true],
-  [486, 674, 128, 10, N.dark, 0.54, true],
-  [440, 702, 84, 9, N.dark, 0.6, true],
-  [492, 728, 44, 7, N.dark, 0.48, true],
+const REFLECTIONS: [number, number, number, number, "lamp" | "warm" | "dark", number, boolean?][] = [
+  [LAMPX, 640, 52, 8, "lamp", 0.4],
+  [LAMPX - 12, 666, 72, 9, "warm", 0.52],
+  [LAMPX + 8, 693, 48, 8, "warm", 0.6],
+  [LAMPX - 10, 718, 38, 8, "warm", 0.46],
+  [LAMPX, 742, 22, 6, "warm", 0.56],
+  [630, 643, 40, 7, "warm", 0.5, true],
+  [430, 645, 140, 10, "dark", 0.42, true],
+  [486, 674, 128, 10, "dark", 0.54, true],
+  [440, 702, 84, 9, "dark", 0.6, true],
+  [492, 728, 44, 7, "dark", 0.48, true],
 ];
 const FLIES: [number, number, number][] = [[262, 300, 0], [420, 222, 7], [206, 470, 13]];
 const lens = (a: number, h: number) =>
@@ -216,26 +233,36 @@ interface Slots {
   top?: string;
 }
 
-export function markup(u: string, { back = "", worn = "", front = "", top = "" }: Slots = {}, night = false) {
-  const light = `<clipPath id="${u}-skin"><path id="${u}-skinline"/></clipPath><g clip-path="url(#${u}-skin)"><path id="${u}-light" fill="${N.warm}"/></g>`;
-  const animal = `<g id="${u}-float">${back}<path id="${u}-body" fill="${night ? N.dark : C.body}"/>${night ? light : ""}<path id="${u}-eye" fill="${night ? N.eye : C.eye}"/>${worn}</g>`;
-  if (!night)
+export function markup(u: string, { back = "", worn = "", front = "", top = "" }: Slots = {}, lit: Lit = false) {
+  const day = lit === "day";
+  const look = lookOf(lit);
+  const fade = (name: string) => `url(#${u}-${name})`;
+  const light = `<clipPath id="${u}-skin"><path id="${u}-skinline"/></clipPath><g clip-path="url(#${u}-skin)"><path id="${u}-light" fill="${look.warm}"/></g>`;
+  const animal = `<g id="${u}-float">${back}<path id="${u}-body" fill="${day ? fade("fur") : lit ? N.dark : C.body}"/>${lit ? light : ""}<path id="${u}-eye" fill="${lit ? look.eye : C.eye}"/>${worn}</g>`;
+  if (!lit)
     return `<clipPath id="${u}-cut"><path id="${u}-cutline"/></clipPath><g clip-path="url(#${u}-cut)">${animal}</g>${front}<g id="${u}-water" fill="${C.water}">${PARTS.map((part) => `<path id="${u}-${part}"/>`).join("")}</g>${top}`;
   const flies = FLIES.map((_, i) => `<circle id="${u}-fly${i}" fill="${N.lamp}"/>`).join("");
   const reflections = REFLECTIONS.map(
-    ([, , a, h, colour], i) => `<g id="${u}-barat${i}"><path id="${u}-bar${i}" fill="${colour}" d="${lens(a, h)}"/></g>`,
+    ([, , a, h, colour], i) => `<g id="${u}-barat${i}"><path id="${u}-bar${i}" fill="${look[colour]}" d="${lens(a, h)}"/></g>`,
   ).join("");
   const lantern = `<g id="${u}-lampat"><g id="${u}-lamp"><path fill="${N.lamp}" d="M827 520C799 536 799 592 827 608H873C901 592 901 536 873 520Z"/><path fill="${N.warm}" d="M809 544C833 551 867 551 891 544L893 551C867 558 833 558 807 551ZM807 577C833 584 867 584 893 577L891 584C867 591 833 591 809 584Z"/><path fill="${N.wood}" d="M824 510H876A4 4 0 0 1 880 514V523H820V514A4 4 0 0 1 824 510ZM805 604H895L887 628H813Z"/></g></g>`;
   const box = 'x="128" y="130" width="800" height="655"';
+  if (day) {
+    const fades = [fadeOf(u, "sky", D.sky, [0, 130, 0, LINE]), fadeOf(u, "deep", D.water, [0, LINE, 0, 785]), fadeOf(u, "fur", D.body, [330, 620, 720, 320])].join("");
+    return `${fades}<clipPath id="${u}-tile"><rect ${box} rx="96"/></clipPath><g clip-path="url(#${u}-tile)"><rect ${box} fill="${fade("sky")}"/>${D.far}${animal}${front}<path id="${u}-sea" fill="${fade("deep")}"/>${D.haze}${reflections}${top}</g>`;
+  }
   return `<clipPath id="${u}-tile"><rect ${box} rx="96"/></clipPath><g clip-path="url(#${u}-tile)"><rect ${box} fill="${N.sky}"/><circle cx="${LAMPX}" cy="562" r="190" fill="${N.halo}"/>${flies}${animal}${front}<path id="${u}-sea" fill="${N.water}"/>${reflections}${lantern}${top}</g>`;
 }
 
-/** The night of `markup` to the edges of `viewBox`: the sky and the water go on to its edges. */
-export function widen(night: string, u: string, viewBox: string) {
+const fadeOf = (u: string, name: string, [from, to]: string[], [x1, y1, x2, y2]: number[]) =>
+  `<linearGradient id="${u}-${name}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient>`;
+
+/** What `markup` draws lit, to the edges of `viewBox`: the sky and the water go on to its edges. */
+export function widen(scene: string, u: string, viewBox: string, lit: Lit) {
   const [x, y, w, h] = viewBox.split(" ").map(Number);
   const [right, bottom] = [x + w, y + h];
-  const sea = `<path fill="${N.water}" d="M${x} ${LINE}H60V${bottom}H${x}ZM1040 ${LINE}H${right}V${bottom}H1040ZM0 790H1100V${bottom}H0Z"/>`;
-  return night
+  const sea = `<path fill="${lit === "day" ? `url(#${u}-deep)` : N.water}" d="M${x} ${LINE}H60V${bottom}H${x}ZM1040 ${LINE}H${right}V${bottom}H1040ZM0 790H1100V${bottom}H0Z"/>`;
+  return scene
     .replaceAll('x="128" y="130" width="800" height="655"', `x="${x}" y="${y}" width="${w}" height="${h}"`)
     .replace('rx="96"', 'rx="0"')
     .replace(`<path id="${u}-sea"`, `${sea}$&`);
@@ -255,7 +282,7 @@ export const waterPath = (part: Part, { x = 0, y = 0, left = 0, right = 0 }: Omi
 export const clock = { now: 0 };
 
 /** Writes the pose, and answers where a point is in the scene; `at.local`, inside the floating group. */
-export function draw($: Parts, pose: Pose, night = false) {
+export function draw($: Parts, pose: Pose, lit: Lit = false) {
   const map = local(pose);
   const { eye } = pose;
   const { wave, parts } = pose.water;
@@ -265,7 +292,7 @@ export function draw($: Parts, pose: Pose, night = false) {
   move("float", `translate(${pose.x.toFixed(2)} ${pose.y.toFixed(2)})`);
   set("body", body);
   set("eye", pose.eyePath ? pose.eyePath(map) : warp(EYE, ([x, y]) => map([x + eye.x, EYE_Y + eye.y + (y - EYE_Y) * eye.lid], 1)));
-  if (night) {
+  if (lit) {
     const t = clock.now;
     set("skinline", body);
     set("light", warp(LIGHT, (p) => map(p)));
@@ -275,6 +302,7 @@ export function draw($: Parts, pose: Pose, night = false) {
       move(`bar${i}`, `scale(${(1 - 0.16 * lean(t, 5, peak)).toFixed(4)} 1)`);
       move(`barat${i}`, `translate(${(x + (own ? pose.x : 0)).toFixed(2)} ${(y + wave(x) * 0.5).toFixed(2)}) scale(${own ? mix(1, 0.7, under).toFixed(4) : 1} 1)`);
     });
+    if (lit === "day") return Object.assign(mapper(pose), { local: map });
     move("lamp", `translate(0 ${(-5 * lean(t, 5, 0.55)).toFixed(2)}) rotate(${(1.6 * Math.sin((2 * Math.PI * t) / 10)).toFixed(3)} ${LAMPX} 612)`);
     move("lampat", `translate(0 ${(wave(LAMPX) * 0.8).toFixed(2)})`);
     FLIES.forEach(([x, y, late], i) => {

@@ -8,6 +8,7 @@ import { ActionButton, Button } from "../../common/Button";
 import { useKept } from "../../common/kept";
 import { TextBox } from "../../common/TextBox";
 import { ActionError } from "../common/ActionError";
+import { MathText } from "../common/MathText";
 import { keys } from "../data/client";
 import { useRunningFlows } from "../data/live";
 import { typingProps } from "../keyboard/typing";
@@ -83,8 +84,12 @@ export function UseCard({ card, onDone }: { card: DueCard; onDone: () => Promise
         <>
           <div ref={verdict} tabIndex={-1} className="card-verdict rise">
             <p className="card-grade">{t(`review.grades.${result.grade}`)}</p>
-            <p lang={card.language}>{result.corrected}</p>
-            <p className="card-hint">{result.why}</p>
+            <div lang={card.language}>
+              <MathText text={result.corrected} />
+            </div>
+            <div className="card-hint">
+              <MathText text={result.why} />
+            </div>
           </div>
           <ActionButton className="button button-primary card-action" action={onDone}>
             {t("review.next")}
@@ -93,9 +98,9 @@ export function UseCard({ card, onDone }: { card: DueCard; onDone: () => Promise
       ) : (
         <>
           {prompt && (
-            <p role="status" className="rise">
-              {prompt}
-            </p>
+            <div role="status" className="rise">
+              <MathText text={prompt} />
+            </div>
           )}
           <Button
             className="button button-primary card-action"

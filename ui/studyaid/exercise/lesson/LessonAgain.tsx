@@ -5,9 +5,11 @@ import { useTranslation } from "react-i18next";
 import type { LessonView } from "studyaid-client/learn";
 import { Button } from "../../../common/Button";
 import { Icon } from "../../../common/Icon";
+import { MathText } from "../../common/MathText";
 import { StudyMarkdown } from "../../common/StudyMarkdown";
 import { ActionError } from "../../common/ActionError";
 import { api } from "../../data/client";
+import { mathName } from "../../lib/mathName";
 import { useExercise } from "../contracts";
 import { Quotable } from "../Quotable";
 import "../start/start.css";
@@ -51,8 +53,10 @@ export default function LessonAgain({ lesson, onBack }: { lesson: LessonView; on
         </div>
       ) : (
         lesson.blocks.map((block, index) => (
-          <section key={index} aria-label={block.heading} className="lesson-block rise">
-            <h2>{block.heading}</h2>
+          <section key={index} aria-label={mathName(block.heading) ?? block.heading} className="lesson-block rise">
+            <h2>
+              <MathText text={block.heading} />
+            </h2>
             <StudyMarkdown math text={block.body} />
             {closed && block.items.map((item) => <Practice key={item.id} item={item} />)}
           </section>

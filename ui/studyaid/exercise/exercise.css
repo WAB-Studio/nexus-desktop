@@ -79,10 +79,6 @@
   flex: none;
 }
 
-.exercise-notices:focus {
-  outline: none;
-}
-
 .exercise-notice {
   display: flex;
   gap: var(--space-3);

@@ -49,7 +49,7 @@ export default function CardsPage() {
       {error && <LoadError message={error.message} onRetry={refetch} />}
       {!data && !error && <Skeleton shape="cards" count={1} />}
       {/* The focus waits here for the next card, whose buttons are not the ones just pressed. */}
-      <div ref={place} tabIndex={-1} className="cards-place">
+      <div ref={place} tabIndex={-1}>
         {card ? (
           <CardView
             // The next one starts with its answer hidden.

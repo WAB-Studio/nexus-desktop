@@ -10,6 +10,18 @@ edition = "2024"
 # Different from the binary: on Windows both would produce the same .pdb.
 name = "nexus_lib"
 
+# It has no tests of its own: a program for them would link all of Nexus again.
+[[bin]]
+name = "nexus"
+path = "src/main.rs"
+test = false
+
+# Only with `--test soak`, as its own job runs it: the same reason. Clippy still checks it.
+[[test]]
+name = "soak"
+path = "tests/soak/main.rs"
+test = false
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
@@ -119,6 +131,16 @@ windows = { version = "0.62", features = [
 [target.'cfg(windows)'.dev-dependencies]
 # The performance test reads the app's memory (RNF-02); the screenshot test makes its own windows (RNF-07).
 windows = { version = "0.62", features = ["Win32_System_LibraryLoader", "Win32_System_ProcessStatus"] }
+
+# A backtrace still has each function's file and line; the rest is for a debugger, which nobody uses here, and was most of
+# the size of a build. A panic says its own in any case.
+[profile.dev]
+debug = "line-tables-only"
+
+# Without any, a dependency is built the same for Nexus and for a build script. With some, those both use were built twice,
+# and with them whisper.cpp and OpenSSL: once for clippy and again for the tests.
+[profile.dev.package."*"]
+debug = false
 
 # Measured on GitHub (2027-01): one unit with a whole LTO took three times as long and gained nothing in the start, the
 # memory or the bar.

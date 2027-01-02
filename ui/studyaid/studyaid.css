@@ -63,8 +63,9 @@
   font-size: var(--font-size-figure);
 }
 
-:where(.study) h1:focus-visible {
-  outline-offset: var(--space-1);
+/* A text takes the focus only by code, to go on from there: nobody acts on it, so nothing is drawn around it. */
+.study :is(p, div, section, ul, h1, h2, h3, h4)[tabindex="-1"]:focus-visible {
+  outline: none;
 }
 
 .study-header {

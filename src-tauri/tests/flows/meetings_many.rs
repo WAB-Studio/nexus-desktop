@@ -16,6 +16,7 @@ use nexus_lib::core::registry::ModuleRegistry;
 use nexus_lib::modules;
 use nexus_lib::modules::meetings::detect::MeetingApp;
 use nexus_lib::modules::meetings::manifest::{self, Manifest, Pause};
+use nexus_lib::modules::meetings::note;
 use nexus_lib::modules::meetings::processing::{Job, Ports, process};
 use nexus_lib::modules::meetings::renote::{self, NotePorts};
 use nexus_lib::modules::meetings::service::Meetings;
@@ -44,7 +45,7 @@ struct Planned {
 
 fn plan() -> Vec<Planned> {
     let manifest = |app, title: &str, start, end| Manifest {
-        id: Uuid::new_v4(),
+        id: note::new_id(),
         app,
         title: title.into(),
         process_id: 1,

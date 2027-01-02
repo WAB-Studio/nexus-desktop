@@ -4,6 +4,7 @@ import type { DiagnosticResult } from "studyaid-client/api";
 import { Saving } from "../../../common/Button";
 import { LoadError } from "../../../common/LoadError";
 import { Skeleton } from "../../../common/Skeleton";
+import { MathText } from "../../common/MathText";
 import { grading, resultsSummary } from "../../lib/diagnosticResults";
 import { useExercise } from "../contracts";
 
@@ -43,7 +44,9 @@ export function OpenResult({ result: { grade, criteria } }: { result: Extract<Di
       {grade === "pending" ? <Saving>{t("grades.pending")}</Saving> : <p className={`part-grade ${TONE[grade]}`}>{t(`grades.${grade}`)}</p>}
       <ul className="part-hint">
         {criteria.map((criterion) => (
-          <li key={criterion}>{criterion}</li>
+          <li key={criterion}>
+            <MathText text={criterion} />
+          </li>
         ))}
       </ul>
     </div>

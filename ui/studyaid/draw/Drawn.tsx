@@ -1,5 +1,6 @@
 import type { Block, Drawing, Logo } from "../../api/studyaidDraw";
 import "../common/book.css";
+import { MathText } from "../common/MathText";
 import { StudyMarkdown } from "../common/StudyMarkdown";
 import { dataUri } from "../curriculum/CourseLogo";
 import "./draw.css";
@@ -18,7 +19,9 @@ const Blocks = ({ blocks }: { blocks: Block[] }) => (
   <article className="book drawn-blocks">
     {blocks.map(({ id, heading, body }) => (
       <section key={id}>
-        <h4>{heading}</h4>
+        <h4>
+          <MathText text={heading} />
+        </h4>
         <StudyMarkdown math text={body} />
       </section>
     ))}

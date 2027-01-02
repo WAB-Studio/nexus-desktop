@@ -12,8 +12,10 @@ import type { ExerciseDetail } from "studyaid-client/api";
 import type { PartStatus } from "studyaid-client/exercise";
 import type { FlowInfo, FlowMessage } from "../../api/studyaid";
 import { standInForLayers } from "../../common/browserLayers";
+import { api, keys } from "../data/client";
 import { LiveProvider } from "../data/live";
 import { queryClient } from "../data/query";
+import { ExerciseList } from "../home/ExerciseList";
 import i18n from "../i18n";
 import ExercisePage from "./ExercisePage";
 
@@ -122,6 +124,7 @@ const page = (shown = true) => (
         <MemoryRouter initialEntries={["/exercises/loops"]}>
           <Activity mode={shown ? "visible" : "hidden"}>
             <Routes>
+              <Route path="/" element={<ExerciseList />} />
               <Route path="/exercises/:id" element={<ExercisePage />} />
             </Routes>
           </Activity>
@@ -237,6 +240,27 @@ test("a part that nothing can play is left out once it failed, in a diagnostic t
   expect((await screen.findByText("Void")).title).toMatch(/could not be played or recorded/);
   await press("Finish diagnostic");
   expect((await screen.findByRole("dialog")).textContent).not.toContain("is empty");
+});
+
+test("a diagnostic skipped with some parts answered shows their answers, and the list never has it as open again", async () => {
+  const exercise = { ...DETAIL.exercise, diagnostic: true };
+  const nexus = fakeNexus({ exercise, submission: null });
+  vi.spyOn(api, "diagnosticResults").mockResolvedValue([{ part: "a", kind: "open", answer: "x", criteria: [], grade: "ungraded" }]);
+  const list = vi.spyOn(api, "exercises").mockResolvedValue({ open: [{ ...exercise, onHold: null }], closed: [], closedTotal: 0, pageSize: 10 } as unknown as Awaited<ReturnType<typeof api.exercises>>);
+  await queryClient.prefetchQuery({ queryKey: keys.exerciseList(0), queryFn: () => api.exercises(0) });
+  render(page());
+  await press("Skip diagnostic");
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Skip diagnostic" }));
+  await button("Closing…");
+  // From here the server takes its time with the list.
+  list.mockReturnValue(new Promise(() => {}));
+  nexus.change({ exercise: { ...exercise, status: "closed" }, events: [{ type: "exercise_closed", data: { result: "abandoned", minutes: 1, selfAssessment: "right" } }] as unknown as ExerciseDetail["events"] });
+  await nexus.end({ kind: "done", value: null } as unknown as FlowMessage<"submission">);
+  fireEvent.click(await screen.findByRole("tab", { name: "Work" }));
+  await screen.findByText(/^You skipped the diagnostic/);
+  fireEvent.click(screen.getByRole("link", { name: "studyAid" }));
+  await waitFor(() => expect(screen.queryByRole("tab")).toBeNull());
+  expect(screen.queryByText(/^In progress/)).toBeNull();
 });
 
 test("the exercise is reported from beside Submit, saying what is wrong; void whole, it is closed and says why", async () => {

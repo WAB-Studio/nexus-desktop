@@ -180,6 +180,27 @@ test("a card to say asks for its word without showing it, and goes without a rec
   await waitFor(() => expect(sent).toEqual([["/api/cards/bank/review", { key: expect.any(String), rating: 1, mode: "say", seconds: expect.any(Number) }]]));
 });
 
+test("a card draws its formulas, on both sides, and nothing else in it is Markdown's", async () => {
+  const plain = "1. *ser* or _estar_, $5 and $10";
+  open([
+    card("circuit", { front: "What is its $R$, in an *open* circuit?", back: "$R = \\infty$: no current ($i = 0$).\n# 2 * 3 * 4 ___" }),
+    card("verbs", { front: plain, back: plain }),
+  ]);
+  const heading = await screen.findByRole("heading", { level: 2 });
+  await waitFor(() => expect(heading.querySelectorAll(".katex")).toHaveLength(1));
+  expect(heading.textContent).toContain("in an *open* circuit?");
+  fireEvent.click(screen.getByRole("button", { name: "Show answer" }));
+  const back = document.activeElement!;
+  await waitFor(() => expect(back.querySelectorAll(".katex")).toHaveLength(2));
+  expect(back.textContent).toMatch(/\.\n# 2 \* 3 \* 4 ___$/);
+
+  fireEvent.click(screen.getByRole("button", { name: "Good" }));
+  const next = await screen.findByRole("heading", { name: plain });
+  expect(next.innerHTML).toBe(plain);
+  fireEvent.click(screen.getByRole("button", { name: "Show answer" }));
+  expect(document.activeElement!.innerHTML).toBe(plain);
+});
+
 test("on the way to an exercise, only its track's cards come, and then it opens", async () => {
   open([card("tree", { track: "biology" }), card("bank")], { address: "/review?track=english&exercise=loops" });
   await screen.findByRole("heading", { name: "bank" });

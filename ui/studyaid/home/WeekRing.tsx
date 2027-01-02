@@ -25,6 +25,7 @@ export function WeekRing({ met, tracks }: { met: boolean; tracks: { done: number
   const extra = tracks.flatMap(({ done, target, color }) => Array.from({ length: Math.max(0, done - target) }, () => color));
   // Celebrated once the whole week is met: before that, the other tracks come first.
   const celebrated = met && extra.length > 0;
+  const figure = `${done}/${target}`;
   const extraText = t("weekly.extra", { count: extra.length });
   return (
     <svg
@@ -49,8 +50,8 @@ export function WeekRing({ met, tracks }: { met: boolean; tracks: { done: number
           look={celebrated ? "celebrated" : "extra"}
         />
       ))}
-      <text x={CENTER} y="62" textAnchor="middle" fontSize="28" className="week-figure">
-        {done}/{target}
+      <text x={CENTER} y="62" textAnchor="middle" fontSize={figure.length > 4 ? 24 : 28} className="week-figure">
+        {figure}
       </text>
       <text x={CENTER} y="80" textAnchor="middle" fontSize="11" className="week-unit">
         {celebrated ? extraText : t("weekly.exercises", { count: target })}

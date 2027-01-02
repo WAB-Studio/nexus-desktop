@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use uuid::Uuid;
 
 use super::detect::{DetectedMeeting, MeetingApp};
+use super::note;
 use super::recorder::Recording;
 
 // One per meeting being followed, a handful at most: boxing the recording would save nothing.
@@ -46,7 +47,7 @@ pub struct Session {
 impl Session {
     pub fn detected(meeting: &DetectedMeeting) -> Self {
         Self {
-            id: Uuid::new_v4(),
+            id: note::new_id(),
             app: meeting.app,
             process_id: meeting.process_id,
             title: meeting.title.clone(),

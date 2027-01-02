@@ -8,6 +8,7 @@ use nexus_lib::core::command::{Command, Draft};
 use nexus_lib::core::module::{FieldFormat, ModuleSpec};
 use nexus_lib::core::propose::{BarReply, propose};
 use nexus_lib::core::registry::ModuleRegistry;
+use nexus_lib::modules::meetings::note;
 use nexus_lib::modules::nodex;
 use nexus_lib::ports::{Image, Interpretation, Interpreter, PortError};
 use serde_json::json;
@@ -170,6 +171,11 @@ fn the_detector_agrees_with_nodex() {
     ] {
         assert_eq!(kind(text), Some(Account), "{text}");
     }
+    // A meeting's note carries its id: this one was refused as a card, and no new one is.
+    let refused = "- meeting_id: e61e863b-d561-4530-8509-94545a669706";
+    assert_eq!(kind(refused), Some(Card));
+    let new = || format!("- meeting_id: {}", note::new_id());
+    assert!((0..3_000).all(|_| kind(&new()).is_none()));
 
     // The line and the kind, never the value; the first offending line wins.
     assert_eq!(

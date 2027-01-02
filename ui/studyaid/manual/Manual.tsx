@@ -7,6 +7,7 @@ import { Icon } from "../../common/Icon";
 import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
 import "../common/book.css";
+import { MathText } from "../common/MathText";
 import { TaughtLanguage } from "../common/SoundFigure";
 import { StudyMarkdown } from "../common/StudyMarkdown";
 import { Capybara } from "../capybara/Capybara";
@@ -90,7 +91,7 @@ export default function Manual(props: {
                           return (
                             <section key={id} id={id}>
                               <h4 tabIndex={-1}>
-                                {block.heading}
+                                <MathText text={block.heading} />
                                 {shown.has(id) && (
                                   <span role="img" className="manual-shown" aria-label={t("manual.shown")} title={t("manual.shown")}>
                                     <Icon svg={checkIcon} small />

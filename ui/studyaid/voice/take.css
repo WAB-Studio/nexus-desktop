@@ -17,10 +17,6 @@
   background: var(--color-tint-calm);
 }
 
-.take-said:focus {
-  outline: none;
-}
-
 .take-text {
   overflow-wrap: anywhere;
   font-size: var(--font-size-section);

@@ -26,13 +26,13 @@
 .profile {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-8);
-  container-type: inline-size;
+  gap: var(--space-6);
+  container: profile / inline-size;
 }
 
 .cover,
-.profile-who {
-  --avatar: calc(3 * var(--avatar-size));
+.profile-columns {
+  --avatar: calc(3.5 * var(--avatar-size));
   /* The ring that parts it from the banner. */
   --ring: var(--space-1);
   --avatar-room: calc(var(--avatar) + 2 * var(--ring));
@@ -119,39 +119,103 @@
   stroke-width: 4;
 }
 
-/* The name beside the avatar, under the banner. */
-.profile-who {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3) var(--space-4);
+/* The person, under their avatar, and beside them what they do; one column where there is no room. */
+.profile-columns,
+.profile-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
   align-items: start;
-  margin-block-start: calc(-1 * var(--space-4));
+}
+
+.profile-aside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  padding-block-start: calc(var(--avatar-room) / 2 - var(--space-3));
+}
+
+/* Shorter than what is beside it, it stays in sight. */
+@container profile (min-width: 720px) {
+  .profile-columns {
+    grid-template-columns: calc(0.75 * var(--side-column-width)) minmax(0, 1fr);
+    column-gap: var(--space-10);
+  }
+
+  .profile-aside {
+    position: sticky;
+    /* By their name: the avatar goes with the banner. */
+    inset-block-start: calc(var(--space-8) - var(--avatar-room) / 2);
+  }
+}
+
+.profile-who {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.profile-who > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.profile-who > .button {
+  width: 100%;
+  margin-block-start: var(--space-2);
 }
 
 .profile-name {
-  flex: 1;
-  min-width: calc(var(--avatar-room) + 4 * var(--space-12));
-  min-height: calc(var(--avatar-room) / 2 - var(--space-4));
-  padding-inline-start: calc(var(--avatar-room) + var(--space-10));
+  display: flex;
+  gap: var(--space-2);
+  align-items: start;
+  justify-content: space-between;
+  width: 100%;
 }
 
 .profile-name > h1 {
+  min-width: 0;
   margin: 0;
+  line-height: var(--line-height-tight);
   overflow-wrap: anywhere;
 }
 
-.profile-name > p {
+/* No taller than a name of one line. */
+.profile-name > h1 + * {
+  margin-block: calc(-1 * var(--space-1));
+}
+
+.mastery {
+  padding-block-start: var(--space-5);
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.mastery > h2 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-md);
+}
+
+.mastery > ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mastery li {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  align-items: center;
-  margin: 0;
+  gap: var(--space-2);
+  align-items: baseline;
 }
 
-.profile-line {
-  flex-basis: 100%;
-  margin: 0;
-  overflow-wrap: anywhere;
+.mastery .week-dot {
+  flex: none;
+}
+
+.mastery .mono {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
 }
 
 .person-handle {
@@ -161,7 +225,7 @@
 
 @container (max-width: 560px) {
   .cover,
-  .profile-who {
+  .profile-columns {
     --avatar: calc(2 * var(--avatar-size));
   }
 
@@ -171,16 +235,6 @@
 
   .cover-change-avatar {
     inset-inline-start: calc(var(--space-3) + var(--avatar-room) - var(--row-control-height));
-  }
-
-  .profile-who {
-    margin-block-start: calc(var(--avatar-room) / 2 - var(--space-5));
-  }
-
-  .profile-name {
-    min-width: calc(4 * var(--space-12));
-    min-height: 0;
-    padding-inline-start: 0;
   }
 }
 
@@ -341,19 +395,42 @@ a.person:hover {
 .person-name {
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-medium);
-  overflow-wrap: anywhere;
 }
 
-.person-studying,
-.person-met {
-  margin-block-start: var(--space-1);
+/* A long name goes on in a second line, by words; the rest is cut at its first. */
+.person .person-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: break-word;
+}
+
+.person :is(.person-handle, .person-line) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .person-studying {
+  margin-block-start: var(--space-1);
   color: var(--color-accent);
 }
 
+.person-avatar {
+  position: relative;
+  flex: none;
+}
+
+/* On the avatar's edge, so it takes no room from the name. */
 .person-met {
+  position: absolute;
+  inset-block-end: calc(-1 * var(--space-1));
+  inset-inline-end: calc(-1 * var(--space-1));
+  display: grid;
+  padding: var(--space-1);
+  border-radius: var(--radius-round);
+  background: var(--color-surface);
   color: var(--color-success);
 }
 
@@ -370,15 +447,77 @@ a.person:hover {
   transform: translateY(7%);
 }
 
-.person > .capybara {
-  --capybara-width: calc(2 * var(--control-height));
-  flex: none;
-  margin: 0;
-}
-
 .person-line {
   margin-block-start: var(--space-1);
-  overflow-wrap: anywhere;
+}
+
+/* A week met is its card's background: as tall as it, the animal towards its end, and melted into it before the text. */
+:is(.person, :where(.profile) .week):has(> .capybara) {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+:is(.person, :where(.profile) .week) > .capybara {
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inset-inline-end: 0;
+  aspect-ratio: 5;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  transform: translateX(31%);
+  mask-image: linear-gradient(to right, transparent 27%, black 41%);
+}
+
+/* Small, the text is over it. */
+.person > .capybara {
+  opacity: 0.5;
+  transform: translateX(26%);
+  mask-image: linear-gradient(to right, transparent 30%, black 52%);
+}
+
+.person > .capybara ~ .person-text > :is(.person-handle, .person-studying) {
+  color: inherit;
+}
+
+/* Without room beside what the week says, it is under it. */
+@container profile (max-width: 900px) {
+  .profile .week:has(> .capybara) {
+    padding-block-end: calc(4.5 * var(--control-height));
+  }
+
+  .profile .week > .capybara {
+    inset-block-start: auto;
+    inset-inline-end: 50%;
+    height: calc(5 * var(--control-height));
+    transform: translateX(50%);
+    mask-image: linear-gradient(to bottom, transparent, black 16%);
+  }
+}
+
+.profile .week-tracks {
+  column-gap: var(--space-6);
+}
+
+.week-label {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.profile .week > .panel-header {
+  margin-block-end: var(--space-4);
+}
+
+/* The days beside its title, off the animal. */
+.profile .week:has(> .capybara) > .panel-header {
+  justify-content: start;
+}
+
+.profile .week:has(> .capybara) .week-title {
+  margin-inline-end: 0;
 }
 
 .blocked-list {
@@ -526,6 +665,11 @@ a.person:hover {
     min-width: 0;
     margin-inline-start: auto;
   }
+}
+
+/* The pond beside it has its capybara. */
+.profile .enter > .capybara {
+  display: none;
 }
 
 /* The way into the community. */

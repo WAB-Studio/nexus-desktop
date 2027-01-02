@@ -3,7 +3,11 @@
   container-type: inline-size;
 }
 
-.week > .panel-header > h2 {
+.week-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
   margin-inline-end: auto;
 }
 
@@ -29,11 +33,6 @@
 
 .week-met p + p {
   margin-block-start: var(--space-1);
-}
-
-.week > .capybara {
-  --capybara-width: calc(var(--side-column-width) * 0.7);
-  margin-block-start: var(--space-3);
 }
 
 .week-tracks {
@@ -111,17 +110,10 @@
 .week-tracks > ul {
   display: grid;
   flex: 1 1 14ch;
-  /* On a wide card a count stays near its name. */
-  max-width: 48ch;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-/* The focus comes here when «Practice more» goes. */
-.week-tracks > ul:focus-visible {
-  outline-offset: var(--space-1);
 }
 
 .week-tracks li {
@@ -135,6 +127,18 @@
   width: var(--dot-size);
   height: var(--dot-size);
   border-radius: var(--radius-round);
+}
+
+/* On a wide card a count stays beside its name, and its bar takes the rest. */
+@container (min-width: 400px) {
+  .week-tracks li {
+    grid-template-columns: auto auto 1fr;
+  }
+}
+
+.week-bar {
+  grid-column: 1 / -1;
+  margin-block-end: var(--space-2);
 }
 
 /* A whole word never breaks: without room beside the ring, the list goes under it. */
@@ -158,12 +162,143 @@
   color: var(--color-success);
 }
 
-.week-tracks li > :is(.button, .action-error, .view-message) {
-  grid-column: 2 / -1;
-  justify-self: start;
+/* The home's: what there is of the week beside its ring, and under them a line for each track. */
+.home .week {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-4);
+  align-items: center;
+  overflow: hidden;
+  isolation: isolate;
 }
 
-/* Its text under the track's name. */
-.week-tracks li > .button {
-  margin-inline-start: calc(-1 * var(--space-3) - var(--border-width));
+.home .week > *,
+.home .week-tracks > ul {
+  grid-column: 1 / -1;
+}
+
+.home .week > .panel-header,
+.home .week-tracks {
+  display: contents;
+}
+
+.home .week > :is(.week-met, .view-message),
+.home .week-tracks > ul {
+  margin-block: var(--space-3) 0;
+}
+
+/* As tall as with its ring, also without one, and what follows is under the scene's water. */
+.home .week:has(> .capybara) {
+  grid-template-rows: repeat(2, minmax(calc(1.125 * var(--control-height)), auto));
+}
+
+.home .week:has(> .capybara) > .panel-header + :is(.week-met, .view-message),
+.home .week:has(> .capybara) > .panel-header + .week-tracks > ul {
+  margin-block-start: var(--space-6);
+}
+
+/* In as many columns as fit. */
+.home .week-tracks > ul {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--card-min-width)), 1fr));
+  gap: 0 var(--space-8);
+}
+
+.home .week-tracks li {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  min-height: var(--row-control-height);
+}
+
+.home .week-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* «Practice more», as tall as its line with room around it. */
+.week-more {
+  grid-area: 1 / 3;
+  width: calc(var(--icon-size) + var(--space-2));
+  min-height: calc(var(--icon-size) + var(--space-2));
+  border-color: transparent;
+  border-radius: var(--radius-round);
+  background: var(--color-success-tint);
+  color: var(--color-success);
+}
+
+.week-more[aria-busy] > .icon {
+  display: none;
+}
+
+.week-tracks li > :is(.action-error, .view-message) {
+  grid-column: 2 / -1;
+}
+
+.home .week-count {
+  grid-column: 4;
+}
+
+/* The capybara is the background of what is over the tracks, melted into the card before the title and them. */
+.home .week > .capybara {
+  position: absolute;
+  z-index: -1;
+  grid-area: auto;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  width: auto;
+  max-width: none;
+  height: calc(4 * var(--control-height));
+  aspect-ratio: 2.5;
+  margin: 0;
+  mask-image: linear-gradient(to right, transparent 4%, black 35.6%), linear-gradient(to top, transparent, black 24%);
+  mask-composite: intersect;
+  /* On a fraction of a pixel its edge escapes the mask. */
+  clip-path: inset(0 0 0 var(--space-1));
+}
+
+/* By day the sky is nearer the card's color, and where a straight fade ends would show. */
+@media (prefers-color-scheme: light) {
+  .home .week > .capybara {
+    mask-image:
+      linear-gradient(to right, transparent 5%, color-mix(in srgb, black 12%, transparent) 15%, color-mix(in srgb, black 50%, transparent) 25%, color-mix(in srgb, black 88%, transparent) 36%, black 45%),
+      linear-gradient(to top, transparent 2%, black 26%);
+  }
+}
+
+.home .week-title {
+  grid-area: 1 / 1;
+  align-self: end;
+  margin: 0;
+}
+
+.home .week-days {
+  grid-area: 2 / 1;
+  align-self: start;
+}
+
+/* Long, they go on under themselves, not over the animal. */
+.home .week:has(> .capybara) .week-days {
+  padding-inline-end: calc(3 * var(--control-height));
+}
+
+.home .week-ring {
+  grid-area: 1 / 2 / 3;
+  width: calc(2.25 * var(--control-height));
+  margin-inline-end: calc(-1 * var(--space-1));
+}
+
+/* What is not done yet is faint: over the scene it has the card's own color behind. */
+.home .week:has(> .capybara) .week-ring {
+  border-radius: var(--radius-round);
+  background: var(--color-surface);
+}
+
+/* Small, it says only its figure. */
+.home .week-unit {
+  display: none;
+}
+
+.home .week-figure {
+  transform: translateY(7%);
 }

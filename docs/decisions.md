@@ -542,6 +542,13 @@ component and reaches every instance.
 - Agents don't compile Rust locally; it compiles through the running `npm run tauri:dev -- --no-watch` (see
   `docs/flujo.md`). CI runs `npm test` (the sidecar's too), `cargo fmt --check`, `cargo clippy --all-targets -- -D
   warnings` and `cargo test` on every PR, plus the release build and the performance check.
+- The size of a debug build is kept down in `src-tauri/Cargo.toml`: only files and lines for our code and nothing for the
+  dependencies, which besides made clippy and the tests each build its own OpenSSL and whisper.cpp; and no test program that
+  links all of Nexus for nothing (`main.rs`'s own, and `soak`'s but with `--test soak`). Clippy, the tests and the dev app
+  together take 9.4 GB (25.8 before) and do not grow as files change. Each new version in `Cargo.toml` leaves the one before
+  there, 5 GB more, since cargo has nothing stable that cleans `target/` by itself: after the version's commit, `cargo clean
+  --workspace --manifest-path src-tauri/Cargo.toml` takes Nexus's own and keeps the dependencies (a minute and a half to
+  build again). One `target/`, this one: never another folder.
 - CI and releases take a prebuilt static OpenSSL from `.github/actions/openssl`. The Rust cache key is `v3-rust`
   (bump the prefix when cached build output goes stale, as with the `/O2` fix).
 - The version lives only in `src-tauri/Cargo.toml`. Release: `release.yml`, run by hand on `main`; it builds the GPU

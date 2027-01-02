@@ -3,7 +3,9 @@
 import { useTranslation } from "react-i18next";
 import type { LessonView } from "studyaid-client/learn";
 import { useKept } from "../../../common/kept";
+import { MathText } from "../../common/MathText";
 import { StudyMarkdown } from "../../common/StudyMarkdown";
+import { mathName } from "../../lib/mathName";
 import { useExercise } from "../contracts";
 import { Quotable } from "../Quotable";
 import "../start/start.css";
@@ -45,8 +47,10 @@ export default function Lesson({ lesson }: { lesson: LessonView }) {
         </section>
       )}
       {lesson.blocks.map((block, index) => (
-        <section key={index} aria-label={block.heading} className="lesson-block">
-          <h2>{block.heading}</h2>
+        <section key={index} aria-label={mathName(block.heading) ?? block.heading} className="lesson-block">
+          <h2>
+            <MathText text={block.heading} />
+          </h2>
           <StudyMarkdown math text={block.body} />
           {block.items.map((item) => (
             <Practice key={item.id} item={item} practising={practising} />
