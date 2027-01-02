@@ -376,14 +376,10 @@ fn a_process_that_dies_fails_its_tasks_and_the_next_one_has_another() {
 fn a_server_that_is_down_is_asked_again_and_leaving_is_said() {
     block_on(async {
         let set = set().await;
-        set.server
-            .down
-            .store(true, Ordering::SeqCst);
+        set.server.down.store(true, Ordering::SeqCst);
         let state = || set.jobs.status(Job::Studyaid, 0).state;
         until("it fails", || state() == JobState::Failing).await;
-        set.server
-            .down
-            .store(false, Ordering::SeqCst);
+        set.server.down.store(false, Ordering::SeqCst);
         // Retry now, of the Sync view.
         assert!(set.jobs.retry_and_wait(Job::Studyaid).await);
         until("it is well", || state() == JobState::Ok).await;
