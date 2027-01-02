@@ -353,9 +353,18 @@ component and reaches every instance.
 - Hidden, a screen's effects are undone and run again when it is back, so no timer, shortcut or listener goes on, and
   whatever an effect builds it must be able to build again (an editor, from its model). What must go on while hidden
   (news, the link) is in `data/live.tsx`, above the `<Activity>`.
-- `ui/api/studyaid.ts` is its door: `url` builds every address, encoding each value and keeping the shape the journey
-  logs. A failure is an `ApiError`: `message` is for the student (the server answers in their language, so it is shown as
-  it comes) and only `code` is logged.
+- Its screens speak to a platform (`ui/studyaid/platform.ts`), which has two: Nexus's core (`ui/api/studyaid*.ts`, given by
+  `StudyAidView.tsx`) and the browser (`ui/web/studyaid.ts`, given by `ui/web/StudyAid.tsx`). Each entry gives its own once,
+  and no screen asks which it is: what one does not have is absent in it (`openSettings`, `onBreak`), and what depends on the
+  device is asked of the device (its width, `pointer: fine`). What is the same in both is written once above it, in
+  `ui/studyaid/data/`. What only a window has (zoom, its bar, the test MCP, the journey of views) is in `StudyAidView.tsx`.
+- `data/server.ts` is the way to the server: `url` builds every address, encoding each value and keeping the shape the
+  journey logs. A failure is an `ApiError`: `message` is for the student (the server answers in their language, so it is shown
+  as it comes) and only `code` is logged. A platform rejects with `{ code, detail }`, the same codes in both.
+- Whether anything can be asked now is one question, `useConnected` (`data/connection.tsx`): Nexus, a computer itself, always
+  can; the web needs one of the student's there whose Claude works. What records, answers or asks goes inside `Asks`, which
+  turns every control in it off; and the web's `server` sends nothing that changes something meanwhile, but for what
+  `data/client.ts` marks `always`.
 - Nexus is two things to studyAid's server, which know nothing of each other. As a **computer** it takes work
   (`modules/studyaid/worker.rs`): one question always open, each item fetched by its id, done by the module that does it,
   which does not know who asks, and its result returned until the server has it. As a **screen** it starts, follows and stops
@@ -565,3 +574,22 @@ component and reaches every instance.
   artifacts, runs the performance check and only then publishes. It refuses a version already released.
 - NSIS is the only package, per-user install. `src-tauri/installer/migration.nsh` turns off ActivityWatch, the
   TimeLog uploader and Meeting Transcriber once, on the first install.
+
+## Nexus web
+
+- `ui/web/` is Nexus in a browser (RF-75): the shell signs in and mounts studyAid, its first app. The screens are Nexus's own,
+  never copied; `ui/web/screens.ts` says which of them it opens. Built with `vite.web.config.ts` under `/nexus/`, of the same
+  origin as studyAid's API: there is no CORS.
+- `npm run build:web` first checks the types from the web's entry with `@tauri-apps/*` empty (`ui/web/tsconfig.json`): a screen
+  that reaches Tauri, however far down, does not compile. What reaches it is given at the entry: the platform, where a view's
+  last answer is kept (`loadKept`) and where the journey goes (`startJourney`).
+- The session is the shell's (`ui/web/session.ts`, Supabase's `auth-js`): an app gets `token` and knows nothing of how one signs
+  in. It is in `localStorage`, which a script of the page could read, so none runs but the page's own: the CSP is in
+  `ui/web/nginx.conf`. Signing out ends that session alone and loads the page again; in Nexus it ends them all, and says so
+  when Supabase does not answer, to be tried again.
+- Addresses live in memory, as in the window; `ui/web/back.ts` ties them to the browser's history without changing the page's.
+- Small screens: under `max-width: 480px` or `pointer: coarse`, in each screen's own stylesheet. What a finger needs is in the
+  tokens (`--button-height`, `--row-control-height`, `--font-size-box`), so no screen says it again.
+- Its version is a commit's image (`web.yml`): nginx without root, `index.html` never cached and the rest for ever. A page older
+  than the server loads itself again, once a minute at most (`ui/web/reload.ts`). Deployed apart from Nexus, and after
+  studyAid's server.
