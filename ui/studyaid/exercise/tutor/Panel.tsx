@@ -120,7 +120,7 @@ export default function Panel() {
         canSend={active && !busy && (text.trim() !== "" || quotes.length > 0 || !!image)}
         sending={preparing}
         disabled={!active}
-        placeholder={t(closed ? "tutorPanel.placeholderAfterClose" : active || closing ? "tutorPanel.placeholder" : "tutorPanel.placeholderInactive")}
+        placeholder={t(closed ? "tutorPanel.placeholderAfterClose" : detail.chatOpen || closing ? "tutorPanel.placeholder" : "tutorPanel.placeholderInactive")}
         box={boxRef}
         top={
           <>
