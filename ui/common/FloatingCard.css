@@ -1,7 +1,10 @@
-/* The view's own box, which lets everything through but its card. */
+/* The view's own box, which lets everything through but its card, and leaves room to grab the card's edges. Clipped at the
+   view's: nothing of a card ever makes the view scroll. */
 .floating {
   position: absolute;
-  inset: 0;
+  inset: var(--space-2);
+  overflow: clip;
+  overflow-clip-margin: var(--space-2);
   pointer-events: none;
 }
 
@@ -13,12 +16,14 @@
   position: absolute;
   display: flex;
   flex-direction: column;
-  box-sizing: border-box;
-  overflow: hidden;
-  border: var(--border-width) solid var(--color-control-border);
+  /* Its edges are under what it holds, and not under the rest. */
+  z-index: 0;
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  box-shadow: var(--shadow-popup);
+  /* Its border too, which a pointer goes through to the edge. */
+  box-shadow:
+    0 0 0 var(--border-width) var(--color-control-border),
+    var(--shadow-popup);
   transition:
     opacity var(--duration-enter) var(--ease-enter),
     transform var(--duration-enter) var(--ease-enter);
@@ -43,6 +48,7 @@
   align-items: center;
   padding-inline-end: var(--space-1);
   border-block-end: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 
 .floating-title {
@@ -88,32 +94,30 @@
   min-height: 0;
   padding: var(--space-3);
   overflow: auto;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
   scrollbar-color: var(--color-scrollbar) transparent;
 }
 
-/* Two short lines across the corner, as Windows draws its own. */
-.floating-corner {
+/* A strip all round the card, out of it: nothing it holds is covered, its scrollbar neither. */
+.floating-edges {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  width: var(--space-4);
-  height: var(--space-4);
+  z-index: -1;
+  inset: calc(-1 * var(--space-2));
+  display: grid;
+  grid-template: var(--space-6) 1fr var(--space-6) / var(--space-6) 1fr var(--space-6);
+}
+
+.floating-edges > * {
   padding: 0;
   border: none;
-  border-end-end-radius: var(--radius-lg);
-  background: repeating-linear-gradient(
-      135deg,
-      transparent 0 var(--space-1),
-      var(--color-text-faint) var(--space-1) calc(var(--space-1) + var(--border-width))
-    )
-    no-repeat bottom var(--space-1) right var(--space-1) / var(--space-2) var(--space-2);
-  cursor: nwse-resize;
+  border-radius: var(--radius-lg);
+  background: none;
   touch-action: none;
 }
 
 .floating-icon {
   position: absolute;
-  left: 0;
+  left: calc(-1 * var(--space-2));
   padding: var(--space-2);
   border: var(--border-width) solid var(--color-control-border);
   border-inline-start: none;

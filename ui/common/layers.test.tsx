@@ -35,8 +35,9 @@ beforeAll(() => {
       disconnect() {}
     },
   );
-  Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => area.width });
-  Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => area.height });
+  Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => Math.round(area.width) });
+  Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => Math.round(area.height) });
+  HTMLElement.prototype.getBoundingClientRect = () => new DOMRect(0, 0, area.width, area.height);
 });
 afterEach(cleanup);
 
@@ -147,17 +148,33 @@ test("a floating card stays inside its view, moves with the arrows and is where 
 
   resize(500, 300);
   expect(place()).toEqual([0, 0, 500, 300]);
+  // Zoomed, a view measures parts of a pixel: past it by less than one, the page would scroll and jump without end.
+  resize(499.6, 299.6);
+  expect(place()).toEqual([0, 0, 499.6, 299.6]);
   // Its view hidden: nothing to measure.
   resize(0, 0);
   resize(1000, 700);
   expect(place()).toEqual([400, 356, 600, 320]);
+
+  // By its top left corner, the opposite one stays: down to the least, and up to the view's own corner.
+  const [topLeft] = document.querySelectorAll(".floating-edges > *");
+  topLeft.setPointerCapture = () => {};
+  fireEvent.pointerDown(topLeft, { clientX: 400, clientY: 356 });
+  fireEvent.pointerMove(topLeft, { clientX: 2000, clientY: 2000 });
+  expect(place()).toEqual([744, 548, 256, 128]);
+  fireEvent.pointerMove(topLeft, { clientX: -2000, clientY: -2000 });
+  expect(place()).toEqual([0, 0, 1000, 676]);
+  fireEvent.pointerMove(topLeft, { clientX: 400, clientY: 356 });
+  fireEvent.lostPointerCapture(topLeft);
+  fireEvent.keyDown(screen.getByRole("button", { name: i18n.t("common.card.resize") }), { key: "ArrowLeft" });
+  expect(place()).toEqual([400, 356, 584, 320]);
 
   fireEvent.click(screen.getByRole("button", { name: i18n.t("common.card.minimize") }));
   expect(screen.queryByText("2 + 2")).toBeNull();
   expect(document.activeElement).toBe(screen.getByRole("button", { name: i18n.t("common.card.restore", { title: "Calculator" }) }));
   cleanup();
   show();
-  expect(place()).toEqual([400, 356, 600, 320]);
+  expect(place()).toEqual([400, 356, 584, 320]);
 });
 
 test("the shared controls pass axe (RNF-16)", async () => {
