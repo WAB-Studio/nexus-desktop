@@ -34,6 +34,7 @@ use crate::adapters::claude::ClaudeInterpreter;
 use crate::adapters::claude::runner::Runner;
 use crate::adapters::session::Session;
 use crate::adapters::store::SqlCipherStore;
+use crate::adapters::wait;
 use crate::core::background::{BackgroundJobs, JOBS};
 use crate::core::held_notifier::HeldNotifier;
 use crate::modules::meetings::detect::DetectedMeeting;
@@ -212,7 +213,7 @@ pub fn setup<R: Runtime>(app: &App<R>) -> Result<(), Box<dyn std::error::Error>>
     if saved::load(app.handle()).is_some_and(|s| s.expires_at_ms > now_ms())
         && let Some(jobs) = app.try_state::<BackgroundJobs>()
     {
-        *tauri::async_runtime::block_on(jobs.pause_lock()) = true;
+        *wait(jobs.pause_lock()) = true;
     }
     Ok(())
 }

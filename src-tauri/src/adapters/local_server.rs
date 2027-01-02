@@ -6,6 +6,7 @@ use std::process::{Child, Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use super::wait;
 use crate::ports::PortError;
 
 /// One `/health` call: a server that takes the connection and never answers must not hold the start forever.
@@ -80,7 +81,7 @@ impl LocalServer {
                     self.name
                 )));
             }
-            let ready = tauri::async_runtime::block_on(async {
+            let ready = wait(async {
                 reqwest::Client::new()
                     .get(self.url("/health"))
                     .timeout(HEALTH)
@@ -97,5 +98,27 @@ impl LocalServer {
             "{} did not start in time",
             self.name
         )))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::process::Command;
+    use std::time::Duration;
+
+    use super::LocalServer;
+
+    /// As a command that isn't async does (RF-35): it used to panic, which closes the installed Nexus.
+    #[test]
+    fn a_server_is_waited_for_on_a_thread_of_the_runtime() {
+        let script = std::env::temp_dir().join("nexus-local-server.cjs");
+        let serve = r#"require("node:http").createServer((_, answer) => answer.end()).listen(process.argv.at(-1), "127.0.0.1");"#;
+        std::fs::write(&script, serve).unwrap();
+        let mut command = Command::new("node");
+        command.arg(&script);
+        let mut server = LocalServer::start("node", command).unwrap();
+        let ready =
+            tauri::async_runtime::spawn(async move { server.wait_ready(Duration::from_secs(20)) });
+        tauri::async_runtime::block_on(ready).unwrap().unwrap();
     }
 }

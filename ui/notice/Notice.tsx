@@ -3,6 +3,7 @@ import { lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { closeNotice, notice, runNoticeAction } from "../api/notice";
 import { Icon } from "../common/Icon";
+import { Updating } from "./Updating";
 import "./notice.css";
 
 const Peek = lazy(() => import("./Peek"));
@@ -12,6 +13,7 @@ const Peek = lazy(() => import("./Peek"));
 export function Notice() {
   const { t } = useTranslation();
   if (!notice) return null;
+  if ("progress" in notice) return <Updating title={notice.title} />;
   const { title, body, action, peek } = notice;
   if (peek)
     return (

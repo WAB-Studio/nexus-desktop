@@ -2,7 +2,7 @@
   "name": "Nexus",
   "open": "Open Nexus",
   "quit": "Quit",
-  "updateAfterMeeting": "Update to {{version}} after the meeting",
-  "updateAfterStudy": "Update to {{version}} when studyAid finishes",
+  "updateAfter": "Update to {{version}} when what is under way ends",
+  "updating": "Updating Nexus to {{version}}…",
   "update": "Update to {{version}}"
 }

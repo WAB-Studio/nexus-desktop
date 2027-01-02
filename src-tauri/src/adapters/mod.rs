@@ -33,3 +33,10 @@ pub mod wake_store;
 pub mod whisper;
 #[cfg(windows)]
 pub mod windows;
+
+/// Waits for `future` from code that isn't async, on any thread. `block_on` by itself panics on one of the runtime's,
+/// where a synchronous command runs, and a panic closes Nexus: so nothing else calls it (`clippy.toml`).
+#[allow(clippy::disallowed_methods)]
+pub fn wait<F: Future>(future: F) -> F::Output {
+    tokio::task::block_in_place(|| tauri::async_runtime::block_on(future))
+}

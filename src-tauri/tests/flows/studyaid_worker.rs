@@ -17,7 +17,6 @@ use nexus_lib::adapters::claude::runner::Runner;
 use nexus_lib::core::background::{BackgroundJobs, Job, JobState};
 use nexus_lib::modules::studyaid::worker::{Cut, FlowInfo, Worker, cut_by_quitting};
 use nexus_lib::ports::SecretStore;
-use nexus_lib::updater::waits_for;
 use serde_json::{Value, json};
 use tauri::async_runtime::block_on;
 use tokio::sync::{Notify, watch};
@@ -377,14 +376,10 @@ fn a_process_that_dies_fails_its_tasks_and_the_next_one_has_another() {
 fn a_server_that_is_down_is_asked_again_and_leaving_is_said() {
     block_on(async {
         let set = set().await;
-        set.server
-            .down
-            .store(true, Ordering::SeqCst);
+        set.server.down.store(true, Ordering::SeqCst);
         let state = || set.jobs.status(Job::Studyaid, 0).state;
         until("it fails", || state() == JobState::Failing).await;
-        set.server
-            .down
-            .store(false, Ordering::SeqCst);
+        set.server.down.store(false, Ordering::SeqCst);
         // Retry now, of the Sync view.
         assert!(set.jobs.retry_and_wait(Job::Studyaid).await);
         until("it is well", || state() == JobState::Ok).await;
@@ -399,7 +394,7 @@ fn a_server_that_is_down_is_asked_again_and_leaving_is_said() {
 }
 
 #[test]
-fn quitting_asks_and_an_update_waits_only_for_what_would_be_lost() {
+fn quitting_asks_only_for_what_would_be_lost() {
     let flow = |name: &str, background: bool| FlowInfo {
         flow: name.into(),
         background,
@@ -410,16 +405,4 @@ fn quitting_asks_and_an_update_waits_only_for_what_would_be_lost() {
     assert_eq!(cut_by_quitting(&[flow("close", false)]), Some(Cut::Close));
     let both = [flow("revision", false), flow("submission", false)];
     assert_eq!(cut_by_quitting(&both), Some(Cut::Submission));
-
-    let (now, days) = (Duration::ZERO, Duration::from_secs(48 * 60 * 60));
-    assert!(!waits_for(&[], now));
-    assert!(waits_for(&others, now) && waits_for(&others[1..], now));
-    assert!(
-        waits_for(&others, days),
-        "what the student asked for is never cut"
-    );
-    assert!(
-        !waits_for(&others[1..], days),
-        "pending work does not put it off for ever"
-    );
 }

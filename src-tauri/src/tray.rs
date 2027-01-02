@@ -9,7 +9,6 @@ use tauri::{App, AppHandle, Manager, Runtime, Wry};
 use crate::core::notifications::Mute;
 use crate::i18n::text;
 use crate::notifications::MuteFor;
-use crate::updater::Waits;
 use crate::{bar, main_window, modules, notifications, settings, tray_menu, updater};
 
 const ID: &str = "nexus";
@@ -115,7 +114,6 @@ pub fn act(app: &AppHandle, id: &str) {
 
 /// What the redesign's menu needs from the tray's state.
 pub struct MenuState {
-    pub recording: bool,
     pub muted: bool,
     pub lines: Vec<String>,
 }
@@ -126,7 +124,6 @@ pub fn menu_state(app: &AppHandle) -> MenuState {
     let lines = app.state::<StatusLines>();
     let lines = lines.0.lock().unwrap_or_else(PoisonError::into_inner);
     MenuState {
-        recording: badge.recording.is_some(),
         muted: badge.muted.is_some(),
         lines: lines.iter().filter_map(|line| line.text().ok()).collect(),
     }
@@ -229,19 +226,19 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         true,
         None::<&str>,
     )?)?;
-    if let Some((version, waits)) = updater::pending(app, recording) {
-        // RF-28, RF-34: one that waits says for what and can't be clicked.
+    if let Some(version) = updater::ready(app) {
+        // One that waits for what is under way can't be clicked.
+        let waits = updater::under_way(app).is_some();
         let key = match waits {
-            Some(Waits::Meeting) => "app.updateAfterMeeting",
-            Some(Waits::Study) => "app.updateAfterStudy",
-            None => "app.update",
+            true => "app.updateAfter",
+            false => "app.update",
         };
         let label = text(key).replace("{{version}}", &version);
         menu.append(&MenuItem::with_id(
             app,
             UPDATE,
             label,
-            waits.is_none(),
+            !waits,
             None::<&str>,
         )?)?;
     }

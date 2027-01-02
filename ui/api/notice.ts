@@ -1,5 +1,5 @@
 // The notice on another screen (RF-69) or the capybara at the end of a break (RF-34), both `other_screen.rs`: what it shows comes with the page, set by the core.
-import { emit } from "@tauri-apps/api/event";
+import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
 export interface NoticeView {
@@ -11,7 +11,17 @@ export interface NoticeView {
   peek: { label: string; action: string } | null;
 }
 
-export const notice = (window as unknown as { __NEXUS_NOTICE__?: NoticeView }).__NEXUS_NOTICE__ ?? null;
+/** Nexus is updating before it opens (`updater.rs`). */
+export interface UpdatingView {
+  title: string;
+  progress: true;
+}
+
+/** The percent downloaded. */
+export const onUpdateProgress = (handler: (percent: number) => void) =>
+  listen<number>("update-progress", (event) => handler(event.payload));
+
+export const notice = (window as unknown as { __NEXUS_NOTICE__?: NoticeView | UpdatingView }).__NEXUS_NOTICE__ ?? null;
 
 export const closeNotice = () => getCurrentWindow().destroy();
 

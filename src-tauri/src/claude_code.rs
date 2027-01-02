@@ -1,5 +1,5 @@
 //! Keeps the PC's Claude Code up to date (RF-40), which only updates itself while it is open in a terminal: once
-//! Nexus has looked for its own update and every day, never while a meeting records or studyAid's agents work.
+//! Nexus has looked for its own update and every day, never while something is under way.
 //! A dev build does it only when asked.
 
 use std::sync::Mutex;
@@ -10,10 +10,9 @@ use tauri::{App, AppHandle, Emitter, Manager};
 
 use crate::adapters::claude::ClaudeInterpreter;
 use crate::adapters::claude::code::{self, Code, Model};
-use crate::modules::studyaid::worker;
 use crate::settings::{self, SettingsState};
 use crate::testing::TestMcp;
-use crate::updater::{self, UpdateError, recording};
+use crate::updater::{self, UpdateError};
 
 /// `ClaudeCode`, whenever it changes.
 const CHANGED: &str = "claude-code-changed";
@@ -30,7 +29,7 @@ pub struct ClaudeCode {
     /// `None` until it answers.
     version: Option<String>,
     models: Vec<Model>,
-    updating: bool,
+    pub(crate) updating: bool,
     /// The last update didn't work; the installed version goes on.
     failed: bool,
 }
@@ -50,12 +49,12 @@ pub fn setup(app: &App) {
     let app = app.handle().clone();
     tauri::async_runtime::spawn(async move {
         // Nexus's own goes first: its install restarts Nexus, which would cut this one.
-        updater::looked(&app).await;
+        updater::settled(&app).await;
         let mut last: Option<(Instant, bool)> = None;
         loop {
             let on = settings::consented(&app) && automatic(&app);
             let ago = last.map(|(at, worked)| (at.elapsed(), worked));
-            if due(on, busy(&app).is_some(), ago) {
+            if due(on, updater::under_way(&app).is_some(), ago) {
                 // It is logged and shown where it fails.
                 let worked = update(&app).await.is_ok();
                 last = Some((Instant::now(), worked));
@@ -75,22 +74,6 @@ pub fn automatic(app: &AppHandle) -> bool {
 pub fn due(on: bool, busy: bool, last: Option<(Duration, bool)>) -> bool {
     let wait = |worked| if worked { EVERY } else { FAILED_RETRY };
     on && !busy && last.is_none_or(|(ago, worked)| ago >= wait(worked))
-}
-
-/// What an update waits for.
-fn busy(app: &AppHandle) -> Option<UpdateError> {
-    if recording(app) {
-        Some(UpdateError::Recording)
-    } else if !worker::under_way(app).is_empty() {
-        Some(UpdateError::Studying)
-    } else {
-        None
-    }
-}
-
-/// Nexus's own install waits for it: the restart would cut it.
-pub(crate) fn updating(app: &AppHandle) -> bool {
-    now(app).updating
 }
 
 pub fn now(app: &AppHandle) -> ClaudeCode {
@@ -126,7 +109,7 @@ pub async fn update(app: &AppHandle) -> Result<(), UpdateError> {
     if app.state::<TestMcp>().testing() {
         return Ok(());
     }
-    if let Some(busy) = busy(app) {
+    if let Some(busy) = updater::under_way(app) {
         return Err(busy);
     }
     let mut already = false;
@@ -134,7 +117,7 @@ pub async fn update(app: &AppHandle) -> Result<(), UpdateError> {
         already = std::mem::replace(&mut known.updating, true);
     });
     if already {
-        return Err(UpdateError::Installing);
+        return Err(UpdateError::Busy);
     }
     log::info!("Claude Code: updating");
     let updated = app.state::<ClaudeInterpreter>().update_code().await;

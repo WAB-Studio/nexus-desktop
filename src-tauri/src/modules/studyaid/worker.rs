@@ -17,12 +17,13 @@ use tokio::time::{Instant, sleep, timeout};
 use uuid::Uuid;
 
 use super::{draw, runtime};
-use crate::adapters::claude::runner::{Callback, Runner, Said, result, stopped};
+use crate::adapters::claude::runner::{Callback, NOBODY, Runner, Said, result, stopped};
 use crate::adapters::studyaid::proxy::{Draw, Proxy};
 use crate::adapters::studyaid::{Backend, StudyAidError, Verb};
 use crate::adapters::windows::pc;
 use crate::core::background::{BackgroundJobs, Job};
 use crate::ports::SecretStore;
+use crate::{adapters, updater};
 
 /// The server's `COMPUTER_HEADER`.
 const COMPUTER_HEADER: &str = "x-studyaid-computer";
@@ -81,6 +82,9 @@ pub struct Worker {
     /// Whose Claude this is (`ClaudeOf`), and when it was read.
     claude: Turn<Option<(String, Instant)>>,
     flows: watch::Sender<Vec<FlowInfo>>,
+    /// This start's update may still close Nexus (`updater::settled`): the server is told that nobody is signed in to
+    /// Claude, and starts nothing by itself. What the student asks for is done.
+    may_close: AtomicBool,
     /// Nexus is quitting: no more questions.
     leaving: AtomicBool,
 }
@@ -99,6 +103,12 @@ pub fn setup(app: &App) {
         app.state::<Arc<dyn SecretStore>>().inner().clone(),
     ));
     app.manage(worker.clone());
+    worker.may_close.store(true, Ordering::SeqCst);
+    let (handle, starting) = (app.handle().clone(), worker.clone());
+    tauri::async_runtime::spawn(async move {
+        updater::settled(&handle).await;
+        starting.may_close.store(false, Ordering::SeqCst);
+    });
     let (handle, mut flows) = (app.handle().clone(), worker.flows.subscribe());
     tauri::async_runtime::spawn(async move {
         while flows.changed().await.is_ok() {
@@ -150,6 +160,7 @@ impl Worker {
             in_hand: Mutex::default(),
             claude: Turn::default(),
             flows: watch::Sender::default(),
+            may_close: AtomicBool::new(false),
             leaving: AtomicBool::new(false),
         }
     }
@@ -252,7 +263,10 @@ impl Worker {
     }
 
     async fn take(&self) -> Result<Taken, StudyAidError> {
-        let claude = self.whose(KNOWN).await;
+        let claude = match self.may_close.load(Ordering::SeqCst) {
+            true => NOBODY.into(),
+            false => self.whose(KNOWN).await,
+        };
         // Always later than the one before, though the clock goes back.
         let now = chrono::Utc::now().timestamp_millis();
         let asked = now.max(self.asked.load(Ordering::SeqCst) + 1);
@@ -508,6 +522,6 @@ pub fn say_goodbye(app: &AppHandle) {
     if runtime::ready(app)
         && let Some(worker) = app.try_state::<Arc<Worker>>()
     {
-        tauri::async_runtime::block_on(worker.leave());
+        adapters::wait(worker.leave());
     }
 }

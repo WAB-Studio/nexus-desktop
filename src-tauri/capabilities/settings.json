@@ -55,6 +55,7 @@
         "allow-delete-data",
         "allow-check-update",
         "allow-install-update",
+        "allow-update-ready",
         "allow-notification-settings",
         "allow-set-notification-kind",
         "core:event:allow-listen",

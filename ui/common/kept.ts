@@ -12,7 +12,7 @@ export interface KeptStore {
 }
 
 const PREFIX = "kept:";
-// Writes to the store are gathered: a list read every few seconds isn't written every time.
+// Writes to the store are gathered, and never put off: who writes without a pause loses a second at most.
 const WRITE_MS = 1_000;
 
 let store: KeptStore | undefined;
@@ -44,16 +44,19 @@ export function keep(key: string, value: unknown) {
   keys.add(key);
   remember(PREFIX + key, JSON.stringify(value));
   unwritten.set(key, value);
-  window.clearTimeout(timer);
-  timer = window.setTimeout(() => {
-    for (const [key, value] of unwritten) store?.write(key, value).catch(() => {});
-    unwritten.clear();
-  }, WRITE_MS);
+  timer ??= window.setTimeout(write, WRITE_MS);
 }
+
+function write() {
+  window.clearTimeout(timer);
+  timer = undefined;
+  for (const [key, value] of unwritten) store?.write(key, value).catch(() => {});
+  unwritten.clear();
+}
+window.addEventListener("pagehide", write);
 
 /** On sign-out. */
 export function forgetKept() {
-  window.clearTimeout(timer);
   unwritten.clear();
   for (const key of keys) remember(PREFIX + key, null);
   fromStore = {};

@@ -28,12 +28,12 @@ pub async fn studyaid_stop_recording(
 }
 
 /// The text heard; the recording is dropped. After a `transcription` failure, again: it is still here.
-#[tauri::command(async)]
-pub fn studyaid_stop_dictation(
-    voice: State<Voice>,
+#[tauri::command]
+pub async fn studyaid_stop_dictation(
+    app: AppHandle,
     language: String,
 ) -> Result<String, VoiceError> {
-    voice.listening.stop(&language)
+    listening::write_down(&app, language).await
 }
 
 /// `request`: what the server answers with something to say.
