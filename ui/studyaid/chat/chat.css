@@ -1,5 +1,7 @@
 /* A chat with an agent: its messages scroll between what is above and the box. */
+/* What is only for screen readers stays in it: it is out of the flow, and made the page behind scroll past its end. */
 .study-chat-log {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow: hidden auto;
