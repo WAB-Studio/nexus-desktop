@@ -178,7 +178,6 @@ export interface Platform {
   recordings: Recordings;
   /** Of a client that is a computer: what it can already do, as what any other can, the server says (`Status.can`). */
   standing?: Standing;
-  openLink(url: string): void;
   /** Where the person mends what only they can. Absent, the screen only says it. */
   openSettings?(section: "account" | "system" | "voice"): void;
   /** Someone else says the end of a break; `null`: the student went on. */

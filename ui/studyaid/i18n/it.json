@@ -118,7 +118,10 @@
       "voice": {
         "coming": "Scaricamento della voce…",
         "failed": "Non è stato possibile scaricare la voce.",
-        "none": "studyAid non ha una voce per questa lingua."
+        "none": "studyAid non ha una voce per questa lingua.",
+        "kept": "Quello che hai detto è salvato, ma non ancora trascritto.",
+        "unsent": "Quello che hai detto è salvato qui, ma non è arrivato al server: {{error}}",
+        "denied": "Il microfono non è consentito: consentilo nelle impostazioni di privacy di Windows o del browser."
       },
       "notSent": "Non è stato inviato nulla. Puoi inviarlo di nuovo.",
       "manualAgain": "studyAid riprova da solo domani, o quando chiudi un esercizio del corso.",

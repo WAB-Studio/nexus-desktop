@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { RecordingCredit } from "studyaid-client/bank";
 import { Button } from "../../common/Button";
-import { platform } from "../platform";
+import { openLink } from "../../common/links";
 import "./Credit.css";
 
 /** Whom to thank for a recording, in small print by what it says. Nothing without one. */
@@ -12,7 +12,7 @@ export function Credit({ credit }: { credit: RecordingCredit | null | undefined 
   return (
     <small className="credit">
       {t("credit.by", { speaker })} · {licence ?? t("credit.noLicence")} ·{" "}
-      <Button className="link" title={url} onClick={() => platform.openLink(url)}>
+      <Button className="link" title={url} onClick={() => openLink(url)}>
         {t("credit.source")}
       </Button>
     </small>

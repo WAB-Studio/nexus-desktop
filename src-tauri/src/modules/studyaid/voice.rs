@@ -92,12 +92,7 @@ pub fn setup(app: &App, ears: Arc<dyn Listener>, microphone: Microphone) -> taur
 }
 
 impl Voice {
-    pub fn new(
-        ears: Arc<dyn Listener>,
-        microphone: Microphone,
-        piper: Piper,
-        qwen: Qwen,
-    ) -> Self {
+    pub fn new(ears: Arc<dyn Listener>, microphone: Microphone, piper: Piper, qwen: Qwen) -> Self {
         Self {
             microphone: Open::new(microphone),
             qwen: Arc::new(qwen),
@@ -134,9 +129,7 @@ impl Voice {
                 // Closed with this.
                 let (_wanted, mut unwanted) = watch::channel(());
                 let qwen = self.qwen.clone();
-                let say = move || {
-                    said(&sounds, |turns| qwen.say(turns, &mut cut, &mut unwanted))
-                };
+                let say = move || said(&sounds, |turns| qwen.say(turns, &mut cut, &mut unwanted));
                 blocking(say).await
             }
         }
@@ -153,7 +146,8 @@ impl Voice {
     pub async fn hear(&self, block: Hear) -> Result<Heard, PortError> {
         let ears = self.ears.clone();
         let hear = move || {
-            let samples = samples_of(&block.audio).ok_or_else(|| PortError::Failed("not a block".into()))?;
+            let samples =
+                samples_of(&block.audio).ok_or_else(|| PortError::Failed("not a block".into()))?;
             ears.words(&samples, &block.language, block.prompt.as_deref())
         };
         blocking(hear).await

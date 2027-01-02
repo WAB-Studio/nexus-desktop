@@ -5,7 +5,6 @@ import { useEffect } from "react";
 import { qwenVoicesOf } from "studyaid-client/qwen-voices";
 import { voicesOf } from "studyaid-client/voices";
 import { api } from "../data/client";
-import { follow } from "../data/follow";
 import { useStatus } from "../data/status";
 import { platform, type Coming } from "../platform";
 
@@ -15,12 +14,12 @@ const KEY = ["coming"];
 export function useComingNews() {
   const queries = useQueryClient();
   useEffect(() => {
-    const { standing } = platform;
-    return standing && follow(standing.now, standing.onChange, (coming) => queries.setQueryData(KEY, coming));
+    const listening = platform.standing?.onChange((coming) => queries.setQueryData(KEY, coming));
+    return () => void listening?.then((stop) => stop());
   }, [queries]);
 }
 
-const useComing = () => useQuery<Coming>({ queryKey: KEY, enabled: false }).data;
+const useComing = () => useQuery<Coming>({ queryKey: KEY, queryFn: () => platform.standing!.now(), enabled: !!platform.standing }).data;
 const useCan = () => useStatus().data?.can;
 
 /** Whether what the student says can be written down. `undefined` while it is not known, as with no computer there. */

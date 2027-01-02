@@ -3,14 +3,17 @@
 import { EventSourceParserStream } from "eventsource-parser/stream";
 import type { NewsEvent } from "studyaid-client/news";
 import { CLIENT_HEADER, CONTRACT_VERSION, type ErrorAnswer } from "studyaid-client/protocol";
-import type { Failure, Method, Server } from "../studyaid/platform";
+import type { Failure, Method, Server, Url } from "../studyaid/platform";
 import { webNews } from "./news";
 import { loadNewVersion } from "./reload";
 import type { Session } from "./session";
 
 /** A whole answer; what is sent is given longer, for a connection of 100 kB a second. */
 const WHOLE_MS = 60_000;
+/** One that waits for a computer. */
+const HELD_MS = 10 * 60_000;
 const SLOW_BYTES_A_MS = 100;
+const within = (size: number, ms = WHOLE_MS) => AbortSignal.timeout(ms + Math.ceil(size / SLOW_BYTES_A_MS));
 /** The server says `ping` every 15 s: past this the connection is dead though no error came. */
 const SILENCE_MS = 60_000;
 /** The sounds and images that stay to be played or drawn again: of the ones before, the page lets go. */
@@ -38,11 +41,11 @@ async function refusal(response: Response): Promise<Failure> {
   return answer?.error && told ? { code: "refused", detail: { status, message: answer.error } } : { code: "failed" };
 }
 
-export function webServer({ token }: Session): { server: Server; hold: (on: boolean) => void } {
+export function webServer({ token }: Session) {
   let held = true;
 
   /** Its answer once it was accepted. After a 401 the session is renewed and it is sent once more. */
-  async function open(method: Method, path: string, body: string | undefined, signal: AbortSignal): Promise<Response> {
+  async function open(method: Method, path: string, body: string | Uint8Array<ArrayBuffer> | undefined, signal: AbortSignal): Promise<Response> {
     const ask = (token: string) =>
       fetch(path, {
         method,
@@ -53,7 +56,7 @@ export function webServer({ token }: Session): { server: Server; hold: (on: bool
         headers: {
           authorization: `Bearer ${token}`,
           [CLIENT_HEADER]: String(CONTRACT_VERSION),
-          ...(body !== undefined && { "content-type": "application/json" }),
+          ...(typeof body === "string" && { "content-type": "application/json" }),
         },
       }).catch(lost);
     const first = await token();
@@ -90,10 +93,10 @@ export function webServer({ token }: Session): { server: Server; hold: (on: bool
     }
   }
 
-  const request: Server["request"] = async (method, { path }, body, { always } = {}) => {
+  const request: Server["request"] = async (method, { path }, body, { always, held: waits } = {}) => {
     if (held && method !== "GET" && !always) fail("held");
     const text = body === undefined ? undefined : JSON.stringify(body);
-    const limit = AbortSignal.timeout(WHOLE_MS + Math.ceil((text?.length ?? 0) / SLOW_BYTES_A_MS));
+    const limit = within(text?.length ?? 0, waits ? HELD_MS : WHOLE_MS);
     const answer = await (await open(method, path, text, limit)).text().catch(lost);
     try {
       return answer ? JSON.parse(answer) : null;
@@ -110,7 +113,9 @@ export function webServer({ token }: Session): { server: Server; hold: (on: bool
 
   const shown: string[] = [];
   return {
-    hold: (on) => void (held = on),
+    hold: (on: boolean) => void (held = on),
+    /** A file, also while it is held: it asks no computer for anything. */
+    put: ({ path }: Url, file: Uint8Array<ArrayBuffer>) => open("PUT", path, file, within(file.length)),
     server: {
       ...news,
       request,
@@ -125,6 +130,6 @@ export function webServer({ token }: Session): { server: Server; hold: (on: bool
         if (shown.push(src) > MEDIA_KEPT) URL.revokeObjectURL(shown.shift()!);
         return src;
       },
-    },
+    } satisfies Server as Server,
   };
 }

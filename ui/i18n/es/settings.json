@@ -237,6 +237,17 @@
     "chooseFailed": "No se pudo cambiar la voz. Vuelve a intentarlo.",
     "removeFailed": "No se pudo quitar Qwen. Vuelve a intentarlo en un momento."
   },
+  "lending": {
+    "title": "PC prestados para la voz",
+    "lend": "Prestar este PC",
+    "code": "Código de otra persona",
+    "borrow": "Usar",
+    "until": "Hasta las {{time}}",
+    "lent": "{{computer}}, prestado a {{person}}",
+    "borrowed": "{{computer}}, prestado por {{person}}",
+    "end": "Terminar",
+    "endOne": "Dejar de compartir {{computer}} con {{person}}"
+  },
   "gpu": {
     "title": "Tarjeta gráfica",
     "use": "Usar la tarjeta gráfica (descarga ~{{size}} MB)",

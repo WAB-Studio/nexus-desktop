@@ -4,6 +4,7 @@ import { Outlet, useLocation, useMatches, useNavigate, type NavigateFunction } f
 import { Toaster } from "sonner";
 import { Button } from "../common/Button";
 import { inEditor } from "../common/code/inEditor";
+import { openLink } from "../common/links";
 import { usePhone } from "../common/usePhone";
 import { Opening, Waiting } from "../common/Opening";
 import { Skeleton } from "../common/Skeleton";
@@ -17,7 +18,6 @@ import { Foot, Header } from "./Header";
 import { useLanguage } from "./i18n";
 import { LinkGate } from "./LinkGate";
 import { NewsAlerts } from "./notifications/NewsAlerts";
-import { platform } from "./platform";
 import type { Screen } from "./routes";
 import { Unanswered } from "./Unanswered";
 
@@ -129,14 +129,14 @@ export function NotFound() {
 }
 
 /** Every link of the module, whatever drew it and however it is pressed: the page is never left, and what is
- * outside opens where the platform says. The router's own have already moved by now. */
+ * outside opens in the default browser. The router's own have already moved by now. */
 function followLink(event: Click, navigate: NavigateFunction) {
   const href = (event.target as Element).closest("a[href]")?.getAttribute("href");
   // `#…` stays: the page scrolls to it. Button 2 is the right one.
   if (!href || href.startsWith("#") || event.defaultPrevented || event.button === 2) return;
   event.preventDefault();
   if (href.startsWith("/")) void navigate(href);
-  else platform.openLink(href);
+  else openLink(href);
 }
 
 /** Alt+← and Alt+→, and the mouse's side buttons, as in a browser. */

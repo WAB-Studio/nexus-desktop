@@ -15,8 +15,8 @@ use crate::adapters::wait;
 use crate::adapters::whisper::model::{self, WhisperModel};
 use crate::adapters::whisper::pack;
 use crate::adapters::whisper::server::ServerStt;
-use crate::ports::PortError;
 use crate::modules::studyaid;
+use crate::ports::PortError;
 use crate::ports::speech::Listener;
 use crate::settings::SettingsState;
 

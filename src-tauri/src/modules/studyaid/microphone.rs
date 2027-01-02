@@ -66,7 +66,11 @@ impl Open {
         let tap = Box::new(move |read: &[i16]| {
             // Only the first one is waited for.
             let _ = opened.send(());
-            (taker.0)(read.iter().flat_map(|sample| sample.to_le_bytes()).collect());
+            (taker.0)(
+                read.iter()
+                    .flat_map(|sample| sample.to_le_bytes())
+                    .collect(),
+            );
         });
         let recorder = self.microphone.record(0, tap);
         let recorder = recorder.ok_or(MicrophoneError::MicrophoneInUse)?;

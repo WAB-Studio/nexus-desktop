@@ -6,7 +6,6 @@ import type { NewsEvent } from "studyaid-client/news";
 import { openSettings } from "../settings/sections";
 import type { Failure, Link, Manner, Platform, Server, Url } from "../studyaid/platform";
 import { invoke } from "./invoke";
-import { openLink } from "./links";
 import { tellBreak } from "./studyaidRest";
 import { saving } from "./studyaidSaves";
 import { microphone, recordings, standing } from "./studyaidVoice";
@@ -55,7 +54,6 @@ export const core = {
   microphone,
   recordings,
   standing,
-  openLink: (url) => void openLink(url).catch(() => {}),
   openSettings,
   onBreak: tellBreak,
 } satisfies Platform;

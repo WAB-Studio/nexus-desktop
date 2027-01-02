@@ -53,6 +53,7 @@ function open(queue: DueCard[], { lost = 0, address = "/review" } = {}) {
       const { method, path, body } = (args as { request: { method: string; path: string; body: unknown } }).request;
       if (path === "/api/cards/due") return { cards: [...queue], due: queue.length, minutes: 1 };
       if (method === "GET") return [];
+      if (path === "/api/work/prepare") return null;
       sent.push([path, body]);
       if (lost-- > 0) throw { code: "unreachable" };
       if (path.endsWith("/restore")) queue.push(...removed.splice(0));
@@ -157,14 +158,14 @@ test("the capybara puts the last card away only when some was reviewed", async (
   const last = () => screen.queryByRole("img", { name: /last card/ });
   open([card("bank")]);
   await pick("Remove card");
-  await screen.findByText("All done for today.");
+  await screen.findByText("You're up to date.");
   expect(last()).toBeNull();
   cleanup();
   queryClient.clear();
   open([card("tree")]);
   fireEvent.click(await screen.findByRole("button", { name: "Show answer" }));
   fireEvent.click(await screen.findByRole("button", { name: "Good" }));
-  await screen.findByText("All done for today.");
+  await screen.findByText("You're up to date.");
   expect(last()).toBeTruthy();
 });
 
@@ -213,7 +214,7 @@ test("a wrong card goes from its menu, and comes back with another", async () =>
   const { sent } = open([card("bank")]);
   fireEvent.click(await screen.findByRole("button", { name: "Show answer" }));
   await pick(/is wrong/);
-  await screen.findByText("All done for today.");
+  await screen.findByText("You're up to date.");
   fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
   await screen.findByRole("heading", { name: "bank" });
   expect(sent.map((sent) => (sent as unknown[])[0])).toEqual(["/api/cards/bank?wrong=1", "/api/cards/bank/restore"]);

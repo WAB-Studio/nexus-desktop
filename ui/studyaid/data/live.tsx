@@ -110,6 +110,8 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       if (news.event === "ping") return;
       if (news.event === "flows_changed") return void queries.setQueryData(keys.flows, news.data.flows);
       if (news.event === "limit_changed" || news.event === "computer_changed") return void queries.invalidateQueries({ queryKey: keys.status });
+      // Its box takes it (useMicrophone.ts).
+      if (news.event === "recording_heard") return;
       if (news.event === "card_translated" || news.event === "cards_added") return void queries.invalidateQueries({ queryKey: keys.cardsDue });
       const { data } = news;
       if (!TRANSIENT.has(data.type)) setItems((items) => merge(items, [data]));

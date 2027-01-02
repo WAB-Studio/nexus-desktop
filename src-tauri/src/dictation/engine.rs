@@ -48,10 +48,7 @@ impl Engine {
         self.gpu.lock().unwrap().take();
     }
 
-    fn run<T>(
-        &self,
-        task: impl Fn(&dyn Listener) -> Result<T, PortError>,
-    ) -> Result<T, PortError> {
+    fn run<T>(&self, task: impl Fn(&dyn Listener) -> Result<T, PortError>) -> Result<T, PortError> {
         if let Some(gpu) = self.gpu() {
             match task(&*gpu) {
                 Ok(result) => return Ok(result),
@@ -126,7 +123,9 @@ mod tests {
         assert!(engine.hearing().is_some_and(|with| with.card));
 
         // Over silence nothing is asked of a model.
-        let hum: Vec<f32> = (0..32_000).map(|at| (at as f32 * 0.09).sin() * if at < 16_000 { 0.0 } else { 0.3 }).collect();
+        let hum: Vec<f32> = (0..32_000)
+            .map(|at| (at as f32 * 0.09).sin() * if at < 16_000 { 0.0 } else { 0.3 })
+            .collect();
         let heard = engine.words(&hum, "es-ES", None);
 
         assert_eq!(heard.unwrap().model, "small");

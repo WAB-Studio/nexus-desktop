@@ -335,7 +335,8 @@ fn a_recording_is_heard_and_what_this_pc_cannot_say_it_tells() {
             .item("ready", json!({ "kind": "prepare", "what": "hear" }));
         set.server.tell(&["heard", "said", "ready"], &[]);
 
-        let words = json!([{ "word": "I", "probability": 0.75 }, { "word": " goed", "probability": 0.5 }]);
+        let words =
+            json!([{ "word": "I", "probability": 0.75 }, { "word": " goed", "probability": 0.5 }]);
         let heard = json!({ "model": "small", "words": words, "pauses": 1, "speech": { "from": 0.0, "to": 0.5 } });
         assert_eq!(
             set.result("heard").await,
@@ -348,7 +349,8 @@ fn a_recording_is_heard_and_what_this_pc_cannot_say_it_tells() {
         assert_eq!(set.result("ready").await, json!({ "kind": "prepare" }));
         // Whose Claude this is matters only to an agent.
         assert_eq!(set.server.asked("fetch heard"), [json!({})]);
-        let can = json!({ "qwen": null, "piper": [], "whisper": { "model": "small", "card": false } });
+        let can =
+            json!({ "qwen": null, "piper": [], "whisper": { "model": "small", "card": false } });
         assert!(set.server.asked("take").iter().all(|q| q["can"] == can));
         // The same voices, told at each answer, are fetched once.
         assert!(set.server.asked("take").len() > 1);

@@ -237,6 +237,17 @@
     "chooseFailed": "The voice couldn't be changed. Try again.",
     "removeFailed": "Qwen couldn't be removed. Try again in a moment."
   },
+  "lending": {
+    "title": "PCs lent for the voice",
+    "lend": "Lend this PC",
+    "code": "Another person's code",
+    "borrow": "Borrow",
+    "until": "Until {{time}}",
+    "lent": "{{computer}}, lent to {{person}}",
+    "borrowed": "{{computer}}, lent by {{person}}",
+    "end": "End",
+    "endOne": "Stop sharing {{computer}} with {{person}}"
+  },
   "gpu": {
     "title": "Graphics card",
     "use": "Use the graphics card (~{{size}} MB download)",

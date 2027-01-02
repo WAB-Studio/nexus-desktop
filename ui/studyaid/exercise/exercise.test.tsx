@@ -52,6 +52,7 @@ const DETAIL: ExerciseDetail = {
     status: "in_progress",
   },
   view: ["start-here", "work", "solution"],
+  desk: false,
   screen: { work: "work.json", canvasPieces: null, calculator: [], conversation: false, tips: [] },
   submission: { state: "none", parts: [] },
   targetLanguage: null,

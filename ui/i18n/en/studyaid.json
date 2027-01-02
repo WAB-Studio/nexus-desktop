@@ -53,7 +53,10 @@
     "voice": {
       "coming": "Downloading the voice…",
       "failed": "The voice couldn't be downloaded.",
-      "none": "studyAid has no voice for this language."
+      "none": "studyAid has no voice for this language.",
+      "kept": "What you said is saved, and not written down yet.",
+      "unsent": "What you said is saved here, but it did not reach the server: {{error}}",
+      "denied": "The microphone is not allowed: allow it in the privacy settings of Windows or of the browser."
     },
     "notSent": "Nothing was submitted. You can submit it again.",
     "manualAgain": "studyAid tries again by itself tomorrow, or when you close an exercise of the course.",

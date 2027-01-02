@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { openLink } from "../api/links";
+import { openLink } from "../common/links";
 import { Disclosure } from "../common/Disclosure";
 
 export interface Credited {
@@ -25,7 +25,7 @@ export function Credits({ of }: { of: readonly Credited[] }) {
                 href={url}
                 onClick={(event) => {
                   event.preventDefault();
-                  openLink(url).catch(() => {});
+                  openLink(url);
                 }}
               >
                 {url}

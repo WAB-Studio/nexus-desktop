@@ -1,5 +1,5 @@
 import ReactMarkdown, { type Components } from "react-markdown";
-import { openLink } from "../api/links";
+import { openLink } from "../common/links";
 import "./markdown.css";
 
 // A page never loads inside Nexus's own window: a web or mail link opens in the default browser; a note's
@@ -11,7 +11,7 @@ const components: Components = {
         href={href}
         onClick={(event) => {
           event.preventDefault();
-          openLink(href).catch(() => {});
+          openLink(href);
         }}
       >
         {children}

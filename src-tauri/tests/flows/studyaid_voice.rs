@@ -237,9 +237,7 @@ fn clips_are_heard_word_by_word() {
         let language = clip["language"].as_str().unwrap().to_string();
         let prompt = clip["prompt"].as_str().map(str::to_string);
         let started = Instant::now();
-        let heard = stt
-            .words(&samples, &language, prompt.as_deref())
-            .unwrap();
+        let heard = stt.words(&samples, &language, prompt.as_deref()).unwrap();
         clip["ms"] = json!(started.elapsed().as_millis() as u64);
         name = heard.model;
         clip["heard"] = json!(heard);

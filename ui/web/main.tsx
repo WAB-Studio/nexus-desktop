@@ -6,6 +6,7 @@ import "../i18n";
 import "../window/App.css";
 import "../window/web.css";
 import { forgetKept, loadKept } from "../common/kept";
+import { openLinksWith } from "../common/links";
 import { ViewBoundary } from "../window/ViewBoundary";
 import { keptHere } from "./kept";
 import { loadNewVersion } from "./reload";
@@ -15,6 +16,7 @@ import { followKeyboard } from "./viewport";
 import "./web.css";
 
 followKeyboard();
+openLinksWith((url) => window.open(url, "_blank", "noopener"));
 // A screen whose file is no longer there: another version was deployed.
 window.addEventListener("vite:preloadError", loadNewVersion);
 // Nothing of who signed out stays in the page, but what they wrote and was not sent, which is kept for them.

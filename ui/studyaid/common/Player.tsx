@@ -35,7 +35,7 @@ export function Player(props: {
   const { sound, heard, language, unable } = props;
   const { t } = useTranslation("exercise");
   /** Whether what plays is this one's: there is one `<audio>` for all. */
-  const isMine = useRef(() => false);
+  const isMine = useRef((): boolean => false);
   const [slow, setSlow] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [waiting, setWaiting] = useState(false);

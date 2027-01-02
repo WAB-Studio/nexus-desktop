@@ -1,8 +1,8 @@
 import { createContext, memo, Suspense, use, useMemo, type ComponentProps, type ComponentType, type MouseEvent } from "react";
 import ReactMarkdown, { type Components, type ExtraProps } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { openLink } from "../api/links";
 import "../common/common.css";
+import { openLink } from "../common/links";
 import { fenceOf } from "./hast";
 import "./markdown.css";
 import { Mermaid } from "./Mermaid";
@@ -42,7 +42,7 @@ function Link({ node: _node, href, children, ...rest }: ComponentProps<"a"> & Ex
   const follow = !href
     ? undefined
     : /^(https?:|mailto:)/i.test(href)
-      ? () => void openLink(href).catch(() => {})
+      ? () => openLink(href)
       : href.startsWith("/") && onLink && (() => onLink(href));
   if (!follow) return <span className="markdown-link">{children}</span>;
   // The middle button too; the right one opens the menu.

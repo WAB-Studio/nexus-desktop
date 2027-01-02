@@ -51,12 +51,7 @@ pub fn keep(app: &AppHandle, recording: &Recording, wav: &[u8]) -> Result<(), St
     (store.keep_recording(&account, &recording.id, &about, last)).map_err(failed)
 }
 
-pub async fn send(
-    app: &AppHandle,
-    id: &str,
-    block: u32,
-    path: &str,
-) -> Result<(), StudyAidError> {
+pub async fn send(app: &AppHandle, id: &str, block: u32, path: &str) -> Result<(), StudyAidError> {
     let (store, account) = place(app)?;
     let Some(wav) = store.block(&account, id, block).map_err(failed)? else {
         return Ok(());
