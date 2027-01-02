@@ -81,7 +81,7 @@ function Mine({ mine }: { mine: MyCommunity }) {
       <div className="profile-columns">
         <aside className="profile-aside">
           <Who person={person} menu={mine.in && <Leave />}>
-            {mine.in ? <Link to={`/people/${handle}`}>{t("asOthers")}</Link> : <span className="chip chip-neutral">{t("studyaid.view.community.alone", { ns: "translation" })}</span>}
+            {mine.in ? <Link className="link" to={`/people/${handle}`}>{t("asOthers")}</Link> : <span className="chip chip-neutral">{t("studyaid.view.community.alone", { ns: "translation" })}</span>}
             <Button className="button" disabled={!connected} onClick={() => setEditing(true)}>
               {t("edit")}
             </Button>

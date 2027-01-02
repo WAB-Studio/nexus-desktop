@@ -61,11 +61,11 @@ a:hover,
 
 /* Drawn smaller than a finger, they are touched around them too. */
 @media (pointer: coarse) {
-  button.link {
+  .link {
     position: relative;
   }
 
-  :is(button.link, .dialog-close, [data-sonner-toast] button)::after {
+  :is(.link, .dialog-close, [data-sonner-toast] button)::after {
     position: absolute;
     top: 50%;
     left: 50%;

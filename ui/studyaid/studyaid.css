@@ -188,7 +188,7 @@ button.study-computer:hover {
 /* No room for all of it: the sections keep their names. */
 @container (max-width: 620px) {
   .study-brand > span,
-  .study-nav-link:not(.study-gear) > .icon {
+  .study-header .study-nav-link:not(.study-gear) > .icon {
     display: none;
   }
 
@@ -222,6 +222,11 @@ button.study-computer:hover {
   .study-brand > .logo {
     width: var(--logo-size-md);
     height: var(--logo-size-md);
+  }
+
+  .study-gear {
+    justify-content: center;
+    min-width: var(--button-height);
   }
 
   .study-foot {

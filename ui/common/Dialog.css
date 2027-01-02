@@ -78,6 +78,10 @@
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-color: var(--color-scrollbar) transparent;
+  /* A line over the buttons while there is more to read, which the end of the content covers. */
+  background:
+    linear-gradient(var(--color-surface), var(--color-surface)) bottom / 100% var(--space-1) no-repeat local,
+    linear-gradient(var(--color-control-border), var(--color-control-border)) bottom / 100% var(--border-width) no-repeat;
 }
 
 .dialog-full .dialog-body {
