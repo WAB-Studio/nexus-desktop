@@ -52,7 +52,7 @@ struct Server {
 impl Server {
     fn tell(&self, fetch: &[&str], stop: &[&str]) {
         let flows = json!([{ "flow": "submission", "background": false }]);
-        let told = json!({ "fetch": fetch, "stop": stop, "forget": ["old"], "flows": flows });
+        let told = json!({ "fetch": fetch, "stop": stop, "forget": ["old"], "flows": flows, "awake": false });
         self.told.lock().unwrap().push_back(told);
         self.news.notify_waiters();
     }
@@ -112,7 +112,7 @@ fn routes(server: Arc<Server>) -> Router {
             // As the real one does past its hold, sooner.
             if timeout(Duration::from_millis(500), news).await.is_err() {
                 let flows = json!([{ "flow": "submission", "background": false }]);
-                let quiet = json!({ "fetch": [], "stop": [], "forget": [], "flows": flows });
+                let quiet = json!({ "fetch": [], "stop": [], "forget": [], "flows": flows, "awake": false });
                 return Json(quiet).into_response();
             }
         }

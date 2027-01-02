@@ -10,7 +10,7 @@ use uiautomation::clipboards::Clipboard;
 use wasapi::{DeviceEnumerator, Direction};
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
 use windows::Win32::System::Com::CLSCTX_ALL;
-use windows::Win32::System::Power::SetSuspendState;
+use windows::Win32::System::Power::{ES_SYSTEM_REQUIRED, SetSuspendState, SetThreadExecutionState};
 use windows::Win32::System::Shutdown::LockWorkStation;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, SendInput,
@@ -30,6 +30,11 @@ pub struct WindowsComputer;
 
 fn failed(e: impl std::fmt::Display) -> PortError {
     PortError::Failed(e.to_string())
+}
+
+/// Windows counts the time to sleep anew, as if the PC had been used now: nothing to undo, and who suspends it by hand can.
+pub fn stay_awake() {
+    unsafe { SetThreadExecutionState(ES_SYSTEM_REQUIRED) };
 }
 
 impl Computer for WindowsComputer {

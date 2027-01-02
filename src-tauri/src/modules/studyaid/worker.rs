@@ -20,6 +20,7 @@ use super::{draw, runtime};
 use crate::adapters::claude::runner::{Callback, Runner, Said, result, stopped};
 use crate::adapters::studyaid::proxy::{Draw, Proxy};
 use crate::adapters::studyaid::{Backend, StudyAidError, Verb};
+use crate::adapters::windows::pc;
 use crate::core::background::{BackgroundJobs, Job};
 use crate::ports::SecretStore;
 
@@ -60,6 +61,8 @@ struct Taken {
     stop: Vec<String>,
     forget: Vec<String>,
     flows: Vec<FlowInfo>,
+    /// The student is using studyAid from another device, which needs this PC on.
+    awake: bool,
 }
 
 pub struct Worker {
@@ -276,6 +279,9 @@ impl Worker {
         *self.forgotten.lock().unwrap() = told.forget.clone();
         self.runner.forget(told.forget);
         self.now_depend(told.flows);
+        if told.awake {
+            pc::stay_awake();
+        }
         let mut in_hand = self.in_hand.lock().unwrap();
         for id in told.stop {
             if let Some(stop) = in_hand.get(&id) {

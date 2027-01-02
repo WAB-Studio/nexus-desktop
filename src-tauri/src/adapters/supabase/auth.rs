@@ -110,15 +110,20 @@ impl SupabaseAuth {
         self.status()
     }
 
-    /// Best effort on the server; locally the tokens are always gone.
+    /// Ends every session of the account, as a lost phone's: while Supabase does not answer nothing changes here, so it
+    /// can be asked again.
     pub async fn logout(&self) -> Result<(), PortError> {
-        if let Some(session) = self.load()?
-            && let Err(e) = send(self.post("logout").bearer_auth(session.access_token)).await
-        {
-            log::warn!(
-                "sign out: the server's session not ended ({}); signed out here",
-                e.summary()
-            );
+        if self.load()?.is_some() {
+            let ended = match self.access_token().await {
+                Ok(token) => send(self.post("logout").bearer_auth(token)).await.map(drop),
+                Err(e) => Err(e),
+            };
+            match ended {
+                Err(e @ PortError::Unavailable(_)) => return Err(e),
+                // The session was over already.
+                Err(e) => log::warn!("sign out: refused ({}); signed out here", e.summary()),
+                Ok(()) => {}
+            }
         }
         self.sign_out_locally()
     }
