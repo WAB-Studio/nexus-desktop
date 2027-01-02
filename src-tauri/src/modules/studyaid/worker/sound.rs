@@ -9,6 +9,15 @@ use serde_json::{Value, json};
 use super::{Item, Kind, Worker};
 use crate::ports::PortError;
 
+/// The result of what this PC cannot do, of those that have one.
+pub(super) fn cannot(kind: Kind) -> Option<Value> {
+    match kind {
+        Kind::Say => Some(json!({ "kind": "say", "sounds": null })),
+        Kind::Hear => Some(json!({ "kind": "hear", "heard": null })),
+        Kind::Agent | Kind::Prepare => None,
+    }
+}
+
 impl Worker {
     /// What came of anything but an agent's task: nothing, when this PC cannot.
     pub(super) async fn sound(&self, item: Item) -> Value {
