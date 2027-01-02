@@ -36,7 +36,7 @@
   justify-items: start;
 }
 
-.criterion > :not(.button) {
+:is(.criterion, .criterion > .asks) > :not(.button) {
   box-sizing: border-box;
   width: 100%;
 }
