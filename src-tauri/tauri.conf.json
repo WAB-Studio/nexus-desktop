@@ -39,7 +39,7 @@
         "https://github.com/WAB-Studio/nexus-desktop/releases/latest/download/latest.json"
       ],
       "windows": {
-        "installMode": "quiet"
+        "installMode": "passive"
       }
     }
   }

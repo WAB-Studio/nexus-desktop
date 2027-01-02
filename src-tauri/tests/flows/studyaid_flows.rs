@@ -5,7 +5,6 @@ use std::time::Duration;
 
 use nexus_lib::adapters::studyaid::StudyAidError;
 use nexus_lib::modules::studyaid::flows::{Cut, FlowInfo, cut_by_quitting};
-use nexus_lib::updater::waits_for;
 use serde_json::{Value, json};
 use tauri::async_runtime::block_on;
 use tokio::time::sleep;
@@ -244,7 +243,7 @@ fn a_flow_that_is_refused_fails_or_is_cut_says_which() {
 }
 
 #[test]
-fn quitting_asks_and_an_update_waits_only_for_what_would_be_lost() {
+fn quitting_asks_only_for_what_would_be_lost() {
     let flow = |name: &str, background: bool| FlowInfo {
         id: Uuid::new_v4(),
         flow: name.into(),
@@ -258,16 +257,4 @@ fn quitting_asks_and_an_update_waits_only_for_what_would_be_lost() {
     assert_eq!(cut_by_quitting(&[flow("close", false)]), Some(Cut::Close));
     let both = [flow("revision", false), flow("submission", false)];
     assert_eq!(cut_by_quitting(&both), Some(Cut::Submission));
-
-    let (now, days) = (Duration::ZERO, Duration::from_secs(48 * 60 * 60));
-    assert!(!waits_for(&[], now));
-    assert!(waits_for(&others, now) && waits_for(&others[1..], now));
-    assert!(
-        waits_for(&others, days),
-        "what the student asked for is never cut"
-    );
-    assert!(
-        !waits_for(&others[1..], days),
-        "pending work does not put it off for ever"
-    );
 }

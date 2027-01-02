@@ -124,7 +124,15 @@ fn only_a_genuine_newer_release_installs() {
 
         // The control: a genuine release verifies.
         let got = download(&app, &server, "9.9.9", "signed_9_9_9", &installer).await;
-        assert_eq!(got.unwrap(), payload.as_bytes());
+        let got = got.unwrap();
+        assert_eq!(got, payload.as_bytes());
+
+        // It waits for Nexus to close, and is installed as its announcement said (`restart`).
+        let manifest = server.manifest("9.9.9", &installer, &fixture("signed_9_9_9"));
+        let found = check(&app, manifest).await.unwrap().unwrap();
+        let updater = app.updater_builder().build().unwrap();
+        let kept = updater.restore_update(found.raw_json).unwrap().unwrap();
+        kept.verify(&got).unwrap();
 
         // A signature made with another key that claims the release key's id.
         let forged = download(&app, &server, "9.9.9", "other_key_9_9_9", &installer).await;

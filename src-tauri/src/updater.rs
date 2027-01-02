@@ -1,150 +1,252 @@
-//! Updates (RNF-14): signed releases from GitHub, checked shortly after startup and every few hours. A new
-//! version installs by itself (download, verify, restart), except while a meeting records or studyAid's agents work:
-//! then it waits. A dev build (`tauri:dev`, debug) never checks or installs: the release would replace it.
+//! Updates (RNF-14): signed releases from GitHub, downloaded quietly. One installs by itself only when Nexus can close:
+//! it is in the tray and nothing is under way (`can_close`). Opened by the person, Nexus updates before its window does.
+//! With the window open only a click installs. A dev build (`tauri:dev`, debug) never checks or installs: the release
+//! would replace it.
 
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
-use tauri::{App, AppHandle, Manager, Url};
-use tauri_plugin_updater::{Update, UpdaterExt};
-use tokio::sync::{Mutex, Notify};
+use serde_json::json;
+use tauri::async_runtime::{JoinHandle, spawn};
+use tauri::webview::PageLoadEvent;
+use tauri::{App, AppHandle, Emitter, Manager, Url, WebviewUrl, WebviewWindowBuilder};
+use tauri_plugin_updater::{Error, Update, UpdaterExt};
+use tokio::sync::{Mutex, watch};
+use tokio::time::{sleep, timeout};
 
+use crate::adapters::claude::ClaudeInterpreter;
 use crate::adapters::download::no_space;
-use crate::claude_code;
-use crate::modules::studyaid::flows::{self, FlowInfo};
-use crate::modules::studyaid::saves;
-use crate::tray;
+use crate::core::outbox::Outbox;
+use crate::i18n::text;
+use crate::modules::studyaid::{flows, saves};
+use crate::settings::{self, SettingsState};
+use crate::{claude_code, dictation, main_window, tray};
 
-/// Late enough not to slow the start (RNF-03).
-const FIRST_CHECK: Duration = Duration::from_secs(30);
 const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
+/// After a check that failed: the PC may just have started, with no network yet.
+const RETRY: Duration = Duration::from_secs(5 * 60);
 /// A check that takes longer fails, so Settings never stays on "Looking for updates…".
 const CHECK_LIMIT: Duration = Duration::from_secs(30);
-/// While a meeting records, studyAid's agents work, Claude Code updates or a command is being sent, the install
-/// waits and tries again this often.
-const BUSY_RETRY: Duration = Duration::from_secs(10 * 60);
-/// How long studyAid's pending work, one item after another, may put an update off. What it cuts then is done again by
-/// itself; what the student asked for ends in minutes, and is never cut.
-const PUT_OFF: Duration = Duration::from_secs(6 * 60 * 60);
-/// A downloaded update looks this often whether it can go on.
-const LOOK: Duration = Duration::from_secs(5);
-/// What the student wrote and studyAid's server doesn't have yet: kept on this PC anyway.
-const FLUSH: Duration = Duration::from_secs(10);
-/// After a failed install the update stays pending and is tried again this soon.
-const FAILED_RETRY: Duration = Duration::from_secs(15 * 60);
-/// A download that found the disk full waits this long, then `DISK_FULL_AGAIN` for every later one: the
-/// installer is downloaded whole each time, so trying every 15 minutes would only fill the disk again.
-const DISK_FULL_RETRY: Duration = Duration::from_secs(60 * 60);
-const DISK_FULL_AGAIN: Duration = Duration::from_secs(6 * 60 * 60);
 /// A stalled connection fails the check or the download instead of stopping every later check until a restart.
 const STALL: Duration = Duration::from_secs(30);
+/// A downloaded update looks this often whether Nexus can close.
+const LOOK: Duration = Duration::from_secs(5);
+/// What the person who opens Nexus waits for: a check, which takes 0.5 to 1 s, and a download that moves.
+const START_CHECK: Duration = Duration::from_secs(3);
+const START_STALL: Duration = Duration::from_secs(5);
+const START_DOWNLOAD: Duration = Duration::from_secs(60);
+/// What the student wrote and studyAid's server doesn't have yet: kept on this PC anyway.
+const FLUSH: Duration = Duration::from_secs(10);
 /// Where a release's installer may come from: GitHub, over https. The plugin only warns on a plain-http download
 /// and takes any host; the signature still protects the bytes, but nothing else should be fetched.
 const HOSTS: [&str; 2] = ["github.com", "api.github.com"];
+/// The small window that says Nexus is updating, and its event: the percent downloaded.
+const UPDATING: &str = "updating";
+const PROGRESS: &str = "update-progress";
+/// To the window, the version of an update that is here.
+const READY: &str = "update-ready";
 
-/// The update found by the last check, waiting for the click; kept after a failed install.
+type Found = Result<Option<Update>, UpdateError>;
+
 #[derive(Default)]
 struct Pending {
-    update: Mutex<Option<Update>>,
-    /// The last install failed (Settings › System says so until one works).
-    failed: AtomicBool,
-    /// One install at a time: the tray, Settings and the loop could otherwise run two installers.
-    installing: AtomicBool,
-    /// A version whose download didn't verify against the signing key: it never will, so the loop doesn't
-    /// download it again every 15 minutes; only another version (or a click in Settings) is tried.
-    unsigned: Mutex<Option<String>>,
-    /// Since when studyAid's agents put the update off.
-    put_off: std::sync::Mutex<Option<Instant>>,
-    /// Installs in a row that failed on a full disk (Settings › System says so while it isn't 0).
-    disk_full: AtomicU32,
-    /// The loop has looked, and Nexus isn't restarting for what it found.
-    looked: Notify,
+    /// Downloaded and verified: only closing Nexus is left. Held while one downloads.
+    ready: Mutex<Option<(Update, Vec<u8>)>>,
+    /// The percent downloaded.
+    progress: watch::Sender<usize>,
+    /// Why the last download or install didn't work.
+    failure: std::sync::Mutex<Option<UpdateError>>,
+    /// This start's update, if there was one, is no longer about to close Nexus.
+    settled: watch::Sender<bool>,
 }
 
 /// Reaches the UI as `{ code, detail }`.
-#[derive(Debug, Serialize, thiserror::Error)]
+#[derive(Debug, Clone, Serialize, thiserror::Error)]
 #[serde(tag = "code", content = "detail", rename_all = "snake_case")]
 pub enum UpdateError {
     #[error("no update to install")]
     NoUpdate,
-    /// A meeting is recording: the install would cut it short (RF-28).
     #[error("a meeting is recording")]
     Recording,
-    /// studyAid's agents are working: the install would cut them (RF-34).
     #[error("studyAid's agents are working")]
     Studying,
-    #[error("the update is already installing")]
-    Installing,
+    #[error("Nexus is in the middle of something")]
+    Busy,
     #[error("not enough disk space for the update")]
     DiskFull,
     #[error("update: {0}")]
+    #[serde(rename = "update_failed")]
     Failed(String),
     #[error("a dev build doesn't update")]
     DevBuild,
 }
 
-impl From<tauri_plugin_updater::Error> for UpdateError {
-    fn from(e: tauri_plugin_updater::Error) -> Self {
-        Self::Failed(e.to_string())
+impl From<Error> for UpdateError {
+    fn from(e: Error) -> Self {
+        match e {
+            Error::Io(e) if no_space(&e) => Self::DiskFull,
+            e => Self::Failed(e.to_string()),
+        }
     }
 }
 
-pub fn setup(app: &App) {
+/// This start's check, which runs while the rest gets ready (RNF-03).
+pub fn look(app: &App) -> JoinHandle<Found> {
     app.manage(Pending::default());
-    if cfg!(debug_assertions) {
-        log::info!("update: dev build, no checks");
-        return;
-    }
     let app = app.handle().clone();
-    tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(FIRST_CHECK).await;
-        log::info!("update: check loop started");
+    spawn(async move { find(&app).await })
+}
+
+/// `opens`: the person opened Nexus, and its window waits for the update. Else it started in the tray.
+pub fn setup(app: &App, look: JoinHandle<Found>, opens: bool) {
+    let app = app.handle().clone();
+    spawn(async move {
+        let mut found = match timeout(START_CHECK, look).await {
+            Ok(Ok(found)) => found,
+            _ => Err(UpdateError::Failed("the first check took too long".into())),
+        };
+        if opens {
+            if let Ok(Some(update)) = &found
+                && let Err(e) = update_first(&app, update.clone()).await
+            {
+                log::warn!("{e}");
+            }
+            main_window::open(&app);
+            if let Some(window) = app.get_webview_window(UPDATING) {
+                let _ = window.destroy();
+            }
+        }
+        let settled = &app.state::<Pending>().settled;
+        if cfg!(debug_assertions) {
+            settled.send_replace(true);
+            return;
+        }
         loop {
-            let found = check(&app).await;
-            let unsigned = app.state::<Pending>().unsigned.lock().await.clone();
             let wait = match found {
-                Ok(Some(version)) if unsigned.as_ref() == Some(&version) => EVERY,
-                Ok(Some(_))
-                    if recording(&app)
-                        || studying(&app)
-                        || sending(&app)
-                        || claude_code::updating(&app) =>
-                {
-                    BUSY_RETRY
-                }
-                Ok(Some(_)) => match install(&app).await {
-                    Ok(()) => EVERY,
-                    Err(UpdateError::DiskFull) => {
-                        log::warn!("update: not enough disk space");
-                        match app.state::<Pending>().disk_full.load(Ordering::Relaxed) {
-                            0 | 1 => DISK_FULL_RETRY,
-                            _ => DISK_FULL_AGAIN,
-                        }
-                    }
-                    Err(e) => {
-                        log::warn!("{e}");
-                        FAILED_RETRY
-                    }
-                },
                 Ok(None) => EVERY,
-                Err(e) => {
-                    log::warn!("{e}");
+                Ok(Some(update)) => {
+                    if let Err(e) = fetch(&app, update).await {
+                        log::warn!("{e}");
+                    }
                     EVERY
                 }
+                Err(e) => {
+                    log::warn!("{e}");
+                    RETRY
+                }
             };
-            app.state::<Pending>().looked.notify_one();
-            tokio::time::sleep(wait).await;
+            let checked = Instant::now();
+            while checked.elapsed() < wait {
+                if can_close(&app)
+                    && let Err(e) = restart(&app, false).await
+                {
+                    log::warn!("{e}");
+                }
+                settled.send_replace(true);
+                sleep(LOOK).await;
+            }
+            found = find(&app).await;
         }
     });
 }
 
-/// Nexus has looked for its own update once, and no install is about to restart it.
-pub(crate) async fn looked(app: &AppHandle) {
-    app.state::<Pending>().looked.notified().await;
+/// What an update would cut waits for this before it starts by itself.
+pub(crate) async fn settled(app: &AppHandle) {
+    let mut settled = app.state::<Pending>().settled.subscribe();
+    // It lives as long as Nexus.
+    let _ = settled.wait_for(|settled| *settled).await;
 }
 
-/// An update never cuts a recording short (RF-28).
+/// Downloads and installs it behind a small window that says so. It answers, for Nexus to open as it is, when the
+/// download fails, stalls or takes too long; the download goes on.
+async fn update_first(app: &AppHandle, update: Update) -> Result<(), UpdateError> {
+    if tried(app, &update.version) {
+        return Ok(());
+    }
+    if let Err(e) = show_updating(app, &update.version) {
+        log::warn!("the update's window not shown: {e}");
+    }
+    let mut progress = app.state::<Pending>().progress.subscribe();
+    let handle = app.clone();
+    let mut download = spawn(async move { fetch(&handle, update).await });
+    let slow = |_| UpdateError::Failed("the download is slow: Nexus opens as it is".into());
+    let arrived = async {
+        loop {
+            tokio::select! {
+                arrived = &mut download => {
+                    return arrived.unwrap_or_else(|e| Err(UpdateError::Failed(e.to_string())));
+                }
+                moved = timeout(START_STALL, progress.changed()) => {
+                    let _ = moved.map_err(slow)?;
+                    let _ = app.emit_to(UPDATING, PROGRESS, *progress.borrow_and_update());
+                }
+            }
+        }
+    };
+    timeout(START_DOWNLOAD, arrived).await.map_err(slow)??;
+    // Opened meanwhile, from the tray or by a second launch.
+    match app.get_window(main_window::LABEL) {
+        Some(_) => Ok(()),
+        None => restart(app, true).await,
+    }
+}
+
+/// The page is a notice's (`ui/notice/Notice.tsx`).
+fn show_updating(app: &AppHandle, version: &str) -> tauri::Result<()> {
+    let title = text("app.updating").replace("{{version}}", version);
+    let notice = json!({ "title": title, "progress": true });
+    WebviewWindowBuilder::new(app, UPDATING, WebviewUrl::App("notice.html".into()))
+        .title(text("app.name"))
+        .inner_size(404.0, 120.0)
+        .center()
+        .resizable(false)
+        .decorations(false)
+        .transparent(true)
+        .shadow(false)
+        .visible(false)
+        .initialization_script(format!("window.__NEXUS_NOTICE__ = {notice};"))
+        .on_page_load(|window, load| {
+            if load.event() == PageLoadEvent::Finished
+                && let Err(e) = window.show()
+            {
+                log::warn!("the update's window not shown: {e}");
+            }
+        })
+        .build()?;
+    Ok(())
+}
+
+/// Whether Nexus can close now to update by itself: one is here, nothing of Nexus is on screen and nothing is under way.
+fn can_close(app: &AppHandle) -> bool {
+    ready(app).is_some_and(|version| !tried(app, &version))
+        && !on_screen(app)
+        && under_way(app).is_none()
+}
+
+/// Each version is tried once: one that doesn't install would close Nexus again and again. Then it is the person's click.
+fn tried(app: &AppHandle, version: &str) -> bool {
+    let settings = app.state::<SettingsState>().get();
+    settings.update_tried.as_deref() == Some(version)
+}
+
+/// Its window, minimized too, the bar or any other.
+fn on_screen(app: &AppHandle) -> bool {
+    (app.windows().values()).any(|window| window.is_visible().unwrap_or(false))
+}
+
+/// What closing Nexus now would cut.
+pub(crate) fn under_way(app: &AppHandle) -> Option<UpdateError> {
+    let sending = || app.state::<std::sync::Arc<Outbox>>().sending();
+    let claude = || app.state::<ClaudeInterpreter>().working() || claude_code::now(app).updating;
+    match () {
+        () if recording(app) => Some(UpdateError::Recording),
+        () if !flows::under_way(app).is_empty() => Some(UpdateError::Studying),
+        () if dictation::is_recording(app) || sending() || claude() => Some(UpdateError::Busy),
+        () => None,
+    }
+}
+
+/// A meeting (RF-28).
 pub(crate) fn recording(app: &AppHandle) -> bool {
     use crate::modules::meetings::{overview::Stage, runtime};
     app.try_state::<runtime::MeetingsState>().is_some()
@@ -153,27 +255,8 @@ pub(crate) fn recording(app: &AppHandle) -> bool {
             .any(|m| matches!(m.stage, Stage::Recording { .. }))
 }
 
-/// Whether an update must wait for studyAid's flows (RF-34). `put_off`: how long they have made it wait.
-pub fn waits_for(flows: &[FlowInfo], put_off: Duration) -> bool {
-    (flows.iter()).any(|flow| !flow.background || put_off < PUT_OFF)
-}
-
-fn studying(app: &AppHandle) -> bool {
-    let flows = flows::under_way(app);
-    let pending = app.state::<Pending>();
-    let mut since = pending.put_off.lock().unwrap();
-    !flows.is_empty() && waits_for(&flows, since.get_or_insert_with(Instant::now).elapsed())
-}
-
-/// RF-39: a restart while a confirmed command is being sent would leave it failed although the app may have
-/// applied it, with its card and Retry gone (a restart can't be held for it, see `lib.rs`).
-fn sending(app: &AppHandle) -> bool {
-    app.try_state::<std::sync::Arc<crate::core::outbox::Outbox>>()
-        .is_some_and(|outbox| outbox.sending())
-}
-
-/// The newer version, if there is one.
-pub async fn check(app: &AppHandle) -> Result<Option<String>, UpdateError> {
+/// The newer release, if there is one.
+async fn find(app: &AppHandle) -> Found {
     if cfg!(debug_assertions) {
         return Err(UpdateError::DevBuild);
     }
@@ -181,20 +264,24 @@ pub async fn check(app: &AppHandle) -> Result<Option<String>, UpdateError> {
         .updater_builder()
         .configure_client(|client| client.connect_timeout(STALL).read_timeout(STALL))
         .build()?;
-    let update = tokio::time::timeout(CHECK_LIMIT, checker.check())
+    let update = timeout(CHECK_LIMIT, checker.check())
         .await
         .map_err(|_| UpdateError::Failed("the update check took over 30 s".into()))??;
-    if let Some(update) = &update {
-        trusted(&update.download_url)?;
-    }
-    let version = update.as_ref().map(|u| u.version.clone());
-    match &version {
-        Some(version) => log::info!("update: v{version} available"),
+    match &update {
+        Some(update) => {
+            trusted(&update.download_url)?;
+            log::info!("update: v{} available", update.version);
+        }
         None => log::info!("update: up to date"),
     }
-    *app.state::<Pending>().update.lock().await = update;
-    tray::refresh(app);
-    Ok(version)
+    Ok(update)
+}
+
+/// For Settings: the newer version, and why the last try to have it failed.
+pub async fn check(app: &AppHandle) -> Result<(Option<String>, Option<UpdateError>), UpdateError> {
+    let version = find(app).await?.map(|update| update.version);
+    let failure = app.state::<Pending>().failure.lock().unwrap().clone();
+    Ok((version, failure))
 }
 
 /// An installer address the manifest may point at (RNF-14): https on GitHub, nothing else.
@@ -207,95 +294,101 @@ pub fn trusted(url: &Url) -> Result<(), UpdateError> {
     }
 }
 
-/// Whether the last install of the pending update failed.
-pub fn install_failed(app: &AppHandle) -> bool {
-    app.state::<Pending>().failed.load(Ordering::Relaxed)
-}
-
-/// Whether the last install failed on a full disk.
-pub fn disk_full(app: &AppHandle) -> bool {
-    app.state::<Pending>().disk_full.load(Ordering::Relaxed) > 0
-}
-
-/// What an update waits for, for the tray to say it.
-#[derive(Debug, Clone, Copy, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Waits {
-    Meeting,
-    Study,
-}
-
-/// The version to install, for the tray menu. `recording`: as the tray has it, which may be telling it now.
-pub fn pending(app: &AppHandle, recording: bool) -> Option<(String, Option<Waits>)> {
-    let version = {
-        let pending = app.try_state::<Pending>()?;
-        let update = pending.update.try_lock().ok()?;
-        update.as_ref()?.version.clone()
-    };
-    let waits = match () {
-        () if recording => Some(Waits::Meeting),
-        () if studying(app) => Some(Waits::Study),
-        () => None,
-    };
-    Some((version, waits))
-}
-
-/// On Windows the installer closes Nexus and opens the new version.
-pub async fn install(app: &AppHandle) -> Result<(), UpdateError> {
-    if cfg!(debug_assertions) {
-        return Err(UpdateError::DevBuild);
-    }
-    if recording(app) {
-        return Err(UpdateError::Recording);
-    }
-    if studying(app) {
-        return Err(UpdateError::Studying);
-    }
+/// Downloads and verifies it, unless it is here already, and says it is.
+async fn fetch(app: &AppHandle, update: Update) -> Result<(), UpdateError> {
     let pending = app.state::<Pending>();
-    let update = pending.update.lock().await.clone();
-    let update = update.ok_or(UpdateError::NoUpdate)?;
-    if pending.installing.swap(true, Ordering::SeqCst) {
-        return Err(UpdateError::Installing);
-    }
-    log::info!("update: installing v{}", update.version);
-    let installed = match update.download(|_, _| {}, || {}).await {
-        Ok(installer) => {
-            // The download took a while: what began meanwhile isn't cut either.
-            while recording(app) || studying(app) {
-                tokio::time::sleep(LOOK).await;
-            }
-            let _ = tokio::time::timeout(FLUSH, saves::flush(app, None)).await;
-            update.install(installer)
-        }
-        Err(e) => Err(e),
-    };
-    pending.failed.store(installed.is_err(), Ordering::Relaxed);
-    if let Err(
-        tauri_plugin_updater::Error::Minisign(_)
-        | tauri_plugin_updater::Error::SignatureUtf8(_)
-        | tauri_plugin_updater::Error::SignedVersionMismatch { .. }
-        | tauri_plugin_updater::Error::MissingSignedVersion,
-    ) = &installed
+    let version = update.version.clone();
     {
-        *pending.unsigned.lock().await = Some(update.version.clone());
-    }
-    pending.installing.store(false, Ordering::SeqCst);
-    match &installed {
-        Err(tauri_plugin_updater::Error::Io(e)) if no_space(e) => {
-            pending.disk_full.fetch_add(1, Ordering::Relaxed);
-            return Err(UpdateError::DiskFull);
+        let mut ready = pending.ready.lock().await;
+        if ready
+            .as_ref()
+            .is_some_and(|(here, _)| here.version == version)
+        {
+            return Ok(());
         }
-        _ => pending.disk_full.store(0, Ordering::Relaxed),
+        let mut got = 0;
+        let progress = |chunk, size: Option<u64>| {
+            got += chunk;
+            let percent = got * 100 / size.map_or(usize::MAX, |size| size.max(1) as usize);
+            pending
+                .progress
+                .send_if_modified(|last| std::mem::replace(last, percent) != percent);
+        };
+        let installer = kept_failure(&pending, update.download(progress, || {}).await)?;
+        *ready = Some((update, installer));
     }
-    installed?;
-    log::info!("update: installed, restarting");
+    log::info!("update: v{version} is here");
+    tray::refresh(app);
+    // A window that is closed asks when it opens.
+    let _ = app.emit(READY, version);
+    Ok(())
+}
+
+fn kept_failure<T>(pending: &Pending, done: Result<T, Error>) -> Result<T, UpdateError> {
+    let done = done.map_err(UpdateError::from);
+    *pending.failure.lock().unwrap() = done.as_ref().err().cloned();
+    done
+}
+
+/// The version that is here and only waits for Nexus to close.
+pub fn ready(app: &AppHandle) -> Option<String> {
+    let pending = app.state::<Pending>();
+    let ready = pending.ready.try_lock().ok()?;
+    Some(ready.as_ref()?.0.version.clone())
+}
+
+/// The person's click: now, unless it would cut something.
+pub async fn install(app: &AppHandle) -> Result<(), UpdateError> {
+    if let Some(busy) = under_way(app) {
+        return Err(busy);
+    }
+    match find(app).await {
+        Ok(Some(update)) => fetch(app, update).await?,
+        Ok(None) => return Err(UpdateError::NoUpdate),
+        Err(e) if ready(app).is_none() => return Err(e),
+        // With no connection, the one that is here.
+        Err(e) => log::warn!("{e}"),
+    }
+    restart(app, on_screen(app)).await
+}
+
+/// After the ones Nexus started with, for the new version; `/S` is the installer's, which then shows nothing.
+pub fn installer_args(window: bool) -> &'static [&'static str] {
+    match window {
+        true => &[settings::WINDOW_ARG],
+        false => &[settings::AUTOSTART_ARG, "/S"],
+    }
+}
+
+/// The installer closes Nexus and opens the new version as `window` says: with its own progress in sight and then the
+/// window, or silently in the tray.
+async fn restart(app: &AppHandle, window: bool) -> Result<(), UpdateError> {
+    let pending = app.state::<Pending>();
+    let ready = pending.ready.lock().await;
+    let (update, installer) = ready.as_ref().ok_or(UpdateError::NoUpdate)?;
+    let _ = timeout(FLUSH, saves::flush(app, None)).await;
+    // What began meanwhile isn't cut either.
+    if let Some(busy) = under_way(app) {
+        return Err(busy);
+    }
+    let version = &update.version;
+    log::info!("update: installing v{version}");
+    let noted = (app.state::<SettingsState>()).update(|s| s.update_tried = Some(version.clone()));
+    noted.map_err(|e| UpdateError::Failed(e.to_string()))?;
+    let args = installer_args(window);
+    let install = || {
+        let updater = app.updater_builder().installer_args(args).build()?;
+        let update = updater.restore_update(update.raw_json.clone())?;
+        update.ok_or(Error::ReleaseNotFound)?.install(installer)
+    };
+    kept_failure(&pending, install())?;
     app.restart()
 }
 
 /// For the tray menu's click.
 pub fn install_in_background(app: &AppHandle) {
     let app = app.clone();
-    tauri::async_runtime::spawn(async move {
+    spawn(async move {
         if let Err(e) = install(&app).await {
             log::warn!("{e}");
         }

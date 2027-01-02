@@ -199,9 +199,8 @@ function Update(props: { settings: Saved; save: Save; onError: (code: string) =>
   // `undefined` while checking, `false` if GitHub couldn't be reached.
   const [newer, setNewer] = useState<string | null | false | undefined>(undefined);
   const [installing, setInstalling] = useState(false);
-  // The last install didn't work (here or in the background); Nexus tries again by itself.
-  const [installFailed, setInstallFailed] = useState(false);
-  const [diskFull, setDiskFull] = useState(false);
+  // Why the last install didn't work, here or by itself.
+  const [failure, setFailure] = useState<string | null>(null);
   // A dev build (`tauri:dev`) never updates.
   const [dev, setDev] = useState(false);
 
@@ -210,8 +209,7 @@ function Update(props: { settings: Saved; save: Save; onError: (code: string) =>
     checkUpdate().then(
       (check) => {
         setNewer(check.version);
-        setInstallFailed(check.installFailed);
-        setDiskFull(check.diskFull);
+        setFailure(check.failure && errorCode(check.failure));
       },
       (e) => {
         if (errorCode(e) !== "dev_build") return setNewer(false);
@@ -224,14 +222,10 @@ function Update(props: { settings: Saved; save: Save; onError: (code: string) =>
 
   const install = () => {
     setInstalling(true);
-    setInstallFailed(false);
-    setDiskFull(false);
+    setFailure(null);
     installUpdate().catch((e) => {
       setInstalling(false);
-      const code = errorCode(e);
-      if (code === "failed") setInstallFailed(true);
-      else if (code === "disk_full") setDiskFull(true);
-      else props.onError(code);
+      setFailure(errorCode(e));
     });
   };
 
@@ -256,9 +250,9 @@ function Update(props: { settings: Saved; save: Save; onError: (code: string) =>
           </Button>
         </>
       )}
-      {(installFailed || diskFull) && (
+      {failure && (
         <p role="alert" className="settings-error">
-          {t(diskFull ? "settings.diskFull" : "settings.installFailed")}
+          {t(`settings.errors.${failure}`)}
         </p>
       )}
       {newer && (

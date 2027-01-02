@@ -16,8 +16,8 @@ export interface TrayMenuView {
   focus: boolean;
   /** TimeLog's lines (RF-24). */
   lines: string[];
-  /** The version of an update to install, and what it waits for: a recording's end, or studyAid's agents'. */
-  update: [string, "meeting" | "study" | null] | null;
+  /** The version of an update ready to install, and whether it waits for what is under way. */
+  update: [string, boolean] | null;
 }
 
 /** `tray::act`'s entries, and `close` to only hide the menu. */

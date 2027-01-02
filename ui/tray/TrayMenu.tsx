@@ -18,12 +18,6 @@ const MUTE_LENGTHS = [
   ["mute-until-on", "notifications.mute.untilOn"],
 ] as const;
 
-const UPDATE = {
-  now: "app.update",
-  meeting: "app.updateAfterMeeting",
-  study: "app.updateAfterStudy",
-} as const;
-
 /** `Ctrl+Alt+Space` as the design writes a shortcut: `Ctrl Alt ␣`. */
 const keys = (shortcut: string) => shortcut.replaceAll("+", " ").replace(/\bSpace\b/, "␣");
 
@@ -149,8 +143,8 @@ export function TrayMenu() {
         </span>
       </button>
       {view.update && (
-        <button role="menuitem" className="tray-item" disabled={view.update[1] !== null} onClick={() => act("update")}>
-          {t(UPDATE[view.update[1] ?? "now"], { version: view.update[0] })}
+        <button role="menuitem" className="tray-item" disabled={view.update[1]} onClick={() => act("update")}>
+          {t(view.update[1] ? "app.updateAfter" : "app.update", { version: view.update[0] })}
         </button>
       )}
       {item("settings", t("tray.settings"))}

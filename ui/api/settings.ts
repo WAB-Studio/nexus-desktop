@@ -87,15 +87,17 @@ export const exportData = (from: number, to: number) => invoke<boolean>("export_
 /** How many commands were deleted. */
 export const deleteData = (from: number, to: number) => invoke<number>("delete_data", { from, to });
 
-/** The newer version (or `null`), and whether installing it failed last time. */
+/** The newer version (or `null`), and why the last try to have it failed: `failed` or `disk_full`. */
 export interface UpdateCheck {
   version: string | null;
-  installFailed: boolean;
-  /** The last install failed for lack of disk space. */
-  diskFull: boolean;
+  failure: { code: string } | null;
 }
 export const checkUpdate = () => invoke<UpdateCheck>("check_update");
 export const installUpdate = () => invoke<void>("install_update");
+/** The version already downloaded, which only waits for Nexus to close. */
+export const updateReady = () => invoke<string | null>("update_ready");
+export const onUpdateReady = (handler: (version: string) => void) =>
+  listen<string>("update-ready", (event) => handler(event.payload));
 
 /** The PC's Claude Code (RF-40). Mirrors `claude_code::ClaudeCode`. */
 export interface ClaudeCode {

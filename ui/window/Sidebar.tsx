@@ -5,6 +5,7 @@ import { TestMcpBadge } from "../testing/TestMcpBadge";
 import { brandLogo, expandIcon, iconFor, logoFor, toggleIcon } from "./icons";
 import { moveFocus } from "./keys";
 import type { SidebarMode } from "./sidebarMode";
+import { UpdateReady } from "./UpdateReady";
 import { useReorder } from "../common/useReorder";
 import { useAction } from "../common/useAction";
 import "./sidebar.css";
@@ -136,6 +137,7 @@ export function Sidebar({ top, modules, foot, counts, selected, onSelect, onReor
       )}
       <div className="sidebar-foot">
         <TestMcpBadge />
+        <UpdateReady rail={rail} />
         <ul className="sidebar-list">{foot.map((entry) => item(entry))}</ul>
       </div>
     </nav>
