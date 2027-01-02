@@ -3,6 +3,7 @@
 import { EventSourceParserStream } from "eventsource-parser/stream";
 import type { NewsEvent } from "studyaid-client/news";
 import { CLIENT_HEADER, CONTRACT_VERSION, type ErrorAnswer } from "studyaid-client/protocol";
+import type { FileConflict } from "studyaid-client/work-files";
 import type { Failure, Method, Server, Url } from "../studyaid/platform";
 import { webNews } from "./news";
 import { loadNewVersion } from "./reload";
@@ -26,10 +27,13 @@ const fail = (code: string): never => {
 };
 const lost = () => fail("unreachable");
 
+/** `current`, of a file that could not be saved: as the server has it. */
+export type Refusal = Failure & Partial<Pick<FileConflict, "current">>;
+
 /** What a status that is not a success means. The server's errors are for the student. */
-async function refusal(response: Response): Promise<Failure> {
+async function refusal(response: Response): Promise<Refusal> {
   const { status } = response;
-  const answer = (await response.json().catch(() => null)) as ErrorAnswer | null;
+  const answer = (await response.json().catch(() => null)) as (ErrorAnswer & Pick<Refusal, "current">) | null;
   if (status === 401) return { code: "sign_in_required" };
   if (answer?.code === "not_invited") return { code: "not_allowed" };
   if (answer?.code === "not_joined") return { code: "not_joined" };
@@ -40,7 +44,8 @@ async function refusal(response: Response): Promise<Failure> {
   }
   if (status >= 502 && status <= 504) return { code: "restarting" };
   const told = status < 500 || status === 507;
-  return answer?.error && told ? { code: "refused", detail: { status, message: answer.error } } : { code: "failed" };
+  if (!answer?.error || !told) return { code: "failed" };
+  return { code: "refused", detail: { status, message: answer.error }, current: answer.current };
 }
 
 export function webServer({ token }: Session) {

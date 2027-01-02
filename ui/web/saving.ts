@@ -4,6 +4,7 @@
 import type { FileSaved, VersionedFile } from "studyaid-client/work-files";
 import { url } from "../studyaid/data/server";
 import type { Failure, FileOf, OpenedFile, Saving, Server, UnsavedFile } from "../studyaid/platform";
+import type { Refusal } from "./server";
 
 /** Of what is being typed, one save a second at most. */
 const SAVE_MS = 1_000;
@@ -18,29 +19,39 @@ interface Open extends FileOf {
   /** What the page's text comes from, and what the next save is made over: they part with the page's own saves. */
   version: string | null;
   base: string | null;
+  /** Of each text sent since the last answer, its hash: the server may have any of them. */
+  sent: string[];
   /** What the server does not have. */
   edit?: { content: string; state: UnsavedFile["state"]; error?: Failure };
 }
 
 const keyOf = ({ exerciseId, path }: FileOf) => `${exerciseId}/${path}`;
 const addressOf = ({ exerciseId, path }: FileOf) => url`/api/exercises/${exerciseId}/files/${path.split("/")}`;
+const hash = async (text: string) => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))));
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export function webFiles(request: Server["request"], person: string): Files & { forget(): void } {
-  const store = `studyaid.unsent.${person}`;
+  // A key for each file: another tab has its own.
+  const store = `studyaid.unsent.${person}/`;
   const files = new Map<string, Open>();
-  for (const file of JSON.parse(localStorage.getItem(store) ?? "[]") as Open[]) files.set(keyOf(file), file);
+  for (const [key, file] of Object.entries(localStorage)) if (key.startsWith(store)) files.set(key.slice(store.length), JSON.parse(file) as Open);
   const sending = new Map<string, Promise<void>>();
   const listeners = new Set<(files: UnsavedFile[]) => void>();
 
   const unsent = () => [...files.values()].filter((file) => file.edit);
   const unsaved = (): UnsavedFile[] => unsent().map(({ exerciseId, path, edit }) => ({ exerciseId, path, state: edit!.state, error: edit!.error }));
-  const changed = () => {
+  const keep = (name: FileOf) => {
+    const key = keyOf(name);
+    const file = files.get(key);
     try {
-      localStorage.setItem(store, JSON.stringify(unsent()));
+      if (file?.edit) localStorage.setItem(store + key, JSON.stringify(file));
+      else localStorage.removeItem(store + key);
     } catch {
       // No room in this browser: it is sent all the same.
     }
+  };
+  const changed = (name: FileOf) => {
+    keep(name);
     const list = unsaved();
     listeners.forEach((tell) => tell(list));
   };
@@ -54,18 +65,27 @@ export function webFiles(request: Server["request"], person: string): Files & { 
   /** Sends the newest until the server has it, or says why not. */
   async function save(file: Open) {
     for (let edit = file.edit; edit && ["waiting", "retrying"].includes(edit.state); edit = file.edit) {
+      const text = await hash(edit.content);
+      if (!file.sent.includes(text)) file.sent.push(text);
+      // If the page goes before the answer, the next one still knows this text as its own.
+      keep(file);
       try {
         const body = { content: edit.content, base: file.base };
         file.base = (await request<FileSaved>("PUT", addressOf(file), body, ALWAYS)).version;
+        file.sent = [];
         if (file.edit === edit) file.edit = undefined;
       } catch (error) {
-        const { code, detail } = error as Failure;
+        const { code, detail, current } = error as Refusal;
+        if (current && file.sent.includes(await hash(current.content))) {
+          file.base = current.version;
+          continue;
+        }
         const conflict = detail?.status === 409;
         if (file.edit !== edit && code === "refused" && !conflict) continue;
         file.edit = conflict ? { ...file.edit!, state: "conflict", error: undefined } : { ...file.edit!, state: code === "refused" ? "refused" : "retrying", error: error as Failure };
         return;
       } finally {
-        changed();
+        changed(file);
       }
     }
   }
@@ -94,7 +114,7 @@ export function webFiles(request: Server["request"], person: string): Files & { 
     const base = now?.version ?? null;
     // The page's own save is not another text.
     const version = file && file.base === base ? file.version : base;
-    files.set(keyOf(name), { exerciseId: name.exerciseId, path: name.path, version, base });
+    files.set(keyOf(name), { exerciseId: name.exerciseId, path: name.path, version, base, sent: [] });
     return { content: now?.content ?? null, version };
   }
 
@@ -102,10 +122,10 @@ export function webFiles(request: Server["request"], person: string): Files & { 
     async edit({ content, version, ...name }) {
       const key = keyOf(name);
       let file = files.get(key);
-      if (!file || file.version !== version) files.set(key, (file = { ...name, version, base: version, edit: file?.edit }));
+      if (!file || file.version !== version) files.set(key, (file = { ...name, version, base: version, sent: [], edit: file?.edit }));
       // The student still has to choose.
       file.edit = { content, state: file.edit?.state === "conflict" ? "conflict" : "waiting" };
-      changed();
+      changed(name);
       void sleep(SAVE_MS).then(() => send(file));
     },
     open,
@@ -123,8 +143,8 @@ export function webFiles(request: Server["request"], person: string): Files & { 
     async resolve(name, keep) {
       const file = files.get(keyOf(name));
       if (keep === "theirs" || !file?.edit) {
-        if (file) files.delete(keyOf(name));
-        changed();
+        files.delete(keyOf(name));
+        changed(name);
         return file?.edit?.state === "refused" ? { content: null, version: null } : open(name);
       }
       file.base = (await read(name))?.version ?? null;
@@ -136,8 +156,9 @@ export function webFiles(request: Server["request"], person: string): Files & { 
     },
     /** They deleted all they had. */
     forget() {
+      const gone = [...files.values()];
       files.clear();
-      changed();
+      gone.forEach(changed);
     },
     unsaved: async () => unsaved(),
     onUnsaved: async (handler) => {
