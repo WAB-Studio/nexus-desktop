@@ -6,6 +6,7 @@ import { Icon } from "../../../common/Icon";
 import { LoadError } from "../../../common/LoadError";
 import { MarkdownField } from "../../common/MarkdownField";
 import { StudyMarkdown } from "../../common/StudyMarkdown";
+import { useExercise } from "../contracts";
 import "./review.css";
 import { SeverityChip, SeverityLegend } from "./Severity";
 import { placeName, type Review } from "./useReview";
@@ -13,6 +14,7 @@ import { placeName, type Review } from "./useReview";
 /** What is reviewed (its children), then every comment and the summary. */
 export function ReviewPage({ review, empty, children }: { review: Review; empty: string; children: ReactNode }) {
   const { t } = useTranslation("exercise");
+  const { id } = useExercise().detail.exercise;
   const { readOnly, review: file } = review;
   return (
     <div className="review">
@@ -28,6 +30,7 @@ export function ReviewPage({ review, empty, children }: { review: Review; empty:
               <StudyMarkdown text={file.summary.trim() || "—"} className="review-summary" />
             ) : (
               <MarkdownField
+                place={`review/${id}`}
                 label={t("review.summaryLabel")}
                 placeholder={t("review.summaryPlaceholder")}
                 value={file.summary}

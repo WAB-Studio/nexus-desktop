@@ -146,7 +146,7 @@ export function CardView(props: {
               </div>
             )}
           </div>
-          {mode === "say" && language && <Take language={language} said={said} onSaid={setSaid} readOnly={!!asked} />}
+          {mode === "say" && language && <Take place={`card/${card.id}`} language={language} said={said} onSaid={setSaid} readOnly={!!asked} />}
           {mode === "use" && <UseCard card={card} onDone={() => onDone(true)} />}
           {rated && (
             <>

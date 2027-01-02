@@ -67,7 +67,7 @@ export function DesignerPanel(props: {
     write(request.text);
   });
 
-  const dictation = useChatDictation(draft, setDraft);
+  const dictation = useChatDictation("designer", draft, setDraft);
   const send = async (message: string) => {
     const text = message.trim();
     if (!text || busy) return;

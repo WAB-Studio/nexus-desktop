@@ -25,6 +25,8 @@ export interface Manner {
   quiet?: boolean;
   /** Sent also while `Platform.hold` is on: it asks no computer for anything and adds nothing to what was studied. */
   always?: boolean;
+  /** The server answers once a computer has done something: it is waited for, for minutes. */
+  held?: boolean;
 }
 
 /** Whether the server is there. `code`: why not; without it, the first try has not ended. `news`: false while it answers
@@ -108,34 +110,55 @@ export interface Saving {
 }
 
 export interface Microphone {
-  /** `take` gets its samples, mono at 16 kHz, as they come; it answers how to close it, and rejects with why it did not open. */
-  open(take: (samples: Float32Array) => void): Promise<() => void>;
+  /** Answers once it gives sound, and rejects with why it did not open. `take` gets its samples as they come, 16 bits, mono,
+   * at 16 kHz; `ended`: it stopped by itself, as when it is unplugged. What it answers closes it, and ends once the last
+   * sample was given. */
+  open(take: (samples: Int16Array) => void, ended: () => void): Promise<() => Promise<void>>;
 }
 
-/** How the voices of what the student learns stand. */
-export interface Voices {
-  /** Qwen speaks, in the languages it has a voice for; the rest is Piper's. */
-  qwen: boolean;
-  /** Qwen is too slow to wait for: it says only what is new, as soon as it is written, and Piper the rest. */
-  ahead: boolean;
-  /** Not there yet, in the order they come. */
-  missing: string[];
-  downloading: { voice: string; percent: number } | null;
-  /** The last try left some without coming. */
+/** Something said aloud, from its first moment until its words are where they go. */
+export interface Recording {
+  id: string;
+  /** Where it is said: the same each time that place opens. */
+  place: string;
+  /** BCP-47. */
+  language: string;
+  /** Only its words are wanted: the server forgets it once they are where they go. */
+  dictation: boolean;
+  /** How many there are; the last one grows while it is said. */
+  blocks: number;
+  seconds: number;
+  /** Its words are where they go: only the server's copy is left to delete. */
+  done?: boolean;
+}
+
+/** What is said aloud, on this device until the server has it: also after the page closes, and for the account that said it
+ * alone. */
+export interface Recordings {
+  /** The oldest first. */
+  all(): Promise<Recording[]>;
+  /** Answers once it is kept. `last`: its last block so far, a WAV. */
+  keep(recording: Recording, last?: Uint8Array<ArrayBuffer>): Promise<void>;
+  /** Puts a block on the server, and forgets it once it is there. One that is not here is there already. */
+  send(id: string, block: number, address: Url): Promise<void>;
+  forget(id: string): Promise<void>;
+}
+
+/** What is on its way to this computer, to speak and listen with. */
+export interface Coming {
+  /** Of Piper's. */
+  voice: { voice: string; percent: number } | null;
+  /** The last try left some voices without coming. */
   failed: boolean;
+  /** A model to hear with. */
+  whisper: boolean;
 }
 
-/** With what the computers that work for the student speak and listen. */
 export interface Standing {
-  now(): Promise<Stands>;
-  onChange: Told<Stands>;
+  now(): Promise<Coming>;
+  onChange: Told<Coming>;
   /** Tries again the voices that did not come. */
   again(): Promise<void>;
-}
-
-export interface Stands {
-  voices: Voices;
-  whisper: "here" | "coming" | "missing";
 }
 
 export interface Break {
@@ -152,7 +175,9 @@ export interface Platform {
   server: Server;
   saving: Saving;
   microphone: Microphone;
-  standing: Standing;
+  recordings: Recordings;
+  /** Of a client that is a computer: what it can already do, as what any other can, the server says (`Status.can`). */
+  standing?: Standing;
   openLink(url: string): void;
   /** Where the person mends what only they can. Absent, the screen only says it. */
   openSettings?(section: "account" | "system" | "voice"): void;

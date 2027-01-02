@@ -54,7 +54,7 @@ export function Profile() {
             if (changed && !save.isPending) save.mutate(draft);
           }}
         >
-          <MarkdownField label={t("page.profileTab")} rows={16} autoFocus value={draft} onChange={setDraft} />
+          <MarkdownField place="profile" label={t("page.profileTab")} rows={16} autoFocus value={draft} onChange={setDraft} />
           {save.error && <ActionError>{save.error.message}</ActionError>}
           <div className="study-setting-row">
             <Button type="submit" className="button button-primary" disabled={!changed} pending={save.isPending}>

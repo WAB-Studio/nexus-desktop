@@ -25,6 +25,7 @@ export function SpeechPart({ part, onChange, readOnly }: PartProps) {
       {practice && !closed && <p className="part-hint">{t("take.fromMemory")}</p>}
       {readOnly && !takes && <p className="part-hint">{t("work.notAnswered")}</p>}
       <Take
+        place={`speech/${detail.exercise.id}/${part.id}`}
         language={speech?.language ?? targetLanguage ?? i18n.language}
         said={takes ? { recording: recordings.at(-1) ?? "", seconds: 0, text: final, takes, path } : null}
         readOnly={readOnly}
@@ -35,6 +36,8 @@ export function SpeechPart({ part, onChange, readOnly }: PartProps) {
           setPath(path);
           onChange((part) => ({ ...part, recordings: [recording], takes, final: text }));
         }}
+        // Sent before it is heard, it is graded by its recording.
+        onKept={(recording) => !readOnly && onChange((part) => ({ ...part, recordings: [recording], final: "" }))}
       >
         {practice && (takes > 0 || closed) && <Model part={part.id} onHeard={() => setHeard(true)} />}
       </Take>

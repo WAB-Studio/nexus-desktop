@@ -103,7 +103,7 @@ function Turn(props: {
     setSending(false);
   };
   return (
-    <Take language={props.language} said={said} onSaid={setSaid} disabled={sending || busy} unable={props.unable}>
+    <Take place={`talk/${props.exercise}`} language={props.language} said={said} onSaid={setSaid} disabled={sending || busy} unable={props.unable}>
       {said && isEnough(said) && (
         <Button className="button button-small button-primary talk-send" pending={sending} disabled={busy} onClick={() => void send(said)}>
           {t("speak.send")}

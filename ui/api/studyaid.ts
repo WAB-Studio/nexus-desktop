@@ -9,15 +9,13 @@ import { invoke } from "./invoke";
 import { openLink } from "./links";
 import { tellBreak } from "./studyaidRest";
 import { saving } from "./studyaidSaves";
+import { microphone, recordings, standing } from "./studyaidVoice";
 
 type StreamMessage<E> = ({ kind: "event" } & E) | { kind: "end" } | ({ kind: "failed" } & Failure);
 
-/** The address of a sound of this PC, by the path the core gave it (studyaidVoice.ts). */
-export const soundUrl = (path: string) => convertFileSrc("", "studyaid-media") + path.slice(1);
-
 const server: Server = {
-  request: (method, { path, shape }, body, { quiet = false } = {}) =>
-    invoke("studyaid_request", { request: { method, path, body } }, undefined, { name: `${method} ${shape}`, quiet }),
+  request: (method, { path, shape }, body, { quiet = false, held = false } = {}) =>
+    invoke("studyaid_request", { request: { method, path, body }, held }, undefined, { name: `${method} ${shape}`, quiet }),
   async *stream<E extends { event: string; data: unknown }>({ path, shape }: Url, body: unknown, { signal }: Manner & { signal?: AbortSignal }): AsyncGenerator<E> {
     const id = crypto.randomUUID();
     const waiting: StreamMessage<E>[] = [];
@@ -44,7 +42,7 @@ const server: Server = {
     }
   },
   // The core fetches it when it is asked for.
-  media: async ({ path }) => soundUrl(path),
+  media: async ({ path }) => convertFileSrc("", "studyaid-media") + path.slice(1),
   link: () => invoke<Link>("studyaid_link"),
   reconnect: () => invoke<Link>("studyaid_reconnect"),
   onLink: (handler) => listen<Link>("studyaid-link", (event) => handler(event.payload)),
@@ -54,6 +52,9 @@ const server: Server = {
 export const core = {
   server,
   saving,
+  microphone,
+  recordings,
+  standing,
   openLink: (url) => void openLink(url).catch(() => {}),
   openSettings,
   onBreak: tellBreak,

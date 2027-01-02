@@ -1,5 +1,5 @@
 // studyAid's API, one function per endpoint. What needs an agent is not here: it is a flow (flows.ts). Neither is what
-// the platform does itself: saving files, recording and the app's voice. What goes also with no computer to work says so
+// the platform does itself: saving files. What goes also with no computer to work says so
 // (`always`).
 import type * as types from "studyaid-client/api";
 import type * as bodies from "studyaid-client/api-bodies";
@@ -12,6 +12,7 @@ import type {
 import type { Locale } from "studyaid-client/i18n";
 import type { LearnState } from "studyaid-client/learn";
 import type { Program } from "studyaid-client/programs";
+import type { Playable } from "studyaid-client/speech";
 import type { ConsoleEvent, TestsEvent } from "studyaid-client/stream-events";
 import type { VersionedFile } from "studyaid-client/work-files";
 import { platform, type Manner, type Url } from "../platform";
@@ -55,6 +56,11 @@ export const api = {
   removeCard: (id: string, wrong: boolean) => request<void>("DELETE", wrong ? url`/api/cards/${id}?wrong=1` : url`/api/cards/${id}`),
   /** As it was before it was removed. */
   restoreCard: (id: string) => post(url`/api/cards/${id}/restore`),
+
+  /** Has something that is on screen said: `from`, where the server does it. */
+  said: (from: Url, body: { text: string; language: string }) => post<Playable>(from, body, ALWAYS),
+  /** What the screen that opens will need: a computer gets it ready. */
+  prepare: (what: ("say" | "hear" | "agent")[]) => post(url`/api/work/prepare`, { what }),
 
   sound: (id: string) => get<types.SoundView>(url`/api/sounds/${id}`),
   /** One of a native speaker's, of the bank. */
@@ -174,6 +180,8 @@ const mediaUrl = (address: Url) => platform.server.media(address);
 export const media = {
   card: (id: string) => mediaUrl(url`/api/cards/${id}/audio`),
   recording: (id: string) => mediaUrl(url`/api/bank/${id}/audio`),
+  /** `path`: the server's (`Playable.audio`). */
+  said: (path: string) => mediaUrl({ path, shape: "said" }),
   part: (id: string, part: string) => mediaUrl(url`/api/exercises/${id}/parts/${part}/audio`),
   /** An image part's last capture; `v` (its event id) makes a new capture a new address. */
   partImage: (id: string, part: string, v: number) => mediaUrl(url`/api/exercises/${id}/parts/${part}/image?v=${v}`),

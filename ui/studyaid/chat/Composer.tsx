@@ -14,8 +14,8 @@ export interface Dictation {
   listening: boolean;
   /** Words are still to come: they are waited for before the message goes. */
   busy: boolean;
-  /** Why it could not. */
-  error: string | null;
+  /** Why it could not; with `retry`, what was said is still there. */
+  problem: { text: string; retry?: () => void } | null;
   /** Ends it, and what was said goes to the box. */
   stop: () => void;
 }
@@ -79,7 +79,7 @@ export function Composer(props: {
         }}
         onKeyDown={onKeyDown}
       />
-      {dictation?.error && <ActionError>{dictation.error}</ActionError>}
+      {dictation?.problem && <ActionError onRetry={dictation.problem.retry}>{dictation.problem.text}</ActionError>}
       <div className="study-composer-row">
         {onStop ? (
           // Where Send was: the second press of a double click is not a Stop.

@@ -3,8 +3,8 @@ import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { AppNotification } from "studyaid-client/api";
 import { platform, type Link } from "../platform";
-import { useVoicesNews } from "../voice/voices";
-import { useWhisperNews } from "../voice/whisper";
+import { sendLeft } from "../voice/recording";
+import { useComingNews } from "../voice/voices";
 import { api, keys } from "./client";
 import { useRunningFlows } from "./flows";
 import { follow } from "./follow";
@@ -70,8 +70,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   const [link, setLink] = useState<Connection>({ state: "down", reached: false });
   const [items, setItems] = useState<AppNotification[]>([]);
   const listeners = useRef(new Set<Listener>());
-  useWhisperNews();
-  useVoicesNews();
+  useComingNews();
   // Known while hidden too: the news go on bringing them.
   useRunningFlows();
 
@@ -85,6 +84,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       const back = up && next.news !== false && !heard;
       heard = up && next.news !== false;
       setLink({ ...next, reached });
+      if (up) void sendLeft();
       if (!back) return;
       // The server may have started again, and its ids with it: the old items go.
       setItems([]);

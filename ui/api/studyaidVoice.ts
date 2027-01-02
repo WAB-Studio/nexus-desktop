@@ -1,76 +1,53 @@
-// studyAid's voice, both ways, on this PC: the door to `commands/studyaid_voice.rs`. Types mirror Rust's.
+// studyAid's microphone and voices on this PC, and what the student says until the server has it: the door to
+// `commands/studyaid_voice.rs`. Types mirror Rust's.
+import { Channel } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { RecordingCredit } from "studyaid-client/bank";
-import { WHISPER_PROMPTS, type KeptRecording } from "studyaid-client/recordings";
-import type { Voice } from "studyaid-client/voices";
-import { ApiError, failure } from "../studyaid/data/server";
-import i18n from "../studyaid/i18n";
-import type { Failure, Url, Voices } from "../studyaid/platform";
+import type { LendingCode } from "studyaid-client/lending";
+import type { Coming, Microphone, Recording, Recordings, Standing } from "../studyaid/platform";
 import type { WhisperGpuUpdate } from "./dictation";
-import { errorCode, errorDetail } from "./errors";
 import { invoke } from "./invoke";
-import { soundUrl } from "./studyaid";
 
-/** Its `VoiceError`s of its own, by the text that says each; any other is the server's. */
-const WHY: Record<string, string> = {
-  no_model: "unsupported",
-  model_downloading: "downloading",
-  microphone: "error.audio-capture",
-  microphone_denied: "error.not-allowed",
-  microphone_in_use: "error.in-use",
-  nothing_recorded: "error.no-speech",
-  not_recording: "error.other",
-  transcription: "error.other",
-};
-/** What Windows answers when its privacy settings keep the microphone from Nexus. */
-const DENIED = "80070005";
-
-function whyNot(error: unknown): ApiError {
-  let code = errorCode(error);
-  if (code === "microphone" && errorDetail(error)?.includes(DENIED)) code = "microphone_denied";
-  return code in WHY ? new ApiError(code, i18n.t(`dictation.${WHY[code]}`, { ns: "settings", code })) : failure(error);
-}
-const call = <T>(command: string, args?: Record<string, unknown>) =>
-  invoke<T>(command, args).catch((error: Failure) => {
-    throw whyNot(error);
-  });
-
-/** Answers once the microphone records. */
-export const startRecording = () => call<void>("studyaid_start_recording");
-/** The text heard; the recording is dropped. `language`: BCP-47. */
-export const stopDictation = (language: string) => call<string>("studyaid_stop_dictation", { language });
-/** A recording the server keeps, with what was heard in it. One it could not get (the error is not of `WHY`) waits in the
- * core: asked again, it is sent again. `path` plays it back until the next one. */
-export const stopRecording = (language: string) => 
-  call<KeptRecording & { path: string }>("studyaid_stop_recording", { language, prompt: WHISPER_PROMPTS[language.split("-")[0]] });
-export const waitsInTheCore = ({ code }: ApiError) => !(code in WHY);
-
-/** Ten times a second while it records. */
-export interface Level {
-  /** Since it started. */
-  seconds: number;
-  /** The loudest of this moment, in dBFS: 0 is the most there is. */
-  db: number;
-  /** It has as much as it takes: it waits to be stopped. */
-  full: boolean;
-}
-export const onLevel = (handler: (level: Level) => void) => listen<Level>("studyaid-recording", (event) => handler(event.payload));
-/** How much of a long recording is written down, 0 to 100. A short one says nothing. */
-export const onHearing = (handler: (percent: number) => void) => listen<number>("studyaid-hearing", (event) => handler(event.payload));
-
-/** The sound of what the server answers with something to say, for `<audio>`, and whom to thank when a person speaks in it. It
- * rejects without its voice on this PC. */
-export const saying = async ({ path, shape }: Url, body: unknown) => {
-  const args = { request: { method: "POST", path, body } };
-  const said = await invoke<{ path: string; credit: RecordingCredit | null }>("studyaid_say", args, undefined, { name: `say ${shape}` });
-  return { src: soundUrl(said.path), credit: said.credit };
+export const microphone: Microphone = {
+  async open(take, ended) {
+    let over = () => {};
+    const last = new Promise<void>((resolve) => (over = resolve));
+    let open = false;
+    const samples = new Channel<ArrayBuffer>((read) => {
+      if (read.byteLength) return take(new Int16Array(read));
+      over();
+      if (open) ended();
+    });
+    await invoke("studyaid_open_microphone", { take: samples });
+    open = true;
+    return async () => {
+      open = false;
+      await invoke("studyaid_close_microphone");
+      await last;
+    };
+  },
 };
 
-/** `voices`: every one the student's languages have, in the order they should come. What is not here starts to come. */
-export const askVoices = (voices: Voice[]) => call<Voices>("studyaid_voices", { voices });
-/** Something that will be heard is open: Qwen starts now, and not at the first press. */
-export const prepareVoice = () => invoke<void>("studyaid_prepare_voice").catch(() => {});
-export const onVoices = (handler: (voices: Voices) => void) => listen<Voices>("studyaid-voices", (event) => handler(event.payload));
+/** Every two seconds while it is said: only a failure is in the journey. */
+const QUIET = { quiet: true };
+
+/** As JSON that a header takes. */
+const ascii = (value: object) => JSON.stringify(value).replace(/[\u0080-\uffff]/g, (letter) => `\\u${letter.charCodeAt(0).toString(16).padStart(4, "0")}`);
+
+export const recordings: Recordings = {
+  all: () => invoke<Recording[]>("studyaid_recordings"),
+  keep: (recording, last = new Uint8Array()) => invoke("studyaid_keep_recording", last, { headers: { recording: ascii(recording) } }, QUIET),
+  send: (recording, block, { path }) => invoke("studyaid_send_block", { recording, block, path }),
+  forget: (recording) => invoke("studyaid_drop_recording", { recording }),
+};
+
+export const standing: Standing = {
+  now: () => invoke<Coming>("studyaid_coming"),
+  onChange: (handler) => listen<Coming>("studyaid-coming", (event) => handler(event.payload)),
+  again: () => invoke("studyaid_fetch_voices"),
+};
+
+/** A code that lends this PC to whoever types it. */
+export const lendingCode = () => invoke<LendingCode>("studyaid_lending_code");
 
 /** Qwen in Settings › Voice. Mirrors `modules::studyaid::qwen::QwenView`. */
 export interface Qwen {

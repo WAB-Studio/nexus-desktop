@@ -73,6 +73,7 @@ export function UseCard({ card, onDone }: { card: DueCard; onDone: () => Promise
           {...box}
           {...typingProps("phonetic")}
           language={card.language}
+          place={`use/${card.id}`}
           onChange={write}
           onRecorded={(recording, seconds) =>
             setSpoken({ card: card.id, recordings: [...mine.recordings, recording].slice(-MOST_RECORDINGS), seconds: mine.seconds + seconds })

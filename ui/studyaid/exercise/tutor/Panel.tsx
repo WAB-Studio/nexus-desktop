@@ -53,7 +53,7 @@ export default function Panel() {
   const connected = useConnected();
   const active = connected && !closing && (closed || detail.chatOpen);
   const write = (text: string) => setMessage((message) => ({ ...message, text }));
-  const dictation = useChatDictation(text, write, { target: detail.targetLanguage, disabled: !active });
+  const dictation = useChatDictation(`tutor/${detail.exercise.id}`, text, write, { target: detail.targetLanguage, disabled: !active });
   const entries = transcript.data ?? [];
   // What came after the tutor's last answer: the same words may have been sent before it.
   const asked = entries.slice(entries.findLastIndex(({ role, kind }) => role === "tutor" && kind === "message") + 1);

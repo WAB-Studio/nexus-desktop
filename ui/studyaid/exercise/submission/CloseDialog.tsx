@@ -84,6 +84,7 @@ export function CloseDialog(props: {
           <label htmlFor={box}>{t("finish.reflection")}</label>
           <DictatedBox
             id={box}
+            place={`close/${id}`}
             grow
             value={reflection}
             maxLength={MAX_REFLECTION_CHARS}

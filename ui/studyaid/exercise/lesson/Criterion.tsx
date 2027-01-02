@@ -65,6 +65,7 @@ export function Criterion(props: {
           <>
             <p className="lesson-hint">{t("learn.criterionJudged")}</p>
             <DictatedBox
+              place={`criterion/${id}`}
               grow
               rows={2}
               maxLength={MOST_CHARS}
