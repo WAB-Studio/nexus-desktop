@@ -61,9 +61,8 @@ export function Player(props: {
     // A new sound starts at the default one.
     element.defaultPlaybackRate = element.playbackRate = slow ? SLOW : 1;
   };
-  const toggle = async () => {
+  const play = async (slow: boolean) => {
     const element = audio.current!;
-    if (!element.paused) return element.pause();
     if (!element.hasAttribute("src") || element.error) {
       // The browser keeps what an address played for some minutes: another voice is another address.
       element.src = `${url}#${qwen ? "qwen" : "piper"}`;
@@ -82,6 +81,13 @@ export function Player(props: {
       setUnplayable(!said);
     }
   };
+  /** Heard at once: what was played and has stopped plays again, and what plays goes on at the new speed. */
+  const changeSpeed = () => {
+    const element = audio.current!;
+    setSlow(!slow);
+    setRate(!slow);
+    if (element.hasAttribute("src") && element.paused) void play(!slow);
+  };
   const seek = (to: number) => {
     audio.current!.currentTime = to;
     setAt(to);
@@ -99,7 +105,7 @@ export function Player(props: {
         onPause={() => setPlaying(false)}
         onError={() => setPlaying(false)}
       />
-      <Button className="button button-small" onClick={() => void toggle()}>
+      <Button className="button button-small" onClick={() => (audio.current!.paused ? void play(slow) : audio.current!.pause())}>
         {playing && waiting ? <Spinner /> : <Icon svg={playing ? pauseIcon : playIcon} small />}
         {t(playing ? "work.heard.pause" : "work.heard.play")}
       </Button>
@@ -107,14 +113,7 @@ export function Player(props: {
         <Icon svg={backIcon} small />
         {t("work.heard.back")}
       </Button>
-      <Button
-        className="button button-small button-ghost"
-        aria-pressed={slow}
-        onClick={() => {
-          setSlow(!slow);
-          setRate(!slow);
-        }}
-      >
+      <Button className="button button-small button-ghost" aria-pressed={slow} onClick={changeSpeed}>
         <Icon svg={slowIcon} small />
         {t("work.heard.slower")}
       </Button>
