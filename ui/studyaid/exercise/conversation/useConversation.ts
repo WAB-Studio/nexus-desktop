@@ -5,12 +5,12 @@ import { useFlow } from "../../data/flows";
 import { stopSound } from "../../voice/sound";
 import type { spokenOf } from "../../voice/Take";
 import { useExercise } from "../contracts";
-import { useLineVoice } from "./PartnerLine";
+import { usePartnerVoice } from "./usePartnerVoice";
 
 /** While the server says that a turn is answered and none is seen to run: it has just ended. */
 const ENDING_MS = 2_000;
 
-/** What was said, the turn that runs, and sending one. */
+/** What was said, the turn that runs, and sending one or asking again for the answer that did not come. */
 export function useConversation() {
   const { detail, closed, prepareTurn } = useExercise();
   const { id } = detail.exercise;
@@ -32,7 +32,7 @@ export function useConversation() {
   });
   const { language = "en", turns = [], phrases = [] } = state.data ?? {};
 
-  const say = useLineVoice(language);
+  const voice = usePartnerVoice(language);
   // A line that comes while this is on screen is said by itself, once, and so is the one that opens the conversation: the
   // others already here wait to be asked for.
   const said = useRef<string>(undefined);
@@ -40,7 +40,7 @@ export function useConversation() {
   useEffect(() => {
     if (!last) return;
     const opening = said.current === undefined && turns.length === 1 && !closed;
-    if (last.text && (opening || (said.current !== undefined && said.current !== last.ts))) void say(last.text);
+    if (last.text && (opening || (said.current !== undefined && said.current !== last.ts))) void voice.play(last);
     said.current = last.ts;
   });
   useEffect(() => stopSound, []);
@@ -48,6 +48,18 @@ export function useConversation() {
   // Said here, until the server's turns have it.
   const [sent, setSent] = useState<{ heard: string; after: number } | null>(null);
   const [unsaved, setUnsaved] = useState<Error | null>(null);
+  const busy = running || !!state.data?.busy;
+  /** `spoken`: what was said now; without it, what was said before is asked again. */
+  const turn = async (spoken?: ReturnType<typeof spokenOf>) => {
+    setUnsaved(null);
+    try {
+      // With the drawing as it is now, in an exercise that has one.
+      return await start("conversation-turn", { exerciseId: id, spoken, ...(await prepareTurn()) });
+    } catch (error) {
+      setUnsaved(error as Error);
+      return false;
+    }
+  };
   return {
     state,
     language,
@@ -55,18 +67,15 @@ export function useConversation() {
     phrases,
     sent: running && sent?.after === turns.length ? sent.heard : null,
     reply: live,
-    busy: running || !!state.data?.busy,
+    busy,
     error: unsaved ?? error,
-    send: async (heard: string, spoken: ReturnType<typeof spokenOf>) => {
-      setUnsaved(null);
+    /** The computer went, or its Claude failed: what the student said is there, and nobody answered it. */
+    unanswered: !busy && turns.at(-1)?.role === "student",
+    voice,
+    send: (heard: string, spoken: ReturnType<typeof spokenOf>) => {
       setSent({ heard, after: turns.length });
-      try {
-        // With the drawing as it is now, in an exercise that has one.
-        return await start("conversation-turn", { exerciseId: id, spoken, ...(await prepareTurn()) });
-      } catch (error) {
-        setUnsaved(error as Error);
-        return false;
-      }
+      return turn(spoken);
     },
+    again: () => turn(),
   };
 }
