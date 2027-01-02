@@ -57,6 +57,11 @@ impl<T: Send + 'static> Resident<T> {
         result
     }
 
+    /// It is loaded, or is being used.
+    pub fn held(&self) -> bool {
+        self.held.try_lock().map_or(true, |held| held.is_some())
+    }
+
     /// Lets it go now, once nothing uses it.
     pub fn release(&self) {
         self.held.lock().unwrap().take();

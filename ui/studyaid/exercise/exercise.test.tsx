@@ -162,6 +162,27 @@ test("nothing of the problem shows before the lesson is done, a tab of a newer s
   expect(screen.getByRole("tab", { name: "Work" }).getAttribute("aria-selected")).toBe("true");
 });
 
+test.each(["after its lesson", "without a lesson", "a diagnostic"])("the exercise opens on Start here until something is answered, and then where they work: %s", async (kind) => {
+  const lesson = kind === "after its lesson";
+  const nexus = fakeNexus({ learn: { ...DETAIL.learn, ...(lesson && { order: "learn", phase: "learn" }) }, exercise: { ...DETAIL.exercise, diagnostic: kind === "a diagnostic" } });
+  const opensOn = async (name: string) => {
+    cleanup();
+    queryClient.clear();
+    render(page());
+    expect((await screen.findByRole("tab", { name })).getAttribute("aria-selected")).toBe("true");
+  };
+  render(page());
+  await screen.findByRole("heading", { name: "Loops" });
+  // Time in it, or in its lesson, is no answer; nor is having looked at the work.
+  nexus.change({ activeSeconds: 120, learn: DETAIL.learn });
+  await opensOn("Start here");
+  fireEvent.click(screen.getByRole("tab", { name: "Work" }));
+  await opensOn("Start here");
+  // Even when they left from Start here.
+  nexus.change({ learn: { ...DETAIL.learn, attempted: true } });
+  await opensOn("Work");
+});
+
 test("nothing is submitted over work that is not saved", async () => {
   const nexus = fakeNexus();
   nexus.refuseSaves({ code: "refused", detail: { status: 413, message: "The drawing is too large" } });

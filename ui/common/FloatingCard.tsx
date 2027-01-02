@@ -20,6 +20,15 @@ const STEP = 16;
 const LEAST: Size = { w: 256, h: 128 };
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
+/** The cursor of each side and corner, row by row: the middle one is under the card. */
+const EDGES = ["nwse", "ns", "nesw", "ew", "", "ew", "nesw", "ns", "nwse"];
+
+/** One way of a box with its start (`side` -1) or its end (1) moved `by`: the other one stays. */
+function stretch(at: number, size: number, side: number, by: number, least: number, most: number): [number, number] {
+  const next = Math.min(Math.max(size + side * by, least), side < 0 ? at + size : most - at);
+  return [side < 0 ? at + size - next : at, next];
+}
+
 /** `box` whole inside `area`, smaller if it has to be. */
 function within(box: Box, area: Size): Box {
   const w = Math.min(Math.max(box.w, LEAST.w), area.w);
@@ -43,8 +52,9 @@ function toFront(id: string) {
 /**
  * A card over its view for a tool beside the work, whose place and size are kept. It never leaves the box it is placed
  * against (the nearest positioned one: the view, not the window), and one kept from a bigger window is moved in only
- * while it doesn't fit. Its title moves it and its corner sizes it, dragged or with the arrows; minimized it is an icon
- * at the view's edge, and its content is unmounted. Esc in it closes it: a field inside that uses Esc prevents its default.
+ * while it doesn't fit. Its title moves it, dragged or with the arrows, and its edges and corners size it, as a
+ * window's: the last corner with the arrows too. Minimized it is an icon at the view's edge, and its content is
+ * unmounted. Esc in it closes it: a field inside that uses Esc prevents its default.
  */
 export function FloatingCard(props: {
   /** Its key in localStorage. */
@@ -80,7 +90,8 @@ export function FloatingCard(props: {
   useLayoutEffect(() => {
     const element = root.current!;
     const measure = () => {
-      const { clientWidth: w, clientHeight: h } = element;
+      // Not rounded, as `clientWidth` is: zoomed, the card would pass the view by less than a pixel.
+      const { width: w, height: h } = element.getBoundingClientRect();
       // A hidden view measures nothing.
       if (w && h) setArea({ w, h });
     };
@@ -100,8 +111,11 @@ export function FloatingCard(props: {
   const corner = area && { x: area.w - size.w - 56, y: area.h - size.h - 24, ...size };
   const box = area ? within(kept ?? corner!, area) : { x: 0, y: 0, ...size };
   const move = (from: Box, dx: number, dy: number) => within({ ...from, x: from.x + dx, y: from.y + dy }, area!);
-  const resize = (from: Box, dx: number, dy: number) =>
-    within({ ...from, w: Math.min(from.w + dx, area!.w - from.x), h: Math.min(from.h + dy, area!.h - from.y) }, area!);
+  const resize = (across: number, down: number) => (from: Box, dx: number, dy: number) => {
+    const [x, w] = stretch(from.x, from.w, across, dx, LEAST.w, area!.w);
+    const [y, h] = stretch(from.y, from.h, down, dy, LEAST.h, area!.h);
+    return within({ x, y, w, h }, area!);
+  };
 
   /** Dragged, or with the arrows. */
   const handle = (change: typeof move) => ({
@@ -173,7 +187,16 @@ export function FloatingCard(props: {
             </Button>
           </div>
           <div className="floating-body">{props.children}</div>
-          <button type="button" className="floating-corner" aria-label={t("common.card.resize")} title={t("common.card.resize")} {...handle(resize)} />
+          <div className="floating-edges">
+            {EDGES.map((cursor, place) => {
+              const edge = { ...handle(resize((place % 3) - 1, Math.floor(place / 3) - 1)), style: { cursor: `${cursor}-resize` } };
+              return place < 8 ? (
+                <span key={place} aria-hidden {...edge} />
+              ) : (
+                <button key={place} type="button" aria-label={t("common.card.resize")} title={t("common.card.resize")} {...edge} />
+              );
+            })}
+          </div>
         </section>
       )}
     </div>

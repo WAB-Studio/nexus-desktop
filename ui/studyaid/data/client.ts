@@ -6,7 +6,7 @@ import type { LogEntry } from "studyaid-client/activity-log";
 import type { Calculation } from "studyaid-client/calculator";
 import type {
   AccountInfo, Art, ArtSlot, EnterBody, JoinBody, KnownTopic, MyCommunity, News, PathBody, PersonWithPaths, ProfileBody, PublicProfile, PublishedPath,
-  ReportBody, StudyingNow,
+  ReportBody, StudyingNow, WeekBody,
 } from "studyaid-client/community";
 import type { Locale } from "studyaid-client/i18n";
 import type { LearnState } from "studyaid-client/learn";
@@ -83,12 +83,13 @@ export const api = {
 
   /** Whether they are in it, their profile and tracks as others see them or would, and whom they blocked; every change answers it anew. */
   community: () => get<MyCommunity>(url`/api/community/me`),
-  /** `hidden`: the tracks that stay so as they enter. */
-  enterCommunity: (hidden: string[]) => put<MyCommunity>(url`/api/community/me/in`, { hidden } satisfies bodies.Input<typeof EnterBody>),
+  /** `told`: having just read that their week is seen too. */
+  enterCommunity: (told: boolean) => put<MyCommunity>(url`/api/community/me/in`, { told } satisfies bodies.Input<typeof EnterBody>),
   leaveCommunity: () => request<MyCommunity>("DELETE", url`/api/community/me/in`),
   /** With all that is said of it. */
   hidePath: (track: string, hidden: boolean) =>
     put<MyCommunity>(url`/api/community/me/paths/${track}`, { hidden } satisfies bodies.Input<typeof PathBody>),
+  showWeek: (shown: boolean) => put<MyCommunity>(url`/api/community/me/week`, { shown } satisfies bodies.Input<typeof WeekBody>),
   communityNews: () => get<News>(url`/api/community/news`),
   known: () => get<KnownTopic[]>(url`/api/community/known`),
   person: (handle: string) => get<PublicProfile>(url`/api/community/people/${handle}`),
@@ -173,9 +174,8 @@ export const media = {
   part: (id: string, part: string) => mediaUrl(url`/api/exercises/${id}/parts/${part}/audio`),
   /** An image part's last capture; `v` (its event id) makes a new capture a new address. */
   partImage: (id: string, part: string, v: number) => mediaUrl(url`/api/exercises/${id}/parts/${part}/image?v=${v}`),
-  /** A lesson case that plays: `play` counts the plays, so each takes the next voice. */
-  lesson: (id: string, item: string, which: "first" | "follow-up", play: number) =>
-    mediaUrl(url`/api/exercises/${id}/lesson/${item}/${which}/audio?play=${play}`),
+  /** A lesson case that plays. */
+  lesson: (id: string, item: string, which: "first" | "follow-up") => mediaUrl(url`/api/exercises/${id}/lesson/${item}/${which}/audio`),
 };
 
 /** Query keys, in one place so invalidations match: each prefix refreshes what is under it. */

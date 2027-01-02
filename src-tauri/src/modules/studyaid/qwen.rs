@@ -1,5 +1,6 @@
-//! Qwen in Settings › Voice (RF-35): offered where the graphics card has room for it, downloaded on the person's request,
-//! removable. Until then, when they choose Piper and when Qwen can't, Piper speaks (`adapters/speaking.rs`).
+//! Qwen in Settings › Voice (RF-35): downloaded on the person's request, removable. Where the graphics card has no room
+//! for it, it says before the download whether the processor would be slow or there is no memory, and the person decides.
+//! Until then, when they choose Piper and when Qwen can't, Piper speaks (`adapters/speaking.rs`).
 
 use std::sync::atomic::Ordering;
 
@@ -8,15 +9,12 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use super::voice::{Voice, tell_standing};
 use crate::adapters::download::Update;
-use crate::adapters::qwen::pack;
+use crate::adapters::qwen::{NEEDED_RAM_MB, Qwen, pack};
 use crate::ports::PortError;
 use crate::settings::{SettingsError, SettingsState};
 
 /// Event with each `Update`, for Settings.
 const CHANGED: &str = "studyaid-qwen-changed";
-/// From here up a card has the 4.5 GB it needs free (`NEEDED_MB`) with Windows and a browser on it.
-#[cfg(windows)]
-const OFFERED_MB: u64 = 5_600;
 
 /// What Settings shows.
 #[derive(Serialize)]
@@ -24,6 +22,14 @@ const OFFERED_MB: u64 = 5_600;
 pub struct QwenView {
     /// The card's name; `None` when this PC has none with room for it.
     gpu: Option<String>,
+    /// The seconds to wait for each one of speech on a processor that is slow for it.
+    slow: Option<u32>,
+    /// It may take all the processor.
+    full: bool,
+    /// The memory that must be free for it, in GB, when there is less.
+    lacks_gb: Option<u64>,
+    /// This PC will never have it.
+    never: bool,
     /// The download still needed.
     size_mb: u64,
     installed: bool,
@@ -35,27 +41,25 @@ pub struct QwenView {
     downloading: Option<u8>,
 }
 
+/// The first time on a PC without a card for it, it times the processor: under 2 s. Blocking.
 pub fn view(app: &AppHandle) -> QwenView {
     let voice = app.state::<Voice>();
+    let on_card = voice.qwen.on_card();
+    let lacks = !on_card && !voice.qwen.has_memory();
+    // Without memory it would not be a fair time, nor is it what matters.
+    let slow = (!on_card && !lacks).then(|| voice.qwen.slow()).flatten();
     QwenView {
-        gpu: card(),
+        gpu: on_card.then(Qwen::best_card).flatten(),
+        slow: slow.map(|pace| pace.round() as u32),
+        full: voice.qwen.full(),
+        lacks_gb: lacks.then_some(NEEDED_RAM_MB / 1024),
+        never: !voice.qwen.has_enough_memory(),
         size_mb: pack::size_mb(&voice.qwen.dir),
         installed: pack::installed(&voice.qwen.dir),
         chosen: voice.qwen.chosen(),
         failure: voice.qwen.failure(),
         downloading: (voice.qwen.download.now()).then(|| voice.qwen.percent.load(Ordering::SeqCst)),
     }
-}
-
-#[cfg(windows)]
-fn card() -> Option<String> {
-    let gpu = crate::adapters::windows::gpu::best()?;
-    (gpu.vram_mb >= OFFERED_MB).then_some(gpu.name)
-}
-
-#[cfg(not(windows))]
-fn card() -> Option<String> {
-    None
 }
 
 pub fn choose(app: &AppHandle, chosen: bool) -> Result<(), SettingsError> {

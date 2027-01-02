@@ -20,11 +20,11 @@ const BACK_SECONDS = 5;
 /**
  * What a listening exercise plays, in the app's voice: heard, never written here. Pausing, going back, seeking and slower
  * are always there: it is how one practises, not a help. It loads at the first press: an exercise has several, and the
- * app's voice makes one sound at a time. `url` is asked at each play from the start, which `play` counts, for a source that
- * changes voices. `heard`: its text, for Windows' own voice when the app's can't say it.
+ * app's voice makes one sound at a time. Played again, it is the same sound. `heard`: its text, for Windows' own voice when
+ * the app's can't say it.
  */
 export function Player(props: {
-  url: (play: number) => string;
+  url: string;
   heard: () => Promise<{ text: string; language: string }>;
   /** BCP-47. */
   language: string | null;
@@ -34,7 +34,6 @@ export function Player(props: {
   const { url, heard, language, unable } = props;
   const { t } = useTranslation("exercise");
   const audio = useRef<HTMLAudioElement>(null);
-  const plays = useRef(0);
   const [slow, setSlow] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [waiting, setWaiting] = useState(false);
@@ -65,9 +64,9 @@ export function Player(props: {
   const toggle = async () => {
     const element = audio.current!;
     if (!element.paused) return element.pause();
-    if (!element.hasAttribute("src") || element.ended || element.error) {
+    if (!element.hasAttribute("src") || element.error) {
       // The browser keeps what an address played for some minutes: another voice is another address.
-      element.src = `${url(plays.current++)}#${qwen ? "qwen" : "piper"}`;
+      element.src = `${url}#${qwen ? "qwen" : "piper"}`;
     }
     setRate(slow);
     setUnplayable(false);

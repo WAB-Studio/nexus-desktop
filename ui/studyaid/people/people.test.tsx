@@ -31,12 +31,14 @@ afterEach(() => {
 const say = (key: string) => i18n.t(key, { ns: "community" });
 const view = (key: string) => i18n.t(`studyaid.view.community.${key}`);
 const svg = (inside: string): Art => ({ kind: "svg", svg: `<svg viewBox="0 0 24 24">${inside}</svg>` });
-const person = (avatar: Art): PublicProfile => ({ handle: "eve", name: "Eve Mallory", line: "", avatar, banner: null, mastery: [], lines: [], paths: [] });
+const person = (avatar: Art): PublicProfile => ({ handle: "eve", name: "Eve Mallory", line: "", avatar, banner: null, week: null, mastery: [], lines: [], paths: [] });
 const mine = (isIn: boolean): MyCommunity => ({
   in: isIn,
   profile: { handle: "ana", name: "Ana Ruiz", line: "", avatar: null, banner: null },
   mastered: [],
   lines: [],
+  week: null,
+  weekShown: true,
   suggested: { handle: "ana", name: "Ana Ruiz" },
   drawn: { avatar: null, banner: null },
   tracks: [],
@@ -114,21 +116,38 @@ test("the same paths draw the same banner, in any order", () => {
 
 const card = { name: "SQL", courses: ["Queries"], topics: 0, logo: null };
 
-test("entering hides what they untick and shows what they tick, and leaving is one press that can be undone", async () => {
-  const track = (id: string, hidden: boolean) => ({ track: id, card: { ...card, name: id }, hidden, path: null });
-  const out: MyCommunity = { ...mine(false), tracks: [track("sql", false), track("job", false), track("old", true)] };
+test("entering is one press, and leaving another that can be undone", async () => {
   const path = "/api/community/me/in";
-  open("/me", { "/api/community/me": out, "PUT /api/community/me/paths/old": out, [`PUT ${path}`]: { ...out, in: true }, [`DELETE ${path}`]: out });
-  fireEvent.click(await screen.findByRole("checkbox", { name: "job" }));
-  fireEvent.click(screen.getByRole("checkbox", { name: "old" }));
-  fireEvent.click(screen.getByRole("button", { name: view("enter.button") }));
+  open("/me", { "/api/community/me": mine(false), [`PUT ${path}`]: mine(true), [`DELETE ${path}`]: mine(false) });
+  fireEvent.click(await screen.findByRole("button", { name: view("enter.button") }));
   await screen.findByText(say("asOthers"));
   fireEvent.click(screen.getAllByRole("button", { name: say("people.actions") })[0]);
   fireEvent.click(screen.getByRole("menuitem", { name: view("leave") }));
   await screen.findByText(view("alone"));
   fireEvent.click(await screen.findByRole("button", { name: view("undo") }));
   await screen.findByText(say("asOthers"));
-  expect(sent).toEqual([["PUT", "/api/community/me/paths/old", { hidden: false }], ["PUT", path, { hidden: ["job"] }], ["DELETE", path, undefined], ["PUT", path, { hidden: [] }]]);
+  expect(sent).toEqual([["PUT", path, { told: true }], ["DELETE", path, undefined], ["PUT", path, { told: false }]]);
+});
+
+test("whoever was in is asked once whether their week shows, and each week in the list is its ring", async () => {
+  const ring = (done: number) => ({ met: done === 3, tracks: [{ done, target: 3 }] });
+  const someone = (handle: string, week: object | null) => ({ handle, name: handle, line: "", avatar: null, paths: [], week });
+  const change = "/api/community/me/week";
+  open("/people", {
+    "/api/community/me": { ...mine(true), weekShown: null },
+    "/api/community/people": [someone("bea", ring(3)), someone("eve", ring(1)), someone("zoe", null)],
+    "/api/community/news": { people: [], lines: [] },
+    "/api/community/studying": [{ handle: "eve", name: "eve", avatar: null }],
+    [`PUT ${change}`]: { ...mine(true), weekShown: false },
+  });
+  const row = async (handle: string) => (await screen.findByText(`@${handle}`)).closest("li")!;
+  await waitFor(async () => expect((await row("eve")).textContent).toContain(view("studying")));
+  const rings = await Promise.all(["bea", "eve", "zoe"].map(async (handle) => (await row(handle)).querySelector(".week-ring")?.textContent));
+  expect(rings.map((text) => text?.slice(0, 3))).toEqual(["3/3", "1/3", undefined]);
+  expect((await screen.findByRole("img", { name: view("week.met") })).closest("li")).toBe(await row("bea"));
+  fireEvent.click(screen.getByRole("button", { name: view("hide") }));
+  await waitFor(() => expect(screen.queryByText(view("week.ask"))).toBeNull());
+  expect(sent).toEqual([["PUT", change, { shown: false }]]);
 });
 
 test("everybody's lines say who and what, and those of others are news only until this PC shows them", async () => {
@@ -186,8 +205,8 @@ test("a drawing they have is changed or drawn anew, and the dialog does not wait
 
 test("the community shows everybody's paths, and copies any but one's own once it is said what that does", async () => {
   const paths = (id: string) => [{ ...card, id, updatedAt: "2026-12-31" }];
-  const eve = { handle: "eve", name: "Eve Mallory", line: "", avatar: null, paths: paths("hers") };
-  const ana = { handle: "ana", name: "Ana Ruiz", line: "", avatar: null, paths: paths("mine") };
+  const eve = { handle: "eve", name: "Eve Mallory", line: "", avatar: null, week: null, paths: paths("hers") };
+  const ana = { handle: "ana", name: "Ana Ruiz", line: "", avatar: null, week: null, paths: paths("mine") };
   open("/people", { "/api/community/me": mine(true), "/api/community/people": [ana, eve], "/api/community/news": { people: [], lines: [] }, "/api/curriculum/agent": { adapting: "Physics" } });
   await screen.findByRole("button", { name: i18n.t("path.adapt", { ns: "paths" }) });
   await waitFor(() => expect(queryClient.isFetching()).toBe(0));

@@ -455,8 +455,7 @@ component and reaches every instance.
 - studyAid's voice (`adapters/speaking.rs`): the engines in their order, the first that can say it, and the next when it
   fails; each keeps its own sounds. The server's recipe carries the words for both, so which one speaks is only this PC's.
   A recording from the bank is played byte for byte: many of their licences allow nothing else.
-- Qwen (`adapters/qwen/`): llama.cpp's own Vulkan build, pinned, and only on the card: on the processor a second of sound
-  takes 1.6 s and 4.8 GB of RAM. It takes 3.9 GB of the card and starts only with 4.5 free, as Windows counts them
+- Qwen (`adapters/qwen/`): llama.cpp's own Vulkan build, pinned, which runs on the processor too. On the card it takes 3.9 GB of the card and starts only with 4.5 free, as Windows counts them
   (`gpu::Gpu::free_mb`), and on that same card, which the server lists by its name: a laptop's integrated one may come first.
   Vulkan's and DXGI's own answer does not go down while a game has the card full. Whisper's server
   takes 1.2 more when dictation has the card too; both fit from 8 GB, and on a smaller card the second one to load is
@@ -465,6 +464,22 @@ component and reaches every instance.
   opens, then 0.3 s a word and 1.1 s a 4 s line. It is not streamed:
   llama.cpp gives the first sound only after 5.8 s of it, and a sound is levelled and kept whole.
   A word is asked at temperature 0 (the server says so); what does not find its end is asked again with another seed.
+- Qwen on the processor, where no card has 5.6 GB: nobody waits for it. When the server's news tell of something new that plays
+  (an exercise, a manual's section, a card: `modules/studyaid/ahead.rs`), it says it then, once, and the files stay. Nothing
+  older is said, nor what was cut by closing Nexus or had no memory: that is Piper's. What is heard together is kept whole or
+  not at all, and not once the student heard some of it, so the files alone say who speaks and no one changes voice halfway.
+  What a person recorded is not made; what the server only gives after a take, Piper says.
+- Whether a PC would be slow is known before the 2.4 GB download, never from its name; it is a warning, and the person decides.
+  Without 6 GB of memory free, which are Qwen's 4.8 and the largest Whisper's 1.2, it does not start. Processor:
+  `qwen/pace.rs` times for 1.3 s, with Whisper's ggml, the two things its time goes into: reading the model (48 GB for each
+  second of sound, counted in its files) and sums on what is at hand (75 GFLOP, fitted). Against Qwen itself on a Ryzen 7
+  9800X3D, in 12 set-ups with 1 to 8 cores, five of them with other programs reading the memory too, from 1.1 to 4.9 s a
+  second: 17 % under to 7 % over. No other PC was measured.
+- It is called slow from 5 s for each second of sound: with that, 16 of the 19 exercises with something to hear that students
+  had done would have been ready at the first press of play, as many as with 1.5. It runs on 3 threads at most, always one
+  fewer than the cores (4 are 4 % faster, as the memory bounds it), at a low priority: a window kept its 60 frames a second.
+  Or, when the student says so in Settings, on every core at a normal one.
+  Whisper takes 60 % longer beside it. Its memory goes as soon as all is said.
 - Piper (`adapters/piper/`): the server makes phoneme ids, the core turns them into sound, the page only plays it.
   The core asks for them by their own type (`voice::asked`); a page never gets one, as they give away what is asked.
   Nothing of Piper or espeak-ng, which are GPL, is linked, copied or shipped. The voices are only those whose licence allows it,

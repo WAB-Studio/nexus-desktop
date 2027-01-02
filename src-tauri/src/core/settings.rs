@@ -55,6 +55,8 @@ pub struct Settings {
     pub whisper_gpu: bool,
     /// RF-35: studyAid speaks with Piper though this PC has Qwen.
     pub studyaid_piper: bool,
+    /// Qwen may take all of this PC's processor.
+    pub studyaid_qwen_full: bool,
     /// "Hey Nexus" (RF-56): off until the person switches it on.
     pub wake_word: bool,
     /// "Learn my voice" (RF-55); `None` is on.

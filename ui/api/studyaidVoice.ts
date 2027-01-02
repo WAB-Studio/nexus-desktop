@@ -68,6 +68,8 @@ export const saying = async ({ path, shape }: Url, body: unknown) => {
 export interface Voices {
   /** Qwen speaks here, in the languages it has a voice for; the rest is Piper's. */
   qwen: boolean;
+  /** Qwen is too slow here to wait for: it says only what is new, as soon as it is written, and Piper the rest. */
+  ahead: boolean;
   /** Not here yet, in the order they come. */
   missing: string[];
   downloading: { voice: string; percent: number } | null;
@@ -85,6 +87,14 @@ export const onVoices = (handler: (voices: Voices) => void) => listen<Voices>("s
 export interface Qwen {
   /** The graphics card's name, `null` when this PC has none with room for it. */
   gpu: string | null;
+  /** The seconds to wait for each one of speech, on a processor that is slow for it. */
+  slow: number | null;
+  /** On the processor, it may take all of it. */
+  full: boolean;
+  /** The memory that must be free for it, in GB, when there is less. */
+  lacksGb: number | null;
+  /** This PC will never have it. */
+  never: boolean;
   /** What is still to download. */
   sizeMb: number;
   installed: boolean;
@@ -99,6 +109,8 @@ export interface Qwen {
 export const qwen = () => invoke<Qwen>("studyaid_qwen");
 /** Qwen, or else Piper. */
 export const chooseQwen = (chosen: boolean) => invoke<void>("choose_studyaid_qwen", { chosen });
+/** `full`: on the processor, as fast as it can, from the next sound; else out of the way. */
+export const setQwenFull = (full: boolean) => invoke<void>("set_studyaid_qwen_full", { full });
 /** Downloads what it needs, then it speaks. What came whole stays when it is cancelled. */
 export const downloadQwen = () => invoke<void>("download_studyaid_qwen");
 export const cancelQwen = () => invoke<void>("cancel_studyaid_qwen");

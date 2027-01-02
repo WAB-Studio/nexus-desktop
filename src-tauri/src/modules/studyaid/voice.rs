@@ -8,6 +8,7 @@ use reqwest::RequestBuilder;
 use reqwest::header::ACCEPT;
 use serde::Serialize;
 use tauri::{App, AppHandle, Emitter, Manager};
+use tokio::sync::watch;
 
 use super::listening::{Listening, Microphone};
 use crate::adapters::piper::Piper;
@@ -100,6 +101,8 @@ pub struct Voices {
     piper: Standing,
     /// Qwen speaks, in the languages it knows.
     qwen: bool,
+    /// Qwen says only what is new (`ahead.rs`).
+    ahead: bool,
 }
 
 pub struct Voice {
@@ -107,6 +110,8 @@ pub struct Voice {
     pub qwen: Arc<Qwen>,
     piper: Arc<Piper>,
     speaker: Arc<Speaker>,
+    /// What is made ahead, one thing at a time.
+    pub(super) making: tokio::sync::Mutex<()>,
 }
 
 /// `stt` and `microphone`: as in `Listening::new`.
@@ -116,7 +121,9 @@ pub fn setup(app: &App, stt: Arc<dyn Listener>, microphone: Microphone) -> tauri
     let listening = Listening::new(stt, microphone);
     let piper = Piper::new(resources.join(LIBRARY), dir.join("voices"));
     let qwen = Qwen::new(dir.join("qwen"), resources);
-    qwen.choose(!app.state::<SettingsState>().get().studyaid_piper);
+    let settings = app.state::<SettingsState>().get();
+    qwen.choose(!settings.studyaid_piper);
+    qwen.set_full(settings.studyaid_qwen_full);
     app.manage(Voice::new(listening, piper, qwen, dir.join("spoken")));
     Ok(())
 }
@@ -130,6 +137,7 @@ impl Voice {
             speaker: Arc::new(Speaker::new(vec![qwen.clone(), piper.clone()], spoken)),
             qwen,
             piper,
+            making: tokio::sync::Mutex::default(),
         }
     }
 
@@ -144,15 +152,49 @@ impl Voice {
         {
             return Ok((sound, Some(recording.credit.clone())));
         }
-        for spoken in self.qwen.lacks(&recipe.turns) {
-            if let Err(e) = self.fetch_clip(backend, spoken).await {
-                log::warn!("studyAid's voice {} did not come: {e}", spoken.voice);
-            }
+        if self.qwen.on_card() {
+            self.fetch_clips(backend, &recipe).await;
+        } else if self.qwen.ahead()
+            && let Some(sound) = self.speaker.made_by(self.qwen.as_ref(), &recipe)
+        {
+            return Ok((sound, None));
         }
         let speaker = self.speaker.clone();
         let sound = tauri::async_runtime::spawn_blocking(move || speaker.speak(&recipe)).await;
         let sound = sound.map_err(|e| PortError::Failed(e.to_string()))??;
         Ok((sound, None))
+    }
+
+    /// Qwen says `recipes`, which are heard together, and keeps them unless it is `cut`.
+    pub(super) async fn say_ahead(
+        &self,
+        backend: &Backend,
+        recipes: Vec<Recipe>,
+        cut: watch::Receiver<()>,
+    ) -> Result<(), VoiceError> {
+        let mut said = Vec::new();
+        for recipe in recipes {
+            if !self.qwen.speaks(&recipe.turns) || !self.qwen.has_memory() {
+                return Ok(());
+            }
+            self.fetch_clips(backend, &recipe).await;
+            let (qwen, mut cut) = (self.qwen.clone(), cut.clone());
+            let say = move || Ok((qwen.say_until(&recipe.turns, &mut cut)?, recipe));
+            let (clips, recipe) = blocking(say).await?;
+            said.push((recipe, clips));
+        }
+        let (speaker, qwen) = (self.speaker.clone(), self.qwen.clone());
+        let wanted = move || !cut.has_changed().unwrap_or(true);
+        blocking(move || Ok(speaker.keep_ahead(qwen.as_ref(), said, wanted)?)).await
+    }
+
+    /// Those that Qwen needs for `recipe`.
+    async fn fetch_clips(&self, backend: &Backend, recipe: &Recipe) {
+        for spoken in self.qwen.lacks(&recipe.turns) {
+            if let Err(e) = self.fetch_clip(backend, spoken).await {
+                log::warn!("studyAid's voice {} did not come: {e}", spoken.voice);
+            }
+        }
     }
 
     async fn recorded(&self, backend: &Backend, id: &str) -> Option<Sound> {
@@ -169,7 +211,7 @@ impl Voice {
         let request = ApiRequest::get(format!("/api/speech/clips/{}", spoken.voice));
         let reply = backend.send(&request).await.and_then(Reply::accepted);
         let reply = reply.map_err(|e| PortError::Unavailable(e.to_string()))?;
-        self.qwen.keep_clip(&spoken.clip, &reply.body)
+        self.qwen.keep_clip(spoken, &reply.body)
     }
 
     /// One of this PC's own sounds and its type, by its path in the media scheme.
@@ -184,13 +226,15 @@ impl Voice {
     fn voices(&self) -> Voices {
         Voices {
             piper: self.piper.voices.standing(),
-            qwen: self.qwen.ready(),
+            qwen: self.qwen.on_card() && self.qwen.ready(),
+            ahead: self.qwen.ahead(),
         }
     }
 
     /// What was heard and said here was of who signs out; the voices are nobody's. Blocking.
     pub fn forget(&self) {
         self.listening.forget();
+        self.qwen.cut();
         self.speaker.forget();
     }
 }
@@ -245,6 +289,7 @@ pub fn signed_out(app: &AppHandle) {
 pub fn stop_fetching(app: &AppHandle) {
     if let Some(voice) = app.try_state::<Voice>() {
         voice.piper.voices.stop();
+        voice.qwen.cut();
     }
     with_qwen(app, |qwen| qwen.rest());
 }

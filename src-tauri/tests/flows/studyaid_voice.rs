@@ -16,9 +16,11 @@ use nexus_lib::adapters::piper::voices::Voice as PiperVoice;
 use nexus_lib::adapters::qwen::{Qwen, pack};
 use nexus_lib::adapters::speaking::{Clip, Engine, Recipe, SpeakError, Speaker, Turn};
 use nexus_lib::adapters::studyaid::StudyAidError;
+use nexus_lib::adapters::studyaid::events::Event;
 use nexus_lib::adapters::whisper::WhisperStt;
+use nexus_lib::modules::studyaid::ahead::to_say;
 use nexus_lib::modules::studyaid::listening::{Listening, Microphone};
-use nexus_lib::modules::studyaid::voice::{Voice, VoiceError};
+use nexus_lib::modules::studyaid::voice::{RECIPE, Voice, VoiceError};
 use nexus_lib::ports::PortError;
 use nexus_lib::ports::audio::{AudioCapture, AudioSource, AudioStream};
 use nexus_lib::ports::speech::{Heard, Listener, SpeechToText, Word};
@@ -306,6 +308,110 @@ fn a_persons_recording_plays_as_it_came_and_signing_out_forgets_it() {
     voice.forget();
     assert_eq!(voice.kept(kept), None);
     assert!(there.exists());
+}
+
+/// RF-35: an exercise said ahead speaks with one voice: all of it is kept or nothing, and nothing once it was heard.
+#[test]
+fn what_is_said_ahead_is_one_voice() {
+    let dir = Folder::new();
+    let recipe = |key: &str| -> Recipe {
+        let turns = json!([{ "voice": "joe", "sentences": [[1]] }]);
+        serde_json::from_value(json!({ "key": key, "turns": turns })).unwrap()
+    };
+    let qwen = Said("qwen", false, Ok(1.0));
+    let piper: Arc<dyn Engine> = Arc::new(Said("piper", true, Ok(0.5)));
+    let speaker = Speaker::new(vec![piper], dir.0.clone());
+    let made = |key: &str| speaker.made_by(&qwen, &recipe(key)).is_some();
+    let keep = |keys: [&str; 2], wanted| {
+        let said = |key| (recipe(key), qwen.say(&recipe(key).turns).unwrap());
+        (speaker.keep_ahead(&qwen, keys.map(said).into(), || wanted)).unwrap();
+    };
+    keep(["a", "b"], true);
+    assert!(made("a") && made("b"));
+    // Signed out meanwhile.
+    keep(["c", "d"], false);
+    assert!(!made("c") && !made("d"));
+    // The student was faster.
+    speaker.speak(&recipe("f")).unwrap();
+    keep(["e", "f"], true);
+    assert!(!made("e") && !made("f"));
+}
+
+/// RF-35: what there is to say comes from what the server tells is new, and never half of it.
+#[test]
+fn what_is_new_is_said_ahead() {
+    let busy = Arc::new(AtomicUsize::new(200));
+    let status = busy.clone();
+    let answer = move |request: axum::extract::Request| {
+        let status = status.load(Ordering::SeqCst) as u16;
+        async move {
+            let path = request.uri().path().to_string();
+            let body = axum::body::to_bytes(request.into_body(), 1_000)
+                .await
+                .unwrap();
+            let recipe = |key: &str| json!({ "key": key, "turns": [] });
+            let recording = json!({ "id": "r", "credit": { "speaker": "Ana", "url": "u" } });
+            let (code, answer) = match path.as_str() {
+                "/api/exercises/e/files/work.json" => {
+                    let parts = json!({ "parts": [{ "id": "a" }, { "id": "b" }, { "id": "c" }, { "id": "d" }] });
+                    (200, json!({ "version": "1", "content": parts.to_string() }))
+                }
+                "/api/exercises/e/learn" => (
+                    200,
+                    json!({ "lesson": { "blocks": [{ "items": [{ "id": "i" }] }] } }),
+                ),
+                "/api/exercises/e/parts/a/audio" => (status, recipe("a")),
+                // From memory: once it was said.
+                "/api/exercises/e/parts/b/audio" => (409, json!({})),
+                "/api/exercises/e/parts/d/audio" => (
+                    200,
+                    json!({ "key": "d", "turns": [], "recording": recording }),
+                ),
+                "/api/exercises/e/lesson/i/first/audio" => (200, recipe("i")),
+                "/api/curriculum" => (
+                    200,
+                    json!({ "tracks": [{ "id": "t", "targetLanguage": "en-US" }] }),
+                ),
+                "/api/manual/t/1" => {
+                    let body = "Hear it:\n\n```mouth\nsh | ship | rec1\ns@es | seis\n```\n\n```say\nI went.\n```\n";
+                    let section = |id| json!({ "id": id, "blocks": [{ "body": body }] });
+                    (
+                        200,
+                        json!({ "chapters": [{ "sections": [section("old"), section("new")] }] }),
+                    )
+                }
+                "/api/tts" => (200, recipe(&String::from_utf8_lossy(&body))),
+                _ => (404, json!({})),
+            };
+            let code = StatusCode::from_u16(code).unwrap();
+            (code, [("content-type", RECIPE)], answer.to_string())
+        }
+    };
+    let keys = |event: &str, data: Value| {
+        let news = Event {
+            event: event.into(),
+            data,
+        };
+        let routes = Router::new().fallback(answer.clone());
+        let new = block_on(async { to_say(&studyaid(routes).await.0, &news).await });
+        new.map(|new| -> Vec<Vec<String>> {
+            let keys = |recipes: Vec<Recipe>| recipes.into_iter().map(|its| its.key).collect();
+            new.into_iter().map(keys).collect()
+        })
+    };
+    let exercise = || keys("exercise_generated", json!({ "exerciseId": "e" }));
+    assert_eq!(exercise(), Some(vec![vec!["a".into(), "i".into()]]));
+    for deploying in [503, 429] {
+        busy.store(deploying, Ordering::SeqCst);
+        assert_eq!(exercise(), None);
+    }
+    let manual = json!({ "track": "t", "level": 1, "sections": ["new"] });
+    let word = |text: &str, language: &str| {
+        vec![json!({ "text": text, "language": language }).to_string()]
+    };
+    let words = vec![word("seis", "es"), word("I went.", "en-US")];
+    assert_eq!(keys("manual_written", manual), Some(words));
+    assert_eq!(keys("cards_added", json!({})), None);
 }
 
 /// A folder with `onnxruntime.dll`, `voices.json` (the voices as the page gives them) and `recipes.json`. The voices are

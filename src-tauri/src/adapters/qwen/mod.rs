@@ -1,6 +1,8 @@
-//! Qwen3-TTS on the graphics card (RF-35): llama.cpp's server as a child process, started when something is to be said and
-//! let go a while after the last. Each voice is cloned from a clip of a few seconds, which studyAid's server gives.
+//! Qwen3-TTS (RF-35): llama.cpp's server as a child process, started when something is to be said and let go a while after
+//! the last; on the graphics card, or on the processor of a PC whose card has no room, which only says what is new. Each
+//! voice is cloned from a clip of a few seconds, which studyAid's server gives.
 
+pub mod pace;
 pub mod pack;
 
 use std::fs;
@@ -9,7 +11,7 @@ use std::ops::Range;
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
 use std::time::Duration;
 
@@ -17,6 +19,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use serde_json::json;
 use sha2::{Digest, Sha256};
+use tokio::sync::watch;
 
 use crate::adapters::download::{self, Running};
 use crate::adapters::local_server::LocalServer;
@@ -24,13 +27,25 @@ use crate::adapters::resident::Resident;
 use crate::adapters::speaking::{Clip, Engine, SpeakError, Spoken, Turn, loud, safe};
 use crate::ports::PortError;
 
+/// From here up a card has the 4.5 GB it needs free with Windows and a browser on it, and Qwen runs on it.
+#[cfg(windows)]
+const OFFERED_MB: u64 = 5_600;
 /// The card's memory that must be free for it to start: it takes 3.9 GB. Whisper's server, when dictation has the card
 /// too, takes another 1.2 GB of what is left.
 pub const NEEDED_MB: u64 = 4_500;
+/// The PC's memory that must be free for it to start on the processor: it takes 4.8 GB, and the largest Whisper
+/// model another 1.2 when the student speaks. With less, Windows would take memory from what they have open.
+pub const NEEDED_RAM_MB: u64 = 6_144;
+/// The least that Windows 11 asks for itself: a PC without both never has the other free.
+const WINDOWS_RAM_MB: u64 = 4_096;
 /// Measured at 5 s to the first word, 3 of them until the server answers.
 const STARTUP: Duration = Duration::from_secs(60);
-/// A piece takes at most ~5 s: much longer means it hung.
+/// On the card a piece takes at most ~5 s: much longer means it hung. On the processor nobody waits, the PC may sleep
+/// meanwhile, and it can be cut.
 const REQUEST: Duration = Duration::from_secs(40);
+/// On the processor, unless it may take all of it, and always one fewer than its cores: reading the memory is what bounds
+/// it, and with 4 it is only 4 % faster.
+const MOST_THREADS: usize = 3;
 /// Between two exercises it stays: starting again would be felt at the next word.
 const IDLE: Duration = Duration::from_secs(600);
 /// What the model speaks.
@@ -59,6 +74,14 @@ pub struct Qwen {
     chosen: AtomicBool,
     /// Why Piper speaks for the rest of the session.
     failure: Mutex<Option<String>>,
+    /// It runs on the card, and not on the processor.
+    card: OnceLock<bool>,
+    /// On the processor, all of it.
+    full: AtomicBool,
+    /// How slow the processor is for it (`pace.rs`), out of the student's way and in `full`.
+    pace: [OnceLock<Option<f64>>; 2],
+    /// Changes to cut what it says on the processor, which may take minutes.
+    cuts: watch::Sender<()>,
 }
 
 impl Qwen {
@@ -74,7 +97,68 @@ impl Qwen {
             server: Resident::idle(IDLE),
             chosen: AtomicBool::new(true),
             failure: Mutex::default(),
+            card: OnceLock::new(),
+            full: AtomicBool::default(),
+            pace: Default::default(),
+            cuts: watch::Sender::default(),
         }
+    }
+
+    /// The card of this PC that has room for it, by its name.
+    #[cfg(windows)]
+    pub fn best_card() -> Option<String> {
+        let gpu = crate::adapters::windows::gpu::best()?;
+        (gpu.vram_mb >= OFFERED_MB).then_some(gpu.name)
+    }
+
+    #[cfg(not(windows))]
+    pub fn best_card() -> Option<String> {
+        None
+    }
+
+    pub fn on_card(&self) -> bool {
+        *self.card.get_or_init(|| Self::best_card().is_some())
+    }
+
+    /// On the processor it says only what is new (`modules/studyaid/ahead.rs`).
+    pub fn ahead(&self) -> bool {
+        !self.on_card() && self.ready()
+    }
+
+    /// The seconds that a second of sound takes on a processor that is slow for it. Blocking: the first time it is timed, in
+    /// under 2 s, which needs nothing of Qwen here.
+    pub fn slow(&self) -> Option<f64> {
+        let pace =
+            self.pace[usize::from(self.full())].get_or_init(|| pace::estimate(self.threads()));
+        pace.filter(|pace| *pace > pace::SLOW)
+    }
+
+    pub fn full(&self) -> bool {
+        self.full.load(Ordering::SeqCst)
+    }
+
+    /// From the next time it starts.
+    pub fn set_full(&self, full: bool) {
+        self.full.store(full, Ordering::SeqCst);
+    }
+
+    /// On the processor.
+    fn threads(&self) -> usize {
+        let cores = num_cpus::get_physical();
+        match self.full() {
+            true => cores,
+            false => cores.saturating_sub(1).clamp(1, MOST_THREADS),
+        }
+    }
+
+    /// Whether it may start on the processor now, or has.
+    pub fn has_memory(&self) -> bool {
+        self.server.held() || ram_mb().is_some_and(|(free, _)| free >= NEEDED_RAM_MB)
+    }
+
+    /// Whether it ever will, with the rest closed.
+    pub fn has_enough_memory(&self) -> bool {
+        ram_mb().is_some_and(|(_, total)| total >= NEEDED_RAM_MB + WINDOWS_RAM_MB)
     }
 
     /// Either way an earlier failure is forgotten, so choosing it again tries again.
@@ -82,6 +166,7 @@ impl Qwen {
         self.chosen.store(chosen, Ordering::SeqCst);
         self.failure.lock().unwrap().take();
         if !chosen {
+            self.cut();
             self.rest();
         }
     }
@@ -94,9 +179,9 @@ impl Qwen {
         self.failure.lock().unwrap().clone()
     }
 
-    /// Starts it ahead of what will be said, which then waits half a second and not five. Blocking.
+    /// Starts it on the card ahead of what will be said, which then waits half a second and not five. Blocking.
     pub fn prepare(&self) {
-        if !self.ready() {
+        if !self.ready() || !self.on_card() {
             return;
         }
         // The card's driver builds its programs at the first words, whatever they are.
@@ -104,8 +189,10 @@ impl Qwen {
         let ready = self.server.with(
             |server| server.running(),
             || {
-                self.start()
-                    .and_then(|server| request(&server, &first).map(|_| server))
+                self.start().and_then(|server| {
+                    self.request(&server, &first, &mut self.cuts())
+                        .map(|_| server)
+                })
             },
             |_| Ok(()),
         );
@@ -114,51 +201,88 @@ impl Qwen {
         }
     }
 
-    /// The card's memory is free now, once what is being said ends. Blocking.
+    /// What it says on the processor is not wanted any more.
+    pub fn cut(&self) {
+        if !self.on_card() {
+            self.cuts.send_replace(());
+        }
+    }
+
+    /// To know of the next `cut`.
+    pub fn cuts(&self) -> watch::Receiver<()> {
+        self.cuts.subscribe()
+    }
+
+    /// Its memory is free now, once what is being said ends. Blocking.
     pub fn rest(&self) {
         self.server.release();
     }
 
     /// All of it, deleted. Blocking.
     pub fn remove(&self) -> Result<(), PortError> {
+        self.cut();
         self.rest();
         crate::adapters::pack::remove(&self.dir)
     }
 
-    /// It is the voice of this PC. Whether the card has room is seen when it starts.
+    /// It is the voice of this PC. Whether there is room for it is seen when it starts.
     pub fn ready(&self) -> bool {
         self.chosen() && pack::installed(&self.dir) && self.failure().is_none()
     }
 
+    /// It is ready and knows the language of every turn.
+    pub fn speaks(&self, turns: &[Turn]) -> bool {
+        let speaks = |turn: &Turn| {
+            let spoken = turn.qwen.as_ref();
+            spoken.is_some_and(|its| LANGUAGES.contains(&primary(&its.language)))
+        };
+        self.ready() && turns.iter().all(speaks)
+    }
+
     /// The voices of `turns` whose clip is not here: none when it would not say them.
     pub fn lacks<'a>(&self, turns: &'a [Turn]) -> Vec<&'a Spoken> {
-        if !self.can(turns) {
+        if !self.speaks(turns) {
             return Vec::new();
         }
         let spoken = turns.iter().filter_map(|turn| turn.qwen.as_ref());
         let mut lacking: Vec<_> = spoken
-            .filter(|spoken| !self.clip(&spoken.clip).is_file())
+            .filter(|spoken| !self.clip(spoken).is_file())
             .collect();
         lacking.sort_by_key(|spoken| &spoken.clip);
         lacking.dedup_by_key(|spoken| &spoken.clip);
         lacking
     }
 
-    /// Keeps a voice's clip, only if it is the one of that SHA-256.
-    pub fn keep_clip(&self, sha256: &str, clip: &[u8]) -> Result<(), PortError> {
-        if download::hex(&Sha256::digest(clip)) != sha256 {
+    /// Keeps a voice's clip, only if it is the one of that SHA-256, in the place of the one it had.
+    pub fn keep_clip(&self, spoken: &Spoken, clip: &[u8]) -> Result<(), PortError> {
+        if download::hex(&Sha256::digest(clip)) != spoken.clip {
             return Err(PortError::Failed("a voice's clip is another".into()));
         }
-        let (file, part) = (self.clip(sha256), self.clip(&format!("{sha256}-part")));
-        fs::create_dir_all(file.with_file_name(""))
+        let file = self.clip(spoken);
+        let (dir, part) = (file.with_file_name(""), file.with_extension("part"));
+        fs::create_dir_all(&dir)
             .and_then(|()| fs::write(&part, clip))
-            .and_then(|()| fs::rename(&part, file))
-            .map_err(|e| PortError::Failed(format!("a voice's clip: {e}")))
+            .and_then(|()| fs::rename(&part, &file))
+            .map_err(|e| PortError::Failed(format!("a voice's clip: {e}")))?;
+        for old in fs::read_dir(dir).into_iter().flatten().flatten() {
+            let name = old.file_name().to_string_lossy().into_owned();
+            let its = name
+                .split_once('.')
+                .is_some_and(|(voice, _)| voice == spoken.voice);
+            if its && old.path() != file {
+                let _ = fs::remove_file(old.path());
+            }
+        }
+        Ok(())
     }
 
-    fn clip(&self, sha256: &str) -> PathBuf {
-        let name = if safe(sha256) { sha256 } else { "none" };
-        self.dir.join("clips").join(format!("{name}.mp3"))
+    /// `<voice>.<its SHA-256>.mp3`
+    fn clip(&self, Spoken { voice, clip, .. }: &Spoken) -> PathBuf {
+        let name = match safe(voice) && safe(clip) {
+            true => format!("{voice}.{clip}.mp3"),
+            false => "none".into(),
+        };
+        self.dir.join("clips").join(name)
     }
 
     /// llama.cpp's server, which finds there what it needs.
@@ -199,13 +323,19 @@ impl Qwen {
     }
 
     fn start(&self) -> Result<LocalServer, PortError> {
-        let device = self.device()?;
         let [model, mmproj] = pack::models(&self.dir);
         let mut command = self.program();
         command.arg("-m").arg(model).arg("-mm").arg(mmproj);
-        // One card, whole: without it, it would quietly run on the processor or share the model out.
-        command.args(["-dev", &device, "-ngl", "99", "-np", "1", "-t", "4"]);
-        command.args(["-c", "1024", "--load-mode", "none", "--no-ui"]);
+        if self.on_card() {
+            // One card, whole: without it, it would quietly run on the processor or share the model out.
+            command.args(["-dev", &self.device()?, "-ngl", "99", "-t", "4"]);
+        } else {
+            // At a low priority what the student does goes first.
+            let priority = if self.full() { "0" } else { "-1" };
+            command.args(["-dev", "none", "-t", &self.threads().to_string()]);
+            command.args(["--prio", priority]);
+        }
+        command.args(["-np", "1", "-c", "1024", "--load-mode", "none", "--no-ui"]);
         let mut server = LocalServer::start("llama-server", command)?;
         let (stderr, last) = (server.stderr(), Arc::new(Mutex::new(String::new())));
         let said = last.clone();
@@ -229,9 +359,44 @@ impl Qwen {
         }
     }
 
+    fn request(
+        &self,
+        server: &LocalServer,
+        body: &serde_json::Value,
+        cut: &mut watch::Receiver<()>,
+    ) -> Result<Vec<f32>, PortError> {
+        let bytes = tauri::async_runtime::block_on(async {
+            let mut request = reqwest::Client::new().post(server.url("/tts"));
+            if self.on_card() {
+                request = request.timeout(REQUEST);
+            }
+            let said = async {
+                let response = request.json(body).send().await?;
+                response.error_for_status()?.bytes().await
+            };
+            tokio::select! {
+                said = said => Some(said),
+                Ok(()) = cut.changed() => None,
+            }
+        });
+        let bytes = bytes.ok_or_else(|| PortError::Unavailable("it was cut".into()))?;
+        let bytes = bytes.map_err(|e| match e.status() {
+            // It refused these words; it goes on.
+            Some(_) => PortError::Unavailable(format!("llama-server: {e}")),
+            None => PortError::Failed(format!("llama-server: {e}")),
+        })?;
+        let (samples, _) = bytes.as_chunks();
+        Ok(samples.iter().copied().map(f32::from_le_bytes).collect())
+    }
+
     /// What this voice says, each piece at full loudness.
-    fn samples(&self, server: &LocalServer, spoken: &Spoken) -> Result<Vec<f32>, PortError> {
-        let clip = fs::read(self.clip(&spoken.clip));
+    fn samples(
+        &self,
+        server: &LocalServer,
+        spoken: &Spoken,
+        cut: &mut watch::Receiver<()>,
+    ) -> Result<Vec<f32>, PortError> {
+        let clip = fs::read(self.clip(spoken));
         let clip = clip.map_err(|e| PortError::Unavailable(format!("a voice's clip: {e}")))?;
         let clip = BASE64.encode(clip);
         let mut samples = Vec::new();
@@ -248,12 +413,12 @@ impl Qwen {
             let ran_on = |said: &[f32]| {
                 said.len() as f64 >= (f64::from(frames) - 1.0) / FRAMES * RATE as f64
             };
-            let mut said = request(server, &body)?;
+            let mut said = self.request(server, &body, cut)?;
             if ran_on(&said) {
                 // At the model's own temperature: at 0 it would say the same again.
                 body["seed"] = (SEED + 1).into();
                 body.as_object_mut().map(|body| body.remove("temperature"));
-                said = request(server, &body)?;
+                said = self.request(server, &body, cut)?;
             }
             if ran_on(&said) {
                 return Err(PortError::Unavailable("it did not find the end".into()));
@@ -279,26 +444,39 @@ impl Engine for Qwen {
         "qwen"
     }
 
+    /// Nobody waits for the processor.
     fn can(&self, turns: &[Turn]) -> bool {
-        let speaks = |turn: &Turn| {
-            let spoken = turn.qwen.as_ref();
-            spoken.is_some_and(|its| LANGUAGES.contains(&primary(&its.language)))
-        };
-        self.ready() && turns.iter().all(speaks)
+        self.on_card() && self.speaks(turns)
     }
 
     fn say(&self, turns: &[Turn]) -> Result<Vec<Clip>, SpeakError> {
+        self.say_until(turns, &mut self.cuts())
+    }
+}
+
+impl Qwen {
+    /// `say`, unless it is `cut`, since before it starts too. Blocking.
+    pub fn say_until(
+        &self,
+        turns: &[Turn],
+        cut: &mut watch::Receiver<()>,
+    ) -> Result<Vec<Clip>, SpeakError> {
         if let Some(spoken) = self.lacks(turns).first() {
             let why = format!("the clip of {} is not here", spoken.voice);
             return Err(PortError::Unavailable(why).into());
         }
+        let start = cut.clone();
         let clips = self.server.with(
             LocalServer::running,
-            || self.start(),
+            || match start.has_changed().unwrap_or(true) {
+                // It must not start again: its folder may be being deleted.
+                true => Err(PortError::Unavailable("it was cut".into())),
+                false => self.start(),
+            },
             |server| {
                 let spoken = turns.iter().filter_map(|turn| turn.qwen.as_ref());
                 let clip = |spoken| {
-                    let samples = self.samples(server, spoken)?;
+                    let samples = self.samples(server, spoken, cut)?;
                     Ok(Clip {
                         rate: RATE,
                         samples,
@@ -315,6 +493,17 @@ impl Engine for Qwen {
     }
 }
 
+/// The PC's memory: what is free now and all there is.
+#[cfg(windows)]
+fn ram_mb() -> Option<(u64, u64)> {
+    crate::adapters::windows::memory::free_and_total_mb()
+}
+
+#[cfg(not(windows))]
+fn ram_mb() -> Option<(u64, u64)> {
+    None
+}
+
 /// What the server calls `card`, out of its `--list-devices`: a laptop's integrated one may come before.
 fn device_of<'a>(list: &'a str, card: &str) -> Option<&'a str> {
     // Windows and Vulkan may not agree on the marks.
@@ -329,21 +518,6 @@ fn device_of<'a>(list: &'a str, card: &str) -> Option<&'a str> {
 /// `zh` of `zh-TW`.
 fn primary(language: &str) -> &str {
     language.split('-').next().unwrap_or(language)
-}
-
-fn request(server: &LocalServer, body: &serde_json::Value) -> Result<Vec<f32>, PortError> {
-    let bytes = tauri::async_runtime::block_on(async {
-        let request = reqwest::Client::new().post(server.url("/tts"));
-        let response = request.json(body).timeout(REQUEST).send().await?;
-        response.error_for_status()?.bytes().await
-    });
-    let bytes = bytes.map_err(|e| match e.status() {
-        // It refused these words; it goes on.
-        Some(_) => PortError::Unavailable(format!("llama-server: {e}")),
-        None => PortError::Failed(format!("llama-server: {e}")),
-    })?;
-    let (samples, _) = bytes.as_chunks();
-    Ok(samples.iter().copied().map(f32::from_le_bytes).collect())
 }
 
 /// 10 ms.
@@ -457,6 +631,41 @@ mod tests {
             RATE / 1_000 * (40 + 300 + 120 + 60 + 100)
         );
         assert_eq!(words(&sound(50, 0.0)).len(), RATE / 1_000 * 50);
+    }
+
+    /// RF-35: a voice that becomes another person's is downloaded again, and whose it was is not kept.
+    #[test]
+    fn a_voices_new_clip_takes_the_place_of_the_old_one() {
+        let dir = std::env::temp_dir().join(format!("nexus-clips-{}", uuid::Uuid::new_v4()));
+        let qwen = Qwen::new(dir.clone(), dir.clone());
+        let keep = |voice: &str, bytes: &[u8]| {
+            let spoken = Spoken {
+                voice: voice.into(),
+                clip: download::hex(&Sha256::digest(bytes)),
+                text: String::new(),
+                language: "ko-KR".into(),
+                temperature: None,
+            };
+            qwen.keep_clip(&spoken, bytes).unwrap();
+            qwen.clip(&spoken)
+        };
+        let (old, other) = (keep("ko-KR-m1", b"ours"), keep("ko-KR-m1-invented", b"x"));
+        let new = keep("ko-KR-m1", b"a person's");
+        assert!(new.is_file() && other.is_file() && !old.exists());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// RF-35: once it is cut it does not start again, as its folder may be being deleted or the student signing out.
+    #[test]
+    fn what_was_cut_does_not_start_it_again() {
+        let nowhere = std::env::temp_dir().join("nexus-no-qwen");
+        let qwen = Qwen::new(nowhere.clone(), nowhere);
+        qwen.card.set(false).unwrap();
+        let why = |cut: &mut watch::Receiver<()>| qwen.say_until(&[], cut).unwrap_err().to_string();
+        let mut cut = qwen.cuts();
+        assert!(why(&mut cut).contains("did not start"));
+        qwen.cut();
+        assert!(why(&mut cut).contains("it was cut"));
     }
 
     /// RF-35: on a PC with two cards it runs on the one whose memory was measured, and on none when it can't.

@@ -217,7 +217,8 @@
   gap: var(--space-3);
 }
 
-.path-card[data-hidden] {
+.path-card[data-hidden],
+.week[data-hidden] {
   border-style: dashed;
   background: none;
 }
@@ -341,6 +342,38 @@ a.person:hover {
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-medium);
   overflow-wrap: anywhere;
+}
+
+.person-studying,
+.person-met {
+  margin-block-start: var(--space-1);
+}
+
+.person-studying {
+  color: var(--color-accent);
+}
+
+.person-met {
+  color: var(--color-success);
+}
+
+/* Somebody's week beside them: the ring without what its card says. */
+.person > .week-ring {
+  width: calc(2 * var(--control-height));
+}
+
+.person > .week-ring > .week-unit {
+  display: none;
+}
+
+.person > .week-ring > .week-figure {
+  transform: translateY(7%);
+}
+
+.person > .capybara {
+  --capybara-width: calc(2 * var(--control-height));
+  flex: none;
+  margin: 0;
 }
 
 .person-line {
@@ -511,31 +544,19 @@ a.person:hover {
   text-wrap: pretty;
 }
 
-.enter > .enter-later,
-.enter legend {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-label);
-}
-
-.enter fieldset {
+/* The question about their week, for who was in before it was seen. */
+.week-notice {
   display: grid;
-  gap: var(--space-2);
-  justify-items: start;
-  max-width: 36em;
+  gap: var(--space-3);
+}
+
+.week-notice > :is(h2, p) {
+  max-width: 48em;
   margin: 0;
-  padding: 0;
-  border: 0;
-  text-align: start;
+  text-wrap: pretty;
 }
 
-.enter legend {
-  margin-block-end: var(--space-2);
-  padding: 0;
-}
-
-.enter label {
+.week-notice-answers {
   display: flex;
   gap: var(--space-2);
-  align-items: center;
-  cursor: pointer;
 }

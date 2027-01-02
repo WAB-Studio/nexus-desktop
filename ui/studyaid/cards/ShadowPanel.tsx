@@ -1,7 +1,6 @@
 import repeatIcon from "@fluentui/svg-icons/icons/arrow_counterclockwise_20_regular.svg?raw";
 import micIcon from "@fluentui/svg-icons/icons/mic_20_regular.svg?raw";
 import stopIcon from "@fluentui/svg-icons/icons/record_stop_20_regular.svg?raw";
-import speakerIcon from "@fluentui/svg-icons/icons/speaker_2_20_regular.svg?raw";
 import { useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { Shadowing } from "studyaid-client/api";
@@ -9,6 +8,7 @@ import { stopRecording } from "../../api/studyaidVoice";
 import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
 import { ActionError } from "../common/ActionError";
+import { Listen } from "../common/Listen";
 import { WordSteps } from "../common/WordSteps";
 import { api } from "../data/client";
 import { PlayMine } from "../voice/SpokenBox";
@@ -45,10 +45,9 @@ export function ShadowPanel(props: {
       <h3>{t("review.shadow.title")}</h3>
       <p className="card-hint">{t("review.shadow.hint")}</p>
       <div className="row-actions">
-        <Button className="button button-small" onClick={() => void voice.play()}>
-          <Icon svg={speakerIcon} />
+        <Listen className="button button-small" play={voice.play}>
           {t("review.shadow.play")}
-        </Button>
+        </Listen>
         {/* The same button, so it keeps the focus. */}
         <Button
           ref={mic.meter}

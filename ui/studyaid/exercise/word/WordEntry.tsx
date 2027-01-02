@@ -1,7 +1,6 @@
 // A word looked up, as its dictionary entry, and saving it as a card.
 import bookmarkIcon from "@fluentui/svg-icons/icons/bookmark_20_regular.svg?raw";
 import bookmarkAddIcon from "@fluentui/svg-icons/icons/bookmark_add_20_regular.svg?raw";
-import speakerIcon from "@fluentui/svg-icons/icons/speaker_2_20_regular.svg?raw";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,6 +11,7 @@ import { Icon } from "../../../common/Icon";
 import { LoadError } from "../../../common/LoadError";
 import { ActionError } from "../../common/ActionError";
 import { Credit } from "../../common/Credit";
+import { Listen } from "../../common/Listen";
 import { api, keys } from "../../data/client";
 import { languageName } from "../../keyboard/typing";
 import { sayWord, stopSound } from "../../voice/sound";
@@ -19,14 +19,7 @@ import "./entry.css";
 
 /** Says a word or a sentence. */
 const Play = ({ text, language, label, onCredit }: { text: string; language: string; label: string; onCredit?: (credit: RecordingCredit | null) => void }) => (
-  <Button
-    className="button button-small button-icon button-ghost"
-    aria-label={label}
-    title={label}
-    onClick={() => void sayWord(text, language, onCredit)}
-  >
-    <Icon svg={speakerIcon} />
-  </Button>
+  <Listen className="button button-small button-icon button-ghost" label={label} play={() => sayWord(text, language, onCredit)} />
 );
 
 export function WordEntry(props: {

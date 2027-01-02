@@ -21,6 +21,7 @@
         "allow-remove-whisper-gpu",
         "allow-studyaid-qwen",
         "allow-choose-studyaid-qwen",
+        "allow-set-studyaid-qwen-full",
         "allow-download-studyaid-qwen",
         "allow-cancel-studyaid-qwen",
         "allow-remove-studyaid-qwen",

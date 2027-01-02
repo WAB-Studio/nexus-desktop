@@ -44,14 +44,20 @@ export async function askAgain(queries: QueryClient) {
   if (curriculum) await ask(voicesFor(curriculum)).catch(() => {});
 }
 
-/** Qwen speaks on this PC now. */
-export const useQwen = () => !!useQuery<Voices>({ queryKey: KEY, enabled: false }).data?.qwen;
+const useStanding = () => useQuery<Voices>({ queryKey: KEY, enabled: false }).data;
+
+/** Qwen speaks on this PC now, or may. */
+export function useQwen() {
+  const voices = useStanding();
+  return !!(voices?.qwen || voices?.ahead);
+}
 
 /** How a language's voices stand: `percent`, of the one that comes now. `undefined` when they are here or it is not known yet. */
 export function useVoices(language: string): { state: "none" | "failed" | "coming"; percent?: number } | undefined {
-  const { data } = useQuery<Voices>({ queryKey: KEY, enabled: false });
+  const data = useStanding();
   const names = voicesOf(language);
-  if (data?.qwen && qwenVoicesOf(language).length) return;
+  // Where Piper has none, what Qwen made ahead is all there is.
+  if ((data?.qwen || (data?.ahead && !names.length)) && qwenVoicesOf(language).length) return;
   if (!names.length) return { state: "none" };
   if (!data?.missing.some((name) => names.includes(name))) return;
   if (data.failed && !data.downloading) return { state: "failed" };

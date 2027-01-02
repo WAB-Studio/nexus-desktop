@@ -137,9 +137,7 @@
     "community": {
       "enter": {
         "title": "Join the community",
-        "sees": "The others see your profile, your paths, the topics and courses you master and when you study. Never your exercises, grades or conversations.",
-        "later": "Each topic you master shows by itself, with your name and the day. You can hide a path or leave whenever you want.",
-        "paths": "What will show of you",
+        "sees": "The others in the community will see your profile, your courses, your progress, your week and when you study, never your exercises, grades or conversations. You can hide a path or your week in your profile.",
         "button": "Join"
       },
       "leave": "Leave the community",
@@ -155,6 +153,14 @@
       "hidden": "Hidden",
       "hiddenMeans": "Nobody sees this path nor what you master in it",
       "onlyMastered": "Only the topics you master show",
+      "week": {
+        "met": "Week complete",
+        "nothing": "Nothing done yet this week",
+        "hidden": "Hidden",
+        "hiddenMeans": "Nobody else sees your week",
+        "ask": "Show your week?",
+        "sees": "If you show it, the others in the community see how many exercises you have done of your goal in each path. You can change it in your profile whenever you want."
+      },
       "studying": "Studying now",
       "more": "{{n}} more",
       "unseen": "There is news",

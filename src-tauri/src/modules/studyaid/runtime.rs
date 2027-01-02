@@ -11,7 +11,7 @@ use super::flows::{self, Flows};
 use super::news::{Heard, Link, News};
 use super::streams::Streams;
 use super::voice::{self, Voice};
-use super::{ID, goals, rest, saves, study_time, time, work};
+use super::{ID, ahead, goals, rest, saves, study_time, time, work};
 use crate::adapters::session::Session;
 use crate::adapters::store::SqlCipherStore;
 use crate::adapters::studyaid::{ApiRequest, Backend, StudyAidError, Verb};
@@ -145,7 +145,8 @@ fn tell(app: &AppHandle, heard: Heard) {
             work::wake(app);
         }
         Heard::News(news) if news.event == AGENT_WORK => work::wake(app),
-        _ => {}
+        Heard::News(news) => ahead::heard(app, &news),
+        Heard::Link(_) => {}
     }
 }
 

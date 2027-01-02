@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { mix } from "../lib/trackColor";
+import "./week.css";
 
 // In the drawing's own units.
 const CENTER = 60;
@@ -9,8 +10,8 @@ const RING = { radius: 48, width: 14, gap: 4 };
 const EXTRA = { radius: 58, width: 4 };
 
 /** The week as a ring: a piece per exercise asked, in its track's color and faint until it is done, and one outside for
- * each done beyond a target. `before`: how many were done when it was last seen. */
-export function WeekRing({ met, tracks }: { met: boolean; tracks: { done: number; target: number; color: string; before: number }[] }) {
+ * each done beyond a target. `before`: how many were done when it was last seen, or nothing is won. */
+export function WeekRing({ met, tracks }: { met: boolean; tracks: { done: number; target: number; color: string; before?: number }[] }) {
   const { t } = useTranslation("home");
   const target = tracks.reduce((sum, track) => sum + track.target, 0);
   if (target === 0) return null;
@@ -18,7 +19,7 @@ export function WeekRing({ met, tracks }: { met: boolean; tracks: { done: number
   const pieces = tracks.flatMap((track) =>
     Array.from({ length: track.target }, (_, index) => ({
       color: index < track.done ? track.color : mix(track.color, 22),
-      won: index < track.done && index >= track.before,
+      won: index < track.done && index >= (track.before ?? track.done),
     })),
   );
   const extra = tracks.flatMap(({ done, target, color }) => Array.from({ length: Math.max(0, done - target) }, () => color));
