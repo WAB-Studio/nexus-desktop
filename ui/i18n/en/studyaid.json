@@ -142,7 +142,6 @@
     "pondReview": "To review: {{names}}",
     "me": "Me",
     "manual": "Manual",
-    "askDoubt": "Ask your doubt…",
     "cardsSoon_one": "Next review: in a few hours, {{count}} card",
     "cardsSoon_other": "Next review: in a few hours, {{count}} cards",
     "cardsNext_one": "Next review: {{day}}, {{count}} card",

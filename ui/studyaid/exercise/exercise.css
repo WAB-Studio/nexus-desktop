@@ -86,15 +86,21 @@
 
 .exercise-notice {
   display: flex;
-  gap: var(--space-3);
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
   align-items: center;
-  justify-content: space-between;
+  justify-content: end;
   padding: var(--space-1) var(--space-4);
   border-block-end: var(--border-width) solid var(--color-border);
 }
 
 .exercise-notice > p {
+  flex: 1 1 50%;
   margin: 0;
+}
+
+.exercise-notice > .button {
+  flex: none;
 }
 
 .exercise-notice-ok {
@@ -289,6 +295,11 @@
     display: none;
   }
 
+  /* The header's own way back is over it. */
+  .exercise-notice-ok > .button {
+    display: none;
+  }
+
   .exercise-name {
     grid-area: name;
   }
@@ -368,16 +379,18 @@
     background: var(--color-surface);
   }
 
-  /* While one writes, the keyboard has half the screen: the header goes. */
-  .exercise:has(.exercise-body :is(textarea, input:not([type="radio"]), math-field):focus) > .exercise-header {
-    display: none;
-  }
-
   /* Over the system's own menu, which is beside what is selected. */
   .selection-bar {
     inset: auto var(--space-3) calc(var(--row-control-height) + var(--space-5));
     width: fit-content;
     margin-inline: auto;
     translate: none;
+  }
+}
+
+/* Its keyboard open (studyaid.css). */
+@container study (max-width: 480px) and (max-height: 480px) {
+  .exercise-header {
+    display: none;
   }
 }

@@ -120,7 +120,7 @@ export default function Panel() {
         canSend={active && !busy && (text.trim() !== "" || quotes.length > 0 || !!image)}
         sending={preparing}
         disabled={!active}
-        placeholder={touch && active && !closed ? t("studyaid.view.askDoubt", { ns: "translation" }) : t(closed ? "tutorPanel.placeholderAfterClose" : active || closing ? "tutorPanel.placeholder" : "tutorPanel.placeholderInactive")}
+        placeholder={t(closed ? "tutorPanel.placeholderAfterClose" : active || closing ? "tutorPanel.placeholder" : "tutorPanel.placeholderInactive")}
         box={boxRef}
         top={
           <>

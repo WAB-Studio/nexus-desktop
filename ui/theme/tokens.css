@@ -465,6 +465,7 @@
 /* A finger needs 44 px to hit what it means, and an iPhone zooms in on a box whose text is under 16. */
 @media (pointer: coarse) {
   :root {
+    --control-height: 44px;
     --button-height: 44px;
     --row-control-height: 44px;
     --font-size-box: 16px;

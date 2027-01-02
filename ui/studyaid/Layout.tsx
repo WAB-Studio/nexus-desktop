@@ -69,10 +69,10 @@ function Frame() {
           {framed && phone && <Foot />}
         </ConnectionGate>
       </LinkGate>
-      {/* Where a screen has the least: on the right are the tutor's box and what runs the tests. */}
+      {/* Where a screen has the least: on the right are the tutor's box and what runs the tests; on a phone, at the foot, all that is touched. */}
       <div className="study-notices">
         <Toaster
-          position="bottom-left"
+          position={phone ? "top-center" : "bottom-left"}
           theme="system"
           visibleToasts={4}
           closeButton

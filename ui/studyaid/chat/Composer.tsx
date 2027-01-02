@@ -21,6 +21,9 @@ export interface Dictation {
   stop: () => void;
 }
 
+/** What the placeholders end with, in brackets: the keys that send, which a phone's keyboard has not. */
+const KEYS = / *\([^()]*\)$/;
+
 /**
  * The message box of a chat with an agent: Enter sends, Shift+Enter adds a line (a phone's keyboard has no Shift+Enter: there it adds one). The text is the caller's, who empties it
  * once the message was taken: one that is refused is still there.
@@ -73,7 +76,7 @@ export function Composer(props: {
         grow
         value={value}
         disabled={disabled}
-        placeholder={dictation?.listening ? t("dictation.listening") : props.placeholder}
+        placeholder={dictation?.listening ? t("dictation.listening") : touch ? props.placeholder.replace(KEYS, "") : props.placeholder}
         onChange={(event) => {
           // Typing takes over from the microphone.
           if (dictation?.listening) dictation.stop();

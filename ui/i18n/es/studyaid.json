@@ -142,7 +142,6 @@
     "pondReview": "Para repasar: {{names}}",
     "me": "Yo",
     "manual": "Manual",
-    "askDoubt": "Escribe tu duda…",
     "cardsSoon_one": "Próximo repaso: en unas horas, {{count}} tarjeta",
     "cardsSoon_other": "Próximo repaso: en unas horas, {{count}} tarjetas",
     "cardsNext_one": "Próximo repaso: {{day}}, {{count}} tarjeta",
