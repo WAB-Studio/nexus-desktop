@@ -363,7 +363,7 @@ component and reaches every instance.
 - Its screens speak to a platform (`ui/studyaid/platform.ts`), which has two: Nexus's core (`ui/api/studyaid*.ts`, given by
   `StudyAidView.tsx`) and the browser (`ui/web/studyaid.ts`, given by `ui/web/StudyAidPage.tsx`). Each entry gives its own once,
   and no screen asks which it is: what one does not have is absent in it (`openSettings`, `breaks`), and what depends on the
-  device is asked of the device (its width, `pointer: fine`). What is the same in both is written once above it, in
+  device is asked of the device (its width, `pointer: coarse`). What is the same in both is written once above it, in
   `ui/studyaid/data/`. What only a window has (zoom, its bar, the test MCP, the journey of views) is in `StudyAidView.tsx`.
 - `data/server.ts` is the way to the server: `url` builds every address, encoding each value and keeping the shape the
   journey logs. A failure is an `ApiError`: `message` is for the student (the server answers in their language, so it is shown
@@ -444,7 +444,8 @@ component and reaches every instance.
 - Whoever takes what the student says uses `voice/`: `DictatedBox` for their own words, `useChatDictation` in a chat's box,
   `Take` for an answer in the language they study, whose recording the server keeps, `useMicrophone` for anything
   else. The microphone is one: opened for another box, it first gives the last one its words. Leaving a screen, typing or an
-  error never drops what was said.
+  error never drops what was said. It is open only where its Stop button can be pressed: once its box takes no answer (`off`),
+  no computer is there or its tab is hidden, it stops and keeps. The screen stays on while it listens (`useAwake`).
 - What studyAid plays goes through `voice/sound.ts`, one thing at a time and nothing while it records: the app's voice, and
   Windows' own when that one can't say it.
 - A sound's figure is the server's drawing, shown as an `<img>` (`common/SoundFigure.tsx`); the agents' preview page may ask
@@ -602,6 +603,8 @@ component and reaches every instance.
   `ui/web/nginx.conf`. Signing out ends that session alone and loads the page again; in Nexus it ends them all. In both it is
   over on the device at once, also without a connection; in Nexus, when Supabase does not answer, the sign-in says that the
   others may still be open.
+- What is kept in the browser is its person's, by their id, and stays when they sign out: files, recordings and what is being
+  written (`ui/web/kept.ts`). Another account never sees it, and a file is a key of its own, as another tab has other ones.
 - Why it is only to read is said above every screen until it is put away; its warning stays on the computer's sign, which
   brings it back, and the next time it is said again.
 - Addresses live in memory, as in the window; `ui/web/back.ts` ties them to the browser's history without changing the page's.
@@ -614,7 +617,7 @@ component and reaches every instance.
   tool opens (`FloatingCard`) is at the foot, as a keyboard, and the tutor goes over all; the phone's Back closes them first
   (`useCloseRequest`).
 - A conversation has the turn at its foot: whose it is, and a round button for the thumb, which is where the one that sends what
-  was said comes. It keeps the screen on (`useAwake`). The roadmap's designer goes over all, as the tutor.
+  was said comes. It keeps the screen on between turns too (`useAwake`). The roadmap's designer goes over all, as the tutor.
 - With no computer to work, `frozen` in an exercise: nothing is answered nor pressed, and it is not drawn as closed, which
   offers the solution. Elsewhere, `Asks` around what asks.
 - Its version is a commit's image (`web.yml`): nginx without root, `index.html` never cached and the rest for ever. A page older
