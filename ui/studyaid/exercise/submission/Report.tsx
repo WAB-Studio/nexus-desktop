@@ -19,6 +19,7 @@ import { ActionError } from "../../common/ActionError";
 import { StudyMarkdown } from "../../common/StudyMarkdown";
 import { keys } from "../../data/client";
 import { useRunningFlows } from "../../data/live";
+import { forgetLists } from "../../data/query";
 import { voidedBy } from "../../lib/submission";
 import { useExercise } from "../contracts";
 import "./submission.css";
@@ -34,7 +35,7 @@ export function Unheard({ part, what }: { part: string; what: "listen" | "say" }
   const { ask, dialog } = useConfirm();
   const tell = useMutation({
     mutationFn: () => flowValue("part-report", { exerciseId: exercise.id, part, unheard: true }),
-    onSuccess: () => queries.invalidateQueries({ queryKey: keys.exercise(exercise.id), exact: true }),
+    onSuccess: () => Promise.all([forgetLists(queries), queries.invalidateQueries({ queryKey: keys.exercise(exercise.id), exact: true })]),
     meta: { inlineError: true },
   });
   const can = exercise.status === "in_progress" && (exercise.diagnostic || submission?.state === "none") && !voidedBy(reports, part);
@@ -70,7 +71,7 @@ function useReport(part?: string) {
     mutationFn: (id?: string) =>
       id ? watchedValue<"part-report">(id) : flowValue("part-report", { exerciseId: exercise.id, part, note: said || undefined }),
     // It may have left other parts void, or closed the exercise.
-    onSuccess: () => queries.invalidateQueries({ queryKey: keys.exercise(exercise.id), exact: true }),
+    onSuccess: () => Promise.all([forgetLists(queries), queries.invalidateQueries({ queryKey: keys.exercise(exercise.id), exact: true })]),
     meta: { inlineError: true },
   });
   const running = useRunningFlows().find((info): info is FlowInfo<"part-report"> => {

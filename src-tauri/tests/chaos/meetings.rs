@@ -14,6 +14,7 @@ use nexus_lib::core::registry::ModuleRegistry;
 use nexus_lib::modules;
 use nexus_lib::modules::meetings::detect::MeetingApp;
 use nexus_lib::modules::meetings::manifest::{self, Manifest};
+use nexus_lib::modules::meetings::note;
 use nexus_lib::modules::meetings::processing::{Job, Ports, process};
 use nexus_lib::modules::meetings::renote::{self, NotePorts};
 use nexus_lib::modules::meetings::service::Meetings;
@@ -92,7 +93,7 @@ impl Processing {
 
 /// One of `two_meetings`'s calls, recorded and ended: a minute of audio per channel.
 fn record(root: &Path, app: MeetingApp, title: &str, start_ago_ms: u64) -> Uuid {
-    let id = Uuid::new_v4();
+    let id = note::new_id();
     let dir = root.join(id.to_string());
     std::fs::create_dir_all(&dir).unwrap();
     let now = manifest::now_ms();

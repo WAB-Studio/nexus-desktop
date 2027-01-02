@@ -19,10 +19,6 @@
   text-align: center;
 }
 
-.year-says:focus {
-  outline: none;
-}
-
 .year-says > :is(h1, p) {
   margin: 0;
   overflow-wrap: anywhere;

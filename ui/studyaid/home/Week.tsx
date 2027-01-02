@@ -1,19 +1,21 @@
+import moreIcon from "@fluentui/svg-icons/icons/add_16_regular.svg?raw";
+import wonIcon from "@fluentui/svg-icons/icons/trophy_20_regular.svg?raw";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { WeeklyProgress } from "studyaid-client/api";
 import { Button } from "../../common/Button";
+import { Icon } from "../../common/Icon";
 import { keep, kept } from "../../common/kept";
 import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
-import { useCurriculum, useCurriculumProgress } from "../curriculum/useCurriculum";
+import { useCurriculum, useCurriculumProgress, useTrackColors } from "../curriculum/useCurriculum";
 import { api, keys } from "../data/client";
 import { GenerateError } from "../generation/GenerateError";
 import { useGenerate, useGeneration } from "../generation/useGeneration";
 import { few } from "../lib/few";
 import { jobTrack } from "../lib/generation";
 import { localDate } from "../lib/time";
-import { TRACK_LOCKED, trackColor } from "../lib/trackColor";
 import { useExercises } from "./useExercises";
 import { WeekCard, WeekTracks } from "./WeekCard";
 
@@ -25,18 +27,21 @@ interface Seen {
 }
 
 /** The exercises closed this week against each track's target. A track that met its own gets no more by itself:
- * «Practice more» asks for one. `children`, under them: the capybara. */
+ * «Practice more» asks for one. `children`: the capybara, behind its title and its ring. */
 export function Week({ children }: { children?: ReactNode }) {
   const { t } = useTranslation("home");
   const { data, error, refetch } = useQuery({ queryKey: keys.weekly, queryFn: api.weekly });
-  const won = data && (
-    <>
-      <p>{t("weekly.met")}</p>
-      <Moved since={data.weekStart} />
-    </>
-  );
   return (
-    <WeekCard week={data} won={won}>
+    <WeekCard week={data}>
+      {data?.met && (
+        <div className="week-met pop">
+          <Icon svg={wonIcon} />
+          <div>
+            <p>{t("weekly.met")}</p>
+            <Moved since={data.weekStart} />
+          </div>
+        </div>
+      )}
       {!data && (error ? <LoadError message={error.message} onRetry={refetch} /> : <Skeleton shape="lines" />)}
       {data && (data.tracks.length > 0 ? <Tracks week={data} /> : <p className="view-message">{t("weekly.noTracks")}</p>)}
       {children}
@@ -59,7 +64,6 @@ function Moved({ since }: { since: string }) {
 
 function Tracks({ week }: { week: WeeklyProgress }) {
   const { t } = useTranslation("home");
-  const { data: curriculum } = useCurriculum();
   const { data: exercises } = useExercises();
   const { data: queue } = useGeneration();
   const generate = useGenerate();
@@ -73,7 +77,7 @@ function Tracks({ week }: { week: WeeklyProgress }) {
   useEffect(() => () => setSeen(kept<Seen>(SEEN)), []);
   // Never seen: nothing is won. Another week: all of it is.
   const before = (track: string, done: number) => (!seen ? done : seen.week === week.weekStart ? (seen.done[track] ?? done) : 0);
-  const color = (track: string) => (curriculum ? trackColor(curriculum, track) : TRACK_LOCKED);
+  const color = useTrackColors();
   // A track with an exercise open or on its way gets no other.
   const busy = new Set([
     ...(exercises?.open.map(({ track }) => track) ?? []),
@@ -85,18 +89,20 @@ function Tracks({ week }: { week: WeeklyProgress }) {
       list={list}
       tracks={week.tracks.map(({ track, name, done, target }) => ({ name, done, target, color: color(track), before: before(track, done) }))}
       more={(index) => {
-        const { track, done, target } = week.tracks[index];
+        const { track, name, done, target } = week.tracks[index];
         const asked = generate.variables === track;
         return (
           <>
             {target > 0 && done >= target && !busy.has(track) && (
               <Button
-                className="button button-small button-ghost"
+                className="button button-icon week-more"
+                aria-label={`${t("weekly.practiceMore")}: ${name}`}
+                title={t("weekly.practiceMore")}
                 pending={asked && generate.isPending}
                 disabled={generate.isPending}
                 onClick={() => generate.mutate(track, { onSuccess: () => list.current?.focus() })}
               >
-                {t("weekly.practiceMore")}
+                <Icon svg={moreIcon} small />
               </Button>
             )}
             {asked && <GenerateError error={generate.error} />}

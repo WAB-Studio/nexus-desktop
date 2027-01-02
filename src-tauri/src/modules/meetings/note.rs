@@ -5,12 +5,13 @@
 
 use chrono::{DateTime, Local};
 use serde_json::json;
+use uuid::Uuid;
 
 use super::manifest::Manifest;
 use super::model::{Detail, with_voice_names};
 use crate::core::command::Command;
 use crate::i18n::{language, text_in};
-use crate::modules::nodex;
+use crate::modules::nodex::{self, privacy};
 use crate::ports::PortError;
 
 /// Nodex refuses these in a title, as Windows does in a file name.
@@ -18,6 +19,17 @@ const FORBIDDEN: &[char] = &[
     '/', '\\', ':', '*', '?', '"', '<', '>', '|', '#', '^', '[', ']',
 ];
 const LONGEST_TITLE: usize = 120;
+
+/// A new meeting's id, which its note carries: one in 360 random ids has a run of digits that passes for a card number,
+/// and Nodex would refuse the note (RNF-09).
+pub fn new_id() -> Uuid {
+    loop {
+        let id = Uuid::new_v4();
+        if privacy::find_secret(&id.to_string()).is_none() {
+            return id;
+        }
+    }
+}
 
 /// In the language the summary was written in, so its voices and headings match it; with none to tell by, the
 /// meeting's language, and a meeting in mixed languages (`multi`) in the person's.

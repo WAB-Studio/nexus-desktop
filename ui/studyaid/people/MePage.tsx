@@ -13,6 +13,7 @@ import { Icon } from "../../common/Icon";
 import { LoadError } from "../../common/LoadError";
 import { Menu } from "../../common/Menu";
 import { Skeleton } from "../../common/Skeleton";
+import { useCurriculum, useTrackColors } from "../curriculum/useCurriculum";
 import { api } from "../data/client";
 import { Cover } from "./Art";
 import { ArtDialog, useDrawings } from "./ArtDialog";
@@ -24,7 +25,7 @@ import { Pond } from "./Pond";
 import { ProfileForm } from "./ProfileForm";
 import { useBlock, useMyChange, useMyCommunity } from "./useCommunity";
 import { MyWeek } from "./Weeks";
-import { Who } from "./Who";
+import { Mastered, Who } from "./Who";
 
 /** The student's own profile, which they get to through their avatar: as the others see it or would. */
 export default function MePage() {
@@ -32,10 +33,7 @@ export default function MePage() {
   return (
     <div className="view">
       {data ? (
-        <>
-          <Mine mine={data} />
-          <Blocked people={data.blocked} />
-        </>
+        <Mine mine={data} />
       ) : error ? (
         <LoadError message={error.message} onRetry={refetch} />
       ) : (
@@ -52,6 +50,9 @@ function Mine({ mine }: { mine: MyCommunity }) {
   const [params, setParams] = useSearchParams();
   const slot = ART_SLOTS.find((each) => each === params.get("art"));
   const busy = useDrawings().map(({ args }) => args.slot);
+  const { data: curriculum } = useCurriculum();
+  const colorOf = useTrackColors();
+  const color = (name: string) => colorOf(curriculum?.tracks.find((each) => each.name === name)?.id ?? "");
   const person = mine.profile ?? { ...mine.suggested, line: "", avatar: null, banner: null };
   const { name, handle, line } = person;
   const of = { ...person, paths: mine.tracks.flatMap(({ card, hidden }) => (hidden ? [] : card)) };
@@ -75,26 +76,29 @@ function Mine({ mine }: { mine: MyCommunity }) {
           </>
         )}
       </Cover>
-      <Who
-        person={person}
-        note={
-          mine.in ? <Link to={`/people/${handle}`}>{t("asOthers")}</Link> : <span className="chip chip-neutral">{t("studyaid.view.community.alone", { ns: "translation" })}</span>
-        }
-      >
-        <Button className="button" onClick={() => setEditing(true)}>
-          {t("edit")}
-        </Button>
-        {mine.in && <Leave />}
-      </Who>
-      {mine.in ? <MyWeek {...mine} /> : <Enter />}
-      <Pond />
-      {mine.lines.length > 0 && (
-        <section className="profile-section">
-          <h2>{t("studyaid.view.community.latest", { ns: "translation" })}</h2>
-          <Lines lines={mine.lines} />
-        </section>
-      )}
-      {mine.in && <Tracks tracks={mine.tracks} />}
+      <div className="profile-columns">
+        <aside className="profile-aside">
+          <Who person={person} menu={mine.in && <Leave />}>
+            {mine.in ? <Link to={`/people/${handle}`}>{t("asOthers")}</Link> : <span className="chip chip-neutral">{t("studyaid.view.community.alone", { ns: "translation" })}</span>}
+            <Button className="button" onClick={() => setEditing(true)}>
+              {t("edit")}
+            </Button>
+          </Who>
+          <Mastered mastery={mine.mastered} color={color} />
+        </aside>
+        <div className="profile-main">
+          {mine.in ? <MyWeek {...mine} color={color} /> : <Enter />}
+          <Pond />
+          {mine.in && <Tracks tracks={mine.tracks} />}
+          {mine.lines.length > 0 && (
+            <section className="profile-section">
+              <h2>{t("studyaid.view.community.latest", { ns: "translation" })}</h2>
+              <Lines lines={mine.lines} />
+            </section>
+          )}
+          <Blocked people={mine.blocked} />
+        </div>
+      </div>
       {editing && (
         <Dialog title={t("edit")} onClose={() => setEditing(false)}>
           <ProfileForm saved={{ name, handle, line }} onClose={() => setEditing(false)} />

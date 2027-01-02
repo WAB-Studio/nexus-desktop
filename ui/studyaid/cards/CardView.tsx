@@ -10,8 +10,10 @@ import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
 import { Credit } from "../common/Credit";
 import { Listen } from "../common/Listen";
+import { MathText } from "../common/MathText";
 import { SoundFigure } from "../common/SoundFigure";
 import { api, keys } from "../data/client";
+import { mathName } from "../lib/mathName";
 import { sayWord } from "../voice/sound";
 import { spokenOf, Take, type Said } from "../voice/Take";
 import { VoiceNote } from "../voice/VoiceNote";
@@ -44,7 +46,7 @@ export function CardView(props: {
   const mode = asked ?? (card.mode === "listen" && audio.unplayable ? "recall" : card.mode);
   const listening = mode === "listen" && !asked;
   const saying = mode === "say" && !asked;
-  const answer = useRef<HTMLParagraphElement>(null);
+  const answer = useRef<HTMLDivElement>(null);
   /** Of this review: sent again because its answer was lost, it counts once. */
   const review = useRef(crypto.randomUUID());
   const since = useRef(Date.now());
@@ -102,10 +104,10 @@ export function CardView(props: {
         )}
         {/* Of a sound, a question in the student's language. */}
         <h2 lang={listening || saying || sound ? undefined : language}>
-          {listening ? t("review.listenTitle") : saying ? card.means : front}
+          {listening ? t("review.listenTitle") : <MathText text={saying ? (card.means ?? "") : front} />}
         </h2>
         {!listening && !saying && !sound && language && (
-          <Listen className="button button-icon button-ghost" label={t("review.play", { text: front })} play={() => sayWord(front, language, setThanks)} />
+          <Listen className="button button-icon button-ghost" label={t("review.play", { text: mathName(front) ?? front })} play={() => sayWord(front, language, setThanks)} />
         )}
         <Button
           className="button button-icon button-ghost card-remove"
@@ -124,9 +126,9 @@ export function CardView(props: {
       {/* To say, its sentence without the word; else only of a word with another card: which sense this one asks for, without
           its meaning. */}
       {card.cue && !listening && (
-        <p className="card-hint">
-          {mode === "listen" && card.listen ? t("review.heard", { text: card.listen }) : t("review.cue", { cue: card.cue })}
-        </p>
+        <div className="card-hint">
+          <MathText text={mode === "listen" && card.listen ? t("review.heard", { text: card.listen }) : t("review.cue", { cue: card.cue })} />
+        </div>
       )}
       {mode === "say" && language && <Take language={language} said={said} onSaid={setSaid} readOnly={!!asked} />}
 
@@ -134,9 +136,9 @@ export function CardView(props: {
         <UseCard card={card} onDone={() => onDone(true)} />
       ) : asked ? (
         <>
-          <p ref={answer} tabIndex={-1} className="card-back rise">
-            {card.back}
-          </p>
+          <div ref={answer} tabIndex={-1} className="card-back rise">
+            <MathText text={card.back} />
+          </div>
           {sound && language ? <SoundFigure sounds={[sound]} language={language} /> : <Credit credit={thanks ?? card.credit} />}
           {mode === "listen" && !sound && card.listen && language && <ShadowPanel card={card.id} language={language} voice={audio} />}
           <div className="card-ratings rise-list">

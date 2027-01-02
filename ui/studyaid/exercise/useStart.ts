@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { api, keys } from "../data/client";
+import { forgetLists } from "../data/query";
 
 /** The exercises started from this window, so that nothing starts one twice. */
 const started = new Set<string>();
@@ -21,7 +22,7 @@ export function useStart(id: string, pending: boolean) {
       started.delete(id);
       setError(error as Error);
     }
-    await queries.invalidateQueries({ queryKey: keys.exercise(id), exact: true });
+    await Promise.all([forgetLists(queries), queries.invalidateQueries({ queryKey: keys.exercise(id), exact: true })]);
   }, [id, queries]);
   useEffect(() => {
     if (pending && !started.has(id)) void start();

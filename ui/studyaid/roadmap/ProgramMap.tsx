@@ -2,15 +2,15 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { Course, Curriculum, CurriculumProgress } from "studyaid-client/api";
 import { courseKey } from "studyaid-client/programs";
+import { useTrackColors } from "../curriculum/useCurriculum";
 import { layoutMap, rounded } from "../lib/programMap";
 import { roman, type UnitState } from "../lib/roadmap";
-import { trackColor } from "../lib/trackColor";
 import "./map.css";
 import { MapCard } from "./MapCard";
 import { Viewport } from "./Viewport";
 
 interface ProgramMapProps {
-  /** The program's part of the syllabus, and all of it (a track's color is its place in it). */
+  /** The program's part of the syllabus, and all of it. */
   program: Curriculum;
   data: Curriculum;
   progress: CurriculumProgress | undefined;
@@ -23,6 +23,7 @@ interface ProgramMapProps {
 /** A program's courses as a map: phases left to right, a row per track, each course a card with its units, and the links. */
 export function ProgramMap({ program, data, progress, states, inFocus, onAbout }: ProgramMapProps) {
   const { t } = useTranslation("home");
+  const color = useTrackColors();
   const map = useMemo(() => layoutMap(program), [program]);
   // Without a course in focus no phase has a when.
   const now = Math.min(...inFocus.map((key) => map.phase.get(key) ?? Infinity));
@@ -49,7 +50,7 @@ export function ProgramMap({ program, data, progress, states, inFocus, onAbout }
       {map.tracks.length > 1 &&
         map.tracks.map(({ id, y }) => (
           <span key={id} className="map-track" style={{ top: y }}>
-            <span className="map-track-color" style={{ background: trackColor(data, id) }} />
+            <span className="map-track-color" style={{ background: color(id) }} />
             {data.tracks.find((track) => track.id === id)?.name}
           </span>
         ))}
@@ -68,7 +69,7 @@ export function ProgramMap({ program, data, progress, states, inFocus, onAbout }
             className="map-link"
             data-kind={kind}
             d={rounded(points)}
-            style={{ stroke: track && trackColor(data, track) }}
+            style={{ stroke: track && color(track) }}
             markerEnd={kind === "alongside" ? undefined : "url(#map-head)"}
           />
         ))}

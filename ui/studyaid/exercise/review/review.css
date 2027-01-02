@@ -37,10 +37,6 @@
   gap: var(--space-3);
 }
 
-.review-part:focus {
-  outline: none;
-}
-
 .review-files-head {
   display: flex;
   gap: var(--space-3);

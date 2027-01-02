@@ -31,6 +31,17 @@
   overflow-wrap: break-word;
 }
 
+/* A text with formulas, in the line and the type of what holds it. */
+.math-text,
+.math-text > p {
+  display: inline;
+}
+
+.rich-markdown.math-text {
+  line-height: inherit;
+  overflow-wrap: inherit;
+}
+
 /* A cell's formula, in the cell's own line. */
 .blank-table-text,
 .blank-table-text > p {

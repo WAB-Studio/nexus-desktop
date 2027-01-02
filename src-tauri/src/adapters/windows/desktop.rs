@@ -345,9 +345,10 @@ mod tests {
     use windows::Win32::Graphics::Gdi::CreateSolidBrush;
     use windows::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows::Win32::UI::WindowsAndMessaging::{
-        CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, MSG, PM_REMOVE,
-        PeekMessageW, RegisterClassW, SW_SHOWNOACTIVATE, ShowWindow, WINDOW_EX_STYLE, WNDCLASSW,
-        WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+        CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, LWA_ALPHA, MSG,
+        PM_REMOVE, PeekMessageW, RegisterClassW, SW_SHOWNOACTIVATE, SetLayeredWindowAttributes,
+        ShowWindow, WINDOW_EX_STYLE, WNDCLASSW, WS_EX_LAYERED, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
+        WS_EX_TRANSPARENT, WS_POPUP,
     };
     use windows::core::{PCWSTR, w};
 
@@ -357,7 +358,8 @@ mod tests {
         unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
     }
 
-    /// A popup filled with one color (0x00BBGGRR), at the same place every time.
+    /// A popup filled with one color (0x00BBGGRR), at the same place every time. Wholly transparent and out of the
+    /// mouse's way, so whoever is at the PC doesn't notice it: Windows still paints it, and a copy of the screen lacks it.
     fn filled(class: PCWSTR, color: u32, topmost: bool) -> HWND {
         // SAFETY: plain Win32 calls on windows this test owns.
         unsafe {
@@ -370,6 +372,8 @@ mod tests {
                 ..Default::default()
             });
             let style = WS_EX_TOOLWINDOW
+                | WS_EX_LAYERED
+                | WS_EX_TRANSPARENT
                 | if topmost {
                     WS_EX_TOPMOST
                 } else {
@@ -390,6 +394,7 @@ mod tests {
                 None,
             )
             .unwrap();
+            SetLayeredWindowAttributes(hwnd, COLORREF(0), 0, LWA_ALPHA).unwrap();
             // Returns whether it was visible before, not an error.
             let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
             hwnd

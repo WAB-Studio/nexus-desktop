@@ -17,27 +17,6 @@
   }
 }
 
-.mastery {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.mastery + p {
-  margin: 0;
-}
-
-.mastery-color {
-  display: inline-block;
-  margin-inline-end: var(--space-2);
-  width: var(--dot-size);
-  height: var(--dot-size);
-  border-radius: var(--radius-round);
-}
-
 /* Who is studying now. */
 .studying > .capybara {
   --capybara-width: 100%;

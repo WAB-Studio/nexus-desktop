@@ -1,5 +1,6 @@
 import { MutationCache, QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { keys } from "./client";
 
 declare module "@tanstack/react-query" {
   interface Register {
@@ -24,3 +25,6 @@ export const queryClient = new QueryClient({
     mutations: { networkMode: "always" },
   },
 });
+
+/** An exercise began or ended: the lists go at once, since until the server answers they would still have it where it was. */
+export const forgetLists = (queries: QueryClient) => queries.resetQueries({ queryKey: keys.exerciseLists });

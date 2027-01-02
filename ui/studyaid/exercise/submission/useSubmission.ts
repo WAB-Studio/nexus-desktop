@@ -8,6 +8,7 @@ import type { ApiError } from "../../../api/studyaid";
 import { keys } from "../../data/client";
 import { useFlow } from "../../data/flow";
 import { useLink } from "../../data/live";
+import { forgetLists } from "../../data/query";
 import type { ExerciseScreen } from "../contracts";
 
 const FLOWS = ["submission", "revision", "close"] as const;
@@ -20,7 +21,7 @@ export function useSubmission(exerciseId: string, { flush, prepareTurn }: Pick<E
   const { t } = useTranslation(["exercise", "translation"]);
   const queries = useQueryClient();
   const refresh = () =>
-    Promise.all([keys.exercises, keys.weekly].map((queryKey) => queries.invalidateQueries({ queryKey })));
+    Promise.all([forgetLists(queries), ...[keys.exercises, keys.weekly].map((queryKey) => queries.invalidateQueries({ queryKey }))]);
   const { info, running, error, start } = useFlow(FLOWS, {
     mine: (args) => args.exerciseId === exerciseId,
     initial: null,

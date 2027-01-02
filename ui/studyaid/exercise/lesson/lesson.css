@@ -156,10 +156,6 @@ li.practice-option:not([data-tone]) {
   gap: var(--space-1);
 }
 
-:is(.practice-settled, .attempt):focus {
-  outline: none;
-}
-
 .lesson .practice-right {
   color: var(--color-success);
 }

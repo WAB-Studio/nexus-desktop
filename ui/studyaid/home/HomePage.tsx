@@ -76,7 +76,7 @@ function Home() {
           <ExerciseList>{dives && <Capybara scene="dive" {...dives} />}</ExerciseList>
         </div>
         <div className="home-aside">
-          <Week>{wears ? <Capybara scene="dressed" of={wears} /> : oranges > 0 && <Capybara scene="week" of={{ n: oranges, met: true }} />}</Week>
+          <Week>{wears ? <Capybara scene="dressed" of={wears} fills="-270.5 130 1637.5 655" /> : oranges > 0 && <Capybara scene="week" of={{ n: oranges, met: true }} fills="-270.5 130 1637.5 655" />}</Week>
           <StudyingNow />
           <YearOffered />
           <Courses />

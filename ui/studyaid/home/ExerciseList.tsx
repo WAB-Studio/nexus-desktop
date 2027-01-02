@@ -12,6 +12,7 @@ import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
 import { remember, restored } from "../../window/reloadState";
 import pawPrint from "../capybara/paw-print.svg?raw";
+import { MathText } from "../common/MathText";
 import { CourseLogo } from "../curriculum/CourseLogo";
 import { useExerciseNames, useTrackColor } from "../curriculum/useCurriculum";
 import { GenerationCard } from "../generation/GenerationCard";
@@ -135,7 +136,9 @@ function ClosedExercise({ exercise, stale }: { exercise: ListedExercise; stale: 
         <Icon svg={exercise.void ? checkIcon : pawPrint} small />
       </span>
       <Link to={`/exercises/${exercise.id}`}>
-        <span className="exercise-closed-title">{exercise.title}</span>
+        <span className="exercise-closed-title">
+          <MathText text={exercise.title} />
+        </span>
         {exercise.void && <span className="chip chip-neutral">{t("studyaid.view.exerciseVoid")}</span>}
         <span className="exercise-track">{names.track}</span>
         <KindName exercise={exercise} />

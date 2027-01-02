@@ -1,4 +1,4 @@
-import wonIcon from "@fluentui/svg-icons/icons/trophy_20_regular.svg?raw";
+import wonIcon from "@fluentui/svg-icons/icons/trophy_16_regular.svg?raw";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -64,17 +64,12 @@ function People({ people }: { people: PersonWithPaths[] }) {
           {people.map((person) => (
             <li key={person.handle}>
               <Link to={`/people/${person.handle}`} className="panel person">
-                <Person person={person}>
+                {person.week?.met && <Oranges week={person.week} />}
+                <Person person={person} met={person.week?.met}>
                   {studying?.some(({ handle }) => handle === person.handle) && (
                     <span className="person-studying">{t("studyaid.view.community.studying", { ns: "translation" })}</span>
                   )}
-                  {person.week?.met && (
-                    <span className="person-met" role="img" aria-label={t("studyaid.view.community.week.met", { ns: "translation" })}>
-                      <Icon svg={wonIcon} />
-                    </span>
-                  )}
                 </Person>
-                {person.week?.met && <Oranges week={person.week} />}
                 {person.week && <WeekRing met={person.week.met} tracks={inColor(person.week)} />}
               </Link>
             </li>
@@ -89,15 +84,25 @@ function People({ people }: { people: PersonWithPaths[] }) {
   );
 }
 
-/** Someone in a list. `children`: what else is said of them. */
-export const Person = ({ person: { name, handle, line, avatar }, children }: { person: PersonCard; children?: ReactNode }) => (
-  <>
-    <Avatar name={name} avatar={avatar} />
-    <span className="person-text">
-      <span className="person-name">{name}</span>
-      <span className="person-handle">@{handle}</span>
-      {line && <span className="person-line">{line}</span>}
-      {children}
-    </span>
-  </>
-);
+/** Someone in a list. `met`: their week; `children`: what else is said of them. */
+export function Person({ person: { name, handle, line, avatar }, met, children }: { person: PersonCard; met?: boolean; children?: ReactNode }) {
+  const { t } = useTranslation("translation", { keyPrefix: "studyaid.view.community.week" });
+  return (
+    <>
+      <span className="person-avatar">
+        <Avatar name={name} avatar={avatar} />
+        {met && (
+          <span className="person-met" role="img" aria-label={t("met")}>
+            <Icon svg={wonIcon} small />
+          </span>
+        )}
+      </span>
+      <span className="person-text">
+        <span className="person-name">{name}</span>
+        <span className="person-handle">@{handle}</span>
+        {line && <span className="person-line">{line}</span>}
+        {children}
+      </span>
+    </>
+  );
+}

@@ -4,11 +4,6 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* The focus comes here when the card that had it goes: nothing to draw around. */
-.generation:focus-visible {
-  outline: none;
-}
-
 .generation-job {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

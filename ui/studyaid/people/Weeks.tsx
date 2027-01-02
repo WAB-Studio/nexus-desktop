@@ -1,11 +1,14 @@
 import showIcon from "@fluentui/svg-icons/icons/eye_20_regular.svg?raw";
 import hideIcon from "@fluentui/svg-icons/icons/eye_off_20_regular.svg?raw";
+import wonIcon from "@fluentui/svg-icons/icons/trophy_16_regular.svg?raw";
 import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { MyCommunity, PublicWeek, WeekRing } from "studyaid-client/community";
 import { Button } from "../../common/Button";
+import { Icon } from "../../common/Icon";
 import { Menu } from "../../common/Menu";
 import { Capybara } from "../capybara/Capybara";
+import { WIDE } from "../capybara/scenes";
 import { ActionError } from "../common/ActionError";
 import { api } from "../data/client";
 import { WeekCard, WeekTracks } from "../home/WeekCard";
@@ -15,22 +18,34 @@ import { useMyChange } from "./useCommunity";
 /** Its tracks in the colors of a week: whoever reads it does not have the syllabus they are from. */
 export const inColor = <T extends WeekRing["tracks"][number]>(week: { tracks: T[] }) => week.tracks.map((track, i) => ({ ...track, color: colorAt(i) }));
 
-/** The home's, for a week met. */
-export const Oranges = ({ week }: { week: WeekRing }) => <Capybara scene="week" of={{ n: week.tracks.reduce((sum, { done }) => sum + done, 0), met: true }} label="" />;
+/** The home's, for a week met, behind what its card says. */
+export const Oranges = ({ week }: { week: WeekRing }) => <Capybara scene="week" fills={WIDE} of={{ n: week.tracks.reduce((sum, { done }) => sum + done, 0), met: true }} label="" />;
 
-/** Somebody's week as the others see it. */
-export function TheirWeek({ week, hidden, actions }: { week: PublicWeek | null; hidden?: boolean; actions?: ReactNode }) {
+/** Somebody's week as the others see it, each track in the color `color` gives it. `scene`: met, the capybara is behind it. */
+export function TheirWeek(props: { week: PublicWeek | null; color: (track: string) => string; scene?: boolean; hidden?: boolean; actions?: ReactNode }) {
+  const { week, color, scene, hidden, actions } = props;
   const { t } = useTranslation("translation", { keyPrefix: "studyaid.view.community.week" });
+  const behind = scene && week?.met;
+  const label = week?.met && (
+    <span className="chip chip-ok week-label">
+      <Icon svg={wonIcon} small />
+      {t("met")}
+    </span>
+  );
   return (
-    <WeekCard week={week} won={<p>{t("met")}</p>} hidden={hidden} actions={actions}>
-      {week ? <WeekTracks met={week.met} tracks={inColor(week)} /> : <p className="view-message">{t("nothing")}</p>}
-      {week?.met && <Oranges week={week} />}
+    <WeekCard week={week} label={label} hidden={hidden} actions={actions}>
+      {week ? (
+        <WeekTracks met={week.met} tracks={week.tracks.map((track) => ({ ...track, color: color(track.name) }))} bars={!behind} />
+      ) : (
+        <p className="view-message">{t("nothing")}</p>
+      )}
+      {behind && <Oranges week={week} />}
     </WeekCard>
   );
 }
 
-/** The student's own, which they hide or show; before they were ever asked, the question. */
-export function MyWeek({ week, weekShown }: Pick<MyCommunity, "week" | "weekShown">) {
+/** The student's own, which they hide or show; before they were ever asked, the question. Their pond has the capybara. */
+export function MyWeek({ week, weekShown, color }: Pick<MyCommunity, "week" | "weekShown"> & { color: (track: string) => string }) {
   const { t } = useTranslation(["community", "translation"]);
   const say = (key: string) => t(`studyaid.view.community.${key}`, { ns: "translation" });
   const show = useMyChange(api.showWeek);
@@ -38,6 +53,7 @@ export function MyWeek({ week, weekShown }: Pick<MyCommunity, "week" | "weekShow
   return (
     <TheirWeek
       week={week}
+      color={color}
       hidden={!weekShown}
       actions={
         <>

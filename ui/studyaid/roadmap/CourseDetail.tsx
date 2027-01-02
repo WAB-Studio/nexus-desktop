@@ -5,10 +5,11 @@ import { CourseAbout } from "../curriculum/CourseIntro";
 import { CourseLogo } from "../curriculum/CourseLogo";
 import { ManualLink } from "../curriculum/links";
 import { PlacedCount } from "../curriculum/Progress";
+import { useTrackColor } from "../curriculum/useCurriculum";
 import { rounded, unitLanes, type Point } from "../lib/programMap";
 import { courseName, courseShare, isSketch, phases, roman, topicCounts, type UnitState } from "../lib/roadmap";
 import { percent } from "../lib/syllabus";
-import { TRACK_LOCKED, trackColor } from "../lib/trackColor";
+import { TRACK_LOCKED } from "../lib/trackColor";
 import { DOT, UnitDot } from "./UnitDot";
 
 interface Props {
@@ -65,8 +66,8 @@ const ROW = 52;
 const LANE = { first: DOT, gap: 20, step: 12, after: 18 };
 
 /** A built course's units top to bottom, a dot each on one line; a link that skips rows takes a lane beside it. */
-function UnitList({ course, data, progress, states }: Props) {
-  const color = trackColor(data, course.track);
+function UnitList({ course, progress, states }: Props) {
+  const color = useTrackColor(course.track);
   const { units, links, lanes } = unitLanes(course);
   const gutter = LANE.first + (lanes ? LANE.gap + (lanes - 1) * LANE.step : 0) + LANE.after;
   const middle = (index: number) => index * ROW + ROW / 2;

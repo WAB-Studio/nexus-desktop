@@ -4,10 +4,11 @@ import type { Course, Curriculum, CurriculumProgress } from "studyaid-client/api
 import { CourseLogo } from "../curriculum/CourseLogo";
 import { ManualLink } from "../curriculum/links";
 import { PlacedCount } from "../curriculum/Progress";
+import { useTrackColor } from "../curriculum/useCurriculum";
 import { arrowHead, CARD, NODE, rounded, type Card } from "../lib/programMap";
 import { courseName, courseShare, isSketch, topicCounts, type UnitState } from "../lib/roadmap";
 import { percent } from "../lib/syllabus";
-import { TRACK_LOCKED, trackColor } from "../lib/trackColor";
+import { TRACK_LOCKED } from "../lib/trackColor";
 import { DOT, UnitDot } from "./UnitDot";
 import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
@@ -25,7 +26,7 @@ export function MapCard({ card, data, progress, states, onAbout }: MapCardProps)
   const { t } = useTranslation("home");
   const { course, sub, x, y, w, h } = card;
   const name = courseName(course, data);
-  const color = trackColor(data, course.track);
+  const color = useTrackColor(course.track);
   const share = courseShare(course, progress);
   const sketch = isSketch(course);
   return (

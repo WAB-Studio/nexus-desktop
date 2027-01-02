@@ -83,7 +83,7 @@ test("what the home shows outlives a failed refresh, a page that fails is said i
   await screen.findByText("closed one");
   await screen.findByText(/“gone.py” never reached studyAid/);
   expect(screen.queryByText(/open one.py/)).toBeNull();
-  fireEvent.click(await screen.findByRole("button", { name: "Practice more" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Practice more: English" }));
   expect((await screen.findByRole("alert")).textContent).toBe("no /api/generate");
 
   failing = (path) => path === "/api/exercises?page=1";
