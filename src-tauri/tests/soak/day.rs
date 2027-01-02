@@ -17,7 +17,6 @@ use nexus_lib::modules::meetings::live;
 use nexus_lib::modules::meetings::recorder::Recording;
 use nexus_lib::modules::meetings::sources::{Mic, Others};
 use nexus_lib::ports::audio::AudioCapture;
-use nexus_lib::ports::speech::SpeechToText;
 use nexus_lib::ports::{Notifier, SecretStore};
 use tauri::async_runtime::{JoinHandle, block_on, spawn};
 use tokio::sync::broadcast;
@@ -148,7 +147,7 @@ pub struct WhisperRun {
 /// model is released. `None` without a model.
 pub fn dictate(clock: &SimClock, busy: &AtomicBool) -> Option<Vec<WhisperRun>> {
     let model = PathBuf::from(std::env::var_os("NEXUS_SOAK_WHISPER")?);
-    let stt = Arc::new(WhisperStt::new(model));
+    let stt = Arc::new(WhisperStt::new(model.clone()));
     let private = || probe::memory().1 as f64 / MB;
     let mut runs = Vec::new();
     for minute in DICTATIONS {
@@ -156,12 +155,13 @@ pub fn dictate(clock: &SimClock, busy: &AtomicBool) -> Option<Vec<WhisperRun>> {
         let before = private();
         busy.store(true, Ordering::SeqCst);
         let preparing = thread::spawn({
-            let stt = stt.clone();
-            move || stt.prepare()
+            let (stt, model) = (stt.clone(), model.clone());
+            move || stt.prepare_with(&model)
         });
         thread::sleep(Duration::from_secs(3));
         preparing.join().unwrap().unwrap();
-        let text = stt.transcribe(&phrase(), &["es", "en"]).unwrap();
+        let heard = stt.transcribe_with(&model, &phrase(), &["es", "en"]);
+        let (text, _) = heard.unwrap();
         let loaded = private();
         let deadline = Instant::now() + WHISPER_IDLE + RELEASE_GRACE;
         let mut after = private();

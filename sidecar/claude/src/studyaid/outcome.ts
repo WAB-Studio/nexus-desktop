@@ -12,6 +12,9 @@ const isLimitText = (text: string) => USAGE_LIMIT_ERROR_PREFIXES.some((prefix) =
 /** The SDK's results for a call its options stopped, by the limit each one is. */
 const LIMITS: Partial<Record<string, AgentLimit>> = { error_max_turns: "turns", error_max_budget_usd: "budget" };
 
+/** The windows of the plan that are one model's own: at their limit, the others go on. */
+const OF_A_MODEL = ["seven_day_opus", "seven_day_sonnet"];
+
 /** An error's text as one of the codes the student can do something about. */
 export function failCode(text: string): FailCode {
   const code = classify(text, "sdk_error");
@@ -28,7 +31,8 @@ export class Account {
   compacted = false;
   /** The skills Claude Code loaded. */
   skills: string[] = [];
-  private resetsAt: string | null = null;
+  /** The limit the plan reached. */
+  private limit: { whole: boolean; resetsAt: string | null } = { whole: true, resetsAt: null };
   private signedOut = false;
 
   /** `blocks`: the reply as it was streamed. Returns how the call ended, when this message says it. */
@@ -37,9 +41,10 @@ export class Account {
       this.sessionId = m.session_id;
       this.skills = m.skills;
     } else if (m.type === "system" && m.subtype === "compact_boundary") this.compacted = true;
-    else if (m.type === "rate_limit_event" && m.rate_limit_info.status === "rejected" && m.rate_limit_info.resetsAt)
-      this.resetsAt = new Date(m.rate_limit_info.resetsAt * 1000).toISOString();
-    else if (m.type === "assistant") return this.reply(m);
+    else if (m.type === "rate_limit_event" && m.rate_limit_info.status === "rejected") {
+      const { resetsAt, rateLimitType } = m.rate_limit_info;
+      this.limit = { whole: !OF_A_MODEL.includes(rateLimitType ?? ""), resetsAt: resetsAt ? new Date(resetsAt * 1000).toISOString() : null };
+    } else if (m.type === "assistant") return this.reply(m);
     else if (m.type === "result") return this.result(m, blocks);
     return null;
   }
@@ -81,6 +86,6 @@ export class Account {
   }
 
   private usageLimit(text: string): Outcome {
-    return { kind: "usage_limit", resetsAt: this.resetsAt, text };
+    return { kind: "usage_limit", ...this.limit, text };
   }
 }

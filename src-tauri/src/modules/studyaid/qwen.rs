@@ -1,13 +1,14 @@
 //! Qwen in Settings › Voice (RF-35): downloaded on the person's request, removable. Where the graphics card has no room
 //! for it, it says before the download whether the processor would be slow or there is no memory, and the person decides.
-//! Until then, when they choose Piper and when Qwen can't, Piper speaks (`adapters/speaking.rs`).
+//! Until then, when they choose Piper and when Qwen can't, Piper speaks.
 
+use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
-use super::voice::{Voice, tell_standing};
+use super::voice::{Voice, changed};
 use crate::adapters::download::Update;
 use crate::adapters::qwen::{NEEDED_RAM_MB, Qwen, pack};
 use crate::ports::PortError;
@@ -43,9 +44,9 @@ pub struct QwenView {
 
 /// The first time on a PC without a card for it, it times the processor: under 2 s. Blocking.
 pub fn view(app: &AppHandle) -> QwenView {
-    let voice = app.state::<Voice>();
+    let voice = app.state::<Arc<Voice>>();
     let on_card = voice.qwen.on_card();
-    let lacks = !on_card && !voice.qwen.has_memory();
+    let lacks = !on_card && !voice.qwen.may_start();
     // Without memory it would not be a fair time, nor is it what matters.
     let slow = (!on_card && !lacks).then(|| voice.qwen.slow()).flatten();
     QwenView {
@@ -63,8 +64,8 @@ pub fn view(app: &AppHandle) -> QwenView {
 }
 
 pub fn choose(app: &AppHandle, chosen: bool) -> Result<(), SettingsError> {
-    app.state::<Voice>().qwen.choose(chosen);
-    tell_standing(app);
+    app.state::<Arc<Voice>>().qwen.choose(chosen);
+    changed(app);
     app.state::<SettingsState>()
         .update(|s| s.studyaid_piper = !chosen)
 }
@@ -73,7 +74,7 @@ pub fn choose(app: &AppHandle, chosen: bool) -> Result<(), SettingsError> {
 pub fn download(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        let qwen = app.state::<Voice>().qwen.clone();
+        let qwen = app.state::<Arc<Voice>>().qwen.clone();
         let Some(cancel) = qwen.download.start() else {
             return;
         };
@@ -97,9 +98,9 @@ pub fn download(app: &AppHandle) {
 
 /// Its folder deleted, once what it says ends; Piper speaks.
 pub fn remove(app: &AppHandle) -> Result<(), PortError> {
-    let voice = app.state::<Voice>();
+    let voice = app.state::<Arc<Voice>>();
     voice.qwen.remove()?;
-    tell_standing(app);
+    changed(app);
     Ok(())
 }
 

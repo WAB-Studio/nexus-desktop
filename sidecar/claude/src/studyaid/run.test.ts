@@ -124,9 +124,14 @@ describe("how a task ends", () => {
         message({ type: "assistant", parent_tool_use_id: null, error: "rate_limit", message: { content: [{ type: "text", text: LIMIT }], usage: spent } }),
         result({ is_error: true, result: LIMIT }),
       ],
-      { kind: "usage_limit", text: LIMIT, resetsAt: new Date(1_795_000_000_000).toISOString() },
+      { kind: "usage_limit", whole: true, text: LIMIT, resetsAt: new Date(1_795_000_000_000).toISOString() },
     ],
-    ["the plan's limit, said only by the result", [result({ is_error: true, result: LIMIT })], { kind: "usage_limit", text: LIMIT, resetsAt: null }],
+    [
+      "one model's own limit",
+      [message({ type: "rate_limit_event", rate_limit_info: { status: "rejected", rateLimitType: "seven_day_opus" } }), result({ is_error: true, result: LIMIT })],
+      { kind: "usage_limit", whole: false, text: LIMIT, resetsAt: null },
+    ],
+    ["the plan's limit, said only by the result", [result({ is_error: true, result: LIMIT })], { kind: "usage_limit", whole: true, text: LIMIT, resetsAt: null }],
     [
       "nobody signed in",
       [

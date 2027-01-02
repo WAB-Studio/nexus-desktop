@@ -10,7 +10,7 @@ use super::draw::Drawings;
 use super::news::{Heard, Link, News};
 use super::streams::Streams;
 use super::voice::{self, Voice};
-use super::{ID, ahead, goals, rest, saves, study_time, time, worker};
+use super::{ID, goals, rest, saves, study_time, time, worker};
 use crate::adapters::session::Session;
 use crate::adapters::store::SqlCipherStore;
 use crate::adapters::studyaid::{ApiRequest, Backend, StudyAidError, Verb};
@@ -85,7 +85,7 @@ fn look(app: &AppHandle, now: Option<String>) {
         // All of it was with the server before.
         page_gone(app);
         rest::take(app, None);
-        voice::stop_fetching(app);
+        voice::stop(app);
     }
 }
 
@@ -124,26 +124,23 @@ fn tell(app: &AppHandle, heard: Heard) {
     }
     match heard {
         Heard::Link(Link::Up { .. }) => saves::back(app),
-        Heard::News(news) => ahead::heard(app, &news),
-        Heard::Link(_) => {}
+        _ => {}
     }
 }
 
-/// What the page follows or records goes with it: it closed, or loads again. This PC's work goes on.
+/// What the page follows goes with it, and the microphone closes: it closed, or loads again. This PC's work goes on.
 pub fn page_gone(app: &AppHandle) {
     if let Some(streams) = app.try_state::<Arc<Streams>>() {
         streams.stop_all();
     }
-    if let Some(voice) = app.try_state::<Voice>() {
-        voice.listening.cancel();
+    if let Some(voice) = app.try_state::<Arc<Voice>>() {
+        voice.microphone.close();
     }
     time::page_gone(app);
 }
 
 pub fn window_closed(app: &AppHandle) {
     page_gone(app);
-    // Nobody listens now: the graphics card is for others.
-    voice::with_qwen(app, |qwen| qwen.rest());
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         // What this sitting did, so TimeLog has it and the reminder doesn't count it as missing.
@@ -176,12 +173,11 @@ pub async fn delete_data(app: &AppHandle, confirm: String) -> Result<(), StudyAi
     Ok(())
 }
 
-/// What was read, heard and said of this account goes with it.
+/// What was read of this account goes with it.
 fn signed_out(app: &AppHandle) {
     let store = app.state::<Arc<SqlCipherStore>>();
     if let Err(e) = store.forget_study_goals() {
         log::warn!("studyAid goals not forgotten: {e}");
     }
-    voice::signed_out(app);
     saves::signed_out(app);
 }

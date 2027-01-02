@@ -4,14 +4,14 @@
 //! reminder follows its weekly goals (RF-60).
 
 pub mod active_time;
-pub mod ahead;
 pub mod drafts;
 pub mod draw;
 pub mod goals;
-pub mod listening;
 pub mod media;
+pub mod microphone;
 pub mod news;
 pub mod qwen;
+pub mod recordings;
 pub mod reminder;
 pub mod rest;
 pub mod runtime;

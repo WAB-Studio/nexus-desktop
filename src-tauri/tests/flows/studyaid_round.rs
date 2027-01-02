@@ -28,6 +28,7 @@ use uuid::Uuid;
 
 use crate::common::FakeSecrets;
 use crate::studyaid_proxy::draw;
+use crate::studyaid_voice::voice;
 
 /// The way between a PC and the server, which can lose it without a word.
 #[derive(Default)]
@@ -109,6 +110,8 @@ async fn pc(server: &str, token: &str, secrets: &Arc<FakeSecrets>) -> Pc {
     let worker = Worker::new(
         backend(url, token),
         Arc::new(runner),
+        voice(&std::env::temp_dir().join("nexus-no-voice")),
+        || {},
         draw(),
         secrets.clone(),
     );

@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use self::engine::Engine;
 use self::voices::Voices;
 use crate::adapters::resident::Resident;
-use crate::adapters::speaking::{self, Clip, SpeakError, Turn, loud};
+use crate::adapters::speaking::{Clip, PiperTurn, loud};
 use crate::ports::PortError;
 
 pub struct Piper {
@@ -32,23 +32,16 @@ impl Piper {
     }
 }
 
-impl speaking::Engine for Piper {
-    fn name(&self) -> &'static str {
-        "piper"
-    }
-
-    /// Always asked: one that is not here yet is what the page is told.
-    fn can(&self, _: &[Turn]) -> bool {
-        true
-    }
-
-    fn say(&self, turns: &[Turn]) -> Result<Vec<Clip>, SpeakError> {
+impl Piper {
+    /// Each turn's sound. Blocking.
+    pub fn say(&self, turns: &[PiperTurn]) -> Result<Vec<Clip>, PortError> {
         let mut said: HashMap<&str, _> = HashMap::new();
         for turn in turns {
             if said.contains_key(turn.voice.as_str()) {
                 continue;
             }
-            let (voice, file) = self.voices.find(&turn.voice).ok_or(SpeakError::NotHere)?;
+            let (voice, file) = (self.voices.find(&turn.voice))
+                .ok_or_else(|| PortError::Unavailable("the voice is not here".into()))?;
             // All that a voice says at once: only one is loaded.
             let its = turns.iter().filter(|other| other.voice == turn.voice);
             let clips = self.engine.with(
@@ -68,7 +61,7 @@ impl speaking::Engine for Piper {
             )?;
             said.insert(&turn.voice, clips.into_iter());
         }
-        let clip = |turn: &Turn| said.get_mut(turn.voice.as_str()).and_then(Iterator::next);
+        let clip = |turn: &PiperTurn| said.get_mut(turn.voice.as_str()).and_then(Iterator::next);
         let clips = turns.iter().map(clip).collect::<Option<_>>();
         Ok(clips.expect("each turn was said above"))
     }

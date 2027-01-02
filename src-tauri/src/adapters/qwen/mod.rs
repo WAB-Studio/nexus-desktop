@@ -1,5 +1,5 @@
 //! Qwen3-TTS (RF-35): llama.cpp's server as a child process, started when something is to be said and let go a while after
-//! the last; on the graphics card, or on the processor of a PC whose card has no room, which only says what is new. Each
+//! the last; on the graphics card, or on the processor of a PC whose card has no room, which only says what nobody waits for. Each
 //! voice is cloned from a clip of a few seconds, which studyAid's server gives.
 
 pub mod pace;
@@ -24,7 +24,7 @@ use tokio::sync::watch;
 use crate::adapters::download::{self, Running};
 use crate::adapters::local_server::LocalServer;
 use crate::adapters::resident::Resident;
-use crate::adapters::speaking::{Clip, Engine, SpeakError, Spoken, Turn, loud, safe};
+use crate::adapters::speaking::{Clip, QwenTurn, loud, safe};
 use crate::adapters::wait;
 use crate::ports::PortError;
 
@@ -47,8 +47,9 @@ const REQUEST: Duration = Duration::from_secs(40);
 /// On the processor, unless it may take all of it, and always one fewer than its cores: reading the memory is what bounds
 /// it, and with 4 it is only 4 % faster.
 const MOST_THREADS: usize = 3;
-/// Between two exercises it stays: starting again would be felt at the next word.
-const IDLE: Duration = Duration::from_secs(600);
+/// On the card it stays between two exercises: starting again would be felt at the next word. On the processor, only from
+/// one thing to say to the next: its memory is for others.
+const IDLE: [Duration; 2] = [Duration::from_secs(60), Duration::from_secs(600)];
 /// What the model speaks.
 const LANGUAGES: [&str; 10] = ["zh", "en", "de", "it", "pt", "es", "ja", "ko", "fr", "ru"];
 /// A second of its sound, and of its frames.
@@ -70,7 +71,8 @@ pub struct Qwen {
     pub percent: AtomicU8,
     /// Where the Visual C++ runtime is, for a PC without its own.
     runtime: PathBuf,
-    server: Resident<LocalServer>,
+    /// By `server`.
+    held: OnceLock<Resident<LocalServer>>,
     /// The student did not choose Piper.
     chosen: AtomicBool,
     /// Why Piper speaks for the rest of the session.
@@ -95,7 +97,7 @@ impl Qwen {
             download: Running::default(),
             percent: AtomicU8::default(),
             runtime,
-            server: Resident::idle(IDLE),
+            held: OnceLock::new(),
             chosen: AtomicBool::new(true),
             failure: Mutex::default(),
             card: OnceLock::new(),
@@ -121,9 +123,31 @@ impl Qwen {
         *self.card.get_or_init(|| Self::best_card().is_some())
     }
 
-    /// On the processor it says only what is new (`modules/studyaid/ahead.rs`).
-    pub fn ahead(&self) -> bool {
-        !self.on_card() && self.ready()
+    fn server(&self) -> &Resident<LocalServer> {
+        let idle = || Resident::idle(IDLE[usize::from(self.on_card())]);
+        self.held.get_or_init(idle)
+    }
+
+    /// Where it speaks now, if it does (`Abilities`, `app/shared/work.ts`): on a card only while there is room for it.
+    pub fn speaks_on(&self) -> Option<&'static str> {
+        if !self.ready() {
+            return None;
+        }
+        match self.on_card() {
+            true => (self.server().held() || Self::card_has_room()).then_some("card"),
+            false => Some("processor"),
+        }
+    }
+
+    #[cfg(windows)]
+    fn card_has_room() -> bool {
+        let card = crate::adapters::windows::gpu::best();
+        matches!(card.and_then(|card| card.free_mb()), Some(NEEDED_MB..))
+    }
+
+    #[cfg(not(windows))]
+    fn card_has_room() -> bool {
+        false
     }
 
     /// The seconds that a second of sound takes on a processor that is slow for it. Blocking: the first time it is timed, in
@@ -152,9 +176,14 @@ impl Qwen {
         }
     }
 
-    /// Whether it may start on the processor now, or has.
-    pub fn has_memory(&self) -> bool {
-        self.server.held() || ram_mb().is_some_and(|(free, _)| free >= NEEDED_RAM_MB)
+    /// Whether it may start on the processor now.
+    fn has_memory(&self) -> bool {
+        ram_mb().is_some_and(|(free, _)| free >= NEEDED_RAM_MB)
+    }
+
+    /// The same, or it has.
+    pub fn may_start(&self) -> bool {
+        self.server().held() || self.has_memory()
     }
 
     /// Whether it ever will, with the rest closed.
@@ -187,11 +216,12 @@ impl Qwen {
         }
         // The card's driver builds its programs at the first words, whatever they are.
         let first = json!({ "input": "One.", "lang": "en", "n_predict": 8 });
-        let ready = self.server.with(
+        let (_wanted, mut forever) = watch::channel(());
+        let ready = self.server().with(
             |server| server.running(),
             || {
                 self.start().and_then(|server| {
-                    self.request(&server, &first, &mut self.cuts())
+                    self.request(&server, &first, &mut self.cuts(), &mut forever)
                         .map(|_| server)
                 })
             },
@@ -216,7 +246,7 @@ impl Qwen {
 
     /// Its memory is free now, once what is being said ends. Blocking.
     pub fn rest(&self) {
-        self.server.release();
+        self.server().release();
     }
 
     /// All of it, deleted. Blocking.
@@ -231,31 +261,16 @@ impl Qwen {
         self.chosen() && pack::installed(&self.dir) && self.failure().is_none()
     }
 
-    /// It is ready and knows the language of every turn.
-    pub fn speaks(&self, turns: &[Turn]) -> bool {
-        let speaks = |turn: &Turn| {
-            let spoken = turn.qwen.as_ref();
-            spoken.is_some_and(|its| LANGUAGES.contains(&primary(&its.language)))
-        };
-        self.ready() && turns.iter().all(speaks)
-    }
-
-    /// The voices of `turns` whose clip is not here: none when it would not say them.
-    pub fn lacks<'a>(&self, turns: &'a [Turn]) -> Vec<&'a Spoken> {
-        if !self.speaks(turns) {
-            return Vec::new();
-        }
-        let spoken = turns.iter().filter_map(|turn| turn.qwen.as_ref());
-        let mut lacking: Vec<_> = spoken
-            .filter(|spoken| !self.clip(spoken).is_file())
-            .collect();
-        lacking.sort_by_key(|spoken| &spoken.clip);
-        lacking.dedup_by_key(|spoken| &spoken.clip);
+    /// The voices of `turns` whose clip is not here.
+    pub fn lacks<'a>(&self, turns: impl Iterator<Item = &'a QwenTurn>) -> Vec<&'a QwenTurn> {
+        let mut lacking: Vec<_> = turns.filter(|turn| !self.clip(turn).is_file()).collect();
+        lacking.sort_by_key(|turn| &turn.clip);
+        lacking.dedup_by_key(|turn| &turn.clip);
         lacking
     }
 
     /// Keeps a voice's clip, only if it is the one of that SHA-256, in the place of the one it had.
-    pub fn keep_clip(&self, spoken: &Spoken, clip: &[u8]) -> Result<(), PortError> {
+    pub fn keep_clip(&self, spoken: &QwenTurn, clip: &[u8]) -> Result<(), PortError> {
         if download::hex(&Sha256::digest(clip)) != spoken.clip {
             return Err(PortError::Failed("a voice's clip is another".into()));
         }
@@ -278,7 +293,7 @@ impl Qwen {
     }
 
     /// `<voice>.<its SHA-256>.mp3`
-    fn clip(&self, Spoken { voice, clip, .. }: &Spoken) -> PathBuf {
+    fn clip(&self, QwenTurn { voice, clip, .. }: &QwenTurn) -> PathBuf {
         let name = match safe(voice) && safe(clip) {
             true => format!("{voice}.{clip}.mp3"),
             false => "none".into(),
@@ -330,6 +345,9 @@ impl Qwen {
         if self.on_card() {
             // One card, whole: without it, it would quietly run on the processor or share the model out.
             command.args(["-dev", &self.device()?, "-ngl", "99", "-t", "4"]);
+        } else if !self.has_memory() {
+            // Not a failure: they may close something.
+            return Err(PortError::Unavailable("no memory free for it".into()));
         } else {
             // At a low priority what the student does goes first.
             let priority = if self.full() { "0" } else { "-1" };
@@ -365,6 +383,7 @@ impl Qwen {
         server: &LocalServer,
         body: &serde_json::Value,
         cut: &mut watch::Receiver<()>,
+        unwanted: &mut watch::Receiver<()>,
     ) -> Result<Vec<f32>, PortError> {
         let bytes = wait(async {
             let mut request = reqwest::Client::new().post(server.url("/tts"));
@@ -377,7 +396,9 @@ impl Qwen {
             };
             tokio::select! {
                 said = said => Some(said),
-                Ok(()) = cut.changed() => None,
+                _ = cut.changed() => None,
+                // Whoever wanted it has gone.
+                _ = unwanted.changed() => None,
             }
         });
         let bytes = bytes.ok_or_else(|| PortError::Unavailable("it was cut".into()))?;
@@ -394,8 +415,9 @@ impl Qwen {
     fn samples(
         &self,
         server: &LocalServer,
-        spoken: &Spoken,
+        spoken: &QwenTurn,
         cut: &mut watch::Receiver<()>,
+        unwanted: &mut watch::Receiver<()>,
     ) -> Result<Vec<f32>, PortError> {
         let clip = fs::read(self.clip(spoken));
         let clip = clip.map_err(|e| PortError::Unavailable(format!("a voice's clip: {e}")))?;
@@ -414,12 +436,12 @@ impl Qwen {
             let ran_on = |said: &[f32]| {
                 said.len() as f64 >= (f64::from(frames) - 1.0) / FRAMES * RATE as f64
             };
-            let mut said = self.request(server, &body, cut)?;
+            let mut said = self.request(server, &body, cut, unwanted)?;
             if ran_on(&said) {
                 // At the model's own temperature: at 0 it would say the same again.
                 body["seed"] = (SEED + 1).into();
                 body.as_object_mut().map(|body| body.remove("temperature"));
-                said = self.request(server, &body, cut)?;
+                said = self.request(server, &body, cut, unwanted)?;
             }
             if ran_on(&said) {
                 return Err(PortError::Unavailable("it did not find the end".into()));
@@ -440,57 +462,41 @@ impl Drop for Qwen {
     }
 }
 
-impl Engine for Qwen {
-    fn name(&self) -> &'static str {
-        "qwen"
-    }
-
-    /// Nobody waits for the processor.
-    fn can(&self, turns: &[Turn]) -> bool {
-        self.on_card() && self.speaks(turns)
-    }
-
-    fn say(&self, turns: &[Turn]) -> Result<Vec<Clip>, SpeakError> {
-        self.say_until(turns, &mut self.cuts())
-    }
-}
-
 impl Qwen {
-    /// `say`, unless it is `cut`, since before it starts too. Blocking.
-    pub fn say_until(
+    /// Each turn's sound, unless it is cut; `unwanted` changes, or is closed, when nobody wants it any more. Blocking.
+    pub fn say(
         &self,
-        turns: &[Turn],
+        turns: &[QwenTurn],
         cut: &mut watch::Receiver<()>,
-    ) -> Result<Vec<Clip>, SpeakError> {
-        if let Some(spoken) = self.lacks(turns).first() {
-            let why = format!("the clip of {} is not here", spoken.voice);
-            return Err(PortError::Unavailable(why).into());
+        unwanted: &mut watch::Receiver<()>,
+    ) -> Result<Vec<Clip>, PortError> {
+        if let Some(turn) = self.lacks(turns.iter()).first() {
+            let why = format!("the clip of {} is not here", turn.voice);
+            return Err(PortError::Unavailable(why));
         }
-        let start = cut.clone();
-        let clips = self.server.with(
+        let since = [cut.clone(), unwanted.clone()];
+        let over = || since.iter().any(|one| one.has_changed().unwrap_or(true));
+        let clips = self.server().with(
             LocalServer::running,
-            || match start.has_changed().unwrap_or(true) {
+            || match over() {
                 // It must not start again: its folder may be being deleted.
                 true => Err(PortError::Unavailable("it was cut".into())),
                 false => self.start(),
             },
             |server| {
-                let spoken = turns.iter().filter_map(|turn| turn.qwen.as_ref());
-                let clip = |spoken| {
-                    let samples = self.samples(server, spoken, cut)?;
-                    Ok(Clip {
-                        rate: RATE,
-                        samples,
-                    })
+                let clip = |turn| {
+                    let samples = self.samples(server, turn, cut, unwanted)?;
+                    let rate = RATE;
+                    Ok(Clip { rate, samples })
                 };
-                match spoken.map(clip).collect() {
+                match turns.iter().map(clip).collect() {
                     // Not these words: the server goes on for the next ones.
                     Err(e @ PortError::Unavailable(_)) => Ok(Err(e)),
                     clips => clips.map(Ok::<Vec<_>, _>),
                 }
             },
         );
-        Ok(clips.inspect_err(|e| self.failed(e))??)
+        clips.inspect_err(|e| self.failed(e))?
     }
 }
 
@@ -640,7 +646,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("nexus-clips-{}", uuid::Uuid::new_v4()));
         let qwen = Qwen::new(dir.clone(), dir.clone());
         let keep = |voice: &str, bytes: &[u8]| {
-            let spoken = Spoken {
+            let spoken = QwenTurn {
                 voice: voice.into(),
                 clip: download::hex(&Sha256::digest(bytes)),
                 text: String::new(),
@@ -662,7 +668,11 @@ mod tests {
         let nowhere = std::env::temp_dir().join("nexus-no-qwen");
         let qwen = Qwen::new(nowhere.clone(), nowhere);
         qwen.card.set(false).unwrap();
-        let why = |cut: &mut watch::Receiver<()>| qwen.say_until(&[], cut).unwrap_err().to_string();
+        let (_wanted, mut wanted) = watch::channel(());
+        let mut why = |cut: &mut watch::Receiver<()>| {
+            let said = qwen.say(&[], cut, &mut wanted);
+            said.unwrap_err().to_string()
+        };
         let mut cut = qwen.cuts();
         assert!(why(&mut cut).contains("did not start"));
         qwen.cut();

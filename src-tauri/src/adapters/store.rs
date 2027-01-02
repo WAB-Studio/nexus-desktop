@@ -103,6 +103,8 @@ const MIGRATIONS: &[&str] = &[
     super::log_store::SCHEMA,
     // RF-34: what the student did in studyAid and its server doesn't have yet.
     super::studyaid_store::SCHEMA,
+    // RF-35: what the student said, until the server has it.
+    super::studyaid_store::RECORDINGS,
 ];
 
 /// How many migrations this version knows: a backup from a newer store is not restored (RF-66).

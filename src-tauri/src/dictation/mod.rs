@@ -27,11 +27,9 @@ use tauri::{App, AppHandle, Emitter, Manager, WindowEvent};
 
 use self::engine::Engine;
 pub use self::models::{
-    Local as LocalModel, ModelInfo, asks_for_model, cancel_download, download_model, local_model,
-    models, set_model,
+    ModelInfo, asks_for_model, cancel_download, download_model, model_is_coming, models, set_model,
 };
 use self::recorder::Microphone;
-pub use self::session::MIN_SAMPLES;
 use self::session::{Local, Session};
 use crate::adapters::download::{self, Running};
 use crate::adapters::whisper::WhisperStt;
@@ -113,7 +111,7 @@ pub struct Dictation {
     /// The window whose field has the focus (Ctrl+Space dictates into it), and the one the session dictates into.
     field: Mutex<Option<&'static str>>,
     owner: Mutex<&'static str>,
-    /// The CPU model chosen in Settings (studyAid's dictation), and the last chosen one that was on this PC: a
+    /// The CPU model chosen in Settings (what studyAid hears with), and the last chosen one that was on this PC: a
     /// cancelled download of a new choice goes back to it.
     model: Mutex<WhisperModel>,
     installed: Mutex<Option<WhisperModel>>,
@@ -157,7 +155,7 @@ impl Dictation {
         self.cpu.set_model(self.cpu_model().path(&self.models_dir));
     }
 
-    /// The model studyAid's next dictation uses.
+    /// The model studyAid hears with next.
     fn current_model(&self) -> WhisperModel {
         match *self.gpu_model.lock().unwrap() {
             Some(model) if self.engine.on_gpu() => model,
@@ -255,7 +253,7 @@ pub fn start_hands_free(app: &AppHandle) {
     start(app, true);
 }
 
-/// A dictation or an answer in studyAid has the microphone: the wake word pauses. A transcription doesn't hold it, so "Hey Nexus" can start
+/// A dictation or studyAid has the microphone: the wake word pauses. A transcription doesn't hold it, so "Hey Nexus" can start
 /// the next dictation while one is still being transcribed.
 pub fn is_recording(app: &AppHandle) -> bool {
     app.try_state::<Dictation>()

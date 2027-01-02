@@ -2,16 +2,13 @@
 //! times miss two pauses in three; loudness finds them.
 
 use std::ops::Range;
+use std::path::Path;
 
 use super::model::WhisperModel;
-use super::{FRAME, Loaded, SILENCE, failed, language_known, params, phrase};
+use super::{FRAME, SILENCE, Tokens, language_known, phrase};
 use crate::ports::PortError;
-use crate::ports::speech::{Heard, Word};
+use crate::ports::speech::{Heard, Speech, Word};
 
-/// The large models are almost twice as fast with these as with the four of a dictation.
-const THREADS: usize = 8;
-/// The encoder takes 30 s, with the silence kept around the speech.
-const LONGEST: usize = 28 * SECOND;
 const SECOND: usize = 16_000;
 /// Frames (20 ms) of silence inside what was said that count as a pause: half a second.
 const PAUSE: usize = 25;
@@ -20,14 +17,15 @@ const SOUND: usize = 5;
 /// Languages written with no space between words: there each character, or group of them, is one.
 const UNSPACED: &[&str] = &["zh", "yue", "ja", "th", "lo", "my"];
 
+/// `decode`: what the model in the file `model` writes down of an audio, in a language of Whisper's.
 pub(super) fn hear(
-    Loaded { state, end, .. }: &mut Loaded,
-    model: WhisperModel,
+    model: &Path,
     samples: &[f32],
     language: &str,
-    prompt: Option<&str>,
-    progress: &dyn Fn(u8),
+    decode: impl FnOnce(&[f32], &str) -> Result<Tokens, PortError>,
 ) -> Result<Heard, PortError> {
+    let model = WhisperModel::at(model)
+        .ok_or_else(|| PortError::Failed("not one of the models offered".into()))?;
     let tag = language.to_lowercase();
     let primary = tag.split('-').next().unwrap_or_default();
     let known = if language_known(primary) {
@@ -36,51 +34,31 @@ pub(super) fn hear(
         "auto"
     };
     let speech = spoken(samples);
-    let mut words = Vec::new();
     // Asked about a recording nobody speaks in, Whisper makes something up.
-    let pieces = match speech.is_empty() {
-        true => Vec::new(),
-        false => pieces(samples.len(), &speech),
+    let tokens = match speech.is_empty() {
+        true => Tokens::new(),
+        false => decode(&phrase(samples), known)?,
     };
-    let long = pieces.len() > 1;
-    for piece in pieces {
-        if long {
-            progress((piece.start * 100 / samples.len()) as u8);
-        }
-        let audio = phrase(&samples[piece]);
-        let mut params = params(known, audio.len(), THREADS);
-        if let Some(prompt) = prompt {
-            params.set_initial_prompt(prompt);
-        }
-        state.full(params, &audio).map_err(failed)?;
-        let mut tokens = Vec::new();
-        for segment in state.as_iter() {
-            for token in (0..segment.n_tokens()).filter_map(|at| segment.get_token(at)) {
-                if token.token_id() < *end {
-                    let bytes = token.to_bytes().map_err(failed)?;
-                    tokens.push((bytes.to_vec(), token.token_probability()));
-                }
-            }
-        }
-        words.extend(joined(&tokens, !UNSPACED.contains(&primary)));
-    }
+    let mut words = joined(&tokens, !UNSPACED.contains(&primary));
     let traditional = ["hant", "tw", "hk", "mo"];
     if primary == "zh" && !tag.split('-').any(|part| traditional.contains(&part)) {
         for word in &mut words {
             word.word = simplified(&word.word);
         }
     }
-    let text: String = words.iter().map(|word| word.word.as_str()).collect();
-    let said = speech.first().map_or(0, |first| first.start)..speech.last().map_or(0, |l| l.end);
+    let at = |frame: usize| (frame * FRAME) as f64 / SECOND as f64;
+    let ends = speech.first().zip(speech.last());
     Ok(Heard {
         model: model.name(),
-        text: text.trim().to_string(),
         words,
         pauses: speech
             .windows(2)
             .filter(|pair| pair[1].start - pair[0].end >= PAUSE)
             .count() as u32,
-        seconds: (said.len() * FRAME) as f64 / SECOND as f64,
+        speech: ends.map(|(first, last)| Speech {
+            from: at(first.start),
+            to: at(last.end),
+        }),
     })
 }
 
@@ -116,26 +94,6 @@ fn spoken(samples: &[f32]) -> Vec<Range<usize>> {
     }
     spans.retain(|span| span.len() >= SOUND);
     spans
-}
-
-/// The recording in pieces Whisper takes, in samples, each cut in the middle of the longest silence of its second half,
-/// so that no word is.
-fn pieces(samples: usize, speech: &[Range<usize>]) -> Vec<Range<usize>> {
-    let mut pieces = Vec::new();
-    let mut start = 0;
-    while samples - start > LONGEST {
-        let half = (start + LONGEST / 2) / FRAME..(start + LONGEST) / FRAME;
-        let cut = speech
-            .windows(2)
-            .map(|pair| pair[0].end.max(half.start)..pair[1].start.min(half.end))
-            .max_by_key(ExactSizeIterator::len)
-            .filter(|silence| !silence.is_empty())
-            .map_or(half.end, |silence| (silence.start + silence.end) / 2);
-        pieces.push(start..cut * FRAME);
-        start = cut * FRAME;
-    }
-    pieces.push(start..samples);
-    pieces
 }
 
 /// Tokens joined into words, by bytes: a character may be split between two. A word is as sure as its tokens on average.
@@ -241,21 +199,6 @@ mod tests {
             let said = (speech.last().unwrap().end - speech[0].start) * FRAME;
             assert!(said.abs_diff(samples.len()) < SECOND / 10);
             assert!(spoken(&recording(&[0.0, 3.0], room)).is_empty());
-        }
-    }
-
-    /// RF-35: a long recording is cut where nobody speaks.
-    #[test]
-    fn a_long_recording_is_cut_in_its_silences() {
-        let turns: Vec<f32> = [6.0, 0.4].repeat(12);
-        let samples = recording(&turns, 0.0);
-        let speech = spoken(&samples);
-        let pieces = pieces(samples.len(), &speech);
-        assert!(pieces.len() >= 3);
-        for piece in &pieces {
-            assert!(piece.len() <= LONGEST);
-            let cut = piece.end / FRAME;
-            assert!(!speech.iter().any(|span| span.contains(&cut)), "{cut}");
         }
     }
 
