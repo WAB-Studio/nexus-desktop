@@ -11,6 +11,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use super::Dictation;
 use crate::adapters::download::Update;
+use crate::adapters::wait;
 use crate::adapters::whisper::model::{self, WhisperModel};
 use crate::adapters::whisper::pack;
 use crate::adapters::whisper::server::ServerStt;
@@ -121,7 +122,7 @@ pub fn download(app: &AppHandle) {
     thread::spawn(move || {
         let progress = |percent| send(&app, Update::Downloading { percent });
         let model = detect().map(|(_, model)| model);
-        let result = tauri::async_runtime::block_on(async {
+        let result = wait(async {
             let model = model.ok_or_else(|| PortError::Failed("no GPU to use".into()))?;
             if !pack::installed(&pack_dir) {
                 pack::download(&pack_dir, progress, &cancel).await?;

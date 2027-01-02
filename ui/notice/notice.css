@@ -75,3 +75,8 @@ body {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+
+.notice-progress {
+  width: 100%;
+  accent-color: var(--color-accent);
+}

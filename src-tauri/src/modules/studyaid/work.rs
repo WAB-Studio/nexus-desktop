@@ -56,6 +56,7 @@ pub fn setup(app: &App) {
         let backend = app.state::<Arc<Backend>>().inner().clone();
         let flows = app.state::<Arc<Flows>>().inner().clone();
         let jobs = app.state::<BackgroundJobs>();
+        crate::updater::settled(&app).await;
         work.follow(&backend, &flows, &jobs, runtime::watch(&app))
             .await;
     });

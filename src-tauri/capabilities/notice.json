@@ -1,7 +1,7 @@
 {
   "identifier": "notice",
-  "description": "Notice on another screen (RF-69), or the capybara at the end of a break (RF-34): follow the language and accent, close itself, and send its notification's action as a toast's click does",
-  "windows": ["notice-*"],
+  "description": "Notice on another screen (RF-69), the one that says Nexus is updating (RNF-14), or the capybara at the end of a break (RF-34): follow the language and accent, close itself, and send its notification's action as a toast's click does",
+  "windows": ["notice-*", "updating"],
   "permissions": [
     "allow-appearance",
     "core:window:allow-destroy",

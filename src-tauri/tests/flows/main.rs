@@ -1,6 +1,8 @@
 //! The flow tests (SPEC test plan) as one test program: each file a module. Separate programs linked all of Nexus
 //! once each, which was most of the time `cargo test` took.
 
+#![allow(clippy::disallowed_methods)]
+
 #[path = "../common/mod.rs"]
 mod common;
 

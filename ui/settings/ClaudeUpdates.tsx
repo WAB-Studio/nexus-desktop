@@ -15,7 +15,7 @@ export function ClaudeUpdates(props: { settings: Settings; save: Save; onError: 
   const update = () =>
     updateClaudeCode().catch((e) => {
       // A failed update shows here, as one Nexus made by itself.
-      if (errorCode(e) !== "failed") props.onError(errorCode(e));
+      if (errorCode(e) !== "update_failed") props.onError(errorCode(e));
     });
 
   return (

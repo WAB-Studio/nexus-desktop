@@ -25,6 +25,8 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
   sees, each tool it calls and how the run ended, names only. The screen frame (RF-57) logs held, handed over,
   refused and dropped with the reason, never the image. Each PC tool call (RF-71 to RF-73) logs its tool and
   outcome (`pc: open candidates`), and each PC card its action and outcome, never a name, title or text.
+- Code that isn't async waits for async through `adapters::wait`, never `block_on`, which clippy refuses: on a thread of the
+  runtime, where a synchronous command runs, it panics, and a panic closes Nexus.
 
 ## Modules and commands
 
@@ -187,9 +189,13 @@ commit. `SPEC.md` holds the requirements, `docs/flujo.md` the way of working.
 ## Security
 
 - Updates (`tauri-plugin-updater`): signed, endpoint and installer only from `https://github.com/WAB-Studio/...`; a
-  signature without its version, or with another version, is refused (`tests/flows/updater.rs`). Installs quietly by
-  itself; waits while a meeting records or studyAid's agents work, at most 6 h for the work nobody asked for, and the
-  tray says for which.
+  signature without its version, or with another version, is refused (`tests/flows/updater.rs`). When one installs
+  by itself is one question in one place, `can_close` (`updater.rs`), asked every 5 s while one is here: Nexus is in the
+  tray and nothing is under way. No idle time, no reasons with waits of their own.
+- A start looks for an update while the rest gets ready, and the window waits for the answer. studyAid's pending work and
+  Claude Code's update wait for `updater::settled`, so that they are not what an update would cut.
+- The installer runs in passive mode, with its progress in sight, as nothing of Nexus is there meanwhile; from the tray it
+  gets `/S` and shows nothing. Where the new version opens goes in its arguments: the last one says (`stays_in_tray`).
 - CSP for Nexus's pages: scripts only from `'self'`, no whole schemes, no `*`.
 - Websites (`web-<module>` child webviews) stay only on their own https origin (or the Supabase project's). Anything
   else opens in the default browser (http, https, mailto only). None has a capability

@@ -73,6 +73,8 @@ pub struct Settings {
     /// RF-40: start with Windows was registered once by an installed build, or chosen by the person; until then
     /// the installed app registers it, even when a settings file came from an earlier or development build.
     pub autostart_decided: bool,
+    /// RNF-14: the last version Nexus updated to, or tried to, and when (Unix s).
+    pub update_tried: Option<(String, u64)>,
     pub focus: FocusSettings,
     /// RF-63: each app's website zoom in percent; an app not here is at 100 %.
     pub web_zoom: BTreeMap<String, u32>,

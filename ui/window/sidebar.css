@@ -182,6 +182,13 @@
   padding-block-start: var(--space-4);
 }
 
+.sidebar-error {
+  margin: 0;
+  padding-inline: var(--space-3);
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}
+
 .sidebar-item {
   position: relative;
   display: flex;

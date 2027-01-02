@@ -63,6 +63,13 @@ impl SettingsState {
 
 /// What Windows passes when it starts Nexus with the session: it then stays in the tray (RF-07).
 pub const AUTOSTART_ARG: &str = "--autostart";
+/// What an update that Nexus's window was open for passes to the new version.
+pub const WINDOW_ARG: &str = "--window";
+
+/// Whether a start with `args` stays in the tray. The last one says: an update's goes after those Nexus already had.
+pub fn stays_in_tray(args: impl Iterator<Item = String>) -> bool {
+    args.last().is_some_and(|arg| arg == AUTOSTART_ARG)
+}
 
 /// Runs right after the registry is built, before anything that shows text or reads a setting.
 pub fn setup(app: &App) -> Result<(), Box<dyn std::error::Error>> {
@@ -130,4 +137,23 @@ pub fn emit_appearance(app: &AppHandle) {
 pub fn consented<R: Runtime>(app: &AppHandle<R>) -> bool {
     app.try_state::<SettingsState>()
         .is_some_and(|state| consent::accepted(&state.current.lock().unwrap()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{AUTOSTART_ARG, WINDOW_ARG, stays_in_tray};
+
+    #[test]
+    fn an_updated_nexus_opens_where_the_last_one_was() {
+        let tray = |args: &[&str]| stays_in_tray(args.iter().map(ToString::to_string));
+        assert!(!tray(&["nexus.exe"]));
+        assert!(tray(&["nexus.exe", AUTOSTART_ARG]));
+        assert!(!tray(&["nexus.exe", AUTOSTART_ARG, WINDOW_ARG]));
+        assert!(tray(&[
+            "nexus.exe",
+            AUTOSTART_ARG,
+            WINDOW_ARG,
+            AUTOSTART_ARG
+        ]));
+    }
 }
