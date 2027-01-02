@@ -9,9 +9,9 @@ import { Icon } from "../../../common/Icon";
 import { OpeningContext } from "../../../common/Opening";
 import { Skeleton } from "../../../common/Skeleton";
 import { TabPanel, Tabs, type Tab as TabItem } from "../../../common/Tabs";
-import { navigate } from "../../../window/navigate";
 import { ViewBoundary } from "../../../window/ViewBoundary";
 import { activeFile, fileKey, shownTabs, type OpenFile } from "../../lib/centerTabs";
+import { platform } from "../../platform";
 import { useExercise, type TabContent } from "../contracts";
 import { TAB_CONTENT } from "../registry";
 import { useProblem } from "./useProblem";
@@ -104,9 +104,11 @@ function UpdateNexus() {
     <div className="web-state">
       <h2 className="web-title">{t("studyaid.view.link.update_required.title")}</h2>
       <p className="web-hint">{t("studyaid.view.link.update_required.hint")}</p>
-      <Button className="button" onClick={() => navigate("settings")}>
-        {t("studyaid.view.settings")}
-      </Button>
+      {platform.openSettings && (
+        <Button className="button" onClick={() => platform.openSettings!("system")}>
+          {t("studyaid.view.settings")}
+        </Button>
+      )}
     </div>
   );
 }

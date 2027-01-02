@@ -40,7 +40,7 @@ export function SubmissionActions(props: { submission: Submission; minutes: numb
   }
 
   const solution = useMutation({
-    mutationFn: () => api.viewSolution(exercise.id),
+    mutationFn: () => api.viewSolution(exercise.id, exercise.status === "closed"),
     // Its dialog says it; pressed again later there is none.
     meta: { inlineError: dialog === "solution" },
     onSuccess: ({ files }) => {

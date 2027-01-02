@@ -2,11 +2,11 @@ import slowIcon from "@fluentui/svg-icons/icons/animal_turtle_16_regular.svg?raw
 import speakerIcon from "@fluentui/svg-icons/icons/speaker_2_16_regular.svg?raw";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { url } from "../../../api/studyaid";
 import { Button } from "../../../common/Button";
 import { Icon } from "../../../common/Icon";
 import { Bubble } from "../../chat/Chat";
 import { ActionError } from "../../common/ActionError";
+import { url } from "../../data/server";
 import { say, SLOW } from "../../voice/sound";
 import { useExercise } from "../contracts";
 

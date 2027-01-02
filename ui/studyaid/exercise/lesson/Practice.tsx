@@ -62,7 +62,7 @@ function Case({ value, item, index, practising }: { value: LessonCaseView; item:
     <>
       <StudyMarkdown math text={value.prompt} />
       {value.listen && (
-        <Player url={media.lesson(id, item, which)} heard={() => api.lessonHeard(id, item, which)} language={targetLanguage} />
+        <Player sound={() => media.lesson(id, item, which)} heard={() => api.lessonHeard(id, item, which)} language={targetLanguage} />
       )}
       {input === "choice" && (
         <Options

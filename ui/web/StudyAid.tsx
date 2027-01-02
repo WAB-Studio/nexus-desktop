@@ -1,0 +1,14 @@
+import { start } from "../studyaid/platform";
+import { studyRouter } from "../studyaid/routes";
+import { StudyAid } from "../studyaid/StudyAid";
+import { followBrowser } from "./back";
+import { SCREENS } from "./screens";
+import { session, signOut } from "./session";
+import { webPlatform } from "./studyaid";
+
+start(webPlatform({ ...session, signOut }));
+const router = studyRouter(SCREENS, "studyaid.place");
+followBrowser(router);
+
+/** studyAid on the web: loaded once there is a session, and gone with it (the page loads again). */
+export default () => <StudyAid router={router} />;

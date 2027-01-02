@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import type { ListedExercise } from "studyaid-client/api";
 import { LANGUAGE_NAMES } from "studyaid-client/exercise";
 import { Icon } from "../../common/Icon";
+import { useMedia } from "../../common/useMedia";
 import { useCardsFirst } from "../cards/useCardsFirst";
 import { MathText } from "../common/MathText";
 import { KindIcon } from "../curriculum/KindIcon";
@@ -13,49 +14,66 @@ import { useExerciseNames, useTrackColor } from "../curriculum/useCurriculum";
 import { DEPTH_NAMES } from "../lib/syllabus";
 import "./exercises.css";
 
-/** An open exercise, in its track's color, all of it the way in. */
+/** Whether an exercise opens on this screen: what needs a desk (`desk`, which the server says) needs a mouse. */
+export function useOpensHere() {
+  const mouse = useMedia("(pointer: fine)");
+  return ({ desk }: Pick<ListedExercise, "desk">) => mouse || !desk;
+}
+
+/** An open exercise, in its track's color, all of it the way in. One that does not open on this screen only says so. */
 export function ExerciseBubble({ exercise, current }: { exercise: ListedExercise; current?: boolean }) {
   const { t } = useTranslation("home");
   const { id, track, depth, title, hook, language } = exercise;
   const names = useExerciseNames(exercise);
   const color = useTrackColor(track);
   const cards = useCardsFirst(exercise);
-  return (
+  const opens = useOpensHere()(exercise);
+  const look = { className: "exercise-bubble", "data-current": current || undefined, style: { "--track": color } as CSSProperties };
+  const content = (
     <>
-      {cards.dialog}
-      <Link
-        to={`/exercises/${id}`}
-        className="exercise-bubble"
-        data-current={current || undefined}
-        style={{ "--track": color } as CSSProperties}
-        onClick={cards.offer}
-      >
-        <span className="exercise-track">
-          <span className="exercise-names" title={names.topic ? `${names.track} · ${names.topic}` : undefined}>
-            {names.track}
-            {names.topic && <span className="exercise-topic"> · {names.topic}</span>}
-          </span>
-          <span className="exercise-depth">
-            <DepthBars reached={depth} color={color} />
-            {DEPTH_NAMES[depth]}
-          </span>
+      <span className="exercise-track">
+        <span className="exercise-names" title={names.topic ? `${names.track} · ${names.topic}` : undefined}>
+          {names.track}
+          {names.topic && <span className="exercise-topic"> · {names.topic}</span>}
         </span>
-        <span className="exercise-title">
-          <MathText text={title} />
+        <span className="exercise-depth">
+          <DepthBars reached={depth} color={color} />
+          {DEPTH_NAMES[depth]}
         </span>
-        {hook && (
-          <span className="exercise-hook">
-            <MathText text={hook} />
-          </span>
-        )}
-        <span className="exercise-foot">
-          <KindName exercise={exercise} />
-          {language && <span className="mono">{LANGUAGE_NAMES[language]}</span>}
+      </span>
+      <span className="exercise-title">
+        <MathText text={title} />
+      </span>
+      {hook && (
+        <span className="exercise-hook">
+          <MathText text={hook} />
+        </span>
+      )}
+      <span className="exercise-foot">
+        <KindName exercise={exercise} />
+        {language && <span className="mono">{LANGUAGE_NAMES[language]}</span>}
+        {opens ? (
           <span className="button button-small exercise-go">
             {t(current ? "exerciseList.continue" : "exerciseList.start")}
             <Icon svg={arrowIcon} small />
           </span>
-        </span>
+        ) : (
+          <span className="exercise-desk">{t("exerciseList.desk")}</span>
+        )}
+      </span>
+    </>
+  );
+  if (!opens)
+    return (
+      <div {...look} data-desk>
+        {content}
+      </div>
+    );
+  return (
+    <>
+      {cards.dialog}
+      <Link {...look} to={`/exercises/${id}`} onClick={cards.offer}>
+        {content}
       </Link>
     </>
   );

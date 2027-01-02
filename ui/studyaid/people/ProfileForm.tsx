@@ -1,12 +1,12 @@
 import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { HANDLE, MAX_LINE, MAX_NAME } from "studyaid-client/community";
-import type { ApiError } from "../../api/studyaid";
 import { Button } from "../../common/Button";
 import { useKept } from "../../common/kept";
 import { TextField } from "../../common/TextBox";
 import { ActionError } from "../common/ActionError";
 import { api } from "../data/client";
+import type { ApiError } from "../data/server";
 import { useMyChange } from "./useCommunity";
 
 export type ProfileText = Parameters<typeof api.savePublicProfile>[0];

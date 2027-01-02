@@ -7,6 +7,7 @@ import type { CardsDue, DueCard } from "studyaid-client/api";
 import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
 import { Capybara } from "../capybara/Capybara";
+import { Asks } from "../common/Asks";
 import { keys } from "../data/client";
 import { useKeyboard } from "../keyboard/useKeyboard";
 import { nearDay } from "../lib/time";
@@ -49,18 +50,20 @@ export default function CardsPage() {
       {error && <LoadError message={error.message} onRetry={refetch} />}
       {!data && !error && <Skeleton shape="cards" count={1} />}
       {/* The focus waits here for the next card, whose buttons are not the ones just pressed. */}
-      <div ref={place} tabIndex={-1}>
+      <div ref={place} tabIndex={-1} className="cards-place">
         {card ? (
-          <CardView
-            // The next one starts with its answer hidden.
-            key={card.id}
-            card={card}
-            onDone={async (counts) => {
-              if (counts) setReviewed(true);
-              await next();
-              place.current?.focus();
-            }}
-          />
+          <Asks>
+            <CardView
+              // The next one starts with its answer hidden.
+              key={card.id}
+              card={card}
+              onDone={async (counts) => {
+                if (counts) setReviewed(true);
+                await next();
+                place.current?.focus();
+              }}
+            />
+          </Asks>
         ) : (
           data &&
           !exercise && (

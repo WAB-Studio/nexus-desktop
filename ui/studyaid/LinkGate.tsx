@@ -1,16 +1,16 @@
 import { Activity, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { reconnect } from "../api/studyaid";
 import logo from "../assets/logos/studyaid.svg";
 import { ActionButton, Button } from "../common/Button";
-import { navigate } from "../window/navigate";
 import { Capybara } from "./capybara/Capybara";
 import { useLink } from "./data/live";
 import { Join } from "./Join";
+import { platform } from "./platform";
+import { SignOut } from "./SignOut";
 
-/** With these nothing works until the person does something in Nexus. */
-const IN_SETTINGS = ["sign_in_required", "update_required"];
-const BLOCKING = [...IN_SETTINGS, "not_allowed", "not_joined", "test_run"];
+/** With these nothing works until the person does something in Nexus's Settings, and where. */
+const IN_SETTINGS = { sign_in_required: "account", update_required: "system" } as const;
+const BLOCKING = [...Object.keys(IN_SETTINGS), "not_allowed", "not_joined", "updating", "test_run"];
 const KNOWN = [...BLOCKING, "unreachable", "restarting"];
 
 /** The screens, while the server is there. Without it they go on under a line that says so, hidden only when there is
@@ -30,20 +30,24 @@ export function LinkGate({ children }: { children: ReactNode }) {
 function Problem({ code, whole }: { code: string; whole: boolean }) {
   const { t } = useTranslation(["translation", "common"]);
   const title = t(`studyaid.view.link.${code}.title`);
+  const section = IN_SETTINGS[code as keyof typeof IN_SETTINGS];
+  const { openSettings, server } = platform;
   const button = whole ? "button" : "button button-small";
   const actions = (
     <div className="row-actions">
-      {IN_SETTINGS.includes(code) && (
-        <Button className={button} onClick={() => navigate("settings")}>
+      {section && openSettings && (
+        <Button className={button} onClick={() => openSettings(section)}>
           {t("studyaid.view.settings")}
         </Button>
       )}
-      {/* The core tells everyone how it went (`onLink`). A test run without its server never gets one. */}
+      {/* Everyone is told how it went (`onLink`). A test run without its server never gets one. */}
       {code !== "test_run" && (
-        <ActionButton className={button} action={() => reconnect().catch(() => {})}>
+        <ActionButton className={button} action={() => server.reconnect().catch(() => {})}>
           {t("retry", { ns: "common" })}
         </ActionButton>
       )}
+      {/* Another account may be one. */}
+      {code === "not_allowed" && <SignOut />}
     </div>
   );
   return whole ? (

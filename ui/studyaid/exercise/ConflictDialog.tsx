@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { TABS } from "studyaid-client/views";
-import { fileConflict, type UnsavedFile } from "../../api/studyaidSaves";
 import { ActionButton } from "../../common/Button";
 import { Dialog } from "../../common/Dialog";
 import { LoadError } from "../../common/LoadError";
@@ -10,6 +9,8 @@ import { useAction } from "../../common/useAction";
 import { ActionError } from "../common/ActionError";
 import { TextDiff } from "../common/Diff";
 import { keys } from "../data/client";
+import { fileConflict } from "../data/saves";
+import type { UnsavedFile } from "../platform";
 
 /** The file was saved here and on another computer, each over the same text: the student keeps one, having seen how they
  * differ. */

@@ -1,8 +1,8 @@
 // The student's microphone, which is one: whoever opens it closes the other box's first, whose words still reach it. What
 // is recorded is heard on this PC, by the core. Nothing said is dropped: only Nexus's window closing does that.
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ApiError } from "../../api/studyaid";
 import { onHearing, onLevel, startRecording, waitsInTheCore } from "../../api/studyaidVoice";
+import type { ApiError } from "../data/server";
 import i18n from "../i18n";
 import { useLatest } from "../lib/useLatest";
 import { stopSound } from "./sound";

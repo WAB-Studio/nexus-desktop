@@ -1,5 +1,6 @@
 // studyAid's API, one function per endpoint. What needs an agent is not here: it is a flow (flows.ts). Neither is what
-// the core does itself: saving files, recording and the app's voice.
+// the platform does itself: saving files, recording and the app's voice. What goes also with no computer to work says so
+// (`always`).
 import type * as types from "studyaid-client/api";
 import type * as bodies from "studyaid-client/api-bodies";
 import type { LogEntry } from "studyaid-client/activity-log";
@@ -13,32 +14,34 @@ import type { LearnState } from "studyaid-client/learn";
 import type { Program } from "studyaid-client/programs";
 import type { ConsoleEvent, TestsEvent } from "studyaid-client/stream-events";
 import type { VersionedFile } from "studyaid-client/work-files";
-import { mediaUrl, request, stream, url, type Url } from "../../api/studyaid";
+import { platform, type Manner, type Url } from "../platform";
+import { request, stream, url } from "./server";
 
 type Body<K extends keyof typeof bodies> = bodies.Input<(typeof bodies)[K]>;
 type Focus = Program<types.CourseView>[];
 
 const get = <T>(address: Url) => request<T>("GET", address);
-const post = <T = void>(address: Url, body: unknown = {}, quiet = false) => request<T>("POST", address, body, quiet);
-const put = <T = void>(address: Url, body: unknown) => request<T>("PUT", address, body);
+const post = <T = void>(address: Url, body: unknown = {}, manner?: Manner) => request<T>("POST", address, body, manner);
+const put = <T = void>(address: Url, body: unknown, manner?: Manner) => request<T>("PUT", address, body, manner);
+const ALWAYS: Manner = { always: true };
 
 export const api = {
   /** `zone`: where the student's days are told, by its IANA name. `capybaraName`: null until they name it. */
   status: () => get<types.Status & { zone?: string; capybaraName?: string | null }>(url`/api/status`),
   profile: () => get<types.ProfileContent>(url`/api/profile`),
   saveProfile: (content: string) => put<types.ProfileContent>(url`/api/profile`, { content } satisfies Body<"ContentBody">),
-  setLanguage: (language: Locale) => put(url`/api/settings/language`, { language } satisfies Body<"LanguageBody">),
+  setLanguage: (language: Locale) => put(url`/api/settings/language`, { language } satisfies Body<"LanguageBody">, ALWAYS),
   setZone: (zone: string) => put(url`/api/settings/zone`, { zone }),
   nameCapybara: (name: string | null) => put(url`/api/settings/capybara`, { name }),
-  /** Taking a copy and deleting are the core's (api/studyaid.ts). */
+  /** Taking a copy and deleting are each client's. */
   account: () => get<AccountInfo>(url`/api/account`),
   /** Makes a student of an account that is not one. */
-  join: (body: bodies.Input<typeof JoinBody>) => post(url`/api/account/join`, body),
+  join: (body: bodies.Input<typeof JoinBody>) => post(url`/api/account/join`, body, ALWAYS),
   /** Newest first: `level` and the more severe ones; `before` pages to older rows. */
   logs: (level: types.LogLevel, before?: number) =>
     get<types.LogRow[]>(before ? url`/api/logs?level=${level}&before=${before}` : url`/api/logs?level=${level}`),
   /** The activity log (activityLog.ts). */
-  log: (entries: LogEntry[]) => post(url`/api/log`, { entries } as Body<"LogBody">, true),
+  log: (entries: LogEntry[]) => post(url`/api/log`, { entries } as Body<"LogBody">, { quiet: true, always: true }),
 
   dueCards: () => get<types.CardsDue>(url`/api/cards/due`),
   /** `text` and `context`: exactly those looked up, whose answer the card comes from. */
@@ -85,7 +88,7 @@ export const api = {
   community: () => get<MyCommunity>(url`/api/community/me`),
   /** `told`: having just read that their week is seen too. */
   enterCommunity: (told: boolean) => put<MyCommunity>(url`/api/community/me/in`, { told } satisfies bodies.Input<typeof EnterBody>),
-  leaveCommunity: () => request<MyCommunity>("DELETE", url`/api/community/me/in`),
+  leaveCommunity: () => request<MyCommunity>("DELETE", url`/api/community/me/in`, undefined, ALWAYS),
   /** With all that is said of it. */
   hidePath: (track: string, hidden: boolean) =>
     put<MyCommunity>(url`/api/community/me/paths/${track}`, { hidden } satisfies bodies.Input<typeof PathBody>),
@@ -120,13 +123,14 @@ export const api = {
   file: (id: string, path: string) => get<VersionedFile>(url`/api/exercises/${id}/files/${path.split("/")}`),
   transcript: (id: string) => get<types.TranscriptEntry[]>(url`/api/exercises/${id}/transcript`),
   tutorStatus: (id: string) => get<types.TutorStatus>(url`/api/exercises/${id}/tutor`),
-  viewSolution: (id: string) => post<types.SolutionFiles>(url`/api/exercises/${id}/solution`),
+  /** Of an open one it is giving up. */
+  viewSolution: (id: string, closed: boolean) => post<types.SolutionFiles>(url`/api/exercises/${id}/solution`, {}, { always: closed }),
   lastTests: (id: string) => get<types.TestsView>(url`/api/exercises/${id}/tests/last`),
   /** Every test, or only `test` (its card's ▶). */
   runTests: (id: string, test?: types.TestId, signal?: AbortSignal) =>
-    stream<TestsEvent>(url`/api/exercises/${id}/tests`, { test } satisfies Body<"TestsBody">, signal),
+    stream<TestsEvent>(url`/api/exercises/${id}/tests`, { test } satisfies Body<"TestsBody">, { signal }),
   runCommand: (id: string, command: string, signal?: AbortSignal) =>
-    stream<ConsoleEvent>(url`/api/exercises/${id}/console`, { command } satisfies Body<"CommandBody">, signal),
+    stream<ConsoleEvent>(url`/api/exercises/${id}/console`, { command } satisfies Body<"CommandBody">, { signal }),
   /** Its stream says `stopped` once it has; without a run, nothing. */
   stopTests: (id: string) => request<void>("DELETE", url`/api/exercises/${id}/tests`),
   stopCommand: (id: string) => request<void>("DELETE", url`/api/exercises/${id}/console`),
@@ -146,9 +150,6 @@ export const api = {
   reopenExplanation: (id: string) => post<LearnState>(url`/api/exercises/${id}/explanation/reopen`),
   /** The answers of a closed diagnostic (finished or skipped): chosen, correct and why, per question. */
   diagnosticResults: (id: string) => get<types.DiagnosticResult[]>(url`/api/exercises/${id}/diagnostic-results`),
-  /** Heartbeat with the active seconds since the previous one. */
-  activity: (id: string, seconds: number) =>
-    post<types.ActivityRecorded>(url`/api/exercises/${id}/activity`, { seconds } satisfies Body<"ActivityBody">, true),
 
   generate: (track: string) =>
     post<types.GenerationRequested>(url`/api/generate`, { track } satisfies Body<"GenerateBody">),
@@ -164,10 +165,12 @@ export const api = {
   /** The others in it who are at an exercise now. */
   studying: () => get<StudyingNow[]>(url`/api/community/studying`),
   setBlocked: (handle: string, blocked: boolean) =>
-    request<void>(blocked ? "PUT" : "DELETE", url`/api/community/people/${handle}/block`),
+    request<void>(blocked ? "PUT" : "DELETE", url`/api/community/people/${handle}/block`, undefined, ALWAYS),
 };
 
-/** The addresses `<audio>` and `<img>` take. */
+const mediaUrl = (address: Url) => platform.server.media(address);
+
+/** What `<audio>` and `<img>` take. */
 export const media = {
   card: (id: string) => mediaUrl(url`/api/cards/${id}/audio`),
   recording: (id: string) => mediaUrl(url`/api/bank/${id}/audio`),
@@ -213,6 +216,7 @@ export const keys = {
   diagnosticResults: (id: string) => ["exercises", id, "diagnostic-results"] as const,
   heardPart: (id: string, part: string) => ["exercises", id, "heard", part] as const,
   calculations: (id: string) => ["exercises", id, "calculations"] as const,
+  partImage: (id: string, part: string, v: number) => ["exercises", id, "image", part, v] as const,
   generation: ["generation"] as const,
   flows: ["flows"] as const,
   cardsDue: ["cards", "due"] as const,

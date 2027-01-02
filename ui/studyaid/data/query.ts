@@ -19,8 +19,8 @@ export const queryClient = new QueryClient({
     },
   }),
   defaultOptions: {
-    // Data only changes through this view or the news. The core does the asking: whether the page thinks there is a
-    // network says nothing.
+    // Data only changes through this view or the news. The platform does the asking: whether the browser thinks there
+    // is a network says nothing.
     queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false, networkMode: "always" },
     mutations: { networkMode: "always" },
   },

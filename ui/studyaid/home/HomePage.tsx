@@ -9,8 +9,10 @@ import { Skeleton } from "../../common/Skeleton";
 import { Capybara } from "../capybara/Capybara";
 import { useEarnedElsewhere } from "../capybara/useEarned";
 import { useCardsDue } from "../cards/useCardsDue";
+import { Asks } from "../common/Asks";
 import { useCurriculum } from "../curriculum/useCurriculum";
 import { useDesignerState } from "../curriculum/useDesignerState";
+import { useConnected } from "../data/connection";
 import { underWay, useGeneration } from "../generation/useGeneration";
 import { NewsPanel } from "../notifications/NewsPanel";
 import { ProposalsPanel } from "../proposals/ProposalsPanel";
@@ -66,7 +68,11 @@ function Home() {
             <h1 ref={title} tabIndex={-1}>
               {t("homePage.heading")}
             </h1>
-            {nothing && queue && underWay(queue).length === 0 && <GenerateControl onAsked={() => title.current?.focus()} />}
+            {nothing && queue && underWay(queue).length === 0 && (
+              <Asks>
+                <GenerateControl onAsked={() => title.current?.focus()} />
+              </Asks>
+            )}
           </div>
           <CardsToday />
           <UsageLimit />
@@ -90,11 +96,18 @@ function Home() {
 function CardsToday() {
   const { t } = useTranslation("home");
   const { data: cards } = useCardsDue();
+  const connected = useConnected();
   if (!cards?.due) return null;
-  return (
-    <Link to="/review" className="panel home-offer rise">
+  const line = (
+    <>
       <Icon svg={cardsIcon} />
       {t("cards.title")} · {t("cards.count", { count: cards.due })} · {t("cards.minutes", { minutes: cards.minutes })}
+    </>
+  );
+  if (!connected) return <p className="panel home-offer rise">{line}</p>;
+  return (
+    <Link to="/review" className="panel home-offer rise">
+      {line}
       <Icon svg={openIcon} small />
     </Link>
   );

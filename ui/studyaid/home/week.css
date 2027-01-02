@@ -227,11 +227,22 @@
   color: var(--color-success);
 }
 
+/* Larger to a finger than it looks. */
+.week-more {
+  position: relative;
+}
+
+.week-more::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--space-2));
+}
+
 .week-more[aria-busy] > .icon {
   display: none;
 }
 
-.week-tracks li > :is(.action-error, .view-message) {
+.week-tracks li :is(.action-error, .view-message) {
   grid-column: 2 / -1;
 }
 

@@ -1,8 +1,8 @@
-// What the core tells the module, also while its view is hidden: whether the server is there, and its news. News refreshes the queries it makes stale and lets screens react (useNewsListener).
+// What the platform tells the module, also while its view is hidden: whether the server is there, and its news. News refreshes the queries it makes stale and lets screens react (useNewsListener).
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { AppNotification } from "studyaid-client/api";
-import { onLink, onNews, studyAidLink, type Link } from "../../api/studyaid";
+import { platform, type Link } from "../platform";
 import { useVoicesNews } from "../voice/voices";
 import { useWhisperNews } from "../voice/whisper";
 import { api, keys } from "./client";
@@ -78,7 +78,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let heard = false;
     let reached = false;
-    return follow(studyAidLink, onLink, (next) => {
+    return follow(platform.server.link, platform.server.onLink, (next) => {
       const up = next.state === "up";
       const first = !reached;
       reached ||= up;
@@ -106,10 +106,10 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   }, [queries, without]);
 
   useEffect(() => {
-    const listening = onNews((news) => {
+    const listening = platform.server.onNews((news) => {
       if (news.event === "ping") return;
       if (news.event === "flows_changed") return void queries.setQueryData(keys.flows, news.data.flows);
-      if (news.event === "limit_changed") return void queries.invalidateQueries({ queryKey: keys.status });
+      if (news.event === "limit_changed" || news.event === "computer_changed") return void queries.invalidateQueries({ queryKey: keys.status });
       if (news.event === "card_translated" || news.event === "cards_added") return void queries.invalidateQueries({ queryKey: keys.cardsDue });
       const { data } = news;
       if (!TRANSIENT.has(data.type)) setItems((items) => merge(items, [data]));

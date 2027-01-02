@@ -63,8 +63,19 @@
 }
 
 .home-limit > p,
-.home-unsent {
+.home-unsent,
+p.home-offer {
   margin: 0;
+}
+
+/* Nothing to open: there is no computer to do it with. */
+p.home-offer {
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+p.home-offer > .icon {
+  color: inherit;
 }
 
 /* The courses. */

@@ -5,8 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FlowInfo, FlowStream } from "studyaid-client/flow";
 import type { AnyFlow, FlowArgs, FlowName, FlowValue } from "studyaid-client/flows";
-import { ApiError, request, stream, url } from "../../api/studyaid";
 import { keys } from "./client";
+import { ApiError, request, stream, url } from "./server";
 
 const FIRST_RETRY_MS = 1_000;
 const MAX_RETRY_MS = 10_000;
@@ -40,7 +40,7 @@ export async function* followFlow<F extends AnyFlow>(id: string, signal?: AbortS
   let wait = FIRST_RETRY_MS;
   while (!signal?.aborted) {
     try {
-      for await (const { event, data } of stream<FlowStream<F>>(url`/api/flows/${id}/events`, { after }, signal)) {
+      for await (const { event, data } of stream<FlowStream<F>>(url`/api/flows/${id}/events`, { after }, { signal, always: true })) {
         if (event === "ended") return data.value;
         if (event === "failed") throw new ApiError("flow_failed", data.message, data.status);
         after = data.seq;
@@ -57,7 +57,7 @@ export async function* followFlow<F extends AnyFlow>(id: string, signal?: AbortS
   throw new ApiError("left", "");
 }
 
-export const stopFlow = (id: string) => request<void>("POST", url`/api/flows/${id}/cancel`);
+export const stopFlow = (id: string) => request<void>("POST", url`/api/flows/${id}/cancel`, undefined, { always: true });
 
 /** The value of one that runs already. */
 export async function watchedValue<F extends AnyFlow>(id: string): Promise<FlowValue<F>> {

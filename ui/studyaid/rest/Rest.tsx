@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Exercise, RestAdvice } from "studyaid-client/api";
-import { tellBreak } from "../../api/studyaidRest";
 import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
 import { Waiting } from "../../common/Opening";
@@ -13,6 +12,7 @@ import { Capybara } from "../capybara/Capybara";
 import { api } from "../data/client";
 import { mmss } from "../lib/time";
 import { useNow } from "../lib/useNow";
+import { platform } from "../platform";
 import type { SceneName } from "../capybara/scenes";
 import { breakScene, WAYS } from "./breakScene";
 import "./rest.css";
@@ -56,7 +56,7 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
   useEffect(() => {
     if (!resting) return;
     const say = (key: string) => t(`studyaid.view.rest.${key}`, { ns: "translation" });
-    tellBreak({ exerciseId: exercise.id, ends, line: say("over"), off: say("off") });
+    platform.onBreak?.({ exerciseId: exercise.id, ends, line: say("over"), off: say("off") });
   }, [resting, ends, exercise.id, t]);
 
   if (!asks) return children;
@@ -137,7 +137,7 @@ export default function Rest({ exercise, children }: { exercise: Exercise; child
             <Button
               className={left > 0 ? "button" : "button button-primary"}
               onClick={() => {
-                tellBreak(null);
+                platform.onBreak?.(null);
                 setPassed(true);
               }}
             >

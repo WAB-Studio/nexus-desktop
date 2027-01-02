@@ -59,7 +59,7 @@ export function PartCard({ part, note, answer = null, children }: {
       </PartAnswerContext>
       {plays(part) && (
         <Player
-          url={media.part(id, part.id)}
+          sound={() => media.part(id, part.id)}
           heard={() => api.heardPart(id, part.id)}
           language={detail.targetLanguage}
           unable={<Unheard part={part.id} what="listen" />}

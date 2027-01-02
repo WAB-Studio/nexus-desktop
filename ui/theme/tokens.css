@@ -347,6 +347,8 @@
   --font-size-sm: 12px;
   --font-size-label: 13px;
   --font-size-md: 14px;
+  /* What is typed in a box. */
+  --font-size-box: var(--font-size-md);
   /* What a person types in the ask field and the bar. */
   --font-size-input: 15px;
   --font-size-bar: 16px;
@@ -457,6 +459,15 @@
     --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.26);
     --shadow-popup: 0 4px 12px rgb(0 0 0 / 0.4);
     --color-backdrop: rgb(0 0 0 / 0.6);
+  }
+}
+
+/* A finger needs 44 px to hit what it means, and an iPhone zooms in on a box whose text is under 16. */
+@media (pointer: coarse) {
+  :root {
+    --button-height: 44px;
+    --row-control-height: 44px;
+    --font-size-box: 16px;
   }
 }
 

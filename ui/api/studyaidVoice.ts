@@ -3,11 +3,13 @@ import { listen } from "@tauri-apps/api/event";
 import type { RecordingCredit } from "studyaid-client/bank";
 import { WHISPER_PROMPTS, type KeptRecording } from "studyaid-client/recordings";
 import type { Voice } from "studyaid-client/voices";
+import { ApiError, failure } from "../studyaid/data/server";
 import i18n from "../studyaid/i18n";
+import type { Failure, Url, Voices } from "../studyaid/platform";
 import type { WhisperGpuUpdate } from "./dictation";
 import { errorCode, errorDetail } from "./errors";
 import { invoke } from "./invoke";
-import { ApiError, failure, soundUrl, type Failure, type Url } from "./studyaid";
+import { soundUrl } from "./studyaid";
 
 /** Its `VoiceError`s of its own, by the text that says each; any other is the server's. */
 const WHY: Record<string, string> = {
@@ -63,19 +65,6 @@ export const saying = async ({ path, shape }: Url, body: unknown) => {
   const said = await invoke<{ path: string; credit: RecordingCredit | null }>("studyaid_say", args, undefined, { name: `say ${shape}` });
   return { src: soundUrl(said.path), credit: said.credit };
 };
-
-/** How the voices asked for stand on this PC. */
-export interface Voices {
-  /** Qwen speaks here, in the languages it has a voice for; the rest is Piper's. */
-  qwen: boolean;
-  /** Qwen is too slow here to wait for: it says only what is new, as soon as it is written, and Piper the rest. */
-  ahead: boolean;
-  /** Not here yet, in the order they come. */
-  missing: string[];
-  downloading: { voice: string; percent: number } | null;
-  /** The last try left some without coming: asking again tries again. */
-  failed: boolean;
-}
 
 /** `voices`: every one the student's languages have, in the order they should come. What is not here starts to come. */
 export const askVoices = (voices: Voice[]) => call<Voices>("studyaid_voices", { voices });

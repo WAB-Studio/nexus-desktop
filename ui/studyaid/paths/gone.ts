@@ -1,4 +1,4 @@
-import { ApiError } from "../../api/studyaid";
+import { ApiError } from "../data/server";
 
 /** Unpublished, deleted or of somebody who blocked them: the server does not say which. */
 export const isGone = (error: unknown) => error instanceof ApiError && error.status === 404;

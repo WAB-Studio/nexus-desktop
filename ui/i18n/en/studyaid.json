@@ -4,7 +4,7 @@
     "link": {
       "unreachable": {
         "title": "studyAid can't be reached",
-        "hint": "Check the internet connection and that this PC's private network (VPN) is on."
+        "hint": "Check the internet connection and that this device's private network (VPN) is on."
       },
       "restarting": {
         "title": "studyAid is restarting",
@@ -29,6 +29,13 @@
       "test_run": {
         "title": "studyAid isn't in this test run",
         "hint": "Its server with fixtures was not given to Nexus."
+      },
+      "updating": {
+        "title": "Nexus is being updated",
+        "hint": "It comes back by itself in a few minutes."
+      },
+      "held": {
+        "title": "Your computer has to be on, with Nexus, for this"
       }
     },
     "settings": "Open Settings",

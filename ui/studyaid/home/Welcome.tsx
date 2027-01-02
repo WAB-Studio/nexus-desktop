@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Asks } from "../common/Asks";
 import { DesignerPanel } from "../designer/DesignerPanel";
 import { UsageLimit } from "./UsageLimit";
 
@@ -13,7 +14,9 @@ export function Welcome() {
       </header>
       <UsageLimit />
       <section aria-label={t("welcome.conversation")} className="welcome-chat">
-        <DesignerPanel welcome />
+        <Asks>
+          <DesignerPanel welcome />
+        </Asks>
       </section>
     </div>
   );

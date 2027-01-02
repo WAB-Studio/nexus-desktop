@@ -5,6 +5,7 @@ import { breakNotice, onBreakNotice, setBreakNotice, type BreakNotice } from "..
 import { Picker } from "../../common/Picker";
 import { Switch } from "../../common/Switch";
 import { follow } from "../data/follow";
+import { answered } from "../data/server";
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => ({ value: String(hour), label: `${String(hour).padStart(2, "0")}:00` }));
 
@@ -14,7 +15,7 @@ export function BreakNoticeSetting() {
   const [notice, setNotice] = useState<BreakNotice | null>();
   useEffect(() => follow(breakNotice, onBreakNotice, setNotice), []);
   // One after another: the last one chosen stays. The core answers with what it kept.
-  const save = useMutation({ mutationFn: setBreakNotice, scope: { id: "break-notice" } });
+  const save = useMutation({ mutationFn: (notice: BreakNotice) => answered(setBreakNotice(notice)), scope: { id: "break-notice" } });
   if (!notice) return null;
   const hour = (end: "from" | "to") => (
     <Picker

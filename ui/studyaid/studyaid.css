@@ -118,6 +118,24 @@
   color: var(--color-accent);
 }
 
+/* The computer that works for the student, beside the name: green while it is there. */
+.study-computer {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+.study-computer[data-on] > .icon {
+  color: var(--color-success);
+}
+
+.study-computer:not([data-on]) > .icon {
+  color: var(--color-warning);
+}
+
 /* Something there has not been seen. */
 .study-dot {
   width: var(--dot-size);
@@ -155,6 +173,52 @@
   }
 }
 
+/* On a phone each section is its icon over its name, and the computer only its icon. */
+@container (max-width: 480px) {
+  .study-nav {
+    gap: 0;
+    justify-content: end;
+  }
+
+  .study-nav-link {
+    position: relative;
+    justify-content: center;
+    min-width: var(--row-control-height);
+  }
+
+  .study-nav-link:not(.study-gear) {
+    flex-direction: column;
+    gap: 0;
+    padding-inline: var(--space-1);
+    font-size: var(--font-size-xs);
+  }
+
+  .study-nav-link:not(.study-gear) > .icon {
+    display: inline-flex;
+  }
+
+  .study-nav-link > .study-dot {
+    position: absolute;
+    inset-block-start: var(--space-1);
+    inset-inline-end: var(--space-1);
+  }
+
+  .study-computer > span:last-child {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .study-header {
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
+  }
+
+  .study .view {
+    padding: var(--space-5) var(--space-4) var(--space-8);
+  }
+}
+
 /* The server went while something is open: said above it. */
 .study-banner {
   display: flex;
@@ -162,7 +226,8 @@
   gap: var(--space-3);
   align-items: center;
   justify-content: center;
-  padding: var(--space-2) var(--space-6);
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
   background: var(--color-warning-tint);
   color: var(--color-warning);
   font-weight: var(--font-weight-medium);

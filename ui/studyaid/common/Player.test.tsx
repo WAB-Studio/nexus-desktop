@@ -21,7 +21,7 @@ test("slower is heard as soon as it is pressed: what was played and has stopped 
   render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={queryClient}>
-        <Player url="/a.mp3" language={null} heard={() => Promise.reject(new Error("not asked"))} />
+        <Player sound={async () => "/a.mp3"} language={null} heard={() => Promise.reject(new Error("not asked"))} />
       </QueryClientProvider>
     </I18nextProvider>,
   );

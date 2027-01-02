@@ -69,7 +69,7 @@
       "link": {
         "unreachable": {
           "title": "studyAid non è raggiungibile",
-          "hint": "Controlla la connessione a internet e che la rete privata (VPN) di questo PC sia attiva."
+          "hint": "Controlla la connessione a internet e che la rete privata (VPN) di questo dispositivo sia attiva."
         },
         "restarting": {
           "title": "studyAid si sta riavviando",
@@ -94,6 +94,13 @@
         "test_run": {
           "title": "studyAid non è in questa prova",
           "hint": "Il suo server con dati di esempio non è stato dato a Nexus."
+        },
+        "updating": {
+          "title": "Nexus si sta aggiornando",
+          "hint": "Torna da solo tra qualche minuto."
+        },
+        "held": {
+          "title": "Per questo il tuo computer deve essere acceso, con Nexus"
         }
       },
       "settings": "Apri le impostazioni",

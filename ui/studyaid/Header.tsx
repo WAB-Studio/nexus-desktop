@@ -8,6 +8,7 @@ import { Link, NavLink, useMatch } from "react-router";
 import logo from "../assets/logos/studyaid.svg";
 import { Icon } from "../common/Icon";
 import { useLogoState } from "./capybara/useLogoState";
+import { ComputerSign } from "./Connection";
 import { Avatar } from "./people/Art";
 import { useMyCommunity, useUnseenLines } from "./people/useCommunity";
 
@@ -35,6 +36,7 @@ export function Header() {
         </Suspense>
         <span>{name}</span>
       </Link>
+      <ComputerSign />
       <nav className="study-nav" aria-label={name}>
         {SECTIONS.map(({ to, icon, label }) => (
           <NavLink key={to} to={to} end={to === "/"} className="study-nav-link">

@@ -90,6 +90,16 @@
   box-shadow: var(--shadow-popup);
 }
 
+/* Seen, and not opened on this screen. */
+.exercise-bubble[data-desk] {
+  box-shadow: none;
+  opacity: var(--opacity-faded);
+}
+
+.exercise-desk {
+  margin-inline-start: auto;
+}
+
 .exercise-bubble[data-current] {
   border-color: var(--track);
 }

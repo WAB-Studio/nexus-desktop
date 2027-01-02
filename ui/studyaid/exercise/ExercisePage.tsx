@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useParams } from "react-router";
-import { ApiError } from "../../api/studyaid";
 import { LoadError } from "../../common/LoadError";
 import { Waiting } from "../../common/Opening";
 import { api, keys } from "../data/client";
+import { ApiError } from "../data/server";
 import { PLACES } from "./registry";
 import { Screen } from "./Screen";
 

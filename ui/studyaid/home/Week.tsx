@@ -9,6 +9,7 @@ import { Icon } from "../../common/Icon";
 import { keep, kept } from "../../common/kept";
 import { LoadError } from "../../common/LoadError";
 import { Skeleton } from "../../common/Skeleton";
+import { Asks } from "../common/Asks";
 import { useCurriculum, useCurriculumProgress, useTrackColors } from "../curriculum/useCurriculum";
 import { api, keys } from "../data/client";
 import { GenerateError } from "../generation/GenerateError";
@@ -92,7 +93,7 @@ function Tracks({ week }: { week: WeeklyProgress }) {
         const { track, name, done, target } = week.tracks[index];
         const asked = generate.variables === track;
         return (
-          <>
+          <Asks>
             {target > 0 && done >= target && !busy.has(track) && (
               <Button
                 className="button button-icon week-more"
@@ -106,7 +107,7 @@ function Tracks({ week }: { week: WeeklyProgress }) {
               </Button>
             )}
             {asked && <GenerateError error={generate.error} />}
-          </>
+          </Asks>
         );
       }}
     />

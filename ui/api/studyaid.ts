@@ -1,121 +1,66 @@
-// studyAid's module: the only door to `commands/studyaid.rs`. What travels is typed by studyAid's own package (vendor/);
-// only the envelopes mirror Rust.
+// studyAid on this PC: its platform (`ui/studyaid/platform.ts`), which is the core. What travels is typed by studyAid's own
+// package (vendor/); only the envelopes mirror Rust (`commands/studyaid.rs`).
 import { Channel, convertFileSrc } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { NewsEvent } from "studyaid-client/news";
-import i18n from "../studyaid/i18n";
-import { errorCode } from "./errors";
+import { openSettings } from "../settings/sections";
+import type { Failure, Link, Manner, Platform, Server, Url } from "../studyaid/platform";
 import { invoke } from "./invoke";
-
-/** A failed call. `message` is what the student reads (the server's own words come in their language) and is never
- * logged; `status` only when the server refused it. */
-export class ApiError extends Error {
-  constructor(
-    readonly code: string,
-    message: string,
-    readonly status?: number,
-  ) {
-    super(message);
-    this.name = "ApiError";
-  }
-}
-
-/** Mirrors `StudyAidError`: `detail` only with `refused`, the server's answer. */
-export interface Failure {
-  code: string;
-  detail?: { status: number; message: string };
-}
-
-export function failure(error: unknown): ApiError {
-  const code = errorCode(error);
-  const { detail } = error as Failure;
-  if (code === "refused" && detail) return new ApiError(code, detail.message, detail.status);
-  return new ApiError(code, i18n.t([`studyaid.view.link.${code}.title`, "studyaid.view.link.failed.title"]));
-}
-
-export const call = <T>(command: string, args: Record<string, unknown>, journey?: { name: string; quiet?: boolean }) =>
-  invoke<T>(command, args, undefined, journey).catch((error) => {
-    throw failure(error);
-  });
-
-/** An address of the server's API, and its shape without what the student has in it, for the journey. */
-export interface Url {
-  path: string;
-  shape: string;
-}
-
-/** url`/api/exercises/${id}/tutor`: each value is encoded; a list is a path of its own (a file's). */
-export function url(parts: TemplateStringsArray, ...values: (string | number | string[])[]): Url {
-  const encoded = values.map((value) => [value].flat().map(encodeURIComponent).join("/"));
-  return { path: String.raw({ raw: parts }, ...encoded), shape: parts.join(":") };
-}
-
-type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-
-/** `null` where the server answers nothing. `quiet`: sent over and over, only its failure is in the journey. */
-export const request = <T>(method: Method, { path, shape }: Url, body?: unknown, quiet = false) =>
-  call<T>("studyaid_request", { request: { method, path, body } }, { name: `${method} ${shape}`, quiet });
-
-/** All the student has in studyAid, in a file where they choose; `false` if they closed that dialog. */
-export const exportData = () => call<boolean>("studyaid_export", {});
-
-
-/** Deletes all of it, there and here. `confirm`: what the server asks them to write (`AccountInfo`). */
-export const deleteData = (confirm: string) => call<void>("studyaid_delete_data", { confirm });
+import { openLink } from "./links";
+import { tellBreak } from "./studyaidRest";
+import { saving } from "./studyaidSaves";
 
 type StreamMessage<E> = ({ kind: "event" } & E) | { kind: "end" } | ({ kind: "failed" } & Failure);
 
-/** Posts and yields the events of the answer. It stops when the loop is left or `signal` aborts; a refusal is thrown
- * before the first event. */
-export async function* stream<E extends { event: string; data: unknown }>(
-  { path, shape }: Url,
-  body: unknown,
-  signal?: AbortSignal,
-): AsyncGenerator<E> {
-  const id = crypto.randomUUID();
-  const waiting: StreamMessage<E>[] = [];
-  let wake = () => {};
-  const take = (message: StreamMessage<E>) => {
-    waiting.push(message);
-    wake();
-  };
-  const onAbort = () => take({ kind: "end" });
-  signal?.addEventListener("abort", onAbort);
-  try {
-    const request = { method: "POST", path, body };
-    await call("studyaid_stream", { id, request, onEvent: new Channel(take) }, { name: `POST ${shape}` });
-    for (;;) {
-      const message = waiting.shift();
-      if (!message) await new Promise<void>((resolve) => (wake = resolve));
-      else if (message.kind === "end") return;
-      else if (message.kind === "failed") throw failure(message);
-      else yield message;
-    }
-  } finally {
-    signal?.removeEventListener("abort", onAbort);
-    invoke<void>("studyaid_stop_stream", { id }).catch(() => {});
-  }
-}
-
-/** The address of a sound or an image of the server for `<audio>` and `<img>`, which the core fetches. */
-export const mediaUrl = ({ path }: Url) => soundUrl(path);
-/** The same for a sound of this PC, by the path the core gave it (studyaidVoice.ts). */
+/** The address of a sound of this PC, by the path the core gave it (studyaidVoice.ts). */
 export const soundUrl = (path: string) => convertFileSrc("", "studyaid-media") + path.slice(1);
 
-/** Whether the server is there. `code`, a `StudyAidError`'s: why not; without it, the core is still trying. `news`: false
- * while it answers and only its news do not come. */
-export interface Link {
-  state: "up" | "down";
-  news?: boolean;
-  code?: string;
-}
+const server: Server = {
+  request: (method, { path, shape }, body, { quiet = false } = {}) =>
+    invoke("studyaid_request", { request: { method, path, body } }, undefined, { name: `${method} ${shape}`, quiet }),
+  async *stream<E extends { event: string; data: unknown }>({ path, shape }: Url, body: unknown, { signal }: Manner & { signal?: AbortSignal }): AsyncGenerator<E> {
+    const id = crypto.randomUUID();
+    const waiting: StreamMessage<E>[] = [];
+    let wake = () => {};
+    const take = (message: StreamMessage<E>) => {
+      waiting.push(message);
+      wake();
+    };
+    const onAbort = () => take({ kind: "end" });
+    signal?.addEventListener("abort", onAbort);
+    try {
+      const request = { method: "POST", path, body };
+      await invoke("studyaid_stream", { id, request, onEvent: new Channel(take) }, undefined, { name: `POST ${shape}` });
+      for (;;) {
+        const message = waiting.shift();
+        if (!message) await new Promise<void>((resolve) => (wake = resolve));
+        else if (message.kind === "end") return;
+        else if (message.kind === "failed") throw message;
+        else yield message;
+      }
+    } finally {
+      signal?.removeEventListener("abort", onAbort);
+      invoke<void>("studyaid_stop_stream", { id }).catch(() => {});
+    }
+  },
+  // The core fetches it when it is asked for.
+  media: async ({ path }) => soundUrl(path),
+  link: () => invoke<Link>("studyaid_link"),
+  reconnect: () => invoke<Link>("studyaid_reconnect"),
+  onLink: (handler) => listen<Link>("studyaid-link", (event) => handler(event.payload)),
+  onNews: (handler) => listen<NewsEvent>("studyaid-news", (event) => handler(event.payload)),
+};
 
-export const studyAidLink = () => invoke<Link>("studyaid_link");
+export const core = {
+  server,
+  saving,
+  openLink: (url) => void openLink(url).catch(() => {}),
+  openSettings,
+  onBreak: tellBreak,
+} satisfies Platform;
 
-/** Tries now instead of waiting for the core's next try, and answers how it went. */
-export const reconnect = () => invoke<Link>("studyaid_reconnect");
+/** All the student has in studyAid, in a file where they choose; `false` if they closed that dialog. */
+export const exportData = () => invoke<boolean>("studyaid_export", {});
 
-export const onLink = (handler: (link: Link) => void) => listen<Link>("studyaid-link", (event) => handler(event.payload));
-
-export const onNews = (handler: (news: NewsEvent) => void) =>
-  listen<NewsEvent>("studyaid-news", (event) => handler(event.payload));
+/** Deletes all of it, there and here. `confirm`: what the server asks them to write (`AccountInfo`). */
+export const deleteData = (confirm: string) => invoke<void>("studyaid_delete_data", { confirm });

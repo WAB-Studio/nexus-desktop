@@ -1,11 +1,12 @@
 // What studyAid plays, one thing at a time: a word, a card, the partner's line, what the student recorded. Said in the
 // app's voice, or in Windows' own when that one cannot (its voice is not on this PC yet, or the language has none).
 import { saying } from "../../api/studyaidVoice";
-import { url, type Url } from "../../api/studyaid";
 import type { RecordingCredit } from "studyaid-client/bank";
 import type { SoundExample } from "studyaid-client/sounds";
 import { media } from "../data/client";
+import { url } from "../data/server";
 import { saySystem } from "../lib/systemVoice";
+import type { Url } from "../platform";
 
 /** Heard as slower even in a word of half a second, and still connected speech: at half the speed a sentence breaks up. */
 export const SLOW = 0.6;
@@ -26,8 +27,12 @@ export const stopSound = () => claimSound(null);
 /** Stopped, or not allowed before the student touches the page: nobody waits for it, and its button is there. */
 export const isStopped = (error: unknown) => ["AbortError", "NotAllowedError"].includes((error as Error).name);
 
-/** Answers, once it sounds, how many seconds it takes; rejects as `play` does. */
-export async function playSound(src: string): Promise<number | undefined> {
+/** Answers, once it sounds, how many seconds it takes; rejects as `play` does, and as what it is asked from. */
+export async function playSound(from: string | Promise<string>): Promise<number | undefined> {
+  stopSound();
+  const mine = asked;
+  const src = await from;
+  if (mine !== asked) throw new DOMException("Another sound was asked for", "AbortError");
   const audio = new Audio(src);
   claimSound(audio);
   await audio.play();

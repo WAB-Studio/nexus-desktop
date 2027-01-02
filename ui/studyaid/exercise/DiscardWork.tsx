@@ -1,10 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { resolveFile, type UnsavedFile } from "../../api/studyaidSaves";
 import { Button } from "../../common/Button";
 import { useAction } from "../../common/useAction";
 import { useConfirm } from "../../common/useConfirm";
 import { ActionError } from "../common/ActionError";
+import { resolveFile } from "../data/saves";
+import type { UnsavedFile } from "../platform";
 import { fileQuery } from "./files";
 
 /** Forgets work the server refused, once the student says so: whoever shows the file reads the server's again. */

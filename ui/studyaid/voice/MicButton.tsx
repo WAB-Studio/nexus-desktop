@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../common/Button";
 import { Icon } from "../../common/Icon";
-import { openSettings } from "../../settings/sections";
 import { ActionError } from "../common/ActionError";
+import { platform } from "../platform";
 import type { Microphone } from "./useMicrophone";
 import "./voice.css";
 import { useWhisper } from "./whisper";
@@ -37,9 +37,11 @@ export function MicButton({ mic, disabled }: { mic: Microphone; disabled?: boole
   );
 }
 
-/** Where Nexus's Whisper models are. */
+/** Where the Whisper models are. */
 export function VoiceSettings() {
   const { t } = useTranslation();
+  const { openSettings } = platform;
+  if (!openSettings) return null;
   return (
     <Button className="button button-small" onClick={() => openSettings("voice")}>
       {t("studyaid.view.settings")}

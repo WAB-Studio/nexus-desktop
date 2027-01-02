@@ -1,0 +1,12 @@
+/* Nexus web's page: as tall as what the keyboard leaves to see, and inside what a phone's screen cuts. */
+#root {
+  box-sizing: border-box;
+  height: var(--page-height, 100%);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* A press shows itself: the browser's own grey would be over it. And pulling down does not load the page again. */
+body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}

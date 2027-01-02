@@ -1,3 +1,8 @@
+/* Only for what it turns off (Asks): it has no look nor place of its own. */
+.asks {
+  display: contents;
+}
+
 /* A table with blanks. Fixed: its columns share the width, and each blank fits its own. */
 .rich-markdown .blank-table {
   table-layout: fixed;

@@ -17,17 +17,19 @@ import { CourseLogo } from "../curriculum/CourseLogo";
 import { useExerciseNames, useTrackColor } from "../curriculum/useCurriculum";
 import { GenerationCard } from "../generation/GenerationCard";
 import { underWay, useGeneration } from "../generation/useGeneration";
-import { ExerciseBubble, KindName } from "./ExerciseBubble";
+import { ExerciseBubble, KindName, useOpensHere } from "./ExerciseBubble";
 import "./exercises.css";
 import { useExercises } from "./useExercises";
 
 /** The exercises on one line: the open ones, the ones being written and the closed ones, a page at a time. One on hold (its
- * track out of focus, its program archived) is not here: it comes back with its track. `children`, in the place of the one
+ * track out of focus, its program archived) is not here: it comes back with its track. What this screen cannot open goes
+ * after the rest. `children`, in the place of the one
  * being written while there is nothing to do. */
 export function ExerciseList({ children }: { children?: ReactNode }) {
   const { t } = useTranslation("home");
   const { data, error, refetch } = useExercises();
   const written = underWay(useGeneration().data).length;
+  const opens = useOpensHere();
   if (!data) return error ? <LoadError message={error.message} onRetry={refetch} /> : <Skeleton />;
   if (data.open.length + data.closedTotal === 0 && !children)
     return (
@@ -36,7 +38,9 @@ export function ExerciseList({ children }: { children?: ReactNode }) {
       </GenerationCard>
     );
   const open = (status: ListedExercise["status"]) =>
-    data.open.filter((exercise) => exercise.status === status && !exercise.onHold);
+    data.open
+      .filter((exercise) => exercise.status === status && !exercise.onHold)
+      .sort((a, b) => Number(opens(b)) - Number(opens(a)));
   const current = open("in_progress");
   const pending = open("pending");
   return (

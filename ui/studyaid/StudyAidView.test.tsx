@@ -8,8 +8,10 @@ import { afterEach, expect, test } from "vitest";
 import type { LogEntry } from "studyaid-client/activity-log";
 import { CATALOGS } from "studyaid-client/catalogs";
 import { LOCALE_IDS, type Locale } from "studyaid-client/i18n";
+import { sendJourney } from "../api/log";
 import { Copy } from "../common/Copy";
 import nexus from "../i18n";
+import { startJourney } from "../journey/journey";
 import { fakeFlows } from "../testing/fakeFlows";
 import { App } from "../window/App";
 import { api } from "./data/client";
@@ -140,6 +142,7 @@ test("studyAid zooms as a website does, and the rest of Nexus stays at 100 % (RF
 
 test("a refusal is read in the server's words and logged without them", async () => {
   const journey: string[] = [];
+  startJourney(sendJourney);
   mockIPC((cmd, args) => {
     if (cmd === "log_ui_events")
       journey.push(...(args as { events: { message: string }[] }).events.map(({ message }) => message));

@@ -24,14 +24,14 @@ const BACK_SECONDS = 5;
  * the app's can't say it.
  */
 export function Player(props: {
-  url: string;
+  sound: () => Promise<string>;
   heard: () => Promise<{ text: string; language: string }>;
   /** BCP-47. */
   language: string | null;
   /** Once nothing can say it here, and no voice is on its way. */
   unable?: ReactNode;
 }) {
-  const { url, heard, language, unable } = props;
+  const { sound, heard, language, unable } = props;
   const { t } = useTranslation("exercise");
   const audio = useRef<HTMLAudioElement>(null);
   const [slow, setSlow] = useState(false);
@@ -63,14 +63,12 @@ export function Player(props: {
   };
   const play = async (slow: boolean) => {
     const element = audio.current!;
-    if (!element.hasAttribute("src") || element.error) {
-      // The browser keeps what an address played for some minutes: another voice is another address.
-      element.src = `${url}#${qwen ? "qwen" : "piper"}`;
-    }
-    setRate(slow);
     setUnplayable(false);
     claimSound(element);
     try {
+      // The browser keeps what an address played for some minutes: another voice is another address.
+      if (!element.hasAttribute("src") || element.error) element.src = `${await sound()}#${qwen ? "qwen" : "piper"}`;
+      setRate(slow);
       await element.play();
     } catch (error) {
       if (isStopped(error)) return;

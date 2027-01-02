@@ -1,5 +1,5 @@
 import offIcon from "@fluentui/svg-icons/icons/image_off_20_regular.svg?raw";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../../common/Icon";
 import { ActionError } from "../../common/ActionError";
@@ -23,6 +23,8 @@ export function ImagePart({ part, readOnly }: PartProps) {
   const unreadable = submission?.state !== "grading" && unreadableRevision(submission, part.id);
   // The one the grade that stands was given to, else the last one sent.
   const shown = graded?.capture ?? events.flatMap((event) => (event.type === "image_added" && event.data.part === part.id ? [event.id] : [])).at(-1);
+  // Asked anew each time it shows: the platform keeps it only for a while.
+  const { data: capture } = useQuery({ queryKey: keys.partImage(exercise.id, part.id, shown ?? 0), queryFn: () => media.partImage(exercise.id, part.id, shown!), enabled: shown !== undefined, staleTime: Infinity, gcTime: 0 });
   return (
     <PartCard
       part={part}
@@ -38,7 +40,7 @@ export function ImagePart({ part, readOnly }: PartProps) {
       {shown === undefined ? (
         <p className="part-hint">{t("work.image.none")}</p>
       ) : (
-        <img className="part-capture rise" src={media.partImage(exercise.id, part.id, shown)} alt={t("work.image.alt", { part: part.id })} />
+        <img className="part-capture rise" src={capture} alt={t("work.image.alt", { part: part.id })} />
       )}
       {!readOnly && (
         <CapturePicker busy={send.isPending} replace={shown !== undefined} onFile={send.mutate}>

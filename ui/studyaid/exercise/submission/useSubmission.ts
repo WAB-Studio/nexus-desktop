@@ -4,12 +4,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { FlowArgs } from "studyaid-client/flows";
-import type { ApiError } from "../../../api/studyaid";
 import { noteClosedHere } from "../../capybara/useEarned";
 import { keys } from "../../data/client";
 import { useFlow } from "../../data/flows";
 import { useLink } from "../../data/live";
 import { forgetLists } from "../../data/query";
+import type { ApiError } from "../../data/server";
 import type { ExerciseScreen } from "../contracts";
 
 const FLOWS = ["submission", "revision", "close"] as const;

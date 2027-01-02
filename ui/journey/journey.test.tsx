@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { afterEach, expect, test, vi } from "vitest";
 import { invoke } from "../api/invoke";
+import { sendJourney } from "../api/log";
 import i18n from "../i18n";
 import { startJourney } from "./journey";
 
@@ -19,7 +20,7 @@ test("the journey names a click by its i18n key, never by the text on screen, an
       sent.push(...(args as { events: { message: string }[] }).events.map((event) => event.message));
     return null;
   });
-  startJourney();
+  startJourney(sendJourney);
   render(
     <>
       <button>{i18n.t("log.clear")}</button>

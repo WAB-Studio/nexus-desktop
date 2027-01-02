@@ -69,7 +69,7 @@
       "link": {
         "unreachable": {
           "title": "studyAid est injoignable",
-          "hint": "Vérifie la connexion internet et que le réseau privé (VPN) de ce PC est actif."
+          "hint": "Vérifie la connexion internet et que le réseau privé (VPN) de cet appareil est actif."
         },
         "restarting": {
           "title": "studyAid redémarre",
@@ -94,6 +94,13 @@
         "test_run": {
           "title": "studyAid n'est pas dans ce test",
           "hint": "Son serveur avec des données d'exemple n'a pas été donné à Nexus."
+        },
+        "updating": {
+          "title": "Nexus est en cours de mise à jour",
+          "hint": "Il revient tout seul dans quelques minutes."
+        },
+        "held": {
+          "title": "Pour cela, ton ordinateur doit être allumé, avec Nexus"
         }
       },
       "settings": "Ouvrir les paramètres",

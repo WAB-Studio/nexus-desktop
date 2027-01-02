@@ -1,13 +1,12 @@
 // RF-67: the window's journey in the log, so a failure can be followed from the log alone: the views the person
 // opens, what they click, every command and how long it took, and crashes. Never what they type or read: names, ids,
 // counts and durations only. Lines wait in a buffer and go about once a second, at once for a failure, so logging
-// never holds the UI.
-import { invoke as tauriInvoke } from "@tauri-apps/api/core";
+// never holds the UI. Where they go, each entry says.
 import { useEffect, useMemo } from "react";
 import { actionName } from "./actionName";
 
 type Level = "info" | "warn" | "error";
-type Line = { at: number; level: Level; message: string };
+export type Line = { at: number; level: Level; message: string };
 
 const FLUSH_MS = 1000;
 // A view stuck in a loop can't grow the buffer without end; the rest of that second is dropped.
@@ -18,7 +17,8 @@ const SAME_LINE_MS = 150;
 let buffer: Line[] = [];
 let timer: ReturnType<typeof setTimeout> | undefined;
 let last = { key: "", at: 0 };
-let started = false;
+/** Without it nothing is kept. */
+let send: ((events: Line[]) => Promise<void>) | undefined;
 
 function flush() {
   clearTimeout(timer);
@@ -27,11 +27,12 @@ function flush() {
   const events = buffer;
   buffer = [];
   // Its own failure is not recorded: that would loop.
-  tauriInvoke("log_ui_events", { events }).catch(() => {});
+  send!(events).catch(() => {});
 }
 
 /** One line of the journey. `key` is what makes two lines the same one (a view's name, without its duration). */
 export function track(message: string, level: Level = "info", key = message) {
+  if (!send) return;
   const at = Date.now();
   if (key === last.key && at - last.at < SAME_LINE_MS) return;
   last = { key, at };
@@ -69,9 +70,9 @@ export const components = (stack: string | null | undefined) =>
     .join(" < ");
 
 /** Once per window, before its first render: clicks, crashes, and the window shown, hidden and closed. */
-export function startJourney() {
-  if (started) return;
-  started = true;
+export function startJourney(to: typeof send) {
+  if (send) return;
+  send = to;
   track("window opened");
   // Capture: a click a view stops still counts.
   document.addEventListener(

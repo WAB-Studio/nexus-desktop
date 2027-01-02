@@ -70,8 +70,12 @@
 
 .card-ratings {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10ch, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-2);
+}
+
+.card-ratings > .button {
+  padding-inline: var(--space-1);
 }
 
 .card-verdict {
@@ -94,3 +98,41 @@
   font-weight: var(--font-weight-strong);
 }
 
+/* On a phone the card fills the screen, and what is pressed is at its foot, for the thumb, however long it is. */
+@media (max-width: 480px) {
+  .study .view.cards {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    padding-block-end: var(--space-4);
+  }
+
+  .cards-place {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .study-card {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-4);
+  }
+
+  .study-card > :is(.card-action, .card-ratings) {
+    position: sticky;
+    inset-block-end: var(--space-4);
+    order: 1;
+    align-self: stretch;
+    margin-block-start: auto;
+  }
+
+  .card-ratings {
+    background: var(--color-surface);
+    box-shadow: 0 0 0 var(--space-4) var(--color-surface);
+  }
+
+  .card-wrong {
+    align-self: end;
+  }
+}

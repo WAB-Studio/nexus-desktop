@@ -4,13 +4,13 @@ import { useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { INTERNAL_FILES, isManaged } from "studyaid-client/test-files";
-import type { OpenedFile } from "../../../api/studyaidSaves";
 import { CodeEditor, type CodeFile } from "../../../common/code/CodeEditor";
 import { languageOf } from "../../../common/code/languageOf";
 import { LoadError } from "../../../common/LoadError";
 import { Skeleton } from "../../../common/Skeleton";
 import { api, keys } from "../../data/client";
 import { activeFile, fileKey, type OpenFile } from "../../lib/centerTabs";
+import type { OpenedFile } from "../../platform";
 import { useExercise, useTutor } from "../contracts";
 import { fileQuery, useEdit } from "../files";
 import "./editor.css";

@@ -6,9 +6,9 @@ import { I18nextProvider } from "react-i18next";
 import { MemoryRouter } from "react-router";
 import type { Exercise, RestAdvice } from "studyaid-client/api";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import type { Break } from "../../api/studyaidRest";
 import { queryClient } from "../data/query";
 import i18n from "../i18n";
+import type { Break } from "../platform";
 import Rest from "./Rest";
 
 beforeAll(() => void i18n.changeLanguage("en"));

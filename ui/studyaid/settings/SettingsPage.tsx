@@ -13,6 +13,7 @@ import { api, keys } from "../data/client";
 import { useStatus } from "../data/status";
 import { designerLink } from "../lib/roadmap";
 import { setSoundLevel, SOUND_LEVELS, useSoundLevel } from "../lib/sounds";
+import { SignOut } from "../SignOut";
 import { BreakNoticeSetting } from "./BreakNoticeSetting";
 import { CapybaraName } from "./CapybaraName";
 import { Logs } from "./Logs";
@@ -46,6 +47,7 @@ export default function SettingsPage() {
       </Card>
       <Profile />
       <YourData />
+      <SignOut />
       {/* Whoever runs studyAid turned them on. */}
       {status?.debug && (
         <Disclosure lazy summary={t("page.logsTab")} summaryClassName="study-settings-title">
